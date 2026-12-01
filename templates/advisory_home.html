@@ -16,7 +16,7 @@
 <p><strong>{{ headline }}</strong>{% if next_line %} {{ next_line }}{% endif %}</p>
 
 <div class="adv-main">
-{% if slides %}
+{% if slides and slides_shared %}
   <a class="btn{% if not editable %} ghost{% endif %}" href="{{ slides.url }}" target="_blank" rel="noopener">Open in Google Slides</a>
 {% elif editable %}
   <form method="post" action="/advisories/{{ record.id }}/slides"><button class="btn" type="submit">Try again</button></form>
@@ -54,6 +54,15 @@
 <textarea id="send-reason" name="reason" rows="2" maxlength="4000" {% if resubmit %}required{% endif %}>{{ reason }}</textarea></div>
 <button class="btn" type="submit">Send to Division Chief</button>
 </form>
+{% endif %}
+
+{% if not reviewed and not share and not slides_shared %}
+<div class="adv-card"><h2>Draft details</h2>
+<p class="hint" style="margin-top:0">This draft has not been sent for review yet, so there is no copy of the slide to show. These are the details it was started with.</p>
+<dl class="adv-details">
+{% for key, label in [('title','Title'),('dates','When'),('venue','Where'),('message','Message'),('attention','For the attention of'),('contact','Contact')] %}{% if details.get(key) %}<dt>{{ label }}</dt><dd style="white-space:pre-line">{{ details.get(key) }}</dd>{% endif %}{% endfor %}
+</dl>
+</div>
 {% endif %}
 
 {% if reviewed and not share %}

@@ -149,8 +149,19 @@ def test_general_advisory_needs_no_activity_and_appears_in_the_register(flow, ma
     assert "qr_png_b64" not in flow["relay"].created()[0]                       # no link, no QR
     register = manager.get("/advisories")
     assert "Office closed on Friday" in register.text and "General" in register.text
-    assert f"/advisories/{aid}" not in encoder.get("/advisories").text          # private to those preparing it
-    assert encoder.get(f"/advisories/{aid}").status_code == 404
+    # Owner decision (Dec 1, 2026): everyone signed in can view drafts, read-only.
+    assert f"/advisories/{aid}" in encoder.get("/advisories").text
+    page = encoder.get(f"/advisories/{aid}")
+    assert page.status_code == 200 and "Office closed on Friday" in page.text and "Draft details" in page.text
+    assert "Open in Google Slides" not in page.text and "Send to Division Chief" not in page.text
+    # Viewing grants nothing else: every action is still refused.
+    for path, data in ((f"/advisories/{aid}/send", {"operation_key": str(uuid.uuid4())}),
+                       (f"/advisories/{aid}/access", {}), (f"/advisories/{aid}/slides", {}),
+                       (f"/advisories/{aid}/actions", {"action": "cancel", "reason": "x", "expected_revision": "1",
+                                                     "operation_key": str(uuid.uuid4())})):
+        assert encoder.post(path, data=data, follow_redirects=False).status_code in (403, 404, 409, 422)
+    assert flow["c"].execute("SELECT status FROM document d JOIN advisory_record a ON a.document_id=d.id WHERE a.id=?",
+                             (aid,)).fetchone()[0] == "draft"
     assert admin.get(f"/advisories/{aid}").status_code == 200                   # the Super Administrator sees all
 
 

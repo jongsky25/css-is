@@ -69,6 +69,28 @@ def get_visible(conn, user, advisory_id):
         raise permissions.Denied('Advisory not found or unavailable to you.')
     record = found[0]
     docs.get(conn,user,record['document_id'])
+    return _with_revision(conn, record)
+
+
+def get_readable(conn, user, advisory_id):
+    """Read-only view for any signed-in account (owner decision, Dec 1, 2026: everyone can view draft
+    and final advisories). Grants nothing else: every action still goes through get_visible and its own checks."""
+    permissions.actor(conn,user)
+    found = rows(conn, '''SELECT a.*,d.revision,d.status,d.archived_at,e.event_token,e.title AS activity_title
+        FROM advisory_record a JOIN document d ON d.id=a.document_id
+        LEFT JOIN event e ON e.id=a.event_id WHERE a.id=?''', (advisory_id,))
+    if not found:
+        raise permissions.Denied('Advisory not found or unavailable to you.')
+    return _with_revision(conn, found[0])
+
+
+def can_view_workings(conn, user, record):
+    """True for people with Documents access to the advisory (preparers, reviewers, records officers):
+    they also see the review discussion and delivery details. Everyone else only reads the advisory."""
+    return permissions.can_view(conn, permissions.actor(conn,user), docs.raw(conn, record['document_id']))
+
+
+def _with_revision(conn, record):
     if record['current_revision'] is None:
         # A Google Slides advisory before its first review copy: details only, no saved revision yet.
         stored = json.loads(record.get('details_json') or '{}')
@@ -93,8 +115,8 @@ def list_visible(conn, user, *, before=0, unit_id=0, limit=30, status='all', mon
     if status not in QUEUE_LABELS or audience not in ('all','internal','external','both'):
         raise ValueError('Choose a valid status and audience filter.')
     if month and not re.fullmatch(r'[0-9]{4}-(0[1-9]|1[0-2])',month):raise ValueError('Choose a month in YYYY-MM format.')
-    scope = permissions.RegistryScope(conn,user)
-    params = {**scope.params,'before':max(0,before),'unit':unit_id,'limit':min(max(1,limit),100)+1,
+    # Every signed-in account sees every advisory (owner decision, Dec 1, 2026); actions keep their own checks.
+    params = {'before':max(0,before),'unit':unit_id,'limit':min(max(1,limit),100)+1,
               'status':status,'month':month,'audience':audience}
     limit=params['limit']-1
     stage="CASE WHEN d.status='in_review' THEN d.review_class ELSE d.status END"
@@ -107,7 +129,7 @@ def list_visible(conn, user, *, before=0, unit_id=0, limit=30, status='all', mon
     where = f"""FROM advisory_record a JOIN document d ON d.id=a.document_id
         LEFT JOIN advisory_revision revision ON revision.id=a.current_revision
         LEFT JOIN event e ON e.id=a.event_id JOIN org_unit u ON u.id=a.unit_id
-        WHERE {scope.view_sql('d')} AND (:unit=0 OR a.unit_id=:unit)
+        WHERE (:unit=0 OR a.unit_id=:unit)
         AND (:audience='all' OR {AUDIENCE_SQL}=:audience)
         AND (:month='' OR substr(COALESCE((SELECT issued_at FROM advisory_issue WHERE advisory_id=a.id ORDER BY id DESC LIMIT 1),a.reservation_date),1,7)=:month)"""
     selected=f" AND (:status='all' OR (:status='delivery_failures' AND {failure}) OR {stage}=:status)"
@@ -140,7 +162,7 @@ def list_existing(conn,user,before=0):
 
 
 def history(conn, user, advisory_id, before=0):
-    get_visible(conn,user,advisory_id)
+    get_readable(conn,user,advisory_id)
     return rows(conn, '''SELECT r.id,r.ordinal,r.created_at,r.summary,r.payload_json,u.username AS author,
         (SELECT p.payload_json FROM advisory_revision p WHERE p.advisory_id=r.advisory_id AND p.ordinal<r.ordinal
          ORDER BY p.ordinal DESC LIMIT 1) AS previous_payload
@@ -150,7 +172,7 @@ def history(conn, user, advisory_id, before=0):
 
 
 def artifact(conn, user, advisory_id, revision_id, fmt):
-    get_visible(conn,user,advisory_id)
+    get_readable(conn,user,advisory_id)
     found = rows(conn, '''SELECT f.data,f.sha256 FROM advisory_artifact f JOIN advisory_revision r ON r.id=f.revision_id
         WHERE r.advisory_id=? AND r.id=? AND f.format=?''',(advisory_id,revision_id,fmt))
     if not found or digest(found[0]['data']) != found[0]['sha256']:

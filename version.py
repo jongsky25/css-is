@@ -18,10 +18,21 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.58"
+APP_VERSION = "10.59"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.59",
+        "date": "December 1, 2026",
+        "summary": "Everyone can now view advisories, drafts included.",
+        "changes": [
+            "Every staff member can open any advisory in the register, from draft to issued.",
+            "A draft that has not been sent for review shows its details until a copy of the slide is taken.",
+            "Viewing does not let anyone edit, review, approve or issue; those steps are unchanged.",
+            "Issued advisories now lists every advisory that is currently issued.",
+        ],
+    },
     {
         "version": "10.58",
         "date": "November 26, 2026",

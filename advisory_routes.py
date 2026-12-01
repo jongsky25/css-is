@@ -38,7 +38,8 @@ def make_router(templates, get_conn, base_url, db_path=None):
 
     def show(request,conn,user,ev,*,posted=None,error='',status=200):
         raw = workflow.for_event(conn,ev['id'])
-        record = workflow.get_visible(conn,user,raw['id']) if raw else None
+        record = workflow.get_readable(conn,user,raw['id']) if raw else None
+        workings = bool(record) and workflow.can_view_workings(conn,user,record)
         if not record and not activity_permissions.can_manage(user,ev,conn):
             raise permissions.Denied('Activity not found or unavailable to you.')
         stored = aa.get(conn,ev['id'])
@@ -73,8 +74,8 @@ def make_router(templates, get_conn, base_url, db_path=None):
             'expected_revision':expected_revision,'expected_source':expected_source,'legacy_revision':legacy_revision,
             'divisions':workflow.divisions(conn),'limits':advisory.LIMITS,'error':error,
             'available':workflow.available(conn),'can_edit':not record or (record['initiator_id']==user['id'] and record['status'] in ('draft','changes_requested')),
-            'distribution':advisory_distribution.screen(conn,user,record) if record else None,
-            'review':advisory_review.screen(conn,user,record,int(request.query_params.get('comments_before',0)),int(request.query_params.get('actions_before',0))) if record else None,'action_key':str(uuid.uuid4()),
+            'distribution':advisory_distribution.screen(conn,user,record) if workings else None,
+            'review':advisory_review.screen(conn,user,record,int(request.query_params.get('comments_before',0)),int(request.query_params.get('actions_before',0))) if workings else None,'action_key':str(uuid.uuid4()),
             'source_changed':bool(record and workflow.digest(workflow.encoded(record['snapshot']))!=current_source),
             'adopt_source':adopt,'source_defaults':aa.defaults(conn,ev,qr),
             'history':workflow.history(conn,user,record['id'])[:10] if record else []},status_code=status)
@@ -116,18 +117,20 @@ def make_router(templates, get_conn, base_url, db_path=None):
     def home_page(request,conn,user,advisory_id,*,error='',reason='',status=200):
         q=request.query_params
         page=new_flow.home(conn,user,advisory_id)
-        record=workflow.get_visible(conn,user,advisory_id)
+        record=workflow.get_readable(conn,user,advisory_id)
+        workings=workflow.can_view_workings(conn,user,record)
         notice=''
         if q.get('made')=='1' and page['slides']: notice='Advisory created. Open it in Google Slides to write and design it.'
         if q.get('sent')=='1': notice='Sent to the Division Chief. Your section can still read and comment on it, but not edit it until it comes back.'
         if q.get('access')=='0' and not error:
             error='The advisory moved on, but who can edit the Google Slides file could not be updated. Press "Update access" to try again.'
-        review=advisory_review.screen(conn,user,record,int(q.get('comments_before',0)),int(q.get('actions_before',0))) if record.get('current_revision') else None
+        review=advisory_review.screen(conn,user,record,int(q.get('comments_before',0)),int(q.get('actions_before',0))) if workings and record.get('current_revision') else None
         if review: review['actions']=[a for a in review['actions'] if a[0]!='submit']
         page['share']=new_flow.share_info(conn,user,advisory_id,base_url(request))
         return templates.TemplateResponse(request,'advisory_home.html',{**page,'notice':notice,'error':error,'reason':reason,
             'review':review,'review_record':record,'action_key':str(uuid.uuid4()),'available':workflow.available(conn),
-            'distribution':advisory_distribution.screen(conn,user,record) if record.get('current_revision') else None},status_code=status)
+            'distribution':advisory_distribution.screen(conn,user,record) if workings and record.get('current_revision') else None,
+            'workings':workings},status_code=status)
 
     @router.post('/advisories/{advisory_id}/access')
     def new_access(request:Request,advisory_id:int):
@@ -293,6 +296,7 @@ def make_router(templates, get_conn, base_url, db_path=None):
                 return RedirectResponse(f"/advisories/{existing['id']}",status_code=303)
             if not existing and not new_flow.switched_on(conn):
                 return RedirectResponse(f"/advisories/new/details?kind=activity&event={ev['event_token']}",status_code=303)
+            if existing: workflow.get_visible(conn,user,existing['id'])   # the edit form keeps the old access; reading is at /advisories/{id}
             return show(request,conn,user,ev)
         except ValueError as error: return failure(error,request)
         finally: conn.close()
@@ -359,7 +363,7 @@ def make_router(templates, get_conn, base_url, db_path=None):
     def detail(request:Request,advisory_id:int):
         conn=get_conn()
         try:
-            user=actor(request,conn); record=workflow.get_visible(conn,user,advisory_id)
+            user=actor(request,conn); record=workflow.get_readable(conn,user,advisory_id)
             if record.get('kind'):
                 return home_page(request,conn,user,advisory_id)
             ev=st.get_event(conn,record['event_token'])
@@ -419,7 +423,7 @@ def make_router(templates, get_conn, base_url, db_path=None):
     def history(request:Request,advisory_id:int,before:int=0):
         conn=get_conn()
         try:
-            user=actor(request,conn); record=workflow.get_visible(conn,user,advisory_id)
+            user=actor(request,conn); record=workflow.get_readable(conn,user,advisory_id)
             found=workflow.history(conn,user,advisory_id,max(0,before))
             for entry in found:
                 entry['payload']=json.loads(entry['payload_json'])
@@ -439,7 +443,7 @@ def make_router(templates, get_conn, base_url, db_path=None):
     def file(request:Request,advisory_id:int,revision_id:int,fmt:str):
         conn=get_conn()
         try:
-            user=actor(request,conn); record=workflow.get_visible(conn,user,advisory_id)
+            user=actor(request,conn); record=workflow.get_readable(conn,user,advisory_id)
             if fmt not in ('pdf','png'): return Response('Not found.',status_code=404)
             data=workflow.artifact(conn,user,advisory_id,revision_id,fmt)
             return Response(data,media_type='application/pdf' if fmt=='pdf' else 'image/png',headers={

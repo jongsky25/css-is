@@ -233,13 +233,13 @@ def screen(conn,user,record):
 
 
 def issued_for_user(conn,user,before=0):
-    user=p.actor(conn,user);scope=p.RegistryScope(conn,user)
+    # Every signed-in account sees every live issued advisory (owner decision, Dec 1, 2026).
+    p.actor(conn,user)
     return rows(conn,f'''SELECT i.id,i.issued_at,i.revision_id,a.number,json_extract(v.payload_json,'$.content.headline') AS subject FROM advisory_issue i
         JOIN advisory_record a ON a.id=i.advisory_id JOIN document d ON d.id=a.document_id
         JOIN advisory_revision v ON v.id=i.revision_id
-        WHERE ({scope.view_sql('d')} OR EXISTS(SELECT 1 FROM json_each(i.roster_json) r WHERE json_extract(r.value,'$.id')=:registry_actor))
-        AND NOT EXISTS(SELECT 1 FROM advisory_issue_action x WHERE x.issue_id=i.id AND x.action IN ('cancelled','superseded'))
-        AND (:before=0 OR i.id<:before) ORDER BY i.id DESC LIMIT 31''',{**scope.params,'before':max(0,before)})
+        WHERE NOT EXISTS(SELECT 1 FROM advisory_issue_action x WHERE x.issue_id=i.id AND x.action IN ('cancelled','superseded'))
+        AND (:before=0 OR i.id<:before) ORDER BY i.id DESC LIMIT 31''',{'before':max(0,before)})
 
 
 def issued_artifact(conn,user,iid,fmt):
@@ -247,8 +247,8 @@ def issued_artifact(conn,user,iid,fmt):
     found=rows(conn,'SELECT * FROM advisory_issue WHERE id=?',(iid,))
     if not found or fmt not in ('pdf','png'):raise p.Denied('Issued advisory unavailable.')
     issue=found[0];record=aw.for_document(conn,conn.execute('SELECT document_id FROM advisory_record WHERE id=?',(issue['advisory_id'],)).fetchone()[0])
-    permitted=p.can_view(conn,user,d.raw(conn,record['document_id']))
-    if not permitted and (not live(conn,issue) or not any(r['id']==user['id'] for r in json.loads(issue['roster_json']))):
+    # Anyone signed in may open a live issued copy; people with Documents access also see withdrawn ones.
+    if not live(conn,issue) and not p.can_view(conn,user,d.raw(conn,record['document_id'])):
         raise p.Denied('Issued advisory unavailable.')
     artifact=rows(conn,'SELECT * FROM advisory_artifact WHERE revision_id=? AND format=?',(issue['revision_id'],fmt))[0]
     if aw.digest(artifact['data'])!=artifact['sha256']:raise ValueError('Issued file unavailable.')

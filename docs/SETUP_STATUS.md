@@ -1,3 +1,18 @@
+## Everyone can view advisories: candidate 10.59 — December 1, 2026
+
+Owner pulled open Spot Feedback (21 open, all New) and added a verbal comment as #231: draft
+advisories should be viewable to everyone. Owner then said "show everyone the draft and final
+advisories. plan first then execute". Plan: [ADVISORY_VIEW_ALL_PLAN.md](ADVISORY_VIEW_ALL_PLAN.md).
+Candidate **10.59** on `claude/wizardly-einstein-er26o6`: every signed-in account can read every
+advisory (register, page, saved copies, history, issued files); all actions keep their old checks;
+review discussion and delivery details stay with people who have Documents access; the Slides
+file's own sharing is unchanged. No schema change. This replaces the Nov 25 rule that only the
+Super Administrator sees every advisory.
+Verification: advisory suites 123 passed, 1 browser test skipped (Chromium build missing in this
+container); calendar link, two Directors, documents routes and release checks 89 passed; release metadata OK.
+Next: CI on the PR; merge/release only on owner instruction. Open Spot Feedback #226/#227
+(advisory 4 sharing and empty content) are still to be looked at.
+
 ## Travel reviewers can open the papers: candidate 10.56 — November 25, 2026
 
 Owner asked whether Admin Unit reviewers of travel claims still lack access, then said "yes do it".

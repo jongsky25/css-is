@@ -390,7 +390,7 @@ def make_file(conn, user, aid, *, base_url='', create=None):
 
 def home(conn, user, aid):
     user = permissions.actor(conn, user)
-    visible = aw.get_visible(conn, user, aid)
+    visible = aw.get_readable(conn, user, aid)
     record = _record(conn, aid)
     stored = json.loads(record['details_json'] or '{}')
     status = visible['status']
@@ -439,7 +439,11 @@ def home(conn, user, aid):
     can_send = bool(slides_info) and record['initiator_id'] == user['id'] and status in ('draft', 'changes_requested')
     unit = _unit(conn, record['unit_id'])
     section = _unit(conn, record['section_id'])
+    # Everyone may read the advisory; only people the Slides file is shared with get its button.
+    me = _user_address(conn, user)
+    shared = editable or bool(me and me in {e for people in people_for(conn, aid).values() for e in people})
     return {'record': dict(record, status=status, revision=visible['revision']), 'details': stored, 'steps': STEPS,
+            'slides_shared': shared,
             'step': step, 'slides': slides_info, 'editable': editable, 'headline': headline, 'next_line': next_line,
             'division': unit, 'section': section, 'initiator': initiator, 'reviewed': reviewed, 'can_send': can_send,
             'resubmit': bool(revision) and status in ('draft', 'changes_requested'),

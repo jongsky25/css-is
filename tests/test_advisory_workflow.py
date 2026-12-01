@@ -82,11 +82,13 @@ def test_visibility_counts_and_current_actor(drafts):
     assert aw.list_visible(c,users[0],unit_id=other)['total']==0
     # users[1] is a Super Administrator: owner decision (Nov 25, 2026) lets it see every advisory.
     assert aw.list_visible(c,users[1])['total']==1 and aw.get_visible(c,users[1],first['id'])['id']==first['id']
+    # Owner decision (Dec 1, 2026): everyone signed in can read every advisory; acting still needs access.
     for user in users[2:]:
-        assert aw.list_visible(c,user)['total']==0
+        assert aw.list_visible(c,user)['total']==1 and aw.get_readable(c,user,first['id'])['id']==first['id']
+        assert aw.artifact(c,user,first['id'],first['current_revision'],'pdf').startswith(b'%PDF-')
+        assert aw.history(c,user,first['id'])
+        assert not aw.can_view_workings(c,user,aw.get_readable(c,user,first['id']))
         with pytest.raises(permissions.Denied): aw.get_visible(c,user,first['id'])
-        with pytest.raises(permissions.Denied): aw.artifact(c,user,first['id'],first['current_revision'],'pdf')
-        with pytest.raises(permissions.Denied): aw.history(c,user,first['id'])
     c.execute('UPDATE admin_user SET active=0 WHERE id=?',(users[0]['id'],));c.commit()
     with pytest.raises(permissions.Denied):aw.get_visible(c,{**users[0],'active':1,'role':'admin'},first['id'])
 
@@ -195,7 +197,7 @@ def test_filtered_register_pages_share_visibility_and_total(drafts):
     filtered=aw.list_visible(c,users[0],unit_id=unit)
     assert filtered['total']==1 and [r['id'] for r in filtered['items']]==[first['id']]
     c.execute('DELETE FROM document_access WHERE document_id=?',(second['document_id'],));c.commit()
-    assert aw.list_visible(c,users[0])['total']==1
+    assert aw.list_visible(c,users[0])['total']==2                  # still listed: everyone can read (Dec 1, 2026)
     with pytest.raises(permissions.Denied):aw.get_visible(c,users[0],second['id'])
     vid=c.execute('SELECT version_id FROM advisory_revision WHERE id=?',(first['current_revision'],)).fetchone()[0]
     with pytest.raises(sqlite3.IntegrityError):c.execute("UPDATE document_file_version SET fingerprint='changed' WHERE id=?",(vid,))

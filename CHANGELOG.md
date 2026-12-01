@@ -1,3 +1,7 @@
+## 10.59 — December 1, 2026
+
+- Spot Feedback #231 (owner's verbal comment) and owner instruction (Dec 1): everyone can view draft and final advisories. New `advisory_workflow.get_readable` lets any active signed-in account read an advisory, its saved copies and its history; `list_visible` and `advisory_distribution.issued_for_user` no longer filter by Documents access, and any live issued file opens for everyone. `get_visible` (Documents access) still gates every action, and the old-editor edit form at `/activities/{token}/advisory/draft` keeps it too. People without Documents access do not see the review discussion or delivery details (`can_view_workings`), and get the "Open in Google Slides" button only when the file is shared with them. A draft with no review copy shows its details instead. The Slides file's own sharing is unchanged. No schema change. Plan: `docs/ADVISORY_VIEW_ALL_PLAN.md`.
+
 ## 10.58 — November 26, 2026
 
 - Field report (Nov 26): a section manager clicked another section's activity on the home "Ongoing — CSS collecting" feed and landed on an empty Monitor. The home feeds list every bureau activity, but the roster opens only for its creator, an admin or the organising team (`activity_permissions.can_manage`). Upcoming/Ongoing rows now link only when the viewer may open them (`can_open`, computed in `home()`; `ongoing_invited` rows now carry `event_id`). The roster redirect goes to `/monitor?flash=not_yours`, which says why. No schema change.
