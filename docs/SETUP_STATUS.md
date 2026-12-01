@@ -1,4 +1,4 @@
-## Everyone can view advisories: candidate 10.59 — December 1, 2026
+## Everyone can view advisories: 10.59 live — December 1, 2026
 
 Owner pulled open Spot Feedback (21 open, all New) and added a verbal comment as #231: draft
 advisories should be viewable to everyone. Owner then said "show everyone the draft and final
@@ -11,8 +11,12 @@ the Slides file with all staff, so every active office-domain account is a viewe
 (no Apps Script change; older advisories pick this up at their next step). No schema change.
 Verification: advisory suites 123 passed, 1 browser test skipped (Chromium build missing in this
 container); calendar link, two Directors, documents routes and release checks 89 passed; release metadata OK.
-Next: CI on the PR; merge/release only on owner instruction. Open Spot Feedback #226/#227
-(advisory 4 sharing and empty content) are still to be looked at.
+Owner said "merge when ready": PR #656 merged at 06526be after all required checks passed.
+**10.59 is live**: deployment run 46625234846 succeeded (all checks, deploy step) and the live
+/login shows v10.59 (11:32 UTC).
+Next: preparers of older Slides advisories (e.g. advisory 4) press "Share with everyone" or wait
+for the next step. Open Spot Feedback #226/#227 (advisory 4 sharing and empty content) and
+#231 (this request; mark Done on the board) remain for the owner to choose.
 
 ## Travel reviewers can open the papers: candidate 10.56 — November 25, 2026
 
