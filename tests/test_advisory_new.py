@@ -42,7 +42,12 @@ class FakeRelay:
             n = fields["request_id"].split("-")[1]
             return gdocs_relay.RelayResult(True, data={"id": f"SLIDES{n:0>20}", "url": f"https://docs.google.com/presentation/d/x{n}/edit",
                                                        "name": fields["title"], "version": "2", "unfilled": ["venue"], "qr": "placed"})
+        if action == "advisory_access":
+            return gdocs_relay.RelayResult(True, data={"changed": []})
         return gdocs_relay.RelayResult(False, error="unknown_action")
+
+    def shared(self):
+        return [f for a, f in self.calls if a == "advisory_access"]
 
     def created(self):
         return [f for a, f in self.calls if a == "advisory_create"]
@@ -112,6 +117,9 @@ def test_activity_advisory_is_created_with_a_slides_file_shared_with_the_section
     assert 'value="JOAS Batch 2"' in page.text and "/advisories/designs/1.png" in page.text
     assert f'<option value="{flow["division"]}" selected' in page.text          # owning division guessed from my section
     data = details_form(page)
+    st.create_admin_user(c, "pat@doh.gov.ph", "h", "s", "viewer", active=True)
+    st.create_admin_user(c, "kim@gmail.com", "h", "s", "viewer", active=True)
+    st.create_admin_user(c, "left@doh.gov.ph", "h", "s", "viewer", active=False); c.commit()
     made = manager.post("/advisories/new", data=data, follow_redirects=False)
     assert made.status_code == 303 and made.headers["location"].endswith("?made=1")
     record = aw.for_event(c, ev["id"])
@@ -121,6 +129,12 @@ def test_activity_advisory_is_created_with_a_slides_file_shared_with_the_section
     assert sent["variant"] == 2 and sent["fields"]["number"] == record["number"]
     assert sent["editors"] == ["mara@doh.gov.ph", "sam@doh.gov.ph"]             # no archived or outside people
     assert sent["fields"]["link"].endswith(f"/e/{ev['event_token']}") and "qr_png_b64" in sent
+    # Owner decision (Dec 1, 2026): right after it is made, every office account can view the file.
+    access = flow["relay"].shared()[-1]
+    assert access["editors"] == sent["editors"]
+    assert access["readers"] == ["pat@doh.gov.ph"]                              # not gmail, not inactive, not editors twice
+    stored = c.execute("SELECT slides_json FROM advisory_record WHERE id=?", (record["id"],)).fetchone()[0]
+    assert '"everyone":1' in stored.replace(" ", "")
     home = manager.get(made.headers["location"])
     assert "Open in Google Slides" in home.text and "Advisory created" in home.text
     assert "left empty: venue" in home.text and 'aria-current="step">Draft' in home.text
@@ -149,8 +163,19 @@ def test_general_advisory_needs_no_activity_and_appears_in_the_register(flow, ma
     assert "qr_png_b64" not in flow["relay"].created()[0]                       # no link, no QR
     register = manager.get("/advisories")
     assert "Office closed on Friday" in register.text and "General" in register.text
-    assert f"/advisories/{aid}" not in encoder.get("/advisories").text          # private to those preparing it
-    assert encoder.get(f"/advisories/{aid}").status_code == 404
+    # Owner decision (Dec 1, 2026): everyone signed in can view drafts, read-only.
+    assert f"/advisories/{aid}" in encoder.get("/advisories").text
+    page = encoder.get(f"/advisories/{aid}")
+    assert page.status_code == 200 and "Office closed on Friday" in page.text and "Draft details" in page.text
+    assert "Open in Google Slides" not in page.text and "Send to Division Chief" not in page.text
+    # Viewing grants nothing else: every action is still refused.
+    for path, data in ((f"/advisories/{aid}/send", {"operation_key": str(uuid.uuid4())}),
+                       (f"/advisories/{aid}/access", {}), (f"/advisories/{aid}/slides", {}),
+                       (f"/advisories/{aid}/actions", {"action": "cancel", "reason": "x", "expected_revision": "1",
+                                                     "operation_key": str(uuid.uuid4())})):
+        assert encoder.post(path, data=data, follow_redirects=False).status_code in (403, 404, 409, 422)
+    assert flow["c"].execute("SELECT status FROM document d JOIN advisory_record a ON a.document_id=d.id WHERE a.id=?",
+                             (aid,)).fetchone()[0] == "draft"
     assert admin.get(f"/advisories/{aid}").status_code == 200                   # the Super Administrator sees all
 
 
@@ -183,6 +208,20 @@ def test_mistakes_keep_what_was_typed_and_say_how_to_fix_them(flow, manager):
         assert message in unescape(reply.text) and "Keep my words" in reply.text
         assert "Go to it" in reply.text
     assert flow["c"].execute("SELECT COUNT(*) FROM advisory_record").fetchone()[0] == 0
+
+
+def test_an_older_file_offers_share_with_everyone_to_its_preparer(flow, manager, encoder):
+    page = manager.get("/advisories/new/details?kind=general")
+    aid = manager.post("/advisories/new", data=details_form(page), follow_redirects=False).headers["location"].split("/")[2].split("?")[0]
+    c = flow["c"]                                                               # as if made before Dec 1, 2026
+    info = c.execute("SELECT slides_json FROM advisory_record WHERE id=?", (aid,)).fetchone()[0]
+    c.execute("UPDATE advisory_record SET slides_json=? WHERE id=?", (info.replace('"everyone":1', '"old":1'), aid)); c.commit()
+    assert "Share with everyone" in manager.get(f"/advisories/{aid}").text
+    assert "Share with everyone" not in encoder.get(f"/advisories/{aid}").text
+    before = len(flow["relay"].shared())
+    assert manager.post(f"/advisories/{aid}/access", follow_redirects=False).headers["location"] == f"/advisories/{aid}"
+    assert len(flow["relay"].shared()) == before + 1
+    assert "Share with everyone" not in manager.get(f"/advisories/{aid}").text
 
 
 def test_relay_failure_leaves_a_try_again_button_that_makes_one_file(flow, manager, viewer):

@@ -46,11 +46,12 @@ def test_form_save_replay_history_and_public_boundaries(draft_route,manager,view
     assert manager.get(f"/activities/{ev['event_token']}/advisory/file.png",follow_redirects=True).status_code==200
     assert client.get(f"/e/{ev['event_token']}/advisory.png").status_code==404
     assert manager.post(f"/activities/{ev['event_token']}/advisory/publish",data={'publish':'1'}).status_code==409
-    for unauthorized in (viewer,):
-        assert unauthorized.get(location).status_code==404
-        assert unauthorized.get(location+'/history').status_code==404
-        assert unauthorized.get(pdf).status_code==404
-        assert location not in unauthorized.get('/advisories').text
+    # Owner decision (Dec 1, 2026): every signed-in account can view draft and final advisories.
+    for reader in (viewer,):
+        assert reader.get(location).status_code==200
+        assert reader.get(location+'/history').status_code==200
+        assert reader.get(pdf).content.startswith(b'%PDF-')
+        assert location in reader.get('/advisories').text
     # Owner decision (Nov 25, 2026): the Super Administrator can see every advisory to check them.
     assert admin.get(location).status_code==200 and admin.get(location+'/history').status_code==200
     assert admin.get(pdf).status_code==200 and location in admin.get('/advisories').text
@@ -109,7 +110,8 @@ def test_rendered_artifacts_fit_bound(draft_route,manager):
 def test_a_hidden_private_draft_shows_a_page_to_browsers_and_plain_text_to_scripts(draft_route,manager,viewer):
     c,user,unit,ev,url=draft_route
     location=manager.post(url,data=form(manager.get(url),unit),follow_redirects=False).headers['location']
-    hidden=viewer.get(url)                                                         # someone else's private draft
+    hidden=viewer.get(url)                       # the edit form stays private; the advisory page is open to all (Dec 1, 2026)
+    assert viewer.get(location).status_code==200
     assert hidden.status_code==404 and hidden.headers['content-type'].startswith('text/plain')
     page=viewer.get(url,headers={'accept':'text/html,application/xhtml+xml'})
     assert page.status_code==404 and page.headers['content-type'].startswith('text/html')

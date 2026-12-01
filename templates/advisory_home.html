@@ -16,7 +16,7 @@
 <p><strong>{{ headline }}</strong>{% if next_line %} {{ next_line }}{% endif %}</p>
 
 <div class="adv-main">
-{% if slides %}
+{% if slides and slides_shared %}
   <a class="btn{% if not editable %} ghost{% endif %}" href="{{ slides.url }}" target="_blank" rel="noopener">Open in Google Slides</a>
 {% elif editable %}
   <form method="post" action="/advisories/{{ record.id }}/slides"><button class="btn" type="submit">Try again</button></form>
@@ -56,6 +56,15 @@
 </form>
 {% endif %}
 
+{% if not reviewed and not share and not slides_shared %}
+<div class="adv-card"><h2>Draft details</h2>
+<p class="hint" style="margin-top:0">This draft has not been sent for review yet, so there is no copy of the slide to show. These are the details it was started with.</p>
+<dl class="adv-details">
+{% for key, label in [('title','Title'),('dates','When'),('venue','Where'),('message','Message'),('attention','For the attention of'),('contact','Contact')] %}{% if details.get(key) %}<dt>{{ label }}</dt><dd style="white-space:pre-line">{{ details.get(key) }}</dd>{% endif %}{% endfor %}
+</dl>
+</div>
+{% endif %}
+
 {% if reviewed and not share %}
 <div class="adv-card"><h2>The copy {{ 'being reviewed' if record.status == 'in_review' else 'last sent for review' if record.status in ('draft','changes_requested') else 'that was approved' }}</h2>
 <a href="/advisories/{{ record.id }}/revisions/{{ reviewed.id }}/file.pdf" target="_blank" rel="noopener"><img src="/advisories/{{ record.id }}/revisions/{{ reviewed.id }}/file.png" alt="The advisory as sent for review" style="width:100%;height:auto;border:1px solid var(--line);border-radius:6px"></a>
@@ -68,6 +77,8 @@
 
 {% if slides and slides.access and slides.access != 'ok' %}
 <form method="post" action="/advisories/{{ record.id }}/access" class="adv-note"><p style="margin-top:0">Who can edit the Google Slides file may be out of date.</p><button class="btn ghost" type="submit">Update access</button></form>
+{% elif slides and can_update_access and not slides.everyone %}
+<form method="post" action="/advisories/{{ record.id }}/access" class="adv-note"><p style="margin-top:0">Everyone in the office can now view advisories. Share this Google Slides file with them (view only).</p><button class="btn ghost" type="submit">Share with everyone</button></form>
 {% endif %}
 
 {% if review %}{% with record = record %}{% include 'advisory_review.html' %}{% endwith %}{% endif %}
