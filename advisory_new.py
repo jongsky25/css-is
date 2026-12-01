@@ -444,6 +444,7 @@ def home(conn, user, aid):
     shared = editable or bool(me and me in {e for people in people_for(conn, aid).values() for e in people})
     return {'record': dict(record, status=status, revision=visible['revision']), 'details': stored, 'steps': STEPS,
             'slides_shared': shared,
+            'can_update_access': can_edit(conn, user, record),
             'step': step, 'slides': slides_info, 'editable': editable, 'headline': headline, 'next_line': next_line,
             'division': unit, 'section': section, 'initiator': initiator, 'reviewed': reviewed, 'can_send': can_send,
             'resubmit': bool(revision) and status in ('draft', 'changes_requested'),
@@ -531,8 +532,18 @@ def send_for_review(conn, user, aid, *, reason, operation_key, snapshot=None, ac
     return sync_access(conn, user, aid, setter=access)
 
 
+def everyone(conn):
+    """Office addresses of every active account: they can all view advisory files (owner decision, Dec 1, 2026).
+    Addresses outside the office domain are left out, as the relay refuses them."""
+    domain = (st.get_setting(conn, 'advisory.slides_domain') or 'doh.gov.ph').casefold()
+    found = sorted({a for a in (_user_address(conn, u) for u in rows(conn, 'SELECT id,username,rp_id FROM admin_user WHERE active=1'))
+                    if a and a.endswith('@' + domain)})
+    return found[:slides.MAX_PEOPLE]
+
+
 def people_for(conn, aid):
-    """Who should be able to do what with the Slides file, from the advisory's current stage."""
+    """Who should be able to do what with the Slides file, from the advisory's current stage.
+    Everyone else in the office can view it."""
     record = _record(conn, aid)
     status = conn.execute('SELECT status FROM document WHERE id=?', (record['document_id'],)).fetchone()[0]
     team = [p['email'] for p in section_people(conn, _unit(conn, record['section_id'])) if p['email']]
@@ -547,10 +558,14 @@ def people_for(conn, aid):
                 reviewers.append(_user_address(conn, account))
     team = [e for e in team if e]; reviewers = [e for e in reviewers if e]
     if status in ('draft', 'changes_requested'):
-        return {'editors': team, 'commenters': reviewers, 'readers': []}
-    if status == 'in_review':
-        return {'editors': [], 'commenters': team + reviewers, 'readers': []}
-    return {'editors': [], 'commenters': [], 'readers': team + reviewers}
+        want = {'editors': team, 'commenters': reviewers, 'readers': []}
+    elif status == 'in_review':
+        want = {'editors': [], 'commenters': team + reviewers, 'readers': []}
+    else:
+        want = {'editors': [], 'commenters': [], 'readers': team + reviewers}
+    listed = set(want['editors']) | set(want['commenters']) | set(want['readers'])
+    want['readers'] = want['readers'] + [e for e in everyone(conn) if e not in listed][:slides.MAX_PEOPLE - len(want['readers'])]
+    return want
 
 
 def sync_access(conn, user, aid, *, setter=None):
@@ -563,6 +578,8 @@ def sync_access(conn, user, aid, *, setter=None):
     result = (setter or slides.set_access)(record['slides_file_id'], domain=domain, **want)
     info = json.loads(record['slides_json'])
     info['access'] = 'ok' if result.ok else result.error[:80]
+    if result.ok:
+        info['everyone'] = 1        # shared with every office account at least once (Dec 1, 2026)
     with transaction(conn):
         conn.execute('UPDATE advisory_record SET slides_json=? WHERE id=?', (aw.encoded(info), aid))
     return '' if result.ok else ('The advisory moved on, but who can edit the Slides file could not be updated. '

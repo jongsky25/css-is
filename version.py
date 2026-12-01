@@ -31,6 +31,7 @@ CHANGELOG = [
             "A draft that has not been sent for review shows its details until a copy of the slide is taken.",
             "Viewing does not let anyone edit, review, approve or issue; those steps are unchanged.",
             "Issued advisories now lists every advisory that is currently issued.",
+            "Staff with an office email can also open each advisory's Google Slides file to view it.",
         ],
     },
     {

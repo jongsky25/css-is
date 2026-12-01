@@ -25,13 +25,21 @@ plan first then execute".
    details (title, dates, venue, message, attention, contact). The "Open in Google Slides" button
    is shown only to people the file is shared with. Without the button, others would land on
    Google's "request access" page.
-5. No schema change and no Apps Script change. No public (signed-out) page.
+5. No schema change. No public (signed-out) page.
+6. Owner answers (Dec 1): agreed to replace the November 25 rule, and said yes to sharing the
+   Google Slides file with all staff. Every active account with an office-domain address is now
+   a viewer of the file, and the people preparing and reviewing it keep their stage-based edit or
+   comment access. The file is shared as soon as it is made and again at every step. The relay
+   already supports this (`advisory_access`, no notification emails, up to 200 people per list),
+   so no Apps Script change is needed.
 
 ## Limits
 
-1. The Google Slides file itself stays shared by stage, as before. Sharing it with every staff
-   member in Drive would need a relay change and many Drive shares. Do that only if the owner asks.
-2. This reverses part of the November 25 decision ("the Super Administrator can view every
+1. Accounts without an office-domain address (for example Gmail) cannot be given Drive access by
+   the relay; they read the advisory in Office Connect instead.
+2. Advisories made before this release get the wider sharing at their next step (sent, returned,
+   approved, issued). Until then their preparers see a "Share with everyone" button.
+3. This reverses part of the November 25 decision ("the Super Administrator can view every
    advisory"). Every account can now view them.
 
 ## Verification

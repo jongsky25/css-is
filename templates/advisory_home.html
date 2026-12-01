@@ -77,6 +77,8 @@
 
 {% if slides and slides.access and slides.access != 'ok' %}
 <form method="post" action="/advisories/{{ record.id }}/access" class="adv-note"><p style="margin-top:0">Who can edit the Google Slides file may be out of date.</p><button class="btn ghost" type="submit">Update access</button></form>
+{% elif slides and can_update_access and not slides.everyone %}
+<form method="post" action="/advisories/{{ record.id }}/access" class="adv-note"><p style="margin-top:0">Everyone in the office can now view advisories. Share this Google Slides file with them (view only).</p><button class="btn ghost" type="submit">Share with everyone</button></form>
 {% endif %}
 
 {% if review %}{% with record = record %}{% include 'advisory_review.html' %}{% endwith %}{% endif %}

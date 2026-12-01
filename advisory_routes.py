@@ -235,7 +235,8 @@ def make_router(templates, get_conn, base_url, db_path=None):
                                     status=409 if isinstance(error,documents.Conflict) else 422)
             try:
                 new_flow.make_file(conn,user,aid,base_url=base_url(request))
-                return RedirectResponse(f'/advisories/{aid}?made=1',status_code=303)
+                warning=new_flow.sync_access(conn,user,aid)          # share the new draft with everyone (view only)
+                return RedirectResponse(f'/advisories/{aid}?made=1'+('&access=0' if warning else ''),status_code=303)
             except ValueError:
                 return RedirectResponse(f'/advisories/{aid}?made=0',status_code=303)
         except ValueError as error: return failure(error,request)
@@ -251,7 +252,8 @@ def make_router(templates, get_conn, base_url, db_path=None):
             except permissions.Denied: raise
             except ValueError:
                 return RedirectResponse(f'/advisories/{advisory_id}?made=0',status_code=303)
-            return RedirectResponse(f'/advisories/{advisory_id}?made=1',status_code=303)
+            warning=new_flow.sync_access(conn,user,advisory_id)      # share the new draft with everyone (view only)
+            return RedirectResponse(f'/advisories/{advisory_id}?made=1'+('&access=0' if warning else ''),status_code=303)
         except ValueError as error: return failure(error,request)
         finally: conn.close()
 
