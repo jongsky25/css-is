@@ -5,8 +5,10 @@
 Candidate **10.63** on `claude/wizardly-einstein-er26o6`: unowned bureau activities stay on their
 creator's Monitor and the Create form defaults to the creator's section (#224/#225); refused management
 actions say why (#210/#211, not reproducible now); inline Save view and Copy link (#217). No schema change.
-Next: CI on the PR; release only on owner instruction; afterwards mark #210, #211, #217, #224 and #225
-Done and ask the #210/#211 reporter to retry.
+Owner said "merge when ready": PR #661 merged at 418ef9c; **10.63 is live** (deployment run 46961353116,
+live /login v10.63, 21:49 UTC). #210, #211, #217, #224, #225 marked Done with replies (#210/#211 asked to retry).
+Open feedback: #212, #214, #215, #216, #218, #220, #221, #222, #230, and new #232 (advisory 4: "make it again"
+and a way back to the page where its content is typed). Next: owner chooses which to take on.
 
 ## Advisory email switch: candidate 10.62 — December 2, 2026
 
