@@ -180,8 +180,8 @@ def execute(conn,operation,*,token,reconcile=False):
         if not live(conn,issue):
             jobs.failed(conn,operation,token,'failed',blocked=True,note='This issue is cancelled or superseded.');return {'state':'failed'}
         d.get(conn,user,job['document_id']);d.require(can_issue(conn,user,record));work.writable(conn)
-        if st.get_setting(conn,'documents.sending_enabled','0')!='1' or not st.email_feature_enabled(conn,'document_dispatch'):
-            raise ValueError('Document sending is disabled.')
+        if not review.sending_allowed(conn) or not st.email_feature_enabled(conn,'document_dispatch'):
+            raise ValueError('Advisory emails are switched off.')
         if not mailer.email_configured():
             jobs.failed(conn,operation,token,'failed',blocked=True,note='Email transport is not configured.');return {'state':'failed'}
         pdf=aw.artifact(conn,user,record['id'],issue['revision_id'],'pdf')

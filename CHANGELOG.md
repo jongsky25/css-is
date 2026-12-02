@@ -1,3 +1,7 @@
+## 10.62 — December 2, 2026
+
+- Owner decision (Dec 2): live "Document sending" was Disabled and the app has no control to enable it (deliberately off until delivery testing), so neither 10.60's step emails nor issued-advisory copies could go out. New Super-Administrator-only switch `advisory.emails_enabled` on /admin/email ("Advisory emails"), enabled only after "Send me a test" (`/admin/email/advisory-test`, records `advisory.emails_test_at`). `advisory_review.sending_allowed` gates advisory step notices (`documents_notify.deliver`) and issued-copy dispatch (`advisory_distribution.execute`); other Documents notices still need `documents.sending_enabled`. A scheduler tick (`_advisory_email_tick`) sends pending advisory notices within minutes instead of at the 7 a.m. sweep. Both switches are audited. No schema change.
+
 ## 10.61 — December 2, 2026
 
 - Spot feedback #223: the Post Travel Report's day lines are refilled from the itinerary when emptied, so a day could not be dropped. Each day now has "Leave this day out of the report" (`texts.day_skip`, ISO dates, validated in `travel_docs`; `_report_days` skips them and never returns an empty report). Itinerary entries were already removable.

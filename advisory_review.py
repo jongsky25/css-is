@@ -193,6 +193,20 @@ def mutate(conn,user,advisory_id,revision,action,data):
         return aw.get_visible(conn,user,record['id'])
 
 
+# Owner decision (Dec 2, 2026): advisory emails (step emails and issued copies) have their own switch, which
+# only the Super Administrator turns on, so they can go out while other Documents sending stays off.
+EMAIL_SETTING='advisory.emails_enabled'
+
+
+def emails_on(conn):
+    return st.get_setting(conn,EMAIL_SETTING,'0')=='1'
+
+
+def sending_allowed(conn):
+    """Advisory emails may go out: Documents sending is on, or the advisory email switch is."""
+    return st.get_setting(conn,'documents.sending_enabled','0')=='1' or emails_on(conn)
+
+
 # Steps that also tell everyone involved (owner decision, Dec 2, 2026): the preparer, their section, the
 # Division Chief and the Director each get an email at every step, naming who acted.
 FYI_STEPS={'advisory_created','advisory_submitted','advisory_rerouted','advisory_endorsed','advisory_returned',
