@@ -44,6 +44,8 @@ class FakeRelay:
                                                        "name": fields["title"], "version": "2", "unfilled": ["venue"], "qr": "placed"})
         if action == "advisory_access":
             return gdocs_relay.RelayResult(True, data={"changed": []})
+        if action == "advisory_fill":
+            return gdocs_relay.RelayResult(True, data={"id": fields["file_id"], "body": "placed", "version": "3"})
         return gdocs_relay.RelayResult(False, error="unknown_action")
 
     def shared(self):
@@ -149,7 +151,10 @@ def test_activity_advisory_is_created_with_a_slides_file_shared_with_the_section
         made.headers["location"].split("?")[0]
     again = manager.get(f"/advisories/new/details?kind=activity&event={ev['event_token']}", follow_redirects=False)
     assert again.status_code == 303
-    assert c.execute("SELECT COUNT(*) FROM document_notice").fetchone()[0] == 0
+    # Dec 2, 2026: everyone involved hears that a draft was started; here that is the section mate (Sam).
+    notices = c.execute("SELECT kind,user_id FROM document_notice").fetchall()
+    sam = c.execute("SELECT id FROM admin_user WHERE rp_id=(SELECT id FROM resource_person WHERE email='sam@doh.gov.ph')").fetchone()[0]
+    assert [tuple(n) for n in notices] == [("advisory_fyi:created", sam)]
 
 
 def test_general_advisory_needs_no_activity_and_appears_in_the_register(flow, manager, admin, encoder):
@@ -257,3 +262,23 @@ def test_numbers_continue_the_day_count_across_old_and_new_records(flow):
     c.execute("INSERT INTO event_advisory(event_id,number,seq_date,seq,headline,created_by,created_at,updated_by,updated_at) "
               "VALUES (?,?,?,?,?,?,?,?,?)", (flow["ev"]["id"], "2026-1124-004", day.isoformat(), 4, "Old", "x", "t", "x", "t"))
     assert new_flow._reserve_number(c, day) == "2026-1124-005"
+
+
+def test_designs_are_labelled_and_a_blank_one_offers_fill_in_my_text(flow, manager, encoder):
+    page = manager.get("/advisories/new/details?kind=general")
+    assert "Blank layout: your text is added in the middle to start" in page.text   # the fake designs lack {{message}}
+    data = details_form(page)
+    data["message"] = "Bring your ID."
+    made = manager.post("/advisories/new", data=data, follow_redirects=False)
+    aid = made.headers["location"].split("/")[2].split("?")[0]
+    sent = flow["relay"].created()[-1]
+    assert "Bring your ID." in sent["body_text"] and not sent["body_text"].startswith(data["title"])  # title has a space
+    home = manager.get(f"/advisories/{aid}")
+    assert "Fill in my text" in home.text                                        # the fake relay is older: no body placed
+    assert "Fill in my text" not in encoder.get(f"/advisories/{aid}").text
+    assert encoder.post(f"/advisories/{aid}/fill", follow_redirects=False).status_code == 404
+    done = manager.post(f"/advisories/{aid}/fill", follow_redirects=False)
+    assert done.status_code == 303 and done.headers["location"].endswith("?filled=1")
+    assert [f["body_text"] for a, f in flow["relay"].calls if a == "advisory_fill"] == [sent["body_text"]]
+    after = manager.get(done.headers["location"])
+    assert "Your text was added to the slide" in after.text and "Fill in my text" not in after.text

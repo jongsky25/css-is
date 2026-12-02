@@ -1,3 +1,19 @@
+## Advisory fill-in, named reviewers, step emails: candidate 10.60 — December 2, 2026
+
+Spot Feedback #226/#227 investigated read-only: advisory 4's details were saved, but Designs 2–4 in
+the Slides master have only `{{number}}`, so its text went nowhere. Owner decisions (Dec 2): keep all
+designs and strengthen the fill-in; name whose Chief and Director reviewed; they can comment from
+creation and approve after sending (recommendation); everyone involved is emailed at each step
+(recommendation). Plan: [ADVISORY_REVIEW_NOTICES_PLAN.md](ADVISORY_REVIEW_NOTICES_PLAN.md).
+Candidate **10.60** on `claude/wizardly-einstein-er26o6`: relay script version 2 (text box on blank
+designs; `advisory_fill`), "Fill in my text" button, labelled designs, named Chief/Director and
+decisions, comment access from creation, step emails. No schema change.
+Verification: 627 passed, 1 browser test skipped (Chromium missing here); script syntax checked with
+node; release metadata OK.
+Next: CI on the PR; release only on owner instruction. After release the owner pastes script
+version 2 and deploys a new version (setup guide), then advisory 4's preparer presses "Fill in my
+text". Check the Documents sending switch is on, or no emails go out.
+
 ## Everyone can view advisories: 10.59 live — December 1, 2026
 
 Owner pulled open Spot Feedback (21 open, all New) and added a verbal comment as #231: draft

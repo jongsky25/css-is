@@ -43,7 +43,7 @@
 <div class="adv-designs">{% for d in designs %}
 <label class="adv-design"><input type="radio" name="variant" value="{{ d.variant }}" {% if v.variant == d.variant|string %}checked{% endif %} required>
 {% if d.has_png %}<img src="/advisories/designs/{{ d.variant }}.png" alt="" loading="lazy" width="320" height="453">{% endif %}
-<span>Design {{ d.variant }}</span></label>{% endfor %}</div>
+<span>Design {{ d.variant }}<br><small class="hint">{{ 'Filled in for you' if d.fills_in else 'Blank layout: your text is added in the middle to start' }}</small></span></label>{% endfor %}</div>
 {% else %}<p class="adv-note">{{ designs_error or 'The advisory designs could not be loaded.' }}</p>{% endif %}
 </fieldset>
 

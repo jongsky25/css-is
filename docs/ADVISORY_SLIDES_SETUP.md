@@ -51,6 +51,22 @@ users. The new advisory pages arrive in a later update.
 
 To start over, delete the `TPL_advisory` property and run `makeAdvisoryTemplate` again.
 
+## Update to script version 2 (10.60, December 2026)
+
+Version 2 adds the advisory's text to designs that have no `{{title}}`/`{{message}}` spaces (one text
+box in the middle of the slide, which people can move or restyle), and powers the "Fill in my text"
+button on older advisories. To install it:
+
+1. Sign in as the office mailbox, open the travel documents Apps Script project, open
+   `advisory_slides`, select all, and paste in the new `apps_script/advisory_slides.gs`. Save.
+2. Deploy, Manage deployments, edit, New version, Deploy. The `/exec` URL stays the same and no new
+   permission is needed.
+3. Check: start a test advisory on a blank design (Design 2, 3 or 4). Its Slides file should open with
+   your text in the middle. Cancel the test advisory afterwards.
+
+Until this is done, blank designs still open blank, and "Fill in my text" says the Google script needs
+its December update. Design 1 and everything else work as before.
+
 ## How it is protected
 
 - It uses the same signed requests as travel: nothing happens without the Space's signature.

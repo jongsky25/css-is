@@ -210,6 +210,34 @@ def details(form, *, kind, variants):
     return out
 
 
+# ---- designs without {{spaces}}: the text goes in as one starting text box (relay version 2) ----
+
+_BODY_ORDER = ('title', 'dates', 'venue', 'attention', 'message', 'contact', 'link')
+
+
+def placeholders_of(conn, variant):
+    found = conn.execute('SELECT placeholders_json FROM advisory_template_cache WHERE variant=?', (variant,)).fetchone()
+    return set(json.loads(found[0])) if found else None
+
+
+def fills_in(placeholders):
+    """True when a design has spaces for the main text, so Office Connect fills it in place."""
+    return bool(placeholders) and {'title', 'message'} <= set(placeholders)
+
+
+def body_text(stored, link, placeholders):
+    """The details this design has no {{space}} for, as plain lines for one text box. '' when nothing is left over."""
+    have = set(placeholders or ())
+    values = {**{k: stored.get(k) or '' for k in _BODY_ORDER}, 'link': link or stored.get('link') or ''}
+    lines = []
+    for key in _BODY_ORDER:
+        value = str(values[key]).strip()
+        if not value or key in have:
+            continue
+        lines.append({'attention': 'ATTENTION: ', 'contact': 'For queries or concerns: ', 'link': 'Link: '}.get(key, '') + value)
+    return '\n\n'.join(lines)[:slides.MAX_BODY]
+
+
 # ---- template designs (cached thumbnails) ----
 
 def designs(conn, *, refresh=False, fetch=None):
@@ -218,11 +246,13 @@ def designs(conn, *, refresh=False, fetch=None):
                         'FROM advisory_template_cache ORDER BY variant')
     fresh = bool(cached) and _age_seconds(cached[0]['fetched_at']) < THUMB_MAX_AGE_SECONDS
     if cached and fresh and not refresh:
-        return [dict(c, placeholders=json.loads(c['placeholders_json'])) for c in cached], ''
+        return [dict(c, placeholders=json.loads(c['placeholders_json']), fills_in=fills_in(json.loads(c['placeholders_json'])))
+                for c in cached], ''
     result = (fetch or (lambda: slides.info(thumbnails=True)))()
     if not result.ok:
         if cached:     # keep showing the last known designs rather than blocking people
-            return [dict(c, placeholders=json.loads(c['placeholders_json'])) for c in cached], ''
+            return [dict(c, placeholders=json.loads(c['placeholders_json']), fills_in=fills_in(json.loads(c['placeholders_json'])))
+                    for c in cached], ''
         return [], slides.describe(result.error)
     now = tz.now_iso()
     with transaction(conn):
@@ -230,7 +260,7 @@ def designs(conn, *, refresh=False, fetch=None):
         for v in result.value:
             conn.execute('INSERT INTO advisory_template_cache VALUES (?,?,?,?,?)',
                          (v['variant'], v['slide_id'], json.dumps(v['placeholders']), v['png'] or None, now))
-    return [dict(v, has_png=bool(v['png'])) for v in result.value], ''
+    return [dict(v, has_png=bool(v['png']), fills_in=fills_in(v['placeholders'])) for v in result.value], ''
 
 
 def _age_seconds(stamp):
@@ -370,20 +400,68 @@ def make_file(conn, user, aid, *, base_url='', create=None):
     values = slides.fields(number=record['number'], title=stored['title'], dates=stored['dates'], venue=stored['venue'],
                            message=stored['message'], attention=stored['attention'], contact=stored['contact'], link=link)
     domain = st.get_setting(conn, 'advisory.slides_domain') or 'doh.gov.ph'
+    # A design without spaces for the text still starts with the text on it (one text box), not blank.
+    spaces = placeholders_of(conn, int(stored['variant']))
+    extra = {} if spaces is None else {'body_text': body_text(stored, link, spaces)}
+    extra = {k: v for k, v in extra.items() if v}
     result = (create or slides.create)(request_id=f'advisory-{aid}-create', folder_key=f'advisory-{aid}',
                                        variant=int(stored['variant']), title=f"{record['number']} {stored['title']}",
-                                       values=values, link=link, editors=[e for e in editors if e], domain=domain)
+                                       values=values, link=link, editors=[e for e in editors if e], domain=domain, **extra)
     with transaction(conn):
         if result.ok:
             made = result.value
             info = {'id': made.id, 'url': made.url, 'version': made.version, 'qr': made.qr,
                     'unfilled': [PLAIN_NAMES.get(k, k.replace('_', ' ')) for k in made.unfilled if k != 'qr' or made.qr == 'none']}
+            if extra:
+                info['body'] = 'placed' if getattr(made, 'body', '') == 'placed' else 'missing'
             conn.execute('UPDATE advisory_record SET slides_file_id=?,slides_json=?,slides_error=NULL WHERE id=? AND slides_file_id IS NULL',
                          (made.id, aw.encoded(info), aid))
             event(conn, record['document_id'], user, 'advisory_slides_created', {'advisory_id': aid, 'file_id': made.id})
+            # Tell the section, the Division Chief and the Director that a draft was started (Dec 2, 2026).
+            import advisory_review
+            created = event(conn, record['document_id'], user, 'advisory_created', {'advisory_id': aid})
+            advisory_review.notify(conn, docs.raw(conn, record['document_id']), created, 'advisory_created')
             return info
         conn.execute('UPDATE advisory_record SET slides_error=? WHERE id=?', (result.error[:80], aid))
     raise ValueError(slides.describe(result.error))
+
+
+def fill_text(conn, user, aid, *, base_url='', filler=None):
+    """Add the saved details to the slide as one text box (network; outside a transaction). For files made on a
+    design without spaces for the text, or before relay version 2. Replaces its own earlier box if pressed again."""
+    user = permissions.actor(conn, user)
+    aw.get_readable(conn, user, aid)
+    record = _record(conn, aid)
+    if not record.get('kind') or not record['slides_file_id']:
+        raise ValueError('Make the Google Slides file first.')
+    status = conn.execute('SELECT status FROM document WHERE id=?', (record['document_id'],)).fetchone()[0]
+    if not can_edit(conn, user, record):
+        raise permissions.Denied('Only the people preparing this advisory can add text to its Slides file.')
+    if status not in ('draft', 'changes_requested'):
+        raise docs.Conflict('The text can only be added while the advisory is a draft.')
+    stored = json.loads(record['details_json'])
+    text = fill_offer_text(conn, record, base_url)
+    if not text:
+        raise ValueError('This design already has a space for every detail.')
+    result = (filler or slides.fill)(record['slides_file_id'], text)
+    if not result.ok:
+        raise ValueError(slides.describe(result.error))
+    with transaction(conn):
+        info = json.loads(record['slides_json'])
+        info['body'] = 'placed'
+        conn.execute('UPDATE advisory_record SET slides_json=? WHERE id=?', (aw.encoded(info), aid))
+        event(conn, record['document_id'], user, 'advisory_text_added', {'advisory_id': aid})
+    return stored
+
+
+def fill_offer_text(conn, record, base_url=''):
+    """The text "Fill in my text" would add: '' when the design has a space for every detail or the design is unknown."""
+    stored = json.loads(record['details_json'] or '{}')
+    spaces = placeholders_of(conn, int(stored.get('variant') or 0))
+    if spaces is None:
+        return ''
+    link = stored.get('link') or (f"{base_url}/e/{record['event_token']}" if record.get('event_token') and base_url else '')
+    return body_text(stored, link, spaces)
 
 
 # ---- the advisory's home page ----
@@ -439,11 +517,22 @@ def home(conn, user, aid):
     can_send = bool(slides_info) and record['initiator_id'] == user['id'] and status in ('draft', 'changes_requested')
     unit = _unit(conn, record['unit_id'])
     section = _unit(conn, record['section_id'])
+    import advisory_review
+    names = advisory_review.reviewers(conn, record)
+    decisions = [dict(d, who=st._account_display_name(conn, d['actor_id']) or '',
+                      role=('Division Chief' if names['chief'] and d['actor_id'] == names['chief']['id'] else
+                            'Director' if names['director'] and d['actor_id'] == names['director']['id'] else ''),
+                      what={'advisory_endorsed': 'Approved and sent to the Director', 'advisory_approved': 'Gave final approval',
+                            'advisory_returned': 'Sent back with comments', 'advisory_issued': 'Issued it'}[d['action']])
+                 for d in rows(conn, '''SELECT actor_id,action,occurred_at FROM document_event WHERE document_id=?
+                     AND action IN ('advisory_endorsed','advisory_approved','advisory_returned','advisory_issued') ORDER BY id''',
+                               (record['document_id'],))]
+    fill_offer = bool(slides_info) and editable and slides_info.get('body') != 'placed' and bool(fill_offer_text(conn, record))
     # Everyone may read the advisory; only people the Slides file is shared with get its button.
     me = _user_address(conn, user)
     shared = editable or bool(me and me in {e for people in people_for(conn, aid).values() for e in people})
     return {'record': dict(record, status=status, revision=visible['revision']), 'details': stored, 'steps': STEPS,
-            'slides_shared': shared,
+            'slides_shared': shared, 'reviewers': names, 'decisions': decisions, 'fill_offer': fill_offer,
             'can_update_access': can_edit(conn, user, record),
             'step': step, 'slides': slides_info, 'editable': editable, 'headline': headline, 'next_line': next_line,
             'division': unit, 'section': section, 'initiator': initiator, 'reviewed': reviewed, 'can_send': can_send,
@@ -549,13 +638,15 @@ def people_for(conn, aid):
     team = [p['email'] for p in section_people(conn, _unit(conn, record['section_id'])) if p['email']]
     starter = _user_address(conn, st.get_admin_user_by_id(conn, record['initiator_id']))
     team = [starter] + [e for e in team if e != starter]
+    # The named Division Chief and Director can comment from the moment the file is made (Dec 2, 2026):
+    # the packet's once it is sent, otherwise the current ones from the directory.
+    import advisory_review
+    names = advisory_review.reviewers(conn, record)
     reviewers = []
-    if record['active_packet']:
-        packet = rows(conn, 'SELECT chief_id,director_id FROM advisory_review_packet WHERE id=?', (record['active_packet'],))
-        for uid in (packet[0]['chief_id'], packet[0]['director_id']) if packet else ():
-            account = st.get_admin_user_by_id(conn, uid)
-            if account:
-                reviewers.append(_user_address(conn, account))
+    for who in (names['chief'], names['director']):
+        account = st.get_admin_user_by_id(conn, who['id']) if who else None
+        if account:
+            reviewers.append(_user_address(conn, account))
     team = [e for e in team if e]; reviewers = [e for e in reviewers if e]
     if status in ('draft', 'changes_requested'):
         want = {'editors': team, 'commenters': reviewers, 'readers': []}

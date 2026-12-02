@@ -14,6 +14,7 @@
 {% if notice %}<p class="adv-ok" role="status">{{ notice }}</p>{% endif %}
 {% if error %}<p class="adv-alert" role="alert">{{ error }}</p>{% endif %}
 <p><strong>{{ headline }}</strong>{% if next_line %} {{ next_line }}{% endif %}</p>
+{% if reviewers and reviewers.chief %}<p class="hint">Division Chief: <strong>{{ reviewers.chief.name }}</strong> ({{ reviewers.chief.title.split(', ',1)[-1] }}) · Director: <strong>{{ reviewers.director.name }}</strong>. Both can read and comment in Google Slides now; they approve once it is sent.</p>{% elif reviewers and reviewers.problem %}<p class="adv-alert">{{ reviewers.problem }}</p>{% endif %}
 
 <div class="adv-main">
 {% if slides and slides_shared %}
@@ -75,6 +76,10 @@
 </div>
 {% endif %}
 
+{% if fill_offer %}
+<form method="post" action="/advisories/{{ record.id }}/fill" class="adv-note"><p style="margin-top:0">This design has no ready spaces for some of your details{% if slides.body == 'missing' %}, and they could not be added when the file was made{% endif %}. Add them to the slide as one text box you can then move and restyle.</p><button class="btn ghost" type="submit">Fill in my text</button></form>
+{% endif %}
+
 {% if slides and slides.access and slides.access != 'ok' %}
 <form method="post" action="/advisories/{{ record.id }}/access" class="adv-note"><p style="margin-top:0">Who can edit the Google Slides file may be out of date.</p><button class="btn ghost" type="submit">Update access</button></form>
 {% elif slides and can_update_access and not slides.everyone %}
@@ -97,7 +102,10 @@
 <dt>Number</dt><dd>{{ record.number }}</dd>
 <dt>Prepared by</dt><dd>{{ initiator }}</dd>
 {% if section %}<dt>Edited by</dt><dd>Everyone in {{ section.name }}</dd>{% endif %}
-{% if division %}<dt>Reviewed by</dt><dd>The Division Chief of {{ division.name }}, then the Director</dd>{% endif %}
+{% if reviewers and reviewers.chief %}<dt>Division Chief</dt><dd>{{ reviewers.chief.name }} · {{ reviewers.chief.title }}</dd>
+<dt>Director</dt><dd>{{ reviewers.director.name }}</dd>{% elif division %}<dt>Reviewed by</dt><dd>The Division Chief of {{ division.name }}, then the Director</dd>{% endif %}
+{% if reviewers and reviewers.changed %}<dt>Note</dt><dd>The Division Chief or Director on record changed after this was sent. The preparer can restart the review with the current ones.</dd>{% endif %}
+{% for d in decisions %}<dt>{{ d.what }}</dt><dd>{{ d.who }}{% if d.role %} ({{ d.role }}){% endif %} · {{ d.occurred_at|humandt }}</dd>{% endfor %}
 <dt>Goes to</dt><dd>{{ {'internal':'Office staff','external':'Outside recipients','both':'Office staff and outside recipients'}.get(details.audience, details.audience) }}{% if details.external %} ({{ details.external|length }} outside address{{ '' if details.external|length == 1 else 'es' }}){% endif %}</dd>
 {% if details.dates %}<dt>Dates</dt><dd>{{ details.dates }}</dd>{% endif %}
 {% if details.venue %}<dt>Venue</dt><dd>{{ details.venue }}</dd>{% endif %}

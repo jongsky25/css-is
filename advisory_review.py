@@ -193,21 +193,105 @@ def mutate(conn,user,advisory_id,revision,action,data):
         return aw.get_visible(conn,user,record['id'])
 
 
+# Steps that also tell everyone involved (owner decision, Dec 2, 2026): the preparer, their section, the
+# Division Chief and the Director each get an email at every step, naming who acted.
+FYI_STEPS={'advisory_created','advisory_submitted','advisory_rerouted','advisory_endorsed','advisory_returned',
+           'advisory_approved','advisory_issued','advisory_withdrawn','advisory_cancelled'}
+
+
+def reviewers(conn,record):
+    """Who reviews this advisory, by name: the packet's Chief and Director once sent, else the current ones."""
+    unit=rows(conn,'SELECT name FROM org_unit WHERE id=?',(record['unit_id'],))
+    division=unit[0]['name'] if unit else ''
+    out={'chief':None,'director':None,'problem':'','changed':False,'division':division}
+    current=None
+    try:current=routing(conn,record)
+    except ValueError as error:out['problem']=str(error)
+    review=packet(conn,record)
+    ids=(review['chief_id'],review['director_id']) if review else current
+    if review and current and current!=ids:
+        out['changed']=True
+    if ids:
+        out['chief']={'id':ids[0],'name':st._account_display_name(conn,ids[0]) or '','title':'Division Chief'+(f', {division}' if division else '')}
+        out['director']={'id':ids[1],'name':st._account_display_name(conn,ids[1]) or '','title':'Director'}
+    return out
+
+
+def involved(conn,record):
+    """Account ids of everyone working on the advisory: preparer, their section, Division Chief, Director."""
+    import advisory_new
+    people={record['initiator_id']}
+    if record.get('section_id'):
+        section=advisory_new._unit(conn,record['section_id'])
+        people|={x['account_id'] for x in advisory_new.section_people(conn,section) if x['account_id']}
+    names=reviewers(conn,record)
+    people|={names[k]['id'] for k in ('chief','director') if names[k]}
+    return {uid for uid in people-{None} if _active(conn,uid)}
+
+
+def _active(conn,uid):
+    found=st.get_admin_user_by_id(conn,uid)
+    return bool(found and found.get('active'))
+
+
 def notify(conn,doc,eid,kind):
     record=aw.for_document(conn,doc['id'])
+    targets=[]
     if kind in ('advisory_submitted','advisory_rerouted','advisory_endorsed'):targets=[doc['reviewer_id']]
     elif kind in ('advisory_returned','advisory_approved'):
         targets=[record['initiator_id']]
         if kind=='advisory_approved':
             targets += [r[0] for r in conn.execute("SELECT user_id FROM document_access WHERE document_id=? AND source='advisory_release'",(doc['id'],)) if p.has_role(conn,{'id':r[0]},'records',record['unit_id'])]
-    else:return
+    elif kind not in FYI_STEPS:return
     for uid in set(targets)-{None}:
         if p.can_view(conn,{'id':uid},doc):
             conn.execute('''INSERT OR IGNORE INTO document_notice(document_id,event_id,user_id,kind,dedup_key,due_at)
                 VALUES (?,?,?,?,?,?)''',(doc['id'],eid,uid,kind,f'advisory:{eid}:{uid}',tz.now_iso()))
+    if kind in FYI_STEPS and record.get('kind'):
+        actor=conn.execute('SELECT actor_id FROM document_event WHERE id=?',(eid,)).fetchone()
+        for uid in involved(conn,record)-set(targets)-{actor[0] if actor else None}:
+            conn.execute('''INSERT OR IGNORE INTO document_notice(document_id,event_id,user_id,kind,dedup_key,due_at)
+                VALUES (?,?,?,?,?,?)''',(doc['id'],eid,uid,'advisory_fyi:'+kind[len('advisory_'):],f'advisory:{eid}:{uid}',tz.now_iso()))
+
+
+_STEP_WORDS={'created':'started a new advisory','submitted':'sent it to the Division Chief for review',
+             'rerouted':'restarted the review with the current Division Chief and Director',
+             'endorsed':'approved it and sent it to the Director','returned':'sent it back with comments',
+             'approved':'gave final approval; it is ready to issue','issued':'issued it',
+             'withdrawn':'took it back to edit','cancelled':'cancelled it'}
+
+
+def notice_email(conn,doc,notice,link):
+    """Subject, text and HTML for an advisory email: its number and title, who did what, and who acts next."""
+    from html import escape
+    record=aw.for_document(conn,doc['id'])
+    details=json.loads(record.get('details_json') or '{}')
+    title=details.get('title') or doc.get('subject') or 'Advisory'
+    kind=notice['kind']; step=kind.split(':',1)[1] if kind.startswith('advisory_fyi:') else kind[len('advisory_'):]
+    event_row=rows(conn,'SELECT actor_id FROM document_event WHERE id=?',(notice['event_id'],)) if notice.get('event_id') else []
+    actor=st._account_display_name(conn,event_row[0]['actor_id']) if event_row and event_row[0]['actor_id'] else 'Office Connect'
+    names=reviewers(conn,record)
+    role=''
+    if event_row and names['chief'] and event_row[0]['actor_id']==names['chief']['id']:role=f" ({names['chief']['title']})"
+    elif event_row and names['director'] and event_row[0]['actor_id']==names['director']['id']:role=' (Director)'
+    happened=f"{actor}{role} {_STEP_WORDS.get(step,step.replace('_',' '))}."
+    action={'submitted':'Please review it and decide.','rerouted':'Please review it and decide.',
+            'endorsed':'Please review it and give final approval.','returned':'Please read the comments, make the changes and send it again.',
+            'approved':'It is ready to issue.'}.get(step) if not kind.startswith('advisory_fyi:') else ''
+    who=[]
+    if names['chief']:who.append(f"Division Chief: {names['chief']['name']} ({names['chief']['title'].split(', ',1)[-1]})")
+    if names['director']:who.append(f"Director: {names['director']['name']}")
+    subject=f"Advisory {record['number']}: {title}"[:150]
+    lines=[f"Advisory {record['number']}: {title}",happened]+([action] if action else [])+who+[f"Open it: {link}"]
+    html=(f"<p><strong>Advisory {escape(record['number'])}: {escape(title)}</strong></p><p>{escape(happened)}"
+          +(f" <strong>{escape(action)}</strong>" if action else '')+'</p>'
+          +(''.join(f'<p style="margin:0">{escape(w)}</p>' for w in who))
+          +f'<p><a href="{escape(link,quote=True)}">Open the advisory</a></p>')
+    return subject,'\n'.join(lines),html
 
 
 def notice_current(conn,doc,notice):
+    if notice['kind'].startswith('advisory_fyi:'):return True        # a record of what happened; still true later
     record=aw.for_document(conn,doc['id'])
     detail=conn.execute('SELECT detail_json FROM document_event WHERE id=?',(notice['event_id'],)).fetchone()
     if not record or not detail or json.loads(detail[0]).get('packet_id')!=record['active_packet']:return False
@@ -247,9 +331,17 @@ def screen(conn,user,record,comments_before=0,actions_before=0):
     can_resolve=False
     try:can_resolve=stage_authority(conn,user,record,'chief') or stage_authority(conn,user,record,'director')
     except ValueError:pass
-    timeline=rows(conn,'''SELECT e.id,e.action,e.detail_json,e.occurred_at,u.username AS author FROM document_event e
+    timeline=rows(conn,'''SELECT e.id,e.action,e.detail_json,e.occurred_at,e.actor_id,u.username AS author FROM document_event e
         LEFT JOIN admin_user u ON u.id=e.actor_id WHERE document_id=? AND (?=0 OR e.id<?) ORDER BY e.id DESC LIMIT 31''',(doc['id'],actions_before,actions_before))
-    for entry in timeline:entry['detail']=json.loads(entry['detail_json'])
+    names=reviewers(conn,record)
+    for entry in timeline:
+        entry['detail']=json.loads(entry['detail_json'])
+        # Say whose Chief or Director acted, by name (Dec 2, 2026).
+        if entry['actor_id']:
+            role=(' (Division Chief)' if names['chief'] and entry['actor_id']==names['chief']['id'] else
+                  ' (Director)' if names['director'] and entry['actor_id']==names['director']['id'] else
+                  ' (preparer)' if entry['actor_id']==record['initiator_id'] else '')
+            entry['author']=(st._account_display_name(conn,entry['actor_id']) or entry['author'])+role
     notices=rows(conn,'''SELECT n.id,n.state,n.kind,u.username AS recipient FROM document_notice n
         JOIN admin_user u ON u.id=n.user_id WHERE n.document_id=? ORDER BY n.id DESC LIMIT 30''',(doc['id'],))
     return {'notices':notices,'actions':actions,'routing_problem':problem,'stage':doc['review_class'] if doc['status']=='in_review' else None,

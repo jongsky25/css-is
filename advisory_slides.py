@@ -26,6 +26,7 @@ import gdocs_relay
 PLACEHOLDERS = ("number", "title", "dates", "venue", "message", "attention", "contact", "link", "qr")
 TEXT_PLACEHOLDERS = tuple(k for k in PLACEHOLDERS if k != "qr")
 MAX_FIELD = 2000
+MAX_BODY = 8000          # body_text for designs without {{spaces}} (relay version 2)
 MAX_PEOPLE = 200
 MAX_SNAPSHOT_BYTES = 20 * 1024 * 1024
 _SLUG = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
@@ -42,6 +43,7 @@ class Created:
     version: str
     unfilled: list = field(default_factory=list)   # placeholders still on the slide (the template lacks a value)
     qr: str = "none"                               # placed / no_qr_box / bad_image / none
+    body: str = ""                                 # placed / none; "" from a relay older than version 2
 
 
 @dataclass
@@ -140,7 +142,7 @@ def info(*, thumbnails: bool = False, call=None) -> Outcome:
 
 
 def create(*, request_id: str, folder_key: str, variant: int, title: str, values: dict,
-           link: str = "", editors=(), domain: str = "doh.gov.ph", call=None) -> Outcome:
+           link: str = "", editors=(), domain: str = "doh.gov.ph", body_text: str = "", call=None) -> Outcome:
     """Make the advisory's Slides file. Safe to repeat: the same request_id returns the same file."""
     call = call or gdocs_relay.call
     if not _REQUEST.match(request_id or "") or not _SLUG.match(folder_key or ""):
@@ -152,6 +154,8 @@ def create(*, request_id: str, folder_key: str, variant: int, title: str, values
                "editors": _people(editors, domain)}
     if link:
         payload["qr_png_b64"] = base64.b64encode(qr_png(link)).decode("ascii")
+    if body_text.strip():
+        payload["body_text"] = body_text[:MAX_BODY]
     r = call("advisory_create", **payload)
     if not r.ok:
         return Outcome(False, error=r.error)
@@ -160,7 +164,22 @@ def create(*, request_id: str, folder_key: str, variant: int, title: str, values
         return Outcome(False, error="unconfirmed")
     return Outcome(True, value=Created(id=d["id"], url=str(d.get("url") or ""), name=str(d.get("name") or ""),
                                        version=str(d.get("version") or ""), unfilled=list(d.get("unfilled") or []),
-                                       qr=str(d.get("qr") or "none")))
+                                       qr=str(d.get("qr") or "none"), body=str(d.get("body") or "")))
+
+
+def fill(file_id: str, body_text: str, *, call=None) -> Outcome:
+    """Put the advisory's text in one text box on the slide (replaces its own earlier box). Relay version 2."""
+    call = call or gdocs_relay.call
+    if not _FILE_ID.match(file_id or ""):
+        raise ValueError("Not a Drive file id.")
+    if not body_text.strip() or len(body_text) > MAX_BODY:
+        raise ValueError("The text to add must be between 1 and 8000 characters.")
+    r = call("advisory_fill", file_id=file_id, body_text=body_text)
+    if not r.ok:
+        return Outcome(False, error=r.error)
+    if r.data.get("id") != file_id or r.data.get("body") != "placed":
+        return Outcome(False, error="unconfirmed")
+    return Outcome(True, value=str(r.data.get("version") or ""))
 
 
 def snapshot(file_id: str, *, call=None) -> Outcome:
@@ -234,6 +253,8 @@ _MESSAGES = {
     "unauthorized": "The office relay refused the request. Ask the system administrator to check its setup.",
     "script_not_run": "The office relay did not run. Ask the system administrator to check its setup.",
     "unconfirmed": "Google Slides answered but did not confirm. Nothing was changed; try again.",
+    "unknown_action": "The office's Google script needs its December update before it can add your text. Ask the system administrator.",
+    "bad_fields": "The text is too long to add to the slide. Shorten the message and try again.",
 }
 
 
