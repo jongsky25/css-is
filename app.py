@@ -9494,6 +9494,7 @@ def _event_view(request, conn, ev, attendee=None, errors=None, posted=None,
         "attendee": attendee, "consent_text": consent_text, "lang": lang,
         "errors": errors or [], "posted": posted or {},
         "questions": questions, "posted_multi": posted_multi or {},
+        "contact_required": _contact_required(conn, ev["id"]),
         "speakers": st.manage_event_speakers(conn, ev["id"]),
         "resource_persons": st.list_resource_persons(conn),
         "resources_now": resources_now, "resources_after": resources_after,
@@ -9650,6 +9651,8 @@ async def event_consent(request: Request, event_token: str):
             errors.append("Please tick the consent box to continue.")
         if not name:
             errors.append("Your name is required.")
+        if not contact and _contact_required(conn, ev["id"]):
+            errors.append("Your contact number is required.")
         if not email:
             errors.append("Your email is required.")
         elif "@" not in email or "." not in email.split("@")[-1]:
@@ -9855,6 +9858,7 @@ def _manage_ctx(request, conn, ev):
         "questions": questions, "q_kinds": rq.KINDS, "q_max": rq.MAX_QUESTIONS,
         "q_presets": {k: lbl for k, lbl in rq.PRESET_LABELS.items()
                       if rq.PRESETS[k][0]["label"].casefold() not in have},
+        "contact_required": _contact_required(conn, ev["id"]),
         "forms": st.get_event_forms(conn, ev["id"]),
         "entry_window": st.get_event_window(conn, ev["id"]),
         # Registration funnel counts, so the respondent-target card can pre-fill the
@@ -10148,6 +10152,35 @@ async def activity_question_add(request: Request, event_token: str):
         conn.close()
 
 
+def _contact_required(conn, event_id) -> bool:
+    """Spot feedback #213: an activity can require a contact number on its registration form."""
+    return st.get_setting(conn, f"event.require_contact.{int(event_id)}") == "1"
+
+
+def _set_contact_required(conn, event_id, on: bool) -> None:
+    st.set_setting(conn, f"event.require_contact.{int(event_id)}", "1" if on else "0")
+
+
+@app.post("/activities/{event_token}/contact-required")
+async def activity_contact_required(request: Request, event_token: str):
+    """Turn "a contact number is required" on or off for this activity's registration form."""
+    posted = await _posted(request)
+    conn = get_conn()
+    try:
+        ev = st.get_event(conn, event_token)
+        if not ev:
+            return RedirectResponse("/", status_code=303)
+        if not _can_manage_event(request.state.user, ev, conn):
+            return RedirectResponse(f"/e/{event_token}", status_code=303)
+        on = posted.get("on") == "1"
+        _set_contact_required(conn, ev["id"], on)
+        _audit(request, conn, "event_contact_required", target_type="event", target_id=ev["id"],
+               summary=f"Contact number {'required' if on else 'optional'} on the registration form.")
+        return _q_back(ev, qok=1)
+    finally:
+        conn.close()
+
+
 @app.post("/activities/{event_token}/questions/preset")
 async def activity_question_preset(request: Request, event_token: str):
     """Add a ready-made set of questions (food, arrival, …) in one click."""
@@ -10166,6 +10199,10 @@ async def activity_question_preset(request: Request, event_token: str):
         if not wanted:
             return _q_back(ev, qerr="kind")
         added, full = [], False
+        if key == "standard":
+            have = {q["label"].casefold() for q in st.list_event_questions(conn, ev["id"])}
+            wanted = [q for q in wanted if q["label"].casefold() not in have]
+            _set_contact_required(conn, ev["id"], True)
         for q in wanted:
             qid = st.add_event_question(conn, ev["id"], q,
                                         created_by=request.state.user["username"])

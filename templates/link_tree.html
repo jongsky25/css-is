@@ -303,8 +303,8 @@
       </p>
     </div>
     <div class="field">
-      <label for="contact">{{ t('lt_contact_lbl', lang) }} <span class="opt">{{ t('optional', lang) }}</span></label>
-      <input type="text" id="contact" name="contact" value="{{ posted.contact or '' }}" autocomplete="tel" inputmode="tel" data-phone>
+      <label for="contact">{{ t('lt_contact_lbl', lang) }}{% if not contact_required %} <span class="opt">{{ t('optional', lang) }}</span>{% endif %}</label>
+      <input type="text" id="contact" name="contact" value="{{ posted.contact or '' }}" autocomplete="tel" inputmode="tel" data-phone{% if contact_required %} required{% endif %}>
     </div>
     <div class="field">
       <label for="sex">{{ t('sex', lang) }}</label>

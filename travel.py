@@ -666,6 +666,39 @@ def activity_choices(conn, user, today):
     return out
 
 
+# ---- activities the person marked "no travel claim needed" (spot feedback #228) ----
+
+NOT_NEEDED_MAX = 300
+
+
+def choice_key(choice) -> str:
+    """A stable key for one activity on the "waiting to file" list."""
+    if choice.get("event_id"):
+        return f"event:{int(choice['event_id'])}"
+    return f"entry:{int(choice['entry_id'])}:{choice['start']}"
+
+
+def not_needed(conn, user_id) -> list:
+    import json
+    try:
+        found = json.loads(st.get_setting(conn, f"travel.not_needed.{int(user_id)}") or "[]")
+    except ValueError:
+        return []
+    return [k for k in found if isinstance(k, str)] if isinstance(found, list) else []
+
+
+def set_not_needed(conn, user_id, key: str, on: bool) -> None:
+    """Hide (on=True) or bring back one activity on this person's "waiting to file" list. Only their own list."""
+    import json
+    import re
+    if not re.fullmatch(r"event:\d{1,12}|entry:\d{1,12}:\d{4}-\d{2}-\d{2}", key or ""):
+        raise TravelError("Choose an activity from the list.")
+    keys = [k for k in not_needed(conn, user_id) if k != key]
+    if on:
+        keys.append(key)
+    st.set_setting(conn, f"travel.not_needed.{int(user_id)}", json.dumps(keys[-NOT_NEEDED_MAX:]))
+
+
 def find_choice(choices, entry_id=None, event_id=None, on=None):
     """The choice for this activity; for a repeating item, the occurrence starting on `on`
     (else the first one)."""

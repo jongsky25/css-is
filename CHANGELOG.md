@@ -1,3 +1,9 @@
+## 10.61 — December 2, 2026
+
+- Spot feedback #223: the Post Travel Report's day lines are refilled from the itinerary when emptied, so a day could not be dropped. Each day now has "Leave this day out of the report" (`texts.day_skip`, ISO dates, validated in `travel_docs`; `_report_days` skips them and never returns an empty report). Itinerary entries were already removable.
+- Spot feedback #228: the Travel page's waiting list has "No claim needed" per activity and a "Marked no claim needed" list to put it back (`POST /travel/not-needed`; per-person keys in the `travel.not_needed.<user>` setting, capped at 300). No schema change.
+- Spot feedback #213: a "Standard details" preset adds required "Name of office", "Designation" and "Region" questions (skipping any already on the form) and makes the contact number required for that activity (`event.require_contact.<id>` setting; organisers can switch it back on the manage page). Contact stays optional elsewhere, as decided earlier.
+
 ## 10.60 — December 2, 2026
 
 - Spot Feedback #226/#227 and owner decisions (Dec 2): advisory 4 opened blank because Designs 2–4 in the master have only `{{number}}`. All designs are kept. Relay script version 2 (`apps_script/advisory_slides.gs`) takes `body_text` on `advisory_create` and adds a new `advisory_fill` action, which put the details that a design has no `{{space}}` for into one titled text box (`office-connect-text`; replaced, not duplicated, if run again). `advisory_new.body_text`/`placeholders_of`/`fills_in` decide what goes in; the picker labels designs "Filled in for you" or "Blank layout"; `/advisories/{id}/fill` ("Fill in my text") serves files made without it, for preparers, while a draft. Needs the owner to paste script version 2 and deploy a new version (docs/ADVISORY_SLIDES_SETUP.md); until then blank designs still open blank.

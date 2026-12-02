@@ -167,12 +167,37 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
             near = [c for c in choices if lo <= c["end"] and c["start"] <= hi]
             filed = travel.filing_summaries(conn, user["id"], [c["entry_id"] for c in near if c["entry_id"]],
                                             [c["event_id"] for c in near if c["event_id"]], today)
-            todo = [c for c in near if ("entry", c["entry_id"]) not in filed and ("event", c["event_id"]) not in filed][:12]
+            waiting = [c for c in near if ("entry", c["entry_id"]) not in filed and ("event", c["event_id"]) not in filed]
+            hidden_keys = set(travel.not_needed(conn, user["id"]))
+            for c in waiting:
+                c["key"] = travel.choice_key(c)
+            todo = [c for c in waiting if c["key"] not in hidden_keys][:12]
+            hidden = [c for c in waiting if c["key"] in hidden_keys]
             warnings = [{"filing": f, "text": f"{f['ref_code']} ({f['act_title']}) was submitted, but there is no liquidation yet."}
                         for f in travel.unliquidated_cas(conn, user["id"], today)]
             return templates.TemplateResponse(request, "travel_index.html", {
-                "nav_active": "travel_mine", "tab": "mine", "filings": filings, "todo": todo, "warnings": warnings,
+                "nav_active": "travel_mine", "tab": "mine", "filings": filings, "todo": todo, "hidden": hidden, "warnings": warnings,
                 "msg": (q.get("ok") or "")[:200] or None, "err": (q.get("err") or "")[:200] or None, "off": False})
+        finally:
+            conn.close()
+
+    @router.post("/travel/not-needed")
+    async def travel_not_needed(request: Request):
+        """Spot feedback #228: mark an activity as needing no travel claim, or put it back on the list."""
+        if not _same_origin(request):
+            return _forbidden(request, "this request (it came from another site)")
+        f = await _posted(request)
+        conn = get_conn()
+        try:
+            if not travel.enabled(conn):
+                return _off(request)
+            try:
+                travel.set_not_needed(conn, request.state.user["id"], f.get("key", ""), f.get("on") != "0")
+            except travel.TravelError as e:
+                return _go("/travel", err=str(e))
+            audit(request, conn, "travel_not_needed", target_type="travel_activity", target_id=f.get("key", "")[:40],
+                  summary=("Marked no travel claim needed" if f.get("on") != "0" else "Put back on the travel claim list"))
+            return _go("/travel", msg="Marked as no travel claim needed." if f.get("on") != "0" else "Put back on the list.")
         finally:
             conn.close()
 

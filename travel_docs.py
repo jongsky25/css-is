@@ -236,7 +236,7 @@ def defaults(conn, filing, profile, settings, readings=()) -> dict:
     texts = {k: "" for k in TEXT_KEYS}
     texts.update(purpose=f"attend {filing['act_title']}", strictness="strict",
                  activities=f"{filing['act_title']} on {dates}" + (f" at {filing['act_venue']}" if filing.get("act_venue") else ""),
-                 day_by_day=[f"{long_date(d)}: " for d in days])
+                 day_by_day=[f"{long_date(d)}: " for d in days], day_skip=[])
     texts.update(overview=f"This report covers my travel to attend {filing['act_title']} on {dates}"
                           + (f" at {filing['act_venue']}" if filing.get("act_venue") else "") + f", as per {dpo_ref(filing)}.")
     texts.update(travel_readings.completion_defaults(filing, readings))
@@ -285,6 +285,9 @@ def normalize(posted) -> dict:
     texts["strictness"] = t.get("strictness") if t.get("strictness") in STRICTNESS else "strict"
     dbd = t.get("day_by_day")
     texts["day_by_day"] = [_txt(x, 1500) for x in dbd][:MAX_DAYS] if isinstance(dbd, list) else []
+    # Days the traveller left out of the post travel report (spot feedback #223), as ISO dates.
+    skip = t.get("day_skip")
+    texts["day_skip"] = sorted({_iso(x) for x in skip if _iso(x)})[:MAX_DAYS] if isinstance(skip, list) else []
     s = posted.get("signatories") if isinstance(posted.get("signatories"), dict) else {}
     return {"rows": rows, "texts": texts, "mc114_text": str(posted.get("mc114_text") or "")[:6000],
             "sig": {k: _txt(s.get(k), 120) for k in SIGNATORY_KEYS}, "rates": normalize_rates(posted.get("rates"))}
@@ -450,7 +453,8 @@ def _report_days(ctx) -> list:
     f, t = ctx["filing"], ctx["texts"]
     act = trip_days(f["act_start"], f["act_end"])
     lines = list(t["day_by_day"])
-    pairs = [(d, (lines[i] if i < len(lines) else "").strip()) for i, d in enumerate(act)]
+    skipped = set(t.get("day_skip") or ())                    # days the traveller left out (#223)
+    pairs = [(d, (lines[i] if i < len(lines) else "").strip()) for i, d in enumerate(act) if d.isoformat() not in skipped]
     known = set(act)
     extra = {}
     for r in ctx["rows"]:
@@ -458,14 +462,14 @@ def _report_days(ctx) -> list:
             d = _d(r["date"]) if r.get("date") else None
         except (ValueError, TypeError):
             d = None
-        if d and d not in known:
+        if d and d not in known and d.isoformat() not in skipped:
             extra.setdefault(d, []).append(r)
     for d, rides in extra.items():
         said = "; ".join(_ride_phrase(r) for r in rides if r.get("mode") not in (None, "", "none"))
         pairs.append((d, f"{long_date(d)}: " + (said[:1].upper() + said[1:] + "." if said else "")))
     pairs.sort(key=lambda x: x[0])
     out = [x for _d_, x in pairs if x]
-    return out or [f"{long_date(d)}:" for d in act]
+    return out or [f"{long_date(d)}:" for d in act if d.isoformat() not in skipped] or [f"{long_date(d)}:" for d in act]
 
 
 def _travel_report(ctx) -> DocPayload:

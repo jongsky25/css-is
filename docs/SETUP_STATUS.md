@@ -1,3 +1,15 @@
+## Quick fixes #223, #228, #213: candidate 10.61 — December 2, 2026
+
+Owner asked for the quick fixes, an alert when the advisory script and email switch need attention
+(a check-in sends a push notification once 10.60 is live), and closing the filing notes on the
+feedback board (#229 and #219 marked Done with a reply on Dec 2).
+Candidate **10.61** on `claude/wizardly-einstein-er26o6`: leave a day out of the Post Travel Report
+(#223); "No claim needed" on the Travel waiting list (#228); "Standard details" registration preset
+plus a per-activity contact-number requirement (#213). No schema change.
+Verification: travel, registration and route-guard tests pass (630+226 passed; the 23 skipped are
+browser tests that need Chromium); release metadata OK.
+Next: CI on the PR; release only on owner instruction.
+
 ## Advisory fill-in, named reviewers, step emails: candidate 10.60 — December 2, 2026
 
 Spot Feedback #226/#227 investigated read-only: advisory 4's details were saved, but Designs 2–4 in

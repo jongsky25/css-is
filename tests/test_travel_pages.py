@@ -582,3 +582,25 @@ def test_saving_a_row_redirects_with_the_message_before_the_fragment(viewer, con
     assert r.status_code == 303
     assert r.headers["location"] == f"/travel/f/{ref}?ok=Saved.#item-dpo"
     assert "Saved." in viewer.get(r.headers["location"].split("#")[0]).text
+
+
+def test_an_activity_can_be_marked_no_claim_needed_and_put_back(viewer, manager, conn):
+    """Spot feedback #228: an activity that needs no travel claim can be hidden from the waiting list."""
+    u = {"id": uid(conn, "viewer@test.local"), "username": "viewer@test.local"}
+    eid = st.cal_create(conn, "TRAVELTEST Courtesy call", days(5), kind="travel",
+                        audience="bureau", people=[(u["id"], "attending")], by="x@x")
+    key = f"entry:{eid}:{days(5)}"
+    try:
+        assert "TRAVELTEST Courtesy call" in viewer.get("/travel").text.split("Marked")[0]
+        r = post(viewer, "/travel/not-needed", key=key)
+        assert r.status_code == 303 and "ok=" in r.headers["location"]
+        page = viewer.get("/travel").text
+        waiting, _, marked = page.partition('Marked "no claim needed"')
+        assert "TRAVELTEST Courtesy call" not in waiting and "TRAVELTEST Courtesy call" in marked
+        assert travel.not_needed(conn, uid(conn, "manager@test.local")) == []          # only this person's list
+        assert "err=" in post(viewer, "/travel/not-needed", key="entry:1; DROP").headers["location"]
+        post(viewer, "/travel/not-needed", key=key, on="0")
+        assert 'Marked "no claim needed"' not in viewer.get("/travel").text
+    finally:
+        conn.execute("DELETE FROM calendar_entry WHERE id=?", (eid,))
+        st.set_setting(conn, f"travel.not_needed.{u['id']}", "[]"); conn.commit()
