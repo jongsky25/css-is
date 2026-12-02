@@ -1,3 +1,13 @@
+## Monitor and report fixes: candidate 10.63 — December 2, 2026
+
+10.61 and 10.62 are live (10.62 verified 08:42 UTC; owner alerted to switch advisory emails on at
+/admin/email). Fixed-and-live feedback marked Done (#213, #223, #226, #227, #228, #231).
+Candidate **10.63** on `claude/wizardly-einstein-er26o6`: unowned bureau activities stay on their
+creator's Monitor and the Create form defaults to the creator's section (#224/#225); refused management
+actions say why (#210/#211, not reproducible now); inline Save view and Copy link (#217). No schema change.
+Next: CI on the PR; release only on owner instruction; afterwards mark #210, #211, #217, #224 and #225
+Done and ask the #210/#211 reporter to retry.
+
 ## Advisory email switch: candidate 10.62 — December 2, 2026
 
 10.60 and 10.61 are live (10.60 verified 04:58 UTC; owner alerted to paste advisory script version 2).

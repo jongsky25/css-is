@@ -499,7 +499,7 @@ def test_non_creator_cannot_set_respondent_target(manager, db_path):
     tok = _seed_event(db_path, "admin@test.local")     # someone else's event
     r = manager.post(f"/activities/{tok}/respondents", data={"respondent_target": "20"},
                      follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == f"/e/{tok}"
+    assert r.status_code == 303 and r.headers["location"] == f"/e/{tok}?nm=1"
     assert _respondent_target(db_path, tok) is None
 
 
@@ -1140,3 +1140,33 @@ def test_home_feed_links_only_activities_the_viewer_may_open(manager, admin, db_
     assert f'href="/monitor/{mine}"' in page
     assert f'href="/monitor/{theirs}"' not in page
     assert f'href="/monitor/{theirs}"' in admin.get("/css").text
+
+
+def test_a_bureau_activity_stays_with_its_creator_when_no_section_owns_it(app_mod, admin, db_path):
+    """Spot feedback #224/#225: an activity created without a section (bureau-level) used to vanish from its
+    creator's Monitor once the last speaker from their section was removed. It stays with whoever made it,
+    live and concluded; one filed for a section still belongs to that section only."""
+    conn = st.connect(db_path)
+    try:
+        found = conn.execute("SELECT id FROM org_unit WHERE path='SCOPEBUREAU'").fetchone()
+        bureau = found[0] if found else conn.execute(
+            "INSERT INTO org_unit(name, short_name, level, path) VALUES ('Bureau','B','bureau','SCOPEBUREAU')").lastrowid
+        conn.commit()
+    finally:
+        conn.close()
+    with _seated(app_mod, "admin@test.local", "SCOPE/D1/S1"):
+        mine = _seed_scoped_event(db_path, "admin@test.local", lead_org_id=bureau)
+        no_lead = _seed_scoped_event(db_path, "admin@test.local")
+        someone = _seed_scoped_event(db_path, "someone@else.local", lead_org_id=bureau)
+        html = admin.get("/monitor").text
+        assert mine in html and no_lead in html and someone not in html
+
+
+def test_a_refused_management_action_says_why(viewer, manager, db_path):
+    """Spot feedback #210/#211: someone who cannot manage an activity is told so, not silently shown the
+    public page as if it were the survey."""
+    tok = _seed_scoped_event(db_path, "manager@test.local")
+    r = viewer.post(f"/activities/{tok}/questions", data={"label": "X", "kind": "text"}, follow_redirects=False)
+    assert r.headers["location"] == f"/e/{tok}?nm=1"
+    assert "can't change this activity's settings" in viewer.get(r.headers["location"]).text
+    assert "can't change this activity's settings" not in viewer.get(f"/e/{tok}").text

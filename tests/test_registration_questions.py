@@ -346,7 +346,7 @@ def test_bad_question_forms_redirect_with_code(manager, db_path):
 def test_viewer_cannot_add_question(viewer, manager, db_path):
     tok = _make_event(manager, db_path)
     r = _add_q(viewer, tok, label="Sneaky")
-    assert r.status_code == 303 and r.headers["location"] == f"/e/{tok}"
+    assert r.status_code == 303 and r.headers["location"] == f"/e/{tok}?nm=1"
     assert _questions(db_path, tok) == []
 
 
@@ -742,3 +742,19 @@ def test_standard_details_preset_requires_office_designation_region_and_contact(
     # The organiser can make it optional again.
     manager.post(f"/activities/{tok}/contact-required", data={"on": "0"})
     assert 'data-phone required' not in client.get(f"/e/{tok}").text
+
+
+def test_the_create_form_starts_with_the_creators_own_section(manager, db_path):
+    """Spot feedback #224/#225: a new activity defaults to the creator's section, not "Bureau-wide"."""
+    conn = st.connect(db_path)
+    try:
+        sec = conn.execute("SELECT id FROM org_unit WHERE level='section' ORDER BY id LIMIT 1").fetchone()
+        if not sec:
+            sec = (st.add_org_unit(conn, "Create test section", "section", "CRT/S1", "CS1"),)
+        rp = st.add_rp(conn, "Create Tester", True, sec[0], email="creator-sec@test.local")
+        before = conn.execute("SELECT rp_id FROM admin_user WHERE username='manager@test.local'").fetchone()[0]
+        conn.execute("UPDATE admin_user SET rp_id=? WHERE username='manager@test.local'", (rp,)); conn.commit()
+        page = manager.get("/create").text
+        assert f'<option value="{sec[0]}" selected>' in page
+    finally:
+        conn.execute("UPDATE admin_user SET rp_id=? WHERE username='manager@test.local'", (before,)); conn.commit(); conn.close()
