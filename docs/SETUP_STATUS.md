@@ -1,3 +1,15 @@
+## Advisory email switch: candidate 10.62 — December 2, 2026
+
+10.60 and 10.61 are live (10.60 verified 04:58 UTC; owner alerted to paste advisory script version 2).
+Read-only check found live "Document sending: Disabled" with no in-app control to enable it, so
+advisory step emails and issued copies could not go out. Owner chose a separate advisory switch.
+Candidate **10.62** on `claude/wizardly-einstein-er26o6`: Super-Administrator-only "Advisory emails"
+switch on /admin/email, enabled after a test email to themselves; step emails sent every scheduler
+tick. Other Documents email stays off. No schema change.
+Verification: 857 passed, 1 browser test skipped; release metadata OK.
+Next: CI on the PR; release only on owner instruction; then the owner presses "Send me a test" and
+"Turn advisory emails on" on /admin/email.
+
 ## Quick fixes #223, #228, #213: candidate 10.61 — December 2, 2026
 
 Owner asked for the quick fixes, an alert when the advisory script and email switch need attention

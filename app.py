@@ -101,6 +101,7 @@ import documents_email
 import work_routes
 import supplies_routes
 import documents_notify
+import advisory_review
 import documents
 import report_docs
 import csm_report
@@ -4925,6 +4926,11 @@ def admin_email(request: Request, msg: str = "", err: str = "", log_feature: str
         blockers = _email_blockers(conn)
         policy = email_params.get_policy(conn)
         accounts = [(u["id"], u["username"]) for u in st.list_admin_users(conn) if u.get("active") and u.get("username")]
+        advisory_emails = {"on": advisory_review.emails_on(conn),
+                           "documents_on": st.get_setting(conn, "documents.sending_enabled", "0") == "1",
+                           "tested": st.get_setting(conn, "advisory.emails_test_at") or "",
+                           "super": auth.is_super_admin(request.state.user),
+                           "to": _advisory_email_address(conn, request.state.user)}
     finally:
         conn.close()
     def _state(k):
@@ -4960,7 +4966,7 @@ def admin_email(request: Request, msg: str = "", err: str = "", log_feature: str
         "always_on": list(mailer.ALWAYS_ON.items()),
         "recent_sends": recent_sends,
         "params": params, "retention_days": retention_days,
-        "msg": msg, "err": err, "show_scope": False, "nav_active": "email",
+        "msg": msg, "err": err, "show_scope": False, "nav_active": "email", "advisory_emails": advisory_emails,
     })
 
 
@@ -5055,6 +5061,63 @@ async def admin_email_option(request: Request):
     finally:
         conn.close()
     return RedirectResponse("/admin/email?msg=" + quote("Saved."), status_code=303)
+
+
+def _advisory_email_address(conn, user):
+    rp = st.get_rp(conn, user["rp_id"]) if user.get("rp_id") else None
+    return (rp.get("email") if rp else None) or user["username"]
+
+
+@app.post("/admin/email/advisory-test")
+async def admin_email_advisory_test(request: Request):
+    """Super Administrator: send yourself a sample advisory step email before switching advisory emails on."""
+    if (r := _forbid(request, "operate")):
+        return r
+    user = request.state.user
+    if not auth.is_super_admin(user):
+        return RedirectResponse("/admin/email?err=" + quote("Only the Super Administrator can do this."), status_code=303)
+    if not mailer.email_configured():
+        return RedirectResponse("/admin/email?err=" + quote("Email is not set up on this server, so no test could be sent."), status_code=303)
+    conn = get_conn()
+    try:
+        to = _advisory_email_address(conn, user)
+        link = f"{_base_url(request)}/advisories"
+        subject = "Advisory 2026-0000-000: Sample advisory (test)"
+        body = ("Advisory 2026-0000-000: Sample advisory (test)\nThis is a test of the advisory step emails. "
+                "Real ones name the advisory, who acted and who is next.\nOpen it: " + link)
+        html = ("<p><strong>Advisory 2026-0000-000: Sample advisory (test)</strong></p><p>This is a test of the advisory "
+                "step emails. Real ones name the advisory, who acted and who is next.</p>"
+                f'<p><a href="{link}">Open the advisories</a></p>')
+        result = send_reminders._send(conn, "job_documents", to, subject, body, html=html)
+        if not result.get("sent"):
+            return RedirectResponse("/admin/email?err=" + quote("The test email did not go out. See the send log below."), status_code=303)
+        st.set_setting(conn, "advisory.emails_test_at", _now_local().isoformat(timespec="minutes"))
+        _audit(request, conn, "advisory_email_test", target_type="setting", target_id="advisory.emails_enabled",
+               summary="Sent a test advisory email to the Super Administrator.")
+    finally:
+        conn.close()
+    return RedirectResponse("/admin/email?msg=" + quote("Test sent. Check your inbox, then turn advisory emails on.") + "#advisory-emails", status_code=303)
+
+
+@app.post("/admin/email/advisory-switch")
+async def admin_email_advisory_switch(request: Request):
+    """Super Administrator: advisory emails (step emails and issued copies) on or off, apart from Documents sending."""
+    if (r := _forbid(request, "operate")):
+        return r
+    if not auth.is_super_admin(request.state.user):
+        return RedirectResponse("/admin/email?err=" + quote("Only the Super Administrator can do this."), status_code=303)
+    posted = await _posted(request)
+    on = posted.get("on") == "1"
+    conn = get_conn()
+    try:
+        if on and not st.get_setting(conn, "advisory.emails_test_at"):
+            return RedirectResponse("/admin/email?err=" + quote("Send yourself a test advisory email first.") + "#advisory-emails", status_code=303)
+        st.set_setting(conn, advisory_review.EMAIL_SETTING, "1" if on else "0")
+        _audit(request, conn, "advisory_email_switch", target_type="setting", target_id=advisory_review.EMAIL_SETTING,
+               summary=f"Advisory emails turned {'ON' if on else 'OFF'}.")
+    finally:
+        conn.close()
+    return RedirectResponse("/admin/email?msg=" + quote("Advisory emails are on." if on else "Advisory emails are off.") + "#advisory-emails", status_code=303)
 
 
 @app.post("/admin/email/pause")
@@ -5223,6 +5286,18 @@ def _rooms_tick():
         conn.close()
 
 
+def _advisory_email_tick():
+    """Each tick: send pending advisory step emails (Dec 2, 2026), so they arrive within minutes, not at 7 a.m."""
+    base = send_reminders._base_url()
+    if not base:
+        return 0
+    conn = st.connect(DB)
+    try:
+        return documents_notify.deliver(conn, base, advisory_only=True)
+    finally:
+        conn.close()
+
+
 def _work_channels_tick():
     import work_channels
     if not work_channels.transport.enabled():
@@ -5319,6 +5394,10 @@ async def _scheduler_loop():
         try:
             await asyncio.to_thread(_rooms_tick)
         except Exception:         # noqa: BLE001
+            pass
+        try:
+            await asyncio.to_thread(_advisory_email_tick)
+        except Exception:         # noqa: BLE001 — advisory email failures never stop other jobs
             pass
         try:
             await asyncio.to_thread(_work_channels_tick)

@@ -18,10 +18,20 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.61"
+APP_VERSION = "10.62"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.62",
+        "date": "December 2, 2026",
+        "summary": "Advisory emails can now be switched on by themselves.",
+        "changes": [
+            "The Super Administrator can switch advisory emails on from the Email settings page, after sending themselves a test.",
+            "When on, the step emails and the issued advisory copies go out even though other Documents emails stay off.",
+            "Advisory step emails now go out within minutes instead of the next morning.",
+        ],
+    },
     {
         "version": "10.61",
         "date": "December 2, 2026",

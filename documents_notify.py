@@ -71,17 +71,26 @@ def schedule(conn, now=None):
     return count
 
 
-def deliver(conn,base,dry_run=False):
+def deliver(conn,base,dry_run=False,advisory_only=False):
+    """Email pending document notices. Advisory notices also go out under their own switch (Dec 2, 2026), and
+    `advisory_only` (every scheduler tick) sends just those so a step email arrives within minutes."""
     import mailer
-    if not d.enabled(conn) or st.get_setting(conn,'documents.sending_enabled','0')!='1' or not st.email_feature_enabled(conn,'job_documents'):
+    import advisory_review, advisory_workflow
+    if not d.enabled(conn) or not st.email_feature_enabled(conn,'job_documents'):
         return 0
-    if not dry_run:
+    documents_on=st.get_setting(conn,'documents.sending_enabled','0')=='1'
+    advisories_on=advisory_review.sending_allowed(conn)
+    if not (documents_on or advisories_on) or (advisory_only and not advisories_on):
+        return 0
+    if not dry_run and documents_on and not advisory_only:
         schedule(conn)
     count=0
     for notice in rows(conn,"SELECT * FROM document_notice WHERE state='pending' AND due_at<=? ORDER BY id",(tz.now_iso(),)):
+        is_advisory=notice['kind'].startswith('advisory_') and bool(advisory_workflow.for_document(conn,notice['document_id']))
+        if (advisory_only and not is_advisory) or not (advisories_on if is_advisory else documents_on):
+            continue                      # stays pending until its own switch is on
         user=st.get_admin_user_by_id(conn,notice['user_id'])
         doc=d.raw(conn,notice['document_id'])
-        import advisory_review, advisory_workflow
         # Everyone signed in can read advisories (Dec 1, 2026), so their emails go to any active account.
         readable=(bool(user and user.get('active')) if notice['kind'].startswith('advisory_') and advisory_workflow.for_document(conn,doc['id'])
                   else p.can_view(conn,user,doc) if user else False)

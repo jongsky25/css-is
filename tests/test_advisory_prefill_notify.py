@@ -140,3 +140,48 @@ def test_delivery_sends_advisory_emails_to_everyone_involved(ready, monkeypatch)
     number = new_flow._record(c, aid)["number"]
     assert sorted(to for to, _ in sent) == ["chief@doh.gov.ph", "director@doh.gov.ph", "mate@doh.gov.ph"]
     assert all(subject == f"Advisory {number}: Office notice" for _, subject in sent)
+
+
+def test_advisory_emails_go_out_under_their_own_switch(ready, monkeypatch):
+    """Dec 2, 2026: with Documents sending off, the advisory switch alone sends advisory emails; others wait."""
+    c, u, aid = ready
+    import mailer, send_reminders
+    monkeypatch.setattr(st, "email_feature_enabled", lambda *a: True)
+    monkeypatch.setattr(mailer, "email_configured", lambda: True)
+    sent = []
+    monkeypatch.setattr(send_reminders, "_send", lambda conn, feature, to, subject, body, html=None: sent.append(to) or {"sent": True})
+    doc_id = c.execute("SELECT document_id FROM advisory_record WHERE id=?", (aid,)).fetchone()[0]
+    other = d.raw(c, doc_id)
+    c.execute("INSERT INTO document_notice(document_id,user_id,kind,dedup_key,due_at) VALUES (?,?,?,?,?)",
+              (other["id"], u["mate"]["id"], "milestone:due", "plain-doc-notice", "2026-01-01T00:00:00"))
+    c.commit()
+    assert documents_notify.deliver(c, "https://office.example", advisory_only=True) == 0      # switch off: nothing
+    st.set_setting(c, review.EMAIL_SETTING, "1"); c.commit()
+    assert documents_notify.deliver(c, "https://office.example", advisory_only=True) == 3
+    assert sorted(sent) == ["chief@doh.gov.ph", "director@doh.gov.ph", "mate@doh.gov.ph"]
+    assert c.execute("SELECT state FROM document_notice WHERE dedup_key='plain-doc-notice'").fetchone()[0] == "pending"
+    assert documents_notify.deliver(c, "https://office.example") == 0                          # Documents sending still off
+    assert c.execute("SELECT state FROM document_notice WHERE dedup_key='plain-doc-notice'").fetchone()[0] == "pending"
+
+
+def test_only_the_super_administrator_turns_advisory_emails_on_after_a_test(admin, manager, monkeypatch, app_mod):
+    import mailer, send_reminders
+    monkeypatch.setattr(mailer, "email_configured", lambda: True)
+    sent = []
+    monkeypatch.setattr(send_reminders, "_send", lambda conn, feature, to, subject, body, html=None: sent.append((to, subject)) or {"sent": True})
+    c = st.connect(app_mod.DB)
+    try:
+        st.set_setting(c, "advisory.emails_test_at", ""); st.set_setting(c, review.EMAIL_SETTING, "0"); c.commit()
+        page = admin.get("/admin/email").text
+        assert "Advisory emails" in page and "Send me a test" in page
+        early = admin.post("/admin/email/advisory-switch", data={"on": "1"}, follow_redirects=False)
+        assert "err=" in early.headers["location"] and not review.emails_on(c)
+        assert admin.post("/admin/email/advisory-test", follow_redirects=False).status_code == 303
+        assert sent and sent[0][0] == "admin@test.local" and "(test)" in sent[0][1]
+        on = admin.post("/admin/email/advisory-switch", data={"on": "1"}, follow_redirects=False)
+        assert "msg=" in on.headers["location"] and review.emails_on(c)
+        if manager.get("/admin/email").status_code == 200:                     # someone else cannot flip it
+            refused = manager.post("/admin/email/advisory-switch", data={"on": "0"}, follow_redirects=False)
+            assert review.emails_on(c) and refused.status_code in (303, 403)
+    finally:
+        st.set_setting(c, review.EMAIL_SETTING, "0"); st.set_setting(c, "advisory.emails_test_at", ""); c.commit(); c.close()

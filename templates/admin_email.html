@@ -112,6 +112,20 @@
   </div>
   {% endif %}
 
+  <div class="acard" id="advisory-emails">
+    <h2>Advisory emails</h2>
+    <p class="hint">The emails at each advisory step (made, sent, approved, returned, issued) and the issued copies sent to recipients. They have their own switch, so they can go out while other Documents sending stays off.{% if advisory_emails.documents_on %} Documents sending is on, so advisory emails already go out.{% endif %}</p>
+    <div class="frow"><div><span class="state {{ 'on' if advisory_emails.on else 'off' }}">{{ 'ON' if advisory_emails.on else 'OFF' }}</span>
+      {% if advisory_emails.tested %}<span class="fhint">Test sent {{ advisory_emails.tested|replace('T',' ') }}</span>{% endif %}</div></div>
+    {% if advisory_emails.super %}
+    <form method="post" action="/admin/email/advisory-test" class="frow"><div class="fhint">Step 1: send a sample to {{ advisory_emails.to }} and check it arrived.</div>
+      <button class="btn ghost" type="submit">Send me a test</button></form>
+    <form method="post" action="/admin/email/advisory-switch" class="frow"><div class="fhint">Step 2: {{ 'turn them off again if needed.' if advisory_emails.on else 'turn them on for everyone.' }}</div>
+      <input type="hidden" name="on" value="{{ '0' if advisory_emails.on else '1' }}">
+      <button class="btn {{ 'danger' if advisory_emails.on else '' }}" type="submit"{% if not advisory_emails.on and not advisory_emails.tested %} disabled{% endif %}>{{ 'Turn advisory emails off' if advisory_emails.on else 'Turn advisory emails on' }}</button></form>
+    {% else %}<p class="fhint">Only the Super Administrator can change this.</p>{% endif %}
+  </div>
+
   <div class="acard">
     <h2>Pause all email</h2>
     <p class="hint">Holds every email on the lists below at once — nothing is sent, and nothing else changes. Account mail (invites, password resets, registration-link re-sends) is never paused. Queued room and calendar emails wait and go out after you resume; the daily reminder jobs skip while paused.</p>
