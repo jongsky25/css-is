@@ -18,10 +18,23 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.59"
+APP_VERSION = "10.60"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.60",
+        "date": "December 2, 2026",
+        "summary": "Advisories name their Division Chief and Director, and everyone involved is told at each step.",
+        "changes": [
+            "Every design now starts with your text: blank layouts get it in the middle of the slide to rearrange.",
+            "The design picker says which designs are filled in for you and which are blank layouts.",
+            "Older advisories on a blank design have a \"Fill in my text\" button.",
+            "Each advisory shows its Division Chief and Director by name, and who approved and when.",
+            "The Division Chief and Director can comment in Google Slides from the moment the advisory is made.",
+            "The preparer, their section, the Division Chief and the Director get an email at every step.",
+        ],
+    },
     {
         "version": "10.59",
         "date": "December 1, 2026",

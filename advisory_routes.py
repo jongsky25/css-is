@@ -121,6 +121,7 @@ def make_router(templates, get_conn, base_url, db_path=None):
         workings=workflow.can_view_workings(conn,user,record)
         notice=''
         if q.get('made')=='1' and page['slides']: notice='Advisory created. Open it in Google Slides to write and design it.'
+        if q.get('filled')=='1': notice='Your text was added to the slide. Open it in Google Slides to arrange it.'
         if q.get('sent')=='1': notice='Sent to the Division Chief. Your section can still read and comment on it, but not edit it until it comes back.'
         if q.get('access')=='0' and not error:
             error='The advisory moved on, but who can edit the Google Slides file could not be updated. Press "Update access" to try again.'
@@ -239,6 +240,20 @@ def make_router(templates, get_conn, base_url, db_path=None):
                 return RedirectResponse(f'/advisories/{aid}?made=1'+('&access=0' if warning else ''),status_code=303)
             except ValueError:
                 return RedirectResponse(f'/advisories/{aid}?made=0',status_code=303)
+        except ValueError as error: return failure(error,request)
+        finally: conn.close()
+
+    @router.post('/advisories/{advisory_id}/fill')
+    def new_fill(request:Request,advisory_id:int):
+        conn=get_conn()
+        try:
+            user=actor(request,conn)
+            try:
+                new_flow.fill_text(conn,user,advisory_id,base_url=base_url(request))
+            except permissions.Denied: raise
+            except ValueError as error:
+                return home_page(request,conn,user,advisory_id,error=str(error),status=409 if isinstance(error,documents.Conflict) else 422)
+            return RedirectResponse(f'/advisories/{advisory_id}?filled=1',status_code=303)
         except ValueError as error: return failure(error,request)
         finally: conn.close()
 

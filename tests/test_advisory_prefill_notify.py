@@ -1,0 +1,142 @@
+"""Version 10.60 (owner decisions, Dec 2, 2026): every design starts with the advisory's text, the
+Division Chief and Director are named and can comment from the start, and everyone involved is emailed
+at every step. Fake relay, no network or mail."""
+import json
+
+import pytest
+
+import advisory_new as new_flow
+import advisory_review as review
+import advisory_slides as slides
+import advisory_workflow as aw
+import documents as d
+import documents_notify
+import documents_permissions as p
+import storage as st
+from documents_storage import rows
+from tests.test_advisory_send import ready, send, act, FILE  # noqa: F401  (fixture)
+
+STORED = {"title": "Office closed", "dates": "Dec 8", "venue": "", "attention": "All staff",
+          "message": "The office is closed for the holiday.", "contact": "Mara, local 1308", "link": ""}
+
+
+def notices(c, aid):
+    doc = aw.for_document(c, c.execute("SELECT document_id FROM advisory_record WHERE id=?", (aid,)).fetchone()[0])
+    return [(k, u) for k, u in c.execute("SELECT kind,user_id FROM document_notice WHERE document_id=? ORDER BY id",
+                                         (doc["document_id"],))]
+
+
+def test_body_text_holds_only_what_the_design_has_no_space_for():
+    text = new_flow.body_text(STORED, "", {"number", "title"})
+    assert text.split("\n\n") == ["Dec 8", "ATTENTION: All staff", "The office is closed for the holiday.",
+                                  "For queries or concerns: Mara, local 1308"]
+    assert new_flow.body_text(STORED, "https://x.example", set(slides.TEXT_PLACEHOLDERS)) == ""
+    assert new_flow.fills_in(["number", "title", "message"]) and not new_flow.fills_in(["number"])
+
+
+def test_create_sends_the_starting_text_for_a_blank_design(ready):
+    c, u, _ = ready
+    c.execute("INSERT INTO advisory_template_cache VALUES (2,'s2',?,NULL,'2026-12-02T08:00:00')", (json.dumps(["number"]),))
+    c.commit()
+    form = {"kind": "general", "operation_key": "6f1c0e43-0a6b-4c43-9a6e-0d5b3f4a1a11", "title": "Blank design notice",
+            "dates": "", "venue": "", "message": "Read this.", "attention": "", "contact": "", "link": "",
+            "audience": "internal", "external": "", "variant": "2",
+            "unit_id": str(c.execute("SELECT unit_id FROM advisory_record").fetchone()[0])}
+    aid = new_flow.start(c, u["author"], form, variants=[{"variant": 1}, {"variant": 2}])
+    seen = {}
+
+    def create(**kwargs):
+        seen.update(kwargs)
+        return slides.Outcome(True, value=slides.Created(id="SLIDESFILE00000000000002", url="u", name="n", version="1",
+                                                         body="placed"))
+    info = new_flow.make_file(c, u["author"], aid, create=create)
+    assert seen["body_text"] == "Blank design notice\n\nRead this." and info["body"] == "placed"
+
+
+def test_fill_in_my_text_for_a_file_made_without_it(ready):
+    c, u, aid = ready
+    c.execute("INSERT INTO advisory_template_cache VALUES (1,'s1',?,NULL,'2026-12-02T08:00:00')", (json.dumps(["number"]),))
+    c.execute("UPDATE advisory_record SET details_json=? WHERE id=?",
+              (json.dumps({**json.loads(c.execute("SELECT details_json FROM advisory_record WHERE id=?", (aid,)).fetchone()[0]),
+                           "message": "Bring your ID."}), aid))
+    c.commit()
+    assert new_flow.home(c, u["author"], aid)["fill_offer"]
+    assert not new_flow.home(c, u["chief"], aid)["fill_offer"]                  # only the people preparing it
+    with pytest.raises(p.Denied):
+        new_flow.fill_text(c, u["chief"], aid, filler=lambda *a: pytest.fail("no relay call"))
+    calls = []
+    new_flow.fill_text(c, u["author"], aid, filler=lambda file_id, text: calls.append((file_id, text)) or slides.Outcome(True, value="7"))
+    assert calls == [(FILE, "Office notice\n\nBring your ID.")]
+    assert not new_flow.home(c, u["author"], aid)["fill_offer"]                 # done once; the button goes away
+    send(c, u["author"], aid)
+    with pytest.raises(d.Conflict):
+        new_flow.fill_text(c, u["author"], aid, filler=lambda *a: pytest.fail("no relay call"))
+
+
+def test_slides_fill_refuses_an_unconfirmed_answer():
+    import gdocs_relay
+    ok = slides.fill(FILE, "Text", call=lambda action, **f: gdocs_relay.RelayResult(True, data={"id": FILE, "body": "placed", "version": "3"}))
+    assert ok.ok and ok.value == "3"
+    old = slides.fill(FILE, "Text", call=lambda action, **f: gdocs_relay.RelayResult(False, error="unknown_action"))
+    assert not old.ok and "December update" in old.message
+
+
+def test_chief_and_director_are_named_and_can_comment_from_the_start(ready):
+    c, u, aid = ready
+    record = new_flow._record(c, aid)
+    names = review.reviewers(c, record)
+    assert names["chief"]["id"] == u["chief"]["id"] and names["chief"]["name"] == "Chief"
+    assert names["chief"]["title"] == "Division Chief, Send division" and names["director"]["name"] == "Director"
+    want = new_flow.people_for(c, aid)
+    assert want["editors"] == ["author@doh.gov.ph", "mate@doh.gov.ph"]
+    assert want["commenters"] == ["chief@doh.gov.ph", "director@doh.gov.ph"]  # before it is sent
+    page = new_flow.home(c, u["mate"], aid)
+    assert page["reviewers"]["chief"]["name"] == "Chief" and page["decisions"] == []
+
+
+def test_everyone_involved_is_told_at_each_step(ready):
+    c, u, aid = ready
+    uid = {k: v["id"] for k, v in u.items()}
+    assert sorted(notices(c, aid)) == sorted([("advisory_fyi:created", uid["mate"]), ("advisory_fyi:created", uid["chief"]),
+                                              ("advisory_fyi:created", uid["director"])])
+    send(c, u["author"], aid)
+    after_send = notices(c, aid)[3:]
+    assert ("advisory_submitted", uid["chief"]) in after_send                    # the Chief must act
+    assert sorted(x for x in after_send if x[0] == "advisory_fyi:submitted") == sorted(
+        [("advisory_fyi:submitted", uid["mate"]), ("advisory_fyi:submitted", uid["director"])])
+    act(c, u["chief"], aid, "endorse")
+    after_endorse = notices(c, aid)[3 + len(after_send):]
+    assert ("advisory_endorsed", uid["director"]) in after_endorse
+    assert {x[1] for x in after_endorse if x[0] == "advisory_fyi:endorsed"} == {uid["author"], uid["mate"]}
+    page = new_flow.home(c, u["mate"], aid)
+    assert [(x["who"], x["role"]) for x in page["decisions"]] == [("Chief", "Division Chief")]
+
+
+def test_the_email_names_the_advisory_who_acted_and_who_is_next(ready):
+    c, u, aid = ready
+    send(c, u["author"], aid)
+    record = new_flow._record(c, aid)
+    doc = d.raw(c, record["document_id"])
+    notice = rows(c, "SELECT * FROM document_notice WHERE kind='advisory_submitted'")[0]
+    subject, body, html = review.notice_email(c, doc, notice, "https://office.example/advisories/1")
+    assert subject == f"Advisory {record['number']}: Office notice"
+    assert "Author sent it to the Division Chief for review." in body and "Please review it and decide." in body
+    assert "Division Chief: Chief (Send division)" in body and "Director: Director" in body
+    assert "https://office.example/advisories/1" in html
+    fyi = rows(c, "SELECT * FROM document_notice WHERE kind='advisory_fyi:submitted'")[0]
+    assert "Please review" not in review.notice_email(c, doc, fyi, "l")[1]
+    assert review.notice_current(c, doc, fyi)
+
+
+def test_delivery_sends_advisory_emails_to_everyone_involved(ready, monkeypatch):
+    c, u, aid = ready
+    import mailer, send_reminders
+    st.set_setting(c, "documents.sending_enabled", "1"); c.commit()
+    monkeypatch.setattr(st, "email_feature_enabled", lambda *a: True)
+    monkeypatch.setattr(mailer, "email_configured", lambda: True)
+    sent = []
+    monkeypatch.setattr(send_reminders, "_send", lambda conn, feature, to, subject, body, html=None: sent.append((to, subject)) or {"sent": True})
+    assert documents_notify.deliver(c, "https://office.example") == 3
+    number = new_flow._record(c, aid)["number"]
+    assert sorted(to for to, _ in sent) == ["chief@doh.gov.ph", "director@doh.gov.ph", "mate@doh.gov.ph"]
+    assert all(subject == f"Advisory {number}: Office notice" for _, subject in sent)

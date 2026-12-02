@@ -82,7 +82,10 @@ def deliver(conn,base,dry_run=False):
         user=st.get_admin_user_by_id(conn,notice['user_id'])
         doc=d.raw(conn,notice['document_id'])
         import advisory_review, advisory_workflow
-        if (not user or not p.can_view(conn,user,doc) or
+        # Everyone signed in can read advisories (Dec 1, 2026), so their emails go to any active account.
+        readable=(bool(user and user.get('active')) if notice['kind'].startswith('advisory_') and advisory_workflow.for_document(conn,doc['id'])
+                  else p.can_view(conn,user,doc) if user else False)
+        if (not user or not readable or
                 (notice['kind'].startswith('advisory_') and not advisory_review.notice_current(conn,doc,notice)) or
                 (notice['kind'].startswith('milestone:') and not work_compat.can_view_assignments(conn,user,doc['id']))):
             if not dry_run:
@@ -94,10 +97,14 @@ def deliver(conn,base,dry_run=False):
             changed=conn.execute("UPDATE document_notice SET state='sending',attempts=attempts+1 WHERE id=? AND state='pending'",(notice['id'],)).rowcount
         if not changed:
             continue
-        # Minimal email details: no titles, sender, deadlines or attachment links.
+        # Minimal email details for documents: no titles, sender, deadlines or attachment links. Advisories are
+        # readable by everyone (Dec 1, 2026), so their emails name the advisory, who acted and who acts next.
         managed=advisory_workflow.for_document(conn,doc['id'])
         target='/advisories/'+str(managed['id']) if managed else '/documents/'+str(doc['id'])
-        subject,body,html=mailer.document_notice_message(base+target)
+        if managed and notice['kind'].startswith('advisory_'):
+            subject,body,html=advisory_review.notice_email(conn,doc,notice,base+target)
+        else:
+            subject,body,html=mailer.document_notice_message(base+target)
         if managed and not mailer.email_configured():
             conn.execute("UPDATE document_notice SET state='failed',error='Email transport is not configured.' WHERE id=?",(notice['id'],));conn.commit()
             continue

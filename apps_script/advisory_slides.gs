@@ -12,7 +12,12 @@
 //   advisory_snapshot  -> PDF + PNG + Drive version + open comments of a file, for review records
 //   advisory_access    -> set exactly who may edit / comment / view the file (no notification emails)
 //   advisory_version   -> the file's current Drive version (to spot edits after approval)
-const ADVISORY_VERSION = 1;
+//   advisory_fill      -> put the advisory's text in a text box on a blank design (version 2)
+// Version 2 (Dec 2026): advisory_create also takes body_text, the details the chosen design has no
+// {{spaces}} for, and adds it as one text box in the middle of the slide so nobody starts from scratch.
+const ADVISORY_VERSION = 2;
+const ADV_MAX_BODY = 8000;
+const ADV_BODY_TITLE = 'office-connect-text';
 const ADV_SLUG = /^[A-Za-z0-9_-]{1,40}$/;
 const ADV_REQUEST = /^[A-Za-z0-9:_-]{1,80}$/;
 const ADV_KEY = /^[a-z][a-z0-9_]{0,30}$/;
@@ -28,6 +33,7 @@ function advisoryOperation_(req) {
     case 'advisory_snapshot': return advSnapshot_(req);
     case 'advisory_access': return advLocked_(function () { return advAccess_(req); });
     case 'advisory_version': return advVersion_(req);
+    case 'advisory_fill': return advLocked_(function () { return advFill_(req); });
     default: return { ok: false, error: 'unknown_action' };
   }
 }
@@ -110,6 +116,8 @@ function advCreate_(req) {
   }
   const editors = advPeople_(req.editors || []);
   if (editors === null) return { ok: false, error: 'bad_people' };
+  const bodyText = String(req.body_text || '');
+  if (bodyText.length > ADV_MAX_BODY) return { ok: false, error: 'bad_fields' };
   const tpl = P.getProperty('TPL_advisory');
   if (!tpl) return { ok: false, error: 'template_not_set' };
 
@@ -134,9 +142,44 @@ function advCreate_(req) {
     if (!bytes.length || bytes.length > ADV_MAX_QR_BYTES) qr = 'bad_image';
     else qr = advPutQr_(deck, Utilities.newBlob(bytes, 'image/png', 'qr.png')) ? 'placed' : 'no_qr_box';
   }
+  let body = 'none';
+  if (bodyText.trim()) { advPutBody_(deck, bodyText); body = 'placed'; }
   deck.saveAndClose();
   editors.forEach(function (e) { shareQuietly_(copy, e, 'writer'); });
-  return advResult_(copy, qr);
+  const out = advResult_(copy, qr);
+  out.body = body;
+  return out;
+}
+
+// One text box in the middle of the first slide (below the header, above the footer), holding the
+// details the design has no {{spaces}} for. Run again, it replaces its own box instead of adding one.
+function advPutBody_(deck, text) {
+  const slide = deck.getSlides()[0];
+  const w = deck.getPageWidth(), h = deck.getPageHeight();
+  let box = null;
+  slide.getPageElements().forEach(function (el) { if (el.getTitle() === ADV_BODY_TITLE) box = el.asShape(); });
+  if (!box) {
+    box = slide.insertTextBox(text, w * 0.08, h * 0.25, w * 0.84, h * 0.55);
+    box.setTitle(ADV_BODY_TITLE);
+  } else {
+    box.getText().setText(text);
+  }
+  const range = box.getText();
+  range.getTextStyle().setFontSize(text.length > 1500 ? 10 : 12).setBold(false);
+  const first = range.getParagraphs()[0];
+  if (first) first.getRange().getTextStyle().setBold(true).setFontSize(text.length > 1500 ? 14 : 16);
+}
+
+function advFill_(req) {
+  const file = advFile_(req.file_id);
+  if (!file) return { ok: false, error: 'not_allowed' };
+  const text = String(req.body_text || '');
+  if (!text.trim() || text.length > ADV_MAX_BODY) return { ok: false, error: 'bad_fields' };
+  const deck = SlidesApp.openById(file.getId());
+  advPutBody_(deck, text);
+  deck.saveAndClose();
+  const meta = advMeta_(file);
+  return { ok: true, id: file.getId(), version: meta.version, body: 'placed' };
 }
 
 // The QR code replaces every shape whose whole text is {{qr}}, keeping its size and place.
