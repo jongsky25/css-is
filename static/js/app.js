@@ -1035,33 +1035,68 @@ window.cssToast = window.cssToast || function (msg) {
     });
   }
 
+  // Spot feedback #217: no browser pop-ups. Some phone browsers block window.prompt, which made
+  // "Save view" look dead, and a failed copy fell back to another prompt. Both now work inline.
+  var panel = document.createElement("div");
+  panel.className = "sv-inline"; panel.hidden = true;
+  box.appendChild(panel);
+  function showPanel(build) {
+    panel.textContent = ""; build(panel); panel.hidden = false;
+    var f = panel.querySelector("input"); if (f) { f.focus(); f.select(); }
+  }
+  function hidePanel() { panel.hidden = true; panel.textContent = ""; }
+
   saveBtn.addEventListener("click", function () {
-    var name = window.prompt("Name this view", defaultName());
-    if (name == null) return;                              // cancelled
-    name = name.trim();
-    if (!name) return;
-    var list = load().filter(function (x) { return x.name !== name; });  // de-dupe by name
-    list.push({ name: name, url: currentUrl() });
-    store(list);
-    renderMenu();
-    toast("View saved");
+    showPanel(function (p) {
+      var label = document.createElement("label"); label.textContent = "Name this view ";
+      var input = document.createElement("input"); input.type = "text"; input.maxLength = 80; input.value = defaultName();
+      label.appendChild(input);
+      var ok = document.createElement("button"); ok.type = "button"; ok.className = "sv-btn"; ok.textContent = "Save";
+      var no = document.createElement("button"); no.type = "button"; no.className = "sv-btn"; no.textContent = "Cancel";
+      function save() {
+        var name = input.value.trim();
+        if (!name) { input.focus(); return; }
+        var list = load().filter(function (x) { return x.name !== name; });  // de-dupe by name
+        list.push({ name: name, url: currentUrl() });
+        store(list); renderMenu(); hidePanel(); toast("View saved");
+      }
+      ok.addEventListener("click", save);
+      no.addEventListener("click", hidePanel);
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); save(); }       // never submits the scope form
+        if (e.key === "Escape") { e.preventDefault(); hidePanel(); }
+      });
+      p.appendChild(label); p.appendChild(ok); p.appendChild(no);
+    });
   });
 
   copyBtn.addEventListener("click", function () {
     var url = location.href;
-    function done() { toast("Link copied"); }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(done, fallback);
-    } else { fallback(); }
+    function done() { hidePanel(); toast("Link copied"); }
+    function showLink() {                                     // copying is blocked: let the person copy it
+      showPanel(function (p) {
+        var label = document.createElement("label"); label.textContent = "Copy this link ";
+        var input = document.createElement("input"); input.type = "text"; input.readOnly = true; input.value = url;
+        input.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); hidePanel(); } });
+        label.appendChild(input);
+        var no = document.createElement("button"); no.type = "button"; no.className = "sv-btn"; no.textContent = "Close";
+        no.addEventListener("click", hidePanel);
+        p.appendChild(label); p.appendChild(no);
+      });
+    }
     function fallback() {
+      var copied = false;
       try {
         var ta = document.createElement("textarea");
         ta.value = url; ta.style.position = "fixed"; ta.style.opacity = "0";
         document.body.appendChild(ta); ta.select();
-        document.execCommand("copy"); ta.remove();
-        done();
-      } catch (_) { window.prompt("Copy this link", url); }
+        copied = document.execCommand("copy"); ta.remove();
+      } catch (_) { copied = false; }
+      if (copied) done(); else showLink();
     }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done, fallback);
+    } else { fallback(); }
   });
 
   toggleBtn.addEventListener("click", function () {

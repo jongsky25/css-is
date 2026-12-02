@@ -813,6 +813,13 @@ p.lede { color:var(--soft); margin:0 0 calc(1.4rem * var(--dsf)); font-size:.96r
 /* Saved views + share — sits at the right of the scope bar. */
 .savedviews { position:relative; margin-left:auto; display:flex; align-items:center; gap:.35rem; }
 .savedviews[hidden] { display:none; }
+/* Spot feedback #217: inline name box and copy-this-link box instead of browser pop-ups. */
+.sv-inline { position:absolute; top:calc(100% + .4rem); right:0; z-index:31; display:flex; flex-wrap:wrap; gap:.4rem;
+  align-items:center; padding:.6rem; background:var(--card, #fff); border:1px solid var(--line); border-radius:10px;
+  box-shadow:0 6px 20px rgba(0,0,0,.12); max-width:min(92vw, 26rem); }
+.sv-inline[hidden] { display:none; }
+.sv-inline label { display:flex; flex-direction:column; gap:.25rem; font-size:.8rem; flex:1 1 12rem; }
+.sv-inline input { width:100%; padding:.35rem .5rem; border:1px solid var(--line); border-radius:6px; font:inherit; }
 .sv-btn { font-size:.8rem; font-weight:600; color:var(--ink); cursor:pointer;
         border:1px solid var(--line); border-radius:999px; padding:.28rem .65rem;
         background:var(--surface); white-space:nowrap; }

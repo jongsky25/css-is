@@ -6978,12 +6978,17 @@ def create_screen(request: Request, from_entry: str = "", from_room: str = "", a
         # "Create a CSS activity" on a conference room reservation: start from its details (rooms R8)
         room_prefill = rooms.prefill_activity(conn, from_room, request.state.user) if from_room else None
         room_slots = rooms.list_slots(conn)
+        # Spot feedback #224/#225: start with the creator's own section, not "Bureau-wide", so the activity
+        # stays on their section's Monitor whoever speaks at it.
+        import advisory_new
+        mine = advisory_new.home_unit(conn, st.get_admin_user_by_id(conn, request.state.user["id"]) or {})
+        my_section = str(mine["id"]) if mine and mine.get("level") == "section" else ""
     finally:
         conn.close()
     dmin, dmax = _event_date_bounds()
     ctx = {"blhsd_name": blhsd_name,
            "resource_persons": rps, "sections": sections, "room_slots": room_slots,
-           "date_min": dmin, "date_max": dmax}
+           "date_min": dmin, "date_max": dmax, "form": {"section_id": my_section}}
     ctx['activity_draft_loaded'] = bool(draft_prefill)
     if draft_prefill:
         ctx['form'] = draft_prefill
@@ -6992,6 +6997,8 @@ def create_screen(request: Request, from_entry: str = "", from_room: str = "", a
         ctx["form"] = {**prefill, "then": "advisory"} if then == "advisory" else prefill
     elif room_prefill:
         ctx["form"] = room_prefill
+    if my_section and not ctx["form"].get("section_id"):
+        ctx["form"] = {**ctx["form"], "section_id": my_section}
     return templates.TemplateResponse(request, "form_create.html", ctx,
         headers={"Cache-Control":"private, no-store", "Referrer-Policy":"same-origin"} if activity_draft else None)
 
@@ -9589,6 +9596,9 @@ def _event_view(request, conn, ev, attendee=None, errors=None, posted=None,
         "personal_link": personal_link,
         "personal_qr": personal_qr, "link_valid_until": link_valid_until,
         "just_registered": qp.get("new") == "1",
+        # Spot feedback #210/#211: a management action that was refused lands here; say so instead of
+        # silently showing the public page.
+        "not_manager": qp.get("nm") == "1" and bool(getattr(request.state, "user", None)),
         "emailed_to": masked, "email_wait": qp.get("emailed") == "wait",
         "link_expired": qp.get("expired") == "1",
         "can_email_link": bool(recognized and attendee.get("email")
@@ -9853,10 +9863,10 @@ def event_email_link(request: Request, event_token: str):
     try:
         ev = st.get_event(conn, event_token)
         if not ev or st.event_is_archived(conn, ev["id"]):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         att = _cookie_attendee(request, conn, ev)
         if not att or att.get("purged_at") or not att.get("email"):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         base = f"/e/{event_token}?att={quote(_att_token(att['id']))}"
         if not rl.allow("email_link", ip):
             return RedirectResponse(base + "&emailed=wait", status_code=303)
@@ -10066,7 +10076,7 @@ def activity_manage(request: Request, event_token: str, err: str = "", edit: int
         # Only the creator or an admin manages it; everyone else is sent to the
         # public page (which they may view/register on like any participant).
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         # Outside activities get a focused, registration-free manage page.
         if ev.get("event_kind") == "outside":
             ctx = _outside_manage_ctx(request, conn, ev)
@@ -10101,7 +10111,7 @@ async def activity_set_slug(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         ok, err = st.set_event_slug(conn, ev["id"], posted.get("slug", ""))
         base = f"/activities/{ev['event_token']}/manage"
         if not ok:
@@ -10126,7 +10136,7 @@ async def activity_link_add(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         label = posted.get("label", "").strip()
         url = _safe_url(posted.get("url", ""))
         kind = posted.get("kind", "other")
@@ -10156,7 +10166,7 @@ async def activity_link_edit(request: Request, event_token: str, link_id: int):
         if not ev or not link or link["event_id"] != ev["id"]:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         if action == "delete":
             st.delete_event_link(conn, link_id)
             _audit(request, conn, "event_link_delete", target_type="event",
@@ -10214,7 +10224,7 @@ async def activity_question_add(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         if ev.get("event_kind") == "outside":
             return RedirectResponse(f"/activities/{event_token}/manage", status_code=303)
         q, code = rq.clean_question(posted)
@@ -10250,7 +10260,7 @@ async def activity_contact_required(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         on = posted.get("on") == "1"
         _set_contact_required(conn, ev["id"], on)
         _audit(request, conn, "event_contact_required", target_type="event", target_id=ev["id"],
@@ -10270,7 +10280,7 @@ async def activity_question_preset(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         if ev.get("event_kind") == "outside":
             return RedirectResponse(f"/activities/{event_token}/manage", status_code=303)
         key = posted.get("preset", "")
@@ -10308,7 +10318,7 @@ async def activity_question_edit(request: Request, event_token: str, qid: int):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         if ev.get("event_kind") == "outside":
             return RedirectResponse(f"/activities/{event_token}/manage", status_code=303)
         cur = st.get_event_question(conn, ev["id"], qid)
@@ -10339,7 +10349,7 @@ async def activity_question_remove(request: Request, event_token: str, qid: int)
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         if ev.get("event_kind") == "outside":
             return RedirectResponse(f"/activities/{event_token}/manage", status_code=303)
         cur = st.get_event_question(conn, ev["id"], qid)
@@ -10364,7 +10374,7 @@ async def activity_question_move(request: Request, event_token: str, qid: int):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         if ev.get("event_kind") == "outside":
             return RedirectResponse(f"/activities/{event_token}/manage", status_code=303)
         cur = st.get_event_question(conn, ev["id"], qid)
@@ -10390,7 +10400,7 @@ async def activity_messages_save(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         welcome = posted.get("welcome_message", "")[:_MSG_MAX]
         ending = posted.get("ending_message", "")[:_MSG_MAX]
         st.set_event_messages(conn, ev["id"], welcome, ending)
@@ -10485,7 +10495,7 @@ async def activity_announcement_save(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         text = posted.get("announcement", "").strip()[:st.ANNOUNCEMENT_MAX]
         activity_announcements.save(conn, request.state.user, ev["id"], text,
                                     ip=request.client.host if request.client else None)
@@ -10653,7 +10663,7 @@ async def activity_certificate_save(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         enabled = posted.get("certificate_enabled") in ("on", "1", "true", "yes")
         sig_raw = posted.get("signatory_rp_id", "").strip()
         sig_id = int(sig_raw) if sig_raw.isdigit() else None
@@ -10689,7 +10699,7 @@ async def activity_window_save(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         # Date-only picker by default: a bare date opens at 00:00 / closes at
         # 23:59 so the chosen day is fully inside the window. An explicit
         # datetime-local value (advanced "add specific time") is kept as typed.
@@ -10724,7 +10734,7 @@ async def activity_respondents_save(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         raw = (posted.get("respondent_target", "") or "").strip()
         base = f"/activities/{event_token}/manage"
         if not raw:
@@ -10769,7 +10779,7 @@ async def activity_dates_save(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         start = posted.get("event_date", "").strip()
         if not _valid_date(start) or start > _event_date_bounds()[1]:
             return RedirectResponse(
@@ -10811,7 +10821,7 @@ async def raffle_settings(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         enabled = posted.get("raffle_enabled") in ("on", "1", "true", "yes")
         prize = posted.get("raffle_prize", "")[:200]
         st.set_event_raffle(conn, ev["id"], enabled, prize)
@@ -10834,7 +10844,7 @@ def raffle_screen(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         pool = st.raffle_pool(conn, ev["id"])
         drawn = st.raffle_drawn_ids(conn, ev["id"])
         winners = st.raffle_winners(conn, ev["id"])
@@ -10915,7 +10925,7 @@ async def raffle_reset(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         n = st.raffle_reset(conn, ev["id"])
         _audit(request, conn, "raffle_reset", target_type="event", target_id=ev["id"],
                summary=f"Cleared {n} raffle draw(s).")
@@ -11281,7 +11291,8 @@ def monitor_index(request: Request, flash: str = "", view: str = ""):
         concluded_view = view == "concluded"
         all_events = st.list_events(
             conn, created_by=owner, team_scope=team_scope,
-            lifecycles={"concluded"} if concluded_view else {"upcoming", "ongoing"})
+            lifecycles={"concluded"} if concluded_view else {"upcoming", "ongoing"},
+            also_created_by=user["username"])          # your own activities never vanish (#224/#225)
         # The registration funnel only exists for bureau activities (who registered +
         # answered). Outside ("invited") activities have no registration, so they get
         # a separate anonymous response-tracking section with their response totals.
@@ -11319,7 +11330,8 @@ def outside_events_index(request: Request):
     try:
         owner, team_scope, scope_kind = _event_feed_scope(conn, user)
         # no lifecycle filter — a concluded invited event still belongs here
-        all_events = st.list_events(conn, created_by=owner, team_scope=team_scope)
+        all_events = st.list_events(conn, created_by=owner, team_scope=team_scope,
+                                    also_created_by=request.state.user["username"])
         events = [e for e in all_events if e.get("event_kind") == "outside"]
         for e in events:
             e["responses"] = st.event_response_total(conn, e["id"])

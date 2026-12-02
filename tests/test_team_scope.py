@@ -404,7 +404,7 @@ def test_registration_question_actions_use_manage_page_team_authority(org, app_m
             assert response.status_code == 303
             after = st.list_event_questions(conn, ev["id"], include_archived=True)
             if not allowed:
-                assert response.headers["location"] == f"/e/{ev['event_token']}"
+                assert response.headers["location"] == f"/e/{ev['event_token']}?nm=1"
                 assert after == before
                 return
             assert response.headers["location"] == base + "/manage?qok=1#questions"

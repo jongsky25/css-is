@@ -120,7 +120,7 @@ def test_manage_non_creator_redirected_to_public(manager, db_path):
     tok = ev["event_token"]
     try:
         r = manager.get(f"/activities/{tok}/manage", follow_redirects=False)
-        assert r.status_code == 303 and r.headers["location"] == f"/e/{tok}"
+        assert r.status_code == 303 and r.headers["location"] == f"/e/{tok}?nm=1"
     finally:
         _cleanup(conn, ev, fids); conn.close()
 

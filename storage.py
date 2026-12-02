@@ -3547,7 +3547,7 @@ def event_scope_paths(conn, event_id):
 
 
 def list_events(conn, created_by=None, lifecycles=None, team_scope=None,
-                start_date=None, end_date=None):
+                start_date=None, end_date=None, also_created_by=None):
     """Events newest-first for the monitor index, each enriched with its form count,
     registration funnel (registered / completed / in progress / not started) and its
     `lifecycle` (upcoming / ongoing / concluded — see lifecycle_of).
@@ -3560,7 +3560,9 @@ def list_events(conn, created_by=None, lifecycles=None, team_scope=None,
     event_in_team_scope. It is applied BEFORE the per-event rollups, so the
     expensive work stays proportional to what is actually shown. Per-event
     rollups reuse event_registration_summary — fine at the bureau's event volume
-    and keeps the 'completed' rule in one place."""
+    and keeps the 'completed' rule in one place.
+    also_created_by (spot feedback #224/#225): a bureau activity that no section owns stays on its creator's
+    list even when it falls outside team_scope, e.g. once its last section speaker was removed."""
     where, args = [], []
     if created_by:
         where.append('e.created_by = ?')
@@ -3588,7 +3590,8 @@ def list_events(conn, created_by=None, lifecycles=None, team_scope=None,
                       JOIN form_instance fi2 ON fi2.id = ef2.form_instance_id
                       JOIN resource_person rp ON rp.id = fi2.rp_id
                       JOIN org_unit ou ON ou.id = rp.org_unit_id
-                     WHERE ef2.event_id = e.id AND COALESCE(rp.is_internal, 0) = 1)
+                     WHERE ef2.event_id = e.id AND COALESCE(rp.is_internal, 0) = 1),
+                   olead.level
             FROM event e
             LEFT JOIN org_unit olead ON olead.id = e.lead_org_id
             {clause}
@@ -3608,7 +3611,11 @@ def list_events(conn, created_by=None, lifecycles=None, team_scope=None,
             "lead_path": r[11],
             "rp_paths": [p for p in (r[12] or "").split(",") if p],
         }
-        if team_scope and not event_in_team_scope(ev, team_scope[0], _scope_exact(team_scope)):
+        # A bureau activity no section owns (no section picked) stays with whoever created it; one filed
+        # for a section belongs to that section, and an invited one to its speakers' section.
+        unowned = ev["event_kind"] != "outside" and r[13] != "section"
+        if (team_scope and not event_in_team_scope(ev, team_scope[0], _scope_exact(team_scope))
+                and not (also_created_by and r[7] == also_created_by and unowned)):
             continue
         out.append({**ev, **event_registration_summary(conn, r[0])})
     return out
