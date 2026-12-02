@@ -197,6 +197,15 @@ def test_travel_report_day_by_day_follows_the_posted_days_or_seeds_from_the_date
     assert seeded.fields["name_designation"] == "Juan Dela Cruz, Nurse II"
 
 
+def test_a_day_left_out_is_not_in_the_report():
+    """Spot feedback #223: the traveller can leave a day out of the post travel report."""
+    lines = [f"Sept {d}: day {d}" for d in (1, 2, 3, 4)]
+    p = one(["travel_report"], [], texts={"day_by_day": lines, "day_skip": ["2026-09-02", "2026-09-04", "not a date"]})
+    assert p.blocks["day_by_day"] == ["Sept 1: day 1", "Sept 3: day 3"]
+    every = one(["travel_report"], [], texts={"day_by_day": lines, "day_skip": [f"2026-09-0{d}" for d in (1, 2, 3, 4)]})
+    assert every.blocks["day_by_day"] == [f"September {d}, 2026:" for d in (1, 2, 3, 4)]   # never an empty report
+
+
 def test_one_cenrr_per_small_unreceipted_ride():
     rows = [row("2026-09-01", mode="public_noreceipt", route_type="residence_airport", allowance=250),
             row("2026-09-02", mode="public_noreceipt", route_type="residence_airport", allowance=300),

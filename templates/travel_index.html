@@ -25,12 +25,19 @@
     <tr>
       <td data-label="Activity">{{ c.title }}{% if c.venue %}<div class="tv-hint">📍 {{ c.venue }}</div>{% endif %}</td>
       <td data-label="When">{{ c.start }}{% if c.end != c.start %} to {{ c.end }}{% endif %}</td>
-      <td class="actions" data-label=""><a class="btn small" href="/travel/new?{% if c.event_id %}event={{ c.event_id }}{% else %}entry={{ c.entry_id }}&amp;date={{ c.start }}{% endif %}">File a claim</a></td>
+      <td class="actions" data-label=""><a class="btn small" href="/travel/new?{% if c.event_id %}event={{ c.event_id }}{% else %}entry={{ c.entry_id }}&amp;date={{ c.start }}{% endif %}">File a claim</a>
+        <form method="post" action="/travel/not-needed" style="display:inline"><input type="hidden" name="key" value="{{ c.key }}"><button class="btn ghost small" type="submit" title="Hide it from this list. You can put it back below.">No claim needed</button></form></td>
     </tr>
     {% endfor %}
     </tbody></table></div>
   {% else %}
   <p class="tv-hint">Nothing waiting. In-person and hybrid activities you are part of, from 60 days ago to 60 days ahead, show here until you file.</p>
+  {% endif %}
+  {% if hidden %}
+  <details><summary>Marked "no claim needed" ({{ hidden|length }})</summary>
+  <ul>{% for c in hidden %}<li>{{ c.title }} · {{ c.start }}{% if c.end != c.start %} to {{ c.end }}{% endif %}
+    <form method="post" action="/travel/not-needed" style="display:inline"><input type="hidden" name="key" value="{{ c.key }}"><input type="hidden" name="on" value="0"><button class="btn ghost small" type="submit">Put back</button></form></li>{% endfor %}</ul>
+  </details>
   {% endif %}
   <p><a class="btn ghost small" href="/travel/new?blank=1">File for something not on the calendar</a></p>
 </div>

@@ -224,6 +224,12 @@
     </div>
     {% endif %}
 
+    <form method="post" action="/activities/{{ ev.event_token }}/contact-required" class="hint" style="margin:.5rem 0;">
+      <input type="hidden" name="on" value="{{ '0' if contact_required else '1' }}">
+      Contact number: <strong>{{ 'required' if contact_required else 'optional' }}</strong>
+      <button type="submit" class="btn ghost small">{{ 'Make it optional' if contact_required else 'Make it required' }}</button>
+    </form>
+
     {% if questions %}
     <ul class="qlist">
       {% for q in questions %}

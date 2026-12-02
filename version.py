@@ -18,10 +18,21 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.60"
+APP_VERSION = "10.61"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.61",
+        "date": "December 2, 2026",
+        "summary": "Three quick fixes from your feedback: report days, travel claims and registration details.",
+        "changes": [
+            "In the Post Travel Report you can now leave a day out, and put it back.",
+            "On Travel, an activity that needs no claim can be marked \"No claim needed\" and put back later.",
+            "Registration questions have a \"Standard details\" button: office, designation and region, all required.",
+            "Organisers can make the contact number required on their activity's registration form.",
+        ],
+    },
     {
         "version": "10.60",
         "date": "December 2, 2026",

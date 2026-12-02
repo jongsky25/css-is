@@ -632,9 +632,28 @@
   var dayInputs = [], modeLabels = {};
   (data.modes || []).forEach(function (m) { modeLabels[m[0]] = m[1]; });
   if (needs('travel_report')) {
+    if (!Array.isArray(T.day_skip)) T.day_skip = [];
     var dayFields = state.texts.day_by_day.map(function (line, i) {
       var f = field('Day ' + (i + 1) + (data.days && data.days[i] ? ' \u00b7 ' + data.days[i].label : ''), line, function (v) { T.day_by_day[i] = v; }, { area: true, rows: 2, wide: true });
       dayInputs[i] = f.querySelector('textarea');
+      // Spot feedback #223: a day can be left out of the report (for example a day the travel did not happen).
+      var iso = data.days && data.days[i] ? data.days[i].iso : '';
+      if (iso) {
+        var skipBtn = el('button', { type: 'button', 'class': 'btn ghost small' });
+        var skipNote = el('p', { 'class': 'tv-hint', text: 'This day is left out of the report.' });
+        var paint = function () {
+          var off = T.day_skip.indexOf(iso) >= 0;
+          skipBtn.textContent = off ? 'Put this day back in the report' : 'Leave this day out of the report';
+          dayInputs[i].disabled = off; skipNote.hidden = !off;
+        };
+        skipBtn.addEventListener('click', function () {
+          var at = T.day_skip.indexOf(iso);
+          if (at >= 0) T.day_skip.splice(at, 1); else T.day_skip.push(iso);
+          paint(); save();
+        });
+        paint();
+        f.appendChild(skipNote); f.appendChild(skipBtn);
+      }
       return f;
     });
     app.appendChild(section('Post travel report', [textArea('Overview', 'overview'),
