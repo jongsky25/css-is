@@ -1,3 +1,7 @@
+## 10.66 — December 3, 2026
+
+- Spot feedback #220 (flagged on the claim's Appendix A item): align the Director's name with the 3-inch ruler mark and make it bold. Travel relay script version 4 (`apps_script/travel_docs.gs`) adds the claim templates `claim_liq` and `claim_rei` to `SIGNATORY_FIELDS_` (the 216 pt alignment already used for the MC 114 justification and JO certification) and bolds the name (`SIGNATORY_BOLD_`, `boldName_`). If the template puts the name inside a table, only the bold is applied, so the table keeps its layout. Needs the owner to paste the script and deploy a new version (docs/TRAVEL_DOCS_RELAY_SETUP.md). No schema change.
+
 ## 10.65 — December 3, 2026
 
 - Spot feedback #233 ("I haven't claimed yet for this week"): the person had a 2-hour break pending approval for later that day, so the apply page correctly showed 0 hours left (pending requests count toward the week), but did not say why; the wellness dashboard's "Left" column ignored pending requests and showed 2. The apply page now lists the week's requests with their status and how to withdraw one (`st.wellness_week_claims`), and the dashboard's `left` subtracts pending hours. No schema change.

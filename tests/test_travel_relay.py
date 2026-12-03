@@ -124,7 +124,7 @@ def test_the_script_source_matches_the_signing_scheme():
     src = open("apps_script/travel_docs.gs").read()
     assert "computeHmacSha256Signature(env.ts + '.' + env.payload" in src
     assert "5 * 60 * 1000" in src and "ALLOWED_DOMAIN" in src and "request_id=" in src
-    assert "case 'share_filing'" in src and "version: 3" in src            # the client's REVIEW_SHARE_VERSION
+    assert "case 'share_filing'" in src and "version: 4" in src            # the client's REVIEW_SHARE_VERSION
     assert gr.REVIEW_SHARE_VERSION == 3
 
 
@@ -309,7 +309,7 @@ def row(conn, code="dpo"):
 
 def test_the_script_has_the_upload_actions_and_only_trashes_under_the_root():
     src = open("apps_script/travel_docs.gs").read()
-    assert "case 'upload_file'" in src and "case 'trash_file'" in src and "version: 3" in src
+    assert "case 'upload_file'" in src and "case 'trash_file'" in src and "version: 4" in src
     assert "underRoot_(item, rootId)" in src and "request_id=" in src
 
 
@@ -585,3 +585,14 @@ def test_a_filer_is_told_what_to_do_not_how_the_relay_is_configured():
         msg = gr.describe_for_filer(code)
         assert "relay" not in msg.lower() and "secret" not in msg.lower() and "script" not in msg.lower()
         assert "Admin Unit" in msg
+
+
+def test_the_claim_form_aligns_and_bolds_the_directors_name():
+    """Spot feedback #220 (relay version 4): the Appendix A and B claim form gets the 3-inch alignment the MC 114 and
+    JO certification already had, and the name is bold; inside a table only the bold applies."""
+    import travel_docs
+    src = open("apps_script/travel_docs.gs").read()
+    for key in travel_docs.CLAIM_TEMPLATES.values():
+        assert f"{key}: ['approver_name', 'approver_title']" in src and f"{key}: true" in src
+    assert "function boldName_(body, name)" in src and "if (bold) boldName_(body, name);" in src
+    assert "!!SIGNATORY_BOLD_[req.template_key]" in src
