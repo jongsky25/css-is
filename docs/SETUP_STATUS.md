@@ -1,3 +1,10 @@
+## Per-participant responses in Excel: candidate 10.67 — December 3, 2026
+
+Owner said "okay do it" for #218. Candidate **10.67**: the Monitor's Excel download gains a Responses sheet,
+one row per participant with every survey answer and comment (organisers of the activity only; audited).
+#221 marked Done (relay version 3+ confirmed live). No schema change.
+Next: push after PR #664 (10.66) merges; release on owner instruction; then mark #218 Done.
+
 ## Director's name on the claim form: candidate 10.66 — December 3, 2026
 
 Owner asked to do the next item while 10.65 waited. #220's flagged element is the Appendix A/B claim form.

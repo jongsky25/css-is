@@ -1,3 +1,7 @@
+## 10.67 — December 3, 2026
+
+- Spot feedback #218: per-participant Excel. The Monitor's registration export (`/monitor/<token>/export`) gains a "Responses" sheet (`_monitor_response_sheet`): one row per registrant (name, email, contact, sex, affiliation), one column per item of each of the activity's forms in link-tree order with the item wording the rater saw (rating as a number, or N/A), then that form's comments and suggestions (overall remark plus item notes). A resubmission replaces the earlier answer. Same gate (`_can_manage_event`) and audit as the existing roster export; purged identities and anonymous walk-in / QR / paper responses are not included. No schema change.
+
 ## 10.66 — December 3, 2026
 
 - Spot feedback #220 (flagged on the claim's Appendix A item): align the Director's name with the 3-inch ruler mark and make it bold. Travel relay script version 4 (`apps_script/travel_docs.gs`) adds the claim templates `claim_liq` and `claim_rei` to `SIGNATORY_FIELDS_` (the 216 pt alignment already used for the MC 114 justification and JO certification) and bolds the name (`SIGNATORY_BOLD_`, `boldName_`). If the template puts the name inside a table, only the bold is applied, so the table keeps its layout. Needs the owner to paste the script and deploy a new version (docs/TRAVEL_DOCS_RELAY_SETUP.md). No schema change.

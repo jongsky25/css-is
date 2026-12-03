@@ -11773,6 +11773,7 @@ def monitor_event_export(request: Request, event_token: str):
         summ = st.event_registration_summary(conn, ev["id"])
         questions = st.list_event_questions(conn, ev["id"], include_archived=True)
         answers = st.event_answers(conn, ev["id"]) if questions else {}
+        responses = _monitor_response_sheet(conn, ev, people)
         try:
             _, org_name, _ = st.get_or_create_blhsd(conn)
         except Exception:
@@ -11784,7 +11785,7 @@ def monitor_event_export(request: Request, event_token: str):
     finally:
         conn.close()
     data = _build_monitor_xlsx(ev, people, summ, org_name,
-                               questions=questions, answers=answers)
+                               questions=questions, answers=answers, responses=responses)
     slug = re.sub(r"[^A-Za-z0-9]+", "_", ev["title"] or "activity").strip("_")[:40] or "activity"
     fname = f"Registration_{slug}_{_now_local().strftime('%Y%m%d_%H%M%S')}.xlsx"
     return Response(
@@ -11794,7 +11795,50 @@ def monitor_event_export(request: Request, event_token: str):
     )
 
 
-def _build_monitor_xlsx(ev, people, summ, org_name, questions=(), answers=None):
+def _monitor_response_sheet(conn, ev, people):
+    """Spot feedback #218: each registrant's own survey answers, one row per person, one column per item of each of
+    the activity's forms (in link-tree order, wording as the rater saw it), then that form's comments and
+    suggestions. Same gate and audit as the roster export. Purged registrants and anonymous walk-in / QR / paper
+    responses are left out (no identity to put them against). Returns {"columns": [...], "rows": [...]}."""
+    forms = []
+    for f in st.get_event_forms(conn, ev["id"]):
+        ctx = st.get_form_context(conn, f["qr_token"])
+        if not ctx:
+            continue
+        spec = survey_spec(ctx)
+        items = [item for grp in spec["groups"] for item in grp["items"]]
+        forms.append({"fiid": f["form_instance_id"], "subject": _subject_label(ctx), "items": items})
+    columns = []
+    for f in forms:
+        columns += [f["subject"] + ": " + " ".join(item["text"].split())[:120] for item in f["items"]]
+        columns.append(f"{f['subject']}: comments and suggestions")
+    rows = []
+    for p in people:
+        if p.get("purged"):
+            continue
+        latest = {}
+        for resp in st.attendee_response_detail(conn, ev["id"], p.get("attendee_id") or p.get("id")):
+            latest[resp["form_instance_id"]] = resp          # a resubmission replaces the earlier one
+        cells = []
+        for f in forms:
+            resp = latest.get(f["fiid"])
+            for item in f["items"]:
+                ans = resp["answers"].get(item["id"]) if resp else None
+                cells.append("" if ans is None else "N/A" if (ans["is_na"] or ans["value"] is None)
+                             else (int(ans["value"]) if float(ans["value"]).is_integer() else ans["value"]))
+            notes = []
+            if resp:
+                notes += [f"{item['text'][:60]}: {resp['item_remarks'][item['id']]}" for item in f["items"]
+                          if resp["item_remarks"].get(item["id"])]
+                if (resp.get("remark") or "").strip():
+                    notes.insert(0, resp["remark"].strip())
+            cells.append("\n".join(notes))
+        rows.append({"name": p.get("name") or "—", "email": p.get("email") or "", "contact": p.get("contact") or "",
+                     "sex": p.get("sex") or "", "affiliation": p.get("affiliation") or "", "cells": cells})
+    return {"columns": columns, "rows": rows}
+
+
+def _build_monitor_xlsx(ev, people, summ, org_name, questions=(), answers=None, responses=None):
     """One-sheet registration roster workbook: a letterhead caption (activity ·
     date · venue · N), the funnel counts, then one row per registrant with their
     CSS status and, after it, one column per registration question of the
@@ -11877,6 +11921,26 @@ def _build_monitor_xlsx(ev, people, summ, org_name, questions=(), answers=None):
     ws.freeze_panes = "A7"
     ws.print_title_rows = "6:6"
 
+    if responses is not None:
+        # Spot feedback #218: one row per participant with every survey answer and comment.
+        rs = wb.create_sheet("Responses")
+        rhead = ["No.", "Name", "Email", "Contact", "Sex", "Affiliation"] + responses["columns"]
+        for i, h in enumerate(rhead, start=1):
+            c = rs.cell(1, i, h)
+            c.font = Font(bold=True, color="FFFFFF"); c.fill = hdr_fill; c.alignment = ctr; c.border = border
+        for n, row in enumerate(responses["rows"], start=1):
+            values = [n, row["name"], row["email"], row["contact"], row["sex"], row["affiliation"]] + row["cells"]
+            for i, v in enumerate(values, start=1):
+                c = rs.cell(n + 1, i, v)
+                c.border = border
+                c.alignment = left if isinstance(v, str) else ctr
+        if not responses["rows"]:
+            rs.cell(2, 1, "No registrant has answered a survey yet.")
+        for col in range(1, len(rhead) + 1):
+            rs.column_dimensions[get_column_letter(col)].width = [5, 26, 30, 16, 6, 12][col - 1] if col <= 6 else (
+                40 if rhead[col - 1].endswith("comments and suggestions") else 18)
+        rs.freeze_panes = "C2"
+
     _xlsx_about_sheet(
         wb,
         title="Activity Registration & CSS Status",
@@ -11895,7 +11959,10 @@ def _build_monitor_xlsx(ev, people, summ, org_name, questions=(), answers=None):
             "Name / email / contact are personal data and are nulled after the retention "
             "period — purged registrants show as “(identity removed)” but keep their status.",
         ] + (["Columns after “CSS status” are this activity's own registration questions."]
-             if questions else []))
+             if questions else [])
+          + (["The Responses sheet lists each registrant's own survey answers: one column per item of each form "
+              "(the rating as a number, or N/A), then that form's comments and suggestions. Anonymous walk-in / QR / "
+              "paper responses and removed identities are not included."] if responses is not None else []))
 
     buf = io.BytesIO()
     wb.save(buf)
