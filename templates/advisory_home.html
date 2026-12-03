@@ -22,6 +22,9 @@
 {% elif editable %}
   <form method="post" action="/advisories/{{ record.id }}/slides"><button class="btn" type="submit">Try again</button></form>
 {% endif %}
+{% if editable %}
+  <a class="btn ghost" href="/advisories/{{ record.id }}/details">Edit details or make the slide again</a>
+{% endif %}
 </div>
 
 {% if record.status == 'approved' and distribution and distribution.allowed %}
@@ -74,6 +77,13 @@
 {% for c in reviewed.comments %}<p><strong>{{ c.author or 'Someone' }}</strong>{% if c.quoted %} on “{{ c.quoted }}”{% endif %}: {{ c.content }}{% for r in c.replies %}<br>↳ <strong>{{ r.author }}</strong>: {{ r.content }}{% endfor %}</p>{% endfor %}
 </details>{% endif %}
 </div>
+{% endif %}
+
+{% if slides and slides.earlier and editable %}
+<details class="adv-note"><summary>Earlier Google Slides files ({{ slides.earlier|length }})</summary>
+<p class="hint">Replaced when the slide was made again. They stay in Drive; copy anything you need from them.</p>
+<ul>{% for f in slides.earlier|reverse %}<li><a href="{{ f.url }}" target="_blank" rel="noopener">File replaced {{ f.replaced_at[:16]|replace('T',' ') }}</a></li>{% endfor %}</ul>
+</details>
 {% endif %}
 
 {% if fill_offer %}

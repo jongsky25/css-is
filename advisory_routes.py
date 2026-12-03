@@ -122,6 +122,8 @@ def make_router(templates, get_conn, base_url, db_path=None):
         notice=''
         if q.get('made')=='1' and page['slides']: notice='Advisory created. Open it in Google Slides to write and design it.'
         if q.get('filled')=='1': notice='Your text was added to the slide. Open it in Google Slides to arrange it.'
+        if q.get('saved')=='1': notice='Details saved. To put them on the slide, use "Make the slide again" or type them in Google Slides.'
+        if q.get('remade')=='1': notice='A new Google Slides file was made from your details. Open it to continue; the earlier file is listed below.'
         if q.get('sent')=='1': notice='Sent to the Division Chief. Your section can still read and comment on it, but not edit it until it comes back.'
         if q.get('access')=='0' and not error:
             error='The advisory moved on, but who can edit the Google Slides file could not be updated. Press "Update access" to try again.'
@@ -240,6 +242,49 @@ def make_router(templates, get_conn, base_url, db_path=None):
                 return RedirectResponse(f'/advisories/{aid}?made=1'+('&access=0' if warning else ''),status_code=303)
             except ValueError:
                 return RedirectResponse(f'/advisories/{aid}?made=0',status_code=303)
+        except ValueError as error: return failure(error,request)
+        finally: conn.close()
+
+    # ---- spot feedback #232: change the details later, and make the slide again ----
+
+    def edit_page(request,conn,user,advisory_id,*,posted=None,error='',field='',status=200):
+        new_flow._draft_for_editing(conn,user,advisory_id)
+        record=new_flow._record(conn,advisory_id)
+        values=json.loads(record['details_json'] or '{}')
+        if posted is not None:
+            values.update({k:posted.get(k,'') for k in (*new_flow.EDITABLE_FIELDS,'variant')})
+        designs,_=new_flow.designs(conn)
+        return templates.TemplateResponse(request,'advisory_edit_details.html',{'record':record,'kind':record['kind'],
+            'v':values,'designs':designs,'error':error,'field':field},status_code=status)
+
+    @router.get('/advisories/{advisory_id}/details',response_class=HTMLResponse)
+    def edit_details(request:Request,advisory_id:int):
+        conn=get_conn()
+        try:
+            return edit_page(request,conn,actor(request,conn),advisory_id)
+        except ValueError as error: return failure(error,request)
+        finally: conn.close()
+
+    @router.post('/advisories/{advisory_id}/details')
+    async def save_details(request:Request,advisory_id:int):
+        posted=dict(parse_qsl((await request.body()).decode('utf-8',errors='replace'),keep_blank_values=True))
+        conn=get_conn()
+        try:
+            user=actor(request,conn)
+            try:
+                new_flow.update_details(conn,user,advisory_id,posted,variants=new_flow.designs(conn)[0])
+            except (permissions.Denied,documents.Conflict): raise
+            except ValueError as error:
+                return edit_page(request,conn,user,advisory_id,posted=posted,error=str(error),field=getattr(error,'field',''),status=422)
+            if posted.get('then')!='remake':
+                return RedirectResponse(f'/advisories/{advisory_id}?saved=1',status_code=303)
+            try:
+                new_flow.remake_file(conn,user,advisory_id,base_url=base_url(request))
+            except (permissions.Denied,documents.Conflict): raise
+            except ValueError as error:
+                return home_page(request,conn,user,advisory_id,error='The details were saved, but the new slide could not be made. '+str(error),status=502)
+            warning=new_flow.sync_access(conn,user,advisory_id)
+            return RedirectResponse(f'/advisories/{advisory_id}?remade=1'+('&access=0' if warning else ''),status_code=303)
         except ValueError as error: return failure(error,request)
         finally: conn.close()
 

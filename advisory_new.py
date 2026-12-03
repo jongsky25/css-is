@@ -393,20 +393,7 @@ def make_file(conn, user, aid, *, base_url='', create=None):
         return json.loads(record['slides_json'])
     if not can_edit(conn, user, record):
         raise permissions.Denied('Only the people preparing this advisory can make its Slides file.')
-    stored = json.loads(record['details_json'])
-    link = stored['link'] or (f"{base_url}/e/{record['event_token']}" if record['event_token'] and base_url else '')
-    editors = [p['email'] for p in section_people(conn, _unit(conn, record['section_id'])) if p['email']]
-    editors.insert(0, _user_address(conn, st.get_admin_user_by_id(conn, record['initiator_id'])))
-    values = slides.fields(number=record['number'], title=stored['title'], dates=stored['dates'], venue=stored['venue'],
-                           message=stored['message'], attention=stored['attention'], contact=stored['contact'], link=link)
-    domain = st.get_setting(conn, 'advisory.slides_domain') or 'doh.gov.ph'
-    # A design without spaces for the text still starts with the text on it (one text box), not blank.
-    spaces = placeholders_of(conn, int(stored['variant']))
-    extra = {} if spaces is None else {'body_text': body_text(stored, link, spaces)}
-    extra = {k: v for k, v in extra.items() if v}
-    result = (create or slides.create)(request_id=f'advisory-{aid}-create', folder_key=f'advisory-{aid}',
-                                       variant=int(stored['variant']), title=f"{record['number']} {stored['title']}",
-                                       values=values, link=link, editors=[e for e in editors if e], domain=domain, **extra)
+    result, extra = _create_file(conn, record, base_url, f'advisory-{aid}-create', create)
     with transaction(conn):
         if result.ok:
             made = result.value
@@ -462,6 +449,89 @@ def fill_offer_text(conn, record, base_url=''):
         return ''
     link = stored.get('link') or (f"{base_url}/e/{record['event_token']}" if record.get('event_token') and base_url else '')
     return body_text(stored, link, spaces)
+
+
+def _create_file(conn, record, base_url, request_id, create=None):
+    """Ask the relay to copy the master for this advisory's saved details. Network; outside a transaction."""
+    aid = record['id']
+    stored = json.loads(record['details_json'])
+    link = stored['link'] or (f"{base_url}/e/{record['event_token']}" if record['event_token'] and base_url else '')
+    editors = [p['email'] for p in section_people(conn, _unit(conn, record['section_id'])) if p['email']]
+    editors.insert(0, _user_address(conn, st.get_admin_user_by_id(conn, record['initiator_id'])))
+    values = slides.fields(number=record['number'], title=stored['title'], dates=stored['dates'], venue=stored['venue'],
+                           message=stored['message'], attention=stored['attention'], contact=stored['contact'], link=link)
+    domain = st.get_setting(conn, 'advisory.slides_domain') or 'doh.gov.ph'
+    # A design without spaces for the text still starts with the text on it (one text box), not blank.
+    spaces = placeholders_of(conn, int(stored['variant']))
+    extra = {} if spaces is None else {'body_text': body_text(stored, link, spaces)}
+    extra = {k: v for k, v in extra.items() if v}
+    result = (create or slides.create)(request_id=request_id, folder_key=f'advisory-{aid}',
+                                       variant=int(stored['variant']), title=f"{record['number']} {stored['title']}",
+                                       values=values, link=link, editors=[e for e in editors if e], domain=domain, **extra)
+    return result, extra
+
+
+# ---- spot feedback #232: change the details later, and make the slide again ----
+
+EDITABLE_FIELDS = ('title', 'dates', 'venue', 'message', 'attention', 'contact', 'link')
+
+
+def _draft_for_editing(conn, user, aid):
+    user = permissions.actor(conn, user)
+    aw.get_readable(conn, user, aid)
+    record = _record(conn, aid)
+    if not record or not record.get('kind'):
+        raise ValueError('This advisory was made with the old editor.')
+    if not can_edit(conn, user, record):
+        raise permissions.Denied('Only the people preparing this advisory can change its details.')
+    status = conn.execute('SELECT status FROM document WHERE id=?', (record['document_id'],)).fetchone()[0]
+    if status not in ('draft', 'changes_requested'):
+        raise docs.Conflict('The details can only be changed while the advisory is a draft. Take it back to edit first.')
+    return user, record
+
+
+def update_details(conn, user, aid, form, *, variants):
+    """Save new details (and design) for a draft. Who it goes to and the reviewing division stay as they are."""
+    user, record = _draft_for_editing(conn, user, aid)
+    stored = json.loads(record['details_json'])
+    merged = {**{k: form.get(k, stored.get(k, '')) for k in EDITABLE_FIELDS},
+              'audience': stored.get('audience', 'internal'), 'external': ', '.join(stored.get('external') or []),
+              'variant': form.get('variant') or stored.get('variant'), 'unit_id': record['unit_id']}
+    known = [{'variant': v['variant']} for v in variants] or [{'variant': int(stored.get('variant') or 1)}]
+    values = details(merged, kind=record['kind'], variants=known)
+    with transaction(conn):
+        docs.writable(conn); work.writable(conn)
+        new = {**stored, **{k: values[k] for k in EDITABLE_FIELDS}, 'variant': values['variant']}
+        conn.execute('UPDATE advisory_record SET details_json=? WHERE id=?', (aw.encoded(new), aid))
+        conn.execute('UPDATE document SET subject=? WHERE id=?', (values['title'], record['document_id']))
+        event(conn, record['document_id'], user, 'advisory_details_edited',
+              {'advisory_id': aid, 'fields': [k for k in EDITABLE_FIELDS if new.get(k) != stored.get(k)]
+               + (['design'] if new['variant'] != stored.get('variant') else [])})
+    return new
+
+
+def remake_file(conn, user, aid, *, base_url='', create=None):
+    """Make a fresh Slides file from the saved details, keeping the advisory and its number. The earlier file stays
+    in Drive and is listed on the page; edits made in it are not copied. Network; call outside a transaction."""
+    user, record = _draft_for_editing(conn, user, aid)
+    info = json.loads(record['slides_json']) if record['slides_json'] else {}
+    n = int(info.get('remakes', 0)) + 1
+    result, extra = _create_file(conn, record, base_url, f'advisory-{aid}-remake-{n}', create)
+    if not result.ok:
+        raise ValueError(slides.describe(result.error))
+    made = result.value
+    with transaction(conn):
+        earlier = list(info.get('earlier') or [])
+        if info.get('url'):
+            earlier.append({'url': info['url'], 'replaced_at': tz.now_iso()})
+        new = {'id': made.id, 'url': made.url, 'version': made.version, 'qr': made.qr, 'remakes': n, 'earlier': earlier[-10:],
+               'unfilled': [PLAIN_NAMES.get(k, k.replace('_', ' ')) for k in made.unfilled if k != 'qr' or made.qr == 'none']}
+        if extra:
+            new['body'] = 'placed' if getattr(made, 'body', '') == 'placed' else 'missing'
+        conn.execute('UPDATE advisory_record SET slides_file_id=?,slides_json=?,slides_error=NULL WHERE id=?',
+                     (made.id, aw.encoded(new), aid))
+        event(conn, record['document_id'], user, 'advisory_slides_remade', {'advisory_id': aid, 'file_id': made.id, 'remake': n})
+    return new
 
 
 # ---- the advisory's home page ----

@@ -1,3 +1,10 @@
+## Edit advisory details and make the slide again: candidate 10.64 — December 3, 2026
+
+Owner said "okay do that" for #232. Candidate **10.64** on `claude/wizardly-einstein-er26o6`: an
+"Edit details or make the slide again" page for draft advisories (same number; earlier Slides files
+listed and kept in Drive). No schema change, no Apps Script change.
+Next: CI on the PR; release only on owner instruction; afterwards mark #232 Done.
+
 ## Monitor and report fixes: candidate 10.63 — December 2, 2026
 
 10.61 and 10.62 are live (10.62 verified 08:42 UTC; owner alerted to switch advisory emails on at
