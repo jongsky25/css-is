@@ -1,3 +1,9 @@
+## 10.69 — December 3, 2026
+
+- Spot feedback #214 (owner: both the traveller and the Admin Unit). The traveller's "marked submitted" step already existed; the Admin Unit now confirms receipt. New `travel_filing.received_at` / `received_by` columns (additive), `travel.mark_received` / `receipt_list`, and an Admin Unit page `/travel/receive` ("Claims to receive": mark received, undo; audited). The claim page says whether the Admin Unit has received it.
+- Spot feedback #215 (owner: label "In the office/Onsite"; all staff). The onsite label reads "In the office/Onsite" on the home card, the day and week views and the week grid. The week roster (`/work-arrangement/roster`) gains "My team / Whole bureau" (`whereabouts_roster_week(..., whole_bureau=True)`), offered only while the colleague-status switch is "Everyone signed in"; outside the viewer's team only the basic status is shown (no field place, no "not reported" mark). The default stays the viewer's team.
+- Spot feedback #230: plan for a monthly scanned logbook, docs/LOGBOOK_PLAN.md (three owner decisions open).
+
 ## 10.68 — December 3, 2026
 
 - Spot feedback #216 ("names of the respondents in table form instead of timeline"): the roster uses `resp-table`, which turns each row into a stacked card under 640 px, so on phones it read like a timeline. `/monitor/<token>?layout=list` adds a compact name list (#, name, affiliation, CSS status) sorted by name with blank names last, in a horizontally scrollable plain table that stays a table on phones; the "Show only the people who responded" filter keeps the view. No schema change.

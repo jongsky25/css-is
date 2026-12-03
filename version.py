@@ -18,10 +18,21 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.68"
+APP_VERSION = "10.69"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.69",
+        "date": "December 3, 2026",
+        "summary": "Travel claims can be marked received, and everyone can see the whole bureau's week.",
+        "changes": [
+            "The Admin Unit has a \"Claims to receive\" page to mark a submitted claim's papers as received.",
+            "Travellers see on their claim when the Admin Unit received it.",
+            "\"In the office\" now reads \"In the office/Onsite\".",
+            "The week view of where people are has a \"Whole bureau\" choice for all staff, showing only the basic status outside your team.",
+        ],
+    },
     {
         "version": "10.68",
         "date": "December 3, 2026",

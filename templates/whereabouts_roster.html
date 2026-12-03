@@ -56,11 +56,19 @@
 
 <div class="panel">
   <div class="weekbar">
-    <a href="/work-arrangement/roster?week={{ prev_week }}">‹ previous week</a>
+    {% set sq = '&scope=bureau' if wide else '' %}
+    <a href="/work-arrangement/roster?week={{ prev_week }}{{ sq }}">‹ previous week</a>
     <span class="now">{{ d.label }}</span>
-    <a href="/work-arrangement/roster?week={{ next_week }}">next week ›</a>
-    {% if monday != this_week %}<a href="/work-arrangement/roster">This week</a>{% endif %}
+    <a href="/work-arrangement/roster?week={{ next_week }}{{ sq }}">next week ›</a>
+    {% if monday != this_week %}<a href="/work-arrangement/roster{{ '?scope=bureau' if wide else '' }}">This week</a>{% endif %}
   </div>
+  {% if bureau_allowed and d.kind != "none" %}
+  <p class="tabs" role="group" aria-label="Whose week" style="margin:.4rem 0;">
+    {% if wide %}<a href="/work-arrangement/roster?week={{ monday }}">My team</a> · <strong>Whole bureau</strong>
+    {% else %}<strong>My team</strong> · <a href="/work-arrangement/roster?week={{ monday }}&amp;scope=bureau">Whole bureau</a>{% endif %}
+  </p>
+  {% if wide %}<p class="sub" style="margin:.2rem 0 .6rem;">Everyone in the bureau. For people outside your team only the basic status is shown, never a place or a note.</p>{% endif %}
+  {% endif %}
 
   {% if d.kind == "none" %}
     {{ empty_state("We can't tell who your colleagues are",
@@ -94,7 +102,7 @@
     {% endfor %}
     </tbody>
     <tfoot>
-      <tr><th scope="row" class="cat">In the office</th>
+      <tr><th scope="row" class="cat">In the office/Onsite</th>
         {% for t in d.totals %}<td>{% if d.days[loop.index0].holiday %}—{% else %}{{ t.onsite }}{% endif %}</td>{% endfor %}</tr>
     </tfoot>
   </table>

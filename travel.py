@@ -1140,6 +1140,35 @@ def mark_submitted(conn, filing, *, commit=True):
     return get_filing(conn, filing["id"])
 
 
+# ---- spot feedback #214: the Admin Unit confirms the papers were received ----
+
+def mark_received(conn, filing, user_id, received=True):
+    """Record (or, with received=False, undo) that the Admin Unit received a submitted claim's papers."""
+    filing = get_filing(conn, filing["id"])
+    if not filing or filing["status"] != "submitted":
+        raise TravelError("Only a claim the traveller marked submitted can be marked received.")
+    if received:
+        conn.execute("UPDATE travel_filing SET received_at=?, received_by=?, updated_at=? WHERE id=?",
+                     (tz.now_iso(), user_id, tz.now_iso(), filing["id"]))
+    else:
+        conn.execute("UPDATE travel_filing SET received_at=NULL, received_by=NULL, updated_at=? WHERE id=?",
+                     (tz.now_iso(), filing["id"]))
+    conn.commit()
+    return get_filing(conn, filing["id"])
+
+
+def receipt_list(conn, limit=60) -> dict:
+    """Submitted claims still to be received (oldest first) and the most recently received ones."""
+    base = """SELECT f.*, COALESCE(NULLIF(rp.name,''), a.username) AS who,
+                     COALESCE(NULLIF(rr.name,''), b.username) AS received_who
+              FROM travel_filing f JOIN admin_user a ON a.id=f.user_id
+              LEFT JOIN resource_person rp ON rp.id=a.rp_id
+              LEFT JOIN admin_user b ON b.id=f.received_by LEFT JOIN resource_person rr ON rr.id=b.rp_id
+              WHERE f.status='submitted' AND f.purged_at IS NULL"""
+    return {"waiting": _rows(conn, base + " AND f.received_at IS NULL ORDER BY f.submitted_at, f.id LIMIT ?", (limit,)),
+            "received": _rows(conn, base + " AND f.received_at IS NOT NULL ORDER BY f.received_at DESC LIMIT ?", (limit,))}
+
+
 def withdraw(conn, filing):
     if filing["status"] in ("submitted", "withdrawn"):
         raise TravelError("A %s filing cannot be withdrawn." % STATUS_LABELS[filing["status"]].lower())

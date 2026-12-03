@@ -623,14 +623,14 @@
              The card's first answer, because "who is in right now" beats any
              fortnight aggregate for the person opening this page at 9am. --#}
         {% if a.day and not a.day.is_weekend %}
-        {% call deck_slide("Who is in the office", caption=false) %}
+        {% call deck_slide("Who is in the office/onsite", caption=false) %}
         {#-- The headline is the link: people clicked the count itself looking
              for the names behind it. --#}
         <a class="oc-big oc-big-link" href="/work-arrangement/day">{{ a.day.counts.onsite }}
-          <small>in the office {% if a.day.is_today %}today{% else %}on {{ a.day.weekday_name }}{% endif %} →</small></a>
+          <small>in the office/onsite {% if a.day.is_today %}today{% else %}on {{ a.day.weekday_name }}{% endif %} →</small></a>
         <p class="sub" style="margin:.15rem 0 .5rem;">{{ a.day.date_label }}</p>
         <div class="oc-key">
-          <span><i class="bg-green"></i>In the office {{ a.day.counts.onsite }}</span>
+          <span><i class="bg-green"></i>In the office/Onsite {{ a.day.counts.onsite }}</span>
           <span><i class="bg-accent"></i>From home {{ a.day.counts.wfh }}</span>
           <span><i class="bg-amber"></i>Day off {{ a.day.counts.dayoff }}</span>
           {% if a.day.counts.noawa %}<span><i class="bg-soft"></i>No AWA {{ a.day.counts.noawa }}</span>{% endif %}

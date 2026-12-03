@@ -739,6 +739,10 @@ NAV_GROUPS = [
          "hint": "Record the outcome on travel claims that were flagged",
          "kw": "verify travel flags admin unit ceiling route receipt participant supervisor necessity "
                "reject verified", "cap": "room_admin"},
+        {"key": "travel_receive", "url": "/travel/receive", "label": "Claims to receive",
+         "section": "Admin Unit",
+         "hint": "Mark the travel claims whose signed papers you have received",
+         "kw": "travel claim received papers filed submitted hand in admin unit", "cap": "room_admin"},
         {"key": "travel_preaudit", "url": "/travel/preaudit", "label": "Pre-audit before FMS",
          "section": "Admin Unit",
          "hint": "Claims marked ready, checked against the DOH pre-audit memo before the papers go to FMS",
@@ -18132,7 +18136,7 @@ async def whereabouts_add_trip(request: Request):
 
 
 @app.get("/work-arrangement/roster", response_class=HTMLResponse)
-def work_arrangement_week_roster(request: Request, week: str = ""):
+def work_arrangement_week_roster(request: Request, week: str = "", scope: str = ""):
     """The whole week's whereabouts as a grid — people by day. Shown to every
     signed-in user, scoped inside storage.whereabouts_roster_week exactly as the
     Who's in day view is (own level; an unlinked account sees nothing). Only the
@@ -18141,13 +18145,16 @@ def work_arrangement_week_roster(request: Request, week: str = ""):
     monday = _whereabouts_monday(week)
     conn = get_conn()
     try:
-        data = st.whereabouts_roster_week(conn, monday, user)
+        wide = scope == "bureau"
+        data = st.whereabouts_roster_week(conn, monday, user, whole_bureau=wide)
         can_schedule = st.user_can_view_work_arrangement_schedule(conn, user)
+        bureau_allowed = st.colleague_status_scope(conn) == "bureau"
     finally:
         conn.close()
     return templates.TemplateResponse(request, "whereabouts_roster.html", {
         "nav_active": "work_arrangement", "show_scope": False,
         "d": data, "can_schedule": can_schedule,
+        "wide": wide and bureau_allowed, "bureau_allowed": bureau_allowed,
         "prev_week": (monday - timedelta(days=7)).isoformat(),
         "next_week": (monday + timedelta(days=7)).isoformat(),
         "this_week": st.whereabouts_week_start().isoformat(),
