@@ -85,7 +85,8 @@
 
 <div class="tv-card">
   <dl class="tv-meta">
-    <div><dt>Recorded filing status</dt><dd><span class="badge {{ travel_status_badge[f.status] }}">{{ travel_status_labels[f.status] }}</span></dd></div>
+    <div><dt>Recorded filing status</dt><dd><span class="badge {{ travel_status_badge[f.status] }}">{{ travel_status_labels[f.status] }}</span>
+      {% if f.status == 'submitted' %}<small class="tv-hint">{% if f.received_at %}Received by the Admin Unit on {{ f.received_at[:10] }}.{% else %}Not yet marked received by the Admin Unit.{% endif %}</small>{% endif %}</dd></div>
     <div><dt>Activity dates</dt><dd>{{ f.act_start }}{% if f.act_end != f.act_start %} to {{ f.act_end }}{% endif %}</dd></div>
     {% if f.act_venue %}<div><dt>Venue</dt><dd>{{ f.act_venue }}</dd></div>{% endif %}
     <div><dt>Deadline</dt><dd>{% if f.deadline_date %}{{ f.deadline_date }}{% if f.deadline_text %} · <span class="tv-due {{ f.deadline_tone }}">{{ f.deadline_text }}</span>{% endif %}

@@ -1138,6 +1138,48 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
         finally:
             conn.close()
 
+    # ------------------------------------- spot feedback #214: papers received ---
+
+    @router.get("/travel/receive", response_class=HTMLResponse)
+    def travel_receive(request: Request):
+        """Admin Unit: submitted claims whose papers are still to be received, and the ones already received."""
+        conn = get_conn()
+        try:
+            bad = _admin_unit(request, conn)
+            if bad:
+                return bad
+            q = dict(request.query_params)
+            return templates.TemplateResponse(request, "travel_receive.html", {
+                "nav_active": "travel_receive", **travel.receipt_list(conn),
+                "msg": (q.get("ok") or "")[:200] or None, "err": (q.get("err") or "")[:200] or None},
+                headers={"Cache-Control": "no-store"})
+        finally:
+            conn.close()
+
+    @router.post("/travel/receive/{ref}")
+    async def travel_receive_mark(request: Request, ref: str):
+        if not _same_origin(request):
+            return _forbidden(request, "this request (it came from another site)")
+        f = await _posted(request)
+        conn = get_conn()
+        try:
+            bad = _admin_unit(request, conn)
+            if bad:
+                return bad
+            filing = travel.get_by_ref(conn, ref)
+            if not filing:
+                return _go("/travel/receive", err="That claim is no longer available.")
+            undo = f.get("undo") == "1"
+            try:
+                travel.mark_received(conn, filing, request.state.user["id"], received=not undo)
+            except travel.TravelError as e:
+                return _go("/travel/receive", err=str(e))
+            audit(request, conn, "travel_received", target_type="travel_filing", target_id=filing["id"],
+                  summary=("undid received for " if undo else "marked received ") + filing["ref_code"])
+            return _go("/travel/receive", msg=(f"{ref}: received mark removed." if undo else f"{ref} marked received."))
+        finally:
+            conn.close()
+
     # ------------------------------------- ceilings, routes and the library (T7) ---
 
     def _page(request, conn, name, ctx, status_code=200):

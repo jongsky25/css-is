@@ -269,3 +269,23 @@ def test_the_page_is_for_the_admin_unit_and_lists_ready_claims(viewer, encoder, 
     assert ref in page and "Airfare and proof of lowest fare" in page and "to check" in page
     assert viewer.get("/travel/preaudit").status_code == 403
     assert admin.get("/travel/preaudit").status_code == 403
+
+
+def test_the_admin_unit_marks_a_submitted_claim_received(viewer, encoder, admin, conn, relay, unit):
+    """Spot feedback #214: the traveller marks the claim submitted; the Admin Unit confirms the papers arrived."""
+    ref = mk(viewer)
+    conn.execute("UPDATE travel_filing SET status='submitted', submitted_at=? WHERE ref_code=?", (tz.now_iso(), ref))
+    conn.commit()
+    assert "Not yet marked received by the Admin Unit." in viewer.get(f"/travel/f/{ref}").text
+    page = encoder.get("/travel/receive").text
+    assert ref in page and "Mark received" in page
+    assert viewer.get("/travel/receive").status_code == 403 and admin.get("/travel/receive").status_code == 403
+    assert viewer.post(f"/travel/receive/{ref}").status_code == 403
+    r = encoder.post(f"/travel/receive/{ref}", follow_redirects=False)
+    assert r.status_code == 303 and "ok=" in r.headers["location"]
+    assert travel.get_by_ref(conn, ref)["received_at"]
+    assert "Received by the Admin Unit on" in viewer.get(f"/travel/f/{ref}").text
+    encoder.post(f"/travel/receive/{ref}", data={"undo": "1"})
+    assert travel.get_by_ref(conn, ref)["received_at"] is None
+    other = mk(viewer)                                              # not submitted: refused
+    assert "err=" in encoder.post(f"/travel/receive/{other}", follow_redirects=False).headers["location"]

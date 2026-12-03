@@ -1,0 +1,38 @@
+{% extends "dash_layout.html" %}
+{% from "_components.html" import page_header, flash %}
+{% block title %}Claims to receive{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/travel.css?v=10.48">{% endblock %}
+{% block content %}
+{{ page_header("Claims to receive", "Travel claims the traveller marked as submitted. Mark each one received when its signed papers reach the Admin Unit, so the traveller can see it arrived.") }}
+{{ flash(msg=msg) }}
+{% if err %}<div class="tv-warn" role="alert">{{ err }}</div>{% endif %}
+
+<div class="tv-card">
+  <h2>Waiting to be received ({{ waiting|length }})</h2>
+  {% if waiting %}
+  <div class="table-wrap"><table class="list resp-table">
+    <thead><tr><th>Claim</th><th>Traveller</th><th>Activity</th><th>Submitted</th><th></th></tr></thead>
+    <tbody>{% for f in waiting %}
+    <tr><td data-label="Claim"><a href="/travel/f/{{ f.ref_code }}">{{ f.ref_code }}</a> · {{ travel_kind_labels[f.kind] }}</td>
+        <td data-label="Traveller">{{ f.who }}</td>
+        <td data-label="Activity">{{ f.act_title }}</td>
+        <td data-label="Submitted">{{ (f.submitted_at or '')[:10] }}</td>
+        <td class="actions" data-label=""><form method="post" action="/travel/receive/{{ f.ref_code }}"><button class="btn small" type="submit">Mark received</button></form></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="tv-hint">Nothing waiting.</p>{% endif %}
+</div>
+
+<div class="tv-card">
+  <h2>Recently received</h2>
+  {% if received %}
+  <div class="table-wrap"><table class="list resp-table">
+    <thead><tr><th>Claim</th><th>Traveller</th><th>Received</th><th></th></tr></thead>
+    <tbody>{% for f in received %}
+    <tr><td data-label="Claim"><a href="/travel/f/{{ f.ref_code }}">{{ f.ref_code }}</a> · {{ travel_kind_labels[f.kind] }}</td>
+        <td data-label="Traveller">{{ f.who }}</td>
+        <td data-label="Received">{{ (f.received_at or '')[:10] }}{% if f.received_who %} · {{ f.received_who }}{% endif %}</td>
+        <td class="actions" data-label=""><form method="post" action="/travel/receive/{{ f.ref_code }}"><input type="hidden" name="undo" value="1"><button class="btn ghost small" type="submit">Undo</button></form></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="tv-hint">None yet.</p>{% endif %}
+</div>
+{% endblock %}

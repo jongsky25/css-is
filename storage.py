@@ -1093,7 +1093,8 @@ def _add_missing_columns(conn):
     tf_cols = {row[1] for row in conn.execute("PRAGMA table_info(travel_filing)")}
     for col, ddl in (("review_state", "TEXT NOT NULL DEFAULT ''"), ("reviewer_id", "INTEGER"),   # admin review (spot feedback #174)
                      ("review_round", "INTEGER NOT NULL DEFAULT 0"), ("review_requested_at", "TEXT"),
-                     ("review_decided_at", "TEXT")):
+                     ("review_decided_at", "TEXT"),
+                     ("received_at", "TEXT"), ("received_by", "INTEGER")):     # Admin Unit confirmed the papers (#214)
         if tf_cols and col not in tf_cols:
             conn.execute(f"ALTER TABLE travel_filing ADD COLUMN {col} {ddl}")
     ti_cols = {row[1] for row in conn.execute("PRAGMA table_info(travel_item)")}
@@ -11551,13 +11552,13 @@ def mark_whereabouts_rollup_sent(conn, approver_id, monday):
     conn.commit()
 
 
-_WA_CELL_LABEL = {"onsite": "Office", "wfh": "WFH", "dayoff": "Day off",
+_WA_CELL_LABEL = {"onsite": "Office/Onsite", "wfh": "WFH", "dayoff": "Day off",
                   "field": "Field", "leave": "Leave", "noawa": "No AWA",
                   "unfiled": "Not filed"}
 
 
 # Row order of the week grid: where people are, not who they are.
-_WB_MATRIX_ROWS = [("onsite", "In the office"), ("wfh", "Working from home"),
+_WB_MATRIX_ROWS = [("onsite", "In the office/Onsite"), ("wfh", "Working from home"),
                    ("field", "In the field"), ("leave", "On leave"),
                    ("dayoff", "Day off"), ("noawa", "No AWA"),
                    ("unfiled", "Nothing filed")]
@@ -11590,7 +11591,7 @@ def _whereabouts_matrix(people, ndays):
             if k == "onsite" or any(rows[k])]
 
 
-def whereabouts_roster_week(conn, monday, user):
+def whereabouts_roster_week(conn, monday, user, whole_bureau=False):
     """The whole week's roster for ONE viewer: people down the side grouped by
     section, Monday-Friday across, one cell per person per day.
 
@@ -11633,10 +11634,18 @@ def whereabouts_roster_week(conn, monday, user):
     # A week can straddle two half-month periods: each day reads its own
     # period's roster, and a person is one row however many periods they span.
     rosters, people = {}, {}
+    # Spot feedback #215: all staff need to know where people are. With `whole_bureau` (the roster's "Whole bureau"
+    # choice), and only while the owner's colleague-status switch is "Everyone signed in", the week shows the whole
+    # bureau; people outside the viewer's own team show only the basic status (never a field location or the
+    # "not reported" mark), as that switch promises. The default stays the viewer's own team.
+    everyone = whole_bureau and colleague_status_scope(conn) == "bureau"
+    own_team = set()
     for day in days:
         ps = work_arrangement_period(day)
         if ps not in rosters:
-            rosters[ps] = {r["user_id"]: r for r in work_arrangement_roster(conn, ps, user)}
+            mine = {r["user_id"]: r for r in work_arrangement_roster(conn, ps, user)}
+            own_team |= set(mine)
+            rosters[ps] = {r["user_id"]: r for r in work_arrangement_roster(conn, ps, None)} if everyone else mine
             for uid, r in rosters[ps].items():
                 people.setdefault(uid, {"user_id": uid, "name": r["name"],
                                         "position": r["position"], "section": r["section"],
@@ -11645,7 +11654,7 @@ def whereabouts_roster_week(conn, monday, user):
     # "Haven't reported this week" = was asked and reported no day at all; a
     # per-day "not reported" mark still shows on the days left blank.
     reported_any = {uid for uid, _iso in reported}
-    undeclared = {uid for uid in people if uid in asked and uid not in reported_any}
+    undeclared = {uid for uid in people if uid in asked and uid not in reported_any and uid in own_team}
     for uid, p in people.items():
         for i, day in enumerate(days):
             iso = day.isoformat()
@@ -11669,6 +11678,8 @@ def whereabouts_roster_week(conn, monday, user):
                 plotted = not (rep and rep[0] == "awa")
                 note = ""
             und = (uid in asked) and rep is None
+            if uid not in own_team:            # outside the viewer's team: basic status only
+                note, und = "", False
             if state in totals[i]:
                 totals[i][state] += 1
             p["cells"].append({"state": state, "label": _WA_CELL_LABEL[state],
@@ -11683,6 +11694,8 @@ def whereabouts_roster_week(conn, monday, user):
     out["people"] = len(people)
     out["undeclared"] = len(undeclared)
     out["tracked"] = bool(asked)
+    if everyone:
+        out["kind"] = "bureau"
     return out
 
 

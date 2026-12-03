@@ -1200,3 +1200,22 @@ def test_a_refused_management_action_says_why(viewer, manager, db_path):
     assert r.headers["location"] == f"/e/{tok}?nm=1"
     assert "can't change this activity's settings" in viewer.get(r.headers["location"]).text
     assert "can't change this activity's settings" not in viewer.get(f"/e/{tok}").text
+
+
+def test_name_list_is_a_compact_alphabetical_table(manager, db_path):
+    """Spot feedback #216: a name list that stays a table on phones, for checking who has answered."""
+    tok = _seed_event(db_path, "manager@test.local")
+    conn = st.connect(db_path)
+    try:
+        ev = st.get_event(conn, tok)
+        st.add_attendee(conn, ev["id"], name="Abe Early", email="abe@x.com", sex="M", affiliation="DOH", consent_text="x")
+        st.add_attendee(conn, ev["id"], name=None, email="noname@x.com", sex="F", affiliation="DOH", consent_text="x")
+    finally:
+        conn.close()
+    full = manager.get(f"/monitor/{tok}").text
+    assert f'href="/monitor/{tok}?layout=list"' in full and "resp-table" in full
+    page = manager.get(f"/monitor/{tok}?layout=list").text
+    assert 'class="roster compact-list"' in page and "<strong>Name list</strong>" in page
+    table = page[page.index("compact-list"):]
+    assert table.index("Abe Early") < table.index("Reg One")          # alphabetical, blank names last
+    assert f'href="/monitor/{tok}?show=responded&amp;layout=list"' in page

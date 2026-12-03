@@ -1,3 +1,20 @@
+## Claims received, Onsite label, bureau week, logbook plan: candidate 10.69 — December 3, 2026
+
+Owner answers (Dec 3): #214 both traveller and Admin Unit; #215 label "In the office/Onsite" and all staff
+see the week; #230 plan first. Candidate **10.69**: Admin Unit "Claims to receive" page; "In the office/Onsite";
+"Whole bureau" week view (basic status outside own team). Plan: [LOGBOOK_PLAN.md](LOGBOOK_PLAN.md).
+Additive schema: travel_filing.received_at, received_by.
+Next: push after PR #665 (10.68) merges; release on owner instruction; owner answers the logbook plan's
+three questions; mark #214 and #215 Done after release.
+
+## Monitor name list: candidate 10.68 — December 3, 2026
+
+PR #664 (10.66 + 10.67) merged at a73e8f6 on owner instruction; deployment check pending. #212 and #222
+closed with replies. Owner said "go": candidate **10.68** adds a compact Monitor name list (#216).
+Next: release on owner instruction; then mark #216 Done. Remaining open: #214 (who marks a claim filed?),
+#215 (Onsite rename + weekly location view), #230 (scanned logbook; needs a plan), plus #218/#220 once
+10.67 is live.
+
 ## Per-participant responses in Excel: candidate 10.67 — December 3, 2026
 
 Owner said "okay do it" for #218. Candidate **10.67**: the Monitor's Excel download gains a Responses sheet,
