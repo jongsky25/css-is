@@ -1,3 +1,19 @@
+## Per-participant responses in Excel: candidate 10.67 — December 3, 2026
+
+Owner said "okay do it" for #218. Candidate **10.67**: the Monitor's Excel download gains a Responses sheet,
+one row per participant with every survey answer and comment (organisers of the activity only; audited).
+#221 marked Done (relay version 3+ confirmed live). No schema change.
+Next: push after PR #664 (10.66) merges; release on owner instruction; then mark #218 Done.
+
+## Director's name on the claim form: candidate 10.66 — December 3, 2026
+
+Owner asked to do the next item while 10.65 waited. #220's flagged element is the Appendix A/B claim form.
+Candidate **10.66**: travel relay script version 4 aligns the Director's name and title at the 3-inch mark on
+the claim form and bolds the name (bold only if the name sits in a table). No schema change.
+Next: release on owner instruction; then the owner pastes `apps_script/travel_docs.gs` (version 4; it also
+carries version 3's reviewer sharing for #221), deploys a new version and presses Test the relay; then
+mark #220 (and #221) Done.
+
 ## Wellness apply page clarity: candidate 10.65 — December 3, 2026
 
 10.64 is live (deployment run 47035095616; live /login v10.64, 05:59 UTC); #232 marked Done.

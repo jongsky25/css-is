@@ -18,10 +18,30 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.65"
+APP_VERSION = "10.67"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.67",
+        "date": "December 3, 2026",
+        "summary": "The activity's Excel download now has every participant's answers, one row each.",
+        "changes": [
+            "Monitor, Download (Excel) has a new Responses sheet: one row per participant.",
+            "It shows their name, email, contact number, sex and affiliation, then their answer to each survey item.",
+            "Each form's comments and suggestions follow its answers.",
+        ],
+    },
+    {
+        "version": "10.66",
+        "date": "December 3, 2026",
+        "summary": "The Director's name on the travel claim form is aligned and bold.",
+        "changes": [
+            "On the Appendix A and B claim form, the Director's name and title start at the 3-inch mark, like the other forms.",
+            "The Director's name on that form is bold.",
+            "This takes effect once the office's travel Google script is updated to version 4.",
+        ],
+    },
     {
         "version": "10.65",
         "date": "December 3, 2026",

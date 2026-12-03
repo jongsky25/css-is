@@ -405,6 +405,36 @@ def test_export_returns_xlsx(manager, db_path):
     assert r.content[:2] == b"PK"                # a real .xlsx (zip) payload
 
 
+
+def test_export_has_one_row_per_participant_with_their_answers(manager, db_path):
+    """Spot feedback #218: a Responses sheet, one row per participant, one column per survey item, then comments."""
+    import io
+    from openpyxl import load_workbook
+    tok = _seed_event(db_path, "manager@test.local", answer_all=True)
+    conn = st.connect(db_path)
+    try:
+        ev = st.get_event(conn, tok)
+        a2 = st.add_attendee(conn, ev["id"], name="Reg Two", email="r2@x.com", sex="M", affiliation="NON-DOH",
+                             consent_text="x")
+        f2 = [f["form_instance_id"] for f in st.get_event_forms(conn, ev["id"]) if f["survey_type"] == 2][0]
+        st.record_response(conn, f2, [("B6", 5), ("B7", None)], remarks="More breaks, please.", attendee_id=a2)
+    finally:
+        conn.close()
+    wb = load_workbook(io.BytesIO(manager.get(f"/monitor/{tok}/export").content))
+    assert "Responses" in wb.sheetnames
+    rows = list(wb["Responses"].iter_rows(values_only=True))
+    head = rows[0]
+    assert head[:6] == ("No.", "Name", "Email", "Contact", "Sex", "Affiliation")
+    assert any(h and h.endswith("comments and suggestions") for h in head)
+    by_name = {r[1]: dict(zip(head, r)) for r in rows[1:]}
+    assert set(by_name) == {"Reg One", "Reg Two"}
+    two = by_name["Reg Two"]
+    assert two["Email"] == "r2@x.com" and two["Sex"] == "M"
+    assert 5 in two.values()                                     # the B6 rating, as a number
+    assert any(v == "More breaks, please." for k, v in two.items() if k and k.endswith("comments and suggestions"))
+    assert 6 in by_name["Reg One"].values()
+
+
 # --------------------------------------------------------------------------
 # close / reopen a regular (link-tree) activity + the "open until" surface
 # --------------------------------------------------------------------------

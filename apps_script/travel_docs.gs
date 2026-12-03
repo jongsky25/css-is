@@ -19,7 +19,7 @@ function doPost(e) {
       return reply_(typeof advisoryOperation_ === 'function' ? advisoryOperation_(req) : { ok: false, error: 'advisory_not_installed' });
     }
     switch (req.action) {
-      case 'ping': return reply_({ ok: true, version: 3 });
+      case 'ping': return reply_({ ok: true, version: 4 });
       case 'check_link': return reply_(checkLink_(req));
       case 'generate_doc': return reply_(generateDoc_(req));
       case 'upload_file': return reply_(uploadFile_(req));
@@ -77,7 +77,8 @@ function generateDoc_(req) {
     // Bind the office-format marker to this template ID, so restoring an old TPL_ also restores formatting.
     if (P.getProperty('TPLF_' + req.template_key) !== tpl) formatDoc_(body);
     if (req.template_key === 'travel_report') { reportLetterhead_(doc); formatReport_(body); }
-    if (SIGNATORY_FIELDS_[req.template_key]) alignSignatory_(body, req.fields || {}, SIGNATORY_FIELDS_[req.template_key]);
+    if (SIGNATORY_FIELDS_[req.template_key]) alignSignatory_(body, req.fields || {}, SIGNATORY_FIELDS_[req.template_key],
+                                                               !!SIGNATORY_BOLD_[req.template_key]);
     doc.saveAndClose();
     if (req.extras && req.extras.file_copy) extras = addFileCopy_(copy.getId(), req.extras);
   }
@@ -481,10 +482,20 @@ function dropEmptyReportSections_(body, blocks) {
 
 // Spot feedback #201: the head's name and designation start at the 3-inch mark of the ruler (216 pt) on the documents the
 // Director signs alone: the MC 114 justification and the Job Order certification. The name and its title keep their lines.
-const SIGNATORY_FIELDS_ = { mc114_justification: ['approver_name', 'approver_title'], jo_cert: ['signatory_name', 'signatory_title'] };
+// Spot feedback #220 (version 4): the same for the Appendix A and B claim form, where the Director's name is also bold.
+const SIGNATORY_FIELDS_ = { mc114_justification: ['approver_name', 'approver_title'], jo_cert: ['signatory_name', 'signatory_title'],
+                            claim_liq: ['approver_name', 'approver_title'], claim_rei: ['approver_name', 'approver_title'] };
+const SIGNATORY_BOLD_ = { claim_liq: true, claim_rei: true };
 const SIGNATORY_INDENT_PT_ = 216;
 
-function alignSignatory_(body, fields, keys) {
+// Bold just the name where it stands, even inside a table (where a 3-inch indent would break the layout).
+function boldName_(body, name) {
+  const pattern = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const hit = body.findText(pattern);
+  if (hit) hit.getElement().asText().setBold(hit.getStartOffset(), hit.getEndOffsetInclusive(), true);
+}
+
+function alignSignatory_(body, fields, keys, bold) {
   try {
     const name = String(fields[keys[0]] || '').trim(), title = String(fields[keys[1]] || '').trim();
     if (!name) return;
@@ -503,8 +514,10 @@ function alignSignatory_(body, fields, keys) {
         q.setAlignment(DocumentApp.HorizontalAlignment.LEFT);
         q.setIndentStart(SIGNATORY_INDENT_PT_); q.setIndentFirstLine(SIGNATORY_INDENT_PT_);
       });
+      if (bold) boldName_(body, name);
       return;
     }
+    if (bold) boldName_(body, name);          // the name is not an ordinary line (e.g. in a table): bold it only
   } catch (err) { /* keep the signature block where the template put it */ }
 }
 
