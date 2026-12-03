@@ -18,10 +18,20 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.64"
+APP_VERSION = "10.65"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.65",
+        "date": "December 3, 2026",
+        "summary": "The wellness break page shows the breaks you already requested this week.",
+        "changes": [
+            "Request a wellness break now lists this week's requests, and says which are still waiting for approval.",
+            "It explains that a request waiting for approval already counts toward the week's 2 hours.",
+            "The wellness dashboard's \"Left\" column now counts pending requests too, so it matches.",
+        ],
+    },
     {
         "version": "10.64",
         "date": "December 3, 2026",
