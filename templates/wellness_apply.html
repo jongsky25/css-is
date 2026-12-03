@@ -65,6 +65,16 @@
 
 <div class="panel">
   {% if err %}{{ flash(err=err) }}{% endif %}
+  {% if week_claims %}
+  <div class="week-claims" style="margin-bottom:.8rem;">
+    <p style="margin:0 0 .3rem;font-weight:700;">Already requested this week</p>
+    <ul style="margin:0 0 .3rem;padding-left:1.1rem;">
+    {% for c in week_claims %}<li>{{ c.break_date|humandate if c.break_date else '' }} at {{ c.start_time }} · {{ c.hours }} hour{{ 's' if c.hours != 1 }} ·
+      <strong>{{ {'pending': 'waiting for approval', 'approved': 'approved', 'completed': 'taken'}.get(c.status, c.status) }}</strong></li>{% endfor %}
+    </ul>
+    <p class="help" style="margin:0;color:var(--soft);font-size:.82rem;">A request waiting for approval already counts toward the week's {{ weekly_hours }} hours. To pick another time, <a href="/wellness">withdraw it on your wellness page</a> first.</p>
+  </div>
+  {% endif %}
   <div class="left-note" id="leftNote"
        data-week-used='{{ week_used|tojson }}' data-weekly="{{ weekly_hours }}">{{ left }} hour{{ 's' if left != 1 }} left that week.</div>
 

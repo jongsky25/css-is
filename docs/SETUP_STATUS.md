@@ -1,3 +1,12 @@
+## Wellness apply page clarity: candidate 10.65 — December 3, 2026
+
+10.64 is live (deployment run 47035095616; live /login v10.64, 05:59 UTC); #232 marked Done.
+#233 investigated read-only: the reporter had a 2-hour break pending approval that day, so the apply page
+showed 0 hours left without saying why, and the dashboard showed 2 left. Owner said "go".
+Candidate **10.65** on `claude/wizardly-einstein-er26o6`: apply page lists the week's requests and their
+status; dashboard "Left" counts pending. No schema change.
+Next: CI on the PR; release only on owner instruction; afterwards reply to #233 and mark it Done.
+
 ## Edit advisory details and make the slide again: candidate 10.64 — December 3, 2026
 
 Owner said "okay do that" for #232. Candidate **10.64** on `claude/wizardly-einstein-er26o6`: an

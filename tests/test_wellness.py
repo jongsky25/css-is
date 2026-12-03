@@ -495,6 +495,16 @@ def test_http_apply_flow_and_hub(app_mod, wellness_org, future_weekday):
     r = c.post("/wellness/apply", data={"break_date": d, "start_time": "16:00",
                                         "activity": "hobby"})
     assert r.status_code == 400 and "entitlement" in r.text
+    # Spot feedback #233: the page says which request already takes the week's hours.
+    page = c.get("/wellness/apply").text
+    assert "Already requested this week" in page and "waiting for approval" in page
+    assert "withdraw it on your wellness page" in page
+    week = st.wellness_week_start(date.fromisoformat(d))
+    conn = wellness_org["conn"]
+    claims = st.wellness_week_claims(conn, wellness_org["emp"], week)
+    assert [(x["hours"], x["status"]) for x in claims] == [(2, "pending")]
+    mine = [r for r in st.wellness_week_rollup(conn, week, None)["rows"] if r["user_id"] == wellness_org["emp"]][0]
+    assert mine["pending"] == 2 and mine["left"] == 0       # the dashboard agrees with the apply page
 
 
 def test_http_approve_and_reflect(app_mod, wellness_org, after_break_time):

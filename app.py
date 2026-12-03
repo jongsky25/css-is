@@ -16724,6 +16724,9 @@ def _wellness_apply_page(request, err="", form=None):
     try:
         week = st.wellness_week_start()
         used = st.wellness_hours_used(conn, user["id"], week)
+        # Spot feedback #233: say which requests already take this week's hours, so "0 hours left"
+        # is not read as "I haven't claimed yet" while a request waits for approval.
+        week_claims = st.wellness_week_claims(conn, user["id"], week)
         approver_title = st.wellness_approver_title(conn, user["id"])
         approver_name = st.wellness_approver_name(conn, user["id"])
         # Hours already spoken for in each week of the rolling window, so the form
@@ -16755,7 +16758,7 @@ def _wellness_apply_page(request, err="", form=None):
         "min_lead": st.WELLNESS_MIN_LEAD_MINUTES,
         "today": _today_local().isoformat(),
         "max_date": st.wellness_window_last_date().isoformat(),
-        "week_used": week_used,
+        "week_used": week_used, "week_claims": week_claims,
         "date_pills": date_pills,
         "slots_by_date": slots_by_date,
         "error_field": _wellness_error_field(err) if err else "",

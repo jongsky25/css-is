@@ -9023,6 +9023,15 @@ def get_wellness_claim(conn, claim_id):
             "late_filed_by_name": row[29] if row[27] else None}
 
 
+def wellness_week_claims(conn, user_id, week_start):
+    """This person's claims that take hours in the week (pending, approved, completed), earliest first."""
+    qs = ",".join("?" * len(_WELLNESS_COUNTED))
+    ids = [r[0] for r in conn.execute(
+        f"SELECT id FROM wellness_claim WHERE user_id=? AND week_start=? AND status IN ({qs}) "
+        "ORDER BY break_date, start_time", (user_id, week_start, *_WELLNESS_COUNTED))]
+    return [get_wellness_claim(conn, i) for i in ids]
+
+
 def list_my_wellness_claims(conn, user_id, limit=25):
     """The employee's own claims, newest break first."""
     ids = [r[0] for r in conn.execute(
@@ -9403,7 +9412,9 @@ def wellness_week_rollup(conn, week_start, user=None):
              "org_path": p[4] or "",
              "pending": p[5], "approved": p[6], "completed": p[7],
              "reflections": p[8],
-             "used": p[6] + p[7], "left": max(0, WELLNESS_WEEKLY_HOURS - p[6] - p[7]),
+             # "left" matches the apply page (spot feedback #233): a request waiting for approval
+             # already takes its hours, so it is not shown as still free.
+             "used": p[6] + p[7], "left": max(0, WELLNESS_WEEKLY_HOURS - p[5] - p[6] - p[7]),
              "rp_id": p[9], "has_photo": bool(p[10]), "avatar_kind": p[11],
              "position": p[12] or "", "designation": p[13] or ""}
             for p in people]

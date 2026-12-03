@@ -1,3 +1,7 @@
+## 10.65 — December 3, 2026
+
+- Spot feedback #233 ("I haven't claimed yet for this week"): the person had a 2-hour break pending approval for later that day, so the apply page correctly showed 0 hours left (pending requests count toward the week), but did not say why; the wellness dashboard's "Left" column ignored pending requests and showed 2. The apply page now lists the week's requests with their status and how to withdraw one (`st.wellness_week_claims`), and the dashboard's `left` subtracts pending hours. No schema change.
+
 ## 10.64 — December 3, 2026
 
 - Spot feedback #232 (advisory 4's preparer: "make it again" and a way back to the page where its content is typed). New `/advisories/{id}/details` page for preparers while the advisory is a draft or returned: edit title, dates, venue, message, attention, contact, link and design (`advisory_new.update_details`; audience, recipients and reviewing division stay as they are; event `advisory_details_edited`). "Save and make the slide again" (`remake_file`) asks the relay for a fresh copy with request id `advisory-<id>-remake-<n>`, keeps the number, swaps `slides_file_id`, lists earlier files on the page (they stay in Drive) and re-applies sharing. File creation is factored into `_create_file`. No schema change, no Apps Script change.
