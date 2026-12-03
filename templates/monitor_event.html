@@ -170,11 +170,14 @@
   </form>
   {% endif %}
 
+  {% if people %}
+  <p class="note">{% if compact %}<strong>Name list</strong> · <a href="/monitor/{{ ev.event_token }}{% if only_responded %}?show=responded{% endif %}">Full details</a>{% else %}<a href="/monitor/{{ ev.event_token }}?layout=list{% if only_responded %}&amp;show=responded{% endif %}">Name list</a> (a compact table, easy to check during the activity) · <strong>Full details</strong>{% endif %}</p>
+  {% endif %}
   {% if only_responded %}
   <p class="note" role="status">Showing the {{ people|length }} registered participant{{ '' if people|length == 1 else 's' }} who responded (finished or part-way) out of {{ n_registered }} registered.
-    <a href="/monitor/{{ ev.event_token }}">Show everyone</a></p>
+    <a href="/monitor/{{ ev.event_token }}{% if compact %}?layout=list{% endif %}">Show everyone</a></p>
   {% elif n_registered %}
-  <p class="note"><a href="/monitor/{{ ev.event_token }}?show=responded">Show only the people who responded</a></p>
+  <p class="note"><a href="/monitor/{{ ev.event_token }}?show=responded{% if compact %}&amp;layout=list{% endif %}">Show only the people who responded</a></p>
   {% endif %}
 
   {% if not people %}
@@ -183,6 +186,23 @@
     {% else %}
     <div class="empty">No one has registered for this activity yet. Share the registration link above so participants can sign in and answer the CSS.</div>
     {% endif %}
+  {% elif compact %}
+  <div style="overflow-x:auto">
+  <table class="roster compact-list">
+    <thead><tr><th class="ctr">#</th><th>Name</th><th>Affiliation</th><th>CSS status</th></tr></thead>
+    <tbody>
+      {% for p in people|sort(attribute='sort_name') %}
+      {% set meta = status_meta[p.status] %}
+      <tr>
+        <td class="ctr">{{ loop.index }}</td>
+        <td>{% if p.purged %}(identity removed){% else %}{{ p.name or "—" }}{% endif %}</td>
+        <td>{{ p.affiliation or "—" }}</td>
+        <td><span class="badge {{ meta[1] }}">{{ meta[0] }}</span>{% if p.n_forms %} <span class="who-sub">{{ p.n_answered }}/{{ p.n_forms }}</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
   {% else %}
   <table class="roster resp-table">
     <thead>

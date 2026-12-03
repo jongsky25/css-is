@@ -11347,7 +11347,7 @@ def outside_events_index(request: Request):
 
 
 @app.get("/monitor/{event_token}", response_class=HTMLResponse)
-def monitor_event(request: Request, event_token: str, flash: str = "", show: str = ""):
+def monitor_event(request: Request, event_token: str, flash: str = "", show: str = "", layout: str = ""):
     """One activity's registration roster + CSS status. Only the activity's
     creator or an admin may open it (it shows registrant PII)."""
     conn = get_conn()
@@ -11404,9 +11404,13 @@ def monitor_event(request: Request, event_token: str, flash: str = "", show: str
     # report links to). The reminder count still comes from everyone, so it never depends on the view.
     only_responded = show == "responded"
     shown = [p for p in people if p["status"] != "not_started"] if only_responded else people
+    for p in shown:                       # name list order (#216); people with no name sort last
+        p["sort_name"] = (p.get("name") or "\uffff").casefold()
     return templates.TemplateResponse(request, "monitor_event.html", {
         "nav_active": "monitor", "show_scope": False, "ev": ev,
         "people": shown, "only_responded": only_responded, "n_registered": len(people),
+        # Spot feedback #216: a compact name list that stays a table on phones, for checking who has answered.
+        "compact": layout == "list", "show": show,
         "summ": summ, "status_meta": MONITOR_STATUS,
         "answer_tally": answer_tally,
         "base_url": _base_url(request),

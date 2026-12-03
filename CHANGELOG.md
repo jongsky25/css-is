@@ -1,3 +1,8 @@
+## 10.68 — December 3, 2026
+
+- Spot feedback #216 ("names of the respondents in table form instead of timeline"): the roster uses `resp-table`, which turns each row into a stacked card under 640 px, so on phones it read like a timeline. `/monitor/<token>?layout=list` adds a compact name list (#, name, affiliation, CSS status) sorted by name with blank names last, in a horizontally scrollable plain table that stays a table on phones; the "Show only the people who responded" filter keeps the view. No schema change.
+- Spot feedback #212 (festive look; seasonal themes already live) closed Done and #222 (not a system request) closed with replies.
+
 ## 10.67 — December 3, 2026
 
 - Spot feedback #218: per-participant Excel. The Monitor's registration export (`/monitor/<token>/export`) gains a "Responses" sheet (`_monitor_response_sheet`): one row per registrant (name, email, contact, sex, affiliation), one column per item of each of the activity's forms in link-tree order with the item wording the rater saw (rating as a number, or N/A), then that form's comments and suggestions (overall remark plus item notes). A resubmission replaces the earlier answer. Same gate (`_can_manage_event`) and audit as the existing roster export; purged identities and anonymous walk-in / QR / paper responses are not included. No schema change.

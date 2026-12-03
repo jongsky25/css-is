@@ -18,10 +18,20 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.67"
+APP_VERSION = "10.68"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.68",
+        "date": "December 3, 2026",
+        "summary": "A compact name list on the Monitor, for checking who has answered during an activity.",
+        "changes": [
+            "An activity's Monitor page has a \"Name list\" view: a plain table of names in alphabetical order.",
+            "It shows each person's affiliation and whether they finished the feedback, and stays a table on phones.",
+            "\"Full details\" switches back to the usual roster.",
+        ],
+    },
     {
         "version": "10.67",
         "date": "December 3, 2026",
