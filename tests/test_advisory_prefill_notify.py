@@ -185,3 +185,17 @@ def test_only_the_super_administrator_turns_advisory_emails_on_after_a_test(admi
             assert review.emails_on(c) and refused.status_code in (303, 403)
     finally:
         st.set_setting(c, review.EMAIL_SETTING, "0"); st.set_setting(c, "advisory.emails_test_at", ""); c.commit(); c.close()
+
+
+def test_details_are_locked_once_sent_for_review(ready):
+    """Spot feedback #232: editing details or remaking the slide is for drafts only."""
+    c, u, aid = ready
+    new_flow.update_details(c, u["author"], aid, {"title": "Renamed notice"}, variants=[])
+    assert json.loads(c.execute("SELECT details_json FROM advisory_record WHERE id=?", (aid,)).fetchone()[0])["title"] == "Renamed notice"
+    with pytest.raises(p.Denied):
+        new_flow.update_details(c, u["chief"], aid, {"title": "Chief edit"}, variants=[])
+    send(c, u["author"], aid)
+    with pytest.raises(d.Conflict):
+        new_flow.update_details(c, u["author"], aid, {"title": "Too late"}, variants=[])
+    with pytest.raises(d.Conflict):
+        new_flow.remake_file(c, u["author"], aid, create=lambda **k: pytest.fail("no relay call"))

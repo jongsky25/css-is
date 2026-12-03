@@ -1,5 +1,6 @@
 """Increment 2 of docs/ADVISORY_SLIDES_PLAN.md: the New advisory flow, with a fake relay (no network)."""
 import base64
+import json
 import re
 import uuid
 from datetime import date, timedelta
@@ -282,3 +283,37 @@ def test_designs_are_labelled_and_a_blank_one_offers_fill_in_my_text(flow, manag
     assert [f["body_text"] for a, f in flow["relay"].calls if a == "advisory_fill"] == [sent["body_text"]]
     after = manager.get(done.headers["location"])
     assert "Your text was added to the slide" in after.text and "Fill in my text" not in after.text
+
+
+def test_details_can_be_edited_and_the_slide_made_again(flow, manager, encoder):
+    """Spot feedback #232: after starting, the preparer can change the details and make the slide again,
+    keeping the same advisory and number; others cannot."""
+    page = manager.get("/advisories/new/details?kind=general")
+    made = manager.post("/advisories/new", data=details_form(page), follow_redirects=False)
+    aid = made.headers["location"].split("/")[2].split("?")[0]
+    c = flow["c"]
+    first = c.execute("SELECT slides_file_id,number FROM advisory_record WHERE id=?", (aid,)).fetchone()
+    home = manager.get(f"/advisories/{aid}").text
+    assert "Edit details or make the slide again" in home
+    assert "Edit details or make the slide again" not in encoder.get(f"/advisories/{aid}").text
+    assert encoder.get(f"/advisories/{aid}/details").status_code == 404
+    form = manager.get(f"/advisories/{aid}/details")
+    assert form.status_code == 200 and "Save and make the slide again" in form.text
+    saved = manager.post(f"/advisories/{aid}/details", data={"title": "Office closed on Monday", "message": "New text.",
+                                                             "variant": "2", "then": "save"}, follow_redirects=False)
+    assert saved.headers["location"].endswith("?saved=1")
+    stored = json.loads(c.execute("SELECT details_json FROM advisory_record WHERE id=?", (aid,)).fetchone()[0])
+    assert stored["title"] == "Office closed on Monday" and stored["message"] == "New text." and stored["variant"] == 2
+    assert stored["audience"] == "internal"                                         # who it goes to is unchanged
+    assert len(flow["relay"].created()) == 1                                         # saving alone makes no file
+    bad = manager.post(f"/advisories/{aid}/details", data={"title": "", "then": "save"})
+    assert bad.status_code == 422 and "Give the advisory a title." in bad.text
+    again = manager.post(f"/advisories/{aid}/details", data={"title": "Office closed on Monday", "message": "New text.",
+                                                             "variant": "2", "then": "remake"}, follow_redirects=False)
+    assert again.headers["location"].startswith(f"/advisories/{aid}?remade=1")
+    remade = flow["relay"].created()[-1]
+    assert remade["request_id"] == f"advisory-{aid}-remake-1" and remade["fields"]["number"] == first[1]
+    assert remade["title"].endswith("Office closed on Monday")
+    now = c.execute("SELECT slides_file_id,number,slides_json FROM advisory_record WHERE id=?", (aid,)).fetchone()
+    assert now[1] == first[1] and json.loads(now[2])["remakes"] == 1 and len(json.loads(now[2])["earlier"]) == 1
+    assert "Earlier Google Slides files (1)" in manager.get(f"/advisories/{aid}").text

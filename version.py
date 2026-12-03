@@ -18,10 +18,20 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.63"
+APP_VERSION = "10.64"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.64",
+        "date": "December 3, 2026",
+        "summary": "Change an advisory's details after starting it, and make its slide again.",
+        "changes": [
+            "While an advisory is a draft, its preparers can edit the title, message and other details, or pick another design.",
+            "\"Make the slide again\" creates a fresh Google Slides file from those details, keeping the same advisory number.",
+            "Earlier Slides files stay in Drive and are listed on the advisory page.",
+        ],
+    },
     {
         "version": "10.63",
         "date": "December 2, 2026",

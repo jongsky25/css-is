@@ -1,3 +1,7 @@
+## 10.64 — December 3, 2026
+
+- Spot feedback #232 (advisory 4's preparer: "make it again" and a way back to the page where its content is typed). New `/advisories/{id}/details` page for preparers while the advisory is a draft or returned: edit title, dates, venue, message, attention, contact, link and design (`advisory_new.update_details`; audience, recipients and reviewing division stay as they are; event `advisory_details_edited`). "Save and make the slide again" (`remake_file`) asks the relay for a fresh copy with request id `advisory-<id>-remake-<n>`, keeps the number, swaps `slides_file_id`, lists earlier files on the page (they stay in Drive) and re-applies sharing. File creation is factored into `_create_file`. No schema change, no Apps Script change.
+
 ## 10.63 — December 2, 2026
 
 - Spot feedback #224/#225: the Monitor keeps an activity for a team only when its organising unit is in the team or one of the team spoke at it. An activity created without a section is organised by the bureau, so it vanished once its last section speaker was removed. `st.list_events(..., also_created_by=)` now keeps a bureau activity that no section owns (not outside, lead not a section) on its creator's Monitor and Outside list; activities filed for a section, and invited ones, still follow their section. The Create form preselects the creator's own section instead of "Bureau-wide".
