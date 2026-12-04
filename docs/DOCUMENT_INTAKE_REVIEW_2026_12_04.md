@@ -55,6 +55,6 @@ Senders tag subjects consistently: [MEMO], [NOTICE OF MEETING], [SAVE THE DATE],
 
 ## Next steps
 
-1. Testing reset: built in 10.71 as a bulk dismiss with one-step restore (owner chose this
+1. Testing reset: built in 10.72 as a bulk dismiss with one-step restore (owner chose this
    over a purge).
 2. Sorting agent: [master plan](DOCUMENT_INTAKE_AGENT_PLAN.md).

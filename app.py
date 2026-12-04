@@ -133,6 +133,7 @@ import ratelimit as rl
 import version as ver
 import i18n
 import realtime
+import office_floor
 import tours
 import ui_telemetry as ui_tel
 import ux_handoff as uxh
@@ -688,6 +689,8 @@ NAV_GROUPS = [
         {"key": "supplies", "url": "/supplies", "label": "Supplies", "section": "Supplies", "hint": "Requests, approvals, handovers and stock warnings", "kw": "supplies overview dashboard requests approval inventory catalog stock custodian", "cap": None},
         {"key": "work", "url": "/work/mine", "label": "My work", "section": "Documents", "hint": "Shared outcomes, ownership, and related correspondence", "kw": "work item shared outcome accountable lead", "cap": None},
         {"key": "advisories", "url": "/advisories", "label": "Advisories", "hint": "Prepare, review, issue and find advisory copies", "kw": "advisory chief director approval issue distribution", "cap": None},
+        {"key": "office", "url": "/office", "label": "Office floor", "hint": "Everyone's companion at their desk: who is online, pokes and quick chat",
+         "kw": "office floor virtual room online presence poke chat say hi companions avatars colleagues", "cap": None},
         {"key": "logbook", "url": "/logbook", "label": "Logbook", "hint": "The scanned office logbook, one Drive folder per month",
          "kw": "logbook log book scanned scan monthly attendance drive folder month", "cap": None},
         {"key": "documents", "url": "/documents/actions", "label": "Documents", "hint": "Your next actions and document register", "kw": "documents correspondence registry incoming outgoing", "cap": None},
@@ -2377,6 +2380,8 @@ async def _auth_gate(request: Request, call_next):
                 request.state.user["room_approver"] = request.state.reads.room_admin(conn, request.state.user)
             finally:
                 conn.close()
+    if request.state.user:
+        office_floor.touch(request.state.user["id"])     # online status (always on; memory only)
     if _is_public(path):
         return await call_next(request)
     if not request.state.user:
@@ -2422,9 +2427,10 @@ app.add_middleware(BrowserSecurityMiddleware, secure_cookies=lambda: SECURE_COOK
 
 
 # Paths whose failures say nothing about a staff task: assets, the telemetry
-# beacon itself, and the live-count stream (a dropped SSE connection).
+# beacon itself, the live-count stream (a dropped SSE connection) and the office
+# floor's say/poke/stream (a throttled poke is not a failed task).
 _HTTP_ERROR_SKIP = ("/static/", "/telemetry", "/favicon", "/sw.js", "/manifest",
-                    "/api/monitor/", "/api/v1")
+                    "/api/monitor/", "/api/v1", "/office/")
 
 
 def _record_http_error(request, user, status):
@@ -18364,6 +18370,10 @@ app.include_router(meals_routes.make_router(templates, get_conn, _today_local))
 # ---- Travel filing (rules in travel.py / travel_rules.py, pages in travel_routes.py) ----
 app.include_router(travel_routes.make_router(templates, get_conn, _today_local, audit=_audit, base_url=_base_url,
                                              notify=_notify_email))
+
+# ---- Virtual office floor (office_floor.py): presence, pokes, unrecorded chat ----
+import office_floor_routes
+app.include_router(office_floor_routes.make_router(templates, get_conn))
 
 # ---- Monthly scanned logbook (logbook.py, docs/LOGBOOK_PLAN.md) ----
 import logbook_routes
