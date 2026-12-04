@@ -5340,3 +5340,13 @@ success before the next merge. #602 retargeted/reconciled to main at
 `facdb06f76c42ced8b187b1eb77d029f57a4cdb4`; require fresh full CI. #603 remains
 stacked and awaits the same reconciliation after #602 merges. Continue through
 #603 deployment and the authorized next-phase documentation draft handoff only.
+
+## Office floor visual review — December 4, 2026
+
+Draft PR #673 (`design/floor-visuals`) replaces the Office page with connected
+2D office, field and beach maps. Walks use obstacle-checked curves, individual
+gait speeds, gradual starts and stops, and varied rests. Check roaming, a high-five, a walk
+to another office room, the video-call station and the people list. The crowd
+fixture uses 34 desk companions, 22 callers, seven field companions and eight
+on leave at 320, 390 and 1280 pixels. Production promotion requires separate
+release authorization.
