@@ -12,7 +12,7 @@ import storage as st
 import tzutil as tz
 
 _ERRORS = {"empty": "Type something first.", "too_fast": "A moment, please.",
-           "self": "You cannot poke yourself.", "unknown": "That person is not on the floor."}
+           "self": "You cannot poke yourself.", "kind": "Unknown action.", "unknown": "That person is not on the floor."}
 
 
 def make_router(templates, get_conn):
@@ -33,15 +33,20 @@ def make_router(templates, get_conn):
         conn = get_conn()
         try:
             people = of.floor(conn)
+            uid = request.state.user["id"]
             try:
                 statuses = st.colleague_status_for(conn, request.state.user, tz.today_local())
             except Exception:                 # noqa: BLE001 — no status means everyone stays at their desk
                 statuses = {}
-            of.place(people, statuses)
+            extras = of.today_extras(conn, uid, tz.now_local())
+            of.place(people, statuses, extras)
         finally:
             conn.close()
+        my_team = next((p["team"] for p in people if p["id"] == uid), None)
+        pods = of.first_pods(of.pods([p for p in people]), my_team)
         return templates.TemplateResponse(request, "office_floor.html", {
-            "nav_active": "office", "people": people, "pods": of.pods(people), "zones": of.zones(people),
+            "nav_active": "office", "people": people, "pods": pods, "zones": of.zones(people),
+            "room": extras["room"], "pantry": [p for p in people if p["where"] == "pantry"],
             "away_sign": of.AWAY_SIGN, "me": request.state.user["id"],
             "presence": of.presence(), "presets": of.PRESETS, "max_text": of.MAX_TEXT},
             headers={"Cache-Control": "no-store"})
@@ -91,7 +96,7 @@ def make_router(templates, get_conn):
             conn.close()
         if not exists:
             return JSONResponse({"ok": False, "error": _ERRORS["unknown"]}, status_code=400)
-        err = of.poke(request.state.user["id"], to_id)
+        err = of.poke(request.state.user["id"], to_id, str(data.get("kind") or "poke"))
         if err:
             return JSONResponse({"ok": False, "error": _ERRORS.get(err, err)}, status_code=400 if err != "too_fast" else 429)
         return JSONResponse({"ok": True})

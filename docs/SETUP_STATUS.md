@@ -7,8 +7,10 @@ an online dot; tap to poke; say a line (140 characters) or a preset. Presence, p
 process memory only (no table, audit entry or log line; a restart forgets them; needs the single worker).
 Desks grouped into team pods (directory section) on an office floor with a pantry; chat panel beside the room
 on desktop, pinned to the bottom on phones. Outside scenes from today's basic status (scope respected): field site,
-beach (leave), homes (WFH), park (off). No schema change. Tests: `tests/test_office_floor.py`, `tests/test_office_floor_browser.py` (two browsers).
-Next: owner reviews; release only on owner instruction. Later ideas, not built: free walking, rooms, voice.
+beach (leave), homes (WFH), park (off). Tap card (poke, wave, high-five); conference room lit for the current
+booking; approved breaks in the pantry as "On a break"; shared birthdays get a hat; own team first; day/night.
+No schema change. Tests: `tests/test_office_floor.py`, `tests/test_office_floor_browser.py` (two browsers).
+Next: owner reviews; release only on owner instruction. Later ideas, not built: companions walking between spots, pinch-zoom map, voice.
 
 ## Monthly scanned logbook: candidate 10.70 — December 4, 2026
 

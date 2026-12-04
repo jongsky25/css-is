@@ -60,9 +60,15 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         expect(bubble).to_have_text("<b>Kape</b> tayo?", timeout=10000)          # shown as text, not HTML
         if os.getenv("CSS_OFFICE_SHOT"):
             b.screenshot(path=os.environ["CSS_OFFICE_SHOT"], full_page=True)
-        a.click(f'.of-desk[data-id="{ben}"]')
+        a.click(f'.of-desk[data-id="{ben}"]')                                    # a tap only opens the card
+        expect(a.locator("#of-card")).to_be_visible()
+        expect(a.locator("#of-card-name")).to_have_text("Ben")
+        expect(b.locator("#of-status")).to_have_text("")
+        a.click('#of-card [data-kind="poke"]')
         expect(b.locator("#of-status")).to_have_text("Ana poked you!", timeout=10000)
-        b.wait_for_timeout(2100)
-        b.click(f'.of-zone-leave .of-desk[data-id="{ana}"]')                     # poke someone outside
-        expect(a.locator("#of-status")).to_have_text("Ben poked you!", timeout=10000)
+        expect(a.locator("#of-card")).to_be_hidden()
+        b.click(f'.of-zone-leave .of-desk[data-id="{ana}"]')                     # someone outside
+        expect(b.locator("#of-card-meta")).to_contain_text("On leave")
+        b.click('#of-card [data-kind="wave"]')
+        expect(a.locator("#of-status")).to_have_text("Ben waved at you!", timeout=10000)
         browser.close()

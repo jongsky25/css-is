@@ -5,9 +5,9 @@
 {% block head %}<script src="/static/js/office_floor.js?v=10.71" defer></script>{% endblock %}
 {% macro person(p, outside=false) %}
 {% set state = presence.get(p.id, "offline") %}
-<button type="button" class="of-desk{% if outside %} out{% endif %}{% if p.id == me %} me{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
-        data-state="{{ state }}"
-        aria-label="{{ p.name }}{% if p.id != me %}: poke{% else %} (you){% endif %}"{% if p.id == me %} aria-disabled="true"{% endif %}>
+<button type="button" class="of-desk{% if outside %} out{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
+        data-state="{{ state }}" data-team="{{ p.team }}" data-status="{{ p.status }}{% if p.birthday %}{{ ' · ' if p.status }}Birthday today 🎂{% endif %}"
+        aria-haspopup="dialog" aria-label="{{ p.name }}{% if p.id == me %} (you){% endif %}">
   <span class="of-seat">{{ avatar(p.kind, p.stage, size=60, mood=p.mood, preferences=p.preferences) }}</span>
   {% if not outside %}<span class="of-table" aria-hidden="true"></span>{% endif %}
   <span class="of-name">{{ p.name }}{% if p.id == me %} (you){% endif %}</span>
@@ -89,6 +89,50 @@
   @keyframes of-shake { 20%,60% { transform:rotate(-8deg); } 40%,80% { transform:rotate(8deg); } }
   @media (prefers-reduced-motion: reduce) { .of-desk.poked .of-seat, .of-bubble { animation:none; } }
 
+  /* jump to a team (handy on phones) */
+  .of-jump { display:flex; gap:.4rem; overflow-x:auto; margin:0 0 .8rem; padding-bottom:.2rem; -webkit-overflow-scrolling:touch; }
+  .of-jump a { flex:0 0 auto; text-decoration:none; font-size:.82rem; font-weight:700; color:#5b4a36;
+               background:#fff; border:1px solid #d7cbbb; border-radius:999px; padding:.3rem .7rem; }
+  [id^="of-team-"], [id^="of-zone-"] { scroll-margin-top:5rem; }
+
+  /* conference room: a glass room, lit when booked */
+  .of-meeting-room { position:relative; min-height:110px; border:3px solid #a9c4dc; border-radius:10px;
+                     background:linear-gradient(135deg, rgba(220,236,250,.9), rgba(245,250,255,.9));
+                     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.6rem; padding:1.4rem .6rem .8rem; }
+  .of-meeting.busy .of-meeting-room { border-color:#e0a43a; background:linear-gradient(135deg, #fff4d8, #ffe7b0);
+                                      box-shadow:0 0 0 4px rgba(224,164,58,.2); }
+  .of-meeting-table { position:relative; width:120px; height:34px; border-radius:18px; background:linear-gradient(#c79a6b, #a77a4c);
+                      box-shadow:0 3px 0 #7f5b37; display:grid; grid-template-columns:repeat(3, 1fr); }
+  .of-meeting-table i { width:12px; height:12px; border-radius:50%; background:#6c7a90; justify-self:center; margin-top:-8px; }
+  .of-meeting-table i:nth-child(n+4) { margin-top:28px; }
+  .of-meeting-now { margin:0; font-size:.82rem; text-align:center; color:#3c4a5c; }
+  .of-meeting.busy .of-meeting-now { color:#6b4300; }
+
+  /* birthday: a party hat */
+  .of-desk.bday .of-seat::before { content:"🥳"; position:absolute; z-index:3; left:-2px; top:22px; font-size:1.05rem; }
+
+  /* the tap card */
+  .of-card { border:0; border-radius:16px; padding:1rem 1.1rem 1.1rem; width:min(320px, 92vw);
+             box-shadow:0 12px 40px rgba(20,30,50,.3); }
+  .of-card::backdrop { background:rgba(20,30,50,.25); }
+  .of-card-close { position:absolute; top:.4rem; right:.4rem; margin:0; }
+  .of-card-close button { border:0; background:none; font-size:1rem; cursor:pointer; padding:.3rem; color:var(--muted, #667); }
+  .of-card-name { font-size:1.15rem; font-weight:800; margin:0 1.6rem .2rem 0; }
+  .of-card-meta { margin:0 0 .9rem; font-size:.88rem; color:var(--muted, #667); }
+  .of-card-actions { display:flex; gap:.4rem; flex-wrap:wrap; }
+  .of-card-actions button { flex:1 1 auto; }
+
+  /* time of day: the script sets data-time from the viewer's clock */
+  .of-office[data-time="morning"] .of-window { background:linear-gradient(160deg, #ffd9a8 0%, #ffeccc 55%, #cfe9c8 56%, #a9d59c 100%); }
+  .of-office[data-time="evening"] .of-window { background:linear-gradient(160deg, #f59e6b 0%, #fbc68f 55%, #9cbf8f 56%, #7fa576 100%); }
+  .of-office[data-time="night"] .of-window { background:linear-gradient(160deg, #1d2a4d 0%, #34457a 55%, #2d4a3a 56%, #24392e 100%); }
+  .of-office[data-time="night"] .of-wall { background:linear-gradient(#c9d0dc, #b9c1cf); }
+  .of-office[data-time="night"] .of-floor { background-color:#e2dacd; }
+  .of-office[data-time="night"] .of-outside { background:linear-gradient(#5c7a8c, #4a6a5a); }
+  .of-office[data-time="night"] .of-zone { filter:brightness(.72) saturate(.85); }
+  .of-office[data-time="night"] .of-zone-leave .of-scenery::after { content:"🌙 🌴"; }
+  .of-office[data-time="evening"] .of-outside { background:linear-gradient(#f3cfa0, #b9cf99); }
+
   /* an empty desk: the person is outside today */
   .of-empty { position:relative; display:flex; flex-direction:column; align-items:center; padding:6px 0 0; opacity:.75; }
   .of-chair { position:relative; z-index:1; height:70px; display:flex; align-items:flex-end; padding-bottom:16px; font-size:1.3rem; }
@@ -154,18 +198,24 @@
   .of-who { margin-top:.8rem; border-top:1px solid var(--line); padding-top:.7rem; font-size:.85rem; }
 </style>
 
-{{ page_header("Office", "Everyone's companion, at their desk or wherever today takes them: the field site, the beach for leave, home or the park. A green dot means online; a lit screen means they have this page open. Tap a colleague to poke them.") }}
+{{ page_header("Office", "Everyone's companion, at their desk or wherever today takes them: the field site, the beach for leave, home or the park. A green dot means online; a lit screen means they have this page open. Tap a colleague to poke, wave or high-five.") }}
+
+<nav class="of-jump" aria-label="Go to">
+  {% for pod in pods %}<a href="#of-team-{{ loop.index }}">{{ pod.team }}</a>{% endfor %}
+  <a href="#of-team-meeting">Conference room</a><a href="#of-team-pantry">Pantry</a>
+  {% for z in zones %}<a href="#of-zone-{{ z.key }}">{{ z.label }}{% if z.people %} · {{ z.people | length }}{% endif %}</a>{% endfor %}
+</nav>
 
 <div class="of-layout">
-  <div class="of-office" id="of-room" data-me="{{ me }}">
+  <div class="of-office" id="of-room" data-me="{{ me }}" data-time="day">
     <div class="of-wall" aria-hidden="true">
       <span class="of-window"></span><span class="of-window"></span><span class="of-window"></span>
-      <span class="of-clock">🕘</span>
+      <span class="of-clock" id="of-clock">🕘</span>
       <span class="of-sign">OFFICE FLOOR</span>
     </div>
     <div class="of-floor">
       {% for pod in pods %}
-      <section class="of-pod" aria-label="{{ pod.team }}">
+      <section class="of-pod" id="of-team-{{ loop.index }}" aria-label="{{ pod.team }}">
         <span class="of-pod-sign">{{ pod.team }}</span>
         <div class="of-desks">
         {% for p in pod.people %}
@@ -181,16 +231,25 @@
       {% else %}
       <p>No one is on the floor yet.</p>
       {% endfor %}
-      <section class="of-pod" aria-hidden="true">
-        <span class="of-pod-sign">Pantry</span>
-        <div class="of-pantry">
+      <section class="of-pod of-meeting{% if room %} busy{% endif %}" id="of-team-meeting" aria-label="Conference room">
+        <span class="of-pod-sign">Conference room</span>
+        <div class="of-meeting-room">
+          <span class="of-meeting-table" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          {% if room %}<p class="of-meeting-now"><strong>In use</strong> {{ room.title }}{% if room.until %} · until {{ room.until }}{% endif %}</p>
+          {% else %}<p class="of-meeting-now">Free right now</p>{% endif %}
+        </div>
+      </section>
+      <section class="of-pod" id="of-team-pantry" aria-label="Pantry">
+        <span class="of-pod-sign">Pantry{% if pantry %} · {{ pantry | length }} on a break{% endif %}</span>
+        {% if pantry %}<div class="of-desks of-zone-people">{% for p in pantry %}{{ person(p, outside=true) }}{% endfor %}</div>{% endif %}
+        <div class="of-pantry" aria-hidden="true">
           <span>☕<small>Coffee</small></span><span>🚰<small>Water</small></span><span>🪴</span><span>🍱<small>Lunch</small></span>
         </div>
       </section>
     </div>
     <div class="of-outside">
       {% for z in zones %}
-      <section class="of-zone of-zone-{{ z.key }}" aria-label="{{ z.label }}: {{ z.note }}">
+      <section class="of-zone of-zone-{{ z.key }}" id="of-zone-{{ z.key }}" aria-label="{{ z.label }}: {{ z.note }}">
         <span class="of-pod-sign">{{ z.label }} · {{ z.people | length }}</span>
         <span class="of-scenery" aria-hidden="true"></span>
         <div class="of-zone-people">
@@ -200,6 +259,17 @@
       {% endfor %}
     </div>
   </div>
+
+  <dialog class="of-card" id="of-card" aria-labelledby="of-card-name">
+    <form method="dialog" class="of-card-close"><button type="submit" aria-label="Close">✕</button></form>
+    <p class="of-card-name" id="of-card-name"></p>
+    <p class="of-card-meta" id="of-card-meta"></p>
+    <div class="of-card-actions" id="of-card-actions">
+      <button type="button" class="btn" data-kind="poke">👉 Poke</button>
+      <button type="button" class="btn ghost" data-kind="wave">👋 Wave</button>
+      <button type="button" class="btn ghost" data-kind="high5">🙌 High-five</button>
+    </div>
+  </dialog>
 
   <aside class="of-bar">
     <h2>Talk to the office</h2>

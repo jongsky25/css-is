@@ -28,8 +28,9 @@ CHANGELOG = [
         "summary": "An Office floor: everyone's companion at their desk, who is online, pokes and quick chat.",
         "changes": [
             "The new Office floor page shows every colleague's companion at a desk, with a green dot for who is online.",
-            "Tap a colleague to poke them, or say something to the room in your own words or with a quick reaction.",
+            "Tap a colleague to poke, wave or high-five, or say something to the room in your own words or with a quick reaction.",
             "Outside the building, people in the field are at a field site, people on leave on the beach and people working from home at home.",
+            "The conference room lights up while it is booked, people on a break sit in the pantry, and birthdays get a party hat.",
             "Messages appear as bubbles for a few seconds to people who have the page open and are not saved anywhere.",
         ],
     },

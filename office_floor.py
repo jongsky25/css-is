@@ -110,7 +110,12 @@ def say(user_id: int, text: str) -> str | None:
     return None
 
 
-def poke(from_id: int, to_id: int) -> str | None:
+NUDGES = ("poke", "wave", "high5")
+
+
+def poke(from_id: int, to_id: int, kind: str = "poke") -> str | None:
+    if kind not in NUDGES:
+        return "kind"
     if from_id == to_id:
         return "self"
     now = _now()
@@ -122,7 +127,7 @@ def poke(from_id: int, to_id: int) -> str | None:
         cutoff = now - POKE_GAP_SECONDS
         for k in [k for k, t in _last_poke.items() if t < cutoff]:
             _last_poke.pop(k, None)
-    _publish({"type": "poke", "from": from_id, "to": to_id})
+    _publish({"type": "poke", "from": from_id, "to": to_id, "kind": kind})
     return None
 
 
@@ -167,13 +172,78 @@ ZONE_KEYS = {z["key"] for z in ZONES}
 AWAY_SIGN = {"field": "📋", "leave": "🏖️", "wfh": "🏠", "off": "🌳"}
 
 
-def place(people: list[dict], statuses: dict[int, str]) -> list[dict]:
-    """Stamp each person with where they are today ('desk' or a zone key). `statuses` is
-    storage.colleague_status_for, so the admin's colleague-status scope still applies."""
+WHERE_LABELS = {"desk": "", "pantry": "On a break", "field": "In the field", "leave": "On leave",
+                "wfh": "Working from home", "off": "Off today"}
+AWAY_SIGN["pantry"] = "☕"
+
+
+def place(people: list[dict], statuses: dict[int, str], extras: dict | None = None) -> list[dict]:
+    """Stamp each person with where they are now ('desk', 'pantry' or a zone key) and whether
+    it is their birthday. `statuses` is storage.colleague_status_for, so the admin's
+    colleague-status scope still applies; `extras` is today_extras()."""
+    extras = extras or {}
+    breaks, birthdays = extras.get("breaks", set()), extras.get("birthdays", set())
     for p in people:
         state = statuses.get(p["id"], "unknown")
         p["where"] = state if state in ZONE_KEYS else "desk"
+        if p["where"] == "desk" and p["id"] in breaks:
+            p["where"] = "pantry"
+        if state == "onsite":
+            p["status"] = "In the office"
+        else:
+            p["status"] = WHERE_LABELS.get(p["where"], "")
+        if p["where"] == "pantry":
+            p["status"] = "On a break"
+        p["birthday"] = p["id"] in birthdays
     return people
+
+
+def today_extras(conn, viewer_id: int, now) -> dict:
+    """What is happening right now that the floor can show, read from data the viewer can
+    already see elsewhere:
+      room      the conference room's approved booking for this hour (the Rooms board shows
+                these titles to every signed-in account), or None;
+      breaks    accounts on an approved break this hour (shown only as "On a break";
+                the activity is never read);
+      birthdays accounts whose birthday is today and shared with the viewer."""
+    out = {"room": None, "breaks": set(), "birthdays": set()}
+    day, hhmm = now.date().isoformat(), now.strftime("%H:%M")
+    try:
+        row = conn.execute(
+            "SELECT r.title, MAX(s.end_time) FROM room_reservation r "
+            "JOIN room_reservation_slot rs ON rs.reservation_id = r.id JOIN room_slot s ON s.id = rs.slot_id "
+            "WHERE rs.day = ? AND r.status = 'approved' AND rs.is_approved = 1 AND r.id IN ("
+            "  SELECT rs2.reservation_id FROM room_reservation_slot rs2 JOIN room_slot s2 ON s2.id = rs2.slot_id "
+            "  WHERE rs2.day = ? AND rs2.is_approved = 1 AND s2.start_time <= ? AND ? < s2.end_time) "
+            "GROUP BY r.id ORDER BY r.id LIMIT 1", (day, day, hhmm, hhmm)).fetchone()
+        if row:
+            out["room"] = {"title": row[0] or "Meeting", "until": row[1]}
+    except Exception:                     # noqa: BLE001 — a missing table must not empty the floor
+        pass
+    try:
+        for uid, start, hours in conn.execute(
+                "SELECT user_id, start_time, hours FROM wellness_claim WHERE break_date = ? "
+                "AND status IN ('approved', 'completed')", (day,)):
+            h, m = (int(x) for x in str(start).split(":")[:2])
+            end = f"{h + int(hours or 1):02d}:{m:02d}"
+            if str(start) <= hhmm < end:
+                out["breaks"].add(uid)
+    except Exception:                     # noqa: BLE001
+        pass
+    try:
+        import office_calendar as oc
+        viewer = oc.viewer_paths(conn, viewer_id)
+        out["birthdays"] = {c["user_id"] for c in
+                            oc.celebrants_between(conn, viewer, now.date(), now.date(), exclude_self=False)}
+    except Exception:                     # noqa: BLE001
+        pass
+    return out
+
+
+def first_pods(pods_list: list[dict], viewer_team: str | None) -> list[dict]:
+    """The viewer's own team pod first; the rest keep their order."""
+    mine = [p for p in pods_list if p["team"] == viewer_team]
+    return mine + [p for p in pods_list if p["team"] != viewer_team]
 
 
 def zones(people: list[dict]) -> list[dict]:

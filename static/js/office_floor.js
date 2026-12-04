@@ -40,6 +40,12 @@
     if (count) count.textContent = room.querySelectorAll('.of-desk:not([data-state="offline"])').length;
   }
 
+  const NUDGE = {
+    poke: { icon: "👉", verb: "poked you" },
+    wave: { icon: "👋", verb: "waved at you" },
+    high5: { icon: "🙌", verb: "gave you a high-five" },
+  };
+
   function onEvent(ev) {
     if (ev.type === "snapshot") {
       room.querySelectorAll(".of-desk").forEach((d) => {
@@ -52,11 +58,12 @@
     } else if (ev.type === "say") {
       bubble(ev.from, ev.text);
     } else if (ev.type === "poke") {
+      const kind = NUDGE[ev.kind] ? ev.kind : "poke";
       const d = desk(ev.to);
       if (d) { d.classList.remove("poked"); void d.offsetWidth; d.classList.add("poked"); }
-      bubble(ev.to, "👉 " + nameOf(ev.from), 3500, "poke");
+      bubble(ev.to, NUDGE[kind].icon + " " + nameOf(ev.from), 3500, "poke");
       if (ev.to === me) {
-        note(nameOf(ev.from) + " poked you!");
+        note(nameOf(ev.from) + " " + NUDGE[kind].verb + "!");
         if (navigator.vibrate) navigator.vibrate(120);
       }
     }
@@ -96,9 +103,42 @@
   document.querySelectorAll("[data-preset]").forEach((b) => {
     b.addEventListener("click", () => post("/office/say", { text: b.dataset.preset }));
   });
+  // Tapping a colleague opens a small card; nothing is sent until a button is chosen,
+  // so scrolling past someone on a phone never pokes them by accident.
+  const card = document.getElementById("of-card");
+  let target = null;
   room.addEventListener("click", (e) => {
     const d = e.target.closest(".of-desk");
-    if (!d || Number(d.dataset.id) === me) return;
-    post("/office/poke", { to: Number(d.dataset.id) });
+    if (!d || !card) return;
+    target = Number(d.dataset.id);
+    const mine = target === me;
+    document.getElementById("of-card-name").textContent = d.dataset.name + (mine ? " (you)" : "");
+    const meta = [d.dataset.team, d.dataset.status].filter(Boolean);
+    const state = d.dataset.state === "here" ? "Here now" : (d.dataset.state === "online" ? "Online" : "Offline");
+    document.getElementById("of-card-meta").textContent = [state].concat(meta).join(" · ");
+    document.getElementById("of-card-actions").hidden = mine;
+    if (typeof card.showModal === "function") card.showModal(); else card.setAttribute("open", "");
   });
+  if (card) {
+    card.querySelectorAll("[data-kind]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        if (target === null) return;
+        const ok = await post("/office/poke", { to: target, kind: b.dataset.kind });
+        if (ok) note("Sent " + NUDGE[b.dataset.kind].icon + " to " + nameOf(target) + ".");
+        card.close();
+      });
+    });
+    card.addEventListener("click", (e) => { if (e.target === card) card.close(); });   // tap outside closes
+  }
+
+  // Light the room for the viewer's time of day; the clock shows the hour.
+  const CLOCKS = "🕛🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚";
+  function daylight() {
+    const h = new Date().getHours();
+    room.dataset.time = h >= 18 || h < 5 ? "night" : (h < 8 ? "morning" : (h >= 16 ? "evening" : "day"));
+    const clock = document.getElementById("of-clock");
+    if (clock) clock.textContent = Array.from(CLOCKS)[h % 12];
+  }
+  daylight();
+  setInterval(daylight, 60000);
 })();
