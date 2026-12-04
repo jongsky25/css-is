@@ -1,4 +1,4 @@
-"""Office floor in a real browser: two people, a bubble and a poke travel live, outside too."""
+"""Office in a real browser: two people, a bubble, a poke and a walk travel live, across scenes."""
 from __future__ import annotations
 
 import os
@@ -53,22 +53,34 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
             page.goto(origin + "/office")
             pages.append(page)
         a, b = pages
-        expect(b.locator(f'.of-desk[data-id="{ana}"]')).to_have_attribute("data-state", "here", timeout=10000)
+        expect(b.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-state", "here", timeout=10000)
         a.fill("#of-text", "<b>Kape</b> tayo?")
         a.click("#of-say button[type=submit]")
-        bubble = b.locator(f'.of-zone-leave .of-desk[data-id="{ana}"] .of-bubble')     # on the beach
+        bubble = b.locator(f'.of-scene-leave .of-mate[data-id="{ana}"] .of-bubble')     # on the beach
         expect(bubble).to_have_text("<b>Kape</b> tayo?", timeout=10000)          # shown as text, not HTML
         if os.getenv("CSS_OFFICE_SHOT"):
             b.screenshot(path=os.environ["CSS_OFFICE_SHOT"], full_page=True)
-        a.click(f'.of-desk[data-id="{ben}"]')                                    # a tap only opens the card
+        a.click(f'.of-mate[data-id="{ben}"]')                                    # a tap only opens the card
         expect(a.locator("#of-card")).to_be_visible()
         expect(a.locator("#of-card-name")).to_have_text("Ben")
         expect(b.locator("#of-status")).to_have_text("")
         a.click('#of-card [data-kind="poke"]')
         expect(b.locator("#of-status")).to_have_text("Ana poked you!", timeout=10000)
         expect(a.locator("#of-card")).to_be_hidden()
-        b.click(f'.of-zone-leave .of-desk[data-id="{ana}"]')                     # someone outside
+        b.click('#of-tabs [data-scene="leave"]')                                  # phones show one scene at a time
+        expect(b.locator(f'.of-scene-leave .of-mate[data-id="{ana}"]')).to_be_visible()
+        expect(b.locator(f'.of-scene-office .of-mate[data-id="{ben}"]')).to_be_hidden()
+        b.click(f'.of-scene-leave .of-mate[data-id="{ana}"]')                     # someone at the beach
         expect(b.locator("#of-card-meta")).to_contain_text("On leave")
         b.click('#of-card [data-kind="wave"]')
         expect(a.locator("#of-status")).to_have_text("Ben waved at you!", timeout=10000)
+        b.click('#of-tabs [data-scene="office"]')
+        b.click(f'.of-mate[data-id="{ben}"]')                                    # tap yourself: walk somewhere
+        expect(b.locator("#of-card-actions")).to_be_hidden()
+        b.click('#of-card [data-go="pantry"]')
+        expect(a.locator(f'[data-spot="pantry"] .of-mate[data-id="{ben}"]')).to_have_count(1, timeout=10000)
+        expect(b.locator(f'[data-spot="pantry"] .of-mate[data-id="{ben}"]')).to_have_count(1, timeout=10000)
+        a.click('#of-tabs [data-scene="leave"]')
+        a.click(f'.of-mate[data-id="{ana}"]')                                    # on leave: no walking
+        expect(a.locator("#of-card-go")).to_be_hidden()
         browser.close()

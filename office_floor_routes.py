@@ -12,7 +12,8 @@ import storage as st
 import tzutil as tz
 
 _ERRORS = {"empty": "Type something first.", "too_fast": "A moment, please.",
-           "self": "You cannot poke yourself.", "kind": "Unknown action.", "unknown": "That person is not on the floor."}
+           "self": "You cannot poke yourself.", "kind": "Unknown action.", "unknown": "That person is not on the floor.",
+           "spot": "Unknown place."}
 
 
 def make_router(templates, get_conn):
@@ -39,16 +40,13 @@ def make_router(templates, get_conn):
             except Exception:                 # noqa: BLE001 — no status means everyone stays at their desk
                 statuses = {}
             extras = of.today_extras(conn, uid, tz.now_local())
-            of.place(people, statuses, extras)
+            of.arrange(of.place(people, statuses, extras, of.moved()))
         finally:
             conn.close()
-        my_team = next((p["team"] for p in people if p["id"] == uid), None)
-        pods = of.first_pods(of.pods([p for p in people]), my_team)
         return templates.TemplateResponse(request, "office_floor.html", {
-            "nav_active": "office", "people": people, "pods": pods, "zones": of.zones(people),
-            "room": extras["room"], "pantry": [p for p in people if p["where"] == "pantry"],
-            "away_sign": of.AWAY_SIGN, "me": request.state.user["id"],
-            "presence": of.presence(), "presets": of.PRESETS, "max_text": of.MAX_TEXT},
+            "nav_active": "office", "people": people, "scenes": of.scenes(people),
+            "room": extras["room"], "spot_labels": of.SPOT_LABELS, "move_spots": of.MOVE_SPOTS,
+            "me": uid, "presence": of.presence(), "presets": of.PRESETS, "max_text": of.MAX_TEXT},
             headers={"Cache-Control": "no-store"})
 
     @router.get("/office/stream")
@@ -58,7 +56,7 @@ def make_router(templates, get_conn):
         async def stream():
             q = of.join(uid)
             try:
-                yield f"data: {json.dumps({'type': 'snapshot', 'presence': of.presence()})}\n\n"
+                yield f"data: {json.dumps({'type': 'snapshot', 'presence': of.presence(), 'spots': of.moved()})}\n\n"
                 while True:
                     if await request.is_disconnected():
                         break
@@ -97,6 +95,14 @@ def make_router(templates, get_conn):
         if not exists:
             return JSONResponse({"ok": False, "error": _ERRORS["unknown"]}, status_code=400)
         err = of.poke(request.state.user["id"], to_id, str(data.get("kind") or "poke"))
+        if err:
+            return JSONResponse({"ok": False, "error": _ERRORS.get(err, err)}, status_code=400 if err != "too_fast" else 429)
+        return JSONResponse({"ok": True})
+
+    @router.post("/office/move")
+    async def office_move(request: Request):
+        data = await _json(request)
+        err = of.move(request.state.user["id"], str(data.get("spot") or ""))
         if err:
             return JSONResponse({"ok": False, "error": _ERRORS.get(err, err)}, status_code=400 if err != "too_fast" else 429)
         return JSONResponse({"ok": True})
