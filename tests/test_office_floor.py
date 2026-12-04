@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 
 import pytest
 
@@ -202,3 +203,7 @@ def test_today_extras_reads_the_room_breaks_and_shared_birthdays(app_mod):
         assert encoder not in of.today_extras(conn, viewer, datetime(2026, 10, 20, 10, 30))["birthdays"]   # not shared
     finally:
         conn.close()
+
+
+def test_curved_walk_routes_stay_on_the_map():
+    subprocess.run(["node", "tests/js/office_walk_routes.js"], check=True, timeout=30)

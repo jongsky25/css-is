@@ -1,6 +1,6 @@
 ## 10.75 — December 4, 2026
 
-- Explore three top-down maps. Online companions walk around furniture and across open terrain, visit a colleague for a greeting, and return. Zoom and pan the map or use the people list to find someone in a crowd.
+- Explore three top-down maps. Online companions follow curved routes at different paces, slow down as they arrive, visit a colleague for a greeting, and return. Zoom and pan the map or use the people list to find someone in a crowd.
 
 ## 10.74 — December 4, 2026
 

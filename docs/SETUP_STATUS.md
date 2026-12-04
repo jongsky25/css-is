@@ -5344,7 +5344,8 @@ stacked and awaits the same reconciliation after #602 merges. Continue through
 ## Office floor visual review — December 4, 2026
 
 Draft PR #673 (`design/floor-visuals`) replaces the Office page with connected
-2D office, field and beach maps. Check roaming, an in-person high-five, a walk
+2D office, field and beach maps. Walks use obstacle-checked curves, individual
+gait speeds, gradual starts and stops, and varied rests. Check roaming, a high-five, a walk
 to another office room, the video-call station and the people list. The crowd
 fixture uses 34 desk companions, 22 callers, seven field companions and eight
 on leave at 320, 390 and 1280 pixels. Production promotion requires separate

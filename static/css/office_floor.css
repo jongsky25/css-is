@@ -121,3 +121,5 @@
 .of-more { position:absolute; z-index:2; bottom:100%; right:0; width:10rem; display:grid; gap:.3rem; padding:.5rem; border:1px solid var(--line); border-radius:.75rem; background:var(--surface); box-shadow:0 4px 16px #20362a24; }
 @media (min-width:960px) { .of-more { top:100%; bottom:auto; left:0; right:auto; } }
 .map-mode .of-meeting-now { display:block; position:absolute; z-index:32; left:23%; top:22%; transform:translate(-50%,-50%); margin:0; pointer-events:none; background:#fff9e8f5; border:1px solid #aa845b; color:#493d2c; border-radius:.35rem; padding:.15rem .3rem; font-size:clamp(.62rem,1.4cqw,.8rem); max-width:16%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+
+.map-mode .of-mate .avwrap:is(.av-do-plod,.av-do-trot,.av-do-bound) .avstage { animation-duration:var(--of-step); }

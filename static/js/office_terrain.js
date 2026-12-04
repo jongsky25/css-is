@@ -37,9 +37,37 @@
   const inBox = (p, [l,t,r,b]) => p.x >= l && p.x <= r && p.y >= t && p.y <= b;
   const distance = (a,b) => Math.hypot(a.x - b.x, (a.y - b.y) * .75);
 
+  const mix = (a, b, t) => ({x:a.x + (b.x-a.x)*t, y:a.y + (b.y-a.y)*t});
+  // Treat near-collinear corners consistently when a rounded path splits a segment.
+  function side(a,b,p) {
+    const cross = (b.x-a.x)*(p.y-a.y) - (b.y-a.y)*(p.x-a.x);
+    return Math.abs(cross) < 1e-8 ? 0 : Math.sign(cross);
+  }
+  function intersects(a,b,c,d) {
+    if (Math.min(a.x,b.x) > Math.max(c.x,d.x) || Math.max(a.x,b.x) < Math.min(c.x,d.x) ||
+        Math.min(a.y,b.y) > Math.max(c.y,d.y) || Math.max(a.y,b.y) < Math.min(c.y,d.y)) return false;
+    return side(a,b,c)*side(a,b,d) <= 0 && side(c,d,a)*side(c,d,b) <= 0;
+  }
+
+  // The renderer travels these short chords, so test the actual curve against the painting.
+  function curve(start, control, end) {
+    const samples = [];
+    for (let i = 1; i <= 8; i++) {
+      const t = i / 8;
+      samples.push(mix(mix(start,control,t), mix(control,end,t), t));
+    }
+    return samples;
+  }
+
   class Terrain {
     constructor(key) {
       const {outline, obstacles, areas} = paintings[key];
+      this.edges = [];
+      const rectangles = obstacles.map(([l,t,r,b]) => [[l,t],[r,t],[r,b],[l,b]]);
+      for (const boundary of [outline,...rectangles]) {
+        const points = boundary.map(([x,y]) => ({x,y}));
+        points.forEach((p,i) => this.edges.push([p,points[(i+1) % points.length]]));
+      }
       this.areas = {};
       this.cells = [];
       const grid = new Map();
@@ -55,7 +83,8 @@
         const at = (dx,dy) => grid.get((cell.row + dy) * columns + cell.col + dx);
         for (const dy of [-1,0,1]) for (const dx of [-1,0,1]) {
           if ((!dx && !dy) || (dx && dy && !(at(dx,0) && at(0,dy)))) continue;
-          if (at(dx,dy)) cell.neighbours.push(at(dx,dy));
+          const next = at(dx,dy);
+          if (next && this.clear(cell,next)) cell.neighbours.push(next);
         }
       }
       // Furniture can enclose a pocket of floor. Only spawn where the central aisle can reach.
@@ -82,8 +111,25 @@
       return best;
     }
 
-    path(from, to) {
-      const start = this.nearest(from);
+    clear(a,b) {
+      return !this.edges.some(([c,d]) => intersects(a,b,c,d));
+    }
+
+    path(from, to, bend = 0) {
+      if (this.clear(from,to)) {
+        if (!bend || distance(from,to) < 3) return [from,to];
+        const middle = mix(from,to,.5);
+        middle.x -= (to.y-from.y) * .75 * bend;
+        middle.y += (to.x-from.x) / .75 * bend;
+        const arc = [from,...curve(from,middle,to)];
+        return arc.every((p,i) => !i || this.clear(arc[i-1],p)) ? arc : [from,to];
+      }
+      let start = this.nearest(from);
+      if (!this.clear(from,start)) {
+        const reachable = this.cells.filter(p => this.clear(from,p));
+        if (!reachable.length) return [];
+        start = this.nearest(from,reachable);
+      }
       const queue = [start], via = new Map([[start,null]]);
       for (let i = 0; i < queue.length && !via.has(to); i++) {
         for (const next of queue[i].neighbours) {
@@ -93,7 +139,28 @@
       if (!via.has(to)) return [];
       const path = [];
       for (let p = to; p; p = via.get(p)) path.push(p);
-      return path.reverse();
+      path.reverse();
+      const corners = [from];
+      for (let i = 0; i < path.length;) {
+        let last = path.length - 1;
+        while (last > i && !this.clear(corners[corners.length-1],path[last])) last--;
+        corners.push(path[last]);
+        i = last + 1;
+      }
+
+      const route = [from];
+      for (let i = 1; i < corners.length-1; i++) {
+        const turn = corners[i], before = corners[i-1], after = corners[i+1];
+        const incoming = distance(before,turn), outgoing = distance(turn,after);
+        if (incoming < .01 || outgoing < .01) continue;
+        const trim = Math.min(2.8, incoming*.42, outgoing*.42);
+        const entry = mix(turn,before,trim/incoming), exit = mix(turn,after,trim/outgoing);
+        const arc = [entry,...curve(entry,turn,exit)];
+        if (arc.every((p,j) => !j || this.clear(arc[j-1],p))) route.push(...arc);
+        else route.push(turn);
+      }
+      route.push(to);
+      return route;
     }
   }
   window.OfficeTerrain = {Terrain, distance};

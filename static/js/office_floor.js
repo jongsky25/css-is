@@ -65,7 +65,8 @@
     for (const el of sprites) {
       const area = el.parentElement.dataset.spot;
       const goal = world.place(area, occupied(world), Number(el.dataset.id) * 79);
-      actors.set(el, {world, goal, position:goal, journey:0, nextAt:0});
+      actors.set(el, {world, goal, area, position:goal, journey:0, nextAt:0,
+                      gait:gait(el), pace:.9 + Math.random()*.2});
       draw(el,goal);
     }
   }
@@ -108,52 +109,102 @@
     (screen.querySelector(".of-mate") || list).focus({preventScroll:true});
   });
 
-  // A new room move or greeting supersedes a walk from its current painted position.
+  // Distances are percentages of map width; each gait has its own ground speed and step time.
   function gait(el) {
     const w = el.querySelector(".avwrap");
-    if (w.classList.contains("fam-plant") || w.dataset.kind === "turtle") return "av-do-plod";
-    return ["bird","rabbit"].includes(w.dataset.kind) ? "av-do-bound" : "av-do-trot";
+    if (w.classList.contains("fam-plant") || w.dataset.kind === "turtle") {
+      return {name:"av-do-plod", speed:5.3, step:1.15, push:.23};
+    }
+    if (["bird","rabbit"].includes(w.dataset.kind)) return {name:"av-do-bound", speed:9.6, step:.48, push:.52};
+    return {name:"av-do-trot", speed:8.3, step:.57, push:.12};
   }
 
-  function travel(el, goal, arrived) {
+  function travel(el, goal, arrived, wandering = false) {
     const a = actors.get(el);
     const ticket = ++a.journey;
     if (a.frame) cancelAnimationFrame(a.frame);
     const sprite = el.querySelector(".avwrap");
-    const step = gait(el);
-    sprite.classList.remove(step);
+    const gait = a.gait;
+    sprite.classList.remove(gait.name);
     a.walking = false;
-    const path = a.world.path(a.position,goal);
+    const bend = wandering ? (Math.random()-.5)*.34 : 0;
+    const path = a.world.path(a.position,goal,bend);
     if (!path.length) return;
     a.goal = goal;
     function finish() {
       draw(el,goal);
       a.walking = false;
-      sprite.classList.remove(step);
+      sprite.classList.remove(gait.name);
+      const rest = 1800 + Math.random()**2 * (a.area === "beach" ? 16000 : 10500);
+      a.nextAt = Math.max(a.nextAt, Date.now() + rest);
       if (arrived) arrived();
     }
-    if (!walks(el) || still() || !onMap(el) || document.hidden) { finish(); return; }
-    const points = [a.position,...path];
-    let index = 1, start = performance.now();
-    sprite.classList.add(step);
+    const lengths = [0];
+    for (let i = 1; i < path.length; i++) lengths.push(lengths[i-1] + distance(path[i-1],path[i]));
+    const length = lengths[lengths.length-1];
+    if (length < .01 || !walks(el) || still() || !onMap(el) || document.hidden) { finish(); return; }
+
+    const pace = a.pace * (.94 + Math.random()*.12) * (wandering ? .87 : 1);
+    const speed = gait.speed * pace;
+    const ramp = Math.min(.45, length/speed);
+    const duration = length/speed + ramp;
+    const strides = Math.max(1,Math.round(duration*pace/gait.step));
+    const step = duration/strides;
+    sprite.style.setProperty("--of-step", step + "s");
+    sprite.classList.add(gait.name);
     a.walking = true;
+    let index = 1;
+    const start = performance.now();
     function frame(now) {
       if (ticket !== a.journey) return;
-      if (!walks(el) || still() || !onMap(el) || document.hidden) { finish(); return; }
-      // Roughly ten percent of a map width per second, independent of zoom.
-      while (index < points.length) {
-        const p = points[index - 1], q = points[index];
-        const ms = distance(p,q) * 100;
-        if (now - start >= ms) { index++; start += ms; continue; }
-        const t = (now - start) / ms;
-        if (p.x !== q.x) el.classList.toggle("left", q.x < p.x);
-        draw(el,{x:p.x + (q.x-p.x)*t, y:p.y + (q.y-p.y)*t});
-        a.frame = requestAnimationFrame(frame);
-        return;
+      const elapsed = (now-start)/1000;
+      if (elapsed >= duration || !walks(el) || still() || !onMap(el) || document.hidden) { finish(); return; }
+      // Accelerate over the first few steps and brake before reaching the destination.
+      // Bounders cover more ground in the air and settle briefly on landing.
+      const phase = elapsed/step * 2*Math.PI;
+      const time = elapsed - gait.push * step/(2*Math.PI) * Math.sin(phase);
+      let along = speed*(time-ramp/2);
+      if (time < ramp) along = speed*time**2/(2*ramp);
+      else if (time > duration-ramp) along = length-speed*(duration-time)**2/(2*ramp);
+      while (index < path.length-1 && lengths[index] <= along) index++;
+      const p = path[index-1], q = path[index];
+      const span = lengths[index]-lengths[index-1];
+      const t = span ? (along-lengths[index-1])/span : 1;
+      if (span > 0) {
+        a.heading = {x:(q.x-p.x)/span, y:.75*(q.y-p.y)/span};
+        if (Math.abs(a.heading.x) > .22) el.classList.toggle("left",a.heading.x < 0);
       }
-      finish();
+      draw(el,{x:p.x+(q.x-p.x)*t, y:p.y+(q.y-p.y)*t});
+      a.frame = requestAnimationFrame(frame);
     }
     a.frame = requestAnimationFrame(frame);
+  }
+
+  function wanderGoal(el,a) {
+    const neighbours = occupied(a.world,a);
+    const choices = a.world.areas[el.parentElement.dataset.spot].filter(p => {
+      const gap = distance(a.position,p);
+      return gap >= 5 && gap <= 24 && neighbours.every(other => distance(other,p) > 3);
+    });
+    if (!choices.length) return null;
+    // Mix small adjustments with longer strolls. Prefer an onward, open stretch
+    // over doubling back or cutting straight through someone else's resting place.
+    const reach = 5 + Math.random()**1.4 * 19;
+    let best, high = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      const p = choices[Math.floor(Math.random()*choices.length)];
+      const dx = p.x-a.position.x, dy = (p.y-a.position.y)*.75;
+      const gap = Math.hypot(dx,dy);
+      const onward = a.heading ? (dx*a.heading.x + dy*a.heading.y)/gap : 0;
+      let score = onward*3 - Math.abs(reach-gap)*.5 + Math.random()*2;
+      for (const other of neighbours) {
+        const x = other.x-a.position.x, y = (other.y-a.position.y)*.75;
+        const t = (x*dx + y*dy)/(gap*gap);
+        if (t > 0 && t < 1 && Math.hypot(x-t*dx,y-t*dy) < 3) score -= 4;
+      }
+      if (score > high) { high = score; best = p; }
+    }
+    return best;
   }
 
   function tick() {
@@ -165,13 +216,9 @@
       if (moving >= WALKERS_PER_SCENE || !walks(el) || !visible(el) || a.walking || el.matches(":hover,:focus-visible")) continue;
       if (!a.nextAt) a.nextAt = now + 1200 + Math.random()*3500;
       if (now < a.nextAt) continue;
-      a.nextAt = now + 5500 + Math.random()*6500;
-      const taken = occupied(a.world,a);
-      const choices = a.world.areas[el.parentElement.dataset.spot].filter(p => {
-        const gap = distance(a.position,p);
-        return gap >= 7 && gap <= 23 && taken.every(other => distance(other,p) > 3);
-      });
-      if (choices.length) { travel(el,choices[Math.floor(Math.random()*choices.length)]); moving++; }
+      const goal = wanderGoal(el,a);
+      if (goal) { travel(el,goal,null,true); moving++; }
+      else a.nextAt = now + 2000 + Math.random()*2500;
     }
   }
   setInterval(tick, 600);
@@ -184,6 +231,7 @@
     const next = el.closest(".of-scene").querySelector('.of-spot[data-spot="' + spot + '"]');
     const actor = actors.get(el);
     if (!next || !actor.world.areas[spot]) return;
+    actor.area = spot;
     next.appendChild(el);
     for (const group of [previous,next]) {
       room.querySelector('[data-count="' + group.dataset.spot + '"]').textContent = group.querySelectorAll(".of-mate").length;
@@ -206,6 +254,11 @@
     // The live greeting is visible even if a room move interrupts the approach.
     done();
     travel(el,beside,() => {
+      const facing = b.position.x-a.position.x;
+      if (Math.abs(facing) > .2) {
+        el.classList.toggle("left",facing < 0);
+        receiver.classList.toggle("left",facing > 0);
+      }
       receiver.classList.remove("poked");
       void receiver.offsetWidth;
       receiver.classList.add("poked");
@@ -216,7 +269,7 @@
       receiver.appendChild(gesture);
       setTimeout(() => gesture.remove(),1200);
       const visitId = a.journey;
-      setTimeout(() => { if (a.journey === visitId) travel(el,home); },1000);
+      setTimeout(() => { if (a.journey === visitId) travel(el,home); },1100 + Math.random()*700);
     });
   }
 

@@ -27,7 +27,7 @@ CHANGELOG = [
         "date": "December 4, 2026",
         "summary": "Meet your colleagues on three walkable maps: the office, field site and beach.",
         "changes": [
-            "Online companions walk along open ground and visit nearby colleagues for waves, pokes and high-fives.",
+            "Companions round corners, walk at their own pace and turn to greet each other for waves, pokes and high-fives.",
             "Zoom in to explore, tap the office video screen to find remote colleagues, or switch to the people list.",
         ],
     },
