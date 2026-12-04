@@ -1,6 +1,6 @@
 ## 10.75 — December 4, 2026
 
-- Illustrated Office, Field and On leave scenes with stable companion positions, wrapping names and a compact mobile people list.
+- Explore three top-down maps. Online companions walk around furniture and across open terrain, visit a colleague for a greeting, and return. Zoom and pan the map or use the people list to find someone in a crowd.
 
 ## 10.74 — December 4, 2026
 

@@ -2,7 +2,7 @@
 {% from "_components.html" import page_header %}
 {% from "_avatars.html" import avatar, avatar_defs %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=10.75"><script src="/static/js/office_floor.js?v=10.75" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=10.75-map"><script src="/static/js/office_terrain.js?v=10.75-map" defer></script><script src="/static/js/office_floor.js?v=10.75-map" defer></script>{% endblock %}
 {% macro mate(p, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
@@ -17,26 +17,25 @@
 {{ avatar_defs() }}
 
 
-{{ page_header("Office", "Tap a companion to say hello, or tap yours to walk to another room. A green dot means online.") }}
+{{ page_header("Office", "Online companions roam the map. Tap a colleague to say hello, or tap yours to choose a room.") }}
 
 <div class="of-tabs" role="tablist" aria-label="Scenes" id="of-tabs">
   {% for sc in scenes %}<button type="button" role="tab" data-scene="{{ sc.key }}" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-controls="of-scene-{{ sc.key }}">{{ sc.label }} · {{ sc.count }}</button>{% endfor %}
 </div>
 
-<div class="of-view"><button hidden type="button" id="of-list" aria-pressed="false" aria-controls="of-room">People list</button></div>
+<div class="of-view"><button hidden type="button" id="of-zoom" aria-pressed="false" aria-controls="of-room">Zoom in</button><button hidden type="button" id="of-list" aria-pressed="false" aria-controls="of-room">People list</button></div>
 <div class="of-layout">
   <div class="of-world" id="of-room" data-me="{{ me }}" data-scene="office" data-time="day">
     {% for sc in scenes %}
     <section class="of-scene of-scene-{{ sc.key }}" id="of-scene-{{ sc.key }}" data-scene="{{ sc.key }}" aria-label="{{ sc.label }}">
-      <header class="of-panorama">
-        <h2>{{ sc.label }}</h2>
-        <span>{{ sc.count }} {{ 'person' if sc.count == 1 else 'people' }}</span>
-      </header>
+      <div class="of-camera" tabindex="0" aria-label="{{ sc.label }} map and people">
+      <div class="of-map">
       {% if sc.key == 'office' %}
       <div class="of-office-floor">
         {% for key, label in [('conference','Conference room'), ('desks','Desks'), ('screen','Video call'), ('lounge','Lounge'), ('pantry','Pantry')] %}
         <section class="of-zone of-zone-{{ key }}" aria-label="{{ label }}">
           <h3>{{ label }} <span data-count="{{ key }}">{{ sc.spots[key]|length }}</span></h3>
+          {% if key == 'screen' %}<button hidden type="button" class="of-call-pin">Video call · {{ sc.spots[key]|length }}</button>{% endif %}
           {% if key == 'conference' %}
           <p class="of-meeting-now">{% if room %}<strong>In use</strong> · {{ room.title }}{% if room.until %} · until {{ room.until }}{% endif %}{% else %}Free right now{% endif %}</p>
           {% endif %}
@@ -54,6 +53,7 @@
         {% for p in sc.spots[spot] %}{{ mate(p) }}{% else %}<p class="of-scene-empty">{{ 'No one is in the field today.' if sc.key == 'field' else 'No one is on leave today.' }}</p>{% endfor %}
       </div>
       {% endif %}
+      </div></div>
     </section>
     {% endfor %}
   </div>

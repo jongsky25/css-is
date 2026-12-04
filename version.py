@@ -25,10 +25,10 @@ CHANGELOG = [
     {
         "version": "10.75",
         "date": "December 4, 2026",
-        "summary": "Find colleagues more easily on the office floor, in the field and at the beach.",
+        "summary": "Meet your colleagues on three walkable maps: the office, field site and beach.",
         "changes": [
-            "Each place now has its own illustration, with readable names and space for every companion.",
-            "Scroll through busy rooms or switch to a compact people list on your phone.",
+            "Online companions walk along open ground and visit nearby colleagues for waves, pokes and high-fives.",
+            "Zoom in to explore, tap the office video screen to find remote colleagues, or switch to the people list.",
         ],
     },
     {

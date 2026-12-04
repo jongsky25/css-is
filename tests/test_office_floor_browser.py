@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import socket
 import threading
 import time
@@ -113,28 +114,69 @@ def test_crowded_scenes_keep_every_companion_reachable(office_server, monkeypatc
         for width in (320, 390, 1280):
             page.set_viewport_size({"width": width, "height": 844})
             for scene, count in (("office", 56), ("field", 7), ("leave", 8)):
-                if width < 960:
-                    page.locator(f'#of-tabs [data-scene="{scene}"]').click()
+                page.locator(f'#of-tabs [data-scene="{scene}"]').click()
                 panel = page.locator(f"#of-scene-{scene}")
                 mates = panel.locator(".of-mate")
                 expect(mates).to_have_count(count)
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-                for group in panel.locator(".of-spot").all():
-                    buttons = group.locator(".of-mate")
-                    assert buttons.evaluate_all("""els => {
-                        const boxes = els.map(el => el.getBoundingClientRect());
-                        return els.every(el => el.scrollWidth <= el.clientWidth + 1)
-                            && boxes.every((a, i) => boxes.slice(i+1).every(b =>
-                                a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top));
-                    }""")
+                sprites = panel.locator(".of-mate:not(.tile)")
+                assert sprites.evaluate_all("""els => {
+                    const map = els[0].closest('.of-map').getBoundingClientRect();
+                    return els.every(el => {
+                        const r = el.getBoundingClientRect();
+                        return r.width > 0 && r.left >= map.left && r.right <= map.right
+                            && r.top >= map.top && r.bottom <= map.bottom;
+                    });
+                }""")
                 if width == 390:
                     panel.screenshot(path=str(tmp_path / f"{scene}.png"),
                                      style="nav.topnav,.of-bar { visibility:hidden !important; }")
+                if scene == "office":
+                    page.locator(".of-call-pin").click()
+                    expect(panel.locator(".of-screen .of-mate")).to_have_count(22)
+                else:
+                    page.locator("#of-list").click()
+                for group in panel.locator(".of-spot").all():
+                    assert group.locator(".of-mate").evaluate_all("""els => {
+                        const boxes = els.map(el => el.getBoundingClientRect());
+                        return boxes.every((a,i) => boxes.slice(i+1).every(b =>
+                            a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top));
+                    }""")
                 mates.last.click()
                 expect(page.locator("#of-card-name")).to_have_text(mates.last.get_attribute("data-name"))
                 page.locator(".of-card-close button").click()
-            if width < 960:
                 page.locator("#of-list").click()
-                expect(page.locator("#of-list")).to_have_attribute("aria-pressed", "true")
-                page.locator("#of-list").click()
+                expect(page.locator("#of-room")).to_have_class(re.compile("map-mode"))
+        browser.close()
+
+
+def test_companion_walks_to_greet_a_neighbour(office_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+    import storage as st
+
+    origin, cookies, (ana, ben) = office_server
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {})
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 1000, "height": 850})
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page()
+        page.goto(origin + "/office")
+        sender = page.locator(f'.of-mate[data-id="{ana}"]')
+        receiver = page.locator(f'.of-mate[data-id="{ben}"]')
+        expect(sender).to_have_attribute("data-state", "here")
+        # Allow a normal idle stroll. A seat animation alone cannot change these map coordinates.
+        page.evaluate("""el => window.initialFoot = [el.style.getPropertyValue('--x'),el.style.getPropertyValue('--y')]""",
+                      sender.element_handle())
+        page.wait_for_function("""el => Math.hypot(parseFloat(el.style.getPropertyValue('--x')) - parseFloat(initialFoot[0]),
+            parseFloat(el.style.getPropertyValue('--y')) - parseFloat(initialFoot[1])) > 4""",
+                               arg=sender.element_handle(), timeout=18000)
+        receiver.click()
+        page.locator('#of-card [data-kind="high5"]').click()
+        expect(receiver.locator(".of-bubble")).to_contain_text("🙌 Ana")
+        page.wait_for_function("""([a,b]) => {
+            const coord = (e,k) => parseFloat(e.style.getPropertyValue(k));
+            return Math.hypot(coord(a,'--x') - coord(b,'--x'), coord(a,'--y') - coord(b,'--y')) < 5;
+        }""", arg=[sender.element_handle(),receiver.element_handle()], timeout=20000)
         browser.close()
