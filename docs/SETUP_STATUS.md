@@ -1,3 +1,12 @@
+## Document intake review — December 4, 2026
+
+Read-only look at the live intake queue (backup snapshot copied to temporary storage,
+not run, deleted): 551 items, all still waiting, none registered; about 80 are noise and
+half are replies in the same conversations. No reset or bulk action exists today.
+Findings and options: [DOCUMENT_INTAKE_REVIEW_2026_12_04.md](DOCUMENT_INTAKE_REVIEW_2026_12_04.md).
+Next: owner chooses the testing reset (dismiss all vs purge) and the first stage of the
+sorting agent. 10.70 (logbook) still awaits release instruction.
+
 ## Monthly scanned logbook: candidate 10.70 — December 4, 2026
 
 Released Dec 3: 10.67 (PR #664) and 10.68 + 10.69 (PR #665, merge ad51bc8) are live; #214, #215, #216,
