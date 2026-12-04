@@ -1,0 +1,231 @@
+{
+ "status": "Draft for owner correction, December 4, 2026. Source: BLHSD_INTERIM_STRUCTURE_2026.md. Keywords are matched case-insensitively against subject and body; the first unit with the most matches is suggested, and a person confirms.",
+ "units": [
+  {
+   "unit": "Section 1",
+   "division": "HSIDD",
+   "name": "Local Health Systems Integration",
+   "keywords": [
+    "province-wide",
+    "city-wide",
+    "P/CWHS",
+    "PCWHS",
+    "health care provider network",
+    "HCPN",
+    "PCPN",
+    "LHS maturity",
+    "LHSML",
+    "maturity level",
+    "UHC integration site",
+    "UHC grant",
+    "referral",
+    "private sector engagement",
+    "service delivery network"
+   ]
+  },
+  {
+   "unit": "Section 2",
+   "division": "HSIDD",
+   "name": "Primary Care",
+   "keywords": [
+    "primary care",
+    "primary health care",
+    "YAKAP",
+    "GAMOT",
+    "empanelment",
+    "konsulta",
+    "barangay health worker",
+    "BHW",
+    "PuroKalusugan",
+    "Purok Kalusugan",
+    "primary care benefit"
+   ]
+  },
+  {
+   "unit": "Section 3",
+   "division": "HSGPAD",
+   "name": "Governance and Equity",
+   "keywords": [
+    "local health board",
+    "LHB",
+    "governance",
+    "equity",
+    "indigenous",
+    "IPs",
+    "ICCs",
+    "GIDA",
+    "geographically isolated",
+    "unserved",
+    "underserved",
+    "gender",
+    "GAD",
+    "GFPS",
+    "PCW"
+   ]
+  },
+  {
+   "unit": "Section 4",
+   "division": "HSGPAD",
+   "name": "Performance Accountability",
+   "keywords": [
+    "scorecard",
+    "LGU health scorecard",
+    "HSC",
+    "Seal of Good Local Governance",
+    "SGLG",
+    "good practice",
+    "award",
+    "recognition",
+    "LGU profile",
+    "performance indicator"
+   ]
+  },
+  {
+   "unit": "Section 5",
+   "division": "LHSIID",
+   "name": "Data Systems, Analytics and Innovation",
+   "keywords": [
+    "information system",
+    "dashboard",
+    "database",
+    "data sharing",
+    "data privacy",
+    "interoperability",
+    "digital",
+    "e-learning platform",
+    "KOBO",
+    "ICT",
+    "ICTISD",
+    "Office Connect",
+    "analytics",
+    "data quality"
+   ]
+  },
+  {
+   "unit": "Section 6",
+   "division": "LHSIID",
+   "name": "Knowledge Management and Capacity Development",
+   "keywords": [
+    "knowledge management",
+    "capacity development",
+    "capacity building",
+    "training",
+    "learning",
+    "community of practice",
+    "research",
+    "evidence",
+    "DOH representative",
+    "DOHRep",
+    "LeAdGov",
+    "leadership and governance program"
+   ]
+  },
+  {
+   "unit": "Section 7",
+   "division": "LHPFD",
+   "name": "Local Health Planning",
+   "keywords": [
+    "LIPH",
+    "local investment plan",
+    "AOP",
+    "annual operational plan",
+    "investment programming",
+    "menu of assistance",
+    "health planning"
+   ]
+  },
+  {
+   "unit": "Section 8",
+   "division": "LHPFD",
+   "name": "Local Health Financing",
+   "keywords": [
+    "special health fund",
+    "SHF",
+    "financing",
+    "health expenditure",
+    "terms of partnership",
+    "TOP",
+    "contracting",
+    "population-based",
+    "resource mobilization",
+    "strategic purchasing",
+    "fiscal"
+   ]
+  },
+  {
+   "unit": "Section 9",
+   "division": "LHSSD",
+   "name": "Institutional Supportive Supervision and Coordination",
+   "keywords": [
+    "wellness clinic",
+    "DWC",
+    "IFVSS",
+    "field visit",
+    "supportive supervision",
+    "regional health council",
+    "RHC",
+    "inter-agency"
+   ]
+  },
+  {
+   "unit": "Section 10",
+   "division": "LHSSD",
+   "name": "Local Optimization and Implementation",
+   "keywords": [
+    "P/CDOHO",
+    "PDOHO",
+    "CDOHO",
+    "provincial DOH office",
+    "CHD operating budget",
+    "MOOE",
+    "mandatory expenses",
+    "convergence",
+    "regional counterpart",
+    "implementation review"
+   ]
+  },
+  {
+   "unit": "MSU",
+   "division": "",
+   "name": "Management Support Unit",
+   "keywords": [
+    "presidential directive",
+    "directive",
+    "DTRAK",
+    "executive report",
+    "management brief",
+    "accomplishment report",
+    "commitments",
+    "priority initiative",
+    "eFOI",
+    "FOI-REQ",
+    "freedom of information"
+   ]
+  },
+  {
+   "unit": "AU",
+   "division": "",
+   "name": "Administrative Unit",
+   "keywords": [
+    "leave",
+    "hiring",
+    "recruitment",
+    "201 file",
+    "contract renewal",
+    "procurement",
+    "purchase request",
+    "supply",
+    "property",
+    "disbursement voucher",
+    "DV",
+    "liquidation",
+    "travel order",
+    "DPO",
+    "personnel order",
+    "security clearance",
+    "JOAS"
+   ]
+  }
+ ],
+ "fallback": "No confident match: leave the division empty for the records officer to choose."
+}

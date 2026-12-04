@@ -85,9 +85,12 @@ seconds instead of reading every item.
 3. AI: the free tier is acceptable for simple work (labels, short summaries); harder
    work (long documents, request extraction, routing when unsure) uses a paid tier.
    The paid provider and key are chosen at stage 5.
-4. Routing: open. Proposal: draft the topic-to-division list from the interim structure
-   ([BLHSD_INTERIM_STRUCTURE_2026.md](org/BLHSD_INTERIM_STRUCTURE_2026.md)) for the
-   owner to correct.
+4. Routing: owner approved drafting the topic list from the interim structure. Draft:
+   [intake_routing_draft_2026.json](org/intake_routing_draft_2026.json) (keywords per section,
+   MSU and AU), awaiting owner corrections. Tried on the 465 live emails (counts only):
+   about half matched a unit, mostly Sections 3–5 and the AU; the rest were noise or had
+   their content only in attachments, which stages 2 and 5 will read. "attendance" was
+   dropped as a keyword because invitations use it.
 5. Gmail thread ID: approved. The importer script change ships with stage 1; the owner
    pastes it into Apps Script.
 
