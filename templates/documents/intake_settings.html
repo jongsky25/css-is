@@ -32,4 +32,23 @@ Review queue and first Drive check: <strong>{{ 'Ready' if gmail.review_ready els
 </form>
 {% if gmail.intake_enabled=='1' %}<form method="post" action="/documents/intake/settings/gmail"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="pause"><button>Pause Gmail intake</button></form>{% endif %}
 </section>
+<section id="clear">
+<h3>Clear the queue</h3>
+{% if request.query_params.get('cleared') %}<p role="status">{{ request.query_params.get('cleared') }} queue items dismissed.</p>{% endif %}
+{% if request.query_params.get('restored') %}<p role="status">{{ request.query_params.get('restored') }} queue items returned to Waiting.</p>{% endif %}
+{% if clear_error %}<p role="alert">{{ clear_error }}</p>{% endif %}
+<p>Dismiss every waiting item at once, for example to start testing from an empty queue. Nothing is deleted: dismissed items keep their history, Drive files are not touched, and the Gmail importer does not bring older mail back. Items being filed or already registered are left alone.</p>
+<p>Open now: <strong>{{ bulk.open }}</strong> {{ 'item' if bulk.open==1 else 'items' }}.</p>
+<form method="post" action="/documents/intake/clear" class="doc-card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Reason<input name="reason" maxlength="200" value="Test reset"></label>
+<label>Only items found before (optional)<input type="date" name="before"></label>
+<label class="doc-check"><input type="checkbox" name="confirm" value="yes" required> I understand every matching item leaves the queue</label>
+<button {% if not bulk.open %}disabled{% endif %}>Dismiss all</button>
+</form>
+{% if bulk.last %}<form method="post" action="/documents/intake/clear" class="doc-card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="action" value="restore"><input type="hidden" name="event_id" value="{{ bulk.last.event_id }}">
+<p>Last cleared {{ bulk.last.at[:16]|replace('T',' ') }}: {{ bulk.last.count }} items, reason “{{ bulk.last.reason }}”{% if bulk.last.before %}, found before {{ bulk.last.before }}{% endif %}. {{ bulk.last.restorable }} can still be returned.</p>
+<button {% if not bulk.last.restorable %}disabled{% endif %}>Return them to Waiting</button>
+</form>{% endif %}
+</section>
 {% endblock %}

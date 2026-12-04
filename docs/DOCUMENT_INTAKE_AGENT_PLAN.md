@@ -1,0 +1,115 @@
+# Intake sorting agent — master plan (draft, December 4, 2026)
+
+Status: plan agreed except routing (decision 4). Nothing below is built. Evidence:
+[intake review](DOCUMENT_INTAKE_REVIEW_2026_12_04.md) (551 items, none processed).
+
+## Goal
+
+Every email that reaches Documents intake arrives already sorted: noise set aside,
+replies joined to their conversation, and type, action, references, due date and
+division suggested with the source text that supports them. A person confirms in
+seconds instead of reading every item.
+
+## Ground rules
+
+1. The agent suggests; a person decides. It never registers, numbers, assigns,
+   sends or deletes anything by itself.
+2. Every suggestion shows its evidence (the subject tag, sentence or date it came from)
+   and a confidence level.
+3. Rules first, AI second. Most sorting works from patterns already in the mail; AI is
+   used only where rules are unsure, so the agent still works when AI is down or capped.
+4. Everything it dismisses can be brought back in one step.
+5. Every correction a person makes is recorded and used to improve the rules.
+
+## Stages
+
+### Stage 1 — Clean the stream (no AI)
+
+1. Noise filter. Dismissed automatically, with the matching rule as the reason: Office Connect's own emails
+   (relay failure reports, approval emails), Google Drive/Docs/Calendar notices,
+   system maintenance notices, auto-replies and promotions. The rule list is
+   editable by workflow administrators.
+2. Conversation grouping. A reply or forward joins the earlier item from the same
+   conversation as an update, not a new item. Needs the Gmail importer to send the
+   Gmail thread ID (Apps Script change); until then, match on the cleaned subject
+   (Re:/Fwd: removed) within 30 days.
+3. Repeated attachments. An attachment identical to one already in intake links to
+   the first copy instead of making a new item.
+
+### Stage 2 — Read and label (rules)
+
+4. Type from subject tags and wording: Invitation/Notice of meeting, Memorandum,
+   Advisory, Order/Circular, Request for inputs or comments, Report, FOI request,
+   For information.
+5. Action needed: for action, for comments, for attendance, for information.
+6. References: DTRAK numbers, FOI request numbers, memo and order numbers.
+7. Dates: deadline ("on or before", "not later than"), event date; due date suggested
+   from the deadline. Priority raised for [URGENT] and deadlines within 3 working days.
+8. Extend the existing request finder (Document understanding) to email bodies, so
+   "please submit…" requests are suggested from the email itself, not only from PDFs.
+
+### Stage 3 — Sorted queue
+
+9. The queue opens in lanes: Due soon, For action, Invitations, For information;
+   auto-dismissed items stay under Dismissed. Each card shows the suggested labels and evidence.
+10. One tap confirms all suggestions on an item; "For information" items can be
+    confirmed in bulk.
+11. Optional daily digest (bell, Telegram or email) of new action items and deadlines.
+
+### Stage 4 — Route
+
+12. Suggested division and lead from the sender, topic (focus areas), DTRAK record
+    and past registrations of similar mail. Director-first items follow existing rules.
+    FOI requests are suggested to the FOI focal person first, plus the topic's section.
+13. Routing keywords page (owner request, December 4): workflow administrators add,
+    remove and move keywords per unit and set the FOI focal person, seeded from the
+    draft list. It shows how often each keyword matched and how often people changed
+    the suggestion, and lets them try a subject line to see where it would go. Every
+    change is audited and can be undone.
+
+### Stage 5 — AI layer
+
+14. Uses the existing AI service (Gemini, Groq fallback, daily budget caps, graceful
+    fallback). For items the rules could not label confidently: a two-line summary,
+    type, action, division and requests, each with a quoted source passage.
+15. Volume is about 14 emails a working day, well within free-tier limits.
+
+### Stage 6 — Learn and measure
+
+16. Record each suggestion and the person's final value. A monthly report shows
+    accuracy by label and the rules that are most often corrected.
+17. Measures: share of items correctly dismissed or labelled, time from arrival to
+    registration, queue size at day end.
+18. Each stage is tested offline against a read-only copy of the live queue before
+    release; only counts are recorded.
+
+## Owner decisions (December 4, 2026)
+
+1. Noise goes straight to Dismissed, with the rule that matched as the reason, and can
+   be returned to the queue.
+2. "For information" mail is registered with a number like any other document.
+3. AI: the free tier is acceptable for simple work (labels, short summaries); harder
+   work (long documents, request extraction, routing when unsure) uses a paid tier.
+   The paid provider and key are chosen at stage 5.
+4. Routing: owner approved drafting the topic list from the interim structure. Draft:
+   [intake_routing_draft_2026.json](org/intake_routing_draft_2026.json) (keywords per section,
+   MSU and AU), awaiting owner corrections. Tried on the 465 live emails (counts only):
+   about half matched a unit, mostly Sections 3–5 and the AU; the rest were noise or had
+   their content only in attachments, which stages 2 and 5 will read. "attendance" was
+   dropped as a keyword because invitations use it.
+   Owner corrections: FOI requests go first to the FOI focal person (set in the app, not
+   named in tracked files), then to the section whose topic matches the data asked for;
+   personnel orders (DPO) and JOAS go to the AU. The list is accepted for now.
+5. Gmail thread ID: approved. The importer script change ships with stage 1; the owner
+   pastes it into Apps Script.
+
+## Build order
+
+One release per step, each with tests and an offline check against the queue copy:
+
+1. Stage 1 (noise filter, conversation grouping by subject, repeated attachments).
+2. Stage 2 (type, action, references, dates).
+3. Stage 3 (lanes and one-tap confirm).
+4. Stage 4 (routing and the routing keywords page).
+5. Stage 5 (AI), after the paid provider is chosen.
+6. Stage 6 (learning report) alongside stages 2–5.

@@ -18,12 +18,12 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.72"
+APP_VERSION = "10.73"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
     {
-        "version": "10.72",
+        "version": "10.73",
         "date": "December 4, 2026",
         "summary": "The Office becomes three scenes where companions walk around: the office, the field and the beach.",
         "changes": [
@@ -32,6 +32,15 @@ CHANGELOG = [
             "Online companions walk around where they are; offline ones stay put.",
             "Poking, waving or high-fiving someone walks your companion over to them first.",
             "Tap your own companion to walk it to the desks, the conference room, the pantry or the lounge.",
+        ],
+    },
+    {
+        "version": "10.72",
+        "date": "December 4, 2026",
+        "summary": "The Documents intake queue can be cleared in one step.",
+        "changes": [
+            "Workflow administrators can dismiss every waiting intake item at once, or only those found before a date, from Intake settings.",
+            "Nothing is deleted: the last cleared batch can be returned to Waiting in one step.",
         ],
     },
     {

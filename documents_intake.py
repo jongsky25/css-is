@@ -333,6 +333,70 @@ def requeue(conn,user,item_id,revision):
         event(conn,None,user,'intake_restored',{'intake_id':item_id})
 
 
+BULK_OPEN="""state IN ('waiting','attention') AND document_id IS NULL AND filing_state='none'"""
+
+
+def _bulk_admin(conn,user):
+    user=reviewer(conn,user)
+    d.require(p.has_role(conn,user,'workflow_admin'),'Only a workflow administrator can clear the intake queue.')
+    return user
+
+
+def bulk_status(conn,user):
+    """Counts for the bulk clear form and the latest batch that can still be restored."""
+    _bulk_admin(conn,user)
+    open_count=conn.execute('SELECT COUNT(*) FROM document_intake WHERE email_primary=1 AND '+BULK_OPEN).fetchone()[0]
+    return {'open':open_count,'last':_last_batch(conn)}
+
+
+def _last_batch(conn):
+    row=conn.execute("""SELECT id,detail_json,occurred_at FROM document_event WHERE action='intake_bulk_dismissed'
+        AND document_id IS NULL ORDER BY id DESC LIMIT 1""").fetchone()
+    if not row: return None
+    detail=json.loads(row[1])
+    if conn.execute("SELECT 1 FROM document_event WHERE action='intake_bulk_restored' AND id>? AND document_id IS NULL",(row[0],)).fetchone():
+        return None
+    still=conn.execute("""SELECT COUNT(*) FROM document_intake WHERE email_primary=1 AND state='dismissed' AND error=?
+        AND id IN (SELECT value FROM json_each(?))""",(detail.get('reason',''),json.dumps(detail.get('intake_ids',[])))).fetchone()[0]
+    return {'event_id':row[0],'at':row[2],'reason':detail.get('reason',''),'before':detail.get('before',''),
+            'count':detail.get('count',0),'restorable':still}
+
+
+def bulk_dismiss(conn,user,reason='',before='',confirm=''):
+    """Dismiss every open, unfiled intake item at once (optionally only those found before a date).
+    History is kept and the batch can be restored with bulk_restore."""
+    with transaction(conn):
+        user=_bulk_admin(conn,user);d.writable(conn)
+        if confirm!='yes': raise ValueError('Tick the box to confirm clearing the queue.')
+        reason=str(reason or '').strip()[:200] or 'Test reset'
+        before=str(before or '').strip()
+        if before and not re.fullmatch(r'\d{4}-\d{2}-\d{2}',before): raise ValueError('Choose a valid date.')
+        where=BULK_OPEN+(' AND discovered_at<?' if before else '')
+        ids=[r[0] for r in conn.execute('SELECT id FROM document_intake WHERE '+where+' ORDER BY id',(before,) if before else ())]
+        if not ids: raise ValueError('There is nothing waiting to clear.')
+        now=tz.now_iso()
+        conn.execute("UPDATE document_intake SET state='dismissed',error=?,revision=revision+1,updated_at=?,claimed_by=NULL,claim_until=NULL WHERE "+where,
+                     (reason,now,before) if before else (reason,now))
+        primary=conn.execute('SELECT COUNT(*) FROM document_intake WHERE email_primary=1 AND id IN (SELECT value FROM json_each(?))',(json.dumps(ids),)).fetchone()[0]
+        event(conn,None,user,'intake_bulk_dismissed',{'intake_ids':ids,'count':primary,'reason':reason,'before':before})
+    return primary
+
+
+def bulk_restore(conn,user,event_id):
+    """Return the latest bulk-cleared batch to Waiting; items handled since then are left alone."""
+    with transaction(conn):
+        user=_bulk_admin(conn,user);d.writable(conn)
+        last=_last_batch(conn)
+        if not last or last['event_id']!=int(event_id):
+            raise d.Conflict('That cleared batch can no longer be restored. Reload the page.')
+        ids=json.loads(conn.execute('SELECT detail_json FROM document_event WHERE id=?',(last['event_id'],)).fetchone()[0])['intake_ids']
+        conn.execute("""UPDATE document_intake SET state='waiting',error='',revision=revision+1,updated_at=?
+            WHERE state='dismissed' AND document_id IS NULL AND error=? AND id IN (SELECT value FROM json_each(?))""",
+                     (tz.now_iso(),last['reason'],json.dumps(ids)))
+        event(conn,None,user,'intake_bulk_restored',{'batch_event_id':last['event_id'],'count':last['restorable']})
+    return last['restorable']
+
+
 def clean_fields(fields):
     clean={key:str(fields.get(key,'')).strip() for key in BASE_FIELDS}
     if any(len(v)>4000 for v in clean.values()):

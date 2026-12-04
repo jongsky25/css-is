@@ -1,14 +1,27 @@
-## Office scenes: candidate 10.72 — December 4, 2026
+## Office scenes: candidate 10.73 — December 4, 2026
 
 Owner asked (Dec 4) for one office where companions walk instead of a desk per person, with places: office
 (conference room, pantry, desks), a field view and an on-leave view. Owner decisions: people working from
 home appear on a video-call screen in the office; day off goes to the leave scene; offline companions do not
 walk and stay where they are; people can walk their own companion to another spot (included now). Candidate
-**10.72** on `claude/fervent-cannon-o9i9ex`: see CHANGELOG 10.72. Walking runs in each browser; the server only
+**10.73** on `claude/fervent-cannon-o9i9ex`: see CHANGELOG 10.73. Walking runs in each browser; the server only
 broadcasts a person's chosen spot (memory only, `POST /office/move`). No schema change. Tests:
 `tests/test_office_floor.py`, `tests/test_office_floor_browser.py` (two phone-sized browsers: tabs, bubble,
 poke, wave, walking yourself to the pantry).
 Next: owner reviews; release only on owner instruction.
+
+## Intake queue bulk clear: candidate 10.72 — December 4, 2026
+
+Read-only look at the live intake queue (backup snapshot copied to temporary storage, not run,
+deleted): 551 items, all still waiting, none registered; about 80 are noise and half are replies
+in the same conversations. Findings: [DOCUMENT_INTAKE_REVIEW_2026_12_04.md](DOCUMENT_INTAKE_REVIEW_2026_12_04.md).
+Owner chose bulk dismiss (not purge). Candidate **10.72** on `claude/sleepy-newton-rqeejp` (PR #667):
+Intake settings → "Clear the queue" dismisses every open, unfiled item (optionally only those found
+before a date) with a reason, and "Return them to Waiting" restores the last batch. No schema change.
+Agent master plan for owner review: [DOCUMENT_INTAKE_AGENT_PLAN.md](DOCUMENT_INTAKE_AGENT_PLAN.md).
+Owner answered plan decisions 1, 2, 3 and 5 (recorded in the plan); routing (4) list accepted with corrections (FOI focal person first; DPO/JOAS to AU); owner wants an admin page to manage keywords (planned with stage 4).
+Main took 10.71 (office floor, PR #668); this candidate became **10.72** after merging main.
+Owner said "execute" (Dec 4): release 10.72 once CI passes, then build stage 1.
 
 ## Office floor (virtual office): 10.71 live — December 4, 2026
 
