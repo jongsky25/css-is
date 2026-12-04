@@ -142,9 +142,14 @@ class Relay:
         """Give one office account view access to a filing's Drive folder (relay version 3)."""
         return call("share_filing", folder_key=folder_key, email=email)
 
+    def logbook_folder(self, *, month, name, editors, readers) -> RelayResult:
+        """Make (or find) the month's scanned-logbook folder in ROOT/Logbook and add access (relay version 5)."""
+        return call("logbook_folder", month=month, name=name, editors=list(editors), readers=list(readers))
+
 
 UPLOAD_VERSION = 2      # the relay script version that has upload_file and trash_file
 REVIEW_SHARE_VERSION = 3    # the version that shares a claim's folder with its reviewer (share_filing)
+LOGBOOK_VERSION = 5     # the version that makes the monthly logbook folders (logbook_folder)
 
 
 def get_relay() -> Relay:

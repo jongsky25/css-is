@@ -1,3 +1,7 @@
+## 10.70 — December 4, 2026
+
+- Spot feedback #230 (owner, Dec 4: any Admin Unit member can be assigned; one Google Drive folder per month in the existing Workspace; a page listing all months). New `logbook_month` table (additive), `logbook.py`, `logbook_routes.py` and `/logbook` (Office menu, every signed-in account). Admin Unit members and Administrators assign a member per month (current month plus two ahead) and the app asks the documents relay for the month's folder, ROOT/Logbook/`YYYY-MM Month`: every office account becomes a viewer of the Logbook folder, the assignee and the Admin Unit editors of the month's folder (access is only added). The assignee or the Admin Unit marks the month scanned (undo allowed; all audited). Bell reminder for the assignee from the 25th and for earlier months not yet marked. Scans stay in Drive and are never deleted by the app. Relay script version 5 (`logbook_folder` action) must be pasted and deployed; until then assignments save and the page says the folder waits for the script.
+
 ## 10.69 — December 3, 2026
 
 - Spot feedback #214 (owner: both the traveller and the Admin Unit). The traveller's "marked submitted" step already existed; the Admin Unit now confirms receipt. New `travel_filing.received_at` / `received_by` columns (additive), `travel.mark_received` / `receipt_list`, and an Admin Unit page `/travel/receive` ("Claims to receive": mark received, undo; audited). The claim page says whether the Admin Unit has received it.

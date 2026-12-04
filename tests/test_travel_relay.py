@@ -124,7 +124,7 @@ def test_the_script_source_matches_the_signing_scheme():
     src = open("apps_script/travel_docs.gs").read()
     assert "computeHmacSha256Signature(env.ts + '.' + env.payload" in src
     assert "5 * 60 * 1000" in src and "ALLOWED_DOMAIN" in src and "request_id=" in src
-    assert "case 'share_filing'" in src and "version: 4" in src            # the client's REVIEW_SHARE_VERSION
+    assert "case 'share_filing'" in src and "version: 5" in src            # the client's REVIEW_SHARE_VERSION
     assert gr.REVIEW_SHARE_VERSION == 3
 
 
@@ -309,7 +309,7 @@ def row(conn, code="dpo"):
 
 def test_the_script_has_the_upload_actions_and_only_trashes_under_the_root():
     src = open("apps_script/travel_docs.gs").read()
-    assert "case 'upload_file'" in src and "case 'trash_file'" in src and "version: 4" in src
+    assert "case 'upload_file'" in src and "case 'trash_file'" in src and "version: 5" in src
     assert "underRoot_(item, rootId)" in src and "request_id=" in src
 
 

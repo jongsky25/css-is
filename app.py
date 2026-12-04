@@ -688,6 +688,8 @@ NAV_GROUPS = [
         {"key": "supplies", "url": "/supplies", "label": "Supplies", "section": "Supplies", "hint": "Requests, approvals, handovers and stock warnings", "kw": "supplies overview dashboard requests approval inventory catalog stock custodian", "cap": None},
         {"key": "work", "url": "/work/mine", "label": "My work", "section": "Documents", "hint": "Shared outcomes, ownership, and related correspondence", "kw": "work item shared outcome accountable lead", "cap": None},
         {"key": "advisories", "url": "/advisories", "label": "Advisories", "hint": "Prepare, review, issue and find advisory copies", "kw": "advisory chief director approval issue distribution", "cap": None},
+        {"key": "logbook", "url": "/logbook", "label": "Logbook", "hint": "The scanned office logbook, one Drive folder per month",
+         "kw": "logbook log book scanned scan monthly attendance drive folder month", "cap": None},
         {"key": "documents", "url": "/documents/actions", "label": "Documents", "hint": "Your next actions and document register", "kw": "documents correspondence registry incoming outgoing", "cap": None},
         {"key": "rooms", "url": "/rooms", "label": "Conference room",
          "section": "Reserve",
@@ -2234,6 +2236,11 @@ def _notification_items(conn, user, feedback_unread, *, reads=None):
         import travel_notify
         items.extend(travel_notify.bell_rows(conn, user["id"], _tz.today_local(), reads=reads))
         items.extend(documents_notify.bell_rows(conn, user["id"], _tz.today_local(), reads=reads))
+    except Exception:                      # noqa: BLE001 — the bell must never break a page
+        pass
+    try:
+        import logbook
+        items.extend(logbook.bell_rows(conn, user["id"], _tz.today_local()))
     except Exception:                      # noqa: BLE001 — the bell must never break a page
         pass
     import work_updates
@@ -18357,6 +18364,10 @@ app.include_router(meals_routes.make_router(templates, get_conn, _today_local))
 # ---- Travel filing (rules in travel.py / travel_rules.py, pages in travel_routes.py) ----
 app.include_router(travel_routes.make_router(templates, get_conn, _today_local, audit=_audit, base_url=_base_url,
                                              notify=_notify_email))
+
+# ---- Monthly scanned logbook (logbook.py, docs/LOGBOOK_PLAN.md) ----
+import logbook_routes
+app.include_router(logbook_routes.make_router(templates, get_conn, _today_local, audit=_audit))
 
 # Document module: each route enforces account, object access and CSRF.
 import documents_intake_routes

@@ -1,3 +1,16 @@
+## Monthly scanned logbook: candidate 10.70 — December 4, 2026
+
+Released Dec 3: 10.67 (PR #664) and 10.68 + 10.69 (PR #665, merge ad51bc8) are live; #214, #215, #216,
+#218 and #220 marked Done. Advisory emails switched on by the owner (test sent Dec 2). 2027 holidays added
+live from Proclamation No. 1427 (18 days; EDSA Feb 25 is a working day; Eid days to be added when
+proclaimed). Owner answers on #230 (Dec 4): any Admin Unit member can be assigned; one Google Drive folder
+per month in the existing Workspace; a page listing all months. Candidate **10.70**: `/logbook`
+([LOGBOOK_PLAN.md](LOGBOOK_PLAN.md)). Additive schema: `logbook_month`.
+Owner action after release: paste relay script version 5 (`apps_script/travel_docs.gs`), deploy a new
+version, press Test the relay, then assign December on `/logbook`.
+Next: release on owner instruction; mark #230 Done once the first folder is made.
+Still open for the owner: change the ray@gmail.com password.
+
 ## Claims received, Onsite label, bureau week, logbook plan: candidate 10.69 — December 3, 2026
 
 Owner answers (Dec 3): #214 both traveller and Admin Unit; #215 label "In the office/Onsite" and all staff

@@ -448,6 +448,21 @@ def init_db(conn):
         created_at TEXT
     );
 
+    -- Monthly scanned logbook (docs/LOGBOOK_PLAN.md). One row per month: the
+    -- Admin Unit member assigned to scan it and the month's Google Drive folder.
+    -- The scans live in Drive, never in this database.
+    CREATE TABLE IF NOT EXISTS logbook_month (
+        month       TEXT PRIMARY KEY,      -- YYYY-MM
+        assignee_id INTEGER REFERENCES admin_user(id),
+        assigned_by INTEGER REFERENCES admin_user(id),
+        assigned_at TEXT,
+        folder_id   TEXT,
+        folder_url  TEXT,
+        scanned_at  TEXT,
+        scanned_by  INTEGER REFERENCES admin_user(id),
+        note        TEXT
+    );
+
     -- Conference room (docs/ROOM_RESERVATION_PLAN.md). One room, fixed one-hour
     -- slots. Only APPROVED slots are unique: many people may ask for the same
     -- hour, the Administrative Section picks one. All writes go through rooms.py.
