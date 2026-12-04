@@ -1,4 +1,4 @@
-## Office scenes: candidate 10.74 — December 4, 2026
+## Office scenes: 10.74 live — December 4, 2026
 
 Owner asked (Dec 4) for one office where companions walk instead of a desk per person, with places: office
 (conference room, pantry, desks), a field view and an on-leave view. Owner decisions: people working from
@@ -8,7 +8,10 @@ walk and stay where they are; people can walk their own companion to another spo
 broadcasts a person's chosen spot (memory only, `POST /office/move`). No schema change. Tests:
 `tests/test_office_floor.py`, `tests/test_office_floor_browser.py` (two phone-sized browsers: tabs, bubble,
 poke, wave, walking yourself to the pantry).
-Next: owner reviews; release only on owner instruction.
+Released Dec 4 on owner instruction: PR #669 merged as c93bcd0; deploy run 47333636003 passed checks,
+secured a fresh verified live backup and the live /login check showed v10.74.
+Owner decision (Dec 4): approved wellness breaks stay visible to everyone as "On a break" in the pantry.
+Next: none for the office; this note ships with the next versioned change (the gate refuses status-only PRs).
 
 ## Intake sorting stage 1: candidate 10.73 — December 4, 2026
 
