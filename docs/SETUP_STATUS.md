@@ -1,3 +1,16 @@
+## Intake sorting stage 1: candidate 10.73 — December 4, 2026
+
+Owner said "execute" (release 10.72, then build stage 1). Stage 1 of
+[DOCUMENT_INTAKE_AGENT_PLAN.md](DOCUMENT_INTAKE_AGENT_PLAN.md) built on `claude/sleepy-newton-rqeejp`,
+committed after the 10.72 PR: noise dismissed on arrival, replies grouped with the first email
+(Gmail thread ID, else subject), repeated attachments flagged, sorting switch and "Sort the queue now".
+Additive schema: `document_intake_email.thread_key`, `thread_head_id`. Gmail script change documented in
+[GMAIL_DOCUMENT_INTAKE.md](GMAIL_DOCUMENT_INTAKE.md) (paste only after 10.73 is live).
+10.72 merged to main on owner instruction (PR #667, merge d2a33bc). 10.73 is PR #670 (draft).
+Full local suite: the deploy runtime list lacked the new module (fixed); OCR, scanned-reader and
+browser/mobile failures also occur on 10.72 here (no Tesseract, browser mismatch) and pass in CI.
+Next: release 10.73 on owner instruction; then the owner pastes the two Gmail scripts.
+
 ## Intake queue bulk clear: candidate 10.72 — December 4, 2026
 
 Read-only look at the live intake queue (backup snapshot copied to temporary storage, not run,

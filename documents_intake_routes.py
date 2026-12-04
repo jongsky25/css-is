@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 import documents as d
 import documents_permissions as p
 import documents_intake as intake
+import documents_intake_sort as sorting
 import documents_gmail_settings as gmail_settings
 import documents_external as external
 import documents_sync as sync_jobs
@@ -58,7 +59,14 @@ def make_router(templates,get_conn):
         possible_duplicates=[doc for doc in rows(conn,'''SELECT DISTINCT d.* FROM document d JOIN document_intake i
             ON i.document_id=d.id WHERE i.content_key=? AND i.id<>? LIMIT 30''',(item['content_key'],item_id))
             if p.can_view(conn,request.state.user,doc)]
+        conversation=sorting.replies(conn,item['email_id']) if item['email_id'] else []
+        grouped_under=None
+        if item['email_id'] and item['email']['thread_head_id']:
+            head=conn.execute('SELECT primary_intake_id FROM document_intake_email WHERE id=?',(item['email']['thread_head_id'],)).fetchone()
+            grouped_under={'intake_id':head[0]} if head else None
+        repeats=sorting.repeats(conn,item['email_id']) if item['email_id'] else []
         return render(request,conn,'intake_review',status,item=item,values=item['draft'] if values is None else values,
+                      conversation=conversation,grouped_under=grouped_under,repeats=repeats,
                       editable=editable,candidates=candidates,error=error,possible_duplicates=possible_duplicates,
                       can_read_source=item['mime_type'] in intake.OCR_MIMES and (not item['email_id'] or bool(item['email_files'])),
                       claimant=conn.execute('SELECT username FROM admin_user WHERE id=?',(item['claimed_by'],)).fetchone(),now=tz.now_iso())
@@ -91,6 +99,23 @@ def make_router(templates,get_conn):
                           gmail=gmail_settings.settings(conn),records_accounts=gmail_settings.records_accounts(conn),
                           bulk=intake.bulk_status(conn,user))
         except p.Denied as exc: return HTMLResponse(str(exc),status_code=403)
+        finally: conn.close()
+
+    @router.post('/documents/intake/sort')
+    async def sort_queue(request:Request):
+        conn=get_conn()
+        try:
+            data=await posted(request)
+            action=data.get('action','sort')
+            if action in ('on','off'):
+                sorting.configure(conn,request.state.user,'yes' if action=='on' else '')
+                return RedirectResponse('/documents/intake/settings?autosort='+action+'#sorting',status_code=303)
+            counts=sorting.sort_queue(conn,request.state.user)
+            return RedirectResponse('/documents/intake/settings?sorted_noise=%d&sorted_grouped=%d#sorting'%(counts['noise'],counts['grouped']),status_code=303)
+        except p.Denied as exc:
+            return HTMLResponse(str(exc),status_code=403)
+        except ValueError as exc:
+            return HTMLResponse(str(exc),status_code=409 if isinstance(exc,d.Conflict) else 400)
         finally: conn.close()
 
     @router.post('/documents/intake/clear')
@@ -176,6 +201,7 @@ def make_router(templates,get_conn):
         try:
             action=data.get('action','save');rev=int(data['revision']);user=request.state.user
             if action=='requeue': intake.requeue(conn,user,item_id,rev)
+            elif action=='separate': sorting.separate(conn,user,item_id)
             elif action=='claim': intake.claim(conn,user,item_id,rev)
             elif action in ('register','register_next'):
                 attachments=[(key.split(':')[1],value) for key,value in data.items() if key.startswith('attach:')]

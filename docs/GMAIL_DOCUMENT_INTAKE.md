@@ -1,3 +1,17 @@
+# Conversation ID for intake sorting (10.73, December 4, 2026)
+
+`gmail_documents.gs` and `gmail_documents_import.gs` now send Gmail's conversation
+(thread) ID so Office Connect keeps replies with the first email exactly. Without it the
+app groups by subject. **Paste only after 10.73 is live**: earlier versions reject the
+new field and the import would fail.
+
+1. Pause the five-minute trigger. Replace those two files in the office mail Apps Script
+   project with the repository versions. Keep properties, receipts and the third file.
+2. Run `previewGmailDocuments`; candidates now show `thread_id`.
+3. Run `importGmailDocuments` once, check the Waiting queue, then resume the trigger.
+
+Receipts saved before the update keep their pinned request and import without a thread ID.
+
 # Current rule: same-day GovMail intake (November 5, 2026)
 
 The current three companion scripts no longer require or inspect a Gmail user

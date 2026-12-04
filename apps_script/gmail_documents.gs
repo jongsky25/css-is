@@ -107,7 +107,9 @@ function gdiDiscoverPage_(config, pageToken) {
       if (attachments.accepted.length>20) warnings.push('too_many_attachments');
       if (new Set(attachments.accepted.map(function(a) {return a.attachment_id;})).size!==attachments.accepted.length) warnings.push('duplicate_attachment_id');
       if (!attachments.accepted.length && attachments.excluded.some(function(a){return a.reason!=='inline_attachment';})) {result.excluded.push({message_id:ref.id,reason:'no_supported_attachments',attachments:attachments.excluded}); return;}
-      result.candidates.push({mailbox:config.mailbox,message_id:ref.id,subject:subject.slice(0,500),sender:sender.slice(0,500),
+      // Gmail's conversation ID lets Office Connect keep replies with the first email (stage 1 sorting).
+      const threadId = /^[0-9a-f]{1,64}$/i.test(String(message.threadId || '')) ? String(message.threadId) : '';
+      result.candidates.push({mailbox:config.mailbox,message_id:ref.id,thread_id:threadId,subject:subject.slice(0,500),sender:sender.slice(0,500),
         body_only:attachments.accepted.length===0,received_at:new Date(received).toISOString(),attachments:attachments.accepted,
         excluded_attachments:attachments.excluded,warnings:warnings,ready_for_import:warnings.length===0});
     } catch (err) {
