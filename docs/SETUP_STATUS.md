@@ -1,3 +1,17 @@
+## Office floor (virtual office): candidate 10.71 — December 4, 2026
+
+Owner asked for a 2D office where people can poke and talk. Owner decisions (Dec 4): online status always
+shown, with no way to turn it off; free text plus preset reactions; chat not recorded. Candidate **10.71** on
+`claude/fervent-cannon-o9i9ex`: `/office` (Office menu) shows every active account's companion at a desk with
+an online dot; tap to poke; say a line (140 characters) or a preset. Presence, pokes and bubbles live in
+process memory only (no table, audit entry or log line; a restart forgets them; needs the single worker).
+Desks grouped into team pods (directory section) on an office floor with a pantry; chat panel beside the room
+on desktop, pinned to the bottom on phones. Outside scenes from today's basic status (scope respected): field site,
+beach (leave), homes (WFH), park (off). Tap card (poke, wave, high-five); conference room lit for the current
+booking; approved breaks in the pantry as "On a break"; shared birthdays get a hat; own team first; day/night.
+No schema change. Tests: `tests/test_office_floor.py`, `tests/test_office_floor_browser.py` (two browsers).
+Next: owner reviews; release only on owner instruction. Later ideas, not built: companions walking between spots, pinch-zoom map, voice.
+
 ## Monthly scanned logbook: candidate 10.70 — December 4, 2026
 
 Released Dec 3: 10.67 (PR #664) and 10.68 + 10.69 (PR #665, merge ad51bc8) are live; #214, #215, #216,
