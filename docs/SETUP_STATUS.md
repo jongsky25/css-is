@@ -1,11 +1,13 @@
-## Document intake review — December 4, 2026
+## Intake queue bulk clear: candidate 10.71 — December 4, 2026
 
-Read-only look at the live intake queue (backup snapshot copied to temporary storage,
-not run, deleted): 551 items, all still waiting, none registered; about 80 are noise and
-half are replies in the same conversations. No reset or bulk action exists today.
-Findings and options: [DOCUMENT_INTAKE_REVIEW_2026_12_04.md](DOCUMENT_INTAKE_REVIEW_2026_12_04.md).
-Next: owner chooses the testing reset (dismiss all vs purge) and the first stage of the
-sorting agent. 10.70 (logbook) still awaits release instruction.
+Read-only look at the live intake queue (backup snapshot copied to temporary storage, not run,
+deleted): 551 items, all still waiting, none registered; about 80 are noise and half are replies
+in the same conversations. Findings: [DOCUMENT_INTAKE_REVIEW_2026_12_04.md](DOCUMENT_INTAKE_REVIEW_2026_12_04.md).
+Owner chose bulk dismiss (not purge). Candidate **10.71** on `claude/sleepy-newton-rqeejp` (PR #667):
+Intake settings → "Clear the queue" dismisses every open, unfiled item (optionally only those found
+before a date) with a reason, and "Return them to Waiting" restores the last batch. No schema change.
+Agent master plan for owner review: [DOCUMENT_INTAKE_AGENT_PLAN.md](DOCUMENT_INTAKE_AGENT_PLAN.md).
+Next: CI; release on owner instruction; owner answers the plan's five decisions; then build stage 1.
 
 ## Monthly scanned logbook: candidate 10.70 — December 4, 2026
 

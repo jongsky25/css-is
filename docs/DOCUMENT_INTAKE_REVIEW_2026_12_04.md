@@ -53,12 +53,8 @@ Senders tag subjects consistently: [MEMO], [NOTICE OF MEETING], [SAVE THE DATE],
    due date for many items without AI.
 5. Repeated attachments should be linked to the first copy.
 
-## Proposed next steps (owner to choose)
+## Next steps
 
-1. Testing reset: a Super-Administrator action that dismisses every waiting item
-   (or those before a chosen date) with the reason "Test reset", keeping history and
-   allowing return to the queue. A full purge is possible but cannot be undone except
-   from backup.
-2. Sorting agent, in stages: (a) noise filter and thread grouping; (b) rule-based type,
-   reference and deadline suggestions from the patterns above; (c) AI suggestion of type,
-   division and action, shown as unverified for a person to confirm.
+1. Testing reset: built in 10.71 as a bulk dismiss with one-step restore (owner chose this
+   over a purge).
+2. Sorting agent: [master plan](DOCUMENT_INTAKE_AGENT_PLAN.md).

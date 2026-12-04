@@ -152,3 +152,40 @@ def test_http_settings_csrf_validation_and_pause(app_mod, admin, viewer, monkeyp
         c.executemany('INSERT INTO app_setting(key,value) VALUES (?,?)', original.items())
         c.commit()
         c.close()
+
+
+def test_http_clear_queue_and_restore(app_mod, admin, viewer, monkeypatch):
+    from test_documents_routes import token
+    c = st.connect(app_mod.DB)
+    user = st.get_admin_user(c, 'admin@test.local')
+    original = dict(c.execute("SELECT key,value FROM app_setting WHERE key LIKE 'documents.%'"))
+    url = '/documents/intake/settings'
+    try:
+        for role in ('records','workflow_admin'):
+            c.execute('INSERT INTO document_role_grant(user_id,role,created_at) VALUES (?,?,?)', (user['id'],role,'clear-queue-test'))
+        c.commit()
+        st.set_setting(c, 'documents.enabled', '1')
+        ready(c, user, monkeypatch)
+        files=[{'id':f'clear_file_{i:06}','name':f'clear {i}.pdf','fingerprint':f'v{i}','content_key':f'ck{i}',
+                'mime_type':'application/pdf','size':10} for i in range(2)]
+        intake.discover(c, intake.settings(c), {'inbox':'inbox_folder_123','files':files})
+        page = admin.get(url)
+        assert page.status_code == 200 and 'Clear the queue' in page.text and '<strong>2</strong>' in page.text
+        csrf = token(page)
+        assert viewer.post('/documents/intake/clear', data={'csrf':csrf,'confirm':'yes'}).status_code == 403
+        unconfirmed = admin.post('/documents/intake/clear', data={'csrf':csrf})
+        assert unconfirmed.status_code == 400 and 'Tick the box' in unconfirmed.text
+        cleared = admin.post('/documents/intake/clear', data={'csrf':csrf,'confirm':'yes','reason':'Test reset'})
+        assert cleared.status_code == 200 and '2 queue items dismissed' in cleared.text
+        assert 'Return them to Waiting' in cleared.text
+        event_id = intake.bulk_status(c, user)['last']['event_id']
+        restored = admin.post('/documents/intake/clear', data={'csrf':csrf,'action':'restore','event_id':str(event_id)})
+        assert restored.status_code == 200 and '2 queue items returned' in restored.text
+        assert c.execute("SELECT COUNT(*) FROM document_intake WHERE state='waiting'").fetchone()[0] == 2
+    finally:
+        c.execute("DELETE FROM document_intake WHERE file_id LIKE 'clear_file_%'")
+        c.execute("DELETE FROM document_role_grant WHERE created_at='clear-queue-test'")
+        c.execute("DELETE FROM app_setting WHERE key LIKE 'documents.%'")
+        c.executemany('INSERT INTO app_setting(key,value) VALUES (?,?)', original.items())
+        c.commit()
+        c.close()

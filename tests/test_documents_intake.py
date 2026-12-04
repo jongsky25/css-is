@@ -432,3 +432,45 @@ def test_corrected_sender_recalculates_direction():
     assert intake.clean_fields({'sender':'Regional Office','direction':'OUT'})['direction']=='IN'
     assert intake.clean_fields({'sender':'BLHSD','direction':'IN'})['direction']=='OUT'
     assert intake.clean_fields({'sender':'','direction':''})['direction']==''
+
+
+def test_bulk_clear_dismisses_open_items_and_restores_batch(registry):
+    c,u,unit,path=registry
+    seed(registry,4)
+    item=intake.claim(c,u[1],1,1)
+    doc=intake.register(c,u[1],1,item['revision'],fields(),adapter=Drive())
+    claimed=intake.claim(c,u[1],2,1)
+    assert intake.bulk_status(c,u[1])['open']==3
+    with pytest.raises(p.Denied): intake.bulk_dismiss(c,u[4],confirm='yes')
+    with pytest.raises(ValueError): intake.bulk_dismiss(c,u[1])
+    assert intake.bulk_dismiss(c,u[1],'',confirm='yes')==3
+    states=dict(c.execute('SELECT id,state FROM document_intake'))
+    assert states=={1:'registered',2:'dismissed',3:'dismissed',4:'dismissed'}
+    assert c.execute('SELECT claimed_by FROM document_intake WHERE id=2').fetchone()[0] is None
+    assert c.execute('SELECT error FROM document_intake WHERE id=3').fetchone()[0]=='Test reset'
+    assert intake.get(c,u[1],1)['document_id']==doc['id']
+    with pytest.raises(ValueError): intake.bulk_dismiss(c,u[1],confirm='yes')
+    last=intake.bulk_status(c,u[1])['last']
+    assert last['count']==3 and last['restorable']==3
+    # An item handled one by one after the batch is left alone by the restore.
+    one=intake.get(c,u[1],4)
+    intake.requeue(c,u[1],4,one['revision'])
+    item4=intake.claim(c,u[1],4,intake.get(c,u[1],4)['revision'])
+    intake.save(c,u[1],4,item4['revision'],{'note':'Not a document'},'dismiss')
+    assert intake.bulk_restore(c,u[1],last['event_id'])==2
+    states=dict(c.execute('SELECT id,state FROM document_intake'))
+    assert states=={1:'registered',2:'waiting',3:'waiting',4:'dismissed'}
+    assert intake.bulk_status(c,u[1])['last'] is None
+    with pytest.raises(d.Conflict): intake.bulk_restore(c,u[1],last['event_id'])
+    actions=[r[0] for r in c.execute("SELECT action FROM document_event WHERE action LIKE 'intake_bulk_%' ORDER BY id")]
+    assert actions==['intake_bulk_dismissed','intake_bulk_restored']
+
+
+def test_bulk_clear_before_date_only(registry):
+    c,u,unit,path=registry
+    seed(registry,2)
+    c.execute("UPDATE document_intake SET discovered_at='2026-11-01T08:00:00' WHERE id=1");c.execute("UPDATE document_intake SET discovered_at='2026-12-01T08:00:00' WHERE id=2");c.commit()
+    with pytest.raises(ValueError): intake.bulk_dismiss(c,u[1],before='Nov 2',confirm='yes')
+    assert intake.bulk_dismiss(c,u[1],'Old test mail','2026-11-02','yes')==1
+    assert dict(c.execute('SELECT id,state FROM document_intake'))=={1:'dismissed',2:'waiting'}
+    assert intake.bulk_status(c,u[1])['last']['before']=='2026-11-02'
