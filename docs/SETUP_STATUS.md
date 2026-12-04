@@ -5340,3 +5340,11 @@ success before the next merge. #602 retargeted/reconciled to main at
 `facdb06f76c42ced8b187b1eb77d029f57a4cdb4`; require fresh full CI. #603 remains
 stacked and awaits the same reconciliation after #602 merges. Continue through
 #603 deployment and the authorized next-phase documentation draft handoff only.
+
+## Office floor visual review — December 4, 2026
+
+Branch `design/floor-visuals` updates the three scenes on the Office page.
+Review the desk and video-call grids, the mobile People list, and the reaction
+menu. The browser fixture uses 34 desk companions, 22 callers, seven field
+companions and eight on leave at 320, 390 and 1280 pixels. Production promotion
+requires separate release authorization.

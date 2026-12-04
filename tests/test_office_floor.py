@@ -129,16 +129,9 @@ def test_today_status_picks_the_scene_and_spot():
                                              "Working from home", "Off today"]
     assert [p["movable"] for p in people] == [True, False, False, True, True, False, False]
     assert [p["birthday"] for p in people] == [False, False, False, False, True, False, False]
-    scenes = of.scenes(of.arrange(people))
+    scenes = of.scenes(people)
     assert [(s["key"], s["count"]) for s in scenes] == [("office", 4), ("field", 1), ("leave", 2)]
     assert [p["name"] for p in scenes[2]["spots"]["beach"]] == ["C", "G"]
-    assert all(10 <= p["x"] <= 90 and 52 <= p["y"] <= 96 for p in people)
-
-
-def test_arrange_spreads_a_crowd():
-    people = [{"id": i, "scene": "office", "spot": "desks"} for i in range(1, 41)]
-    spots = {(p["x"], p["y"]) for p in of.arrange(people)}
-    assert len(spots) == 40
 
 
 def test_walking_to_a_spot_is_shared_and_forgotten_offline(monkeypatch):

@@ -40,7 +40,7 @@ def make_router(templates, get_conn):
             except Exception:                 # noqa: BLE001 — no status means everyone stays at their desk
                 statuses = {}
             extras = of.today_extras(conn, uid, tz.now_local())
-            of.arrange(of.place(people, statuses, extras, of.moved()))
+            of.place(people, statuses, extras, of.moved())
         finally:
             conn.close()
         return templates.TemplateResponse(request, "office_floor.html", {

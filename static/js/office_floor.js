@@ -29,8 +29,9 @@
     const b = document.createElement("span");
     b.className = "of-bubble" + (kind ? " " + kind : "");
     b.textContent = text;                       // textContent: never interpreted as HTML
-    const x = parseFloat(d.style.left);
-    if (x < 22) b.classList.add("l"); else if (x > 78) b.classList.add("r");   // keep it inside near an edge
+    const bounds = d.getBoundingClientRect();
+    if (bounds.left < 80) b.classList.add("l");
+    else if (window.innerWidth - bounds.right < 80) b.classList.add("r");
     d.appendChild(b);
     setTimeout(() => b.remove(), ms || 7000);
   }
@@ -38,6 +39,12 @@
   // ---- scenes: tabs on phones -------------------------------------------------
   const tabs = document.querySelectorAll("#of-tabs [data-scene]");
   room.classList.add("tabbed");
+  const list = document.getElementById("of-list");
+  list.hidden = false;
+  list.addEventListener("click", () => {
+    const active = room.classList.toggle("of-list");
+    list.setAttribute("aria-pressed", String(active));
+  });
   function showScene(key) {
     room.dataset.scene = key;
     tabs.forEach((t) => t.setAttribute("aria-selected", t.dataset.scene === key ? "true" : "false"));
@@ -62,25 +69,15 @@
     clearTimeout(d._gaitT);
     d._gaitT = setTimeout(() => w.classList.remove(g), ms);
   }
-  const pct = (v) => parseFloat(v) || 50;
-  function setSpot(d, x, y) {
-    d.style.left = x.toFixed(1) + "%";
-    d.style.top = y.toFixed(1) + "%";
-    d.style.zIndex = String(Math.round(y));
-  }
   function stroll(d) {
-    const box = d.parentElement.getBoundingClientRect();
-    if (!box.width) return;
-    const x0 = pct(d.style.left), y0 = pct(d.style.top);
-    const x = Math.min(90, Math.max(10, x0 + (Math.random() - 0.5) * 50));
-    const y = Math.min(96, Math.max(52, y0 + (Math.random() - 0.5) * 30));
-    const px = Math.hypot((x - x0) * box.width / 100, (y - y0) * box.height / 100);
-    const ms = Math.min(5000, Math.max(1200, px * 28));
-    d.classList.toggle("left", x < x0);
-    d.style.transition = "left " + ms + "ms linear, top " + ms + "ms linear";
-    setSpot(d, x, y);
-    stepping(d, ms);
-    d._busyUntil = Date.now() + ms;
+    // Stroll inside the allocated seat so neighbours and their names stay tappable.
+    const seat = d.querySelector(".of-seat");
+    const roomToWalk = Math.max(0, (d.clientWidth - seat.offsetWidth) / 2 - 4);
+    const x = (Math.random() * 2 - 1) * Math.min(18, roomToWalk);
+    const previous = parseFloat(seat.style.translate) || 0;
+    d.classList.toggle("left", x < previous);
+    seat.style.translate = x.toFixed(1) + "px";
+    stepping(d, 1400);
   }
   function tick() {
     if (document.hidden || still()) return;
@@ -106,8 +103,12 @@
     const first = d.getBoundingClientRect();
     d.style.transition = "none";
     d.style.translate = "0px 0px";
+    const previous = d.parentElement;
     spotEl.appendChild(d);
-    setSpot(d, 25 + Math.random() * 50, 62 + Math.random() * 28);
+    for (const spot of [previous, spotEl]) {
+      const count = room.querySelector('[data-count="' + spot.dataset.spot + '"]');
+      if (count) count.textContent = spot.querySelectorAll(".of-mate").length;
+    }
     if (still() || !first.width) return;
     const last = d.getBoundingClientRect();
     const dx = first.left - last.left, dy = first.top - last.top;
@@ -147,7 +148,7 @@
         a.classList.toggle("left", dx > 0);
         a.style.translate = "0px 0px";
         stepping(a, ms);
-        setTimeout(() => { a.style.zIndex = String(Math.round(pct(a.style.top))); }, ms);
+        setTimeout(() => { a.style.zIndex = ""; }, ms);
       }, 1600);
     }, ms);
   }
@@ -230,7 +231,11 @@
     if (await post("/office/say", { text })) input.value = "";
   });
   document.querySelectorAll("[data-preset]").forEach((b) => {
-    b.addEventListener("click", () => post("/office/say", { text: b.dataset.preset }));
+    b.addEventListener("click", () => {
+      const menu = b.closest("details");
+      if (menu) menu.open = false;
+      post("/office/say", { text: b.dataset.preset });
+    });
   });
 
   // Tapping a colleague opens a small card; nothing is sent until a button is chosen,
@@ -279,12 +284,10 @@
   }
 
   // Light the scenes for the viewer's time of day; the clock shows the hour.
-  const CLOCKS = "🕛🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚";
   function daylight() {
     const h = new Date().getHours();
     room.dataset.time = h >= 18 || h < 5 ? "night" : (h < 8 ? "morning" : (h >= 16 ? "evening" : "day"));
-    const clock = document.getElementById("of-clock");
-    if (clock) clock.textContent = Array.from(CLOCKS)[h % 12];
+
   }
   daylight();
   setInterval(daylight, 60000);
