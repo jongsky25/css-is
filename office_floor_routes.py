@@ -8,6 +8,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 
 import office_floor as of
+import storage as st
+import tzutil as tz
 
 _ERRORS = {"empty": "Type something first.", "too_fast": "A moment, please.",
            "self": "You cannot poke yourself.", "unknown": "That person is not on the floor."}
@@ -31,10 +33,16 @@ def make_router(templates, get_conn):
         conn = get_conn()
         try:
             people = of.floor(conn)
+            try:
+                statuses = st.colleague_status_for(conn, request.state.user, tz.today_local())
+            except Exception:                 # noqa: BLE001 — no status means everyone stays at their desk
+                statuses = {}
+            of.place(people, statuses)
         finally:
             conn.close()
         return templates.TemplateResponse(request, "office_floor.html", {
-            "nav_active": "office", "people": people, "pods": of.pods(people), "me": request.state.user["id"],
+            "nav_active": "office", "people": people, "pods": of.pods(people), "zones": of.zones(people),
+            "away_sign": of.AWAY_SIGN, "me": request.state.user["id"],
             "presence": of.presence(), "presets": of.PRESETS, "max_text": of.MAX_TEXT},
             headers={"Cache-Control": "no-store"})
 

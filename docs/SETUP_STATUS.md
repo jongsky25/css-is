@@ -6,7 +6,8 @@ shown, with no way to turn it off; free text plus preset reactions; chat not rec
 an online dot; tap to poke; say a line (140 characters) or a preset. Presence, pokes and bubbles live in
 process memory only (no table, audit entry or log line; a restart forgets them; needs the single worker).
 Desks grouped into team pods (directory section) on an office floor with a pantry; chat panel beside the room
-on desktop, pinned to the bottom on phones. No schema change. Tests: `tests/test_office_floor.py`, `tests/test_office_floor_browser.py` (two browsers).
+on desktop, pinned to the bottom on phones. Outside scenes from today's basic status (scope respected): field site,
+beach (leave), homes (WFH), park (off). No schema change. Tests: `tests/test_office_floor.py`, `tests/test_office_floor_browser.py` (two browsers).
 Next: owner reviews; release only on owner instruction. Later ideas, not built: free walking, rooms, voice.
 
 ## Monthly scanned logbook: candidate 10.70 — December 4, 2026

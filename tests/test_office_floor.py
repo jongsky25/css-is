@@ -113,3 +113,24 @@ def test_cross_site_post_is_refused(viewer):
     r = viewer.post("/office/say", content=json.dumps({"text": "hi"}),
                     headers={**JSON, "Origin": "https://evil.example"})
     assert r.status_code == 403
+
+
+def test_today_status_sends_companions_outside():
+    people = [{"id": i, "name": n} for i, n in enumerate(["A", "B", "C", "D", "E"], 1)]
+    of.place(people, {1: "onsite", 2: "field", 3: "leave", 5: "unknown"})
+    assert [p["where"] for p in people] == ["desk", "field", "leave", "desk", "desk"]
+    zones = of.zones(people)
+    assert [z["key"] for z in zones] == ["field", "leave"]                    # homes and park only when used
+    assert [p["name"] for p in zones[1]["people"]] == ["C"]
+
+
+def test_page_shows_the_beach_and_an_empty_desk(app_mod, viewer, monkeypatch):
+    conn = st.connect(app_mod.DB)
+    enc = conn.execute("SELECT id FROM admin_user WHERE username='encoder@test.local'").fetchone()[0]
+    conn.close()
+    monkeypatch.setattr(st, "colleague_status_for", lambda conn, user, day: {enc: "leave"})
+    text = viewer.get("/office").text
+    assert "Beach · 1" in text and "Field site · 0" in text and "away from the desk" in text
+    beach = text.split('class="of-zone of-zone-leave"', 1)[1].split("</section>", 1)[0]
+    assert f'data-id="{enc}"' in beach                                         # still pokable on the beach
+    assert text.count(f'data-id="{enc}"') == 1

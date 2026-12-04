@@ -3,6 +3,16 @@
 {% from "_avatars.html" import avatar, avatar_defs %}
 {% block title %}Office{% endblock %}
 {% block head %}<script src="/static/js/office_floor.js?v=10.71" defer></script>{% endblock %}
+{% macro person(p, outside=false) %}
+{% set state = presence.get(p.id, "offline") %}
+<button type="button" class="of-desk{% if outside %} out{% endif %}{% if p.id == me %} me{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
+        data-state="{{ state }}"
+        aria-label="{{ p.name }}{% if p.id != me %}: poke{% else %} (you){% endif %}"{% if p.id == me %} aria-disabled="true"{% endif %}>
+  <span class="of-seat">{{ avatar(p.kind, p.stage, size=60, mood=p.mood, preferences=p.preferences) }}</span>
+  {% if not outside %}<span class="of-table" aria-hidden="true"></span>{% endif %}
+  <span class="of-name">{{ p.name }}{% if p.id == me %} (you){% endif %}</span>
+</button>
+{% endmacro %}
 {% block content %}
 {{ avatar_defs() }}
 <style>
@@ -79,6 +89,48 @@
   @keyframes of-shake { 20%,60% { transform:rotate(-8deg); } 40%,80% { transform:rotate(8deg); } }
   @media (prefers-reduced-motion: reduce) { .of-desk.poked .of-seat, .of-bubble { animation:none; } }
 
+  /* an empty desk: the person is outside today */
+  .of-empty { position:relative; display:flex; flex-direction:column; align-items:center; padding:6px 0 0; opacity:.75; }
+  .of-chair { position:relative; z-index:1; height:70px; display:flex; align-items:flex-end; padding-bottom:16px; font-size:1.3rem; }
+  .of-empty .of-name { color:var(--muted, #667); font-weight:600; }
+  .of-empty .of-name::before { display:none; }
+  .of-empty .of-table::before { background:#59606b; }
+
+  /* outside: a strip of scenes under the building */
+  .of-outside { display:grid; gap:14px; padding:20px 14px 16px; background:linear-gradient(#cfe8c4, #b9dca9);
+                border-top:8px solid #9c8b74; }
+  @media (min-width: 700px) { .of-outside { grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); padding:22px 18px 18px; } }
+  .of-zone { position:relative; border-radius:16px; padding:40px 10px 12px; min-height:170px; overflow:visible;
+             border:2px solid rgba(255,255,255,.6); box-shadow:0 2px 8px rgba(30,50,30,.12); }
+  .of-zone-people { position:relative; z-index:2; display:grid; grid-template-columns:repeat(auto-fill, minmax(84px, 1fr)); gap:10px 6px; }
+  @media (max-width: 480px) { .of-zone-people { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+  .of-zone-empty { grid-column:1 / -1; text-align:center; font-size:.82rem; font-weight:600; color:rgba(30,40,30,.6); margin:1.4rem 0 0; }
+  .of-scenery { position:absolute; inset:0; border-radius:14px; overflow:hidden; pointer-events:none; }
+  .of-scenery::before, .of-scenery::after { position:absolute; font-size:2rem; line-height:1; }
+  /* beach: sky, sea, sand */
+  .of-zone-leave { background:linear-gradient(#bfe6ff 0 28%, #57b8e6 28% 46%, #8fd3f0 46% 50%, #f4dfa8 50% 100%); }
+  .of-zone-leave .of-scenery::before { content:"⛱️"; right:10px; bottom:10px; font-size:2.2rem; }
+  .of-zone-leave .of-scenery::after { content:"☀️ 🌴"; right:12px; top:10px; font-size:1.5rem; }
+  /* field site: grass, a dirt road, a tent and a van */
+  .of-zone-field { background:linear-gradient(#d9f0ff 0 22%, #9fd27f 22% 70%, #c9a978 70% 80%, #8cc46c 80%); }
+  .of-zone-field .of-scenery::before { content:"⛺"; right:10px; top:8px; font-size:1.7rem; }
+  .of-zone-field .of-scenery::after { content:"🚐"; right:52px; top:12px; font-size:1.5rem; }
+  /* homes: a street of houses */
+  .of-zone-wfh { background:linear-gradient(#ffe9cf 0 30%, #f6f0e6 30% 82%, #c7c1b8 82%); }
+  .of-zone-wfh .of-scenery::before { content:"🏡 🏠"; right:10px; top:8px; font-size:1.5rem; }
+  .of-zone-wfh .of-scenery::after { content:"☕"; right:12px; bottom:10px; font-size:1.4rem; }
+  /* park: trees and a bench */
+  .of-zone-off { background:linear-gradient(#e2f4ff 0 25%, #a8d98f 25%); }
+  .of-zone-off .of-scenery::before { content:"🌳 🌳"; right:10px; top:8px; font-size:1.6rem; }
+  .of-zone-off .of-scenery::after { content:"🪑"; right:12px; bottom:10px; font-size:1.4rem; }
+  .of-desk.out { padding-top:4px; }
+  .of-desk.out .of-seat { margin-bottom:0; }
+  .of-desk.out .of-name { margin-top:2px; background:rgba(255,255,255,.85); border-radius:999px; padding:.1rem .45rem; }
+  .of-zone-leave .of-desk.out .of-seat::after,
+  .of-zone-field .of-desk.out .of-seat::after { position:absolute; z-index:3; right:2px; top:30px; font-size:1.05rem; }
+  .of-zone-leave .of-desk.out .of-seat::after { content:"🕶️"; }
+  .of-zone-field .of-desk.out .of-seat::after { content:"🧢"; }
+
   /* the chat panel: beside the room on desktop, pinned to the bottom on phones */
   .of-bar { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:.8rem;
             box-shadow:0 1px 3px rgba(20,30,50,.06); }
@@ -102,29 +154,27 @@
   .of-who { margin-top:.8rem; border-top:1px solid var(--line); padding-top:.7rem; font-size:.85rem; }
 </style>
 
-{{ page_header("Office", "Everyone's companion at their desk. A green dot means online; a lit screen means they have this page open. Tap a colleague to poke them.") }}
+{{ page_header("Office", "Everyone's companion, at their desk or wherever today takes them: the field site, the beach for leave, home or the park. A green dot means online; a lit screen means they have this page open. Tap a colleague to poke them.") }}
 
 <div class="of-layout">
-  <div class="of-office">
+  <div class="of-office" id="of-room" data-me="{{ me }}">
     <div class="of-wall" aria-hidden="true">
       <span class="of-window"></span><span class="of-window"></span><span class="of-window"></span>
       <span class="of-clock">🕘</span>
       <span class="of-sign">OFFICE FLOOR</span>
     </div>
-    <div class="of-floor" id="of-room" data-me="{{ me }}">
+    <div class="of-floor">
       {% for pod in pods %}
       <section class="of-pod" aria-label="{{ pod.team }}">
         <span class="of-pod-sign">{{ pod.team }}</span>
         <div class="of-desks">
         {% for p in pod.people %}
-        {% set state = presence.get(p.id, "offline") %}
-        <button type="button" class="of-desk{% if p.id == me %} me{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
-                data-state="{{ state }}"
-                aria-label="{{ p.name }}{% if p.id != me %}: poke{% else %} (you){% endif %}"{% if p.id == me %} aria-disabled="true"{% endif %}>
-          <span class="of-seat">{{ avatar(p.kind, p.stage, size=60, mood=p.mood, preferences=p.preferences) }}</span>
+        {% if p.where == "desk" %}{{ person(p) }}{% else %}
+        <span class="of-empty" title="{{ p.name }}: away from the desk">
+          <span class="of-chair" aria-hidden="true">{{ away_sign[p.where] }}</span>
           <span class="of-table" aria-hidden="true"></span>
-          <span class="of-name">{{ p.name }}{% if p.id == me %} (you){% endif %}</span>
-        </button>
+          <span class="of-name">{{ p.name }}</span>
+        </span>{% endif %}
         {% endfor %}
         </div>
       </section>
@@ -137,6 +187,17 @@
           <span>☕<small>Coffee</small></span><span>🚰<small>Water</small></span><span>🪴</span><span>🍱<small>Lunch</small></span>
         </div>
       </section>
+    </div>
+    <div class="of-outside">
+      {% for z in zones %}
+      <section class="of-zone of-zone-{{ z.key }}" aria-label="{{ z.label }}: {{ z.note }}">
+        <span class="of-pod-sign">{{ z.label }} · {{ z.people | length }}</span>
+        <span class="of-scenery" aria-hidden="true"></span>
+        <div class="of-zone-people">
+          {% for p in z.people %}{{ person(p, outside=true) }}{% else %}<p class="of-zone-empty">No one here today.</p>{% endfor %}
+        </div>
+      </section>
+      {% endfor %}
     </div>
   </div>
 

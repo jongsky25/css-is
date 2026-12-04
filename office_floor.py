@@ -155,6 +155,38 @@ def floor(conn) -> list[dict]:
     return out
 
 
+# Where today's basic colleague status puts a companion. "onsite" and "unknown" stay at
+# the desk; the rest go outside and leave an empty chair behind.
+ZONES = (
+    {"key": "field", "label": "Field site", "note": "In the field today"},
+    {"key": "leave", "label": "Beach", "note": "On leave"},
+    {"key": "wfh", "label": "Homes", "note": "Working from home"},
+    {"key": "off", "label": "Park", "note": "Off today"},
+)
+ZONE_KEYS = {z["key"] for z in ZONES}
+AWAY_SIGN = {"field": "📋", "leave": "🏖️", "wfh": "🏠", "off": "🌳"}
+
+
+def place(people: list[dict], statuses: dict[int, str]) -> list[dict]:
+    """Stamp each person with where they are today ('desk' or a zone key). `statuses` is
+    storage.colleague_status_for, so the admin's colleague-status scope still applies."""
+    for p in people:
+        state = statuses.get(p["id"], "unknown")
+        p["where"] = state if state in ZONE_KEYS else "desk"
+    return people
+
+
+def zones(people: list[dict]) -> list[dict]:
+    """The outside areas with the people in each. Field site and beach always show; homes
+    and the park only when someone is there."""
+    out = []
+    for z in ZONES:
+        here = [p for p in people if p.get("where") == z["key"]]
+        if here or z["key"] in ("field", "leave"):
+            out.append({**z, "people": here})
+    return out
+
+
 def pods(people: list[dict]) -> list[dict]:
     """Group desks into team pods, biggest team first; the general 'Office' pod last."""
     groups: dict[str, list[dict]] = {}

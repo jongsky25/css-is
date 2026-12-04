@@ -1,4 +1,4 @@
-"""Office floor in a real browser: two people, a bubble and a poke travel live."""
+"""Office floor in a real browser: two people, a bubble and a poke travel live, outside too."""
 from __future__ import annotations
 
 import os
@@ -12,7 +12,7 @@ import office_floor as of
 
 
 @pytest.fixture()
-def office_server(app_mod):
+def office_server(app_mod, monkeypatch):
     import auth
     import storage as st
     import uvicorn
@@ -23,6 +23,8 @@ def office_server(app_mod):
     conn.execute("UPDATE admin_user SET nickname='Ana' WHERE id=?", (users[0]["id"],))
     conn.execute("UPDATE admin_user SET nickname='Ben' WHERE id=?", (users[1]["id"],))
     conn.commit(); conn.close()
+    # Ana is on leave today: her companion is on the beach, outside the building.
+    monkeypatch.setattr(st, "colleague_status_for", lambda conn, viewer, day: {users[0]["id"]: "leave"})
     sock = socket.socket(); sock.bind(("127.0.0.1", 0))
     origin = f"http://127.0.0.1:{sock.getsockname()[1]}"
     server = uvicorn.Server(uvicorn.Config(app_mod.app, log_level="error", lifespan="off"))
@@ -54,10 +56,13 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         expect(b.locator(f'.of-desk[data-id="{ana}"]')).to_have_attribute("data-state", "here", timeout=10000)
         a.fill("#of-text", "<b>Kape</b> tayo?")
         a.click("#of-say button[type=submit]")
-        bubble = b.locator(f'.of-desk[data-id="{ana}"] .of-bubble')
+        bubble = b.locator(f'.of-zone-leave .of-desk[data-id="{ana}"] .of-bubble')     # on the beach
         expect(bubble).to_have_text("<b>Kape</b> tayo?", timeout=10000)          # shown as text, not HTML
         if os.getenv("CSS_OFFICE_SHOT"):
             b.screenshot(path=os.environ["CSS_OFFICE_SHOT"], full_page=True)
         a.click(f'.of-desk[data-id="{ben}"]')
         expect(b.locator("#of-status")).to_have_text("Ana poked you!", timeout=10000)
+        b.wait_for_timeout(2100)
+        b.click(f'.of-zone-leave .of-desk[data-id="{ana}"]')                     # poke someone outside
+        expect(a.locator("#of-status")).to_have_text("Ben poked you!", timeout=10000)
         browser.close()
