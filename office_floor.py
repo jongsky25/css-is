@@ -13,7 +13,6 @@ Only correct with one uvicorn worker, which is the project's required run mode
 from __future__ import annotations
 
 import asyncio
-import math
 import time
 import unicodedata
 
@@ -218,28 +217,6 @@ def place(people: list[dict], statuses: dict[int, str], extras: dict | None = No
         p["movable"] = scene == "office" and spot != "screen"
         p["spot"] = walked.get(p["id"], spot) if p["movable"] else spot
         p["birthday"] = p["id"] in birthdays
-    return people
-
-
-def _jitter(uid: int, salt: int) -> float:
-    return ((uid * 2654435761 + salt * 40503) % 1000) / 1000 - .5
-
-
-def arrange(people: list[dict]) -> list[dict]:
-    """Starting positions (percent of the spot, feet at x/y) on a loose grid, so a crowd
-    spreads out instead of stacking. Browsers take over from here."""
-    groups: dict[tuple[str, str], list[dict]] = {}
-    for p in people:
-        groups.setdefault((p["scene"], p["spot"]), []).append(p)
-    for group in groups.values():
-        n = len(group)
-        cols = max(1, math.ceil(math.sqrt(n * 1.6)))
-        rows = math.ceil(n / cols)
-        for i, p in enumerate(group):
-            c, r = i % cols, i // cols
-            x = 10 + 80 * (c + .5 + _jitter(p["id"], 1) * .5) / cols
-            y = 52 + 44 * (r + .5 + _jitter(p["id"], 2) * .4) / rows
-            p["x"], p["y"] = round(x, 1), round(y, 1)
     return people
 
 

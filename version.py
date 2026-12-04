@@ -18,12 +18,12 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.75"
+APP_VERSION = "10.76"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
     {
-        "version": "10.75",
+        "version": "10.76",
         "date": "December 4, 2026",
         "summary": "Documents intake suggests the type, action, deadline and references of each email, with the text they came from.",
         "changes": [
@@ -32,6 +32,15 @@ CHANGELOG = [
             "Requests such as \"please submit… on or before…\" are now suggested from the email text itself, not only from scanned documents.",
             "Deadlines within three working days, and subjects marked urgent, suggest urgent priority.",
             "Sort the queue now also labels emails that are already waiting. Nothing is registered or assigned automatically.",
+        ],
+    },
+    {
+        "version": "10.75",
+        "date": "December 4, 2026",
+        "summary": "Meet your colleagues on three walkable maps: the office, field site and beach.",
+        "changes": [
+            "Companions round corners, walk at their own pace and turn to greet each other for waves, pokes and high-fives.",
+            "Zoom in to explore, tap the office video screen to find remote colleagues, or switch to the people list.",
         ],
     },
     {

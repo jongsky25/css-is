@@ -1,0 +1,22 @@
+// Curves may change the shape of a walk, but must preserve endpoints and clear the scenery.
+const assert = require("node:assert/strict");
+global.window = global;
+require("../../static/js/office_terrain.js");
+const {Terrain, distance} = window.OfficeTerrain;
+
+for (const setting of ["office", "field", "leave"]) {
+  const world = new Terrain(setting);
+  for (let i = 0; i < world.cells.length; i += 5) {
+    for (let j = 1; j < world.cells.length; j += 7) {
+      const start = world.cells[i], end = world.cells[j];
+      const path = world.path(start, end, j % 2 ? .17 : -.17);
+      const trip = setting + " " + i + " to " + j;
+      assert(path.length && distance(path[0], start) < 1e-7, trip);
+      assert(distance(path.at(-1), end) < 1e-7, trip);
+      assert(path.every((p,k) => !k || world.clear(path[k-1],p)), trip);
+    }
+  }
+}
+// This diagonal just touches the lower left corner of the office video station at (65,30).
+const office = new Terrain("office");
+assert.equal(office.clear({x:62.5, y:80/3}, {x:67.5, y:100/3}), false);

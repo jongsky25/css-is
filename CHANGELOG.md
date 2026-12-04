@@ -1,6 +1,10 @@
-## 10.75 — December 4, 2026
+## 10.76 — December 4, 2026
 
 - Intake sorting stage 2 (docs/DOCUMENT_INTAKE_AGENT_PLAN.md, items 4–8). New `documents_intake_label.py`: rule-based labels from subject (high confidence) and email body (medium): type (FOI request, invitation or notice of meeting, order or circular, request for inputs or comments, advisory, memorandum, report, request, for information), action (for comments, for attendance, for action, for information; subject wording, else implied by type, else the body opening), references (FOI-REQ and #DOH eFOI numbers, DTRAK numbers, numbered memoranda/advisories/orders/circulars), deadline (explicit date after "on or before"/"not later than"/"no later than"/"by"/"deadline:", or month and day with the year of receipt; earliest future date), event date for invitations, and urgent priority from [URGENT]/urgent wording or a deadline within 3 working days of receipt. Each label stores its evidence snippet, source and confidence in `document_intake_email.labels_json` (additive). Labels are computed when an email is staged (automatic sorting on; noise and grouped replies excluded), by "Sort the queue now" for unlabelled waiting emails, and when a reply is separated; they prefill only empty or default review fields (type "Unclassified", due date, references, priority) of unclaimed open items. The review page shows "Suggested from the email" with each label's source text. The request finder (`documents_understanding.suggest`) now also reads the email body when no scan reading exists. Offline check against a read-only copy of the live queue (413 non-noise emails, counts only): 348 typed, 294 with an action, 54 with references, 29 with a deadline, 33 with an event date, 22 urgent, 127 with body request or focus suggestions.
+
+## 10.75 — December 4, 2026
+
+- Explore three top-down maps. Online companions follow curved routes at different paces, slow down as they arrive, visit a colleague for a greeting, and return. Zoom and pan the map or use the people list to find someone in a crowd.
 
 ## 10.74 — December 4, 2026
 

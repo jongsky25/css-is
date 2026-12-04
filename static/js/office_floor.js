@@ -29,134 +29,259 @@
     const b = document.createElement("span");
     b.className = "of-bubble" + (kind ? " " + kind : "");
     b.textContent = text;                       // textContent: never interpreted as HTML
-    const x = parseFloat(d.style.left);
-    if (x < 22) b.classList.add("l"); else if (x > 78) b.classList.add("r");   // keep it inside near an edge
+    const bounds = d.getBoundingClientRect();
+    if (bounds.left < 80) b.classList.add("l");
+    else if (window.innerWidth - bounds.right < 80) b.classList.add("r");
     d.appendChild(b);
     setTimeout(() => b.remove(), ms || 7000);
   }
 
-  // ---- scenes: tabs on phones -------------------------------------------------
+  // Map and directory use the same companion buttons, including their live state.
   const tabs = document.querySelectorAll("#of-tabs [data-scene]");
-  room.classList.add("tabbed");
+  const list = document.getElementById("of-list");
+  const zoom = document.getElementById("of-zoom");
+  const {Terrain, distance} = window.OfficeTerrain;
+  const actors = new Map();
+  const visible = el => el.offsetParent !== null;
+  const onMap = el => room.classList.contains("map-mode") && visible(el);
+  const walks = el => actors.has(el) && el.dataset.state !== "offline";
+
+  function draw(el, point) {
+    const actor = actors.get(el);
+    actor.position = point;
+    el.style.setProperty("--x", point.x + "%");
+    el.style.setProperty("--y", point.y + "%");
+    el.style.setProperty("--depth", String(Math.round(point.y)));
+  }
+
+  function occupied(world, except) {
+    return Array.from(actors.values()).filter(a => a.world === world && a !== except).map(a => a.goal);
+  }
+
+  for (const scene of room.querySelectorAll(".of-scene")) {
+    const world = new Terrain(scene.dataset.scene);
+    const sprites = scene.querySelectorAll(".of-mate:not(.tile)");
+    scene.classList.toggle("crowded", sprites.length > 12);
+    for (const el of sprites) {
+      const area = el.parentElement.dataset.spot;
+      const goal = world.place(area, occupied(world), Number(el.dataset.id) * 79);
+      actors.set(el, {world, goal, area, position:goal, journey:0, nextAt:0,
+                      gait:gait(el), pace:.9 + Math.random()*.2});
+      draw(el,goal);
+    }
+  }
+  room.classList.add("tabbed", "map-mode");
+  list.hidden = zoom.hidden = false;
+
+  function setList(active) {
+    room.classList.toggle("map-mode", !active);
+    list.setAttribute("aria-pressed", String(active));
+    zoom.hidden = active;
+  }
+  list.addEventListener("click", () => setList(room.classList.contains("map-mode")));
+
+  function centerCamera() {
+    const scene = room.querySelector('.of-scene[data-scene="' + room.dataset.scene + '"]');
+    const camera = scene.querySelector(".of-camera");
+    const own = actors.get(scene.querySelector(".of-mate.me"));
+    const point = own ? own.position : {x:50,y:50};
+    camera.scrollLeft = camera.scrollWidth * point.x / 100 - camera.clientWidth / 2;
+    camera.scrollTop = camera.scrollHeight * point.y / 100 - camera.clientHeight / 2;
+  }
+  zoom.addEventListener("click", () => {
+    const active = room.classList.toggle("zoomed");
+    zoom.textContent = active ? "Zoom out" : "Zoom in";
+    zoom.setAttribute("aria-pressed", String(active));
+    centerCamera();
+  });
   function showScene(key) {
     room.dataset.scene = key;
-    tabs.forEach((t) => t.setAttribute("aria-selected", t.dataset.scene === key ? "true" : "false"));
+    tabs.forEach(t => t.setAttribute("aria-selected", String(t.dataset.scene === key)));
+    if (room.classList.contains("zoomed")) centerCamera();
   }
-  tabs.forEach((t) => t.addEventListener("click", () => showScene(t.dataset.scene)));
+  tabs.forEach(t => t.addEventListener("click", () => showScene(t.dataset.scene)));
+  const screenPin = room.querySelector(".of-call-pin");
+  screenPin.hidden = false;
+  screenPin.addEventListener("click", () => {
+    setList(true);
+    const screen = room.querySelector(".of-zone-screen");
+    screen.scrollIntoView({block:"center"});
+    (screen.querySelector(".of-mate") || list).focus({preventScroll:true});
+  });
 
-  // ---- walking ------------------------------------------------------------------
-  // Online companions stroll inside their spot; offline ones stay where they are.
-  const visible = (el) => el.offsetParent !== null;
-  const walks = (d) => !d.classList.contains("tile") && d.dataset.state !== "offline";
-  function gait(d) {
-    const w = d.querySelector(".avwrap");
-    if (!w) return "av-do-trot";
-    if (w.classList.contains("fam-plant")) return "av-do-plod";
-    return { bird: "av-do-bound", rabbit: "av-do-bound", turtle: "av-do-plod" }[w.dataset.kind] || "av-do-trot";
+  // Distances are percentages of map width; each gait has its own ground speed and step time.
+  function gait(el) {
+    const w = el.querySelector(".avwrap");
+    if (w.classList.contains("fam-plant") || w.dataset.kind === "turtle") {
+      return {name:"av-do-plod", speed:5.3, step:1.15, push:.23};
+    }
+    if (["bird","rabbit"].includes(w.dataset.kind)) return {name:"av-do-bound", speed:9.6, step:.48, push:.52};
+    return {name:"av-do-trot", speed:8.3, step:.57, push:.12};
   }
-  function stepping(d, ms) {
-    const w = d.querySelector(".avwrap");
-    if (!w || still()) return;
-    const g = gait(d);
-    w.classList.add(g);
-    clearTimeout(d._gaitT);
-    d._gaitT = setTimeout(() => w.classList.remove(g), ms);
+
+  function travel(el, goal, arrived, wandering = false) {
+    const a = actors.get(el);
+    const ticket = ++a.journey;
+    if (a.frame) cancelAnimationFrame(a.frame);
+    const sprite = el.querySelector(".avwrap");
+    const gait = a.gait;
+    sprite.classList.remove(gait.name);
+    a.walking = false;
+    const bend = wandering ? (Math.random()-.5)*.34 : 0;
+    const path = a.world.path(a.position,goal,bend);
+    if (!path.length) return;
+    a.goal = goal;
+    function finish() {
+      draw(el,goal);
+      a.walking = false;
+      sprite.classList.remove(gait.name);
+      const rest = 1800 + Math.random()**2 * (a.area === "beach" ? 16000 : 10500);
+      a.nextAt = Math.max(a.nextAt, Date.now() + rest);
+      if (arrived) arrived();
+    }
+    const lengths = [0];
+    for (let i = 1; i < path.length; i++) lengths.push(lengths[i-1] + distance(path[i-1],path[i]));
+    const length = lengths[lengths.length-1];
+    if (length < .01 || !walks(el) || still() || !onMap(el) || document.hidden) { finish(); return; }
+
+    const pace = a.pace * (.94 + Math.random()*.12) * (wandering ? .87 : 1);
+    const speed = gait.speed * pace;
+    const ramp = Math.min(.45, length/speed);
+    const duration = length/speed + ramp;
+    const strides = Math.max(1,Math.round(duration*pace/gait.step));
+    const step = duration/strides;
+    sprite.style.setProperty("--of-step", step + "s");
+    sprite.classList.add(gait.name);
+    a.walking = true;
+    let index = 1;
+    const start = performance.now();
+    function frame(now) {
+      if (ticket !== a.journey) return;
+      const elapsed = (now-start)/1000;
+      if (elapsed >= duration || !walks(el) || still() || !onMap(el) || document.hidden) { finish(); return; }
+      // Accelerate over the first few steps and brake before reaching the destination.
+      // Bounders cover more ground in the air and settle briefly on landing.
+      const phase = elapsed/step * 2*Math.PI;
+      const time = elapsed - gait.push * step/(2*Math.PI) * Math.sin(phase);
+      let along = speed*(time-ramp/2);
+      if (time < ramp) along = speed*time**2/(2*ramp);
+      else if (time > duration-ramp) along = length-speed*(duration-time)**2/(2*ramp);
+      while (index < path.length-1 && lengths[index] <= along) index++;
+      const p = path[index-1], q = path[index];
+      const span = lengths[index]-lengths[index-1];
+      const t = span ? (along-lengths[index-1])/span : 1;
+      if (span > 0) {
+        a.heading = {x:(q.x-p.x)/span, y:.75*(q.y-p.y)/span};
+        if (Math.abs(a.heading.x) > .22) el.classList.toggle("left",a.heading.x < 0);
+      }
+      draw(el,{x:p.x+(q.x-p.x)*t, y:p.y+(q.y-p.y)*t});
+      a.frame = requestAnimationFrame(frame);
+    }
+    a.frame = requestAnimationFrame(frame);
   }
-  const pct = (v) => parseFloat(v) || 50;
-  function setSpot(d, x, y) {
-    d.style.left = x.toFixed(1) + "%";
-    d.style.top = y.toFixed(1) + "%";
-    d.style.zIndex = String(Math.round(y));
-  }
-  function stroll(d) {
-    const box = d.parentElement.getBoundingClientRect();
-    if (!box.width) return;
-    const x0 = pct(d.style.left), y0 = pct(d.style.top);
-    const x = Math.min(90, Math.max(10, x0 + (Math.random() - 0.5) * 50));
-    const y = Math.min(96, Math.max(52, y0 + (Math.random() - 0.5) * 30));
-    const px = Math.hypot((x - x0) * box.width / 100, (y - y0) * box.height / 100);
-    const ms = Math.min(5000, Math.max(1200, px * 28));
-    d.classList.toggle("left", x < x0);
-    d.style.transition = "left " + ms + "ms linear, top " + ms + "ms linear";
-    setSpot(d, x, y);
-    stepping(d, ms);
-    d._busyUntil = Date.now() + ms;
-  }
-  function tick() {
-    if (document.hidden || still()) return;
-    const now = Date.now();
-    room.querySelectorAll(".of-scene").forEach((scene) => {
-      if (!visible(scene)) return;
-      let n = 0;
-      scene.querySelectorAll(".of-mate").forEach((d) => {
-        if (!walks(d) || n >= WALKERS_PER_SCENE) return;
-        n += 1;
-        if (!d._nextAt) d._nextAt = now + 1000 + Math.random() * 6000;
-        if (now < d._nextAt || (d._busyUntil && now < d._busyUntil)) return;
-        d._nextAt = now + 5000 + Math.random() * 9000;
-        stroll(d);
-      });
+
+  function wanderGoal(el,a) {
+    const neighbours = occupied(a.world,a);
+    const choices = a.world.areas[el.parentElement.dataset.spot].filter(p => {
+      const gap = distance(a.position,p);
+      return gap >= 5 && gap <= 24 && neighbours.every(other => distance(other,p) > 3);
     });
+    if (!choices.length) return null;
+    // Mix small adjustments with longer strolls. Prefer an onward, open stretch
+    // over doubling back or cutting straight through someone else's resting place.
+    const reach = 5 + Math.random()**1.4 * 19;
+    let best, high = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      const p = choices[Math.floor(Math.random()*choices.length)];
+      const dx = p.x-a.position.x, dy = (p.y-a.position.y)*.75;
+      const gap = Math.hypot(dx,dy);
+      const onward = a.heading ? (dx*a.heading.x + dy*a.heading.y)/gap : 0;
+      let score = onward*3 - Math.abs(reach-gap)*.5 + Math.random()*2;
+      for (const other of neighbours) {
+        const x = other.x-a.position.x, y = (other.y-a.position.y)*.75;
+        const t = (x*dx + y*dy)/(gap*gap);
+        if (t > 0 && t < 1 && Math.hypot(x-t*dx,y-t*dy) < 3) score -= 4;
+      }
+      if (score > high) { high = score; best = p; }
+    }
+    return best;
   }
-  setInterval(tick, 1000);
 
-  // Walk a companion to another spot: move it in the page, then let it walk the gap.
-  function relocate(d, spotEl) {
-    if (!spotEl || d.parentElement === spotEl) return;
-    const first = d.getBoundingClientRect();
-    d.style.transition = "none";
-    d.style.translate = "0px 0px";
-    spotEl.appendChild(d);
-    setSpot(d, 25 + Math.random() * 50, 62 + Math.random() * 28);
-    if (still() || !first.width) return;
-    const last = d.getBoundingClientRect();
-    const dx = first.left - last.left, dy = first.top - last.top;
-    const ms = Math.min(4500, Math.max(1200, Math.hypot(dx, dy) * 9));
-    d.style.translate = dx + "px " + dy + "px";
-    void d.offsetWidth;
-    d.classList.toggle("left", dx > 0);
-    d.style.transition = "translate " + ms + "ms ease-in-out";
-    d.style.translate = "0px 0px";
-    stepping(d, ms);
-    d._busyUntil = Date.now() + ms + 1500;
+  function tick() {
+    if (document.hidden || still() || !room.classList.contains("map-mode")) return;
+    const now = Date.now();
+    let moving = 0;
+    for (const [el,a] of actors) if (a.walking && visible(el)) moving++;
+    for (const [el,a] of actors) {
+      if (moving >= WALKERS_PER_SCENE || !walks(el) || !visible(el) || a.walking || el.matches(":hover,:focus-visible")) continue;
+      if (!a.nextAt) a.nextAt = now + 1200 + Math.random()*3500;
+      if (now < a.nextAt) continue;
+      const goal = wanderGoal(el,a);
+      if (goal) { travel(el,goal,null,true); moving++; }
+      else a.nextAt = now + 2000 + Math.random()*2500;
+    }
   }
+  setInterval(tick, 600);
+
   function goTo(id, spot) {
-    const d = mate(id);
-    if (!d || d.dataset.movable !== "1") return;
-    const scene = d.closest(".of-scene");
-    relocate(d, scene && scene.querySelector('.of-spot[data-spot="' + spot + '"]'));
+    const el = mate(id);
+    if (!el || el.dataset.movable !== "1") return;
+    const previous = el.parentElement;
+    if (previous.dataset.spot === spot) return;
+    const next = el.closest(".of-scene").querySelector('.of-spot[data-spot="' + spot + '"]');
+    const actor = actors.get(el);
+    if (!next || !actor.world.areas[spot]) return;
+    actor.area = spot;
+    next.appendChild(el);
+    for (const group of [previous,next]) {
+      room.querySelector('[data-count="' + group.dataset.spot + '"]').textContent = group.querySelectorAll(".of-mate").length;
+    }
+    const destination = actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
+    travel(el,destination);
   }
 
-  // A poke walks the sender over to the person (same scene only), then back.
-  function visit(fromId, toId, done) {
-    const a = mate(fromId), b = mate(toId);
-    if (!a || !b || !walks(a) || still() || !visible(a) || a.closest(".of-scene") !== b.closest(".of-scene")) { done(); return; }
-    const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
-    const side = ar.left < br.left ? -1 : 1;
-    const dx = br.left - ar.left + side * Math.min(46, br.width * 0.7), dy = br.top - ar.top + 6;
-    const ms = Math.min(2500, Math.max(700, Math.hypot(dx, dy) * 6));
-    a._busyUntil = Date.now() + ms * 2 + 2500;
-    a.classList.toggle("left", dx < 0);
-    a.style.transition = "translate " + ms + "ms ease-in-out";
-    a.style.translate = dx + "px " + dy + "px";
-    a.style.zIndex = "150";
-    stepping(a, ms);
-    setTimeout(() => {
-      done();
-      setTimeout(() => {
-        a.classList.toggle("left", dx > 0);
-        a.style.translate = "0px 0px";
-        stepping(a, ms);
-        setTimeout(() => { a.style.zIndex = String(Math.round(pct(a.style.top))); }, ms);
-      }, 1600);
-    }, ms);
+  // Approach a neighbouring walkable tile, greet, then walk back. Video callers and
+  // people in a different scene receive the live reaction directly.
+  function visit(fromId,toId,icon,done) {
+    const el = mate(fromId), receiver = mate(toId);
+    const a = actors.get(el), b = actors.get(receiver);
+    if (!a || !b || !walks(el) || still() || !onMap(el) || a.world !== b.world) { done(); return; }
+    const home = a.world.nearest(a.position);
+    const target = b.world.nearest(b.position);
+    const beside = b.world.nearest(a.position,target.neighbours);
+    travel(receiver,target);
+    b.nextAt = a.nextAt = Date.now() + 20000;
+    // The live greeting is visible even if a room move interrupts the approach.
+    done();
+    travel(el,beside,() => {
+      const facing = b.position.x-a.position.x;
+      if (Math.abs(facing) > .2) {
+        el.classList.toggle("left",facing < 0);
+        receiver.classList.toggle("left",facing > 0);
+      }
+      receiver.classList.remove("poked");
+      void receiver.offsetWidth;
+      receiver.classList.add("poked");
+      const gesture = document.createElement("span");
+      gesture.className = "of-gesture";
+      gesture.setAttribute("aria-hidden","true");
+      gesture.textContent = icon;
+      receiver.appendChild(gesture);
+      setTimeout(() => gesture.remove(),1200);
+      const visitId = a.journey;
+      setTimeout(() => { if (a.journey === visitId) travel(el,home); },1100 + Math.random()*700);
+    });
   }
 
   function setState(id, state) {
     const d = mate(id);
     if (!d) return;
     d.dataset.state = state;
-    if (state === "offline") goTo(id, d.dataset.home);     // an offline companion goes back to its place
+    if (state === "offline" && actors.has(d)) {
+      const a = actors.get(d);
+      travel(d,a.world.nearest(a.position));
+      goTo(id,d.dataset.home);
+    }     // an offline companion goes back to its place
   }
 
   const count = document.getElementById("of-online-count");
@@ -186,7 +311,7 @@
       goTo(ev.id, ev.spot);
     } else if (ev.type === "poke") {
       const kind = NUDGE[ev.kind] ? ev.kind : "poke";
-      visit(ev.from, ev.to, () => {
+      visit(ev.from, ev.to, NUDGE[kind].icon, () => {
         const d = mate(ev.to);
         if (d) { d.classList.remove("poked"); void d.offsetWidth; d.classList.add("poked"); }
         bubble(ev.to, NUDGE[kind].icon + " " + nameOf(ev.from), 3500, "poke");
@@ -230,7 +355,11 @@
     if (await post("/office/say", { text })) input.value = "";
   });
   document.querySelectorAll("[data-preset]").forEach((b) => {
-    b.addEventListener("click", () => post("/office/say", { text: b.dataset.preset }));
+    b.addEventListener("click", () => {
+      const menu = b.closest("details");
+      if (menu) menu.open = false;
+      post("/office/say", { text: b.dataset.preset });
+    });
   });
 
   // Tapping a colleague opens a small card; nothing is sent until a button is chosen,
@@ -279,12 +408,10 @@
   }
 
   // Light the scenes for the viewer's time of day; the clock shows the hour.
-  const CLOCKS = "🕛🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚";
   function daylight() {
     const h = new Date().getHours();
     room.dataset.time = h >= 18 || h < 5 ? "night" : (h < 8 ? "morning" : (h >= 16 ? "evening" : "day"));
-    const clock = document.getElementById("of-clock");
-    if (clock) clock.textContent = Array.from(CLOCKS)[h % 12];
+
   }
   daylight();
   setInterval(daylight, 60000);

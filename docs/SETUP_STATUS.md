@@ -1,4 +1,4 @@
-## Intake sorting stage 2: candidate 10.75 — December 4, 2026
+## Intake sorting stage 2: candidate 10.76 — December 4, 2026
 
 Live state before this candidate: 10.72 and 10.73 released Dec 4 (owner instruction); Gmail
 scripts updated in Apps Script (preview shows `thread_id`, importer resumed); bulk clear and
@@ -8,8 +8,8 @@ Stage 2 of [DOCUMENT_INTAKE_AGENT_PLAN.md](DOCUMENT_INTAKE_AGENT_PLAN.md) built 
 `claude/sleepy-newton-rqeejp`: rule-based labels (type, action, references, deadline, event date,
 priority) with evidence, prefilling empty review fields; request finder reads email bodies.
 Additive schema: `document_intake_email.labels_json`. No Apps Script change.
-Main took 10.74 (office scenes, PR #669); this candidate became **10.75** after merging main.
-Next: release 10.75 on owner instruction; then stage 3 (lanes and one-tap confirm).
+Main took 10.74 (office scenes, PR #669); this candidate became **10.75** after merging main; main then took 10.75 (office visuals, PR #673), so it became **10.76**.
+Next: release 10.76 on owner instruction; then stage 3 (lanes and one-tap confirm).
 
 ## Office scenes: candidate 10.74 — December 4, 2026
 
@@ -5353,3 +5353,13 @@ success before the next merge. #602 retargeted/reconciled to main at
 `facdb06f76c42ced8b187b1eb77d029f57a4cdb4`; require fresh full CI. #603 remains
 stacked and awaits the same reconciliation after #602 merges. Continue through
 #603 deployment and the authorized next-phase documentation draft handoff only.
+
+## Office floor visual review — December 4, 2026
+
+Draft PR #673 (`design/floor-visuals`) replaces the Office page with connected
+2D office, field and beach maps. Walks use obstacle-checked curves, individual
+gait speeds, gradual starts and stops, and varied rests. Check roaming, a high-five, a walk
+to another office room, the video-call station and the people list. The crowd
+fixture uses 34 desk companions, 22 callers, seven field companions and eight
+on leave at 320, 390 and 1280 pixels. Production promotion requires separate
+release authorization.
