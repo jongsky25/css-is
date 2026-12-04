@@ -18,13 +18,13 @@
     statusTimer = setTimeout(() => { status.textContent = ""; }, 4000);
   }
 
-  function bubble(id, text, ms) {
+  function bubble(id, text, ms, kind) {
     const d = desk(id);
     if (!d) return;
     const old = d.querySelector(".of-bubble");
     if (old) old.remove();
     const b = document.createElement("span");
-    b.className = "of-bubble";
+    b.className = "of-bubble" + (kind ? " " + kind : "");
     b.textContent = text;                       // textContent: never interpreted as HTML
     d.appendChild(b);
     setTimeout(() => b.remove(), ms || 7000);
@@ -35,19 +35,26 @@
     if (d) d.dataset.state = state;
   }
 
+  const count = document.getElementById("of-online-count");
+  function recount() {
+    if (count) count.textContent = room.querySelectorAll('.of-desk:not([data-state="offline"])').length;
+  }
+
   function onEvent(ev) {
     if (ev.type === "snapshot") {
       room.querySelectorAll(".of-desk").forEach((d) => {
         d.dataset.state = ev.presence[d.dataset.id] || "offline";
       });
+      recount();
     } else if (ev.type === "presence") {
       setState(ev.id, ev.here ? "here" : (ev.online ? "online" : "offline"));
+      recount();
     } else if (ev.type === "say") {
       bubble(ev.from, ev.text);
     } else if (ev.type === "poke") {
       const d = desk(ev.to);
       if (d) { d.classList.remove("poked"); void d.offsetWidth; d.classList.add("poked"); }
-      bubble(ev.to, "👉 poked by " + nameOf(ev.from), 3500);
+      bubble(ev.to, "👉 " + nameOf(ev.from), 3500, "poke");
       if (ev.to === me) {
         note(nameOf(ev.from) + " poked you!");
         if (navigator.vibrate) navigator.vibrate(120);

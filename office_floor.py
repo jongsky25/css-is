@@ -131,13 +131,15 @@ def floor(conn) -> list[dict]:
     import storage as st
     rows = conn.execute(
         "SELECT a.id, a.avatar_kind, a.avatar_name, a.avatar_last_care_at, a.nickname, "
-        "a.avatar_appearance_mode, a.avatar_equipment, r.name AS person_name "
+        "a.avatar_appearance_mode, a.avatar_equipment, r.name AS person_name, "
+        "COALESCE(NULLIF(ou.short_name, ''), ou.name) AS team "
         "FROM admin_user a LEFT JOIN resource_person r ON r.id = a.rp_id "
+        "LEFT JOIN org_unit ou ON ou.id = r.org_unit_id "
         "WHERE a.active = 1 ORDER BY COALESCE(NULLIF(a.nickname, ''), r.name, a.avatar_name, '') COLLATE NOCASE"
     ).fetchall()
     out = []
     cols = ("id", "avatar_kind", "avatar_name", "avatar_last_care_at", "nickname",
-            "avatar_appearance_mode", "avatar_equipment", "person_name")
+            "avatar_appearance_mode", "avatar_equipment", "person_name", "team")
     for row in rows:
         r = dict(zip(cols, row))
         kind = r["avatar_kind"] if st.valid_avatar_kind(r["avatar_kind"] or "") else st.AVATAR_DEFAULT
@@ -146,11 +148,20 @@ def floor(conn) -> list[dict]:
         except Exception:                 # noqa: BLE001 — one bad row must not empty the floor
             stage = 1
         name = (r["nickname"] or "").strip() or (r["person_name"] or "").strip() or "A colleague"
-        out.append({"id": r["id"], "name": name, "kind": kind, "stage": stage,
+        out.append({"id": r["id"], "name": name, "team": (r["team"] or "").strip() or "Office", "kind": kind, "stage": stage,
                     "pet": (r["avatar_name"] or "").strip(),
                     "mood": st.avatar_mood(r["avatar_last_care_at"]),
                     "preferences": st.wardrobe.normalize(kind, r["avatar_appearance_mode"], r["avatar_equipment"])})
     return out
+
+
+def pods(people: list[dict]) -> list[dict]:
+    """Group desks into team pods, biggest team first; the general 'Office' pod last."""
+    groups: dict[str, list[dict]] = {}
+    for p in people:
+        groups.setdefault(p["team"], []).append(p)
+    order = sorted(groups, key=lambda t: (t == "Office", -len(groups[t]), t.lower()))
+    return [{"team": t, "people": groups[t]} for t in order]
 
 
 def reset() -> None:

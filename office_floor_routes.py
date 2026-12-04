@@ -34,7 +34,7 @@ def make_router(templates, get_conn):
         finally:
             conn.close()
         return templates.TemplateResponse(request, "office_floor.html", {
-            "nav_active": "office", "people": people, "me": request.state.user["id"],
+            "nav_active": "office", "people": people, "pods": of.pods(people), "me": request.state.user["id"],
             "presence": of.presence(), "presets": of.PRESETS, "max_text": of.MAX_TEXT},
             headers={"Cache-Control": "no-store"})
 

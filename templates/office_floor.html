@@ -6,70 +6,153 @@
 {% block content %}
 {{ avatar_defs() }}
 <style>
-  .of-bar { position:sticky; top:0; z-index:5; background:var(--surface); border:1px solid var(--line);
-            border-radius:14px; padding:.7rem .8rem; margin-bottom:1rem; box-shadow:0 1px 3px rgba(20,30,50,.06); }
-  .of-say { display:flex; gap:.5rem; }
-  .of-say input { flex:1; min-width:0; font-size:1rem; }
-  .of-presets { display:flex; gap:.4rem; overflow-x:auto; padding-top:.55rem; -webkit-overflow-scrolling:touch; }
-  .of-presets button { flex:0 0 auto; border:1px solid var(--line); background:var(--bg, #f6f7f9);
-                       border-radius:999px; padding:.3rem .7rem; font-size:.9rem; cursor:pointer; }
-  .of-note { font-size:.82rem; color:var(--muted, #667); margin:.45rem 0 0; }
-  .of-status { font-size:.85rem; min-height:1.2em; margin:.3rem 0 0; }
-  .of-room { display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:.8rem;
-             background:repeating-linear-gradient(45deg, rgba(120,140,170,.05) 0 12px, transparent 12px 24px);
-             border:1px solid var(--line); border-radius:16px; padding:1rem; }
-  .of-desk { position:relative; display:flex; flex-direction:column; align-items:center; gap:.2rem;
-             border:0; background:var(--surface); border-radius:14px; padding:1.6rem .4rem .6rem;
-             box-shadow:0 1px 2px rgba(20,30,50,.08); cursor:pointer; font:inherit; color:inherit; }
-  .of-desk[data-state="offline"] { opacity:.55; }
-  .of-desk.me { cursor:default; outline:2px solid var(--accent, #3b6fd8); }
-  .of-name { font-weight:700; font-size:.88rem; text-align:center; line-height:1.2; }
-  .of-dot { position:absolute; top:.5rem; right:.55rem; font-size:.72rem; display:flex; align-items:center; gap:.25rem; }
-  .of-dot::before { content:""; width:.6rem; height:.6rem; border-radius:50%; background:#b8bec8; }
-  .of-desk[data-state="online"] .of-dot::before { background:#3cb371; }
-  .of-desk[data-state="here"] .of-dot::before { background:#3cb371; box-shadow:0 0 0 3px rgba(60,179,113,.3); }
-  .of-bubble { position:absolute; left:50%; top:-.4rem; transform:translate(-50%,-100%); z-index:3;
-               background:#fff; color:#1d2430; border:1px solid var(--line); border-radius:12px;
-               padding:.35rem .6rem; font-size:.85rem; width:max-content; max-width:180px;
-               overflow-wrap:anywhere; box-shadow:0 3px 10px rgba(20,30,50,.15); pointer-events:none;
+  .of-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; }
+  @media (min-width: 960px) { .of-layout { grid-template-columns:minmax(0,1fr) 300px; align-items:start; } }
+
+  /* the room: a wall with windows over a tiled floor */
+  .of-office { border-radius:18px; overflow:hidden; border:1px solid #c9cfd8; box-shadow:0 2px 10px rgba(20,30,50,.08); }
+  .of-wall { position:relative; height:74px; background:linear-gradient(#e9eef5, #dde4ee); border-bottom:6px solid #b9a58b;
+             display:flex; align-items:center; gap:14px; padding:0 18px; overflow:hidden; }
+  .of-window { width:64px; height:44px; border:4px solid #fff; border-radius:4px; flex:0 0 auto;
+               background:linear-gradient(160deg, #bfe3ff 0%, #e3f3ff 55%, #cfe9c8 56%, #a9d59c 100%);
+               box-shadow:inset 0 0 0 2px #cfd8e3; position:relative; }
+  .of-window::after { content:""; position:absolute; top:0; bottom:0; left:50%; border-left:3px solid #fff; }
+  .of-sign { margin-left:auto; background:#2b3a55; color:#fff; font-weight:800; letter-spacing:.06em;
+             font-size:.8rem; padding:.35rem .7rem; border-radius:6px; white-space:nowrap; }
+  .of-clock { font-size:1.6rem; }
+  .of-floor { padding:22px 14px 16px; display:grid; gap:24px;
+              background-color:#f3ece2;
+              background-image:linear-gradient(90deg, rgba(160,130,95,.12) 1px, transparent 1px),
+                               linear-gradient(rgba(160,130,95,.12) 1px, transparent 1px);
+              background-size:48px 48px; }
+  @media (min-width: 700px) { .of-floor { grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); padding:24px 18px 18px; } }
+
+  /* team pods sit on rugs */
+  .of-pod { position:relative; background:rgba(255,255,255,.55); border:2px dashed rgba(120,100,80,.25);
+            border-radius:16px; padding:44px 10px 12px; }
+  .of-pod-sign { position:absolute; z-index:6; top:-12px; left:14px; background:#fff; border:1px solid #d7cbbb; border-radius:999px;
+                 font-size:.78rem; font-weight:800; padding:.2rem .7rem; color:#5b4a36; }
+  .of-desks { display:grid; grid-template-columns:repeat(auto-fill, minmax(84px, 1fr)); gap:14px 6px; }
+  @media (max-width: 480px) {
+    .of-desks { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    .of-wall { height:60px; gap:10px; padding:0 12px; }
+    .of-window { width:46px; height:34px; }
+    .of-window:nth-child(3) { display:none; }
+  }
+  .of-pantry { display:flex; align-items:flex-end; justify-content:space-around; gap:8px; min-height:90px; font-size:2.2rem; }
+  .of-pantry span { display:flex; flex-direction:column; align-items:center; gap:.2rem; }
+  .of-pantry small { font-size:.7rem; font-weight:700; color:#6b5a44; }
+
+  /* a desk: companion in the chair, a table with a monitor in front */
+  .of-desk { position:relative; display:flex; flex-direction:column; align-items:center; border:0; background:none;
+             padding:6px 0 0; cursor:pointer; font:inherit; color:inherit; border-radius:12px; }
+  .of-desk:focus-visible { outline:3px solid var(--accent, #3b6fd8); outline-offset:2px; }
+  .of-desk.me { cursor:default; }
+  .of-seat { position:relative; z-index:1; margin-bottom:-14px; }
+  .of-table { position:relative; z-index:2; width:min(84px, 92%); height:22px; border-radius:5px 5px 3px 3px;
+              background:linear-gradient(#c79a6b, #a77a4c); box-shadow:0 4px 0 #7f5b37, 0 7px 8px rgba(60,40,20,.25); }
+  .of-table::before { content:""; position:absolute; left:8px; bottom:14px; width:30px; height:20px; border-radius:3px;
+                      background:#2d3440; box-shadow:inset 0 0 0 2px #46505f; }
+  .of-table::after { content:""; position:absolute; left:20px; bottom:10px; width:6px; height:5px; background:#46505f; }
+  .of-desk[data-state="offline"] .of-table::before { background:#59606b; }
+  .of-desk[data-state="here"] .of-table::before { background:linear-gradient(#5aa9ff, #9fd0ff); }
+  .of-desk[data-state="offline"] .of-seat { opacity:.5; filter:grayscale(.6); }
+  .of-name { margin-top:10px; font-weight:700; font-size:.8rem; text-align:center; line-height:1.2; max-width:96px;
+             display:flex; align-items:center; gap:.3rem; }
+  .of-name::before { content:""; flex:0 0 auto; width:.55rem; height:.55rem; border-radius:50%; background:#b8bec8; }
+  .of-desk[data-state="online"] .of-name::before { background:#3cb371; }
+  .of-desk[data-state="here"] .of-name::before { background:#3cb371; box-shadow:0 0 0 3px rgba(60,179,113,.3); }
+  .of-desk.me .of-name { color:var(--accent, #3b6fd8); }
+
+  .of-bubble { position:absolute; left:50%; top:20px; transform:translate(-50%,-100%); z-index:5;
+               background:#fff; color:#1d2430; border:1px solid #d5dbe4; border-radius:12px;
+               padding:.3rem .55rem; font-size:.78rem; line-height:1.25; width:max-content; max-width:140px;
+               overflow-wrap:anywhere; box-shadow:0 3px 10px rgba(20,30,50,.18); pointer-events:none;
                animation:of-pop .2s ease-out; }
   .of-bubble::after { content:""; position:absolute; left:50%; bottom:-6px; margin-left:-6px;
                       border:6px solid transparent; border-bottom:0; border-top-color:#fff; }
-  .of-desk.poked { animation:of-shake .5s; }
+  .of-bubble.poke { top:52px; font-size:.72rem; padding:.2rem .45rem; background:#fff7d6; border-color:#f0d78a; }
+  .of-bubble.poke::after { border-top-color:#fff7d6; }
   .of-desk:has(.of-bubble) { z-index:4; }
+  .of-desk.poked .of-seat { animation:of-shake .5s; }
   @keyframes of-pop { from { transform:translate(-50%,-80%) scale(.8); opacity:0; } }
-  @keyframes of-shake { 20%,60% { transform:rotate(-6deg); } 40%,80% { transform:rotate(6deg); } }
-  @media (prefers-reduced-motion: reduce) { .of-desk.poked, .of-bubble { animation:none; } }
+  @keyframes of-shake { 20%,60% { transform:rotate(-8deg); } 40%,80% { transform:rotate(8deg); } }
+  @media (prefers-reduced-motion: reduce) { .of-desk.poked .of-seat, .of-bubble { animation:none; } }
 
+  /* the chat panel: beside the room on desktop, pinned to the bottom on phones */
+  .of-bar { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:.8rem;
+            box-shadow:0 1px 3px rgba(20,30,50,.06); }
+  @media (min-width: 960px) { .of-bar { position:sticky; top:1rem; } }
+  @media (max-width: 959px) {
+    .of-bar { position:sticky; bottom:0; z-index:6; border-radius:14px 14px 0 0;
+              box-shadow:0 -4px 14px rgba(20,30,50,.12); }
+    .of-bar .of-note, .of-bar h2, .of-who { display:none; }
+    .of-presets { padding-right:3.5rem; }      /* clear of the floating feedback button */
+  }
+  .of-bar h2 { font-size:1rem; margin:0 0 .5rem; }
+  .of-say { display:flex; gap:.5rem; }
+  .of-say input { flex:1; min-width:0; font-size:1rem; }
+  .of-presets { display:flex; gap:.4rem; overflow-x:auto; padding-top:.55rem; -webkit-overflow-scrolling:touch; }
+  @media (min-width: 960px) { .of-presets { flex-wrap:wrap; overflow:visible; } }
+  .of-presets button { flex:0 0 auto; border:1px solid var(--line); background:var(--bg, #f6f7f9);
+                       border-radius:999px; padding:.3rem .7rem; font-size:.88rem; cursor:pointer; }
+  .of-note { font-size:.8rem; color:var(--muted, #667); margin:.6rem 0 0; }
+  .of-status { font-size:.85rem; min-height:1.2em; margin:.3rem 0 0; font-weight:700; }
+  .of-status:empty { display:none; }
+  .of-who { margin-top:.8rem; border-top:1px solid var(--line); padding-top:.7rem; font-size:.85rem; }
 </style>
 
-{{ page_header("Office", "Everyone's companion at their desk. Green means online. Tap a colleague to poke them, or say something to the room.") }}
+{{ page_header("Office", "Everyone's companion at their desk. A green dot means online; a lit screen means they have this page open. Tap a colleague to poke them.") }}
 
-<div class="of-bar">
-  <form class="of-say" id="of-say" autocomplete="off">
-    <label class="sr-only" for="of-text">Say something to the office</label>
-    <input id="of-text" type="text" maxlength="{{ max_text }}" placeholder="Say something to the office…" enterkeyhint="send">
-    <button class="btn" type="submit">Say</button>
-  </form>
-  <div class="of-presets" role="group" aria-label="Quick reactions">
-    {% for p in presets %}<button type="button" data-preset="{{ p }}">{{ p }}</button>{% endfor %}
+<div class="of-layout">
+  <div class="of-office">
+    <div class="of-wall" aria-hidden="true">
+      <span class="of-window"></span><span class="of-window"></span><span class="of-window"></span>
+      <span class="of-clock">🕘</span>
+      <span class="of-sign">OFFICE FLOOR</span>
+    </div>
+    <div class="of-floor" id="of-room" data-me="{{ me }}">
+      {% for pod in pods %}
+      <section class="of-pod" aria-label="{{ pod.team }}">
+        <span class="of-pod-sign">{{ pod.team }}</span>
+        <div class="of-desks">
+        {% for p in pod.people %}
+        {% set state = presence.get(p.id, "offline") %}
+        <button type="button" class="of-desk{% if p.id == me %} me{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
+                data-state="{{ state }}"
+                aria-label="{{ p.name }}{% if p.id != me %}: poke{% else %} (you){% endif %}"{% if p.id == me %} aria-disabled="true"{% endif %}>
+          <span class="of-seat">{{ avatar(p.kind, p.stage, size=60, mood=p.mood, preferences=p.preferences) }}</span>
+          <span class="of-table" aria-hidden="true"></span>
+          <span class="of-name">{{ p.name }}{% if p.id == me %} (you){% endif %}</span>
+        </button>
+        {% endfor %}
+        </div>
+      </section>
+      {% else %}
+      <p>No one is on the floor yet.</p>
+      {% endfor %}
+      <section class="of-pod" aria-hidden="true">
+        <span class="of-pod-sign">Pantry</span>
+        <div class="of-pantry">
+          <span>☕<small>Coffee</small></span><span>🚰<small>Water</small></span><span>🪴</span><span>🍱<small>Lunch</small></span>
+        </div>
+      </section>
+    </div>
   </div>
-  <p class="of-note">Messages appear as bubbles for a few seconds to people who have this page open. They are not saved anywhere.</p>
-  <p class="of-status" id="of-status" role="status" aria-live="polite"></p>
-</div>
 
-<div class="of-room" id="of-room" data-me="{{ me }}">
-  {% for p in people %}
-  {% set state = presence.get(p.id, "offline") %}
-  <button type="button" class="of-desk{% if p.id == me %} me{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
-          data-state="{{ state }}"
-          aria-label="{{ p.name }}{% if p.id != me %}: poke{% else %} (you){% endif %}"{% if p.id == me %} aria-disabled="true"{% endif %}>
-    <span class="of-dot" aria-hidden="true"></span>
-    {{ avatar(p.kind, p.stage, size=72, mood=p.mood, preferences=p.preferences) }}
-    <span class="of-name">{{ p.name }}{% if p.id == me %} (you){% endif %}</span>
-  </button>
-  {% else %}
-  <p>No one is on the floor yet.</p>
-  {% endfor %}
+  <aside class="of-bar">
+    <h2>Talk to the office</h2>
+    <form class="of-say" id="of-say" autocomplete="off">
+      <label class="sr-only" for="of-text">Say something to the office</label>
+      <input id="of-text" type="text" maxlength="{{ max_text }}" placeholder="Say something…" enterkeyhint="send">
+      <button class="btn" type="submit">Say</button>
+    </form>
+    <div class="of-presets" role="group" aria-label="Quick reactions">
+      {% for p in presets %}<button type="button" data-preset="{{ p }}">{{ p }}</button>{% endfor %}
+    </div>
+    <p class="of-status" id="of-status" role="status" aria-live="polite"></p>
+    <p class="of-note">Messages appear as bubbles for a few seconds to people who have this page open. They are not saved anywhere.</p>
+    <div class="of-who"><strong>Online now:</strong> <span id="of-online-count">{{ presence | length }}</span> of {{ people | length }}</div>
+  </aside>
 </div>
 {% endblock %}
