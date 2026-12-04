@@ -1,3 +1,15 @@
+## Office scenes: candidate 10.72 — December 4, 2026
+
+Owner asked (Dec 4) for one office where companions walk instead of a desk per person, with places: office
+(conference room, pantry, desks), a field view and an on-leave view. Owner decisions: people working from
+home appear on a video-call screen in the office; day off goes to the leave scene; offline companions do not
+walk and stay where they are; people can walk their own companion to another spot (included now). Candidate
+**10.72** on `claude/fervent-cannon-o9i9ex`: see CHANGELOG 10.72. Walking runs in each browser; the server only
+broadcasts a person's chosen spot (memory only, `POST /office/move`). No schema change. Tests:
+`tests/test_office_floor.py`, `tests/test_office_floor_browser.py` (two phone-sized browsers: tabs, bubble,
+poke, wave, walking yourself to the pantry).
+Next: owner reviews; release only on owner instruction.
+
 ## Office floor (virtual office): 10.71 live — December 4, 2026
 
 Owner asked for a 2D office where people can poke and talk. Owner decisions (Dec 4): online status always
