@@ -117,27 +117,70 @@ def test_cross_site_post_is_refused(viewer):
     assert r.status_code == 403
 
 
-def test_today_status_sends_companions_outside():
-    people = [{"id": i, "name": n} for i, n in enumerate(["A", "B", "C", "D", "E"], 1)]
-    of.place(people, {1: "onsite", 2: "field", 3: "leave", 5: "unknown"}, {"breaks": {4, 2}, "birthdays": {5}})
-    assert [p["where"] for p in people] == ["desk", "field", "leave", "pantry", "desk"]   # a break only moves a desk
-    assert [p["status"] for p in people] == ["In the office", "In the field", "On leave", "On a break", ""]
-    assert [p["birthday"] for p in people] == [False, False, False, False, True]
-    zones = of.zones(people)
-    assert [z["key"] for z in zones] == ["field", "leave"]                    # homes and park only when used
-    assert [p["name"] for p in zones[1]["people"]] == ["C"]
+def test_today_status_picks_the_scene_and_spot():
+    people = [{"id": i, "name": n} for i, n in enumerate(["A", "B", "C", "D", "E", "F", "G"], 1)]
+    of.place(people, {1: "onsite", 2: "field", 3: "leave", 5: "unknown", 6: "wfh", 7: "off"},
+             {"breaks": {4, 2}, "birthdays": {5}}, {1: "lounge", 2: "pantry", 6: "pantry"})
+    assert [(p["scene"], p["spot"]) for p in people] == [
+        ("office", "lounge"), ("field", "site"), ("leave", "beach"), ("office", "pantry"),
+        ("office", "desks"), ("office", "screen"), ("leave", "beach")]     # a walk only moves office people
+    assert [p["home"] for p in people][:4] == ["desks", "site", "beach", "pantry"]   # a break starts in the pantry
+    assert [p["status"] for p in people] == ["In the office", "In the field", "On leave", "On a break", "",
+                                             "Working from home", "Off today"]
+    assert [p["movable"] for p in people] == [True, False, False, True, True, False, False]
+    assert [p["birthday"] for p in people] == [False, False, False, False, True, False, False]
+    scenes = of.scenes(of.arrange(people))
+    assert [(s["key"], s["count"]) for s in scenes] == [("office", 4), ("field", 1), ("leave", 2)]
+    assert [p["name"] for p in scenes[2]["spots"]["beach"]] == ["C", "G"]
+    assert all(10 <= p["x"] <= 90 and 52 <= p["y"] <= 96 for p in people)
 
 
-def test_page_shows_the_beach_and_an_empty_desk(app_mod, viewer, monkeypatch):
+def test_arrange_spreads_a_crowd():
+    people = [{"id": i, "scene": "office", "spot": "desks"} for i in range(1, 41)]
+    spots = {(p["x"], p["y"]) for p in of.arrange(people)}
+    assert len(spots) == 40
+
+
+def test_walking_to_a_spot_is_shared_and_forgotten_offline(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(of, "_now", lambda: clock[0])
+    q = of.join(9)
+    _drain(q)
+    of.touch(1)
+    assert of.move(1, "roof") == "spot" and of.move(1, "screen") == "spot"
+    assert of.move(1, "pantry") is None and of.move(1, "lounge") == "too_fast"
+    assert of.moved() == {1: "pantry"}
+    assert [e for e in _drain(q) if e["type"] == "move"] == [{"type": "move", "id": 1, "spot": "pantry"}]
+    clock[0] += of.ONLINE_SECONDS + 1
+    assert of.moved() == {}                                                  # offline: back to their place
+
+
+def test_page_shows_the_beach_and_the_video_call(app_mod, viewer, monkeypatch):
     conn = st.connect(app_mod.DB)
-    enc = conn.execute("SELECT id FROM admin_user WHERE username='encoder@test.local'").fetchone()[0]
+    ids = dict(conn.execute("SELECT username, id FROM admin_user"))
     conn.close()
-    monkeypatch.setattr(st, "colleague_status_for", lambda conn, user, day: {enc: "leave"})
+    enc, adm = ids["encoder@test.local"], ids["admin@test.local"]
+    monkeypatch.setattr(st, "colleague_status_for", lambda conn, user, day: {enc: "leave", adm: "wfh"})
     text = viewer.get("/office").text
-    assert "Beach · 1" in text and "Field site · 0" in text and "away from the desk" in text
-    beach = text.split('class="of-zone of-zone-leave"', 1)[1].split("</section>", 1)[0]
+    assert "On leave · 1" in text and "Field · 0" in text and "No one is in the field today." in text
+    beach = text.split('id="of-scene-leave"', 1)[1].split("</section>", 1)[0]
     assert f'data-id="{enc}"' in beach                                         # still pokable on the beach
+    screen = text.split('class="of-screen"', 1)[1].split("</div>", 1)[0]
+    assert f'data-id="{adm}"' in screen and 'data-movable="0"' in screen
     assert text.count(f'data-id="{enc}"') == 1
+
+
+def test_move_endpoint(app_mod, viewer):
+    q = of.join(999)
+    before = _counts(app_mod)
+    assert viewer.post("/office/move", content=json.dumps({"spot": "conference"}), headers=JSON).status_code == 200
+    assert viewer.post("/office/move", content=json.dumps({"spot": "pantry"}), headers=JSON).status_code == 429
+    assert viewer.post("/office/move", content=json.dumps({"spot": "beach"}), headers=JSON).status_code == 400
+    assert [e["spot"] for e in _drain(q) if e["type"] == "move"] == ["conference"]
+    page = viewer.get("/office").text                                           # a reload keeps the walk
+    conf = page.split('data-spot="conference"', 1)[1].split('data-spot="desks"', 1)[0]
+    assert 'data-name=' in conf
+    assert _counts(app_mod) == before
 
 
 def test_today_extras_reads_the_room_breaks_and_shared_birthdays(app_mod):
@@ -166,9 +209,3 @@ def test_today_extras_reads_the_room_breaks_and_shared_birthdays(app_mod):
         assert encoder not in of.today_extras(conn, viewer, datetime(2026, 10, 20, 10, 30))["birthdays"]   # not shared
     finally:
         conn.close()
-
-
-def test_own_team_comes_first():
-    pods = [{"team": "A"}, {"team": "B"}, {"team": "C"}]
-    assert [p["team"] for p in of.first_pods(pods, "C")] == ["C", "A", "B"]
-    assert [p["team"] for p in of.first_pods(pods, None)] == ["A", "B", "C"]

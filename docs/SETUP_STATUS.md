@@ -1,3 +1,15 @@
+## Office scenes: candidate 10.74 — December 4, 2026
+
+Owner asked (Dec 4) for one office where companions walk instead of a desk per person, with places: office
+(conference room, pantry, desks), a field view and an on-leave view. Owner decisions: people working from
+home appear on a video-call screen in the office; day off goes to the leave scene; offline companions do not
+walk and stay where they are; people can walk their own companion to another spot (included now). Candidate
+**10.74** on `claude/fervent-cannon-o9i9ex`: see CHANGELOG 10.74. Walking runs in each browser; the server only
+broadcasts a person's chosen spot (memory only, `POST /office/move`). No schema change. Tests:
+`tests/test_office_floor.py`, `tests/test_office_floor_browser.py` (two phone-sized browsers: tabs, bubble,
+poke, wave, walking yourself to the pantry).
+Next: owner reviews; release only on owner instruction.
+
 ## Intake sorting stage 1: candidate 10.73 — December 4, 2026
 
 Owner said "execute" (release 10.72, then build stage 1). Stage 1 of
@@ -24,7 +36,7 @@ Owner answered plan decisions 1, 2, 3 and 5 (recorded in the plan); routing (4) 
 Main took 10.71 (office floor, PR #668); this candidate became **10.72** after merging main.
 Owner said "execute" (Dec 4): release 10.72 once CI passes, then build stage 1.
 
-## Office floor (virtual office): candidate 10.71 — December 4, 2026
+## Office floor (virtual office): 10.71 live — December 4, 2026
 
 Owner asked for a 2D office where people can poke and talk. Owner decisions (Dec 4): online status always
 shown, with no way to turn it off; free text plus preset reactions; chat not recorded. Candidate **10.71** on
@@ -36,7 +48,9 @@ on desktop, pinned to the bottom on phones. Outside scenes from today's basic st
 beach (leave), homes (WFH), park (off). Tap card (poke, wave, high-five); conference room lit for the current
 booking; approved breaks in the pantry as "On a break"; shared birthdays get a hat; own team first; day/night.
 No schema change. Tests: `tests/test_office_floor.py`, `tests/test_office_floor_browser.py` (two browsers).
-Next: owner reviews; release only on owner instruction. Later ideas, not built: companions walking between spots, pinch-zoom map, voice.
+Released Dec 4 on owner instruction: PR #668 merged as 11dedda; deploy run 47286468726 passed checks,
+secured a fresh verified live backup, and the live /login check showed v10.71. Open for the owner: approved
+wellness breaks show to everyone as "On a break" (before, only chiefs saw breaks). Superseded by 10.74 scenes.
 
 ## Monthly scanned logbook: candidate 10.70 — December 4, 2026
 

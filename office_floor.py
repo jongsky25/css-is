@@ -1,5 +1,5 @@
-"""The virtual office floor (/office): everyone's companion at a desk, who is online,
-pokes and short chat bubbles.
+"""The virtual office (/office): everyone's companion in one of three scenes (office, field,
+leave), who is online, pokes, short chat bubbles and walking to another office spot.
 
 Owner decisions (Dec 4, 2026): online status is always shown, with no way to turn it
 off; chat is free text plus preset reactions and is NOT recorded. So everything here
@@ -13,6 +13,7 @@ Only correct with one uvicorn worker, which is the project's required run mode
 from __future__ import annotations
 
 import asyncio
+import math
 import time
 import unicodedata
 
@@ -132,7 +133,7 @@ def poke(from_id: int, to_id: int, kind: str = "poke") -> str | None:
 
 
 def floor(conn) -> list[dict]:
-    """Every active account with its companion, for the page's desks. No emails."""
+    """Every active account with its companion, for the scenes. No emails."""
     import storage as st
     rows = conn.execute(
         "SELECT a.id, a.avatar_kind, a.avatar_name, a.avatar_last_care_at, a.nickname, "
@@ -160,42 +161,96 @@ def floor(conn) -> list[dict]:
     return out
 
 
-# Where today's basic colleague status puts a companion. "onsite" and "unknown" stay at
-# the desk; the rest go outside and leave an empty chair behind.
-ZONES = (
-    {"key": "field", "label": "Field site", "note": "In the field today"},
-    {"key": "leave", "label": "Beach", "note": "On leave"},
-    {"key": "wfh", "label": "Homes", "note": "Working from home"},
-    {"key": "off", "label": "Park", "note": "Off today"},
+# Scenes (Dec 4, 2026 owner decision): one shared office instead of a desk per person,
+# plus a field scene and a leave scene. Today's basic colleague status picks the scene
+# and the starting spot; an online person can walk their companion to another office spot.
+SCENES = (
+    {"key": "office", "label": "Office"},
+    {"key": "field", "label": "Field", "note": "In the field today"},
+    {"key": "leave", "label": "On leave", "note": "On leave or off today"},
 )
-ZONE_KEYS = {z["key"] for z in ZONES}
-AWAY_SIGN = {"field": "📋", "leave": "🏖️", "wfh": "🏠", "off": "🌳"}
+SPOTS = {"office": ("conference", "desks", "screen", "lounge", "pantry"), "field": ("site",), "leave": ("beach",)}
+SPOT_LABELS = {"desks": "Desks", "conference": "Conference room", "pantry": "Pantry", "lounge": "Lounge",
+               "screen": "Video call", "site": "Field site", "beach": "Beach"}
+MOVE_SPOTS = ("desks", "conference", "pantry", "lounge")     # where a person may walk their companion
+MOVE_GAP_SECONDS = 3.0
+
+# status -> (scene, spot, label)
+_PLACES = {"field": ("field", "site", "In the field"), "leave": ("leave", "beach", "On leave"),
+           "off": ("leave", "beach", "Off today"), "wfh": ("office", "screen", "Working from home"),
+           "onsite": ("office", "desks", "In the office")}
+
+_spot: dict[int, str] = {}                   # user id -> office spot they walked to (memory only)
+_last_move: dict[int, float] = {}
 
 
-WHERE_LABELS = {"desk": "", "pantry": "On a break", "field": "In the field", "leave": "On leave",
-                "wfh": "Working from home", "off": "Off today"}
-AWAY_SIGN["pantry"] = "☕"
+def move(user_id: int, spot: str) -> str | None:
+    """Walk the person's companion to another office spot. Kept in memory while they are online."""
+    if spot not in MOVE_SPOTS:
+        return "spot"
+    now = _now()
+    if now - _last_move.get(user_id, -1e9) < MOVE_GAP_SECONDS:
+        return "too_fast"
+    _last_move[user_id] = now
+    _spot[user_id] = spot
+    _publish({"type": "move", "id": user_id, "spot": spot})
+    return None
 
 
-def place(people: list[dict], statuses: dict[int, str], extras: dict | None = None) -> list[dict]:
-    """Stamp each person with where they are now ('desk', 'pantry' or a zone key) and whether
-    it is their birthday. `statuses` is storage.colleague_status_for, so the admin's
-    colleague-status scope still applies; `extras` is today_extras()."""
-    extras = extras or {}
+def moved() -> dict[int, str]:
+    """Spots people walked to, for those still online; an offline companion goes back to its place."""
+    now = _now()
+    return {uid: spot for uid, spot in _spot.items() if uid in _in_room or is_online(uid, now)}
+
+
+def place(people: list[dict], statuses: dict[int, str], extras: dict | None = None,
+          walked: dict[int, str] | None = None) -> list[dict]:
+    """Stamp each person with their scene, spot ('home' is where they return to), status label
+    and birthday. `statuses` is storage.colleague_status_for, so the admin's colleague-status
+    scope still applies; `extras` is today_extras(); `walked` is moved()."""
+    extras, walked = extras or {}, walked or {}
     breaks, birthdays = extras.get("breaks", set()), extras.get("birthdays", set())
     for p in people:
-        state = statuses.get(p["id"], "unknown")
-        p["where"] = state if state in ZONE_KEYS else "desk"
-        if p["where"] == "desk" and p["id"] in breaks:
-            p["where"] = "pantry"
-        if state == "onsite":
-            p["status"] = "In the office"
-        else:
-            p["status"] = WHERE_LABELS.get(p["where"], "")
-        if p["where"] == "pantry":
-            p["status"] = "On a break"
+        scene, spot, label = _PLACES.get(statuses.get(p["id"], "unknown"), ("office", "desks", ""))
+        if spot == "desks" and p["id"] in breaks:
+            spot, label = "pantry", "On a break"
+        p["scene"], p["home"], p["status"] = scene, spot, label
+        p["movable"] = scene == "office" and spot != "screen"
+        p["spot"] = walked.get(p["id"], spot) if p["movable"] else spot
         p["birthday"] = p["id"] in birthdays
     return people
+
+
+def _jitter(uid: int, salt: int) -> float:
+    return ((uid * 2654435761 + salt * 40503) % 1000) / 1000 - .5
+
+
+def arrange(people: list[dict]) -> list[dict]:
+    """Starting positions (percent of the spot, feet at x/y) on a loose grid, so a crowd
+    spreads out instead of stacking. Browsers take over from here."""
+    groups: dict[tuple[str, str], list[dict]] = {}
+    for p in people:
+        groups.setdefault((p["scene"], p["spot"]), []).append(p)
+    for group in groups.values():
+        n = len(group)
+        cols = max(1, math.ceil(math.sqrt(n * 1.6)))
+        rows = math.ceil(n / cols)
+        for i, p in enumerate(group):
+            c, r = i % cols, i // cols
+            x = 10 + 80 * (c + .5 + _jitter(p["id"], 1) * .5) / cols
+            y = 52 + 44 * (r + .5 + _jitter(p["id"], 2) * .4) / rows
+            p["x"], p["y"] = round(x, 1), round(y, 1)
+    return people
+
+
+def scenes(people: list[dict]) -> list[dict]:
+    """The three scenes with the people at each spot."""
+    out = []
+    for sc in SCENES:
+        here = [p for p in people if p.get("scene") == sc["key"]]
+        out.append({**sc, "count": len(here),
+                    "spots": {s: [p for p in here if p["spot"] == s] for s in SPOTS[sc["key"]]}})
+    return out
 
 
 def today_extras(conn, viewer_id: int, now) -> dict:
@@ -240,32 +295,7 @@ def today_extras(conn, viewer_id: int, now) -> dict:
     return out
 
 
-def first_pods(pods_list: list[dict], viewer_team: str | None) -> list[dict]:
-    """The viewer's own team pod first; the rest keep their order."""
-    mine = [p for p in pods_list if p["team"] == viewer_team]
-    return mine + [p for p in pods_list if p["team"] != viewer_team]
-
-
-def zones(people: list[dict]) -> list[dict]:
-    """The outside areas with the people in each. Field site and beach always show; homes
-    and the park only when someone is there."""
-    out = []
-    for z in ZONES:
-        here = [p for p in people if p.get("where") == z["key"]]
-        if here or z["key"] in ("field", "leave"):
-            out.append({**z, "people": here})
-    return out
-
-
-def pods(people: list[dict]) -> list[dict]:
-    """Group desks into team pods, biggest team first; the general 'Office' pod last."""
-    groups: dict[str, list[dict]] = {}
-    for p in people:
-        groups.setdefault(p["team"], []).append(p)
-    order = sorted(groups, key=lambda t: (t == "Office", -len(groups[t]), t.lower()))
-    return [{"team": t, "people": groups[t]} for t in order]
-
-
 def reset() -> None:
     """Tests only."""
     _last_seen.clear(); _in_room.clear(); _subs.clear(); _last_say.clear(); _last_poke.clear()
+    _spot.clear(); _last_move.clear()
