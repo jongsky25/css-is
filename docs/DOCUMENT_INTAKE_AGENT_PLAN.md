@@ -1,6 +1,6 @@
 # Intake sorting agent — master plan (draft, December 4, 2026)
 
-Status: plan only, for owner review. Nothing below is built. Evidence:
+Status: plan agreed except routing (decision 4). Nothing below is built. Evidence:
 [intake review](DOCUMENT_INTAKE_REVIEW_2026_12_04.md) (551 items, none processed).
 
 ## Goal
@@ -18,14 +18,14 @@ seconds instead of reading every item.
    and a confidence level.
 3. Rules first, AI second. Most sorting works from patterns already in the mail; AI is
    used only where rules are unsure, so the agent still works when AI is down or capped.
-4. Everything it sets aside can be brought back in one step.
+4. Everything it dismisses can be brought back in one step.
 5. Every correction a person makes is recorded and used to improve the rules.
 
 ## Stages
 
 ### Stage 1 — Clean the stream (no AI)
 
-1. Noise filter. Set aside, with the reason shown: Office Connect's own emails
+1. Noise filter. Dismissed automatically, with the matching rule as the reason: Office Connect's own emails
    (relay failure reports, approval emails), Google Drive/Docs/Calendar notices,
    system maintenance notices, auto-replies and promotions. The rule list is
    editable by workflow administrators.
@@ -50,8 +50,8 @@ seconds instead of reading every item.
 
 ### Stage 3 — Sorted queue
 
-9. The queue opens in lanes: Due soon, For action, Invitations, For information,
-   Set aside. Each card shows the suggested labels and evidence.
+9. The queue opens in lanes: Due soon, For action, Invitations, For information;
+   auto-dismissed items stay under Dismissed. Each card shows the suggested labels and evidence.
 10. One tap confirms all suggestions on an item; "For information" items can be
     confirmed in bulk.
 11. Optional daily digest (bell, Telegram or email) of new action items and deadlines.
@@ -77,15 +77,19 @@ seconds instead of reading every item.
 17. Each stage is tested offline against a read-only copy of the live queue before
     release; only counts are recorded.
 
-## Owner decisions needed
+## Owner decisions (December 4, 2026)
 
-1. Set-aside items: a separate "Set aside" lane (recommended) or straight to Dismissed?
-2. "For information" mail: register with a number, or only acknowledge?
-3. AI and privacy: free-tier AI providers may use submitted text to improve their
-   models. Options: send only subject and sender; use a paid tier that does not;
-   or no AI on email content. This is a Data Privacy Act question for the office.
-4. Routing: who leads which topics (a short division-by-topic list).
-5. Gmail thread ID: approve the Apps Script change for exact conversation grouping.
+1. Noise goes straight to Dismissed, with the rule that matched as the reason, and can
+   be returned to the queue.
+2. "For information" mail is registered with a number like any other document.
+3. AI: the free tier is acceptable for simple work (labels, short summaries); harder
+   work (long documents, request extraction, routing when unsure) uses a paid tier.
+   The paid provider and key are chosen at stage 5.
+4. Routing: open. Proposal: draft the topic-to-division list from the interim structure
+   ([BLHSD_INTERIM_STRUCTURE_2026.md](org/BLHSD_INTERIM_STRUCTURE_2026.md)) for the
+   owner to correct.
+5. Gmail thread ID: approved. The importer script change ships with stage 1; the owner
+   pastes it into Apps Script.
 
 ## Build order
 
@@ -94,6 +98,6 @@ One release per step, each with tests and an offline check against the queue cop
 1. Stage 1 (noise filter, conversation grouping by subject, repeated attachments).
 2. Stage 2 (type, action, references, dates).
 3. Stage 3 (lanes and one-tap confirm).
-4. Stage 4 (routing), after decision 4.
-5. Stage 5 (AI), after decision 3.
+4. Stage 4 (routing), after the topic list is confirmed.
+5. Stage 5 (AI), after the paid provider is chosen.
 6. Stage 6 (learning report) alongside stages 2–5.
