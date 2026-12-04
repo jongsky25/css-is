@@ -1,3 +1,16 @@
+## Intake queue bulk clear: candidate 10.72 — December 4, 2026
+
+Read-only look at the live intake queue (backup snapshot copied to temporary storage, not run,
+deleted): 551 items, all still waiting, none registered; about 80 are noise and half are replies
+in the same conversations. Findings: [DOCUMENT_INTAKE_REVIEW_2026_12_04.md](DOCUMENT_INTAKE_REVIEW_2026_12_04.md).
+Owner chose bulk dismiss (not purge). Candidate **10.72** on `claude/sleepy-newton-rqeejp` (PR #667):
+Intake settings → "Clear the queue" dismisses every open, unfiled item (optionally only those found
+before a date) with a reason, and "Return them to Waiting" restores the last batch. No schema change.
+Agent master plan for owner review: [DOCUMENT_INTAKE_AGENT_PLAN.md](DOCUMENT_INTAKE_AGENT_PLAN.md).
+Owner answered plan decisions 1, 2, 3 and 5 (recorded in the plan); routing (4) list accepted with corrections (FOI focal person first; DPO/JOAS to AU); owner wants an admin page to manage keywords (planned with stage 4).
+Main took 10.71 (office floor, PR #668); this candidate became **10.72** after merging main.
+Owner said "execute" (Dec 4): release 10.72 once CI passes, then build stage 1.
+
 ## Office floor (virtual office): candidate 10.71 — December 4, 2026
 
 Owner asked for a 2D office where people can poke and talk. Owner decisions (Dec 4): online status always

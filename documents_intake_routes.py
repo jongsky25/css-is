@@ -88,8 +88,28 @@ def make_router(templates,get_conn):
             user=intake.reviewer(conn,request.state.user)
             d.require(p.has_role(conn,user,'workflow_admin'))
             return render(request,conn,'intake_settings',config=intake.settings(conn),
-                          gmail=gmail_settings.settings(conn),records_accounts=gmail_settings.records_accounts(conn))
+                          gmail=gmail_settings.settings(conn),records_accounts=gmail_settings.records_accounts(conn),
+                          bulk=intake.bulk_status(conn,user))
         except p.Denied as exc: return HTMLResponse(str(exc),status_code=403)
+        finally: conn.close()
+
+    @router.post('/documents/intake/clear')
+    async def clear_queue(request:Request):
+        conn=get_conn()
+        try:
+            data=await posted(request)
+            if data.get('action')=='restore':
+                count=intake.bulk_restore(conn,request.state.user,data.get('event_id','0'))
+                return RedirectResponse('/documents/intake/settings?restored=%d#clear'%count,status_code=303)
+            count=intake.bulk_dismiss(conn,request.state.user,data.get('reason',''),data.get('before',''),data.get('confirm',''))
+            return RedirectResponse('/documents/intake/settings?cleared=%d#clear'%count,status_code=303)
+        except p.Denied as exc:
+            return HTMLResponse(str(exc),status_code=403)
+        except (ValueError,d.Conflict) as exc:
+            user=intake.reviewer(conn,request.state.user)
+            return render(request,conn,'intake_settings',409 if isinstance(exc,d.Conflict) else 400,config=intake.settings(conn),
+                          gmail=gmail_settings.settings(conn),records_accounts=gmail_settings.records_accounts(conn),
+                          bulk=intake.bulk_status(conn,user),clear_error=str(exc))
         finally: conn.close()
 
     @router.post('/documents/intake/settings')
@@ -119,7 +139,7 @@ def make_router(templates,get_conn):
             values={key:data.get(key,'') for key in ('mailbox','actor_id','enabled')}
             return render(request,conn,'intake_settings',400,config=intake.settings(conn),
                           gmail=gmail_settings.settings(conn),records_accounts=gmail_settings.records_accounts(conn),
-                          gmail_values=values,error=str(exc))
+                          gmail_values=values,error=str(exc),bulk=intake.bulk_status(conn,request.state.user))
         finally: conn.close()
 
     @router.post('/documents/intake/sync')
