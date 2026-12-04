@@ -1,5 +1,5 @@
 {
- "status": "Draft for owner correction, December 4, 2026. Source: BLHSD_INTERIM_STRUCTURE_2026.md. Keywords are matched case-insensitively against subject and body; the first unit with the most matches is suggested, and a person confirms.",
+ "status": "Owner-reviewed draft (FOI and AU confirmed), December 4, 2026. Source: BLHSD_INTERIM_STRUCTURE_2026.md. Keywords are matched case-insensitively against subject and body; the first unit with the most matches is suggested, and a person confirms.",
  "units": [
   {
    "unit": "Section 1",
@@ -196,10 +196,7 @@
     "management brief",
     "accomplishment report",
     "commitments",
-    "priority initiative",
-    "eFOI",
-    "FOI-REQ",
-    "freedom of information"
+    "priority initiative"
    ]
   },
   {
@@ -227,5 +224,17 @@
    ]
   }
  ],
- "fallback": "No confident match: leave the division empty for the records officer to choose."
+ "fallback": "No confident match: leave the division empty for the records officer to choose.",
+ "special": [
+  {
+   "rule": "FOI requests",
+   "keywords": [
+    "eFOI",
+    "FOI-REQ",
+    "freedom of information"
+   ],
+   "route": "First to the bureau's FOI focal person (chosen in the app's directory, not named here), then also suggest the section whose topic matches the data being asked for.",
+   "decided": "Owner, December 4, 2026"
+  }
+ ]
 }

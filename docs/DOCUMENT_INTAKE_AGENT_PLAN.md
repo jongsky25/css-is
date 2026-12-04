@@ -60,21 +60,27 @@ seconds instead of reading every item.
 
 12. Suggested division and lead from the sender, topic (focus areas), DTRAK record
     and past registrations of similar mail. Director-first items follow existing rules.
+    FOI requests are suggested to the FOI focal person first, plus the topic's section.
+13. Routing keywords page (owner request, December 4): workflow administrators add,
+    remove and move keywords per unit and set the FOI focal person, seeded from the
+    draft list. It shows how often each keyword matched and how often people changed
+    the suggestion, and lets them try a subject line to see where it would go. Every
+    change is audited and can be undone.
 
 ### Stage 5 — AI layer
 
-13. Uses the existing AI service (Gemini, Groq fallback, daily budget caps, graceful
+14. Uses the existing AI service (Gemini, Groq fallback, daily budget caps, graceful
     fallback). For items the rules could not label confidently: a two-line summary,
     type, action, division and requests, each with a quoted source passage.
-14. Volume is about 14 emails a working day, well within free-tier limits.
+15. Volume is about 14 emails a working day, well within free-tier limits.
 
 ### Stage 6 — Learn and measure
 
-15. Record each suggestion and the person's final value. A monthly report shows
+16. Record each suggestion and the person's final value. A monthly report shows
     accuracy by label and the rules that are most often corrected.
-16. Measures: share of items correctly set aside or labelled, time from arrival to
+17. Measures: share of items correctly dismissed or labelled, time from arrival to
     registration, queue size at day end.
-17. Each stage is tested offline against a read-only copy of the live queue before
+18. Each stage is tested offline against a read-only copy of the live queue before
     release; only counts are recorded.
 
 ## Owner decisions (December 4, 2026)
@@ -91,6 +97,9 @@ seconds instead of reading every item.
    about half matched a unit, mostly Sections 3–5 and the AU; the rest were noise or had
    their content only in attachments, which stages 2 and 5 will read. "attendance" was
    dropped as a keyword because invitations use it.
+   Owner corrections: FOI requests go first to the FOI focal person (set in the app, not
+   named in tracked files), then to the section whose topic matches the data asked for;
+   personnel orders (DPO) and JOAS go to the AU. The list is accepted for now.
 5. Gmail thread ID: approved. The importer script change ships with stage 1; the owner
    pastes it into Apps Script.
 
@@ -101,6 +110,6 @@ One release per step, each with tests and an offline check against the queue cop
 1. Stage 1 (noise filter, conversation grouping by subject, repeated attachments).
 2. Stage 2 (type, action, references, dates).
 3. Stage 3 (lanes and one-tap confirm).
-4. Stage 4 (routing), after the topic list is confirmed.
+4. Stage 4 (routing and the routing keywords page).
 5. Stage 5 (AI), after the paid provider is chosen.
 6. Stage 6 (learning report) alongside stages 2–5.

@@ -7,7 +7,7 @@ Owner chose bulk dismiss (not purge). Candidate **10.71** on `claude/sleepy-newt
 Intake settings → "Clear the queue" dismisses every open, unfiled item (optionally only those found
 before a date) with a reason, and "Return them to Waiting" restores the last batch. No schema change.
 Agent master plan for owner review: [DOCUMENT_INTAKE_AGENT_PLAN.md](DOCUMENT_INTAKE_AGENT_PLAN.md).
-Owner answered plan decisions 1, 2, 3 and 5 (recorded in the plan); routing (4) drafted in docs/org/intake_routing_draft_2026.json for owner corrections.
+Owner answered plan decisions 1, 2, 3 and 5 (recorded in the plan); routing (4) list accepted with corrections (FOI focal person first; DPO/JOAS to AU); owner wants an admin page to manage keywords (planned with stage 4).
 Next: CI; release on owner instruction; then build stage 1.
 
 ## Monthly scanned logbook: candidate 10.70 — December 4, 2026
