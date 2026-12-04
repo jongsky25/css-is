@@ -174,6 +174,7 @@ function gdiImportOne_(config,candidate) {
     receipt.payload={mailbox:receipt.mailbox,message_id:receipt.message_id,subject:pinned.subject,
       sender:pinned.sender,received_at:pinned.received_at,attachments:attachments};
     if(!attachments.length)receipt.payload.body_text=gdiBodyText_(receipt.message_id);
+    if(pinned.thread_id)receipt.payload.thread_id=pinned.thread_id;
     gdiSaveReceipt_(saved.id,receipt); // pin exact request before HTTP
   }
   if(!gdiReceivedEligible_(config,Date.parse(pinned.received_at)))throw new Error('gmail_outside_current_day');

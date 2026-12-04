@@ -156,10 +156,14 @@ def stage_email(conn, actor, payload, digest):
         if index==0: primary=iid
     conn.execute('UPDATE document_intake_email SET primary_intake_id=? WHERE id=?',(primary,eid))
     event(conn,None,actor,'gmail_queued',{'intake_id':primary,'message_id':payload['message_id'],'attachment_count':len(payload['attachments'])})
+    import documents_intake_sort as sorting
+    sorting.on_staged(conn,actor,eid,payload.get('thread_id',''))
     return {'intake_id':primary,'state':'queued','duplicate':False}
 
 
-QUEUE_VISIBLE="""i.email_primary=1 AND (i.document_id IS NULL OR (d.canonical_id IS NULL AND
+QUEUE_VISIBLE="""i.email_primary=1 AND NOT (i.state IN ('waiting','attention') AND EXISTS(SELECT 1 FROM document_intake_email reply
+        JOIN document_intake_email head ON head.id=reply.thread_head_id JOIN document_intake hi ON hi.id=head.primary_intake_id
+        WHERE reply.id=i.email_id AND hi.state IN ('waiting','attention') AND hi.document_id IS NULL)) AND (i.document_id IS NULL OR (d.canonical_id IS NULL AND
         (d.visibility<>'restricted' OR EXISTS(SELECT 1 FROM document_access a WHERE a.document_id=d.id AND a.user_id=:viewer))))"""
 
 
@@ -215,6 +219,8 @@ def list_page(conn, user, state='waiting', page=1, review='all', *, now=None, qu
     params={'viewer':user['id'],'state':state,'offset':(page-1)*30,'now':now or tz.now_iso(),'query':queue_query(query)}
     items=rows(conn,'''SELECT i.id,i.original_name,i.discovered_at,i.state,i.revision,i.claimed_by,
         i.claim_until,i.document_id,i.filing_state,i.filing_attempts,i.filing_next_at,i.filing_last_at,i.filing_blocked,i.error,i.email_id,e.subject AS email_subject,u.username AS reviewer,
+        (SELECT COUNT(*) FROM document_intake_email r JOIN document_intake ri ON ri.id=r.primary_intake_id
+            WHERE r.thread_head_id=i.email_id AND ri.state IN ('waiting','attention')) AS reply_count,
         (SELECT COUNT(*) FROM document_intake sibling WHERE sibling.email_id=i.email_id
             AND sibling.filing_state IN ('pending','running','error')) AS filing_remaining,
         (SELECT COUNT(*) FROM document_intake sibling WHERE sibling.email_id=i.email_id
@@ -331,6 +337,8 @@ def requeue(conn,user,item_id,revision):
         if item['email_id']:
             conn.execute("UPDATE document_intake SET state='waiting',error='',revision=revision+1 WHERE email_id=? AND id<>?",(item['email_id'],item_id))
         event(conn,None,user,'intake_restored',{'intake_id':item_id})
+        import documents_intake_sort as sorting
+        sorting.follow_head(conn,user,item['email_id'],'restored')
 
 
 BULK_OPEN="""state IN ('waiting','attention') AND document_id IS NULL AND filing_state='none'"""
@@ -346,7 +354,9 @@ def bulk_status(conn,user):
     """Counts for the bulk clear form and the latest batch that can still be restored."""
     _bulk_admin(conn,user)
     open_count=conn.execute('SELECT COUNT(*) FROM document_intake WHERE email_primary=1 AND '+BULK_OPEN).fetchone()[0]
-    return {'open':open_count,'last':_last_batch(conn)}
+    import documents_intake_sort as sorting
+    return {'open':open_count,'last':_last_batch(conn),'autosort':sorting.enabled(conn),
+            'rules':[label for _,label,_,_ in sorting.NOISE_RULES]}
 
 
 def _last_batch(conn):
@@ -423,6 +433,9 @@ def save(conn,user,item_id,revision,fields,action='save'):
             conn.execute('UPDATE document_intake SET state=?,error=?,revision=revision+1 WHERE email_id=? AND id<>?',
                          (state,note,item['email_id'],item_id))
         event(conn,None,user,'intake_'+action,{'intake_id':item_id,'reason':note})
+        if state=='dismissed' and item['email_primary']:
+            import documents_intake_sort as sorting
+            sorting.follow_head(conn,user,item['email_id'],'dismissed')
     return get(conn,user,item_id)
 
 
@@ -537,6 +550,8 @@ def register(conn,user,item_id,revision,fields,attachments=(),adapter=None):
             conn.execute('''INSERT INTO document_email_import(mailbox,message_id,payload_hash,document_id,received_at,attachments_json,created_at)
                 VALUES (?,?,?,?,?,?,?)''',(email['mailbox'],email['message_id'],email['payload_hash'],doc['id'],email['received_at'],email['attachments_json'],tz.now_iso()))
             event(conn,doc['id'],user,'gmail_imported',{'message_id':email['message_id'],'attachment_count':len(prior['email_files'])})
+            import documents_intake_sort as sorting
+            sorting.follow_head(conn,user,email['id'],'registered',doc['number'])
         event(conn,doc['id'],user,'intake_confirmed',{'intake_ids':[i['id'] for i in items],'director_first':doc['direction']=='IN'})
         return d.raw(conn,doc['id'])
 

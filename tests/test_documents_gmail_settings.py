@@ -189,3 +189,68 @@ def test_http_clear_queue_and_restore(app_mod, admin, viewer, monkeypatch):
         c.executemany('INSERT INTO app_setting(key,value) VALUES (?,?)', original.items())
         c.commit()
         c.close()
+
+
+def test_http_automatic_sorting_controls(app_mod, admin, viewer, monkeypatch):
+    from test_documents_routes import token
+    import documents_intake_sort as sorting
+    c = st.connect(app_mod.DB)
+    user = st.get_admin_user(c, 'admin@test.local')
+    original = dict(c.execute("SELECT key,value FROM app_setting WHERE key LIKE 'documents.%'"))
+    url = '/documents/intake/settings'
+    try:
+        for role in ('records','workflow_admin'):
+            c.execute('INSERT INTO document_role_grant(user_id,role,created_at) VALUES (?,?,?)', (user['id'],role,'sort-test'))
+        c.commit()
+        st.set_setting(c, 'documents.enabled', '1')
+        ready(c, user, monkeypatch)
+        page = admin.get(url)
+        assert page.status_code == 200 and 'Automatic sorting is <strong>on</strong>' in page.text
+        csrf = token(page)
+        assert viewer.post('/documents/intake/sort', data={'csrf':csrf,'action':'off'}).status_code == 403
+        off = admin.post('/documents/intake/sort', data={'csrf':csrf,'action':'off'})
+        assert off.status_code == 200 and 'Automatic sorting is <strong>off</strong>' in off.text
+        assert not sorting.enabled(c)
+        done = admin.post('/documents/intake/sort', data={'csrf':csrf,'action':'sort'})
+        assert done.status_code == 200 and 'Sorted the queue: 0 dismissed' in done.text
+    finally:
+        c.execute("DELETE FROM document_role_grant WHERE created_at='sort-test'")
+        c.execute("DELETE FROM app_setting WHERE key LIKE 'documents.%'")
+        c.executemany('INSERT INTO app_setting(key,value) VALUES (?,?)', original.items())
+        c.commit()
+        c.close()
+
+
+def test_http_review_page_lists_conversation_replies(app_mod, admin, monkeypatch):
+    from test_documents_routes import token
+    c = st.connect(app_mod.DB)
+    user = st.get_admin_user(c, 'admin@test.local')
+    original = dict(c.execute("SELECT key,value FROM app_setting WHERE key LIKE 'documents.%'"))
+    try:
+        for role in ('records','workflow_admin'):
+            c.execute('INSERT INTO document_role_grant(user_id,role,created_at) VALUES (?,?,?)', (user['id'],role,'conv-test'))
+        c.commit()
+        st.set_setting(c, 'documents.enabled', '1')
+        ready(c, user, monkeypatch)
+        settings.configure(c, user, fields(user))
+        st.set_setting(c, 'documents.gmail_review_queue_enabled', '1')
+        base = {'mailbox':'office@example.test','sender':'Region <r@example.test>','attachments':[],'body_text':'Hello.'}
+        head = email.ingest(c, {**base,'message_id':'c0ffee01','subject':'Request for inputs on the plan','received_at':'2026-11-02T09:00:00+08:00'})['intake_id']
+        reply = email.ingest(c, {**base,'message_id':'c0ffee02','subject':'Re: Request for inputs on the plan','received_at':'2026-11-03T09:00:00+08:00'})['intake_id']
+        page = admin.get('/documents/intake/%d' % head)
+        assert page.status_code == 200 and 'Replies in this conversation (1)' in page.text
+        child = admin.get('/documents/intake/%d' % reply)
+        assert child.status_code == 200 and 'Review it separately' in child.text
+        queue = admin.get('/documents/intake')
+        assert '1 reply' in queue.text and 'Re: Request for inputs' not in queue.text
+        separated = admin.post('/documents/intake/%d' % reply, data={'csrf':token(child),'revision':'1','action':'separate'})
+        assert separated.status_code == 200 and 'Review it separately' not in separated.text
+    finally:
+        c.execute("UPDATE document_intake_email SET primary_intake_id=NULL,thread_head_id=NULL")
+        c.execute("DELETE FROM document_intake")
+        c.execute("DELETE FROM document_intake_email")
+        c.execute("DELETE FROM document_role_grant WHERE created_at='conv-test'")
+        c.execute("DELETE FROM app_setting WHERE key LIKE 'documents.%'")
+        c.executemany('INSERT INTO app_setting(key,value) VALUES (?,?)', original.items())
+        c.commit()
+        c.close()
