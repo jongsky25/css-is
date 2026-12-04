@@ -18,10 +18,20 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.69"
+APP_VERSION = "10.70"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.70",
+        "date": "December 4, 2026",
+        "summary": "A Logbook page: the scanned office logbook, one Google Drive folder per month.",
+        "changes": [
+            "The new Logbook page lists every month, who is assigned to scan it, and a link to that month's Drive folder.",
+            "The Admin Unit assigns one of its members to each month, up to two months ahead.",
+            "The assigned person is reminded from the 25th and marks the month scanned when done.",
+        ],
+    },
     {
         "version": "10.69",
         "date": "December 3, 2026",

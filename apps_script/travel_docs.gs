@@ -19,12 +19,13 @@ function doPost(e) {
       return reply_(typeof advisoryOperation_ === 'function' ? advisoryOperation_(req) : { ok: false, error: 'advisory_not_installed' });
     }
     switch (req.action) {
-      case 'ping': return reply_({ ok: true, version: 4 });
+      case 'ping': return reply_({ ok: true, version: 5 });
       case 'check_link': return reply_(checkLink_(req));
       case 'generate_doc': return reply_(generateDoc_(req));
       case 'upload_file': return reply_(uploadFile_(req));
       case 'trash_file': return reply_(trashFile_(req));
       case 'share_filing': return reply_(shareFiling_(req));
+      case 'logbook_folder': return reply_(logbookFolder_(req));
       default: return reply_({ ok: false, error: 'unknown_action' });
     }
   } catch (err) { return reply_({ ok: false, error: String(err) }); }
@@ -150,6 +151,52 @@ function shareFiling_(req) {
   const folder = childFolder_(DriveApp.getFolderById(P.getProperty('ROOT_FOLDER_ID')), req.folder_key);
   shareQuietly_(folder, email, 'reader');
   return { ok: true, folder_id: folder.getId() };
+}
+
+// Version 5. Monthly scanned logbook (docs/LOGBOOK_PLAN.md): one folder per month in ROOT/Logbook. The readers
+// (every office account) can view the whole Logbook folder; the editors (the month's assignee and the Admin Unit)
+// can add scans to that month's folder. Access is only ever added, never removed. Office-domain addresses only;
+// Google sends no email. The month's folder is found by its description, so renaming it in Drive is harmless.
+function logbookFolder_(req) {
+  const month = String(req.month || '');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return { ok: false, error: 'bad_folder' };
+  const domain = '@' + String(P.getProperty('ALLOWED_DOMAIN')).toLowerCase();
+  const pick = function (list) {
+    return (list || []).slice(0, 300).map(function (a) { return String(a || '').trim().toLowerCase(); })
+      .filter(function (a) { return /^[^@\s]+@[^@\s]+$/.test(a) && a.endsWith(domain); });
+  };
+  const parent = childFolder_(DriveApp.getFolderById(P.getProperty('ROOT_FOLDER_ID')), 'Logbook');
+  let folder = null;
+  const it = parent.getFolders();
+  while (it.hasNext()) { const f = it.next(); if (f.getDescription() === 'logbook=' + month) { folder = f; break; } }
+  if (!folder) {
+    const name = String(req.name || month).replace(/[^A-Za-z0-9 -]/g, '').slice(0, 40) || month;
+    folder = parent.createFolder(name);
+    folder.setDescription('logbook=' + month);
+  }
+  logbookGrant_(parent, pick(req.readers), 'reader');
+  logbookGrant_(folder, pick(req.editors), 'writer');
+  let count = 0; const files = folder.getFiles(); while (files.hasNext()) { files.next(); count++; }
+  return { ok: true, folder_id: folder.getId(), url: folder.getUrl(), count: count };
+}
+
+function logbookGrant_(item, people, role) {
+  if (!people.length) return;
+  const have = {};
+  let pageToken = null;
+  do {
+    const page = Drive.Permissions.list(item.getId(), { fields: 'nextPageToken,permissions(type,role,emailAddress)',
+                                                        supportsAllDrives: true, pageToken: pageToken || undefined });
+    (page.permissions || []).forEach(function (p) {
+      if (p.type === 'user' && p.emailAddress) have[String(p.emailAddress).toLowerCase()] = p.role;
+    });
+    pageToken = page.nextPageToken;
+  } while (pageToken);
+  people.forEach(function (e) {
+    const r = have[e];
+    if (r === 'owner' || r === 'organizer' || r === 'fileOrganizer' || r === 'writer' || r === role) return;
+    shareQuietly_(item, e, role);
+  });
 }
 
 function underRoot_(item, rootId) {

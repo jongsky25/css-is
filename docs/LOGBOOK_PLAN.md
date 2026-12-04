@@ -21,13 +21,24 @@ Preview App in iPhone." The owner said "ok" to a plan first (Dec 3).
    a Logbook folder, not in the app's database. This keeps backups small. No Apps Script change: the
    relay's upload action already exists.
 
-## Decisions needed from the owner
+## Owner decisions (December 4, 2026)
 
-1. Which logbook: the office attendance logbook, the visitors' logbook, or both? Both is one more list on
-   the same page.
-2. Who assigns the person each month: any Administrator, or a named person (for example the
-   Administrative Officer)?
-3. How long should scans be kept (for example 3 years), or kept indefinitely?
+1. Any member of the Admin Unit (Administrative Section) can be assigned. One logbook.
+2. It is a Google Drive folder per month in the existing Google Workspace, not an upload into the app.
+3. A page lists all the months.
+
+## As built (10.70)
+
+1. `/logbook` (Office menu) for every signed-in account: each month, who is assigned, its status and an
+   Open folder link. The current month and the next two are always listed.
+2. Admin Unit members and Administrators assign a member to a month. The relay then makes
+   ROOT/Logbook/`YYYY-MM Month` (relay script version 5, `logbook_folder`): every office account can view
+   the Logbook folder; the assignee and the Admin Unit can add files to the month's folder. Access is only
+   added, never removed. Google sends no sharing emails.
+3. The assignee scans with the phone (Google Drive app: + then Scan) straight into the month's folder,
+   then presses Mark scanned. The bell reminds them from the 25th, and about earlier months not marked.
+4. Retention: the scans stay in Drive and the app never deletes them; the office manages the folder.
+5. Until script version 5 is pasted, assignments save and the page says the folders are waiting.
 
 ## Size
 
