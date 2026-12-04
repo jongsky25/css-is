@@ -1,4 +1,4 @@
-## Office floor (virtual office): candidate 10.71 — December 4, 2026
+## Office floor (virtual office): 10.71 live — December 4, 2026
 
 Owner asked for a 2D office where people can poke and talk. Owner decisions (Dec 4): online status always
 shown, with no way to turn it off; free text plus preset reactions; chat not recorded. Candidate **10.71** on
@@ -10,7 +10,11 @@ on desktop, pinned to the bottom on phones. Outside scenes from today's basic st
 beach (leave), homes (WFH), park (off). Tap card (poke, wave, high-five); conference room lit for the current
 booking; approved breaks in the pantry as "On a break"; shared birthdays get a hat; own team first; day/night.
 No schema change. Tests: `tests/test_office_floor.py`, `tests/test_office_floor_browser.py` (two browsers).
-Next: owner reviews; release only on owner instruction. Later ideas, not built: companions walking between spots, pinch-zoom map, voice.
+Released Dec 4 on owner instruction ("queue on merging once ready"): PR #668 merged as 11dedda; deploy run
+47286468726 passed checks, secured a fresh verified live backup, and the live /login check showed v10.71.
+Open for the owner: approved wellness breaks now show to everyone on the floor as "On a break" (before, only
+chiefs saw breaks); say if that should be hidden. Later ideas, not built: companions walking between spots,
+pinch-zoom map, voice.
 
 ## Monthly scanned logbook: candidate 10.70 — December 4, 2026
 
