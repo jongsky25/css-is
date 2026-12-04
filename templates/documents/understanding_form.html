@@ -18,6 +18,6 @@
 {% for key,label in [('focus_primary','Primary focus area'),('focus_secondary','Secondary focus area (optional)')] %}<label>{{ label }}<select name="{{ key }}"><option value="">Unclassified — needs review</option>{% for value,title in focus_areas.items() %}<option value="{{ value }}" {% if values.get(key)==value %}selected{% endif %}>{{ title }}</option>{% endfor %}</select></label>{% endfor %}
 <label>Focus-area evidence / source location<textarea name="focus_evidence" maxlength="1000">{{ values.get('focus_evidence','') }}</textarea></label>
 <label class="doc-check"><input type="checkbox" name="focus_confirmed" value="yes" {% if values.get('focus_confirmed')=='yes' %}checked{% endif %}> I checked the focus-area classification.</label>
-{% if item is defined and item.suggestions.get('understanding') %}<script type="application/json" id="understanding-initial">{{ item.suggestions.understanding|tojson }}</script>{% endif %}
+{% if item is defined and (item.suggestions.get('understanding') or item.body_understanding) %}<script type="application/json" id="understanding-initial">{{ (item.suggestions.get('understanding') or item.body_understanding)|tojson }}</script>{% endif %}
 </section>
 <script src="/static/js/document-understanding.js?v=10.07" defer></script>

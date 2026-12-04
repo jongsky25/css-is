@@ -34,12 +34,13 @@ Review queue and first Drive check: <strong>{{ 'Ready' if gmail.review_ready els
 </section>
 <section id="sorting">
 <h3>Automatic sorting</h3>
-{% if request.query_params.get('sorted_noise') %}<p role="status">Sorted the queue: {{ request.query_params.get('sorted_noise') }} dismissed as not documents, {{ request.query_params.get('sorted_grouped') }} grouped as replies.</p>{% endif %}
+{% if request.query_params.get('sorted_noise') %}<p role="status">Sorted the queue: {{ request.query_params.get('sorted_noise') }} dismissed as not documents, {{ request.query_params.get('sorted_grouped') }} grouped as replies{% if request.query_params.get('sorted_labelled') %}, {{ request.query_params.get('sorted_labelled') }} labelled{% endif %}.</p>{% endif %}
 {% if request.query_params.get('autosort') %}<p role="status">Automatic sorting is {{ 'on' if request.query_params.get('autosort')=='on' else 'off' }}.</p>{% endif %}
 <p>Automatic sorting is <strong>{{ 'on' if bulk.autosort else 'off' }}</strong>. When on, each new email is checked as it arrives:</p>
 <ol>
 <li>Emails that are not documents are dismissed, with the reason shown under Dismissed: {{ bulk.rules|join(', ') }}. Return any of them to the queue if it was wrong.</li>
-<li>A reply or forward with the same subject as an email still in the queue (within 30 days) is kept with that first email instead of becoming a new item. Registering or dismissing the first email does the same for its replies.</li>
+<li>A reply or forward in the same Gmail conversation (or, for older mail, with the same subject within 30 days) as an email still in the queue is kept with that first email instead of becoming a new item. Registering or dismissing the first email does the same for its replies.</li>
+<li>Every other email is labelled from its subject and text: type, action needed, deadline, references and priority. Empty review fields are filled from these, with the source text shown on the review page. Nothing is registered or assigned automatically.</li>
 </ol>
 <form method="post" action="/documents/intake/sort" class="doc-card"><input type="hidden" name="csrf" value="{{ csrf }}">
 <input type="hidden" name="action" value="{{ 'off' if bulk.autosort else 'on' }}"><button>{{ 'Turn automatic sorting off' if bulk.autosort else 'Turn automatic sorting on' }}</button></form>

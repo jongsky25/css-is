@@ -218,6 +218,8 @@ def install(conn):
         conn.execute('ALTER TABLE document_intake_email ADD COLUMN thread_head_id INTEGER REFERENCES document_intake_email(id)')
     conn.execute('CREATE INDEX IF NOT EXISTS document_intake_email_thread ON document_intake_email(thread_key)')
     conn.execute('CREATE INDEX IF NOT EXISTS document_intake_email_head ON document_intake_email(thread_head_id)')
+    if 'labels_json' not in email_columns:
+        conn.execute("ALTER TABLE document_intake_email ADD COLUMN labels_json TEXT NOT NULL DEFAULT ''")
     intake_columns={row[1] for row in conn.execute('PRAGMA table_info(document_intake)')}
     for name, definition in (
         ('filing_attempts','INTEGER NOT NULL DEFAULT 0'),

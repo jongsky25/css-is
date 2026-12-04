@@ -1,3 +1,15 @@
+## Intake sorting stage 2: candidate 10.74 — December 4, 2026
+
+Live state before this candidate: 10.72 and 10.73 released Dec 4 (owner instruction); Gmail
+scripts updated in Apps Script (preview shows `thread_id`, importer resumed); bulk clear and
+"Sort the queue now" used on the live queue (54 noise, 168 grouped, 406 test-reset). Records and
+workflow administrator grants added in the app (grant page: Documents → Settings → Document role grants).
+Stage 2 of [DOCUMENT_INTAKE_AGENT_PLAN.md](DOCUMENT_INTAKE_AGENT_PLAN.md) built on
+`claude/sleepy-newton-rqeejp`: rule-based labels (type, action, references, deadline, event date,
+priority) with evidence, prefilling empty review fields; request finder reads email bodies.
+Additive schema: `document_intake_email.labels_json`. No Apps Script change.
+Next: release 10.74 on owner instruction; then stage 3 (lanes and one-tap confirm).
+
 ## Intake sorting stage 1: candidate 10.73 — December 4, 2026
 
 Owner said "execute" (release 10.72, then build stage 1). Stage 1 of

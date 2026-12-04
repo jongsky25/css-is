@@ -1,6 +1,6 @@
 # Intake sorting agent — master plan (draft, December 4, 2026)
 
-Status: plan agreed. Stage 1 built in 10.73; later stages not started. Evidence:
+Status: plan agreed. Stage 1 live in 10.73; stage 2 built in 10.74; later stages not started. Evidence:
 [intake review](DOCUMENT_INTAKE_REVIEW_2026_12_04.md) (551 items, none processed).
 
 ## Goal
@@ -42,7 +42,12 @@ Offline check (December 4, read-only copy of the live queue, counts only): of 46
 subject alone, leaving 234 queue items. The Google notifications are comment alerts on
 the shared "2026 Incoming Communications" sheet.
 
-### Stage 2 — Read and label (rules)
+### Stage 2 — Read and label (rules) — built in 10.74
+
+Offline check (December 4, read-only copy, counts only) on the 413 emails left after noise:
+348 typed, 294 with an action, 54 with references, 29 with a deadline, 33 invitations with an
+event date, 22 urgent, 127 with request or focus suggestions from the email body. Labels fill
+only empty review fields and show their source text; attachments are still read by OCR on request.
 
 4. Type from subject tags and wording: Invitation/Notice of meeting, Memorandum,
    Advisory, Order/Circular, Request for inputs or comments, Report, FOI request,
