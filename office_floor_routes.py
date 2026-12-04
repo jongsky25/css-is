@@ -1,0 +1,91 @@
+"""Pages for the virtual office floor (office_floor.py). Chat and pokes are never stored."""
+from __future__ import annotations
+
+import asyncio
+import json
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+
+import office_floor as of
+
+_ERRORS = {"empty": "Type something first.", "too_fast": "A moment, please.",
+           "self": "You cannot poke yourself.", "unknown": "That person is not on the floor."}
+
+
+def make_router(templates, get_conn):
+    router = APIRouter()
+
+    async def _json(request):
+        try:
+            body = await request.body()
+            if len(body) > 4096:
+                return {}
+            data = json.loads(body or b"{}")
+            return data if isinstance(data, dict) else {}
+        except ValueError:
+            return {}
+
+    @router.get("/office", response_class=HTMLResponse)
+    def office_page(request: Request):
+        conn = get_conn()
+        try:
+            people = of.floor(conn)
+        finally:
+            conn.close()
+        return templates.TemplateResponse(request, "office_floor.html", {
+            "nav_active": "office", "people": people, "me": request.state.user["id"],
+            "presence": of.presence(), "presets": of.PRESETS, "max_text": of.MAX_TEXT},
+            headers={"Cache-Control": "no-store"})
+
+    @router.get("/office/stream")
+    async def office_stream(request: Request):
+        uid = request.state.user["id"]
+
+        async def stream():
+            q = of.join(uid)
+            try:
+                yield f"data: {json.dumps({'type': 'snapshot', 'presence': of.presence()})}\n\n"
+                while True:
+                    if await request.is_disconnected():
+                        break
+                    try:
+                        ev = await asyncio.wait_for(q.get(), timeout=25)
+                        yield f"data: {json.dumps(ev)}\n\n"
+                    except asyncio.TimeoutError:
+                        of.touch(uid)          # an open office page keeps its owner online
+                        yield ": keepalive\n\n"
+            finally:
+                of.leave(uid, q)
+
+        return StreamingResponse(stream(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    @router.post("/office/say")
+    async def office_say(request: Request):
+        data = await _json(request)
+        err = of.say(request.state.user["id"], data.get("text") or "")
+        if err:
+            return JSONResponse({"ok": False, "error": _ERRORS.get(err, err)}, status_code=400 if err != "too_fast" else 429)
+        return JSONResponse({"ok": True})
+
+    @router.post("/office/poke")
+    async def office_poke(request: Request):
+        data = await _json(request)
+        try:
+            to_id = int(data.get("to"))
+        except (TypeError, ValueError):
+            return JSONResponse({"ok": False, "error": _ERRORS["unknown"]}, status_code=400)
+        conn = get_conn()
+        try:
+            exists = conn.execute("SELECT 1 FROM admin_user WHERE id=? AND active=1", (to_id,)).fetchone()
+        finally:
+            conn.close()
+        if not exists:
+            return JSONResponse({"ok": False, "error": _ERRORS["unknown"]}, status_code=400)
+        err = of.poke(request.state.user["id"], to_id)
+        if err:
+            return JSONResponse({"ok": False, "error": _ERRORS.get(err, err)}, status_code=400 if err != "too_fast" else 429)
+        return JSONResponse({"ok": True})
+
+    return router

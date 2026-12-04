@@ -1,0 +1,75 @@
+{% extends "dash_layout.html" %}
+{% from "_components.html" import page_header %}
+{% from "_avatars.html" import avatar, avatar_defs %}
+{% block title %}Office{% endblock %}
+{% block head %}<script src="/static/js/office_floor.js?v=10.71" defer></script>{% endblock %}
+{% block content %}
+{{ avatar_defs() }}
+<style>
+  .of-bar { position:sticky; top:0; z-index:5; background:var(--surface); border:1px solid var(--line);
+            border-radius:14px; padding:.7rem .8rem; margin-bottom:1rem; box-shadow:0 1px 3px rgba(20,30,50,.06); }
+  .of-say { display:flex; gap:.5rem; }
+  .of-say input { flex:1; min-width:0; font-size:1rem; }
+  .of-presets { display:flex; gap:.4rem; overflow-x:auto; padding-top:.55rem; -webkit-overflow-scrolling:touch; }
+  .of-presets button { flex:0 0 auto; border:1px solid var(--line); background:var(--bg, #f6f7f9);
+                       border-radius:999px; padding:.3rem .7rem; font-size:.9rem; cursor:pointer; }
+  .of-note { font-size:.82rem; color:var(--muted, #667); margin:.45rem 0 0; }
+  .of-status { font-size:.85rem; min-height:1.2em; margin:.3rem 0 0; }
+  .of-room { display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:.8rem;
+             background:repeating-linear-gradient(45deg, rgba(120,140,170,.05) 0 12px, transparent 12px 24px);
+             border:1px solid var(--line); border-radius:16px; padding:1rem; }
+  .of-desk { position:relative; display:flex; flex-direction:column; align-items:center; gap:.2rem;
+             border:0; background:var(--surface); border-radius:14px; padding:1.6rem .4rem .6rem;
+             box-shadow:0 1px 2px rgba(20,30,50,.08); cursor:pointer; font:inherit; color:inherit; }
+  .of-desk[data-state="offline"] { opacity:.55; }
+  .of-desk.me { cursor:default; outline:2px solid var(--accent, #3b6fd8); }
+  .of-name { font-weight:700; font-size:.88rem; text-align:center; line-height:1.2; }
+  .of-dot { position:absolute; top:.5rem; right:.55rem; font-size:.72rem; display:flex; align-items:center; gap:.25rem; }
+  .of-dot::before { content:""; width:.6rem; height:.6rem; border-radius:50%; background:#b8bec8; }
+  .of-desk[data-state="online"] .of-dot::before { background:#3cb371; }
+  .of-desk[data-state="here"] .of-dot::before { background:#3cb371; box-shadow:0 0 0 3px rgba(60,179,113,.3); }
+  .of-bubble { position:absolute; left:50%; top:-.4rem; transform:translate(-50%,-100%); z-index:3;
+               background:#fff; color:#1d2430; border:1px solid var(--line); border-radius:12px;
+               padding:.35rem .6rem; font-size:.85rem; width:max-content; max-width:180px;
+               overflow-wrap:anywhere; box-shadow:0 3px 10px rgba(20,30,50,.15); pointer-events:none;
+               animation:of-pop .2s ease-out; }
+  .of-bubble::after { content:""; position:absolute; left:50%; bottom:-6px; margin-left:-6px;
+                      border:6px solid transparent; border-bottom:0; border-top-color:#fff; }
+  .of-desk.poked { animation:of-shake .5s; }
+  .of-desk:has(.of-bubble) { z-index:4; }
+  @keyframes of-pop { from { transform:translate(-50%,-80%) scale(.8); opacity:0; } }
+  @keyframes of-shake { 20%,60% { transform:rotate(-6deg); } 40%,80% { transform:rotate(6deg); } }
+  @media (prefers-reduced-motion: reduce) { .of-desk.poked, .of-bubble { animation:none; } }
+
+</style>
+
+{{ page_header("Office", "Everyone's companion at their desk. Green means online. Tap a colleague to poke them, or say something to the room.") }}
+
+<div class="of-bar">
+  <form class="of-say" id="of-say" autocomplete="off">
+    <label class="sr-only" for="of-text">Say something to the office</label>
+    <input id="of-text" type="text" maxlength="{{ max_text }}" placeholder="Say something to the office…" enterkeyhint="send">
+    <button class="btn" type="submit">Say</button>
+  </form>
+  <div class="of-presets" role="group" aria-label="Quick reactions">
+    {% for p in presets %}<button type="button" data-preset="{{ p }}">{{ p }}</button>{% endfor %}
+  </div>
+  <p class="of-note">Messages appear as bubbles for a few seconds to people who have this page open. They are not saved anywhere.</p>
+  <p class="of-status" id="of-status" role="status" aria-live="polite"></p>
+</div>
+
+<div class="of-room" id="of-room" data-me="{{ me }}">
+  {% for p in people %}
+  {% set state = presence.get(p.id, "offline") %}
+  <button type="button" class="of-desk{% if p.id == me %} me{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
+          data-state="{{ state }}"
+          aria-label="{{ p.name }}{% if p.id != me %}: poke{% else %} (you){% endif %}"{% if p.id == me %} aria-disabled="true"{% endif %}>
+    <span class="of-dot" aria-hidden="true"></span>
+    {{ avatar(p.kind, p.stage, size=72, mood=p.mood, preferences=p.preferences) }}
+    <span class="of-name">{{ p.name }}{% if p.id == me %} (you){% endif %}</span>
+  </button>
+  {% else %}
+  <p>No one is on the floor yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}
