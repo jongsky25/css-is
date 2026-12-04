@@ -2,7 +2,7 @@
 {% from "_components.html" import page_header %}
 {% from "_avatars.html" import avatar, avatar_defs %}
 {% block title %}Office{% endblock %}
-{% block head %}<script src="/static/js/office_floor.js?v=10.73" defer></script>{% endblock %}
+{% block head %}<script src="/static/js/office_floor.js?v=10.74" defer></script>{% endblock %}
 {% macro mate(p, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"

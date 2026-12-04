@@ -18,12 +18,12 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.73"
+APP_VERSION = "10.74"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
     {
-        "version": "10.73",
+        "version": "10.74",
         "date": "December 4, 2026",
         "summary": "The Office becomes three scenes where companions walk around: the office, the field and the beach.",
         "changes": [
@@ -32,6 +32,18 @@ CHANGELOG = [
             "Online companions walk around where they are; offline ones stay put.",
             "Poking, waving or high-fiving someone walks your companion over to them first.",
             "Tap your own companion to walk it to the desks, the conference room, the pantry or the lounge.",
+        ],
+    },
+    {
+        "version": "10.73",
+        "date": "December 4, 2026",
+        "summary": "Documents intake sorts new email: non-documents are dismissed and replies stay with their first email.",
+        "changes": [
+            "System notices, Google notifications, automatic replies, promotions and Office Connect's own emails are dismissed on arrival, with the reason shown; any can be returned to the queue.",
+            "Replies and forwards are kept with the first email of their conversation, which shows them in a list, instead of becoming new items.",
+            "Registering or dismissing the first email does the same for its replies; a reply can be reviewed separately if it is a new document.",
+            "Attachments identical to a file already received say so on the review page.",
+            "Workflow administrators can turn sorting off and sort the waiting queue in one step from Intake settings.",
         ],
     },
     {

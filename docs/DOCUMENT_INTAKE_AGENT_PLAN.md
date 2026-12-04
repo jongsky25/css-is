@@ -1,6 +1,6 @@
 # Intake sorting agent — master plan (draft, December 4, 2026)
 
-Status: plan agreed except routing (decision 4). Nothing below is built. Evidence:
+Status: plan agreed. Stage 1 built in 10.73; later stages not started. Evidence:
 [intake review](DOCUMENT_INTAKE_REVIEW_2026_12_04.md) (551 items, none processed).
 
 ## Goal
@@ -23,7 +23,7 @@ seconds instead of reading every item.
 
 ## Stages
 
-### Stage 1 — Clean the stream (no AI)
+### Stage 1 — Clean the stream (no AI) — built in 10.73
 
 1. Noise filter. Dismissed automatically, with the matching rule as the reason: Office Connect's own emails
    (relay failure reports, approval emails), Google Drive/Docs/Calendar notices,
@@ -35,6 +35,12 @@ seconds instead of reading every item.
    (Re:/Fwd: removed) within 30 days.
 3. Repeated attachments. An attachment identical to one already in intake links to
    the first copy instead of making a new item.
+
+Offline check (December 4, read-only copy of the live queue, counts only): of 465 emails,
+54 would be dismissed (19 delivery failures or automatic replies, 18 Google notifications,
+14 Office Connect messages, 2 system notices, 1 promotion) and 177 grouped as replies by
+subject alone, leaving 234 queue items. The Google notifications are comment alerts on
+the shared "2026 Incoming Communications" sheet.
 
 ### Stage 2 — Read and label (rules)
 
