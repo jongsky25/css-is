@@ -109,8 +109,14 @@ def get(conn, user, item_id):
             if not w.startswith('Confirm Incoming or Outgoing')]
     item['email'] = None
     item['email_files'] = []
+    item['labels'] = {}
+    item['body_understanding'] = None
     if item['email_id']:
         item['email'] = rows(conn,'SELECT * FROM document_intake_email WHERE id=?',(item['email_id'],))[0]
+        item['labels'] = json.loads(item['email'].get('labels_json') or '{}')
+        if not (item['suggestions'] or {}).get('understanding'):
+            import documents_intake_label as labelling
+            item['body_understanding'] = labelling.body_requests(item['email'].get('body_text'))
         item['email_files'] = rows(conn,"SELECT id,file_id,current_name,revision FROM document_intake WHERE email_id=? AND file_id NOT LIKE 'email-body:%' ORDER BY id",(item['email_id'],))
     return item
 

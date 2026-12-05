@@ -107,11 +107,30 @@ def sort_email(conn, actor, email_id):
     return ''
 
 
+def label_email(conn, email_id):
+    """Stage 2: store suggested labels and prefill empty review fields of the email's open items."""
+    import documents_intake_label as labelling
+    subject, body, received = conn.execute('SELECT subject,COALESCE(body_text,\'\'),received_at FROM document_intake_email WHERE id=?',
+                                           (email_id,)).fetchone()
+    labels = labelling.label(subject, body, received)
+    conn.execute('UPDATE document_intake_email SET labels_json=? WHERE id=?', (json.dumps(labels), email_id))
+    for iid, draft in conn.execute('''SELECT id,draft_json FROM document_intake WHERE email_id=? AND document_id IS NULL
+            AND state IN ('waiting','attention') AND claimed_by IS NULL''', (email_id,)).fetchall():
+        old = json.loads(draft or '{}')
+        new = labelling.prefill(old, labels)
+        if new != old:
+            conn.execute('UPDATE document_intake SET draft_json=?,revision=revision+1 WHERE id=?', (json.dumps(new), iid))
+    return labels
+
+
 def on_staged(conn, actor, email_id, thread_id=''):
     conn.execute('UPDATE document_intake_email SET thread_key=? WHERE id=?',
                  (thread_key(conn.execute('SELECT subject FROM document_intake_email WHERE id=?', (email_id,)).fetchone()[0], thread_id), email_id))
     if enabled(conn):
-        return sort_email(conn, actor, email_id)
+        outcome = sort_email(conn, actor, email_id)
+        if not outcome:
+            label_email(conn, email_id)
+        return outcome
     return ''
 
 
@@ -155,6 +174,8 @@ def separate(conn, user, intake_id):
         conn.execute('''UPDATE document_intake SET state='waiting',error='',revision=revision+1,updated_at=?
             WHERE email_id=? AND state='dismissed' AND document_id IS NULL AND (error=? OR error LIKE ?)''',
                      (tz.now_iso(), row[0], REPLY_DISMISSED, REPLY_REGISTERED + '%'))
+        if not conn.execute('SELECT labels_json FROM document_intake_email WHERE id=?', (row[0],)).fetchone()[0]:
+            label_email(conn, row[0])
         event(conn, None, user, 'intake_separated', {'intake_id': intake_id, 'head_email_id': row[1]})
 
 
@@ -167,14 +188,17 @@ def sort_queue(conn, user):
         ids = [r[0] for r in conn.execute('''SELECT e.id FROM document_intake_email e JOIN document_intake i ON i.id=e.primary_intake_id
             WHERE i.state='waiting' AND i.document_id IS NULL AND i.claimed_by IS NULL AND e.thread_head_id IS NULL
             ORDER BY e.received_at,e.id''')]
-        counts = {'noise': 0, 'grouped': 0}
+        counts = {'noise': 0, 'grouped': 0, 'labelled': 0}
         for eid in ids:
-            subject = conn.execute('SELECT subject,thread_key FROM document_intake_email WHERE id=?', (eid,)).fetchone()
+            subject = conn.execute('SELECT subject,thread_key,labels_json FROM document_intake_email WHERE id=?', (eid,)).fetchone()
             if not subject[1]:
                 conn.execute('UPDATE document_intake_email SET thread_key=? WHERE id=?', (thread_key(subject[0]), eid))
             outcome = sort_email(conn, user, eid)
             if outcome:
                 counts[outcome] += 1
+            if not outcome and not subject[2]:
+                label_email(conn, eid)
+                counts['labelled'] += 1
         event(conn, None, user, 'intake_sorted', counts)
     return counts
 
