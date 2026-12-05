@@ -1,0 +1,13 @@
+{% set ai = item.ai or {} %}{% set ai_status = request.query_params.get('ai','') %}
+{% if item.email and (ai or ai_available) %}<section class="doc-card doc-intake-ai"><h3>AI reading</h3>
+{% if ai_status=='not_needed' %}<p role="status">The rules already labelled this email; nothing was sent to AI.</p>
+{% elif ai_status=='failed' %}<p role="status">AI could not read this email just now. The rules' suggestions stay; try again later.</p>
+{% elif ai_status=='done' %}<p role="status">AI reading finished.</p>{% endif %}
+{% if ai.state=='done' %}<p>Read by the {{ 'paid' if ai.tier=='paid' else 'free' }} AI tier on {{ ai.at[:16]|replace('T',' ') }}. Each item quotes the email; check it against the text.</p>
+{% if ai.summary %}<p><strong>Summary:</strong> {{ ai.summary }}</p>{% endif %}
+<dl>{% for key,title in [('type','Type'),('action','Action needed'),('unit','Lead unit')] %}{% if ai[key] %}<dt>{{ title }}</dt><dd>{{ ai[key].value|capitalize if key=='action' else ai[key].value }} — “{{ ai[key].quote }}”</dd>{% endif %}{% endfor %}</dl>
+{% if ai.requests %}<h4>Requests found</h4><ul>{% for r in ai.requests %}<li>{{ r.action }}{% if r.deadline %} · by {{ r.deadline }}{% endif %} — “{{ r.quote }}”</li>{% endfor %}</ul>{% endif %}
+{% elif ai.state=='failed' %}<p>The last AI attempt did not finish. It is retried the next day.</p>
+{% elif ai.state=='not_needed' %}<p>The rules labelled this email; no AI reading was needed.</p>{% endif %}
+{% if ai_available and enabled %}<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ item.revision }}"><button name="action" value="ai_read">{{ 'Read again with AI' if ai.state=='done' else 'Read with AI' }}</button></form>{% endif %}
+</section>{% endif %}

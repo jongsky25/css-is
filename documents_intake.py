@@ -110,10 +110,12 @@ def get(conn, user, item_id):
     item['email'] = None
     item['email_files'] = []
     item['labels'] = {}
+    item['ai'] = {}
     item['body_understanding'] = None
     if item['email_id']:
         item['email'] = rows(conn,'SELECT * FROM document_intake_email WHERE id=?',(item['email_id'],))[0]
         item['labels'] = json.loads(item['email'].get('labels_json') or '{}')
+        item['ai'] = json.loads(item['email'].get('ai_json') or '{}')
         if not (item['suggestions'] or {}).get('understanding'):
             import documents_intake_label as labelling
             item['body_understanding'] = labelling.body_requests(item['email'].get('body_text'))

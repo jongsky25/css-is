@@ -11,6 +11,7 @@ import documents_permissions as p
 import documents_intake as intake
 import documents_intake_sort as sorting
 import documents_routing as routing
+import documents_intake_ai as intake_ai
 import documents_gmail_settings as gmail_settings
 import documents_external as external
 import documents_sync as sync_jobs
@@ -96,6 +97,7 @@ def make_router(templates,get_conn):
                     if item['email_id'] else None)
         return render(request,conn,'intake_review',status,item=item,values=item['draft'] if values is None else values,
                       conversation=conversation,grouped_under=grouped_under,repeats=repeats,routing=suggestion,
+                      ai_available=intake_ai.available(conn),
                       editable=editable,candidates=candidates,error=error,possible_duplicates=possible_duplicates,
                       can_read_source=item['mime_type'] in intake.OCR_MIMES and (not item['email_id'] or bool(item['email_files'])),
                       claimant=conn.execute('SELECT username FROM admin_user WHERE id=?',(item['claimed_by'],)).fetchone(),now=tz.now_iso())
@@ -322,6 +324,13 @@ def make_router(templates,get_conn):
                     destination='/documents/intake?'+urlencode({'state':state,'review':review,**({'lane':lane} if lane!='all' else {}),'q':query,'registered':'1'})
                     return RedirectResponse(destination,status_code=303)
                 return RedirectResponse(navigation.return_to_record(request,'/documents/'+str(doc['id'])),status_code=303)
+            elif action=='ai_read':
+                intake.reviewer(conn,user)
+                item=intake.get(conn,user,item_id)
+                if not item['email_id']: raise ValueError('AI reading is for emails.')
+                result=intake_ai.read(conn,item['email'],intake.reviewer(conn,user))
+                outcome='not_needed' if result is None else result['state']
+                return RedirectResponse(navigation.return_to_record(request,'/documents/intake/'+str(item_id)+'?ai='+outcome),status_code=303)
             elif action=='confirm':
                 doc=intake.confirm_suggestions(conn,user,item_id,rev)
                 return RedirectResponse(with_params(queue_return(request),confirmed=doc['number']),status_code=303)

@@ -4666,6 +4666,7 @@ def admin_ai(request: Request, feature: str = "", outcome: str = "", thumbs: str
         "global_cap": int(settings.get("ai_daily_cap") or ai.DAILY_CAP_DEFAULT),
         "cooldown_remaining": ai.cooldown_remaining(),
         "groq_configured": ai.groq_configured(), "groq_model": ai.ai_groq_model(),
+        "paid_configured": ai.paid_configured(), "paid_model": ai.ai_paid_model(),
         "groq_cooldown_remaining": ai.groq_cooldown_remaining(),
         "fallback_enabled": settings.get("ai_fallback_enabled", "0") != "0",
         "outcomes": ai.OUTCOMES, "interactions": interactions,
