@@ -206,6 +206,10 @@ def install(conn):
       directive_id INTEGER NOT NULL REFERENCES document_directive(id),
       user_id INTEGER NOT NULL REFERENCES admin_user(id),
       read_at TEXT NOT NULL, PRIMARY KEY(directive_id,user_id));
+    CREATE TABLE IF NOT EXISTS document_routing_keyword (
+      id INTEGER PRIMARY KEY, unit_id INTEGER NOT NULL REFERENCES org_unit(id), keyword TEXT NOT NULL,
+      created_by INTEGER REFERENCES admin_user(id), created_at TEXT NOT NULL, removed_at TEXT);
+    CREATE INDEX IF NOT EXISTS document_routing_keyword_unit ON document_routing_keyword(unit_id);
     """)
     email_columns={row[1] for row in conn.execute('PRAGMA table_info(document_intake_email)')}
     directive_columns={row[1] for row in conn.execute('PRAGMA table_info(document_directive)')}

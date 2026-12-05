@@ -20,8 +20,10 @@
 {% if enabled and is_director and doc.instruction_state=='pending' and not doc.archived_at %}
 <form id="document-action-route_instruction" tabindex="-1" method="post" action="{{ document_url('/documents/' ~ doc.id ~ '/route_instruction') }}" data-ux-ignore data-telemetry-ignore>
 <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ doc.revision }}">
-{{ person('lead_id','Lead person',people) }}
-<label>Lead office or division<select name="unit_id" required><option value="">Choose office or division</option>{% for unit in units %}<option value="{{ unit.id }}">{{ unit.name }}</option>{% endfor %}</select></label>
+{% include 'documents/routing_suggestion.html' %}
+{% set suggested_lead = (routing.focal.id if routing and routing.foi and routing.focal else routing.lead.id if routing and routing.lead else None) %}
+{{ person('lead_id','Lead person' ~ (' (suggested)' if suggested_lead else ''),people,suggested_lead) }}
+<label>Lead office or division{% if routing and routing.unit %} (suggested){% endif %}<select name="unit_id" required><option value="">Choose office or division</option>{% for unit in units %}<option value="{{ unit.id }}" {% if routing and routing.unit and routing.unit.id==unit.id %}selected{% endif %}>{{ unit.name }}</option>{% endfor %}</select></label>
 {{ text('reason','Instruction',value=submitted.get('reason','')) }}
 {% include 'documents/instruction_mentions.html' %}
 {{ field('action_due','Action due (optional)','date',required=false) }}

@@ -10,6 +10,7 @@ import documents as d
 import documents_permissions as p
 import documents_intake as intake
 import documents_intake_sort as sorting
+import documents_routing as routing
 import documents_gmail_settings as gmail_settings
 import documents_external as external
 import documents_sync as sync_jobs
@@ -59,6 +60,14 @@ def make_router(templates,get_conn):
         items,more,counts=intake.list_page(conn,user,state,page,review,now=now,query=query,lane=lane)
         review_counts=intake.review_counts(conn,user,state,now=now,query=query,lane=lane) if state in ('waiting','attention') else {}
         lane_counts=intake.lane_counts(conn,user,state,now=now,query=query)
+        if state in ('waiting','attention'):
+            compiled=routing.compile_rules(conn)
+            bodies=dict(conn.execute('SELECT id,body_text FROM document_intake_email WHERE id IN (SELECT value FROM json_each(?))',
+                                     (json.dumps([i['email_id'] for i in items if i['email_id']]),)))
+            for i in items:
+                if i['email_id']:
+                    i['routing']=routing.suggest(conn,i['email_subject'],bodies.get(i['email_id'],''),
+                                                 (i['labels'].get('type') or {}).get('value',''),compiled=compiled)
         return render(request,conn,'intake_queue',status,items=items,more=more,page=page,state=state,lane=lane,lanes=intake.LANES,
                       lane_counts=lane_counts,bulk_limit=BULK_CONFIRM_LIMIT,
                       counts=counts,query=query,review=review,review_counts=review_counts,config=intake.settings(conn),sync_progress=sync_jobs.progress(conn),now=now,error=error)
@@ -83,8 +92,10 @@ def make_router(templates,get_conn):
             head=conn.execute('SELECT primary_intake_id FROM document_intake_email WHERE id=?',(item['email']['thread_head_id'],)).fetchone()
             grouped_under={'intake_id':head[0]} if head else None
         repeats=sorting.repeats(conn,item['email_id']) if item['email_id'] else []
+        suggestion=(routing.suggest(conn,item['email']['subject'],item['email']['body_text'],(item['labels'].get('type') or {}).get('value',''))
+                    if item['email_id'] else None)
         return render(request,conn,'intake_review',status,item=item,values=item['draft'] if values is None else values,
-                      conversation=conversation,grouped_under=grouped_under,repeats=repeats,
+                      conversation=conversation,grouped_under=grouped_under,repeats=repeats,routing=suggestion,
                       editable=editable,candidates=candidates,error=error,possible_duplicates=possible_duplicates,
                       can_read_source=item['mime_type'] in intake.OCR_MIMES and (not item['email_id'] or bool(item['email_files'])),
                       claimant=conn.execute('SELECT username FROM admin_user WHERE id=?',(item['claimed_by'],)).fetchone(),now=tz.now_iso())
@@ -134,6 +145,43 @@ def make_router(templates,get_conn):
             return HTMLResponse(str(exc),status_code=403)
         except ValueError as exc:
             return HTMLResponse(str(exc),status_code=409 if isinstance(exc,d.Conflict) else 400)
+        finally: conn.close()
+
+    def routing_page(request,conn,status=200,error='',saved=''):
+        routing.administrator(conn,request.state.user)
+        routing.seed(conn)
+        trial=request.query_params.get('try','')[:500]
+        return render(request,conn,'intake_routing',status,keywords=routing.keywords(conn),units=routing.units(conn),
+                      focal=routing.focal(conn),usage=routing.usage(conn),changes=routing.changes(conn),trial=trial,
+                      trial_result=routing.suggest(conn,trial) if trial.strip() else None,error=error,saved=saved,
+                      people=rows(conn,"SELECT u.id,COALESCE(NULLIF(r.name,''),u.username) AS name FROM admin_user u LEFT JOIN resource_person r ON r.id=u.rp_id WHERE u.active=1 ORDER BY name"))
+
+    @router.get('/documents/intake/routing',response_class=HTMLResponse)
+    def routing_get(request:Request):
+        conn=get_conn()
+        try: return routing_page(request,conn,saved=request.query_params.get('saved',''))
+        except p.Denied as exc: return HTMLResponse(str(exc),status_code=403)
+        finally: conn.close()
+
+    @router.post('/documents/intake/routing')
+    async def routing_post(request:Request):
+        conn=get_conn()
+        try:
+            data=await posted(request)
+            action=data.get('action','')
+            user=request.state.user
+            if action=='add': routing.add(conn,user,data.get('unit_id'),data.get('keyword'))
+            elif action=='remove': routing.remove(conn,user,data.get('keyword_id','0'))
+            elif action=='move': routing.move(conn,user,data.get('keyword_id','0'),data.get('unit_id'))
+            elif action=='focal': routing.set_focal(conn,user,data.get('focal_id',''))
+            elif action=='undo': routing.undo(conn,user,data.get('event_id','0'))
+            else: raise ValueError('Choose a supported routing action.')
+            return RedirectResponse('/documents/intake/routing?saved='+action+'#'+('changes' if action=='undo' else 'keywords'),status_code=303)
+        except p.Denied as exc:
+            return HTMLResponse(str(exc),status_code=403)
+        except (ValueError,d.Conflict) as exc:
+            if conn.in_transaction: conn.rollback()
+            return routing_page(request,conn,409 if isinstance(exc,d.Conflict) else 400,error=str(exc))
         finally: conn.close()
 
     @router.post('/documents/intake/clear')

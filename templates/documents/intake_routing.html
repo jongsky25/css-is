@@ -1,0 +1,41 @@
+{% extends 'documents/base.html' %}{% block documents_content %}
+<div class="doc-heading"><div><h2>Routing keywords</h2><p>Keywords suggest which unit should lead an incoming email. A subject match counts twice a body match; the unit with the most wins. Suggestions never route anything by themselves: the Director decides.</p></div>
+<a href="/documents/intake">Back to Inbox</a> · <a href="/documents/intake/settings">Intake settings</a></div>
+{% if error %}<p class="doc-alert" role="alert">{{ error }}</p>{% endif %}
+{% if saved %}<p role="status">{{ {'add':'Keyword added.','remove':'Keyword removed.','move':'Keyword moved.','focal':'FOI focal person saved.','undo':'Change undone.'}.get(saved,'Saved.') }}</p>{% endif %}
+
+<section class="doc-card" id="foi"><h3>FOI focal person</h3>
+<p>FOI requests are suggested first to this person, then to the unit whose topic matches the data asked for.</p>
+<p>Current: <strong>{{ focal.name if focal else 'Not chosen' }}</strong></p>
+{% if enabled %}<form method="post" action="/documents/intake/routing"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="focal">
+<label>FOI focal person<select name="focal_id"><option value="">Not chosen</option>{% for u in people %}<option value="{{ u.id }}" {% if focal and focal.id==u.id %}selected{% endif %}>{{ u.name }}</option>{% endfor %}</select></label>
+<button>Save FOI focal person</button></form>{% endif %}</section>
+
+<section class="doc-card" id="try"><h3>Try a subject line</h3>
+<form method="get" action="/documents/intake/routing#try"><label>Subject or text<input name="try" maxlength="500" value="{{ trial }}"></label><button>See where it would go</button></form>
+{% if trial %}{% if trial_result %}{% set routing = trial_result %}{% include 'documents/routing_suggestion.html' %}{% else %}<p role="status">No keyword matched. The records officer would choose the unit.</p>{% endif %}{% endif %}</section>
+
+<section class="doc-card" id="keywords"><h3>Keywords by unit</h3>
+<p>Counts read the latest {{ usage.emails }} emails that were not sorted out as noise. "Matched" is how many contained the keyword; "changed" is how many registered documents went to a different unit than suggested.</p>
+{% if enabled %}<form method="post" action="/documents/intake/routing"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="add">
+<label>Unit<select name="unit_id" required><option value="">Choose a unit</option>{% for u in units %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select></label>
+<label>Keyword<input name="keyword" maxlength="80" required></label><button>Add keyword</button></form>
+<p>Matching ignores case, except short acronyms with two or more capitals (such as GAD or IPs), which match as written. Whole words only.</p>{% endif %}
+{% for unit in units %}{% set words = keywords|selectattr('unit_id','equalto',unit.id)|list %}{% if words %}
+<h4>{{ unit.name }}</h4>
+<p>Suggested for {{ usage.suggested.get(unit.id,0) }} registered document{{ '' if usage.suggested.get(unit.id,0)==1 else 's' }}; changed {{ usage.changed.get(unit.id,0) }}.</p>
+<div class="doc-table"><table><thead><tr><th>Keyword</th><th>Matched</th><th>Change</th></tr></thead><tbody>
+{% for k in words %}<tr><td>{{ k.keyword }}</td><td>{{ usage.matched.get(k.id,0) }}</td><td>{% if enabled %}
+<form method="post" action="/documents/intake/routing"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="keyword_id" value="{{ k.id }}">
+<label>Move to<select name="unit_id">{% for u in units %}<option value="{{ u.id }}" {% if u.id==k.unit_id %}selected{% endif %}>{{ u.name }}</option>{% endfor %}</select></label>
+<button name="action" value="move" aria-label="Move {{ k.keyword }}">Move</button> <button name="action" value="remove" aria-label="Remove {{ k.keyword }}">Remove</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}{% endfor %}
+{% if not keywords %}<p>No keywords yet. The draft list loads once the interim sections exist in the directory; add keywords above.</p>{% endif %}
+</section>
+
+<section class="doc-card" id="changes"><h3>Recent changes</h3>
+<ul>{% for c in changes if c.action!='routing_change_undone' %}<li>{{ c.occurred_at[:16]|replace('T',' ') }} · {{ c.actor }} ·
+{% if c.action=='routing_keyword_added' %}added “{{ c.detail.keyword }}” to {{ c.unit }}{% elif c.action=='routing_keyword_removed' %}removed “{{ c.detail.keyword }}” from {{ c.unit }}{% elif c.action=='routing_keyword_moved' %}moved “{{ c.detail.keyword }}” from {{ c.from_unit }} to {{ c.unit }}{% else %}changed the FOI focal person{% endif %}
+{% if c.undone %} · undone{% elif enabled %}<form method="post" action="/documents/intake/routing"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="event_id" value="{{ c.id }}"><button name="action" value="undo">Undo</button></form>{% endif %}</li>
+{% else %}<li>No changes yet.</li>{% endfor %}</ul></section>
+{% endblock %}
