@@ -1,3 +1,13 @@
+## Logbook scanners list: candidate 10.80 — December 5, 2026
+
+Owner asked (Dec 5) to replace the monthly logbook assignment with one control that assigns one or more
+people. Built on `claude/bold-tesla-jv64of`: "Who scans the logbook" tick list on `/logbook`; per-month
+Assign removed. No schema change (app setting `logbook.scanners`). See CHANGELOG 10.80 and
+[LOGBOOK_PLAN.md](LOGBOOK_PLAN.md). Tests: `tests/test_logbook.py` (8 pass); CI green on 10.79 numbering.
+Main took 10.79 (intake stage 4, PR #678); this candidate became **10.80** after merging main.
+Next: owner reviews; release only on owner instruction. After release, open `/logbook` and press Save
+once on the list (it starts with this month's existing assignee).
+
 ## Intake sorting stage 4: candidate 10.79 — December 5, 2026
 
 Live state: 10.78 (stage 3) released Dec 5 on owner instruction. Owner action pending: "Sort the
@@ -5487,3 +5497,9 @@ PR #676 passed full CI on c32f7e1. Main then advanced to ea97fb1 with the
 All 28 Office floor and Documents routing tests passed together with zero skips.
 Release metadata and whitespace checks passed. Fresh CI on the new head and
 successful deployment of the preceding main commit are required before merging.
+
+PR #676 passed full CI on e5c2c36. Main then advanced to 535f171 with the
+10.80 Logbook release. The Office candidate now includes that base as 10.81.
+All 30 focused Office and Logbook tests passed with zero skips, along with
+release metadata and whitespace checks. Fresh CI on the new head and the
+preceding main deployment must pass before the ordinary PR merge.

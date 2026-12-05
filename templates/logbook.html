@@ -1,14 +1,37 @@
 {% extends "dash_layout.html" %}
 {% from "_components.html" import page_header, flash %}
 {% block title %}Logbook{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/travel.css?v=10.48">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/travel.css?v=10.48">
+<style>
+  .lb-people{border:0;padding:0;margin:0 0 .75rem;display:grid;gap:.4rem}
+  .lb-person{display:flex;align-items:center;gap:.6rem;min-height:44px;padding:.25rem .5rem;border-radius:8px;cursor:pointer}
+  .lb-person input{width:1.25rem;height:1.25rem}
+</style>{% endblock %}
 {% block content %}
-{{ page_header("Logbook", "The scanned office logbook, one Google Drive folder per month. Each month one Admin Unit member scans the logbook and saves it in that month's folder. Everyone in the office can open the folders.") }}
+{{ page_header("Logbook", "The scanned office logbook, one Google Drive folder per month. The people chosen below scan the logbook each month and save it in that month's folder. Everyone in the office can open the folders.") }}
 {{ flash(msg=msg) }}
 {% if err %}<div class="tv-warn" role="alert">{{ err }}</div>{% endif %}
 {% if manage and not relay_ready %}
-<div class="tv-warn" role="status">The Drive folders need the Google script version 5. Paste the new script, deploy a new version, then press Test the relay on Travel filing settings. Assignments can be made now; press Make folder afterwards.</div>
+<div class="tv-warn" role="status">The Drive folders need the Google script version 5. Paste the new script, deploy a new version, then press Test the relay on Travel filing settings. You can choose who scans now; press Make folder afterwards.</div>
 {% endif %}
+
+<div class="tv-card">
+  <h2>Who scans the logbook</h2>
+  {% if manage %}
+  <form method="post" action="/logbook/scanners">
+    <fieldset class="lb-people">
+      <legend class="tv-hint">Tick one or more people. Each of them can upload the scans, mark a month scanned and gets the reminder from the 25th until someone marks it scanned.</legend>
+      {% set chosen = scanners | map(attribute="id") | list %}
+      {% for p in members %}
+      <label class="lb-person"><input type="checkbox" name="scanner_id" value="{{ p.id }}"{% if p.id in chosen %} checked{% endif %}> {{ p.name }}</label>
+      {% else %}<p class="tv-hint">No active Admin Unit members found.</p>{% endfor %}
+    </fieldset>
+    <button class="btn small" type="submit">Save</button>
+  </form>
+  {% elif scanners %}
+  <p>{{ scanners | map(attribute="name") | join(", ") }}</p>
+  {% else %}<p class="tv-hint">Nobody has been chosen yet.</p>{% endif %}
+</div>
 
 <div class="tv-card">
   <h2>How to scan</h2>
@@ -22,37 +45,26 @@
 <div class="tv-card">
   <h2>Months</h2>
   <div class="table-wrap"><table class="list resp-table">
-    <thead><tr><th>Month</th><th>Assigned</th><th>Status</th><th>Folder</th>{% if manage %}<th></th>{% endif %}</tr></thead>
+    <thead><tr><th>Month</th><th>Status</th><th>Folder</th></tr></thead>
     <tbody>{% for m in months %}
     <tr>
       <td data-label="Month"><strong>{{ m.label }}</strong>{% if m.is_current %} · this month{% endif %}</td>
-      <td data-label="Assigned">{{ m.assignee_name or "Not assigned yet" }}</td>
       <td data-label="Status">
         {% if m.state == "scanned" %}Scanned {{ (m.scanned_at or '')[:10] }}{% if m.scanned_name %} by {{ m.scanned_name }}{% endif %}
         {% elif m.state == "waiting" %}Waiting for the scan
-        {% elif m.state == "assigned" %}Assigned ahead
-        {% else %}—{% endif %}
-        {% if m.assignee_id and (m.assignee_id == me or manage) %}
+        {% else %}Coming up{% endif %}
+        {% if may_mark %}
         <form method="post" action="/logbook/{{ m.month }}/scanned" style="display:inline">
           {% if m.state == "scanned" %}<input type="hidden" name="undo" value="1"><button class="btn ghost small" type="submit">Undo</button>
           {% elif not m.is_future %}<button class="btn small" type="submit">Mark scanned</button>{% endif %}
         </form>{% endif %}
       </td>
-      <td data-label="Folder">{% if m.folder_url %}<a class="btn small" href="{{ m.folder_url }}" target="_blank" rel="noopener">Open folder</a>{% else %}—{% endif %}</td>
-      {% if manage %}
-      <td class="actions" data-label="">
-        <form method="post" action="/logbook/{{ m.month }}/assign">
-          <label class="sr-only" for="as-{{ m.month }}">Assign {{ m.label }}</label>
-          <select id="as-{{ m.month }}" name="assignee_id" required>
-            <option value="">Choose a person</option>
-            {% for p in members %}<option value="{{ p.id }}"{% if p.id == m.assignee_id %} selected{% endif %}>{{ p.name }}</option>{% endfor %}
-          </select>
-          <button class="btn small" type="submit">{{ "Change" if m.assignee_id else "Assign" }}</button>
-        </form>
-        {% if m.assignee_id and relay_ready %}
-        <form method="post" action="/logbook/{{ m.month }}/folder"><button class="btn ghost small" type="submit">{{ "Refresh access" if m.folder_url else "Make folder" }}</button></form>
+      <td data-label="Folder">
+        {% if m.folder_url %}<a class="btn small" href="{{ m.folder_url }}" target="_blank" rel="noopener">Open folder</a>{% elif not (manage and relay_ready) %}—{% endif %}
+        {% if manage and relay_ready %}
+        <form method="post" action="/logbook/{{ m.month }}/folder" style="display:inline"><button class="btn ghost small" type="submit">{{ "Refresh access" if m.folder_url else "Make folder" }}</button></form>
         {% endif %}
-      </td>{% endif %}
+      </td>
     </tr>
     {% endfor %}</tbody></table></div>
   <p class="tv-hint">The scans stay in the office's Google Drive (the Logbook folder) and are not deleted by Office Connect. People without an office email address cannot open the folders.</p>

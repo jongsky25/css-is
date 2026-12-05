@@ -18,15 +18,25 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.80"
+APP_VERSION = "10.81"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
     {
-        "version": "10.80",
+        "version": "10.81",
         "date": "December 5, 2026",
         "summary": "Explore the Office floor full screen.",
         "changes": ["Open the Office floor full screen, zoom and pan for detail, and tap open ground to walk your companion in the Office, Field, or Beach view."],
+    },
+    {
+        "version": "10.80",
+        "date": "December 5, 2026",
+        "summary": "The Logbook has one list of who scans it, instead of a person for each month.",
+        "changes": [
+            "The Admin Unit ticks one or more people under \"Who scans the logbook\"; the list holds for every month.",
+            "Any of them can upload the scans, mark a month scanned and gets the reminder from the 25th until someone marks it.",
+            "Whoever was already assigned to this month stays on the list until it is first saved.",
+        ],
     },
     {
         "version": "10.79",

@@ -15,8 +15,11 @@ import storage as st
 def make_router(templates, get_conn, today_local, *, audit):
     router = APIRouter()
 
+    async def _posted_lists(request):
+        return parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
+
     async def _posted(request):
-        raw = parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
+        raw = await _posted_lists(request)
         return {k: (v[0] if v else "").strip() for k, v in raw.items()}
 
     def _same_origin(request) -> bool:
@@ -41,16 +44,16 @@ def make_router(templates, get_conn, today_local, *, audit):
             v = 0
         return gdocs_relay.configured() and v >= gdocs_relay.LOGBOOK_VERSION
 
-    def _make_folder(conn, month, assignee_id):
+    def _make_folder(conn, month):
         """Ask the relay for the month's folder and record it. Returns an error message, or None."""
         if not _relay_ready(conn):
-            return ("Saved. The Drive folder will be made once the Google script is updated to version 5 "
+            return ("The Drive folder will be made once the Google script is updated to version 5 "
                     "(Travel filing settings, Test the relay).")
-        editors, readers = logbook.access_lists(conn, assignee_id)
+        editors, readers = logbook.access_lists(conn)
         res = gdocs_relay.get_relay().logbook_folder(month=month, name=logbook.folder_name(month),
                                                      editors=editors, readers=readers)
         if not res.ok:
-            return "Saved, but the Drive folder was not made: " + gdocs_relay.describe(res.error)
+            return "The Drive folder was not made: " + gdocs_relay.describe(res.error)
         logbook.save_folder(conn, month, str(res.data.get("folder_id") or ""), str(res.data.get("url") or ""))
         return None
 
@@ -64,35 +67,36 @@ def make_router(templates, get_conn, today_local, *, audit):
             return templates.TemplateResponse(request, "logbook.html", {
                 "nav_active": "logbook", "months": logbook.listing(conn, today_local()),
                 "manage": manage, "members": logbook.members(conn) if manage else [],
+                "scanners": logbook.scanners(conn), "may_mark": logbook.may_mark(conn, user),
                 "relay_ready": _relay_ready(conn), "me": user["id"],
                 "msg": (q.get("ok") or "")[:200] or None, "err": (q.get("err") or "")[:200] or None},
                 headers={"Cache-Control": "no-store"})
         finally:
             conn.close()
 
-    @router.post("/logbook/{month}/assign")
-    async def logbook_assign(request: Request, month: str):
+    @router.post("/logbook/scanners")
+    async def logbook_scanners(request: Request):
+        """Save who scans the logbook every month (one or more Admin Unit members)."""
         if not _same_origin(request):
             return _forbidden(request, "this request (it came from another site)")
-        f = await _posted(request)
+        f = await _posted_lists(request)
         user = request.state.user
         conn = get_conn()
         try:
             if not logbook.may_manage(conn, user):
-                return _forbidden(request, "assigning the logbook (Admin Unit only)")
+                return _forbidden(request, "choosing who scans the logbook (Admin Unit only)")
             try:
-                month = logbook.check_month(month, today_local())
-                assignee = int(f.get("assignee_id") or 0)
-                row = logbook.assign(conn, month, assignee, user["id"])
+                people = logbook.set_scanners(conn, [int(v) for v in f.get("scanner_id", []) if v.strip()])
             except (ValueError, logbook.LogbookError) as e:
-                return _go(err=str(e) if isinstance(e, logbook.LogbookError) else "Choose a member of the Admin Unit.")
-            audit(request, conn, "logbook_assigned", target_type="logbook_month", target_id=month,
-                  summary=f"assigned {row['assignee_name']} to scan the logbook for {logbook.label(month)}")
-            problem = _make_folder(conn, month, assignee)
+                return _go(err=str(e) if isinstance(e, logbook.LogbookError) else "Choose members of the Admin Unit.")
+            names = ", ".join(p["name"] for p in people)
+            audit(request, conn, "logbook_scanners", target_type="logbook_month", target_id="scanners",
+                  summary=f"set who scans the logbook: {names}")
+            month = logbook.month_of(today_local())
+            problem = None if (logbook.get(conn, month) or {}).get("folder_url") else _make_folder(conn, month)
             if problem:
-                return _go(err=problem)
-            return _go(msg=f"{row['assignee_name']} will scan the logbook for {logbook.label(month)}. "
-                           "The Drive folder is ready.")
+                return _go(err=f"Saved: {names}. " + problem)
+            return _go(msg=f"Saved. {names} can scan the logbook each month.")
         finally:
             conn.close()
 
@@ -110,8 +114,7 @@ def make_router(templates, get_conn, today_local, *, audit):
                 month = logbook.check_month(month, today_local())
             except logbook.LogbookError as e:
                 return _go(err=str(e))
-            row = logbook.get(conn, month) or {}
-            problem = _make_folder(conn, month, row.get("assignee_id"))
+            problem = _make_folder(conn, month)
             audit(request, conn, "logbook_folder", target_type="logbook_month", target_id=month,
                   summary=f"made or refreshed the logbook folder for {logbook.label(month)}"
                           + (" (failed)" if problem else ""))
@@ -127,9 +130,12 @@ def make_router(templates, get_conn, today_local, *, audit):
         user = request.state.user
         conn = get_conn()
         try:
-            row = logbook.get(conn, month) if logbook.MONTH_RE.match(month or "") else None
-            if not row or not logbook.may_mark(conn, user, row):
-                return _forbidden(request, "marking the logbook scanned (the assigned person or the Admin Unit)")
+            try:
+                month = logbook.check_month(month, today_local())
+            except logbook.LogbookError as e:
+                return _go(err=str(e))
+            if not logbook.may_mark(conn, user):
+                return _forbidden(request, "marking the logbook scanned (the people who scan it or the Admin Unit)")
             undo = f.get("undo") == "1"
             logbook.mark_scanned(conn, month, user["id"], scanned=not undo)
             audit(request, conn, "logbook_scanned", target_type="logbook_month", target_id=month,
