@@ -207,3 +207,7 @@ def test_today_extras_reads_the_room_breaks_and_shared_birthdays(app_mod):
 
 def test_curved_walk_routes_stay_on_the_map():
     subprocess.run(["node", "tests/js/office_walk_routes.js"], check=True, timeout=30)
+
+
+def test_office_daily_routines():
+    subprocess.run(["node", "tests/js/office_routines.js"], check=True, timeout=30)

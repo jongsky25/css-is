@@ -2,7 +2,7 @@
 {% from "_components.html" import page_header %}
 {% from "_avatars.html" import avatar, avatar_defs %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=10.75-walk"><script src="/static/js/office_terrain.js?v=10.75-walk" defer></script><script src="/static/js/office_floor.js?v=10.75-walk" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=10.75-walk"><script src="/static/js/office_terrain.js?v=10.75-walk" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_floor.js?v=10.75-routines" defer></script>{% endblock %}
 {% macro mate(p, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
@@ -17,7 +17,7 @@
 {{ avatar_defs() }}
 
 
-{{ page_header("Office", "Online companions roam the map. Tap a colleague to say hello, or tap yours to choose a room.") }}
+{{ page_header("Office", "Online companions follow a relaxed daily routine: desks, coffee, lunch and social breaks. These visual activities follow your local time. Tap a colleague to say hello, or tap yours to choose a room.") }}
 
 <div class="of-tabs" role="tablist" aria-label="Scenes" id="of-tabs">
   {% for sc in scenes %}<button type="button" role="tab" data-scene="{{ sc.key }}" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-controls="of-scene-{{ sc.key }}">{{ sc.label }} · {{ sc.count }}</button>{% endfor %}

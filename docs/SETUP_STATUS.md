@@ -5350,3 +5350,20 @@ to another office room, the video-call station and the people list. The crowd
 fixture uses 34 desk companions, 22 callers, seven field companions and eight
 on leave at 320, 390 and 1280 pixels. Production promotion requires separate
 release authorization.
+
+## Autonomous office routines — December 5, 2026
+
+Implemented on `feat/office-floor-routines`, based on main `17dc220`.
+Online office companions follow staggered local-time coffee, lunch, meeting and
+social windows, then return to a regular desk. Manual moves take priority for
+ten minutes; reduced motion, hidden pages and the people list pause automatic
+departures. Real presence and work arrangements remain authoritative. See
+[behavior and schedule](OFFICE_FLOOR_ROUTINES.md).
+
+Verification: 18 office unit/browser tests passed with zero failures/skips;
+the JUnit gate passed. This includes the 80-person full-day schedule harness,
+terrain route checks, live bubbles/pokes/moves, crowd layouts at 320/390/1280px,
+automatic lunch and desk return, manual override and reduced-motion pause/resume.
+JavaScript syntax and diff whitespace checks passed. Full release CI was not run.
+Next action: review this branch/PR and optionally publish a preview. No production
+merge or deployment is authorized by this implementation request.
