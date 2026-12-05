@@ -18,6 +18,21 @@ from documents_storage import rows
 import tzutil as tz
 
 
+BULK_CONFIRM_LIMIT=10
+
+
+def queue_return(request):
+    """The queue view a one-tap action came from, or the default Waiting view."""
+    origin=urlsplit(navigation.safe_return(request.query_params.get('return_to','')))
+    if origin.path!='/documents/intake': return '/documents/intake'
+    return origin.path+('?'+origin.query if origin.query else '')+('#'+origin.fragment if origin.fragment else '')
+
+
+def with_params(location,**values):
+    location,_,fragment=location.partition('#')
+    return location+('&' if '?' in location else '?')+urlencode(values)+('#'+fragment if fragment else '')
+
+
 def make_router(templates,get_conn):
     router=APIRouter()
 
@@ -40,9 +55,12 @@ def make_router(templates,get_conn):
         now=tz.now_iso()
         query=intake.queue_query(request.query_params.get('q',''))
         review=intake.review_filter(state,request.query_params.get('review','all'))
-        items,more,counts=intake.list_page(conn,user,state,page,review,now=now,query=query)
-        review_counts=intake.review_counts(conn,user,state,now=now,query=query) if state in ('waiting','attention') else {}
-        return render(request,conn,'intake_queue',status,items=items,more=more,page=page,state=state,
+        lane=intake.lane_filter(state,request.query_params.get('lane','all'))
+        items,more,counts=intake.list_page(conn,user,state,page,review,now=now,query=query,lane=lane)
+        review_counts=intake.review_counts(conn,user,state,now=now,query=query,lane=lane) if state in ('waiting','attention') else {}
+        lane_counts=intake.lane_counts(conn,user,state,now=now,query=query)
+        return render(request,conn,'intake_queue',status,items=items,more=more,page=page,state=state,lane=lane,lanes=intake.LANES,
+                      lane_counts=lane_counts,bulk_limit=BULK_CONFIRM_LIMIT,
                       counts=counts,query=query,review=review,review_counts=review_counts,config=intake.settings(conn),sync_progress=sync_jobs.progress(conn),now=now,error=error)
 
     def review_page(request,conn,item_id,error='',status=200,values=None):
@@ -189,6 +207,39 @@ def make_router(templates,get_conn):
             return HTMLResponse(str(exc),status_code=403 if isinstance(exc,p.Denied) else 409 if isinstance(exc,d.Conflict) else 400)
         finally:conn.close()
 
+    def confirm_many(request,picks):
+        """Register each picked item with its suggestions; one failure does not stop the others."""
+        conn=get_conn()
+        done,skipped=[],0
+        try:
+            for item_id,revision in picks:
+                try: done.append(intake.confirm_suggestions(conn,request.state.user,item_id,revision)['number'])
+                except p.Denied: raise
+                except Exception:
+                    if conn.in_transaction: conn.rollback()
+                    skipped+=1
+                    # Leave nothing claimed by a failed one-tap attempt.
+                    conn.execute('UPDATE document_intake SET claimed_by=NULL,claim_until=NULL WHERE id=? AND claimed_by=? AND document_id IS NULL',
+                                 (item_id,request.state.user['id']))
+                    conn.commit()
+            return done,skipped
+        finally: conn.close()
+
+    @router.post('/documents/intake/confirm')
+    async def confirm_bulk(request:Request):
+        try:
+            data=await posted(request)
+            picks=[(int(key.split(':')[1]),int(value)) for key,value in data.items() if key.startswith('item:')]
+            if not picks: raise ValueError('Choose at least one item to confirm.')
+            if len(picks)>BULK_CONFIRM_LIMIT: raise ValueError('Confirm up to %d items at a time.'%BULK_CONFIRM_LIMIT)
+        except p.Denied as exc: return HTMLResponse(str(exc),status_code=403)
+        except ValueError as exc: return HTMLResponse(str(exc),status_code=400)
+        back=queue_return(request)
+        try: done,skipped=await external.run(confirm_many,request,picks)
+        except (external.Busy,external.Unconfirmed) as exc: return external.failure_response(request,back,exc)
+        except p.Denied as exc: return HTMLResponse(str(exc),status_code=403)
+        return RedirectResponse(with_params(back,confirmed_count=len(done),skipped=skipped),status_code=303)
+
     @router.get('/documents/intake/{item_id:int}',response_class=HTMLResponse)
     def review(request:Request,item_id:int):
         conn=get_conn()
@@ -213,15 +264,19 @@ def make_router(templates,get_conn):
                     state=state if state in ('waiting','attention') else 'waiting'
                     review=intake.review_filter(state,source.get('review',['all'])[0])
                     query=intake.queue_query(source.get('q',[''])[0])
-                    following=intake.next_review(conn,user,state,review,query)
+                    lane=intake.lane_filter(state,source.get('lane',['all'])[0])
+                    following=intake.next_review(conn,user,state,review,query,lane)
                     if following:
                         try:
                             intake.claim(conn,user,following['id'],following['revision'])
                             return RedirectResponse(navigation.return_to_record(request,'/documents/intake/'+str(following['id'])+'?registered=1'),status_code=303)
                         except d.Conflict: pass
-                    destination='/documents/intake?'+urlencode({'state':state,'review':review,'q':query,'registered':'1'})
+                    destination='/documents/intake?'+urlencode({'state':state,'review':review,**({'lane':lane} if lane!='all' else {}),'q':query,'registered':'1'})
                     return RedirectResponse(destination,status_code=303)
                 return RedirectResponse(navigation.return_to_record(request,'/documents/'+str(doc['id'])),status_code=303)
+            elif action=='confirm':
+                doc=intake.confirm_suggestions(conn,user,item_id,rev)
+                return RedirectResponse(with_params(queue_return(request),confirmed=doc['number']),status_code=303)
             elif action in ('save','release','attention','dismiss','extract','reread','apply','read_fill','reread_fill'):
                 saved=intake.save(conn,user,item_id,rev,data,action if action in ('release','attention','dismiss') else 'save')
                 if action in ('extract','reread','read_fill','reread_fill'):
@@ -242,7 +297,7 @@ def make_router(templates,get_conn):
             if isinstance(exc,p.Denied): return HTMLResponse(str(exc),status_code=403)
             # Reload current permissions before displaying submitted content.
             return review_page(request,conn,item_id,error=str(exc),status=409 if isinstance(exc,d.Conflict) else 400,
-                               values={k:v for k,v in data.items() if k in intake.FIELDS})
+                               values=None if data.get('action')=='confirm' else {k:v for k,v in data.items() if k in intake.FIELDS})
         except Exception:
             if conn.in_transaction: conn.rollback()
             return review_page(request,conn,item_id,error='Drive could not complete this action. Your saved review is retained; retry or enter details manually.',status=400)
@@ -254,7 +309,7 @@ def make_router(templates,get_conn):
         except (ValueError,p.Denied) as exc: return HTMLResponse(str(exc),status_code=403 if isinstance(exc,p.Denied) else 400)
         # OCR and Drive checks execute off the event loop, with a connection owned
         # by that worker thread. No SQLite transaction spans external I/O.
-        if data.get('action') in ('extract', 'reread', 'read_fill', 'reread_fill', 'register', 'register_next'):
+        if data.get('action') in ('extract', 'reread', 'read_fill', 'reread_fill', 'register', 'register_next', 'confirm'):
             try:
                 return await external.run(handle, request, item_id, data)
             except (external.Busy, external.Unconfirmed) as exc:

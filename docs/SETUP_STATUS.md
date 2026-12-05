@@ -1,4 +1,19 @@
-## Intake sorting stage 2: candidate 10.76 — December 4, 2026
+## Intake sorting stage 3: candidate 10.78 — December 5, 2026
+
+Live state: 10.76 (stage 2) released Dec 5 on owner instruction (PR #671, merge `fe691ac`,
+deploy run 47473767466 succeeded; `/login` shows v10.76). Live queue labels are not yet computed
+for mail already waiting: use "Sort the queue now" once.
+Stage 3 of [DOCUMENT_INTAKE_AGENT_PLAN.md](DOCUMENT_INTAKE_AGENT_PLAN.md) built on
+`claude/sleepy-newton-rqeejp`: Inbox lanes (Due soon, For action, Invitations, For information,
+Other), suggested labels and evidence on each row, one-tap "Confirm and register", and bulk
+confirm of up to 10 For information items. No schema change; no Apps Script change.
+Verification: new `tests/test_documents_intake_lanes.py` plus intake, email, Gmail settings,
+navigation, next-review and deploy tests pass locally; CI is the reference.
+Main took 10.77 (office routines, PR #674); this candidate became **10.78** after merging main.
+Next: release 10.78 on owner instruction; then stage 4 (routing and the routing keywords page).
+The daily digest (stage 3 item 11) is optional and not built.
+
+## Intake sorting stage 2: released in 10.76 — December 4, 2026
 
 Live state before this candidate: 10.72 and 10.73 released Dec 4 (owner instruction); Gmail
 scripts updated in Apps Script (preview shows `thread_id`, importer resumed); bulk clear and
@@ -9,7 +24,7 @@ Stage 2 of [DOCUMENT_INTAKE_AGENT_PLAN.md](DOCUMENT_INTAKE_AGENT_PLAN.md) built 
 priority) with evidence, prefilling empty review fields; request finder reads email bodies.
 Additive schema: `document_intake_email.labels_json`. No Apps Script change.
 Main took 10.74 (office scenes, PR #669); this candidate became **10.75** after merging main; main then took 10.75 (office visuals, PR #673), so it became **10.76**.
-Next: release 10.76 on owner instruction; then stage 3 (lanes and one-tap confirm).
+Released Dec 5 (see above).
 
 ## Office scenes: candidate 10.74 — December 4, 2026
 
@@ -5441,3 +5456,12 @@ out of the scene assigned by their current work status.
 All 22 focused Office floor tests passed with zero skips. Separate iPhone 13
 WebKit emulations passed for Field and Beach, including tap accuracy after zoom
 and destination restoration after reload. Physical phone review remains pending.
+
+### PR #676 queued for guarded release
+
+The user authorized merging #676 when ready. Main advanced to a4d7f6c with the
+10.78 Documents Inbox release. Merged that base into the feature branch and
+updated the Office candidate to 10.79. The 22 Office tests and 3 intake lane
+tests passed together with zero skips. Release metadata and whitespace checks
+passed. Require fresh full CI for this head and verify the preceding deployment
+before the ordinary PR merge. Track the automatic deployment of the merge commit.

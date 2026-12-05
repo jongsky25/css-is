@@ -186,44 +186,90 @@ def review_filter(state, review):
     return review if state in ('waiting','attention') and review in ('ready','mine','others') else 'all'
 
 
+# Stage 3 lanes (docs/DOCUMENT_INTAKE_AGENT_PLAN.md): one lane per item, first match wins.
+LANES=(('all','All'),('due','Due soon'),('action','For action'),('invitations','Invitations'),
+       ('information','For information'),('other','Other'))
+LANE_JOIN=' LEFT JOIN document_intake_email lane_e ON lane_e.id=i.email_id '
+_LABELS="(CASE WHEN json_valid(lane_e.labels_json) THEN lane_e.labels_json ELSE '{}' END)"
+_DRAFT="(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END)"
+LANE_SQL=f"""(CASE WHEN lane_e.id IS NULL THEN 'other'
+    WHEN json_extract({_DRAFT},'$.priority')='urgent'
+        OR COALESCE(NULLIF(json_extract({_DRAFT},'$.due_date'),''),'9999-12-31')<=:soon THEN 'due'
+    WHEN json_extract({_LABELS},'$.action.value') IN ('for action','for comments') THEN 'action'
+    WHEN json_extract({_LABELS},'$.action.value')='for attendance' THEN 'invitations'
+    WHEN json_extract({_LABELS},'$.action.value')='for information' THEN 'information'
+    ELSE 'other' END)"""
+DUE_SOON_DAYS=7
+
+
+def lane_filter(state, lane):
+    return lane if state in ('waiting','attention') and lane in dict(LANES) and lane!='all' else 'all'
+
+
+def _lane_sql(lane):
+    return '1=1' if lane=='all' else LANE_SQL+'=:lane'
+
+
+def _soon(now):
+    return (datetime.fromisoformat(now).date()+timedelta(days=DUE_SOON_DAYS)).isoformat()
+
+
+def lane_counts(conn, user, state='waiting', *, now=None, query=''):
+    user=reviewer(conn,user)
+    if state not in ('waiting','attention'): return {}
+    now=now or tz.now_iso()
+    params={'viewer':user['id'],'now':now,'soon':_soon(now),'state':state,'query':queue_query(query)}
+    counts=dict(conn.execute('SELECT '+LANE_SQL+',COUNT(*) FROM document_intake i LEFT JOIN document d ON d.id=i.document_id'+LANE_JOIN+
+        'WHERE '+QUEUE_VISIBLE+' AND '+QUEUE_SEARCH+' AND i.state=:state GROUP BY 1',params))
+    counts['all']=sum(counts.values())
+    return counts
+
+
 def _review_sql(review):
     active="(i.claimed_by IS NOT NULL AND COALESCE(i.claim_until,'')>:now)"
     return {'ready':f'NOT {active}', 'mine':f'{active} AND i.claimed_by=:viewer',
             'others':f'{active} AND i.claimed_by<>:viewer'}.get(review,'1=1')
 
 
-def review_counts(conn, user, state='waiting', *, now=None, query=''):
+def review_counts(conn, user, state='waiting', *, now=None, query='', lane='all'):
     user=reviewer(conn,user)
-    params={'viewer':user['id'],'now':now or tz.now_iso(),'state':state,'query':queue_query(query)}
+    now=now or tz.now_iso()
+    lane=lane_filter(state,lane)
+    params={'viewer':user['id'],'now':now,'soon':_soon(now),'lane':lane,'state':state,'query':queue_query(query)}
     columns=', '.join('SUM(CASE WHEN '+_review_sql(key)+' THEN 1 ELSE 0 END) AS '+key
                      for key in ('ready','mine','others'))
     row=conn.execute('SELECT COUNT(*) AS total,'+columns+
-        ' FROM document_intake i LEFT JOIN document d ON d.id=i.document_id WHERE '+
-        QUEUE_VISIBLE+' AND '+QUEUE_SEARCH+' AND i.state=:state',params).fetchone()
+        ' FROM document_intake i LEFT JOIN document d ON d.id=i.document_id'+LANE_JOIN+'WHERE '+
+        QUEUE_VISIBLE+' AND '+QUEUE_SEARCH+' AND i.state=:state AND '+_lane_sql(lane),params).fetchone()
     return dict(zip(('all','ready','mine','others'),(value or 0 for value in row)))
 
 
-def next_review(conn, user, state='waiting', review='all', query=''):
+def next_review(conn, user, state='waiting', review='all', query='', lane='all'):
     """Select one claimable match across the full scope; claiming remains a POST check."""
     user=reviewer(conn,user)
     state=state if state in ('waiting','attention') else 'waiting'
     review=review_filter(state,review)
-    params={'viewer':user['id'],'state':state,'query':queue_query(query),'now':tz.now_iso()}
-    row=conn.execute('SELECT i.id,i.revision FROM document_intake i LEFT JOIN document d ON d.id=i.document_id WHERE '+
-        QUEUE_VISIBLE+' AND '+QUEUE_SEARCH+' AND i.state=:state AND i.document_id IS NULL AND ('+
+    lane=lane_filter(state,lane)
+    now=tz.now_iso()
+    params={'viewer':user['id'],'state':state,'query':queue_query(query),'now':now,'soon':_soon(now),'lane':lane}
+    row=conn.execute('SELECT i.id,i.revision FROM document_intake i LEFT JOIN document d ON d.id=i.document_id'+LANE_JOIN+'WHERE '+
+        QUEUE_VISIBLE+' AND '+QUEUE_SEARCH+' AND i.state=:state AND i.document_id IS NULL AND '+_lane_sql(lane)+' AND ('+
         _review_sql(review)+") AND (i.claimed_by IS NULL OR i.claimed_by=:viewer OR COALESCE(i.claim_until,'')<=:now) ORDER BY i.id LIMIT 1",params).fetchone()
     return {'id':row[0],'revision':row[1]} if row else None
 
 
-def list_page(conn, user, state='waiting', page=1, review='all', *, now=None, query=''):
+def list_page(conn, user, state='waiting', page=1, review='all', *, now=None, query='', lane='all'):
     user=reviewer(conn,user)
     if state not in ('waiting','attention','registered','dismissed'):
         state='waiting'
     page=max(1,min(int(page),100000))
     # Only small metadata is loaded; drafts/OCR do not travel with queue listings.
     review=review_filter(state,review)
-    params={'viewer':user['id'],'state':state,'offset':(page-1)*30,'now':now or tz.now_iso(),'query':queue_query(query)}
-    items=rows(conn,'''SELECT i.id,i.original_name,i.discovered_at,i.state,i.revision,i.claimed_by,
+    lane=lane_filter(state,lane)
+    now=now or tz.now_iso()
+    params={'viewer':user['id'],'state':state,'offset':(page-1)*30,'now':now,'soon':_soon(now),'lane':lane,'query':queue_query(query)}
+    items=rows(conn,'''SELECT e.labels_json,json_extract(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END,'$.due_date') AS draft_due,
+        json_extract(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END,'$.type') AS draft_type,i.id,i.original_name,i.discovered_at,i.state,i.revision,i.claimed_by,
         i.claim_until,i.document_id,i.filing_state,i.filing_attempts,i.filing_next_at,i.filing_last_at,i.filing_blocked,i.error,i.email_id,e.subject AS email_subject,u.username AS reviewer,
         (SELECT COUNT(*) FROM document_intake_email r JOIN document_intake ri ON ri.id=r.primary_intake_id
             WHERE r.thread_head_id=i.email_id AND ri.state IN ('waiting','attention')) AS reply_count,
@@ -232,8 +278,11 @@ def list_page(conn, user, state='waiting', page=1, review='all', *, now=None, qu
         (SELECT COUNT(*) FROM document_intake sibling WHERE sibling.email_id=i.email_id
             AND sibling.filing_state IN ('pending','running','error') AND sibling.filing_blocked=1) AS filing_review
         FROM document_intake i LEFT JOIN admin_user u ON u.id=i.claimed_by
-        LEFT JOIN document_intake_email e ON e.id=i.email_id LEFT JOIN document d ON d.id=i.document_id WHERE ''' + QUEUE_VISIBLE +
-        ' AND '+QUEUE_SEARCH+' AND i.state=:state AND ('+_review_sql(review)+') ORDER BY i.id LIMIT 31 OFFSET :offset',params)
+        LEFT JOIN document_intake_email e ON e.id=i.email_id LEFT JOIN document d ON d.id=i.document_id''' + LANE_JOIN + 'WHERE ' + QUEUE_VISIBLE +
+        ' AND '+QUEUE_SEARCH+' AND i.state=:state AND '+_lane_sql(lane)+' AND ('+_review_sql(review)+') ORDER BY i.id LIMIT 31 OFFSET :offset',params)
+    for item in items:
+        try: item['labels']=json.loads(item.pop('labels_json') or '{}')
+        except ValueError: item['labels']={}
     counts=dict(conn.execute('SELECT i.state,COUNT(*) FROM document_intake i LEFT JOIN document d ON d.id=i.document_id WHERE '+QUEUE_VISIBLE+' AND '+QUEUE_SEARCH+' GROUP BY i.state',params))
 
     return items[:30],len(items)>30,counts
@@ -560,6 +609,18 @@ def register(conn,user,item_id,revision,fields,attachments=(),adapter=None):
             sorting.follow_head(conn,user,email['id'],'registered',doc['number'])
         event(conn,doc['id'],user,'intake_confirmed',{'intake_ids':[i['id'] for i in items],'director_first':doc['direction']=='IN'})
         return d.raw(conn,doc['id'])
+
+
+def confirm_suggestions(conn,user,item_id,revision,adapter=None):
+    """Stage 3 one-tap confirm: claim the email and register it with its prefilled review.
+
+    Only for emails whose suggested labels set a document type; anything else needs the full review.
+    The same checks as a manual registration apply (source files, direction, received date)."""
+    item=get(conn,user,item_id)
+    if not item['email_id'] or not item['labels'].get('type') or item['draft'].get('type','') in ('','Unclassified'):
+        raise ValueError('This item has no suggested type to confirm. Open the review and enter the details.')
+    item=claim(conn,user,item_id,revision)
+    return register(conn,user,item_id,item['revision'],{**item['draft'],'confirmed':'yes'},adapter=adapter)
 
 
 def file_pending(conn, adapter):

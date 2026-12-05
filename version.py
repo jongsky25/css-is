@@ -18,15 +18,26 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.78"
+APP_VERSION = "10.79"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
     {
-        "version": "10.78",
+        "version": "10.79",
         "date": "December 5, 2026",
         "summary": "Explore the Office floor full screen.",
         "changes": ["Open the Office floor full screen, zoom and pan for detail, and tap open ground to walk your companion in the Office, Field, or Beach view."],
+    },
+    {
+        "version": "10.78",
+        "date": "December 5, 2026",
+        "summary": "Documents Inbox sorts open mail into lanes and lets reviewers confirm suggested details in one tap.",
+        "changes": [
+            "The Inbox opens with lanes: Due soon (urgent or due within 7 days), For action, Invitations, For information and Other.",
+            "Each email shows its suggested type, action, deadline and priority, with the text they came from under \"Why these labels\".",
+            "\"Confirm and register\" registers an email with its suggested details in one tap, with the same checks as a full review.",
+            "In the For information lane, ticked items (up to 10 at a time) can be confirmed together; each still gets its own number.",
+        ],
     },
     {
         "version": "10.77",
