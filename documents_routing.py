@@ -133,8 +133,17 @@ def suggest(conn, subject, body='', doc_type='', compiled=None):
 
 def for_document(conn, doc):
     """Suggestion for a registered document, from its subject, type and source email text."""
-    body = conn.execute("SELECT body_text FROM document_intake_email WHERE document_id=? AND body_text<>'' LIMIT 1", (doc['id'],)).fetchone()
-    return suggest(conn, doc['subject'], body[0] if body else '', doc.get('type', ''))
+    found = conn.execute("SELECT body_text,ai_json FROM document_intake_email WHERE document_id=? LIMIT 1", (doc['id'],)).fetchone()
+    out = suggest(conn, doc['subject'], found[0] if found else '', doc.get('type', ''))
+    ai = json.loads(found[1]) if found and found[1] else {}
+    unit = (ai.get('unit') or {}) if ai.get('state') == 'done' else {}
+    if unit and st.unit_is_active(conn, unit.get('unit_id'), UNIT_LEVELS) and not (out and out['unit']):
+        # Stage 5: the AI reading names a unit (with a quote) where the keywords found none.
+        out = out or {'foi': False, 'focal': None, 'others': [], 'score': 0}
+        out.update(unit=rows(conn, 'SELECT id,name,path FROM org_unit WHERE id=?', (unit['unit_id'],))[0], confidence='AI',
+                   matches=[{'keyword': 'AI reading', 'source': 'email', 'evidence': unit.get('quote', ''), 'ai': True}],
+                   lead=_lead(conn, unit['unit_id']))
+    return out
 
 
 # Routing keywords page (workflow administrators). Every change is an event that can be undone.

@@ -210,6 +210,12 @@ async def worker(get_conn):
                 return sync(conn,manual=False)
             return False
         finally:conn.close()
+    def ai_tick():
+        import documents_intake_ai as intake_ai
+        conn=get_conn()
+        try:
+            if d.enabled(conn):intake_ai.run_pending(conn)
+        finally:conn.close()
     def tick():
         nonlocal turn
         turn+=1
@@ -219,6 +225,7 @@ async def worker(get_conn):
             if jobs.recover_one(get_conn) is None:intake_tick()
         elif not intake_tick():
             jobs.recover_one(get_conn)
+        ai_tick()  # Stage 5: a couple of emails per tick, only when an admin turned the intake AI on.
     while True:
         try:await external.run_background(tick)
         except (external.Busy,external.Unconfirmed):pass

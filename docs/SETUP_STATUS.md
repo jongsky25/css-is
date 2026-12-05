@@ -1,3 +1,20 @@
+## Intake sorting stage 5: candidate 10.82 — December 5, 2026
+
+Live state: 10.79 (stage 4) released Dec 5 on owner instruction; main since took 10.80 and 10.81
+(other sessions), so this is 10.82. Owner chose Gemini for harder AI work, then to reuse the existing Gemini key (Dec 5).
+Stage 5 of [DOCUMENT_INTAKE_AGENT_PLAN.md](DOCUMENT_INTAKE_AGENT_PLAN.md) built on
+`claude/sleepy-newton-rqeejp`: AI reading of emails the rules could not label (summary, type,
+action, unit; requests in the full reading), each value quoting the email. Additive column
+`document_intake_email.ai_json`. New AI features `intake_label` (quick reading) and
+`intake_read` (full reading, Gemini only, no Groq), both off by default and both on the existing
+`CSS_GEMINI_API_KEY`; no new secret.
+Owner setup after release: at Admin → AI set the mode to at least "router" and tick
+`intake_label` and `intake_read`. No Apps Script change.
+Verification: new `tests/test_documents_intake_ai.py` (6 tests); AI core, admin AI, intake,
+routing, email, sync and deploy suites pass locally. Browser tests need the Playwright browser,
+missing here and failing the same on main; CI is the reference.
+Next: release 10.82 on owner instruction; then stage 6 (learning report).
+
 ## Logbook scanners list: candidate 10.80 — December 5, 2026
 
 Owner asked (Dec 5) to replace the monthly logbook assignment with one control that assigns one or more
@@ -8,7 +25,7 @@ Main took 10.79 (intake stage 4, PR #678); this candidate became **10.80** after
 Next: owner reviews; release only on owner instruction. After release, open `/logbook` and press Save
 once on the list (it starts with this month's existing assignee).
 
-## Intake sorting stage 4: candidate 10.79 — December 5, 2026
+## Intake sorting stage 4: released in 10.79 — December 5, 2026
 
 Live state: 10.78 (stage 3) released Dec 5 on owner instruction. Owner action pending: "Sort the
 queue now" once so waiting mail gets labels and lanes.
@@ -21,8 +38,7 @@ After release a workflow administrator chooses the FOI focal person on that page
 tracked files). No Apps Script change.
 Verification: new `tests/test_documents_routing.py` (6 tests) plus intake, email, Gmail settings,
 navigation, routes, guidance and deploy suites pass locally in shuffled order; CI is the reference.
-Next: release 10.79 on owner instruction; then stage 5 (AI) once the paid provider is chosen
-(owner decision 3), or stage 6 (learning report).
+Released Dec 5 (PR #678, merge `ea97fb1`, deploy run 47513319740; `/login` shows v10.79).
 
 ## Intake sorting stage 3: released in 10.78 — December 5, 2026
 

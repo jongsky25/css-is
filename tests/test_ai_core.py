@@ -255,13 +255,14 @@ def test_groq_invalid_url_raises_ai_bad_response_not_a_crash(monkeypatch):
 def test_feature_enabled_defaults_on_except_harmonize(db_path):
     """Every feature defaults enabled once mode/config allow it — except
     "harmonize" (docs/AI_INTEGRATION_PLAN.md Phase 8), which sends directory
-    names to Google and so ships opt-in even with no setting written yet."""
+    names to Google, and the Documents intake features (stage 5), which send
+    email text: they ship opt-in even with no setting written yet."""
     conn = st.connect(db_path); st.init_db(conn); _reset_ai(conn)
+    opt_in = {"harmonize", "intake_label", "intake_read"}
     try:
-        assert ai.feature_enabled(conn, "harmonize") is False
+        assert set(ai.FEATURE_ENABLED_DEFAULT) == opt_in
         for f in ai.FEATURES:
-            if f != "harmonize":
-                assert ai.feature_enabled(conn, f) is True
+            assert ai.feature_enabled(conn, f) is (f not in opt_in)
         st.set_setting(conn, "ai_feature_harmonize", "1")
         assert ai.feature_enabled(conn, "harmonize") is True
         st.set_setting(conn, "ai_feature_harmonize", "0")

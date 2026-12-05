@@ -94,6 +94,10 @@ FEATURE_DEFAULTS = {
     "travel_scan": 30,   # travel prepare page: read the fare off an uploaded ticket / receipt
                          # (the only feature that sends an image; Gemini only, no Groq fallback)
     "test": 5,   # the /admin/ai "Test connection" egress smoke test
+    "intake_label": 60,  # Documents intake stage 5: summary/type/action/unit of an email the rules
+                         # could not label (free tier; email text, so opt-in, metadata-only logs)
+    "intake_read": 30,   # Documents intake stage 5: long emails and unsure routing, with requests
+                         # (Gemini only, no Groq fallback; opt-in, metadata-only logs)
 }
 FEATURES = tuple(FEATURE_DEFAULTS.keys())
 
@@ -104,7 +108,12 @@ FEATURES = tuple(FEATURE_DEFAULTS.keys())
 # the mode.
 FEATURE_ENABLED_DEFAULT = {
     "harmonize": "0",
+    # Intake mail carries senders' names and request details: an admin opts in.
+    "intake_label": "0",
+    "intake_read": "0",
 }
+# Features served by Gemini only (the existing CSS_GEMINI_API_KEY), never by Groq.
+GEMINI_ONLY = ("intake_read",)
 
 DAILY_CAP_DEFAULT = 150
 
@@ -555,7 +564,7 @@ def _log_interaction(conn, *, user, feature, mode, outcome, result=None, error=N
     user_id = user.get("id") if user else None
     role = user.get("role") if user else None
     if feature in ("report_draft", "feedback_triage", "verbatim", "messages", "ux_analysis", "harmonize",
-                   "travel_scan"):
+                   "travel_scan", "intake_label", "intake_read"):
         # These analytic and draft surfaces retain metadata only, even when content
         # logging is enabled for other features. Rejecting provider prose must
         # not copy it (or provider error bodies) into the interaction log.
@@ -602,6 +611,10 @@ def ask(conn, user, feature, prompt, *, ip=None, system=None, response_schema=No
     """
     mode = ai_mode(conn)
     log_prompts = st.get_setting(conn, "ai_log_prompts", "masked") != "off"
+    if feature in GEMINI_ONLY:
+        return _ask_gemini_only(conn, user, feature, prompt, mode=mode, log_prompts=log_prompts, ip=ip, system=system,
+                         response_schema=response_schema, temperature=temperature,
+                         max_output_tokens=max_output_tokens, timeout=timeout)
 
     gemini_ready = ai_configured()
     groq_only = not gemini_ready and not images and ai_available(conn, feature)
@@ -705,6 +718,38 @@ def ask(conn, user, feature, prompt, *, ip=None, system=None, response_schema=No
     interaction_id = _log_interaction(conn, user=user, feature=feature, mode=mode, outcome="ok",
                                       result=result, prompt=prompt, log_prompts=log_prompts,
                                       question=question)
+    return result, interaction_id
+
+
+def _ask_gemini_only(conn, user, feature, prompt, *, mode, log_prompts, ip, system, response_schema,
+                     temperature, max_output_tokens, timeout):
+    """The existing Gemini key only, no Groq fallback (owner decision, Dec 5: reuse the current key)."""
+    if not ai_configured() or mode == "off" or not feature_enabled(conn, feature):
+        _log_interaction(conn, user=user, feature=feature, mode=mode, outcome="no_config",
+                          error="Gemini is not configured, mode is off, or this feature is disabled",
+                          prompt=prompt, log_prompts=log_prompts, provider="gemini")
+        raise AIUnavailable("Gemini is not configured, mode is off, or this feature is disabled")
+    if not rl.allow("ai", ip or "unknown"):
+        _log_interaction(conn, user=user, feature=feature, mode=mode, outcome="fallback_error",
+                          error="AI burst rate limit exceeded", prompt=prompt, log_prompts=log_prompts,
+                          provider="gemini")
+        raise AIUnavailable("AI request rate limit exceeded")
+    try:
+        budget_check_and_consume(conn, feature)
+    except AIBudgetExceeded as e:
+        _log_interaction(conn, user=user, feature=feature, mode=mode, outcome="fallback_budget",
+                          error=str(e), prompt=prompt, log_prompts=log_prompts, provider="gemini")
+        raise
+    try:
+        result = _http_generate(prompt, system=system, response_schema=response_schema, temperature=temperature,
+                                 max_output_tokens=max_output_tokens, timeout=timeout)
+    except AIError as e:
+        _log_interaction(conn, user=user, feature=feature, mode=mode,
+                          outcome="fallback_timeout" if isinstance(e, AITimeout) else "fallback_error",
+                          error=str(e), prompt=prompt, log_prompts=log_prompts, provider="gemini")
+        raise
+    interaction_id = _log_interaction(conn, user=user, feature=feature, mode=mode, outcome="ok", result=result,
+                                      prompt=prompt, log_prompts=log_prompts, provider="gemini")
     return result, interaction_id
 
 
