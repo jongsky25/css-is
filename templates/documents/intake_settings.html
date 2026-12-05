@@ -34,6 +34,7 @@ Review queue and first Drive check: <strong>{{ 'Ready' if gmail.review_ready els
 </section>
 <section id="sorting">
 <h3>Automatic sorting</h3>
+<p>Routing suggestions use the <a href="/documents/intake/routing">routing keywords</a> and the FOI focal person set there.</p>
 {% if request.query_params.get('sorted_noise') %}<p role="status">Sorted the queue: {{ request.query_params.get('sorted_noise') }} dismissed as not documents, {{ request.query_params.get('sorted_grouped') }} grouped as replies{% if request.query_params.get('sorted_labelled') %}, {{ request.query_params.get('sorted_labelled') }} labelled{% endif %}.</p>{% endif %}
 {% if request.query_params.get('autosort') %}<p role="status">Automatic sorting is {{ 'on' if request.query_params.get('autosort')=='on' else 'off' }}.</p>{% endif %}
 <p>Automatic sorting is <strong>{{ 'on' if bulk.autosort else 'off' }}</strong>. When on, each new email is checked as it arrives:</p>

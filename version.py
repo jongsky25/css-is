@@ -18,15 +18,26 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.79"
+APP_VERSION = "10.80"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
     {
-        "version": "10.79",
+        "version": "10.80",
         "date": "December 5, 2026",
         "summary": "Explore the Office floor full screen.",
         "changes": ["Open the Office floor full screen, zoom and pan for detail, and tap open ground to walk your companion in the Office, Field, or Beach view."],
+    },
+    {
+        "version": "10.79",
+        "date": "December 5, 2026",
+        "summary": "Documents suggests which unit should lead each incoming email, from routing keywords the office can edit.",
+        "changes": [
+            "The Inbox and review page show the suggested lead unit, with the keywords that matched and where.",
+            "FOI requests are suggested first to the FOI focal person, then to the unit whose topic matches.",
+            "The Director's instruction form starts with the suggested unit and lead selected; the Director can change them.",
+            "Workflow administrators manage keywords per unit on the new Routing keywords page: add, remove, move, try a subject line, see how often each matched, and undo any change.",
+        ],
     },
     {
         "version": "10.78",
