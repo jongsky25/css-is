@@ -1,6 +1,10 @@
-## 10.77 — December 5, 2026
+## 10.78 — December 5, 2026
 
 - Intake sorting stage 3 (docs/DOCUMENT_INTAKE_AGENT_PLAN.md, items 9–10). The Waiting and Needs attention tabs of `/documents/intake` gain lanes (`lane` query parameter, kept in return links): Due soon (draft priority urgent, or draft due date within 7 days, including overdue), For action (suggested action "for action" or "for comments"), Invitations ("for attendance"), For information, and Other (Drive uploads and mail with no action found); first match wins (`documents_intake.LANES`, `LANE_SQL`, `lane_counts`; `list_page`, `review_counts` and `next_review` take `lane`). Each email row shows its suggested type, action, due date, event date and urgency, with the evidence under "Why these labels". "Confirm and register" (`action=confirm` on the review POST, run through the document-service worker) claims the email and registers it with its prefilled review, using the same checks as a manual registration (Drive source check, direction, received date); it is offered only when the labels set a type, and a failure opens the review with the error. In the For information lane, `POST /documents/intake/confirm` registers up to 10 ticked items (CSRF; `item:<id>=<revision>`), skipping any that fail and releasing their claim; owner decision 2 applies (each gets a number). No schema change. The optional daily digest (item 11) is not built. Offline check against a read-only copy of the live queue (counts only, labels computed as on arrival): 247 open non-noise emails would sort 13 due soon, 45 for action, 69 invitations, 12 for information, 108 other; 186 could be confirmed in one tap. The live queue had no labels yet (9 waiting): use "Sort the queue now" after release to label them.
+
+## 10.77 — December 5, 2026
+
+- Office companions follow staggered coffee, lunch, meeting and social routines using your local time, then return to regular desk positions. Manual moves take priority for ten minutes, and reduced motion pauses automatic trips. These visual routines do not change real online status.
 
 ## 10.76 — December 4, 2026
 

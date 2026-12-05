@@ -66,7 +66,8 @@
       const area = el.parentElement.dataset.spot;
       const goal = world.place(area, occupied(world), Number(el.dataset.id) * 79);
       actors.set(el, {world, goal, area, position:goal, journey:0, nextAt:0,
-                      gait:gait(el), pace:.9 + Math.random()*.2});
+                      gait:gait(el), pace:.9 + Math.random()*.2,
+                      desk:area === "desks" ? goal : null, manualUntil:0});
       draw(el,goal);
     }
   }
@@ -210,12 +211,35 @@
   function tick() {
     if (document.hidden || still() || !room.classList.contains("map-mode")) return;
     const now = Date.now();
+    const active = Array.from(actors.keys()).filter(el => walks(el) && visible(el)).length;
+    const limit = room.dataset.scene === "office" ? Math.max(1, Math.ceil(active*.25)) : WALKERS_PER_SCENE;
     let moving = 0;
     for (const [el,a] of actors) if (a.walking && visible(el)) moving++;
     for (const [el,a] of actors) {
-      if (moving >= WALKERS_PER_SCENE || !walks(el) || !visible(el) || a.walking || el.matches(":hover,:focus-visible")) continue;
+      if (moving >= limit || !walks(el) || !visible(el) || a.walking || el.matches(":hover,:focus-visible")) continue;
       if (!a.nextAt) a.nextAt = now + 1200 + Math.random()*3500;
       if (now < a.nextAt) continue;
+      if (a.world.areas.desks && el.dataset.movable === "1") {
+        if (now < a.manualUntil) continue;
+        const routine = window.OfficeRoutines.activity(el.dataset.id, new Date(now));
+        if (el.dataset.activity === routine.label && a.area === routine.spot) continue;
+        const reserved = occupied(a.world,a);
+        if (routine.spot === "desks") {
+          for (const other of actors.values()) if (other !== a && other.world === a.world && other.desk) reserved.push(other.desk);
+        }
+        const destination = routine.spot === "desks" && a.desk ? a.desk :
+          a.world.place(routine.spot, reserved, Number(el.dataset.id)*79);
+        // Reserve space before departure. A full destination is retried later.
+        if (occupied(a.world,a).some(p => distance(p,destination) < 3)) {
+          a.nextAt = now + 15000 + Math.random()*15000;
+          continue;
+        }
+        if (routine.spot === "desks") a.desk = destination;
+        el.dataset.activity = routine.label;
+        goTo(el.dataset.id, routine.spot, true, destination);
+        moving++;
+        continue;
+      }
       const goal = wanderGoal(el,a);
       if (goal) { travel(el,goal,null,true); moving++; }
       else a.nextAt = now + 2000 + Math.random()*2500;
@@ -223,21 +247,36 @@
   }
   setInterval(tick, 600);
 
-  function goTo(id, spot) {
+  function goTo(id, spot, automatic = false, goal = null) {
     const el = mate(id);
     if (!el || el.dataset.movable !== "1") return;
     const previous = el.parentElement;
-    if (previous.dataset.spot === spot) return;
-    const next = el.closest(".of-scene").querySelector('.of-spot[data-spot="' + spot + '"]');
     const actor = actors.get(el);
+    if (!automatic) {
+      actor.manualUntil = Date.now() + 10*60*1000;
+      delete el.dataset.activity;
+    }
+    if (previous.dataset.spot === spot && !goal) return;
+    const next = el.closest(".of-scene").querySelector('.of-spot[data-spot="' + spot + '"]');
     if (!next || !actor.world.areas[spot]) return;
     actor.area = spot;
     next.appendChild(el);
     for (const group of [previous,next]) {
       room.querySelector('[data-count="' + group.dataset.spot + '"]').textContent = group.querySelectorAll(".of-mate").length;
     }
-    const destination = actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
-    travel(el,destination);
+    const destination = goal || actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
+    travel(el,destination, () => {
+      if (!automatic || spot === "desks") return;
+      // Face a neighbour during breaks without inventing messages on their behalf.
+      const neighbour = Array.from(actors.entries()).find(([other,b]) =>
+        other !== el && walks(other) && b.world === actor.world && b.area === spot &&
+        !b.walking && distance(actor.position,b.position) < 14);
+      if (neighbour) {
+        const [other,b] = neighbour;
+        el.classList.toggle("left", b.position.x < actor.position.x);
+        other.classList.toggle("left", actor.position.x < b.position.x);
+      }
+    });
   }
 
   // Approach a neighbouring walkable tile, greet, then walk back. Video callers and
@@ -280,7 +319,9 @@
     if (state === "offline" && actors.has(d)) {
       const a = actors.get(d);
       travel(d,a.world.nearest(a.position));
-      goTo(id,d.dataset.home);
+      a.manualUntil = 0;
+      delete d.dataset.activity;
+      goTo(id,d.dataset.home,true);
     }     // an offline companion goes back to its place
   }
 
@@ -299,7 +340,11 @@
     if (ev.type === "snapshot") {
       room.querySelectorAll(".of-mate").forEach((d) => {
         d.dataset.state = ev.presence[d.dataset.id] || "offline";
-        if (d.dataset.movable === "1") goTo(d.dataset.id, (ev.spots || {})[d.dataset.id] || d.dataset.home);
+        if (d.dataset.movable === "1") {
+          const spot = (ev.spots || {})[d.dataset.id];
+          if (spot) goTo(d.dataset.id, spot);
+          else if (d.dataset.state === "offline") setState(d.dataset.id, "offline");
+        }
       });
       recount();
     } else if (ev.type === "presence") {
@@ -378,7 +423,7 @@
     const spot = d.parentElement.closest("[data-spot]");
     document.getElementById("of-card-name").textContent = d.dataset.name + (mine ? " (you)" : "");
     const state = d.dataset.state === "here" ? "Here now" : (d.dataset.state === "online" ? "Online" : "Offline");
-    const meta = [state, d.dataset.team, d.dataset.status, spot ? WHERE[spot.dataset.spot] : ""].filter(Boolean);
+    const meta = [state, d.dataset.team, d.dataset.status, spot ? WHERE[spot.dataset.spot] : "", d.dataset.activity ? "Visual routine: " + d.dataset.activity : ""].filter(Boolean);
     document.getElementById("of-card-meta").textContent = meta.join(" · ");
     document.getElementById("of-card-actions").hidden = mine;
     if (go) {

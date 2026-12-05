@@ -1,6 +1,6 @@
 # Intake sorting agent — master plan (draft, December 4, 2026)
 
-Status: plan agreed. Stage 1 live in 10.73; stage 2 live in 10.76; stage 3 built in 10.77; later stages not started. Evidence:
+Status: plan agreed. Stage 1 live in 10.73; stage 2 live in 10.76; stage 3 built in 10.78; later stages not started. Evidence:
 [intake review](DOCUMENT_INTAKE_REVIEW_2026_12_04.md) (551 items, none processed).
 
 ## Goal
@@ -59,7 +59,7 @@ only empty review fields and show their source text; attachments are still read 
 8. Extend the existing request finder (Document understanding) to email bodies, so
    "please submit…" requests are suggested from the email itself, not only from PDFs.
 
-### Stage 3 — Sorted queue — built in 10.77 (items 9–10; the digest, item 11, is not built)
+### Stage 3 — Sorted queue — built in 10.78 (items 9–10; the digest, item 11, is not built)
 
 9. The queue opens in lanes: Due soon, For action, Invitations, For information;
    auto-dismissed items stay under Dismissed. Each card shows the suggested labels and evidence.
