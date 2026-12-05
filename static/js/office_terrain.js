@@ -130,16 +130,20 @@
         if (!reachable.length) return [];
         start = this.nearest(from,reachable);
       }
+      // A clicked point may lie between grid cells. Route via its nearest visible cell.
+      const end = to.neighbours ? to : this.nearest(to);
+      if (end !== to && !this.clear(end,to)) return [];
       const queue = [start], via = new Map([[start,null]]);
-      for (let i = 0; i < queue.length && !via.has(to); i++) {
+      for (let i = 0; i < queue.length && !via.has(end); i++) {
         for (const next of queue[i].neighbours) {
           if (!via.has(next)) { via.set(next,queue[i]); queue.push(next); }
         }
       }
-      if (!via.has(to)) return [];
+      if (!via.has(end)) return [];
       const path = [];
-      for (let p = to; p; p = via.get(p)) path.push(p);
+      for (let p = end; p; p = via.get(p)) path.push(p);
       path.reverse();
+      if (end !== to) path.push(to);
       const corners = [from];
       for (let i = 0; i < path.length;) {
         let last = path.length - 1;

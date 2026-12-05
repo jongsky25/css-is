@@ -180,20 +180,34 @@ _PLACES = {"field": ("field", "site", "In the field"), "leave": ("leave", "beach
            "onsite": ("office", "desks", "In the office")}
 
 _spot: dict[int, str] = {}                   # user id -> office spot they walked to (memory only)
+_points: dict[int, dict] = {}                # optional map destination for a manual room move
 _last_move: dict[int, float] = {}
 
 
-def move(user_id: int, spot: str) -> str | None:
+def move(user_id: int, spot: str, point: dict | None = None) -> str | None:
     """Walk the person's companion to another office spot. Kept in memory while they are online."""
-    if spot not in MOVE_SPOTS:
+    if spot not in MOVE_SPOTS and not (point is not None and spot in ("site", "beach")):
         return "spot"
     now = _now()
-    if now - _last_move.get(user_id, -1e9) < MOVE_GAP_SECONDS:
+    if point is not None and not (isinstance(point, dict) and set(point) == {"x", "y"}
+                                  and all(type(n) in (int, float) and 0 <= n <= 100 for n in point.values())):
+        return "spot"
+    if now - _last_move.get(user_id, -1e9) < (0.25 if point else MOVE_GAP_SECONDS):
         return "too_fast"
     _last_move[user_id] = now
     _spot[user_id] = spot
-    _publish({"type": "move", "id": user_id, "spot": spot})
+    event = {"type": "move", "id": user_id, "spot": spot}
+    if point is None:
+        _points.pop(user_id, None)
+    else:
+        _points[user_id] = point
+        event["point"] = point
+    _publish(event)
     return None
+
+
+def moved_points() -> dict[int, dict]:
+    return {uid: _points[uid] for uid in moved() if uid in _points}
 
 
 def moved() -> dict[int, str]:
@@ -215,7 +229,8 @@ def place(people: list[dict], statuses: dict[int, str], extras: dict | None = No
             spot, label = "pantry", "On a break"
         p["scene"], p["home"], p["status"] = scene, spot, label
         p["movable"] = scene == "office" and spot != "screen"
-        p["spot"] = walked.get(p["id"], spot) if p["movable"] else spot
+        destination = walked.get(p["id"])
+        p["spot"] = destination if p["movable"] and destination in MOVE_SPOTS else spot
         p["birthday"] = p["id"] in birthdays
     return people
 
@@ -275,4 +290,4 @@ def today_extras(conn, viewer_id: int, now) -> dict:
 def reset() -> None:
     """Tests only."""
     _last_seen.clear(); _in_room.clear(); _subs.clear(); _last_say.clear(); _last_poke.clear()
-    _spot.clear(); _last_move.clear()
+    _spot.clear(); _points.clear(); _last_move.clear()

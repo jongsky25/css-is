@@ -16,9 +16,10 @@
   let statusTimer = null;
 
   function note(text) {
-    status.textContent = text;
+    const output = document.querySelector("#of-viewer[open] #of-viewer-status") || status;
+    output.textContent = text;
     clearTimeout(statusTimer);
-    statusTimer = setTimeout(() => { status.textContent = ""; }, 4000);
+    statusTimer = setTimeout(() => { status.textContent = ""; document.getElementById("of-viewer-status").textContent = ""; }, 4000);
   }
 
   function bubble(id, text, ms, kind) {
@@ -74,10 +75,12 @@
   room.classList.add("tabbed", "map-mode");
   list.hidden = zoom.hidden = false;
 
+  const closeViewer = window.officeFloorCamera(room);
+
   function setList(active) {
     room.classList.toggle("map-mode", !active);
     list.setAttribute("aria-pressed", String(active));
-    zoom.hidden = active;
+    zoom.hidden = document.getElementById("of-expand").hidden = active;
   }
   list.addEventListener("click", () => setList(room.classList.contains("map-mode")));
 
@@ -104,6 +107,7 @@
   const screenPin = room.querySelector(".of-call-pin");
   screenPin.hidden = false;
   screenPin.addEventListener("click", () => {
+    closeViewer();
     setList(true);
     const screen = room.querySelector(".of-zone-screen");
     screen.scrollIntoView({block:"center"});
@@ -218,9 +222,8 @@
     for (const [el,a] of actors) {
       if (moving >= limit || !walks(el) || !visible(el) || a.walking || el.matches(":hover,:focus-visible")) continue;
       if (!a.nextAt) a.nextAt = now + 1200 + Math.random()*3500;
-      if (now < a.nextAt) continue;
+      if (now < a.nextAt || now < a.manualUntil) continue;
       if (a.world.areas.desks && el.dataset.movable === "1") {
-        if (now < a.manualUntil) continue;
         const routine = window.OfficeRoutines.activity(el.dataset.id, new Date(now));
         if (el.dataset.activity === routine.label && a.area === routine.spot) continue;
         const reserved = occupied(a.world,a);
@@ -249,20 +252,23 @@
 
   function goTo(id, spot, automatic = false, goal = null) {
     const el = mate(id);
-    if (!el || el.dataset.movable !== "1") return;
-    const previous = el.parentElement;
     const actor = actors.get(el);
+    if (!actor || !actor.world.areas[spot]) return;
+    const previous = el.parentElement;
+    // Outdoor companions can choose a point within their scene. Room changes are office-only.
+    if (el.dataset.movable !== "1" && (!goal || previous.dataset.spot !== spot)) return;
     if (!automatic) {
       actor.manualUntil = Date.now() + 10*60*1000;
       delete el.dataset.activity;
     }
     if (previous.dataset.spot === spot && !goal) return;
-    const next = el.closest(".of-scene").querySelector('.of-spot[data-spot="' + spot + '"]');
-    if (!next || !actor.world.areas[spot]) return;
-    actor.area = spot;
-    next.appendChild(el);
-    for (const group of [previous,next]) {
-      room.querySelector('[data-count="' + group.dataset.spot + '"]').textContent = group.querySelectorAll(".of-mate").length;
+    if (previous.dataset.spot !== spot) {
+      const next = el.closest(".of-scene").querySelector('.of-spot[data-spot="' + spot + '"]');
+      actor.area = spot;
+      next.appendChild(el);
+      for (const group of [previous,next]) {
+        room.querySelector('[data-count="' + group.dataset.spot + '"]').textContent = group.querySelectorAll(".of-mate").length;
+      }
     }
     const destination = goal || actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
     travel(el,destination, () => {
@@ -278,6 +284,35 @@
       }
     });
   }
+
+  function floorMove(id, spot, point) {
+    const actor = actors.get(mate(id));
+    if (!point || !actor) { goTo(id,spot); return; }
+    const nearest = actor.world.nearest(point);
+    goTo(id,spot,false,actor.world.clear(nearest,point) ? point : nearest);
+  }
+
+  room.addEventListener("click", e => {
+    const map = e.target.closest(".of-map");
+    const el = mate(me);
+    const actor = actors.get(el);
+    if (!map || !actor || !map.contains(el) || !onMap(el) ||
+        e.target.closest("button")) return;
+    const box = map.getBoundingClientRect();
+    const point = {x:100*(e.clientX-box.left)/box.width, y:100*(e.clientY-box.top)/box.height};
+    const cell = actor.world.nearest(point);
+    if (!actor.world.clear(cell,point)) return;
+    const spot = Object.keys(actor.world.areas).find(key => actor.world.areas[key].includes(cell)) || actor.area;
+    const marker = document.createElement("span");
+    marker.className = "of-destination";
+    marker.setAttribute("aria-hidden","true");
+    marker.style.left = point.x + "%";
+    marker.style.top = point.y + "%";
+    map.querySelector(".of-destination")?.remove();
+    map.append(marker);
+    setTimeout(() => marker.remove(),1100);
+    post("/office/move", {spot, point});
+  });
 
   // Approach a neighbouring walkable tile, greet, then walk back. Video callers and
   // people in a different scene receive the live reaction directly.
@@ -340,9 +375,9 @@
     if (ev.type === "snapshot") {
       room.querySelectorAll(".of-mate").forEach((d) => {
         d.dataset.state = ev.presence[d.dataset.id] || "offline";
-        if (d.dataset.movable === "1") {
+        if (actors.has(d)) {
           const spot = (ev.spots || {})[d.dataset.id];
-          if (spot) goTo(d.dataset.id, spot);
+          if (spot) floorMove(d.dataset.id, spot, ev.points?.[d.dataset.id]);
           else if (d.dataset.state === "offline") setState(d.dataset.id, "offline");
         }
       });
@@ -353,7 +388,7 @@
     } else if (ev.type === "say") {
       bubble(ev.from, ev.text);
     } else if (ev.type === "move") {
-      goTo(ev.id, ev.spot);
+      floorMove(ev.id, ev.spot, ev.point);
     } else if (ev.type === "poke") {
       const kind = NUDGE[ev.kind] ? ev.kind : "poke";
       visit(ev.from, ev.to, NUDGE[kind].icon, () => {

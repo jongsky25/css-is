@@ -5456,3 +5456,50 @@ Full CI remains the merge gate. GitHub native auto-merge is disabled; conditiona
 continuation will perform an ordinary SHA-bound merge after readiness, and track
 the normal guarded deployment through completion. The preceding main deployment
 47473767466 was still running at preparation time; verify it succeeds first.
+
+## Full-screen Office floor — December 5, 2026
+
+Branch `feat/office-floor-fullscreen` starts from main `f3cfe68`. The floor-only
+dialog fits the selected scene on entry and provides pinch, pan, zoom buttons,
+Fit floor, and ×. Tapping open ground sends the office companion to that point
+through the existing walking and live movement system. Destinations use floor
+coordinates and stay in process memory alongside manual room selections.
+
+Verification passed for 20 Office floor tests with zero skips, release metadata
+10.78, JavaScript syntax and diff checks. The Chromium tests include touch input,
+portrait and landscape fit, pinch, drag, avatar selection and keyboard dismissal.
+An additional iPhone 13 WebKit emulation passed the fit, zoom, movement, card and
+dismissal checks. Physical device acceptance remains pending. Next action is
+review of the draft PR. A phone preview and production release are separate steps.
+
+### Field and Beach tap-to-walk
+
+Extended PR #676 so a companion assigned to Field or On leave can walk to a
+tapped point in that scene. The destination is shared with viewers and restored
+when the page reconnects. A stored outdoor destination cannot move a companion
+out of the scene assigned by their current work status.
+
+All 22 focused Office floor tests passed with zero skips. Separate iPhone 13
+WebKit emulations passed for Field and Beach, including tap accuracy after zoom
+and destination restoration after reload. Physical phone review remains pending.
+
+### PR #676 queued for guarded release
+
+The user authorized merging #676 when ready. Main advanced to a4d7f6c with the
+10.78 Documents Inbox release. Merged that base into the feature branch and
+updated the Office candidate to 10.79. The 22 Office tests and 3 intake lane
+tests passed together with zero skips. Release metadata and whitespace checks
+passed. Require fresh full CI for this head and verify the preceding deployment
+before the ordinary PR merge. Track the automatic deployment of the merge commit.
+
+PR #676 passed full CI on c32f7e1. Main then advanced to ea97fb1 with the
+10.79 Documents routing release. The reconciled Office candidate is 10.80.
+All 28 Office floor and Documents routing tests passed together with zero skips.
+Release metadata and whitespace checks passed. Fresh CI on the new head and
+successful deployment of the preceding main commit are required before merging.
+
+PR #676 passed full CI on e5c2c36. Main then advanced to 535f171 with the
+10.80 Logbook release. The Office candidate now includes that base as 10.81.
+All 30 focused Office and Logbook tests passed with zero skips, along with
+release metadata and whitespace checks. Fresh CI on the new head and the
+preceding main deployment must pass before the ordinary PR merge.

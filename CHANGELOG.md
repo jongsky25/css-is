@@ -1,3 +1,7 @@
+## 10.81 — December 5, 2026
+
+- Open the Office floor full screen, zoom and pan for detail, and tap open ground to walk your companion in the Office, Field, or Beach view.
+
 ## 10.80 — December 5, 2026
 
 - Logbook (owner request, Dec 5): the per-month assignee is replaced by one standing list of scanners (`app_setting` `logbook.scanners`, JSON admin_user ids, Admin Unit members only, at least one). `POST /logbook/scanners` (Admin Unit/Administrators, same-origin, audited `logbook_scanners`) saves it and makes the current month's Drive folder if missing; `POST /logbook/{month}/assign` is removed. Every scanner (and the Admin Unit) may mark a month scanned, which now creates the month row if needed; every scanner gets the bell from the 25th and for earlier unscanned months since the list was first saved (`logbook.scanners_since`) or with a row. Folder editors are the scanners plus the Admin Unit. Until the list is saved, it starts from assignees of the current or later months, so the existing December assignment carries over. `logbook_month.assignee_id` is kept but no longer written. No schema change.
