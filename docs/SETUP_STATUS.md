@@ -5393,3 +5393,25 @@ health returned 404. The existing preview password was not read or changed;
 a fresh hosted app login was not verified. User can sign in with the existing
 synthetic account and open Office. Preview routines use local wall time.
 No production deployment. This preview replaces the prior shared preview build.
+
+### Office routines checked release authorized — December 5, 2026
+
+The owner requested “can we merge when ready?” for PR #674, authorizing its
+guarded merge and deployment. This supersedes earlier draft-only restrictions
+for this PR only. Reconciled main fe691ac (10.76) and synchronized candidate
+10.77 release metadata. The preview remains source 1954cfc, prior to this
+metadata update and main reconciliation. Main protection is active, strict,
+requires GitHub Actions Required checks and resolved threads, and has no bypass
+actors. No reviews or unresolved threads were present at preparation time.
+
+Next action: require fresh complete CI on the final head, recheck main/head,
+reviews/threads and protection, merge normally with a matching head SHA, then
+verify the automatic guarded deployment. Do not bypass tests, backup or version
+guards. Repair bounded failures and rerun required checks if needed.
+
+Release-preparation local verification passed: office behavior/browser and release
+check suites completed with no failures/skips; metadata and diff checks passed.
+Full CI remains the merge gate. GitHub native auto-merge is disabled; conditional
+continuation will perform an ordinary SHA-bound merge after readiness, and track
+the normal guarded deployment through completion. The preceding main deployment
+47473767466 was still running at preparation time; verify it succeeds first.
