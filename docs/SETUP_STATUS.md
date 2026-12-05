@@ -1,12 +1,13 @@
-## Logbook scanners list: candidate 10.80 — December 5, 2026
+## Logbook scanners list: released in 10.80 — December 5, 2026
 
 Owner asked (Dec 5) to replace the monthly logbook assignment with one control that assigns one or more
 people. Built on `claude/bold-tesla-jv64of`: "Who scans the logbook" tick list on `/logbook`; per-month
 Assign removed. No schema change (app setting `logbook.scanners`). See CHANGELOG 10.80 and
 [LOGBOOK_PLAN.md](LOGBOOK_PLAN.md). Tests: `tests/test_logbook.py` (8 pass); CI green on 10.79 numbering.
 Main took 10.79 (intake stage 4, PR #678); this candidate became **10.80** after merging main.
-Next: owner reviews; release only on owner instruction. After release, open `/logbook` and press Save
-once on the list (it starts with this month's existing assignee).
+Released Dec 5 on owner instruction: PR #677 merged as `535f171`; deploy run 47521113000 succeeded and
+the live /login shows v10.80. Owner action: open `/logbook` and press Save once on the list (it starts
+with this month's existing assignee).
 
 ## Intake sorting stage 4: candidate 10.79 — December 5, 2026
 
