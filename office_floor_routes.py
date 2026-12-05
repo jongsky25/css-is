@@ -56,7 +56,7 @@ def make_router(templates, get_conn):
         async def stream():
             q = of.join(uid)
             try:
-                yield f"data: {json.dumps({'type': 'snapshot', 'presence': of.presence(), 'spots': of.moved()})}\n\n"
+                yield f"data: {json.dumps({'type': 'snapshot', 'presence': of.presence(), 'spots': of.moved(), 'points': of.moved_points()})}\n\n"
                 while True:
                     if await request.is_disconnected():
                         break
@@ -102,7 +102,7 @@ def make_router(templates, get_conn):
     @router.post("/office/move")
     async def office_move(request: Request):
         data = await _json(request)
-        err = of.move(request.state.user["id"], str(data.get("spot") or ""))
+        err = of.move(request.state.user["id"], str(data.get("spot") or ""), data.get("point"))
         if err:
             return JSONResponse({"ok": False, "error": _ERRORS.get(err, err)}, status_code=400 if err != "too_fast" else 429)
         return JSONResponse({"ok": True})

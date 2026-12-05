@@ -1,6 +1,6 @@
 # Intake sorting agent — master plan (draft, December 4, 2026)
 
-Status: plan agreed. Stage 1 live in 10.73; stage 2 live in 10.76; stage 3 live in 10.78; stage 4 live in 10.79; stage 5 built in 10.81; stage 6 not started. Evidence:
+Status: plan agreed. Stage 1 live in 10.73; stage 2 live in 10.76; stage 3 live in 10.78; stage 4 live in 10.79; stage 5 built in 10.82; stage 6 not started. Evidence:
 [intake review](DOCUMENT_INTAKE_REVIEW_2026_12_04.md) (551 items, none processed).
 
 ## Goal
@@ -87,7 +87,7 @@ only empty review fields and show their source text; attachments are still read 
     Offline check on a read-only copy: 248 open emails, 87 with a suggested unit (68 high
     confidence), 11 FOI requests. The rest carry their content in attachments (stage 5).
 
-### Stage 5 — AI layer — built in 10.81 (email text only; attachments still use OCR)
+### Stage 5 — AI layer — built in 10.82 (email text only; attachments still use OCR)
 
 14. Uses the existing AI service (Gemini, Groq fallback, daily budget caps, graceful
     fallback). For items the rules could not label confidently: a two-line summary,

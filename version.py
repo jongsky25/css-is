@@ -18,12 +18,12 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.81"
+APP_VERSION = "10.82"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
     {
-        "version": "10.81",
+        "version": "10.82",
         "date": "December 5, 2026",
         "summary": "Documents intake can ask AI about emails the rules could not label, with every answer quoting the email.",
         "changes": [
@@ -32,6 +32,12 @@ CHANGELOG = [
             "The review page shows the AI reading and has a \"Read with AI\" button. AI fills only an empty document type; people still confirm everything.",
             "Both AI features are off until an administrator turns them on at Admin → AI.",
         ],
+    },
+    {
+        "version": "10.81",
+        "date": "December 5, 2026",
+        "summary": "Explore the Office floor full screen.",
+        "changes": ["Open the Office floor full screen, zoom and pan for detail, and tap open ground to walk your companion in the Office, Field, or Beach view."],
     },
     {
         "version": "10.80",
