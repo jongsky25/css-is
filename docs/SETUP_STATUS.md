@@ -5367,3 +5367,16 @@ automatic lunch and desk return, manual override and reduced-motion pause/resume
 JavaScript syntax and diff whitespace checks passed. Full release CI was not run.
 Next action: review this branch/PR and optionally publish a preview. No production
 merge or deployment is authorized by this implementation request.
+
+### Office routines preview published — December 5, 2026
+
+User requested a preview. Published source `1954cfc531cd81e8a88de813cd95a82e01ed58db`
+to the existing private `equityinhealth/office-connect-preview` Space, remote
+commit `06b429e3947cda9789318e8e6c2092d5062a4f2b`. Verified private visibility,
+CPU Basic, RUNNING at that remote commit and matching `preview-build.json`.
+Authenticated health/login/routine-script requests returned 200; the login had
+the PREVIEW banner/header and the new routine script was served. Anonymous
+health returned 404. The existing preview password was not read or changed;
+a fresh hosted app login was not verified. User can sign in with the existing
+synthetic account and open Office. Preview routines use local wall time.
+No production deployment. This preview replaces the prior shared preview build.
