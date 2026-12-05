@@ -93,10 +93,11 @@ only empty review fields and show their source text; attachments are still read 
     fallback). For items the rules could not label confidently: a two-line summary,
     type, action, division and requests, each with a quoted source passage.
 15. Volume is about 14 emails a working day, well within free-tier limits.
-    Built: free key (`intake_label`) for summary, type, action and unit from the first 4,000
-    characters; paid Gemini key (`intake_read`, owner choice Dec 5) for long emails and unsure
-    routing, adding requests. Both opt-in at /admin/ai; every value must quote the email.
-    Offline check on a read-only copy: 197 of 248 open emails would be read, 171 with the paid key.
+    Built: quick reading (`intake_label`) for summary, type, action and unit from the first 4,000
+    characters; full reading (`intake_read`, Gemini only) for long emails and unsure routing,
+    adding requests. Both use the existing Gemini key (owner decision Dec 5: reuse it, no
+    separate paid key). Both opt-in at /admin/ai; every value must quote the email.
+    Offline check on a read-only copy: 197 of 248 open emails would be read, 171 fully.
 
 ### Stage 6 — Learn and measure
 
@@ -114,7 +115,7 @@ only empty review fields and show their source text; attachments are still read 
 2. "For information" mail is registered with a number like any other document.
 3. AI: the free tier is acceptable for simple work (labels, short summaries); harder
    work (long documents, request extraction, routing when unsure) uses a paid tier.
-   The paid provider and key are chosen at stage 5.
+   Stage 5 (Dec 5): the owner chose to reuse the existing Gemini key for both.
 4. Routing: owner approved drafting the topic list from the interim structure. Draft:
    [intake_routing_draft_2026.json](org/intake_routing_draft_2026.json) (keywords per section,
    MSU and AU), awaiting owner corrections. Tried on the 465 live emails (counts only):

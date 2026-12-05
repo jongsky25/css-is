@@ -97,7 +97,7 @@ FEATURE_DEFAULTS = {
     "intake_label": 60,  # Documents intake stage 5: summary/type/action/unit of an email the rules
                          # could not label (free tier; email text, so opt-in, metadata-only logs)
     "intake_read": 30,   # Documents intake stage 5: long emails and unsure routing, with requests
-                         # (paid Gemini key only, owner decision Dec 5; opt-in, metadata-only logs)
+                         # (Gemini only, no Groq fallback; opt-in, metadata-only logs)
 }
 FEATURES = tuple(FEATURE_DEFAULTS.keys())
 
@@ -112,8 +112,8 @@ FEATURE_ENABLED_DEFAULT = {
     "intake_label": "0",
     "intake_read": "0",
 }
-# Features that may only use the paid Gemini key (never the free key or Groq).
-PAID_ONLY = ("intake_read",)
+# Features served by Gemini only (the existing CSS_GEMINI_API_KEY), never by Groq.
+GEMINI_ONLY = ("intake_read",)
 
 DAILY_CAP_DEFAULT = 150
 
@@ -165,15 +165,6 @@ def ai_configured():
 
 def ai_model():
     return _env("CSS_GEMINI_MODEL", GEMINI_MODEL_DEFAULT)
-
-
-def paid_configured():
-    """A separate, billed Gemini key for harder work (CSS_GEMINI_PAID_API_KEY)."""
-    return bool(_env("CSS_GEMINI_PAID_API_KEY"))
-
-
-def ai_paid_model():
-    return _env("CSS_GEMINI_PAID_MODEL", ai_model())
 
 
 def groq_configured():
@@ -360,7 +351,7 @@ def _thinking_config(model):
 
 
 def _http_generate(prompt, *, system=None, response_schema=None, temperature=0.2,
-                    max_output_tokens=1024, timeout=8.0, images=None, paid=False):
+                    max_output_tokens=1024, timeout=8.0, images=None):
     """One Gemini `generateContent` call. Connect timeout is fixed at 3s; total
     timeout is `timeout` (default 8s). Retries once on a 5xx or a timeout,
     never on 429 (a 429 instead sets a 60s cooldown and raises immediately).
@@ -375,7 +366,7 @@ def _http_generate(prompt, *, system=None, response_schema=None, temperature=0.2
     if _in_cooldown():
         raise AIUnavailable("cooling down after a recent Gemini 429")
 
-    model = ai_paid_model() if paid else ai_model()
+    model = ai_model()
     url = f"{GEMINI_API_BASE}/models/{model}:generateContent"
     generation_config = {"temperature": temperature, "maxOutputTokens": max_output_tokens}
     thinking = _thinking_config(model)
@@ -396,7 +387,7 @@ def _http_generate(prompt, *, system=None, response_schema=None, temperature=0.2
             "generationConfig": generation_config}
     if system:
         body["systemInstruction"] = {"parts": [{"text": system}]}
-    headers = {"x-goog-api-key": _env("CSS_GEMINI_PAID_API_KEY" if paid else "CSS_GEMINI_API_KEY"),
+    headers = {"x-goog-api-key": _env("CSS_GEMINI_API_KEY"),
                "Content-Type": "application/json"}
     http_timeout = httpx.Timeout(timeout, connect=3.0)
 
@@ -620,8 +611,8 @@ def ask(conn, user, feature, prompt, *, ip=None, system=None, response_schema=No
     """
     mode = ai_mode(conn)
     log_prompts = st.get_setting(conn, "ai_log_prompts", "masked") != "off"
-    if feature in PAID_ONLY:
-        return _ask_paid(conn, user, feature, prompt, mode=mode, log_prompts=log_prompts, ip=ip, system=system,
+    if feature in GEMINI_ONLY:
+        return _ask_gemini_only(conn, user, feature, prompt, mode=mode, log_prompts=log_prompts, ip=ip, system=system,
                          response_schema=response_schema, temperature=temperature,
                          max_output_tokens=max_output_tokens, timeout=timeout)
 
@@ -730,35 +721,35 @@ def ask(conn, user, feature, prompt, *, ip=None, system=None, response_schema=No
     return result, interaction_id
 
 
-def _ask_paid(conn, user, feature, prompt, *, mode, log_prompts, ip, system, response_schema,
-              temperature, max_output_tokens, timeout):
-    """The billed Gemini key only: no free key, no Groq fallback (owner decision, Dec 5)."""
-    if not paid_configured() or mode == "off" or not feature_enabled(conn, feature):
+def _ask_gemini_only(conn, user, feature, prompt, *, mode, log_prompts, ip, system, response_schema,
+                     temperature, max_output_tokens, timeout):
+    """The existing Gemini key only, no Groq fallback (owner decision, Dec 5: reuse the current key)."""
+    if not ai_configured() or mode == "off" or not feature_enabled(conn, feature):
         _log_interaction(conn, user=user, feature=feature, mode=mode, outcome="no_config",
-                          error="Paid AI is not configured, mode is off, or this feature is disabled",
-                          prompt=prompt, log_prompts=log_prompts, provider="gemini_paid")
-        raise AIUnavailable("Paid AI is not configured, mode is off, or this feature is disabled")
+                          error="Gemini is not configured, mode is off, or this feature is disabled",
+                          prompt=prompt, log_prompts=log_prompts, provider="gemini")
+        raise AIUnavailable("Gemini is not configured, mode is off, or this feature is disabled")
     if not rl.allow("ai", ip or "unknown"):
         _log_interaction(conn, user=user, feature=feature, mode=mode, outcome="fallback_error",
                           error="AI burst rate limit exceeded", prompt=prompt, log_prompts=log_prompts,
-                          provider="gemini_paid")
+                          provider="gemini")
         raise AIUnavailable("AI request rate limit exceeded")
     try:
         budget_check_and_consume(conn, feature)
     except AIBudgetExceeded as e:
         _log_interaction(conn, user=user, feature=feature, mode=mode, outcome="fallback_budget",
-                          error=str(e), prompt=prompt, log_prompts=log_prompts, provider="gemini_paid")
+                          error=str(e), prompt=prompt, log_prompts=log_prompts, provider="gemini")
         raise
     try:
         result = _http_generate(prompt, system=system, response_schema=response_schema, temperature=temperature,
-                                 max_output_tokens=max_output_tokens, timeout=timeout, paid=True)
+                                 max_output_tokens=max_output_tokens, timeout=timeout)
     except AIError as e:
         _log_interaction(conn, user=user, feature=feature, mode=mode,
                           outcome="fallback_timeout" if isinstance(e, AITimeout) else "fallback_error",
-                          error=str(e), prompt=prompt, log_prompts=log_prompts, provider="gemini_paid")
+                          error=str(e), prompt=prompt, log_prompts=log_prompts, provider="gemini")
         raise
     interaction_id = _log_interaction(conn, user=user, feature=feature, mode=mode, outcome="ok", result=result,
-                                      prompt=prompt, log_prompts=log_prompts, provider="gemini_paid")
+                                      prompt=prompt, log_prompts=log_prompts, provider="gemini")
     return result, interaction_id
 
 

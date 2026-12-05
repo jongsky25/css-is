@@ -1,15 +1,15 @@
 ## Intake sorting stage 5: candidate 10.81 — December 5, 2026
 
 Live state: 10.79 (stage 4) released Dec 5 on owner instruction; main since took 10.80 (another
-session). Owner chose the Gemini paid tier for harder AI work (Dec 5).
+session). Owner chose Gemini for harder AI work, then to reuse the existing Gemini key (Dec 5).
 Stage 5 of [DOCUMENT_INTAKE_AGENT_PLAN.md](DOCUMENT_INTAKE_AGENT_PLAN.md) built on
 `claude/sleepy-newton-rqeejp`: AI reading of emails the rules could not label (summary, type,
-action, unit; requests on the paid tier), each value quoting the email. Additive column
-`document_intake_email.ai_json`. New AI features `intake_label` (free key) and `intake_read`
-(paid key only), both off by default.
-Owner setup after release: add hosting secret `CSS_GEMINI_PAID_API_KEY` (a Gemini key on a
-billed Google Cloud project; optional `CSS_GEMINI_PAID_MODEL`), then at Admin → AI set the mode
-to at least "router" and tick `intake_label` and `intake_read`. No Apps Script change.
+action, unit; requests in the full reading), each value quoting the email. Additive column
+`document_intake_email.ai_json`. New AI features `intake_label` (quick reading) and
+`intake_read` (full reading, Gemini only, no Groq), both off by default and both on the existing
+`CSS_GEMINI_API_KEY`; no new secret.
+Owner setup after release: at Admin → AI set the mode to at least "router" and tick
+`intake_label` and `intake_read`. No Apps Script change.
 Verification: new `tests/test_documents_intake_ai.py` (6 tests); AI core, admin AI, intake,
 routing, email, sync and deploy suites pass locally. Browser tests need the Playwright browser,
 missing here and failing the same on main; CI is the reference.

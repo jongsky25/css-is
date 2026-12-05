@@ -28,7 +28,7 @@ CHANGELOG = [
         "summary": "Documents intake can ask AI about emails the rules could not label, with every answer quoting the email.",
         "changes": [
             "When an email has no clear type, action or lead unit, AI suggests them with a short summary; each suggestion quotes the email word for word.",
-            "Long emails and unclear routing use a separate paid Gemini key, which also lists the requests found; other emails use the free key.",
+            "Long emails and unclear routing get a fuller reading that also lists the requests found. Both readings use the existing Gemini key; no new key is needed.",
             "The review page shows the AI reading and has a \"Read with AI\" button. AI fills only an empty document type; people still confirm everything.",
             "Both AI features are off until an administrator turns them on at Admin → AI.",
         ],

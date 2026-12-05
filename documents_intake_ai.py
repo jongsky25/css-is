@@ -1,9 +1,10 @@
 """Intake sorting, stage 5 (docs/DOCUMENT_INTAKE_AGENT_PLAN.md): AI for what the rules could not read.
 
-Only emails the rules left without a type, an action or a suggested unit are sent. Simple work
-(a two-line summary, type, action and unit from the opening of the email) uses the free Gemini key
-(`intake_label`). Long emails and unsure routing use the paid Gemini key only (`intake_read`), which
-also lists the requests. Both features are off until an administrator turns them on at /admin/ai.
+Only emails the rules left without a type, an action or a suggested unit are sent. Both tiers use the
+existing Gemini key (CSS_GEMINI_API_KEY; owner decision Dec 5). Simple work (a two-line summary, type,
+action and unit from the opening of the email) is the quick reading (`intake_label`). Long emails and
+unsure routing get the full reading (`intake_read`, Gemini only, its own daily cap), which also lists
+the requests. Both features are off until an administrator turns them on at /admin/ai.
 
 Every answer except the summary must quote the email word for word; a value whose quote is not in
 the text, or that is not one of the allowed choices, is dropped. Results are suggestions: they fill
@@ -20,7 +21,7 @@ import tzutil as tz
 from documents_storage import rows
 
 SIMPLE_CHARS = 4000
-PAID_CHARS = 30000
+FULL_CHARS = 30000
 RETRY_HOURS = 24
 TYPES = list(dict.fromkeys(t for t, _ in labelling.TYPES))
 ACTIONS = [a for a, _ in labelling.ACTIONS]
@@ -39,11 +40,11 @@ def _quoted(quote, source):
     return 8 <= len(quote) <= 400 and quote in _norm(source)
 
 
-def schema(paid):
+def schema(full):
     field = {'type': 'OBJECT', 'properties': {'value': {'type': 'STRING'}, 'quote': {'type': 'STRING'}},
              'required': ['value', 'quote']}
     props = {'summary': {'type': 'STRING'}, 'type': field, 'action': field, 'unit': field}
-    if paid:
+    if full:
         props['requests'] = {'type': 'ARRAY', 'items': {'type': 'OBJECT', 'properties': {
             'action': {'type': 'STRING'}, 'deadline': {'type': 'STRING'}, 'quote': {'type': 'STRING'}},
             'required': ['action', 'deadline', 'quote']}}
@@ -57,16 +58,16 @@ def needs(labels, suggestion):
     return not labels.get('type') or not labels.get('action') or unsure, unsure
 
 
-def prompt(subject, body, units, paid):
-    text = body[:PAID_CHARS if paid else SIMPLE_CHARS]
+def prompt(subject, body, units, full):
+    text = body[:FULL_CHARS if full else SIMPLE_CHARS]
     ask = ('List each request the sender makes of the bureau (action, deadline as YYYY-MM-DD or empty, quote).\n'
-           if paid else '')
+           if full else '')
     return (f'Type options: {"; ".join(TYPES)}\nAction options: {"; ".join(ACTIONS)}\n'
             f'Unit options: {"; ".join(u["name"] for u in units)}\n{ask}\n'
             f'Subject: {subject}\n\nEmail text:\n{text}'), text
 
 
-def validate(parsed, subject, text, units, paid):
+def validate(parsed, subject, text, units, full):
     """Keep only allowed values backed by a word-for-word quote from the subject or email text."""
     source = subject + '\n' + text
     out = {}
@@ -82,7 +83,7 @@ def validate(parsed, subject, text, units, paid):
             quote = ' '.join(str(field['quote']).split())
             out[key] = ({'value': value['name'], 'unit_id': value['id']} if key == 'unit' else {'value': value})
             out[key]['quote'] = quote
-    if paid:
+    if full:
         found = []
         for r in ((parsed or {}).get('requests') or [])[:8]:
             if not isinstance(r, dict) or not _quoted(r.get('quote'), source):
@@ -108,15 +109,16 @@ def read(conn, email, user=None):
     wanted, unsure = needs(labels, suggestion)
     if not wanted:
         return None
-    paid = ai_core.paid_configured() and ai_core.feature_enabled(conn, 'intake_read') and (len(body) > SIMPLE_CHARS or unsure)
+    full = (ai_core.ai_configured() and ai_core.feature_enabled(conn, 'intake_read')
+            and (len(body) > SIMPLE_CHARS or unsure))
     units = routing.units(conn)
-    text_prompt, text = prompt(subject, body, units, paid)
-    record = {'at': tz.now_iso(), 'tier': 'paid' if paid else 'free'}
+    text_prompt, text = prompt(subject, body, units, full)
+    record = {'at': tz.now_iso(), 'tier': 'full' if full else 'quick'}
     try:
-        result, interaction = ai_core.ask(conn, user, 'intake_read' if paid else 'intake_label', text_prompt,
-                                          system=SYSTEM, response_schema=schema(paid), max_output_tokens=1200 if paid else 600,
-                                          timeout=20.0 if paid else 10.0)
-        record.update(validate(result.get('parsed'), subject, text, units, paid), state='done', model=result.get('model', ''),
+        result, interaction = ai_core.ask(conn, user, 'intake_read' if full else 'intake_label', text_prompt,
+                                          system=SYSTEM, response_schema=schema(full), max_output_tokens=1200 if full else 600,
+                                          timeout=20.0 if full else 10.0)
+        record.update(validate(result.get('parsed'), subject, text, units, full), state='done', model=result.get('model', ''),
                       interaction_id=interaction)
     except ai_core.AIError as exc:
         record.update(state='failed', reason=type(exc).__name__)
@@ -136,7 +138,7 @@ def read(conn, email, user=None):
 def available(conn):
     return ai_core.mode_at_least(conn, 'router') and (
         (ai_core.feature_enabled(conn, 'intake_label') and ai_core.ai_available(conn, 'intake_label'))
-        or (ai_core.feature_enabled(conn, 'intake_read') and ai_core.paid_configured()))
+        or (ai_core.feature_enabled(conn, 'intake_read') and ai_core.ai_configured()))
 
 
 def pending(conn, limit=2):

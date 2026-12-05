@@ -87,7 +87,6 @@
     <div class="status-row">
       <span class="k">Groq (fallback) <span class="pill {{ 'on' if groq_configured else 'off' }}">{{ 'configured' if groq_configured else 'not configured' }}</span></span>
       <span class="k">Groq model <b>{{ groq_model }}</b></span>
-      <span class="k">Gemini paid key (Documents intake reading) <span class="pill {{ 'on' if paid_configured else 'off' }}">{{ 'configured' if paid_configured else 'not configured' }}</span>{% if paid_configured %} · <b>{{ paid_model }}</b>{% endif %}</span>
       <span class="k">Fallback <span class="pill {{ 'on' if fallback_enabled else 'off' }}">{{ 'enabled' if fallback_enabled else 'disabled' }}</span></span>
       {% if groq_cooldown_remaining %}<span class="pill warn">Groq cooling down ({{ groq_cooldown_remaining }}s left after a 429)</span>{% endif %}
     </div>
