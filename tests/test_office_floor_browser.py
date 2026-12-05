@@ -227,3 +227,69 @@ def test_daily_routines_return_to_desk_and_respect_manual_moves(office_server, m
         expect(page.locator(f'.of-mate[data-id="{ben}"]')).to_have_attribute("data-state", "offline")
         assert not errors
         browser.close()
+
+
+def test_full_screen_floor_and_tap_destination(office_server):
+    from playwright.sync_api import expect, sync_playwright
+
+    origin, cookies, (_, ben) = office_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(**pw.devices["Pixel 7"], reduced_motion="reduce")
+        context.add_cookies([cookies[1]])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.goto(origin + "/office")
+        actor = page.locator(f'.of-mate[data-id="{ben}"]')
+        expect(actor).to_have_attribute("data-state", "here")
+        page.locator("#of-expand").tap()
+        viewer = page.locator("#of-viewer")
+        floor = viewer.locator(".of-scene-office .of-map")
+        camera = viewer.locator(".of-scene-office .of-camera")
+        for width, height in [(390, 844), (844, 390), (1280, 800), (390, 844)]:
+            page.set_viewport_size({"width": width, "height": height})
+            expect(page.locator("#of-exit")).to_be_in_viewport()
+            page.wait_for_function("""() => {
+                const c = document.querySelector('#of-viewer .of-scene-office .of-camera').getBoundingClientRect();
+                const r = c.width && document.querySelector('#of-viewer .of-scene-office .of-map').getBoundingClientRect();
+                return r.width >= Math.min(c.width,c.height*4/3)-1 && r.left >= c.left-1 && r.top >= c.top-1
+                    && r.right <= c.right+1 && r.bottom <= c.bottom+1;
+            }""")
+        fit = floor.bounding_box()
+        viewer.get_by_role("button", name="Zoom in").tap()
+        box = floor.bounding_box()
+        assert box["width"] > fit["width"] * 1.4
+        x, y = .51, .66
+        page.touchscreen.tap(box["x"] + box["width"] * x, box["y"] + box["height"] * y)
+        expect(floor.locator(".of-destination")).to_be_visible()
+        page.wait_for_function("""el => Math.abs(parseFloat(el.style.getPropertyValue('--x'))-51)<0.5
+            && Math.abs(parseFloat(el.style.getPropertyValue('--y'))-66)<0.5""", arg=actor.element_handle())
+        moves = []
+        page.on("request", lambda req: moves.append(req) if req.url.endswith("/office/move") else None)
+        page.mouse.move(155, 440)
+        page.mouse.down()
+        page.mouse.move(110, 410, steps=6)
+        page.mouse.up()
+        assert camera.evaluate("c => c.scrollLeft") > 0
+        actor.tap()
+        expect(page.locator("#of-card-go")).to_be_visible()
+        page.locator(".of-card-close button").tap()
+        viewer.get_by_role("button", name="Fit floor").tap()
+        assert abs(floor.bounding_box()["width"] - fit["width"]) < 1
+        touch = context.new_cdp_session(page)
+        def fingers(kind, xs):
+            touch.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [
+                {"x": x, "y": 435, "id": i} for i, x in enumerate(xs)]})
+        fingers("touchStart", [145, 245])
+        fingers("touchMove", [100, 290])
+        fingers("touchEnd", [])
+        assert floor.bounding_box()["width"] > fit["width"] * 1.7
+        assert not moves
+        page.locator("#of-exit").tap()
+        expect(viewer).to_be_hidden()
+        expect(page.locator("#of-expand")).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(viewer).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(viewer).to_be_hidden()
+        browser.close()

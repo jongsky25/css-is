@@ -16,9 +16,10 @@
   let statusTimer = null;
 
   function note(text) {
-    status.textContent = text;
+    const output = document.querySelector("#of-viewer[open] #of-viewer-status") || status;
+    output.textContent = text;
     clearTimeout(statusTimer);
-    statusTimer = setTimeout(() => { status.textContent = ""; }, 4000);
+    statusTimer = setTimeout(() => { status.textContent = ""; document.getElementById("of-viewer-status").textContent = ""; }, 4000);
   }
 
   function bubble(id, text, ms, kind) {
@@ -74,10 +75,12 @@
   room.classList.add("tabbed", "map-mode");
   list.hidden = zoom.hidden = false;
 
+  const closeViewer = window.officeFloorCamera(room);
+
   function setList(active) {
     room.classList.toggle("map-mode", !active);
     list.setAttribute("aria-pressed", String(active));
-    zoom.hidden = active;
+    zoom.hidden = document.getElementById("of-expand").hidden = active;
   }
   list.addEventListener("click", () => setList(room.classList.contains("map-mode")));
 
@@ -104,6 +107,7 @@
   const screenPin = room.querySelector(".of-call-pin");
   screenPin.hidden = false;
   screenPin.addEventListener("click", () => {
+    closeViewer();
     setList(true);
     const screen = room.querySelector(".of-zone-screen");
     screen.scrollIntoView({block:"center"});
@@ -279,6 +283,35 @@
     });
   }
 
+  function floorMove(id, spot, point) {
+    const actor = actors.get(mate(id));
+    if (!point || !actor) { goTo(id,spot); return; }
+    const nearest = actor.world.nearest(point);
+    goTo(id,spot,false,actor.world.clear(nearest,point) ? point : nearest);
+  }
+
+  room.addEventListener("click", e => {
+    const map = e.target.closest(".of-map");
+    const el = mate(me);
+    const actor = actors.get(el);
+    if (!map || !actor || !map.contains(el) || !onMap(el) || el.dataset.movable !== "1" ||
+        e.target.closest("button")) return;
+    const box = map.getBoundingClientRect();
+    const point = {x:100*(e.clientX-box.left)/box.width, y:100*(e.clientY-box.top)/box.height};
+    const cell = actor.world.nearest(point);
+    if (!actor.world.clear(cell,point)) return;
+    const spot = Object.keys(actor.world.areas).find(key => actor.world.areas[key].includes(cell)) || actor.area;
+    const marker = document.createElement("span");
+    marker.className = "of-destination";
+    marker.setAttribute("aria-hidden","true");
+    marker.style.left = point.x + "%";
+    marker.style.top = point.y + "%";
+    map.querySelector(".of-destination")?.remove();
+    map.append(marker);
+    setTimeout(() => marker.remove(),1100);
+    post("/office/move", {spot, point});
+  });
+
   // Approach a neighbouring walkable tile, greet, then walk back. Video callers and
   // people in a different scene receive the live reaction directly.
   function visit(fromId,toId,icon,done) {
@@ -342,7 +375,7 @@
         d.dataset.state = ev.presence[d.dataset.id] || "offline";
         if (d.dataset.movable === "1") {
           const spot = (ev.spots || {})[d.dataset.id];
-          if (spot) goTo(d.dataset.id, spot);
+          if (spot) floorMove(d.dataset.id, spot, ev.points?.[d.dataset.id]);
           else if (d.dataset.state === "offline") setState(d.dataset.id, "offline");
         }
       });
@@ -353,7 +386,7 @@
     } else if (ev.type === "say") {
       bubble(ev.from, ev.text);
     } else if (ev.type === "move") {
-      goTo(ev.id, ev.spot);
+      floorMove(ev.id, ev.spot, ev.point);
     } else if (ev.type === "poke") {
       const kind = NUDGE[ev.kind] ? ev.kind : "poke";
       visit(ev.from, ev.to, NUDGE[kind].icon, () => {

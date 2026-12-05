@@ -211,3 +211,13 @@ def test_curved_walk_routes_stay_on_the_map():
 
 def test_office_daily_routines():
     subprocess.run(["node", "tests/js/office_routines.js"], check=True, timeout=30)
+
+
+def test_coordinate_move_reaches_listeners_and_reconnecting_viewers():
+    q = of.join(19)
+    for point in ({"x": True, "y": 30}, {"x": 101, "y": 1}, {"x": 0}, [12, 45]):
+        assert of.move(19, "desks", point) == "spot"
+    point = {"x": 51.5, "y": 66}
+    assert of.move(19, "desks", point) is None
+    assert _drain(q)[-1] == {"type": "move", "id": 19, "spot": "desks", "point": point}
+    assert of.moved_points() == {19: point}

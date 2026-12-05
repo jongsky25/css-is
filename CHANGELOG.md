@@ -1,3 +1,7 @@
+## 10.78 — December 5, 2026
+
+- Open the Office floor full screen, zoom and pan for detail, and tap open floor to walk your companion there.
+
 ## 10.77 — December 5, 2026
 
 - Office companions follow staggered coffee, lunch, meeting and social routines using your local time, then return to regular desk positions. Manual moves take priority for ten minutes, and reduced motion pauses automatic trips. These visual routines do not change real online status.

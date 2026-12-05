@@ -5415,3 +5415,18 @@ Full CI remains the merge gate. GitHub native auto-merge is disabled; conditiona
 continuation will perform an ordinary SHA-bound merge after readiness, and track
 the normal guarded deployment through completion. The preceding main deployment
 47473767466 was still running at preparation time; verify it succeeds first.
+
+## Full-screen Office floor — December 5, 2026
+
+Branch `feat/office-floor-fullscreen` starts from main `f3cfe68`. The floor-only
+dialog fits the selected scene on entry and provides pinch, pan, zoom buttons,
+Fit floor, and ×. Tapping open ground sends the office companion to that point
+through the existing walking and live movement system. Destinations use floor
+coordinates and stay in process memory alongside manual room selections.
+
+Verification passed for 20 Office floor tests with zero skips, release metadata
+10.78, JavaScript syntax and diff checks. The Chromium tests include touch input,
+portrait and landscape fit, pinch, drag, avatar selection and keyboard dismissal.
+An additional iPhone 13 WebKit emulation passed the fit, zoom, movement, card and
+dismissal checks. Physical device acceptance remains pending. Next action is
+review of the draft PR. A phone preview and production release are separate steps.

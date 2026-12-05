@@ -2,7 +2,7 @@
 {% from "_components.html" import page_header %}
 {% from "_avatars.html" import avatar, avatar_defs %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=10.75-walk"><script src="/static/js/office_terrain.js?v=10.75-walk" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_floor.js?v=10.75-routines" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=10.78"><script src="/static/js/office_terrain.js?v=10.78" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=10.78" defer></script><script src="/static/js/office_floor.js?v=10.78" defer></script>{% endblock %}
 {% macro mate(p, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
@@ -17,13 +17,23 @@
 {{ avatar_defs() }}
 
 
-{{ page_header("Office", "Online companions follow a relaxed daily routine: desks, coffee, lunch and social breaks. These visual activities follow your local time. Tap a colleague to say hello, or tap yours to choose a room.") }}
+{{ page_header("Office", "Online companions follow a relaxed daily routine: desks, coffee, lunch and social breaks. These visual activities follow your local time. Tap open floor to walk there, or tap a companion for more options.") }}
 
 <div class="of-tabs" role="tablist" aria-label="Scenes" id="of-tabs">
   {% for sc in scenes %}<button type="button" role="tab" data-scene="{{ sc.key }}" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-controls="of-scene-{{ sc.key }}">{{ sc.label }} · {{ sc.count }}</button>{% endfor %}
 </div>
 
-<div class="of-view"><button hidden type="button" id="of-zoom" aria-pressed="false" aria-controls="of-room">Zoom in</button><button hidden type="button" id="of-list" aria-pressed="false" aria-controls="of-room">People list</button></div>
+<div class="of-view"><button hidden type="button" id="of-expand" aria-haspopup="dialog" aria-controls="of-viewer">Full screen</button><button hidden type="button" id="of-zoom" aria-pressed="false" aria-controls="of-room">Zoom in</button><button hidden type="button" id="of-list" aria-pressed="false" aria-controls="of-room">People list</button></div>
+<dialog id="of-viewer" aria-label="Full screen floor">
+  <div class="of-view of-controls">
+    <button type="button" data-scale="down" aria-label="Zoom out">−</button>
+    <button type="button" data-scale="up" aria-label="Zoom in">+</button>
+    <button type="button" data-scale="fit">Fit floor</button>
+    <button type="button" id="of-exit" aria-label="Close full screen" autofocus>×</button>
+  </div>
+  <div id="of-stage"></div>
+  <p id="of-viewer-status" role="status"></p>
+</dialog>
 <div class="of-layout">
   <div class="of-world" id="of-room" data-me="{{ me }}" data-scene="office" data-time="day">
     {% for sc in scenes %}
