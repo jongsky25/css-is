@@ -162,11 +162,12 @@ def test_companion_walks_to_greet_a_neighbour(office_server, monkeypatch):
         ctx.add_cookies([cookies[0]])
         ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
         page = ctx.new_page()
+        page.clock.install(time="2026-12-07T12:20:00")
         page.goto(origin + "/office")
         sender = page.locator(f'.of-mate[data-id="{ana}"]')
         receiver = page.locator(f'.of-mate[data-id="{ben}"]')
         expect(sender).to_have_attribute("data-state", "here")
-        # Allow a normal idle stroll. A seat animation alone cannot change these map coordinates.
+        # Lunch initiates a purposeful trip; a seat animation cannot change coordinates.
         page.evaluate("""el => window.initialFoot = [el.style.getPropertyValue('--x'),el.style.getPropertyValue('--y')]""",
                       sender.element_handle())
         page.wait_for_function("""el => Math.hypot(parseFloat(el.style.getPropertyValue('--x')) - parseFloat(initialFoot[0]),
@@ -179,4 +180,50 @@ def test_companion_walks_to_greet_a_neighbour(office_server, monkeypatch):
             const coord = (e,k) => parseFloat(e.style.getPropertyValue(k));
             return Math.hypot(coord(a,'--x') - coord(b,'--x'), coord(a,'--y') - coord(b,'--y')) < 5;
         }""", arg=[sender.element_handle(),receiver.element_handle()], timeout=20000)
+        browser.close()
+
+
+def test_daily_routines_return_to_desk_and_respect_manual_moves(office_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+    import storage as st
+
+    origin, cookies, (ana, ben) = office_server
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {})
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 1000, "height": 850})
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page()
+        page.clock.install(time="2026-12-07T12:20:00")
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(origin + "/office")
+        actor = page.locator(f'.of-mate[data-id="{ana}"]')
+        expect(actor).to_have_attribute("data-state", "here")
+        home = actor.evaluate("el => [el.style.getPropertyValue('--x'), el.style.getPropertyValue('--y')]")
+        page.clock.run_for(6000)
+        expect(actor).to_have_attribute("data-activity", "Lunch")
+        expect(page.locator(f'[data-spot="pantry"] .of-mate[data-id="{ana}"]')).to_have_count(1)
+        page.clock.run_for(20000)
+        page.clock.set_system_time("2026-12-07T13:30:00")
+        page.clock.run_for(30000)
+        expect(actor).to_have_attribute("data-activity", "Desk time")
+        assert actor.evaluate("el => [el.style.getPropertyValue('--x'), el.style.getPropertyValue('--y')]") == home
+        actor.click()
+        page.locator('#of-card [data-go="lounge"]').click()
+        expect(page.locator(f'[data-spot="lounge"] .of-mate[data-id="{ana}"]')).to_have_count(1)
+        page.mouse.move(0, 0)
+        page.clock.run_for(60000)
+        expect(page.locator(f'[data-spot="lounge"] .of-mate[data-id="{ana}"]')).to_have_count(1)
+        page.emulate_media(reduced_motion="reduce")
+        page.clock.set_system_time("2026-12-08T12:20:00")
+        page.clock.run_for(6000)
+        expect(page.locator(f'[data-spot="lounge"] .of-mate[data-id="{ana}"]')).to_have_count(1)
+        page.emulate_media(reduced_motion="no-preference")
+        page.clock.run_for(30000)
+        expect(actor).to_have_attribute("data-activity", "Lunch")
+        # Offline colleagues stay still; simulated breaks never manufacture presence.
+        expect(page.locator(f'.of-mate[data-id="{ben}"]')).to_have_attribute("data-state", "offline")
+        assert not errors
         browser.close()
