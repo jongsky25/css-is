@@ -1,4 +1,20 @@
-## Intake sorting stage 3: candidate 10.78 — December 5, 2026
+## Intake sorting stage 4: candidate 10.79 — December 5, 2026
+
+Live state: 10.78 (stage 3) released Dec 5 on owner instruction. Owner action pending: "Sort the
+queue now" once so waiting mail gets labels and lanes.
+Stage 4 of [DOCUMENT_INTAKE_AGENT_PLAN.md](DOCUMENT_INTAKE_AGENT_PLAN.md) built on
+`claude/sleepy-newton-rqeejp`: routing suggestions (topic keywords, FOI focal person first) on
+Inbox rows, review page and the Director's instruction form; Routing keywords page
+(`/documents/intake/routing`) with add/remove/move, try a subject, match and change counts, undo.
+Additive table `document_routing_keyword`; the draft keyword list loads once on first use.
+After release a workflow administrator chooses the FOI focal person on that page (not named in
+tracked files). No Apps Script change.
+Verification: new `tests/test_documents_routing.py` (6 tests) plus intake, email, Gmail settings,
+navigation, routes, guidance and deploy suites pass locally in shuffled order; CI is the reference.
+Next: release 10.79 on owner instruction; then stage 5 (AI) once the paid provider is chosen
+(owner decision 3), or stage 6 (learning report).
+
+## Intake sorting stage 3: released in 10.78 — December 5, 2026
 
 Live state: 10.76 (stage 2) released Dec 5 on owner instruction (PR #671, merge `fe691ac`,
 deploy run 47473767466 succeeded; `/login` shows v10.76). Live queue labels are not yet computed
@@ -10,7 +26,7 @@ confirm of up to 10 For information items. No schema change; no Apps Script chan
 Verification: new `tests/test_documents_intake_lanes.py` plus intake, email, Gmail settings,
 navigation, next-review and deploy tests pass locally; CI is the reference.
 Main took 10.77 (office routines, PR #674); this candidate became **10.78** after merging main.
-Next: release 10.78 on owner instruction; then stage 4 (routing and the routing keywords page).
+Released Dec 5 (PR #675, merge `a4d7f6c`, deploy run 47494438212; `/login` shows v10.78).
 The daily digest (stage 3 item 11) is optional and not built.
 
 ## Intake sorting stage 2: released in 10.76 — December 4, 2026
