@@ -18,10 +18,22 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.75"
+APP_VERSION = "10.76"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.76",
+        "date": "December 4, 2026",
+        "summary": "Documents intake suggests the type, action, deadline and references of each email, with the text they came from.",
+        "changes": [
+            "Each new email is labelled from its subject and text: type (such as invitation, memorandum, advisory, order, request for comments, report or FOI request), action needed, deadline, event date, references and priority.",
+            "Empty review fields are filled from these labels; anything a reviewer entered is kept. The review page shows each label with its source text and confidence.",
+            "Requests such as \"please submit… on or before…\" are now suggested from the email text itself, not only from scanned documents.",
+            "Deadlines within three working days, and subjects marked urgent, suggest urgent priority.",
+            "Sort the queue now also labels emails that are already waiting. Nothing is registered or assigned automatically.",
+        ],
+    },
     {
         "version": "10.75",
         "date": "December 4, 2026",

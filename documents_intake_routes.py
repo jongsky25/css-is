@@ -111,7 +111,7 @@ def make_router(templates,get_conn):
                 sorting.configure(conn,request.state.user,'yes' if action=='on' else '')
                 return RedirectResponse('/documents/intake/settings?autosort='+action+'#sorting',status_code=303)
             counts=sorting.sort_queue(conn,request.state.user)
-            return RedirectResponse('/documents/intake/settings?sorted_noise=%d&sorted_grouped=%d#sorting'%(counts['noise'],counts['grouped']),status_code=303)
+            return RedirectResponse('/documents/intake/settings?sorted_noise=%d&sorted_grouped=%d&sorted_labelled=%d#sorting'%(counts['noise'],counts['grouped'],counts.get('labelled',0)),status_code=303)
         except p.Denied as exc:
             return HTMLResponse(str(exc),status_code=403)
         except ValueError as exc:

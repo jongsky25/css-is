@@ -239,6 +239,7 @@ def test_http_review_page_lists_conversation_replies(app_mod, admin, monkeypatch
         reply = email.ingest(c, {**base,'message_id':'c0ffee02','subject':'Re: Request for inputs on the plan','received_at':'2026-11-03T09:00:00+08:00'})['intake_id']
         page = admin.get('/documents/intake/%d' % head)
         assert page.status_code == 200 and 'Replies in this conversation (1)' in page.text
+        assert 'Suggested from the email' in page.text and 'Request for inputs or comments' in page.text
         child = admin.get('/documents/intake/%d' % reply)
         assert child.status_code == 200 and 'Review it separately' in child.text
         queue = admin.get('/documents/intake')

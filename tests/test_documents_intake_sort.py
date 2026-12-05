@@ -107,9 +107,11 @@ def test_autosort_switch_and_sorting_existing_queue(setup):
     assert set(states(c).values()) == {'waiting'} and len(intake.list_page(c, user)[0]) == 3
     assert intake.bulk_status(c, user)['autosort'] is False
     with pytest.raises(Exception): sorting.sort_queue(c, {'id': uid + 999})
-    assert sorting.sort_queue(c, user) == {'noise': 1, 'grouped': 1}
+    assert intake.get(c, user, ids[1])['labels'] == {}
+    assert sorting.sort_queue(c, user) == {'noise': 1, 'grouped': 1, 'labelled': 1}
     assert [i['id'] for i in intake.list_page(c, user)[0]] == [ids[1]]
-    assert sorting.sort_queue(c, user) == {'noise': 0, 'grouped': 0}
+    assert intake.get(c, user, ids[1])['labels']['type']['value'] == 'Request for inputs or comments'
+    assert sorting.sort_queue(c, user) == {'noise': 0, 'grouped': 0, 'labelled': 0}
     sorting.configure(c, user, 'yes')
     assert intake.bulk_status(c, user)['autosort'] is True
 
