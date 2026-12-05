@@ -1,4 +1,18 @@
-## Intake sorting stage 2: candidate 10.76 — December 4, 2026
+## Intake sorting stage 3: candidate 10.77 — December 5, 2026
+
+Live state: 10.76 (stage 2) released Dec 5 on owner instruction (PR #671, merge `fe691ac`,
+deploy run 47473767466 succeeded; `/login` shows v10.76). Live queue labels are not yet computed
+for mail already waiting: use "Sort the queue now" once.
+Stage 3 of [DOCUMENT_INTAKE_AGENT_PLAN.md](DOCUMENT_INTAKE_AGENT_PLAN.md) built on
+`claude/sleepy-newton-rqeejp`: Inbox lanes (Due soon, For action, Invitations, For information,
+Other), suggested labels and evidence on each row, one-tap "Confirm and register", and bulk
+confirm of up to 10 For information items. No schema change; no Apps Script change.
+Verification: new `tests/test_documents_intake_lanes.py` plus intake, email, Gmail settings,
+navigation, next-review and deploy tests pass locally; CI is the reference.
+Next: release 10.77 on owner instruction; then stage 4 (routing and the routing keywords page).
+The daily digest (stage 3 item 11) is optional and not built.
+
+## Intake sorting stage 2: released in 10.76 — December 4, 2026
 
 Live state before this candidate: 10.72 and 10.73 released Dec 4 (owner instruction); Gmail
 scripts updated in Apps Script (preview shows `thread_id`, importer resumed); bulk clear and
@@ -9,7 +23,7 @@ Stage 2 of [DOCUMENT_INTAKE_AGENT_PLAN.md](DOCUMENT_INTAKE_AGENT_PLAN.md) built 
 priority) with evidence, prefilling empty review fields; request finder reads email bodies.
 Additive schema: `document_intake_email.labels_json`. No Apps Script change.
 Main took 10.74 (office scenes, PR #669); this candidate became **10.75** after merging main; main then took 10.75 (office visuals, PR #673), so it became **10.76**.
-Next: release 10.76 on owner instruction; then stage 3 (lanes and one-tap confirm).
+Released Dec 5 (see above).
 
 ## Office scenes: candidate 10.74 — December 4, 2026
 

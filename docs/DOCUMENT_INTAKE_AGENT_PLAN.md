@@ -1,6 +1,6 @@
 # Intake sorting agent — master plan (draft, December 4, 2026)
 
-Status: plan agreed. Stage 1 live in 10.73; stage 2 built in 10.76; later stages not started. Evidence:
+Status: plan agreed. Stage 1 live in 10.73; stage 2 live in 10.76; stage 3 built in 10.77; later stages not started. Evidence:
 [intake review](DOCUMENT_INTAKE_REVIEW_2026_12_04.md) (551 items, none processed).
 
 ## Goal
@@ -42,7 +42,7 @@ Offline check (December 4, read-only copy of the live queue, counts only): of 46
 subject alone, leaving 234 queue items. The Google notifications are comment alerts on
 the shared "2026 Incoming Communications" sheet.
 
-### Stage 2 — Read and label (rules) — built in 10.76
+### Stage 2 — Read and label (rules) — live in 10.76
 
 Offline check (December 4, read-only copy, counts only) on the 413 emails left after noise:
 348 typed, 294 with an action, 54 with references, 29 with a deadline, 33 invitations with an
@@ -59,12 +59,17 @@ only empty review fields and show their source text; attachments are still read 
 8. Extend the existing request finder (Document understanding) to email bodies, so
    "please submit…" requests are suggested from the email itself, not only from PDFs.
 
-### Stage 3 — Sorted queue
+### Stage 3 — Sorted queue — built in 10.77 (items 9–10; the digest, item 11, is not built)
 
 9. The queue opens in lanes: Due soon, For action, Invitations, For information;
    auto-dismissed items stay under Dismissed. Each card shows the suggested labels and evidence.
 10. One tap confirms all suggestions on an item; "For information" items can be
     confirmed in bulk.
+   Built: lanes Due soon (urgent or due within 7 days), For action (including comments),
+   Invitations, For information and Other; "Confirm and register" uses the same checks as a
+   full review; bulk confirm takes up to 10 ticked For information items. Offline check on a
+   read-only copy (labels as on arrival): 247 open emails → 13 due soon, 45 for action,
+   69 invitations, 12 for information, 108 other; 186 eligible for one-tap confirm.
 11. Optional daily digest (bell, Telegram or email) of new action items and deadlines.
 
 ### Stage 4 — Route
