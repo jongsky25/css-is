@@ -40,7 +40,7 @@ Preview App in iPhone." The owner said "ok" to a plan first (Dec 3).
 4. Retention: the scans stay in Drive and the app never deletes them; the office manages the folder.
 5. Until script version 5 is pasted, assignments save and the page says the folders are waiting.
 
-## Change (10.79, owner request December 5, 2026)
+## Change (10.80, owner request December 5, 2026)
 
 The owner did not want a person per month. One standing list, "Who scans the logbook", replaces it:
 the Admin Unit ticks one or more members and the list holds for every month. Any of them can add scans,

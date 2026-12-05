@@ -1,6 +1,6 @@
 # Intake sorting agent — master plan (draft, December 4, 2026)
 
-Status: plan agreed. Stage 1 live in 10.73; stage 2 live in 10.76; stage 3 built in 10.78; later stages not started. Evidence:
+Status: plan agreed. Stage 1 live in 10.73; stage 2 live in 10.76; stage 3 live in 10.78; stage 4 built in 10.79; later stages not started. Evidence:
 [intake review](DOCUMENT_INTAKE_REVIEW_2026_12_04.md) (551 items, none processed).
 
 ## Goal
@@ -59,7 +59,7 @@ only empty review fields and show their source text; attachments are still read 
 8. Extend the existing request finder (Document understanding) to email bodies, so
    "please submit…" requests are suggested from the email itself, not only from PDFs.
 
-### Stage 3 — Sorted queue — built in 10.78 (items 9–10; the digest, item 11, is not built)
+### Stage 3 — Sorted queue — live in 10.78 (items 9–10; the digest, item 11, is not built)
 
 9. The queue opens in lanes: Due soon, For action, Invitations, For information;
    auto-dismissed items stay under Dismissed. Each card shows the suggested labels and evidence.
@@ -72,7 +72,7 @@ only empty review fields and show their source text; attachments are still read 
    69 invitations, 12 for information, 108 other; 186 eligible for one-tap confirm.
 11. Optional daily digest (bell, Telegram or email) of new action items and deadlines.
 
-### Stage 4 — Route
+### Stage 4 — Route — built in 10.79 (topic keywords and FOI; sender, DTRAK and past registrations not yet used)
 
 12. Suggested division and lead from the sender, topic (focus areas), DTRAK record
     and past registrations of similar mail. Director-first items follow existing rules.
@@ -82,6 +82,10 @@ only empty review fields and show their source text; attachments are still read 
     draft list. It shows how often each keyword matched and how often people changed
     the suggestion, and lets them try a subject line to see where it would go. Every
     change is audited and can be undone.
+    Built: suggestions on Inbox rows, the review page and the Director's instruction form
+    (unit and lead preselected); `/documents/intake/routing` for workflow administrators.
+    Offline check on a read-only copy: 248 open emails, 87 with a suggested unit (68 high
+    confidence), 11 FOI requests. The rest carry their content in attachments (stage 5).
 
 ### Stage 5 — AI layer
 

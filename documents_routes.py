@@ -136,6 +136,9 @@ def make_router(templates,get_conn):
                 'recipient_outcomes':rows(conn,'SELECT r.* FROM document_dispatch_recipient r JOIN document_dispatch x ON x.id=r.dispatch_id WHERE x.document_id=?',(doc_id,)),
                 'related': [x for x in rows(conn,'SELECT * FROM document WHERE id IN (SELECT target_id FROM document_relation WHERE source_id=? UNION SELECT source_id FROM document_relation WHERE target_id=?)',(doc_id,doc_id)) if p.can_view(conn,user,x)]}
 
+        import documents_routing as routing
+        values['routing']=(routing.for_document(conn,doc) if doc['instruction_state']=='pending' and doc['direction']=='IN'
+                           and p.director(conn,user) else None)
         values['next_step']=guidance.build(conn,user,values)
         return values
 
