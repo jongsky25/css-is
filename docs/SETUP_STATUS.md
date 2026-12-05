@@ -1,3 +1,12 @@
+## Logbook scanners list: candidate 10.79 — December 5, 2026
+
+Owner asked (Dec 5) to replace the monthly logbook assignment with one control that assigns one or more
+people. Built on `claude/bold-tesla-jv64of`: "Who scans the logbook" tick list on `/logbook`; per-month
+Assign removed. No schema change (app setting `logbook.scanners`). See CHANGELOG 10.79 and
+[LOGBOOK_PLAN.md](LOGBOOK_PLAN.md). Tests: `tests/test_logbook.py` (8 pass locally).
+Next: owner reviews; release only on owner instruction. After release, open `/logbook` and press Save
+once on the list (it starts with this month's existing assignee).
+
 ## Intake sorting stage 3: candidate 10.78 — December 5, 2026
 
 Live state: 10.76 (stage 2) released Dec 5 on owner instruction (PR #671, merge `fe691ac`,
