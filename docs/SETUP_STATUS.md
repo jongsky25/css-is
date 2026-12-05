@@ -5430,3 +5430,14 @@ portrait and landscape fit, pinch, drag, avatar selection and keyboard dismissal
 An additional iPhone 13 WebKit emulation passed the fit, zoom, movement, card and
 dismissal checks. Physical device acceptance remains pending. Next action is
 review of the draft PR. A phone preview and production release are separate steps.
+
+### Field and Beach tap-to-walk
+
+Extended PR #676 so a companion assigned to Field or On leave can walk to a
+tapped point in that scene. The destination is shared with viewers and restored
+when the page reconnects. A stored outdoor destination cannot move a companion
+out of the scene assigned by their current work status.
+
+All 22 focused Office floor tests passed with zero skips. Separate iPhone 13
+WebKit emulations passed for Field and Beach, including tap accuracy after zoom
+and destination restoration after reload. Physical phone review remains pending.

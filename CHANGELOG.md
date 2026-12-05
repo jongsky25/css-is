@@ -1,6 +1,6 @@
 ## 10.78 — December 5, 2026
 
-- Open the Office floor full screen, zoom and pan for detail, and tap open floor to walk your companion there.
+- Open the Office floor full screen, zoom and pan for detail, and tap open ground to walk your companion in the Office, Field, or Beach view.
 
 ## 10.77 — December 5, 2026
 

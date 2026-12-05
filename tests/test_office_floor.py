@@ -121,10 +121,10 @@ def test_cross_site_post_is_refused(viewer):
 def test_today_status_picks_the_scene_and_spot():
     people = [{"id": i, "name": n} for i, n in enumerate(["A", "B", "C", "D", "E", "F", "G"], 1)]
     of.place(people, {1: "onsite", 2: "field", 3: "leave", 5: "unknown", 6: "wfh", 7: "off"},
-             {"breaks": {4, 2}, "birthdays": {5}}, {1: "lounge", 2: "pantry", 6: "pantry"})
+             {"breaks": {4, 2}, "birthdays": {5}}, {1: "lounge", 2: "pantry", 5: "beach", 6: "pantry"})
     assert [(p["scene"], p["spot"]) for p in people] == [
         ("office", "lounge"), ("field", "site"), ("leave", "beach"), ("office", "pantry"),
-        ("office", "desks"), ("office", "screen"), ("leave", "beach")]     # a walk only moves office people
+        ("office", "desks"), ("office", "screen"), ("leave", "beach")]     # a saved destination cannot change the assigned scene
     assert [p["home"] for p in people][:4] == ["desks", "site", "beach", "pantry"]   # a break starts in the pantry
     assert [p["status"] for p in people] == ["In the office", "In the field", "On leave", "On a break", "",
                                              "Working from home", "Off today"]

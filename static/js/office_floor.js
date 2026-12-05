@@ -222,9 +222,8 @@
     for (const [el,a] of actors) {
       if (moving >= limit || !walks(el) || !visible(el) || a.walking || el.matches(":hover,:focus-visible")) continue;
       if (!a.nextAt) a.nextAt = now + 1200 + Math.random()*3500;
-      if (now < a.nextAt) continue;
+      if (now < a.nextAt || now < a.manualUntil) continue;
       if (a.world.areas.desks && el.dataset.movable === "1") {
-        if (now < a.manualUntil) continue;
         const routine = window.OfficeRoutines.activity(el.dataset.id, new Date(now));
         if (el.dataset.activity === routine.label && a.area === routine.spot) continue;
         const reserved = occupied(a.world,a);
@@ -253,20 +252,23 @@
 
   function goTo(id, spot, automatic = false, goal = null) {
     const el = mate(id);
-    if (!el || el.dataset.movable !== "1") return;
-    const previous = el.parentElement;
     const actor = actors.get(el);
+    if (!actor || !actor.world.areas[spot]) return;
+    const previous = el.parentElement;
+    // Outdoor companions can choose a point within their scene. Room changes are office-only.
+    if (el.dataset.movable !== "1" && (!goal || previous.dataset.spot !== spot)) return;
     if (!automatic) {
       actor.manualUntil = Date.now() + 10*60*1000;
       delete el.dataset.activity;
     }
     if (previous.dataset.spot === spot && !goal) return;
-    const next = el.closest(".of-scene").querySelector('.of-spot[data-spot="' + spot + '"]');
-    if (!next || !actor.world.areas[spot]) return;
-    actor.area = spot;
-    next.appendChild(el);
-    for (const group of [previous,next]) {
-      room.querySelector('[data-count="' + group.dataset.spot + '"]').textContent = group.querySelectorAll(".of-mate").length;
+    if (previous.dataset.spot !== spot) {
+      const next = el.closest(".of-scene").querySelector('.of-spot[data-spot="' + spot + '"]');
+      actor.area = spot;
+      next.appendChild(el);
+      for (const group of [previous,next]) {
+        room.querySelector('[data-count="' + group.dataset.spot + '"]').textContent = group.querySelectorAll(".of-mate").length;
+      }
     }
     const destination = goal || actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
     travel(el,destination, () => {
@@ -294,7 +296,7 @@
     const map = e.target.closest(".of-map");
     const el = mate(me);
     const actor = actors.get(el);
-    if (!map || !actor || !map.contains(el) || !onMap(el) || el.dataset.movable !== "1" ||
+    if (!map || !actor || !map.contains(el) || !onMap(el) ||
         e.target.closest("button")) return;
     const box = map.getBoundingClientRect();
     const point = {x:100*(e.clientX-box.left)/box.width, y:100*(e.clientY-box.top)/box.height};
@@ -373,7 +375,7 @@
     if (ev.type === "snapshot") {
       room.querySelectorAll(".of-mate").forEach((d) => {
         d.dataset.state = ev.presence[d.dataset.id] || "offline";
-        if (d.dataset.movable === "1") {
+        if (actors.has(d)) {
           const spot = (ev.spots || {})[d.dataset.id];
           if (spot) floorMove(d.dataset.id, spot, ev.points?.[d.dataset.id]);
           else if (d.dataset.state === "offline") setState(d.dataset.id, "offline");

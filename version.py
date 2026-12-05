@@ -26,7 +26,7 @@ CHANGELOG = [
         "version": "10.78",
         "date": "December 5, 2026",
         "summary": "Explore the Office floor full screen.",
-        "changes": ["Open the Office floor full screen, zoom and pan for detail, and tap open floor to walk your companion there."],
+        "changes": ["Open the Office floor full screen, zoom and pan for detail, and tap open ground to walk your companion in the Office, Field, or Beach view."],
     },
     {
         "version": "10.77",

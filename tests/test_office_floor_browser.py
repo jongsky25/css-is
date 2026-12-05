@@ -82,7 +82,7 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         expect(a.locator(f'[data-spot="pantry"] .of-mate[data-id="{ben}"]')).to_have_count(1, timeout=10000)
         expect(b.locator(f'[data-spot="pantry"] .of-mate[data-id="{ben}"]')).to_have_count(1, timeout=10000)
         a.click('#of-tabs [data-scene="leave"]')
-        a.click(f'.of-mate[data-id="{ana}"]')                                    # on leave: no walking
+        a.click(f'.of-mate[data-id="{ana}"]')                                    # on leave: no office room picker
         expect(a.locator("#of-card-go")).to_be_hidden()
         browser.close()
 
@@ -229,10 +229,14 @@ def test_daily_routines_return_to_desk_and_respect_manual_moves(office_server, m
         browser.close()
 
 
-def test_full_screen_floor_and_tap_destination(office_server):
+@pytest.mark.parametrize("scene", ["office", "field", "leave"])
+def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene):
     from playwright.sync_api import expect, sync_playwright
 
+    import storage as st
+
     origin, cookies, (_, ben) = office_server
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {ben: scene})
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         context = browser.new_context(**pw.devices["Pixel 7"], reduced_motion="reduce")
@@ -242,19 +246,20 @@ def test_full_screen_floor_and_tap_destination(office_server):
         page.goto(origin + "/office")
         actor = page.locator(f'.of-mate[data-id="{ben}"]')
         expect(actor).to_have_attribute("data-state", "here")
+        page.locator(f'#of-tabs [data-scene="{scene}"]').tap()
         page.locator("#of-expand").tap()
         viewer = page.locator("#of-viewer")
-        floor = viewer.locator(".of-scene-office .of-map")
-        camera = viewer.locator(".of-scene-office .of-camera")
+        floor = viewer.locator(f".of-scene-{scene} .of-map")
+        camera = viewer.locator(f".of-scene-{scene} .of-camera")
         for width, height in [(390, 844), (844, 390), (1280, 800), (390, 844)]:
             page.set_viewport_size({"width": width, "height": height})
             expect(page.locator("#of-exit")).to_be_in_viewport()
-            page.wait_for_function("""() => {
-                const c = document.querySelector('#of-viewer .of-scene-office .of-camera').getBoundingClientRect();
-                const r = c.width && document.querySelector('#of-viewer .of-scene-office .of-map').getBoundingClientRect();
+            page.wait_for_function("""map => {
+                const c = map.parentElement.getBoundingClientRect();
+                const r = map.getBoundingClientRect();
                 return r.width >= Math.min(c.width,c.height*4/3)-1 && r.left >= c.left-1 && r.top >= c.top-1
                     && r.right <= c.right+1 && r.bottom <= c.bottom+1;
-            }""")
+            }""", arg=floor.element_handle())
         fit = floor.bounding_box()
         viewer.get_by_role("button", name="Zoom in").tap()
         box = floor.bounding_box()
@@ -272,7 +277,8 @@ def test_full_screen_floor_and_tap_destination(office_server):
         page.mouse.up()
         assert camera.evaluate("c => c.scrollLeft") > 0
         actor.tap()
-        expect(page.locator("#of-card-go")).to_be_visible()
+        expect(page.locator("#of-card")).to_be_visible()
+        expect(page.locator("#of-card-go")).to_be_visible(visible=scene == "office")
         page.locator(".of-card-close button").tap()
         viewer.get_by_role("button", name="Fit floor").tap()
         assert abs(floor.bounding_box()["width"] - fit["width"]) < 1
@@ -292,4 +298,8 @@ def test_full_screen_floor_and_tap_destination(office_server):
         expect(viewer).to_be_visible()
         page.keyboard.press("Escape")
         expect(viewer).to_be_hidden()
+        page.reload()
+        expect(actor).to_have_attribute("data-state", "here")
+        page.wait_for_function("""el => Math.abs(parseFloat(el.style.getPropertyValue('--x'))-51)<0.5
+            && Math.abs(parseFloat(el.style.getPropertyValue('--y'))-66)<0.5""", arg=actor.element_handle())
         browser.close()

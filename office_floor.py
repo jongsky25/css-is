@@ -186,7 +186,7 @@ _last_move: dict[int, float] = {}
 
 def move(user_id: int, spot: str, point: dict | None = None) -> str | None:
     """Walk the person's companion to another office spot. Kept in memory while they are online."""
-    if spot not in MOVE_SPOTS:
+    if spot not in MOVE_SPOTS and not (point is not None and spot in ("site", "beach")):
         return "spot"
     now = _now()
     if point is not None and not (isinstance(point, dict) and set(point) == {"x", "y"}
@@ -229,7 +229,8 @@ def place(people: list[dict], statuses: dict[int, str], extras: dict | None = No
             spot, label = "pantry", "On a break"
         p["scene"], p["home"], p["status"] = scene, spot, label
         p["movable"] = scene == "office" and spot != "screen"
-        p["spot"] = walked.get(p["id"], spot) if p["movable"] else spot
+        destination = walked.get(p["id"])
+        p["spot"] = destination if p["movable"] and destination in MOVE_SPOTS else spot
         p["birthday"] = p["id"] in birthdays
     return people
 
