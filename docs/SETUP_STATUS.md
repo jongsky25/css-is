@@ -1,3 +1,10 @@
+## Themed office floor and WFH café — December 6, 2026
+
+Review branch `feature/themed-floor-activities` adds reported-setting placement,
+seasonal map decorations and shared furniture activities. The office floor tests
+include a two-session café check for seat occupancy, theme changes and the
+movement restriction. The next step is review on the Office page.
+
 ## Intake attachment text for AI: candidate 10.85 — December 6, 2026
 
 Live state: 10.84 (daily digest) merged to main as e4220b5 on Dec 6 (PR #683); Hugging Face

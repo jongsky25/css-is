@@ -61,6 +61,7 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         expect(bubble).to_have_text("<b>Kape</b> tayo?", timeout=10000)          # shown as text, not HTML
         if os.getenv("CSS_OFFICE_SHOT"):
             b.screenshot(path=os.environ["CSS_OFFICE_SHOT"], full_page=True)
+        a.click('#of-tabs [data-scene="office"]')
         a.click(f'.of-mate[data-id="{ben}"]')                                    # a tap only opens the card
         expect(a.locator("#of-card")).to_be_visible()
         expect(a.locator("#of-card-name")).to_have_text("Ben")
@@ -113,7 +114,7 @@ def test_crowded_scenes_keep_every_companion_reachable(office_server, monkeypatc
         page.goto(origin + "/office")
         for width in (320, 390, 1280):
             page.set_viewport_size({"width": width, "height": 844})
-            for scene, count in (("office", 56), ("field", 7), ("leave", 8)):
+            for scene, count in (("office", 34), ("cafe", 22), ("field", 7), ("leave", 8)):
                 page.locator(f'#of-tabs [data-scene="{scene}"]').click()
                 panel = page.locator(f"#of-scene-{scene}")
                 mates = panel.locator(".of-mate")
@@ -131,11 +132,7 @@ def test_crowded_scenes_keep_every_companion_reachable(office_server, monkeypatc
                 if width == 390:
                     panel.screenshot(path=str(tmp_path / f"{scene}.png"),
                                      style="nav.topnav,.of-bar { visibility:hidden !important; }")
-                if scene == "office":
-                    page.locator(".of-call-pin").click()
-                    expect(panel.locator(".of-screen .of-mate")).to_have_count(22)
-                else:
-                    page.locator("#of-list").click()
+                page.locator("#of-list").click()
                 for group in panel.locator(".of-spot").all():
                     assert group.locator(".of-mate").evaluate_all("""els => {
                         const boxes = els.map(el => el.getBoundingClientRect());
@@ -302,4 +299,52 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         expect(actor).to_have_attribute("data-state", "here")
         page.wait_for_function("""el => Math.abs(parseFloat(el.style.getPropertyValue('--x'))-51)<0.5
             && Math.abs(parseFloat(el.style.getPropertyValue('--y'))-66)<0.5""", arg=actor.element_handle())
+        browser.close()
+
+
+def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, (ana, ben) = office_server
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {ana: "wfh", ben: "wfh"})
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages = []
+        for cookie in cookies:
+            context = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                          has_touch=True, reduced_motion="reduce")
+            context.add_cookies([cookie])
+            context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = context.new_page()
+            page.goto(origin + "/office")
+            expect(page.locator("#of-room")).to_have_attribute("data-scene", "cafe")
+            pages.append(page)
+        a, b = pages
+        left_laptop = '#of-scene-cafe .of-item[data-item="computer"]'
+        a.locator(left_laptop).tap()
+        for page in pages:
+            expect(page.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-item", "computer")
+        b.locator(left_laptop).tap()
+        expect(b.locator("#of-status")).to_contain_text("already using")
+        b.get_by_role("button", name="Work at the right laptop").click()
+        for page in pages:
+            expect(page.locator(f'.of-mate[data-id="{ben}"]')).to_have_attribute("data-using", "computer-right")
+            expect(page.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-using", "computer")
+        decor = a.locator("#of-scene-cafe .of-decor")
+        for season, symbol in [("christmas", "🎄"), ("newyear", "🎆")]:
+            a.evaluate("season => document.documentElement.dataset.season = season", season)
+            assert symbol in decor.evaluate("el => getComputedStyle(el, '::before').content")
+        expect(a.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-item", "computer")
+        assert a.request.post(origin + "/office/move", data={"spot": "pantry"}, headers={"Origin": origin}).status == 400
+        a.get_by_role("button", name="Work at the middle laptop").tap()
+        expect(b.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-using", "computer-middle")
+        b.locator(left_laptop).tap()
+        for page in pages:
+            expect(page.locator(f'.of-mate[data-id="{ben}"]')).to_have_attribute("data-using", "computer")
+            left = page.locator(f'.of-mate[data-id="{ben}"] .of-name').bounding_box()
+            middle = page.locator(f'.of-mate[data-id="{ana}"] .of-name').bounding_box()
+            assert left["x"] + left["width"] < middle["x"]
+        if os.getenv("CSS_CAFE_SHOT"):
+            a.locator("#of-scene-cafe .of-map").screenshot(path=os.environ["CSS_CAFE_SHOT"])
         browser.close()

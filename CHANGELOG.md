@@ -1,3 +1,7 @@
+## 10.86 — December 6, 2026
+
+- The Office floor follows the selected seasonal theme, places remote coworkers in the Neighborhood Café, and shares furniture activities within each reported setting.
+
 ## 10.85 — December 6, 2026
 
 - Intake sorting optional item (docs/DOCUMENT_INTAKE_AGENT_PLAN.md, stage 5 follow-up, owner request Dec 6): attachment text for AI. New AI feature `intake_attach` (opt-in at /admin/ai, off by default, Gemini only via `ai_core.GEMINI_ONLY`, metadata-only interaction log, daily cap 20). When an email attachment is read (OCR via the existing extract step) and the feature is on, the email's first 4,000 characters plus the attachment's OCR text (up to 30,000 characters in all) get the full reading (`documents_intake_ai.read_attachment`): summary, type, action, unit and requests, each with a quote found word for word in the source. The reading is stored on the email (`document_intake_email.ai_json`, with `source: attachment` and the file name) and is reused for the same file content unless "read again" is used; the OCR text itself is never stored. An AI failure leaves the OCR result in place and is not retried by the background worker (reading the attachment again retries it). New `tests/test_documents_intake_attach_ai.py`.

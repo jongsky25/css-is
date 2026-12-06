@@ -18,10 +18,21 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.85"
+APP_VERSION = "10.86"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.86",
+        "date": "December 6, 2026",
+        "summary": "Use furniture with coworkers on the Office floor or in the new work-from-home café.",
+        "changes": [
+            "WFH coworkers can use separate laptops at the same café table.",
+            "Your reported work setting determines where your companion can move.",
+            "Tap furniture to sit, use a computer or get coffee while coworkers see your activity.",
+            "Each setting displays decorations for the selected seasonal theme.",
+        ],
+    },
     {
         "version": "10.85",
         "date": "December 6, 2026",
