@@ -1,4 +1,4 @@
-## Intake sorting stage 6: candidate 10.83 — December 6, 2026
+## Intake sorting stage 6: released 10.83 — December 6, 2026
 
 Live state: v10.81. 10.82 (stage 5) merged Dec 6 on owner instruction (PR #680, merge 32e634b),
 but deploy run 47592006335 skipped the deploy: its dependency audit failed on 30 new advisories
@@ -14,8 +14,11 @@ Offline check on a read-only copy (counts only, copy deleted): 55 emails sorted 
 none returned; no email-registered documents yet (queue cleared in bulk; 11 waiting).
 Verification: new `tests/test_documents_intake_learning.py` (5 tests); intake, routing, email,
 AI and deploy suites run locally. CI is the reference for browser tests.
-Next: release 10.83 on owner instruction. After that the plan has only the optional daily
-digest (stage 3, item 11) and attachment text for AI.
+Released Dec 6 on owner instruction ("queue on merge when ready"): PR #682, merge 6870dcd, deploy
+run 47605222614 succeeded; v10.83 confirmed on /login. Stages 5 and 6 are live. Owner ticked
+`intake_label` and `intake_read` at Admin → AI (mode "assistant", which includes router).
+Next: owner chooses the FOI focal person if not yet done. Remaining plan items are optional:
+daily digest (stage 3, item 11) and attachment text for AI; they start only on owner request.
 
 ## Intake sorting stage 5: merged 10.82 — December 5, 2026
 
