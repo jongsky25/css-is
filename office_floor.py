@@ -2,8 +2,8 @@
 leave), who is online, pokes, short chat bubbles and walking to another office spot.
 
 Owner decisions (Dec 4, 2026): online status is always shown, with no way to turn it
-off; chat is free text plus preset reactions and is NOT recorded. So everything here
-lives in this process's memory only: nothing is written to the database, the audit log
+off; chat is free text plus preset reactions and is NOT recorded. Chat, pokes and movement
+live in this process's memory only: nothing is written to the database, the audit log
 or the application log, and a restart forgets it. A bubble reaches only the people
 whose office page is open at that moment; there is no history to scroll back.
 
@@ -129,6 +129,43 @@ def poke(from_id: int, to_id: int, kind: str = "poke") -> str | None:
             _last_poke.pop(k, None)
     _publish({"type": "poke", "from": from_id, "to": to_id, "kind": kind})
     return None
+
+
+# Coordinates are percentages of the painted office, on walkable ground.
+PAROLS = {
+    "gold": ("Gold", "desks", 15, 43.33, "#f2ad27", "✧"),
+    "jade": ("Jade", "desks", 50, 56.67, "#278458", "❖"),
+    "ruby": ("Ruby", "desks", 90, 53.33, "#b32a42", "✿"),
+    "sapphire": ("Sapphire", "conference", 10, 26.67, "#295ebc", "✦"),
+    "coral": ("Coral", "conference", 35, 26.67, "#d35449", "❀"),
+    "violet": ("Violet", "conference", 47.5, 16.67, "#824196", "◇"),
+    "rose": ("Rose", "lounge", 35, 70, "#c04e82", "♥"),
+    "pearl": ("Pearl", "lounge", 35, 83.33, "#bda888", "●"),
+    "amber": ("Amber", "lounge", 45, 76.67, "#c77717", "✹"),
+    "turquoise": ("Turquoise", "pantry", 75, 66.67, "#158f95", "❋"),
+    "indigo": ("Indigo", "pantry", 65, 76.67, "#55488d", "✷"),
+    "lime": ("Lime", "pantry", 70, 90, "#72962e", "✳"),
+}
+
+
+def collected_parols(conn, uid):
+    return [row[0] for row in conn.execute(
+        "SELECT parol FROM office_parol WHERE user_id=? ORDER BY parol", (uid,)) if row[0] in PAROLS]
+
+
+def equipped_players(conn):
+    return [row[0] for row in conn.execute("SELECT user_id FROM office_christmas_skin")]
+
+
+def publish_skin(uid, equipped):
+    _publish({"type": "skin", "id": uid, "equipped": equipped})
+
+
+def at_parol(uid, key):
+    _, spot, x, y, _, _ = PAROLS[key]
+    point = _points.get(uid)
+    return (point is not None and moved().get(uid) == spot
+            and (point["x"] - x) ** 2 + (.75 * (point["y"] - y)) ** 2 <= 3 ** 2)
 
 
 def floor(conn) -> list[dict]:

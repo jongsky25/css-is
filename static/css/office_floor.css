@@ -145,3 +145,38 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 #of-viewer-status { position:absolute; bottom:8%; align-self:center; padding:.4rem .8rem; border-radius:.5rem; background:#123c32; pointer-events:none; }
 #of-viewer-status:empty { display:none; }
 .of-destination { position:absolute; width:14px; height:14px; transform:translate(-50%,-50%); border:3px solid white; border-radius:50%; background:#19795b; box-shadow:0 0 0 2px #134837; pointer-events:none; }
+
+.of-parol, .of-scarf, .of-parol-crown, .of-parol-dialog button[hidden], #office-skin[hidden] { display:none; }
+.map-mode .of-parol:not([hidden]) {
+  display:grid; place-items:center; position:absolute; z-index:100;
+  transform:translate(-50%,-85%); width:clamp(24px,4.5cqw,42px); aspect-ratio:1;
+  padding:0; border:none; background:transparent; cursor:pointer;
+  filter:drop-shadow(0 1px 2px #362e2b);
+}
+.of-parol::before {
+  content:""; position:absolute; inset:60% 21% 0;
+  background:repeating-linear-gradient(85deg,var(--lantern) 0 3px,#ffdfa1 3px 5px);
+  clip-path:polygon(14% 0,42% 8%,24% 100%,0 83%,63% 9%,85% 0,100% 85%,76% 100%);
+}
+.of-parol span {
+  display:grid; place-items:center; position:absolute; inset:0 4% 18%;
+  clip-path:polygon(50% 0,63% 32%,100% 36%,72% 59%,81% 98%,50% 77%,17% 98%,27% 59%,0 36%,37% 32%);
+  background:repeating-conic-gradient(from -36deg at 50% 54%,var(--lantern) 0 36deg,#ffdb91 36deg 72deg);
+  font:bold clamp(9px,1.4cqw,16px)/1 sans-serif; color:#442c28;
+}
+.of-parol:focus-visible { outline:3px solid #17523e; border-radius:4px; }
+.of-parol-dialog h2 { margin:0; }
+.of-parol-dialog button { margin:.3rem .25rem 0 0; }
+.christmas-office.map-mode .of-scene-office .of-map::after {
+  content:""; position:absolute; inset:0 0 auto; height:13%; pointer-events:none;
+  background:url('/static/img/seasonal/pasko-lights.svg') center 82% / 50% auto repeat-x,
+             url('/static/img/seasonal/christmas-garland.svg') center top / 50% auto repeat-x;
+}
+.christmas-outfit :is(.of-scarf, .of-parol-crown) { display:inline; }
+.christmas-outfit :is(.av-equipment, .av-acc, .av-costume-front, .av-costume-back, .av-regalia) { display:none; }
+#parol-interact { display:none; }
+.map-mode #parol-interact:not([hidden]) {
+  display:block; position:absolute; z-index:205; transform:translate(-50%,4px);
+  padding:.4rem .7rem; min-height:32px; border-radius:.6rem; font-size:.875rem;
+}
+.map-mode #parol-interact.above { transform:translate(-50%,calc(-100% - clamp(24px,4.5cqw,42px))); }

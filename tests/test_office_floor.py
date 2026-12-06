@@ -221,3 +221,17 @@ def test_coordinate_move_reaches_listeners_and_reconnecting_viewers():
     assert of.move(19, "desks", point) is None
     assert _drain(q)[-1] == {"type": "move", "id": 19, "spot": "desks", "point": point}
     assert of.moved_points() == {19: point}
+
+
+def test_pickup_requires_office_destination_and_each_lantern_counts_once(viewer, monkeypatch):
+    assert viewer.post("/office/skin", json={"equipped": True}).status_code == 409
+    assert viewer.post("/office/parol", json={"parol": "gold"}).status_code == 409
+    assert viewer.post("/office/parol", json={"parol": "absent"}).status_code == 400
+    _, spot, x, y, _, _ = of.PAROLS["gold"]
+    assert viewer.post("/office/move", json={"spot": spot, "point": {"x": x, "y": y}}).is_success
+    for _ in range(2):
+        assert viewer.post("/office/parol", json={"parol": "gold"}).json()["collected"] == ["gold"]
+    assert viewer.post("/office/parol", json={"parol": "jade"}).status_code == 409
+    uid = next(iter(of.moved()))
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {uid: "field"})
+    assert viewer.post("/office/parol", json={"parol": "gold"}).status_code == 409

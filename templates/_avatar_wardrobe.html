@@ -14,6 +14,17 @@
 {% endif %}
 {% endmacro %}
 {% macro wear(preferences, anchor) %}
+{% if preferences and preferences.get('office_skin') %}
+  {% from "_christmas_outfits.html" import head, star %}
+  {% if anchor == 'head' %}<g class="of-parol-crown">{{ head('christmas_parol') }}</g>
+  {% elif anchor in ('neck', 'pot') %}
+    <g class="of-scarf"{% if anchor == 'pot' %} transform="scale(1.28 1)"{% endif %}>
+      <path d="M-16-5Q0 2 16-5L15 2Q0 9-15 2Z" fill="#a6223a" stroke="#753145"/>
+      <path d="M5 3L16 17 10 22 0 5Z" fill="#347650" stroke="#29583d"/>
+      {{ star(2,4,0.46) }}
+    </g>
+  {% endif %}
+{% endif %}
 {% if preferences and preferences.mode == 'personal' %}
 {% for key in preferences['items'] %}
 {% if avatar_equipment_catalog[key].anchor == anchor %}<g class="av-equipment" data-equipment="{{ key }}">{{ item(key) }}</g>{% endif %}

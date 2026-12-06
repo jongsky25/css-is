@@ -303,3 +303,49 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         page.wait_for_function("""el => Math.abs(parseFloat(el.style.getPropertyValue('--x'))-51)<0.5
             && Math.abs(parseFloat(el.style.getPropertyValue('--y'))-66)<0.5""", arg=actor.element_handle())
         browser.close()
+
+
+def test_christmas_hunt_persists_and_only_shares_the_outfit(office_server):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies, (_, ben) = office_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages = []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.goto(origin + "/office")
+            pages.append(page)
+        coworker, player = pages
+        expect(player.locator("#office-skin")).to_be_hidden()
+        for count, key in enumerate(of.PAROLS, 1):
+            if count == 2:
+                player.locator("#of-expand").click()
+                player.emulate_media(reduced_motion="no-preference")
+            player.locator(f'[data-parol="{key}"]').click()
+            player.get_by_role("button", name="Interact", exact=True).click()
+            expect(player.locator("#parol-message")).to_contain_text(f"{count} of 12 collected · {12 - count} left")
+            if count < 12:
+                player.locator("#parol-close").click()
+            if count == 2:
+                player.emulate_media(reduced_motion="reduce")
+                player.locator("#of-exit").click()
+            if count == 7:
+                player.reload()
+                expect(player.locator("#parol-count")).to_have_text("7 of 12 collected")
+                expect(player.locator(".of-parol:visible")).to_have_count(5)
+        expect(player.locator("#parol-message")).to_contain_text("Christmas skin unlocked")
+        player.locator("#parol-equip").click()
+        expect(player.locator("#of-room")).to_have_class(re.compile("christmas-office"))
+        expect(coworker.locator(f'.of-mate[data-id="{ben}"] .of-scarf')).to_be_visible()
+        expect(coworker.locator("#of-room")).not_to_have_class(re.compile("christmas-office"))
+        expect(coworker.locator("#parol-count")).to_have_text("0 of 12 collected")
+        player.reload()
+        expect(player.locator("#office-skin")).to_have_text("Remove Christmas skin")
+        player.locator("#office-skin").click()
+        expect(coworker.locator(f'.of-mate[data-id="{ben}"] .of-scarf')).to_be_hidden()
+        expect(player.locator("#of-room")).not_to_have_class(re.compile("christmas-office"))
+        browser.close()

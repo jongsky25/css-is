@@ -1,3 +1,7 @@
+## Office Floor Christmas Parol Hunt — December 6, 2026
+
+Review branch `feature/office-christmas-parol-hunt` adds 12 individually saved parols, three in each walkable office area. Completing the set unlocks the Christmas companion outfit and personal office decorations as a single skin. The phone-width, two-player browser check covered all 12 pickups, full-screen interaction, resuming after seven, equipping and removing the skin, and coworker visibility. Next step is review of the 10.86 candidate.
+
 ## Intake attachment text for AI: candidate 10.85 — December 6, 2026
 
 Live state: 10.84 (daily digest) merged to main as e4220b5 on Dec 6 (PR #683); Hugging Face
