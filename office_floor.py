@@ -181,18 +181,21 @@ _PLACES = {"field": ("field", "site", "In the field"), "leave": ("leave", "beach
 
 # Each item has a fixed approach point on its own map.
 ITEMS = {
-    "office": {"chair": ("conference", 36, 31), "computer": ("desks", 42, 50),
-               "sofa": ("lounge", 35, 77), "coffee": ("pantry", 74, 67)},
+    "office": {"chair": ("conference", 25, 35), "computer": ("desks", 35, 60),
+               "computer-west": ("desks", 25.7, 60), "computer-east": ("desks", 64.9, 60),
+               "computer-window": ("desks", 74.3, 60), "sofa": ("lounge", 22, 66), "coffee": ("pantry", 92, 85)},
     "field": {"chair": ("site", 44, 55), "computer": ("site", 62, 73), "coffee": ("site", 68, 36)},
     "leave": {"sofa": ("beach", 34, 62), "chair": ("beach", 64, 54), "coffee": ("beach", 49, 78)},
-    "cafe": {"sofa": ("cafe", 22, 55), "chair": ("cafe", 81, 75),
+    "cafe": {"sofa": ("cafe", 12, 57), "chair": ("cafe", 81, 75),
              "computer": ("cafe", 38, 69), "computer-middle": ("cafe", 52, 69),
-             "computer-right": ("cafe", 66, 69), "coffee": ("cafe", 62, 34)},
+             "computer-right": ("cafe", 66, 69), "coffee": ("cafe", 47, 30)},
 }
 ITEM_LABELS = {"chair": ("🪑", "Sit down"), "computer": ("💻", "Use computer"),
                "sofa": ("🛋️", "Relax on sofa"), "coffee": ("☕", "Get coffee")}
 ITEM_LABELS.update({key: ("💻", f"Work at the {side} laptop")
                     for key, side in [("computer-middle", "middle"), ("computer-right", "right")]})
+ITEM_LABELS.update({f"computer-{side}": ("💻", f"Use the {side} workstation")
+                    for side in ("west", "east", "window")})
 _items = {}
 
 

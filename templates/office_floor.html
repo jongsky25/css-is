@@ -1,15 +1,16 @@
 {% extends "dash_layout.html" %}
 {% from "_components.html" import page_header %}
 {% from "_avatars.html" import avatar, avatar_defs %}
+{% from "_office_scenery.html" import scenery, outdoor_item %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=floor-items-4"><script src="/static/js/office_terrain.js?v=floor-items-2" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=floor-items-2" defer></script><script src="/static/js/office_floor.js?v=floor-items-2" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=floor-poses-1"><script src="/static/js/office_terrain.js?v=floor-poses-1" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=floor-items-2" defer></script><script src="/static/js/office_floor.js?v=floor-poses-1" defer></script>{% endblock %}
 {% macro mate(p, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
         data-state="{{ state }}" data-team="{{ p.team }}" data-home="{{ p.home }}" data-movable="{{ 1 if p.movable else 0 }}"
         data-status="{{ p.status }}{% if p.birthday %}{{ ' · ' if p.status }}Birthday today 🎂{% endif %}"
         aria-haspopup="dialog" aria-label="{{ p.name }}{% if p.id == me %} (you){% endif %}">
-  <span class="of-seat">{{ avatar(p.kind, p.stage, size=(56 if tile else 52), mood=p.mood, preferences=p.preferences) }}</span>
+  <span class="of-seat">{{ avatar(p.kind, p.stage, size=(56 if tile else 52), mood=p.mood, preferences=p.preferences) }}<i class="of-mug" aria-hidden="true"></i><i class="of-seat-back" aria-hidden="true"></i></span>
   <span class="of-name"><span>{{ p.name }}{% if p.id == me %} (you){% endif %}</span></span>
 </button>
 {% endmacro %}
@@ -40,11 +41,13 @@
     <section class="of-scene of-scene-{{ sc.key }}" id="of-scene-{{ sc.key }}" data-scene="{{ sc.key }}" aria-label="{{ sc.label }}">
       <div class="of-camera" tabindex="0" aria-label="{{ sc.label }} map and people">
       <div class="of-map">
-      <span class="of-decor" aria-hidden="true"></span>
+      {{ scenery(sc.key) }}
       {% if sc.key == "cafe" %}<div class="of-worktable" aria-hidden="true"></div>{% endif %}
       {% for item, (spot, x, y) in items[sc.key].items() %}
       {% set label = "Work at the left laptop" if sc.key == "cafe" and item == "computer" else item_labels[item][1] %}
-      <button type="button" class="of-item" data-item="{{ item }}" style="--approach-x:{{ x }}%;--approach-y:{{ y }}%" aria-label="{{ label }}" title="{{ label }}" {% if sc.key != home_scene %}disabled{% endif %}>{{ item_labels[item][0] }}</button>
+      {% if sc.key == "field" and item == "computer" %}{% set label = "Check the field map" %}{% endif %}
+      {% if sc.key == "leave" and item == "sofa" %}{% set label = "Rest on the beach lounger" %}{% endif %}
+      <button type="button" class="of-item" data-item="{{ item }}" data-x="{{ x }}" data-y="{{ y }}" style="--approach-x:{{ x }}%;--approach-y:{{ y }}%" aria-label="{{ label }}" title="{{ label }}" {% if sc.key != home_scene %}disabled{% endif %}>{% if sc.key in ("field","leave") %}{{ outdoor_item(sc.key,item) }}{% else %}{{ item_labels[item][0] }}{% endif %}</button>
       {% endfor %}
       {% if sc.key == 'office' %}
       <div class="of-office-floor">

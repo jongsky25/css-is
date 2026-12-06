@@ -34,14 +34,14 @@
     <path d="M37 {{ head_y-8 }} Q39 {{ head_y-25 }} 60 {{ head_y-24 }} Q81 {{ head_y-25 }} 83 {{ head_y-8 }} {% if s>=4 %}L88 76 82 78 85 82{% endif %} Q81 96 60 97 Q39 96 35 82 {% if s>=4 %}L38 78 32 76{% endif %}Z" fill="{{ fur }}" stroke="var(--av-outline,#815b43)" stroke-width="1.5"/>
     <path d="M43 61Q48 54 56 55" stroke="#ffdc9c" stroke-width="3" fill="none" stroke-linecap="round"/>
     <path d="M53 51L56 58M60 49v8M67 51L64 58" stroke="#bb7848" stroke-width="3" stroke-linecap="round"/>
-    <ellipse cx="52" cy="85" rx="10" ry="7" fill="{{ cream }}"/><ellipse cx="68" cy="85" rx="10" ry="7" fill="{{ cream }}"/>
+    <g class="av-face-front"><ellipse cx="52" cy="85" rx="10" ry="7" fill="{{ cream }}"/><ellipse cx="68" cy="85" rx="10" ry="7" fill="{{ cream }}"/>
     {{ _eye(49,73,5 if s<3 else 4.5,"#658b72","#efb26e") }}
     {{ _eye(71,73,5 if s<3 else 4.5,"#658b72","#efb26e") }}
     <path d="M56 81 Q60 79 64 81 L60 85Z" fill="#bd7280"/>
     <path d="M60 85v3q-5 5-9 0m9 0q5 5 9 0" stroke="#614b43" stroke-width="1.4" fill="none" stroke-linecap="round"/>
     {% if s >= 2 %}<path d="M42 83L28 80M42 87L29 89M78 83L92 80M78 87L91 89" stroke="#7e624b" stroke-width="1.2" stroke-linecap="round"/>{% endif %}
     {% if s >= 5 %}<path d="M39 73l6 2m30 0 6-2" stroke="#b97745" stroke-width="2"/>{% endif %}
-    <g class="av-anchor-head" data-anchor="head" transform="translate(60 49)">{{ _wear(preferences,'head') }}</g>
+    </g><g class="av-anchor-head" data-anchor="head" transform="translate(60 49)">{{ _wear(preferences,'head') }}</g>
     {{ _accessory(m,60,49,1,costume=costume) }}
   </g>
   {{ costume_front("cat",s,costume,scaled=true) }}{{ _regalia(s,60,98) }}

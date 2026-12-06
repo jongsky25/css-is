@@ -18,13 +18,13 @@
   <path d="M37 {{ hy-7 }} Q37 {{ hy-25 }} 60 {{ hy-25 }} Q83 {{ hy-25 }} 83 {{ hy-7 }}L85 {{ hy+9 }}Q80 {{ hy+24 }} 60 {{ hy+25 }}Q40 {{ hy+24 }} 35 {{ hy+9 }}Z" fill="url(#avg-dogfur)" stroke="#88613f" stroke-width="1.5"/>
   <path d="M57 {{ hy-23 }}Q51 {{ hy-8 }} 56 {{ hy+5 }}L65 {{ hy+5 }}Q62 {{ hy-10 }} 65 {{ hy-23 }}" fill="url(#avg-dogfur2)"/>
   <path d="M43 {{ hy-14 }}Q47 {{ hy-19 }} 52 {{ hy-18 }}" stroke="#ffe1a5" stroke-width="3" fill="none" stroke-linecap="round"/>
-  {{ _eye(48,hy,5 if s<3 else 4.4,"#77543b","#e5bd83") }}{{ _eye(72,hy,5 if s<3 else 4.4,"#77543b","#e5bd83") }}
+  <g class="av-face-front">{{ _eye(48,hy,5 if s<3 else 4.4,"#77543b","#e5bd83") }}{{ _eye(72,hy,5 if s<3 else 4.4,"#77543b","#e5bd83") }}
   <ellipse cx="51" cy="{{ hy+13 }}" rx="10" ry="8" fill="url(#avg-dogfur2)"/><ellipse cx="69" cy="{{ hy+13 }}" rx="10" ry="8" fill="url(#avg-dogfur2)"/>
   <path d="M55 {{ hy+7 }}Q60 {{ hy+4 }} 65 {{ hy+7 }}Q65 {{ hy+13 }} 60 {{ hy+14 }}Q55 {{ hy+13 }} 55 {{ hy+7 }}Z" fill="#493b35"/><path d="M57 {{ hy+8 }}h4" stroke="#c7b4a1" stroke-width="1.4" stroke-linecap="round"/>
   <path d="M60 {{ hy+14 }}v3q-5 5-9 0m9 0q5 5 9 0" stroke="#72513e" stroke-width="1.3" fill="none"/>
   {% if s>=2 %}<path d="M60 {{ hy+18 }}Q62 {{ hy+30 }} 68 {{ hy+21 }}L68 {{ hy+18 }}" fill="#dc8e99"/>{% endif %}
   {% if s>=5 %}<path d="M42 {{ hy-8 }}q5-4 10-2m16 0q5-2 10 2" fill="none" stroke="#946339" stroke-width="1.5"/>{% endif %}
-  <g class="av-anchor-head" data-anchor="head" transform="translate(60 {{ hy-25 }})">{{ _wear(preferences,'head') }}</g>{{ _accessory(m,60,hy-25,1,costume=costume) }}
+  </g><g class="av-anchor-head" data-anchor="head" transform="translate(60 {{ hy-25 }})">{{ _wear(preferences,'head') }}</g>{{ _accessory(m,60,hy-25,1,costume=costume) }}
  </g>
  {{ costume_front("dog",s,costume,scaled=true) }}{{ _regalia(s,60,99,0.85) }}
  <g class="av-anchor-neck" data-anchor="neck" transform="translate(60 99)">{{ _wear(preferences,'neck') }}</g>

@@ -33,7 +33,7 @@
 .map-mode .of-mate { position:absolute; left:var(--x); top:var(--y); transform:translate(-50%,-88%); width:clamp(2.7rem,10cqw,5.2rem); min-height:0; padding:0; border:0; display:block; z-index:var(--depth); background:transparent; }
 .map-mode .crowded .of-mate { width:clamp(2rem,7.5cqw,4.4rem); }
 .map-mode .of-gesture { position:absolute; left:50%; bottom:85%; transform:translateX(-50%); font-size:1.5rem; padding:.1rem .35rem; border-radius:50%; background:#fffdf2; box-shadow:0 1px 5px #3b462f66; }
-.map-mode .of-seat .avwrap svg { opacity:1; filter:drop-shadow(0 1px 1px #3b382e99); }
+.map-mode .of-mate .of-seat .avwrap svg[data-avatar-kind] { opacity:1; filter:drop-shadow(0 1px 1px #3b382e99); }
 .map-mode .of-seat,.map-mode .avwrap,.map-mode .av-tiltstage { display:block; width:100% !important; height:auto !important; line-height:0; }
 .map-mode .of-seat svg { width:100%; height:auto; }
 .map-mode .of-mate .of-name { position:absolute; top:95%; left:50%; transform:translateX(-50%); max-width:8rem; width:max-content; font-size:clamp(.65rem,1.65cqw,.85rem); font-weight:700; pointer-events:none; line-height:1.1; }
@@ -152,38 +152,22 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 .map-mode .of-item { left:var(--item-x,var(--approach-x)); top:var(--item-y,var(--approach-y)); display:block; position:absolute; transform:translate(-50%,-20%); z-index:35; padding:.1em; border:0; background:transparent; font-size:clamp(1.35rem,4cqw,3rem); cursor:pointer; line-height:1; }
 .map-mode .of-item:disabled { cursor:default; opacity:1; }
 .of-item:enabled:is(:hover,:focus-visible) { background:#fff9; border-radius:.3em; }
-.map-mode .of-decor { display:flex; position:absolute; inset:2% 4% auto; justify-content:space-between; pointer-events:none; font-size:clamp(1.3rem,4cqw,3rem); }
-[data-season="christmas"] .of-decor { --left:"🎄"; --right:"🌟 🎁"; }
-[data-season="newyear"] .of-decor { --left:"🎆"; --right:"🎊 🎇"; }
-[data-season="halloween"] .of-decor { --left:"🎃"; --right:"🕸️"; }
-.of-decor::before { content:var(--left); }
-.of-decor::after { content:var(--right); }
 .of-mate[data-item="chair"],.of-mate[data-item="sofa"] { --doing:"Sitting"; }
 .of-mate[data-item^="computer"] { --doing:"Using computer"; }
+.of-scene-field .of-mate[data-item="computer"] { --doing:"Checking the field map"; }
 .of-mate[data-item="coffee"] { --doing:"Getting coffee"; }
 .of-mate[data-item] .of-name::after { content:var(--doing); display:block; font-size:.85em; }
-[data-season="christmas"] .of-decor { border-top:.32em dotted #ffda72; border-radius:50% 50% 0 0; filter:drop-shadow(0 1px 2px #214d38); }
-[data-season="newyear"] .of-decor { background:radial-gradient(circle,#fbd46a 12%,transparent 16%) center top / 1em .4em repeat-x; }
-[data-season-artwork="0"] .map-mode .of-decor { display:none; }
-.map-mode .of-mate:is([data-using="sofa"],[data-using="chair"],[data-using^="computer"]) .of-seat { transform:translateY(8%) scaleY(.87); transform-origin:bottom; }
-
 /* The painted furnishings receive the click. Their approach points stay on walkable ground. */
 .map-mode .of-scene-office .of-item,
 .map-mode .of-scene-cafe .of-item:is([data-item="coffee"],[data-item="sofa"]) {
   width:var(--item-width); height:12%; transform:translate(-50%,-50%); color:transparent;
 }
 .of-scene-office .of-item[data-item="chair"] { --item-x:23%; --item-y:27%; --item-width:18%; }
-.of-scene-office .of-item[data-item="computer"] { --item-x:31%; --item-y:48%; --item-width:18%; }
+.of-scene-office .of-item[data-item^="computer"] { --item-x:var(--approach-x); --item-y:48%; --item-width:9%; }
 .of-scene-office .of-item[data-item="sofa"] { --item-x:21%; --item-y:72%; --item-width:16%; }
 .of-scene-office .of-item[data-item="coffee"] { --item-x:86%; --item-y:73%; --item-width:16%; }
 .of-scene-cafe .of-item[data-item="coffee"] { --item-x:52%; --item-y:16%; --item-width:44%; }
 .of-scene-cafe .of-item[data-item="sofa"] { --item-x:9%; --item-y:55%; --item-width:11%; }
-
-
-.map-mode .of-scene-office .of-mate[data-using="sofa"] { left:21%; top:75%; }
-.map-mode .of-scene-office .of-mate[data-using="chair"] { left:25%; top:33%; }
-.map-mode .of-scene-office .of-mate[data-using="computer"] { left:34%; top:55%; }
-.map-mode .of-scene-cafe .of-mate[data-using="sofa"] { left:8%; top:57%; }
 
 .map-mode .of-worktable {
   position:absolute; left:31%; top:45%; width:42%; height:14%; box-sizing:border-box;
@@ -206,3 +190,112 @@ html:has(#of-viewer[open]) { overflow:hidden; }
   --doing:"Working";
   box-sizing:border-box; max-width:13cqw; padding:.15rem .2rem;
 }
+
+/* Seasonal illustrations follow the map, including inside the full-screen camera. */
+.map-mode svg.of-decor { display:block; position:absolute; pointer-events:none; inset:0; width:100%; height:100%; }
+.of-decor > g { display:none; }
+[data-season="christmas"] .winter-decor,
+[data-season="halloween"] .of-decor > g:has(.autumn-decor),
+[data-season="newyear"] .of-decor > g:has(.newyear-decor) { display:block; }
+.autumn-decor,.newyear-decor { display:none; }
+[data-season="halloween"] .autumn-decor,[data-season="newyear"] .newyear-decor { display:inline; }
+[data-season-artwork="0"] .map-mode svg.of-decor { display:none; }
+.map-mode :is(.of-scene-field,.of-scene-leave) .of-item {
+  width:10%; padding:0; transform:translate(-50%,-82%); line-height:0;
+}
+.of-item svg { width:100%; height:auto; filter:drop-shadow(0 .35cqw .2cqw #46381855); }
+
+/* Keep seated bodies in proportion to the painted furniture at every camera scale. */
+.map-mode .of-mate[data-using] {
+  width:13cqw;
+}
+.map-mode .of-mate[data-using] .of-name { top:104%; }
+.map-mode .of-mate[data-using] .avstage { animation:none; }
+.map-mode .of-mate[data-using^="computer"] .of-seat,
+.map-mode .of-mate[data-using="chair"] .of-seat,
+.map-mode .of-mate[data-using="sofa"] .of-seat { transform:translateY(3%) scaleY(.94); }
+.of-mug,.of-seat-back { display:none; }
+.map-mode .of-mate[data-using^="computer"] .of-seat-back {
+  display:block; position:absolute; left:35%; bottom:7%; width:30%; height:14%;
+  background:linear-gradient(#91a46b,#566d42 65%,#415737); border:.27cqw solid #4a452e;
+  border-radius:25% 25% 35% 35%; box-shadow:inset 0 .3cqw #b4bd80;
+}
+.map-mode .of-mate[data-using^="computer"] .av-head { animation:of-read-screen 3.2s ease-in-out infinite; transform-origin:center; transform-box:fill-box; }
+.map-mode .of-mate[data-using^="computer"] :is(.av-wing-l,.av-wing-r,.av-paws) {
+  animation:of-keypress .42s ease-in-out infinite alternate; transform-origin:center; transform-box:fill-box;
+}
+.map-mode .of-mate[data-using^="computer"] .av-wing-r { animation-delay:-.26s; }
+@keyframes of-keypress { to { transform:translateY(-4px) rotate(6deg); } }
+@keyframes of-read-screen { 0%,60%,100% { transform:translateY(0); } 70%,83% { transform:translateY(2.5px) rotate(3deg); } }
+.map-mode .of-mate[data-using="coffee"] .of-mug {
+  position:absolute; display:block; left:54%; top:59%; width:10%; height:8%;
+  border:.22cqw solid #714a35; border-top:.45cqw solid #623e2a; border-radius:12% 12% 40% 30%;
+  background:linear-gradient(90deg,#fff3ce,#d9b891); box-sizing:border-box;
+  transform-origin:20% 30%; animation:of-brew-sip 6.4s ease-in-out both;
+}
+[data-season="christmas"][data-season-artwork="1"] .map-mode .of-mate[data-using="coffee"] .of-mug {
+  background:linear-gradient(125deg,#f5e3ba 26%,#a83a38 28% 44%,#f5e3ba 46% 64%,#527655 66%);
+}
+.of-mug::after { content:""; position:absolute; left:95%; top:0; width:44%; height:60%; border:.22cqw solid #936e4e; border-radius:45%; }
+.of-mug::before { content:""; position:absolute; bottom:122%; left:28%; width:17%; height:160%; border-radius:50%; background:#fff6da; opacity:0; animation:of-pour 6.4s both; }
+@keyframes of-pour {
+  0%,11%,47%,100% { opacity:0; }
+  15%,41% { opacity:1; background:#653d23; }
+  65%,82% { opacity:.7; background:#fff5d6; transform:skewX(-9deg); }
+}
+@keyframes of-brew-sip {
+  0%,47% { transform:translate(var(--spout-x,100%),var(--spout-y,-45%)); }
+  58% { transform:translate(15%,18%); }
+  70%,80% { transform:translate(-28%,-53%) rotate(-25deg); }
+  92%,100% { transform:translate(0,0); }
+}
+.of-scene-office { --spout-x:205%; --spout-y:-120%; }
+@media (prefers-reduced-motion:reduce) {
+  .map-mode .of-mate[data-using],.map-mode .of-mate[data-using] *,.map-mode .of-mate[data-using] .of-mug::before { animation:none !important; transition:none !important; }
+}
+
+.map-mode .of-mate[data-using^="computer"] .av-face-front { visibility:hidden; }
+.map-mode .of-mate:hover,.map-mode .of-item:enabled:hover { background:transparent; }
+.map-mode .of-item:focus-visible { outline:2px solid #24684c; }
+.map-mode .of-scene-field .of-mate[data-using^="computer"] .of-seat-back { display:none; }
+
+/* The near row has painted chair backs. Repaint just the occupied back in front
+   of the body, preserving the chair wheels, upholstery and seat perspective. */
+.map-mode .of-scene-office .of-mate[data-using^="computer"] { width:10.8cqw; }
+.map-mode .of-scene-office .of-mate[data-using^="computer"] .of-seat-back { display:none; }
+.of-scene-office .of-map:has([data-using^="computer"])::after {
+  content:""; position:absolute; inset:0; z-index:201; pointer-events:none;
+  background:var(--terrain) center / 100% 100%;
+  mask:var(--west-back,linear-gradient(transparent,transparent) 0 0 / 0 0 no-repeat),
+       var(--inner-back,linear-gradient(transparent,transparent) 0 0 / 0 0 no-repeat),
+       var(--east-back,linear-gradient(transparent,transparent) 0 0 / 0 0 no-repeat),
+       var(--window-back,linear-gradient(transparent,transparent) 0 0 / 0 0 no-repeat);
+}
+.of-map:has([data-using="computer-west"]) { --west-back:radial-gradient(ellipse,#000 65%,transparent 72%) 24.6% 54.2% / 4% 2.8% no-repeat; }
+.of-map:has([data-using="computer"]) { --inner-back:radial-gradient(ellipse,#000 65%,transparent 72%) 34.3% 54.2% / 4% 2.8% no-repeat; }
+.of-map:has([data-using="computer-east"]) { --east-back:radial-gradient(ellipse,#000 65%,transparent 72%) 65.5% 54.2% / 4% 2.8% no-repeat; }
+.of-map:has([data-using="computer-window"]) { --window-back:radial-gradient(ellipse,#000 65%,transparent 72%) 75.4% 54.2% / 4% 2.8% no-repeat; }
+.map-mode .of-mate[data-using^="computer"] [data-kind="bat"] :is(.av-wing-l,.av-wing-r) { display:none; }
+.map-mode .of-mate[data-using^="computer"] :is(.av-bat-typing,.av-nape) { display:inline; }
+.map-mode .of-mate[data-using^="computer"] :is(.av-key-left,.av-key-right) { animation:of-type 2.1s ease-in-out infinite; }
+.map-mode .of-mate[data-using^="computer"] .av-key-right { animation-delay:-.24s; }
+@keyframes of-type { 0%,22%,45%,100% { transform:translateY(0); } 10%,33% { transform:translateY(-4px); } }
+
+.map-mode .of-mate[data-using="coffee"] [data-kind="bat"] :is(.av-face-front,.av-wing-l,.av-wing-r) { display:none; }
+.map-mode .of-mate[data-using="coffee"] :is(.av-bat-brewing,.av-bat-profile) { display:inline; }
+.map-mode .of-mate[data-using="coffee"] .av-pour-arm {
+  transform-origin:70px 93px; animation:of-reach 6.4s ease-in-out both;
+}
+@keyframes of-reach {
+  0%,15% { transform:rotate(-12deg) scaleX(1.2); }
+  25%,47% { transform:rotate(3deg) scaleX(1.12); }
+  68%,82% { transform:rotate(-33deg) scaleX(.65); }
+  100% { transform:rotate(20deg) scaleX(.7); }
+}
+
+.map-mode .of-mate:is([data-using="sofa"],[data-using="chair"]) .av-bat-seated { display:inline; }
+.map-mode .of-mate:is([data-using="sofa"],[data-using="chair"]) .av-bat-feet { display:none; }
+.map-mode .of-mate:is([data-using="sofa"],[data-using="chair"]) [data-kind="bat"] :is(.av-wing-l,.av-wing-r) {
+  transform-box:fill-box; transform:scale(.65,.8); transform-origin:right center;
+}
+.map-mode .of-mate:is([data-using="sofa"],[data-using="chair"]) [data-kind="bat"] .av-wing-r { transform-origin:left center; }

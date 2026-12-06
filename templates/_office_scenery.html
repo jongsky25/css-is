@@ -1,0 +1,104 @@
+{# Coordinates use a 480 × 360 tracing of each painted map. #}
+{% macro garland(x, y, width, angle=0, shells=false) %}
+<g transform="translate({{ x }} {{ y }}) rotate({{ angle }}) scale({{ width/100 }})">
+  <path d="M0 0 Q25 19 50 2 Q75 19 100 0" fill="none" stroke="#49391f" stroke-width="5"/>
+  <path d="M0 -1 Q25 16 50 1 Q75 16 100 -1" fill="none" stroke="#286042" stroke-width="5" stroke-dasharray="4 1"/>
+  {% for x,y in [(4,2),(17,7),(31,8),(44,4),(57,5),(71,8),(85,7),(97,2)] %}
+  <g transform="translate({{ x }} {{ y }})">
+    <path d="M0 0v3" stroke="#bd9b56"/>
+    {% if shells and loop.index is even %}
+    <path d="M0 8Q-6 6 -4 3Q-3 0 -1 2Q1 -1 2 2Q6 1 5 4Z" fill="#ffe8ba" stroke="#a4604c" stroke-width=".8"/>
+    {% else %}
+    <circle cy="4" r="2.9" fill="{{ '#ba3239' if loop.index is odd else '#ffcc62' }}" stroke="#784a2c" stroke-width=".7"/>
+    <circle cx="-.8" cy="3" r=".8" fill="#fff5c7"/>
+    {% endif %}
+  </g>{% endfor %}
+  <path d="M50 1q-12 -10 -10 -2q0 5 9 3l-5 8 5-2 2-6 4 7 4 1-5-9q9 1 7-5q-1-4-11 5Z" fill="#bf333a" stroke="#762d30"/>
+</g>
+{% endmacro %}
+{% macro wreath(x,y,r) %}
+<g transform="translate({{ x }} {{ y }}) scale({{ r/10 }})">
+  <circle r="8" fill="none" stroke="#234632" stroke-width="5"/>
+  <circle r="8" fill="none" stroke="#578447" stroke-width="4" stroke-dasharray="3 2"/>
+  <path d="M0-7l-7-4 1 7 6-2 6 2 1-7Z" fill="#cc3b37" stroke="#7f342c"/>
+  <path d="M-7 1h2m8 5h2m-9 1h2" stroke="#ffd26c" stroke-width="2"/>
+</g>
+{% endmacro %}
+{# Five-point parol with bamboo ribs and two folded-paper tails. #}
+{% macro parol(x,y,scale,glass) %}
+<g transform="translate({{ x }} {{ y }}) scale({{ scale }})" stroke-linejoin="round">
+  <path d="M0 -24v9" stroke="#6e4b30" stroke-width="1.3"/>
+  <path d="M-8 6q-1 8-6 15l5-2 1 4q5-8 3-16m11 0q1 9 6 15l1-5 4 2q-6-8-7-14" fill="#bf4940" stroke="#794536"/>
+  <path d="M0-16l4.8 10 11.2 1.1-8.3 7.7 2.4 11L0 8.1l-10.1 5.7 2.4-11L-16-4.9l11.2-1.1Z" fill="{{ glass }}" stroke="#865730" stroke-width="1.5"/>
+  <path d="M0 0V-15L4-5ZM0 0L15-4 7 2ZM0 0l9 12-9-5ZM0 0l-9 12 1-10ZM0 0l-15-4 10-1Z" fill="#f9d16c"/>
+  <circle r="3.3" fill="#fff5be" stroke="#d59b44"/>
+</g>
+{% endmacro %}
+{% macro scenery(scene) %}
+<svg class="of-decor" viewBox="0 0 480 360" aria-hidden="true" focusable="false">
+  <g class="winter-decor">
+  {% if scene == 'leave' %}
+    {{ garland(381,49,43,15,true) }}{{ garland(424,60,48,-14,true) }}
+    {{ parol(399,78,0.84,"#f09c69") }}{{ wreath(426,88,9) }}
+    {# A shell-and-driftwood tree at the foot of the lifeguard ladder. #}
+    <g transform="translate(344 156) scale(1.36)" stroke-linejoin="round">
+      <ellipse cy="1" rx="21" ry="4" fill="#9f794f" opacity=".45"/>
+      <path d="M-3 1l2-45 3-2 1 47Z" fill="#9f7047" stroke="#715234"/>
+      <g fill="#c29565" stroke="#795132" stroke-width="1.4">
+        <path d="M-15-6l27-4 5 3-30 5Z"/><path d="M-13-16l27 3-3 3-24-3Z"/>
+        <path d="M-9-21l20-3 1 3-22 4Z"/><path d="M-6-30l12 1 2 3-15-1Z"/>
+      </g>
+      <path d="M4-29q-4 8-12 9 5 7 18 7-8 7-22 8" fill="none" stroke="#2d756a" stroke-width="1.6"/>
+      {% for x,y in [(-7,-20),(6,-14),(-11,-5)] %}<path transform="translate({{ x }} {{ y }})" d="M0 3q-5-2-3-4 1-2 3 0 2-3 4 0Z" fill="#ffdfb2" stroke="#a45b4a" stroke-width=".8"/>{% endfor %}
+      <path d="M0-48l2 5 6 1-5 3 1 5-4-3-5 3 1-5-4-3 6-1Z" fill="#e68b52" stroke="#9e5139"/>
+    </g>
+    {{ garland(3,129,32,12,true) }}{{ garland(34,136,34,-10,true) }}
+    <g transform="translate(341 158)" stroke="#855139" stroke-linejoin="round">
+      <path d="M-19-7l10-3 11 2-1 10-20 1Z" fill="#bd5042"/><path d="M-11-9l3-1v12h-3Z" fill="#ffe6a2"/>
+      <path d="M2-4l7-3 9 2-1 8-15 1Z" fill="#528e77"/><path d="M8-6h3v10H8Z" fill="#f3ce7e"/>
+    </g>
+    <g transform="translate(55 184)" fill="#d1a46a" stroke="#996c43" stroke-linejoin="round"><path d="M-15 4l4-12 4 3 4-10 4 8 6-2 5 13q-13 5-27 0Z"/><path d="M-8-6q4-15 12-4l4 3-3 1-4-2-8 4Z" fill="#b93636"/><circle cx="8" cy="-6" r="2" fill="#ffebc4"/></g>
+  {% elif scene == 'field' %}
+    {{ garland(304,29,47,9) }}{{ garland(349,36,55,-11) }}{{ wreath(357,46,7) }}{{ parol(327,49,0.86,"#c95d45") }}
+    {# Field crew's holiday display sits with the harvested produce by the track. #}
+    <g transform="translate(351 258) scale(1.28)" stroke="#594e31" stroke-linejoin="round">
+      <ellipse cy="8" rx="21" ry="4" fill="#605f2b" stroke="none" opacity=".38"/>
+      <path d="M-4 5l4-41 4 41Z" fill="#9b7745"/><path d="M0-38l-7 12 4-1-10 13 6-1-12 13q20 7 36-1l-12-13 6 2-10-15 4 2Z" fill="#437247"/>
+      <path d="M-5-25l9 4-15 7q8 6 23 6" fill="none" stroke="#dfa94b" stroke-width="2"/>
+      <circle cx="-8" cy="-11" r="2" fill="#cc4435"/><circle cx="-1" cy="-4" r="2.3" fill="#f6c059"/><circle cx="5" cy="-20" r="2" fill="#d9563d"/>
+      <path d="M-13 0l25-1-2 10-20 1Z" fill="#b58248"/><path d="M-11 3l22-1m-21 5 20-1" fill="none" stroke="#765336"/>
+      <path d="M0-42l2 3 4 1-3 3v4l-3-2-4 2 1-4-3-3 4-1Z" fill="#ffd46d"/>
+    </g>
+    {{ parol(161,123,0.61,"#ad463c") }}
+    <g transform="translate(127 139) rotate(-6)" stroke="#704528"><path d="M0 0l91 -51" fill="none" stroke-width="1.3"/>
+    {% for n in range(8) %}<path d="M{{ n*11 }} {{ -n*6.16 }}l9 -5 -1 10Z" fill="{{ ['#b63d36','#ffdf92','#276342'][n%3] }}"/>{% endfor %}</g>
+  {% elif scene == 'office' %}
+    {{ garland(95,6,79) }}{{ garland(200,6,78) }}{{ garland(306,6,80) }}
+    {{ garland(380,234,63) }}{{ parol(296,22,0.8,"#b74e41") }}
+  {% else %}
+    {{ garland(98,11,72) }}{{ garland(174,11,85) }}{{ garland(270,11,80) }}
+    {{ wreath(389,28,12) }}{{ parol(92,31,0.72,"#cc6050") }}
+  {% endif %}
+  </g>
+  {% set place = {'office':(110,14,1),'cafe':(141,15,1),'leave':(387,56,0.78),'field':(303,33,0.85)}[scene] %}
+  <g transform="translate({{ place[0] }} {{ place[1] }}) scale({{ place[2] }})">
+    <g class="autumn-decor"><path d="M0 0q40 20 80 0" stroke="#502e36" fill="none"/>
+    {% for x,y in [(5,2),(25,8),(48,9),(75,3)] %}<g transform="translate({{ x }} {{ y }})"><path d="M0 0v5" stroke="#4b4232"/><ellipse cy="8" rx="5" ry="4.5" fill="#da7929" stroke="#834329"/><path d="M-3 7l2-1 1 2m1-1 2-1" fill="#543b29"/></g>{% endfor %}</g>
+    <g class="newyear-decor"><path d="M0 0q40 18 80 0" stroke="#5d4431" fill="none"/>
+    {% for x,y in [(8,3),(28,8),(50,8),(74,3)] %}<path transform="translate({{ x }} {{ y }})" d="M0 0l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1Z" fill="#ffcf63" stroke="#975933"/>{% endfor %}</g>
+  </g>
+</svg>
+{% endmacro %}
+{% macro outdoor_item(scene,item) %}
+<svg viewBox="0 0 64 50" aria-hidden="true" focusable="false" stroke-linejoin="round" stroke-linecap="round">
+{% if item == 'computer' %}
+  <g stroke="#5d4934" stroke-width="2"><path d="M6 29l4 15m41-17-3 17m-33-22-4 14m44-15 3 14" fill="none"/><path d="M8 22l43-3 10 9-53 4Z" fill="#b38b56"/><path d="M13 22l22-1-2 6-19 1Z" fill="#efe0ac"/><path d="M15 24l6-1 4 2 6-2" fill="none" stroke="#6e9173"/><path d="M33 20l-1-13 15-1 2 14 5 3-18 1Z" fill="#41596a"/><path d="M35 9l10-1 1 9-10 1Z" fill="#9dc1bd"/></g>
+{% elif item == 'coffee' %}
+  <g stroke="#614431" stroke-width="1.6"><path d="M7 31l3 15m42-17-3 17" fill="none" stroke-width="3"/><path d="M5 26l43-3 10 7-50 5Z" fill="#be925c"/><path d="M16 27l-1-17q0-5 6-5h4q5 0 5 5l1 16q-6 4-15 1Z" fill="{{ '#408178' if scene=='field' else '#c65b44' }}"/><path d="M17 7V4h11v4Z" fill="#e9d7aa"/><path d="M29 12q11-4 5 9h-4" fill="none" stroke-width="3"/><path d="M38 19h8l-1 8h-6Z" fill="#fff0cb"/><path d="M46 20q7-2 2 4h-2" fill="none"/></g>
+{% elif item == 'sofa' %}
+  <g stroke="#765237" stroke-width="1.8"><path d="M11 32l3 11m38-15-1 10m-22-20 2 8" fill="none" stroke-width="3"/><path d="M6 28l10-20 19 3-8 15 29 6-8 7Z" fill="#629e99"/><path d="M11 27l9-16m2 19 8-17m-1 17 7-3m2 6 7-3" fill="none" stroke="#ffdf9d" stroke-width="3"/></g>
+{% else %}
+  <g stroke="#69482e" stroke-width="2"><path d="M16 26l21 19m9-19L18 46m7-24 20 19" fill="none" stroke-width="3"/><path d="M13 27l10-22 22 3-4 17 10 2-9 8Z" fill="{{ '#579381' if scene=='field' else '#d96e51' }}"/><path d="M18 26l9-19m1 22 8-21m-9 21 18 1" fill="none" stroke="#ffe8bb" stroke-width="3"/></g>
+{% endif %}
+</svg>
+{% endmacro %}

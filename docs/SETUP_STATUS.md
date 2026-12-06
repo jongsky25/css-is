@@ -5578,3 +5578,19 @@ PR #676 passed full CI on e5c2c36. Main then advanced to 535f171 with the
 All 30 focused Office and Logbook tests passed with zero skips, along with
 release metadata and whitespace checks. Fresh CI on the new head and the
 preceding main deployment must pass before the ordinary PR merge.
+
+### Furniture use and seasonal floor artwork
+
+Review branch `floor-season-interactions` starts at main `6116101`. The four
+front-row office computers have individual seats and walkable approaches.
+Manual and ambient visitors enter and leave through the aisle. The bat has
+rear-facing typing artwork and a side-facing coffee pose. Coffee pours into a
+cup at the dispenser, then the visitor raises and lowers it. Painted chair
+backs overlap the seated avatar. Christmas displays are anchored to the beach
+lookout, field hut and harvest crates, office windows and café shelving.
+
+The focused floor, avatar-care and Christmas companion run passed 72 tests.
+The final terrain and item changes passed all 25 floor tests. The Christmas
+scene captures were checked at phone width with Chromium. The local WebKit
+runner lacked system libraries, so iPhone Safari acceptance remains open.
+The next review is the desk, coffee, beach and field on a physical phone.
