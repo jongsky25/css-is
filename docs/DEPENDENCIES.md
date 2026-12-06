@@ -208,3 +208,12 @@ JSON metadata carriers. Pin the advisory's fixed 1.45.2 and regenerate the
 runtime/test locks using locked uv 0.13.4 without upgrading unrelated packages.
 No advisory exclusion or weakened check is added. Fresh complete CI is required
 before release; the prior documentation-only checks do not certify this repair.
+
+## filelock tooling/deploy repair (10.83)
+
+CI 47595486969 reported 30 advisories in filelock 4.2.4, a transitive dependency of the
+release tooling (uv, pip-audit) and the deployment client (huggingface-hub). 29 are fixed
+only in 4.3.0, so `requirements-tools.in` and `requirements-deploy.in` pin filelock 4.3.0 and
+both locks were regenerated with locked uv 0.13.4 without upgrading other packages. Both
+locks install with hashes, pass `pip check` and audit clean. The runtime and test locks do
+not include filelock. No advisory exclusion or weakened check is added.
