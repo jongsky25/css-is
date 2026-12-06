@@ -258,7 +258,7 @@ def test_feature_enabled_defaults_on_except_harmonize(db_path):
     names to Google, and the Documents intake features (stage 5), which send
     email text: they ship opt-in even with no setting written yet."""
     conn = st.connect(db_path); st.init_db(conn); _reset_ai(conn)
-    opt_in = {"harmonize", "intake_label", "intake_read"}
+    opt_in = {"harmonize", "intake_label", "intake_read", "intake_attach"}
     try:
         assert set(ai.FEATURE_ENABLED_DEFAULT) == opt_in
         for f in ai.FEATURES:

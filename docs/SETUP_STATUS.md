@@ -1,3 +1,17 @@
+## Intake attachment text for AI: candidate 10.85 — December 6, 2026
+
+Live state: 10.84 (daily digest) merged to main as e4220b5 on Dec 6 (PR #683); Hugging Face
+deploy run 47617989208 started. While it ran, the owner asked for the next optional item:
+attachment text for AI. Built on `claude/sleepy-newton-rqeejp`: new opt-in AI feature
+`intake_attach` (off by default, Gemini only, metadata-only log, daily cap 20). After a reviewer
+reads an email attachment by OCR, the email's first 4,000 characters plus the OCR text get the
+full reading (summary, type, action, unit, requests, each quoted word for word). The OCR text is
+never stored; the reading is kept on the email and reused for the same file content unless read
+again; an AI failure keeps the OCR result. Verification: new
+`tests/test_documents_intake_attach_ai.py` (2 tests, Gemini faked) plus AI core and intake suites
+run locally. Next: release 10.85 on owner instruction; after release, the owner ticks
+`intake_attach` at Admin → AI. The plan's stages 1–6 and optional items are then complete.
+
 ## Intake daily digest: candidate 10.84 — December 6, 2026
 
 Live state: v10.83 (intake stages 5 and 6), confirmed Dec 6. Owner asked for the daily digest

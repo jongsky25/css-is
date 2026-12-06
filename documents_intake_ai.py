@@ -6,6 +6,9 @@ action and unit from the opening of the email) is the quick reading (`intake_lab
 unsure routing get the full reading (`intake_read`, Gemini only, its own daily cap), which also lists
 the requests. Both features are off until an administrator turns them on at /admin/ai.
 
+A third opt-in feature (`intake_attach`) reads the email body together with an attachment's OCR text
+when a reviewer runs OCR on an email attachment; the OCR text is used once and never stored.
+
 Every answer except the summary must quote the email word for word; a value whose quote is not in
 the text, or that is not one of the allowed choices, is dropped. Results are suggestions: they fill
 only an empty or "Unclassified" type, and a person still confirms everything.
@@ -100,6 +103,32 @@ def validate(parsed, subject, text, units, full):
     return out
 
 
+def _store(conn, email, record):
+    conn.execute('UPDATE document_intake_email SET ai_json=? WHERE id=?', (json.dumps(record), email['id']))
+    if record['state'] == 'done' and record.get('type'):
+        # Same rule as the label prefill: only an empty or default type, and only while nobody holds the review.
+        for item in rows(conn, '''SELECT id,draft_json FROM document_intake WHERE email_id=? AND email_primary=1
+                AND state IN ('waiting','attention') AND document_id IS NULL AND claimed_by IS NULL''', (email['id'],)):
+            draft = json.loads(item['draft_json'] or '{}')
+            if draft.get('type', '') in ('', 'Unclassified'):
+                draft['type'] = record['type']['value']
+                conn.execute('UPDATE document_intake SET draft_json=?,revision=revision+1 WHERE id=?', (json.dumps(draft), item['id']))
+    conn.commit()
+
+
+def _ask(conn, user, feature, subject, source, units, full, record):
+    text_prompt, text = prompt(subject, source, units, full)
+    try:
+        result, interaction = ai_core.ask(conn, user, feature, text_prompt,
+                                          system=SYSTEM, response_schema=schema(full), max_output_tokens=1200 if full else 600,
+                                          timeout=20.0 if full else 10.0)
+        record.update(validate(result.get('parsed'), subject, text, units, full), state='done', model=result.get('model', ''),
+                      interaction_id=interaction)
+    except ai_core.AIError as exc:
+        record.update(state='failed', reason=type(exc).__name__)
+    return record
+
+
 def read(conn, email, user=None):
     """Ask AI about one email when the rules left gaps. Returns the stored result, or None if not needed."""
     labels = json.loads(email.get('labels_json') or '{}')
@@ -111,27 +140,36 @@ def read(conn, email, user=None):
         return None
     full = (ai_core.ai_configured() and ai_core.feature_enabled(conn, 'intake_read')
             and (len(body) > SIMPLE_CHARS or unsure))
-    units = routing.units(conn)
-    text_prompt, text = prompt(subject, body, units, full)
-    record = {'at': tz.now_iso(), 'tier': 'full' if full else 'quick'}
-    try:
-        result, interaction = ai_core.ask(conn, user, 'intake_read' if full else 'intake_label', text_prompt,
-                                          system=SYSTEM, response_schema=schema(full), max_output_tokens=1200 if full else 600,
-                                          timeout=20.0 if full else 10.0)
-        record.update(validate(result.get('parsed'), subject, text, units, full), state='done', model=result.get('model', ''),
-                      interaction_id=interaction)
-    except ai_core.AIError as exc:
-        record.update(state='failed', reason=type(exc).__name__)
-    conn.execute('UPDATE document_intake_email SET ai_json=? WHERE id=?', (json.dumps(record), email['id']))
-    if record['state'] == 'done' and record.get('type'):
-        # Same rule as the label prefill: only an empty or default type, and only while nobody holds the review.
-        for item in rows(conn, '''SELECT id,draft_json FROM document_intake WHERE email_id=? AND email_primary=1
-                AND state IN ('waiting','attention') AND document_id IS NULL AND claimed_by IS NULL''', (email['id'],)):
-            draft = json.loads(item['draft_json'] or '{}')
-            if draft.get('type', '') in ('', 'Unclassified'):
-                draft['type'] = record['type']['value']
-                conn.execute('UPDATE document_intake SET draft_json=?,revision=revision+1 WHERE id=?', (json.dumps(draft), item['id']))
-    conn.commit()
+    record = _ask(conn, user, 'intake_read' if full else 'intake_label', subject, body, routing.units(conn), full,
+                  {'at': tz.now_iso(), 'tier': 'full' if full else 'quick'})
+    _store(conn, email, record)
+    return record
+
+
+def attachment_available(conn):
+    return (ai_core.mode_at_least(conn, 'router') and ai_core.ai_configured()
+            and ai_core.feature_enabled(conn, 'intake_attach'))
+
+
+def read_attachment(conn, email, item, text, user=None, force=False):
+    """Read the email body with one attachment's OCR text (`intake_attach`), after a reviewer ran OCR on it.
+
+    The OCR text is used for this one request and never stored; only the checked reading is kept,
+    replacing an earlier reading. A repeat OCR of the same file content does not ask again unless forced.
+    Returns the stored reading, or None when the feature is off or there is no text."""
+    text = str(text or '').strip()
+    if not text or not attachment_available(conn):
+        return None
+    previous = json.loads(email.get('ai_json') or '{}')
+    if not force and previous.get('attachment_key') == item['content_key'] and previous.get('state') == 'done':
+        return previous
+    body = (email.get('body_text') or '')[:SIMPLE_CHARS]
+    name = ' '.join(str(item.get('current_name') or 'attachment').split())[:200]
+    source = (body + '\n\n' if body else '') + 'Attachment "' + name + '":\n' + text
+    record = _ask(conn, user, 'intake_attach', email.get('subject') or '', source, routing.units(conn), True,
+                  {'at': tz.now_iso(), 'tier': 'full', 'source': 'attachment', 'attachment': name,
+                   'attachment_key': item['content_key']})
+    _store(conn, email, record)
     return record
 
 
@@ -146,7 +184,8 @@ def pending(conn, limit=2):
     retry = tz.now_iso()[:10]
     return rows(conn, '''SELECT e.* FROM document_intake_email e JOIN document_intake i ON i.id=e.primary_intake_id
         WHERE i.state IN ('waiting','attention') AND i.document_id IS NULL AND e.thread_head_id IS NULL
-          AND (e.ai_json='' OR (json_extract(e.ai_json,'$.state')='failed' AND substr(json_extract(e.ai_json,'$.at'),1,10)<?))
+          AND (e.ai_json='' OR (json_extract(e.ai_json,'$.state')='failed' AND substr(json_extract(e.ai_json,'$.at'),1,10)<?
+               AND COALESCE(json_extract(e.ai_json,'$.source'),'')<>'attachment'))
         ORDER BY e.id DESC LIMIT ?''', (retry, limit))
 
 

@@ -97,6 +97,8 @@ FEATURE_DEFAULTS = {
     "intake_label": 60,  # Documents intake stage 5: summary/type/action/unit of an email the rules
                          # could not label (free tier; email text, so opt-in, metadata-only logs)
     "intake_read": 30,   # Documents intake stage 5: long emails and unsure routing, with requests
+    "intake_attach": 20, # Documents intake: email body plus an attachment's OCR text, read when a
+                         # reviewer runs OCR on an email attachment (Gemini only; opt-in, metadata-only logs)
                          # (Gemini only, no Groq fallback; opt-in, metadata-only logs)
 }
 FEATURES = tuple(FEATURE_DEFAULTS.keys())
@@ -111,9 +113,11 @@ FEATURE_ENABLED_DEFAULT = {
     # Intake mail carries senders' names and request details: an admin opts in.
     "intake_label": "0",
     "intake_read": "0",
+    # Attachment contents go further than email text: a separate opt-in.
+    "intake_attach": "0",
 }
 # Features served by Gemini only (the existing CSS_GEMINI_API_KEY), never by Groq.
-GEMINI_ONLY = ("intake_read",)
+GEMINI_ONLY = ("intake_read", "intake_attach")
 
 DAILY_CAP_DEFAULT = 150
 
@@ -564,7 +568,7 @@ def _log_interaction(conn, *, user, feature, mode, outcome, result=None, error=N
     user_id = user.get("id") if user else None
     role = user.get("role") if user else None
     if feature in ("report_draft", "feedback_triage", "verbatim", "messages", "ux_analysis", "harmonize",
-                   "travel_scan", "intake_label", "intake_read"):
+                   "travel_scan", "intake_label", "intake_read", "intake_attach"):
         # These analytic and draft surfaces retain metadata only, even when content
         # logging is enabled for other features. Rejecting provider prose must
         # not copy it (or provider error bodies) into the interaction log.
