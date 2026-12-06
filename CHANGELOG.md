@@ -1,3 +1,7 @@
+## 10.89 — December 6, 2026
+
+- Two companions can sit across from each other at the office meeting table. Each drink station has room for one waiting companion who takes the next turn automatically. Christmas adds a palm-frond drinks stand on the beach and a bamboo stand in the field.
+
 ## 10.88 — December 6, 2026
 
 - Companions read on sofas, mark survey maps and watch seabirds through binoculars. Potted companions water their soil. Halloween and New Year displays are specific to each setting.

@@ -5609,3 +5609,22 @@ separate run of floor API, preview setup and release checks passed 48 tests,
 including some of the same floor tests. Five mobile WebKit journeys passed
 with an iPhone 13 viewport. Review each scene at Fit floor, then zoom in on
 the reading, map and binocular poses. Physical phone acceptance is pending.
+
+### Shared meeting seats and drink stations
+
+Candidate 10.89 on PR #688 lets two people sit across from each other in the
+office. Each scene has a drink station with a separate waiting place. The
+first visitor steps aside after their turn. The waiting visitor takes over
+when the first finishes, moves away, or closes their last office tab. A person
+can leave the line by choosing another destination. The pantry walk now uses
+the narrow aisle between the counter and the round table.
+
+At Christmas, the beach drink stand has palm thatch, shells and an ice chest.
+The field stand has a bamboo roof, harvest basket and hanging parol. The
+artwork setting switches both back to the everyday flask table.
+
+Two signed-in mobile sessions exercised the meeting seats and drink handoff.
+The focused floor and companion run passed 84 tests. The preview, release and
+floor API run passed 53 tests with overlapping floor coverage. Six iPhone 13
+WebKit journeys exercised the floor, including a two-person visit. Review the
+seat alignment and waiting space on a physical phone in the private preview.

@@ -181,21 +181,28 @@ _PLACES = {"field": ("field", "site", "In the field"), "leave": ("leave", "beach
 
 # Each item has a fixed approach point on its own map.
 ITEMS = {
-    "office": {"chair": ("conference", 25, 35), "computer": ("desks", 35, 60),
+    "office": {"chair": ("conference", 26, 35), "chair-window": ("conference", 20, 13.5), "computer": ("desks", 35, 60),
                "computer-west": ("desks", 25.7, 60), "computer-east": ("desks", 64.9, 60),
-               "computer-window": ("desks", 74.3, 60), "sofa": ("lounge", 22, 66), "coffee": ("pantry", 92, 85)},
+               "computer-window": ("desks", 74.3, 60), "sofa": ("lounge", 22, 66), "coffee": ("pantry", 88, 83.3)},
     "field": {"chair": ("site", 44, 55), "computer": ("site", 62, 73), "coffee": ("site", 68, 36)},
     "leave": {"sofa": ("beach", 34, 62), "chair": ("beach", 64, 54), "coffee": ("beach", 49, 78)},
     "cafe": {"sofa": ("cafe", 12, 57), "chair": ("cafe", 81, 75),
              "computer": ("cafe", 38, 69), "computer-middle": ("cafe", 52, 69),
              "computer-right": ("cafe", 66, 69), "coffee": ("cafe", 47, 30)},
 }
-ITEM_LABELS = {"chair": ("🪑", "Sit down"), "computer": ("💻", "Use computer"),
+ITEM_LABELS = {"chair": ("🪑", "Sit down"), "chair-window": ("🪑", "Take the window-side meeting seat"), "computer": ("💻", "Use computer"),
                "sofa": ("🛋️", "Relax on sofa"), "coffee": ("☕", "Get coffee")}
 ITEM_LABELS.update({key: ("💻", f"Work at the {side} laptop")
                     for key, side in [("computer-middle", "middle"), ("computer-right", "right")]})
 ITEM_LABELS.update({f"computer-{side}": ("💻", f"Use the {side} workstation")
                     for side in ("west", "east", "window")})
+# The waiting place and the exit are separate from the dispenser and each other.
+COFFEE_SPACES = {
+    "office": ((69, 80), (92, 88)),
+    "cafe": ((36, 35), (58, 35)),
+    "field": ((58, 38), (73, 35)),
+    "leave": ((59, 81), (41, 83)),
+}
 _items = {}
 
 
@@ -203,52 +210,96 @@ def assigned_scene(status):
     return _PLACES.get(status, _PLACES["onsite"])[0]
 
 
-def release_item(uid):
-    if _items.pop(uid, None):
-        _publish({"type": "release", "id": uid})
-
-
 _spot: dict[int, str] = {}                   # user id -> office spot they walked to (memory only)
 _points: dict[int, dict] = {}                # optional map destination for a manual room move
 _last_move: dict[int, float] = {}
 
 
+def _place(uid, spot, point, item=None, *, event_type="move"):
+    _spot[uid] = spot
+    event = {"type": event_type, "id": uid, "spot": spot}
+    if item:
+        event["item"] = item
+    if point is None:
+        _points.pop(uid, None)
+    else:
+        _points[uid] = point
+        event["point"] = point
+    _publish(event)
+
+
+def _serve_coffee(uid, scene):
+    spot, x, y = ITEMS[scene]["coffee"]
+    claim = (scene, "coffee", _now())
+    _items[uid] = claim
+    _place(uid, spot, {"x": x, "y": y}, "coffee")
+
+    def finish():
+        if _items.get(uid) is claim:
+            release_item(uid)
+
+    asyncio.get_running_loop().call_later(15, finish)
+
+
+def _serve_next(scene):
+    for uid, claim in _items.items():
+        if claim[:2] == (scene, "coffee-line"):
+            _serve_coffee(uid, scene)
+            break
+
+
+def release_item(uid):
+    claim = _items.pop(uid, None)
+    if not claim:
+        return
+    scene, item, _ = claim
+    if item in ("coffee", "coffee-line"):
+        spot = ITEMS[scene]["coffee"][0]
+        x, y = COFFEE_SPACES[scene][1]
+    else:
+        spot, x, y = ITEMS[scene][item]
+    _place(uid, spot, {"x": x, "y": y}, event_type="release")
+    if item == "coffee":
+        _serve_next(scene)
+
+
 def move(user_id: int, spot: str, point: dict | None = None, *, scene="office", item=None) -> str | None:
     """Walk the person's companion to another office spot. Kept in memory while they are online."""
+    room_move = item is None and point is None
+    if room_move and scene == "office" and spot == "conference":
+        taken = {claim[1] for uid, claim in _items.items() if uid != user_id and claim[0] == scene}
+        item = next((key for key in ITEMS[scene] if key.startswith("chair") and key not in taken), None)
     if item is not None:
         if not isinstance(item, str) or item not in ITEMS.get(scene, {}):
             return "spot"
         spot, x, y = ITEMS[scene][item]
+        existing = _items.get(user_id)
+        if item == "coffee" and existing and existing[:2] in ((scene, "coffee"), (scene, "coffee-line")):
+            return None
+        if item == "coffee" and any(claim[:2] == (scene, "coffee") for claim in _items.values()):
+            item = "coffee-line"
+            x, y = COFFEE_SPACES[scene][0]
         point = {"x": x, "y": y}
         if any(owner != user_id and claim[:2] == (scene, item) for owner, claim in _items.items()):
-            return "occupied"
+            return "line_full" if item == "coffee-line" else "occupied"
     if spot not in SPOTS[scene] or (point is None and spot not in MOVE_SPOTS):
         return "spot"
     now = _now()
     if point is not None and not (isinstance(point, dict) and set(point) == {"x", "y"}
                                   and all(type(n) in (int, float) and 0 <= n <= 100 for n in point.values())):
         return "spot"
-    if now - _last_move.get(user_id, -1e9) < (0.25 if point else MOVE_GAP_SECONDS):
+    if now - _last_move.get(user_id, -1e9) < (MOVE_GAP_SECONDS if room_move else 0.25):
         return "too_fast"
     _last_move[user_id] = now
-    _spot[user_id] = spot
-    event = {"type": "move", "id": user_id, "spot": spot}
-    _items.pop(user_id, None)
-    if item:
-        claim = (scene, item, now)
-        _items[user_id] = claim
-        event["item"] = item
-        if item == "coffee":
-            def finish_coffee():
-                if _items.get(user_id) == claim:
-                    release_item(user_id)
-            asyncio.get_running_loop().call_later(15, finish_coffee)
-    if point is None:
-        _points.pop(user_id, None)
+    previous = _items.pop(user_id, None)
+    if item == "coffee":
+        _serve_coffee(user_id, scene)
     else:
-        _points[user_id] = point
-        event["point"] = point
-    _publish(event)
+        if item:
+            _items[user_id] = (scene, item, now)
+        _place(user_id, spot, point, item)
+    if previous and previous[1] == "coffee":
+        _serve_next(previous[0])
     return None
 
 

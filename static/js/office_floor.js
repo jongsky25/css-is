@@ -122,13 +122,13 @@
   // walkable approach may cross the terrain boundary. Reverse that step on exit.
   const contacts = {
     office:{computer:[34.9,55.5],"computer-west":[25.7,55.5],"computer-east":[64.9,55.5],
-            "computer-window":[74.3,55.5],coffee:[88.1,80.3],chair:[26,30],sofa:[22,72]},
+            "computer-window":[74.3,55.5],coffee:[88.1,80.3],chair:[26,30.2],"chair-window":[20,19.8],sofa:[22,72]},
     field:{computer:[62,76],coffee:[66.4,40],chair:[44,55]},
     leave:{coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
     cafe:{coffee:[47,25],sofa:[7.1,55],computer:[38,66],"computer-middle":[52,66],"computer-right":[66,66]},
   };
 
-  const settingPoses = {field:{computer:"survey"}, leave:{chair:"lookout"}};
+  const settingPoses = {office:{chair:"meeting-near","chair-window":"meeting-window"}, field:{computer:"survey"}, leave:{chair:"lookout"}};
 
   function travel(el, goal, arrived, wandering = false, contact = null) {
     const a = actors.get(el);
@@ -351,7 +351,7 @@
     const stations = el.closest(".of-map").querySelectorAll(".of-item");
     for (const station of stations) {
       const item = station.dataset.item;
-      if (item !== key && !(key === "computer" && item.startsWith("computer-"))) continue;
+      if (item !== key && !item.startsWith(key + "-")) continue;
       if (stationOwner(world,item)) continue;
       el.dataset.ambient = item;
       goTo(el.dataset.id,spot,automatic,{x:Number(station.dataset.x),y:Number(station.dataset.y)},item);
@@ -510,6 +510,7 @@
       floorMove(ev.id, ev.spot, ev.point, ev.item);
     } else if (ev.type === "release") {
       clearItem(ev.id);
+      if (ev.point) goTo(ev.id,ev.spot,true,ev.point);
     } else if (ev.type === "poke") {
       const kind = NUDGE[ev.kind] ? ev.kind : "poke";
       visit(ev.from, ev.to, NUDGE[kind].icon, () => {
@@ -616,7 +617,8 @@
     card.querySelectorAll("[data-go]").forEach((b) => {
       b.addEventListener("click", async () => {
         card.close();
-        await post("/office/move", {spot:b.dataset.go});     // the stream brings the walk back
+        const spot = b.dataset.go;
+        await post("/office/move", spot === "pantry" ? {item:"coffee"} : {spot});
       });
     });
     card.addEventListener("click", (e) => { if (e.target === card) card.close(); });   // tap outside closes

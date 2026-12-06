@@ -155,6 +155,9 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 .of-mate[data-item="chair"],.of-mate[data-item="sofa"] { --doing:"Sitting"; }
 .of-mate[data-item^="computer"] { --doing:"Using computer"; }
 .of-scene-field .of-mate[data-item="computer"] { --doing:"Checking the field map"; }
+.of-mate[data-item="coffee-line"] { --doing:"Waiting for coffee"; }
+.of-mate[data-item="coffee-line"]:has(.fam-plant) { --doing:"Waiting for water"; }
+.of-scene-office .of-mate[data-item^="chair"] { --doing:"At the meeting table"; }
 .of-mate[data-item="coffee"] { --doing:"Getting coffee"; }
 .of-mate[data-item] .of-name::after { content:var(--doing); display:block; font-size:.85em; }
 /* The painted furnishings receive the click. Their approach points stay on walkable ground. */
@@ -162,10 +165,11 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 .map-mode .of-scene-cafe .of-item:is([data-item="coffee"],[data-item="sofa"]) {
   width:var(--item-width); height:12%; transform:translate(-50%,-50%); color:transparent;
 }
-.of-scene-office .of-item[data-item="chair"] { --item-x:23%; --item-y:27%; --item-width:18%; }
+.of-scene-office .of-item[data-item="chair"] { --item-x:26%; --item-y:29%; --item-width:9%; }
+.of-scene-office .of-item[data-item="chair-window"] { --item-x:20%; --item-y:17%; --item-width:9%; }
 .of-scene-office .of-item[data-item^="computer"] { --item-x:var(--approach-x); --item-y:48%; --item-width:9%; }
 .of-scene-office .of-item[data-item="sofa"] { --item-x:21%; --item-y:72%; --item-width:16%; }
-.of-scene-office .of-item[data-item="coffee"] { --item-x:86%; --item-y:73%; --item-width:16%; }
+.map-mode .of-scene-office .of-item[data-item="coffee"] { height:8%; --item-x:92%; --item-y:72%; --item-width:7%; }
 .of-scene-cafe .of-item[data-item="coffee"] { --item-x:52%; --item-y:16%; --item-width:44%; }
 .of-scene-cafe .of-item[data-item="sofa"] { --item-x:9%; --item-y:55%; --item-width:11%; }
 
@@ -204,13 +208,13 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 .of-item svg { width:100%; height:auto; filter:drop-shadow(0 .35cqw .2cqw #46381855); }
 
 /* Keep seated bodies in proportion to the painted furniture at every camera scale. */
-.map-mode .of-mate[data-using] {
+.map-mode .of-mate[data-using]:not([data-using="coffee-line"]) {
   width:13cqw;
 }
 .map-mode .of-mate[data-using] .of-name { top:104%; }
 .map-mode .of-mate[data-using] .avstage { animation:none; }
 .map-mode .of-mate[data-pose="type"] .of-seat,
-.map-mode .of-mate[data-using="chair"] .of-seat,
+.map-mode .of-mate[data-using^="chair"] .of-seat,
 .map-mode .of-mate[data-using="sofa"] .of-seat { transform:translateY(3%) scaleY(.94); }
 .of-mug,.of-seat-back { display:none; }
 .map-mode .of-mate[data-pose="type"] .of-seat-back {
@@ -260,10 +264,11 @@ html:has(#of-viewer[open]) { overflow:hidden; }
    of the body, preserving the chair wheels, upholstery and seat perspective. */
 .map-mode .of-scene-office .of-mate[data-pose="type"] { width:10.8cqw; }
 .map-mode .of-scene-office .of-mate[data-pose="type"] .of-seat-back { display:none; }
-.of-scene-office .of-map:has([data-using^="computer"])::after {
+.of-scene-office .of-map:is(:has([data-using^="computer"]),:has([data-using="chair"]))::after {
   content:""; position:absolute; inset:0; z-index:201; pointer-events:none;
   background:var(--terrain) center / 100% 100%;
-  mask:var(--west-back,linear-gradient(transparent,transparent) 0 0 / 0 0 no-repeat),
+  mask:var(--meeting-back,linear-gradient(transparent,transparent) 0 0 / 0 0 no-repeat),
+       var(--west-back,linear-gradient(transparent,transparent) 0 0 / 0 0 no-repeat),
        var(--inner-back,linear-gradient(transparent,transparent) 0 0 / 0 0 no-repeat),
        var(--east-back,linear-gradient(transparent,transparent) 0 0 / 0 0 no-repeat),
        var(--window-back,linear-gradient(transparent,transparent) 0 0 / 0 0 no-repeat);
@@ -290,12 +295,12 @@ html:has(#of-viewer[open]) { overflow:hidden; }
   100% { transform:rotate(20deg) scaleX(.7); }
 }
 
-.map-mode .of-mate:is([data-using="sofa"],[data-using="chair"]) .av-bat-seated { display:inline; }
-.map-mode .of-mate:is([data-using="sofa"],[data-using="chair"]) .av-bat-feet { display:none; }
-.map-mode .of-mate:is([data-using="sofa"],[data-using="chair"]) [data-kind="bat"] :is(.av-wing-l,.av-wing-r) {
+.map-mode .of-mate:is([data-using="sofa"],[data-using^="chair"]) .av-bat-seated { display:inline; }
+.map-mode .of-mate:is([data-using="sofa"],[data-using^="chair"]) .av-bat-feet { display:none; }
+.map-mode .of-mate:is([data-using="sofa"],[data-using^="chair"]) [data-kind="bat"] :is(.av-wing-l,.av-wing-r) {
   transform-box:fill-box; transform:scale(.65,.8); transform-origin:right center;
 }
-.map-mode .of-mate:is([data-using="sofa"],[data-using="chair"]) [data-kind="bat"] .av-wing-r { transform-origin:left center; }
+.map-mode .of-mate:is([data-using="sofa"],[data-using^="chair"]) [data-kind="bat"] .av-wing-r { transform-origin:left center; }
 
 
 /* These overlays share the art frame, so a zoom or a camera pan carries the
@@ -379,3 +384,34 @@ html:has(#of-viewer[open]) { overflow:hidden; }
   background:var(--terrain) center / 100% 100%;
   clip-path:polygon(7.2% 54.7%,7.6% 53.4%,9.2% 52.2%,9.8% 50.9%,11.5% 50.9%,12.2% 52.4%,13.8% 53.2%,14.4% 54.8%,14.4% 56%,13.5% 57.4%,11.9% 58.3%,9.6% 58.3%,7.7% 57.2%,7.1% 55.8%);
 }
+
+
+.of-meeting-table { display:none; }
+.map-mode .of-meeting-table { display:block; position:absolute; inset:0; z-index:201; pointer-events:none; }
+.map-mode .of-scene-office .of-mate[data-pose^="meeting-"] { width:12.5cqw; }
+.map-mode .of-mate[data-pose="meeting-near"] .av-face-front { visibility:hidden; }
+.map-mode .of-mate[data-pose="meeting-near"] .av-nape { display:inline; }
+.map-mode .of-mate[data-pose^="meeting-"] .av-head { transform-box:fill-box; transform-origin:50% 80%; animation:of-listen 5s ease-in-out infinite; }
+@keyframes of-listen { 0%,36%,52%,100% { transform:none; } 44% { transform:rotate(3deg) translateY(1px); } }
+.of-map:has([data-using="chair"]) { --meeting-back:radial-gradient(ellipse,#000 63%,transparent 74%) 25.1% 28% / 3.6% 2.2% no-repeat; }
+.of-map:has([data-using="chair-window"]) .of-meeting-table::before {
+  content:""; position:absolute; inset:0; background:var(--terrain) center / 100% 100%;
+  clip-path:polygon(16% 21%,17% 19.4%,18.8% 18.6%,22.3% 18.6%,22.3% 22%,16% 22%);
+}
+.map-mode .of-map:has([data-using^="chair"]) .of-meeting-now { top:35.5%; left:15%; max-width:24%; }
+.map-mode .of-mate[data-pose="meeting-window"] .of-name { top:auto; bottom:52%; max-width:25cqw; }
+.map-mode .of-mate[data-pose="meeting-near"] .of-name { top:99%; max-width:25cqw; }
+.of-agenda { display:none; position:absolute; width:2.8%; height:2%; border-radius:10%; border:.12cqw solid #684d37;
+  background:repeating-linear-gradient(#f4e4b9 0 22%,#b7a481 23% 33%,#f4e4b9 34% 52%); }
+.of-agenda-near { left:27.5%; top:23.8%; transform:rotate(7deg); }
+.of-agenda-window { left:18.7%; top:19.6%; transform:rotate(-7deg); }
+.of-agenda::after { content:""; position:absolute; right:2%; top:-10%; height:120%; width:14%; border-radius:20%;
+  background:linear-gradient(#ab6e52 0 12%,#b48a45 12% 80%,#513f31 81%); transform:rotate(27deg); }
+.of-map:has([data-using="chair"]) .of-agenda-near,
+.of-map:has([data-using="chair-window"]) .of-agenda-window { display:block; }
+
+.of-christmas-drinks { display:none; }
+[data-season="christmas"][data-season-artwork="1"] .of-item .of-christmas-drinks { display:inline; }
+[data-season="christmas"][data-season-artwork="1"] .of-item .of-flask-table { display:none; }
+/* Keep the dispenser reachable while the first customer stands at the spout. */
+.map-mode .of-map:has(.of-mate[data-item="coffee"],.of-mate[data-ambient="coffee"]) .of-item[data-item="coffee"] { z-index:202; }
