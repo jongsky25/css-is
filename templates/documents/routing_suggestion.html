@@ -1,6 +1,6 @@
 {% if routing %}<section class="doc-card doc-routing"><h3>Suggested routing</h3>
 {% if routing.foi %}<p>FOI request: first to the FOI focal person{% if routing.focal %}, <strong>{{ routing.focal.name }}</strong>{% else %} (not yet chosen on the routing keywords page){% endif %}{% if routing.unit %}, then {{ routing.unit.name }} for the data asked for{% endif %}.</p>{% endif %}
-{% if routing.unit %}<p>Lead unit: <strong>{{ routing.unit.name }}</strong> ({{ routing.confidence }} confidence{% if routing.lead %}; lead {{ routing.lead.name }}{% endif %}).</p>
-<ul>{% for m in routing.matches %}<li>“{{ m.keyword }}” in the {{ m.source }}: {{ m.evidence }}</li>{% endfor %}</ul>
+{% if routing.unit %}<p>Lead unit: <strong>{{ routing.unit.name }}</strong> ({{ 'suggested by AI' if routing.confidence=='AI' else routing.confidence ~ ' confidence' }}{% if routing.lead %}; lead {{ routing.lead.name }}{% endif %}).</p>
+<ul>{% for m in routing.matches %}<li>{% if m.ai %}From the AI reading, quoting the email: “{{ m.evidence }}”{% else %}“{{ m.keyword }}” in the {{ m.source }}: {{ m.evidence }}{% endif %}</li>{% endfor %}</ul>
 {% if routing.others %}<p>Also matched: {% for o in routing.others %}{{ o.name }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}{% endif %}
 <p>Suggested from routing keywords. The Director decides where it goes.</p></section>{% endif %}
