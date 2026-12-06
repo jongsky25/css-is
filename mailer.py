@@ -1822,6 +1822,7 @@ FEATURES = {
         "scheduled"),
     "job_work_updates": ("Shared work — discussion digests", "Optional daily or Monday digests chosen by each user; required workflow alerts stay separate.", "scheduled"),
     "job_documents": ("Documents — workflow notices", "Access-checked document workflow notices and deadline reminders.", "scheduled"),
+    "job_intake_digest": ("Documents — daily Inbox digest", "Optional daily counts of Inbox emails due soon, for action and new, chosen by each records officer. Counts and a sign-in link only.", "scheduled"),
     "job_supplies_digest": (
         "Supplies — weekly custodian summary",
         "Each supply custodian gets one email on Mondays listing open stock warnings and approved requests still to "
@@ -2013,6 +2014,7 @@ _PREVIEWS = {
         _SAMPLE_LINK),
     "job_work_updates": lambda: work_digest_message(_SAMPLE_LINK),
     "job_documents": lambda: document_notice_message(_SAMPLE_LINK),
+    "job_intake_digest": lambda: intake_digest_message(_SAMPLE_LINK, {"open": 14, "due": 3, "action": 5, "new": 6, "attention": 1}),
     "job_supplies_digest": lambda: supply_digest_message(
         "Gilbert Cruz", "October 26", {"warnings": ["PPR-A4 Bond paper A4: out of stock (0 ream available, 0 on hand)"],
                                        "warning_count": 1, "to_issue": 2, "awaiting_stock": 1}, _SAMPLE_LINK),
@@ -2078,6 +2080,19 @@ def work_digest_message(url):
     return ('Your shared-work discussion digest',
             'You have unread discussion updates in Office Connect. '
             'Sign in to see the updates you currently have access to.\n\n' + url)
+
+
+def intake_digest_message(link, counts):
+    """Daily Inbox digest: counts only (no subjects, senders or deadlines) and a sign-in link."""
+    from html import escape
+    lines = [f"Due soon: {counts.get('due', 0)}", f"For action: {counts.get('action', 0)}",
+             f"New in the last day: {counts.get('new', 0)}", f"Waiting in total: {counts.get('open', 0)}"]
+    if counts.get('attention'):
+        lines.append(f"Needs attention: {counts['attention']}")
+    body = "Your Office Connect Inbox today:\n" + "\n".join(lines) + "\n\nSign in to review: " + link
+    html = ('<p>Your Office Connect Inbox today:</p><ul>' + ''.join('<li>' + escape(x) + '</li>' for x in lines)
+            + '</ul><a href="' + escape(link, quote=True) + '">Sign in to review</a>')
+    return "Your Inbox digest", body, html
 
 
 def document_notice_message(link):

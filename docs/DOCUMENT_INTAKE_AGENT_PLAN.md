@@ -59,7 +59,7 @@ only empty review fields and show their source text; attachments are still read 
 8. Extend the existing request finder (Document understanding) to email bodies, so
    "please submit…" requests are suggested from the email itself, not only from PDFs.
 
-### Stage 3 — Sorted queue — live in 10.78 (items 9–10; the digest, item 11, is not built)
+### Stage 3 — Sorted queue — live in 10.78 (items 9–10); digest (item 11) built in 10.84
 
 9. The queue opens in lanes: Due soon, For action, Invitations, For information;
    auto-dismissed items stay under Dismissed. Each card shows the suggested labels and evidence.
@@ -71,6 +71,9 @@ only empty review fields and show their source text; attachments are still read 
    read-only copy (labels as on arrival): 247 open emails → 13 due soon, 45 for action,
    69 invitations, 12 for information, 108 other; 186 eligible for one-tap confirm.
 11. Optional daily digest (bell, Telegram or email) of new action items and deadlines.
+    Built (owner request Dec 6): bell line for records officers (due soon, for action, new in
+    the last day; hidden per person) and an opt-in daily email with counts and a sign-in link
+    only, at /documents/intake/digest. Telegram is not used (no scheduled Telegram delivery).
 
 ### Stage 4 — Route — live in 10.79 (topic keywords and FOI; sender, DTRAK and past registrations not yet used)
 

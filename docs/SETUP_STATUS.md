@@ -1,3 +1,18 @@
+## Intake daily digest: candidate 10.84 — December 6, 2026
+
+Live state: v10.83 (intake stages 5 and 6), confirmed Dec 6. Owner asked for the daily digest
+(plan stage 3, item 11). Built on `claude/sleepy-newton-rqeejp` (PR #683, which also carries the
+10.83 status update): bell line for records officers with Inbox emails due soon and for action
+and how many arrived in the last day (shown by default, hidden per person); opt-in daily email
+from the existing reminder sweep with counts and a sign-in link only, at most once a day, only
+when something is due soon or new; new email switch `job_intake_digest` at /admin/email.
+Choices at `/documents/intake/digest`. New tables `document_intake_digest_pref`,
+`document_intake_digest`. No Telegram delivery (the Telegram brief is on demand only).
+Verification: new `tests/test_documents_intake_digest.py` (5 tests, sending faked); email
+admin, coverage, notifications, bell, intake, work and deploy suites run locally. Offline check
+(counts only, copy deleted): 1 records officer; 10 waiting, none due soon or for action, 1 new.
+Next: release 10.84 on owner instruction. Remaining optional plan item: attachment text for AI.
+
 ## Intake sorting stage 6: released 10.83 — December 6, 2026
 
 Live state: v10.81. 10.82 (stage 5) merged Dec 6 on owner instruction (PR #680, merge 32e634b),
