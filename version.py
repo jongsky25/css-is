@@ -27,6 +27,7 @@ CHANGELOG = [
         "date": "December 6, 2026",
         "summary": "Use furniture with coworkers on the Office floor or in the new work-from-home café.",
         "changes": [
+            "WFH coworkers can use separate laptops at the same café table.",
             "Your reported work setting determines where your companion can move.",
             "Tap furniture to sit, use a computer or get coffee while coworkers see your activity.",
             "Each setting displays decorations for the selected seasonal theme.",

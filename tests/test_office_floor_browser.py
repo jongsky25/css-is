@@ -320,16 +320,20 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
             expect(page.locator("#of-room")).to_have_attribute("data-scene", "cafe")
             pages.append(page)
         a, b = pages
-        chair = '#of-scene-cafe .of-item[data-item="chair"]'
-        a.locator(chair).click()
+        left_laptop = '#of-scene-cafe .of-item[data-item="computer"]'
+        a.locator(left_laptop).click()
         for page in pages:
-            expect(page.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-item", "chair")
-        b.locator(chair).evaluate("button => button.click()")
+            expect(page.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-item", "computer")
+        b.locator(left_laptop).evaluate("button => button.click()")
         expect(b.locator("#of-status")).to_contain_text("already using")
+        b.get_by_role("button", name="Work at the right laptop").click()
+        for page in pages:
+            expect(page.locator(f'.of-mate[data-id="{ben}"]')).to_have_attribute("data-using", "computer-right")
+            expect(page.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-using", "computer")
         decor = a.locator("#of-scene-cafe .of-decor")
         for season, symbol in [("christmas", "🎄"), ("newyear", "🎆")]:
             a.evaluate("season => document.documentElement.dataset.season = season", season)
             assert symbol in decor.evaluate("el => getComputedStyle(el, '::before').content")
-        expect(a.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-item", "chair")
+        expect(a.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-item", "computer")
         assert a.request.post(origin + "/office/move", data={"spot": "pantry"}, headers={"Origin": origin}).status == 400
         browser.close()

@@ -185,11 +185,14 @@ ITEMS = {
                "sofa": ("lounge", 35, 77), "coffee": ("pantry", 74, 67)},
     "field": {"chair": ("site", 44, 55), "computer": ("site", 62, 73), "coffee": ("site", 68, 36)},
     "leave": {"sofa": ("beach", 34, 62), "chair": ("beach", 64, 54), "coffee": ("beach", 49, 78)},
-    "cafe": {"sofa": ("cafe", 22, 55), "chair": ("cafe", 72, 69),
-             "computer": ("cafe", 56, 57), "coffee": ("cafe", 62, 34)},
+    "cafe": {"sofa": ("cafe", 22, 55), "chair": ("cafe", 81, 75),
+             "computer": ("cafe", 38, 69), "computer-middle": ("cafe", 52, 69),
+             "computer-right": ("cafe", 66, 69), "coffee": ("cafe", 62, 34)},
 }
 ITEM_LABELS = {"chair": ("🪑", "Sit down"), "computer": ("💻", "Use computer"),
                "sofa": ("🛋️", "Relax on sofa"), "coffee": ("☕", "Get coffee")}
+ITEM_LABELS.update({key: ("💻", f"Work at the {side} laptop")
+                    for key, side in [("computer-middle", "middle"), ("computer-right", "right")]})
 _items = {}
 
 
