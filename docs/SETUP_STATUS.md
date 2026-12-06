@@ -1,4 +1,4 @@
-## Intake attachment text for AI: candidate 10.85 — December 6, 2026
+## Intake attachment text for AI: released 10.85 — December 6, 2026
 
 Live state: 10.84 (daily digest) merged to main as e4220b5 on Dec 6 (PR #683); Hugging Face
 deploy run 47617989208 started. While it ran, the owner asked for the next optional item:
@@ -9,8 +9,10 @@ full reading (summary, type, action, unit, requests, each quoted word for word).
 never stored; the reading is kept on the email and reused for the same file content unless read
 again; an AI failure keeps the OCR result. Verification: new
 `tests/test_documents_intake_attach_ai.py` (2 tests, Gemini faked) plus AI core and intake suites
-run locally. Next: release 10.85 on owner instruction; after release, the owner ticks
-`intake_attach` at Admin → AI. The plan's stages 1–6 and optional items are then complete.
+run locally. Released on owner instruction: 10.84 deployed (run 47617989208, success); PR #685 merged to main
+as 64ad931, deploy run 47624359056 succeeded, and the live login page showed v10.85 on Dec 6.
+Next: the owner ticks `intake_attach` at Admin → AI to turn it on. The plan's stages 1–6 and
+optional items are complete; any further work is the owner's choice.
 
 ## Intake daily digest: candidate 10.84 — December 6, 2026
 
