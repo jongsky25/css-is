@@ -151,13 +151,14 @@ _ALL_JOBS = {"events", "wellness_expiry", "digest", "csm_rp", "csm_activity",
             "wellness_file", "awa_file", "whereabouts",
             "whereabouts_nudge", "whereabouts_rollup", "calendar_css_nudge",
             "birthday_coordinators", "birthday_month", "birthday_greeting",
-            "calendar_day_before", "travel_filing_due", "documents", "work_updates",
+            "calendar_day_before", "travel_filing_due", "documents", "work_updates", "intake_digest",
             "supplies_digest"}
 
 # job name -> the admin toggle that can switch it off (see /admin/email).
 JOB_FEATURE = {
     "documents": "job_documents",
     "work_updates": "job_work_updates",
+    "intake_digest": "job_intake_digest",
     "events": "job_events",
     "wellness_expiry": "job_wellness_expiry",
     "digest": "job_digest",
@@ -882,6 +883,9 @@ def run(db_path="css_is.db", dry_run=False, jobs=None):
         if "work_updates" in jobs:
             import work_digests
             report["work_updates"] = work_digests.deliver(conn, base, dry_run=dry_run)
+        if "intake_digest" in jobs:
+            import documents_intake_digest
+            report["intake_digest"] = documents_intake_digest.deliver(conn, base, dry_run=dry_run)
         if "documents" in jobs:
             import documents_notify
             report["documents"] = documents_notify.deliver(conn, base, dry_run=dry_run)

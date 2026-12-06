@@ -157,6 +157,10 @@ def bell_rows(conn,user_id,today=None,*,reads=None):
     if visible:
         result.append({'text':f'{len(visible)} unread document instructions',
                        'url':'/documents?queue=mentions', 'count':len(visible)})
+    import documents_intake_digest
+    inbox = documents_intake_digest.bell_row(conn, user_id)  # records officers; hidden by their own choice
+    if inbox:
+        result.append(inbox)
     return result
 
 

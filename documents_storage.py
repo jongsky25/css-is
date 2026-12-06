@@ -229,6 +229,12 @@ def install(conn):
     if 'routing_json' not in email_columns:
         # Stage 6: the routing suggestion as it stood when the email was registered.
         conn.execute("ALTER TABLE document_intake_email ADD COLUMN routing_json TEXT NOT NULL DEFAULT ''")
+    # Stage 3 item 11: daily Inbox digest choices and at-most-once email deliveries.
+    conn.execute("""CREATE TABLE IF NOT EXISTS document_intake_digest_pref(user_id INTEGER PRIMARY KEY REFERENCES admin_user(id),
+        bell TEXT NOT NULL DEFAULT 'show' CHECK(bell IN ('show','hide')), email TEXT NOT NULL DEFAULT 'off' CHECK(email IN ('off','daily')),
+        revision INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS document_intake_digest(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES admin_user(id),
+        delivery_date TEXT NOT NULL, state TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(user_id,delivery_date))""")
     # Stage 6: open emails at day end (the last count written on each day).
     conn.execute('CREATE TABLE IF NOT EXISTS document_intake_daily(day TEXT PRIMARY KEY, open_count INTEGER NOT NULL, recorded_at TEXT NOT NULL)')
     intake_columns={row[1] for row in conn.execute('PRAGMA table_info(document_intake)')}

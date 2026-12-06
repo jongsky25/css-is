@@ -18,10 +18,20 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.83"
+APP_VERSION = "10.84"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.84",
+        "date": "December 6, 2026",
+        "summary": "Records officers get a daily Inbox digest in the bell, and by email if they choose.",
+        "changes": [
+            "The bell shows how many Inbox emails are due soon or for action, and how many arrived in the last day.",
+            "Choose a daily digest email at Inbox → Daily digest. It has counts and a sign-in link only, and goes out only when something is due soon or new.",
+            "Each person can hide the bell line; an administrator can switch the email off at Admin → Email.",
+        ],
+    },
     {
         "version": "10.83",
         "date": "December 6, 2026",

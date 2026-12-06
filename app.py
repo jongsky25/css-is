@@ -4913,6 +4913,8 @@ def _email_blockers(conn):
         out["job_documents"] = ("Documents is switched off.", "/admin/documents/setup")
     elif not sending_on:
         out["job_documents"] = ("Document sending is switched off.", "/admin/documents/setup")
+    if not docs_on:
+        out["job_intake_digest"] = ("Documents is switched off.", "/admin/documents/setup")
     if not sending_on:
         out["document_dispatch"] = ("Document sending is switched off.", "/admin/documents/setup")
     if not (docs_on and st.get_setting(conn, "work.enabled", "0") == "1"):
