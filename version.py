@@ -18,10 +18,19 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.89"
+APP_VERSION = "10.90"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.90",
+        "date": "December 6, 2026",
+        "summary": "Meet at the office table, take turns at the drink stand and collect Christmas lanterns on the same floor.",
+        "changes": [
+            "Companions sit across the meeting table and take the next turn when the drink station opens.",
+            "Your Christmas scarf and lantern collection work with the new furniture and seasonal displays.",
+        ],
+    },
     {
         "version": "10.89",
         "date": "December 6, 2026",
@@ -38,6 +47,8 @@ CHANGELOG = [
         "summary": "Companions can read on the sofa, mark a field map and watch seabirds.",
         "changes": [
             "Cats, dogs and rabbits use their paws at the desk, while potted companions reach for keys with shoots.",
+            "Office companions sit at individual computers and pour and sip coffee at the pantry.",
+            "The beach lookout and field hut have their own Christmas displays.",
             "Use the beach chair to look through binoculars or the field table to mark a map.",
             "Halloween and New Year each give the office, café, field and beach a different display.",
         ],
@@ -45,10 +56,10 @@ CHANGELOG = [
     {
         "version": "10.87",
         "date": "December 6, 2026",
-        "summary": "Office companions now use their furniture, and Christmas decorations reflect each setting.",
+        "summary": "Collect 12 parols on the Office Floor to unlock a Christmas skin.",
         "changes": [
-            "Companions sit at individual office computers and lift their cups to drink at the pantry.",
-            "The beach lookout and field hut have their own Christmas displays.",
+            "Your collection is saved after each pickup.",
+            "Equip the skin to wear a festive scarf and decorate your view of the office.",
         ],
     },
     {

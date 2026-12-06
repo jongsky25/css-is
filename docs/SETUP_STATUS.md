@@ -1,3 +1,7 @@
+## Office Floor Christmas Parol Hunt — December 6, 2026
+
+Review branch `feature/office-christmas-parol-hunt` adds 12 individually saved parols, three in each walkable office area. Completing the set unlocks the Christmas companion outfit and personal office decorations as a single skin. The phone-width, two-player browser check covered all 12 pickups, full-screen interaction, resuming after seven, equipping and removing the skin, and coworker visibility. Next step is review of the 10.87 candidate.
+
 ## Themed office floor and WFH café — December 6, 2026
 
 Review branch `feature/themed-floor-activities` adds reported-setting placement,
@@ -5628,3 +5632,7 @@ The focused floor and companion run passed 84 tests. The preview, release and
 floor API run passed 53 tests with overlapping floor coverage. Six iPhone 13
 WebKit journeys exercised the floor, including a two-person visit. Review the
 seat alignment and waiting space on a physical phone in the private preview.
+
+Main subsequently added the saved Christmas parol hunt in 10.87. Candidate
+10.90 incorporates that release, including scarf and lantern state. The hunt
+garland has its own layer so the desk and meeting chair backs still render.

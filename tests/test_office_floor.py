@@ -294,3 +294,17 @@ def test_waiter_can_leave_without_losing_another_seat(monkeypatch):
         assert of.move(5, "conference") is None
         assert of.moved_items()[5] == "chair"
     of.asyncio.run(visit())
+
+
+def test_pickup_requires_office_destination_and_each_lantern_counts_once(viewer, monkeypatch):
+    assert viewer.post("/office/skin", json={"equipped": True}).status_code == 409
+    assert viewer.post("/office/parol", json={"parol": "gold"}).status_code == 409
+    assert viewer.post("/office/parol", json={"parol": "absent"}).status_code == 400
+    _, spot, x, y, _, _ = of.PAROLS["gold"]
+    assert viewer.post("/office/move", json={"spot": spot, "point": {"x": x, "y": y}}).is_success
+    for _ in range(2):
+        assert viewer.post("/office/parol", json={"parol": "gold"}).json()["collected"] == ["gold"]
+    assert viewer.post("/office/parol", json={"parol": "jade"}).status_code == 409
+    uid = next(iter(of.moved()))
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {uid: "field"})
+    assert viewer.post("/office/parol", json={"parol": "gold"}).status_code == 409
