@@ -42,6 +42,15 @@
   const list = document.getElementById("of-list");
   const zoom = document.getElementById("of-zoom");
   const {Terrain, distance} = window.OfficeTerrain;
+  const lanterns = Array.from(room.querySelectorAll(".of-parol"));
+  const huntDialog = document.getElementById("parol-dialog");
+  const huntMessage = document.getElementById("parol-message");
+  const interact = document.getElementById("parol-interact");
+  const equipNow = document.getElementById("parol-equip");
+  const skinButton = document.getElementById("office-skin");
+  let selectedParol = null;
+  let approachAccepted = false;
+  let collecting = false;
   const actors = new Map();
   const visible = el => el.offsetParent !== null;
   const onMap = el => room.classList.contains("map-mode") && visible(el);
@@ -50,6 +59,7 @@
   function draw(el, point) {
     const actor = actors.get(el);
     actor.position = point;
+    if (selectedParol && el.dataset.id === String(me)) updateInteraction();
     el.style.setProperty("--x", point.x + "%");
     el.style.setProperty("--y", point.y + "%");
     el.style.setProperty("--depth", String(Math.round(point.y)));
@@ -104,6 +114,109 @@
     if (room.classList.contains("zoomed")) centerCamera();
   }
   tabs.forEach(t => t.addEventListener("click", () => showScene(t.dataset.scene)));
+  function lanternPoint(button) {
+    return {x:Number(button.dataset.x), y:Number(button.dataset.y)};
+  }
+
+  function updateInteraction() {
+    if (!selectedParol || !approachAccepted || interact.hidden) return;
+    const position = actors.get(mate(me)).position;
+    const nearby = distance(position, lanternPoint(selectedParol)) <= 3;
+    interact.disabled = !nearby;
+    const label = nearby ? "Interact" : "Walking…";
+    if (interact.textContent !== label) interact.textContent = label;
+  }
+
+  function showCollection(keys) {
+    const collected = new Set(keys);
+    for (const button of lanterns) button.hidden = collected.has(button.dataset.parol);
+    document.getElementById("parol-count").textContent = collected.size + " of " + lanterns.length + " collected";
+    skinButton.hidden = collected.size !== lanterns.length;
+  }
+
+  function showSkin(el, equipped) {
+    if (!el) return;
+    el.classList.toggle("christmas-outfit", equipped);
+    if (Number(el.dataset.id) === me) {
+      room.classList.toggle("christmas-office", equipped);
+      skinButton.textContent = equipped ? "Remove Christmas skin" : "Equip Christmas skin";
+    }
+  }
+
+  for (const button of lanterns) button.addEventListener("click", async () => {
+    if (collecting) return;
+    document.getElementById("parol-name").textContent = button.dataset.name + " Parol";
+    const own = mate(me);
+    if (own?.dataset.movable !== "1") {
+      huntMessage.textContent = "Visit when your companion is on the office floor.";
+      equipNow.hidden = true;
+      huntDialog.showModal();
+      return;
+    }
+    selectedParol = button;
+    approachAccepted = false;
+    interact.hidden = false;
+    interact.disabled = true;
+    interact.textContent = "Walking…";
+    interact.style.left = button.style.left;
+    interact.style.top = button.style.top;
+    const point = lanternPoint(button);
+    interact.classList.toggle("above", point.y > 80);
+    const spot = button.dataset.spotName;
+    const ok = await post("/office/move", {scene:"office", spot, point}, () => selectedParol === button);
+    if (selectedParol !== button) return;
+    if (!ok) {
+      interact.hidden = true;
+      selectedParol = null;
+      return;
+    }
+    approachAccepted = true;
+    const actor = actors.get(own);
+    if (distance(actor.goal, point) > .01) floorMove(me, spot, point);
+    updateInteraction();
+  });
+
+  interact.addEventListener("click", async () => {
+    const button = selectedParol;
+    if (!button || interact.disabled) return;
+    approachAccepted = false;
+    collecting = true;
+    interact.disabled = true;
+    const result = await post("/office/parol", {parol:button.dataset.parol});
+    collecting = false;
+    selectedParol = null;
+    interact.hidden = true;
+    equipNow.hidden = true;
+    if (!result) {
+      huntMessage.textContent = "Couldn’t save this pickup. Close and try again.";
+      huntDialog.showModal();
+      return;
+    }
+    showCollection(result.collected);
+    const count = result.collected.length;
+    const remaining = lanterns.length - count;
+    huntMessage.textContent = count + " of " + lanterns.length + " collected · " +
+      (remaining ? remaining + " left." : "0 left. Christmas skin unlocked!");
+    document.getElementById("parol-name").textContent = button.dataset.name + " Parol found!";
+    equipNow.hidden = remaining !== 0;
+    huntDialog.showModal();
+    (remaining ? document.getElementById("parol-close") : equipNow).focus();
+  });
+
+  document.getElementById("parol-close").addEventListener("click", () => huntDialog.close());
+
+  async function setSkin(equipped) {
+    skinButton.disabled = equipNow.disabled = true;
+    const result = await post("/office/skin", {equipped});
+    skinButton.disabled = equipNow.disabled = false;
+    if (result) {
+      showSkin(mate(me), result.equipped);
+      if (huntDialog.open) huntDialog.close();
+    } else if (huntDialog.open) huntMessage.textContent = "Couldn’t equip the skin. Try again.";
+  }
+  equipNow.addEventListener("click", () => setSkin(true));
+  skinButton.addEventListener("click", () => setSkin(!room.classList.contains("christmas-office")));
+
   // Distances are percentages of map width; each gait has its own ground speed and step time.
   function gait(el) {
     const w = el.querySelector(".avwrap");
@@ -298,6 +411,8 @@
   room.addEventListener("click", e => {
     const item = e.target.closest("button.of-item");
     if (item && item.closest(".of-map").contains(mate(me))) {
+      selectedParol = null;
+      interact.hidden = true;
       post("/office/move", {scene:room.dataset.scene, item:item.dataset.item});
       return;
     }
@@ -311,6 +426,8 @@
     const cell = actor.world.nearest(point);
     if (!actor.world.clear(cell,point)) return;
     const spot = Object.keys(actor.world.areas).find(key => actor.world.areas[key].includes(cell)) || actor.area;
+    selectedParol = null;
+    interact.hidden = true;
     const marker = document.createElement("span");
     marker.className = "of-destination";
     marker.setAttribute("aria-hidden","true");
@@ -381,7 +498,10 @@
 
   function onEvent(ev) {
     if (ev.type === "snapshot") {
+      if (ev.collected) showCollection(ev.collected);
+      const skins = new Set(ev.skins || []);
       room.querySelectorAll(".of-mate").forEach((d) => {
+        if (ev.skins) showSkin(d, skins.has(Number(d.dataset.id)));
         d.dataset.state = ev.presence[d.dataset.id] || "offline";
         if (actors.has(d)) {
           clearItem(d.dataset.id);
@@ -391,6 +511,8 @@
         }
       });
       recount();
+    } else if (ev.type === "skin") {
+      showSkin(mate(ev.id), ev.equipped);
     } else if (ev.type === "presence") {
       setState(ev.id, ev.here ? "here" : (ev.online ? "online" : "offline"));
       recount();
@@ -440,13 +562,18 @@
     else if (!es) connect();
   });
 
-  async function post(url, body) {
+  async function post(url, body, retryMove = null) {
     try {
       const r = await fetch(url, { method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (r.status === 429 && retryMove) {
+        // A quick pickup can finish inside the quarter-second point-move cooldown.
+        await new Promise(resolve => setTimeout(resolve, 300));
+        return retryMove() && post(url, body);
+      }
       const data = await r.json().catch(() => ({}));
       if (!r.ok) note(data.error || "That did not go through. Try again.");
-      return r.ok;
+      return r.ok && data.ok ? data : false;
     } catch (e) {
       note("You seem to be offline.");
       return false;

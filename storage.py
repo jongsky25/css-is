@@ -305,6 +305,15 @@ def init_db(conn):
         bureau_access TEXT NOT NULL DEFAULT ''   -- '' / 'awa' / 'all' (BUREAU_ACCESS_LEVELS)
     );
 
+    CREATE TABLE IF NOT EXISTS office_parol (
+        user_id INTEGER NOT NULL REFERENCES admin_user(id) ON DELETE CASCADE,
+        parol TEXT NOT NULL,
+        PRIMARY KEY (user_id, parol)
+    );
+    CREATE TABLE IF NOT EXISTS office_christmas_skin (
+        user_id INTEGER PRIMARY KEY REFERENCES admin_user(id) ON DELETE CASCADE
+    );
+
     CREATE TABLE IF NOT EXISTS app_setting (     -- small key/value store for app config
         key   TEXT PRIMARY KEY,                  -- e.g. 'backup_enabled', 'backup_freq'
         value TEXT
