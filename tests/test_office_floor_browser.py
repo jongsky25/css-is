@@ -312,7 +312,8 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
         browser = pw.chromium.launch()
         pages = []
         for cookie in cookies:
-            context = browser.new_context(reduced_motion="reduce")
+            context = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                          has_touch=True, reduced_motion="reduce")
             context.add_cookies([cookie])
             context.add_init_script("localStorage.setItem('css_tour_optout','1')")
             page = context.new_page()
@@ -321,10 +322,10 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
             pages.append(page)
         a, b = pages
         left_laptop = '#of-scene-cafe .of-item[data-item="computer"]'
-        a.locator(left_laptop).click()
+        a.locator(left_laptop).tap()
         for page in pages:
             expect(page.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-item", "computer")
-        b.locator(left_laptop).evaluate("button => button.click()")
+        b.locator(left_laptop).tap()
         expect(b.locator("#of-status")).to_contain_text("already using")
         b.get_by_role("button", name="Work at the right laptop").click()
         for page in pages:
@@ -336,4 +337,14 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
             assert symbol in decor.evaluate("el => getComputedStyle(el, '::before').content")
         expect(a.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-item", "computer")
         assert a.request.post(origin + "/office/move", data={"spot": "pantry"}, headers={"Origin": origin}).status == 400
+        a.get_by_role("button", name="Work at the middle laptop").tap()
+        expect(b.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-using", "computer-middle")
+        b.locator(left_laptop).tap()
+        for page in pages:
+            expect(page.locator(f'.of-mate[data-id="{ben}"]')).to_have_attribute("data-using", "computer")
+            left = page.locator(f'.of-mate[data-id="{ben}"] .of-name').bounding_box()
+            middle = page.locator(f'.of-mate[data-id="{ana}"] .of-name').bounding_box()
+            assert left["x"] + left["width"] < middle["x"]
+        if os.getenv("CSS_CAFE_SHOT"):
+            a.locator("#of-scene-cafe .of-map").screenshot(path=os.environ["CSS_CAFE_SHOT"])
         browser.close()

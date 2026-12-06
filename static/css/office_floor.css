@@ -199,3 +199,8 @@ html:has(#of-viewer[open]) { overflow:hidden; }
   content:""; position:absolute; left:0; right:0; top:118%; height:48%;
   background:radial-gradient(ellipse at center,#59826a 31%,#345540 34%,#83552e 39%,transparent 42%) left center / 33.333% 100% repeat-x;
 }
+
+.map-mode .of-scene-cafe .of-mate[data-using^="computer"] .of-name {
+  --doing:"Working";
+  box-sizing:border-box; max-width:13cqw; padding:.15rem .2rem;
+}
