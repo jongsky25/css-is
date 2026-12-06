@@ -1,3 +1,17 @@
+## 10.90 — December 6, 2026
+
+- The saved Christmas parol hunt and scarf share the office floor with meeting seats, coffee turns and setting-specific decorations.
+
+## 10.89 — December 6, 2026
+
+- Two companions can sit across from each other at the office meeting table. Each drink station has room for one waiting companion who takes the next turn automatically. Christmas adds a palm-frond drinks stand on the beach and a bamboo stand in the field.
+
+## 10.88 — December 6, 2026
+
+- Companions read on sofas, mark survey maps and watch seabirds through binoculars. Potted companions water their soil. Halloween and New Year displays are specific to each setting.
+
+- Office companions sit at individual computers and pour and sip coffee at the pantry. Christmas decorations follow the beach lookout, field hut, office windows and café shelves.
+
 ## 10.87 — December 6, 2026
 
 Collect 12 parols on the Office Floor to unlock a festive scarf and Christmas decorations. Your collection and skin choice are saved.

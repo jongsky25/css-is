@@ -71,11 +71,15 @@
 
   for (const scene of room.querySelectorAll(".of-scene")) {
     const world = new Terrain(scene.dataset.scene);
+    // Leave furniture approaches open when placing the initial standing roster.
+    const approaches = Array.from(scene.querySelectorAll(".of-item"), item => ({
+      x:Number(item.dataset.x), y:Number(item.dataset.y)
+    }));
     const sprites = scene.querySelectorAll(".of-mate:not(.tile)");
     scene.classList.toggle("crowded", sprites.length > 12);
     for (const el of sprites) {
       const area = el.parentElement.dataset.spot;
-      const goal = world.place(area, occupied(world), Number(el.dataset.id) * 79);
+      const goal = world.place(area, [...approaches, ...occupied(world)], Number(el.dataset.id) * 79);
       actors.set(el, {world, goal, area, position:goal, journey:0, nextAt:0,
                       gait:gait(el), pace:.9 + Math.random()*.2,
                       desk:area === "desks" ? goal : null, manualUntil:0});
@@ -227,7 +231,19 @@
     return {name:"av-do-trot", speed:8.3, step:.57, push:.12};
   }
 
-  function travel(el, goal, arrived, wandering = false) {
+  // Contact points are inside the furniture footprint. Only the final step from its
+  // walkable approach may cross the terrain boundary. Reverse that step on exit.
+  const contacts = {
+    office:{computer:[34.9,55.5],"computer-west":[25.7,55.5],"computer-east":[64.9,55.5],
+            "computer-window":[74.3,55.5],coffee:[88.1,80.3],chair:[26,30.2],"chair-window":[20,19.8],sofa:[22,72]},
+    field:{computer:[62,76],coffee:[66.4,40],chair:[44,55]},
+    leave:{coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
+    cafe:{coffee:[47,25],sofa:[7.1,55],computer:[38,66],"computer-middle":[52,66],"computer-right":[66,66]},
+  };
+
+  const settingPoses = {office:{chair:"meeting-near","chair-window":"meeting-window"}, field:{computer:"survey"}, leave:{chair:"lookout"}};
+
+  function travel(el, goal, arrived, wandering = false, contact = null) {
     const a = actors.get(el);
     const ticket = ++a.journey;
     if (a.frame) cancelAnimationFrame(a.frame);
@@ -236,11 +252,15 @@
     sprite.classList.remove(gait.name);
     a.walking = false;
     const bend = wandering ? (Math.random()-.5)*.34 : 0;
-    const path = a.world.path(a.position,goal,bend);
+    const exit = a.approach;
+    const path = a.world.path(exit || a.position,goal,bend);
     if (!path.length) return;
+    if (exit) path.unshift(a.position);
+    if (contact) path.push(contact);
     a.goal = goal;
     function finish() {
-      draw(el,goal);
+      a.approach = contact ? goal : null;
+      draw(el,contact || goal);
       a.walking = false;
       sprite.classList.remove(gait.name);
       const rest = 1800 + Math.random()**2 * (a.area === "beach" ? 16000 : 10500);
@@ -256,6 +276,8 @@
     const speed = gait.speed * pace;
     const ramp = Math.min(.45, length/speed);
     const duration = length/speed + ramp;
+    // Coffee is a timed server claim. Leave time to pour and drink after a long route.
+    const playback = el.dataset.item === "coffee" ? Math.max(1,duration/7) : 1;
     const strides = Math.max(1,Math.round(duration*pace/gait.step));
     const step = duration/strides;
     sprite.style.setProperty("--of-step", step + "s");
@@ -265,7 +287,7 @@
     const start = performance.now();
     function frame(now) {
       if (ticket !== a.journey) return;
-      const elapsed = (now-start)/1000;
+      const elapsed = (now-start)*playback/1000;
       if (elapsed >= duration || !walks(el) || still() || !onMap(el) || document.hidden) { finish(); return; }
       // Accelerate over the first few steps and brake before reaching the destination.
       // Bounders cover more ground in the air and settle briefly on landing.
@@ -275,6 +297,7 @@
       if (time < ramp) along = speed*time**2/(2*ramp);
       else if (time > duration-ramp) along = length-speed*(duration-time)**2/(2*ramp);
       while (index < path.length-1 && lengths[index] <= along) index++;
+      a.approach = contact && index === path.length-1 ? goal : (exit && index === 1 ? exit : null);
       const p = path[index-1], q = path[index];
       const span = lengths[index]-lengths[index-1];
       const t = span ? (along-lengths[index-1])/span : 1;
@@ -328,7 +351,22 @@
       if (now < a.nextAt || now < a.manualUntil) continue;
       if (a.world.areas.desks && el.dataset.movable === "1") {
         const routine = window.OfficeRoutines.activity(el.dataset.id, new Date(now));
-        if (el.dataset.activity === routine.label && a.area === routine.spot) continue;
+        const key = routine.label === "Lunch" ? null : stationForRoom[routine.spot];
+        const waiting = el.dataset.waiting === routine.label;
+        if (!waiting && el.dataset.activity === routine.label && a.area === routine.spot) continue;
+        clearAmbient(el);
+        if (key && useAvailableStation(el,routine.spot,key,true)) {
+          el.dataset.activity = routine.label;
+          moving++;
+          continue;
+        }
+        if (key) {
+          el.dataset.waiting = routine.label;
+          if (waiting) {
+            a.nextAt = now + 3500;
+            continue;
+          }
+        }
         const reserved = occupied(a.world,a);
         if (routine.spot === "desks") {
           for (const other of actors.values()) if (other !== a && other.world === a.world && other.desk) reserved.push(other.desk);
@@ -343,6 +381,15 @@
         if (routine.spot === "desks") a.desk = destination;
         el.dataset.activity = routine.label;
         goTo(el.dataset.id, routine.spot, true, destination);
+        moving++;
+        continue;
+      }
+      // Outdoor stops share the same claim and approach as a furniture tap.
+      // Walk away after one visit before choosing another stop.
+      const stop = {site:"computer",beach:"chair"}[a.area];
+      if (el.dataset.ambient) {
+        clearAmbient(el);
+      } else if (stop && Math.random() < .23 && useAvailableStation(el,a.area,stop,true)) {
         moving++;
         continue;
       }
@@ -374,8 +421,23 @@
       }
     }
     const destination = goal || actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
+    const scene = el.closest(".of-scene").dataset.scene;
+    const seat = contacts[scene]?.[item];
     travel(el,destination, () => {
-      if (item && el.dataset.item === item) el.dataset.using = item;
+      if (item && (el.dataset.item === item || el.dataset.ambient === item)) {
+        el.classList.remove("left");
+        el.dataset.using = item;
+        el.dataset.pose = settingPoses[scene]?.[item] || (item.startsWith("computer") ? "type" : item);
+        if (el.dataset.ambient && ["survey","lookout"].includes(el.dataset.pose)) actor.nextAt = Date.now() + 14000;
+        if (item === "coffee" && el.dataset.ambient) {
+          actor.breakTimer = setTimeout(() => {
+            clearAmbient(el);
+            const goal = actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
+            goTo(id,spot,true,goal);
+          },7000);
+        }
+        return;
+      }
       if (!automatic || spot === "desks") return;
       // Face a neighbour during breaks without inventing messages on their behalf.
       const neighbour = Array.from(actors.entries()).find(([other,b]) =>
@@ -386,25 +448,72 @@
         el.classList.toggle("left", b.position.x < actor.position.x);
         other.classList.toggle("left", actor.position.x < b.position.x);
       }
-    });
+    },false,seat ? {x:seat[0], y:seat[1]} : null);
+  }
+
+  function stationOwner(world, item) {
+    for (const [el, actor] of actors) {
+      if (actor.world === world && (el.dataset.item === item || el.dataset.ambient === item)) return el;
+    }
+  }
+
+  const stationForRoom = {lounge:"sofa",conference:"chair",desks:"computer",pantry:"coffee"};
+
+  function useAvailableStation(el, spot, key, automatic) {
+    const world = actors.get(el).world;
+    const stations = el.closest(".of-map").querySelectorAll(".of-item");
+    for (const station of stations) {
+      const item = station.dataset.item;
+      if (item !== key && !item.startsWith(key + "-")) continue;
+      if (stationOwner(world,item)) continue;
+      el.dataset.ambient = item;
+      goTo(el.dataset.id,spot,automatic,{x:Number(station.dataset.x),y:Number(station.dataset.y)},item);
+      return true;
+    }
+    return false;
+  }
+
+  function clearAmbient(el) {
+    delete el.dataset.waiting;
+    if (!el.dataset.ambient) return;
+    clearTimeout(actors.get(el).breakTimer);
+    delete el.dataset.ambient;
+    delete el.dataset.using;
+    delete el.dataset.pose;
   }
 
   function floorMove(id, spot, point, item) {
     const actor = actors.get(mate(id));
     if (!actor || !actor.world.areas[spot]) return;
     clearItem(id);
-    if (!point) { goTo(id,spot); return; }
+    if (!point) {
+      if (!useAvailableStation(mate(id),spot,stationForRoom[spot],false)) goTo(id,spot);
+      return;
+    }
     const nearest = actor.world.nearest(point);
-    if (item) mate(id).dataset.item = item;
+    if (item) {
+      const previous = stationOwner(actor.world,item);
+      if (previous && previous.dataset.ambient) {
+        const other = actors.get(previous);
+        clearAmbient(previous);
+        const waiting = other.world.place(other.area,[point,...occupied(other.world,other)],Number(previous.dataset.id)*79);
+        previous.dataset.waiting = previous.dataset.activity || "";
+        goTo(previous.dataset.id,other.area,true,waiting);
+      }
+      mate(id).dataset.item = item;
+    }
     goTo(id,spot,false,actor.world.clear(nearest,point) ? point : nearest,item);
     if (item) actor.manualUntil = Infinity;
   }
 
   function clearItem(id) {
     const el = mate(id);
-    if (!el || !el.dataset.item) return;
+    if (!el) return;
+    clearAmbient(el);
+    if (!el.dataset.item) return;
     delete el.dataset.item;
     delete el.dataset.using;
+    delete el.dataset.pose;
     actors.get(el).manualUntil = 0;
   }
 
@@ -444,7 +553,7 @@
   function visit(fromId,toId,icon,done) {
     const el = mate(fromId), receiver = mate(toId);
     const a = actors.get(el), b = actors.get(receiver);
-    if (!a || !b || !walks(el) || still() || !onMap(el) || a.world !== b.world || el.dataset.item || receiver.dataset.item) { done(); return; }
+    if (!a || !b || !walks(el) || still() || !onMap(el) || a.world !== b.world || el.dataset.item || receiver.dataset.item || el.dataset.ambient || receiver.dataset.ambient) { done(); return; }
     const home = a.world.nearest(a.position);
     const target = b.world.nearest(b.position);
     const beside = b.world.nearest(a.position,target.neighbours);
@@ -478,6 +587,7 @@
     d.dataset.state = state;
     if (state === "offline" && actors.has(d)) {
       const a = actors.get(d);
+      clearItem(id);
       travel(d,a.world.nearest(a.position));
       a.manualUntil = 0;
       delete d.dataset.activity;
@@ -522,6 +632,7 @@
       floorMove(ev.id, ev.spot, ev.point, ev.item);
     } else if (ev.type === "release") {
       clearItem(ev.id);
+      if (ev.point) goTo(ev.id,ev.spot,true,ev.point);
     } else if (ev.type === "poke") {
       const kind = NUDGE[ev.kind] ? ev.kind : "poke";
       visit(ev.from, ev.to, NUDGE[kind].icon, () => {
@@ -633,7 +744,8 @@
     card.querySelectorAll("[data-go]").forEach((b) => {
       b.addEventListener("click", async () => {
         card.close();
-        await post("/office/move", { spot: b.dataset.go });     // the stream brings the walk back
+        const spot = b.dataset.go;
+        await post("/office/move", spot === "pantry" ? {item:"coffee"} : {spot});
       });
     });
     card.addEventListener("click", (e) => { if (e.target === card) card.close(); });   // tap outside closes

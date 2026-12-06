@@ -1,0 +1,271 @@
+{# Coordinates use a 480 × 360 tracing of each painted map. #}
+{% macro garland(x, y, width, angle=0, shells=false) %}
+<g transform="translate({{ x }} {{ y }}) rotate({{ angle }}) scale({{ width/100 }})">
+  <path d="M0 0 Q25 19 50 2 Q75 19 100 0" fill="none" stroke="#49391f" stroke-width="5"/>
+  <path d="M0 -1 Q25 16 50 1 Q75 16 100 -1" fill="none" stroke="#286042" stroke-width="5" stroke-dasharray="4 1"/>
+  {% for x,y in [(4,2),(17,7),(31,8),(44,4),(57,5),(71,8),(85,7),(97,2)] %}
+  <g transform="translate({{ x }} {{ y }})">
+    <path d="M0 0v3" stroke="#bd9b56"/>
+    {% if shells and loop.index is even %}
+    <path d="M0 8Q-6 6 -4 3Q-3 0 -1 2Q1 -1 2 2Q6 1 5 4Z" fill="#ffe8ba" stroke="#a4604c" stroke-width=".8"/>
+    {% else %}
+    <circle cy="4" r="2.9" fill="{{ '#ba3239' if loop.index is odd else '#ffcc62' }}" stroke="#784a2c" stroke-width=".7"/>
+    <circle cx="-.8" cy="3" r=".8" fill="#fff5c7"/>
+    {% endif %}
+  </g>{% endfor %}
+  <path d="M50 1q-12 -10 -10 -2q0 5 9 3l-5 8 5-2 2-6 4 7 4 1-5-9q9 1 7-5q-1-4-11 5Z" fill="#bf333a" stroke="#762d30"/>
+</g>
+{% endmacro %}
+{% macro wreath(x,y,r) %}
+<g transform="translate({{ x }} {{ y }}) scale({{ r/10 }})">
+  <circle r="8" fill="none" stroke="#234632" stroke-width="5"/>
+  <circle r="8" fill="none" stroke="#578447" stroke-width="4" stroke-dasharray="3 2"/>
+  <path d="M0-7l-7-4 1 7 6-2 6 2 1-7Z" fill="#cc3b37" stroke="#7f342c"/>
+  <path d="M-7 1h2m8 5h2m-9 1h2" stroke="#ffd26c" stroke-width="2"/>
+</g>
+{% endmacro %}
+{# Five-point parol with bamboo ribs and two folded-paper tails. #}
+{% macro parol(x,y,scale,glass) %}
+<g transform="translate({{ x }} {{ y }}) scale({{ scale }})" stroke-linejoin="round">
+  <path d="M0 -24v9" stroke="#6e4b30" stroke-width="1.3"/>
+  <path d="M-8 6q-1 8-6 15l5-2 1 4q5-8 3-16m11 0q1 9 6 15l1-5 4 2q-6-8-7-14" fill="#bf4940" stroke="#794536"/>
+  <path d="M0-16l4.8 10 11.2 1.1-8.3 7.7 2.4 11L0 8.1l-10.1 5.7 2.4-11L-16-4.9l11.2-1.1Z" fill="{{ glass }}" stroke="#865730" stroke-width="1.5"/>
+  <path d="M0 0V-15L4-5ZM0 0L15-4 7 2ZM0 0l9 12-9-5ZM0 0l-9 12 1-10ZM0 0l-15-4 10-1Z" fill="#f9d16c"/>
+  <circle r="3.3" fill="#fff5be" stroke="#d59b44"/>
+</g>
+{% endmacro %}
+{% macro pumpkin(x,y,size) %}
+<g transform="translate({{ x }} {{ y }}) scale({{ size }})" stroke-linejoin="round">
+  <ellipse cy="8" rx="13" ry="3" fill="#56442f" opacity=".4"/>
+  <path d="M-2-7q0-7 5-8l1 2q-4 1-3 6" fill="#61734b" stroke="#4a5335"/>
+  <path d="M0-7c-14-7-18 10-9 15q8 5 17 0C20 2 14-12 0-7Z" fill="#ed8a38" stroke="#78492d" stroke-width="1.4"/>
+  <path d="M-5-7q-7 6-2 14m10-14q7 6 4 13" fill="none" stroke="#c56b31"/>
+  <path d="M-8 0l3-4 2 4m5 0 3-4 2 4m-14 3 4 2 3-1 3 1 4-3q-5 10-14 1Z" fill="#633e32"/>
+</g>
+{% endmacro %}
+
+{% macro harvest_fruit(x,y,size) %}
+<g transform="translate({{ x }} {{ y }}) scale({{ size }})" stroke="#795435" stroke-width="1">
+  <ellipse rx="25" ry="8" fill="#b6824b"/><ellipse cy="-2" rx="22" ry="6" fill="#6f5936"/>
+  {% for fx,fy in [(-17,-4),(-10,-9),(-3,-10),(5,-11),(13,-8),(18,-4),(-12,-3),(-4,-5),(4,-5),(11,-3),(-5,0),(3,1)] %}
+  <g transform="translate({{ fx }} {{ fy }})"><circle r="4.5" fill="{{ ['#ffbc46','#df8151','#a8b562'][loop.index0%3] }}"/><path d="M0-4q2-5 5-3-1 3-5 3Z" fill="#5c8852" stroke="none"/></g>{% endfor %}
+</g>
+{% endmacro %}
+
+{% macro lantern_boat(x,y,size) %}
+<g transform="translate({{ x }} {{ y }}) scale({{ size }})" stroke-linejoin="round">
+  <path d="M-30 9q30 10 60-2m-51 6q21 6 35 2" stroke="#d6fff1" fill="none" opacity=".8"/>
+  <g class="of-lantern-hull">
+  <path d="M-26 0q27 8 52-4L16 7q-20 6-35 0Z" fill="#b86843" stroke="#694933" stroke-width="1.5"/>
+  <path d="M-15 1l-5 10m32-11 4 10m-44 0q21 6 53-2" stroke="#eac793" fill="none" stroke-width="2"/>
+  <path d="M-12 0v-22m26 21v-25m-26 4q12 8 26-4" fill="none" stroke="#72543b" stroke-width="1.6"/>
+  {% for lx,ly in [(-7,-17),(1,-16),(9,-19)] %}<g transform="translate({{ lx }} {{ ly }})"><path d="M0-2v3" stroke="#806049"/><ellipse cy="4" rx="3.8" ry="5" fill="#ffcc69" stroke="#9c5d3d"/><path d="M-2 9h4" stroke="#b64336"/></g>{% endfor %}
+  </g>
+</g>
+{% endmacro %}
+
+{% macro paper_web(x,y,size,flip=1) %}
+<g transform="translate({{ x }} {{ y }}) scale({{ size*flip }} {{ size }})" stroke="#f5dcc2" stroke-width="1.1" fill="none" opacity=".93">
+  <path d="M0 0l38 3M0 0l32 13M0 0l20 23M0 0l6 26"/>
+  <path d="M11 1q-1 3-2 3 0 3-3 3-1 2-4 1m21-6q-2 5-4 6 0 4-6 6-2 3-9 2m29-14q-2 6-6 9-1 6-10 9-4 4-12 4"/>
+</g>
+{% endmacro %}
+
+{% macro rosette(x,y,size,colour) %}
+<g transform="translate({{ x }} {{ y }}) scale({{ size }})" stroke="#9d6843" stroke-width=".8">
+  <path d="M0-12l3 3 4-2 1 4 4 1-2 4 3 3-4 2 1 4-5 0-2 4-3-3-4 2-1-4-4-1 1-4-3-2 3-3-1-4 4-1 1-3Z" fill="{{ colour }}"/>
+  {% for a in range(0,360,30) %}<path transform="rotate({{ a }})" d="M0-3l1-7" stroke="#fff1bd"/>{% endfor %}
+  <circle r="3" fill="#bc6650"/>
+</g>
+{% endmacro %}
+
+{% macro fall_display(scene) %}
+{% if scene == 'field' %}
+  <g transform="translate(347 250)" stroke="#675038" stroke-linejoin="round">
+    <ellipse cy="4" rx="20" ry="4" fill="#68683c" opacity=".4" stroke="none"/>
+    <path d="M-2 3l1-48 4-1-1 49Z" fill="#ac824c"/>
+    <path d="M-17-29l15-3 17 2 5 5-13-1 3 15-19 2 3-17-12 4Z" fill="#63818b" stroke-width="1.6"/>
+    <path d="M-6-28l6 6 6-7m-10 13 4 3 4-4" fill="none" stroke="#d9b272"/>
+    <circle cy="-39" r="8" fill="#efc889"/><path d="M-12-43l5-2 3-9 9 2 3 6 5 2-1 2Z" fill="#bd8a4e"/>
+    <path d="M-4-40l1 1m5-1 1 1m-6 3q4 4 7-1" fill="none"/>
+  </g>{{ pumpkin(332,255,0.78) }}{{ pumpkin(365,259,0.57) }}
+{% elif scene == 'leave' %}
+  <g transform="translate(345 151)" stroke="#9e6e44" stroke-linejoin="round">
+    <ellipse cy="5" rx="32" ry="5" fill="#bc955e" stroke="none"/>
+    <path d="M-27 3l3-25 4 2 2-5 5 2-1 8 20-1-1-12 5-1 2 5 5-5 4 28q-23 6-48 4Z" fill="#e8bd7c" stroke-width="1.6"/>
+    <path d="M-13-10l3-3 3 3 4-4 5 3 3-3 4 2m-29 7 4-3 1 4m24-4 3-4 2 4" fill="none"/>
+    <path d="M-5 3q-1-13 5-13 6 1 5 13" fill="#865f44"/>
+    <path d="M12-25v-19l15 2-5 4 4 3-14-2" fill="#56445c"/><circle cx="18" cy="-39" r="2" fill="#ffdfae"/>
+  </g>{{ pumpkin(319,155,0.65) }}
+  <g transform="translate(81 78) rotate(16)" stroke="#766453" stroke-linejoin="round">
+    <path d="M0 5v-39" fill="none" stroke-width="2.5"/>
+    <path d="M-1-32q-19 9-24 27l6-2 4 3 6-3 8 2Z" fill="#fff2d5" stroke-width="1.2"/>
+    <g fill="#5f5660" stroke="none"><ellipse cx="-9" cy="-19" rx="2" ry="3"/><ellipse cx="-15" cy="-16" rx="2" ry="3"/><ellipse cx="-12" cy="-10" rx="2.6" ry="2"/></g>
+  </g>
+{% elif scene == 'cafe' %}
+  {{ paper_web(455,4,1.1,-1) }}{{ paper_web(27,66,0.68) }}
+  <g transform="translate(88 46)" stroke="#755037" stroke-linejoin="round">
+    <path d="M-16 13l4-33 25 2 6 34-5 0-1-5-24-2-2 5Z" fill="#98683f"/>
+    <path d="M-10-17l20 2 2 22-24-2Z" fill="#40514b"/>
+    <path d="M-7-2l11 1-1 5-9-1Z" fill="#e8b578"/><path d="M4-1q7 0 2 4H3" fill="none" stroke="#e8b578"/>
+    <path d="M-3-4q-3-3 0-5m5 5q-3-2-1-5" fill="none" stroke="#f8dfbb"/>
+  </g>
+  <g transform="translate(326 58)" stroke="#734f41"><ellipse cy="2" rx="27" ry="5" fill="#e7bc89"/>
+    {% for x,y in [(-14,-2),(0,0),(14,-3)] %}<g transform="translate({{ x }} {{ y }})"><path d="M-7-1q7-5 14 0l-2 5H-5Z" fill="#bd774e"/><path d="M-8-4l4-2 4-12 4 12 4 1q-7 5-16 1Z" fill="#66546c"/><path d="M-4-7l8 1" stroke="#ecad56" stroke-width="2"/></g>{% endfor %}
+  </g>{{ pumpkin(268,58,0.7) }}
+{% else %}
+  {{ paper_web(96,4,1.05) }}{{ paper_web(384,4,0.9,-1) }}
+  {{ pumpkin(104,286,0.77) }}
+  <g transform="translate(323 42)" fill="#493d56" stroke="#443643">
+    {% for x,y,s in [(1,-2,1.1),(19,-9,0.75),(33,-13,0.52)] %}<path transform="translate({{ x }} {{ y }}) scale({{ s }})" d="M-14-5q8-1 12 4l1-5 3 3 3-3 1 5q4-6 12-6l-4 9q-5-4-7 1-3-3-6 2-3-6-6-3-1-5-6-3Z"/>{% endfor %}
+  </g>{{ pumpkin(316,97,0.75) }}{{ pumpkin(400,97,0.56) }}
+{% endif %}
+{% endmacro %}
+
+{% macro newyear_display(scene) %}
+{% if scene == 'leave' %}
+  {{ rosette(393,65,0.7,"#ffc674") }}{{ rosette(425,73,0.8,"#df795e") }}
+  {{ lantern_boat(164,45,1.04) }}{{ lantern_boat(230,29,0.68) }}
+{% elif scene == 'field' %}
+  <g transform="translate(346 252)" stroke="#6f5132"><path d="M-27-3l25-8 25 4-2 14-48 2Z" fill="#b5874e"/><path d="M-23 2l42-4m-41 9 40-4" fill="none"/></g>
+  {{ harvest_fruit(345,247,1) }}
+  <g transform="translate(305 26)" stroke="#915e34">
+    <path d="M0 0q44 17 93-3" fill="none" stroke="#765a38" stroke-width="1.6"/>
+    {% for x,y in [(12,5),(34,9),(57,8),(78,3)] %}<g transform="translate({{ x }} {{ y }})">
+      <path d="M0-2v4m0 12v6" stroke-width="1.4"/><ellipse cy="8" rx="6" ry="6.5" fill="#e88d56"/>
+      <path d="M-3 2q-3 6 0 12m6-12q3 6 0 12" fill="none" stroke="#ffcd80"/><path d="M-3 1h6m-6 13h6" stroke-width="1.6"/>
+    </g>{% endfor %}
+  </g>
+  <g fill="none" stroke-linecap="round"><path d="M122 137q51-9 95-61" stroke="#9e7246"/>
+    {% for x,y in [(130,135),(153,126),(172,116),(189,102),(204,88)] %}<path transform="translate({{ x }} {{ y }})" d="M0 0q8 4 2 8t2 6" stroke="{{ '#d45344' if loop.index is odd else '#e4b24c' }}" stroke-width="2.7"/>{% endfor %}
+  </g>
+{% elif scene == 'cafe' %}
+  <path d="M95 6q38 22 76 1 43 24 86-1 44 24 91-1" fill="none" stroke="#e9bd6b" stroke-width="2"/>
+  {{ rosette(133,17,0.9,"#e3bc66") }}{{ rosette(215,17,1.05,"#df795e") }}{{ rosette(302,16,0.9,"#e3bc66") }}
+  {{ harvest_fruit(325,59,1.05) }}
+  <g transform="translate(269 57)" stroke="#815e44" stroke-width="1.2">
+    {% for x in [0,10] %}<g transform="translate({{ x }} 0)"><path d="M-3-15h7l-1 8q-3 5-5-1Z" fill="#ffeac2"/><path d="M-2-11h5l-1 5h-3Z" fill="#efae57" stroke="none"/><path d="M1-5v6m-4 0h8" fill="none"/></g>{% endfor %}
+  </g>
+{% else %}
+  <path d="M200 5q39 21 77 0m29 0q38 21 78-1" fill="none" stroke="#ddab5f" stroke-width="1.8"/>
+  {{ rosette(239,15,0.82,"#ecc66b") }}{{ rosette(346,15,0.82,"#df8c72") }}
+  <g transform="translate(369 68)" stroke="#e9bc67" stroke-width="1.5"><circle r="16" fill="#23384d"/><circle r="13" stroke="#6c8696" fill="none"/>
+    {% for a in range(0,360,30) %}<path transform="rotate({{ a }})" d="M0-12v2"/>{% endfor %}
+    <path d="M-5-7L0 0v-11" stroke="#fff3c8" fill="none" stroke-width="2.2"/><circle r="1.5" fill="#e9bc67"/>
+  </g>
+  <g fill="none" stroke-width="1.8">{% for x,y in [(334,58),(402,68)] %}<g transform="translate({{ x }} {{ y }})">{% for a in range(0,360,45) %}<path transform="rotate({{ a }})" d="M0-4v-5m0-3v-2" stroke="{{ '#f0c077' if loop.index is odd else '#ed946e' }}"/>{% endfor %}</g>{% endfor %}</g>
+{% endif %}
+{% endmacro %}
+
+{% macro scenery(scene) %}
+<svg class="of-decor" viewBox="0 0 480 360" aria-hidden="true" focusable="false">
+  <g class="winter-decor">
+  {% if scene == 'leave' %}
+    {{ garland(381,49,43,15,true) }}{{ garland(424,60,48,-14,true) }}
+    {{ parol(399,78,0.84,"#f09c69") }}{{ wreath(426,88,9) }}
+    {# A shell-and-driftwood tree at the foot of the lifeguard ladder. #}
+    <g transform="translate(344 156) scale(1.36)" stroke-linejoin="round">
+      <ellipse cy="1" rx="21" ry="4" fill="#9f794f" opacity=".45"/>
+      <path d="M-3 1l2-45 3-2 1 47Z" fill="#9f7047" stroke="#715234"/>
+      <g fill="#c29565" stroke="#795132" stroke-width="1.4">
+        <path d="M-15-6l27-4 5 3-30 5Z"/><path d="M-13-16l27 3-3 3-24-3Z"/>
+        <path d="M-9-21l20-3 1 3-22 4Z"/><path d="M-6-30l12 1 2 3-15-1Z"/>
+      </g>
+      <path d="M4-29q-4 8-12 9 5 7 18 7-8 7-22 8" fill="none" stroke="#2d756a" stroke-width="1.6"/>
+      {% for x,y in [(-7,-20),(6,-14),(-11,-5)] %}<path transform="translate({{ x }} {{ y }})" d="M0 3q-5-2-3-4 1-2 3 0 2-3 4 0Z" fill="#ffdfb2" stroke="#a45b4a" stroke-width=".8"/>{% endfor %}
+      <path d="M0-48l2 5 6 1-5 3 1 5-4-3-5 3 1-5-4-3 6-1Z" fill="#e68b52" stroke="#9e5139"/>
+    </g>
+    {{ garland(3,129,32,12,true) }}{{ garland(34,136,34,-10,true) }}
+    <g transform="translate(341 158)" stroke="#855139" stroke-linejoin="round">
+      <path d="M-19-7l10-3 11 2-1 10-20 1Z" fill="#bd5042"/><path d="M-11-9l3-1v12h-3Z" fill="#ffe6a2"/>
+      <path d="M2-4l7-3 9 2-1 8-15 1Z" fill="#528e77"/><path d="M8-6h3v10H8Z" fill="#f3ce7e"/>
+    </g>
+    <g transform="translate(55 184)" fill="#d1a46a" stroke="#996c43" stroke-linejoin="round"><path d="M-15 4l4-12 4 3 4-10 4 8 6-2 5 13q-13 5-27 0Z"/><path d="M-8-6q4-15 12-4l4 3-3 1-4-2-8 4Z" fill="#b93636"/><circle cx="8" cy="-6" r="2" fill="#ffebc4"/></g>
+  {% elif scene == 'field' %}
+    {{ garland(304,29,47,9) }}{{ garland(349,36,55,-11) }}{{ wreath(357,46,7) }}{{ parol(327,49,0.86,"#c95d45") }}
+    {# Field crew's holiday display sits with the harvested produce by the track. #}
+    <g transform="translate(351 258) scale(1.28)" stroke="#594e31" stroke-linejoin="round">
+      <ellipse cy="8" rx="21" ry="4" fill="#605f2b" stroke="none" opacity=".38"/>
+      <path d="M-4 5l4-41 4 41Z" fill="#9b7745"/><path d="M0-38l-7 12 4-1-10 13 6-1-12 13q20 7 36-1l-12-13 6 2-10-15 4 2Z" fill="#437247"/>
+      <path d="M-5-25l9 4-15 7q8 6 23 6" fill="none" stroke="#dfa94b" stroke-width="2"/>
+      <circle cx="-8" cy="-11" r="2" fill="#cc4435"/><circle cx="-1" cy="-4" r="2.3" fill="#f6c059"/><circle cx="5" cy="-20" r="2" fill="#d9563d"/>
+      <path d="M-13 0l25-1-2 10-20 1Z" fill="#b58248"/><path d="M-11 3l22-1m-21 5 20-1" fill="none" stroke="#765336"/>
+      <path d="M0-42l2 3 4 1-3 3v4l-3-2-4 2 1-4-3-3 4-1Z" fill="#ffd46d"/>
+    </g>
+    {{ parol(161,123,0.61,"#ad463c") }}
+    <g transform="translate(127 139) rotate(-6)" stroke="#704528"><path d="M0 0l91 -51" fill="none" stroke-width="1.3"/>
+    {% for n in range(8) %}<path d="M{{ n*11 }} {{ -n*6.16 }}l9 -5 -1 10Z" fill="{{ ['#b63d36','#ffdf92','#276342'][n%3] }}"/>{% endfor %}</g>
+  {% elif scene == 'office' %}
+    {{ garland(95,6,79) }}{{ garland(200,6,78) }}{{ garland(306,6,80) }}
+    {{ garland(380,234,63) }}{{ parol(296,22,0.8,"#b74e41") }}
+  {% else %}
+    {{ garland(98,11,72) }}{{ garland(174,11,85) }}{{ garland(270,11,80) }}
+    {{ wreath(389,28,12) }}{{ parol(92,31,0.72,"#cc6050") }}
+  {% endif %}
+  </g>
+  <g class="autumn-decor">{{ fall_display(scene) }}</g>
+  <g class="newyear-decor">{{ newyear_display(scene) }}</g>
+</svg>
+{% endmacro %}
+{% macro outdoor_item(scene,item) %}
+<svg viewBox="0 0 64 50" aria-hidden="true" focusable="false" stroke-linejoin="round" stroke-linecap="round">
+{% if item == 'computer' %}
+  <g stroke="#5d4934" stroke-width="1.8"><path d="M6 29l4 15m41-17-3 17m-33-22-4 14m44-15 3 14" fill="none"/>
+    <path d="M8 22l43-3 10 9-53 4Z" fill="#b38b56"/>
+    <path d="M11 22l10-5 10 2 9-4 10 9-10 4-10-2-11 4Z" fill="#f9e4b3"/>
+    <path d="M15 24l8-4 7 4 9-6m-18 0 7 8m4-7 7 7" stroke="#84956d" fill="none" stroke-width="1.4"/>
+    <circle cx="48" cy="24" r="4" fill="#ece1c0"/><path d="M46 26l2-5 1 3Z" fill="#ae5340" stroke="none"/>
+  </g>
+{% elif item == 'coffee' %}
+  <g class="of-flask-table" stroke="#614431" stroke-width="1.6"><path d="M7 31l3 15m42-17-3 17" fill="none" stroke-width="3"/><path d="M5 26l43-3 10 7-50 5Z" fill="#be925c"/><path d="M16 27l-1-17q0-5 6-5h4q5 0 5 5l1 16q-6 4-15 1Z" fill="{{ '#408178' if scene=='field' else '#c65b44' }}"/><path d="M17 7V4h11v4Z" fill="#e9d7aa"/><path d="M29 12q11-4 5 9h-4" fill="none" stroke-width="3"/><path d="M38 19h8l-1 8h-6Z" fill="#fff0cb"/><path d="M46 20q7-2 2 4h-2" fill="none"/></g>
+  <g class="of-christmas-drinks" stroke-linejoin="round" stroke-linecap="round">
+    {% if scene == 'leave' %}
+    {# A palm-frond drinks stand with a shell swag and an ice chest. #}
+    <path d="M9 9l1 34m44-33-1 31" stroke="#815936" stroke-width="2.6"/>
+    <path d="M3 13Q12 5 28 2q15 1 33 9l-7 2-3-2-4 4-7-2-5 3-6-3-5 3-7-3-4 2-3-3Z" fill="#539166" stroke="#335c45"/>
+    <path d="M9 11l17-7m-6 9 10-9m2 10 1-10m10 9-6-8m15 6-12-6" fill="none" stroke="#a3b873"/>
+    <path d="M9 13q22 12 45-1" fill="none" stroke="#aa4539" stroke-width="1.5"/>
+    {% for x,y in [(14,15),(24,18),(36,18),(48,15)] %}
+    <path transform="translate({{ x }} {{ y }})" d="M0 4q-5-1-3-4 1-1 2 0 1-3 2-1 4-1 3 2Z" fill="#ffdfa6" stroke="#a46e52" stroke-width=".6"/>
+    {% endfor %}
+    <path d="M8 30l49-1 2 5-51 3Z" fill="#b8804e" stroke="#704a32"/>
+    <path d="M18 36l1 8 19-1 1-8Z" fill="#5b9b9c" stroke="#365a60"/><path d="M17 35l23-1v3l-23 1Z" fill="#eee5c1" stroke="#567978"/>
+    <path d="M17 30v-8l3-2h4l2 2v8Z" fill="#c45245" stroke="#79483b"/>
+    <path d="M18 22h7m-7 4h7" stroke="#fbe3ac" stroke-width="1.5"/>
+    <path d="M40 24l6-1-1 7h-4Z" fill="#f0e8bd" stroke="#896d49"/><path d="M43 24l2-5" stroke="#af4b43"/>
+    {% else %}
+    {# A bamboo field station with a woven harvest basket and a hanging parol. #}
+    <path d="M10 9l1 34m41-31-1 31" stroke="#83663b" stroke-width="3"/>
+    <path d="M4 14l9-10 34-2 13 10-7 2-3-1-9 2-4-1-8 2-4-1-9 2-4-1Z" fill="#d0a55e" stroke="#77563c"/>
+    <path d="M9 13l9-8m-2 9 9-9m-2 8 8-8m1 8 5-8m3 7 2-7m6 7-2-7m9 6-4-5" stroke="#987138"/>
+    <g transform="translate(51 18) scale(.36)">{{ parol(0,0,1,'#c84d3d') }}</g>
+    <path d="M6 31l46-3 7 6-50 4Z" fill="#b28851" stroke="#674a32"/><path d="M8 35l48-4m-39 4-1-3m24 1-1-3" fill="none" stroke="#e0bc77"/>
+    <path d="M14 31l-1-10q0-3 4-4h4q3 1 3 4v9Z" fill="#467967" stroke="#425740"/><path d="M14 19h9m-8 6h8" stroke="#e6d6a5"/>
+    <path d="M27 25h5v6h-5Z" fill="#fbdfac" stroke="#836944"/>
+    <path d="M34 34q-2-18 6-15 5 1 6 11" fill="none" stroke="#795333"/>
+    <path d="M35 30q-2-5 2-6 3 0 3 3 0-6 4-5 4 1 2 6" fill="#dbb855" stroke="#90713a"/>
+    <path d="M32 29l17-2-2 9-13 2Z" fill="#a8754b" stroke="#785233"/><path d="M35 31l10-1m-9 4 8-1" stroke="#e0b477"/>
+    {% endif %}
+  </g>
+{% elif item == 'sofa' %}
+  <g stroke="#765237" stroke-width="1.8"><path d="M11 32l3 11m38-15-1 10m-22-20 2 8" fill="none" stroke-width="3"/><path d="M6 28l10-20 19 3-8 15 29 6-8 7Z" fill="#629e99"/><path d="M11 27l9-16m2 19 8-17m-1 17 7-3m2 6 7-3" fill="none" stroke="#ffdf9d" stroke-width="3"/></g>
+{% else %}
+  <g stroke="#69482e" stroke-width="2"><path d="M16 26l21 19m9-19L18 46m7-24 20 19" fill="none" stroke-width="3"/><path d="M13 27l10-22 22 3-4 17 10 2-9 8Z" fill="{{ '#579381' if scene=='field' else '#d96e51' }}"/><path d="M18 26l9-19m1 22 8-21m-9 21 18 1" fill="none" stroke="#ffe8bb" stroke-width="3"/></g>
+{% endif %}
+{% if scene == 'leave' and item == 'chair' %}
+  <g class="of-stowed-glasses" transform="translate(41 19)" stroke="#3d5045"><path d="M-4-9q-5 6-1 12m5-12q8 8 3 12" fill="none"/>
+    <path d="M-7 0h4l2 8h-7Zm9 0h4l2 8H1Z" fill="#536e62"/><path d="M-5 3h9" stroke-width="2"/></g>
+{% endif %}
+</svg>
+{% endmacro %}
+
+{% macro cafe_laptop() %}
+<svg viewBox="0 0 54 45" aria-hidden="true" focusable="false" stroke-linejoin="round">
+  <path d="M7 4q0-2 3-2h34q3 0 3 3l-2 23H9Z" stroke="#353f42" stroke-width="2" fill="#56616a"/>
+  <path d="M11 6h32l-1 18H12Z" fill="#88bac4"/><path d="M14 9h16v3H14Zm0 6h10v2H14Z" fill="#e6f2db"/>
+  <path d="M28 22l4-7 4 2 4-6" fill="none" stroke="#427d82" stroke-width="1.8"/>
+  <path d="M9 28h36l6 9-2 2H5l-2-2Z" fill="#aeb9b8" stroke="#485853" stroke-width="1.7"/>
+  <path d="M12 30h29m-30 3h31" stroke="#56676a" stroke-dasharray="2.5 1"/>
+  <path d="M23 35h9" stroke="#65797b" stroke-width="1.6"/>
+</svg>
+{% endmacro %}

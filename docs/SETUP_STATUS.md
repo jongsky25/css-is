@@ -5582,3 +5582,57 @@ PR #676 passed full CI on e5c2c36. Main then advanced to 535f171 with the
 All 30 focused Office and Logbook tests passed with zero skips, along with
 release metadata and whitespace checks. Fresh CI on the new head and the
 preceding main deployment must pass before the ordinary PR merge.
+
+### Furniture use and seasonal floor artwork
+
+Review branch `floor-season-interactions` starts at main `6116101`. The four
+front-row office computers have individual seats and walkable approaches.
+Manual and ambient visitors enter and leave through the aisle. The bat has
+rear-facing typing artwork and a side-facing coffee pose. Coffee pours into a
+cup at the dispenser, then the visitor raises and lowers it. Painted chair
+backs overlap the seated avatar. Christmas displays are anchored to the beach
+lookout, field hut and harvest crates, office windows and café shelving.
+
+The focused floor, avatar-care and Christmas companion run passed 72 tests.
+The final terrain and item changes passed all 25 floor tests. The Christmas
+scene captures were checked at phone width with Chromium. The local WebKit
+runner lacked system libraries, so iPhone Safari acceptance remains open.
+The next review is the desk, coffee, beach and field on a physical phone.
+
+### Expanded companion activities and seasonal displays
+
+PR #688 on `floor-season-interactions` now carries candidate 10.88. Cats,
+dogs and rabbits reach for the keyboard with their paws. Plants tap keys with
+shoots and water their soil. Occupied office monitors light up. Companions can
+read on the sofa, mark a map at the field table or use binoculars at the beach
+chair. Field and beach visitors can also choose those stops during a walk.
+Halloween and New Year each have artwork drawn for the four individual maps.
+
+The floor, avatar-care and Christmas companion suites passed 78 tests. A
+separate run of floor API, preview setup and release checks passed 48 tests,
+including some of the same floor tests. Five mobile WebKit journeys passed
+with an iPhone 13 viewport. Review each scene at Fit floor, then zoom in on
+the reading, map and binocular poses. Physical phone acceptance is pending.
+
+### Shared meeting seats and drink stations
+
+Candidate 10.89 on PR #688 lets two people sit across from each other in the
+office. Each scene has a drink station with a separate waiting place. The
+first visitor steps aside after their turn. The waiting visitor takes over
+when the first finishes, moves away, or closes their last office tab. A person
+can leave the line by choosing another destination. The pantry walk now uses
+the narrow aisle between the counter and the round table.
+
+At Christmas, the beach drink stand has palm thatch, shells and an ice chest.
+The field stand has a bamboo roof, harvest basket and hanging parol. The
+artwork setting switches both back to the everyday flask table.
+
+Two signed-in mobile sessions exercised the meeting seats and drink handoff.
+The focused floor and companion run passed 84 tests. The preview, release and
+floor API run passed 53 tests with overlapping floor coverage. Six iPhone 13
+WebKit journeys exercised the floor, including a two-person visit. Review the
+seat alignment and waiting space on a physical phone in the private preview.
+
+Main subsequently added the saved Christmas parol hunt in 10.87. Candidate
+10.90 incorporates that release, including scarf and lantern state. The hunt
+garland has its own layer so the desk and meeting chair backs still render.

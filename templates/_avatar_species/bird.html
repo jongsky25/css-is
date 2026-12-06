@@ -16,10 +16,10 @@
   <path d="M39 76Q34 51 58 49Q79 45 82 69Q87 88 68 92Q46 95 39 76Z" fill="url(#avg-bird)" stroke="#477d7b" stroke-width="1.5"/>
   {% if s>=2 %}<path d="M53 51Q48 {{ 42-s }} 56 {{ 40-s }}L61 50{% if s>=5 %}Q60 36 68 38L66 50{% endif %}" fill="url(#avg-bird3)" stroke="#477d7b" stroke-width="1.2"/>{% endif %}
   <path d="M44 64Q47 55 56 55" stroke="#cfebe3" stroke-width="3" fill="none" stroke-linecap="round"/>
-  {{ _eye(52,71,5 if s<3 else 4.5,"#446b69","#a5d3c9") }}{{ _eye(70,70,4 if s<3 else 3.6,"#446b69","#a5d3c9") }}
+  <g class="av-face-front">{{ _eye(52,71,5 if s<3 else 4.5,"#446b69","#a5d3c9") }}{{ _eye(70,70,4 if s<3 else 3.6,"#446b69","#a5d3c9") }}
   <path d="M61 78Q68 72 75 78L67 86Z" fill="url(#avg-beak)" stroke="#b98143" stroke-width="1"/><path d="M62 79l10 0" stroke="#c08b4c" stroke-width=".8"/>
   <ellipse cx="46" cy="81" rx="4" ry="2.5" fill="#e7b3a1"/>
-  <g class="av-anchor-head" data-anchor="head" transform="translate(60 49)">{{ _wear(preferences,'head') }}</g>{{ _accessory(m,60,49,0.8,costume=costume) }}
+  </g><g class="av-anchor-head" data-anchor="head" transform="translate(60 49)">{{ _wear(preferences,'head') }}</g>{{ _accessory(m,60,49,0.8,costume=costume) }}
  </g>
  {{ costume_front("bird",s,costume,scaled=true) }}{{ _regalia(s,60,96,0.7) }}
  <g class="av-anchor-neck" data-anchor="neck" transform="translate(60 96)">{{ _wear(preferences,'neck') }}</g>

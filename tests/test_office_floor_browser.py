@@ -198,7 +198,6 @@ def test_daily_routines_return_to_desk_and_respect_manual_moves(office_server, m
         page.goto(origin + "/office")
         actor = page.locator(f'.of-mate[data-id="{ana}"]')
         expect(actor).to_have_attribute("data-state", "here")
-        home = actor.evaluate("el => [el.style.getPropertyValue('--x'), el.style.getPropertyValue('--y')]")
         page.clock.run_for(6000)
         expect(actor).to_have_attribute("data-activity", "Lunch")
         expect(page.locator(f'[data-spot="pantry"] .of-mate[data-id="{ana}"]')).to_have_count(1)
@@ -206,7 +205,7 @@ def test_daily_routines_return_to_desk_and_respect_manual_moves(office_server, m
         page.clock.set_system_time("2026-12-07T13:30:00")
         page.clock.run_for(30000)
         expect(actor).to_have_attribute("data-activity", "Desk time")
-        assert actor.evaluate("el => [el.style.getPropertyValue('--x'), el.style.getPropertyValue('--y')]") == home
+        expect(actor).to_have_attribute("data-using", "computer")
         actor.click()
         page.locator('#of-card [data-go="lounge"]').click()
         expect(page.locator(f'[data-spot="lounge"] .of-mate[data-id="{ana}"]')).to_have_count(1)
@@ -332,9 +331,9 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
             expect(page.locator(f'.of-mate[data-id="{ben}"]')).to_have_attribute("data-using", "computer-right")
             expect(page.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-using", "computer")
         decor = a.locator("#of-scene-cafe .of-decor")
-        for season, symbol in [("christmas", "🎄"), ("newyear", "🎆")]:
-            a.evaluate("season => document.documentElement.dataset.season = season", season)
-            assert symbol in decor.evaluate("el => getComputedStyle(el, '::before').content")
+        for season, layer in [("christmas", "winter"), ("newyear", "newyear")]:
+            a.evaluate("season => Object.assign(document.documentElement.dataset, {season, seasonArtwork:'1'})", season)
+            expect(decor.locator(f".{layer}-decor")).to_be_visible()
         expect(a.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-item", "computer")
         assert a.request.post(origin + "/office/move", data={"spot": "pantry"}, headers={"Origin": origin}).status == 400
         a.get_by_role("button", name="Work at the middle laptop").tap()
@@ -347,6 +346,261 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
             assert left["x"] + left["width"] < middle["x"]
         if os.getenv("CSS_CAFE_SHOT"):
             a.locator("#of-scene-cafe .of-map").screenshot(path=os.environ["CSS_CAFE_SHOT"])
+        browser.close()
+
+
+def test_bat_works_at_the_keyboard_and_drinks_at_the_machine(office_server, monkeypatch):
+    from pathlib import Path
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies, (_, ben) = office_server
+    floor = of.floor
+    monkeypatch.setattr(of, "floor", lambda conn: [
+        dict(person, kind="bat", stage=3) if person["id"] == ben else person for person in floor(conn)
+    ])
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                      has_touch=True, reduced_motion="reduce")
+        context.add_cookies([cookies[1]])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.route("**/appearance/current", lambda route: route.abort())
+        page.goto(origin + "/office")
+        page.evaluate("Object.assign(document.documentElement.dataset,{season:'christmas',seasonArtwork:'1'})")
+        sprite = page.locator(".of-mate.me")
+        expect(sprite).to_have_attribute("data-state", "here")
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        shot_dir = os.getenv("CSS_FLOOR_SCENE_SHOTS")
+
+        def capture(name, target):
+            if shot_dir:
+                if name in ("leave", "field"):
+                    target.screenshot(path=str(Path(shot_dir) / (name + ".png")))
+                else:
+                    # Pan the full-screen camera to the active station.
+                    sprite.evaluate("el => el.scrollIntoView({block:'center',inline:'center'})")
+                    bounds = sprite.bounding_box()
+                    clip = {"x": 0, "y": max(55, min(484, bounds["y"] - 100)), "width": 390, "height": 360}
+                    page.screenshot(path=str(Path(shot_dir) / (name + ".png")), clip=clip,
+                                    style=".of-mate .of-name { visibility:hidden }")
+
+        for scene in ("leave", "field"):
+            page.locator(f'#of-tabs [data-scene="{scene}"]').click()
+            panel = page.locator(f"#of-scene-{scene} .of-map")
+            expect(panel.locator(".winter-decor")).to_be_visible()
+            page.locator("#of-expand").click()
+            capture(scene, panel)
+            page.locator("#of-exit").click()
+        page.locator('#of-tabs [data-scene="office"]').click()
+        page.locator("#of-expand").click()
+        for _ in range(3):
+            page.locator('[data-scale="up"]').click()
+        page.locator('#of-scene-office [data-item="computer"].of-item').click()
+        expect(sprite).to_have_attribute("data-using", "computer")
+        expect(sprite.locator(".av-face-front")).to_be_hidden()
+        expect(sprite.locator(".av-bat-typing")).to_be_visible()
+        capture("computer", page.locator("#of-scene-office .of-map"))
+        time.sleep(.3)  # Separate the two independent taps beyond the server move throttle.
+        page.emulate_media(reduced_motion="no-preference")
+        page.locator('#of-scene-office [data-item="coffee"].of-item').click()
+        expect(sprite).to_have_attribute("data-using", "coffee", timeout=10000)
+        mug = sprite.locator(".of-mug")
+        expect(mug).to_be_visible()
+        def set_coffee_frame(milliseconds):
+            sprite.evaluate("""(el, milliseconds) => {
+                for (const animation of el.getAnimations({subtree:true})) {
+                    animation.pause();
+                    animation.currentTime = milliseconds;
+                }
+            }""", milliseconds)
+
+        set_coffee_frame(1800)
+        pouring = mug.bounding_box()
+        capture("pour", page.locator("#of-scene-office .of-map"))
+        set_coffee_frame(4800)
+        sipping = mug.bounding_box()
+        assert sipping["x"] < pouring["x"]
+        capture("sip", page.locator("#of-scene-office .of-map"))
+        page.emulate_media(reduced_motion="reduce")
+        page.locator('#of-scene-office [data-item="computer"].of-item').click()
+        expect(sprite).to_have_attribute("data-using", "computer")
+        expect(mug).to_be_hidden()
+        assert not errors
+        browser.close()
+
+
+@pytest.mark.parametrize("scene,kind,item,pose,art", [
+    ("office", "cat", "computer", "type", ".of-type-paws"),
+    ("office", "plant", "computer", "type", ".of-shoot"),
+    ("cafe", "cat", "sofa", "sofa", ".of-book"),
+    ("field", "dog", "computer", "survey", ".of-survey-sheet"),
+    ("leave", "rabbit", "chair", "lookout", ".of-binoculars"),
+])
+def test_companion_uses_equipment_in_its_setting(office_server, monkeypatch, scene, kind, item, pose, art):
+    from pathlib import Path
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, (_, uid) = office_server
+    floor = of.floor
+    monkeypatch.setattr(of, "floor", lambda conn: [
+        dict(p, kind=kind, stage=3) if p["id"] == uid else p for p in floor(conn)
+    ])
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {uid:"wfh" if scene == "cafe" else scene})
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(viewport={"width":390, "height":844}, has_touch=True,
+                                      is_mobile=True, reduced_motion="reduce")
+        context.add_cookies([cookies[1]])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.route("**/appearance/current", lambda route: route.abort())
+        page.goto(origin + "/office")
+        sprite = page.locator(".of-mate.me")
+        panel = page.locator(f"#of-scene-{scene} .of-map")
+        expect(sprite).to_have_attribute("data-state", "here")
+        page.locator("#of-expand").tap()
+        shots = os.getenv("CSS_FLOOR_SCENE_SHOTS")
+        for theme, layer in [("halloween", "autumn-decor"), ("newyear", "newyear-decor")]:
+            page.evaluate("s => Object.assign(document.documentElement.dataset,{season:s,seasonArtwork:'1'})", theme)
+            expect(panel.locator("." + layer)).to_be_visible()
+            expect(panel.locator(".winter-decor")).to_be_hidden()
+            if shots:
+                panel.screenshot(path=str(Path(shots) / f"{scene}-{theme}.png"))
+        if scene in ("field", "leave"):
+            station = panel.locator('.of-item[data-item="coffee"]')
+            page.evaluate("document.documentElement.dataset.season='christmas'")
+            expect(station.locator(".of-christmas-drinks")).to_be_visible()
+            expect(station.locator(".of-flask-table")).to_be_hidden()
+            if shots:
+                for _ in range(2):
+                    page.locator('[data-scale="up"]').tap()
+                station.evaluate("el => el.scrollIntoView({block:'center',inline:'center'})")
+                page.screenshot(path=str(Path(shots) / f"{scene}-christmas-drinks.png"))
+                page.locator('[data-scale="fit"]').tap()
+        page.evaluate("document.documentElement.dataset.seasonArtwork='0'")
+        expect(panel.locator(".of-decor")).to_be_hidden()
+        if scene in ("field", "leave"):
+            expect(station.locator(".of-flask-table")).to_be_visible()
+            expect(station.locator(".of-christmas-drinks")).to_be_hidden()
+        for _ in range(3):
+            page.locator('[data-scale="up"]').tap()
+        panel.locator(f'.of-item[data-item="{item}"]').tap()
+        expect(sprite).to_have_attribute("data-pose", pose)
+        if pose == "type":
+            expect(panel.locator(".of-live-screen:visible")).to_have_count(1)
+        expect(sprite.locator(art).first).to_be_visible()
+        assert not sprite.locator(".of-equipment").evaluate("el => el.getAnimations({subtree:true}).length")
+        if shots:
+            sprite.evaluate("el => el.scrollIntoView({block:'center',inline:'center'})")
+            bounds = sprite.bounding_box()
+            page.screenshot(path=str(Path(shots) / f"{kind}-{pose}.png"),
+                            clip={"x":0,"y":max(56,min(484,bounds["y"]-110)),"width":390,"height":360},
+                            style=".of-mate .of-name { visibility:hidden }")
+        time.sleep(.3)  # The server throttles consecutive taps on furniture.
+        panel.locator('.of-item[data-item="coffee"]').tap()
+        expect(sprite).to_have_attribute("data-pose", "coffee")
+        expect(sprite.locator(art).first).to_be_hidden()
+        expect(panel.locator(".of-live-screen:visible")).to_have_count(0)
+        expect(sprite.locator(".of-mug")).to_be_visible()
+        if kind == "plant":
+            page.emulate_media(reduced_motion="no-preference")
+            expect(sprite.locator(".of-mug")).to_have_css("animation-name", "of-water-pot")
+        browser.close()
+
+
+def test_beach_routine_leaves_lookout_before_wandering(office_server):
+    from playwright.sync_api import expect, sync_playwright
+
+    origin, cookies, _ = office_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(viewport={"width": 390, "height": 844})
+        context.add_cookies([cookies[0]])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.clock.install()
+        page.goto(origin + "/office")
+        actor = page.locator("#of-scene-leave .me")
+        expect(actor).to_have_attribute("data-state", "here")
+        page.evaluate("Math.random = () => .1")
+        actor.evaluate("""el => {
+            window.beachPoses = [];
+            new MutationObserver(() => window.beachPoses.push(el.dataset.pose || 'walking'))
+              .observe(el, {attributes:true, attributeFilter:['data-pose']});
+        }""")
+        page.clock.run_for(45000)
+        poses = page.evaluate("window.beachPoses")
+        first_stop = poses.index("lookout")
+        assert "walking" in poses[first_stop + 1:]
+        browser.close()
+
+
+def test_two_meeting_seats_and_a_handoff_at_the_pantry(office_server, monkeypatch):
+    from pathlib import Path
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, (ana, ben) = office_server
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {})
+    shots = os.getenv("CSS_FLOOR_SHARED_SHOTS")
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages = []
+        for cookie in cookies:
+            context = browser.new_context(viewport={"width":390, "height":844}, has_touch=True,
+                                          is_mobile=True, reduced_motion="reduce")
+            context.add_cookies([cookie])
+            context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = context.new_page()
+            page.goto(origin + "/office")
+            expect(page.locator(".of-mate.me")).to_have_attribute("data-state", "here")
+            page.locator("#of-expand").tap()
+            pages.append(page)
+        a, b = pages
+
+        def capture(page, x, y, name):
+            for _ in range(3):
+                page.locator('[data-scale="up"]').tap()
+            page.locator("#of-scene-office .of-camera").evaluate("""(camera, point) => {
+                const map = camera.querySelector('.of-map');
+                camera.scrollTo(map.clientWidth * point[0] - camera.clientWidth / 2,
+                                map.clientHeight * point[1] - camera.clientHeight / 2);
+            }""", [x, y])
+            page.screenshot(path=str(Path(shots) / name))
+            page.locator('[data-scale="fit"]').tap()
+
+        a.get_by_role("button", name="Take the aisle-side meeting seat").tap()
+        b.get_by_role("button", name="Take the window-side meeting seat").tap()
+        for page in pages:
+            near = page.locator(f'.of-mate[data-id="{ana}"]')
+            far = page.locator(f'.of-mate[data-id="{ben}"]')
+            expect(near).to_have_attribute("data-pose", "meeting-near")
+            expect(far).to_have_attribute("data-pose", "meeting-window")
+            expect(page.locator(".of-agenda:visible")).to_have_count(2)
+            expect(near.locator(".av-face-front")).to_be_hidden()
+        if shots:
+            capture(a, .24, .23, "meeting.png")
+        time.sleep(.3)  # Allow another intentional furniture tap.
+        coffee = '#of-scene-office .of-item[data-item="coffee"]'
+        a.locator(coffee).tap()
+        expect(b.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-using", "coffee")
+        b.locator(coffee).tap()
+        for page in pages:
+            waiting = page.locator(f'.of-mate[data-id="{ben}"]')
+            expect(waiting).to_have_attribute("data-using", "coffee-line")
+            expect(waiting.locator(".of-mug")).to_be_hidden()
+            expect(page.locator(f'.of-mate[data-id="{ana}"] .of-mug')).to_be_visible()
+        if shots:
+            capture(b, .82, .8, "pantry.png")
+        # Let the actual pour finish. Both viewers see the same handoff and clear exit.
+        for page in pages:
+            expect(page.locator(f'.of-mate[data-id="{ben}"]')).to_have_attribute("data-using", "coffee", timeout=18000)
+            former = page.locator(f'.of-mate[data-id="{ana}"]')
+            expect(former.locator(".of-mug")).to_be_hidden()
+            assert former.evaluate("el => el.style.getPropertyValue('--x')") == "92%"
         browser.close()
 
 

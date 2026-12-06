@@ -246,6 +246,56 @@ def test_coffee_finishes_without_releasing_a_newer_seat(monkeypatch):
     assert of.moved_items() == {1: "sofa"}
 
 
+@pytest.mark.parametrize("scene", of.COFFEE_SPACES)
+def test_coffee_wait_is_shared_and_only_advances_in_its_scene(monkeypatch, scene):
+    callbacks = []
+    class Timers:
+        def call_later(self, delay, callback):
+            callbacks.append(callback)
+
+    monkeypatch.setattr(of.asyncio, "get_running_loop", Timers)
+    tabs = [of.join(uid) for uid in (1, 1, 2, 3)]
+    other = "cafe" if scene == "office" else "office"
+    assert of.move(4, "", scene=other, item="coffee") is None
+    assert of.move(1, "", scene=scene, item="coffee") is None
+    assert of.move(2, "", scene=scene, item="coffee") is None
+    assert of.move(2, "", scene=scene, item="coffee") is None
+    assert of.move(3, "", scene=scene, item="coffee-line") == "spot"
+    assert of.move(3, "", scene=scene, item="coffee") == "line_full"
+    wait, exit_point = of.COFFEE_SPACES[scene]
+    assert tuple(of.moved_points()[2].values()) == wait
+    assert len(callbacks) == 2
+    of.leave(1, tabs[0])
+    assert of.moved_items()[2] == "coffee-line"
+    of.leave(1, tabs[1])
+    assert of.moved_items() == {2:"coffee", 4:"coffee"}
+    assert tuple(of.moved_points()[1].values()) == exit_point
+    callbacks[1]()  # The disconnected visitor's timer cannot clear the next visitor.
+    assert of.moved_items()[2] == "coffee"
+    callbacks[2]()
+    assert of.moved_items() == {4:"coffee"}
+
+
+def test_waiter_can_leave_without_losing_another_seat(monkeypatch):
+    now = [100.]
+    monkeypatch.setattr(of, "_now", lambda: now[0])
+    async def visit():
+        assert of.move(1, "", item="coffee") is None
+        assert of.move(2, "", item="coffee") is None
+        third = of.join(3)
+        assert of.move(3, "conference") is None
+        assert of.move(4, "conference") is None
+        now[0] += 1
+        assert of.move(4, "", item="coffee") == "line_full"
+        assert of.move(2, "", item="sofa") is None
+        assert of.move(1, "desks", {"x":50,"y":62}) is None
+        assert of.moved_items() == {2:"sofa", 3:"chair", 4:"chair-window"}
+        of.leave(3, third)
+        assert of.move(5, "conference") is None
+        assert of.moved_items()[5] == "chair"
+    of.asyncio.run(visit())
+
+
 def test_pickup_requires_office_destination_and_each_lantern_counts_once(viewer, monkeypatch):
     assert viewer.post("/office/skin", json={"equipped": True}).status_code == 409
     assert viewer.post("/office/parol", json={"parol": "gold"}).status_code == 409

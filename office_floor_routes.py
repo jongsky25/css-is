@@ -13,6 +13,7 @@ import tzutil as tz
 
 _ERRORS = {"empty": "Type something first.", "too_fast": "A moment, please.",
            "self": "You cannot poke yourself.", "kind": "Unknown action.", "unknown": "That person is not on the floor.",
+           "line_full": "Someone is already waiting here. Try again in a moment.",
            "occupied": "Someone is already using that item.", "spot": "Choose a place in your reported setting."}
 
 

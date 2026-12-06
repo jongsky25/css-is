@@ -17,12 +17,12 @@
   <g class="av-ear-r"><path d="M65 {{ hy-12 }}Q64 {{ hy-ear-26 }} 76 {{ hy-ear-25 }}Q{{ 92 if s>=4 else 87 }} {{ hy-ear-22 }} 77 {{ hy-13 }}Z" fill="url(#avg-rabbit)" stroke="#9c8b80" stroke-width="1.5"/><path d="M70 {{ hy-19 }}Q70 {{ hy-ear-18 }} 76 {{ hy-ear-18 }}Q82 {{ hy-ear-16 }} 74 {{ hy-19 }}Z" fill="#e8b3bd"/></g>
   <path d="M38 {{ hy-4 }}Q38 {{ hy-25 }} 60 {{ hy-24 }}Q82 {{ hy-25 }} 82 {{ hy-4 }}Q91 {{ hy+12 }} 76 {{ hy+19 }}Q60 {{ hy+28 }} 44 {{ hy+19 }}Q29 {{ hy+12 }} 38 {{ hy-4 }}Z" fill="url(#avg-rabbit)" stroke="#9c8b80" stroke-width="1.5"/>
   <path d="M44 {{ hy-14 }}Q49 {{ hy-20 }} 55 {{ hy-18 }}" fill="none" stroke="#fff9ee" stroke-width="3" stroke-linecap="round"/>
-  {{ _eye(48,hy,4.8 if s<3 else 4.2,"#6b5553","#efe5d7") }}{{ _eye(72,hy,4.8 if s<3 else 4.2,"#6b5553","#efe5d7") }}
+  <g class="av-face-front">{{ _eye(48,hy,4.8 if s<3 else 4.2,"#6b5553","#efe5d7") }}{{ _eye(72,hy,4.8 if s<3 else 4.2,"#6b5553","#efe5d7") }}
   <ellipse cx="49" cy="{{ hy+12 }}" rx="10" ry="7" fill="#fff8ee"/><ellipse cx="71" cy="{{ hy+12 }}" rx="10" ry="7" fill="#fff8ee"/>
   <path d="M56 {{ hy+8 }}Q60 {{ hy+5 }} 64 {{ hy+8 }}L60 {{ hy+12 }}Z" fill="#cd8998"/><path d="M60 {{ hy+12 }}v3q-4 4-8 0m8 0q4 4 8 0" stroke="#8c7168" stroke-width="1.2" fill="none"/>
   {% if s>=3 %}<path d="M57 {{ hy+18 }}h6v5h-6Z" fill="#fff" stroke="#c5b4a4" stroke-width=".8"/><path d="M60 {{ hy+18 }}v4" stroke="#c5b4a4" stroke-width=".8"/>{% endif %}
   {% if s>=4 %}<path d="M40 {{ hy+9 }}l-10-2m10 7-10 2m50-7 10-2m-10 7 10 2" stroke="#a98c7d" stroke-width="1"/>{% endif %}
-  <g class="av-anchor-head" data-anchor="head" transform="translate(60 {{ hy-23 }})">{{ _wear(preferences,'head') }}</g>{{ _accessory(m,60,hy-23,0.85,costume=costume) }}
+  </g><g class="av-anchor-head" data-anchor="head" transform="translate(60 {{ hy-23 }})">{{ _wear(preferences,'head') }}</g>{{ _accessory(m,60,hy-23,0.85,costume=costume) }}
  </g>
  {{ costume_front("rabbit",s,costume,scaled=true) }}{{ _regalia(s,60,99,0.8) }}
  <g class="av-anchor-neck" data-anchor="neck" transform="translate(60 99)">{{ _wear(preferences,'neck') }}</g>

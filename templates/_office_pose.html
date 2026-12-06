@@ -1,0 +1,63 @@
+{# The equipment follows the 120 × 140 coordinate system of the companion art.
+   Keep it on the floor so wardrobe, profile and directory portraits stay independent. #}
+{% macro equipment(kind, stage, scene) %}
+{% set paws = kind in ('cat','dog','rabbit') %}
+{% set plant = avatar_family(kind) == 'plant' %}
+{% set fur, edge = {'cat':('#efa963','#8d603c'), 'dog':('#dba361','#815e3e'), 'rabbit':('#efe5d7','#958579')}.get(kind, ('','')) %}
+<svg class="of-equipment" viewBox="0 0 120 140" aria-hidden="true" focusable="false" stroke-linecap="round" stroke-linejoin="round">
+{% if paws %}
+  {% set scale = 0.64 + (stage-1)*0.073 %}
+  <g transform="translate(60 97) scale({{ scale }}) translate(-60 -97)" fill="{{ fur }}" stroke="{{ edge }}" stroke-width="1.7">
+    <g class="of-type-paws">
+      {% for x,side in [(44,-1),(76,1)] %}<g transform="translate({{ x }} 96) scale({{ side }} 1)">
+        <g class="of-key-{{ loop.index }}"><path d="M-3 6q3 2 6-1l7-10q5-2 6-7 0-5-5-5-5 0-6 5L-2-2q-5 5-1 8Z"/>
+        <path d="M10-13l1-2m3 3 1-2" fill="none"/></g>
+      </g>{% endfor %}
+    </g>
+    <g class="of-hold-paw"><path d="M68 94q3-6 8-2l13-8q3-6 8-5 7 1 4 7-2 4-9 4l-15 11q-9 3-9-7Z"/>
+      <path d="M96 82l3-1m-2 4 3-1" fill="none"/></g>
+    <g class="of-folded-paws"><ellipse cx="48" cy="110" rx="10" ry="7" transform="rotate(-18 48 110)"/>
+      <ellipse cx="72" cy="110" rx="10" ry="7" transform="rotate(18 72 110)"/>
+      <path d="M42 110l-1 3m5-3-1 4m28-4 1 4m3-4 1 3" fill="none"/></g>
+  </g>
+{% elif plant %}
+  <g fill="#69a05d" stroke="#416947" stroke-width="1.5">
+    {% for x,side in [(54,-1),(66,1)] %}<g transform="translate({{ x }} 107) scale({{ side }} 1)">
+      <g class="of-shoot of-key-{{ loop.index }}"><path d="M0 0q14-4 15-18" fill="none" stroke-width="3"/>
+        <path d="M15-15q-6-13 8-15 2 12-8 15Z"/><path d="M15-16l5-9" fill="none" stroke="#c4d894"/></g>
+    </g>{% endfor %}
+    <g class="of-cup-shoot"><path d="M62 107q11-2 17-13t12-11" fill="none" stroke-width="3"/><path d="M83 90q-1-10 10-10-1 9-10 10Z"/></g>
+    <g class="of-water-drops" fill="#9fdce2" stroke="#4d9da5" stroke-width=".8"><path d="M68 97q4 5 1 6-4 1-1-6Zm-4 5q3 4 0 5-2 0 0-5Z"/></g>
+  </g>
+{% endif %}
+{% if scene in ('office','cafe','leave') %}
+  <g class="of-book" stroke="#5c483e" stroke-linejoin="round">
+    <path d="M42 89q9-2 18 4 7-6 17-6l-1 17q-10 1-16 6-8-5-17-5Z" fill="#476e74" stroke-width="2"/>
+    <path d="M44 86q10 0 16 6 7-6 15-7v16q-9 1-15 6-7-5-16-5Z" fill="#f4e5be"/>
+    <path d="M60 92v14m-12-15 8 3m-8 2 7 3m9-6 8-3m-8 7 6-3" fill="none" stroke="#b19972"/>
+    <path class="of-book-page" d="M60 92q7-6 15-7v16q-9 1-15 6Z" fill="#fff3d7"/>
+    {% if paws %}<g fill="{{ fur }}" stroke="{{ edge }}"><ellipse cx="43" cy="98" rx="3.8" ry="5"/><ellipse cx="76" cy="97" rx="3.4" ry="4.5"/></g>{% endif %}
+  </g>
+{% endif %}
+{% if scene == 'field' %}
+  <g class="of-survey-sheet">
+    <path d="M43 86l12-3 10 3 13-3-2 17-12 3-10-3-12 3Z" fill="#ffedbc" stroke="#795b33" stroke-width="1.8"/>
+    <path d="M55 85l-1 13m12-10-2 13" fill="none" stroke="#c5a775"/>
+    <path d="M45 95l6-4 6 2 5-5 8 3" fill="none" stroke="#4d8d83" stroke-width="2"/>
+    {% if paws %}<ellipse cx="44" cy="96" rx="4" ry="5" fill="{{ fur }}" stroke="{{ edge }}"/>{% endif %}
+    <circle cx="69" cy="91" r="2" fill="#ba5341"/>
+    <g class="of-survey-pencil"><path d="M65 95l11-13 3 2-11 13-4 1Z" fill="#efb14d" stroke="#6e5438"/><path d="M65 95l3 2-4 1Z" fill="#3f4440"/></g>
+  </g>
+{% elif scene == 'leave' %}
+  {% set eyes = 95 if plant else (88 if kind in ('fish','turtle','dolphin') else 77) %}
+  <g transform="translate({{ 79 if kind in ('fish','turtle','dolphin') else 60 }} {{ eyes }})">
+    <g class="of-binoculars" stroke="#394942" stroke-width="1.5">
+      <path d="M-9 1q0 17 9 17T9 1" fill="none" stroke="#976948"/>
+      <path d="M-12-3l3-6h5l1 6h6l1-6h5l3 6 2 7h-12V0h-4v4h-12Z" fill="#577568"/>
+      {% for x in [-8,8] %}<ellipse cx="{{ x }}" cy="3" rx="6" ry="5" fill="#accacc"/><path d="M{{ x-3 }} 2l3-2" stroke="#f4eccc"/>{% endfor %}
+      {% if paws %}<g fill="{{ fur }}" stroke="{{ edge }}"><ellipse cx="-14" cy="6" rx="3.7" ry="5"/><ellipse cx="14" cy="6" rx="3.7" ry="5"/></g>{% endif %}
+    </g>
+  </g>
+{% endif %}
+</svg>
+{% endmacro %}
