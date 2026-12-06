@@ -101,6 +101,10 @@ only empty review fields and show their source text; attachments are still read 
     adding requests. Both use the existing Gemini key (owner decision Dec 5: reuse it, no
     separate paid key). Both opt-in at /admin/ai; every value must quote the email.
     Offline check on a read-only copy: 197 of 248 open emails would be read, 171 fully.
+    Attachment text (candidate 10.85, owner request Dec 6): with `intake_attach` on (opt-in at
+    /admin/ai, Gemini only), reading an attachment by OCR also sends the email's first 4,000
+    characters plus the OCR text for a full reading with quotes. The OCR text is not stored; the
+    reading is reused for the same file content unless read again.
 
 ### Stage 6 — Learn and measure — live in 10.83
 

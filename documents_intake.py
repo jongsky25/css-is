@@ -540,6 +540,15 @@ def extract(conn,user,item_id,revision,adapter=None,force=False,fill_empty=False
             if field.endswith('_confirmed'): draft[field]=''
         conn.execute('UPDATE document_intake SET draft_json=? WHERE id=?',(json.dumps(draft),item_id))
         event(conn,None,user,'intake_read',{'intake_id':item_id})
+    if item['email_id']:
+        # Optional AI reading of the email with this attachment's OCR text (`intake_attach`, opt-in).
+        # The text is passed once and never stored; an AI problem never undoes the OCR result.
+        import documents_intake_ai as intake_ai
+        try:
+            fresh=get(conn,user,item_id)
+            intake_ai.read_attachment(conn,fresh['email'],fresh,result.get('understanding_text',''),user,force=force)
+        except Exception:
+            if conn.in_transaction: conn.rollback()
     return get(conn,user,item_id)
 
 
