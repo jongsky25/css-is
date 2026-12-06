@@ -13,7 +13,7 @@ import tzutil as tz
 
 _ERRORS = {"empty": "Type something first.", "too_fast": "A moment, please.",
            "self": "You cannot poke yourself.", "kind": "Unknown action.", "unknown": "That person is not on the floor.",
-           "spot": "Unknown place."}
+           "occupied": "Someone is already using that item.", "spot": "Choose a place in your reported setting."}
 
 
 def make_router(templates, get_conn):
@@ -29,6 +29,26 @@ def make_router(templates, get_conn):
         except ValueError:
             return {}
 
+    def report_settings(conn, user):
+        day = tz.today_local()
+        statuses = st.colleague_status_for(conn, user, day)
+        uid = user["id"]
+        if uid not in statuses:
+            own = st._basic_status_rows(conn, day).get(uid)
+            if own:
+                statuses = {**statuses, uid: own[1]}
+        return statuses
+
+    @router.get("/office/settings")
+    def office_settings(request: Request):
+        conn = get_conn()
+        try:
+            statuses = report_settings(conn, request.state.user)
+            return JSONResponse({uid: of.assigned_scene(status) for uid, status in statuses.items()},
+                                headers={"Cache-Control": "no-store"})
+        finally:
+            conn.close()
+
     @router.get("/office", response_class=HTMLResponse)
     def office_page(request: Request):
         conn = get_conn()
@@ -36,7 +56,7 @@ def make_router(templates, get_conn):
             people = of.floor(conn)
             uid = request.state.user["id"]
             try:
-                statuses = st.colleague_status_for(conn, request.state.user, tz.today_local())
+                statuses = report_settings(conn, request.state.user)
             except Exception:                 # noqa: BLE001 — no status means everyone stays at their desk
                 statuses = {}
             extras = of.today_extras(conn, uid, tz.now_local())
@@ -45,7 +65,8 @@ def make_router(templates, get_conn):
             conn.close()
         return templates.TemplateResponse(request, "office_floor.html", {
             "nav_active": "office", "people": people, "scenes": of.scenes(people),
-            "room": extras["room"], "spot_labels": of.SPOT_LABELS, "move_spots": of.MOVE_SPOTS,
+            "items": of.ITEMS, "item_labels": of.ITEM_LABELS,
+            "home_scene": of.assigned_scene(statuses.get(uid)), "room": extras["room"], "spot_labels": of.SPOT_LABELS, "move_spots": of.MOVE_SPOTS,
             "me": uid, "presence": of.presence(), "presets": of.PRESETS, "max_text": of.MAX_TEXT},
             headers={"Cache-Control": "no-store"})
 
@@ -56,7 +77,7 @@ def make_router(templates, get_conn):
         async def stream():
             q = of.join(uid)
             try:
-                yield f"data: {json.dumps({'type': 'snapshot', 'presence': of.presence(), 'spots': of.moved(), 'points': of.moved_points()})}\n\n"
+                yield f"data: {json.dumps({'type': 'snapshot', 'presence': of.presence(), 'spots': of.moved(), 'points': of.moved_points(), 'items': of.moved_items()})}\n\n"
                 while True:
                     if await request.is_disconnected():
                         break
@@ -102,7 +123,17 @@ def make_router(templates, get_conn):
     @router.post("/office/move")
     async def office_move(request: Request):
         data = await _json(request)
-        err = of.move(request.state.user["id"], str(data.get("spot") or ""), data.get("point"))
+        user = request.state.user
+        conn = get_conn()
+        try:
+            statuses = report_settings(conn, user)
+        finally:
+            conn.close()
+        scene = of.assigned_scene(statuses.get(user["id"]))
+        if data.get("scene", scene) != scene:
+            return JSONResponse({"error": "Your reported setting changed. Refresh the floor."}, status_code=409)
+        err = of.move(user["id"], str(data.get("spot") or ""), data.get("point"),
+                      scene=scene, item=data.get("item"))
         if err:
             return JSONResponse({"ok": False, "error": _ERRORS.get(err, err)}, status_code=400 if err != "too_fast" else 429)
         return JSONResponse({"ok": True})

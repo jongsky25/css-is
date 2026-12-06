@@ -1,4 +1,4 @@
-// Virtual office (/office): three scenes, live presence, walking companions, pokes and
+// Virtual office (/office): work settings, live presence, walking companions, pokes and
 // chat bubbles. Nothing here is stored: bubbles and walks exist only in open pages.
 // Each page walks the companions itself, so the server never streams positions.
 (function () {
@@ -104,16 +104,6 @@
     if (room.classList.contains("zoomed")) centerCamera();
   }
   tabs.forEach(t => t.addEventListener("click", () => showScene(t.dataset.scene)));
-  const screenPin = room.querySelector(".of-call-pin");
-  screenPin.hidden = false;
-  screenPin.addEventListener("click", () => {
-    closeViewer();
-    setList(true);
-    const screen = room.querySelector(".of-zone-screen");
-    screen.scrollIntoView({block:"center"});
-    (screen.querySelector(".of-mate") || list).focus({preventScroll:true});
-  });
-
   // Distances are percentages of map width; each gait has its own ground speed and step time.
   function gait(el) {
     const w = el.querySelector(".avwrap");
@@ -250,7 +240,7 @@
   }
   setInterval(tick, 600);
 
-  function goTo(id, spot, automatic = false, goal = null) {
+  function goTo(id, spot, automatic = false, goal = null, item = null) {
     const el = mate(id);
     const actor = actors.get(el);
     if (!actor || !actor.world.areas[spot]) return;
@@ -272,6 +262,7 @@
     }
     const destination = goal || actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
     travel(el,destination, () => {
+      if (item && el.dataset.item === item) el.dataset.using = item;
       if (!automatic || spot === "desks") return;
       // Face a neighbour during breaks without inventing messages on their behalf.
       const neighbour = Array.from(actors.entries()).find(([other,b]) =>
@@ -285,14 +276,31 @@
     });
   }
 
-  function floorMove(id, spot, point) {
+  function floorMove(id, spot, point, item) {
     const actor = actors.get(mate(id));
-    if (!point || !actor) { goTo(id,spot); return; }
+    if (!actor || !actor.world.areas[spot]) return;
+    clearItem(id);
+    if (!point) { goTo(id,spot); return; }
     const nearest = actor.world.nearest(point);
-    goTo(id,spot,false,actor.world.clear(nearest,point) ? point : nearest);
+    if (item) mate(id).dataset.item = item;
+    goTo(id,spot,false,actor.world.clear(nearest,point) ? point : nearest,item);
+    if (item) actor.manualUntil = Infinity;
+  }
+
+  function clearItem(id) {
+    const el = mate(id);
+    if (!el || !el.dataset.item) return;
+    delete el.dataset.item;
+    delete el.dataset.using;
+    actors.get(el).manualUntil = 0;
   }
 
   room.addEventListener("click", e => {
+    const item = e.target.closest("button.of-item");
+    if (item && item.closest(".of-map").contains(mate(me))) {
+      post("/office/move", {scene:room.dataset.scene, item:item.dataset.item});
+      return;
+    }
     const map = e.target.closest(".of-map");
     const el = mate(me);
     const actor = actors.get(el);
@@ -319,7 +327,7 @@
   function visit(fromId,toId,icon,done) {
     const el = mate(fromId), receiver = mate(toId);
     const a = actors.get(el), b = actors.get(receiver);
-    if (!a || !b || !walks(el) || still() || !onMap(el) || a.world !== b.world) { done(); return; }
+    if (!a || !b || !walks(el) || still() || !onMap(el) || a.world !== b.world || el.dataset.item || receiver.dataset.item) { done(); return; }
     const home = a.world.nearest(a.position);
     const target = b.world.nearest(b.position);
     const beside = b.world.nearest(a.position,target.neighbours);
@@ -376,8 +384,9 @@
       room.querySelectorAll(".of-mate").forEach((d) => {
         d.dataset.state = ev.presence[d.dataset.id] || "offline";
         if (actors.has(d)) {
+          clearItem(d.dataset.id);
           const spot = (ev.spots || {})[d.dataset.id];
-          if (spot) floorMove(d.dataset.id, spot, ev.points?.[d.dataset.id]);
+          if (spot) floorMove(d.dataset.id, spot, ev.points?.[d.dataset.id], ev.items?.[d.dataset.id]);
           else if (d.dataset.state === "offline") setState(d.dataset.id, "offline");
         }
       });
@@ -388,7 +397,9 @@
     } else if (ev.type === "say") {
       bubble(ev.from, ev.text);
     } else if (ev.type === "move") {
-      floorMove(ev.id, ev.spot, ev.point);
+      floorMove(ev.id, ev.spot, ev.point, ev.item);
+    } else if (ev.type === "release") {
+      clearItem(ev.id);
     } else if (ev.type === "poke") {
       const kind = NUDGE[ev.kind] ? ev.kind : "poke";
       visit(ev.from, ev.to, NUDGE[kind].icon, () => {
@@ -409,6 +420,20 @@
     es.onmessage = (m) => { try { onEvent(JSON.parse(m.data)); } catch (e) { /* ignore a bad frame */ } };
   }
   connect();
+  // Reconcile the scoped roster when a work report changes while the floor is open.
+  async function refreshSettings() {
+    if (document.hidden) return;
+    try {
+      const response = await fetch("/office/settings");
+      if (!response.ok) return;
+      const settings = await response.json();
+      if (Array.from(room.querySelectorAll(".of-mate")).some(el =>
+        (settings[el.dataset.id] || "office") !== el.closest(".of-scene").dataset.scene)) {
+        location.reload();
+      }
+    } catch { /* Recheck when the connection returns. */ }
+  }
+  setInterval(refreshSettings, 60000);
   // Presence follows the page: drop the stream while the tab is hidden, reopen on return.
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { if (es) { es.close(); es = null; } }
@@ -449,7 +474,7 @@
   const go = document.getElementById("of-card-go");
   let target = null;
   const WHERE = { desks: "At the desks", conference: "In the conference room", pantry: "In the pantry",
-                  lounge: "In the lounge", screen: "On the video call", site: "At the field site", beach: "At the beach" };
+                  lounge: "In the lounge", screen: "On the video call", site: "At the field site", beach: "At the beach", cafe: "At the café" };
   room.addEventListener("click", (e) => {
     const d = e.target.closest(".of-mate");
     if (!d || !card) return;

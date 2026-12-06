@@ -4,7 +4,7 @@ global.window = global;
 require("../../static/js/office_terrain.js");
 const {Terrain, distance} = window.OfficeTerrain;
 
-for (const setting of ["office", "field", "leave"]) {
+for (const setting of ["office", "field", "leave", "cafe"]) {
   const world = new Terrain(setting);
   for (let i = 0; i < world.cells.length; i += 5) {
     for (let j = 1; j < world.cells.length; j += 7) {
