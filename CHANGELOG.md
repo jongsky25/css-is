@@ -1,4 +1,4 @@
-## 10.84 — December 6, 2026
+## 10.85 — December 6, 2026
 
 - The Office floor follows the selected seasonal theme, places remote coworkers in the Neighborhood Café, and shares furniture activities within each reported setting.
 
