@@ -1,3 +1,7 @@
+## 10.88 — December 6, 2026
+
+- Companions read on sofas, mark survey maps and watch seabirds through binoculars. Potted companions water their soil. Halloween and New Year displays are specific to each setting.
+
 ## 10.87 — December 6, 2026
 
 - Office companions sit at individual computers and pour and sip coffee at the pantry. Christmas decorations follow the beach lookout, field hut, office windows and café shelves.

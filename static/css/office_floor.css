@@ -186,7 +186,7 @@ html:has(#of-viewer[open]) { overflow:hidden; }
   background:radial-gradient(ellipse at center,#59826a 31%,#345540 34%,#83552e 39%,transparent 42%) left center / 33.333% 100% repeat-x;
 }
 
-.map-mode .of-scene-cafe .of-mate[data-using^="computer"] .of-name {
+.map-mode .of-scene-cafe .of-mate[data-pose="type"] .of-name {
   --doing:"Working";
   box-sizing:border-box; max-width:13cqw; padding:.15rem .2rem;
 }
@@ -194,11 +194,9 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 /* Seasonal illustrations follow the map, including inside the full-screen camera. */
 .map-mode svg.of-decor { display:block; position:absolute; pointer-events:none; inset:0; width:100%; height:100%; }
 .of-decor > g { display:none; }
-[data-season="christmas"] .winter-decor,
-[data-season="halloween"] .of-decor > g:has(.autumn-decor),
-[data-season="newyear"] .of-decor > g:has(.newyear-decor) { display:block; }
-.autumn-decor,.newyear-decor { display:none; }
-[data-season="halloween"] .autumn-decor,[data-season="newyear"] .newyear-decor { display:inline; }
+[data-season="christmas"] .of-decor > .winter-decor,
+[data-season="halloween"] .of-decor > .autumn-decor,
+[data-season="newyear"] .of-decor > .newyear-decor { display:inline; }
 [data-season-artwork="0"] .map-mode svg.of-decor { display:none; }
 .map-mode :is(.of-scene-field,.of-scene-leave) .of-item {
   width:10%; padding:0; transform:translate(-50%,-82%); line-height:0;
@@ -211,20 +209,20 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 }
 .map-mode .of-mate[data-using] .of-name { top:104%; }
 .map-mode .of-mate[data-using] .avstage { animation:none; }
-.map-mode .of-mate[data-using^="computer"] .of-seat,
+.map-mode .of-mate[data-pose="type"] .of-seat,
 .map-mode .of-mate[data-using="chair"] .of-seat,
 .map-mode .of-mate[data-using="sofa"] .of-seat { transform:translateY(3%) scaleY(.94); }
 .of-mug,.of-seat-back { display:none; }
-.map-mode .of-mate[data-using^="computer"] .of-seat-back {
+.map-mode .of-mate[data-pose="type"] .of-seat-back {
   display:block; position:absolute; left:35%; bottom:7%; width:30%; height:14%;
   background:linear-gradient(#91a46b,#566d42 65%,#415737); border:.27cqw solid #4a452e;
   border-radius:25% 25% 35% 35%; box-shadow:inset 0 .3cqw #b4bd80;
 }
-.map-mode .of-mate[data-using^="computer"] .av-head { animation:of-read-screen 3.2s ease-in-out infinite; transform-origin:center; transform-box:fill-box; }
-.map-mode .of-mate[data-using^="computer"] :is(.av-wing-l,.av-wing-r,.av-paws) {
+.map-mode .of-mate[data-pose="type"] .av-head { animation:of-read-screen 3.2s ease-in-out infinite; transform-origin:center; transform-box:fill-box; }
+.map-mode .of-mate[data-pose="type"] :is(.av-wing-l,.av-wing-r,.av-paws) {
   animation:of-keypress .42s ease-in-out infinite alternate; transform-origin:center; transform-box:fill-box;
 }
-.map-mode .of-mate[data-using^="computer"] .av-wing-r { animation-delay:-.26s; }
+.map-mode .of-mate[data-pose="type"] .av-wing-r { animation-delay:-.26s; }
 @keyframes of-keypress { to { transform:translateY(-4px) rotate(6deg); } }
 @keyframes of-read-screen { 0%,60%,100% { transform:translateY(0); } 70%,83% { transform:translateY(2.5px) rotate(3deg); } }
 .map-mode .of-mate[data-using="coffee"] .of-mug {
@@ -246,7 +244,7 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 @keyframes of-brew-sip {
   0%,47% { transform:translate(var(--spout-x,100%),var(--spout-y,-45%)); }
   58% { transform:translate(15%,18%); }
-  70%,80% { transform:translate(-28%,-53%) rotate(-25deg); }
+  70%,80% { transform:translate(var(--sip-x,-28%),var(--sip-y,-53%)) rotate(-25deg); }
   92%,100% { transform:translate(0,0); }
 }
 .of-scene-office { --spout-x:205%; --spout-y:-120%; }
@@ -254,15 +252,14 @@ html:has(#of-viewer[open]) { overflow:hidden; }
   .map-mode .of-mate[data-using],.map-mode .of-mate[data-using] *,.map-mode .of-mate[data-using] .of-mug::before { animation:none !important; transition:none !important; }
 }
 
-.map-mode .of-mate[data-using^="computer"] .av-face-front { visibility:hidden; }
+.map-mode .of-mate[data-pose="type"] .av-face-front { visibility:hidden; }
 .map-mode .of-mate:hover,.map-mode .of-item:enabled:hover { background:transparent; }
 .map-mode .of-item:focus-visible { outline:2px solid #24684c; }
-.map-mode .of-scene-field .of-mate[data-using^="computer"] .of-seat-back { display:none; }
 
 /* The near row has painted chair backs. Repaint just the occupied back in front
    of the body, preserving the chair wheels, upholstery and seat perspective. */
-.map-mode .of-scene-office .of-mate[data-using^="computer"] { width:10.8cqw; }
-.map-mode .of-scene-office .of-mate[data-using^="computer"] .of-seat-back { display:none; }
+.map-mode .of-scene-office .of-mate[data-pose="type"] { width:10.8cqw; }
+.map-mode .of-scene-office .of-mate[data-pose="type"] .of-seat-back { display:none; }
 .of-scene-office .of-map:has([data-using^="computer"])::after {
   content:""; position:absolute; inset:0; z-index:201; pointer-events:none;
   background:var(--terrain) center / 100% 100%;
@@ -275,10 +272,10 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 .of-map:has([data-using="computer"]) { --inner-back:radial-gradient(ellipse,#000 65%,transparent 72%) 34.3% 54.2% / 4% 2.8% no-repeat; }
 .of-map:has([data-using="computer-east"]) { --east-back:radial-gradient(ellipse,#000 65%,transparent 72%) 65.5% 54.2% / 4% 2.8% no-repeat; }
 .of-map:has([data-using="computer-window"]) { --window-back:radial-gradient(ellipse,#000 65%,transparent 72%) 75.4% 54.2% / 4% 2.8% no-repeat; }
-.map-mode .of-mate[data-using^="computer"] [data-kind="bat"] :is(.av-wing-l,.av-wing-r) { display:none; }
-.map-mode .of-mate[data-using^="computer"] :is(.av-bat-typing,.av-nape) { display:inline; }
-.map-mode .of-mate[data-using^="computer"] :is(.av-key-left,.av-key-right) { animation:of-type 2.1s ease-in-out infinite; }
-.map-mode .of-mate[data-using^="computer"] .av-key-right { animation-delay:-.24s; }
+.map-mode .of-mate[data-pose="type"] [data-kind="bat"] :is(.av-wing-l,.av-wing-r) { display:none; }
+.map-mode .of-mate[data-pose="type"] :is(.av-bat-typing,.av-nape) { display:inline; }
+.map-mode .of-mate[data-pose="type"] :is(.av-key-left,.av-key-right) { animation:of-type 2.1s ease-in-out infinite; }
+.map-mode .of-mate[data-pose="type"] .av-key-right { animation-delay:-.24s; }
 @keyframes of-type { 0%,22%,45%,100% { transform:translateY(0); } 10%,33% { transform:translateY(-4px); } }
 
 .map-mode .of-mate[data-using="coffee"] [data-kind="bat"] :is(.av-face-front,.av-wing-l,.av-wing-r) { display:none; }
@@ -299,3 +296,86 @@ html:has(#of-viewer[open]) { overflow:hidden; }
   transform-box:fill-box; transform:scale(.65,.8); transform-origin:right center;
 }
 .map-mode .of-mate:is([data-using="sofa"],[data-using="chair"]) [data-kind="bat"] .av-wing-r { transform-origin:left center; }
+
+
+/* These overlays share the art frame, so a zoom or a camera pan carries the
+   pencil, paws and cup together. They are absent from the people list. */
+.of-equipment,.of-equipment :is(.of-type-paws,.of-hold-paw,.of-folded-paws,.of-book,.of-cup-shoot,.of-water-drops,.of-shoot,.of-survey-sheet,.of-binoculars) { display:none; }
+.map-mode .of-mate[data-pose] .of-equipment { display:block; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+[data-pose="type"] .of-equipment :is(.of-type-paws,.of-shoot),
+[data-pose="coffee"] .of-equipment .of-hold-paw,
+[data-pose="chair"] .of-equipment .of-folded-paws,
+[data-pose="sofa"] .of-equipment .of-book,
+[data-pose="coffee"] .of-equipment :is(.of-cup-shoot,.of-water-drops),
+[data-pose="lookout"] .of-equipment .of-binoculars,
+[data-pose="survey"] .of-equipment .of-survey-sheet { display:inline; }
+[data-pose="type"] .of-equipment :is(.of-key-1,.of-key-2) { animation:of-type 1.8s ease-in-out infinite; }
+[data-pose="type"] .of-equipment .of-key-2 { animation-delay:-.22s; }
+[data-pose="coffee"] .of-hold-paw { transform-origin:70px 94px; animation:of-reach 6.4s ease-in-out both; }
+[data-pose="survey"] .of-survey-pencil { animation:of-mark-route 4s ease-in-out infinite; }
+[data-pose="lookout"] .of-binoculars { animation:of-scan-shore 6.5s ease-in-out infinite; }
+@keyframes of-mark-route { 0%,100% { transform:translate(4px,-4px); } 30%,40% { transform:translate(-4px,0); } 65%,75% { transform:translate(-7px,2px); } }
+@keyframes of-scan-shore { 0%,100% { transform:translate(0,0); } 30%,45% { transform:translate(-3px,0) rotate(-5deg); } 70%,85% { transform:translate(3px,1px) rotate(5deg); } }
+.of-scene-leave .of-mate[data-item="chair"] { --doing:"Watching seabirds"; }
+.of-mate[data-item="coffee"]:has(.fam-plant) { --doing:"Watering the pot"; }
+.map-mode [data-pose="coffee"]:has(.fam-plant) .of-mug { animation-name:of-water-pot; }
+.map-mode [data-pose="coffee"]:has(.fam-plant) .of-mug::before { animation-name:of-fill-water; }
+@keyframes of-water-pot {
+  0%,47% { transform:translate(var(--spout-x,100%),var(--spout-y,-45%)); }
+  59% { transform:translate(65%,65%); }
+  70%,84% { transform:translate(35%,95%) rotate(-65deg); }
+  100% { transform:translate(35%,120%); }
+}
+@keyframes of-fill-water { 0%,12%,48%,100% { opacity:0; } 18%,42% { opacity:1; background:#80bdd1; } }
+.map-mode [data-pose="coffee"]:has(.fam-plant) .av-soilwet { animation:of-water-soil 6.4s both; }
+@keyframes of-water-soil { 0%,68% { opacity:0; } 85%,100% { opacity:1; } }
+
+.of-map:has([data-pose="lookout"]) .of-stowed-glasses { visibility:hidden; }
+
+.map-mode .of-scene-office .of-mate[data-pose="type"]:has(.of-type-paws) { width:9.6cqw; }
+.map-mode .of-mate[data-pose="type"]:has(.fam-plant) .of-seat { transform:translateY(-5%) scale(.91); transform-origin:50% 80%; }
+.of-mate[data-pose="sofa"] { --doing:"Reading"; }
+.of-book-page { transform-origin:60px 96px; }
+[data-pose="sofa"] .of-book-page { animation:of-turn-page 5.8s ease-in-out infinite; }
+@keyframes of-turn-page { 0%,70%,100% { transform:scaleX(1); } 89%,95% { transform:scaleX(-.92); } }
+.of-water-drops { opacity:0; animation:of-water-drops 6.4s both; }
+@keyframes of-water-drops { 0%,67%,85%,100% { opacity:0; } 72%,80% { opacity:1; } }
+.of-mate:has(:is([data-kind="fish"],[data-kind="dolphin"],[data-kind="turtle"])) { --sip-x:125%; --sip-y:20%; }
+.map-mode .of-scene-cafe .of-item[data-item^="computer"] svg { width:88%; max-height:100%; }
+
+.of-cup-shoot { transform-origin:62px 107px; }
+[data-pose="coffee"] .of-cup-shoot { animation:of-lower-cup 6.4s ease-in-out both; }
+@keyframes of-lower-cup { 0%,47% { transform:scale(1.22,1.2); } 72%,84% { transform:scale(.55,.4); } 100% { transform:scale(.72,.5); } }
+
+/* The display fits inside the lower monitor bezel painted at each workstation. */
+.of-live-screen { display:none; position:absolute; left:32%; top:46%; width:36%; height:12%;
+  border-radius:8%; background:linear-gradient(115deg,#bce5db,#63a4b3); pointer-events:none; }
+.of-live-screen::before,.of-live-screen::after { content:""; position:absolute; left:11%; height:14%; background:#38647c; }
+.of-live-screen::before { top:22%; width:65%; }
+.of-live-screen::after { top:56%; width:48%; animation:of-input-line 2.8s steps(5,end) infinite; transform-origin:left; }
+@keyframes of-input-line { 0% { transform:scaleX(.18); } 65%,100% { transform:scaleX(1); } }
+.of-map:has([data-using="computer"]) [data-item="computer"] > .of-live-screen,
+.of-map:has([data-using="computer-west"]) [data-item="computer-west"] > .of-live-screen,
+.of-map:has([data-using="computer-east"]) [data-item="computer-east"] > .of-live-screen,
+.of-map:has([data-using="computer-window"]) [data-item="computer-window"] > .of-live-screen { display:block; }
+@media (prefers-reduced-motion:reduce) { .of-live-screen::after { animation:none; } }
+
+@media (prefers-reduced-motion:no-preference) {
+  [data-season="newyear"][data-season-effects="1"] .of-lantern-hull {
+    animation:of-boat-rock 5s ease-in-out infinite alternate;
+  }
+}
+@keyframes of-boat-rock { from { transform:rotate(-2deg); } to { transform:translateY(1px) rotate(2deg); } }
+@media (prefers-reduced-motion:reduce) {
+  .map-mode [data-pose="coffee"]:has(.fam-plant) .of-mug { transform:translate(35%,95%) rotate(-55deg); }
+  .map-mode [data-pose="coffee"] .of-cup-shoot { transform:scale(.55,.4); }
+  .map-mode [data-pose="coffee"] .av-soilwet { opacity:1; }
+}
+
+/* The middle café booth curves around a low table. Bring its painted edge
+   and vase in front of the reader, leaving the book above the tabletop. */
+.of-scene-cafe .of-map:has([data-using="sofa"])::after {
+  content:""; position:absolute; inset:0; z-index:201; pointer-events:none;
+  background:var(--terrain) center / 100% 100%;
+  clip-path:polygon(7.2% 54.7%,7.6% 53.4%,9.2% 52.2%,9.8% 50.9%,11.5% 50.9%,12.2% 52.4%,13.8% 53.2%,14.4% 54.8%,14.4% 56%,13.5% 57.4%,11.9% 58.3%,9.6% 58.3%,7.7% 57.2%,7.1% 55.8%);
+}

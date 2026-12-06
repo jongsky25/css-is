@@ -61,11 +61,15 @@
 
   for (const scene of room.querySelectorAll(".of-scene")) {
     const world = new Terrain(scene.dataset.scene);
+    // Leave furniture approaches open when placing the initial standing roster.
+    const approaches = Array.from(scene.querySelectorAll(".of-item"), item => ({
+      x:Number(item.dataset.x), y:Number(item.dataset.y)
+    }));
     const sprites = scene.querySelectorAll(".of-mate:not(.tile)");
     scene.classList.toggle("crowded", sprites.length > 12);
     for (const el of sprites) {
       const area = el.parentElement.dataset.spot;
-      const goal = world.place(area, occupied(world), Number(el.dataset.id) * 79);
+      const goal = world.place(area, [...approaches, ...occupied(world)], Number(el.dataset.id) * 79);
       actors.set(el, {world, goal, area, position:goal, journey:0, nextAt:0,
                       gait:gait(el), pace:.9 + Math.random()*.2,
                       desk:area === "desks" ? goal : null, manualUntil:0});
@@ -121,8 +125,10 @@
             "computer-window":[74.3,55.5],coffee:[88.1,80.3],chair:[26,30],sofa:[22,72]},
     field:{computer:[62,76],coffee:[66.4,40],chair:[44,55]},
     leave:{coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
-    cafe:{coffee:[47,25],sofa:[8,57],computer:[38,66],"computer-middle":[52,66],"computer-right":[66,66]},
+    cafe:{coffee:[47,25],sofa:[7.1,55],computer:[38,66],"computer-middle":[52,66],"computer-right":[66,66]},
   };
+
+  const settingPoses = {field:{computer:"survey"}, leave:{chair:"lookout"}};
 
   function travel(el, goal, arrived, wandering = false, contact = null) {
     const a = actors.get(el);
@@ -265,6 +271,15 @@
         moving++;
         continue;
       }
+      // Outdoor stops share the same claim and approach as a furniture tap.
+      // Walk away after one visit before choosing another stop.
+      const stop = {site:"computer",beach:"chair"}[a.area];
+      if (el.dataset.ambient) {
+        clearAmbient(el);
+      } else if (stop && Math.random() < .23 && useAvailableStation(el,a.area,stop,true)) {
+        moving++;
+        continue;
+      }
       const goal = wanderGoal(el,a);
       if (goal) { travel(el,goal,null,true); moving++; }
       else a.nextAt = now + 2000 + Math.random()*2500;
@@ -293,11 +308,14 @@
       }
     }
     const destination = goal || actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
-    const seat = contacts[el.closest(".of-scene").dataset.scene]?.[item];
+    const scene = el.closest(".of-scene").dataset.scene;
+    const seat = contacts[scene]?.[item];
     travel(el,destination, () => {
       if (item && (el.dataset.item === item || el.dataset.ambient === item)) {
         el.classList.remove("left");
         el.dataset.using = item;
+        el.dataset.pose = settingPoses[scene]?.[item] || (item.startsWith("computer") ? "type" : item);
+        if (el.dataset.ambient && ["survey","lookout"].includes(el.dataset.pose)) actor.nextAt = Date.now() + 14000;
         if (item === "coffee" && el.dataset.ambient) {
           actor.breakTimer = setTimeout(() => {
             clearAmbient(el);
@@ -348,6 +366,7 @@
     clearTimeout(actors.get(el).breakTimer);
     delete el.dataset.ambient;
     delete el.dataset.using;
+    delete el.dataset.pose;
   }
 
   function floorMove(id, spot, point, item) {
@@ -381,6 +400,7 @@
     if (!el.dataset.item) return;
     delete el.dataset.item;
     delete el.dataset.using;
+    delete el.dataset.pose;
     actors.get(el).manualUntil = 0;
   }
 

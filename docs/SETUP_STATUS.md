@@ -5594,3 +5594,18 @@ The final terrain and item changes passed all 25 floor tests. The Christmas
 scene captures were checked at phone width with Chromium. The local WebKit
 runner lacked system libraries, so iPhone Safari acceptance remains open.
 The next review is the desk, coffee, beach and field on a physical phone.
+
+### Expanded companion activities and seasonal displays
+
+PR #688 on `floor-season-interactions` now carries candidate 10.88. Cats,
+dogs and rabbits reach for the keyboard with their paws. Plants tap keys with
+shoots and water their soil. Occupied office monitors light up. Companions can
+read on the sofa, mark a map at the field table or use binoculars at the beach
+chair. Field and beach visitors can also choose those stops during a walk.
+Halloween and New Year each have artwork drawn for the four individual maps.
+
+The floor, avatar-care and Christmas companion suites passed 78 tests. A
+separate run of floor API, preview setup and release checks passed 48 tests,
+including some of the same floor tests. Five mobile WebKit journeys passed
+with an iPhone 13 viewport. Review each scene at Fit floor, then zoom in on
+the reading, map and binocular poses. Physical phone acceptance is pending.

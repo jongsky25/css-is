@@ -429,3 +429,96 @@ def test_bat_works_at_the_keyboard_and_drinks_at_the_machine(office_server, monk
         expect(mug).to_be_hidden()
         assert not errors
         browser.close()
+
+
+@pytest.mark.parametrize("scene,kind,item,pose,art", [
+    ("office", "cat", "computer", "type", ".of-type-paws"),
+    ("office", "plant", "computer", "type", ".of-shoot"),
+    ("cafe", "cat", "sofa", "sofa", ".of-book"),
+    ("field", "dog", "computer", "survey", ".of-survey-sheet"),
+    ("leave", "rabbit", "chair", "lookout", ".of-binoculars"),
+])
+def test_companion_uses_equipment_in_its_setting(office_server, monkeypatch, scene, kind, item, pose, art):
+    from pathlib import Path
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, (_, uid) = office_server
+    floor = of.floor
+    monkeypatch.setattr(of, "floor", lambda conn: [
+        dict(p, kind=kind, stage=3) if p["id"] == uid else p for p in floor(conn)
+    ])
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {uid:"wfh" if scene == "cafe" else scene})
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(viewport={"width":390, "height":844}, has_touch=True,
+                                      is_mobile=True, reduced_motion="reduce")
+        context.add_cookies([cookies[1]])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.route("**/appearance/current", lambda route: route.abort())
+        page.goto(origin + "/office")
+        sprite = page.locator(".of-mate.me")
+        panel = page.locator(f"#of-scene-{scene} .of-map")
+        expect(sprite).to_have_attribute("data-state", "here")
+        page.locator("#of-expand").tap()
+        shots = os.getenv("CSS_FLOOR_SCENE_SHOTS")
+        for theme, layer in [("halloween", "autumn-decor"), ("newyear", "newyear-decor")]:
+            page.evaluate("s => Object.assign(document.documentElement.dataset,{season:s,seasonArtwork:'1'})", theme)
+            expect(panel.locator("." + layer)).to_be_visible()
+            expect(panel.locator(".winter-decor")).to_be_hidden()
+            if shots:
+                panel.screenshot(path=str(Path(shots) / f"{scene}-{theme}.png"))
+        page.evaluate("document.documentElement.dataset.seasonArtwork='0'")
+        expect(panel.locator(".of-decor")).to_be_hidden()
+        for _ in range(3):
+            page.locator('[data-scale="up"]').tap()
+        panel.locator(f'.of-item[data-item="{item}"]').tap()
+        expect(sprite).to_have_attribute("data-pose", pose)
+        if pose == "type":
+            expect(panel.locator(".of-live-screen:visible")).to_have_count(1)
+        expect(sprite.locator(art).first).to_be_visible()
+        assert not sprite.locator(".of-equipment").evaluate("el => el.getAnimations({subtree:true}).length")
+        if shots:
+            sprite.evaluate("el => el.scrollIntoView({block:'center',inline:'center'})")
+            bounds = sprite.bounding_box()
+            page.screenshot(path=str(Path(shots) / f"{kind}-{pose}.png"),
+                            clip={"x":0,"y":max(56,min(484,bounds["y"]-110)),"width":390,"height":360},
+                            style=".of-mate .of-name { visibility:hidden }")
+        time.sleep(.3)  # The server throttles consecutive taps on furniture.
+        panel.locator('.of-item[data-item="coffee"]').tap()
+        expect(sprite).to_have_attribute("data-pose", "coffee")
+        expect(sprite.locator(art).first).to_be_hidden()
+        expect(panel.locator(".of-live-screen:visible")).to_have_count(0)
+        expect(sprite.locator(".of-mug")).to_be_visible()
+        if kind == "plant":
+            page.emulate_media(reduced_motion="no-preference")
+            expect(sprite.locator(".of-mug")).to_have_css("animation-name", "of-water-pot")
+        browser.close()
+
+
+def test_beach_routine_leaves_lookout_before_wandering(office_server):
+    from playwright.sync_api import expect, sync_playwright
+
+    origin, cookies, _ = office_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(viewport={"width": 390, "height": 844})
+        context.add_cookies([cookies[0]])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.clock.install()
+        page.goto(origin + "/office")
+        actor = page.locator("#of-scene-leave .me")
+        expect(actor).to_have_attribute("data-state", "here")
+        page.evaluate("Math.random = () => .1")
+        actor.evaluate("""el => {
+            window.beachPoses = [];
+            new MutationObserver(() => window.beachPoses.push(el.dataset.pose || 'walking'))
+              .observe(el, {attributes:true, attributeFilter:['data-pose']});
+        }""")
+        page.clock.run_for(45000)
+        poses = page.evaluate("window.beachPoses")
+        first_stop = poses.index("lookout")
+        assert "walking" in poses[first_stop + 1:]
+        browser.close()
