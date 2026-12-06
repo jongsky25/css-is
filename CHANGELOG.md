@@ -1,3 +1,7 @@
+## 10.87 — December 6, 2026
+
+- Office companions sit at individual computers and pour and sip coffee at the pantry. Christmas decorations follow the beach lookout, field hut, office windows and café shelves.
+
 ## 10.86 — December 6, 2026
 
 - The Office floor follows the selected seasonal theme, places remote coworkers in the Neighborhood Café, and shares furniture activities within each reported setting.
