@@ -1,0 +1,52 @@
+{% extends 'documents/base.html' %}{% block documents_content %}
+{% set r = report %}
+<div class="doc-heading"><div><h2>Intake learning report</h2><p>How often the intake's suggestions were kept, and how quickly email is registered. Suggestions are compared with the registered document as it stands now.</p></div>
+<a href="/documents/intake">Back to Inbox</a>{% if workflow_admin %} · <a href="/documents/intake/routing">Routing keywords</a>{% endif %}</div>
+
+<form method="get" action="/documents/intake/learning"><label>Month<select name="month">{% for m in months %}<option value="{{ m }}" {% if m==r.month %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></label><button>Show</button></form>
+
+<section class="doc-card" id="summary"><h3>Summary for {{ r.month }}</h3>
+<div class="doc-table"><table><thead><tr><th>Measure</th><th>Result</th></tr></thead><tbody>
+<tr><td>Emails sorted out as noise</td><td>{{ r.noise.dismissed }}{% if r.noise.dismissed %}; {{ r.noise.returned }} returned to the queue ({{ r.noise.kept_share }}% correctly sorted out){% endif %}</td></tr>
+<tr><td>Emails dismissed by a person (the rules missed them)</td><td>{{ r.noise.manual }}</td></tr>
+<tr><td>Emails registered</td><td>{{ r.registered }}</td></tr>
+{% for f in r.fields %}<tr><td>{{ f.label }} suggestions kept</td><td>{% if f.suggested %}{{ f.kept }} of {{ f.suggested }} ({{ f.share }}%){% else %}No suggestions{% endif %}</td></tr>{% endfor %}
+<tr><td>Lead unit suggestions kept</td><td>{% if r.routing.suggested %}{{ r.routing.kept }} of {{ r.routing.suggested }} ({{ r.routing.share }}%){% else %}No suggestions{% endif %}{% if r.routing.pending %}; {{ r.routing.pending }} awaiting the Director{% endif %}</td></tr>
+<tr><td>Time from arrival to registration</td><td>{% if r.speed.count %}median {{ r.speed.median }} h; 9 in 10 within {{ r.speed.p90 }} h; {{ r.speed.within_day }} of {{ r.speed.count }} within a day{% else %}No registrations{% endif %}</td></tr>
+<tr><td>Open emails at day end</td><td>{% if r.queue.days %}average {{ r.queue.average }}; highest {{ r.queue.highest }}; latest {{ r.queue.last }}{% else %}Not recorded yet{% endif %}</td></tr>
+</tbody></table></div></section>
+
+<section class="doc-card" id="noise"><h3>Sorting out</h3>
+{% if r.noise.rules %}<div class="doc-table"><table><thead><tr><th>Rule</th><th>Sorted out</th><th>Returned to the queue</th></tr></thead><tbody>
+{% for t in r.noise.rules %}<tr><td>{{ t.rule }}</td><td>{{ t.dismissed }}</td><td>{{ t.returned }}</td></tr>{% endfor %}
+</tbody></table></div><p>A rule with many returns is sorting out real mail; tell the developer which one.</p>
+{% else %}<p>No email was sorted out this month.</p>{% endif %}</section>
+
+<section class="doc-card" id="labels"><h3>Labels</h3>
+<div class="doc-table"><table><thead><tr><th>Label</th><th>Suggested</th><th>Kept</th><th>Changed</th><th>No suggestion</th></tr></thead><tbody>
+{% for f in r.fields %}<tr><td>{{ f.label }}</td><td>{{ f.suggested }}</td><td>{{ f.kept }}</td><td>{{ f.changed }}</td><td>{{ f.none }}</td></tr>{% endfor %}
+</tbody></table></div>
+<h4>Most corrected</h4>
+{% if r.corrections %}<div class="doc-table"><table><thead><tr><th>Label</th><th>Suggested</th><th>Registered as</th><th>Times</th></tr></thead><tbody>
+{% for c in r.corrections %}<tr><td>{{ c.field }}</td><td>{{ c.suggested }}</td><td>{{ c.final }}</td><td>{{ c.count }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p>No label was changed this month.</p>{% endif %}</section>
+
+<section class="doc-card" id="ai"><h3>AI reading</h3>
+<div class="doc-table"><table><thead><tr><th>Suggestion</th><th>Suggested</th><th>Kept</th><th>Changed</th></tr></thead><tbody>
+{% for a in r.ai %}<tr><td>{{ a.label }}</td><td>{{ a.suggested }}</td><td>{{ a.kept }}</td><td>{{ a.changed }}</td></tr>{% endfor %}
+</tbody></table></div><p>Counts only emails the AI read before they were registered.</p></section>
+
+<section class="doc-card" id="routing"><h3>Routing</h3>
+<p>{% if r.routing.suggested %}{{ r.routing.kept }} of {{ r.routing.suggested }} suggested lead units were kept.{% else %}No lead unit was suggested and chosen this month.{% endif %}
+{% if r.routing.none %} {{ r.routing.none }} had no suggestion.{% endif %}
+{% if r.routing.estimated %} {{ r.routing.estimated }} were registered before suggestions were recorded and are scored with today's keywords.{% endif %}</p>
+{% if r.keyword_misses %}<h4>Keywords behind changed suggestions</h4>
+<div class="doc-table"><table><thead><tr><th>Keyword</th><th>Suggested</th><th>Director chose</th><th>Times</th></tr></thead><tbody>
+{% for m in r.keyword_misses %}<tr><td>{{ m.keyword }}</td><td>{{ m.suggested }}</td><td>{{ m.chosen }}</td><td>{{ m.count }}</td></tr>{% endfor %}
+</tbody></table></div>{% if workflow_admin %}<p>Move or remove these on <a href="/documents/intake/routing">Routing keywords</a>.</p>{% endif %}{% endif %}</section>
+
+<section class="doc-card" id="queue"><h3>Open emails at day end</h3>
+{% if r.queue.days %}<div class="doc-table"><table><thead><tr><th>Day</th><th>Open</th></tr></thead><tbody>
+{% for q in r.queue.days %}<tr><td>{{ q.day }}</td><td>{{ q.open_count }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p>Recorded from the day this report was released.</p>{% endif %}</section>
+{% endblock %}

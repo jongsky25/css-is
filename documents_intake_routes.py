@@ -12,6 +12,7 @@ import documents_intake as intake
 import documents_intake_sort as sorting
 import documents_routing as routing
 import documents_intake_ai as intake_ai
+import documents_intake_learning as learning
 import documents_gmail_settings as gmail_settings
 import documents_external as external
 import documents_sync as sync_jobs
@@ -157,6 +158,16 @@ def make_router(templates,get_conn):
                       focal=routing.focal(conn),usage=routing.usage(conn),changes=routing.changes(conn),trial=trial,
                       trial_result=routing.suggest(conn,trial) if trial.strip() else None,error=error,saved=saved,
                       people=rows(conn,"SELECT u.id,COALESCE(NULLIF(r.name,''),u.username) AS name FROM admin_user u LEFT JOIN resource_person r ON r.id=u.rp_id WHERE u.active=1 ORDER BY name"))
+
+    @router.get('/documents/intake/learning',response_class=HTMLResponse)
+    def learning_get(request:Request):
+        conn=get_conn()
+        try:
+            learning.viewer(conn,request.state.user)
+            month=learning.month_of(request.query_params.get('month',''))
+            return render(request,conn,'intake_learning',report=learning.report(conn,month),months=learning.months(conn))
+        except p.Denied as exc: return HTMLResponse(str(exc),status_code=403)
+        finally: conn.close()
 
     @router.get('/documents/intake/routing',response_class=HTMLResponse)
     def routing_get(request:Request):

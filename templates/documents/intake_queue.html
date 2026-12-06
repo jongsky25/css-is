@@ -1,7 +1,7 @@
 {% extends 'documents/base.html' %}
 {% block documents_content %}
 <div class="doc-heading"><div><h2>Inbox</h2><p>Office Drive uploads and imported work emails, ready for a records review.</p></div>
-{% if workflow_admin %}<a href="/documents/intake/settings">Drive and Gmail intake settings</a> · <a href="/documents/intake/settings#clear">Clear the queue</a> · <a href="/documents/intake/routing">Routing keywords</a>{% endif %}</div>
+{% if workflow_admin %}<a href="/documents/intake/settings">Drive and Gmail intake settings</a> · <a href="/documents/intake/settings#clear">Clear the queue</a> · <a href="/documents/intake/routing">Routing keywords</a> · {% endif %}<a href="/documents/intake/learning">Learning report</a></div>
 {% if request.query_params.get("confirmed") %}<p role="status">Registered as {{ request.query_params.get("confirmed") }} with the suggested details.</p>{% endif %}
 {% if request.query_params.get("confirmed_count") %}<p role="status">{{ request.query_params.get("confirmed_count") }} registered with the suggested details.{% if request.query_params.get("skipped","0")!="0" %} {{ request.query_params.get("skipped") }} could not be confirmed in one tap; open each to review it.{% endif %}</p>{% endif %}
 {% if request.query_params.get("registered") %}<p role="status">Document registered. No next review was opened in this view. Refresh or change the filters to find more available reviews.</p>{% endif %}

@@ -1,4 +1,21 @@
-## Intake sorting stage 5: candidate 10.82 — December 5, 2026
+## Intake sorting stage 6: candidate 10.83 — December 6, 2026
+
+Live state: 10.82 (stage 5) merged Dec 6 on owner instruction (PR #680, merge 32e634b); deploy
+run 47592006335 was in progress when this was written. Owner asked to do the next stage.
+Stage 6 of [DOCUMENT_INTAKE_AGENT_PLAN.md](DOCUMENT_INTAKE_AGENT_PLAN.md) built on
+`claude/sleepy-newton-rqeejp`: monthly learning report at `/documents/intake/learning` (records or
+workflow administrators): noise rules and returns, label/AI/routing suggestions kept or changed,
+most corrected labels and keywords, arrival-to-registration hours, day-end open emails.
+Additive column `document_intake_email.routing_json` and table `document_intake_daily`. No new
+secret, setting or external call.
+Offline check on a read-only copy (counts only, copy deleted): 55 emails sorted out in December,
+none returned; no email-registered documents yet (queue cleared in bulk; 11 waiting).
+Verification: new `tests/test_documents_intake_learning.py` (5 tests); intake, routing, email,
+AI and deploy suites run locally. CI is the reference for browser tests.
+Next: release 10.83 on owner instruction. After that the plan has only the optional daily
+digest (stage 3, item 11) and attachment text for AI.
+
+## Intake sorting stage 5: released 10.82 — December 5, 2026
 
 Live state: 10.79 (stage 4) released Dec 5 on owner instruction; main since took 10.80 and 10.81
 (other sessions), so this is 10.82. Owner chose Gemini for harder AI work, then to reuse the existing Gemini key (Dec 5).
@@ -13,7 +30,7 @@ Owner setup after release: at Admin → AI set the mode to at least "router" and
 Verification: new `tests/test_documents_intake_ai.py` (6 tests); AI core, admin AI, intake,
 routing, email, sync and deploy suites pass locally. Browser tests need the Playwright browser,
 missing here and failing the same on main; CI is the reference.
-Next: release 10.82 on owner instruction; then stage 6 (learning report).
+Released Dec 6 on owner instruction: PR #680, merge 32e634b, deploy run 47592006335.
 
 ## Logbook scanners list: candidate 10.80 — December 5, 2026
 

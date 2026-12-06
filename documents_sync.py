@@ -212,9 +212,12 @@ async def worker(get_conn):
         finally:conn.close()
     def ai_tick():
         import documents_intake_ai as intake_ai
+        import documents_intake_learning as learning
         conn=get_conn()
         try:
-            if d.enabled(conn):intake_ai.run_pending(conn)
+            if d.enabled(conn):
+                intake_ai.run_pending(conn)
+                learning.record_queue(conn)  # Stage 6: day-end queue size; writes only when the count changes.
         finally:conn.close()
     def tick():
         nonlocal turn

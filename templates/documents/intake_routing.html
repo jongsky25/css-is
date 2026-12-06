@@ -1,6 +1,6 @@
 {% extends 'documents/base.html' %}{% block documents_content %}
 <div class="doc-heading"><div><h2>Routing keywords</h2><p>Keywords suggest which unit should lead an incoming email. A subject match counts twice a body match; the unit with the most wins. Suggestions never route anything by themselves: the Director decides.</p></div>
-<a href="/documents/intake">Back to Inbox</a> · <a href="/documents/intake/settings">Intake settings</a></div>
+<a href="/documents/intake">Back to Inbox</a> · <a href="/documents/intake/settings">Intake settings</a> · <a href="/documents/intake/learning">Learning report</a></div>
 {% if error %}<p class="doc-alert" role="alert">{{ error }}</p>{% endif %}
 {% if saved %}<p role="status">{{ {'add':'Keyword added.','remove':'Keyword removed.','move':'Keyword moved.','focal':'FOI focal person saved.','undo':'Change undone.'}.get(saved,'Saved.') }}</p>{% endif %}
 
