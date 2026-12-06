@@ -1,6 +1,10 @@
-## 10.85 — December 6, 2026
+## 10.86 — December 6, 2026
 
 - The Office floor follows the selected seasonal theme, places remote coworkers in the Neighborhood Café, and shares furniture activities within each reported setting.
+
+## 10.84 — December 6, 2026
+
+- Intake sorting stage 3 item 11 (docs/DOCUMENT_INTAKE_AGENT_PLAN.md, owner request Dec 6): daily Inbox digest. New `documents_intake_digest.py`. For records officers (`records` grant): a live bell line (`documents_notify.bell_rows`) with emails due soon and for action and how many arrived in the last 24 hours, linking to the matching lane; shown by default and hidden per person. Opt-in daily email (`job_intake_digest`, new switch at /admin/email) sent by the daily reminder sweep (`send_reminders` job `intake_digest`) only when something is due soon or new; it carries counts and a sign-in link only (no subjects, senders or deadlines), at most once a day per person, with the day claimed before sending and an uncertain send never retried. Choices and recent deliveries at `/documents/intake/digest` (linked from the Inbox). New tables `document_intake_digest_pref` and `document_intake_digest`. Telegram is not used: the Telegram daily brief has no scheduled delivery. Offline check on a read-only copy of the live data (counts only, copy deleted): 1 records officer; 10 emails waiting, none due soon or for action, 1 new in the last day, so no bell line today and an opted-in email would go out.
 
 ## 10.83 — December 6, 2026
 

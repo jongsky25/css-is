@@ -13,6 +13,7 @@ import documents_intake_sort as sorting
 import documents_routing as routing
 import documents_intake_ai as intake_ai
 import documents_intake_learning as learning
+import documents_intake_digest as digest
 import documents_gmail_settings as gmail_settings
 import documents_external as external
 import documents_sync as sync_jobs
@@ -158,6 +159,32 @@ def make_router(templates,get_conn):
                       focal=routing.focal(conn),usage=routing.usage(conn),changes=routing.changes(conn),trial=trial,
                       trial_result=routing.suggest(conn,trial) if trial.strip() else None,error=error,saved=saved,
                       people=rows(conn,"SELECT u.id,COALESCE(NULLIF(r.name,''),u.username) AS name FROM admin_user u LEFT JOIN resource_person r ON r.id=u.rp_id WHERE u.active=1 ORDER BY name"))
+
+    def digest_page(request,conn,status=200,error='',saved=False):
+        user=intake.reviewer(conn,request.state.user)
+        return render(request,conn,'intake_digest',status,pref=digest.preferences(conn,user),today=digest.summary(conn,user),
+                      deliveries=digest.history(conn,user),email_available=digest.available(conn),error=error,saved=saved)
+
+    @router.get('/documents/intake/digest',response_class=HTMLResponse)
+    def digest_get(request:Request):
+        conn=get_conn()
+        try: return digest_page(request,conn,saved=request.query_params.get('saved')=='1')
+        except p.Denied as exc: return HTMLResponse(str(exc),status_code=403)
+        finally: conn.close()
+
+    @router.post('/documents/intake/digest')
+    async def digest_post(request:Request):
+        conn=get_conn()
+        try:
+            data=await posted(request)
+            digest.save(conn,request.state.user,data.get('revision',''),data.get('bell',''),data.get('email',''))
+            return RedirectResponse('/documents/intake/digest?saved=1',status_code=303)
+        except p.Denied as exc:
+            return HTMLResponse(str(exc),status_code=403)
+        except (ValueError,d.Conflict) as exc:
+            if conn.in_transaction: conn.rollback()
+            return digest_page(request,conn,409 if isinstance(exc,d.Conflict) else 400,error=str(exc))
+        finally: conn.close()
 
     @router.get('/documents/intake/learning',response_class=HTMLResponse)
     def learning_get(request:Request):
