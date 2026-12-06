@@ -1,6 +1,10 @@
-## 10.86 — December 6, 2026
+## 10.87 — December 6, 2026
 
 Collect 12 parols on the Office Floor to unlock a festive scarf and Christmas decorations. Your collection and skin choice are saved.
+
+## 10.86 — December 6, 2026
+
+- The Office floor follows the selected seasonal theme, places remote coworkers in the Neighborhood Café, and shares furniture activities within each reported setting.
 
 ## 10.85 — December 6, 2026
 

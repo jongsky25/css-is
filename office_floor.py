@@ -1,5 +1,5 @@
-"""The virtual office (/office): everyone's companion in one of three scenes (office, field,
-leave), who is online, pokes, short chat bubbles and walking to another office spot.
+"""The virtual office (/office): companions in their reported settings, live presence,
+reactions, short chat bubbles and shared furniture activities.
 
 Owner decisions (Dec 4, 2026): online status is always shown, with no way to turn it
 off; chat is free text plus preset reactions and is NOT recorded. Chat, pokes and movement
@@ -94,6 +94,7 @@ def leave(user_id: int, q: asyncio.Queue) -> None:
         _in_room[user_id] = n
         return
     _in_room.pop(user_id, None)
+    release_item(user_id)
     _publish({"type": "presence", "id": user_id, "online": is_online(user_id), "here": False})
 
 
@@ -197,33 +198,65 @@ def floor(conn) -> list[dict]:
     return out
 
 
-# Scenes (Dec 4, 2026 owner decision): one shared office instead of a desk per person,
-# plus a field scene and a leave scene. Today's basic colleague status picks the scene
-# and the starting spot; an online person can walk their companion to another office spot.
+# Today's work arrangement selects the setting and starting spot.
 SCENES = (
     {"key": "office", "label": "Office"},
+    {"key": "cafe", "label": "Neighborhood Café"},
     {"key": "field", "label": "Field", "note": "In the field today"},
     {"key": "leave", "label": "On leave", "note": "On leave or off today"},
 )
-SPOTS = {"office": ("conference", "desks", "screen", "lounge", "pantry"), "field": ("site",), "leave": ("beach",)}
+SPOTS = {"office": ("conference", "desks", "lounge", "pantry"), "cafe": ("cafe",), "field": ("site",), "leave": ("beach",)}
 SPOT_LABELS = {"desks": "Desks", "conference": "Conference room", "pantry": "Pantry", "lounge": "Lounge",
-               "screen": "Video call", "site": "Field site", "beach": "Beach"}
+               "cafe": "Neighborhood Café", "site": "Field site", "beach": "Beach"}
 MOVE_SPOTS = ("desks", "conference", "pantry", "lounge")     # where a person may walk their companion
 MOVE_GAP_SECONDS = 3.0
 
 # status -> (scene, spot, label)
 _PLACES = {"field": ("field", "site", "In the field"), "leave": ("leave", "beach", "On leave"),
-           "off": ("leave", "beach", "Off today"), "wfh": ("office", "screen", "Working from home"),
+           "off": ("leave", "beach", "Off today"), "wfh": ("cafe", "cafe", "Working from home"),
            "onsite": ("office", "desks", "In the office")}
+
+# Each item has a fixed approach point on its own map.
+ITEMS = {
+    "office": {"chair": ("conference", 36, 31), "computer": ("desks", 42, 50),
+               "sofa": ("lounge", 35, 77), "coffee": ("pantry", 74, 67)},
+    "field": {"chair": ("site", 44, 55), "computer": ("site", 62, 73), "coffee": ("site", 68, 36)},
+    "leave": {"sofa": ("beach", 34, 62), "chair": ("beach", 64, 54), "coffee": ("beach", 49, 78)},
+    "cafe": {"sofa": ("cafe", 22, 55), "chair": ("cafe", 81, 75),
+             "computer": ("cafe", 38, 69), "computer-middle": ("cafe", 52, 69),
+             "computer-right": ("cafe", 66, 69), "coffee": ("cafe", 62, 34)},
+}
+ITEM_LABELS = {"chair": ("🪑", "Sit down"), "computer": ("💻", "Use computer"),
+               "sofa": ("🛋️", "Relax on sofa"), "coffee": ("☕", "Get coffee")}
+ITEM_LABELS.update({key: ("💻", f"Work at the {side} laptop")
+                    for key, side in [("computer-middle", "middle"), ("computer-right", "right")]})
+_items = {}
+
+
+def assigned_scene(status):
+    return _PLACES.get(status, _PLACES["onsite"])[0]
+
+
+def release_item(uid):
+    if _items.pop(uid, None):
+        _publish({"type": "release", "id": uid})
+
 
 _spot: dict[int, str] = {}                   # user id -> office spot they walked to (memory only)
 _points: dict[int, dict] = {}                # optional map destination for a manual room move
 _last_move: dict[int, float] = {}
 
 
-def move(user_id: int, spot: str, point: dict | None = None) -> str | None:
+def move(user_id: int, spot: str, point: dict | None = None, *, scene="office", item=None) -> str | None:
     """Walk the person's companion to another office spot. Kept in memory while they are online."""
-    if spot not in MOVE_SPOTS and not (point is not None and spot in ("site", "beach")):
+    if item is not None:
+        if not isinstance(item, str) or item not in ITEMS.get(scene, {}):
+            return "spot"
+        spot, x, y = ITEMS[scene][item]
+        point = {"x": x, "y": y}
+        if any(owner != user_id and claim[:2] == (scene, item) for owner, claim in _items.items()):
+            return "occupied"
+    if spot not in SPOTS[scene] or (point is None and spot not in MOVE_SPOTS):
         return "spot"
     now = _now()
     if point is not None and not (isinstance(point, dict) and set(point) == {"x", "y"}
@@ -234,6 +267,16 @@ def move(user_id: int, spot: str, point: dict | None = None) -> str | None:
     _last_move[user_id] = now
     _spot[user_id] = spot
     event = {"type": "move", "id": user_id, "spot": spot}
+    _items.pop(user_id, None)
+    if item:
+        claim = (scene, item, now)
+        _items[user_id] = claim
+        event["item"] = item
+        if item == "coffee":
+            def finish_coffee():
+                if _items.get(user_id) == claim:
+                    release_item(user_id)
+            asyncio.get_running_loop().call_later(15, finish_coffee)
     if point is None:
         _points.pop(user_id, None)
     else:
@@ -241,6 +284,10 @@ def move(user_id: int, spot: str, point: dict | None = None) -> str | None:
         event["point"] = point
     _publish(event)
     return None
+
+
+def moved_items():
+    return {uid: claim[1] for uid, claim in _items.items()}
 
 
 def moved_points() -> dict[int, dict]:
@@ -265,7 +312,7 @@ def place(people: list[dict], statuses: dict[int, str], extras: dict | None = No
         if spot == "desks" and p["id"] in breaks:
             spot, label = "pantry", "On a break"
         p["scene"], p["home"], p["status"] = scene, spot, label
-        p["movable"] = scene == "office" and spot != "screen"
+        p["movable"] = scene == "office"
         destination = walked.get(p["id"])
         p["spot"] = destination if p["movable"] and destination in MOVE_SPOTS else spot
         p["birthday"] = p["id"] in birthdays
@@ -273,7 +320,7 @@ def place(people: list[dict], statuses: dict[int, str], extras: dict | None = No
 
 
 def scenes(people: list[dict]) -> list[dict]:
-    """The three scenes with the people at each spot."""
+    """Group companions by setting and spot."""
     out = []
     for sc in SCENES:
         here = [p for p in people if p.get("scene") == sc["key"]]
@@ -327,4 +374,5 @@ def today_extras(conn, viewer_id: int, now) -> dict:
 def reset() -> None:
     """Tests only."""
     _last_seen.clear(); _in_room.clear(); _subs.clear(); _last_say.clear(); _last_poke.clear()
+    _items.clear()
     _spot.clear(); _points.clear(); _last_move.clear()

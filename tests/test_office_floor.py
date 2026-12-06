@@ -124,15 +124,15 @@ def test_today_status_picks_the_scene_and_spot():
              {"breaks": {4, 2}, "birthdays": {5}}, {1: "lounge", 2: "pantry", 5: "beach", 6: "pantry"})
     assert [(p["scene"], p["spot"]) for p in people] == [
         ("office", "lounge"), ("field", "site"), ("leave", "beach"), ("office", "pantry"),
-        ("office", "desks"), ("office", "screen"), ("leave", "beach")]     # a saved destination cannot change the assigned scene
+        ("office", "desks"), ("cafe", "cafe"), ("leave", "beach")]     # a saved destination cannot change the assigned scene
     assert [p["home"] for p in people][:4] == ["desks", "site", "beach", "pantry"]   # a break starts in the pantry
     assert [p["status"] for p in people] == ["In the office", "In the field", "On leave", "On a break", "",
                                              "Working from home", "Off today"]
     assert [p["movable"] for p in people] == [True, False, False, True, True, False, False]
     assert [p["birthday"] for p in people] == [False, False, False, False, True, False, False]
     scenes = of.scenes(people)
-    assert [(s["key"], s["count"]) for s in scenes] == [("office", 4), ("field", 1), ("leave", 2)]
-    assert [p["name"] for p in scenes[2]["spots"]["beach"]] == ["C", "G"]
+    assert [(s["key"], s["count"]) for s in scenes] == [("office", 3), ("cafe", 1), ("field", 1), ("leave", 2)]
+    assert [p["name"] for p in scenes[3]["spots"]["beach"]] == ["C", "G"]
 
 
 def test_walking_to_a_spot_is_shared_and_forgotten_offline(monkeypatch):
@@ -149,7 +149,7 @@ def test_walking_to_a_spot_is_shared_and_forgotten_offline(monkeypatch):
     assert of.moved() == {}                                                  # offline: back to their place
 
 
-def test_page_shows_the_beach_and_the_video_call(app_mod, viewer, monkeypatch):
+def test_page_shows_the_beach_and_the_cafe(app_mod, viewer, monkeypatch):
     conn = st.connect(app_mod.DB)
     ids = dict(conn.execute("SELECT username, id FROM admin_user"))
     conn.close()
@@ -159,8 +159,8 @@ def test_page_shows_the_beach_and_the_video_call(app_mod, viewer, monkeypatch):
     assert "On leave · 1" in text and "Field · 0" in text and "No one is in the field today." in text
     beach = text.split('id="of-scene-leave"', 1)[1].split("</section>", 1)[0]
     assert f'data-id="{enc}"' in beach                                         # still pokable on the beach
-    screen = text.split('class="of-screen"', 1)[1].split("</div>", 1)[0]
-    assert f'data-id="{adm}"' in screen and 'data-movable="0"' in screen
+    cafe = text.split('data-spot="cafe"', 1)[1].split("</div>", 1)[0]
+    assert f'data-id="{adm}"' in cafe and 'data-movable="0"' in cafe
     assert text.count(f'data-id="{enc}"') == 1
 
 
@@ -221,6 +221,29 @@ def test_coordinate_move_reaches_listeners_and_reconnecting_viewers():
     assert of.move(19, "desks", point) is None
     assert _drain(q)[-1] == {"type": "move", "id": 19, "spot": "desks", "point": point}
     assert of.moved_points() == {19: point}
+
+
+def test_coffee_finishes_without_releasing_a_newer_seat(monkeypatch):
+    callbacks = []
+
+    class Clock:
+        def call_later(self, delay, callback):
+            assert delay == 15
+            callbacks.append(callback)
+
+    monkeypatch.setattr(of.asyncio, "get_running_loop", lambda: Clock())
+    now = [100]
+    monkeypatch.setattr(of, "_now", lambda: now[0])
+    assert of.move(1, "", scene="cafe", item="coffee") is None
+    assert of.moved_items() == {1: "coffee"}
+    callbacks.pop()()
+    assert of.moved_items() == {}
+    now[0] += 1
+    assert of.move(1, "", scene="cafe", item="coffee") is None
+    now[0] += 1
+    assert of.move(1, "", scene="cafe", item="sofa") is None
+    callbacks.pop()()
+    assert of.moved_items() == {1: "sofa"}
 
 
 def test_pickup_requires_office_destination_and_each_lantern_counts_once(viewer, monkeypatch):

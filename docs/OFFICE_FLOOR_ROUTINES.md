@@ -3,7 +3,7 @@
 Online office companions follow a visual daily schedule using the viewer's local
 clock. This is ambient animation, not a claim about a colleague's real activity.
 Live presence, work arrangements, chat and manual room moves remain authoritative.
-Offline companions do not act; field, leave and video-call placement stays intact.
+Offline companions do not act; field, leave and café companions stay in their assigned settings.
 
 Each companion keeps a regular desk position. Coffee starts between 09:00 and
 09:24; some companions share 18-minute morning meeting windows. Lunch departures
@@ -28,3 +28,9 @@ Verification: the Node schedule harness checks 80 complete working days, varied
 lunch departures, all break types and a majority of time at desks. Browser tests
 cover an automatic lunch trip, return to the same desk, manual override and
 unchanged offline presence alongside existing live interactions and crowd views.
+
+Reported WFH places the companion in the Neighborhood Café. Each person opens
+their own setting and can use furniture there. The movement endpoint verifies
+the current work arrangement. A manual furniture choice overrides the routine
+until another move or the last floor connection closes. Coffee ends after 15 seconds.
+The selected seasonal appearance controls map decorations.
