@@ -226,6 +226,11 @@ def install(conn):
         conn.execute("ALTER TABLE document_intake_email ADD COLUMN labels_json TEXT NOT NULL DEFAULT ''")
     if 'ai_json' not in email_columns:
         conn.execute("ALTER TABLE document_intake_email ADD COLUMN ai_json TEXT NOT NULL DEFAULT ''")
+    if 'routing_json' not in email_columns:
+        # Stage 6: the routing suggestion as it stood when the email was registered.
+        conn.execute("ALTER TABLE document_intake_email ADD COLUMN routing_json TEXT NOT NULL DEFAULT ''")
+    # Stage 6: open emails at day end (the last count written on each day).
+    conn.execute('CREATE TABLE IF NOT EXISTS document_intake_daily(day TEXT PRIMARY KEY, open_count INTEGER NOT NULL, recorded_at TEXT NOT NULL)')
     intake_columns={row[1] for row in conn.execute('PRAGMA table_info(document_intake)')}
     for name, definition in (
         ('filing_attempts','INTEGER NOT NULL DEFAULT 0'),

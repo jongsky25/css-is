@@ -18,10 +18,20 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.82"
+APP_VERSION = "10.83"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.83",
+        "date": "December 6, 2026",
+        "summary": "A monthly learning report shows how often the Inbox's suggestions were kept.",
+        "changes": [
+            "Open \"Learning report\" from the Inbox to see, for each month, how many emails each noise rule sorted out and how many people returned to the queue.",
+            "It compares the suggested type, priority, deadline, AI reading and lead unit with what was registered, and lists the most corrected labels and routing keywords.",
+            "It also shows the time from an email's arrival to its registration and the number of open emails at the end of each day.",
+        ],
+    },
     {
         "version": "10.82",
         "date": "December 5, 2026",

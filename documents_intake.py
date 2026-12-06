@@ -604,6 +604,9 @@ def register(conn,user,item_id,revision,fields,attachments=(),adapter=None):
         if prior['email_id']:
             email=prior['email']
             conn.execute('UPDATE document_intake_email SET document_id=? WHERE id=?',(doc['id'],email['id']))
+            if doc['direction']=='IN':
+                import documents_intake_learning as learning
+                learning.remember_routing(conn,email['id'],email['subject'],email['body_text'],doc['type'])
             conn.execute('''INSERT INTO document_email_import(mailbox,message_id,payload_hash,document_id,received_at,attachments_json,created_at)
                 VALUES (?,?,?,?,?,?,?)''',(email['mailbox'],email['message_id'],email['payload_hash'],doc['id'],email['received_at'],email['attachments_json'],tz.now_iso()))
             event(conn,doc['id'],user,'gmail_imported',{'message_id':email['message_id'],'attachment_count':len(prior['email_files'])})

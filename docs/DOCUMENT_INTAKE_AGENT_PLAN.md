@@ -1,6 +1,6 @@
 # Intake sorting agent — master plan (draft, December 4, 2026)
 
-Status: plan agreed. Stage 1 live in 10.73; stage 2 live in 10.76; stage 3 live in 10.78; stage 4 live in 10.79; stage 5 built in 10.82; stage 6 not started. Evidence:
+Status: plan agreed. Stage 1 live in 10.73; stage 2 live in 10.76; stage 3 live in 10.78; stage 4 live in 10.79; stage 5 merged in 10.82 (deploys with 10.83); stage 6 built in 10.83. Evidence:
 [intake review](DOCUMENT_INTAKE_REVIEW_2026_12_04.md) (551 items, none processed).
 
 ## Goal
@@ -87,7 +87,7 @@ only empty review fields and show their source text; attachments are still read 
     Offline check on a read-only copy: 248 open emails, 87 with a suggested unit (68 high
     confidence), 11 FOI requests. The rest carry their content in attachments (stage 5).
 
-### Stage 5 — AI layer — built in 10.82 (email text only; attachments still use OCR)
+### Stage 5 — AI layer — merged in 10.82, deploys with 10.83 (email text only; attachments still use OCR)
 
 14. Uses the existing AI service (Gemini, Groq fallback, daily budget caps, graceful
     fallback). For items the rules could not label confidently: a two-line summary,
@@ -99,7 +99,7 @@ only empty review fields and show their source text; attachments are still read 
     separate paid key). Both opt-in at /admin/ai; every value must quote the email.
     Offline check on a read-only copy: 197 of 248 open emails would be read, 171 fully.
 
-### Stage 6 — Learn and measure
+### Stage 6 — Learn and measure — built in 10.83
 
 16. Record each suggestion and the person's final value. A monthly report shows
     accuracy by label and the rules that are most often corrected.
@@ -107,6 +107,10 @@ only empty review fields and show their source text; attachments are still read 
     registration, queue size at day end.
 18. Each stage is tested offline against a read-only copy of the live queue before
     release; only counts are recorded.
+    Built: `/documents/intake/learning` (records or workflow administrators), monthly. The
+    routing suggestion is now kept at registration (`routing_json`); the day-end queue is
+    recorded from release (`document_intake_daily`). Offline check (Dec 6, counts only): 55
+    emails sorted out in December, none returned; no email-registered documents yet.
 
 ## Owner decisions (December 4, 2026)
 
