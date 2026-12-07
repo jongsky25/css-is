@@ -1,4 +1,4 @@
-## Travel form failures show the relay's reason: candidate 10.91 — December 7, 2026
+## Travel form failures show the relay's reason: candidate 10.92 — December 7, 2026
 
 Live state: 10.90. A filer's Appendix A and B form (TF-2612-0016) failed with the generic "form
 service refused this request" while the RER and Post Travel Report were made; the relay's actual
@@ -12,7 +12,7 @@ browser tests, `node --check` and the release metadata check passed. Same day: t
 whereabouts emails were an office internet/email outage (sent by the app at 07:01, confirmed);
 Gmail importer errors on Dec 4 came from mid-edit Apps Script files and Google server errors.
 Next: owner checks the travel relay's Apps Script Executions for the failed run, then release
-10.91 on owner instruction.
+10.92 on owner instruction.
 
 ## Office Floor Christmas Parol Hunt — December 6, 2026
 
@@ -5652,3 +5652,12 @@ seat alignment and waiting space on a physical phone in the private preview.
 Main subsequently added the saved Christmas parol hunt in 10.87. Candidate
 10.90 incorporates that release, including scarf and lantern state. The hunt
 garland has its own layer so the desk and meeting chair backs still render.
+
+### Parol Keeper reward review — December 7, 2026
+
+Branch `design/parol-glow-office` upgrades the existing Christmas hunt reward
+in candidate 10.91. The office floor run passed 39 tests. A focused mobile
+browser rerun verified the reward preview, steady reduced-motion halo,
+coworker visibility, private room textiles, reload and removal. A crowded
+390-pixel synthetic floor comparison was captured with name labels hidden.
+Physical phone review and production release are pending.

@@ -4,7 +4,7 @@
 {% from "_office_scenery.html" import scenery, outdoor_item, cafe_laptop %}
 {% from "_office_pose.html" import equipment %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=floor-shared-4"><script src="/static/js/office_terrain.js?v=floor-shared-4" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=floor-items-2" defer></script><script src="/static/js/office_floor.js?v=floor-shared-4" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=parol-light-1"><script src="/static/js/office_terrain.js?v=floor-shared-4" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=floor-items-2" defer></script><script src="/static/js/office_floor.js?v=parol-light-1" defer></script>{% endblock %}
 {% macro mate(p, scene, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if p.id in equipped %} christmas-outfit{% endif %}{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
@@ -107,6 +107,11 @@
   </dialog>
 
   <dialog class="of-card of-parol-dialog" id="parol-dialog" aria-labelledby="parol-name">
+    {% if own_companion is defined %}
+    <div class="of-reward-preview christmas-outfit" aria-hidden="true">
+      {{ avatar(own_companion.kind, own_companion.stage, size=116, mood=own_companion.mood, preferences=dict(own_companion.preferences, office_skin=true)) }}
+    </div>
+    {% endif %}
     <h2 id="parol-name"></h2>
     <p role="status" id="parol-message"></p>
     <button type="button" class="btn" id="parol-equip" hidden>Equip Christmas skin</button>

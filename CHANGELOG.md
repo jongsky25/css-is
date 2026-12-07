@@ -1,6 +1,11 @@
-## 10.91 — December 7, 2026
+## 10.92 — December 7, 2026
 
 - Administrators see the form service's own reason under a travel form that did not finish.
+
+## 10.91 — December 7, 2026
+
+- The Christmas Parol Hunt now awards a glowing midnight-blue cape and a matching office lounge.
+- Anyone who already collected the twelve parols can equip the upgraded reward.
 
 ## 10.90 — December 6, 2026
 

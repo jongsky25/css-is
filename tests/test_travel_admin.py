@@ -264,7 +264,7 @@ EXPECTED_COLUMNS = {
                       "received_at", "received_by"},                    # Admin Unit received the papers (#214)
     "travel_item": {"filing_id", "item_code", "handling", "state", "drive_url", "drive_file_id", "doc_url", "doc_state", "drive_source",
                     "fmis_ref", "note", "updated_at",
-                    "gen_detail"},             # the relay's own error when a form fails (10.91), never form contents
+                    "gen_detail"},             # the relay's own error when a form fails (10.92), never form contents
     "travel_flag": {"id", "filing_id", "kind", "sig", "detail", "state", "supervisor_confirmed", "note", "decided_by",
                     "decided_at", "created_at"},
     # the reviewer's own notes about missing or wrong documents, not what the traveller entered on a form
