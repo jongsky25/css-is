@@ -256,14 +256,20 @@ def start_generation(conn, filing, codes):
     return revs
 
 
-def finish_item(conn, filing_id, code, rev, *, url=None, extra=None, error=None):
+def admin_detail(text) -> str:
+    """The relay's own reason a form failed, kept for administrators: one line, printable, at most 300 characters."""
+    return re.sub(r"[\x00-\x1f\x7f]+", " ", str(text or "")).strip()[:300]
+
+
+def finish_item(conn, filing_id, code, rev, *, url=None, extra=None, error=None, detail=None):
+    """`error` is the plain sentence the person sees; `detail` is the technical reason, shown to administrators only."""
     now = tz.now_iso()
     if url:
-        conn.execute("UPDATE travel_item SET doc_url=?, doc_state=?, state='present', note=?, updated_at=? "
+        conn.execute("UPDATE travel_item SET doc_url=?, doc_state=?, state='present', note=?, gen_detail=NULL, updated_at=? "
                      "WHERE filing_id=? AND item_code=?", (url, f"done:{rev}", extra or None, now, filing_id, code))
     else:
-        conn.execute("UPDATE travel_item SET doc_state=?, note=?, updated_at=? WHERE filing_id=? AND item_code=?",
-                     (f"failed:{rev}", (error or "Failed")[:300], now, filing_id, code))
+        conn.execute("UPDATE travel_item SET doc_state=?, note=?, gen_detail=?, updated_at=? WHERE filing_id=? AND item_code=?",
+                     (f"failed:{rev}", (error or "Failed")[:300], admin_detail(detail) or None, now, filing_id, code))
     conn.commit()
 
 
@@ -285,9 +291,10 @@ def finish_generation(conn, filing_id):
 STALE_RUN = timedelta(minutes=10)
 
 
-def generation_status(conn, filing):
+def generation_status(conn, filing, admin=False):
     """gen_state plus one entry per generate-item. A run that has not moved for STALE_RUN (the server
-    restarted mid-way) is closed as failed so the person can retry."""
+    restarted mid-way) is closed as failed so the person can retry. `admin` adds the relay's own reason
+    to each failed item ("detail"), for administrators diagnosing a setup problem."""
     from datetime import datetime
     if filing["gen_state"] == "running":
         try:
@@ -301,6 +308,8 @@ def generation_status(conn, filing):
             finish_generation(conn, filing["id"])
             filing = get_filing(conn, filing["id"])
     out = []
+    details = dict(conn.execute("SELECT item_code, gen_detail FROM travel_item WHERE filing_id=?",
+                                (filing["id"],)).fetchall()) if admin else {}
     for it in view_items(conn, filing):
         if it["handling"] != "generate":
             continue
@@ -309,6 +318,8 @@ def generation_status(conn, filing):
         out.append({"code": it["code"], "label": it["label"], "state": state, "url": it["doc_url"] or "",
                     "more": extra_doc_urls(it["note"]) if state == "done" else [],
                     "error": it["note"] if state == "failed" else ""})
+        if admin:
+            out[-1]["detail"] = (details.get(it["code"]) or "") if state == "failed" else ""
     return {"gen_state": filing["gen_state"], "items": out}
 
 

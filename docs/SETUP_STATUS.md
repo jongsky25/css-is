@@ -1,3 +1,19 @@
+## Travel form failures show the relay's reason: candidate 10.92 — December 7, 2026
+
+Live state: 10.90. A filer's Appendix A and B form (TF-2612-0016) failed with the generic "form
+service refused this request" while the RER and Post Travel Report were made; the relay's actual
+error was discarded. Built on `claude/upbeat-allen-u3dcs0`: new column `travel_item.gen_detail`
+keeps the relay's own error (cleaned, at most 300 characters, never form contents) with the
+template key; a later success clears it. `/travel/f/{ref}/status` returns it only to
+administrators (`manage_users`) and Admin Unit members, and the forms list shows it under the
+failed form. Filers still see only the plain sentence. Verification: 2 new tests in
+`tests/test_travel_generate.py`; all non-browser travel suites (541 passed), the travel guidance
+browser tests, `node --check` and the release metadata check passed. Same day: the missing
+whereabouts emails were an office internet/email outage (sent by the app at 07:01, confirmed);
+Gmail importer errors on Dec 4 came from mid-edit Apps Script files and Google server errors.
+Next: owner checks the travel relay's Apps Script Executions for the failed run, then release
+10.92 on owner instruction.
+
 ## Office Floor Christmas Parol Hunt — December 6, 2026
 
 Review branch `feature/office-christmas-parol-hunt` adds 12 individually saved parols, three in each walkable office area. Completing the set unlocks the Christmas companion outfit and personal office decorations as a single skin. The phone-width, two-player browser check covered all 12 pickups, full-screen interaction, resuming after seven, equipping and removing the skin, and coworker visibility. Next step is review of the 10.87 candidate.

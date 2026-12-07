@@ -285,3 +285,31 @@ def test_status_is_visible_to_the_admin_unit_but_not_strangers(viewer, encoder, 
     assert viewer.get(f"/travel/f/{ref}/status").status_code == 200
     assert encoder.get(f"/travel/f/{ref}/status").status_code == 404
     assert viewer.get("/travel/f/not-a-ref/status").status_code == 404
+
+
+def test_administrators_see_the_relays_own_reason_a_form_failed(viewer, encoder, admin, conn, relay):
+    # The person is told it is a setup problem; an administrator also sees what the relay actually said.
+    ref = mk(viewer)
+    relay.fail["claim_liq"] = "Exception: No item with the given ID could be found."
+    assert jpost(viewer, f"/travel/f/{ref}/generate", {"rows": []}).json()["ok"]
+    mine = {i["code"]: i for i in viewer.get(f"/travel/f/{ref}/status").json()["items"]}
+    assert "setup problem" in mine["appendix_a"]["error"] and "detail" not in mine["appendix_a"]
+    assert encoder.get(f"/travel/f/{ref}/status").status_code == 404                     # strangers see nothing
+    own = mk(admin, title="GENTEST Admin")                                                # an administrator's own filing
+    jpost(admin, f"/travel/f/{own}/generate", {"rows": []})
+    seen = {i["code"]: i for i in admin.get(f"/travel/f/{own}/status").json()["items"]}
+    for code in ("appendix_a", "appendix_b"):
+        assert "No item with the given ID" in seen[code]["detail"] and "claim_liq" in seen[code]["detail"]
+    assert seen["travel_report"]["detail"] == ""
+    relay.fail.clear()                                                   # a later success clears the reason
+    jpost(admin, f"/travel/f/{own}/generate", {"rows": [], "codes": ["appendix_a"]})
+    assert conn.execute("SELECT gen_detail FROM travel_item i JOIN travel_filing f ON f.id=i.filing_id "
+                        "WHERE f.ref_code=? AND i.item_code='appendix_a'", (own,)).fetchone()[0] is None
+
+
+def test_a_crash_while_making_forms_is_recorded_for_administrators(admin, conn, relay, monkeypatch):
+    ref = mk(admin)
+    monkeypatch.setattr(relay, "generate_doc", lambda **kw: (_ for _ in ()).throw(RuntimeError("boom")))
+    jpost(admin, f"/travel/f/{ref}/generate", {"rows": []})
+    seen = {i["code"]: i for i in admin.get(f"/travel/f/{ref}/status").json()["items"]}
+    assert "RuntimeError" in seen["appendix_a"]["detail"]

@@ -891,7 +891,7 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
             for pl in payloads:
                 by_code.setdefault(pl.item_code, []).append(pl)
             for code, docs in by_code.items():
-                rev, urls, err = revs[code], [], ""
+                rev, urls, err, detail = revs[code], [], "", ""
                 also = [c for pl in docs for c in pl.also if c != code]            # one document, several checklist rows
                 for pl in docs:
                     res = relay.generate_doc(request_id=f"{ref}:{code}:{rev}:{pl.index}", template_key=pl.template_key,
@@ -901,21 +901,28 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
                         urls.append(res.data["url"])
                     else:
                         err = gdocs_relay.describe_for_filer(res.error)
+                        # Administrators see what the relay actually said (spot check, Dec 2026).
+                        said = gdocs_relay.describe(res.error) if res.error else "The relay answered without a link."
+                        detail = f"{said} (template {pl.template_key})"
                         break
                 if err or not urls:
-                    travel.finish_item(conn, filing_id, code, rev, error=err or "No document came back.")
+                    travel.finish_item(conn, filing_id, code, rev, error=err or "No document came back.",
+                                       detail=detail or "The relay answered without a link.")
                     for c in also:
-                        travel.finish_item(conn, filing_id, c, revs[c], error=err or "No document came back.")
+                        travel.finish_item(conn, filing_id, c, revs[c], error=err or "No document came back.",
+                                           detail=detail or "The relay answered without a link.")
                 else:
                     travel.finish_item(conn, filing_id, code, rev, url=urls[0],
                                        extra=("More: " + " ".join(urls[1:])) if len(urls) > 1 else None)
                     for c in also:
                         travel.finish_item(conn, filing_id, c, revs[c], url=urls[0])
             travel.finish_generation(conn, filing_id)
-        except Exception:                                   # noqa: BLE001 - never leave a run 'running'
+        except Exception as exc:                            # noqa: BLE001 - never leave a run 'running'
             try:
                 conn.execute("UPDATE travel_item SET doc_state=REPLACE(doc_state,'pending:','failed:'), "
-                             "note='Something went wrong. Try again.' WHERE filing_id=? AND doc_state LIKE 'pending:%'", (filing_id,))
+                             "note='Something went wrong. Try again.', gen_detail=? "
+                             "WHERE filing_id=? AND doc_state LIKE 'pending:%'",
+                             (f"Office Connect stopped while making forms ({type(exc).__name__}).", filing_id))
                 travel.finish_generation(conn, filing_id)
             except Exception:                               # noqa: BLE001
                 pass
@@ -1062,7 +1069,11 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
             filing = travel.get_by_ref(conn, ref) if _REF.match(ref) else None
             if not travel.can_view(conn, request.state.user, filing):
                 return _jerr("Not found.", 404)
-            return JSONResponse({"ok": True, **travel.generation_status(conn, filing)}, headers={"Cache-Control":"no-store"})
+            # Filers are told to "tell the Admin Unit"; the Admin Unit and administrators see the relay's own reason.
+            user = request.state.user
+            admin = auth.can(user["role"], "manage_users") or rooms.is_room_admin(conn, user)
+            return JSONResponse({"ok": True, **travel.generation_status(conn, filing, admin=admin)},
+                                headers={"Cache-Control":"no-store"})
         finally:
             conn.close()
 
