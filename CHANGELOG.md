@@ -1,3 +1,8 @@
+## 10.91 — December 7, 2026
+
+- The Christmas Parol Hunt now awards a glowing midnight-blue cape and a matching office lounge.
+- Anyone who already collected the twelve parols can equip the upgraded reward.
+
 ## 10.90 — December 6, 2026
 
 - The saved Christmas parol hunt and scarf share the office floor with meeting seats, coffee turns and setting-specific decorations.
