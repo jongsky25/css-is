@@ -313,3 +313,37 @@ def test_a_crash_while_making_forms_is_recorded_for_administrators(admin, conn, 
     jpost(admin, f"/travel/f/{ref}/generate", {"rows": []})
     seen = {i["code"]: i for i in admin.get(f"/travel/f/{ref}/status").json()["items"]}
     assert "RuntimeError" in seen["appendix_a"]["detail"]
+
+
+def test_an_administrator_below_super_also_sees_the_reason(conn, relay, app_mod):
+    # The office's day-to-day Administrators (system_admin) file trips too and must see why a form failed.
+    from starlette.testclient import TestClient
+    import auth
+    from conftest import session_token
+    uid = conn.execute("SELECT id FROM admin_user WHERE username='gen-sysadmin@test.local'").fetchone()
+    uid = uid[0] if uid else st.create_admin_user(conn, "gen-sysadmin@test.local", "x", "y", "system_admin")
+    conn.commit()
+    sysadmin = TestClient(app_mod.app, raise_server_exceptions=True)
+    sysadmin.cookies.set(auth.COOKIE_NAME, session_token({"id": uid, "username": "gen-sysadmin@test.local",
+                                                          "role": "system_admin"}))
+    try:
+        ref = mk(sysadmin, title="GENTEST Sysadmin")
+        relay.fail["claim_liq"] = "Exception: Service Documents failed."
+        jpost(sysadmin, f"/travel/f/{ref}/generate", {"rows": []})
+        seen = {i["code"]: i for i in sysadmin.get(f"/travel/f/{ref}/status").json()["items"]}
+        assert "Service Documents failed" in seen["appendix_a"]["detail"]
+    finally:
+        sysadmin.close()
+
+
+def test_a_super_administrator_can_read_anyones_failure_reason_without_document_links(viewer, admin, encoder, conn, relay):
+    ref = mk(viewer)
+    relay.fail["claim_liq"] = "Exception: Service Documents failed."
+    jpost(viewer, f"/travel/f/{ref}/generate", {"rows": []})
+    r = admin.get(f"/travel/f/{ref}/status")
+    assert r.status_code == 200
+    seen = {i["code"]: i for i in r.json()["items"]}
+    assert "Service Documents failed" in seen["appendix_a"]["detail"]
+    assert seen["travel_report"]["state"] == "done" and seen["travel_report"]["url"] == ""     # no links to the filer's files
+    assert encoder.get(f"/travel/f/{ref}/status").status_code == 404                         # ordinary staff still cannot
+    assert admin.get("/travel/f/TF-0000-0000/status").status_code == 404

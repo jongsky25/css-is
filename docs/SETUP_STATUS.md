@@ -1,6 +1,29 @@
-## Travel form failures show the relay's reason: candidate 10.92 — December 7, 2026
+## Travel failure reason for Administrators: candidate 10.93 — December 7, 2026
 
-Live state: 10.90. A filer's Appendix A and B form (TF-2612-0016) failed with the generic "form
+10.92 showed the relay's reason only to `manage_users` (Super Administrator) and Admin Unit
+members; the filer of TF-2612-0016 is an Administrator (`system_admin`), so their status had no
+`detail`. 10.93 shows it to both admin roles (`auth.ADMIN_ROLES`) and the Admin Unit, and lets
+both admin roles open any filing's `/travel/f/{ref}/status` (owner request; document links are
+blanked unless they could already view the filing). The forms
+page also asked for `travel_prepare.js?v=10.61`, so browsers could keep the old script; it now
+uses the release version. Relay check: an editor-run `diagnoseClaimForms` made `claim_liq` and
+`claim_rei` successfully, so the relay and templates work; the failure is specific to this
+filing or was a passing Google error. `travel_templates.gs` now carries the Travel Reimbursement
+Template folder id. Verification: new test fails on the 10.92 rule and passes now; travel suites
+and release metadata re-run. Next: release 10.93 on owner instruction, then read the stored
+reason on TF-2612-0016 (no retry needed).
+
+## Travel form failures show the relay's reason: released 10.92 — December 7, 2026
+
+Released on owner instruction: PR #690 merged as 7b19dae; deploy run 47781650788 succeeded and the
+live sign-in page shows 10.92. Travel relay project "Office Connect Travel Documents": active
+deployment Version 24 (Dec 4, 2026, 12:03 PM), after the last relay code change; its
+`checkTravelTemplates` reports every template complete except `rer: MISSING ride_mode` (run
+`rebuildRerTemplate()` to fix; done Dec 7 after setting `TM_SOURCE_FOLDER_ID`, now "rer: all placeholders present"). The relay catches its own errors, so its Executions show
+"Completed" even when a form fails. Next: owner retries TF-2612-0016's Appendix A and B form
+and reads the "For administrators" reason.
+
+Before release, live state was 10.90. A filer's Appendix A and B form (TF-2612-0016) failed with the generic "form
 service refused this request" while the RER and Post Travel Report were made; the relay's actual
 error was discarded. Built on `claude/upbeat-allen-u3dcs0`: new column `travel_item.gen_detail`
 keeps the relay's own error (cleaned, at most 300 characters, never form contents) with the

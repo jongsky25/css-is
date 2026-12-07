@@ -15,7 +15,8 @@
 // in _templates). Run it as often as you like.
 // checkTravelTemplates() re-checks the placeholders in the templates that are already set.
 
-const TM_SOURCE_FOLDER_ID = 'PUT-THE-TRAVEL-REIMBURSEMENT-TEMPLATE-FOLDER-ID-HERE';
+// The office's "Travel Reimbursement Template" folder (Drive address after /folders/), set Dec 7, 2026.
+const TM_SOURCE_FOLDER_ID = '1RO0v79poS-HAFGNoraoaSQC1SpVdI9Px';
 
 // The "Claims Templates" folder (Cash Advance, Liquidation and Reimbursement sub-folders), the office's current forms.
 // Appendix A for a cash advance, and Appendix A and B together for a liquidation and a reimbursement, are made from the
