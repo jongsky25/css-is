@@ -1,6 +1,14 @@
-## Travel form failures show the relay's reason: candidate 10.92 — December 7, 2026
+## Travel form failures show the relay's reason: released 10.92 — December 7, 2026
 
-Live state: 10.90. A filer's Appendix A and B form (TF-2612-0016) failed with the generic "form
+Released on owner instruction: PR #690 merged as 7b19dae; deploy run 47781650788 succeeded and the
+live sign-in page shows 10.92. Travel relay project "Office Connect Travel Documents": active
+deployment Version 24 (Dec 4, 2026, 12:03 PM), after the last relay code change; its
+`checkTravelTemplates` reports every template complete except `rer: MISSING ride_mode` (run
+`rebuildRerTemplate()` to fix). The relay catches its own errors, so its Executions show
+"Completed" even when a form fails. Next: owner retries TF-2612-0016's Appendix A and B form
+and reads the "For administrators" reason.
+
+Before release, live state was 10.90. A filer's Appendix A and B form (TF-2612-0016) failed with the generic "form
 service refused this request" while the RER and Post Travel Report were made; the relay's actual
 error was discarded. Built on `claude/upbeat-allen-u3dcs0`: new column `travel_item.gen_detail`
 keeps the relay's own error (cleaned, at most 300 characters, never form contents) with the
