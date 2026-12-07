@@ -89,7 +89,7 @@
   room.classList.add("tabbed", "map-mode");
   list.hidden = zoom.hidden = false;
 
-  const closeViewer = window.officeFloorCamera(room);
+  const closeViewer = window.officeFloorCamera(room, centerCamera);
 
   function setList(active) {
     room.classList.toggle("map-mode", !active);

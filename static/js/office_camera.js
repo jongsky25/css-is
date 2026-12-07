@@ -1,5 +1,5 @@
 // Use a page-sized dialog so the floor works in mobile browsers and embedded Spaces.
-window.officeFloorCamera = function (room) {
+window.officeFloorCamera = function (room, centerCamera) {
   "use strict";
   const viewer = document.getElementById("of-viewer");
   const stage = document.getElementById("of-stage");
@@ -11,10 +11,40 @@ window.officeFloorCamera = function (room) {
   let camera, map, scale = 1, suppressClick = false, savedScroll, pageScroll;
   const rect = el => el.getBoundingClientRect();
 
+  const fitButton = viewer.querySelector('[data-scale="fit"]');
+  let mode, size, focusX, focusY;
+
+  function dimensions() {
+    const width = camera.clientWidth, height = camera.clientHeight;
+    const fit = Math.min(width, height * 4 / 3);
+    const fill = Math.max(width, height * 4 / 3) / fit;
+    return {width, height, fit, fill};
+  }
+  function layout(next) {
+    size = next;
+    if (mode === "fill") scale = size.fill;
+    if (mode === "fit") scale = 1;
+    const width = size.fit * scale;
+    map.style.setProperty("--map-width", width + "px");
+    viewer.style.setProperty("--floor-side", Math.max(0, (size.width-width)/2) + "px");
+    viewer.style.setProperty("--floor-top", Math.max(0, (size.height-width*3/4)/2) + "px");
+    fitButton.textContent = mode === "fit" ? "Fill screen" : "Fit floor";
+  }
+  function centerOn(x, y) {
+    camera.scrollTo(map.offsetWidth*x - size.width/2, map.offsetHeight*y - size.height/2);
+  }
+  function rememberCenter() {
+    if (!viewer.open || camera.clientWidth !== size.width || camera.clientHeight !== size.height) return;
+    focusX = map.offsetWidth > size.width ? (camera.scrollLeft + size.width/2)/map.offsetWidth : 0.5;
+    focusY = map.offsetHeight > size.height ? (camera.scrollTop + size.height/2)/map.offsetHeight : 0.5;
+  }
   function resize() {
     if (!viewer.open) return;
-    const fit = Math.min(camera.clientWidth, camera.clientHeight * 4 / 3);
-    map.style.setProperty("--map-width", fit * scale + "px");
+    const next = dimensions();
+    if (next.width === size.width && next.height === size.height) return;
+    layout(next);
+    centerOn(focusX, focusY);
+    rememberCenter();
   }
   new ResizeObserver(resize).observe(stage);
 
@@ -23,8 +53,11 @@ window.officeFloorCamera = function (room) {
     const before = rect(map);
     const x = (from.x - before.left) / before.width;
     const y = (from.y - before.top) / before.height;
-    scale = Math.max(1, Math.min(5, value));
-    resize();
+    if (value !== scale) {
+      scale = Math.max(1, Math.min(size.fill * 5, value));
+      mode = scale === 1 ? "fit" : "zoom";
+      layout(size);
+    }
     const after = rect(map);
     camera.scrollLeft += after.left + x * after.width - to.x;
     camera.scrollTop += after.top + y * after.height - to.y;
@@ -35,15 +68,18 @@ window.officeFloorCamera = function (room) {
     map = camera.querySelector(".of-map");
     pageScroll = [window.scrollX, window.scrollY];
     savedScroll = [camera.scrollLeft, camera.scrollTop];
-    scale = 1;
+    mode = "fill";
     stage.append(room);
     viewer.showModal();
-    resize();
-    camera.scrollTo(0, 0);
+    layout(dimensions());
+    centerCamera();
+    rememberCenter();
+    camera.addEventListener("scroll", rememberCenter);
     exit.focus({preventScroll:true});
   });
   function close() {
     if (!viewer.open) return;
+    camera.removeEventListener("scroll", rememberCenter);
     viewer.close();
     home.insertBefore(room, sibling);
     map.style.removeProperty("--map-width");
@@ -56,7 +92,13 @@ window.officeFloorCamera = function (room) {
   viewer.addEventListener("cancel", e => { e.preventDefault(); close(); });
   viewer.querySelectorAll("[data-scale]").forEach(button => button.addEventListener("click", () => {
     const box = rect(camera);
-    const steps = {up:scale * 1.5, down:scale / 1.5, fit:1};
+    if (button.dataset.scale === "fit") {
+      mode = mode === "fit" ? "fill" : "fit";
+      layout(size);
+      centerOn(0.5, 0.5);
+      return;
+    }
+    const steps = {up:scale * 1.5, down:scale / 1.5};
     zoomAt(steps[button.dataset.scale], {x:box.left + box.width/2, y:box.top + box.height/2});
   }));
 
