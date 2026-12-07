@@ -228,9 +228,13 @@ def _compose(pen, f, k):
     pen.rect(0, 0, W, 224, WHITE)
     pen.paste(os.path.join(_ASSETS, "doh_seal.png"), 83, 54, 129, 129)
     pen.paste(os.path.join(_DIR, "bagong_pilipinas.png"), 222, 46, None, 150)
-    pen.rect(375, 36, 383, 205, (0, 0, 0))
-    pen.text(410, 122, "Department of Health", "sans", "semibold", 36.5, (0, 0, 0))
-    pen.text(410, 160, "Bureau of Local Health Systems Development", "sans", "regular", 33, (0, 0, 0))
+    # UNA para sa Kalusugan follows the DOH seal and Bagong Pilipinas (UNA Visual Identity, "Logo System"),
+    # kept smaller than the seal so it does not outrank the Department's own identity.
+    pen.paste(os.path.join(_DIR, "una_para_sa_kalusugan.png"), 383, 72, None, 95)
+    pen.rect(630, 36, 638, 205, (0, 0, 0))
+    pen.text(664, 96, "Department of Health", "sans", "semibold", 36.5, (0, 0, 0))
+    pen.text(664, 137, "Bureau of Local Health", "sans", "regular", 33, (0, 0, 0))
+    pen.text(664, 176, "Systems Development", "sans", "regular", 33, (0, 0, 0))
     # number band
     pen.rect(0, 224, 925, 397, GREEN)
     pen.rect(925, 224, W, 397, YELLOW)

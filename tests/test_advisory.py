@@ -109,7 +109,8 @@ def test_every_icon_and_font_asset_exists():
     import os
     for name in ("confirm", "chat", "folder", "building", "plane", "link", "calendar"):
         assert os.path.exists(os.path.join(advisory._DIR, f"icon_{name}.png"))
-    for name in ("Fraunces.ttf", "LibreCaslonText.ttf", "Poppins-Bold.ttf", "megaphone.png", "bagong_pilipinas.png"):
+    for name in ("Fraunces.ttf", "LibreCaslonText.ttf", "Poppins-Bold.ttf", "megaphone.png", "bagong_pilipinas.png",
+                 "una_para_sa_kalusugan.png"):
         assert os.path.exists(os.path.join(advisory._DIR, name))
 
 

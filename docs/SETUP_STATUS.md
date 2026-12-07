@@ -1,3 +1,18 @@
+## UNA logo on advisories: candidate 10.94 — December 7, 2026
+
+Owner asked for the UNA para sa Kalusugan logo on the advisory, following slide 28 ("Logo System")
+of the UNA Visual Identity deck: DOH seal, then Bagong Pilipinas, then UNA, with UNA no more
+prominent than the Department's identity. The deck's "UNA Logos" asset folder was not reachable
+from this account, so `assets/advisory/una_para_sa_kalusugan.png` was cropped from the owner's
+phone screenshot of the logo, with the white background made transparent. `advisory.py` places it
+after Bagong Pilipinas (95 units tall, smaller than the seal) and moves the office name to three
+lines after the divider. Built on `claude/great-bell-nk6vex`. Verification: `tests/test_advisory.py`
+(37 passed), `test_advisory_new`, `test_advisory_slides`, `test_advisory_send` and
+`test_advisory_workflow` passed; release metadata check OK for 10.94; sample poster rendered and
+checked by eye. Limit: the screenshot is lower resolution than the official artwork; swap in the
+official PNG under the same file name when available. Next: owner reviews the sample, then
+release 10.94 on owner instruction.
+
 ## Travel failure reason for Administrators: candidate 10.93 — December 7, 2026
 
 10.92 showed the relay's reason only to `manage_users` (Super Administrator) and Admin Unit
