@@ -5636,3 +5636,12 @@ seat alignment and waiting space on a physical phone in the private preview.
 Main subsequently added the saved Christmas parol hunt in 10.87. Candidate
 10.90 incorporates that release, including scarf and lantern state. The hunt
 garland has its own layer so the desk and meeting chair backs still render.
+
+### Parol Keeper reward review — December 7, 2026
+
+Branch `design/parol-glow-office` upgrades the existing Christmas hunt reward
+in candidate 10.91. The office floor run passed 39 tests. A focused mobile
+browser rerun verified the reward preview, steady reduced-motion halo,
+coworker visibility, private room textiles, reload and removal. A crowded
+390-pixel synthetic floor comparison was captured with name labels hidden.
+Physical phone review and production release are pending.

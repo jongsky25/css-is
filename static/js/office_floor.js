@@ -149,6 +149,7 @@
 
   for (const button of lanterns) button.addEventListener("click", async () => {
     if (collecting) return;
+    huntDialog.classList.remove("reward-unlocked");
     document.getElementById("parol-name").textContent = button.dataset.name + " Parol";
     const own = mate(me);
     if (own?.dataset.movable !== "1") {
@@ -200,8 +201,12 @@
     const count = result.collected.length;
     const remaining = lanterns.length - count;
     huntMessage.textContent = count + " of " + lanterns.length + " collected · " +
-      (remaining ? remaining + " left." : "0 left. Christmas skin unlocked!");
+      (remaining ? remaining + " left." : "0 left. Christmas skin unlocked! Equip your glowing cape and lantern-lit office.");
     document.getElementById("parol-name").textContent = button.dataset.name + " Parol found!";
+    if (remaining === 0) {
+      huntDialog.classList.add("reward-unlocked");
+      document.getElementById("parol-name").textContent = "Parol Keeper";
+    }
     equipNow.hidden = remaining !== 0;
     huntDialog.showModal();
     (remaining ? document.getElementById("parol-close") : equipNow).focus();
@@ -214,7 +219,12 @@
     const result = await post("/office/skin", {equipped});
     skinButton.disabled = equipNow.disabled = false;
     if (result) {
-      showSkin(mate(me), result.equipped);
+      const own = mate(me);
+      showSkin(own, result.equipped);
+      if (own && result.equipped) {
+        own.classList.add("of-reveal");
+        window.setTimeout(() => own.classList.remove("of-reveal"), 950);
+      }
       if (huntDialog.open) huntDialog.close();
     } else if (huntDialog.open) huntMessage.textContent = "Couldn’t equip the skin. Try again.";
   }

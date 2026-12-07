@@ -416,7 +416,7 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 /* Keep the dispenser reachable while the first customer stands at the spout. */
 .map-mode .of-map:has(.of-mate[data-item="coffee"],.of-mate[data-ambient="coffee"]) .of-item[data-item="coffee"] { z-index:202; }
 
-.of-parol, .of-scarf, .of-parol-crown, .of-parol-dialog button[hidden], #office-skin[hidden] { display:none; }
+.of-parol, .of-parol-cape, .of-scarf, .of-parol-crown, .of-parol-dialog button[hidden], #office-skin[hidden] { display:none; }
 .map-mode .of-parol:not([hidden]) {
   display:grid; place-items:center; position:absolute; z-index:100;
   transform:translate(-50%,-85%); width:clamp(24px,4.5cqw,42px); aspect-ratio:1;
@@ -437,11 +437,16 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 .of-parol:focus-visible { outline:3px solid #17523e; border-radius:4px; }
 .of-parol-dialog h2 { margin:0; }
 .of-parol-dialog button { margin:.3rem .25rem 0 0; }
-.christmas-office.map-mode .of-hunt-garland { position:absolute; inset:0 0 auto; height:13%; pointer-events:none;
+.christmas-office.map-mode .of-hunt-garland {
+  position:absolute; inset:0; pointer-events:none;
+  background:url('/static/img/seasonal/parol-keeper-office.svg') center / 100% 100% no-repeat;
+}
+.christmas-office.map-mode .of-hunt-garland::before {
+  content:""; position:absolute; inset:0 0 auto; height:13%;
   background:url('/static/img/seasonal/pasko-lights.svg') center 82% / 50% auto repeat-x,
              url('/static/img/seasonal/christmas-garland.svg') center top / 50% auto repeat-x;
 }
-.christmas-outfit :is(.of-scarf, .of-parol-crown) { display:inline; }
+.christmas-outfit :is(.of-scarf, .of-parol-crown, .of-parol-cape) { display:inline; }
 .christmas-outfit :is(.av-equipment, .av-acc, .av-costume-front, .av-costume-back, .av-regalia) { display:none; }
 #parol-interact { display:none; }
 .map-mode #parol-interact:not([hidden]) {
@@ -449,3 +454,30 @@ html:has(#of-viewer[open]) { overflow:hidden; }
   padding:.4rem .7rem; min-height:32px; border-radius:.6rem; font-size:.875rem;
 }
 .map-mode #parol-interact.above { transform:translate(-50%,calc(-100% - clamp(24px,4.5cqw,42px))); }
+
+/* Put the outline on the illustration and the ambient light behind it. */
+.christmas-outfit .avwrap { isolation:isolate; }
+.christmas-outfit .avwrap::before {
+  content:""; position:absolute; z-index:-1; inset:15% 0 -2%; pointer-events:none;
+  background:radial-gradient(ellipse, #e3ffff 10%, #63f2ffb8 35%, #24a9e64d 54%, transparent 72%);
+}
+.christmas-outfit .av-body {
+  filter:drop-shadow(1px 0 0 #d8ffff) drop-shadow(-1px 0 0 #d8ffff)
+         drop-shadow(0 0 2px #b6ffff) drop-shadow(0 0 3px #16d9ff);
+}
+.of-reward-preview { display:none; }
+.reward-unlocked .of-reward-preview {
+  display:grid; place-items:center; position:relative; overflow:hidden;
+  margin-bottom:.85rem; border-radius:.75rem;
+  background:radial-gradient(ellipse at 50% 70%, #315b78, #162a48 66%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .christmas-outfit .avwrap::before { animation:of-lantern-breathe 3s ease-in-out infinite alternate; }
+  .reward-unlocked[open] .of-reward-preview::after,
+  .of-mate.of-reveal .avwrap::after {
+    content:""; position:absolute; inset:14% 7% 0; border-radius:50%;
+    border:2px solid #caffff; pointer-events:none; animation:of-lantern-ring 900ms ease-out both;
+  }
+}
+@keyframes of-lantern-breathe { to { transform:scale(.90); opacity:.78; } }
+@keyframes of-lantern-ring { from { transform:scale(.45); } to { transform:scale(1.35); opacity:0; } }
