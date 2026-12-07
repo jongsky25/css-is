@@ -1,3 +1,7 @@
+## 10.94 — December 7, 2026
+
+- Appendix A and B no longer fail with "Cannot insert an empty text element" when the explanation is empty.
+
 ## 10.93 — December 7, 2026
 
 - Administrators, not only Super Administrators, see the form service's reason under a travel form that did not finish.

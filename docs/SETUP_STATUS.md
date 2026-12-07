@@ -1,4 +1,18 @@
-## Travel failure reason for Administrators: candidate 10.93 — December 7, 2026
+## Empty Appendix B explanation broke Appendix A and B: relay fix, candidate 10.94 — December 7, 2026
+
+- TF-2612-0016 (reimbursement) failed with the relay's own reason "Exception: Cannot insert an empty text element."
+  (template `claim_rei`), read through the 10.93 admin status view.
+- Cause: `applyBlocks_` in `apps_script/travel_docs.gs` wrote an empty line when a block was empty. The Appendix B
+  `explanation` block is empty when the itinerary was strictly followed. The earlier `diagnoseClaimForms` check sent no
+  blocks, so it passed.
+- Fix: an empty block now only removes its placeholder, and blank lines are skipped. Checked with a fake document in Node
+  and with `tests/test_travel_relay.py` and `tests/test_travel_scripts.py`.
+- Takes effect only once the updated `travel_docs.gs` is pasted into the "Office Connect Travel Documents" Apps Script
+  project and deployed as a new version of the existing deployment (was Version 24). The app release (10.94) only records
+  the source and version. Merging needs the user's explicit "release".
+- Next action: the user pastes and deploys the relay, then TF-2612-0016's filer clicks "Try this form again".
+
+## Travel failure reason for Administrators: released 10.93 — December 7, 2026
 
 10.92 showed the relay's reason only to `manage_users` (Super Administrator) and Admin Unit
 members; the filer of TF-2612-0016 is an Administrator (`system_admin`), so their status had no
