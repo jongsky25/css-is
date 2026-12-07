@@ -663,3 +663,65 @@ def test_christmas_hunt_persists_and_only_shares_the_outfit(office_server):
         expect(player.locator(textiles)).to_have_css("background-image", "none")
         expect(player.locator("#of-room")).not_to_have_class(re.compile("christmas-office"))
         browser.close()
+
+
+def test_scheduled_break_and_hybrid_meeting_update_both_floors(office_server, app_mod, monkeypatch):
+    from datetime import datetime
+    from playwright.sync_api import expect, sync_playwright
+    import rooms
+    import storage as st
+    import tzutil as tz
+
+    origin, cookies, (ana, ben) = office_server
+    clock = [datetime(2026, 10, 20, 10, 0)]
+    monkeypatch.setattr(tz, "now_local", lambda: clock[0])
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {ana: "onsite", ben: "wfh"})
+    day = clock[0].date().isoformat()
+    conn = st.connect(app_mod.DB)
+    try:
+        eid = st.cal_create(conn, "Hybrid planning", day, audience="people", people=[ana, ben],
+                            modality="hybrid", start_time="10:00", end_time="12:00")
+        rid = conn.execute("INSERT INTO room_reservation(ref_code,title,day,status,calendar_entry_id,"
+                           "created_at,updated_at) VALUES ('GYM','Planning',?,'approved',?,'x','x')",
+                           (day, eid)).lastrowid
+        for slot in rooms.list_slots(conn):
+            if slot["start_time"] in ("10:00", "11:00"):
+                conn.execute("INSERT INTO room_reservation_slot(reservation_id,slot_id,day,is_approved)"
+                             " VALUES (?,?,?,1)", (rid, slot["id"], day))
+        claim = conn.execute("INSERT INTO wellness_claim(user_id,week_start,break_date,start_time,hours,"
+                             "activity,status) VALUES (?,'2026-10-19',?,'10:00',1,'mental_health','pending')",
+                             (ana, day)).lastrowid
+        conn.commit()
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            pages = []
+            for cookie in cookies:
+                ctx = browser.new_context(reduced_motion="reduce")
+                ctx.add_cookies([cookie])
+                ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+                page = ctx.new_page()
+                page.goto(origin + "/office")
+                pages.append(page)
+            for page in pages:
+                expect(page.locator(f'[data-spot="conference"] [data-id="{ana}"]')).to_have_count(1)
+                expect(page.locator(f'[data-spot="cafe"] [data-id="{ben}"]')).to_have_attribute(
+                    "data-assigned", "Scheduled together · Hybrid planning")
+            pages[0].locator(".of-gym-door").click()
+            expect(pages[0].locator("#of-pending")).to_be_visible()
+            link = pages[0].get_by_role("link", name="Request wellness break")
+            expect(link).to_have_attribute("href", "/wellness/apply")
+            pages[0].locator("#of-wellness button").click()
+            conn.execute("UPDATE wellness_claim SET status='approved' WHERE id=?", (claim,))
+            conn.commit()
+            for page in pages:
+                expect(page.locator(f'[data-spot="gym"] [data-id="{ana}"]')).to_have_count(1, timeout=20000)
+            clock[0] = datetime(2026, 10, 20, 11, 0)
+            for page in pages:
+                expect(page.locator(f'[data-spot="conference"] [data-id="{ana}"]')).to_have_count(1, timeout=20000)
+            conn.execute("UPDATE calendar_entry SET status='cancelled' WHERE id=?", (eid,))
+            conn.commit()
+            for page in pages:
+                expect(page.locator(f'[data-spot="desks"] [data-id="{ana}"]')).to_have_count(1, timeout=20000)
+            browser.close()
+    finally:
+        conn.close()

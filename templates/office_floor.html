@@ -4,12 +4,12 @@
 {% from "_office_scenery.html" import scenery, outdoor_item, cafe_laptop %}
 {% from "_office_pose.html" import equipment %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=parol-light-1"><script src="/static/js/office_terrain.js?v=floor-shared-4" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=floor-items-2" defer></script><script src="/static/js/office_floor.js?v=parol-light-1" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=work-zones-1"><script src="/static/js/office_terrain.js?v=work-zones-1" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=floor-items-2" defer></script><script src="/static/js/office_floor.js?v=work-zones-1" defer></script>{% endblock %}
 {% macro mate(p, scene, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if p.id in equipped %} christmas-outfit{% endif %}{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
-        data-state="{{ state }}" data-team="{{ p.team }}" data-home="{{ p.home }}" data-movable="{{ 1 if p.movable else 0 }}"
-        data-status="{{ p.status }}{% if p.birthday %}{{ ' · ' if p.status }}Birthday today 🎂{% endif %}"
+        data-state="{{ state }}" data-team="{{ p.team }}" data-home="{{ p.base_home }}" data-movable="{{ 1 if p.movable else 0 }}"
+        data-status="{{ p.base_status }}{% if p.birthday %}{{ ' · ' if p.status }}Birthday today 🎂{% endif %}"
         aria-haspopup="dialog" aria-label="{{ p.name }}{% if p.id == me %} (you){% endif %}">
   <span class="of-seat">{{ avatar(p.kind, p.stage, size=(56 if tile else 52), mood=p.mood, preferences=dict(p.preferences, office_skin=true)) }}{{ equipment(p.kind,p.stage,scene) }}<i class="of-mug" aria-hidden="true"></i><i class="of-seat-back" aria-hidden="true"></i></span>
   <span class="of-name"><span>{{ p.name }}{% if p.id == me %} (you){% endif %}</span></span>
@@ -17,6 +17,7 @@
 {% endmacro %}
 {% block content %}
 {{ avatar_defs() }}
+<script type="application/json" id="of-context">{{ floor_context|tojson }}</script>
 {% set own_companion = people | selectattr("id", "equalto", me) | first %}
 {% set waters_pot = own_companion is defined and avatar_family(own_companion.kind) == "plant" %}
 
@@ -68,11 +69,14 @@
       {% endfor %}
       <button type="button" id="parol-interact" class="btn" hidden>Interact</button>
       <div class="of-office-floor">
-        {% for key, label in [('conference','Conference room'), ('desks','Desks'), ('lounge','Lounge'), ('pantry','Pantry')] %}
+        {% for key, label in [('conference','Conference room'), ('desks','Desks'), ('lounge','Lounge'), ('pantry','Pantry'), ('gym','Wellness gym')] %}
         <section class="of-zone of-zone-{{ key }}" aria-label="{{ label }}">
           <h3>{{ label }} <span data-count="{{ key }}">{{ sc.spots[key]|length }}</span></h3>
           {% if key == 'conference' %}
-          <p class="of-meeting-now">{% if room %}<strong>In use</strong> · {{ room.title }}{% if room.until %} · until {{ room.until }}{% endif %}{% else %}Room unbooked{% endif %}</p>
+          <a class="of-meeting-now" href="/rooms">{% if room %}<strong>In use</strong> · {{ room.title }}{% if room.until %} · until {{ room.until }}{% endif %}{% else %}Room unbooked{% endif %}</a>
+          {% elif key == 'gym' %}
+          <div class="of-gym-floor" aria-hidden="true"><i></i><i></i></div>
+          <button type="button" class="of-gym-door" data-wellness>Wellness gym</button>
           {% endif %}
           <div class="of-spot" data-spot="{{ key }}">
             {% for p in sc.spots[key] %}{{ mate(p, sc.key) }}{% endfor %}
@@ -87,14 +91,29 @@
       </div>
       {% endif %}
       </div></div>
+      <nav class="of-setting-actions" aria-label="{{ sc.label }} actions">
+        {% if sc.key == 'office' %}<a href="/rooms">Conference room bookings</a>
+        <button type="button" id="of-join" hidden>Join current meeting</button>{% endif %}
+        {% if sc.key == 'leave' %}<a href="/work-arrangement">My work arrangement</a>{% endif %}
+        <a href="/calendar">Calendar</a>
+        {% if sc.key == home_scene and sc.key in ('cafe','field') %}<button type="button" data-wellness>Wellness break</button>{% endif %}
+      </nav>
     </section>
     {% endfor %}
   </div>
 
+  <dialog class="of-card" id="of-wellness" aria-labelledby="of-wellness-title">
+    <form method="dialog" class="of-wellness-close"><button aria-label="Close">✕</button></form>
+    <h2 id="of-wellness-title">Wellness break</h2>
+    <p id="of-pending" hidden>Your break request is pending approval.</p>
+    <a class="btn" href="/wellness/apply">Request wellness break</a>
+    <a class="btn ghost" href="/wellness">My breaks</a>
+  </dialog>
   <dialog class="of-card" id="of-card" aria-labelledby="of-card-name">
     <form method="dialog" class="of-card-close"><button type="submit" aria-label="Close">✕</button></form>
     <p class="of-card-name" id="of-card-name"></p>
     <p class="of-card-meta" id="of-card-meta"></p>
+    <a id="of-activity-link" hidden>Open activity</a>
     <div class="of-card-actions" id="of-card-actions">
       <button type="button" class="btn" data-kind="poke">👉 Poke</button>
       <button type="button" class="btn ghost" data-kind="wave">👋 Wave</button>

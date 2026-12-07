@@ -356,7 +356,7 @@
     let moving = 0;
     for (const [el,a] of actors) if (a.walking && visible(el)) moving++;
     for (const [el,a] of actors) {
-      if (moving >= limit || !walks(el) || !visible(el) || a.walking || el.matches(":hover,:focus-visible")) continue;
+      if (el.hasAttribute("data-assigned") || moving >= limit || !walks(el) || !visible(el) || a.walking || el.matches(":hover,:focus-visible")) continue;
       if (!a.nextAt) a.nextAt = now + 1200 + Math.random()*3500;
       if (now < a.nextAt || now < a.manualUntil) continue;
       if (a.world.areas.desks && el.dataset.movable === "1") {
@@ -448,6 +448,10 @@
         }
         return;
       }
+      if (el.hasAttribute("data-assigned")) {
+        el.classList.toggle("left", actor.facingLeft);
+        return;
+      }
       if (!automatic || spot === "desks") return;
       // Face a neighbour during breaks without inventing messages on their behalf.
       const neighbour = Array.from(actors.entries()).find(([other,b]) =>
@@ -494,7 +498,7 @@
 
   function floorMove(id, spot, point, item) {
     const actor = actors.get(mate(id));
-    if (!actor || !actor.world.areas[spot]) return;
+    if (!actor || mate(id).hasAttribute("data-assigned") || !actor.world.areas[spot]) return;
     clearItem(id);
     if (!point) {
       if (!useAvailableStation(mate(id),spot,stationForRoom[spot],false)) goTo(id,spot);
@@ -529,6 +533,11 @@
 
   room.addEventListener("click", e => {
     const item = e.target.closest("button.of-item");
+    if (mate(me)?.hasAttribute("data-assigned") && (item || !e.target.closest("button,a"))) {
+      if (e.target.closest(".of-gym-floor")) openWellness();
+      else note(mate(me).dataset.assigned);
+      return;
+    }
     if (item && item.closest(".of-map").contains(mate(me))) {
       selectedParol = null;
       interact.hidden = true;
@@ -539,7 +548,7 @@
     const el = mate(me);
     const actor = actors.get(el);
     if (!map || !actor || !map.contains(el) || !onMap(el) ||
-        e.target.closest("button")) return;
+        e.target.closest("button,a")) return;
     const box = map.getBoundingClientRect();
     const point = {x:100*(e.clientX-box.left)/box.width, y:100*(e.clientY-box.top)/box.height};
     const cell = actor.world.nearest(point);
@@ -556,6 +565,7 @@
     map.append(marker);
     setTimeout(() => marker.remove(),1100);
     post("/office/move", {spot, point});
+    if (spot === "gym") openWellness();
   });
 
   // Approach a neighbouring walkable tile, greet, then walk back. Video callers and
@@ -563,7 +573,7 @@
   function visit(fromId,toId,icon,done) {
     const el = mate(fromId), receiver = mate(toId);
     const a = actors.get(el), b = actors.get(receiver);
-    if (!a || !b || !walks(el) || still() || !onMap(el) || a.world !== b.world || el.dataset.item || receiver.dataset.item || el.dataset.ambient || receiver.dataset.ambient) { done(); return; }
+    if (!a || !b || !walks(el) || still() || !onMap(el) || a.world !== b.world || el.dataset.item || receiver.dataset.item || el.hasAttribute("data-assigned") || receiver.hasAttribute("data-assigned") || el.dataset.ambient || receiver.dataset.ambient) { done(); return; }
     const home = a.world.nearest(a.position);
     const target = b.world.nearest(b.position);
     const beside = b.world.nearest(a.position,target.neighbours);
@@ -595,7 +605,7 @@
     const d = mate(id);
     if (!d) return;
     d.dataset.state = state;
-    if (state === "offline" && actors.has(d)) {
+    if (state === "offline" && actors.has(d) && !d.hasAttribute("data-assigned")) {
       const a = actors.get(d);
       clearItem(id);
       travel(d,a.world.nearest(a.position));
@@ -642,7 +652,7 @@
       floorMove(ev.id, ev.spot, ev.point, ev.item);
     } else if (ev.type === "release") {
       clearItem(ev.id);
-      if (ev.point) goTo(ev.id,ev.spot,true,ev.point);
+      if (ev.point && !mate(ev.id)?.hasAttribute("data-assigned")) goTo(ev.id,ev.spot,true,ev.point);
     } else if (ev.type === "poke") {
       const kind = NUDGE[ev.kind] ? ev.kind : "poke";
       visit(ev.from, ev.to, NUDGE[kind].icon, () => {
@@ -663,24 +673,91 @@
     es.onmessage = (m) => { try { onEvent(JSON.parse(m.data)); } catch (e) { /* ignore a bad frame */ } };
   }
   connect();
-  // Reconcile the scoped roster when a work report changes while the floor is open.
-  async function refreshSettings() {
-    if (document.hidden) return;
-    try {
-      const response = await fetch("/office/settings");
-      if (!response.ok) return;
-      const settings = await response.json();
-      if (Array.from(room.querySelectorAll(".of-mate")).some(el =>
-        (settings[el.dataset.id] || "office") !== el.closest(".of-scene").dataset.scene)) {
-        location.reload();
-      }
-    } catch { /* Recheck when the connection returns. */ }
+  let context = JSON.parse(document.getElementById("of-context").textContent);
+  const join = document.getElementById("of-join");
+  function openWellness() {
+    document.getElementById("of-wellness").showModal();
   }
-  setInterval(refreshSettings, 60000);
+  room.querySelectorAll("[data-wellness]").forEach(button => button.addEventListener("click", () => {
+    if (!context.assignments[me] && button.classList.contains("of-gym-door") && button.closest(".of-scene").contains(mate(me))) {
+      post("/office/move", {spot:"gym"});
+    }
+    openWellness();
+  }));
+
+  function applyContext(next) {
+    const seats = new Map();
+    const ordered = Array.from(actors).sort(([a],[b]) => Number(a.dataset.id)-Number(b.dataset.id));
+    for (const [el,actor] of ordered) {
+      const id = el.dataset.id;
+      const assignment = next.assignments[id];
+      if ((next.settings[id] || "office") !== el.closest(".of-scene").dataset.scene) {
+        location.reload();
+        return;
+      }
+      if (!assignment) {
+        if (el.hasAttribute("data-assigned")) {
+          delete el.dataset.assigned;
+          el.removeAttribute("title");
+          el.querySelector(".of-assignment")?.remove();
+          goTo(id,el.dataset.home,true,actor.world.place(el.dataset.home,occupied(actor.world,actor),Number(id)*79));
+        }
+        continue;
+      }
+      const {spot,group,label} = assignment;
+      const cells = actor.world.areas[spot];
+      const restPoints = { gym:{x:50,y:79}, cafe:{x:16,y:60}, site:{x:45,y:56} };
+      const anchor = group ? cells[(Math.abs(group)*79) % cells.length] :
+        actor.world.nearest(restPoints[spot],cells);
+      const key = [el.closest(".of-scene").dataset.scene,spot,group].join("/");
+      const taken = seats.get(key) || [];
+      const candidates = cells.filter(cell => taken.every(other => distance(cell,other) >= 5));
+      const goal = actor.world.nearest(anchor,candidates.length ? candidates : cells);
+      taken.push(goal);
+      seats.set(key,taken);
+      if (el.dataset.assigned === label && actor.area === spot && distance(actor.goal,goal) < .01) continue;
+      clearItem(id);
+      delete el.dataset.activity;
+      el.dataset.assigned = label;
+      el.title = label;
+      let caption = el.querySelector(".of-assignment");
+      if (!caption) {
+        caption = document.createElement("small");
+        caption.className = "of-assignment";
+        el.querySelector(".of-name").append(caption);
+      }
+      caption.textContent = label;
+      actor.facingLeft = anchor.x < goal.x;
+      goTo(id,spot,true,goal);
+    }
+    context = next;
+    const booking = next.room;
+    const sign = room.querySelector(".of-meeting-now");
+    sign.textContent = booking ? "In use · " + booking.title + " · until " + booking.until : "Room unbooked";
+    sign.href = booking ? "/calendar/rooms/" + next.reservation : "/rooms";
+    join.hidden = !booking || (next.settings[me] || "office") !== "office";
+    join.textContent = next.joined ? "Leave current meeting" : "Join current meeting";
+    document.getElementById("of-pending").hidden = !next.pending;
+  }
+  let checking = false;
+  async function refreshSettings() {
+    if (document.hidden || checking) return;
+    checking = true;
+    try {
+      const response = await fetch("/office/context");
+      if (response.ok) applyContext(await response.json());
+    } catch { /* Retry on the next poll. */ }
+    finally { checking = false; }
+  }
+  join.addEventListener("click", async () => {
+    if (await post("/office/join", {reservation:context.reservation, joined:!context.joined})) await refreshSettings();
+  });
+  applyContext(context);
+  setInterval(refreshSettings, 15000);
   // Presence follows the page: drop the stream while the tab is hidden, reopen on return.
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { if (es) { es.close(); es = null; } }
-    else if (!es) connect();
+    else { if (!es) connect(); refreshSettings(); }
   });
 
   async function post(url, body, retryMove = null) {
@@ -721,7 +798,7 @@
   const card = document.getElementById("of-card");
   const go = document.getElementById("of-card-go");
   let target = null;
-  const WHERE = { desks: "At the desks", conference: "In the conference room", pantry: "In the pantry",
+  const WHERE = { gym:"In the wellness gym", desks: "At the desks", conference: "In the conference room", pantry: "In the pantry",
                   lounge: "In the lounge", screen: "On the video call", site: "At the field site", beach: "At the beach", cafe: "At the café" };
   room.addEventListener("click", (e) => {
     const d = e.target.closest(".of-mate");
@@ -731,11 +808,15 @@
     const spot = d.parentElement.closest("[data-spot]");
     document.getElementById("of-card-name").textContent = d.dataset.name + (mine ? " (you)" : "");
     const state = d.dataset.state === "here" ? "Here now" : (d.dataset.state === "online" ? "Online" : "Offline");
-    const meta = [state, d.dataset.team, d.dataset.status, spot ? WHERE[spot.dataset.spot] : "", d.dataset.activity ? "Visual routine: " + d.dataset.activity : ""].filter(Boolean);
+    const assignment = context.assignments[target];
+    const link = document.getElementById("of-activity-link");
+    link.hidden = !assignment?.url;
+    if (assignment?.url) link.href = assignment.url;
+    const meta = [state, assignment?.label, mine && context.pending ? "Wellness break pending approval" : "", d.dataset.team, d.dataset.status, spot ? WHERE[spot.dataset.spot] : "", d.dataset.activity ? "Visual routine: " + d.dataset.activity : ""].filter(Boolean);
     document.getElementById("of-card-meta").textContent = meta.join(" · ");
     document.getElementById("of-card-actions").hidden = mine;
     if (go) {
-      go.hidden = !(mine && d.dataset.movable === "1");
+      go.hidden = !(mine && d.dataset.movable === "1" && !assignment);
       go.querySelectorAll("[data-go]").forEach((b) => {
         b.setAttribute("aria-current", spot && spot.dataset.spot === b.dataset.go ? "true" : "false");
       });
@@ -755,6 +836,7 @@
       b.addEventListener("click", async () => {
         card.close();
         const spot = b.dataset.go;
+        if (spot === "gym") openWellness();
         await post("/office/move", spot === "pantry" ? {item:"coffee"} : {spot});
       });
     });

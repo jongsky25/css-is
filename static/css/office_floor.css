@@ -481,3 +481,21 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 }
 @keyframes of-lantern-breathe { to { transform:scale(.90); opacity:.78; } }
 @keyframes of-lantern-ring { from { transform:scale(.45); } to { transform:scale(1.35); opacity:0; } }
+
+.of-setting-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.8rem; padding:.65rem .9rem; }
+.of-setting-actions a,.of-setting-actions button,.of-gym-door { font:inherit; font-weight:650; }
+.map-mode .of-meeting-now { pointer-events:auto; }
+.map-mode .of-gym-floor { position:absolute; left:42%; top:70%; width:19%; height:21%; box-sizing:border-box;
+  background:repeating-linear-gradient(0deg,#b6cec0 0 12%,#aec8ba 12% 13%); border:.4cqw solid #688a78;
+  border-radius:1cqw; box-shadow:0 .45cqw #496658; pointer-events:none; }
+.map-mode .of-gym-floor i { position:absolute; width:28%; height:48%; top:28%; left:14%;
+  background:#407f81; border-radius:.6cqw; box-shadow:inset 0 .6cqw #60999a; transform:skewY(-5deg); }
+.map-mode .of-gym-floor i+i { left:57%; background:#ba7959; box-shadow:inset 0 .6cqw #d69775; }
+.map-mode .of-gym-door { position:absolute; left:51.5%; top:90%; transform:translate(-50%,-50%); z-index:91;
+  background:#204e42; color:white; border:1px solid #ddebdc; border-radius:.4rem; padding:.25em .55em;
+  font-size:clamp(.7rem,1.6cqw,.95rem); }
+.of-mate[data-assigned] .of-name span { border-bottom:2px solid #2a8469; }
+.of-assignment { display:block; max-width:12em; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+  font-size:.8em; color:#174c3c; background:#eff8ef; border-radius:.2em; }
+.of-wellness-close { float:right; }
+#of-stage .of-setting-actions { display:none; }

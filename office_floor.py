@@ -205,10 +205,10 @@ SCENES = (
     {"key": "field", "label": "Field", "note": "In the field today"},
     {"key": "leave", "label": "On leave", "note": "On leave or off today"},
 )
-SPOTS = {"office": ("conference", "desks", "lounge", "pantry"), "cafe": ("cafe",), "field": ("site",), "leave": ("beach",)}
-SPOT_LABELS = {"desks": "Desks", "conference": "Conference room", "pantry": "Pantry", "lounge": "Lounge",
+SPOTS = {"office": ("conference", "desks", "lounge", "pantry", "gym"), "cafe": ("cafe",), "field": ("site",), "leave": ("beach",)}
+SPOT_LABELS = {"gym": "Wellness gym", "desks": "Desks", "conference": "Conference room", "pantry": "Pantry", "lounge": "Lounge",
                "cafe": "Neighborhood Café", "site": "Field site", "beach": "Beach"}
-MOVE_SPOTS = ("desks", "conference", "pantry", "lounge")     # where a person may walk their companion
+MOVE_SPOTS = ("desks", "conference", "pantry", "lounge", "gym")     # where a person may walk their companion
 MOVE_GAP_SECONDS = 3.0
 
 # status -> (scene, spot, label)
@@ -363,12 +363,16 @@ def place(people: list[dict], statuses: dict[int, str], extras: dict | None = No
     breaks, birthdays = extras.get("breaks", set()), extras.get("birthdays", set())
     for p in people:
         scene, spot, label = _PLACES.get(statuses.get(p["id"], "unknown"), ("office", "desks", ""))
-        if spot == "desks" and p["id"] in breaks:
-            spot, label = "pantry", "On a break"
+        p["base_home"], p["base_status"] = spot, label
+        assignment = extras.get("assignments", {}).get(p["id"])
+        if assignment:
+            spot, label = assignment["spot"], assignment["label"]
+        elif scene != "leave" and p["id"] in breaks:
+            spot, label = ("gym" if scene == "office" else spot), "On a break"
         p["scene"], p["home"], p["status"] = scene, spot, label
         p["movable"] = scene == "office"
         destination = walked.get(p["id"])
-        p["spot"] = destination if p["movable"] and destination in MOVE_SPOTS else spot
+        p["spot"] = destination if not assignment and p["id"] not in breaks and p["movable"] and destination in MOVE_SPOTS else spot
         p["birthday"] = p["id"] in birthdays
     return people
 
@@ -395,13 +399,14 @@ def today_extras(conn, viewer_id: int, now) -> dict:
     day, hhmm = now.date().isoformat(), now.strftime("%H:%M")
     try:
         row = conn.execute(
-            "SELECT r.title, MAX(s.end_time) FROM room_reservation r "
+            "SELECT r.title, MAX(s.end_time), r.id, r.calendar_entry_id, r.event_id FROM room_reservation r "
             "JOIN room_reservation_slot rs ON rs.reservation_id = r.id JOIN room_slot s ON s.id = rs.slot_id "
             "WHERE rs.day = ? AND r.status = 'approved' AND rs.is_approved = 1 AND r.id IN ("
             "  SELECT rs2.reservation_id FROM room_reservation_slot rs2 JOIN room_slot s2 ON s2.id = rs2.slot_id "
             "  WHERE rs2.day = ? AND rs2.is_approved = 1 AND s2.start_time <= ? AND ? < s2.end_time) "
             "GROUP BY r.id ORDER BY r.id LIMIT 1", (day, day, hhmm, hhmm)).fetchone()
         if row:
+            out["reservation_id"], out["entry_id"], out["event_id"] = row[2:5]
             out["room"] = {"title": row[0] or "Meeting", "until": row[1]}
     except Exception:                     # noqa: BLE001 — a missing table must not empty the floor
         pass
@@ -425,8 +430,75 @@ def today_extras(conn, viewer_id: int, now) -> dict:
     return out
 
 
+# Joining a room is a transient floor interaction scoped to one booking.
+_joined_room = {}
+
+
+def floor_context(conn, user, statuses, now):
+    import office_calendar as oc
+    import storage as st
+
+    extras = today_extras(conn, user["id"], now)
+    assignments = {}
+    extras["assignments"] = assignments
+    day, clock = now.date().isoformat(), now.strftime("%H:%M")
+    viewer = oc.viewer_context(conn, user)
+    rid = extras.get("reservation_id")
+
+    def schedule(people, title, modality, url, group, booked):
+        for person in people:
+            uid = person["user_id"]
+            scene = assigned_scene(statuses.get(uid))
+            if scene == "leave" or (scene == "cafe" and modality not in ("online", "hybrid")):
+                continue
+            spot = {"office": "conference" if booked else "desks", "cafe": "cafe", "field": "site"}[scene]
+            assignments.setdefault(uid, {"spot": spot, "group": group,
+                                        "label": "Scheduled together · " + title, "url": url})
+
+    # Room requests can link directly to a CSS activity or to its calendar entry.
+    if extras.get("event_id"):
+        for activity in oc._activities_layer(conn, viewer, day, day, "bureau"):
+            if activity["key"] == f"event:{extras['event_id']}":
+                schedule(activity["people"], activity["title"], activity["modality"],
+                         activity["url"], -rid, True)
+                break
+    occurrences = st.cal_occurrences_between(conn, day, day)
+    for entry, start, _ in sorted(occurrences, key=lambda o: (
+            o[0]["id"] != extras.get("entry_id"), o[0]["id"])):
+        booked = entry["id"] == extras.get("entry_id")
+        timed = entry["start_time"] and entry["end_time"] and entry["start_time"] <= clock < entry["end_time"]
+        if (entry["status"] != "confirmed" or not (timed or booked)
+                or not oc.entry_visible(viewer, entry, oc.entry_owner_paths(conn, entry))):
+            continue
+        schedule(entry["people"], entry["title"], entry["modality"],
+                 f"/calendar/entries/{entry['id']}?date={start}", -rid if booked else entry["id"], booked)
+    if rid:
+        for uid, booking in _joined_room.copy().items():
+            if booking == (rid, day) and assigned_scene(statuses.get(uid)) == "office":
+                assignments[uid] = {"spot": "conference", "group": -rid,
+                    "label": "Joined · " + extras["room"]["title"], "url": f"/calendar/rooms/{rid}"}
+    for uid in extras["breaks"]:
+        scene = assigned_scene(statuses.get(uid))
+        if scene != "leave":
+            assignments[uid] = {"spot": {"office": "gym", "cafe": "cafe", "field": "site"}[scene],
+                                "label": "On a break"}
+    pending = conn.execute("SELECT 1 FROM wellness_claim WHERE user_id=? AND status='pending' "
+                           "AND break_date>=? LIMIT 1", (user["id"], day)).fetchone()
+    return {"settings": {uid: assigned_scene(status) for uid, status in statuses.items()},
+            "assignments": assignments, "room": extras["room"], "reservation": rid,
+            "joined": bool(rid and _joined_room.get(user["id"]) == (rid, day)), "pending": bool(pending)}, extras
+
+
+def set_booking_joined(uid, rid, day, joined):
+    if joined:
+        _joined_room[uid] = (rid, day)
+    else:
+        _joined_room.pop(uid, None)
+
+
 def reset() -> None:
     """Tests only."""
     _last_seen.clear(); _in_room.clear(); _subs.clear(); _last_say.clear(); _last_poke.clear()
+    _joined_room.clear()
     _items.clear()
     _spot.clear(); _points.clear(); _last_move.clear()
