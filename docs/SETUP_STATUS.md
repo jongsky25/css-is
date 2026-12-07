@@ -4,7 +4,7 @@ Released on owner instruction: PR #690 merged as 7b19dae; deploy run 47781650788
 live sign-in page shows 10.92. Travel relay project "Office Connect Travel Documents": active
 deployment Version 24 (Dec 4, 2026, 12:03 PM), after the last relay code change; its
 `checkTravelTemplates` reports every template complete except `rer: MISSING ride_mode` (run
-`rebuildRerTemplate()` to fix). The relay catches its own errors, so its Executions show
+`rebuildRerTemplate()` to fix; done Dec 7 after setting `TM_SOURCE_FOLDER_ID`, now "rer: all placeholders present"). The relay catches its own errors, so its Executions show
 "Completed" even when a form fails. Next: owner retries TF-2612-0016's Appendix A and B form
 and reads the "For administrators" reason.
 
