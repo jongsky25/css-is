@@ -1,3 +1,7 @@
+## 10.96 — December 7, 2026
+
+- The full-screen Office floor fills your screen, with zoom, Fit floor and close buttons on the artwork.
+
 ## 10.94 — December 7, 2026
 
 - The advisory letterhead shows the UNA para sa Kalusugan logo after the DOH seal and Bagong Pilipinas logo.
