@@ -11,6 +11,7 @@ class Paragraph {
   asListItem() { if (this.type !== T.LIST_ITEM) throw Error('not list'); return this; }
   getParent() { return this.parent; }
   setText(text) { this.text = text; return this; }
+  replaceText(pattern, text) { this.text = this.text.replace(new RegExp(pattern, 'g'), text); return this; }
   getAttributes() { return this.attrs; }
   setAttributes(attrs) { this.attrs = {...attrs}; return this; }
   copy() { return Object.assign(new Paragraph(this.text, this.type), this); }
