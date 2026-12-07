@@ -1,3 +1,7 @@
+## 10.94 — December 7, 2026
+
+- The advisory letterhead shows the UNA para sa Kalusugan logo after the DOH seal and Bagong Pilipinas logo.
+
 ## 10.93 — December 7, 2026
 
 - Administrators, not only Super Administrators, see the form service's reason under a travel form that did not finish.

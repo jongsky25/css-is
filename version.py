@@ -18,10 +18,18 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.93"
+APP_VERSION = "10.94"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.94",
+        "date": "December 7, 2026",
+        "summary": "Advisories now carry the UNA para sa Kalusugan logo beside the DOH seal and Bagong Pilipinas.",
+        "changes": [
+            "The advisory letterhead shows the UNA para sa Kalusugan logo after the DOH seal and Bagong Pilipinas logo.",
+        ],
+    },
     {
         "version": "10.93",
         "date": "December 7, 2026",
