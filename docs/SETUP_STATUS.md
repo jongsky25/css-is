@@ -5713,3 +5713,12 @@ browser rerun verified the reward preview, steady reduced-motion halo,
 coworker visibility, private room textiles, reload and removal. A crowded
 390-pixel synthetic floor comparison was captured with name labels hidden.
 Physical phone review and production release are pending.
+
+## Full-screen gadget floor — December 7, 2026
+
+Branch `feature/gadget-fullscreen-floor` opens the floor in Fill mode and keeps
+the zoom, fit/fill and close buttons over the visible artwork. All 39 floor and
+floor browser tests passed in the isolated workspace. The three full-screen
+cases also passed after strengthening the coverage and zoom-out assertions.
+WebKit could not launch because system libraries were missing. Physical phone
+review and production deployment are pending.

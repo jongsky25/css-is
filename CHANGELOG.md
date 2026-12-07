@@ -1,3 +1,7 @@
+## 10.96 — December 7, 2026
+
+- The full-screen Office floor fills your screen, with zoom, Fit floor and close buttons on the artwork.
+
 ## 10.95 — December 7, 2026
 
 - Appendix A and B no longer fail with "Cannot insert an empty text element" when the explanation is empty.

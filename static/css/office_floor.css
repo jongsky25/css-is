@@ -130,12 +130,17 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 #of-viewer {
   box-sizing:border-box; position:fixed; inset:0; margin:0; border:0;
   width:100%; height:100%; height:100dvh; max-width:none; max-height:none;
-  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding:0;
   background:#122c25; color:#fffdf5; overflow:hidden;
 }
 #of-viewer[open] { display:flex; flex-direction:column; }
-.of-controls { flex:none; align-items:center; justify-content:center; margin:0; padding:.3rem .5rem; }
-.of-controls button { min-width:44px; }
+.of-controls {
+  position:absolute; z-index:2; margin:0; align-items:center; justify-content:flex-start; pointer-events:none;
+  top:calc(max(var(--floor-top,0px),env(safe-area-inset-top)) + 6px);
+  left:calc(max(var(--floor-side,0px),env(safe-area-inset-left)) + 8px);
+  right:calc(max(var(--floor-side,0px),env(safe-area-inset-right)) + 8px);
+}
+.of-controls button { min-width:44px; pointer-events:auto; }
 #of-exit { margin-left:auto; font-size:1.45rem; line-height:1; }
 #of-stage { flex:1; min-height:0; }
 #of-stage :is(.of-world,.of-scene,.of-camera) { height:100%; }
