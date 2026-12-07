@@ -598,7 +598,10 @@ function applyBlocks_(body, blocks) {
     const element = hit.getElement().getParent();
     const isList = element.getType() === DocumentApp.ElementType.LIST_ITEM;
     const para = isList ? element.asListItem() : element.asParagraph(), parent = para.getParent();
-    const lines = blocks[k].length ? blocks[k] : [''];
+    // Google Docs refuses empty text ("Cannot insert an empty text element"): an empty block (an Appendix B whose trip was
+    // strictly followed has no explanation) only loses its placeholder, and blank lines are skipped.
+    const lines = (blocks[k] || []).map(String).filter(function (s) { return s !== ''; });
+    if (!lines.length) { para.replaceText('\\{\\{' + k + '\\}\\}', ''); return; }
     para.setText(lines[0]);
     const idx = parent.getChildIndex(para);
     for (let i = 1; i < lines.length; i++) {

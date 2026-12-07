@@ -2,6 +2,10 @@
 
 - The full-screen Office floor fills your screen, with zoom, Fit floor and close buttons on the artwork.
 
+## 10.95 — December 7, 2026
+
+- Appendix A and B no longer fail with "Cannot insert an empty text element" when the explanation is empty.
+
 ## 10.94 — December 7, 2026
 
 - The advisory letterhead shows the UNA para sa Kalusugan logo after the DOH seal and Bagong Pilipinas logo.
