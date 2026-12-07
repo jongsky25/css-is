@@ -1,4 +1,10 @@
-## UNA logo on advisories: candidate 10.94 — December 7, 2026
+## UNA logo on advisories: released 10.94 — December 7, 2026
+
+Released on owner instruction: PR #694 merged as fd8b1d3 after all CI checks passed; deploy run
+47855952679 succeeded and the live sign-in page shows 10.94. Next: when the official UNA logo PNG
+is available, replace `assets/advisory/una_para_sa_kalusugan.png` under the same name.
+
+Before release:
 
 Owner asked for the UNA para sa Kalusugan logo on the advisory, following slide 28 ("Logo System")
 of the UNA Visual Identity deck: DOH seal, then Bagong Pilipinas, then UNA, with UNA no more
