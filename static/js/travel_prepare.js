@@ -735,6 +735,8 @@
         li.appendChild(el('a', { href: u, target: '_blank', rel: 'noopener', text: 'Open sheet ' + (k + 2) }));
       });
       if (it.state === 'failed') li.appendChild(document.createTextNode(' ' + (it.error || 'Failed')));
+      // Administrators only (the server sends it to them alone): what the relay actually said.
+      if (it.state === 'failed' && it.detail) li.appendChild(el('div', { 'class': 'tv-hint tv-admin-detail', text: 'For administrators: ' + it.detail }));
       if (it.state === 'pending') li.appendChild(document.createTextNode(' making…'));
       if (it.state === 'done' || it.state === 'failed') {
         // After changing the entries, make just this form again. The earlier copy stays in Drive.

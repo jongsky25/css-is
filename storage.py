@@ -883,7 +883,7 @@ def init_db(conn):
         handling TEXT NOT NULL CHECK (handling IN ('generate','upload','fmis','carry')),
         state TEXT NOT NULL DEFAULT 'missing' CHECK (state IN ('missing','present','na')),
         drive_url TEXT, drive_file_id TEXT, doc_url TEXT, doc_state TEXT, fmis_ref TEXT, note TEXT,
-        updated_at TEXT, drive_source TEXT,
+        updated_at TEXT, drive_source TEXT, gen_detail TEXT,
         PRIMARY KEY (filing_id, item_code)
     );
     CREATE TABLE IF NOT EXISTS travel_reading (
@@ -1124,6 +1124,8 @@ def _add_missing_columns(conn):
     ti_cols = {row[1] for row in conn.execute("PRAGMA table_info(travel_item)")}
     if ti_cols and "drive_source" not in ti_cols:     # 'upload' = a folder the office made; 'link' = pasted by the person
         conn.execute("ALTER TABLE travel_item ADD COLUMN drive_source TEXT")
+    if ti_cols and "gen_detail" not in ti_cols:       # the relay's own reason a form failed, for administrators only
+        conn.execute("ALTER TABLE travel_item ADD COLUMN gen_detail TEXT")
     ce_cols = {row[1] for row in conn.execute("PRAGMA table_info(calendar_entry)")}
     if ce_cols and "css_nudged_at" not in ce_cols:
         conn.execute("ALTER TABLE calendar_entry ADD COLUMN css_nudged_at TEXT")
