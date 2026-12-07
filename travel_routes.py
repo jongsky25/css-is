@@ -1067,13 +1067,20 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
             if not travel.enabled(conn):
                 return _jerr("Travel filing is not switched on.", 403)
             filing = travel.get_by_ref(conn, ref) if _REF.match(ref) else None
-            if not travel.can_view(conn, request.state.user, filing):
+            user = request.state.user
+            viewer = travel.can_view(conn, user, filing)
+            # Administrators and Super Administrators may read any filing's form status to diagnose a failure
+            # (owner request, Dec 7, 2026). Without the filing's own access they get no links to its documents.
+            sys_admin = bool(filing) and user["role"] in auth.ADMIN_ROLES
+            if not viewer and not sys_admin:
                 return _jerr("Not found.", 404)
             # Filers are told to "tell the Admin Unit"; the Admin Unit and administrators see the relay's own reason.
-            user = request.state.user
-            admin = user["role"] in auth.ADMIN_ROLES or rooms.is_room_admin(conn, user)   # Administrator or Super Administrator
-            return JSONResponse({"ok": True, **travel.generation_status(conn, filing, admin=admin)},
-                                headers={"Cache-Control":"no-store"})
+            admin = sys_admin or rooms.is_room_admin(conn, user)
+            status = travel.generation_status(conn, filing, admin=admin)
+            if not viewer:
+                for it in status["items"]:
+                    it["url"], it["more"] = "", []
+            return JSONResponse({"ok": True, **status}, headers={"Cache-Control":"no-store"})
         finally:
             conn.close()
 

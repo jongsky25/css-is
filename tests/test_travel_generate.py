@@ -334,3 +334,16 @@ def test_an_administrator_below_super_also_sees_the_reason(conn, relay, app_mod)
         assert "Service Documents failed" in seen["appendix_a"]["detail"]
     finally:
         sysadmin.close()
+
+
+def test_a_super_administrator_can_read_anyones_failure_reason_without_document_links(viewer, admin, encoder, conn, relay):
+    ref = mk(viewer)
+    relay.fail["claim_liq"] = "Exception: Service Documents failed."
+    jpost(viewer, f"/travel/f/{ref}/generate", {"rows": []})
+    r = admin.get(f"/travel/f/{ref}/status")
+    assert r.status_code == 200
+    seen = {i["code"]: i for i in r.json()["items"]}
+    assert "Service Documents failed" in seen["appendix_a"]["detail"]
+    assert seen["travel_report"]["state"] == "done" and seen["travel_report"]["url"] == ""     # no links to the filer's files
+    assert encoder.get(f"/travel/f/{ref}/status").status_code == 404                         # ordinary staff still cannot
+    assert admin.get("/travel/f/TF-0000-0000/status").status_code == 404

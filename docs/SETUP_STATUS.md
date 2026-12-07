@@ -2,7 +2,9 @@
 
 10.92 showed the relay's reason only to `manage_users` (Super Administrator) and Admin Unit
 members; the filer of TF-2612-0016 is an Administrator (`system_admin`), so their status had no
-`detail`. 10.93 shows it to both admin roles (`auth.ADMIN_ROLES`) and the Admin Unit. The forms
+`detail`. 10.93 shows it to both admin roles (`auth.ADMIN_ROLES`) and the Admin Unit, and lets
+both admin roles open any filing's `/travel/f/{ref}/status` (owner request; document links are
+blanked unless they could already view the filing). The forms
 page also asked for `travel_prepare.js?v=10.61`, so browsers could keep the old script; it now
 uses the release version. Relay check: an editor-run `diagnoseClaimForms` made `claim_liq` and
 `claim_rei` successfully, so the relay and templates work; the failure is specific to this

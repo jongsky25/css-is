@@ -28,6 +28,7 @@ CHANGELOG = [
         "summary": "Administrators now also see why a travel form did not finish, and the forms page loads its latest version.",
         "changes": [
             "Administrators, not only Super Administrators, see the form service's reason under a travel form that did not finish.",
+            "Administrators and Super Administrators can check any travel filing's form status by its reference.",
             "The travel forms page loads its newest version after an update.",
         ],
     },
