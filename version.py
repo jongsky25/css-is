@@ -18,16 +18,24 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.94"
+APP_VERSION = "10.95"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
     {
-        "version": "10.94",
+        "version": "10.95",
         "date": "December 7, 2026",
         "summary": "Appendix A and B are made when the trip followed the itinerary and has no explanation.",
         "changes": [
             "Appendix A and B no longer fail with \"Cannot insert an empty text element\" when the explanation is empty.",
+        ],
+    },
+    {
+        "version": "10.94",
+        "date": "December 7, 2026",
+        "summary": "Advisories now carry the UNA para sa Kalusugan logo beside the DOH seal and Bagong Pilipinas.",
+        "changes": [
+            "The advisory letterhead shows the UNA para sa Kalusugan logo after the DOH seal and Bagong Pilipinas logo.",
         ],
     },
     {

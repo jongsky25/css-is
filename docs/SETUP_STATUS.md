@@ -1,4 +1,4 @@
-## Empty Appendix B explanation broke Appendix A and B: relay fix, candidate 10.94 — December 7, 2026
+## Empty Appendix B explanation broke Appendix A and B: relay fix, candidate 10.95 — December 7, 2026
 
 - TF-2612-0016 (reimbursement) failed with the relay's own reason "Exception: Cannot insert an empty text element."
   (template `claim_rei`), read through the 10.93 admin status view.
@@ -7,10 +7,25 @@
   blocks, so it passed.
 - Fix: an empty block now only removes its placeholder, and blank lines are skipped. Checked with a fake document in Node
   and with `tests/test_travel_relay.py` and `tests/test_travel_scripts.py`.
-- Takes effect only once the updated `travel_docs.gs` is pasted into the "Office Connect Travel Documents" Apps Script
-  project and deployed as a new version of the existing deployment (was Version 24). The app release (10.94) only records
-  the source and version. Merging needs the user's explicit "release".
-- Next action: the user pastes and deploys the relay, then TF-2612-0016's filer clicks "Try this form again".
+- The owner pasted the change into the "Office Connect Travel Documents" Apps Script project and deployed it as Version
+  25 on December 7, 2026. The app release (10.95, renumbered after the 10.94 UNA logo release) only records the source
+  and version; the owner said "release".
+- Next action: TF-2612-0016's filer clicks "Try this form again"; an administrator can confirm on its status link.
+
+## UNA logo on advisories: candidate 10.94 — December 7, 2026
+
+Owner asked for the UNA para sa Kalusugan logo on the advisory, following slide 28 ("Logo System")
+of the UNA Visual Identity deck: DOH seal, then Bagong Pilipinas, then UNA, with UNA no more
+prominent than the Department's identity. The deck's "UNA Logos" asset folder was not reachable
+from this account, so `assets/advisory/una_para_sa_kalusugan.png` was cropped from the owner's
+phone screenshot of the logo, with the white background made transparent. `advisory.py` places it
+after Bagong Pilipinas (95 units tall, smaller than the seal) and moves the office name to three
+lines after the divider. Built on `claude/great-bell-nk6vex`. Verification: `tests/test_advisory.py`
+(37 passed), `test_advisory_new`, `test_advisory_slides`, `test_advisory_send` and
+`test_advisory_workflow` passed; release metadata check OK for 10.94; sample poster rendered and
+checked by eye. Limit: the screenshot is lower resolution than the official artwork; swap in the
+official PNG under the same file name when available. Next: owner reviews the sample, then
+release 10.94 on owner instruction.
 
 ## Travel failure reason for Administrators: released 10.93 — December 7, 2026
 
