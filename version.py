@@ -18,10 +18,19 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.92"
+APP_VERSION = "10.93"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.93",
+        "date": "December 7, 2026",
+        "summary": "Administrators now also see why a travel form did not finish, and the forms page loads its latest version.",
+        "changes": [
+            "Administrators, not only Super Administrators, see the form service's reason under a travel form that did not finish.",
+            "The travel forms page loads its newest version after an update.",
+        ],
+    },
     {
         "version": "10.92",
         "date": "December 7, 2026",

@@ -1071,7 +1071,7 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
                 return _jerr("Not found.", 404)
             # Filers are told to "tell the Admin Unit"; the Admin Unit and administrators see the relay's own reason.
             user = request.state.user
-            admin = auth.can(user["role"], "manage_users") or rooms.is_room_admin(conn, user)
+            admin = user["role"] in auth.ADMIN_ROLES or rooms.is_room_admin(conn, user)   # Administrator or Super Administrator
             return JSONResponse({"ok": True, **travel.generation_status(conn, filing, admin=admin)},
                                 headers={"Cache-Control":"no-store"})
         finally:

@@ -1,3 +1,16 @@
+## Travel failure reason for Administrators: candidate 10.93 — December 7, 2026
+
+10.92 showed the relay's reason only to `manage_users` (Super Administrator) and Admin Unit
+members; the filer of TF-2612-0016 is an Administrator (`system_admin`), so their status had no
+`detail`. 10.93 shows it to both admin roles (`auth.ADMIN_ROLES`) and the Admin Unit. The forms
+page also asked for `travel_prepare.js?v=10.61`, so browsers could keep the old script; it now
+uses the release version. Relay check: an editor-run `diagnoseClaimForms` made `claim_liq` and
+`claim_rei` successfully, so the relay and templates work; the failure is specific to this
+filing or was a passing Google error. `travel_templates.gs` now carries the Travel Reimbursement
+Template folder id. Verification: new test fails on the 10.92 rule and passes now; travel suites
+and release metadata re-run. Next: release 10.93 on owner instruction, then read the stored
+reason on TF-2612-0016 (no retry needed).
+
 ## Travel form failures show the relay's reason: released 10.92 — December 7, 2026
 
 Released on owner instruction: PR #690 merged as 7b19dae; deploy run 47781650788 succeeded and the

@@ -1,3 +1,8 @@
+## 10.93 — December 7, 2026
+
+- Administrators, not only Super Administrators, see the form service's reason under a travel form that did not finish.
+- The travel forms page loads its newest version after an update.
+
 ## 10.92 — December 7, 2026
 
 - Administrators see the form service's own reason under a travel form that did not finish.
