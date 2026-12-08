@@ -141,7 +141,7 @@
 #of-stage .of-map:has(.me[data-afloat][data-item="kayak"]) .beach-landmark[data-item="kayak"] { display:none; }
 
 .map-mode .of-scene-leave .beach-landmark[data-item="bbq"] {
-  --beach-x:56%; --beach-y:60%; --hit-w:15%;
+  --beach-x:44%; --beach-y:45%; --hit-w:15%;
   height:auto; aspect-ratio:92/67;
   background:transparent url("../img/beach-bbq.png") center / contain no-repeat;
   image-rendering:pixelated;

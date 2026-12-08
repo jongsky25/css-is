@@ -223,7 +223,7 @@ ITEMS = {
                "computer-west": ("desks", 25.7, 60), "computer-east": ("desks", 64.9, 60),
                "computer-window": ("desks", 74.3, 60), "sofa": ("lounge", 22, 66), "coffee": ("pantry", 88, 83.3)},
     "field": {"chair": ("site", 44, 55), "computer": ("site", 62, 73), "coffee": ("site", 68, 36)},
-    "leave": {"bbq": ("beach", 56, 69), "treehouse": ("beach", 77, 43), "kayak": ("beach", 23, 32),
+    "leave": {"bbq": ("beach", 44, 54), "treehouse": ("beach", 77, 43), "kayak": ("beach", 23, 32),
               "mat": ("beach", 76, 62), "umbrella-mat": ("beach", 24, 59),
               "sofa": ("beach", 34, 62), "chair": ("beach", 64, 54), "coffee": ("beach", 49, 78)},
     "cafe": {"sofa": ("cafe", 12, 57), "chair": ("cafe", 81, 75),
