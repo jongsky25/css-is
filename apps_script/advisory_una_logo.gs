@@ -19,6 +19,26 @@ function addUnaLogoToMaster() {
   Logger.log('Open the master to check: https://docs.google.com/presentation/d/%s/edit', id);
 }
 
+// Lists what is on the master's first slide, its layout and its master, to see where the letterhead is.
+function describeAdvisoryMaster() {
+  const deck = SlidesApp.openById(P.getProperty('TPL_advisory'));
+  const w = deck.getPageWidth(), h = deck.getPageHeight(), slide = deck.getSlides()[0];
+  Logger.log('Page %s x %s points', w, h);
+  const show = function (where, page) {
+    Logger.log('%s background: %s', where, page.getBackground().getType());
+    page.getPageElements().forEach(function (el) {
+      let text = '';
+      try { text = el.asShape().getText().asString().trim().slice(0, 40); } catch (e) {}
+      Logger.log('%s %s left %s%% top %s%% width %s%% height %s%% %s', where, el.getPageElementType(),
+                 Math.round(el.getLeft() / w * 100), Math.round(el.getTop() / h * 100),
+                 Math.round(el.getWidth() / w * 100), Math.round(el.getHeight() / h * 100), text);
+    });
+  };
+  show('slide', slide);
+  show('layout', slide.getLayout());
+  show('master', slide.getLayout().getMaster());
+}
+
 function unaBox_(el) {
   return { el: el, left: el.getLeft(), top: el.getTop(), width: el.getWidth(), height: el.getHeight(),
            type: el.getPageElementType() };
