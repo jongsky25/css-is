@@ -167,7 +167,7 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 .of-mate[data-item] .of-name::after { content:var(--doing); display:block; font-size:.85em; }
 /* The painted furnishings receive the click. Their approach points stay on walkable ground. */
 .map-mode .of-scene-office .of-item,
-.map-mode .of-scene-cafe .of-item:is([data-item="coffee"],[data-item="sofa"]) {
+.map-mode .of-scene-cafe .of-item {
   width:var(--item-width); height:12%; transform:translate(-50%,-50%); color:transparent;
 }
 .of-scene-office .of-item[data-item="chair"] { --item-x:26%; --item-y:29%; --item-width:9%; }
@@ -175,25 +175,20 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 .of-scene-office .of-item[data-item^="computer"] { --item-x:var(--approach-x); --item-y:48%; --item-width:9%; }
 .of-scene-office .of-item[data-item="sofa"] { --item-x:21%; --item-y:72%; --item-width:16%; }
 .map-mode .of-scene-office .of-item[data-item="coffee"] { height:8%; --item-x:92%; --item-y:72%; --item-width:7%; }
-.of-scene-cafe .of-item[data-item="coffee"] { --item-x:52%; --item-y:16%; --item-width:44%; }
+.of-scene-cafe .of-item[data-item="coffee"] { --item-x:47%; --item-y:13%; --item-width:17%; }
 .of-scene-cafe .of-item[data-item="sofa"] { --item-x:9%; --item-y:55%; --item-width:11%; }
 
-.map-mode .of-worktable {
-  position:absolute; left:31%; top:45%; width:42%; height:14%; box-sizing:border-box;
-  border:2px solid #77451f; border-radius:8% / 22%;
-  background:repeating-linear-gradient(2deg,#ce9459 0%,#e0a96d 24%,#b77d47 25%,#d9a168 28%);
-  box-shadow:inset 0 2px #f6cb91,0 .6cqw #885731,0 1cqw .5cqw #52372066;
-}
+.map-mode .of-scene-cafe .of-item[data-item="pastry"] { --item-x:69%; --item-y:14%; --item-width:16%; height:19%; }
+.map-mode .of-scene-cafe .of-item[data-item="chair"] { --item-x:80%; --item-y:74%; --item-width:9%; height:15%; }
 .map-mode .of-scene-cafe .of-item[data-item^="computer"] {
-  /* Keep tabletop taps above the seated companion's overlapping button. */
-  z-index:201; touch-action:manipulation;
-  top:52%; width:11%; height:13%; transform:translate(-50%,-50%);
-  display:grid; place-items:center; font-size:clamp(1.4rem,5cqw,3.5rem);
+  --item-y:54%; --item-width:11%; z-index:201; touch-action:manipulation;
 }
-.map-mode .of-worktable::after {
-  content:""; position:absolute; left:0; right:0; top:118%; height:48%;
-  background:radial-gradient(ellipse at center,#59826a 31%,#345540 34%,#83552e 39%,transparent 42%) left center / 33.333% 100% repeat-x;
+.of-counter-sign {
+  position:absolute; top:100%; left:50%; transform:translate(-50%,-30%);
+  padding:.16em .48em; border:1px solid #ae874e; border-radius:.25em;
+  background:#483022; color:#fff0ca; font:bold clamp(9px,1.65cqw,19px)/1.1 Georgia,serif;
 }
+.of-mate[data-item="pastry"] { --doing:"Enjoying a pastry"; }
 
 .map-mode .of-scene-cafe .of-mate[data-pose="type"] .of-name {
   --doing:"Working";
@@ -351,7 +346,6 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 .of-water-drops { opacity:0; animation:of-water-drops 6.4s both; }
 @keyframes of-water-drops { 0%,67%,85%,100% { opacity:0; } 72%,80% { opacity:1; } }
 .of-mate:has(:is([data-kind="fish"],[data-kind="dolphin"],[data-kind="turtle"])) { --sip-x:125%; --sip-y:20%; }
-.map-mode .of-scene-cafe .of-item[data-item^="computer"] svg { width:88%; max-height:100%; }
 
 .of-cup-shoot { transform-origin:62px 107px; }
 [data-pose="coffee"] .of-cup-shoot { animation:of-lower-cup 6.4s ease-in-out both; }

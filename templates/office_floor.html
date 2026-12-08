@@ -1,7 +1,7 @@
 {% extends "dash_layout.html" %}
 {% from "_components.html" import page_header %}
 {% from "_avatars.html" import avatar, avatar_defs %}
-{% from "_office_scenery.html" import scenery, outdoor_item, cafe_laptop %}
+{% from "_office_scenery.html" import scenery, outdoor_item %}
 {% from "_office_pose.html" import equipment %}
 {% block title %}Office{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=gym-floor-2"><script src="/static/js/office_terrain.js?v=gym-floor-2" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=beach-2" defer></script><script src="/static/js/office_floor.js?v=beach-2" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=1"><script src="/static/js/office_beach.js?v=1" defer></script>{% endblock %}
@@ -48,7 +48,6 @@
       <div class="of-map">
       {{ scenery(sc.key) }}
       {% if sc.key == "leave" %}<div class="beach-surf" aria-hidden="true"></div><dialog class="beach-menu"><form method="dialog"><strong>Beach mat</strong><button value="rest">Lie down</button><button value="hat">Wear hat</button><button value="cancel">Close</button></form></dialog>{% endif %}
-      {% if sc.key == "cafe" %}<div class="of-worktable" aria-hidden="true"></div>{% endif %}
       {% for item, (spot, x, y) in items[sc.key].items() %}
       {% set label = "Work at the left laptop" if sc.key == "cafe" and item == "computer" else item_labels[item][1] %}
       {% if sc.key == "office" and item == "chair" %}{% set label = "Take the aisle-side meeting seat" %}{% endif %}
@@ -56,7 +55,7 @@
       {% if sc.key == "leave" and item == "chair" %}{% set label = "Watch seabirds with binoculars" %}{% endif %}
       {% if item == "coffee" and waters_pot and sc.key == home_scene %}{% set label = "Fill a cup to water your pot" %}{% endif %}
       {% if item == "sofa" %}{% set label = "Read on the beach lounger" if sc.key == "leave" else "Read on the sofa" %}{% endif %}
-      <button type="button" class="of-item{% if item in ("mat","umbrella-mat","treehouse","kayak") %} beach-landmark{% endif %}" data-item="{{ item }}" data-x="{{ x }}" data-y="{{ y }}" style="--approach-x:{{ x }}%;--approach-y:{{ y }}%" aria-label="{{ label }}" title="{{ label }}" {% if sc.key != home_scene %}disabled{% endif %}>{% if sc.key == "office" and item.startswith("computer") %}<span class="of-live-screen" aria-hidden="true"></span>{% elif item in ("mat","umbrella-mat","treehouse","kayak") %}<span aria-hidden="true">+</span>{% elif sc.key in ("field","leave") %}{{ outdoor_item(sc.key,item) }}{% elif sc.key == "cafe" and item.startswith("computer") %}{{ cafe_laptop() }}{% else %}{{ item_labels[item][0] }}{% endif %}</button>
+      <button type="button" class="of-item{% if item in ("mat","umbrella-mat","treehouse","kayak") %} beach-landmark{% endif %}" data-item="{{ item }}" data-x="{{ x }}" data-y="{{ y }}" style="--approach-x:{{ x }}%;--approach-y:{{ y }}%" aria-label="{{ label }}" title="{{ label }}" {% if sc.key != home_scene and not (sc.key == "cafe" and item in ("coffee","pastry")) %}disabled{% endif %}>{% if sc.key == "office" and item.startswith("computer") %}<span class="of-live-screen" aria-hidden="true"></span>{% elif item in ("mat","umbrella-mat","treehouse","kayak") %}<span aria-hidden="true">+</span>{% elif sc.key in ("field","leave") %}{{ outdoor_item(sc.key,item) }}{% elif sc.key == "cafe" and item in ("coffee","pastry") %}<span class="of-counter-sign" aria-hidden="true">{{ "Coffee" if item == "coffee" else "Pastries" }}</span>{% elif sc.key != "cafe" %}{{ item_labels[item][0] }}{% endif %}</button>
       {% endfor %}
       {% if sc.key == 'office' %}
       <button type="button" class="of-tv-control" data-office-panel="calendar" aria-label="TV · Office calendar" title="Office calendar">▦</button>

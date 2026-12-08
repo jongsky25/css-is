@@ -326,6 +326,27 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         browser.close()
 
 
+def test_empty_cafe_counter_serves_visitors(office_server):
+    from playwright.sync_api import expect, sync_playwright
+
+    origin, cookies, _ = office_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+        context.add_cookies([cookies[0]])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.goto(origin + "/office")
+        page.get_by_role("tab", name=re.compile("Neighborhood Café")).tap()
+        page.locator("#of-expand").tap()
+        cafe = page.locator("#of-scene-cafe")
+        expect(cafe.locator(".of-scene-empty")).to_be_visible()
+        for action, result in [("Get coffee", "Your coffee is ready."), ("Take a pastry", "You picked a croissant from the case.")]:
+            cafe.get_by_role("button", name=action).tap()
+            expect(page.locator("#of-viewer-status")).to_have_text(result)
+        browser.close()
+
+
 def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
     from playwright.sync_api import expect, sync_playwright
     import storage as st
@@ -369,6 +390,11 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
             left = page.locator(f'.of-mate[data-id="{ben}"] .of-name').bounding_box()
             middle = page.locator(f'.of-mate[data-id="{ana}"] .of-name').bounding_box()
             assert left["x"] + left["width"] < middle["x"]
+        a.get_by_role("button", name="Take a pastry").tap()
+        expect(b.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-using", "pastry")
+        time.sleep(.3)  # Separate consecutive moves by the server cooldown.
+        a.get_by_role("button", name="Get coffee").tap()
+        expect(b.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-using", "coffee")
         if os.getenv("CSS_CAFE_SHOT"):
             a.locator("#of-scene-cafe .of-map").screenshot(path=os.environ["CSS_CAFE_SHOT"])
         browser.close()

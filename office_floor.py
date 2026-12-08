@@ -227,9 +227,9 @@ ITEMS = {
               "sofa": ("beach", 34, 62), "chair": ("beach", 64, 54), "coffee": ("beach", 49, 78)},
     "cafe": {"sofa": ("cafe", 12, 57), "chair": ("cafe", 81, 75),
              "computer": ("cafe", 38, 69), "computer-middle": ("cafe", 52, 69),
-             "computer-right": ("cafe", 66, 69), "coffee": ("cafe", 47, 30)},
+             "computer-right": ("cafe", 66, 69), "coffee": ("cafe", 47, 30), "pastry": ("cafe", 69, 30)},
 }
-ITEM_LABELS = {"chair": ("🪑", "Sit down"), "chair-window": ("🪑", "Take the window-side meeting seat"), "computer": ("💻", "Use computer"),
+ITEM_LABELS = {"pastry": ("", "Take a pastry"), "chair": ("🪑", "Sit down"), "chair-window": ("🪑", "Take the window-side meeting seat"), "computer": ("💻", "Use computer"),
                "sofa": ("🛋️", "Relax on sofa"), "coffee": ("☕", "Get coffee")}
 ITEM_LABELS.update({"treehouse": ("", "Climb the tree house"), "kayak": ("", "Launch kayak"),
                     "mat": ("", "Beach mat and sun hat"), "umbrella-mat": ("", "Lie down under the umbrella")})

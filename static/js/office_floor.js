@@ -248,7 +248,7 @@
             "computer-window":[74.3,55.5],coffee:[88.1,80.3],chair:[26,30.2],"chair-window":[20,19.8],sofa:[22,72]},
     field:{computer:[62,76],coffee:[66.4,40],chair:[44,55]},
     leave:{treehouse:[85,29],kayak:[25,11],mat:[85,64],"umbrella-mat":[18,54],coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
-    cafe:{coffee:[47,25],sofa:[7.1,55],computer:[38,66],"computer-middle":[52,66],"computer-right":[66,66]},
+    cafe:{coffee:[47,25],pastry:[69,25],chair:[80,76],sofa:[7.1,55],computer:[38,66],"computer-middle":[52,66],"computer-right":[66,66]},
   };
 
   const settingPoses = {office:{chair:"meeting-near","chair-window":"meeting-window"}, field:{computer:"survey"}, leave:{chair:"lookout"}};
@@ -457,6 +457,8 @@
         el.classList.remove("left");
         el.dataset.using = item;
         el.dataset.pose = settingPoses[scene]?.[item] || (item.startsWith("computer") ? "type" : item);
+        if (scene === "cafe" && el === mate(me) && item === "pastry") note("You picked a croissant from the case.");
+        if (scene === "cafe" && el === mate(me) && item === "coffee") note("Your cup is ready.");
         if (item === "kayak") {
           paddle(el, {x:34, y:9});
           if (el === mate(me)) note("Tap open water to paddle. Tap Return to shore to land.");
@@ -594,6 +596,11 @@
 
   room.addEventListener("click", e => {
     const item = e.target.closest("button.of-item");
+    const cafeCounter = item?.closest(".of-scene-cafe") && ["coffee","pastry"].includes(item.dataset.item);
+    if (cafeCounter && !item.closest(".of-map").contains(mate(me))) {
+      note(item.dataset.item === "coffee" ? "Your coffee is ready." : "You picked a croissant from the case.");
+      return;
+    }
     if (mate(me)?.hasAttribute("data-assigned") && (item || !e.target.closest("button,a"))) {
       note(mate(me).dataset.assigned);
       return;

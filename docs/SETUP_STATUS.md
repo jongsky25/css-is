@@ -1,3 +1,7 @@
+## Neighborhood Café furniture and counter
+
+Branch `fix/cafe-furniture-interactions` adds painted workstations and seating plus coffee and pastry actions for residents and visitors. The focused floor run passed 27 tests, including mobile Chromium, and the Node walking-route harness passed. Next step is phone review.
+
 ## Wellness gym artwork and avatar placement
 
 Branch `fix/floor-gym-art` replaces the opaque gym tile and keeps companions on the clear floor in front of the equipment. Phone-width Chromium checks cover the approved break and wellness form. Next step is visual review.
