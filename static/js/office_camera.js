@@ -16,9 +16,10 @@ window.officeFloorCamera = function (room, centerCamera) {
 
   function dimensions() {
     const width = camera.clientWidth, height = camera.clientHeight;
-    const fit = Math.min(width, height * 4 / 3);
-    const fill = Math.max(width, height * 4 / 3) / fit;
-    return {width, height, fit, fill};
+    const ratio = map.matches(".beach-frame") ? 1 / .85 : 4 / 3;
+    const fit = Math.min(width, height * ratio);
+    const fill = Math.max(width, height * ratio) / fit;
+    return {width, height, fit, fill, ratio};
   }
   function layout(next) {
     size = next;
@@ -27,7 +28,7 @@ window.officeFloorCamera = function (room, centerCamera) {
     const width = size.fit * scale;
     map.style.setProperty("--map-width", width + "px");
     viewer.style.setProperty("--floor-side", Math.max(0, (size.width-width)/2) + "px");
-    viewer.style.setProperty("--floor-top", Math.max(0, (size.height-width*3/4)/2) + "px");
+    viewer.style.setProperty("--floor-top", Math.max(0, (size.height-width/size.ratio)/2) + "px");
     fitButton.textContent = mode === "fit" ? "Fill screen" : "Fit floor";
   }
   function centerOn(x, y) {
@@ -65,7 +66,7 @@ window.officeFloorCamera = function (room, centerCamera) {
 
   expand.addEventListener("click", () => {
     camera = room.querySelector('.of-scene[data-scene="' + room.dataset.scene + '"] .of-camera');
-    map = camera.querySelector(".of-map");
+    map = camera.querySelector(".beach-frame, .of-map");
     pageScroll = [window.scrollX, window.scrollY];
     savedScroll = [camera.scrollLeft, camera.scrollTop];
     mode = "fill";
