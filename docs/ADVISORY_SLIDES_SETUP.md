@@ -67,6 +67,22 @@ button on older advisories. To install it:
 Until this is done, blank designs still open blank, and "Fill in my text" says the Google script needs
 its December update. Design 1 and everything else work as before.
 
+## Add the UNA para sa Kalusugan logo (10.98, December 2026)
+
+New advisories copy the master, so the logo goes into the master once:
+
+1. Sign in as the office mailbox and open the travel documents Apps Script project.
+2. File, New, Script, name it `advisory_una_logo`, and paste in all of `apps_script/advisory_una_logo.gs`.
+   It carries its own copy of the logo, so nothing else is needed. No new deployment is needed either:
+   the function is run by hand and is not reachable from the web app.
+3. Choose `addUnaLogoToMaster` and Run. The Execution log says, for each slide of the master, whether
+   the logo was added and how many letterhead items moved, and gives the master's link.
+4. Open the master and check the letterhead. The logo sits after Bagong Pilipinas, smaller than it, and
+   the divider and office name move right (the office name may wrap to two lines). Adjust by hand if
+   needed. To undo, use File, Version history in the master.
+
+Running it again skips slides that already have the logo. Advisories made before this step are not changed.
+
 ## How it is protected
 
 - It uses the same signed requests as travel: nothing happens without the Space's signature.

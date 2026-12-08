@@ -204,3 +204,28 @@ def test_version_returns_the_relay_version():
     assert slides.version(FILE_ID, call=FakeCall({"id": FILE_ID, "version": "7"})).value == "7"
     assert slides.version(FILE_ID, call=FakeCall({"id": FILE_ID})).error == "unconfirmed"
     assert slides.version(FILE_ID, call=FakeCall(ok=False, error="unreachable")).error == "unreachable"
+
+
+# ---- one-time UNA logo for the master (apps_script/advisory_una_logo.gs) ----
+
+@pytest.fixture(scope="module")
+def una():
+    if shutil.which("node") is None:
+        pytest.skip("node is not installed")
+    result = subprocess.run(["node", "tests/js/una_logo_harness.js"], capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)
+
+
+def test_una_logo_goes_after_bagong_pilipinas_and_moves_only_the_letterhead_text(una):
+    seal, bp, line, name, megaphone, number, logo = una["els"]
+    assert una["first"] == ["Slide 1: UNA logo added after 2 logo(s); 2 item(s) moved right."]
+    assert logo["title"] == "una-para-sa-kalusugan-logo" and logo["left"] == bp["left"] + bp["width"] + 7
+    assert logo["height"] < seal["height"] and abs(logo["top"] + logo["height"] / 2 - 47.5) < 0.01
+    assert line["left"] > logo["left"] + logo["width"] and name["left"] + name["width"] <= 595 - 30 + 0.01
+    assert (seal["left"], bp["left"], megaphone["left"], number["left"]) == (30, 92, 10, 450)
+
+
+def test_una_logo_is_added_once_and_is_a_real_png(una):
+    assert una["second"] == ["Slide 1: already has the UNA logo."] and una["count"] == 7
+    assert (una["pngHead"], una["pngW"], una["pngH"]) == ("PNG", 700, 302)

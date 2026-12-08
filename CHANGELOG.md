@@ -1,3 +1,7 @@
+## 10.98 — December 8, 2026
+
+- Advisories made in Google Slides can carry the UNA para sa Kalusugan logo after the DOH seal and Bagong Pilipinas logo, once an administrator runs the new setup step.
+
 ## 10.97 — December 8, 2026
 
 - Visit the wellness gym to request a break and see your companion there during an approved break.

@@ -1,3 +1,18 @@
+## UNA logo for Google Slides advisories: candidate 10.98 — December 8, 2026
+
+10.94 (released Dec 7: PR #694 merged as fd8b1d3, deploy run 47855952679 succeeded, live sign-in
+page showed 10.94) put the UNA logo only on the generated advisory picture (`advisory.py`). The owner's
+test advisory 2026-1208-001, made from the Google Slides master (`TPL_advisory`), had no UNA logo: that
+master lives in the office mailbox's Drive and is not reachable from the owner's Drive connector.
+Added `apps_script/advisory_una_logo.gs` with `addUnaLogoToMaster()`, run once by hand: on every master
+slide it inserts the logo (embedded 700 x 302 PNG) after the rightmost letterhead logo at 0.64 of its
+height, centred on the seal, and moves the letterhead items to its right (divider, office name) over,
+narrowing text boxes to keep the left margin. Steps are in `docs/ADVISORY_SLIDES_SETUP.md`.
+Verification: new Node harness `tests/js/una_logo_harness.js` and 2 tests in
+`tests/test_advisory_slides.py` (suite: 26 passed). Real Slides layout is not checked by tests.
+Next: owner pastes the file into the Apps Script project, runs `addUnaLogoToMaster`, checks the
+master and makes a new test advisory; release 10.98 on owner instruction (records the source only).
+
 ## Empty Appendix B explanation broke Appendix A and B: relay fix, candidate 10.95 — December 7, 2026
 
 - TF-2612-0016 (reimbursement) failed with the relay's own reason "Exception: Cannot insert an empty text element."

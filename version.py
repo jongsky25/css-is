@@ -18,10 +18,18 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.97"
+APP_VERSION = "10.98"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "10.98",
+        "date": "December 8, 2026",
+        "summary": "A one-time step adds the UNA para sa Kalusugan logo to the Google Slides advisory design.",
+        "changes": [
+            "Advisories made in Google Slides can carry the UNA para sa Kalusugan logo after the DOH seal and Bagong Pilipinas logo, once an administrator runs the new setup step.",
+        ],
+    },
     {
         "version": "10.97",
         "date": "December 8, 2026",
