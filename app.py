@@ -16851,6 +16851,9 @@ def _wellness_apply_page(request, err="", form=None):
         }
     finally:
         conn.close()
+    if request.headers.get("accept") == "application/json":
+        return JSONResponse({"activities": st.WELLNESS_ACTIVITIES, "slots": slots_by_date},
+                            headers={"Cache-Control": "no-store"})
     return templates.TemplateResponse(request, "wellness_apply.html", {
         "nav_active": "wellness", "show_scope": False,
         "activities": st.WELLNESS_ACTIVITIES, "approver_title": approver_title,
@@ -16915,6 +16918,8 @@ async def wellness_apply_submit(request: Request):
                 p.get("activity", ""), p.get("note"), p.get("hours", "1"),
                 activity_other=p.get("activity_other"))
         except ValueError as e:
+            if request.headers.get("accept") == "application/json":
+                return JSONResponse({"error": str(e)}, status_code=400)
             return _wellness_apply_page(request, err=str(e), form=p)
         _audit(request, conn, "wellness_apply", target_type="wellness_claim",
                target_id=claim_id,
@@ -16934,6 +16939,8 @@ async def wellness_apply_submit(request: Request):
                            feature="wellness_approval")
     finally:
         conn.close()
+    if request.headers.get("accept") == "application/json":
+        return JSONResponse({"message": f"Break requested. Awaiting approval from {approver}."})
     cheer = quote(f"Break requested — {approver} will see it.")
     return RedirectResponse(f"/wellness?cheer={cheer}", status_code=303)
 

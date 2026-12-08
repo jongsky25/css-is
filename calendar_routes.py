@@ -847,6 +847,8 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                 else:
                     activity_docs.set_visitors(conn, eid, f.get("visitors"), request.state.user["username"])
             if error:
+                if request.headers.get("accept") == "application/json":
+                    return JSONResponse({"error": error}, status_code=400)
                 detach = ({"id": series["id"], "date": f["detach_date"], "date_label": f["detach_date"]}
                           if series else None)
                 return _form_page(request, conn, f, error=error, status_code=400, detach=detach)
@@ -856,6 +858,8 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                     + meet_relay.sync(conn, eid, by=request.state.user["username"]))
         finally:
             conn.close()
+        if request.headers.get("accept") == "application/json":
+            return JSONResponse({"message": said, "id": eid})
         back = _safe_back(f.get("next", ""))
         if back:                                              # the quick-add sheet returns to the page it came from
             return RedirectResponse(back + ("&" if "?" in back else "?") + "ok=" + quote(said),

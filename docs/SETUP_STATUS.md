@@ -1,3 +1,7 @@
+## Office furniture actions — December 8, 2026
+
+Review branch `feature/office-integrated-actions` adds room requests, wellness filing and a weekly TV calendar to the Office floor. Mobile Chromium exercised all three submissions against an isolated database, including seeing the saved event in the agenda. Room and wellness requests retain their approval workflows. Next step is phone review before any production release.
+
 ## Faster merge-to-live: nightly start fix — candidate 11.04, December 8, 2026
 
 Step 4 (11.01, PR #703) PR CI took 9.3 min (shards 7.4-9.1 min; 11,550 tests across the six JUnit
