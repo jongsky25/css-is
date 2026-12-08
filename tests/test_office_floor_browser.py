@@ -1113,7 +1113,10 @@ def test_santas_night_flight_at_phone_zoom(office_server, tmp_path):
         sled = sea.locator(".beach-sleigh")
         expect(sea).to_have_attribute("data-sky-body", "moon")
         expect(sled).to_be_visible()
-        expect(sled).to_have_css("animation-name", "none")
+        train = sea.locator(".beach-sleigh-train")
+        counter = train.locator(".beach-countdown-days")
+        expect(counter).to_have_text("17 days")
+        expect(train).to_have_css("animation-name", "none")
         art_width = sled.evaluate("""async el => {
             const url = getComputedStyle(el).backgroundImage.slice(5,-2);
             const image = new Image();
@@ -1125,15 +1128,28 @@ def test_santas_night_flight_at_phone_zoom(office_server, tmp_path):
             if view == "zoom":
                 for _ in range(2):
                     page.locator('#of-viewer [data-scale="up"]').tap()
-                sled.evaluate("el => el.scrollIntoView({block:'center', inline:'center'})")
+                train.evaluate("el => el.scrollIntoView({block:'center', inline:'center'})")
             box, bay = sled.bounding_box(), sea.bounding_box()
             assert bay["y"] <= box["y"] < box["y"] + box["height"] < bay["y"] + bay["height"]*.40
+            assert box["width"] < bay["width"] * .20
+            cloth = train.locator(".beach-countdown").bounding_box()
+            assert abs(cloth["x"] + cloth["width"] - box["x"]) < box["width"]*.04
+            if view == "zoom":
+                assert box["width"] > 150 and cloth["width"] > 120
             assert art_width >= box["width"] * page.evaluate("devicePixelRatio")
             page.screenshot(path=tmp_path / f"santa-{view}.png", scale="css")
         page.emulate_media(reduced_motion="no-preference")
         start = sled.evaluate("el => el.getBoundingClientRect().x")
         page.wait_for_function("([el,x]) => el.getBoundingClientRect().x > x + 12",
                                arg=[sled.element_handle(), start])
+        for instant, expected in (("2026-12-24T15:59:00Z", "1 day"),
+                                  ("2026-12-24T16:00:00Z", "Christmas"),
+                                  ("2026-12-25T16:00:00Z", "364 days"),
+                                  ("2027-12-25T16:00:00Z", "365 days")):
+            page.clock.set_fixed_time(instant)
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            expect(counter).to_have_text(expected)
+            expect(sea).to_have_attribute("aria-label", re.compile(expected))
         page.clock.set_fixed_time("2026-12-09T04:00:00Z")
         page.reload()
         expect(sea).to_have_attribute("data-sky-body", "sun")

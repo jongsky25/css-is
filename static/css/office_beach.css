@@ -51,19 +51,30 @@
   display:block; position:absolute; inset:8% 0 auto; height:30%;
   overflow:hidden; pointer-events:none; z-index:3;
 }
+.beach-sleigh-train {
+  position:absolute; top:28%; width:33%; aspect-ratio:5.4; transform:translateX(100%);
+}
 .beach-sleigh {
-  position:absolute; top:12%; width:34%; height:82%;
-  transform:translateX(108%);
+  position:absolute; inset:0 0 0 44%;
   background:url("/static/img/beach-santa-sleigh.webp") center / contain no-repeat;
 }
+.beach-countdown {
+  position:absolute; right:55%; top:32%; width:45.5%; overflow:visible;
+  transform-origin:100% 44%;
+}
 @media (prefers-reduced-motion:no-preference) {
-  .beach-sleigh { animation:beach-sleigh-flight 25s linear -12s infinite; }
+  .beach-sleigh-train { animation:beach-sleigh-flight 30s linear -14s infinite; }
+  .beach-countdown { animation:beach-banner-flutter 2.8s ease-in-out infinite alternate; }
 }
 @keyframes beach-sleigh-flight {
   from { transform:translate(-102%,7%) rotate(-2deg); }
-  34% { transform:translate(34%,-5%) rotate(-2deg); }
-  68% { transform:translate(170%,6%) rotate(1deg); }
-  to { transform:translate(298%,-4%) rotate(-2deg); }
+  34% { transform:translate(36%,-5%) rotate(-2deg); }
+  68% { transform:translate(174%,6%) rotate(1deg); }
+  to { transform:translate(306%,-4%) rotate(-2deg); }
+}
+@keyframes beach-banner-flutter {
+  from { transform:skewY(-2deg) scaleX(.98); }
+  to { transform:skewY(2deg); }
 }
 .beach-surf { display:none; }
 .map-mode .beach-surf {

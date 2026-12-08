@@ -74,6 +74,16 @@
   function queuePaint() {
     if (!frame) frame = requestAnimationFrame(paint);
   }
+  function daysUntilChristmas(now) {
+    // Manila is UTC+8 year-round. Count calendar dates across midnight and leap years.
+    const manila = new Date(now.getTime() + 8*3600000);
+    const year = manila.getUTCFullYear();
+    const today = Date.UTC(year,manila.getUTCMonth(),manila.getUTCDate());
+    const christmas = Date.UTC(year,11,25);
+    const target = today > christmas ? Date.UTC(year+1,11,25) : christmas;
+    return (target-today)/86400000;
+  }
+
   function light() {
     const now = new Date();
     const year = now.getUTCFullYear();
@@ -97,7 +107,13 @@
     scene.style.setProperty("--sun-side", s(angle) < 0 ? "right" : "left");
     const label = elevation < -6 ? "Moonlit bay" : elevation > 12 ? "Sun over the bay" :
       s(angle) < 0 ? "Sunrise over the bay" : "Sunset over the bay";
-    sea.setAttribute("aria-label", label + " in Manila" + (elevation < -6 ? ", with Santa crossing the sky in his sleigh" : ""));
+    const days = daysUntilChristmas(now);
+    const count = days === 0 ? "Christmas" : days + (days === 1 ? " day" : " days");
+    const caption = days === 0 ? "is today!" : "until Christmas";
+    sea.querySelector(".beach-countdown-days").textContent = count;
+    sea.querySelector(".beach-countdown-caption").textContent = caption;
+    sea.setAttribute("aria-label", label + " in Manila" + (elevation < -6 ?
+      ", with Santa towing a banner: " + count + " " + caption : ""));
     queuePaint();
   }
   light();

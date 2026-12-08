@@ -4,7 +4,7 @@
 {% from "_office_scenery.html" import scenery, outdoor_item %}
 {% from "_office_pose.html" import equipment %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=skin-light-1"><script src="/static/js/office_terrain.js?v=bbq-footprint-1" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=cafe-seating-2" defer></script><script src="/static/js/office_floor.js?v=skin-light-1" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=sleigh-1"><script src="/static/js/office_beach.js?v=sleigh-1" defer></script><script src="/static/js/office_waves.js?v=dolphin-leap-1" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=skin-light-1"><script src="/static/js/office_terrain.js?v=bbq-footprint-1" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=cafe-seating-2" defer></script><script src="/static/js/office_floor.js?v=skin-light-1" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=sleigh-banner-1"><script src="/static/js/office_beach.js?v=sleigh-banner-1" defer></script><script src="/static/js/office_waves.js?v=dolphin-leap-1" defer></script>{% endblock %}
 {% macro mate(p, scene, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if p.id in equipped %} christmas-outfit{% endif %}{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
@@ -45,7 +45,30 @@
     {% for sc in scenes %}
     <section class="of-scene of-scene-{{ sc.key }}" id="of-scene-{{ sc.key }}" data-scene="{{ sc.key }}" aria-label="{{ sc.label }}">
       <div class="of-camera" tabindex="0" aria-label="{{ sc.label }} map and people">
-      {% if sc.key == "leave" %}<div class="beach-frame"><div class="beach-sea" role="img" aria-label="Manila Bay with dolphins and a surfacing whale"><canvas class="beach-swells" aria-hidden="true" width="640" height="152"></canvas><canvas class="beach-dolphins" aria-hidden="true" width="640" height="152"></canvas><canvas class="beach-sky" aria-hidden="true" width="720" height="342"></canvas><div class="beach-flight" aria-hidden="true"><i class="beach-sleigh"></i></div></div>{% endif %}
+      {% if sc.key == "leave" %}<div class="beach-frame"><div class="beach-sea" role="img" aria-label="Manila Bay with dolphins and a surfacing whale"><canvas class="beach-swells" aria-hidden="true" width="640" height="152"></canvas><canvas class="beach-dolphins" aria-hidden="true" width="640" height="152"></canvas><canvas class="beach-sky" aria-hidden="true" width="720" height="342"></canvas><div class="beach-flight" aria-hidden="true">
+        <div class="beach-sleigh-train">
+          <svg class="beach-countdown" viewBox="0 0 200 66" focusable="false">
+            <defs>
+              <linearGradient id="sleigh-silk">
+                <stop stop-color="#c69d61"/><stop offset=".19" stop-color="#fff1c5"/>
+                <stop offset=".52" stop-color="#f6dfac"/><stop offset=".75" stop-color="#d7b685"/>
+                <stop offset="1" stop-color="#fff2cf"/>
+              </linearGradient>
+            </defs>
+            <path d="M167 7 Q184 22 199 29 Q182 34 167 53" fill="none" stroke="#d9ad67" stroke-width="2.4"/>
+            <path d="M2 10 C55 -4 100 15 168 5 L168 55 C98 65 55 46 2 60 L15 32 Z"
+                  fill="url(#sleigh-silk)" stroke="#884b36" stroke-width="2"/>
+            <path d="M6 14 C59 1 105 19 166 9 M6 55 C59 42 105 60 166 51"
+                  fill="none" stroke="#af4839" stroke-width="2.4"/>
+            <path d="M162 6 L162 56" stroke="#936840" stroke-dasharray="2 2" fill="none"/>
+            <g fill="#622524" text-anchor="middle" font-family="Georgia,serif" font-weight="bold">
+              <text class="beach-countdown-days" x="87" y="31" font-size="24"></text>
+              <text class="beach-countdown-caption" x="87" y="48" font-size="16"></text>
+            </g>
+          </svg>
+          <i class="beach-sleigh"></i>
+        </div>
+      </div></div>{% endif %}
       <div class="of-map">
       {{ scenery(sc.key) }}
       {% if sc.key == "leave" %}<canvas class="beach-surf" width="640" height="150" aria-hidden="true"></canvas><i class="beach-launch-sand" aria-hidden="true"></i><div class="beach-shade" aria-hidden="true"></div><dialog class="beach-menu"><form method="dialog"><strong>Beach mat</strong><button value="rest">Lie down</button><button value="hat">Wear hat</button><button value="cancel">Close</button></form></dialog>{% endif %}
