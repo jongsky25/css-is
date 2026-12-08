@@ -6755,8 +6755,10 @@ async def api_ai_route(request: Request):
         maximize = (include_answer and answer_engine == "maximize"
                     and ai.feature_enabled(conn, "nl_answer_grounded"))
         question = ai_facts.activity_question(query) if maximize else None
-        if question and _ai_answers_current(request, conn, user, maximize=True):
-            facts = _ai_fact_catalogue(conn)
+        if question:
+            if not _ai_answers_current(request, conn, user, maximize=True):
+                return JSONResponse({"kind": "fallback"})
+            facts = ai_facts.activity_facts(conn)
             previous = posted.get("activity_source") or ""
             payload = ai_facts.activity_lookup(question, previous, facts, _today_local().isoformat())
             payload["interaction_id"] = st.create_ai_interaction(

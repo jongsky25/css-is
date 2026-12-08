@@ -345,6 +345,12 @@ def test_activity_questions_and_ambiguous_follow_up(admin, configured, monkeypat
     configured.execute("INSERT INTO response(form_instance_id,submitted_at) VALUES(?, '2026-06-05')", (other,))
     configured.commit()
     calls = provider(monkeypatch, select(f"activity.{other}.responses"))
+    with monkeypatch.context() as baseline:
+        baseline.setattr(ai_facts, "activity_question", lambda query: None)
+        original = ask(admin, "How many survey replies did Health Unit’s Orientation receive?")
+        assert original["sources"][0]["id"] == f"activity.{other}.responses"
+    assert len(calls) == 2
+    calls.clear()
     for q in ("How many survey replies did Health Unit’s Orientation receive?",
               "How many responses did HPU get for its Orientation?"):
         body = ask(admin, q)
@@ -360,6 +366,8 @@ def test_activity_questions_and_ambiguous_follow_up(admin, configured, monkeypat
     assert followup["sources"][0]["value"] == 50
     for q in ("How many replies did Unknown receive?", "What was the satisfaction score for Orientation last quarter?"):
         assert "sources" not in ask(admin, q)
+    scoped = ask(admin, "How many responses did Orientation receive last quarter?")
+    assert "sources" not in scoped and "last quarter" in scoped["text"]
     configured.execute("UPDATE form_instance SET archived=1 WHERE id=?", (fid,))
     configured.commit()
     assert "sources" not in admin.post("/api/ai/route", data=data).json()

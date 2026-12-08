@@ -69,6 +69,32 @@ class Fact:
         return f"{self.description()}: {result}."
 
 
+ACTIVITY_SOURCE = (" FROM form_instance fi JOIN response r ON r.form_instance_id=fi.id "
+                   "LEFT JOIN answer a ON a.response_id=r.id AND " + VALID_ANSWER + " ")
+
+
+def activity_facts(conn):
+    facts = {}
+    for fid, topic, ev, unit, short_unit, responses, n, pos in conn.execute(
+            "SELECT fi.id, fi.topic, fi.event_date, ou.name, ou.short_name, COUNT(DISTINCT r.id), COUNT(a.id), "
+            + TOPBOX + ACTIVITY_SOURCE + "LEFT JOIN org_unit ou ON ou.id=fi.lead_org_id "
+            "WHERE fi.survey_type=2 AND COALESCE(fi.archived,0)=0 GROUP BY fi.id ORDER BY fi.event_date DESC, fi.id DESC LIMIT ?", (ACTIVITY_LIMIT,)):
+        subject = f"Activity #{fid} {_quoted(topic)} (event date {_quoted(ev or 'undated')})"
+        period = f"all responses (catalogue: up to {ACTIVITY_LIMIT} most recent activities with responses)"
+        names = [f"activity #{fid}"]
+        if topic:
+            names.append(topic)
+            for organizer in (unit, short_unit):
+                if organizer:
+                    names.append(f"{organizer}'s {topic}")
+        names = tuple(names)
+        for metric, value, denominator in (("responses", responses, None),
+                                           ("satisfaction", round((pos or 0) * 100 / n) if n else None, n)):
+            key = f"activity.{fid}.{metric}"
+            facts[key] = Fact(key, subject, metric, period, "activity", value, denominator, names)
+    return facts
+
+
 def build(conn, stats, *, include_people=False):
     """Bounded catalogue with stable source IDs; no attendee data or comments.
 
@@ -77,12 +103,12 @@ def build(conn, stats, *, include_people=False):
     """
     facts = {}
 
-    def add(key, subject, metric, period, group, value, denominator=None, activity_names=()):
-        facts[key] = Fact(key, subject, metric, period, group, value, denominator, activity_names)
+    def add(key, subject, metric, period, group, value, denominator=None):
+        facts[key] = Fact(key, subject, metric, period, group, value, denominator)
 
-    def rate(key, subject, period, group, n, pos, activity_names=()):
+    def rate(key, subject, period, group, n, pos):
         add(key, subject, "satisfaction", period, group,
-            round((pos or 0) * 100 / n) if n else None, n, activity_names)
+            round((pos or 0) * 100 / n) if n else None, n)
 
     for metric, periods in stats.items():
         for period, value in periods.items():
@@ -114,36 +140,20 @@ def build(conn, stats, *, include_people=False):
 
     # Left joins preserve responses that have no usable ratings. All period
     # labels describe event dates here, rather than the home submission date.
-    source = (" FROM form_instance fi JOIN response r ON r.form_instance_id=fi.id "
-              "LEFT JOIN answer a ON a.response_id=r.id AND " + VALID_ANSWER + " ")
     for ym, responses, n, pos in conn.execute(
             "SELECT substr(fi.event_date,1,7) AS ym, COUNT(DISTINCT r.id), COUNT(a.id), "
-            + TOPBOX + source + "WHERE COALESCE(fi.archived,0)=0 "
+            + TOPBOX + ACTIVITY_SOURCE + "WHERE COALESCE(fi.archived,0)=0 "
             "AND fi.event_date IS NOT NULL AND fi.event_date<>'' "
             "GROUP BY ym ORDER BY ym DESC LIMIT ?", (MONTH_LIMIT,)):
         period = f"event month {_quoted(ym)} (up to {MONTH_LIMIT} most recent populated months)"
         add(f"month.{ym}.responses", "Office surveys", "responses", period, "month", responses)
         rate(f"month.{ym}.satisfaction", "Office surveys", period, "month", n, pos)
 
-    for fid, topic, ev, unit, short_unit, responses, n, pos in conn.execute(
-            "SELECT fi.id, fi.topic, fi.event_date, ou.name, ou.short_name, COUNT(DISTINCT r.id), COUNT(a.id), "
-            + TOPBOX + source + "LEFT JOIN org_unit ou ON ou.id=fi.lead_org_id "
-            "WHERE fi.survey_type=2 AND COALESCE(fi.archived,0)=0 GROUP BY fi.id ORDER BY fi.event_date DESC, fi.id DESC LIMIT ?", (ACTIVITY_LIMIT,)):
-        subject = f"Activity #{fid} {_quoted(topic)} (event date {_quoted(ev or 'undated')})"
-        period = f"all responses (catalogue: up to {ACTIVITY_LIMIT} most recent activities with responses)"
-        names = [f"activity #{fid}"]
-        if topic:
-            names.append(topic)
-            for organizer in (unit, short_unit):
-                if organizer:
-                    names.append(f"{organizer}'s {topic}")
-        names = tuple(names)
-        add(f"activity.{fid}.responses", subject, "responses", period, "activity", responses, activity_names=names)
-        rate(f"activity.{fid}.satisfaction", subject, period, "activity", n, pos, names)
+    facts.update(activity_facts(conn))
 
     for uid, name, responses, n, pos in conn.execute(
             "SELECT ou.id, COALESCE(NULLIF(ou.short_name,''),ou.name), "
-            "COUNT(DISTINCT r.id) AS responses, COUNT(a.id), " + TOPBOX + source +
+            "COUNT(DISTINCT r.id) AS responses, COUNT(a.id), " + TOPBOX + ACTIVITY_SOURCE +
             "JOIN org_unit ou ON ou.id=fi.lead_org_id "
             "WHERE fi.survey_type=2 AND COALESCE(fi.archived,0)=0 "
             "GROUP BY ou.id ORDER BY responses DESC, ou.id LIMIT ?", (UNIT_LIMIT,)):
@@ -237,25 +247,34 @@ def _phrase(text):
 def activity_question(query):
     """Recognize complete, single-metric questions. Keep modifiers in the subject."""
     text = _phrase(query).removeprefix("and ")
+    period = re.search(r" (?:last|this|next) (?:week|month|quarter|year)$", text)
+    if period:
+        text = text[:period.start()]
+    window = period[0].strip() if period else "all"
     if text in ("what was its satisfaction score", "what is its satisfaction score"):
-        return "satisfaction", "it"
+        return "satisfaction", "it", window
     count = re.fullmatch(r"how many (?:survey )?(?:responses|replies|submissions) did (.+?) (?:get|receive|collect)", text)
     if not count:
         organized = re.fullmatch(r"how many (?:survey )?(?:responses|replies|submissions) did (.+?) get for its (.+)", text)
         if organized:
-            return "responses", f"{organized[1]}'s {organized[2]}"
+            return "responses", f"{organized[1]}'s {organized[2]}", window
     if count:
         subject = count[1]
-        if subject not in {"we", "i", "they", "you", "our office", "the bureau"}:
-            return "responses", subject
+        if subject not in {"we", "i", "they", "you", "our office", "the bureau", "arta"}:
+            return "responses", subject, window
     satisfaction = re.fullmatch(r"what (?:is|was) the satisfaction score for (.+)", text)
-    if satisfaction:
-        return "satisfaction", satisfaction[1]
+    if satisfaction and satisfaction[1] not in {"arta", "the bureau", "our office"}:
+        return "satisfaction", satisfaction[1], window
     return None
 
 
 def activity_lookup(question, previous, facts, as_of):
-    metric, subject = question
+    metric, subject, window = question
+    if window != "all":
+        return {"kind": "answer", "label": "Activity survey",
+                "text": "I only have whole-activity survey figures for this lookup. "
+                        f"I can’t give a figure for {window}."}
+    previous = previous if isinstance(previous, str) else ""
     candidates = []
     for fact in facts.values():
         if fact.group != "activity" or fact.metric != metric:

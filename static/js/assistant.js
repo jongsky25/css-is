@@ -50,7 +50,7 @@
 
   // Per-mount state, so /start and the search box can each have their own.
   function stateOf(mount) {
-    if (!mount._csa) mount._csa = { last: "", timer: null };
+    if (!mount._csa) mount._csa = { turn: 0, timer: null };
     return mount._csa;
   }
 
@@ -235,14 +235,13 @@
     signal("fired");
     if (opts.autoNavigate === undefined) opts.autoNavigate = true;
     var timeoutMs = opts.timeoutMs || 9000;
-    var s = stateOf(mount);
+    var s = stateOf(opts.contextEl || mount);
     var turn = (s.turn || 0) + 1;
     s.turn = turn;
     var previousSource = s.activitySource || "";
     s.activitySource = "";
-    s.last = raw;
     if (opts.statusEl) opts.statusEl.hidden = false;
-    var done = function () { if (opts.statusEl) opts.statusEl.hidden = true; };
+    var done = function () { if (s.turn === turn && opts.statusEl) opts.statusEl.hidden = true; };
     var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     var to = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
     var body = "q=" + encodeURIComponent(raw) +
