@@ -282,11 +282,7 @@ def design_png(conn, variant):
 # ---- create ----
 
 def _reserve_number(conn, day):
-    prefix = aa.format_number(day, 0)[:-3]
-    legacy = conn.execute('SELECT COALESCE(MAX(seq),0) FROM event_advisory WHERE seq_date=?', (day.isoformat(),)).fetchone()[0]
-    mine = [int(n[-3:]) for (n,) in conn.execute('SELECT number FROM advisory_record WHERE number LIKE ?', (prefix + '%',))
-            if n[-3:].isdigit()]
-    return aa.format_number(day, max([legacy] + mine) + 1)
+    return aa.format_number(day, aa.next_sequence(conn, day))
 
 
 def start(conn, user, form, *, variants, today=None):
@@ -356,9 +352,9 @@ def start(conn, user, form, *, variants, today=None):
                              (doc['id'], person['account_id'], 'advisory_editor'))
         stored = {k: values[k] for k in ('title', 'dates', 'venue', 'message', 'attention', 'contact', 'link',
                                          'audience', 'external', 'variant')}
-        aid = conn.execute('''INSERT INTO advisory_record(document_id,event_id,number,reservation_date,initiator_id,unit_id,
-            created_at,kind,details_json,section_id) VALUES (?,?,?,?,?,?,?,?,?,?)''',
-            (doc['id'], ev['id'] if ev else None, number, day.isoformat(), user['id'], division['id'], now,
+        aid = conn.execute('''INSERT INTO advisory_record(id,document_id,event_id,number,reservation_date,initiator_id,unit_id,
+            created_at,kind,details_json,section_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)''',
+            (aw.next_record_id(conn), doc['id'], ev['id'] if ev else None, number, day.isoformat(), user['id'], division['id'], now,
              'general' if kind == 'general' else 'activity', aw.encoded(stored), section['id'] if section else None)).lastrowid
         event(conn, doc['id'], user, 'advisory_started', {'advisory_id': aid, 'kind': kind, 'number': number,
                                                           'activity_id': ev['id'] if ev else None})

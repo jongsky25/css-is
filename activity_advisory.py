@@ -29,6 +29,18 @@ def format_number(day, seq: int) -> str:
     return f"{day.year}-{day.month:02d}{day.day:02d}-{seq:03d}"
 
 
+def next_sequence(conn, day):
+    prefix = format_number(day, 0)[:-3]
+    numbers = conn.execute("""
+        SELECT number FROM advisory_record WHERE number LIKE ?
+        UNION ALL SELECT number FROM advisory_retired WHERE number LIKE ?
+    """, (prefix + '%', prefix + '%'))
+    legacy = conn.execute('SELECT COALESCE(MAX(seq),0) FROM event_advisory WHERE seq_date=?',
+                          (day.isoformat(),)).fetchone()[0]
+    return max([legacy] + [int(number[len(prefix):]) for (number,) in numbers
+                           if number[len(prefix):].isdigit()]) + 1
+
+
 def _row(conn, event_id):
     cur = conn.execute("SELECT * FROM event_advisory WHERE event_id=?", (event_id,))
     r = cur.fetchone()
@@ -157,8 +169,7 @@ def save_in_transaction(conn, ev, fields: dict, user: dict, *, today=None, remem
                          (*values.values(), who, now, ev["id"]))
     else:
         day = today or tz.today_local()
-        seq = conn.execute("SELECT COALESCE(MAX(seq),0)+1 FROM event_advisory WHERE seq_date=?",
-                           (day.isoformat(),)).fetchone()[0]
+        seq = next_sequence(conn, day)
         conn.execute("INSERT INTO event_advisory(event_id, number, seq_date, seq, " + ", ".join(values) +
                      ", created_by, created_at, updated_by, updated_at) VALUES (?,?,?,?," +
                      ",".join("?" * len(values)) + ",?,?,?,?)",

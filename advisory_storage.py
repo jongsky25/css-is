@@ -108,11 +108,13 @@ def _install_slides(conn):
     columns = {r[1] for r in conn.execute('PRAGMA table_info(advisory_record)')}
     for name, definition in [('kind', "TEXT CHECK(kind IN ('activity','general'))"), ('details_json', 'TEXT'),
                              ('section_id', 'INTEGER REFERENCES org_unit(id)'), ('slides_file_id', 'TEXT'),
-                             ('slides_json', 'TEXT'), ('slides_error', 'TEXT')]:
+                             ('slides_json', 'TEXT'), ('slides_error', 'TEXT'), ('register_archived_at', 'TEXT')]:
         if name not in columns:
             conn.execute(f'ALTER TABLE advisory_record ADD COLUMN {name} {definition}')
     conn.executescript('''
     CREATE UNIQUE INDEX IF NOT EXISTS advisory_slides_file_idx ON advisory_record(slides_file_id) WHERE slides_file_id IS NOT NULL;
+    CREATE TABLE IF NOT EXISTS advisory_retired (
+      id INTEGER PRIMARY KEY, number TEXT NOT NULL UNIQUE, last_issue_id INTEGER);
     CREATE TABLE IF NOT EXISTS advisory_start_request (
       actor_id INTEGER NOT NULL REFERENCES admin_user(id), operation_key TEXT NOT NULL,
       payload_hash TEXT NOT NULL, advisory_id INTEGER NOT NULL REFERENCES advisory_record(id),

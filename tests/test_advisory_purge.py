@@ -101,3 +101,22 @@ def test_trials_page_is_for_the_super_administrator_and_backs_up_first(cycle, ad
     monkeypatch.setattr(backups, 'make_backup', broken)
     failed = admin.post('/advisories/trials', data={'confirm': '1'})
     assert failed.status_code == 500 and 'backup failed' in failed.text
+
+
+def test_delete_one_slides_advisory_preserves_neighbors_and_retires_identity(drafts):
+    import advisory_new
+    c, users, unit, *_ = drafts
+
+    def start(title):
+        form = {'kind': 'general', 'operation_key': str(uuid.uuid4()), 'title': title,
+                'variant': '1', 'unit_id': str(unit), 'audience': 'internal'}
+        aid = advisory_new.start(c, users[0], form, variants=[{'variant': 1}])
+        return aw.get_readable(c, users[0], aid)
+
+    first = start('Keep')
+    removed = start('Remove')
+    advisory_purge.purge(c, users[0], target=(removed['id'], removed['document_id']), reason='Remove')
+    assert aw.get_readable(c, users[0], first['id'])['number'] == first['number']
+    next_record = start('New')
+    assert next_record['id'] > removed['id']
+    assert next_record['number'] != removed['number']

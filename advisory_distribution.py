@@ -105,8 +105,9 @@ def mutate_in_transaction(conn,user,record,doc,action,data,reason):
         if not planned['recipients']:raise ValueError('There is no one to email. Check who the advisory is for before issuing.')
         previous=latest(conn,record['id'])
         if previous and live(conn,previous):_stop(conn,user,previous,'superseded',reason)
-        iid=conn.execute('''INSERT INTO advisory_issue(advisory_id,revision_id,packet_id,version_id,actor_id,issued_at,
-            audience,recipients_json,missing_json,roster_json,pdf_hash,supersedes_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)''',
+        iid=conn.execute('''INSERT INTO advisory_issue(id,advisory_id,revision_id,packet_id,version_id,actor_id,issued_at,
+            audience,recipients_json,missing_json,roster_json,pdf_hash,supersedes_id) VALUES (MAX(COALESCE((SELECT MAX(id) FROM advisory_issue),0),
+            COALESCE((SELECT MAX(last_issue_id) FROM advisory_retired),0))+1,?,?,?,?,?,?,?,?,?,?,?,?)''',
             (record['id'],record['current_revision'],planned['packet']['id'],planned['packet']['version_id'],user['id'],tz.now_iso(),
              record['payload']['audience'],aw.encoded(planned['recipients']),aw.encoded(planned['missing']),aw.encoded(planned['roster']),
              planned['pdf_hash'],previous['id'] if previous else None)).lastrowid
