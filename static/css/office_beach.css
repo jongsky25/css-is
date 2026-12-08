@@ -74,8 +74,15 @@
   background:var(--terrain) 50% 54% / 735.3% 714.3%;
   clip-path:polygon(16% 3%,33% 3%,69% 26%,89% 52%,98% 70%,94% 80%,78% 78%,70% 72%,73% 89%,65% 95%,41% 76%,6% 54%,1% 43%,7% 37%,25% 48%,29% 46%,16% 26%);
 }
-.map-mode .of-scene-leave .of-mate[data-afloat] { width:calc(12cqw * var(--kayak-scale,1)); z-index:95; }
-.map-mode .of-mate[data-afloat] .of-seat { aspect-ratio:49/36; isolation:isolate; }
+.map-mode .of-scene-leave .of-mate[data-afloat] {
+  --kayak-width:max(14px,calc(12cqw * var(--kayak-scale,1)));
+  width:var(--kayak-width); z-index:95;
+}
+/* WebKit collapses a percentage-wide seat inside the button when all hull
+   and rider layers are absolute. Size it directly from the map like the boat. */
+.map-mode .of-mate[data-afloat] .of-seat {
+  width:var(--kayak-width) !important; aspect-ratio:49/36; isolation:isolate;
+}
 .map-mode [data-afloat][data-paddle-left] .of-seat { scale:-1 1; }
 .map-mode .of-mate[data-afloat] .of-seat .avwrap {
   position:absolute; z-index:2; width:64% !important; left:15%; bottom:19%; scale:1;
