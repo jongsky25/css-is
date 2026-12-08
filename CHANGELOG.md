@@ -1,3 +1,7 @@
+## 11.01 — December 8, 2026
+
+- The automatic checks reuse one prepared test database instead of building a new one for each check.
+
 ## 11.00 — December 8, 2026
 
 - Each update runs its full checks once instead of twice, and a deeper mixed-order check runs every night.

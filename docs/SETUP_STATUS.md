@@ -1,3 +1,14 @@
+## Faster merge-to-live, step 4 of 4: session schema template — candidate 11.01, December 8, 2026
+
+Step 2 (10.99) deploy run 47987918876 took 5.4 min. Step 3 (11.00, PR #702) PR CI took 14.6 min and merged
+as 9da9cbb; nightly-shuffled run 47989943242 was started manually to prove the full-shuffle path. GitHub
+merge queues are not offered for repositories owned by a personal account, so step 4 instead removes the
+largest per-test cost: `tests/conftest.py` copies a session schema template into each new, empty test
+database (see RELEASE_GATES.md). Locally, init_db fell from 0.26 s to 6 ms; test_telegram_mentions.py took
+17 s instead of 49 s; a shard ran 0.16 s/test instead of 0.34 s, and its non-browser failures (OCR and
+browser prerequisites missing in this container) fail identically with the template off.
+Next: merge on green; refresh tests/shard_weights.json from a post-11.01 CI JUnit if shards drift apart.
+
 ## Faster merge-to-live, step 3 of 4: shuffled order nightly — candidate 11.00, December 8, 2026
 
 Step 1 (10.98) deployed: deploy run 47985568901 reused PR #698's passing suite, ran metadata, audit
