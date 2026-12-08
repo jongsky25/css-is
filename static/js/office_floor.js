@@ -264,10 +264,10 @@
             "computer-window":[74.3,55.5],coffee:[88.1,80.3],chair:[26,30.2],"chair-window":[20,19.8],sofa:[22,72]},
     field:{computer:[62,76],coffee:[66.4,40],chair:[44,55]},
     leave:{treehouse:[85,29],kayak:[25,11],mat:[85,64],"umbrella-mat":[18,54],coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
-    cafe:{coffee:[47,25],pastry:[69,25],chair:[80,76],sofa:[7.1,55],computer:[38,66],"computer-middle":[52,66],"computer-right":[66,66]},
+    cafe:{coffee:[47,25],pastry:[69,25],muffin:[72,25],booth:[6.2,35],"booth-inner":[11.6,33],chair:[80,76],sofa:[7.1,55],computer:[37.4,65],"computer-middle":[51.1,65],"computer-right":[64.8,65]},
   };
 
-  const settingPoses = {office:{chair:"meeting-near","chair-window":"meeting-window"}, field:{computer:"survey"}, leave:{chair:"lookout"}};
+  const settingPoses = {cafe:{booth:"chair","booth-inner":"chair"}, office:{chair:"meeting-near","chair-window":"meeting-window"}, field:{computer:"survey"}, leave:{chair:"lookout"}};
 
   // Water is outside the walking mesh. Keep the shore approach so the next
   // ordinary walk disembarks via the launch point, even mid-paddle.
@@ -479,7 +479,7 @@
         el.classList.remove("left");
         el.dataset.using = item;
         el.dataset.pose = settingPoses[scene]?.[item] || (item.startsWith("computer") ? "type" : item);
-        if (scene === "cafe" && el === mate(me) && item === "pastry") note("You picked a croissant from the case.");
+        if (scene === "cafe" && el === mate(me) && pastryNotes[item]) note(pastryNotes[item]);
         if (scene === "cafe" && el === mate(me) && item === "coffee") note("Your cup is ready.");
         if (item === "kayak") {
           paddle(el, {x:34, y:-13});
@@ -619,11 +619,36 @@
     }
   }
 
+  const pastryNotes = {pastry:"You picked a croissant from the case.", muffin:"You picked a blueberry muffin."};
+  const pastryMenu = room.querySelector(".cafe-case");
+  const brew = room.querySelector(".cafe-brew");
+  let brewTimer;
+  pastryMenu.addEventListener("close", () => {
+    const choice = pastryMenu.returnValue;
+    if (!pastryNotes[choice]) return;
+    if (pastryMenu.closest(".of-map").contains(mate(me))) {
+      post("/office/move", {scene:"cafe", item:choice});
+    } else {
+      note(pastryNotes[choice]);
+    }
+  });
+
   room.addEventListener("click", e => {
     const item = e.target.closest("button.of-item");
-    const cafeCounter = item?.closest(".of-scene-cafe") && ["coffee","pastry"].includes(item.dataset.item);
-    if (cafeCounter && !item.closest(".of-map").contains(mate(me))) {
-      note(item.dataset.item === "coffee" ? "Your coffee is ready." : "You picked a croissant from the case.");
+    const counter = item?.closest(".of-scene-cafe") && item.dataset.item;
+    const visiting = counter && !item.closest(".of-map").contains(mate(me));
+    if (counter === "pastry" && (visiting || !mate(me)?.hasAttribute("data-assigned"))) {
+      pastryMenu.returnValue = "";
+      pastryMenu.showModal();
+      return;
+    }
+    if (visiting && counter === "coffee") {
+      clearTimeout(brewTimer);
+      brew.classList.remove("serving");
+      void brew.offsetWidth;
+      brew.classList.add("serving");
+      note("Brewing your coffee…");
+      brewTimer = setTimeout(() => { brew.classList.remove("serving"); note("Your coffee is ready."); }, still() ? 0 : 2400);
       return;
     }
     if (mate(me)?.hasAttribute("data-assigned") && (item || !e.target.closest("button,a"))) {
@@ -738,6 +763,13 @@
     high5: { icon: "🙌", verb: "gave you a high-five" },
   };
 
+  function showTray(el, tray) {
+    if (!el) return;
+    if (tray?.pastry) el.dataset.pastry = tray.pastry;
+    else delete el.dataset.pastry;
+    el.toggleAttribute("data-coffee", tray?.drink === "coffee");
+  }
+
   function onEvent(ev) {
     if (ev.type === "snapshot") {
       if (ev.collected) showCollection(ev.collected);
@@ -746,6 +778,7 @@
         if (ev.skins) showSkin(d, skins.has(Number(d.dataset.id)));
         d.dataset.state = ev.presence[d.dataset.id] || "offline";
         if (actors.has(d)) {
+          showTray(d, ev.trays?.[d.dataset.id]);
           clearItem(d.dataset.id);
           const spot = (ev.spots || {})[d.dataset.id];
           if (spot) floorMove(d.dataset.id, spot, ev.points?.[d.dataset.id], ev.items?.[d.dataset.id]);
@@ -756,13 +789,16 @@
     } else if (ev.type === "skin") {
       showSkin(mate(ev.id), ev.equipped);
     } else if (ev.type === "presence") {
+      if (!ev.here) showTray(mate(ev.id));
       setState(ev.id, ev.here ? "here" : (ev.online ? "online" : "offline"));
       recount();
     } else if (ev.type === "say") {
       bubble(ev.from, ev.text);
     } else if (ev.type === "move") {
+      showTray(mate(ev.id), ev.tray);
       floorMove(ev.id, ev.spot, ev.point, ev.item);
     } else if (ev.type === "release") {
+      showTray(mate(ev.id), ev.tray);
       clearItem(ev.id);
       if (ev.point && !mate(ev.id)?.hasAttribute("data-assigned")) goTo(ev.id,ev.spot,true,ev.point);
     } else if (ev.type === "poke") {
@@ -920,6 +956,11 @@
     if (!d || !card) return;
     target = Number(d.dataset.id);
     const mine = target === me;
+    if (!mine && d.dataset.using?.startsWith("booth") && mate(me)?.dataset.using?.startsWith("booth")) {
+      closeViewer();
+      input.focus();
+      return;
+    }
     const spot = d.parentElement.closest("[data-spot]");
     document.getElementById("of-card-name").textContent = d.dataset.name + (mine ? " (you)" : "");
     const state = d.dataset.state === "here" ? "Here now" : (d.dataset.state === "online" ? "Online" : "Offline");

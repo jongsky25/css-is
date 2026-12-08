@@ -152,7 +152,7 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 .of-destination { position:absolute; width:14px; height:14px; transform:translate(-50%,-50%); border:3px solid white; border-radius:50%; background:#19795b; box-shadow:0 0 0 2px #134837; pointer-events:none; }
 
 .of-world.tabbed[data-scene="cafe"] .of-scene-cafe { display:block; }
-.of-scene-cafe { --terrain:url('/static/img/map-cafe.webp'); }
+.of-scene-cafe { --terrain:url('/static/img/map-cafe.webp?v=painted-1'); }
 .of-item,.of-decor { display:none; }
 .map-mode .of-item { left:var(--item-x,var(--approach-x)); top:var(--item-y,var(--approach-y)); display:block; position:absolute; transform:translate(-50%,-20%); z-index:35; padding:.1em; border:0; background:transparent; font-size:clamp(1.35rem,4cqw,3rem); cursor:pointer; line-height:1; }
 .map-mode .of-item:disabled { cursor:default; opacity:1; }
@@ -517,3 +517,116 @@ html:has(#of-viewer[open]) { overflow:hidden; }
   font-size:.8em; color:#174c3c; background:#eff8ef; border-radius:.2em; }
 .of-wellness-close { float:right; }
 #of-stage .of-setting-actions { display:none; }
+
+/* Painted counter props and seating in the Neighborhood Café. */
+.cafe-case { padding:1rem; border:1px solid #906541; border-radius:12px; color:#483022; background:#fff5df; }
+.cafe-case::backdrop { background:#28180e77; }
+.cafe-case h2 { margin:0 0 .8rem; font-size:1.15rem; }
+.cafe-case form > div { display:flex; gap:.5rem; margin-bottom:.75rem; }
+.cafe-case button { padding:.5rem; border:1px solid #ba9871; border-radius:7px; color:inherit; background:#fffaf0; cursor:pointer; }
+.cafe-case img { display:block; width:5rem; height:4rem; object-fit:contain; margin:0 auto .35rem; }
+.map-mode .of-scene-cafe .of-item[data-item="booth"] { --item-x:10.8%; --item-y:34%; --item-width:8%; height:7%; z-index:201; }
+.of-mate[data-item^="booth"] { --doing:"At the café booth"; }
+.of-mate[data-item="muffin"] { --doing:"Enjoying a muffin"; }
+
+.cafe-plate,.cafe-cup,.cafe-brew,.cafe-foreground { display:none; pointer-events:none; }
+.map-mode .of-mate[data-pastry] .cafe-plate,.map-mode .of-mate[data-coffee] .cafe-cup {
+  display:block; position:absolute; top:61%; left:52%; width:35%; height:25%;
+  background:center / contain no-repeat; filter:drop-shadow(0 1px 1px #4529096b);
+}
+.map-mode .of-mate[data-pastry="croissant"] .cafe-plate { background-image:url('/static/img/cafe-croissant.webp'); }
+.map-mode .of-mate[data-pastry="muffin"] .cafe-plate { background-image:url('/static/img/cafe-muffin.webp'); }
+.map-mode .of-mate[data-coffee] .cafe-cup { left:14%; width:27%; background-image:url('/static/img/cafe-coffee.webp'); }
+.map-mode .of-mate:is([data-item="pastry"],[data-item="muffin"]):not([data-using]) .cafe-plate,
+.map-mode .of-mate[data-item="coffee"] .cafe-cup { visibility:hidden; }
+.map-mode .of-scene-cafe .of-mate[data-pose="type"] .of-seat-back { display:none; }
+.map-mode .of-scene-cafe .of-mate:is([data-pose="type"],[data-pose="chair"]) {
+  width:9.8cqw;
+}
+.map-mode .of-scene-cafe .of-mate:is([data-pose="type"],[data-pose="chair"])::before {
+  content:""; position:absolute; left:16%; width:68%; bottom:8%; height:13%;
+  background:radial-gradient(ellipse,#35221166,transparent 70%); pointer-events:none;
+}
+.map-mode .of-scene-cafe .of-item[data-item="computer"] { --item-x:37.4%; }
+.map-mode .of-scene-cafe .of-item[data-item="computer-middle"] { --item-x:51.1%; }
+.map-mode .of-scene-cafe .of-item[data-item="computer-right"] { --item-x:64.8%; }
+.map-mode .of-scene-cafe .of-live-screen { left:29%; width:42%; top:23%; height:24%; }
+.of-map:has([data-using="computer-middle"]) [data-item="computer-middle"] > .of-live-screen,
+.of-map:has([data-using="computer-right"]) [data-item="computer-right"] > .of-live-screen { display:block; }
+
+/* Repaint just the near edge in front of the seated sprite. All points use map coordinates. */
+.cafe-foreground {
+  position:absolute; inset:0; z-index:200; background:var(--terrain) center / 100% 100%;
+  clip-path:polygon(calc(var(--chair-x) - 3.3%) 62.8%, calc(var(--chair-x) - 2.8%) 62.1%,
+    calc(var(--chair-x) + 2.8%) 62.1%,calc(var(--chair-x) + 3.3%) 62.8%,
+    calc(var(--chair-x) + 2.6%) 68.8%,calc(var(--chair-x) - 2.6%) 68.8%);
+}
+.cafe-foreground[data-seat="computer"] { --chair-x:37.4%; }
+.cafe-foreground[data-seat="computer-middle"] { --chair-x:51.1%; }
+.cafe-foreground[data-seat="computer-right"] { --chair-x:64.8%; }
+.cafe-foreground[data-seat="booth"] {
+  clip-path:polygon(7.2% 33.5%,7.9% 31.7%,10% 30.6%,10.1% 29.3%,11.5% 29.3%,
+    11.8% 30.8%,13.9% 31.8%,14.5% 33.2%,14.2% 35.2%,12.1% 36.5%,9.3% 36.6%,7.4% 35%);
+}
+.map-mode .of-map:has([data-using="computer"]) [data-seat="computer"],
+.map-mode .of-map:has([data-using="computer-middle"]) [data-seat="computer-middle"],
+.map-mode .of-map:has([data-using="computer-right"]) [data-seat="computer-right"],
+.map-mode .of-map:has([data-using^="booth"]) [data-seat="booth"] { display:block; }
+
+.cafe-brew {
+  position:absolute; left:44.4%; top:12.7%; width:2.8%; height:3%; z-index:205;
+  background:url('/static/img/cafe-coffee.webp') center / contain no-repeat;
+}
+.map-mode .cafe-brew.serving,.map-mode .of-map:has([data-using="coffee"]) .cafe-brew {
+  display:block; animation:cafe-slide-cup 2.4s ease both;
+}
+.cafe-brew::before,.cafe-brew::after { content:""; position:absolute; left:42%; }
+.cafe-brew::before { bottom:67%; height:62%; width:6%; background:#754329; animation:cafe-pour 2.4s both; }
+.cafe-brew::after { bottom:79%; width:23%; height:80%; border-left:2px solid #fff3d7; border-radius:65%; animation:cafe-steam 2s 1.1s infinite both; }
+@keyframes cafe-slide-cup { 0% { opacity:0; transform:translateX(-80%); } 20%,100% { opacity:1; transform:translateX(0); } }
+@keyframes cafe-pour { 0%,18%,75%,100% { opacity:0; } 25%,68% { opacity:1; } }
+@keyframes cafe-steam { from { opacity:0; transform:translateY(15%); } 35% { opacity:.8; } to { opacity:0; transform:translate(25%,-65%); } }
+@media (prefers-reduced-motion:reduce) {
+  .map-mode .cafe-brew,.map-mode .cafe-brew::before,.map-mode .cafe-brew::after { animation:none !important; }
+  .cafe-brew::before { display:none; }
+}
+.cafe-brew > i {
+  position:absolute; left:20%; top:18%; width:46%; height:20%; border-radius:50%;
+  background:#57301c; animation:cafe-fill 2.4s both;
+}
+@keyframes cafe-fill {
+  0%,20% { background:#f1d9ad; }
+  45% { background:#b5824e; }
+  70%,100% { background:#57301c; }
+}
+@media (prefers-reduced-motion:reduce) { .cafe-brew > i { animation:none; } }
+
+.cafe-foreground[data-seat="chair"] {
+  clip-path:polygon(76.4% 72.1%,77.4% 71.1%,77.8% 71.8%,76.8% 74.7%,
+    80.8% 75.9%,82.7% 73.1%,83.1% 73.8%,82.1% 77.3%,80.6% 78%,76.4% 76.1%);
+}
+.map-mode .of-map:has([data-using="chair"]) .cafe-foreground[data-seat="chair"] { display:block; }
+.map-mode .of-scene-cafe .of-mate[data-using^="computer"] { width:11.8cqw; }
+.of-scene-cafe [data-pose="type"] .of-type-paws { transform:translateY(-8px); }
+.map-mode .of-mate[data-using^="booth"] .of-name {
+  top:104%; left:18%; font-size:clamp(.6rem,1.3cqw,.8rem);
+}
+.map-mode .of-mate[data-using="booth-inner"] .of-name { left:90%; top:85%; }
+.map-mode .of-mate[data-using^="booth"] .of-name::after { display:none; }
+.cafe-place-setting { display:none; }
+.map-mode .cafe-place-setting {
+  display:flex; align-items:flex-end; justify-content:center; position:absolute;
+  pointer-events:none; z-index:201; left:7.5%; top:31.3%; width:3.4%; height:2.6%;
+}
+.map-mode .cafe-place-setting[data-place="booth-inner"] { left:11%; top:32.2%; }
+.cafe-place-setting::before,.cafe-place-setting::after {
+  content:""; flex:1; height:100%; background:center bottom / contain no-repeat;
+}
+/* Each place setting follows its own occupant, including after a reconnect. */
+.of-map:has([data-using="booth"][data-pastry="croissant"]) [data-place="booth"]::before,
+.of-map:has([data-using="booth-inner"][data-pastry="croissant"]) [data-place="booth-inner"]::before { background-image:url('/static/img/cafe-croissant.webp'); }
+.of-map:has([data-using="booth"][data-pastry="muffin"]) [data-place="booth"]::before,
+.of-map:has([data-using="booth-inner"][data-pastry="muffin"]) [data-place="booth-inner"]::before { background-image:url('/static/img/cafe-muffin.webp'); }
+.of-map:has([data-using="booth"][data-coffee]) [data-place="booth"]::after,
+.of-map:has([data-using="booth-inner"][data-coffee]) [data-place="booth-inner"]::after { background-image:url('/static/img/cafe-coffee.webp'); }
+.map-mode .of-mate[data-using^="booth"] :is(.cafe-plate,.cafe-cup) { visibility:hidden; }

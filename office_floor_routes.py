@@ -114,7 +114,7 @@ def make_router(templates, get_conn):
                     collected = of.collected_parols(conn, uid)
                 finally:
                     conn.close()
-                yield f"data: {json.dumps({'type': 'snapshot', 'presence': of.presence(), 'spots': of.moved(), 'points': of.moved_points(), 'items': of.moved_items(), 'skins': skins, 'collected': collected})}\n\n"
+                yield f"data: {json.dumps({'type': 'snapshot', 'presence': of.presence(), 'spots': of.moved(), 'points': of.moved_points(), 'items': of.moved_items(), 'trays': of.cafe_trays(), 'skins': skins, 'collected': collected})}\n\n"
                 while True:
                     if await request.is_disconnected():
                         break

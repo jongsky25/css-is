@@ -94,6 +94,7 @@ def leave(user_id: int, q: asyncio.Queue) -> None:
         _in_room[user_id] = n
         return
     _in_room.pop(user_id, None)
+    _cafe_trays.pop(user_id, None)
     release_item(user_id)
     _publish({"type": "presence", "id": user_id, "online": is_online(user_id), "here": False})
 
@@ -227,9 +228,11 @@ ITEMS = {
               "sofa": ("beach", 34, 62), "chair": ("beach", 64, 54), "coffee": ("beach", 49, 78)},
     "cafe": {"sofa": ("cafe", 12, 57), "chair": ("cafe", 81, 75),
              "computer": ("cafe", 38, 69), "computer-middle": ("cafe", 52, 69),
-             "computer-right": ("cafe", 66, 69), "coffee": ("cafe", 47, 30), "pastry": ("cafe", 69, 30)},
+             "computer-right": ("cafe", 66, 69), "coffee": ("cafe", 47, 30), "pastry": ("cafe", 69, 30),
+             "muffin": ("cafe", 72, 30), "booth": ("cafe", 16, 36), "booth-inner": ("cafe", 16, 39)},
 }
-ITEM_LABELS = {"pastry": ("", "Take a pastry"), "chair": ("🪑", "Sit down"), "chair-window": ("🪑", "Take the window-side meeting seat"), "computer": ("💻", "Use computer"),
+ITEM_LABELS = {"booth": ("", "Sit at the shared booth"), "pastry": ("", "Take a pastry"),
+               "chair": ("🪑", "Sit down"), "chair-window": ("🪑", "Take the window-side meeting seat"), "computer": ("💻", "Use computer"),
                "sofa": ("🛋️", "Relax on sofa"), "coffee": ("☕", "Get coffee")}
 ITEM_LABELS.update({"treehouse": ("", "Climb the tree house"), "kayak": ("", "Launch kayak"),
                     "mat": ("", "Beach mat and sun hat"), "umbrella-mat": ("", "Lie down under the umbrella")})
@@ -245,6 +248,7 @@ COFFEE_SPACES = {
     "leave": ((59, 81), (41, 83)),
 }
 _items = {}
+_cafe_trays: dict[int, dict] = {}
 
 
 def assigned_scene(status):
@@ -259,6 +263,8 @@ _last_move: dict[int, float] = {}
 def _place(uid, spot, point, item=None, *, event_type="move"):
     _spot[uid] = spot
     event = {"type": event_type, "id": uid, "spot": spot}
+    if spot == "cafe":
+        event["tray"] = _cafe_trays.get(uid, {}).copy()
     if item:
         event["item"] = item
     if point is None:
@@ -273,6 +279,8 @@ def _serve_coffee(uid, scene):
     spot, x, y = ITEMS[scene]["coffee"]
     claim = (scene, "coffee", _now())
     _items[uid] = claim
+    if scene == "cafe":
+        _cafe_trays.setdefault(uid, {})["drink"] = "coffee"
     _place(uid, spot, {"x": x, "y": y}, "coffee")
 
     def finish():
@@ -313,6 +321,9 @@ def move(user_id: int, spot: str, point: dict | None = None, *, scene="office", 
     if item is not None:
         if not isinstance(item, str) or item not in ITEMS.get(scene, {}):
             return "spot"
+        if scene == "cafe" and item == "booth":
+            occupied = {claim[1] for uid, claim in _items.items() if uid != user_id and claim[0] == scene}
+            item = "booth-inner" if "booth" in occupied else "booth"
         spot, x, y = ITEMS[scene][item]
         existing = _items.get(user_id)
         if item == "coffee" and existing and existing[:2] in ((scene, "coffee"), (scene, "coffee-line")):
@@ -338,10 +349,16 @@ def move(user_id: int, spot: str, point: dict | None = None, *, scene="office", 
     else:
         if item:
             _items[user_id] = (scene, item, now)
+        if scene == "cafe" and item in ("pastry", "muffin"):
+            _cafe_trays.setdefault(user_id, {})["pastry"] = "croissant" if item == "pastry" else "muffin"
         _place(user_id, spot, point, item)
     if previous and previous[1] == "coffee":
         _serve_next(previous[0])
     return None
+
+
+def cafe_trays():
+    return {uid: tray.copy() for uid, tray in _cafe_trays.items()}
 
 
 def moved_items():
@@ -504,5 +521,5 @@ def reset() -> None:
     """Tests only."""
     _last_seen.clear(); _in_room.clear(); _subs.clear(); _last_say.clear(); _last_poke.clear()
     _joined_room.clear()
-    _items.clear()
+    _items.clear(); _cafe_trays.clear()
     _spot.clear(); _points.clear(); _last_move.clear()

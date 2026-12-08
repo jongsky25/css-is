@@ -1,6 +1,6 @@
 ## Neighborhood Café furniture and counter
 
-Branch `fix/cafe-furniture-interactions` adds painted workstations and seating plus coffee and pastry actions for residents and visitors. The focused floor run passed 27 tests, including mobile Chromium, and the Node walking-route harness passed. Next step is phone review.
+Draft PR #710 on `fix/cafe-furniture-interactions` adds painted workstations, pastry selection, animated espresso, carried orders and a two-person booth with office chat. The isolated floor regression run passed 45 tests. A separate test passed for booth capacity and tray cleanup after the final disconnect. Mobile Chromium covered visitors, two diners, reconnecting and chat. Next step is phone review.
 
 ## Wellness gym artwork and avatar placement
 
