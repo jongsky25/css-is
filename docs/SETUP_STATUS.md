@@ -1,3 +1,12 @@
+## Faster merge-to-live, step 3 of 4: shuffled order nightly — candidate 11.00, December 8, 2026
+
+Step 1 (10.98) deployed: deploy run 47985568901 reused PR #698's passing suite, ran metadata, audit
+and deploy in 4.9 min (04:25-04:30 UTC, after waiting 6.5 min behind the 10.97 deploy); live check
+v10.98 OK. Step 2 (10.99, PR #700) PR CI took 15.6 min (12 shard jobs, 9.8-15.4 min each) and merged
+as f6661b9. Step 3: pull requests and deploys run the normal order only (six shards); new
+`nightly-shuffled.yml` (19:17 UTC = 03:17 Manila) runs the whole suite in one shuffled process with
+the run number as seed, via `release-checks.yml` `full_shuffle`. Next: merge on green, then step 4.
+
 ## Faster merge-to-live, step 2 of 4: six-way sharded suite — candidate 10.99, December 8, 2026
 
 Owner authorized merging each step once its PR checks pass. Step 1 (10.98) merged as 877b9b6 (PR #698;

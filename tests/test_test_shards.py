@@ -37,11 +37,17 @@ def test_invalid_shards_are_rejected(value):
         ts.parse(value)
 
 
-def test_weights_cover_known_test_files_and_ci_runs_all_six_shards_in_each_order():
+def test_weights_cover_known_test_files_and_ci_runs_every_shard():
     weights = json.loads(ts.WEIGHTS.read_text())
     assert weights and all(name.startswith("tests/test_") and value >= 0 for name, value in weights.items())
     job = yaml.safe_load((ROOT / ".github/workflows/release-checks.yml").read_text())["jobs"]["tests"]
-    assert job["strategy"]["matrix"]["shard"] == [1, 2, 3, 4, 5, 6]
+    matrix = job["strategy"]["matrix"]
+    # Pull requests and deploys: normal order, six shards. Nightly: one shuffled process.
+    assert matrix["shard"] == "${{ fromJSON(inputs.full_shuffle && '[1]' || '[1, 2, 3, 4, 5, 6]') }}"
+    assert matrix["order"] == "${{ fromJSON(inputs.full_shuffle && '[\"shuffled\"]' || '[\"normal\"]') }}"
     assert job["strategy"]["fail-fast"] is False
     run = next(step["run"] for step in job["steps"] if step.get("name") == "Run complete suite")
-    assert '--shard="$SHARD/6"' in run
+    assert '--shard="$SHARD/$SHARD_TOTAL"' in run and '--shuffle-seed="$SHUFFLE_SEED"' in run
+    nightly = yaml.safe_load((ROOT / ".github/workflows/nightly-shuffled.yml").read_text())
+    assert nightly["jobs"]["verification"]["with"]["full_shuffle"] is True
+    assert nightly[True]["schedule"] and nightly["permissions"] == {"contents": "read"}

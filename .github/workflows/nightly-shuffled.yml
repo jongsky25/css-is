@@ -1,0 +1,26 @@
+name: Nightly shuffled suite
+
+# Pull requests and deploys run the complete suite in normal order (six shards).
+# Every night, main runs the whole suite once in a single shuffled process with a
+# new seed (the run number, printed in the pytest header), plus metadata, the
+# dependency audit and WebKit checks. A failure here does not block merges; fix
+# it, or reproduce it with: python -m pytest --shuffle-seed=<seed>
+on:
+  schedule:
+    - cron: "17 19 * * *"  # 03:17 Asia/Manila
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-shuffled
+  cancel-in-progress: false
+
+jobs:
+  verification:
+    uses: ./.github/workflows/release-checks.yml
+    with:
+      base_sha: HEAD^
+      full_shuffle: true
+      shuffle_seed: ${{ github.run_number }}

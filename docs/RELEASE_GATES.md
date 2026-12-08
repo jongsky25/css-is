@@ -15,7 +15,12 @@ The shared workflow checks:
   maintenance](DEPENDENCIES.md) for scope and artifact limitations.
 - Python 3.11, with complete test dependencies, Node.js 24, Chromium, and
   the production Tesseract OCR packages.
-- The complete suite in normal order and shuffled order (seed 311). Since 10.99
+- The complete suite in normal order. Since 11.00 the shuffled order runs nightly
+  instead (`nightly-shuffled.yml`): the whole suite in one shuffled process with a
+  new seed each night (the run number, printed in the pytest header), plus metadata,
+  the dependency audit and WebKit. A nightly failure does not block merges; fix it
+  or reproduce it with `--shuffle-seed=<seed>`. Until 11.00 pull requests also ran
+  the shuffled order (seed 311). Since 10.99
   each order runs in six disjoint shards split by test file (`--shard i/6`,
   `scripts/test_shards.py`, weights in `tests/shard_weights.json`); together the
   shards run every test. Shard 1 holds every AI evaluation case and writes the
