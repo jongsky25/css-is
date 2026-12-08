@@ -6,6 +6,12 @@ on:
       base_sha:
         required: true
         type: string
+      run_suite:
+        # False only when deploy-hf.yml found a passing PR run of this exact code
+        # (scripts/ci_evidence.py). Metadata and the dependency audit still run.
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -92,6 +98,7 @@ jobs:
 
   tests:
     name: Python 3.11 (${{ matrix.order }})
+    if: inputs.run_suite
     runs-on: ubuntu-latest
     # OCR/browser setup plus the growing full suite exceeded the 45-minute
     # budget, then 75 minutes (Nov 23, 2026: ~10,660 tests ran 48-65 min of test
@@ -173,6 +180,7 @@ jobs:
 
   documents_webkit:
     name: Documents WebKit accessibility
+    if: inputs.run_suite
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -215,8 +223,15 @@ jobs:
           DEPENDENCY_RESULT: ${{ needs.dependencies.result }}
           TEST_RESULT: ${{ needs.tests.result }}
           WEBKIT_RESULT: ${{ needs.documents_webkit.result }}
+          RUN_SUITE: ${{ inputs.run_suite }}
         run: |
           test "$METADATA_RESULT" = success
           test "$DEPENDENCY_RESULT" = success
-          test "$TEST_RESULT" = success
-          test "$WEBKIT_RESULT" = success
+          if [ "$RUN_SUITE" = false ]; then
+            # Reused passing PR evidence for identical code (deploy only).
+            test "$TEST_RESULT" = skipped
+            test "$WEBKIT_RESULT" = skipped
+          else
+            test "$TEST_RESULT" = success
+            test "$WEBKIT_RESULT" = success
+          fi

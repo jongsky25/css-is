@@ -22,11 +22,44 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A push whose exact code already passed the complete suite on its pull request
+  # (same Git tree, built on the previous main) reuses that run instead of testing
+  # it again. Manual runs and anything unproven run the complete suite.
+  evidence:
+    name: Reuse passing PR checks
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      verified: ${{ steps.find.outputs.verified }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: find
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          result="verified=false"
+          if [ "$EVENT" = push ]; then
+            result="$(python scripts/ci_evidence.py --sha "$SHA" --previous "$BEFORE")"
+          fi
+          echo "$result" | tee -a "$GITHUB_OUTPUT" >> "$GITHUB_STEP_SUMMARY"
+
   verification:
+    needs: evidence
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/release-checks.yml
     with:
       base_sha: ${{ github.event.before || 'HEAD^' }}
+      run_suite: ${{ needs.evidence.outputs.verified != 'true' }}
 
   deploy:
     needs: verification
