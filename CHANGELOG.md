@@ -1,6 +1,11 @@
-## 11.02 — December 8, 2026
+## 11.03 — December 8, 2026
 
 - The deeper nightly check of the system starts correctly each night.
+
+## 11.02 — December 8, 2026
+
+- Ask for a named activity’s survey response count or satisfaction score, including by organizing unit.
+- Choose between activities with the same title and ask a follow-up about the selected activity.
 
 ## 11.01 — December 8, 2026
 

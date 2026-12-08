@@ -1,4 +1,4 @@
-## Faster merge-to-live: nightly start fix — candidate 11.02, December 8, 2026
+## Faster merge-to-live: nightly start fix — candidate 11.03, December 8, 2026
 
 Step 4 (11.01, PR #703) PR CI took 9.3 min (shards 7.4-9.1 min; 11,550 tests across the six JUnit
 reports) and merged as ca661c7; deploy run 47991409633 reused the PR suite (~4 min to deploy). The first
