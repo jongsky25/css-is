@@ -357,6 +357,26 @@ def move(user_id: int, spot: str, point: dict | None = None, *, scene="office", 
     return None
 
 
+def finish_refreshment(uid, action):
+    claim = _items.get(uid)
+    if not claim or claim[0] != "cafe":
+        return False
+    seat = claim[1]
+    if seat not in ("chair", "sofa", "booth", "booth-inner") and not seat.startswith("computer"):
+        return False
+    tray = _cafe_trays.get(uid, {})
+    if action == "eat" and tray.get("pastry") in ("muffin", "croissant"):
+        served = tray["pastry"]
+        tray["pastry"] = "plate"
+    elif action == "sip" and tray.get("drink") == "coffee":
+        served = tray["drink"]
+        tray["drink"] = "empty-cup"
+    else:
+        return False
+    _publish({"type": "refreshment", "id": uid, "served": served, "tray": tray.copy()})
+    return True
+
+
 def cafe_trays():
     return {uid: tray.copy() for uid, tray in _cafe_trays.items()}
 

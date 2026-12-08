@@ -8,6 +8,9 @@ window.officeFloorCamera = function (room, centerCamera) {
   const home = room.parentNode;
   const sibling = room.nextSibling;
   const pointers = new Map();
+  const followButtons = document.querySelectorAll("[data-follow]");
+  const viewerFollow = viewer.querySelector("[data-follow]");
+  let following = false;
   let camera, map, scale = 1, suppressClick = false, savedScroll, pageScroll;
   const rect = el => el.getBoundingClientRect();
 
@@ -71,6 +74,7 @@ window.officeFloorCamera = function (room, centerCamera) {
     pageScroll = [window.scrollX, window.scrollY];
     savedScroll = [camera.scrollLeft, camera.scrollTop];
     mode = "fill";
+    if (viewerFollow) viewerFollow.hidden = room.dataset.scene !== "cafe";
     stage.append(room);
     viewer.showModal();
     layout(dimensions());
@@ -79,8 +83,26 @@ window.officeFloorCamera = function (room, centerCamera) {
     camera.addEventListener("scroll", rememberCenter);
     exit.focus({preventScroll:true});
   });
+  function setFollow(active) {
+    following = active;
+    for (const button of followButtons) {
+      button.setAttribute("aria-pressed", String(active));
+      button.textContent = active ? "Stop following" : "Follow companion";
+    }
+  }
+  for (const button of followButtons) {
+    button.addEventListener("click", () => {
+      if (!viewer.open) expand.click();
+      setFollow(!following);
+      if (following) {
+        if (scale < size.fill) { mode = "fill"; layout(size); }
+        centerCamera();
+      }
+    });
+  }
   function close() {
     if (!viewer.open) return;
+    setFollow(false);
     camera.removeEventListener("scroll", rememberCenter);
     viewer.close();
     home.insertBefore(room, sibling);
@@ -95,6 +117,7 @@ window.officeFloorCamera = function (room, centerCamera) {
   viewer.querySelectorAll("[data-scale]").forEach(button => button.addEventListener("click", () => {
     const box = rect(camera);
     if (button.dataset.scale === "fit") {
+      setFollow(false);
       mode = mode === "fit" ? "fill" : "fit";
       layout(size);
       centerOn(0.5, 0.5);
@@ -123,6 +146,7 @@ window.officeFloorCamera = function (room, centerCamera) {
     p.y = e.clientY;
     if (Math.hypot(p.x-p.startX,p.y-p.startY) > 6) suppressClick = true;
     if (!viewer.open || !suppressClick) return;
+    if (following) setFollow(false);
     const after = gesture();
     zoomAt(before.span && after.span ? scale * after.span / before.span : scale, before, after);
   });
@@ -137,5 +161,7 @@ window.officeFloorCamera = function (room, centerCamera) {
     }
   }, true);
   expand.hidden = false;
-  return close;
+  return {close, track(point) {
+    if (following && viewer.open) centerOn(point.x / 100, point.y / 100);
+  }};
 };

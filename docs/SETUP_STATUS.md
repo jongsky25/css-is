@@ -1,6 +1,6 @@
 ## Neighborhood Café furniture and counter
 
-Draft PR #710 on `fix/cafe-furniture-interactions` adds painted workstations, pastry selection, animated espresso, carried orders and a two-person booth with office chat. The isolated floor regression run passed 45 tests. A separate test passed for booth capacity and tray cleanup after the final disconnect. Mobile Chromium covered visitors, two diners, reconnecting and chat. Next step is phone review.
+Draft PR #710 on `fix/cafe-furniture-interactions` includes painted workstations, pastry and coffee orders, booth invitations and office chat. Companions can finish orders at a seat. The optional camera follows walks, and the café lighting follows local time. All 46 isolated office floor tests passed, including phone-width camera tracking, shared dining, reconnecting and morning/evening lighting. Next step is phone review.
 
 ## Wellness gym artwork and avatar placement
 

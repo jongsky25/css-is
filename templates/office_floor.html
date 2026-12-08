@@ -4,7 +4,7 @@
 {% from "_office_scenery.html" import scenery, outdoor_item %}
 {% from "_office_pose.html" import equipment %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=cafe-break-1"><script src="/static/js/office_terrain.js?v=cafe-break-1" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=horizon-1" defer></script><script src="/static/js/office_floor.js?v=cafe-break-1" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=water-1"><script src="/static/js/office_beach.js?v=water-1" defer></script><script src="/static/js/office_waves.js?v=1" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=cafe-seating-2"><script src="/static/js/office_terrain.js?v=cafe-seating-2" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=cafe-seating-2" defer></script><script src="/static/js/office_floor.js?v=cafe-seating-2" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=water-1"><script src="/static/js/office_beach.js?v=water-1" defer></script><script src="/static/js/office_waves.js?v=1" defer></script>{% endblock %}
 {% macro mate(p, scene, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if p.id in equipped %} christmas-outfit{% endif %}{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
@@ -36,6 +36,7 @@
     <button type="button" data-scale="fit">Fit floor</button>
     <button type="button" id="of-exit" aria-label="Close full screen" autofocus>×</button>
   </div>
+  {% if home_scene == "cafe" %}<button type="button" class="cafe-follow" data-follow hidden aria-pressed="false">Follow companion</button>{% endif %}
   <div id="of-stage"></div>
   <p id="of-viewer-status" role="status"></p>
 </dialog>
@@ -49,6 +50,8 @@
       {{ scenery(sc.key) }}
       {% if sc.key == "leave" %}<canvas class="beach-surf" width="640" height="150" aria-hidden="true"></canvas><i class="beach-launch-sand" aria-hidden="true"></i><div class="beach-shade" aria-hidden="true"></div><dialog class="beach-menu"><form method="dialog"><strong>Beach mat</strong><button value="rest">Lie down</button><button value="hat">Wear hat</button><button value="cancel">Close</button></form></dialog>{% endif %}
       {% if sc.key == "cafe" %}
+      <i class="cafe-light" aria-hidden="true"></i>
+      {% if sc.key == home_scene %}<button type="button" class="cafe-booth-prompt" hidden>Join booth</button>{% endif %}
       <dialog class="cafe-case" aria-labelledby="cafe-case-title"><form method="dialog">
         <h2 id="cafe-case-title">Choose a pastry</h2>
         <div>{% for choice, label, image in [("pastry","Butter croissant","croissant"),("muffin","Blueberry muffin","muffin")] %}
@@ -110,6 +113,7 @@
         <button type="button" id="of-join" hidden>Join current meeting</button>{% endif %}
         {% if sc.key == 'leave' %}<a href="/work-arrangement">My work arrangement</a>{% endif %}
         <a href="/calendar" data-office-panel="calendar">Calendar</a>
+        {% if sc.key == "cafe" and sc.key == home_scene %}<button type="button" data-follow aria-pressed="false">Follow companion</button>{% endif %}
         {% if sc.key == home_scene and sc.key in ('cafe','field') %}<button type="button" data-wellness>Wellness break</button>{% endif %}
       </nav>
     </section>
@@ -126,6 +130,10 @@
       <button type="button" class="btn" data-kind="poke">👉 Poke</button>
       <button type="button" class="btn ghost" data-kind="wave">👋 Wave</button>
       <button type="button" class="btn ghost" data-kind="high5">🙌 High-five</button>
+    </div>
+    <div id="cafe-order-actions">
+      <button type="button" class="btn" data-refreshment="sip" hidden>Sip coffee</button>
+      <button type="button" class="btn" data-refreshment="eat" hidden>Eat pastry</button>
     </div>
     <div class="of-card-go" id="of-card-go" hidden>
       <p>Walk to</p>
