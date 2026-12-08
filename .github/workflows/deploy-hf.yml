@@ -5,7 +5,7 @@ name: Deploy to Hugging Face
 # been confirmed cleared). Runs deploy_hf.py, which still hard-aborts
 # (CSS_DEPLOY_STRICT_VERSION below) if a merge forgot to bump APP_VERSION in
 # version.py, so a wedge or a missed version bump fails loudly instead of
-# silently shipping nothing / shipping unversioned. Since 11.05 the version is
+# silently shipping nothing / shipping unversioned. Since 11.06 the version is
 # assigned here from release notes (scripts/release_notes.py stamp), not by PRs.
 #
 # Manual runs use the same verification and backup gates as automatic releases.

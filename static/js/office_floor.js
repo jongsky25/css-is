@@ -534,8 +534,7 @@
   room.addEventListener("click", e => {
     const item = e.target.closest("button.of-item");
     if (mate(me)?.hasAttribute("data-assigned") && (item || !e.target.closest("button,a"))) {
-      if (e.target.closest(".of-gym-floor")) openWellness();
-      else note(mate(me).dataset.assigned);
+      note(mate(me).dataset.assigned);
       return;
     }
     if (item && item.closest(".of-map").contains(mate(me))) {
@@ -676,7 +675,7 @@
   let context = JSON.parse(document.getElementById("of-context").textContent);
   const join = document.getElementById("of-join");
   function openWellness() {
-    document.getElementById("of-wellness").showModal();
+    document.dispatchEvent(new Event("office-wellness"));
   }
   room.querySelectorAll("[data-wellness]").forEach(button => button.addEventListener("click", () => {
     if (!context.assignments[me] && button.classList.contains("of-gym-door") && button.closest(".of-scene").contains(mate(me))) {
@@ -734,7 +733,10 @@
     const booking = next.room;
     const sign = room.querySelector(".of-meeting-now");
     sign.textContent = booking ? "In use · " + booking.title + " · until " + booking.until : "Room unbooked";
-    sign.href = booking ? "/calendar/rooms/" + next.reservation : "/rooms";
+
+    const currentBooking = document.getElementById("of-current-booking");
+    currentBooking.hidden = !booking || !next.reservation;
+    if (!currentBooking.hidden) currentBooking.href = "/calendar/rooms/" + next.reservation;
     join.hidden = !booking || (next.settings[me] || "office") !== "office";
     join.textContent = next.joined ? "Leave current meeting" : "Join current meeting";
     document.getElementById("of-pending").hidden = !next.pending;

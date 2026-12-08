@@ -3,7 +3,7 @@
 Committed base of the version number shown on the sign-in screen.
 
 ────────────────────────────────────────────────────────────────────────
-HOW TO RELEASE (since 11.05) — do NOT edit APP_VERSION or CHANGELOG here
+HOW TO RELEASE (since 11.06) — do NOT edit APP_VERSION or CHANGELOG here
 ────────────────────────────────────────────────────────────────────────
 Add one note, changes/<topic>.md, to your pull request (see changes/README.md).
 When it merges, the deploy job runs scripts/release_notes.py stamp, which raises
@@ -14,10 +14,20 @@ below are the committed base; historical entries keep the version released.
 The login page reads APP_VERSION and the newest CHANGELOG entry.
 """
 
-APP_VERSION = "11.04"
+APP_VERSION = "11.05"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "11.05",
+        "date": "December 8, 2026",
+        "summary": "Request a room, plan a wellness break and check the calendar from Office.",
+        "changes": [
+            "Tap the conference table to choose a time and request the room inside Office.",
+            "Tap the exercise equipment to choose a wellness activity and request a break.",
+            "Open the TV calendar to browse the week and schedule an activity.",
+        ],
+    },
     {
         "version": "11.04",
         "date": "December 8, 2026",

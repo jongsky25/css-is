@@ -28,14 +28,14 @@ The shared workflow checks:
 - Explicit Documents WebKit accessibility journeys, including keyboard, emulated
   touch and enlarged-text reflow, with standard WebKit/system installation.
 - A nonempty JUnit report with no failures, errors, or skipped tests.
-- Since 11.05: one new, valid release note `changes/<topic>.md`, and no edit to
+- Since 11.06: one new, valid release note `changes/<topic>.md`, and no edit to
   `APP_VERSION`, the changelogs, the service-worker cache version or an already
   released note (`scripts/release_notes.py check`). Parallel pull requests therefore
   never clash on versions. The check also stamps a copy to prove the version main
   would assign is greater than the committed base and that `APP_VERSION`, both
   changelogs and the cache version agree. The deploy job writes that version into
   the uploaded files (`stamp`); each merge adding notes is one release (0.01 step).
-  Until 11.04 every pull request raised the version itself.
+  Until 11.05 every pull request raised the version itself.
 
 The final **Required checks** job runs even when prerequisites fail or are skipped
 and succeeds only when metadata validation, the dependency audit, Documents WebKit accessibility and the entire

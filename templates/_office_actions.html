@@ -1,0 +1,43 @@
+<dialog id="of-wellness" class="of-action-panel" aria-labelledby="of-action-title" data-today="{{ office_today }}">
+  <header><h2 id="of-action-title"></h2><form method="dialog"><button aria-label="Close panel">Close</button></form></header>
+  <p id="of-pending" hidden>Your break request is pending approval.</p>
+  <section data-panel="booking" hidden>
+    <a id="of-current-booking" hidden>View current reservation</a>
+    <form action="/rooms/request" method="post">
+      <label>Date<input name="day" type="date" min="{{ office_today }}" value="{{ office_today }}" required></label>
+      <label>Start time<select name="from_slot" required></select></label>
+      <label>End time<select name="to_slot" required></select></label>
+      <label>Meeting title<input name="title" required maxlength="160"></label>
+      <button class="btn">Request conference room</button>
+    </form>
+  </section>
+  <section data-panel="wellness" hidden>
+    <form action="/wellness/apply" method="post">
+      <label>Activity<select name="activity" required></select></label>
+      <label hidden>Describe the activity<input name="activity_other"></label>
+      <label>Date<select name="break_date" required></select></label>
+      <label>Duration<select name="hours"><option value="1">1 hour</option><option value="2">2 hours</option></select></label>
+      <label>Start time<select name="start_time" required></select></label>
+      <button class="btn">Request wellness break</button>
+    </form>
+    <a href="/wellness">My breaks</a>
+  </section>
+  <section data-panel="calendar" hidden>
+    <div class="of-week-nav"><button type="button" data-week="-1" aria-label="Previous week">‹</button>
+      <strong id="of-month"></strong><button type="button" data-week="1" aria-label="Next week">›</button></div>
+    <div id="of-week" aria-label="Select day"></div>
+    <ul id="of-agenda" aria-label="Activities on selected day"></ul>
+    <details id="of-schedule"><summary>Schedule activity</summary>
+      <form action="/calendar/new" method="post">
+        <label>Activity title<input name="title" required maxlength="160"></label>
+        <input type="hidden" name="start_date"><input type="hidden" name="audience" value="bureau">
+        <label>Type<select name="kind"><option value="meeting">Meeting</option><option value="training">Training</option></select></label>
+        <label>Start time<input type="time" name="start_time" required></label>
+        <label>End time<input type="time" name="end_time" required></label>
+        <small>Visible on the bureau calendar.</small>
+        <button class="btn">Save activity</button>
+      </form>
+    </details>
+  </section>
+  <p role="status" id="of-action-status"></p>
+</dialog>

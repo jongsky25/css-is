@@ -135,10 +135,14 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
                 return _board_page(request, conn, {"week": f.get("day", "")}, f=f, status_code=409, series=e.plan,
                                    error=f"{e} Nothing has been requested yet.")
             except rooms.RoomError as e:
+                if request.headers.get("accept") == "application/json":
+                    return JSONResponse({"error": str(e)}, status_code=400)
                 return _board_page(request, conn, {"week": f.get("day", "")}, f=f, error=str(e),
                                    status_code=400)
         finally:
             conn.close()
+        if request.headers.get("accept") == "application/json":
+            return JSONResponse({"message": f"Room request {res['ref_code']} sent for approval."})
         return RedirectResponse(f"/rooms/mine?ok={res['ref_code']}" + (f"&series={res['_n']}" if res.get("_n", 1) > 1 else ""), status_code=303)
 
     @router.get("/rooms/mine", response_class=HTMLResponse)

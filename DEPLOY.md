@@ -12,7 +12,7 @@ Release 7.23 adds revocable sessions and requires fresh sign-in; database restor
 > automatically.** The GitHub Action runs the exact same `deploy_hf.py` routine
 > described below, using `CSS_ADMIN_USER`/`CSS_ADMIN_PASS`/`HF_TOKEN` secrets for
 > the parts that used to need a human at a keyboard. It still hard-aborts
-> (`CSS_DEPLOY_STRICT_VERSION`) if the version would not change. Since 11.05 a PR
+> (`CSS_DEPLOY_STRICT_VERSION`) if the version would not change. Since 11.06 a PR
 > never edits `APP_VERSION`, the changelogs or the service-worker cache version: it
 > adds one release note, `changes/<topic>.md` (see `changes/README.md`), and the
 > deploy job assigns the next version with `scripts/release_notes.py stamp`. So

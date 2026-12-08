@@ -1,4 +1,4 @@
-## Release notes instead of version bumps: candidate 11.05, December 8, 2026
+## Release notes instead of version bumps: candidate 11.06, December 8, 2026
 
 Owner merges several PRs at once; every PR edited APP_VERSION, both changelogs and the sw.js cache version, so
 parallel PRs clashed (today 11.02 -> 11.03 -> 11.04 renumbering, each costing a merge and a CI rerun). Now a PR adds
@@ -6,11 +6,15 @@ parallel PRs clashed (today 11.02 -> 11.03 -> 11.04 renumbering, each costing a 
 version edits and rewritten released notes). On main, each first-parent merge that adds notes is one release:
 version = committed APP_VERSION + 0.01 per release since APP_VERSION last changed. The deploy job (fetch-depth 0)
 runs `stamp`, which writes version.py, CHANGELOG.md and sw.js in the uploaded copy only, then `check_release`
-verifies they agree. Committed files stay at the 11.04 base; `python scripts/release_notes.py current` prints
+verifies they agree. Committed files stay at the 11.05 base (#706 merged first with a manual bump, the last one); `python scripts/release_notes.py current` prints
 the shipped version. Faster merge-to-live results (Dec 8): PR checks 80 -> ~10 min; deploy 77 -> ~5.5 min
 (7 of 7 deploys reused PR results); nightly-shuffled starts on main (run 47996788546). Stale queued deploy run
 47899646249 (Dec 7, ae9ddf1) cannot be cancelled (HTTP 409) or deleted (403) from this session; harmless, the
-owner can delete it in Actions. Next: merge on green, confirm deploy shows 11.05.
+owner can delete it in Actions. Next: merge on green, confirm deploy shows 11.06.
+
+## Office furniture actions — December 8, 2026
+
+Review branch `feature/office-integrated-actions` adds room requests, wellness filing and a weekly TV calendar to the Office floor. Mobile Chromium exercised all three submissions against an isolated database, including seeing the saved event in the agenda. Room and wellness requests retain their approval workflows. Next step is phone review before any production release.
 
 ## Faster merge-to-live: nightly start fix — candidate 11.04, December 8, 2026
 

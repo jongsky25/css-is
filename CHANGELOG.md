@@ -1,3 +1,9 @@
+## 11.05 — December 8, 2026
+
+- Tap the conference table to choose a time and request the room inside Office.
+- Tap the exercise equipment to choose a wellness activity and request a break.
+- Open the TV calendar to browse the week and schedule an activity.
+
 ## 11.04 — December 8, 2026
 
 - The deeper nightly check of the system starts correctly each night.
