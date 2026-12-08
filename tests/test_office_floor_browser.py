@@ -1093,3 +1093,49 @@ def test_beach_skin_light_and_dolphins_on_mobile(office_server, monkeypatch, tmp
         expect(scene.locator(".of-mate.me")).not_to_have_class(re.compile("christmas-outfit"))
         assert lit > ground_light() + 12
         browser.close()
+
+
+def test_santas_night_flight_at_phone_zoom(office_server, tmp_path):
+    from playwright.sync_api import expect, sync_playwright
+
+    origin, cookies, _ = office_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(**pw.devices["iPhone 13"], reduced_motion="reduce")
+        context.add_cookies([cookies[0]])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.clock.set_fixed_time("2026-12-08T14:00:00Z")
+        page.goto(origin + "/office")
+        page.locator("#of-expand").tap()
+        page.get_by_role("button", name="Fit floor", exact=True).tap()
+        sea = page.locator(".beach-sea")
+        sled = sea.locator(".beach-sleigh")
+        expect(sea).to_have_attribute("data-sky-body", "moon")
+        expect(sled).to_be_visible()
+        expect(sled).to_have_css("animation-name", "none")
+        art_width = sled.evaluate("""async el => {
+            const url = getComputedStyle(el).backgroundImage.slice(5,-2);
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            return image.naturalWidth;
+        }""")
+        for view in ("fit", "zoom"):
+            if view == "zoom":
+                for _ in range(2):
+                    page.locator('#of-viewer [data-scale="up"]').tap()
+                sled.evaluate("el => el.scrollIntoView({block:'center', inline:'center'})")
+            box, bay = sled.bounding_box(), sea.bounding_box()
+            assert bay["y"] <= box["y"] < box["y"] + box["height"] < bay["y"] + bay["height"]*.40
+            assert art_width >= box["width"] * page.evaluate("devicePixelRatio")
+            page.screenshot(path=tmp_path / f"santa-{view}.png", scale="css")
+        page.emulate_media(reduced_motion="no-preference")
+        start = sled.evaluate("el => el.getBoundingClientRect().x")
+        page.wait_for_function("([el,x]) => el.getBoundingClientRect().x > x + 12",
+                               arg=[sled.element_handle(), start])
+        page.clock.set_fixed_time("2026-12-09T04:00:00Z")
+        page.reload()
+        expect(sea).to_have_attribute("data-sky-body", "sun")
+        expect(sled).to_be_hidden()
+        browser.close()

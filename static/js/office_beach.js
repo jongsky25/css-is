@@ -97,7 +97,7 @@
     scene.style.setProperty("--sun-side", s(angle) < 0 ? "right" : "left");
     const label = elevation < -6 ? "Moonlit bay" : elevation > 12 ? "Sun over the bay" :
       s(angle) < 0 ? "Sunrise over the bay" : "Sunset over the bay";
-    sea.setAttribute("aria-label", label + " in Manila");
+    sea.setAttribute("aria-label", label + " in Manila" + (elevation < -6 ? ", with Santa crossing the sky in his sleigh" : ""));
     queuePaint();
   }
   light();

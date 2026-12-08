@@ -45,6 +45,26 @@
 }
 .map-mode .beach-sea::after { z-index:1; }
 .map-mode .beach-sea .beach-sky { z-index:2; }
+/* The artwork scales directly with the map, independently of the sky canvas resolution. */
+.beach-flight { display:none; }
+.map-mode .beach-sea[data-sky-body="moon"] .beach-flight {
+  display:block; position:absolute; inset:8% 0 auto; height:30%;
+  overflow:hidden; pointer-events:none; z-index:3;
+}
+.beach-sleigh {
+  position:absolute; top:12%; width:34%; height:82%;
+  transform:translateX(108%);
+  background:url("/static/img/beach-santa-sleigh.webp") center / contain no-repeat;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .beach-sleigh { animation:beach-sleigh-flight 25s linear -12s infinite; }
+}
+@keyframes beach-sleigh-flight {
+  from { transform:translate(-102%,7%) rotate(-2deg); }
+  34% { transform:translate(34%,-5%) rotate(-2deg); }
+  68% { transform:translate(170%,6%) rotate(1deg); }
+  to { transform:translate(298%,-4%) rotate(-2deg); }
+}
 .beach-surf { display:none; }
 .map-mode .beach-surf {
   display:block; position:absolute; pointer-events:none; top:0; left:0; width:100%; height:auto;
