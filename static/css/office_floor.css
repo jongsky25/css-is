@@ -2,12 +2,20 @@
 .of-world { min-width:0; isolation:isolate; }
 .of-neighborhood { max-width:52rem; margin:0 auto 1rem; overflow:hidden; border:1px solid #879785; border-radius:1rem; background:#fffaf0; color:#183c30; }
 .of-destinations { position:relative; aspect-ratio:3/2; background:#bdcc91 url("/static/img/office-neighborhood.webp") center/cover; }
-.of-destinations button { position:absolute; transform:translate(-50%,-50%); min-height:44px; border:2px solid #704f2f; border-radius:.8rem; padding:.35rem .65rem; background:#fff9e9; color:#183c30; box-shadow:0 2px 4px #102b2180; }
-.of-destinations [data-scene="office"] { left:22%; top:65%; }
-.of-destinations [data-scene="cafe"] { left:39%; top:27%; }
-.of-destinations [data-scene="field"] { left:80%; top:21%; }
-.of-destinations [data-scene="leave"] { left:78%; top:76%; }
-.of-destinations [aria-pressed="true"],.of-place-card button,.of-view [aria-pressed="true"] { background:#17523e; color:white; }
+.of-destinations button {
+  position:absolute; transform:translateX(-50%); display:flex; align-items:flex-end; justify-content:center;
+  min-width:44px; min-height:44px; width:max-content; border:0; padding:0; background:transparent; color:#183c30;
+}
+.of-destinations button span {
+  padding:1px 5px; white-space:nowrap; border:1px solid #705940; border-radius:5px;
+  font-size:.75rem; line-height:1.3; background:#fff9e9; box-shadow:0 1px 2px #102b2150;
+}
+/* The transparent button covers the landmark. Its caption sits along the path below. */
+.of-destinations [data-scene="office"] { left:22%; top:45%; height:33%; }
+.of-destinations [data-scene="cafe"] { left:40%; top:16%; height:31%; }
+.of-destinations [data-scene="field"] { left:81%; top:12%; height:22%; }
+.of-destinations [data-scene="leave"] { left:80%; top:65%; height:29%; }
+.of-destinations [aria-pressed="true"] span,.of-place-card button,.of-view [aria-pressed="true"] { background:#17523e; color:white; }
 .of-place-card:not([hidden]) { display:flex; align-items:center; justify-content:space-between; gap:.65rem; padding:.75rem 1rem; }
 .of-place-card small { display:block; }
 .of-place-card button { border:0; border-radius:.6rem; min-height:44px; padding:.5rem .85rem; }

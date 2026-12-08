@@ -4,7 +4,7 @@
 {% from "_office_scenery.html" import scenery, outdoor_item %}
 {% from "_office_pose.html" import equipment %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=neighborhood-1"><script src="/static/js/office_terrain.js?v=bbq-footprint-1" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=cafe-seating-2" defer></script><script src="/static/js/office_floor.js?v=neighborhood-1" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=sleigh-banner-1"><script src="/static/js/office_beach.js?v=sleigh-banner-1" defer></script><script src="/static/js/office_waves.js?v=dolphin-leap-1" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=compact-map-signs-1"><script src="/static/js/office_terrain.js?v=bbq-footprint-1" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=cafe-seating-2" defer></script><script src="/static/js/office_floor.js?v=neighborhood-1" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=sleigh-banner-1"><script src="/static/js/office_beach.js?v=sleigh-banner-1" defer></script><script src="/static/js/office_waves.js?v=dolphin-leap-1" defer></script>{% endblock %}
 {% macro mate(p, scene, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if p.id in equipped %} christmas-outfit{% endif %}{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
@@ -28,7 +28,7 @@
   <div class="of-destinations" id="of-destinations" role="group" aria-label="Choose a destination">
     {% for sc in scenes %}
     <button type="button" data-scene="{{ sc.key }}" data-label="{{ sc.label }}" data-count="{{ sc.count }}"
-            aria-pressed="{{ 'true' if sc.key == home_scene else 'false' }}">{{ sc.label }} · {{ sc.count }}</button>
+            aria-pressed="{{ 'true' if sc.key == home_scene else 'false' }}"><span>{{ sc.label }} · {{ sc.count }}</span></button>
     {% endfor %}
   </div>
   <div class="of-place-card" hidden>
