@@ -3,7 +3,7 @@
 .map-mode .beach-frame .of-map, #of-stage .beach-frame .of-map { width:100%; overflow:visible; }
 #of-stage .beach-frame { flex:none; width:var(--map-width); margin:auto; }
 .map-mode .beach-sea {
-  position:relative; aspect-ratio:2.1; isolation:isolate; overflow:hidden;
+  position:relative; aspect-ratio:2.1; isolation:isolate; overflow:visible;
   /* Match the graded shallows at the top edge of the existing map. */
   background:linear-gradient(rgb(16 24 65 / var(--night)),rgb(16 24 65 / var(--night))),
     linear-gradient(to var(--sun-side),rgb(255 145 70 / var(--gold)),transparent),#14c7ba;
@@ -13,7 +13,7 @@
 }
 .map-mode .beach-sea::before {
   background:url('/static/img/beach-horizon.webp') center / 100% 100%;
-  mask-image:linear-gradient(#000 81%,transparent);
+  image-rendering:pixelated;
   filter:brightness(calc(1 - .70 * var(--darkness,0))) saturate(calc(1 - .48 * var(--twilight,0)));
 }
 .map-mode .beach-sea::after {
@@ -32,8 +32,10 @@
 .map-mode .beach-shade { position:absolute; inset:0; pointer-events:none; z-index:200;
   background:linear-gradient(rgb(16 24 65 / var(--night)),rgb(17 26 58 / var(--night))),linear-gradient(to var(--sun-side),rgb(255 145 70 / var(--gold)),transparent); }
 .map-mode .beach-sea .beach-swells {
-  inset:50% 0 auto; height:50%; image-rendering:pixelated;
-  mask-image:linear-gradient(#000 62%,transparent);
+  /* Carry the moving texture beneath the transparent top of the shore map. */
+  inset:50% 0 auto; height:59%; image-rendering:pixelated;
+  background:url("/static/img/beach-horizon.webp") center bottom / 100% 202% no-repeat;
+  pointer-events:none;
   filter:brightness(calc(1 - .70 * var(--darkness,0))) saturate(calc(1 - .48 * var(--twilight,0)));
 }
 .map-mode .beach-sea::after { z-index:1; }
