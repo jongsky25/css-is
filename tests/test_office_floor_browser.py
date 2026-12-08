@@ -40,6 +40,16 @@ def office_server(app_mod, monkeypatch):
     server.should_exit = True; thread.join(timeout=10); sock.close(); of.reset()
 
 
+def enter_home_scene(page):
+    scene = page.locator("#of-room").get_attribute("data-scene")
+    page.locator(f'#of-destinations [data-scene="{scene}"]').click()
+
+
+def open_room_tools(page):
+    enter_home_scene(page)
+    page.locator("#of-tools").click()
+
+
 def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
     from playwright.sync_api import sync_playwright, expect
     origin, cookies, (ana, ben) = office_server
@@ -52,6 +62,7 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
             ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
             page = ctx.new_page()
             page.goto(origin + "/office")
+            open_room_tools(page)
             pages.append(page)
         a, b = pages
         expect(b.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-state", "here", timeout=10000)
@@ -61,8 +72,9 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         expect(bubble).to_have_text("<b>Kape</b> tayo?", timeout=10000)          # shown as text, not HTML
         if os.getenv("CSS_OFFICE_SHOT"):
             b.screenshot(path=os.environ["CSS_OFFICE_SHOT"], full_page=True)
+        a.locator("#of-open-map").click()
         a.click('#of-destinations [data-scene="office"]')
-        a.locator("#of-enter-place").click()
+        a.locator("#of-tools").click()
         a.click(f'.of-mate[data-id="{ben}"]')                                    # a tap only opens the card
         expect(a.locator("#of-card")).to_be_visible()
         expect(a.locator("#of-card-name")).to_have_text("Ben")
@@ -70,23 +82,26 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         a.click('#of-card [data-kind="poke"]')
         expect(b.locator("#of-status")).to_have_text("Ana poked you!", timeout=10000)
         expect(a.locator("#of-card")).to_be_hidden()
+        b.locator("#of-open-map").click()
         b.click('#of-destinations [data-scene="leave"]')                                  # phones show one scene at a time
-        b.locator("#of-enter-place").click()
+        b.locator("#of-tools").click()
         expect(b.locator(f'.of-scene-leave .of-mate[data-id="{ana}"]')).to_be_visible()
         expect(b.locator(f'.of-scene-office .of-mate[data-id="{ben}"]')).to_be_hidden()
         b.click(f'.of-scene-leave .of-mate[data-id="{ana}"]')                     # someone at the beach
         expect(b.locator("#of-card-meta")).to_contain_text("On leave")
         b.click('#of-card [data-kind="wave"]')
         expect(a.locator("#of-status")).to_have_text("Ben waved at you!", timeout=10000)
+        b.locator("#of-open-map").click()
         b.click('#of-destinations [data-scene="office"]')
-        b.locator("#of-enter-place").click()
+        b.locator("#of-tools").click()
         b.click(f'.of-mate[data-id="{ben}"]')                                    # tap yourself: walk somewhere
         expect(b.locator("#of-card-actions")).to_be_hidden()
         b.click('#of-card [data-go="pantry"]')
         expect(a.locator(f'[data-spot="pantry"] .of-mate[data-id="{ben}"]')).to_have_count(1, timeout=10000)
         expect(b.locator(f'[data-spot="pantry"] .of-mate[data-id="{ben}"]')).to_have_count(1, timeout=10000)
+        a.locator("#of-open-map").click()
         a.click('#of-destinations [data-scene="leave"]')
-        a.locator("#of-enter-place").click()
+        a.locator("#of-tools").click()
         a.click(f'.of-mate[data-id="{ana}"]')                                    # on leave: no office room picker
         expect(a.locator("#of-card-go")).to_be_hidden()
         browser.close()
@@ -119,8 +134,10 @@ def test_crowded_scenes_keep_every_companion_reachable(office_server, monkeypatc
         for width in (320, 390, 1280):
             page.set_viewport_size({"width": width, "height": 844})
             for scene, count in (("office", 34), ("cafe", 22), ("field", 7), ("leave", 8)):
+                if not page.locator("#of-neighborhood").is_visible():
+                    page.locator("#of-open-map").click()
                 page.locator(f'#of-destinations [data-scene="{scene}"]').click()
-                page.locator("#of-enter-place").click()
+                page.locator("#of-tools").click()
                 panel = page.locator(f"#of-scene-{scene}")
                 mates = panel.locator(".of-mate")
                 expect(mates).to_have_count(count)
@@ -166,6 +183,7 @@ def test_companion_walks_to_greet_a_neighbour(office_server, monkeypatch):
         page = ctx.new_page()
         page.clock.install(time="2026-12-07T12:20:00")
         page.goto(origin + "/office")
+        open_room_tools(page)
         sender = page.locator(f'.of-mate[data-id="{ana}"]')
         receiver = page.locator(f'.of-mate[data-id="{ben}"]')
         expect(sender).to_have_attribute("data-state", "here")
@@ -201,6 +219,7 @@ def test_daily_routines_return_to_desk_and_respect_manual_moves(office_server, m
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(origin + "/office")
+        open_room_tools(page)
         actor = page.locator(f'.of-mate[data-id="{ana}"]')
         expect(actor).to_have_attribute("data-state", "here")
         page.clock.run_for(6000)
@@ -245,11 +264,13 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         context.add_init_script("localStorage.setItem('css_tour_optout','1')")
         page = context.new_page()
         page.goto(origin + "/office")
+        overview = page.get_by_role("dialog", name="Neighborhood map")
+        expect(overview).to_be_visible()
+        assert overview.evaluate("el => el.clientWidth === innerWidth && el.clientHeight === innerHeight")
+        assert page.evaluate("getComputedStyle(document.documentElement).overflow === 'hidden'")
         actor = page.locator(f'.of-mate[data-id="{ben}"]')
         expect(actor).to_have_attribute("data-state", "here")
         page.locator(f'#of-destinations [data-scene="{scene}"]').tap()
-        page.locator("#of-enter-place").click()
-        page.locator("#of-expand").tap()
         viewer = page.locator("#of-viewer")
         floor = viewer.locator(f".of-scene-{scene} .of-map")
         camera = viewer.locator(f".of-scene-{scene} .of-camera")
@@ -320,7 +341,7 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         assert not moves
         page.locator("#of-exit").tap()
         expect(viewer).to_be_hidden()
-        expect(page.locator("#of-expand")).to_be_focused()
+        expect(page.locator(f'#of-destinations [data-scene="{scene}"]')).to_be_focused()
         page.keyboard.press("Enter")
         expect(viewer).to_be_visible()
         page.keyboard.press("Escape")
@@ -344,12 +365,7 @@ def test_empty_cafe_counter_serves_visitors(office_server):
         page = context.new_page()
         page.clock.set_fixed_time("2026-10-20T07:00:00Z")
         page.goto(origin + "/office")
-        original_scene = page.locator("#of-room").get_attribute("data-scene")
         page.get_by_role("button", name=re.compile("^Café ·")).tap()
-        expect(page.locator("#of-place-name")).to_have_text("Café")
-        expect(page.locator("#of-room")).to_have_attribute("data-scene", original_scene)
-        page.locator("#of-enter-place").click()
-        page.locator("#of-expand").tap()
         cafe = page.locator("#of-scene-cafe")
         expect(cafe.locator(".of-scene-empty")).to_be_visible()
         expect(page.locator("#of-room")).to_have_attribute("data-time", "morning")
@@ -382,6 +398,7 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
             context.add_init_script("localStorage.setItem('css_tour_optout','1')")
             page = context.new_page()
             page.goto(origin + "/office")
+            open_room_tools(page)
             expect(page.locator("#of-room")).to_have_attribute("data-scene", "cafe")
             pages.append(page)
         a, b = pages
@@ -444,7 +461,7 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
         expect(a.get_by_role("button", name="Stop following")).to_have_attribute("aria-pressed", "true")
         a.get_by_role("button", name="Fit floor").tap()
         expect(a.get_by_role("button", name="Follow companion")).to_have_attribute("aria-pressed", "false")
-        a.locator("#of-exit").tap()
+        a.locator("#of-tools").tap()
         own = a.locator(f'.of-mate[data-id="{ana}"]')
         for action, attribute, state in [("Eat pastry", "data-pastry", "plate"), ("Sip coffee", "data-empty-cup", "")]:
             own.tap()
@@ -506,15 +523,11 @@ def test_bat_works_at_the_keyboard_and_drinks_at_the_machine(office_server, monk
 
         for scene in ("leave", "field"):
             page.locator(f'#of-destinations [data-scene="{scene}"]').click()
-            page.locator("#of-enter-place").click()
             panel = page.locator(f"#of-scene-{scene} .of-map")
             expect(panel.locator(".winter-decor")).to_be_visible()
-            page.locator("#of-expand").click()
             capture(scene, panel)
             page.locator("#of-exit").click()
         page.locator('#of-destinations [data-scene="office"]').click()
-        page.locator("#of-enter-place").click()
-        page.locator("#of-expand").click()
         for _ in range(3):
             page.locator('[data-scale="up"]').click()
         page.locator('#of-scene-office [data-item="computer"].of-item').click()
@@ -578,10 +591,10 @@ def test_companion_uses_equipment_in_its_setting(office_server, monkeypatch, sce
         page = context.new_page()
         page.route("**/appearance/current", lambda route: route.abort())
         page.goto(origin + "/office")
+        enter_home_scene(page)
         sprite = page.locator(".of-mate.me")
         panel = page.locator(f"#of-scene-{scene} .of-map")
         expect(sprite).to_have_attribute("data-state", "here")
-        page.locator("#of-expand").tap()
         shots = os.getenv("CSS_FLOOR_SCENE_SHOTS")
         for theme, layer in [("halloween", "autumn-decor"), ("newyear", "newyear-decor")]:
             page.evaluate("s => Object.assign(document.documentElement.dataset,{season:s,seasonArtwork:'1'})", theme)
@@ -643,6 +656,7 @@ def test_beach_routine_leaves_lookout_before_wandering(office_server):
         page = context.new_page()
         page.clock.install()
         page.goto(origin + "/office")
+        open_room_tools(page)
         actor = page.locator("#of-scene-leave .me")
         expect(actor).to_have_attribute("data-state", "here")
         page.evaluate("Math.random = () => .1")
@@ -676,8 +690,8 @@ def test_two_meeting_seats_and_a_handoff_at_the_pantry(office_server, monkeypatc
             context.add_init_script("localStorage.setItem('css_tour_optout','1')")
             page = context.new_page()
             page.goto(origin + "/office")
+            enter_home_scene(page)
             expect(page.locator(".of-mate.me")).to_have_attribute("data-state", "here")
-            page.locator("#of-expand").tap()
             pages.append(page)
         a, b = pages
 
@@ -737,10 +751,12 @@ def test_christmas_hunt_persists_and_only_shares_the_outfit(office_server):
             ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
             page = ctx.new_page()
             page.goto(origin + "/office")
+            open_room_tools(page)
             pages.append(page)
         coworker, player = pages
+        coworker.locator("#of-open-map").click()
         coworker.locator('#of-destinations [data-scene="office"]').click()
-        coworker.locator("#of-enter-place").click()
+        coworker.locator("#of-tools").click()
         # Exercise a fast pair of moves deterministically, even on a slow runner.
         player.route("**/office/move", lambda route: route.fulfill(status=429, json={"ok": False}), times=1)
         expect(player.locator("#office-skin")).to_be_hidden()
@@ -755,9 +771,10 @@ def test_christmas_hunt_persists_and_only_shares_the_outfit(office_server):
                 player.locator("#parol-close").click()
             if count == 2:
                 player.emulate_media(reduced_motion="reduce")
-                player.locator("#of-exit").click()
+                player.locator("#of-tools").click()
             if count == 7:
                 player.reload()
+                open_room_tools(player)
                 expect(player.locator("#parol-count")).to_have_text("7 of 12 collected")
                 expect(player.locator(".of-parol:visible")).to_have_count(5)
         expect(player.locator("#parol-message")).to_contain_text("Christmas skin unlocked")
@@ -776,6 +793,7 @@ def test_christmas_hunt_persists_and_only_shares_the_outfit(office_server):
         expect(coworker.locator(textiles)).to_have_css("background-image", "none")
         expect(coworker.locator("#parol-count")).to_have_text("0 of 12 collected")
         player.reload()
+        open_room_tools(player)
         expect(player.locator("#office-skin")).to_have_text("Remove Christmas skin")
         expect(player.locator(".of-mate.me .of-parol-cape")).to_be_visible()
         player.locator("#office-skin").click()
@@ -822,6 +840,7 @@ def test_scheduled_break_and_hybrid_meeting_update_both_floors(office_server, ap
                 ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
                 page = ctx.new_page()
                 page.goto(origin + "/office")
+                open_room_tools(page)
                 pages.append(page)
             for page in pages:
                 expect(page.locator(f'[data-spot="conference"] [data-id="{ana}"]')).to_have_count(1)
@@ -875,7 +894,7 @@ def test_office_furniture_submissions_stay_on_floor(office_server):
         page = ctx.new_page()
         page.goto(origin + "/office")
         page.locator('#of-destinations [data-scene="office"]').click()
-        page.locator("#of-enter-place").click()
+        page.locator("#of-tools").click()
         panel = page.locator(".of-action-panel")
         status = panel.get_by_role("status")
         page.locator(".of-tv-control").click()
@@ -923,7 +942,7 @@ def check_beach_landmarks_in_mobile_fullscreen(office_server, engine):
         ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
         page = ctx.new_page()
         page.goto(origin + "/office")
-        page.locator("#of-expand").tap()
+        enter_home_scene(page)
         page.locator('[data-scale="fit"]').tap()
         beach = page.locator(".of-scene-leave")
         own = beach.locator(".of-mate.me")
@@ -1015,7 +1034,7 @@ def test_beach_bbq_diner_has_clear_space_in_a_crowd(office_server, monkeypatch, 
         page = context.new_page()
         page.clock.set_fixed_time("2026-12-08T04:00:00Z")
         page.goto(origin + "/office")
-        page.locator("#of-expand").tap()
+        enter_home_scene(page)
         page.get_by_role("button", name="Fit floor", exact=True).tap()
         scene = page.locator(".of-scene-leave.crowded")
         grill = scene.locator('.beach-landmark[data-item="bbq"]')
@@ -1070,7 +1089,7 @@ def test_beach_skin_light_and_dolphins_on_mobile(office_server, monkeypatch, tmp
         for phase, utc in (("day", "04"), ("night", "14")):
             page.clock.set_fixed_time(f"2026-12-08T{utc}:00:00Z")
             page.goto(origin + "/office")
-            page.locator("#of-expand").tap()
+            enter_home_scene(page)
             page.get_by_role("button", name="Fit floor", exact=True).tap()
             scene = page.locator(".of-scene-leave")
             wearer = scene.locator(".christmas-outfit.me")
@@ -1121,7 +1140,7 @@ def test_santas_night_flight_at_phone_zoom(office_server, tmp_path):
         page = context.new_page()
         page.clock.set_fixed_time("2026-12-08T14:00:00Z")
         page.goto(origin + "/office")
-        page.locator("#of-expand").tap()
+        enter_home_scene(page)
         page.get_by_role("button", name="Fit floor", exact=True).tap()
         sea = page.locator(".beach-sea")
         sled = sea.locator(".beach-sleigh")

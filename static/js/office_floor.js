@@ -126,7 +126,19 @@
   room.classList.add("tabbed", "map-mode");
   list.hidden = zoom.hidden = false;
 
-  floorCamera = window.officeFloorCamera(room, centerCamera);
+  const neighborhood = document.getElementById("of-neighborhood");
+  const mapButton = document.getElementById("of-open-map");
+  function openMap() {
+    neighborhood.showModal();
+    neighborhood.querySelector(`[data-scene="${room.dataset.scene}"]`).focus({preventScroll:true});
+  }
+  floorCamera = window.officeFloorCamera(room, centerCamera, openMap);
+  mapButton.hidden = false;
+  mapButton.addEventListener("click", openMap);
+  neighborhood.addEventListener("cancel", event => {
+    event.preventDefault();
+    neighborhood.querySelector(".of-map-home").focus();
+  });
 
   function setList(active) {
     room.classList.toggle("map-mode", !active);
@@ -153,33 +165,13 @@
     zoom.setAttribute("aria-pressed", String(active));
     centerCamera();
   });
-  function showScene(key) {
-    room.dataset.scene = key;
-    if (room.classList.contains("zoomed")) centerCamera();
-  }
-  const placeCard = document.querySelector(".of-place-card");
-  const enterPlace = document.getElementById("of-enter-place");
-  const enterLabels = {office:"Enter office", cafe:"Enter café", field:"Visit field site", leave:"Visit beach"};
-  function previewPlace(button) {
-    const {scene, label, count} = button.dataset;
-    destinations.forEach(pin => pin.setAttribute("aria-pressed", String(pin === button)));
-    document.getElementById("of-place-name").textContent = label;
-    document.getElementById("of-place-count").textContent = count + (count === "1" ? " person here" : " people here");
-    enterPlace.dataset.destination = scene;
-    enterPlace.textContent = enterLabels[scene];
-    placeCard.hidden = false;
-  }
-  destinations.forEach(pin => {
-    pin.addEventListener("click", () => previewPlace(pin));
-    if (pin.dataset.scene === room.dataset.scene) previewPlace(pin);
-  });
-  enterPlace.addEventListener("click", () => {
-    showScene(enterPlace.dataset.destination);
-    const scene = document.getElementById("of-scene-" + room.dataset.scene);
-    scene.tabIndex = -1;
-    scene.focus({preventScroll:true});
-    scene.scrollIntoView({block:"start"});
-  });
+  destinations.forEach(pin => pin.addEventListener("click", () => {
+    neighborhood.close();
+    room.dataset.scene = pin.dataset.scene;
+    setList(false);
+    floorCamera.open();
+  }));
+  openMap();
   function lanternPoint(button) {
     return {x:Number(button.dataset.x), y:Number(button.dataset.y)};
   }
