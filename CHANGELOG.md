@@ -1,7 +1,16 @@
-## 11.01 — December 8, 2026
+## 11.03 — December 8, 2026
 
 - Advisories made in Google Slides can carry the UNA para sa Kalusugan logo after the DOH seal and Bagong Pilipinas logo, once an administrator runs the new setup step.
 - Advisory pictures made in Office Connect show the UNA para sa Kalusugan logo as tall as the Bagong Pilipinas logo, lined up top and bottom.
+
+## 11.02 — December 8, 2026
+
+- Ask for a named activity’s survey response count or satisfaction score, including by organizing unit.
+- Choose between activities with the same title and ask a follow-up about the selected activity.
+
+## 11.01 — December 8, 2026
+
+- The automatic checks reuse one prepared test database instead of building a new one for each check.
 
 ## 11.00 — December 8, 2026
 

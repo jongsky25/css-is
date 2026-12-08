@@ -1,4 +1,4 @@
-## UNA logo for Google Slides advisories: candidate 11.01 — December 8, 2026
+## UNA logo for Google Slides advisories: candidate 11.03 — December 8, 2026
 
 10.94 (released Dec 7: PR #694 merged as fd8b1d3, deploy run 47855952679 succeeded, live sign-in
 page showed 10.94) put the UNA logo only on the generated advisory picture (`advisory.py`). The owner's
@@ -22,7 +22,19 @@ suites passed. Owner ran the final script on Dec 8 (log: slide 1 redrawn, slides
 and confirmed it done. The app's generated advisory picture (`advisory.py`) now follows the same rule:
 UNA as tall as Bagong Pilipinas (artwork y 46-196 design units), divider at 756, office name from 790.
 Owner asked to merge once CI passes. While its CI ran, 10.98-11.00 (faster merge-to-live steps) were released
-from another branch, so this release was renumbered 11.01 when main was merged in.
+from another branch, so this release was renumbered 11.01 when main was merged in; 11.01-11.02 were then released from
+other branches during its CI, so it was renumbered again to 11.03.
+
+## Faster merge-to-live, step 4 of 4: session schema template — candidate 11.01, December 8, 2026
+
+Step 2 (10.99) deploy run 47987918876 took 5.4 min. Step 3 (11.00, PR #702) PR CI took 14.6 min and merged
+as 9da9cbb; nightly-shuffled run 47989943242 was started manually to prove the full-shuffle path. GitHub
+merge queues are not offered for repositories owned by a personal account, so step 4 instead removes the
+largest per-test cost: `tests/conftest.py` copies a session schema template into each new, empty test
+database (see RELEASE_GATES.md). Locally, init_db fell from 0.26 s to 6 ms; test_telegram_mentions.py took
+17 s instead of 49 s; a shard ran 0.16 s/test instead of 0.34 s, and its non-browser failures (OCR and
+browser prerequisites missing in this container) fail identically with the template off.
+Next: merge on green; refresh tests/shard_weights.json from a post-11.01 CI JUnit if shards drift apart.
 
 ## Faster merge-to-live, step 3 of 4: shuffled order nightly — candidate 11.00, December 8, 2026
 
