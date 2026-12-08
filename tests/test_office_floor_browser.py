@@ -285,11 +285,11 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         viewer.get_by_role("button", name="Zoom in").tap()
         box = floor.bounding_box()
         assert box["width"] > fit["width"] * 1.4
-        x, y = .51, .66
+        x, y = .51, .74 if scene == "office" else .66
         page.touchscreen.tap(box["x"] + box["width"] * x, box["y"] + box["height"] * y)
         expect(floor.locator(".of-destination")).to_be_visible()
-        page.wait_for_function("""el => Math.abs(parseFloat(el.style.getPropertyValue('--x'))-51)<0.5
-            && Math.abs(parseFloat(el.style.getPropertyValue('--y'))-66)<0.5""", arg=actor.element_handle())
+        page.wait_for_function("""([el, x, y]) => Math.abs(parseFloat(el.style.getPropertyValue('--x'))-x)<0.5
+            && Math.abs(parseFloat(el.style.getPropertyValue('--y'))-y)<0.5""", arg=[actor.element_handle(), x*100, y*100])
         moves = []
         page.on("request", lambda req: moves.append(req) if req.url.endswith("/office/move") else None)
         page.mouse.move(155, 440)
@@ -321,8 +321,8 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         expect(viewer).to_be_hidden()
         page.reload()
         expect(actor).to_have_attribute("data-state", "here")
-        page.wait_for_function("""el => Math.abs(parseFloat(el.style.getPropertyValue('--x'))-51)<0.5
-            && Math.abs(parseFloat(el.style.getPropertyValue('--y'))-66)<0.5""", arg=actor.element_handle())
+        page.wait_for_function("""([el, x, y]) => Math.abs(parseFloat(el.style.getPropertyValue('--x'))-x)<0.5
+            && Math.abs(parseFloat(el.style.getPropertyValue('--y'))-y)<0.5""", arg=[actor.element_handle(), x*100, y*100])
         browser.close()
 
 
@@ -721,7 +721,7 @@ def test_scheduled_break_and_hybrid_meeting_update_both_floors(office_server, ap
             browser = pw.chromium.launch()
             pages = []
             for cookie in cookies:
-                ctx = browser.new_context(reduced_motion="reduce")
+                ctx = browser.new_context(reduced_motion="reduce", viewport={"width": 390, "height": 844})
                 ctx.add_cookies([cookie])
                 ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
                 page = ctx.new_page()
@@ -739,6 +739,17 @@ def test_scheduled_break_and_hybrid_meeting_update_both_floors(office_server, ap
             conn.commit()
             for page in pages:
                 expect(page.locator(f'[data-spot="gym"] [data-id="{ana}"]')).to_have_count(1, timeout=20000)
+            pages[0].locator("#of-expand").click()
+            avatar = pages[0].locator(f'[data-spot="gym"] [data-id="{ana}"]')
+            avatar.scroll_into_view_if_needed()
+            pages[0].wait_for_function("""() => {
+                const avatar = document.querySelector('[data-spot="gym"] .of-mate');
+                const gym = document.querySelector(".of-gym-door");
+                return Number(getComputedStyle(avatar).zIndex) > Number(getComputedStyle(gym).zIndex);
+            }""")
+            avatar.click(trial=True)
+            if shot := os.getenv("CSS_GYM_SHOT"):
+                pages[0].locator("#of-viewer").screenshot(path=shot)
             clock[0] = datetime(2026, 10, 20, 11, 0)
             for page in pages:
                 expect(page.locator(f'[data-spot="conference"] [data-id="{ana}"]')).to_have_count(1, timeout=20000)
