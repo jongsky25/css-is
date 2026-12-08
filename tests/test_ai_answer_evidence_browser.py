@@ -50,3 +50,33 @@ def test_verified_answer_shows_sources_and_fixed_answer_does_not():
         expect(page.locator('#result .start-card-msg')).to_have_text('Your own calendar is clear.')
         expect(page.locator('#result details.start-evidence')).to_have_count(0)
         browser.close()
+
+
+def test_activity_choice_and_followup_use_selected_source():
+    options = {'executable_path': os.environ['CSS_TEST_CHROMIUM']} if os.environ.get('CSS_TEST_CHROMIUM') else {}
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(**options)
+        page = browser.new_page()
+        page.set_content('<div id="result"></div>')
+        page.add_script_tag(content=SCRIPT)
+        page.evaluate('''() => {
+          window.requests = [];
+          const replies = [
+            {kind:'answer', text:'Which activity?', choices:[{label:'Orientation (June)', query:'Choose June'}]},
+            {kind:'answer', text:'June had 8 responses', served_by:'activity_lookup',
+             sources:[{id:'activity.42.responses', label:'June Orientation'}]},
+            {kind:'answer', text:'June satisfaction is 85%'}
+          ];
+          window.fetch = async (_, options) => {
+            requests.push(Object.fromEntries(new URLSearchParams(options.body)));
+            return {ok:true, json:async () => replies.shift()};
+          };
+          CSSAssistant.ask('How many responses did Orientation get?', document.querySelector('#result'));
+        }''')
+        page.get_by_role('button', name='Orientation (June)').click()
+        expect(page.locator('summary')).to_contain_text('View survey sources')
+        page.evaluate("CSSAssistant.ask('What was its satisfaction score?', document.querySelector('#result'))")
+        expect(page.locator('.start-card-msg')).to_have_text('June satisfaction is 85%')
+        assert page.evaluate('requests[1].q') == 'Choose June'
+        assert page.evaluate('requests[2].activity_source') == 'activity.42.responses'
+        browser.close()

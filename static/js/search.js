@@ -312,6 +312,7 @@
         }
       };
       window.CSSAssistant.ask(raw, box, {
+        contextEl: input,
         autoNavigate: false, timeoutMs: 9000,
         onFallback: function () {
           window.CSSAssistant.clear(box);
