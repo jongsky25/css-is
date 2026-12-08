@@ -59,9 +59,25 @@ def pytest_ignore_collect(collection_path, config):
 def pytest_addoption(parser):
     parser.addoption("--shuffle-seed", type=int, default=None,
                      help="Deterministically shuffle test cases with this seed")
+    parser.addoption("--shard", default=None,
+                     help="Run only shard i/n of the suite, split by file (scripts/test_shards.py)")
 
 
+@pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config, items):
+    shard = config.getoption("--shard")
+    if shard is not None:
+        import json
+        from scripts import test_shards
+        index, total = test_shards.parse(shard)
+        files = {item.nodeid.split("::")[0] for item in items}
+        pinned = {item.nodeid.split("::")[0] for item in items if item.get_closest_marker("ai_evaluation")}
+        plan = test_shards.assign(files, total, json.loads(test_shards.WEIGHTS.read_text()), pinned)
+        keep = [item for item in items if plan[item.nodeid.split("::")[0]] == index]
+        dropped = [item for item in items if plan[item.nodeid.split("::")[0]] != index]
+        if dropped:
+            config.hook.pytest_deselected(items=dropped)
+        items[:] = keep
     seed = config.getoption("--shuffle-seed")
     if seed is not None:
         import hashlib
