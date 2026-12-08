@@ -3,7 +3,7 @@
 .map-mode .beach-frame .of-map, #of-stage .beach-frame .of-map { width:100%; overflow:visible; }
 #of-stage .beach-frame { flex:none; width:var(--map-width); margin:auto; }
 .map-mode .beach-sea {
-  position:relative; aspect-ratio:2.1; isolation:isolate; overflow:hidden;
+  position:relative; aspect-ratio:2.1; isolation:isolate; overflow:visible;
   /* Match the graded shallows at the top edge of the existing map. */
   background:linear-gradient(rgb(16 24 65 / var(--night)),rgb(16 24 65 / var(--night))),
     linear-gradient(to var(--sun-side),rgb(255 145 70 / var(--gold)),transparent),#14c7ba;
@@ -13,7 +13,7 @@
 }
 .map-mode .beach-sea::before {
   background:url('/static/img/beach-horizon.webp') center / 100% 100%;
-  mask-image:linear-gradient(#000 81%,transparent);
+  image-rendering:pixelated;
   filter:brightness(calc(1 - .70 * var(--darkness,0))) saturate(calc(1 - .48 * var(--twilight,0)));
 }
 .map-mode .beach-sea::after {
@@ -32,8 +32,10 @@
 .map-mode .beach-shade { position:absolute; inset:0; pointer-events:none; z-index:200;
   background:linear-gradient(rgb(16 24 65 / var(--night)),rgb(17 26 58 / var(--night))),linear-gradient(to var(--sun-side),rgb(255 145 70 / var(--gold)),transparent); }
 .map-mode .beach-sea .beach-swells {
-  inset:50% 0 auto; height:50%; image-rendering:pixelated;
-  mask-image:linear-gradient(#000 62%,transparent);
+  /* Carry the moving texture beneath the transparent top of the shore map. */
+  inset:50% 0 auto; height:59%; image-rendering:pixelated;
+  background:url("/static/img/beach-horizon.webp") center bottom / 100% 202% no-repeat;
+  pointer-events:none;
   filter:brightness(calc(1 - .70 * var(--darkness,0))) saturate(calc(1 - .48 * var(--twilight,0)));
 }
 .map-mode .beach-sea::after { z-index:1; }
@@ -111,8 +113,11 @@
   [data-afloat][data-paddling] .beach-paddle { animation:beach-stroke 1.15s ease-in-out infinite alternate; }
 }
 @keyframes beach-stroke { to { transform:translateY(2px) rotate(-9deg); } }
-.map-mode .beach-frame .of-map:has([data-using="treehouse"])::after { content:""; position:absolute; inset:0; pointer-events:none; z-index:100;
-  background:var(--terrain) center / 100% 100%; clip-path:polygon(83% 23%,90% 27%,99% 24%,99% 26%,90% 30%,83% 25%); }
+/* The foreground railing slopes down to the right across the balcony. */
+.map-mode .of-scene-leave .of-mate[data-using="treehouse"] { width:6cqw; }
+.map-mode .of-mate[data-using="treehouse"] .of-seat {
+  clip-path:polygon(0 0,100% 0,100% 75%,0 49%);
+}
 
 .beach-landmark .beach-exit { width:max-content; padding:2px 6px; border-radius:5px; }
 #of-viewer:has(.of-world[data-scene="leave"]) .of-controls {
@@ -134,3 +139,38 @@
   border:1px solid #c5e2d7; border-radius:.6rem; background:#164c49; color:white; font:inherit; font-weight:700;
 }
 #of-stage .of-map:has(.me[data-afloat][data-item="kayak"]) .beach-landmark[data-item="kayak"] { display:none; }
+
+.map-mode .of-scene-leave .beach-landmark[data-item="bbq"] {
+  --beach-x:44%; --beach-y:45%; --hit-w:15%;
+  height:auto; aspect-ratio:92/67;
+  background:transparent url("../img/beach-bbq.png") center / contain no-repeat;
+  image-rendering:pixelated;
+}
+.map-mode .of-mate[data-using="bbq"] .of-seat::after {
+  content:"🍢"; position:absolute; left:48%; top:44%; z-index:5;
+  font:normal 1.2rem/1 sans-serif; pointer-events:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .map-mode .of-mate[data-using="bbq"] .of-seat::after { animation:beach-bite 2.5s ease-in-out infinite; }
+}
+@keyframes beach-bite { 50% { transform:translate(-15%,-28%) rotate(-18deg); } }
+
+.beach-landmark[data-item="bbq"]::before,
+.beach-landmark[data-item="bbq"]::after {
+  content:""; position:absolute; pointer-events:none;
+  left:79%; bottom:46%; width:8%; height:26%; opacity:.7;
+  background:linear-gradient(to top,#888078,#dedbd2 55%,#fff9eb);
+  clip-path:polygon(0 100%,12% 75%,52% 58%,52% 45%,20% 28%,36% 10%,65% 0,
+                    54% 21%,82% 40%,86% 61%,35% 80%,28% 100%);
+}
+.beach-landmark[data-item="bbq"]::after { left:85%; height:19%; opacity:.5; }
+@media (prefers-reduced-motion:no-preference) {
+  .beach-landmark[data-item="bbq"]::before,
+  .beach-landmark[data-item="bbq"]::after { animation:bbq-smoke 2.8s ease-out infinite; }
+  .beach-landmark[data-item="bbq"]::after { animation-delay:-1.4s; }
+}
+@keyframes bbq-smoke {
+  0% { transform:translate(0,18%) scale(.75); opacity:0; }
+  22% { opacity:.85; }
+  100% { transform:translate(72%,-92%) scale(1.2); opacity:0; }
+}

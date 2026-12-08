@@ -920,7 +920,7 @@ def check_beach_landmarks_in_mobile_fullscreen(office_server, engine):
         mat.tap()
         beach.get_by_role("button", name="Lie down", exact=True).tap()
         expect(own).to_have_attribute("data-using", "mat")
-        for item, leave in (("treehouse", "Climb down"), ("kayak", "Return to shore")):
+        for item, leave in (("bbq", "Finish meal"), ("treehouse", "Climb down"), ("kayak", "Return to shore")):
             page.wait_for_timeout(300)  # Shared movement cooldown
             beach.locator(f'.beach-landmark[data-item="{item}"]').tap()
             expect(own).to_have_attribute("data-using", item)

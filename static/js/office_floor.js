@@ -265,7 +265,7 @@
     office:{computer:[34.9,55.5],"computer-west":[25.7,55.5],"computer-east":[64.9,55.5],
             "computer-window":[74.3,55.5],coffee:[88.1,80.3],chair:[26,30.2],"chair-window":[20,19.8],sofa:[22,72]},
     field:{computer:[62,76],coffee:[66.4,40],chair:[44,55]},
-    leave:{treehouse:[85,29],kayak:[25,11],mat:[85,64],"umbrella-mat":[18,54],coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
+    leave:{treehouse:[88,26],kayak:[25,11],mat:[85,64],"umbrella-mat":[18,54],coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
     cafe:{coffee:[47,25],pastry:[69,25],muffin:[72,25],booth:[5.6,35],"booth-inner":[12.2,33],chair:[80,76],sofa:[7.1,55],computer:[37.4,65],"computer-middle":[51.1,65],"computer-right":[64.8,65]},
   };
 
@@ -481,6 +481,7 @@
         el.classList.remove("left");
         el.dataset.using = item;
         el.dataset.pose = settingPoses[scene]?.[item] || (item.startsWith("computer") ? "type" : item);
+        if (item === "bbq" && el === mate(me)) note("Enjoying a grilled skewer. Tap Finish meal when you’re ready.");
         if (scene === "cafe" && el === mate(me) && pastryNotes[item]) note(pastryNotes[item]);
         if (scene === "cafe" && el === mate(me) && item === "coffee") note("Your cup is ready.");
         if (item === "kayak") {
@@ -596,7 +597,7 @@
     room.querySelector(".beach-land")?.addEventListener("click", () => {
       if (beachCompanion.dataset.item === "kayak") beachAction(room.querySelector('.beach-landmark[data-item="kayak"]'));
     });
-    const exitLabels = {kayak:"Return to shore", treehouse:"Climb down", "umbrella-mat":"Get up"};
+    const exitLabels = {bbq:"Finish meal", kayak:"Return to shore", treehouse:"Climb down", "umbrella-mat":"Get up"};
     const landmarks = room.querySelectorAll(".beach-landmark");
     for (const button of landmarks) button.dataset.enterLabel = button.title;
     const updateLabels = () => {

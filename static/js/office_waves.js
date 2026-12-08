@@ -43,6 +43,45 @@
     }
   }
 
+  // Clip each silhouette at its own waterline as it rises and submerges.
+  const dolphin = [[-13,1],[-17,-2],[-15,2],[-17,5],[-11,3],[-7,0],[-3,-3],
+    [0,-4],[-1,-8],[4,-5],[8,-4],[11,-2],[15,-2],[12,0],[7,1],[2,3],[-2,6],[-1,2],[-6,2]];
+  const whale = [[-22,3],[-28,-2],[-26,2],[-30,4],[-23,5],[-16,3],[-11,0],
+    [-8,-4],[-6,-2],[1,-4],[11,-5],[18,-4],[22,-1],[22,2],[16,5],[-8,6]];
+
+  function surfaceAnimal(shape, x, line, lift, color) {
+    water.save();
+    water.beginPath();
+    water.rect(0,0,width,line);
+    water.clip();
+    water.translate(Math.round(x),Math.round(line + 8 - lift));
+    water.fillStyle = color;
+    water.beginPath();
+    for (const [dx,dy] of shape) water.lineTo(dx,dy);
+    water.closePath();
+    water.fill();
+    water.restore();
+  }
+
+  function wildlife(time) {
+    const drift = (time * 2.5) % (width + 110);
+    const x = (width * .32 + drift) % (width + 110) - 35;
+    for (let i=0; i<2; i++) {
+      const leap = Math.max(0,Math.sin(time * .78 + i * .65));
+      surfaceAnimal(dolphin,x-i*34, height*(.53+i*.04),leap*12,"#457f94");
+    }
+    const rise = Math.max(0,Math.cos(time * .29));
+    const wx = (width*.78 + time*1.4) % (width+65) - 32;
+    surfaceAnimal(whale,wx,height*.32,rise*9,"#3c627e");
+    if (rise > .85) {
+      water.fillStyle = "rgba(208,243,245," + ((rise-.85)*4) + ")";
+      const y = Math.round(height*.32-4);
+      for (const [dx,dy] of [[0,0],[0,-2],[-1,-4],[1,-4],[-3,-5],[3,-5]]) {
+        water.fillRect(Math.round(wx+14)+dx,y+dy,2,2);
+      }
+    }
+  }
+
   // Outer edge of the breakers in the 640-pixel-wide map. Stop at the rock
   // garden and the hut so foam never crosses them.
   const strand = [[65,78],[86,84],[112,90],[140,82],[162,87],[185,105],[211,113],
@@ -80,6 +119,7 @@
   function draw() {
     const time = motion.matches ? 1.5 : performance.now()/1000;
     swells(time);
+    if (ready) wildlife(time);
     breakers(time);
   }
   function refresh() {
