@@ -977,3 +977,181 @@ def check_beach_landmarks_in_mobile_fullscreen(office_server, engine):
             else:
                 assert gold > .1
         browser.close()
+
+
+def test_beach_bbq_diner_has_clear_space_in_a_crowd(office_server, monkeypatch, tmp_path):
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, (ana, _) = office_server
+    floor = of.floor
+    extras = range(100, 125)
+
+    def beach_roster(conn):
+        diner = dict(next(p for p in floor(conn) if p["id"] == ana), kind="rabbit", stage=4)
+        return [diner, *(dict(diner, id=i, name=f"Guest {i}", stage=1) for i in extras)]
+
+    monkeypatch.setattr(of, "floor", beach_roster)
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: dict.fromkeys([ana, *extras], "leave"))
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(**pw.devices["iPhone 13"], reduced_motion="reduce")
+        context.add_cookies([cookies[0]])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.clock.set_fixed_time("2026-12-08T04:00:00Z")
+        page.goto(origin + "/office")
+        page.locator("#of-expand").tap()
+        page.get_by_role("button", name="Fit floor", exact=True).tap()
+        scene = page.locator(".of-scene-leave.crowded")
+        grill = scene.locator('.beach-landmark[data-item="bbq"]')
+        diner = scene.locator(".of-mate.me")
+        grill.tap()
+        expect(diner).to_have_attribute("data-using", "bbq")
+        for view in ("fit", "zoom"):
+            if view == "zoom":
+                for _ in range(3):
+                    page.locator('#of-viewer [data-scale="up"]').tap()
+                diner.evaluate("""el => {
+                    const camera = el.closest('.of-camera');
+                    const stall = camera.querySelector('.beach-landmark[data-item="bbq"]').getBoundingClientRect();
+                    const guest = el.getBoundingClientRect(), view = camera.getBoundingClientRect();
+                    camera.scrollBy((guest.left + stall.right - view.left - view.right)/2,
+                                    (guest.top + stall.bottom - view.top - view.bottom)/2);
+                }""")
+            expect(diner).to_be_in_viewport(ratio=1)
+            expect(grill).to_be_in_viewport(ratio=1)
+            assert diner.evaluate("""el => {
+                const r = el.getBoundingClientRect();
+                return el.contains(document.elementFromPoint(r.left+r.width/2, r.top+r.height/2));
+            }""")
+            grill_box = grill.bounding_box()
+            for part in (".avwrap", ".beach-skewer"):
+                box = diner.locator(part).bounding_box()
+                assert box["width"] > 0 and box["x"] + box["width"] < grill_box["x"]
+            name = diner.locator(".of-name").bounding_box()
+            finish = grill.locator(".beach-exit").bounding_box()
+            assert finish["y"] + finish["height"] < name["y"]
+            page.screenshot(path=tmp_path / f"bbq-{view}.png", scale="css")
+        scene.get_by_role("button", name="Finish meal").tap()
+        expect(diner).not_to_have_attribute("data-item", "bbq")
+        expect(diner.locator(".beach-skewer")).to_be_hidden()
+        browser.close()
+
+
+def test_beach_skin_light_and_dolphins_on_mobile(office_server, monkeypatch, tmp_path):
+    from io import BytesIO
+    from PIL import Image, ImageStat
+    from playwright.sync_api import expect, sync_playwright
+
+    origin, cookies, (ana, _) = office_server
+    monkeypatch.setattr(of, "equipped_players", lambda conn: [ana])
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(**pw.devices["iPhone 13"], reduced_motion="reduce",
+                                      timezone_id="America/New_York")
+        context.add_cookies([cookies[0]])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        for phase, utc in (("day", "04"), ("night", "14")):
+            page.clock.set_fixed_time(f"2026-12-08T{utc}:00:00Z")
+            page.goto(origin + "/office")
+            page.locator("#of-expand").tap()
+            page.get_by_role("button", name="Fit floor", exact=True).tap()
+            scene = page.locator(".of-scene-leave")
+            wearer = scene.locator(".christmas-outfit.me")
+            expect(wearer).to_be_visible()
+            assert wearer.evaluate("el => +getComputedStyle(el,'::after').opacity") == (phase == "night")
+            canvas = scene.locator(".beach-dolphins")
+            # Both dolphins should show their pale undersides even with motion reduced.
+            page.wait_for_function("""el => {
+                const {data} = el.getContext('2d').getImageData(0,0,el.width,el.height);
+                const bellies = [0,0];
+                for (let i=0; i<data.length; i+=4) {
+                    if (data[i]===220 && data[i+1]===237 && data[i+2]===223) {
+                        const x = (i/4) % el.width;
+                        bellies[Number(x >= el.width/2)]++;
+                    }
+                }
+                return bellies.every(count => count > 25);
+            }""", arg=canvas.element_handle())
+            page.screenshot(path=tmp_path / f"beach-{phase}.png", scale="css")
+        # Sample the map just outside the body before and after a live unequip.
+        bounds = wearer.bounding_box()
+        clip = {"x":bounds["x"]-7, "y":bounds["y"]+bounds["height"]*.55, "width":5, "height":5}
+
+        def ground_light():
+            pixels = Image.open(BytesIO(page.screenshot(clip=clip, scale="css"))).convert("L")
+            return ImageStat.Stat(pixels).mean[0]
+
+        lit = ground_light()
+        page.locator(".of-mate.me").evaluate("""async () => {
+            const response = await fetch('/office/skin', {method:'POST', headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({equipped:false})});
+            if (!response.ok) throw Error('Could not remove skin');
+        }""")
+        expect(scene.locator(".of-mate.me")).not_to_have_class(re.compile("christmas-outfit"))
+        assert lit > ground_light() + 12
+        browser.close()
+
+
+def test_santas_night_flight_at_phone_zoom(office_server, tmp_path):
+    from playwright.sync_api import expect, sync_playwright
+
+    origin, cookies, _ = office_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(**pw.devices["iPhone 13"], reduced_motion="reduce")
+        context.add_cookies([cookies[0]])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.clock.set_fixed_time("2026-12-08T14:00:00Z")
+        page.goto(origin + "/office")
+        page.locator("#of-expand").tap()
+        page.get_by_role("button", name="Fit floor", exact=True).tap()
+        sea = page.locator(".beach-sea")
+        sled = sea.locator(".beach-sleigh")
+        expect(sea).to_have_attribute("data-sky-body", "moon")
+        expect(sled).to_be_visible()
+        train = sea.locator(".beach-sleigh-train")
+        counter = train.locator(".beach-countdown-days")
+        expect(counter).to_have_text("17 days")
+        expect(train).to_have_css("animation-name", "none")
+        art_width = sled.evaluate("""async el => {
+            const url = getComputedStyle(el).backgroundImage.slice(5,-2);
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            return image.naturalWidth;
+        }""")
+        for view in ("fit", "zoom"):
+            if view == "zoom":
+                for _ in range(2):
+                    page.locator('#of-viewer [data-scale="up"]').tap()
+                train.evaluate("el => el.scrollIntoView({block:'center', inline:'center'})")
+            box, bay = sled.bounding_box(), sea.bounding_box()
+            assert bay["y"] <= box["y"] < box["y"] + box["height"] < bay["y"] + bay["height"]*.40
+            assert box["width"] < bay["width"] * .20
+            cloth = train.locator(".beach-countdown").bounding_box()
+            assert abs(cloth["x"] + cloth["width"] - box["x"]) < box["width"]*.04
+            if view == "zoom":
+                assert box["width"] > 150 and cloth["width"] > 120
+            assert art_width >= box["width"] * page.evaluate("devicePixelRatio")
+            page.screenshot(path=tmp_path / f"santa-{view}.png", scale="css")
+        page.emulate_media(reduced_motion="no-preference")
+        start = sled.evaluate("el => el.getBoundingClientRect().x")
+        page.wait_for_function("([el,x]) => el.getBoundingClientRect().x > x + 12",
+                               arg=[sled.element_handle(), start])
+        for instant, expected in (("2026-12-24T15:59:00Z", "1 day"),
+                                  ("2026-12-24T16:00:00Z", "Christmas"),
+                                  ("2026-12-25T16:00:00Z", "364 days"),
+                                  ("2027-12-25T16:00:00Z", "365 days")):
+            page.clock.set_fixed_time(instant)
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            expect(counter).to_have_text(expected)
+            expect(sea).to_have_attribute("aria-label", re.compile(expected))
+        page.clock.set_fixed_time("2026-12-09T04:00:00Z")
+        page.reload()
+        expect(sea).to_have_attribute("data-sky-body", "sun")
+        expect(sled).to_be_hidden()
+        browser.close()

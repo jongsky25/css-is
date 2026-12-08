@@ -29,17 +29,53 @@
   background:var(--terrain) center / 100% 100%; opacity:1; z-index:-1;
   mask-image:linear-gradient(transparent,#000 5%);
 }
-.map-mode .beach-shade { position:absolute; inset:0; pointer-events:none; z-index:200;
+.map-mode .beach-shade { position:absolute; inset:0; pointer-events:none; z-index:200; mask-composite:intersect;
   background:linear-gradient(rgb(16 24 65 / var(--night)),rgb(17 26 58 / var(--night))),linear-gradient(to var(--sun-side),rgb(255 145 70 / var(--gold)),transparent); }
-.map-mode .beach-sea .beach-swells {
+.map-mode .beach-sea :is(.beach-swells,.beach-dolphins) {
   /* Carry the moving texture beneath the transparent top of the shore map. */
   inset:50% 0 auto; height:59%; image-rendering:pixelated;
+}
+.map-mode .beach-sea .beach-dolphins {
+  z-index:2; filter:brightness(calc(1 - .26 * var(--darkness,0)));
+}
+.map-mode .beach-sea .beach-swells {
   background:url("/static/img/beach-horizon.webp") center bottom / 100% 202% no-repeat;
   pointer-events:none;
   filter:brightness(calc(1 - .70 * var(--darkness,0))) saturate(calc(1 - .48 * var(--twilight,0)));
 }
 .map-mode .beach-sea::after { z-index:1; }
 .map-mode .beach-sea .beach-sky { z-index:2; }
+/* The artwork scales directly with the map, independently of the sky canvas resolution. */
+.beach-flight { display:none; }
+.map-mode .beach-sea[data-sky-body="moon"] .beach-flight {
+  display:block; position:absolute; inset:8% 0 auto; height:30%;
+  overflow:hidden; pointer-events:none; z-index:3;
+}
+.beach-sleigh-train {
+  position:absolute; top:28%; width:33%; aspect-ratio:5.4; transform:translateX(100%);
+}
+.beach-sleigh {
+  position:absolute; inset:0 0 0 44%;
+  background:url("/static/img/beach-santa-sleigh.webp") center / contain no-repeat;
+}
+.beach-countdown {
+  position:absolute; right:55%; top:32%; width:45.5%; overflow:visible;
+  transform-origin:100% 44%;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .beach-sleigh-train { animation:beach-sleigh-flight 30s linear -14s infinite; }
+  .beach-countdown { animation:beach-banner-flutter 2.8s ease-in-out infinite alternate; }
+}
+@keyframes beach-sleigh-flight {
+  from { transform:translate(-102%,7%) rotate(-2deg); }
+  34% { transform:translate(36%,-5%) rotate(-2deg); }
+  68% { transform:translate(174%,6%) rotate(1deg); }
+  to { transform:translate(306%,-4%) rotate(-2deg); }
+}
+@keyframes beach-banner-flutter {
+  from { transform:skewY(-2deg) scaleX(.98); }
+  to { transform:skewY(2deg); }
+}
 .beach-surf { display:none; }
 .map-mode .beach-surf {
   display:block; position:absolute; pointer-events:none; top:0; left:0; width:100%; height:auto;
@@ -146,12 +182,16 @@
   background:transparent url("../img/beach-bbq.png") center / contain no-repeat;
   image-rendering:pixelated;
 }
-.map-mode .of-mate[data-using="bbq"] .of-seat::after {
-  content:"🍢"; position:absolute; left:48%; top:44%; z-index:5;
-  font:normal 1.2rem/1 sans-serif; pointer-events:none;
+.map-mode .of-scene-leave .of-mate[data-using="bbq"] { width:8cqw; }
+.beach-landmark[data-item="bbq"] .beach-exit { left:0; right:auto; bottom:100%; }
+.beach-skewer { display:none; }
+.map-mode .of-mate[data-using="bbq"] .beach-skewer {
+  display:block; position:absolute; left:48%; top:44%; z-index:5;
+  width:36%; aspect-ratio:18/20; pointer-events:none;
+  background:url("../img/beach-skewer.png") center / contain no-repeat; image-rendering:pixelated;
 }
 @media (prefers-reduced-motion:no-preference) {
-  .map-mode .of-mate[data-using="bbq"] .of-seat::after { animation:beach-bite 2.5s ease-in-out infinite; }
+  .map-mode .of-mate[data-using="bbq"] .beach-skewer { animation:beach-bite 2.5s ease-in-out infinite; }
 }
 @keyframes beach-bite { 50% { transform:translate(-15%,-28%) rotate(-18deg); } }
 

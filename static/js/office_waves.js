@@ -3,10 +3,13 @@
 (() => {
   const sea = document.querySelector(".beach-swells");
   const surf = document.querySelector(".beach-surf");
-  if (!sea || !surf) return;
+  const dolphins = document.querySelector(".beach-dolphins");
+  if (!sea || !surf || !dolphins) return;
   const water = sea.getContext("2d");
   const foam = surf.getContext("2d");
-  if (!water || !foam) return;
+  const pod = dolphins.getContext("2d");
+  if (!water || !foam || !pod) return;
+  const dolphin = new Image();
 
   const plate = new Image();
   const tile = document.createElement("canvas");
@@ -44,8 +47,6 @@
   }
 
   // Clip each silhouette at its own waterline as it rises and submerges.
-  const dolphin = [[-13,1],[-17,-2],[-15,2],[-17,5],[-11,3],[-7,0],[-3,-3],
-    [0,-4],[-1,-8],[4,-5],[8,-4],[11,-2],[15,-2],[12,0],[7,1],[2,3],[-2,6],[-1,2],[-6,2]];
   const whale = [[-22,3],[-28,-2],[-26,2],[-30,4],[-23,5],[-16,3],[-11,0],
     [-8,-4],[-6,-2],[1,-4],[11,-5],[18,-4],[22,-1],[22,2],[16,5],[-8,6]];
 
@@ -63,12 +64,54 @@
     water.restore();
   }
 
+  function splash(x, line, age, size) {
+    if (age < 0 || age >= 1) return;
+    pod.save();
+    pod.globalAlpha = 1 - age;
+    pod.strokeStyle = "#dffbef";
+    pod.lineWidth = 1.5;
+    pod.beginPath();
+    pod.ellipse(x,line,(5+age*18)*size,(1+age*4)*size,0,0,Math.PI*2);
+    pod.stroke();
+    pod.fillStyle = "#f1fff5";
+    for (let i=-3; i<=3; i++) {
+      const rise = (5 - Math.abs(i)) * 11 * age * (1-age);
+      pod.fillRect(Math.round(x+i*(2+age*4)*size),Math.round(line-rise*size),2*size,2*size);
+    }
+    pod.restore();
+  }
+
+  function leap(time, follower) {
+    const clock = time + (follower ? .05 : .95);
+    const jump = Math.floor(clock/4.4);
+    const phase = clock % 4.4;
+    const direction = jump % 2 ? -1 : 1;
+    const size = follower ? .86 : 1.12;
+    const center = width * (.49 + .15*Math.sin(jump*1.8)) - (follower ? 94 : 0)*direction;
+    const line = height * (follower ? .59 : .73);
+    const progress = Math.min(1,phase/2.9);
+    const x = center + (progress-.5)*126*direction;
+    const y = line + 20*size - 4*progress*(1-progress)*68*size;
+    splash(center-52*direction,line,(phase-.17)/.95,size);
+    splash(center+52*direction,line,(phase-2.56)/1.1,size);
+    if (phase >= 2.9) return;
+    pod.save();
+    pod.beginPath();
+    pod.rect(0,0,width,line);
+    pod.clip();
+    pod.translate(Math.round(x),Math.round(y));
+    pod.scale(direction*size,size);
+    pod.rotate((progress-.5)*1.75);
+    pod.imageSmoothingEnabled = false;
+    pod.drawImage(dolphin,-30,-16);
+    pod.restore();
+  }
+
   function wildlife(time) {
-    const drift = (time * 2.5) % (width + 110);
-    const x = (width * .32 + drift) % (width + 110) - 35;
-    for (let i=0; i<2; i++) {
-      const leap = Math.max(0,Math.sin(time * .78 + i * .65));
-      surfaceAnimal(dolphin,x-i*34, height*(.53+i*.04),leap*12,"#457f94");
+    pod.clearRect(0,0,width,height);
+    if (dolphin.naturalWidth) {
+      leap(time,true);
+      leap(time,false);
     }
     const rise = Math.max(0,Math.cos(time * .29));
     const wx = (width*.78 + time*1.4) % (width+65) - 32;
@@ -136,6 +179,8 @@
     ready = true;
     refresh();
   });
+  dolphin.addEventListener("load", refresh);
+  dolphin.src = "/static/img/beach-dolphin.png";
   plate.src = "/static/img/beach-horizon.webp";
   // The shore and horizon can be panned independently out of view.
   const showing = new Set();

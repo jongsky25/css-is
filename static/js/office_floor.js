@@ -57,9 +57,31 @@
   const onMap = el => room.classList.contains("map-mode") && visible(el);
   const walks = el => actors.has(el) && el.dataset.state !== "offline";
 
+  // Let the beach light reach the sand through its dusk overlay. The shade
+  // samples each wearer's position without changing the avatar's depth order.
+  const beachShade = room.querySelector(".beach-shade");
+  const beachLights = new Set();
+  function beachLight(el, equipped) {
+    if (!el.closest(".of-scene-leave") || el.classList.contains("tile") ||
+        beachLights.has(el) === equipped) return;
+    if (equipped) {
+      beachLights.add(el);
+      const {x,y} = actors.get(el).position;
+      beachShade.style.setProperty("--lamp-" + el.dataset.id, x + "% " + (y-3) + "%");
+    } else {
+      beachLights.delete(el);
+      beachShade.style.removeProperty("--lamp-" + el.dataset.id);
+    }
+    beachShade.style.maskImage = Array.from(beachLights, wearer =>
+      "radial-gradient(ellipse 13cqw 10cqw at var(--lamp-" + wearer.dataset.id +
+      "), rgb(0 0 0 / calc(1 - var(--darkness))) 12%, black 100%)").join(",");
+  }
+
   function draw(el, point) {
     const actor = actors.get(el);
     actor.position = point;
+    if (beachLights.has(el)) beachShade.style.setProperty("--lamp-" + el.dataset.id,
+      point.x + "% " + (point.y-3) + "%");
     if (el.classList.contains("me")) floorCamera?.track(point);
     if (el.hasAttribute("data-afloat")) {
       // Project the whole seated sprite from the bay horizon (y ≈ -32)
@@ -98,6 +120,7 @@
                       gait:gait(el), pace:.9 + Math.random()*.2,
                       desk:area === "desks" ? goal : null, manualUntil:0});
       draw(el,goal);
+      if (el.classList.contains("christmas-outfit")) beachLight(el,true);
     }
   }
   room.classList.add("tabbed", "map-mode");
@@ -159,6 +182,7 @@
   function showSkin(el, equipped) {
     if (!el) return;
     el.classList.toggle("christmas-outfit", equipped);
+    beachLight(el,equipped);
     if (Number(el.dataset.id) === me) {
       room.classList.toggle("christmas-office", equipped);
       skinButton.textContent = equipped ? "Remove Christmas skin" : "Equip Christmas skin";
