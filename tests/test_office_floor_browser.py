@@ -810,11 +810,17 @@ def test_office_furniture_submissions_stay_on_floor(office_server):
 
 
 def test_beach_landmarks_in_mobile_fullscreen(office_server):
+    check_beach_landmarks_in_mobile_fullscreen(office_server, "chromium")
+
+
+def check_beach_landmarks_in_mobile_fullscreen(office_server, engine):
+    from io import BytesIO
+    from PIL import Image
     from playwright.sync_api import sync_playwright, expect
     origin, cookies, _ = office_server
     with sync_playwright() as p:
-        browser = p.chromium.launch()
-        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True,
+        browser = getattr(p, engine).launch()
+        ctx = browser.new_context(**p.devices["iPhone 13"],
                                   reduced_motion="reduce", timezone_id="America/New_York")
         ctx.add_cookies([cookies[0]])
         ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
@@ -851,7 +857,15 @@ def test_beach_landmarks_in_mobile_fullscreen(office_server):
                 sea.tap(position={"x":box["width"]*.5, "y":box["height"]*.7})
                 assert float(own.evaluate("el => el.style.getPropertyValue('--y').slice(0,-1)")) < 0
                 sea.tap(position={"x":box["width"]*.62, "y":box["height"]*.56})
+                expect(hull).to_be_visible()
                 far_width = hull.bounding_box()["width"]
+                assert far_width >= 14
+                # Count painted hull pixels over open water. The presence dot alone
+                # can survive a collapsed seat in WebKit.
+                frame = Image.open(BytesIO(hull.screenshot(scale="css"))).convert("RGB")
+                golden = sum(r > 150 and g > 80 and r > b * 1.6 and g > b * 1.3
+                             for r, g, b in frame.getdata())
+                assert golden > .06 * frame.width * frame.height
                 floor = beach.locator(".of-map")
                 land = floor.bounding_box()
                 floor.tap(position={"x":land["width"]*.53, "y":land["height"]*.19})
