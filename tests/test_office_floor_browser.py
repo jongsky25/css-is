@@ -326,6 +326,36 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         browser.close()
 
 
+def test_empty_cafe_counter_serves_visitors(office_server):
+    from playwright.sync_api import expect, sync_playwright
+
+    origin, cookies, _ = office_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, timezone_id="UTC")
+        context.add_cookies([cookies[0]])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.clock.set_fixed_time("2026-10-20T07:00:00Z")
+        page.goto(origin + "/office")
+        page.get_by_role("tab", name=re.compile("Neighborhood Café")).tap()
+        page.locator("#of-expand").tap()
+        cafe = page.locator("#of-scene-cafe")
+        expect(cafe.locator(".of-scene-empty")).to_be_visible()
+        expect(page.locator("#of-room")).to_have_attribute("data-time", "morning")
+        expect(cafe.locator(".cafe-light")).to_have_css("background-image", re.compile("repeating-linear-gradient"))
+        for action, result in [("Get coffee", "Your coffee is ready."), ("Take a pastry", "You picked a croissant from the case.")]:
+            cafe.get_by_role("button", name=action).tap()
+            if action == "Take a pastry":
+                page.get_by_role("button", name="Butter croissant").tap()
+            expect(page.locator("#of-viewer-status")).to_have_text(result)
+        page.clock.set_fixed_time("2026-10-20T17:00:00Z")
+        page.reload()
+        expect(page.locator("#of-room")).to_have_attribute("data-time", "evening")
+        expect(cafe.locator(".cafe-light")).to_have_css("background-image", re.compile("radial-gradient"))
+        browser.close()
+
+
 def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
     from playwright.sync_api import expect, sync_playwright
     import storage as st
@@ -369,6 +399,59 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
             left = page.locator(f'.of-mate[data-id="{ben}"] .of-name').bounding_box()
             middle = page.locator(f'.of-mate[data-id="{ana}"] .of-name').bounding_box()
             assert left["x"] + left["width"] < middle["x"]
+        actor = b.locator(f'.of-mate[data-id="{ana}"]')
+        expect(b.locator('.of-scene-cafe [data-item="computer-middle"] > .of-live-screen')).to_be_visible()
+        a.get_by_role("button", name="Take a pastry").tap()
+        a.get_by_role("button", name="Blueberry muffin").tap()
+        expect(actor).to_have_attribute("data-using", "muffin")
+        expect(actor.locator(".cafe-plate")).to_be_visible()
+        expect(b.locator('.of-scene-cafe [data-item="computer-middle"] > .of-live-screen')).to_be_hidden()
+        time.sleep(.3)  # Separate consecutive moves by the server cooldown.
+        a.get_by_role("button", name="Get coffee").tap()
+        expect(b.locator(f'.of-mate[data-id="{ana}"]')).to_have_attribute("data-using", "coffee")
+        expect(b.locator(".cafe-brew")).to_be_visible()
+        time.sleep(.3)
+        a.locator('#of-scene-cafe button[data-item="chair"]').tap()
+        expect(actor).to_have_attribute("data-using", "chair")
+        expect(actor.locator(".cafe-cup")).to_be_visible()
+        expect(actor).to_have_attribute("data-pastry", "muffin")
+        b.reload()
+        expect(actor).to_have_attribute("data-pastry", "muffin")
+        expect(actor.locator(".cafe-cup")).to_be_visible()
+        # Follow a real move in the phone viewer from the side chair to the booth.
+        a.get_by_role("button", name="Follow companion").tap()
+        camera = a.locator("#of-scene-cafe .of-camera")
+        expect(a.locator("#of-viewer")).to_be_visible()
+        before = camera.evaluate("e => e.scrollLeft")
+        b.locator("#of-scene-cafe").get_by_role("button", name="Sit at the shared booth").tap()
+        expect(a.get_by_role("button", name="Join booth")).to_be_visible()
+        # The booth is offscreen at this zoom. A keyboard activation leaves
+        # the viewport at its original position until the movement event.
+        a.get_by_role("button", name="Join booth").evaluate("button => button.focus({preventScroll:true})")
+        a.keyboard.press("Enter")
+        expect(actor).to_have_attribute("data-using", "booth-inner")
+        assert camera.evaluate("e => e.scrollLeft") < before - 50
+        expect(a.get_by_role("button", name="Stop following")).to_have_attribute("aria-pressed", "true")
+        a.get_by_role("button", name="Fit floor").tap()
+        expect(a.get_by_role("button", name="Follow companion")).to_have_attribute("aria-pressed", "false")
+        a.locator("#of-exit").tap()
+        own = a.locator(f'.of-mate[data-id="{ana}"]')
+        for action, attribute, state in [("Eat pastry", "data-pastry", "plate"), ("Sip coffee", "data-empty-cup", "")]:
+            own.tap()
+            a.get_by_role("button", name=action).tap()
+            expect(actor).to_have_attribute(attribute, state)
+        reconnect = b.context.new_page()
+        reconnect.goto(origin + "/office")
+        synced = reconnect.locator(f'.of-mate[data-id="{ana}"]')
+        expect(synced).to_have_attribute("data-pastry", "plate")
+        expect(synced).to_have_attribute("data-empty-cup", "")
+        reconnect.close()
+        expect(b.get_by_role("button", name="Talk to the office", exact=True)).to_be_visible()
+        b.get_by_role("button", name="Talk to the office", exact=True).tap()
+        expect(b.locator("#of-text")).to_be_focused()
+        b.locator("#of-text").fill("Coffee break!")
+        b.locator("#of-text").press("Enter")
+        expect(a.locator(f'.of-mate[data-id="{ben}"] .of-bubble')).to_have_text("Coffee break!")
         if os.getenv("CSS_CAFE_SHOT"):
             a.locator("#of-scene-cafe .of-map").screenshot(path=os.environ["CSS_CAFE_SHOT"])
         browser.close()

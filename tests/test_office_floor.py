@@ -223,6 +223,27 @@ def test_coordinate_move_reaches_listeners_and_reconnecting_viewers():
     assert of.moved_points() == {19: point}
 
 
+def test_cafe_tray_and_shared_booth_last_until_final_disconnect(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(of, "_now", lambda: clock[0])
+    first, second = of.join(1), of.join(1)
+    assert of.move(1, "", scene="cafe", item="muffin") is None
+    assert not of.finish_refreshment(1, "eat")
+    clock[0] += 1
+    assert of.move(1, "", scene="cafe", item="booth") is None
+    assert of.move(2, "", scene="cafe", item="booth") is None
+    assert of.move(3, "", scene="cafe", item="booth") == "occupied"
+    of.leave(1, first)
+    assert of.cafe_trays()[1] == {"pastry": "muffin"}
+    assert of.finish_refreshment(1, "eat")
+    assert not of.finish_refreshment(1, "eat")
+    assert not of.finish_refreshment(1, "sip")
+    assert of.cafe_trays()[1] == {"pastry": "plate"}
+    of.leave(1, second)
+    assert 1 not in of.cafe_trays()
+    assert of.move(3, "", scene="cafe", item="booth") is None
+
+
 def test_coffee_finishes_without_releasing_a_newer_seat(monkeypatch):
     callbacks = []
 
