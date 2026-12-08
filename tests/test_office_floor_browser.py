@@ -719,7 +719,7 @@ def test_scheduled_break_and_hybrid_meeting_update_both_floors(office_server, ap
             browser = pw.chromium.launch()
             pages = []
             for cookie in cookies:
-                ctx = browser.new_context(reduced_motion="reduce")
+                ctx = browser.new_context(reduced_motion="reduce", viewport={"width": 390, "height": 844})
                 ctx.add_cookies([cookie])
                 ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
                 page = ctx.new_page()
@@ -737,6 +737,17 @@ def test_scheduled_break_and_hybrid_meeting_update_both_floors(office_server, ap
             conn.commit()
             for page in pages:
                 expect(page.locator(f'[data-spot="gym"] [data-id="{ana}"]')).to_have_count(1, timeout=20000)
+            pages[0].locator("#of-expand").click()
+            avatar = pages[0].locator(f'[data-spot="gym"] [data-id="{ana}"]')
+            avatar.scroll_into_view_if_needed()
+            pages[0].wait_for_function("""() => {
+                const avatar = document.querySelector('[data-spot="gym"] .of-mate');
+                const gym = document.querySelector(".of-gym-door");
+                return Number(getComputedStyle(avatar).zIndex) > Number(getComputedStyle(gym).zIndex);
+            }""")
+            avatar.click(trial=True)
+            if shot := os.getenv("CSS_GYM_SHOT"):
+                pages[0].locator("#of-viewer").screenshot(path=shot)
             clock[0] = datetime(2026, 10, 20, 11, 0)
             for page in pages:
                 expect(page.locator(f'[data-spot="conference"] [data-id="{ana}"]')).to_have_count(1, timeout=20000)
