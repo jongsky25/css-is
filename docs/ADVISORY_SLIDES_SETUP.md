@@ -69,20 +69,21 @@ its December update. Design 1 and everything else work as before.
 
 ## Add the UNA para sa Kalusugan logo (10.98, December 2026)
 
-The office design is one full-page picture in the slide's layout, letterhead included (checked with
-`describeAdvisoryMaster` on December 8, 2026). Its logos and text cannot be moved, so the script
-covers the right part of the letterhead with white and draws the UNA logo, the divider and the office
-name again (Montserrat, three lines). It changes the layout of slide 1 only (`UNA_SLIDES_`); other
-slides keep their design unless they share that layout. New advisories copy the master, so they get
-the logo; advisories already made are not changed.
+Each office design is one full-page picture in the slide's layout, letterhead included (checked with
+`describeAdvisoryMaster` on December 8, 2026), so its logos and text cannot be moved. On each design's
+layout the script covers the right part of the letterhead in the letterhead's own colour and draws the
+UNA logo (centred on the DOH seal), the divider and the office name again (Montserrat, three lines).
+The master's designs (`UNA_DESIGNS_`): slide 1 white letterhead, slide 2 cream, slide 3 dark green
+with the white (reversed) logo; slide 4 shares slide 1's layout. A new design needs an entry there.
+New advisories copy the master, so they get the logo; advisories already made are not changed.
 
 1. Sign in as the office mailbox and open the travel documents Apps Script project.
 2. Put all of `apps_script/advisory_una_logo.gs` in a script file named `advisory_una_logo`
-   (replace the file's contents if it is already there). It carries its own copy of the logo. No new
+   (replace the file's contents if it is already there). It carries its own copies of the logo. No new
    deployment is needed: the functions are run by hand and are not reachable from the web app.
 3. Choose `addUnaLogoToMaster` and Run. The Execution log says what was done for each slide.
-4. Open the master and check the letterhead. To change it, edit the layout (Slide, Edit theme), or
-   undo with File, Version history. Running the script again skips a layout that already has the logo.
+4. Open the master and check each letterhead. Running the script again removes what it added before
+   and draws it afresh. Hand changes go in the layout (Slide, Edit theme); undo with File, Version history.
 
 ## How it is protected
 

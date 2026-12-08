@@ -217,22 +217,31 @@ def una():
     return json.loads(result.stdout)
 
 
-def test_una_letterhead_is_redrawn_on_the_first_design_only(una):
-    assert una["first"] == ["Slide 1: UNA logo, divider and office name added to its layout.",
-                            "Slide 2: uses the same layout, so it has the logo too.",
-                            "Slide 3: left as it is (another design).",
-                            "Slide 4: left as it is (another design)."]
-    picture, cover, logo, divider, name = una["a"]
-    assert una["b"] == 1 and picture["kind"] == "picture"
-    assert cover["fill"] == "#FFFFFF" and not cover["border"] and cover["left"] > 163 and cover["top"] + cover["height"] < 101
-    assert logo["title"] == "una-para-sa-kalusugan-logo" and logo["left"] > 163
-    assert abs(logo["width"] / logo["height"] - 700 / 302) < 0.01 and logo["height"] < 62
-    assert logo["left"] + logo["width"] < divider["left"] < name["left"] and divider["fill"] == "#000000"
-    assert name["left"] + name["width"] <= 595 and name["text"].split("\n") == [
-        "Department of Health", "Bureau of Local Health", "Systems Development"]
-    assert name["bold"] == [["all", False], ["Department of Health", True]] and name["colour"] == "#103737"
+def test_una_letterhead_is_redrawn_on_every_design_in_its_colours(una):
+    assert una["first"] == ["Slide 1 (white letterhead): UNA logo, divider and office name added.",
+                            "Slide 2 (cream letterhead): UNA logo, divider and office name added.",
+                            "Slide 3 (dark letterhead): UNA logo, divider and office name added.",
+                            "Slide 4: same design as slide 1, so it has the logo too."]
+    for key, background, ink, logo_png in (("white", "#FFFFFF", "#103737", "colour-png"),
+                                           ("cream", "#ECE8E2", "#103737", "colour-png"),
+                                           ("dark", "#0E3636", "#FFFFFF", "white-png")):
+        picture, cover, logo, divider, name = una[key]
+        assert picture["kind"] == "picture" and cover["fill"] == background and not cover["border"]
+        assert cover["left"] > 163 and cover["top"] + cover["height"] < 105
+        assert logo["blob"] == logo_png and logo["left"] > 163 and logo["height"] < 62
+        assert abs(logo["top"] + logo["height"] / 2 - 54.8) < 0.01        # centred on the DOH seal
+        assert abs(logo["width"] / logo["height"] - 700 / 302) < 0.01
+        assert logo["left"] + logo["width"] < divider["left"] < name["left"] and name["left"] + name["width"] <= 595
+        assert name["colour"] == ink and name["text"].split("\n") == [
+            "Department of Health", "Bureau of Local Health", "Systems Development"]
+        assert name["bold"] == [["all", False], ["Department of Health", True]]
 
 
-def test_una_logo_is_added_once_and_is_a_real_png(una):
-    assert una["second"][0] == "Slide 1: its layout already has the UNA logo." and len(una["a"]) == 5
+def test_running_again_redraws_instead_of_stacking(una):
+    assert una["second"][0] == "Slide 1 (white letterhead): UNA logo, divider and office name redrawn."
+    assert len(una["white"]) == 5 and una["removed"] == 4
+
+
+def test_una_logos_are_real_pngs(una):
     assert (una["pngHead"], una["pngW"], una["pngH"]) == ("PNG", 700, 302)
+    assert (una["whiteHead"], una["whiteW"]) == ("PNG", 700)

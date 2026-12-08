@@ -5,16 +5,19 @@ page showed 10.94) put the UNA logo only on the generated advisory picture (`adv
 test advisory 2026-1208-001, made from the Google Slides master (`TPL_advisory`), had no UNA logo: that
 master lives in the office mailbox's Drive and is not reachable from the owner's Drive connector.
 First version of `addUnaLogoToMaster()` (looking for logo pictures on the slides) skipped all 4 master
-slides. The owner's `describeAdvisoryMaster` readout showed why: each slide's layout holds one
-full-page picture of the whole design, letterhead included. Second version: on slide 1's layout it
-covers the old divider and office name with white (x 167-595 pt, y 0-100 pt) and draws the UNA logo
-(171, 31, 92.7 x 40 pt), a black divider (274-278 pt) and the office name in Montserrat 14 pt
-(#103737, three lines). Positions were measured from the owner's screenshot of advisory
-2026-1208-001 and checked with a mock-up. Slides 2-4 are left alone unless they share slide 1's layout.
-Verification: Node harness `tests/js/una_logo_harness.js` with 2 tests in
-`tests/test_advisory_slides.py` (suite: 26 passed). The real result needs the owner's check.
-Next: owner replaces the script file, runs `addUnaLogoToMaster`, checks the master and makes a new
-test advisory; release 10.98 on owner instruction (records the source only).
+slides: the owner's `describeAdvisoryMaster` readout showed each design is one full-page picture in the
+slide's layout. Second version redrew the letterhead on slide 1's layout only (slides 1 and 4); the
+owner said every design must have the logo and that the UNA logo sat too high next to the two logos.
+Third version (current): screenshots of all designs show the same letterhead geometry measured from the
+band below it; the slide 1 result showed the logo 3.8 pt above the seal's centre, so positions moved
+down (logo centred at 54.8 pt, cover 0-103 pt). Designs: slide 1 white (#FFFFFF, ink #103737,
+divider black), slide 2 cream (#ECE8E2, ink and divider #103737), slide 3 dark (#0E3636, white ink,
+divider and reversed logo); slide 4 shares slide 1's layout. A rerun removes the earlier drawing first.
+The logo asset was rebuilt with solid fills (the first cut was slightly see-through, which washed out
+on cream and dark). Checked with mock-ups on the owner's screenshots. Verification: Node harness
+`tests/js/una_logo_harness.js`, 3 tests in `tests/test_advisory_slides.py`; slides and advisory
+suites passed. Next: owner replaces the script file, runs `addUnaLogoToMaster`, checks all slides of
+the master and makes a new test advisory; release 10.98 on owner instruction.
 
 ## Empty Appendix B explanation broke Appendix A and B: relay fix, candidate 10.95 — December 7, 2026
 
