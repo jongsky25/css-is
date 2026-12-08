@@ -28,9 +28,81 @@ def pytest_configure(config):
     time.time = lambda: _TEST_EPOCH + time.monotonic() - started
     tz.now_local = lambda: _TEST_NOW
     tz.today_local = lambda: tz.now_local().date()
+    global _REAL_INIT_DB
+    if os.getenv("CSS_TEST_REAL_INIT_DB") != "1":
+        _REAL_INIT_DB = _install_schema_template()
+
+
+def _init_db_dependencies(st, real):
+    """Every function storage.init_db calls directly, so a test patch disables the template."""
+    import sys, types
+    code, found = real.__code__, {}
+    for name in code.co_names:
+        value = getattr(st, name, None) or sys.modules.get(name)
+        if isinstance(value, types.ModuleType):
+            for attr in code.co_names:
+                if callable(getattr(value, attr, None)):
+                    found[(name, attr)] = getattr(value, attr)
+        elif callable(value) and name != "init_db":  # storage.init_db is this wrapper
+            found[(name,)] = value
+    return found
+
+
+# Values init_db randomizes per database (tests/test_schema_template.py fails when
+# a new one appears, so the list stays complete).
+_PER_DATABASE_RANDOM = """
+UPDATE app_setting SET value=lower(hex(randomblob(16))) WHERE key='telegram_change_epoch';
+UPDATE document_step_generation SET token=lower(hex(randomblob(24))) WHERE id=1;
+UPDATE integration_stream SET epoch=lower(hex(randomblob(16))) WHERE singleton=1;
+"""
+
+
+def _install_schema_template():
+    """Build the schema once per session; copy it into each new, empty test database.
+
+    storage.init_db rebuilds ~900 lines of schema and migrations (~0.25 s) and
+    most tests call it on a fresh database. Copying a template built by the real
+    function gives the identical result. Any non-empty database, open transaction
+    or patched init_db dependency uses the real function.
+    """
+    import sqlite3 as _sqlite3, storage as st
+    real, state = st.init_db, {}
+
+    def template():
+        if "path" not in state:
+            path = os.path.join(tempfile.mkdtemp(prefix="schema-template-"), "template.db")
+            conn = st.connect(path)
+            real(conn)
+            conn.commit()
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            conn.close()
+            # Snapshot after the real run, which imports init_db's local modules.
+            state["path"], state["deps"] = path, _init_db_dependencies(st, real)
+        return state["path"]
+
+    def init_db(conn):
+        if (not conn.in_transaction
+                and conn.execute("SELECT count(*) FROM sqlite_master").fetchone()[0] == 0
+                and template() and _init_db_dependencies(st, real) == state["deps"]):
+            with _sqlite3.connect(state["path"]) as source:
+                source.backup(conn)
+            # init_db gives each database its own random tokens; so does each copy.
+            conn.executescript(_PER_DATABASE_RANDOM)
+            return None
+        return real(conn)
+
+    init_db.real = real
+    st.init_db = init_db
+    return real
+
+
+_REAL_INIT_DB = None
 
 
 def pytest_unconfigure(config):
+    if _REAL_INIT_DB is not None:
+        import storage as st
+        st.init_db = _REAL_INIT_DB
     time.time = _REAL_TIME
     tz.now_local = _REAL_NOW_LOCAL
     tz.today_local = _REAL_TODAY_LOCAL

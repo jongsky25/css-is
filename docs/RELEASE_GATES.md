@@ -56,6 +56,13 @@ has been removed. The existing command-line deployment script is not a GitHub
 authorization boundary; access to its production credentials must remain
 restricted.
 
+Since 11.01 the test session builds the database schema once with the real
+`storage.init_db` and copies it into each new, empty test database (about 0.26 s
+saved per test), refreshing the three per-database random tokens. Non-empty
+databases, open transactions and patched `init_db` dependencies use the real
+function; `CSS_TEST_REAL_INIT_DB=1` turns the template off.
+`tests/test_schema_template.py` proves a copy equals a real build.
+
 ## Repository enforcement requires administrator configuration
 
 Latest live inspection (2026-10-31, 14:37 UTC) confirms ruleset `26274179` is
