@@ -2,6 +2,11 @@
 
 - An approved update goes live about an hour sooner, because checks it already passed are not repeated.
 
+## 10.97 — December 8, 2026
+
+- Visit the wellness gym to request a break and see your companion there during an approved break.
+- Find colleagues together during shared activities and open the meeting from the floor.
+
 ## 10.96 — December 7, 2026
 
 - The full-screen Office floor fills your screen, with zoom, Fit floor and close buttons on the artwork.

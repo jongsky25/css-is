@@ -123,10 +123,10 @@ def test_today_status_picks_the_scene_and_spot():
     of.place(people, {1: "onsite", 2: "field", 3: "leave", 5: "unknown", 6: "wfh", 7: "off"},
              {"breaks": {4, 2}, "birthdays": {5}}, {1: "lounge", 2: "pantry", 5: "beach", 6: "pantry"})
     assert [(p["scene"], p["spot"]) for p in people] == [
-        ("office", "lounge"), ("field", "site"), ("leave", "beach"), ("office", "pantry"),
+        ("office", "lounge"), ("field", "site"), ("leave", "beach"), ("office", "gym"),
         ("office", "desks"), ("cafe", "cafe"), ("leave", "beach")]     # a saved destination cannot change the assigned scene
-    assert [p["home"] for p in people][:4] == ["desks", "site", "beach", "pantry"]   # a break starts in the pantry
-    assert [p["status"] for p in people] == ["In the office", "In the field", "On leave", "On a break", "",
+    assert [p["home"] for p in people][:4] == ["desks", "site", "beach", "gym"]
+    assert [p["status"] for p in people] == ["In the office", "On a break", "On leave", "On a break", "",
                                              "Working from home", "Off today"]
     assert [p["movable"] for p in people] == [True, False, False, True, True, False, False]
     assert [p["birthday"] for p in people] == [False, False, False, False, True, False, False]
@@ -308,3 +308,61 @@ def test_pickup_requires_office_destination_and_each_lantern_counts_once(viewer,
     uid = next(iter(of.moved()))
     monkeypatch.setattr(st, "colleague_status_for", lambda *args: {uid: "field"})
     assert viewer.post("/office/parol", json={"parol": "gold"}).status_code == 409
+
+
+def test_calendar_groups_respect_audience_setting_and_time(app_mod):
+    from datetime import datetime
+
+    conn = st.connect(app_mod.DB)
+    try:
+        staff = st.get_admin_user(conn, "admin@test.local")
+        guest = st.get_admin_user(conn, "viewer@test.local")
+        colleague = st.get_admin_user(conn, "encoder@test.local")
+        people = [staff["id"], colleague["id"]]
+        statuses = dict.fromkeys(people, "field")
+        day = "2026-10-20"
+        st.cal_create(conn, "Site visit", day, audience="people", people=people,
+                      start_time="09:30", end_time="10:00")
+        st.cal_create(conn, "All day", day, audience="bureau", people=people)
+        def assignments(user, minute):
+            state, _ = of.floor_context(conn, user, statuses, datetime(2026, 10, 20, 9, minute))
+            return state["assignments"]
+        assert assignments(staff, 29) == {}
+        assert assignments(guest, 30) == {}
+        group = assignments(staff, 30)
+        assert group[people[0]] == group[people[1]]
+        assert group[people[0]]["spot"] == "site"
+        statuses[people[1]] = "leave"
+        assert set(assignments(staff, 30)) == {people[0]}
+    finally:
+        conn.close()
+
+
+def test_unlisted_user_can_join_and_leave_current_booking(viewer, app_mod, monkeypatch):
+    from datetime import datetime
+    import office_floor_routes
+    import rooms
+
+    now = datetime(2026, 10, 20, 10, 15)
+    monkeypatch.setattr(office_floor_routes.tz, "now_local", lambda: now)
+    conn = st.connect(app_mod.DB)
+    try:
+        user = st.get_admin_user(conn, "viewer@test.local")
+        uid = user["id"]
+        monkeypatch.setattr(st, "colleague_status_for", lambda *args: {uid: "onsite"})
+        rid = conn.execute("INSERT INTO room_reservation(ref_code,title,day,status,attendees,created_at,"
+                           "updated_at) VALUES ('F11','Staff meeting','2026-10-20','approved',5,'x','x')").lastrowid
+        slot = next(s for s in rooms.list_slots(conn) if s["start_time"] == "10:00")
+        conn.execute("INSERT INTO room_reservation_slot(reservation_id,slot_id,day,is_approved) "
+                     "VALUES (?,?,'2026-10-20',1)", (rid, slot["id"]))
+        conn.commit()
+        def context():
+            return viewer.get("/office/context").json()
+        assert context()["assignments"] == {}
+        assert viewer.post("/office/join", json={"reservation": rid+1, "joined": True}).status_code == 409
+        assert viewer.post("/office/join", json={"reservation": rid, "joined": True}).status_code == 200
+        assert context()["assignments"][str(uid)]["label"] == "Joined · Staff meeting"
+        assert viewer.post("/office/join", json={"reservation": rid, "joined": False}).status_code == 200
+        assert context()["assignments"] == {}
+    finally:
+        conn.close()

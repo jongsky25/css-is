@@ -31,6 +31,15 @@ CHANGELOG = [
         ],
     },
     {
+        "version": "10.97",
+        "date": "December 8, 2026",
+        "summary": "Office companions gather for scheduled activities and wellness breaks.",
+        "changes": [
+            "Visit the wellness gym to request a break and see your companion there during an approved break.",
+            "Find colleagues together during shared activities and open the meeting from the floor.",
+        ],
+    },
+    {
         "version": "10.96",
         "date": "December 7, 2026",
         "summary": "The Office floor opens edge to edge in full screen.",
