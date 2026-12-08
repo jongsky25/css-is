@@ -1,8 +1,79 @@
-// Solar elevation at Manila (14.60 N, 120.98 E). UTC minutes and longitude
-// give local solar time independently of the viewer's clock settings.
+// Solar elevation at Manila (14.60 N, 120.98 E). UTC and longitude give local
+// solar time independently of the device time zone.
 (() => {
   const scene = document.querySelector(".of-scene-leave");
   if (!scene) return;
+  const sea = scene.querySelector(".beach-sea");
+  const camera = sea.closest(".of-camera");
+  const canvas = sea.querySelector("canvas");
+  const ctx = canvas.getContext("2d");
+  const clamp = n => Math.max(0, Math.min(1, n));
+  let elevation, angle, darkness, twilight;
+  let frame = 0;
+
+  function paint() {
+    frame = 0;
+    const box = sea.getBoundingClientRect();
+    if (!ctx || !box.width) return;
+    const view = camera.getBoundingClientRect();
+    const left = clamp((view.left - box.left) / box.width);
+    const right = clamp((view.right - box.left) / box.width);
+    const {width, height} = canvas;
+    const horizon = Math.round(height * .50);
+    const night = elevation < -6;
+    const bodyHeight = night ? -elevation : elevation;
+    const progress = Math.sin(angle) * (night ? -1 : 1);
+    // Distant lights have less parallax than the shoreline. Keep the sky body
+    // inside the visible bay even when a phone crops the horizontal panorama.
+    const x = width * (left + (right-left) * (.5 + .28 * progress));
+    const y = horizon - Math.sin(bodyHeight * Math.PI/180) * horizon * .55;
+    const radius = 10;
+    ctx.clearRect(0, 0, width, height);
+    ctx.save();
+    // Occlude lights at the island ridgelines and where the sea meets the sky.
+    ctx.beginPath();
+    const skyline = [[0,0],[1,0],[1,.40],[.97,.38],[.94,.41],[.91,.43],[.87,.45],
+      [.82,.46],[.72,.50],[.26,.50],[.20,.46],[.16,.45],[.12,.40],[.08,.38],[.04,.42],[0,.42]];
+    skyline.forEach(([px,py]) => ctx.lineTo(px*width,py*height));
+    ctx.clip();
+    for (let i = 1; i <= 65 && darkness > 0; i++) {
+      const sx = ((i*137 + i*i*17) % 719);
+      const sy = ((i*83 + i*i*11) % (horizon-6));
+      ctx.fillStyle = 'rgba(234,244,255,' + darkness*(.35 + (i%4)*.17) + ')';
+      ctx.fillRect(sx,sy,i%8 ? 1 : 2,i%8 ? 1 : 2);
+    }
+    const visibility = night ? clamp((-elevation-6)/6) : clamp((elevation+5)/4);
+    const glow = ctx.createRadialGradient(x,y,radius*.5,x,y,radius*4);
+    glow.addColorStop(0, night ? '#d6ecff88' : '#ffe297bb');
+    glow.addColorStop(1, night ? '#b3d9ff00' : '#ffd88100');
+    ctx.globalAlpha = visibility;
+    ctx.fillStyle = glow;
+    ctx.fillRect(x-radius*4,y-radius*4,radius*8,radius*8);
+    // Discrete scan lines keep the disc, crescent and water glints pixel sharp.
+    ctx.fillStyle = night ? '#fff4cf' : '#fff4a8';
+    for (let row=-radius; row<=radius; row++) {
+      const half = Math.sqrt(radius*radius-row*row);
+      const cut = night ? Math.sqrt(Math.max(0,radius*radius-(row+3)**2))-5 : -half;
+      const start = Math.max(-half,cut);
+      if (start < half) ctx.fillRect(Math.round(x+start),Math.round(y+row),Math.ceil(half-start),1);
+    }
+    ctx.restore();
+
+    const reflection = visibility * (night ? .43 : .23 + .42*twilight);
+    for (let i=0; i<50; i++) {
+      const depth = i/50;
+      const spread = 1 + depth*17;
+      const ry = horizon+2 + depth**1.55*(height-horizon)*.84;
+      const rx = x + Math.sin(i*19.7)*spread;
+      ctx.fillStyle = 'rgba(' + (night ? '201,227,244,' : '255,227,144,') + reflection*(1-depth*.75) + ')';
+      ctx.fillRect(Math.round(rx-spread/2),Math.round(ry),Math.ceil(spread*(.7+(i%4)*.25)),1+Math.floor(depth*2));
+    }
+    sea.dataset.skyBody = night ? "moon" : "sun";
+  }
+
+  function queuePaint() {
+    if (!frame) frame = requestAnimationFrame(paint);
+  }
   function light() {
     const now = new Date();
     const year = now.getUTCFullYear();
@@ -15,14 +86,23 @@
       + .000907*s(2*gamma) - .002697*c(3*gamma) + .00148*s(3*gamma);
     const rad = Math.PI / 180;
     const minutes = now.getUTCHours()*60 + now.getUTCMinutes();
-    const angle = ((minutes + equation + 4*120.98)/4 - 180)*rad;
-    const elevation = Math.asin(s(14.60*rad)*s(decl) + c(14.60*rad)*c(decl)*c(angle))/rad;
-    const clamp = x => Math.max(0, Math.min(1, x));
+    angle = ((minutes + equation + 4*120.98)/4 - 180)*rad;
+    elevation = Math.asin(s(14.60*rad)*s(decl) + c(14.60*rad)*c(decl)*c(angle))/rad;
+    darkness = clamp((5-elevation)/16);
+    twilight = clamp(1-Math.abs(elevation-1)/15);
+    scene.style.setProperty("--darkness", darkness);
+    scene.style.setProperty("--twilight", twilight);
     scene.style.setProperty("--night", .55 * clamp((6-elevation)/16));
     scene.style.setProperty("--gold", .42 * clamp(1-Math.abs(elevation-3)/14));
     scene.style.setProperty("--sun-side", s(angle) < 0 ? "right" : "left");
+    const label = elevation < -6 ? "Moonlit bay" : elevation > 12 ? "Sun over the bay" :
+      s(angle) < 0 ? "Sunrise over the bay" : "Sunset over the bay";
+    sea.setAttribute("aria-label", label + " in Manila");
+    queuePaint();
   }
   light();
   setInterval(light, 60000);
   document.addEventListener("visibilitychange", light);
+  camera.addEventListener("scroll", queuePaint, {passive:true});
+  new ResizeObserver(queuePaint).observe(sea);
 })();
