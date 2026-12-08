@@ -12,6 +12,17 @@ on:
         required: false
         type: boolean
         default: true
+      full_shuffle:
+        # Nightly (nightly-shuffled.yml): the whole suite in one shuffled process,
+        # so order dependencies between any two files can surface. Pull requests and
+        # deploys run the normal order in six shards.
+        required: false
+        type: boolean
+        default: false
+      shuffle_seed:
+        required: false
+        type: number
+        default: 311
 
 permissions:
   contents: read
@@ -97,19 +108,19 @@ jobs:
           retention-days: 14
 
   tests:
-    name: Python 3.11 (${{ matrix.order }}, ${{ matrix.shard }}/6)
+    name: Python 3.11 (${{ matrix.order }}, ${{ matrix.shard }}/${{ inputs.full_shuffle && 1 || 6 }})
     if: inputs.run_suite
     runs-on: ubuntu-latest
     # The complete suite (~11,500 tests, 55-88 min serially by Dec 2026) is split
     # by file into six balanced, disjoint shards (scripts/test_shards.py); together
     # they run every test in each order. Shard 1 also holds every AI evaluation
     # case and writes the complete A22 report. Runner speed varies by ~45%.
-    timeout-minutes: 45
+    timeout-minutes: ${{ inputs.full_shuffle && 120 || 45 }}
     strategy:
       fail-fast: false
       matrix:
-        order: [normal, shuffled]
-        shard: [1, 2, 3, 4, 5, 6]
+        order: ${{ fromJSON(inputs.full_shuffle && '["shuffled"]' || '["normal"]') }}
+        shard: ${{ fromJSON(inputs.full_shuffle && '[1]' || '[1, 2, 3, 4, 5, 6]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -151,14 +162,16 @@ jobs:
         env:
           TEST_ORDER: ${{ matrix.order }}
           SHARD: ${{ matrix.shard }}
+          SHARD_TOTAL: ${{ inputs.full_shuffle && 1 || 6 }}
+          SHUFFLE_SEED: ${{ inputs.shuffle_seed }}
           CSS_TEST_NOW: "2026-10-20T06:00:00"
           # Browser lifecycle only (no API payloads): retain launch/exit evidence
           # when a driver stalls before pytest can finish its report.
           DEBUG: pw:browser
         run: |
           mkdir -p test-results
-          args=(--shard="$SHARD/6")
-          if [ "$TEST_ORDER" = shuffled ]; then args+=(--shuffle-seed=311); fi
+          args=(--shard="$SHARD/$SHARD_TOTAL")
+          if [ "$TEST_ORDER" = shuffled ]; then args+=(--shuffle-seed="$SHUFFLE_SEED"); fi
           if [ "$SHARD" = 1 ]; then args+=(--ai-evaluation-report=test-results/ai-evaluation.json); fi
           # pytest.ini supplies -q; -vv restores individual test names. Stream
           # captured output so a cancelled job still identifies its last test.

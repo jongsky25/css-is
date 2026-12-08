@@ -1,3 +1,7 @@
+## 11.00 — December 8, 2026
+
+- Each update runs its full checks once instead of twice, and a deeper mixed-order check runs every night.
+
 ## 10.99 — December 8, 2026
 
 - The full set of automatic checks now runs in six parts at once, so an update is ready to go live sooner.
