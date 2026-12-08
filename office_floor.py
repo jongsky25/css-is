@@ -202,13 +202,13 @@ def floor(conn) -> list[dict]:
 # Today's work arrangement selects the setting and starting spot.
 SCENES = (
     {"key": "office", "label": "Office"},
-    {"key": "cafe", "label": "Neighborhood Café"},
+    {"key": "cafe", "label": "Café"},
     {"key": "field", "label": "Field", "note": "In the field today"},
     {"key": "leave", "label": "On leave", "note": "On leave or off today"},
 )
 SPOTS = {"office": ("conference", "desks", "lounge", "pantry", "gym"), "cafe": ("cafe",), "field": ("site",), "leave": ("beach",)}
 SPOT_LABELS = {"gym": "Wellness gym", "desks": "Desks", "conference": "Conference room", "pantry": "Pantry", "lounge": "Lounge",
-               "cafe": "Neighborhood Café", "site": "Field site", "beach": "Beach"}
+               "cafe": "Café", "site": "Field site", "beach": "Beach"}
 MOVE_SPOTS = ("desks", "conference", "pantry", "lounge", "gym")     # where a person may walk their companion
 MOVE_GAP_SECONDS = 3.0
 
