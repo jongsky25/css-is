@@ -25,6 +25,14 @@ def digest(value):
     return hashlib.sha256(value.encode() if isinstance(value, str) else value).hexdigest()
 
 
+def next_record_id(conn):
+    # Deleted advisory links must never open a newer advisory.
+    return conn.execute("""
+        SELECT MAX(COALESCE((SELECT MAX(id) FROM advisory_record),0),
+                   COALESCE((SELECT MAX(id) FROM advisory_retired),0))+1
+    """).fetchone()[0]
+
+
 def for_event(conn, event_id):
     found = rows(conn, 'SELECT * FROM advisory_record WHERE event_id=?', (event_id,))
     return found[0] if found else None
@@ -110,14 +118,14 @@ QUEUE_LABELS={'all':'All statuses','draft':'Draft','chief':'Awaiting Division Ch
               'cancelled':'Cancelled','delivery_failures':'Distribution needs attention'}
 
 
-def list_visible(conn, user, *, before=0, unit_id=0, limit=30, status='all', month='', audience='all'):
+def list_visible(conn, user, *, before=0, unit_id=0, limit=30, status='all', month='', audience='all', archived=False):
     user = permissions.actor(conn,user)
     if status not in QUEUE_LABELS or audience not in ('all','internal','external','both'):
         raise ValueError('Choose a valid status and audience filter.')
     if month and not re.fullmatch(r'[0-9]{4}-(0[1-9]|1[0-2])',month):raise ValueError('Choose a month in YYYY-MM format.')
     # Every signed-in account sees every advisory (owner decision, Dec 1, 2026); actions keep their own checks.
     params = {'before':max(0,before),'unit':unit_id,'limit':min(max(1,limit),100)+1,
-              'status':status,'month':month,'audience':audience}
+              'status':status,'month':month,'audience':audience,'archived':int(archived)}
     limit=params['limit']-1
     stage="CASE WHEN d.status='in_review' THEN d.review_class ELSE d.status END"
     failure="""EXISTS(SELECT 1 FROM advisory_delivery delivery JOIN document_job job ON job.id=delivery.job_id
@@ -129,11 +137,11 @@ def list_visible(conn, user, *, before=0, unit_id=0, limit=30, status='all', mon
     where = f"""FROM advisory_record a JOIN document d ON d.id=a.document_id
         LEFT JOIN advisory_revision revision ON revision.id=a.current_revision
         LEFT JOIN event e ON e.id=a.event_id JOIN org_unit u ON u.id=a.unit_id
-        WHERE (:unit=0 OR a.unit_id=:unit)
+        WHERE (a.register_archived_at IS NOT NULL)=:archived AND (:unit=0 OR a.unit_id=:unit)
         AND (:audience='all' OR {AUDIENCE_SQL}=:audience)
         AND (:month='' OR substr(COALESCE((SELECT issued_at FROM advisory_issue WHERE advisory_id=a.id ORDER BY id DESC LIMIT 1),a.reservation_date),1,7)=:month)"""
     selected=f" AND (:status='all' OR (:status='delivery_failures' AND {failure}) OR {stage}=:status)"
-    found = rows(conn, f"""SELECT a.id,a.number,a.unit_id,d.subject,d.status,e.event_token,u.name AS division,
+    found = rows(conn, f"""SELECT a.id,a.number,a.unit_id,a.document_id,a.initiator_id,d.subject,d.status,e.event_token,u.name AS division,
         {stage} AS stage,{AUDIENCE_SQL} AS audience,a.kind,e.title AS activity_title,{failure} AS delivery_attention
         """ + where + selected + ' AND (:before=0 OR a.id<:before) ORDER BY a.id DESC LIMIT :limit', params)
     total = conn.execute('SELECT COUNT(*) ' + where + selected, params).fetchone()[0]
@@ -285,8 +293,8 @@ def save_draft(conn, user, event_token, fields, *, unit_id, audience, external, 
                 conn.execute("UPDATE document SET visibility='restricted',policy_json=? WHERE id=?",
                              (encoded({'workflow':'advisory_draft'}),doc['id']))
                 conn.execute('INSERT INTO document_access VALUES (?,?,?)',(doc['id'],user['id'],'advisory_initiator'))
-                aid = conn.execute('''INSERT INTO advisory_record(document_id,event_id,number,reservation_date,initiator_id,unit_id,created_at)
-                    VALUES (?,?,?,?,?,?,?)''',(doc['id'],ev['id'],legacy['number'],legacy['seq_date'],user['id'],unit_id,now)).lastrowid
+                aid = conn.execute('''INSERT INTO advisory_record(id,document_id,event_id,number,reservation_date,initiator_id,unit_id,created_at)
+                    VALUES (?,?,?,?,?,?,?,?)''',(next_record_id(conn),doc['id'],ev['id'],legacy['number'],legacy['seq_date'],user['id'],unit_id,now)).lastrowid
                 for fmt,data in frozen.items():
                     conn.execute('INSERT INTO advisory_existing_public VALUES (?,?,?,?,?)',(aid,fmt,data,digest(data),now))
                 record = for_event(conn,ev['id'])

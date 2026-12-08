@@ -117,3 +117,31 @@ def test_a_hidden_private_draft_shows_a_page_to_browsers_and_plain_text_to_scrip
     assert page.status_code==404 and page.headers['content-type'].startswith('text/html')
     assert 'not available to you' in page.text and 'href="/advisories"' in page.text
     assert 'Document not found or unavailable to you.' in page.text
+
+
+def test_archive_restore_and_delete_individual_advisory(draft_route, manager, viewer, admin, monkeypatch):
+    import backups
+    c, user, unit, ev, url = draft_route
+    saved = manager.post(url, data=form(manager.get(url), unit), follow_redirects=False)
+    detail = saved.headers['location']
+    record = aw.for_event(c, ev['id'])
+    action = f"/advisories/{record['id']}/register-action"
+    payload = {'document_id': record['document_id'], 'action': 'archive'}
+    assert viewer.post(action, data=payload).status_code == 404
+    assert manager.post(action, data=payload).status_code == 200
+    assert detail not in manager.get('/advisories').text
+    assert detail in manager.get('/advisories?archived=1').text
+    assert manager.post(action, data={**payload, 'action': 'restore'}).status_code == 200
+    assert detail in manager.get('/advisories').text
+    delete = {**payload, 'action': 'delete'}
+    assert manager.post(action, data={**delete, 'confirm': '1'}).status_code == 404
+    assert admin.post(action, data=delete).status_code == 422
+    def failed_backup(*args, **kwargs):
+        raise OSError('backup unavailable')
+
+    monkeypatch.setattr(backups, 'make_backup', failed_backup)
+    assert admin.post(action, data={**delete, 'confirm': '1'}).status_code == 409
+    assert admin.get(detail).status_code == 200
+    monkeypatch.setattr(backups, 'make_backup', lambda *args, **kwargs: {'name': 'test'})
+    assert admin.post(action, data={**delete, 'confirm': '1'}).status_code == 200
+    assert admin.get(detail).status_code == 404

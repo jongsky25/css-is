@@ -5826,3 +5826,11 @@ floor browser tests passed in the isolated workspace. The three full-screen
 cases also passed after strengthening the coverage and zoom-out assertions.
 WebKit could not launch because system libraries were missing. Physical phone
 review and production deployment are pending.
+
+## Individual advisory management — December 8, 2026
+
+Branch `feat/advisory-archive-delete` adds reversible register archiving for creators
+and Super Administrators, and confirmed, backed-up deletion of one advisory for
+Super Administrators. Archiving affects the register only. All 150 isolated advisory
+tests passed, including the existing browser suites. The deletion route regression
+also passed after adding the failed-backup case. Next step is review before release.

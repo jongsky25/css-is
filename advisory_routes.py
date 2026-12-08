@@ -17,6 +17,8 @@ import advisory_new as new_flow
 import advisory_purge
 import auth
 import backups
+from documents_storage import event, transaction
+import tzutil as tz
 import documents
 import documents_permissions as permissions
 import storage as st
@@ -81,19 +83,64 @@ def make_router(templates, get_conn, base_url, db_path=None):
             'history':workflow.history(conn,user,record['id'])[:10] if record else []},status_code=status)
 
     @router.get('/advisories',response_class=HTMLResponse)
-    def register(request:Request,before:int=0,division:int=0,status:str="all",month:str="",audience:str="all"):
+    def register(request:Request,before:int=0,division:int=0,status:str="all",month:str="",audience:str="all",archived:bool=False):
         conn=get_conn()
         try:
             user=actor(request,conn)
-            listing=workflow.list_visible(conn,user,before=max(0,before),unit_id=max(0,division),status=status,month=month,audience=audience)
-            filters={'division':division,'status':status,'month':month,'audience':audience}
+            listing=workflow.list_visible(conn,user,before=max(0,before),unit_id=max(0,division),status=status,month=month,audience=audience,archived=archived)
+            filters={'division':division,'status':status,'month':month,'audience':audience,'archived':int(archived)}
             links={key:'/advisories?'+urlencode({**filters,'status':key}) for key in workflow.QUEUE_LABELS}
             return templates.TemplateResponse(request,'advisory_register.html',{
-                **listing,'divisions':workflow.divisions(conn),**filters,'filter_query':urlencode(filters),'queue_links':links,'available':workflow.available(conn),
+                **listing,'actor_id':user['id'],'super_admin':auth.is_super_admin(user),'divisions':workflow.divisions(conn),**filters,'filter_query':urlencode(filters),'queue_links':links,'available':workflow.available(conn),
                 'trial_count':advisory_purge.preview(conn)['total'] if auth.is_super_admin(user) else 0})
         except ValueError as error:
             return failure(error,request)
         finally: conn.close()
+
+    @router.post('/advisories/{advisory_id}/register-action')
+    async def register_action(request: Request, advisory_id: int):
+        data = await request.form()
+        conn = get_conn()
+        try:
+            user = actor(request, conn)
+            action = data.get('action')
+            document_id = int(data.get('document_id') or 0)
+            if not workflow.available(conn):
+                raise documents.Conflict('Advisory changes are currently unavailable.')
+            if action == 'delete':
+                require_super(request, conn)
+                if data.get('confirm') != '1':
+                    raise ValueError('Confirm permanent deletion first.')
+                if not conn.execute('SELECT 1 FROM advisory_record WHERE id=? AND document_id=?',
+                                    (advisory_id, document_id)).fetchone():
+                    raise permissions.Denied('Advisory no longer available.')
+                if db_path is None:
+                    raise documents.Conflict('A database backup is required before deletion.')
+                try:
+                    backup = backups.make_backup(db_path(), kind='manual')
+                except Exception:
+                    raise documents.Conflict('The backup failed. The advisory was kept.')
+                advisory_purge.purge(conn, user, target=(advisory_id, document_id),
+                                     reason=f"Deleted from the register; backup {backup['name']}")
+            elif action in ('archive', 'restore'):
+                with transaction(conn):
+                    record = workflow.get_readable(conn, user, advisory_id)
+                    if (record['document_id'] != document_id or
+                            (record['initiator_id'] != user['id'] and not auth.is_super_admin(user))):
+                        raise permissions.Denied('Advisory management unavailable.')
+                    archive = action == 'archive'
+                    if bool(record['register_archived_at']) != archive:
+                        conn.execute('UPDATE advisory_record SET register_archived_at=? WHERE id=?',
+                                     (tz.now_iso() if archive else None, advisory_id))
+                        event(conn, document_id, user, 'advisory_archived' if archive else 'advisory_restored', {})
+            else:
+                raise ValueError('Unknown advisory action.')
+            return RedirectResponse('/advisories?archived=1' if data.get('archived') == '1' else '/advisories',
+                                    status_code=303)
+        except ValueError as error:
+            return failure(error, request)
+        finally:
+            conn.close()
 
     # ---- New advisory flow (Google Slides) ----
 
