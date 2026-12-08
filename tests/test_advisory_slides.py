@@ -204,3 +204,45 @@ def test_version_returns_the_relay_version():
     assert slides.version(FILE_ID, call=FakeCall({"id": FILE_ID, "version": "7"})).value == "7"
     assert slides.version(FILE_ID, call=FakeCall({"id": FILE_ID})).error == "unconfirmed"
     assert slides.version(FILE_ID, call=FakeCall(ok=False, error="unreachable")).error == "unreachable"
+
+
+# ---- one-time UNA logo for the master (apps_script/advisory_una_logo.gs) ----
+
+@pytest.fixture(scope="module")
+def una():
+    if shutil.which("node") is None:
+        pytest.skip("node is not installed")
+    result = subprocess.run(["node", "tests/js/una_logo_harness.js"], capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)
+
+
+def test_una_letterhead_is_redrawn_on_every_design_in_its_colours(una):
+    assert una["first"] == ["Slide 1 (white letterhead): UNA logo, divider and office name added.",
+                            "Slide 2 (cream letterhead): UNA logo, divider and office name added.",
+                            "Slide 3 (dark letterhead): UNA logo, divider and office name added.",
+                            "Slide 4: same design as slide 1, so it has the logo too."]
+    for key, background, ink, logo_png in (("white", "#FFFFFF", "#103737", "colour-png"),
+                                           ("cream", "#ECE8E2", "#103737", "colour-png"),
+                                           ("dark", "#0E3636", "#FFFFFF", "white-png")):
+        picture, cover, logo, divider, name = una[key]
+        assert picture["kind"] == "picture" and cover["fill"] == background and not cover["border"]
+        assert cover["left"] > 163 and cover["top"] + cover["height"] < 105
+        assert logo["blob"] == logo_png and logo["left"] > 163
+        margin = logo["height"] * 6 / 500                                 # the picture's own margin
+        assert abs(logo["top"] + margin - 23.8) < 0.1 and abs(logo["top"] + logo["height"] - margin - 85.7) < 0.1
+        assert abs(logo["width"] / logo["height"] - 700 / 302) < 0.01
+        assert logo["left"] + logo["width"] < divider["left"] < name["left"] and name["left"] + name["width"] <= 595
+        assert name["colour"] == ink and name["text"].split("\n") == [
+            "Department of Health", "Bureau of Local Health", "Systems Development"]
+        assert name["bold"] == [["all", False], ["Department of Health", True]]
+
+
+def test_running_again_redraws_instead_of_stacking(una):
+    assert una["second"][0] == "Slide 1 (white letterhead): UNA logo, divider and office name redrawn."
+    assert len(una["white"]) == 5 and una["removed"] == 4
+
+
+def test_una_logos_are_real_pngs(una):
+    assert (una["pngHead"], una["pngW"], una["pngH"]) == ("PNG", 700, 302)
+    assert (una["whiteHead"], una["whiteW"]) == ("PNG", 700)

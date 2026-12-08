@@ -1,3 +1,30 @@
+## UNA logo for Google Slides advisories: candidate 11.03 — December 8, 2026
+
+10.94 (released Dec 7: PR #694 merged as fd8b1d3, deploy run 47855952679 succeeded, live sign-in
+page showed 10.94) put the UNA logo only on the generated advisory picture (`advisory.py`). The owner's
+test advisory 2026-1208-001, made from the Google Slides master (`TPL_advisory`), had no UNA logo: that
+master lives in the office mailbox's Drive and is not reachable from the owner's Drive connector.
+First version of `addUnaLogoToMaster()` (looking for logo pictures on the slides) skipped all 4 master
+slides: the owner's `describeAdvisoryMaster` readout showed each design is one full-page picture in the
+slide's layout. Second version redrew the letterhead on slide 1's layout only (slides 1 and 4); the
+owner said every design must have the logo and that the UNA logo sat too high next to the two logos.
+Third version (current): screenshots of all designs show the same letterhead geometry measured from the
+band below it; the slide 1 result showed the logo 3.8 pt above the seal's centre, so positions moved
+down (cover 0-103 pt). The owner then pointed to the UNA Visual Identity "Logo System" slide: UNA is as
+tall as the Bagong Pilipinas logo, tops and bottoms in line. Logo now 146.9 x 63.4 pt at (174, 23), so its
+artwork spans 23.8-85.7 like the two logos; divider at 332 pt, office name box from 338 pt. Designs: slide 1 white (#FFFFFF, ink #103737,
+divider black), slide 2 cream (#ECE8E2, ink and divider #103737), slide 3 dark (#0E3636, white ink,
+divider and reversed logo); slide 4 shares slide 1's layout. A rerun removes the earlier drawing first.
+The logo asset was rebuilt with solid fills (the first cut was slightly see-through, which washed out
+on cream and dark). Checked with mock-ups on the owner's screenshots. Verification: Node harness
+`tests/js/una_logo_harness.js`, 3 tests in `tests/test_advisory_slides.py`; slides and advisory
+suites passed. Owner ran the final script on Dec 8 (log: slide 1 redrawn, slides 2 and 3 added, slide 4 shares slide 1)
+and confirmed it done. The app's generated advisory picture (`advisory.py`) now follows the same rule:
+UNA as tall as Bagong Pilipinas (artwork y 46-196 design units), divider at 756, office name from 790.
+Owner asked to merge once CI passes. While its CI ran, 10.98-11.00 (faster merge-to-live steps) were released
+from another branch, so this release was renumbered 11.01 when main was merged in; 11.01-11.02 were then released from
+other branches during its CI, so it was renumbered again to 11.03.
+
 ## Faster merge-to-live, step 4 of 4: session schema template — candidate 11.01, December 8, 2026
 
 Step 2 (10.99) deploy run 47987918876 took 5.4 min. Step 3 (11.00, PR #702) PR CI took 14.6 min and merged
