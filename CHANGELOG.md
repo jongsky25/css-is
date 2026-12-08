@@ -1,3 +1,8 @@
+## 10.99 — December 8, 2026
+
+- Ask for a named activity’s survey response count or satisfaction score, including by organizing unit.
+- Choose between activities with the same title and ask a follow-up about the selected activity.
+
 ## 10.98 — December 8, 2026
 
 - An approved update goes live about an hour sooner, because checks it already passed are not repeated.
