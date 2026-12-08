@@ -18,8 +18,10 @@ divider and reversed logo); slide 4 shares slide 1's layout. A rerun removes the
 The logo asset was rebuilt with solid fills (the first cut was slightly see-through, which washed out
 on cream and dark). Checked with mock-ups on the owner's screenshots. Verification: Node harness
 `tests/js/una_logo_harness.js`, 3 tests in `tests/test_advisory_slides.py`; slides and advisory
-suites passed. Next: owner replaces the script file, runs `addUnaLogoToMaster`, checks all slides of
-the master and makes a new test advisory; release 10.98 on owner instruction.
+suites passed. Owner ran the final script on Dec 8 (log: slide 1 redrawn, slides 2 and 3 added, slide 4 shares slide 1)
+and confirmed it done. The app's generated advisory picture (`advisory.py`) now follows the same rule:
+UNA as tall as Bagong Pilipinas (artwork y 46-196 design units), divider at 756, office name from 790.
+Owner asked to merge 10.98 once CI passes.
 
 ## Empty Appendix B explanation broke Appendix A and B: relay fix, candidate 10.95 — December 7, 2026
 
