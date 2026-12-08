@@ -21,7 +21,7 @@
   mask-image:linear-gradient(#000 81%,transparent);
   opacity:calc(.82 * var(--twilight,0)); mix-blend-mode:hard-light;
 }
-.beach-sea canvas { z-index:1; image-rendering:pixelated; }
+.beach-sea .beach-sky { z-index:1; image-rendering:pixelated; }
 .of-world:not(.map-mode) .beach-sea { display:none; }
 .map-mode .beach-frame { background:#14c7ba; }
 .map-mode .beach-frame .of-map { background:none; }
@@ -31,10 +31,26 @@
 }
 .map-mode .beach-shade { position:absolute; inset:0; pointer-events:none; z-index:200;
   background:linear-gradient(rgb(16 24 65 / var(--night)),rgb(17 26 58 / var(--night))),linear-gradient(to var(--sun-side),rgb(255 145 70 / var(--gold)),transparent); }
-.map-mode .beach-surf { position:absolute; inset:0; pointer-events:none; background:var(--terrain) center / 100% 100%;
-  clip-path:polygon(8% 11%,15% 13%,30% 19%,40% 22%,46% 19%,54% 22%,62% 18%,72% 16%,79% 13%,79% 17%,73% 21%,62% 25%,54% 30%,46% 26%,40% 29%,30% 26%,15% 19%,8% 16%);
-  animation:beach-wash 4.8s ease-in-out infinite alternate; }
-@keyframes beach-wash { from {transform:translateY(-.25%);opacity:.25} to {transform:translateY(.65%);opacity:.95} }
+.map-mode .beach-sea .beach-swells {
+  inset:50% 0 auto; height:50%; image-rendering:pixelated;
+  mask-image:linear-gradient(#000 62%,transparent);
+  filter:brightness(calc(1 - .70 * var(--darkness,0))) saturate(calc(1 - .48 * var(--twilight,0)));
+}
+.map-mode .beach-sea::after { z-index:1; }
+.map-mode .beach-sea .beach-sky { z-index:2; }
+.beach-surf { display:none; }
+.map-mode .beach-surf {
+  display:block; position:absolute; pointer-events:none; top:0; left:0; width:100%; height:auto;
+  image-rendering:pixelated;
+}
+.map-mode .of-mate[data-afloat]::before {
+  content:""; position:absolute; pointer-events:none; left:50%; top:68%; width:116%; height:56%;
+  transform-origin:100% 50%; transform:translate(-100%,-50%) rotate(var(--wake-angle,0rad));
+  background:linear-gradient(90deg,transparent,#c6fdfa88 48%,#ebfffcda);
+  clip-path:polygon(0 0,60% 29%,98% 47%,100% 52%,60% 72%,4% 100%,41% 74%,84% 51%,42% 25%);
+  opacity:0; transition:opacity .55s;
+}
+.map-mode .of-mate[data-paddling]::before { opacity:.9; }
 .map-mode .of-scene-leave .beach-landmark { left:var(--beach-x);top:var(--beach-y);height:var(--hit-h,9%);width:var(--hit-w,10%);min-width:44px;min-height:44px;
   transform:translate(-50%,-50%);z-index:201; border-radius:40%; }
 .beach-landmark span { position:absolute;right:0;bottom:0;border-radius:50%;background:#164c49df;color:white;font:700 13px/18px sans-serif;width:18px;text-align:center; }
@@ -90,7 +106,7 @@
 @keyframes beach-stroke { to { transform:translateY(2px) rotate(-9deg); } }
 .map-mode .beach-frame .of-map:has([data-using="treehouse"])::after { content:""; position:absolute; inset:0; pointer-events:none; z-index:100;
   background:var(--terrain) center / 100% 100%; clip-path:polygon(83% 23%,90% 27%,99% 24%,99% 26%,90% 30%,83% 25%); }
-@media (prefers-reduced-motion:reduce) { .map-mode .beach-surf { animation:none; } }
+
 .beach-landmark .beach-exit { width:max-content; padding:2px 6px; border-radius:5px; }
 #of-viewer:has(.of-world[data-scene="leave"]) .of-controls {
   top:max(calc(env(safe-area-inset-top) + 6px),calc(var(--floor-top,0px) - 48px));
@@ -102,3 +118,12 @@
 .map-mode .of-map:has(.me[data-afloat][data-item="kayak"]) .beach-exit {
   position:static; display:block; margin:auto;
 }
+.beach-land { display:none; }
+.map-mode .of-mate[data-afloat][data-offshore]:not(:focus-visible) .of-name { display:none; }
+#of-stage .of-scene-leave { position:relative; }
+#of-stage .of-scene-leave:has(.me[data-afloat][data-item="kayak"]) .beach-land {
+  display:block; position:absolute; z-index:2; right:max(10px,env(safe-area-inset-right));
+  bottom:max(10px,env(safe-area-inset-bottom)); min-height:44px; padding:.4rem .8rem;
+  border:1px solid #c5e2d7; border-radius:.6rem; background:#164c49; color:white; font:inherit; font-weight:700;
+}
+#of-stage .of-map:has(.me[data-afloat][data-item="kayak"]) .beach-landmark[data-item="kayak"] { display:none; }

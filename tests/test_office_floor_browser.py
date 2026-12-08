@@ -850,6 +850,13 @@ def test_beach_landmarks_in_mobile_fullscreen(office_server):
                 assert own.get_attribute("style") == before  # Sky taps leave the kayak in place.
                 sea.tap(position={"x":box["width"]*.5, "y":box["height"]*.7})
                 assert float(own.evaluate("el => el.style.getPropertyValue('--y').slice(0,-1)")) < 0
+                sea.tap(position={"x":box["width"]*.62, "y":box["height"]*.56})
+                far_width = hull.bounding_box()["width"]
+                floor = beach.locator(".of-map")
+                land = floor.bounding_box()
+                floor.tap(position={"x":land["width"]*.53, "y":land["height"]*.19})
+                assert hull.bounding_box()["width"] > 3 * far_width
+                expect(own).to_have_attribute("data-using", "kayak")
             page.wait_for_timeout(300)
             beach.get_by_role("button", name=leave, exact=True).tap()
             expect(own).not_to_have_attribute("data-item", item)
@@ -862,7 +869,7 @@ def test_beach_landmarks_in_mobile_fullscreen(office_server):
             night, gold = beach.evaluate("""el => ['--night','--gold'].map(
                 prop => Number(el.style.getPropertyValue(prop)))""")
             expect(beach.locator(".beach-sea")).to_have_attribute("data-sky-body", "moon" if phase == "night" else "sun")
-            assert beach.locator("canvas").evaluate("""c => {
+            assert beach.locator(".beach-sky").evaluate("""c => {
                 const pixels = c.getContext('2d').getImageData(0,0,c.width,c.height/2).data;
                 return pixels.some((v,i) => i%4 === 3 && v > 200);
             }""")

@@ -60,7 +60,11 @@
     const actor = actors.get(el);
     actor.position = point;
     if (el.hasAttribute("data-afloat")) {
-      el.style.setProperty("--kayak-scale", Math.max(.62, Math.min(1, 1 + point.y / 72)));
+      // Project the whole seated sprite from the bay horizon (y ≈ -32)
+      // to the surf at the launch. These are map coordinates, independent of zoom.
+      const depth = Math.max(0, Math.min(1, (point.y + 32) / 53));
+      el.style.setProperty("--kayak-scale", .20 + .97 * depth);
+      el.toggleAttribute("data-offshore", depth < .4);
       if (el.classList.contains("me")) {
         const map = el.closest(".of-map");
         map.style.setProperty("--kayak-x", point.x + "%");
@@ -272,6 +276,8 @@
     cancelAnimationFrame(actor.frame);
     const start = actor.position;
     el.toggleAttribute("data-paddle-left", target.x < start.x);
+    const heading = Math.atan2((target.y-start.y)*.75, target.x-start.x);
+    el.style.setProperty("--wake-angle", heading + "rad");
     const duration = still() ? 0 : distance(start,target) * 140;
     el.toggleAttribute("data-paddling", duration > 0);
     const began = performance.now();
@@ -583,6 +589,9 @@
 
   const beachCompanion = room.querySelector(".of-scene-leave .me");
   if (beachCompanion) {
+    room.querySelector(".beach-land")?.addEventListener("click", () => {
+      if (beachCompanion.dataset.item === "kayak") beachAction(room.querySelector('.beach-landmark[data-item="kayak"]'));
+    });
     const exitLabels = {kayak:"Return to shore", treehouse:"Climb down", "umbrella-mat":"Get up"};
     const landmarks = room.querySelectorAll(".beach-landmark");
     for (const button of landmarks) button.dataset.enterLabel = button.title;
@@ -639,8 +648,8 @@
     const point = {x:100*(e.clientX-box.left)/box.width, y:100*(e.clientY-box.top)/box.height};
     // Only the lower half of the panorama is water. Leave room for the hull
     // below the horizon and preserve the original reef boundaries on the map.
-    const bay = sea && e.clientY > sea.getBoundingClientRect().top + sea.clientHeight * .62;
-    const reef = !sea && point.x >= 21 && point.x <= 74 && point.y >= 0 && point.y <= 15;
+    const bay = sea && e.clientY > sea.getBoundingClientRect().top + sea.clientHeight * .545;
+    const reef = !sea && point.x >= 21 && point.x <= 74 && point.y >= 0 && point.y <= 20;
     if (el.dataset.using === "kayak" && (bay || reef)) {
       point.x = Math.min(94, Math.max(6, point.x));
       paddle(el,point);

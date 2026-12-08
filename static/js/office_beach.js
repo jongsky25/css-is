@@ -5,7 +5,7 @@
   if (!scene) return;
   const sea = scene.querySelector(".beach-sea");
   const camera = sea.closest(".of-camera");
-  const canvas = sea.querySelector("canvas");
+  const canvas = sea.querySelector(".beach-sky");
   const ctx = canvas.getContext("2d");
   const clamp = n => Math.max(0, Math.min(1, n));
   let elevation, angle, darkness, twilight;
