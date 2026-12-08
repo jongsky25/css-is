@@ -731,9 +731,8 @@ def test_scheduled_break_and_hybrid_meeting_update_both_floors(office_server, ap
                     "data-assigned", "Scheduled together · Hybrid planning")
             pages[0].locator(".of-gym-door").click()
             expect(pages[0].locator("#of-pending")).to_be_visible()
-            link = pages[0].get_by_role("link", name="Request wellness break")
-            expect(link).to_have_attribute("href", "/wellness/apply")
-            pages[0].locator("#of-wellness button").click()
+            expect(pages[0].get_by_role("button", name="Request wellness break")).to_be_visible()
+            pages[0].get_by_role("button", name="Close panel").click()
             conn.execute("UPDATE wellness_claim SET status='approved' WHERE id=?", (claim,))
             conn.commit()
             for page in pages:
@@ -748,3 +747,50 @@ def test_scheduled_break_and_hybrid_meeting_update_both_floors(office_server, ap
             browser.close()
     finally:
         conn.close()
+
+
+def test_office_furniture_submissions_stay_on_floor(office_server):
+    from datetime import timedelta
+    from playwright.sync_api import sync_playwright, expect
+    import tzutil as tz
+
+    origin, cookies, _ = office_server
+    day = tz.today_local() + timedelta(days=1)
+    while day.weekday() > 4:
+        day += timedelta(days=1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844})
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page()
+        page.goto(origin + "/office")
+        page.locator('#of-tabs [data-scene="office"]').click()
+        panel = page.locator(".of-action-panel")
+        status = panel.get_by_role("status")
+        page.locator(".of-tv-control").click()
+        expect(panel.locator("#of-week button")).to_have_count(7)
+        panel.get_by_role("button", name="Next week").click()
+        panel.locator("summary").click()
+        panel.get_by_label("Activity title").fill("Office planning session")
+        panel.get_by_label("Start time", exact=True).filter(visible=True).fill("10:00")
+        panel.get_by_label("End time", exact=True).filter(visible=True).fill("11:00")
+        panel.get_by_role("button", name="Save activity").click()
+        expect(status).to_contain_text("Added to the calendar")
+        expect(panel.locator("#of-agenda")).to_contain_text("Office planning session")
+        panel.get_by_role("button", name="Close panel").click()
+        page.locator(".of-meeting-now").click()
+        booking = panel.locator('[data-panel="booking"]')
+        booking.get_by_label("Date").fill(day.isoformat())
+        booking.get_by_label("Meeting title").fill("Office planning")
+        booking.get_by_role("button", name="Request conference room").click()
+        expect(status).to_contain_text("sent for approval")
+        panel.get_by_role("button", name="Close panel").click()
+        page.locator(".of-gym-door").click()
+        gym = panel.locator('[data-panel="wellness"]')
+        expect(gym.locator('[name="break_date"] option').first).to_be_attached()
+        gym.get_by_label("Date").select_option(index=1)
+        gym.get_by_role("button", name="Request wellness break").click()
+        expect(status).to_contain_text("Break requested")
+        expect(page).to_have_url(origin + "/office")
+        browser.close()

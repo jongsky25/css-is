@@ -18,10 +18,20 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "11.04"
+APP_VERSION = "11.05"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
+    {
+        "version": "11.05",
+        "date": "December 8, 2026",
+        "summary": "Request a room, plan a wellness break and check the calendar from Office.",
+        "changes": [
+            "Tap the conference table to choose a time and request the room inside Office.",
+            "Tap the exercise equipment to choose a wellness activity and request a break.",
+            "Open the TV calendar to browse the week and schedule an activity.",
+        ],
+    },
     {
         "version": "11.04",
         "date": "December 8, 2026",

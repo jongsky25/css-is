@@ -4,7 +4,7 @@
 {% from "_office_scenery.html" import scenery, outdoor_item, cafe_laptop %}
 {% from "_office_pose.html" import equipment %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=work-zones-2"><script src="/static/js/office_terrain.js?v=work-zones-2" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=gadget-1" defer></script><script src="/static/js/office_floor.js?v=work-zones-2" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=office-actions-1"><script src="/static/js/office_terrain.js?v=work-zones-2" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=gadget-1" defer></script><script src="/static/js/office_floor.js?v=office-actions-1" defer></script><script src="/static/js/office_actions.js?v=1" defer></script>{% endblock %}
 {% macro mate(p, scene, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if p.id in equipped %} christmas-outfit{% endif %}{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
@@ -57,6 +57,7 @@
       <button type="button" class="of-item" data-item="{{ item }}" data-x="{{ x }}" data-y="{{ y }}" style="--approach-x:{{ x }}%;--approach-y:{{ y }}%" aria-label="{{ label }}" title="{{ label }}" {% if sc.key != home_scene %}disabled{% endif %}>{% if sc.key == "office" and item.startswith("computer") %}<span class="of-live-screen" aria-hidden="true"></span>{% elif sc.key in ("field","leave") %}{{ outdoor_item(sc.key,item) }}{% elif sc.key == "cafe" and item.startswith("computer") %}{{ cafe_laptop() }}{% else %}{{ item_labels[item][0] }}{% endif %}</button>
       {% endfor %}
       {% if sc.key == 'office' %}
+      <button type="button" class="of-tv-control" data-office-panel="calendar" aria-label="TV · Office calendar" title="Office calendar">▦</button>
       <div class="of-hunt-garland" aria-hidden="true"></div>
       <div class="of-meeting-table" aria-hidden="true">
         <i class="of-agenda of-agenda-near"></i><i class="of-agenda of-agenda-window"></i>
@@ -73,9 +74,8 @@
         <section class="of-zone of-zone-{{ key }}" aria-label="{{ label }}">
           <h3>{{ label }} <span data-count="{{ key }}">{{ sc.spots[key]|length }}</span></h3>
           {% if key == 'conference' %}
-          <a class="of-meeting-now" href="/rooms">{% if room %}<strong>In use</strong> · {{ room.title }}{% if room.until %} · until {{ room.until }}{% endif %}{% else %}Room unbooked{% endif %}</a>
+          <button type="button" class="of-meeting-now" data-office-panel="booking" aria-label="Book the conference room">{% if room %}<strong>In use</strong> · {{ room.title }}{% if room.until %} · until {{ room.until }}{% endif %}{% else %}Room unbooked{% endif %}</button>
           {% elif key == 'gym' %}
-          <div class="of-gym-floor" aria-hidden="true"><i></i><i></i></div>
           <button type="button" class="of-gym-door" data-wellness>Wellness gym</button>
           {% endif %}
           <div class="of-spot" data-spot="{{ key }}">
@@ -92,23 +92,17 @@
       {% endif %}
       </div></div>
       <nav class="of-setting-actions" aria-label="{{ sc.label }} actions">
-        {% if sc.key == 'office' %}<a href="/rooms">Conference room bookings</a>
+        {% if sc.key == 'office' %}<a href="/rooms" data-office-panel="booking">Conference room bookings</a>
         <button type="button" id="of-join" hidden>Join current meeting</button>{% endif %}
         {% if sc.key == 'leave' %}<a href="/work-arrangement">My work arrangement</a>{% endif %}
-        <a href="/calendar">Calendar</a>
+        <a href="/calendar" data-office-panel="calendar">Calendar</a>
         {% if sc.key == home_scene and sc.key in ('cafe','field') %}<button type="button" data-wellness>Wellness break</button>{% endif %}
       </nav>
     </section>
     {% endfor %}
   </div>
 
-  <dialog class="of-card" id="of-wellness" aria-labelledby="of-wellness-title">
-    <form method="dialog" class="of-wellness-close"><button aria-label="Close">✕</button></form>
-    <h2 id="of-wellness-title">Wellness break</h2>
-    <p id="of-pending" hidden>Your break request is pending approval.</p>
-    <a class="btn" href="/wellness/apply">Request wellness break</a>
-    <a class="btn ghost" href="/wellness">My breaks</a>
-  </dialog>
+  {% include "_office_actions.html" %}
   <dialog class="of-card" id="of-card" aria-labelledby="of-card-name">
     <form method="dialog" class="of-card-close"><button type="submit" aria-label="Close">✕</button></form>
     <p class="of-card-name" id="of-card-name"></p>

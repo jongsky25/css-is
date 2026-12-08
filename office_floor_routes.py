@@ -94,7 +94,7 @@ def make_router(templates, get_conn):
         finally:
             conn.close()
         return templates.TemplateResponse(request, "office_floor.html", {
-            "floor_context": context, "parols": of.PAROLS, "collected": collected, "equipped": equipped,
+            "office_today": tz.today_local().isoformat(), "floor_context": context, "parols": of.PAROLS, "collected": collected, "equipped": equipped,
             "nav_active": "office", "people": people, "scenes": of.scenes(people),
             "items": of.ITEMS, "item_labels": of.ITEM_LABELS,
             "home_scene": of.assigned_scene(statuses.get(uid)), "room": extras["room"], "spot_labels": of.SPOT_LABELS, "move_spots": of.MOVE_SPOTS,
