@@ -1037,3 +1037,59 @@ def test_beach_bbq_diner_has_clear_space_in_a_crowd(office_server, monkeypatch, 
         expect(diner).not_to_have_attribute("data-item", "bbq")
         expect(diner.locator(".beach-skewer")).to_be_hidden()
         browser.close()
+
+
+def test_beach_skin_light_and_dolphins_on_mobile(office_server, monkeypatch, tmp_path):
+    from io import BytesIO
+    from PIL import Image, ImageStat
+    from playwright.sync_api import expect, sync_playwright
+
+    origin, cookies, (ana, _) = office_server
+    monkeypatch.setattr(of, "equipped_players", lambda conn: [ana])
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(**pw.devices["iPhone 13"], reduced_motion="reduce",
+                                      timezone_id="America/New_York")
+        context.add_cookies([cookies[0]])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        for phase, utc in (("day", "04"), ("night", "14")):
+            page.clock.set_fixed_time(f"2026-12-08T{utc}:00:00Z")
+            page.goto(origin + "/office")
+            page.locator("#of-expand").tap()
+            page.get_by_role("button", name="Fit floor", exact=True).tap()
+            scene = page.locator(".of-scene-leave")
+            wearer = scene.locator(".christmas-outfit.me")
+            expect(wearer).to_be_visible()
+            assert wearer.evaluate("el => +getComputedStyle(el,'::after').opacity") == (phase == "night")
+            canvas = scene.locator(".beach-dolphins")
+            # Both dolphins should show their pale undersides even with motion reduced.
+            page.wait_for_function("""el => {
+                const {data} = el.getContext('2d').getImageData(0,0,el.width,el.height);
+                const bellies = [0,0];
+                for (let i=0; i<data.length; i+=4) {
+                    if (data[i]===220 && data[i+1]===237 && data[i+2]===223) {
+                        const x = (i/4) % el.width;
+                        bellies[Number(x >= el.width/2)]++;
+                    }
+                }
+                return bellies.every(count => count > 25);
+            }""", arg=canvas.element_handle())
+            page.screenshot(path=tmp_path / f"beach-{phase}.png", scale="css")
+        # Sample the map just outside the body before and after a live unequip.
+        bounds = wearer.bounding_box()
+        clip = {"x":bounds["x"]-7, "y":bounds["y"]+bounds["height"]*.55, "width":5, "height":5}
+
+        def ground_light():
+            pixels = Image.open(BytesIO(page.screenshot(clip=clip, scale="css"))).convert("L")
+            return ImageStat.Stat(pixels).mean[0]
+
+        lit = ground_light()
+        page.locator(".of-mate.me").evaluate("""async () => {
+            const response = await fetch('/office/skin', {method:'POST', headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({equipped:false})});
+            if (!response.ok) throw Error('Could not remove skin');
+        }""")
+        expect(scene.locator(".of-mate.me")).not_to_have_class(re.compile("christmas-outfit"))
+        assert lit > ground_light() + 12
+        browser.close()

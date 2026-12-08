@@ -464,6 +464,15 @@ html:has(#of-viewer[open]) { overflow:hidden; }
   filter:drop-shadow(1px 0 0 #d8ffff) drop-shadow(-1px 0 0 #d8ffff)
          drop-shadow(0 0 2px #b6ffff) drop-shadow(0 0 3px #16d9ff);
 }
+/* The light travels with its wearer, including during a walk or an item pose. */
+.map-mode[data-time="night"] { --skin-light:1; }
+.map-mode .of-scene-leave { --skin-light:var(--darkness,0); }
+.map-mode .of-mate.christmas-outfit::after {
+  content:""; position:absolute; pointer-events:none; z-index:-1;
+  inset:-75% -115% -52%; opacity:var(--skin-light,0);
+  background:radial-gradient(ellipse at 50% 67%, #fffbc6d9 0%, #ffe89ca8 13%, #96ffef61 36%, transparent 64%),
+             radial-gradient(ellipse at 50% 48%, #c4ffffb3, #6ce8ff61 33%, transparent 67%);
+}
 .of-reward-preview { display:none; }
 .reward-unlocked .of-reward-preview {
   display:grid; place-items:center; position:relative; overflow:hidden;

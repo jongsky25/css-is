@@ -29,11 +29,16 @@
   background:var(--terrain) center / 100% 100%; opacity:1; z-index:-1;
   mask-image:linear-gradient(transparent,#000 5%);
 }
-.map-mode .beach-shade { position:absolute; inset:0; pointer-events:none; z-index:200;
+.map-mode .beach-shade { position:absolute; inset:0; pointer-events:none; z-index:200; mask-composite:intersect;
   background:linear-gradient(rgb(16 24 65 / var(--night)),rgb(17 26 58 / var(--night))),linear-gradient(to var(--sun-side),rgb(255 145 70 / var(--gold)),transparent); }
-.map-mode .beach-sea .beach-swells {
+.map-mode .beach-sea :is(.beach-swells,.beach-dolphins) {
   /* Carry the moving texture beneath the transparent top of the shore map. */
   inset:50% 0 auto; height:59%; image-rendering:pixelated;
+}
+.map-mode .beach-sea .beach-dolphins {
+  z-index:2; filter:brightness(calc(1 - .26 * var(--darkness,0)));
+}
+.map-mode .beach-sea .beach-swells {
   background:url("/static/img/beach-horizon.webp") center bottom / 100% 202% no-repeat;
   pointer-events:none;
   filter:brightness(calc(1 - .70 * var(--darkness,0))) saturate(calc(1 - .48 * var(--twilight,0)));
