@@ -16,7 +16,8 @@ window.officeFloorCamera = function (room, centerCamera) {
 
   function dimensions() {
     const width = camera.clientWidth, height = camera.clientHeight;
-    const ratio = map.matches(".beach-frame") ? 1 / .85 : 4 / 3;
+    const sea = map.querySelector(".beach-sea");
+    const ratio = sea ? 1 / (.75 + 1 / parseFloat(getComputedStyle(sea).aspectRatio)) : 4 / 3;
     const fit = Math.min(width, height * ratio);
     const fill = Math.max(width, height * ratio) / fit;
     return {width, height, fit, fill, ratio};

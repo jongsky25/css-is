@@ -4,14 +4,14 @@
 {% from "_office_scenery.html" import scenery, outdoor_item %}
 {% from "_office_pose.html" import equipment %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=gym-floor-2"><script src="/static/js/office_terrain.js?v=gym-floor-2" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=beach-2" defer></script><script src="/static/js/office_floor.js?v=beach-2" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=1"><script src="/static/js/office_beach.js?v=1" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=gym-floor-2"><script src="/static/js/office_terrain.js?v=gym-floor-2" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=horizon-1" defer></script><script src="/static/js/office_floor.js?v=water-1" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=water-1"><script src="/static/js/office_beach.js?v=water-1" defer></script><script src="/static/js/office_waves.js?v=1" defer></script>{% endblock %}
 {% macro mate(p, scene, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if p.id in equipped %} christmas-outfit{% endif %}{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
         data-state="{{ state }}" data-team="{{ p.team }}" data-home="{{ p.base_home }}" data-movable="{{ 1 if p.movable else 0 }}"
         data-status="{{ p.base_status }}{% if p.birthday %}{{ ' · ' if p.status }}Birthday today 🎂{% endif %}"
         aria-haspopup="dialog" aria-label="{{ p.name }}{% if p.id == me %} (you){% endif %}">
-  <span class="of-seat">{{ avatar(p.kind, p.stage, size=(56 if tile else 52), mood=p.mood, preferences=dict(p.preferences, office_skin=true)) }}{% if scene == "leave" %}<i class="beach-hat" aria-hidden="true"></i><i class="beach-boat" aria-hidden="true"></i>{% endif %}{{ equipment(p.kind,p.stage,scene) }}<i class="of-mug" aria-hidden="true"></i><i class="of-seat-back" aria-hidden="true"></i></span>
+  <span class="of-seat">{{ avatar(p.kind, p.stage, size=(56 if tile else 52), mood=p.mood, preferences=dict(p.preferences, office_skin=true)) }}{% if scene == "leave" %}<i class="beach-hat" aria-hidden="true"></i><i class="beach-boat" aria-hidden="true"></i><i class="beach-boat beach-rim" aria-hidden="true"></i><i class="beach-paddle" aria-hidden="true"></i>{% endif %}{{ equipment(p.kind,p.stage,scene) }}<i class="of-mug" aria-hidden="true"></i><i class="of-seat-back" aria-hidden="true"></i></span>
   <span class="of-name"><span>{{ p.name }}{% if p.id == me %} (you){% endif %}</span></span>
 </button>
 {% endmacro %}
@@ -44,10 +44,10 @@
     {% for sc in scenes %}
     <section class="of-scene of-scene-{{ sc.key }}" id="of-scene-{{ sc.key }}" data-scene="{{ sc.key }}" aria-label="{{ sc.label }}">
       <div class="of-camera" tabindex="0" aria-label="{{ sc.label }} map and people">
-      {% if sc.key == "leave" %}<div class="beach-frame"><div class="beach-sea" aria-hidden="true"></div>{% endif %}
+      {% if sc.key == "leave" %}<div class="beach-frame"><div class="beach-sea" role="img" aria-label="Manila bay horizon"><canvas class="beach-swells" aria-hidden="true" width="640" height="152"></canvas><canvas class="beach-sky" aria-hidden="true" width="720" height="342"></canvas></div>{% endif %}
       <div class="of-map">
       {{ scenery(sc.key) }}
-      {% if sc.key == "leave" %}<div class="beach-surf" aria-hidden="true"></div><dialog class="beach-menu"><form method="dialog"><strong>Beach mat</strong><button value="rest">Lie down</button><button value="hat">Wear hat</button><button value="cancel">Close</button></form></dialog>{% endif %}
+      {% if sc.key == "leave" %}<canvas class="beach-surf" width="640" height="150" aria-hidden="true"></canvas><i class="beach-launch-sand" aria-hidden="true"></i><div class="beach-shade" aria-hidden="true"></div><dialog class="beach-menu"><form method="dialog"><strong>Beach mat</strong><button value="rest">Lie down</button><button value="hat">Wear hat</button><button value="cancel">Close</button></form></dialog>{% endif %}
       {% for item, (spot, x, y) in items[sc.key].items() %}
       {% set label = "Work at the left laptop" if sc.key == "cafe" and item == "computer" else item_labels[item][1] %}
       {% if sc.key == "office" and item == "chair" %}{% set label = "Take the aisle-side meeting seat" %}{% endif %}
@@ -92,6 +92,7 @@
       </div>
       {% endif %}
       </div>{% if sc.key == "leave" %}</div>{% endif %}</div>
+      {% if sc.key == "leave" and home_scene == "leave" %}<button class="beach-land" type="button">Return to shore</button>{% endif %}
       <nav class="of-setting-actions" aria-label="{{ sc.label }} actions">
         {% if sc.key == 'office' %}<a href="/rooms" data-office-panel="booking">Conference room bookings</a>
         <button type="button" id="of-join" hidden>Join current meeting</button>{% endif %}

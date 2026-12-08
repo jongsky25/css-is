@@ -253,7 +253,7 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
                 const frame = map.closest(".beach-frame") || map;
                 const c = frame.parentElement.getBoundingClientRect();
                 const r = frame.getBoundingClientRect();
-                const ratio = frame === map ? 4/3 : 1/.85;
+                const ratio = frame === map ? 4/3 : 1/(.75 + 1/2.1);
                 const expected = Math[mode](c.width, c.height*ratio);
                 const controls = document.querySelectorAll('.of-controls button');
                 const covers = r.left <= c.left+1 && r.top <= c.top+1
@@ -863,20 +863,42 @@ def test_beach_landmarks_in_mobile_fullscreen(office_server):
             expect(own).to_have_attribute("data-using", item)
             if item == "kayak":
                 sea = beach.locator(".beach-sea")
+                hull = own.locator(".beach-boat:not(.beach-rim)")
+                rider = own.locator(".avwrap")
+                rim = own.locator(".beach-rim")
+                layers = [int(el.evaluate("e => getComputedStyle(e).zIndex")) for el in (hull, rider, rim)]
+                assert layers[0] < layers[1] < layers[2]
+                expect(own.locator(".beach-paddle")).to_be_visible()
                 box = sea.bounding_box()
+                assert box["height"] >= box["width"] * .45
+                before = own.get_attribute("style")
+                sea.tap(position={"x":box["width"]*.55, "y":box["height"]*.24})
+                assert own.get_attribute("style") == before  # Sky taps leave the kayak in place.
                 sea.tap(position={"x":box["width"]*.5, "y":box["height"]*.7})
                 assert float(own.evaluate("el => el.style.getPropertyValue('--y').slice(0,-1)")) < 0
+                sea.tap(position={"x":box["width"]*.62, "y":box["height"]*.56})
+                far_width = hull.bounding_box()["width"]
+                floor = beach.locator(".of-map")
+                land = floor.bounding_box()
+                floor.tap(position={"x":land["width"]*.53, "y":land["height"]*.19})
+                assert hull.bounding_box()["width"] > 3 * far_width
+                expect(own).to_have_attribute("data-using", "kayak")
             page.wait_for_timeout(300)
             beach.get_by_role("button", name=leave, exact=True).tap()
             expect(own).not_to_have_attribute("data-item", item)
         expect(own).to_have_attribute("data-sunhat", "")
         # Check daylight, dusk, night and the next dawn from a non-Philippine browser.
-        for instant, phase in (("2026-12-08T04:00:00Z", "day"), ("2026-12-08T09:30:00Z", "gold"),
-                               ("2026-12-08T14:00:00Z", "night"), ("2026-12-08T22:15:00Z", "gold")):
+        for instant, phase in (("2026-12-08T04:00:00Z", "day"), ("2026-12-08T09:15:00Z", "gold"),
+                               ("2026-12-08T14:00:00Z", "night"), ("2026-12-08T22:30:00Z", "gold")):
             page.clock.set_fixed_time(instant)
             page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
             night, gold = beach.evaluate("""el => ['--night','--gold'].map(
                 prop => Number(el.style.getPropertyValue(prop)))""")
+            expect(beach.locator(".beach-sea")).to_have_attribute("data-sky-body", "moon" if phase == "night" else "sun")
+            assert beach.locator(".beach-sky").evaluate("""c => {
+                const pixels = c.getContext('2d').getImageData(0,0,c.width,c.height/2).data;
+                return pixels.some((v,i) => i%4 === 3 && v > 200);
+            }""")
             if phase == "day":
                 assert night == gold == 0
             elif phase == "night":

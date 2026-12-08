@@ -59,6 +59,18 @@
   function draw(el, point) {
     const actor = actors.get(el);
     actor.position = point;
+    if (el.hasAttribute("data-afloat")) {
+      // Project the whole seated sprite from the bay horizon (y ≈ -32)
+      // to the surf at the launch. These are map coordinates, independent of zoom.
+      const depth = Math.max(0, Math.min(1, (point.y + 32) / 53));
+      el.style.setProperty("--kayak-scale", .20 + .97 * depth);
+      el.toggleAttribute("data-offshore", depth < .4);
+      if (el.classList.contains("me")) {
+        const map = el.closest(".of-map");
+        map.style.setProperty("--kayak-x", point.x + "%");
+        map.style.setProperty("--kayak-y", point.y + "%");
+      }
+    }
     if (selectedParol && el.dataset.id === String(me)) updateInteraction();
     el.style.setProperty("--x", point.x + "%");
     el.style.setProperty("--y", point.y + "%");
@@ -104,7 +116,11 @@
     const own = actors.get(scene.querySelector(".of-mate.me"));
     const point = own ? own.position : {x:50,y:50};
     camera.scrollLeft = camera.scrollWidth * point.x / 100 - camera.clientWidth / 2;
-    camera.scrollTop = camera.scrollHeight * point.y / 100 - camera.clientHeight / 2;
+    if (scene.dataset.scene === "leave") {
+      camera.scrollTop = 0;
+    } else {
+      camera.scrollTop = camera.scrollHeight * point.y / 100 - camera.clientHeight / 2;
+    }
   }
   zoom.addEventListener("click", () => {
     const active = room.classList.toggle("zoomed");
@@ -259,18 +275,24 @@
     const actor = actors.get(el);
     cancelAnimationFrame(actor.frame);
     const start = actor.position;
+    el.toggleAttribute("data-paddle-left", target.x < start.x);
+    const heading = Math.atan2((target.y-start.y)*.75, target.x-start.x);
+    el.style.setProperty("--wake-angle", heading + "rad");
     const duration = still() ? 0 : distance(start,target) * 140;
+    el.toggleAttribute("data-paddling", duration > 0);
     const began = performance.now();
     const step = now => {
       const t = duration ? Math.min(1,(now-began)/duration) : 1;
       draw(el, {x:start.x+(target.x-start.x)*t, y:start.y+(target.y-start.y)*t});
       if (t < 1) actor.frame = requestAnimationFrame(step);
+      else el.removeAttribute("data-paddling");
     };
     step(began);
   }
 
   function travel(el, goal, arrived, wandering = false, contact = null) {
     const a = actors.get(el);
+    el.removeAttribute("data-paddling");
     const ticket = ++a.journey;
     if (a.frame) cancelAnimationFrame(a.frame);
     const sprite = el.querySelector(".avwrap");
@@ -460,7 +482,7 @@
         if (scene === "cafe" && el === mate(me) && item === "pastry") note("You picked a croissant from the case.");
         if (scene === "cafe" && el === mate(me) && item === "coffee") note("Your cup is ready.");
         if (item === "kayak") {
-          paddle(el, {x:34, y:9});
+          paddle(el, {x:34, y:-13});
           if (el === mate(me)) note("Tap open water to paddle. Tap Return to shore to land.");
         }
         if (el.dataset.ambient && ["survey","lookout"].includes(el.dataset.pose)) actor.nextAt = Date.now() + 14000;
@@ -569,6 +591,9 @@
 
   const beachCompanion = room.querySelector(".of-scene-leave .me");
   if (beachCompanion) {
+    room.querySelector(".beach-land")?.addEventListener("click", () => {
+      if (beachCompanion.dataset.item === "kayak") beachAction(room.querySelector('.beach-landmark[data-item="kayak"]'));
+    });
     const exitLabels = {kayak:"Return to shore", treehouse:"Climb down", "umbrella-mat":"Get up"};
     const landmarks = room.querySelectorAll(".beach-landmark");
     for (const button of landmarks) button.dataset.enterLabel = button.title;
@@ -628,8 +653,12 @@
         e.target.closest("button,a")) return;
     const box = map.getBoundingClientRect();
     const point = {x:100*(e.clientX-box.left)/box.width, y:100*(e.clientY-box.top)/box.height};
-    if (el.dataset.using === "kayak" && point.x >= 21 && point.x <= 74 &&
-        point.y >= -9 && point.y <= 15) {
+    // Only the lower half of the panorama is water. Leave room for the hull
+    // below the horizon and preserve the original reef boundaries on the map.
+    const bay = sea && e.clientY > sea.getBoundingClientRect().top + sea.clientHeight * .545;
+    const reef = !sea && point.x >= 21 && point.x <= 74 && point.y >= 0 && point.y <= 20;
+    if (el.dataset.using === "kayak" && (bay || reef)) {
+      point.x = Math.min(94, Math.max(6, point.x));
       paddle(el,point);
       return;
     }
