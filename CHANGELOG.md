@@ -1,3 +1,7 @@
+## 10.99 — December 8, 2026
+
+- The full set of automatic checks now runs in six parts at once, so an update is ready to go live sooner.
+
 ## 10.98 — December 8, 2026
 
 - An approved update goes live about an hour sooner, because checks it already passed are not repeated.
