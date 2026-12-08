@@ -1,5 +1,5 @@
 // Use a page-sized dialog so the floor works in mobile browsers and embedded Spaces.
-window.officeFloorCamera = function (room, centerCamera) {
+window.officeFloorCamera = function (room, centerCamera, openMap) {
   "use strict";
   const viewer = document.getElementById("of-viewer");
   const stage = document.getElementById("of-stage");
@@ -68,7 +68,7 @@ window.officeFloorCamera = function (room, centerCamera) {
     camera.scrollTop += after.top + y * after.height - to.y;
   }
 
-  expand.addEventListener("click", () => {
+  function open() {
     camera = room.querySelector('.of-scene[data-scene="' + room.dataset.scene + '"] .of-camera');
     map = camera.querySelector(".beach-frame, .of-map");
     pageScroll = [window.scrollX, window.scrollY];
@@ -82,7 +82,8 @@ window.officeFloorCamera = function (room, centerCamera) {
     rememberCenter();
     camera.addEventListener("scroll", rememberCenter);
     exit.focus({preventScroll:true});
-  });
+  }
+  expand.addEventListener("click", open);
   function setFollow(active) {
     following = active;
     for (const button of followButtons) {
@@ -112,8 +113,13 @@ window.officeFloorCamera = function (room, centerCamera) {
     expand.focus({preventScroll:true});
     window.scrollTo(...pageScroll);
   }
-  exit.addEventListener("click", close);
-  viewer.addEventListener("cancel", e => { e.preventDefault(); close(); });
+  function backToMap() {
+    close();
+    openMap();
+  }
+  exit.addEventListener("click", backToMap);
+  document.getElementById("of-tools").addEventListener("click", close);
+  viewer.addEventListener("cancel", e => { e.preventDefault(); backToMap(); });
   viewer.querySelectorAll("[data-scale]").forEach(button => button.addEventListener("click", () => {
     const box = rect(camera);
     if (button.dataset.scale === "fit") {
@@ -161,7 +167,7 @@ window.officeFloorCamera = function (room, centerCamera) {
     }
   }, true);
   expand.hidden = false;
-  return {close, track(point) {
+  return {open, close, track(point) {
     if (following && viewer.open) centerOn(point.x / 100, point.y / 100);
   }};
 };

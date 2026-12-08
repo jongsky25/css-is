@@ -1,10 +1,9 @@
 {% extends "dash_layout.html" %}
-{% from "_components.html" import page_header %}
 {% from "_avatars.html" import avatar, avatar_defs %}
 {% from "_office_scenery.html" import scenery, outdoor_item %}
 {% from "_office_pose.html" import equipment %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=compact-map-signs-1"><script src="/static/js/office_terrain.js?v=bbq-footprint-1" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=cafe-seating-2" defer></script><script src="/static/js/office_floor.js?v=neighborhood-1" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=sleigh-banner-1"><script src="/static/js/office_beach.js?v=sleigh-banner-1" defer></script><script src="/static/js/office_waves.js?v=dolphin-leap-1" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=immersive-map-1"><script src="/static/js/office_terrain.js?v=bbq-footprint-1" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=immersive-map-1" defer></script><script src="/static/js/office_floor.js?v=immersive-map-1" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=sleigh-banner-1"><script src="/static/js/office_beach.js?v=sleigh-banner-1" defer></script><script src="/static/js/office_waves.js?v=dolphin-leap-1" defer></script>{% endblock %}
 {% macro mate(p, scene, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if p.id in equipped %} christmas-outfit{% endif %}{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
@@ -22,28 +21,23 @@
 {% set waters_pot = own_companion is defined and avatar_family(own_companion.kind) == "plant" %}
 
 
-{{ page_header("Office", "Online companions follow a relaxed daily routine: desks, coffee, lunch and social breaks. These visual activities follow your local time. Tap furniture in your setting to use it, tap open ground to walk there, or tap a companion for more options.") }}
-
-<section class="of-neighborhood" aria-label="Neighborhood map">
+<dialog id="of-neighborhood" aria-label="Neighborhood map">
   <div class="of-destinations" id="of-destinations" role="group" aria-label="Choose a destination">
     {% for sc in scenes %}
-    <button type="button" data-scene="{{ sc.key }}" data-label="{{ sc.label }}" data-count="{{ sc.count }}"
-            aria-pressed="{{ 'true' if sc.key == home_scene else 'false' }}"><span>{{ sc.label }} · {{ sc.count }}</span></button>
+    <button type="button" data-scene="{{ sc.key }}"
+            aria-haspopup="dialog"><span>{{ sc.label }} · {{ sc.count }}</span></button>
     {% endfor %}
   </div>
-  <div class="of-place-card" hidden>
-    <span role="status"><strong id="of-place-name"></strong><small id="of-place-count"></small></span>
-    <button type="button" id="of-enter-place"></button>
-  </div>
-</section>
-
-<div class="of-view"><button hidden type="button" id="of-expand" aria-haspopup="dialog" aria-controls="of-viewer">Full screen</button><button hidden type="button" id="of-zoom" aria-pressed="false" aria-controls="of-room">Zoom in</button><button hidden type="button" id="of-list" aria-pressed="false" aria-controls="of-room">People list</button></div>
+  <a class="of-map-home" href="/">Home</a>
+</dialog>
+<div class="of-view"><button hidden type="button" id="of-open-map">Neighborhood map</button><button hidden type="button" id="of-expand" aria-haspopup="dialog" aria-controls="of-viewer">Full screen</button><button hidden type="button" id="of-zoom" aria-pressed="false" aria-controls="of-room">Zoom in</button><button hidden type="button" id="of-list" aria-pressed="false" aria-controls="of-room">People list</button></div>
 <dialog id="of-viewer" aria-label="Full screen floor">
   <div class="of-view of-controls">
     <button type="button" data-scale="down" aria-label="Zoom out">−</button>
     <button type="button" data-scale="up" aria-label="Zoom in">+</button>
     <button type="button" data-scale="fit">Fit floor</button>
-    <button type="button" id="of-exit" aria-label="Close full screen" autofocus>×</button>
+    <button type="button" id="of-tools">Room tools</button>
+    <button type="button" id="of-exit" aria-label="Back to neighborhood map" autofocus>Map</button>
   </div>
   {% if home_scene == "cafe" %}<button type="button" class="cafe-follow" data-follow hidden aria-pressed="false">Follow companion</button>{% endif %}
   <div id="of-stage"></div>
