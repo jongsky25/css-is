@@ -479,6 +479,7 @@
         el.classList.remove("left");
         el.dataset.using = item;
         el.dataset.pose = settingPoses[scene]?.[item] || (item.startsWith("computer") ? "type" : item);
+        if (item === "bbq" && el === mate(me)) note("Enjoying a grilled skewer. Tap Finish meal when you’re ready.");
         if (item === "kayak") {
           paddle(el, {x:34, y:-13});
           if (el === mate(me)) note("Tap open water to paddle. Tap Return to shore to land.");
@@ -592,7 +593,7 @@
     room.querySelector(".beach-land")?.addEventListener("click", () => {
       if (beachCompanion.dataset.item === "kayak") beachAction(room.querySelector('.beach-landmark[data-item="kayak"]'));
     });
-    const exitLabels = {kayak:"Return to shore", treehouse:"Climb down", "umbrella-mat":"Get up"};
+    const exitLabels = {bbq:"Finish meal", kayak:"Return to shore", treehouse:"Climb down", "umbrella-mat":"Get up"};
     const landmarks = room.querySelectorAll(".beach-landmark");
     for (const button of landmarks) button.dataset.enterLabel = button.title;
     const updateLabels = () => {

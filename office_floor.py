@@ -222,7 +222,7 @@ ITEMS = {
                "computer-west": ("desks", 25.7, 60), "computer-east": ("desks", 64.9, 60),
                "computer-window": ("desks", 74.3, 60), "sofa": ("lounge", 22, 66), "coffee": ("pantry", 88, 83.3)},
     "field": {"chair": ("site", 44, 55), "computer": ("site", 62, 73), "coffee": ("site", 68, 36)},
-    "leave": {"treehouse": ("beach", 77, 43), "kayak": ("beach", 23, 32),
+    "leave": {"bbq": ("beach", 56, 69), "treehouse": ("beach", 77, 43), "kayak": ("beach", 23, 32),
               "mat": ("beach", 76, 62), "umbrella-mat": ("beach", 24, 59),
               "sofa": ("beach", 34, 62), "chair": ("beach", 64, 54), "coffee": ("beach", 49, 78)},
     "cafe": {"sofa": ("cafe", 12, 57), "chair": ("cafe", 81, 75),
@@ -231,7 +231,7 @@ ITEMS = {
 }
 ITEM_LABELS = {"chair": ("🪑", "Sit down"), "chair-window": ("🪑", "Take the window-side meeting seat"), "computer": ("💻", "Use computer"),
                "sofa": ("🛋️", "Relax on sofa"), "coffee": ("☕", "Get coffee")}
-ITEM_LABELS.update({"treehouse": ("", "Climb the tree house"), "kayak": ("", "Launch kayak"),
+ITEM_LABELS.update({"bbq": ("", "Eat a grilled skewer at the beach bar"), "treehouse": ("", "Climb the tree house"), "kayak": ("", "Launch kayak"),
                     "mat": ("", "Beach mat and sun hat"), "umbrella-mat": ("", "Lie down under the umbrella")})
 ITEM_LABELS.update({key: ("💻", f"Work at the {side} laptop")
                     for key, side in [("computer-middle", "middle"), ("computer-right", "right")]})

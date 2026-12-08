@@ -134,3 +134,18 @@
   border:1px solid #c5e2d7; border-radius:.6rem; background:#164c49; color:white; font:inherit; font-weight:700;
 }
 #of-stage .of-map:has(.me[data-afloat][data-item="kayak"]) .beach-landmark[data-item="kayak"] { display:none; }
+
+.map-mode .of-scene-leave .beach-landmark[data-item="bbq"] {
+  --beach-x:56%; --beach-y:60%; --hit-w:15%;
+  height:auto; aspect-ratio:92/67;
+  background:transparent url("../img/beach-bbq.png") center / contain no-repeat;
+  image-rendering:pixelated;
+}
+.map-mode .of-mate[data-using="bbq"] .of-seat::after {
+  content:"🍢"; position:absolute; left:48%; top:44%; z-index:5;
+  font:normal 1.2rem/1 sans-serif; pointer-events:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .map-mode .of-mate[data-using="bbq"] .of-seat::after { animation:beach-bite 2.5s ease-in-out infinite; }
+}
+@keyframes beach-bite { 50% { transform:translate(-15%,-28%) rotate(-18deg); } }
