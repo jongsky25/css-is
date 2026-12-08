@@ -443,6 +443,7 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
         expect(actor.locator(".cafe-cup")).to_be_visible()
         expect(actor).to_have_attribute("data-pastry", "muffin")
         b.reload()
+        open_room_tools(b)
         expect(actor).to_have_attribute("data-pastry", "muffin")
         expect(actor.locator(".cafe-cup")).to_be_visible()
         # Follow a real move in the phone viewer from the side chair to the booth.
