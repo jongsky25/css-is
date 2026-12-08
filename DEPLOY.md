@@ -12,16 +12,19 @@ Release 7.23 adds revocable sessions and requires fresh sign-in; database restor
 > automatically.** The GitHub Action runs the exact same `deploy_hf.py` routine
 > described below, using `CSS_ADMIN_USER`/`CSS_ADMIN_PASS`/`HF_TOKEN` secrets for
 > the parts that used to need a human at a keyboard. It still hard-aborts
-> (`CSS_DEPLOY_STRICT_VERSION`) if a merge forgot to bump `APP_VERSION` — bump the
-> version on every user-visible PR, same as always, or the auto-deploy fails loudly
-> instead of silently shipping unversioned. Watch the run: Actions → "Deploy to
-> Hugging Face".
+> (`CSS_DEPLOY_STRICT_VERSION`) if the version would not change. Since 11.05 a PR
+> never edits `APP_VERSION`, the changelogs or the service-worker cache version: it
+> adds one release note, `changes/<topic>.md` (see `changes/README.md`), and the
+> deploy job assigns the next version with `scripts/release_notes.py stamp`. So
+> several PRs can be open and merged together without version clashes. Watch the
+> run: Actions → "Deploy to Hugging Face".
 >
 > For a manual / local / retry deploy (e.g. `--skip-backup`, or shipping without a
 > PR), the old routine still works:
 
 ```
-# 1. Build your change; bump version.py (APP_VERSION) + add a CHANGELOG.md line; run tests.
+# 1. Build your change with a changes/<topic>.md note; run tests; then
+#    python scripts/release_notes.py stamp   (writes the version into the working tree)
 # 2. In the live app: Admin → Backups → Download  (saves css_is_<ts>_*.db to ~/Downloads)
 # 3. Ship:
 python deploy_hf.py        # finds that download, shows it, asks one Y/n, then deploys + verifies
@@ -60,7 +63,7 @@ worked here. The `space` git remote is for *reading* only (`git fetch space`).
    **replaces the old manual copy step.** If no download is found, or the local DB is
    already newer, it ships the local DB unchanged.
 2. **Guards the version bump.** Aborts (with a confirm) if the live site already shows
-   `APP_VERSION` — i.e. you forgot to bump `version.py`.
+   `APP_VERSION` — i.e. no release note was merged, or `stamp` was not run.
 3. Uploads the runtime closure (`ALLOW` in the script) + `version.py` + `css_is.db`,
    waits for `RUNNING`, then verifies `/login` shows the expected version.
 

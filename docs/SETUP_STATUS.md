@@ -1,3 +1,17 @@
+## Release notes instead of version bumps: candidate 11.05, December 8, 2026
+
+Owner merges several PRs at once; every PR edited APP_VERSION, both changelogs and the sw.js cache version, so
+parallel PRs clashed (today 11.02 -> 11.03 -> 11.04 renumbering, each costing a merge and a CI rerun). Now a PR adds
+`changes/<topic>.md` and never edits versions (`scripts/release_notes.py check` in the metadata job rejects
+version edits and rewritten released notes). On main, each first-parent merge that adds notes is one release:
+version = committed APP_VERSION + 0.01 per release since APP_VERSION last changed. The deploy job (fetch-depth 0)
+runs `stamp`, which writes version.py, CHANGELOG.md and sw.js in the uploaded copy only, then `check_release`
+verifies they agree. Committed files stay at the 11.04 base; `python scripts/release_notes.py current` prints
+the shipped version. Faster merge-to-live results (Dec 8): PR checks 80 -> ~10 min; deploy 77 -> ~5.5 min
+(7 of 7 deploys reused PR results); nightly-shuffled starts on main (run 47996788546). Stale queued deploy run
+47899646249 (Dec 7, ae9ddf1) cannot be cancelled (HTTP 409) or deleted (403) from this session; harmless, the
+owner can delete it in Actions. Next: merge on green, confirm deploy shows 11.05.
+
 ## Faster merge-to-live: nightly start fix — candidate 11.04, December 8, 2026
 
 Step 4 (11.01, PR #703) PR CI took 9.3 min (shards 7.4-9.1 min; 11,550 tests across the six JUnit
