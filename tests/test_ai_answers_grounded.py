@@ -335,3 +335,32 @@ def test_official_home_satisfaction_ignores_invalid_values(configured):
     configured.execute("DELETE FROM answer")
     seed_activity(configured)
     assert app_mod.home_stats(configured, fresh=True)["satisfaction"]["all"] == 50
+
+
+def test_activity_questions_and_ambiguous_follow_up(admin, configured, monkeypatch):
+    fid, _ = seed_activity(configured, topic="Orientation")
+    other = configured.execute(
+        "INSERT INTO form_instance(survey_type,form,qr_token,event_date,topic) "
+        "VALUES(2,'F2','other-orientation','2026-06-05','Orientation')").lastrowid
+    configured.execute("INSERT INTO response(form_instance_id,submitted_at) VALUES(?, '2026-06-05')", (other,))
+    configured.commit()
+    calls = provider(monkeypatch, select(f"activity.{other}.responses"))
+    for q in ("How many survey replies did Health Unit’s Orientation receive?",
+              "How many responses did HPU get for its Orientation?"):
+        body = ask(admin, q)
+        assert body["sources"][0]["id"] == f"activity.{fid}.responses"
+    ambiguous = ask(admin, "How many submissions did Orientation collect?")
+    assert len(ambiguous["choices"]) == 2
+    for choice in ambiguous["choices"]:
+        result = ask(admin, choice["query"])
+        assert choice["label"] in result["sources"][0]["label"]
+    data = {"q": "What was its satisfaction score?", "activity_source": f"activity.{fid}.responses"}
+    followup = admin.post("/api/ai/route", data=data).json()
+    assert followup["sources"][0]["id"] == f"activity.{fid}.satisfaction"
+    assert followup["sources"][0]["value"] == 50
+    for q in ("How many replies did Unknown receive?", "What was the satisfaction score for Orientation last quarter?"):
+        assert "sources" not in ask(admin, q)
+    configured.execute("UPDATE form_instance SET archived=1 WHERE id=?", (fid,))
+    configured.commit()
+    assert "sources" not in admin.post("/api/ai/route", data=data).json()
+    assert not calls

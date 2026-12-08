@@ -6,6 +6,7 @@ The caller must authenticate the current session and enforce the AI settings.
 """
 import json
 import math
+import re
 from dataclasses import dataclass
 
 import css_is_engine as eng
@@ -51,6 +52,9 @@ class Fact:
     value: int | None
     denominator: int | None = None
 
+    # Relationship metadata for local activity resolution only.
+    activity_names: tuple[str, ...] = ()
+
     def description(self):
         return f"{self.subject} — {self.metric} — {self.period}"
 
@@ -73,12 +77,12 @@ def build(conn, stats, *, include_people=False):
     """
     facts = {}
 
-    def add(key, subject, metric, period, group, value, denominator=None):
-        facts[key] = Fact(key, subject, metric, period, group, value, denominator)
+    def add(key, subject, metric, period, group, value, denominator=None, activity_names=()):
+        facts[key] = Fact(key, subject, metric, period, group, value, denominator, activity_names)
 
-    def rate(key, subject, period, group, n, pos):
+    def rate(key, subject, period, group, n, pos, activity_names=()):
         add(key, subject, "satisfaction", period, group,
-            round((pos or 0) * 100 / n) if n else None, n)
+            round((pos or 0) * 100 / n) if n else None, n, activity_names)
 
     for metric, periods in stats.items():
         for period, value in periods.items():
@@ -121,14 +125,21 @@ def build(conn, stats, *, include_people=False):
         add(f"month.{ym}.responses", "Office surveys", "responses", period, "month", responses)
         rate(f"month.{ym}.satisfaction", "Office surveys", period, "month", n, pos)
 
-    for fid, topic, ev, responses, n, pos in conn.execute(
-            "SELECT fi.id, fi.topic, fi.event_date, COUNT(DISTINCT r.id), COUNT(a.id), "
-            + TOPBOX + source + "WHERE fi.survey_type=2 AND COALESCE(fi.archived,0)=0 "
-            "GROUP BY fi.id ORDER BY fi.event_date DESC, fi.id DESC LIMIT ?", (ACTIVITY_LIMIT,)):
+    for fid, topic, ev, unit, short_unit, responses, n, pos in conn.execute(
+            "SELECT fi.id, fi.topic, fi.event_date, ou.name, ou.short_name, COUNT(DISTINCT r.id), COUNT(a.id), "
+            + TOPBOX + source + "LEFT JOIN org_unit ou ON ou.id=fi.lead_org_id "
+            "WHERE fi.survey_type=2 AND COALESCE(fi.archived,0)=0 GROUP BY fi.id ORDER BY fi.event_date DESC, fi.id DESC LIMIT ?", (ACTIVITY_LIMIT,)):
         subject = f"Activity #{fid} {_quoted(topic)} (event date {_quoted(ev or 'undated')})"
         period = f"all responses (catalogue: up to {ACTIVITY_LIMIT} most recent activities with responses)"
-        add(f"activity.{fid}.responses", subject, "responses", period, "activity", responses)
-        rate(f"activity.{fid}.satisfaction", subject, period, "activity", n, pos)
+        names = [f"activity #{fid}"]
+        if topic:
+            names.append(topic)
+            for organizer in (unit, short_unit):
+                if organizer:
+                    names.append(f"{organizer}'s {topic}")
+        names = tuple(names)
+        add(f"activity.{fid}.responses", subject, "responses", period, "activity", responses, activity_names=names)
+        rate(f"activity.{fid}.satisfaction", subject, period, "activity", n, pos, names)
 
     for uid, name, responses, n, pos in conn.execute(
             "SELECT ou.id, COALESCE(NULLIF(ou.short_name,''),ou.name), "
@@ -217,3 +228,58 @@ def render(plan, offered, current, *, as_of):
         {"id": f.id, "label": f.description(), "value": f.value,
          "valid_ratings": f.denominator, "as_of": as_of} for f in selected],
         "contract_version": CONTRACT_VERSION}
+
+
+def _phrase(text):
+    return " ".join(text.casefold().replace("’", "'").split()).rstrip("?.!")
+
+
+def activity_question(query):
+    """Recognize complete, single-metric questions. Keep modifiers in the subject."""
+    text = _phrase(query).removeprefix("and ")
+    if text in ("what was its satisfaction score", "what is its satisfaction score"):
+        return "satisfaction", "it"
+    count = re.fullmatch(r"how many (?:survey )?(?:responses|replies|submissions) did (.+?) (?:get|receive|collect)", text)
+    if not count:
+        organized = re.fullmatch(r"how many (?:survey )?(?:responses|replies|submissions) did (.+?) get for its (.+)", text)
+        if organized:
+            return "responses", f"{organized[1]}'s {organized[2]}"
+    if count:
+        subject = count[1]
+        if subject not in {"we", "i", "they", "you", "our office", "the bureau"}:
+            return "responses", subject
+    satisfaction = re.fullmatch(r"what (?:is|was) the satisfaction score for (.+)", text)
+    if satisfaction:
+        return "satisfaction", satisfaction[1]
+    return None
+
+
+def activity_lookup(question, previous, facts, as_of):
+    metric, subject = question
+    candidates = []
+    for fact in facts.values():
+        if fact.group != "activity" or fact.metric != metric:
+            continue
+        if subject == "it":
+            if previous in facts and facts[previous].group == "activity" and (
+                    previous.rsplit(".", 1)[0] == fact.id.rsplit(".", 1)[0]):
+                candidates.append(fact)
+        elif any(subject == _phrase(name) for name in fact.activity_names):
+            candidates.append(fact)
+    if len(candidates) == 1:
+        fact = candidates[0]
+        plan = {"operation": "show", "fact_ids": [fact.id], "confidence": 1}
+        return {"kind": "answer", "served_by": "activity_lookup", "label": "Activity survey",
+                **render(plan, facts, facts, as_of=as_of)}
+    if not candidates:
+        return {"kind": "answer", "label": "Activity survey",
+                "text": "I couldn’t identify a matching activity in the recent survey catalogue. "
+                        "Try the activity’s full title or activity #ID."}
+    choices = []
+    for fact in candidates:
+        fid = fact.id.split(".")[1]
+        query = (f"How many responses did activity #{fid} receive?" if metric == "responses"
+                 else f"What was the satisfaction score for activity #{fid}?")
+        choices.append({"label": fact.subject, "query": query})
+    return {"kind": "answer", "label": "Choose an activity",
+            "text": "Which activity did you mean?", "choices": choices}
