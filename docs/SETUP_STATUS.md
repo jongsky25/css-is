@@ -1,4 +1,4 @@
-## UNA logo for Google Slides advisories: candidate 10.98 — December 8, 2026
+## UNA logo for Google Slides advisories: candidate 11.01 — December 8, 2026
 
 10.94 (released Dec 7: PR #694 merged as fd8b1d3, deploy run 47855952679 succeeded, live sign-in
 page showed 10.94) put the UNA logo only on the generated advisory picture (`advisory.py`). The owner's
@@ -21,7 +21,38 @@ on cream and dark). Checked with mock-ups on the owner's screenshots. Verificati
 suites passed. Owner ran the final script on Dec 8 (log: slide 1 redrawn, slides 2 and 3 added, slide 4 shares slide 1)
 and confirmed it done. The app's generated advisory picture (`advisory.py`) now follows the same rule:
 UNA as tall as Bagong Pilipinas (artwork y 46-196 design units), divider at 756, office name from 790.
-Owner asked to merge 10.98 once CI passes.
+Owner asked to merge once CI passes. While its CI ran, 10.98-11.00 (faster merge-to-live steps) were released
+from another branch, so this release was renumbered 11.01 when main was merged in.
+
+## Faster merge-to-live, step 3 of 4: shuffled order nightly — candidate 11.00, December 8, 2026
+
+Step 1 (10.98) deployed: deploy run 47985568901 reused PR #698's passing suite, ran metadata, audit
+and deploy in 4.9 min (04:25-04:30 UTC, after waiting 6.5 min behind the 10.97 deploy); live check
+v10.98 OK. Step 2 (10.99, PR #700) PR CI took 15.6 min (12 shard jobs, 9.8-15.4 min each) and merged
+as f6661b9. Step 3: pull requests and deploys run the normal order only (six shards); new
+`nightly-shuffled.yml` (19:17 UTC = 03:17 Manila) runs the whole suite in one shuffled process with
+the run number as seed, via `release-checks.yml` `full_shuffle`. Next: merge on green, then step 4.
+
+## Faster merge-to-live, step 2 of 4: six-way sharded suite — candidate 10.99, December 8, 2026
+
+Owner authorized merging each step once its PR checks pass. Step 1 (10.98) merged as 877b9b6 (PR #698;
+its PR CI took ~80 min as before). Step 2 on `claude/nifty-heisenberg-p1ju7y`: `--shard i/6` in
+`tests/conftest.py` with `scripts/test_shards.py` greedily balancing files by `tests/shard_weights.json`
+(from the Dec 7 CI JUnit, 84 min of test time); each order runs as six jobs. Collect-only check: the six
+shards are disjoint and their union equals the full 11,518-test collection. Next: merge on green, then
+step 3 (shuffled order nightly) and step 4 (session schema template; local shard run 54% faster per test).
+
+## Faster merge-to-live, step 1 of 4: deploy reuses passing PR checks — candidate 10.98, December 8, 2026
+
+Owner asked to cut merge/deploy time without reducing testing, in four steps, one by one, without disturbing
+the merge in progress (PR #697, 10.97). Baseline (GitHub Actions, successful runs, median): PR checks 80 min and
+deploy 77 min in the week of December 7 (the suite took 6-10 min in mid-October; ~11,500 tests now run serially).
+Plan: 1) deploy reuses the PR's passing suite for identical code; 2) run the suite in parallel;
+3) move the shuffled-order run to a nightly schedule; 4) merge queue and per-test setup profiling.
+Step 1 on `claude/nifty-heisenberg-p1ju7y`: `scripts/ci_evidence.py` plus a `run_suite` input in
+`release-checks.yml` (see RELEASE_GATES.md). A dry run against the last 8 main merges found reusable
+evidence for all 8. Verification: `tests/test_ci_evidence.py`, deploy diagnostics and release-check tests
+(55 passed); metadata OK for 10.98. Next: merge after #697 on owner instruction, then measure the deploy run.
 
 ## Empty Appendix B explanation broke Appendix A and B: relay fix, candidate 10.95 — December 7, 2026
 

@@ -1,6 +1,19 @@
-## 10.98 — December 8, 2026
+## 11.01 — December 8, 2026
 
 - Advisories made in Google Slides can carry the UNA para sa Kalusugan logo after the DOH seal and Bagong Pilipinas logo, once an administrator runs the new setup step.
+- Advisory pictures made in Office Connect show the UNA para sa Kalusugan logo as tall as the Bagong Pilipinas logo, lined up top and bottom.
+
+## 11.00 — December 8, 2026
+
+- Each update runs its full checks once instead of twice, and a deeper mixed-order check runs every night.
+
+## 10.99 — December 8, 2026
+
+- The full set of automatic checks now runs in six parts at once, so an update is ready to go live sooner.
+
+## 10.98 — December 8, 2026
+
+- An approved update goes live about an hour sooner, because checks it already passed are not repeated.
 
 ## 10.97 — December 8, 2026
 

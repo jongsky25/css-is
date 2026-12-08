@@ -67,7 +67,7 @@ button on older advisories. To install it:
 Until this is done, blank designs still open blank, and "Fill in my text" says the Google script needs
 its December update. Design 1 and everything else work as before.
 
-## Add the UNA para sa Kalusugan logo (10.98, December 2026)
+## Add the UNA para sa Kalusugan logo (11.01, December 2026)
 
 Each office design is one full-page picture in the slide's layout, letterhead included (checked with
 `describeAdvisoryMaster` on December 8, 2026), so its logos and text cannot be moved. On each design's

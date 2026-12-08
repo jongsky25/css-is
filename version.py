@@ -18,16 +18,41 @@ The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
 edit this file the "What's new" note updates itself — nothing else to touch.
 """
 
-APP_VERSION = "10.98"
+APP_VERSION = "11.01"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
     {
-        "version": "10.98",
+        "version": "11.01",
         "date": "December 8, 2026",
         "summary": "A one-time step adds the UNA para sa Kalusugan logo to the Google Slides advisory design.",
         "changes": [
             "Advisories made in Google Slides can carry the UNA para sa Kalusugan logo after the DOH seal and Bagong Pilipinas logo, once an administrator runs the new setup step.",
+            "Advisory pictures made in Office Connect show the UNA para sa Kalusugan logo as tall as the Bagong Pilipinas logo, lined up top and bottom.",
+        ],
+    },
+    {
+        "version": "11.00",
+        "date": "December 8, 2026",
+        "summary": "Updates finish their checks sooner, with a deeper check every night.",
+        "changes": [
+            "Each update runs its full checks once instead of twice, and a deeper mixed-order check runs every night.",
+        ],
+    },
+    {
+        "version": "10.99",
+        "date": "December 8, 2026",
+        "summary": "Updates are checked faster before they go live.",
+        "changes": [
+            "The full set of automatic checks now runs in six parts at once, so an update is ready to go live sooner.",
+        ],
+    },
+    {
+        "version": "10.98",
+        "date": "December 8, 2026",
+        "summary": "Approved updates reach Office Connect sooner.",
+        "changes": [
+            "An approved update goes live about an hour sooner, because checks it already passed are not repeated.",
         ],
     },
     {
