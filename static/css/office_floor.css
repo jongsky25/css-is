@@ -5,6 +5,41 @@
   max-width:none; max-height:none; margin:0; padding:0; border:0; overflow:hidden; background:#184d42;
 }
 .of-destinations { position:relative; width:100%; height:100%; background:url("/static/img/office-neighborhood.webp") center/100% 100% no-repeat; }
+.of-map-life,.of-harbor,.of-map-light { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.of-map-life { overflow:hidden; }
+.of-map-light { background:var(--map-light,transparent); transition:background-color 60s linear; }
+.of-ferry { animation:of-ferry-drift 8s ease-in-out infinite alternate; }
+@keyframes of-ferry-drift { to { transform:translate(12px,-4px); } }
+.of-walker { position:absolute; width:4%; aspect-ratio:6/7; animation:of-local-walk 13s ease-in-out infinite; }
+.of-walker-office { left:26%; top:69%; --walk-x:155%; --walk-y:-57%; }
+.of-walker-cafe { left:47%; top:37%; --walk-x:110%; --walk-y:-56%; }
+.of-walker-field { left:74%; top:39%; --walk-x:100%; --walk-y:-65%; }
+.of-walker-leave { left:62%; top:78%; --walk-x:125%; --walk-y:15%; }
+.of-walker-office + .of-walker-office,
+.of-walker-cafe + .of-walker-cafe,
+.of-walker-field + .of-walker-field,
+.of-walker-leave + .of-walker-leave { animation-delay:-6.5s; margin-left:2%; }
+@keyframes of-local-walk {
+  0%,15%,95%,100% { transform:translate(0,0); }
+  45%,65% { transform:translate(var(--walk-x),var(--walk-y)); }
+}
+@media (max-width:600px) {
+  .of-walker-office + .of-walker-office,.of-walker-cafe + .of-walker-cafe,
+  .of-walker-field + .of-walker-field,.of-walker-leave + .of-walker-leave { display:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .of-ferry,.of-walker { animation:none; }
+  .of-map-light { transition:none; }
+}
+.of-harbor-portrait { display:none; }
+@media (orientation:portrait) {
+  .of-harbor-landscape { display:none; }
+  .of-harbor-portrait { display:block; }
+  .of-walker-office { left:34%; top:57%; --walk-x:155%; --walk-y:-65%; }
+  .of-walker-cafe { left:19%; top:37%; --walk-x:155%; --walk-y:0%; }
+  .of-walker-field { left:88%; top:15%; --walk-x:-110%; --walk-y:100%; }
+  .of-walker-leave { left:54%; top:80%; --walk-x:145%; --walk-y:22%; }
+}
 .of-map-home {
   position:absolute; top:calc(env(safe-area-inset-top) + 8px); left:calc(env(safe-area-inset-left) + 8px);
   padding:.6rem .85rem; border:1px solid #705940; border-radius:.6rem; background:#fff9e9; color:#183c30;
