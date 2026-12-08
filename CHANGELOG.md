@@ -1,3 +1,7 @@
+## 10.98 — December 8, 2026
+
+- An approved update goes live about an hour sooner, because checks it already passed are not repeated.
+
 ## 10.96 — December 7, 2026
 
 - The full-screen Office floor fills your screen, with zoom, Fit floor and close buttons on the artwork.

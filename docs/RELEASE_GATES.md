@@ -30,7 +30,13 @@ JUnit results and resolved dependencies are retained as workflow artifacts
 for 14 days, including after test failure.
 
 `deploy-hf.yml` runs the same verification on the exact main commit before
-the deployment job. Failed verification prevents the deployment job from
+the deployment job. Since 10.98, a push to main reuses the pull request's passing
+complete suite instead of running it a second time, but only when
+`scripts/ci_evidence.py` proves that the main commit has the same Git tree as a
+same-repository PR head built on the previous main (or a merge-queue run passed on
+the exact commit), and that run's test jobs and **Required checks** succeeded.
+Release metadata and the dependency audit still run on every deploy. Manual runs
+and any push without that proof run the complete suite. Failed verification prevents the deployment job from
 receiving production secrets or running the deployment script. Manual workflow
 dispatch uses the same gates, is restricted to main, and compares versions to
 the first parent. Push runs compare to the previous main commit.

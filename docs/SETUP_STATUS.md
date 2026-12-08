@@ -1,3 +1,15 @@
+## Faster merge-to-live, step 1 of 4: deploy reuses passing PR checks — candidate 10.98, December 8, 2026
+
+Owner asked to cut merge/deploy time without reducing testing, in four steps, one by one, without disturbing
+the merge in progress (PR #697, 10.97). Baseline (GitHub Actions, successful runs, median): PR checks 80 min and
+deploy 77 min in the week of December 7 (the suite took 6-10 min in mid-October; ~11,500 tests now run serially).
+Plan: 1) deploy reuses the PR's passing suite for identical code; 2) run the suite in parallel;
+3) move the shuffled-order run to a nightly schedule; 4) merge queue and per-test setup profiling.
+Step 1 on `claude/nifty-heisenberg-p1ju7y`: `scripts/ci_evidence.py` plus a `run_suite` input in
+`release-checks.yml` (see RELEASE_GATES.md). A dry run against the last 8 main merges found reusable
+evidence for all 8. Verification: `tests/test_ci_evidence.py`, deploy diagnostics and release-check tests
+(55 passed); metadata OK for 10.98. Next: merge after #697 on owner instruction, then measure the deploy run.
+
 ## Empty Appendix B explanation broke Appendix A and B: relay fix, candidate 10.95 — December 7, 2026
 
 - TF-2612-0016 (reimbursement) failed with the relay's own reason "Exception: Cannot insert an empty text element."
