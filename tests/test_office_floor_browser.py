@@ -977,3 +977,63 @@ def check_beach_landmarks_in_mobile_fullscreen(office_server, engine):
             else:
                 assert gold > .1
         browser.close()
+
+
+def test_beach_bbq_diner_has_clear_space_in_a_crowd(office_server, monkeypatch, tmp_path):
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, (ana, _) = office_server
+    floor = of.floor
+    extras = range(100, 125)
+
+    def beach_roster(conn):
+        diner = dict(next(p for p in floor(conn) if p["id"] == ana), kind="rabbit", stage=4)
+        return [diner, *(dict(diner, id=i, name=f"Guest {i}", stage=1) for i in extras)]
+
+    monkeypatch.setattr(of, "floor", beach_roster)
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: dict.fromkeys([ana, *extras], "leave"))
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(**pw.devices["iPhone 13"], reduced_motion="reduce")
+        context.add_cookies([cookies[0]])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.clock.set_fixed_time("2026-12-08T04:00:00Z")
+        page.goto(origin + "/office")
+        page.locator("#of-expand").tap()
+        page.get_by_role("button", name="Fit floor", exact=True).tap()
+        scene = page.locator(".of-scene-leave.crowded")
+        grill = scene.locator('.beach-landmark[data-item="bbq"]')
+        diner = scene.locator(".of-mate.me")
+        grill.tap()
+        expect(diner).to_have_attribute("data-using", "bbq")
+        for view in ("fit", "zoom"):
+            if view == "zoom":
+                for _ in range(3):
+                    page.locator('#of-viewer [data-scale="up"]').tap()
+                diner.evaluate("""el => {
+                    const camera = el.closest('.of-camera');
+                    const stall = camera.querySelector('.beach-landmark[data-item="bbq"]').getBoundingClientRect();
+                    const guest = el.getBoundingClientRect(), view = camera.getBoundingClientRect();
+                    camera.scrollBy((guest.left + stall.right - view.left - view.right)/2,
+                                    (guest.top + stall.bottom - view.top - view.bottom)/2);
+                }""")
+            expect(diner).to_be_in_viewport(ratio=1)
+            expect(grill).to_be_in_viewport(ratio=1)
+            assert diner.evaluate("""el => {
+                const r = el.getBoundingClientRect();
+                return el.contains(document.elementFromPoint(r.left+r.width/2, r.top+r.height/2));
+            }""")
+            grill_box = grill.bounding_box()
+            for part in (".avwrap", ".beach-skewer"):
+                box = diner.locator(part).bounding_box()
+                assert box["width"] > 0 and box["x"] + box["width"] < grill_box["x"]
+            name = diner.locator(".of-name").bounding_box()
+            finish = grill.locator(".beach-exit").bounding_box()
+            assert finish["y"] + finish["height"] < name["y"]
+            page.screenshot(path=tmp_path / f"bbq-{view}.png", scale="css")
+        scene.get_by_role("button", name="Finish meal").tap()
+        expect(diner).not_to_have_attribute("data-item", "bbq")
+        expect(diner.locator(".beach-skewer")).to_be_hidden()
+        browser.close()

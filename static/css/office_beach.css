@@ -146,12 +146,16 @@
   background:transparent url("../img/beach-bbq.png") center / contain no-repeat;
   image-rendering:pixelated;
 }
-.map-mode .of-mate[data-using="bbq"] .of-seat::after {
-  content:"🍢"; position:absolute; left:48%; top:44%; z-index:5;
-  font:normal 1.2rem/1 sans-serif; pointer-events:none;
+.map-mode .of-scene-leave .of-mate[data-using="bbq"] { width:8cqw; }
+.beach-landmark[data-item="bbq"] .beach-exit { left:0; right:auto; bottom:100%; }
+.beach-skewer { display:none; }
+.map-mode .of-mate[data-using="bbq"] .beach-skewer {
+  display:block; position:absolute; left:48%; top:44%; z-index:5;
+  width:36%; aspect-ratio:18/20; pointer-events:none;
+  background:url("../img/beach-skewer.png") center / contain no-repeat; image-rendering:pixelated;
 }
 @media (prefers-reduced-motion:no-preference) {
-  .map-mode .of-mate[data-using="bbq"] .of-seat::after { animation:beach-bite 2.5s ease-in-out infinite; }
+  .map-mode .of-mate[data-using="bbq"] .beach-skewer { animation:beach-bite 2.5s ease-in-out infinite; }
 }
 @keyframes beach-bite { 50% { transform:translate(-15%,-28%) rotate(-18deg); } }
 
