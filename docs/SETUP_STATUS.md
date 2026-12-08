@@ -1,3 +1,12 @@
+## Faster merge-to-live: nightly start fix — candidate 11.02, December 8, 2026
+
+Step 4 (11.01, PR #703) PR CI took 9.3 min (shards 7.4-9.1 min; 11,550 tests across the six JUnit
+reports) and merged as ca661c7; deploy run 47991409633 reused the PR suite (~4 min to deploy). The first
+manual nightly-shuffled run (47989943242) failed before creating any job. Branch dispatches isolated
+the cause to passing `${{ github.run_number }}` into the number input `shuffle_seed`; release-checks now
+computes the seed itself (`full_shuffle && github.run_number || 311`). Branch run 47992001106 started all
+jobs with this fix. Next: merge on green; confirm the scheduled nightly run.
+
 ## Faster merge-to-live, step 4 of 4: session schema template — candidate 11.01, December 8, 2026
 
 Step 2 (10.99) deploy run 47987918876 took 5.4 min. Step 3 (11.00, PR #702) PR CI took 14.6 min and merged

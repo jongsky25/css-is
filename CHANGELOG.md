@@ -1,3 +1,7 @@
+## 11.02 — December 8, 2026
+
+- The deeper nightly check of the system starts correctly each night.
+
 ## 11.01 — December 8, 2026
 
 - The automatic checks reuse one prepared test database instead of building a new one for each check.
