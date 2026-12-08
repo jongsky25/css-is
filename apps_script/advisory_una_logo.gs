@@ -6,7 +6,7 @@
 // Each office design is one full-page picture in the slide's layout, letterhead included, so nothing in
 // it can be moved. On each design's layout the script covers the right part of the letterhead (divider
 // and office name) with the letterhead's own colour, then draws the UNA logo after the Bagong Pilipinas
-// logo (centred on the DOH seal, smaller than it), the divider and the office name again. This follows
+// logo (as tall as the Bagong Pilipinas logo, tops and bottoms in line), the divider and the office name again. This follows
 // the UNA Visual Identity "Logo System" order: DOH seal, Bagong Pilipinas, UNA. The dark design gets
 // the reversed (white) logo. All designs share the letterhead's geometry; positions are points on the
 // A4 page (595 x 842), measured from the owner's screenshots (seal centre 54.8, band below from 105).
@@ -20,9 +20,11 @@ const UNA_DESIGNS_ = {
 };
 const UNA_PART_ = {
   cover:   { left: 167, top: 0, width: 428, height: 103 },          // over the old divider and name
-  logo:    { left: 171, top: 34.8, width: 92.7, height: 40 },       // 700 x 302 picture, centred on the seal
-  divider: { left: 274, top: 14.8, width: 4.1, height: 81.2 },
-  name:    { left: 280, top: 27.5, width: 300, height: 56 },        // text box (its own inset is about 7 points)
+  // Same height as the Bagong Pilipinas logo, tops and bottoms in line (UNA Visual Identity, "Logo
+  // System"): the logos' artwork runs from 23.8 to 85.7; the picture has a 1.2% margin all round.
+  logo:    { left: 174, top: 23.0, width: 146.9, height: 63.4 },
+  divider: { left: 332, top: 14.8, width: 4.1, height: 81.2 },
+  name:    { left: 338, top: 27.5, width: 249, height: 56 },        // text box (its own inset is about 7 points)
 };
 const UNA_NAME_TEXT_ = 'Department of Health\nBureau of Local Health\nSystems Development';
 const UNA_NAME_FONT_ = { font: 'Montserrat', size: 14 };

@@ -10,7 +10,9 @@ slide's layout. Second version redrew the letterhead on slide 1's layout only (s
 owner said every design must have the logo and that the UNA logo sat too high next to the two logos.
 Third version (current): screenshots of all designs show the same letterhead geometry measured from the
 band below it; the slide 1 result showed the logo 3.8 pt above the seal's centre, so positions moved
-down (logo centred at 54.8 pt, cover 0-103 pt). Designs: slide 1 white (#FFFFFF, ink #103737,
+down (cover 0-103 pt). The owner then pointed to the UNA Visual Identity "Logo System" slide: UNA is as
+tall as the Bagong Pilipinas logo, tops and bottoms in line. Logo now 146.9 x 63.4 pt at (174, 23), so its
+artwork spans 23.8-85.7 like the two logos; divider at 332 pt, office name box from 338 pt. Designs: slide 1 white (#FFFFFF, ink #103737,
 divider black), slide 2 cream (#ECE8E2, ink and divider #103737), slide 3 dark (#0E3636, white ink,
 divider and reversed logo); slide 4 shares slide 1's layout. A rerun removes the earlier drawing first.
 The logo asset was rebuilt with solid fills (the first cut was slightly see-through, which washed out

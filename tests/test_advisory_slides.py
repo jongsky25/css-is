@@ -228,8 +228,9 @@ def test_una_letterhead_is_redrawn_on_every_design_in_its_colours(una):
         picture, cover, logo, divider, name = una[key]
         assert picture["kind"] == "picture" and cover["fill"] == background and not cover["border"]
         assert cover["left"] > 163 and cover["top"] + cover["height"] < 105
-        assert logo["blob"] == logo_png and logo["left"] > 163 and logo["height"] < 62
-        assert abs(logo["top"] + logo["height"] / 2 - 54.8) < 0.01        # centred on the DOH seal
+        assert logo["blob"] == logo_png and logo["left"] > 163
+        margin = logo["height"] * 6 / 500                                 # the picture's own margin
+        assert abs(logo["top"] + margin - 23.8) < 0.1 and abs(logo["top"] + logo["height"] - margin - 85.7) < 0.1
         assert abs(logo["width"] / logo["height"] - 700 / 302) < 0.01
         assert logo["left"] + logo["width"] < divider["left"] < name["left"] and name["left"] + name["width"] <= 595
         assert name["colour"] == ink and name["text"].split("\n") == [

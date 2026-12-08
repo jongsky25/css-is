@@ -72,7 +72,8 @@ its December update. Design 1 and everything else work as before.
 Each office design is one full-page picture in the slide's layout, letterhead included (checked with
 `describeAdvisoryMaster` on December 8, 2026), so its logos and text cannot be moved. On each design's
 layout the script covers the right part of the letterhead in the letterhead's own colour and draws the
-UNA logo (centred on the DOH seal), the divider and the office name again (Montserrat, three lines).
+UNA logo (as tall as the Bagong Pilipinas logo, tops and bottoms in line, as in the UNA "Logo System"),
+the divider and the office name again (Montserrat, three lines).
 The master's designs (`UNA_DESIGNS_`): slide 1 white letterhead, slide 2 cream, slide 3 dark green
 with the white (reversed) logo; slide 4 shares slide 1's layout. A new design needs an entry there.
 New advisories copy the master, so they get the logo; advisories already made are not changed.
