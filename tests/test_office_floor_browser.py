@@ -250,9 +250,11 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
 
         def check_view(mode):
             page.wait_for_function("""([map, mode]) => {
-                const c = map.parentElement.getBoundingClientRect();
-                const r = map.getBoundingClientRect();
-                const expected = Math[mode](c.width, c.height*4/3);
+                const frame = map.closest(".beach-frame") || map;
+                const c = frame.parentElement.getBoundingClientRect();
+                const r = frame.getBoundingClientRect();
+                const ratio = frame === map ? 4/3 : 1/.85;
+                const expected = Math[mode](c.width, c.height*ratio);
                 const controls = document.querySelectorAll('.of-controls button');
                 const covers = r.left <= c.left+1 && r.top <= c.top+1
                     && r.right >= c.right-1 && r.bottom >= c.bottom-1;
@@ -262,7 +264,7 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
                     && Math.abs(c.height - innerHeight) < 1 && Math.abs(c.width - innerWidth) < 1
                     && [...controls].every(button => {
                         const b = button.getBoundingClientRect();
-                        return b.left >= Math.max(c.left,r.left)-1 && b.top >= Math.max(c.top,r.top)-1
+                        return b.left >= Math.max(c.left,r.left)-1 && b.top >= (frame === map ? Math.max(c.top,r.top) : c.top)-1
                             && b.right <= Math.min(c.right,r.right)+1 && b.bottom <= Math.min(c.bottom,r.bottom)+1;
                     });
             }""", arg=[floor.element_handle(), mode])
