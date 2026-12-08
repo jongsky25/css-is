@@ -40,6 +40,9 @@ a global chat command or a substitute for repository access.
 - For cloud setup and isolated run commands, follow `docs/CLOUD_WORKSPACE.md`.
   Use `bash scripts/cloud_setup.sh` and `.venv/bin/python scripts/cloud_workspace.py`;
   do not start the app directly against an unknown database or inherited credentials.
+- Every pull request adds one release note, `changes/<topic>.md`, and never edits
+  `APP_VERSION`, the changelogs or the service-worker cache version: the deploy job
+  assigns versions, so parallel pull requests do not clash (`changes/README.md`).
 - Read `docs/RELEASE_GATES.md` before preparing a release. The existing gate checks
   normal/shuffled suites, skipped tests, dependencies and synchronized versions.
 - Run checks appropriate to the change. Report exact outcomes and blockers; do not
