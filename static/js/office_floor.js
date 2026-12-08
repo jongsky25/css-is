@@ -247,11 +247,27 @@
     office:{computer:[34.9,55.5],"computer-west":[25.7,55.5],"computer-east":[64.9,55.5],
             "computer-window":[74.3,55.5],coffee:[88.1,80.3],chair:[26,30.2],"chair-window":[20,19.8],sofa:[22,72]},
     field:{computer:[62,76],coffee:[66.4,40],chair:[44,55]},
-    leave:{coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
+    leave:{treehouse:[85,29],kayak:[25,11],mat:[85,64],"umbrella-mat":[18,54],coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
     cafe:{coffee:[47,25],sofa:[7.1,55],computer:[38,66],"computer-middle":[52,66],"computer-right":[66,66]},
   };
 
   const settingPoses = {office:{chair:"meeting-near","chair-window":"meeting-window"}, field:{computer:"survey"}, leave:{chair:"lookout"}};
+
+  // Water is outside the walking mesh. Keep the shore approach so the next
+  // ordinary walk disembarks via the launch point, even mid-paddle.
+  function paddle(el, target) {
+    const actor = actors.get(el);
+    cancelAnimationFrame(actor.frame);
+    const start = actor.position;
+    const duration = still() ? 0 : distance(start,target) * 140;
+    const began = performance.now();
+    const step = now => {
+      const t = duration ? Math.min(1,(now-began)/duration) : 1;
+      draw(el, {x:start.x+(target.x-start.x)*t, y:start.y+(target.y-start.y)*t});
+      if (t < 1) actor.frame = requestAnimationFrame(step);
+    };
+    step(began);
+  }
 
   function travel(el, goal, arrived, wandering = false, contact = null) {
     const a = actors.get(el);
@@ -269,6 +285,7 @@
     if (contact) path.push(contact);
     a.goal = goal;
     function finish() {
+      el.toggleAttribute("data-afloat", el.dataset.item === "kayak");
       a.approach = contact ? goal : null;
       draw(el,contact || goal);
       a.walking = false;
@@ -308,6 +325,8 @@
       else if (time > duration-ramp) along = length-speed*(duration-time)**2/(2*ramp);
       while (index < path.length-1 && lengths[index] <= along) index++;
       a.approach = contact && index === path.length-1 ? goal : (exit && index === 1 ? exit : null);
+      if (el.dataset.item === "kayak" && contact && index === path.length-1) el.setAttribute("data-afloat","");
+      if (exit && index > 1 && el.dataset.item !== "kayak") el.removeAttribute("data-afloat");
       const p = path[index-1], q = path[index];
       const span = lengths[index]-lengths[index-1];
       const t = span ? (along-lengths[index-1])/span : 1;
@@ -438,6 +457,10 @@
         el.classList.remove("left");
         el.dataset.using = item;
         el.dataset.pose = settingPoses[scene]?.[item] || (item.startsWith("computer") ? "type" : item);
+        if (item === "kayak") {
+          paddle(el, {x:34, y:9});
+          if (el === mate(me)) note("Tap open water to paddle. Tap Return to shore to land.");
+        }
         if (el.dataset.ambient && ["survey","lookout"].includes(el.dataset.pose)) actor.nextAt = Date.now() + 14000;
         if (item === "coffee" && el.dataset.ambient) {
           actor.breakTimer = setTimeout(() => {
@@ -531,6 +554,44 @@
     actors.get(el).manualUntil = 0;
   }
 
+  const matMenu = room.querySelector(".beach-menu");
+  matMenu.addEventListener("close", () => {
+    const el = mate(me);
+    if (!el || room.dataset.scene !== "leave") return;
+    if (matMenu.returnValue === "hat") {
+      el.toggleAttribute("data-sunhat");
+    } else if (matMenu.returnValue === "rest") {
+      beachAction(room.querySelector('.beach-landmark[data-item="mat"]'));
+    }
+  });
+
+  const beachCompanion = room.querySelector(".of-scene-leave .me");
+  if (beachCompanion) {
+    const exitLabels = {kayak:"Return to shore", treehouse:"Climb down", "umbrella-mat":"Get up"};
+    const landmarks = room.querySelectorAll(".beach-landmark");
+    for (const button of landmarks) button.dataset.enterLabel = button.title;
+    const updateLabels = () => {
+      for (const button of landmarks) {
+        const exit = beachCompanion.dataset.item === button.dataset.item && exitLabels[button.dataset.item];
+        button.title = exit || button.dataset.enterLabel;
+        button.setAttribute("aria-label", button.title);
+        button.firstElementChild.textContent = exit || "+";
+        button.firstElementChild.classList.toggle("beach-exit", Boolean(exit));
+      }
+    };
+    new MutationObserver(updateLabels).observe(beachCompanion, {attributes:true, attributeFilter:["data-item"]});
+    updateLabels();
+  }
+
+  function beachAction(button) {
+    const item = button.dataset.item;
+    if (mate(me).dataset.item === item) {
+      post("/office/move", {spot:"beach", point:{x:Number(button.dataset.x), y:Number(button.dataset.y)}});
+    } else {
+      post("/office/move", {scene:"leave", item});
+    }
+  }
+
   room.addEventListener("click", e => {
     const item = e.target.closest("button.of-item");
     if (mate(me)?.hasAttribute("data-assigned") && (item || !e.target.closest("button,a"))) {
@@ -538,18 +599,34 @@
       return;
     }
     if (item && item.closest(".of-map").contains(mate(me))) {
+      if (item.matches(".beach-landmark")) {
+        if (item.dataset.item === "mat") {
+          matMenu.returnValue = "";
+          matMenu.querySelector('[value="rest"]').textContent = mate(me).dataset.item === "mat" ? "Get up" : "Lie down";
+          matMenu.querySelector('[value="hat"]').textContent = mate(me).hasAttribute("data-sunhat") ? "Remove hat" : "Wear hat";
+          matMenu.showModal();
+        } else beachAction(item);
+        return;
+      }
       selectedParol = null;
       interact.hidden = true;
       post("/office/move", {scene:room.dataset.scene, item:item.dataset.item});
       return;
     }
-    const map = e.target.closest(".of-map");
+    const sea = e.target.closest(".beach-sea");
+    const map = sea ? sea.nextElementSibling : e.target.closest(".of-map");
     const el = mate(me);
     const actor = actors.get(el);
     if (!map || !actor || !map.contains(el) || !onMap(el) ||
         e.target.closest("button,a")) return;
     const box = map.getBoundingClientRect();
     const point = {x:100*(e.clientX-box.left)/box.width, y:100*(e.clientY-box.top)/box.height};
+    if (el.dataset.using === "kayak" && point.x >= 21 && point.x <= 74 &&
+        point.y >= -9 && point.y <= 15) {
+      paddle(el,point);
+      return;
+    }
+    if (sea) return;
     const cell = actor.world.nearest(point);
     if (!actor.world.clear(cell,point)) return;
     const spot = Object.keys(actor.world.areas).find(key => actor.world.areas[key].includes(cell)) || actor.area;
