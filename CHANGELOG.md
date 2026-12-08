@@ -1,7 +1,11 @@
-## 11.00 — December 8, 2026
+## 11.01 — December 8, 2026
 
 - Ask for a named activity’s survey response count or satisfaction score, including by organizing unit.
 - Choose between activities with the same title and ask a follow-up about the selected activity.
+
+## 11.00 — December 8, 2026
+
+- Each update runs its full checks once instead of twice, and a deeper mixed-order check runs every night.
 
 ## 10.99 — December 8, 2026
 
