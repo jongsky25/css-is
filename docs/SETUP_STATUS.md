@@ -1,3 +1,7 @@
+## Neighborhood Café furniture and counter
+
+Draft PR #710 on `fix/cafe-furniture-interactions` includes painted workstations, pastry and coffee orders, booth invitations and office chat. Companions can finish orders at a seat. The optional camera follows walks, and the café lighting follows local time. All 46 isolated office floor tests passed, including phone-width camera tracking, shared dining, reconnecting and morning/evening lighting. Next step is phone review.
+
 ## Wellness gym artwork and avatar placement
 
 Branch `fix/floor-gym-art` replaces the opaque gym tile and keeps companions on the clear floor in front of the equipment. Phone-width Chromium checks cover the approved break and wellness form. Next step is visual review.

@@ -114,7 +114,7 @@ def make_router(templates, get_conn):
                     collected = of.collected_parols(conn, uid)
                 finally:
                     conn.close()
-                yield f"data: {json.dumps({'type': 'snapshot', 'presence': of.presence(), 'spots': of.moved(), 'points': of.moved_points(), 'items': of.moved_items(), 'skins': skins, 'collected': collected})}\n\n"
+                yield f"data: {json.dumps({'type': 'snapshot', 'presence': of.presence(), 'spots': of.moved(), 'points': of.moved_points(), 'items': of.moved_items(), 'trays': of.cafe_trays(), 'skins': skins, 'collected': collected})}\n\n"
                 while True:
                     if await request.is_disconnected():
                         break
@@ -156,6 +156,19 @@ def make_router(templates, get_conn):
         if err:
             return JSONResponse({"ok": False, "error": _ERRORS.get(err, err)}, status_code=400 if err != "too_fast" else 429)
         return JSONResponse({"ok": True})
+
+    @router.post("/office/refreshment")
+    async def finish_refreshment(request: Request):
+        data = await _json(request)
+        user = request.state.user
+        conn = get_conn()
+        try:
+            scene = of.assigned_scene(report_settings(conn, user).get(user["id"]))
+        finally:
+            conn.close()
+        if scene == "cafe" and of.finish_refreshment(user["id"], data.get("action")):
+            return JSONResponse({"ok": True})
+        return JSONResponse({"error": "Take a seat with a fresh order first."}, status_code=409)
 
     @router.post("/office/move")
     async def office_move(request: Request):
