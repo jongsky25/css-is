@@ -154,3 +154,23 @@
   .map-mode .of-mate[data-using="bbq"] .of-seat::after { animation:beach-bite 2.5s ease-in-out infinite; }
 }
 @keyframes beach-bite { 50% { transform:translate(-15%,-28%) rotate(-18deg); } }
+
+.beach-landmark[data-item="bbq"]::before,
+.beach-landmark[data-item="bbq"]::after {
+  content:""; position:absolute; pointer-events:none;
+  left:79%; bottom:46%; width:8%; height:26%; opacity:.7;
+  background:linear-gradient(to top,#888078,#dedbd2 55%,#fff9eb);
+  clip-path:polygon(0 100%,12% 75%,52% 58%,52% 45%,20% 28%,36% 10%,65% 0,
+                    54% 21%,82% 40%,86% 61%,35% 80%,28% 100%);
+}
+.beach-landmark[data-item="bbq"]::after { left:85%; height:19%; opacity:.5; }
+@media (prefers-reduced-motion:no-preference) {
+  .beach-landmark[data-item="bbq"]::before,
+  .beach-landmark[data-item="bbq"]::after { animation:bbq-smoke 2.8s ease-out infinite; }
+  .beach-landmark[data-item="bbq"]::after { animation-delay:-1.4s; }
+}
+@keyframes bbq-smoke {
+  0% { transform:translate(0,18%) scale(.75); opacity:0; }
+  22% { opacity:.85; }
+  100% { transform:translate(72%,-92%) scale(1.2); opacity:0; }
+}
