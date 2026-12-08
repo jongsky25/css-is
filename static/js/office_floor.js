@@ -38,7 +38,7 @@
   }
 
   // Map and directory use the same companion buttons, including their live state.
-  const tabs = document.querySelectorAll("#of-tabs [data-scene]");
+  const destinations = document.querySelectorAll("#of-destinations [data-scene]");
   const list = document.getElementById("of-list");
   const zoom = document.getElementById("of-zoom");
   const {Terrain, distance} = window.OfficeTerrain;
@@ -155,10 +155,31 @@
   });
   function showScene(key) {
     room.dataset.scene = key;
-    tabs.forEach(t => t.setAttribute("aria-selected", String(t.dataset.scene === key)));
     if (room.classList.contains("zoomed")) centerCamera();
   }
-  tabs.forEach(t => t.addEventListener("click", () => showScene(t.dataset.scene)));
+  const placeCard = document.querySelector(".of-place-card");
+  const enterPlace = document.getElementById("of-enter-place");
+  const enterLabels = {office:"Enter office", cafe:"Enter café", field:"Visit field site", leave:"Visit beach"};
+  function previewPlace(button) {
+    const {scene, label, count} = button.dataset;
+    destinations.forEach(pin => pin.setAttribute("aria-pressed", String(pin === button)));
+    document.getElementById("of-place-name").textContent = label;
+    document.getElementById("of-place-count").textContent = count + (count === "1" ? " person here" : " people here");
+    enterPlace.dataset.destination = scene;
+    enterPlace.textContent = enterLabels[scene];
+    placeCard.hidden = false;
+  }
+  destinations.forEach(pin => {
+    pin.addEventListener("click", () => previewPlace(pin));
+    if (pin.dataset.scene === room.dataset.scene) previewPlace(pin);
+  });
+  enterPlace.addEventListener("click", () => {
+    showScene(enterPlace.dataset.destination);
+    const scene = document.getElementById("of-scene-" + room.dataset.scene);
+    scene.tabIndex = -1;
+    scene.focus({preventScroll:true});
+    scene.scrollIntoView({block:"start"});
+  });
   function lanternPoint(button) {
     return {x:Number(button.dataset.x), y:Number(button.dataset.y)};
   }
