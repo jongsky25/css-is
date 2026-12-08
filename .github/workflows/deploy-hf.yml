@@ -5,7 +5,8 @@ name: Deploy to Hugging Face
 # been confirmed cleared). Runs deploy_hf.py, which still hard-aborts
 # (CSS_DEPLOY_STRICT_VERSION below) if a merge forgot to bump APP_VERSION in
 # version.py, so a wedge or a missed version bump fails loudly instead of
-# silently shipping nothing / shipping unversioned.
+# silently shipping nothing / shipping unversioned. Since 11.06 the version is
+# assigned here from release notes (scripts/release_notes.py stamp), not by PRs.
 #
 # Manual runs use the same verification and backup gates as automatic releases.
 on:
@@ -68,10 +69,19 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # release notes on main's history assign the version
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      # One release per merge that added changes/<topic>.md since APP_VERSION was
+      # last committed; written into version.py, CHANGELOG.md and sw.js for upload only.
+      - name: Assign the release version
+        run: |
+          version="$(python scripts/release_notes.py stamp)"
+          echo "Release version: $version" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Same reviewed client and transitive packages on every deployment.
       - name: Install deploy dependency

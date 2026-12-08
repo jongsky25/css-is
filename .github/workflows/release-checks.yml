@@ -34,10 +34,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Check version increase and release metadata
+      - name: Check the release note and the version main would assign
         env:
           BASE_SHA: ${{ inputs.base_sha }}
-        run: python scripts/check_release.py release --base "$BASE_SHA"
+        # Pull requests add changes/<topic>.md and never edit versions, so parallel
+        # pull requests cannot clash; main assigns versions (scripts/release_notes.py).
+        run: |
+          python scripts/release_notes.py check --base "$BASE_SHA"
+          echo "Version this commit would ship: $(python scripts/release_notes.py stamp --dry-run)"
       - name: Check dependency lock inputs
         run: |
           python scripts/lock_dependencies.py --check

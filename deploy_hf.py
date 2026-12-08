@@ -448,8 +448,9 @@ def guard_version_bump(want):
         # that every deploy bumps APP_VERSION. In strict mode (set by the GitHub
         # Action) a stale version is a hard abort instead.
         if os.environ.get("CSS_DEPLOY_STRICT_VERSION") == "1":
-            sys.exit(f"ABORT — the live site already shows v{want}. Bump APP_VERSION in "
-                     "version.py and add a CHANGELOG entry before deploying (strict mode).")
+            sys.exit(f"ABORT — the live site already shows v{want}. Merge a change with a "
+                     "changes/<topic>.md release note (or run scripts/release_notes.py stamp) "
+                     "before deploying (strict mode).")
         print(f"\n⚠️  The live site ALREADY shows v{want} — looks like APP_VERSION wasn't "
               f"bumped for this deploy. Bump version.py + add a CHANGELOG line first.")
         if not _confirm("  Deploy anyway (e.g. you only changed the DB/assets)?"):

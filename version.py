@@ -1,21 +1,17 @@
 """Application version + plain-language changelog.
 
-SINGLE SOURCE OF TRUTH for the version number shown on the sign-in screen.
+Committed base of the version number shown on the sign-in screen.
 
 ────────────────────────────────────────────────────────────────────────
-HOW TO BUMP (do this on EVERY push that changes what people see/use)
+HOW TO RELEASE (since 11.06) — do NOT edit APP_VERSION or CHANGELOG here
 ────────────────────────────────────────────────────────────────────────
-1. Raise APP_VERSION by one step:
-     • always use exactly two digits after the decimal: 8.00 → 8.01 → 8.02 …
-     • after .99, increase the major and restart at .00: 8.99 → 9.00
-     • historical entries retain the version actually released
-2. Prepend a NEW entry to the TOP of CHANGELOG (newest first) describing
-   the change in LAYMAN terms — no jargon, written for the people who use
-   the system, not for developers. Keep each bullet to one plain sentence.
-3. Use a spelled-out date ("June 17, 2026").
+Add one note, changes/<topic>.md, to your pull request (see changes/README.md).
+When it merges, the deploy job runs scripts/release_notes.py stamp, which raises
+the version by one step per merged release (8.99 → 9.00) and prepends the note's
+summary and bullets to CHANGELOG in the uploaded copy of this file. The values
+below are the committed base; historical entries keep the version released.
 
-The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
-edit this file the "What's new" note updates itself — nothing else to touch.
+The login page reads APP_VERSION and the newest CHANGELOG entry.
 """
 
 APP_VERSION = "11.05"
