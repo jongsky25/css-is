@@ -794,3 +794,54 @@ def test_office_furniture_submissions_stay_on_floor(office_server):
         expect(status).to_contain_text("Break requested")
         expect(page).to_have_url(origin + "/office")
         browser.close()
+
+
+def test_beach_landmarks_in_mobile_fullscreen(office_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies, _ = office_server
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True,
+                                  reduced_motion="reduce", timezone_id="America/New_York")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page()
+        page.goto(origin + "/office")
+        page.locator("#of-expand").tap()
+        page.locator('[data-scale="fit"]').tap()
+        beach = page.locator(".of-scene-leave")
+        own = beach.locator(".of-mate.me")
+        mat = beach.locator('.beach-landmark[data-item="mat"]')
+        mat.tap()
+        beach.get_by_role("button", name="Wear hat", exact=True).tap()
+        expect(own).to_have_attribute("data-sunhat", "")
+        mat.tap()
+        beach.get_by_role("button", name="Lie down", exact=True).tap()
+        expect(own).to_have_attribute("data-using", "mat")
+        for item, leave in (("treehouse", "Climb down"), ("kayak", "Return to shore")):
+            page.wait_for_timeout(300)  # Shared movement cooldown
+            beach.locator(f'.beach-landmark[data-item="{item}"]').tap()
+            expect(own).to_have_attribute("data-using", item)
+            if item == "kayak":
+                sea = beach.locator(".beach-sea")
+                box = sea.bounding_box()
+                sea.tap(position={"x":box["width"]*.5, "y":box["height"]*.7})
+                assert float(own.evaluate("el => el.style.getPropertyValue('--y').slice(0,-1)")) < 0
+            page.wait_for_timeout(300)
+            beach.get_by_role("button", name=leave, exact=True).tap()
+            expect(own).not_to_have_attribute("data-item", item)
+        expect(own).to_have_attribute("data-sunhat", "")
+        # Check daylight, dusk, night and the next dawn from a non-Philippine browser.
+        for instant, phase in (("2026-12-08T04:00:00Z", "day"), ("2026-12-08T09:30:00Z", "gold"),
+                               ("2026-12-08T14:00:00Z", "night"), ("2026-12-08T22:15:00Z", "gold")):
+            page.clock.set_fixed_time(instant)
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            night, gold = beach.evaluate("""el => ['--night','--gold'].map(
+                prop => Number(el.style.getPropertyValue(prop)))""")
+            if phase == "day":
+                assert night == gold == 0
+            elif phase == "night":
+                assert night > .5 and gold == 0
+            else:
+                assert gold > .1
+        browser.close()
