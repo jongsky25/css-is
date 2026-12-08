@@ -39,6 +39,23 @@
 
   // Map and directory use the same companion buttons, including their live state.
   const destinations = document.querySelectorAll("#of-destinations [data-scene]");
+  const mapLight = document.querySelector(".of-map-light");
+  function updateMapLight() {
+    const now = new Date();
+    const hour = now.getHours() + now.getMinutes() / 60;
+    const distanceFromNoon = Math.abs(hour - 12);
+    const night = Math.max(0, Math.min(1, distanceFromNoon - 6));
+    const warmth = Math.max(0, 1 - Math.abs(distanceFromNoon - 6) / 2);
+    const alpha = night * 0.34 + warmth * 0.20 * (1 - night);
+    const tint = [255, 163, 67].map((day, i) =>
+      Math.round(day + ([27, 44, 90][i] - day) * night));
+    mapLight.style.backgroundColor = `rgba(${tint.join(",")}, ${alpha})`;
+  }
+  if (mapLight) {
+    updateMapLight();
+    window.setInterval(updateMapLight, 60000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) updateMapLight(); });
+  }
   const list = document.getElementById("of-list");
   const zoom = document.getElementById("of-zoom");
   const {Terrain, distance} = window.OfficeTerrain;
