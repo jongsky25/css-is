@@ -50,6 +50,33 @@ def make_router(templates, get_conn):
         finally:
             conn.close()
 
+    @router.get("/office/context")
+    def office_context(request: Request):
+        conn = get_conn()
+        try:
+            user = request.state.user
+            state, _ = of.floor_context(conn, user, report_settings(conn, user), tz.now_local())
+            return JSONResponse(state, headers={"Cache-Control": "no-store"})
+        finally:
+            conn.close()
+
+    @router.post("/office/join")
+    async def join_room(request: Request):
+        data = await _json(request)
+        user = request.state.user
+        conn = get_conn()
+        try:
+            now = tz.now_local()
+            extras = of.today_extras(conn, user["id"], now)
+            rid = extras.get("reservation_id")
+            scene = of.assigned_scene(report_settings(conn, user).get(user["id"]))
+            if not rid or rid != data.get("reservation") or scene != "office":
+                return JSONResponse({"error": "This booking is unavailable."}, status_code=409)
+            of.set_booking_joined(user["id"], rid, now.date().isoformat(), data.get("joined") is True)
+            return JSONResponse({"ok": True})
+        finally:
+            conn.close()
+
     @router.get("/office", response_class=HTMLResponse)
     def office_page(request: Request):
         conn = get_conn()
@@ -62,12 +89,12 @@ def make_router(templates, get_conn):
                 statuses = {}
             collected = of.collected_parols(conn, uid)
             equipped = of.equipped_players(conn)
-            extras = of.today_extras(conn, uid, tz.now_local())
+            context, extras = of.floor_context(conn, request.state.user, statuses, tz.now_local())
             of.place(people, statuses, extras, of.moved())
         finally:
             conn.close()
         return templates.TemplateResponse(request, "office_floor.html", {
-            "parols": of.PAROLS, "collected": collected, "equipped": equipped,
+            "floor_context": context, "parols": of.PAROLS, "collected": collected, "equipped": equipped,
             "nav_active": "office", "people": people, "scenes": of.scenes(people),
             "items": of.ITEMS, "item_labels": of.ITEM_LABELS,
             "home_scene": of.assigned_scene(statuses.get(uid)), "room": extras["room"], "spot_labels": of.SPOT_LABELS, "move_spots": of.MOVE_SPOTS,

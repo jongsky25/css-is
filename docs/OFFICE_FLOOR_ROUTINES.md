@@ -34,3 +34,24 @@ their own setting and can use furniture there. The movement endpoint verifies
 the current work arrangement. A manual furniture choice overrides the routine
 until another move or the last floor connection closes. Coffee ends after 15 seconds.
 The selected seasonal appearance controls map decorations.
+
+### Scheduled activities and the wellness gym
+
+The office gym is a separate walkable area with exercise mats. Its entrance
+opens wellness filing and the user's existing claims. Only an approved break
+within its scheduled interval places a companion there automatically. Café and
+field companions take their breaks in their own settings. A pending request
+is visible only to its owner. The floor does not collect wellness reflections.
+
+The floor also groups named participants in confirmed calendar activities that
+the viewer can open. In-person meeting participants use the conference room
+during approved linked slots, while hybrid and online participants working from
+home gather in the café. Selecting a participant opens the activity from their
+card. An approved booking without a roster offers an explicit join action.
+Leaving that meeting ends the manual join. Leave and off-duty scenes skip work
+gatherings. A break takes precedence over a join, a join over a schedule, and a
+schedule over ambient movement. Presence continues to reflect actual connections.
+
+Open floors check the viewer's current assignments every 15 seconds and when
+returning to a visible tab. Times come from the office clock. The map and people
+list share the same companions, assignments, and actions.
