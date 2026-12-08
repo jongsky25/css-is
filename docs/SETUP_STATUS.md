@@ -4,14 +4,17 @@
 page showed 10.94) put the UNA logo only on the generated advisory picture (`advisory.py`). The owner's
 test advisory 2026-1208-001, made from the Google Slides master (`TPL_advisory`), had no UNA logo: that
 master lives in the office mailbox's Drive and is not reachable from the owner's Drive connector.
-Added `apps_script/advisory_una_logo.gs` with `addUnaLogoToMaster()`, run once by hand: on every master
-slide it inserts the logo (embedded 700 x 302 PNG) after the rightmost letterhead logo at 0.64 of its
-height, centred on the seal, and moves the letterhead items to its right (divider, office name) over,
-narrowing text boxes to keep the left margin. Steps are in `docs/ADVISORY_SLIDES_SETUP.md`.
-Verification: new Node harness `tests/js/una_logo_harness.js` and 2 tests in
-`tests/test_advisory_slides.py` (suite: 26 passed). Real Slides layout is not checked by tests.
-Next: owner pastes the file into the Apps Script project, runs `addUnaLogoToMaster`, checks the
-master and makes a new test advisory; release 10.98 on owner instruction (records the source only).
+First version of `addUnaLogoToMaster()` (looking for logo pictures on the slides) skipped all 4 master
+slides. The owner's `describeAdvisoryMaster` readout showed why: each slide's layout holds one
+full-page picture of the whole design, letterhead included. Second version: on slide 1's layout it
+covers the old divider and office name with white (x 167-595 pt, y 0-100 pt) and draws the UNA logo
+(171, 31, 92.7 x 40 pt), a black divider (274-278 pt) and the office name in Montserrat 14 pt
+(#103737, three lines). Positions were measured from the owner's screenshot of advisory
+2026-1208-001 and checked with a mock-up. Slides 2-4 are left alone unless they share slide 1's layout.
+Verification: Node harness `tests/js/una_logo_harness.js` with 2 tests in
+`tests/test_advisory_slides.py` (suite: 26 passed). The real result needs the owner's check.
+Next: owner replaces the script file, runs `addUnaLogoToMaster`, checks the master and makes a new
+test advisory; release 10.98 on owner instruction (records the source only).
 
 ## Empty Appendix B explanation broke Appendix A and B: relay fix, candidate 10.95 — December 7, 2026
 

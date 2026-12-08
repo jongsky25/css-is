@@ -217,15 +217,22 @@ def una():
     return json.loads(result.stdout)
 
 
-def test_una_logo_goes_after_bagong_pilipinas_and_moves_only_the_letterhead_text(una):
-    seal, bp, line, name, megaphone, number, logo = una["els"]
-    assert una["first"] == ["Slide 1: UNA logo added after 2 logo(s); 2 item(s) moved right."]
-    assert logo["title"] == "una-para-sa-kalusugan-logo" and logo["left"] == bp["left"] + bp["width"] + 7
-    assert logo["height"] < seal["height"] and abs(logo["top"] + logo["height"] / 2 - 47.5) < 0.01
-    assert line["left"] > logo["left"] + logo["width"] and name["left"] + name["width"] <= 595 - 30 + 0.01
-    assert (seal["left"], bp["left"], megaphone["left"], number["left"]) == (30, 92, 10, 450)
+def test_una_letterhead_is_redrawn_on_the_first_design_only(una):
+    assert una["first"] == ["Slide 1: UNA logo, divider and office name added to its layout.",
+                            "Slide 2: uses the same layout, so it has the logo too.",
+                            "Slide 3: left as it is (another design).",
+                            "Slide 4: left as it is (another design)."]
+    picture, cover, logo, divider, name = una["a"]
+    assert una["b"] == 1 and picture["kind"] == "picture"
+    assert cover["fill"] == "#FFFFFF" and not cover["border"] and cover["left"] > 163 and cover["top"] + cover["height"] < 101
+    assert logo["title"] == "una-para-sa-kalusugan-logo" and logo["left"] > 163
+    assert abs(logo["width"] / logo["height"] - 700 / 302) < 0.01 and logo["height"] < 62
+    assert logo["left"] + logo["width"] < divider["left"] < name["left"] and divider["fill"] == "#000000"
+    assert name["left"] + name["width"] <= 595 and name["text"].split("\n") == [
+        "Department of Health", "Bureau of Local Health", "Systems Development"]
+    assert name["bold"] == [["all", False], ["Department of Health", True]] and name["colour"] == "#103737"
 
 
 def test_una_logo_is_added_once_and_is_a_real_png(una):
-    assert una["second"] == ["Slide 1: already has the UNA logo."] and una["count"] == 7
+    assert una["second"][0] == "Slide 1: its layout already has the UNA logo." and len(una["a"]) == 5
     assert (una["pngHead"], una["pngW"], una["pngH"]) == ("PNG", 700, 302)

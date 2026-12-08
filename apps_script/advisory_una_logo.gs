@@ -1,13 +1,26 @@
 // One-time: add the UNA para sa Kalusugan logo to the advisory master (TPL_advisory).
 // Add this file to the travel documents Apps Script project (next to advisory_slides.gs), choose
-// addUnaLogoToMaster and Run. On every slide of the master it puts the logo after the Bagong Pilipinas
-// logo, following the UNA Visual Identity "Logo System" order (DOH seal, Bagong Pilipinas, UNA), smaller
-// than the logos before it, and moves the divider and office name right to make room. Advisories made
-// afterwards copy the master, so they carry the logo; advisories already made are not changed.
-// Running it again does nothing on a slide that already has the logo. To undo: File, Version history.
+// addUnaLogoToMaster and Run. Advisories made afterwards copy the master, so they carry the logo;
+// advisories already made are not changed. To undo: File, Version history in the master.
+//
+// The office design is one full-page picture in the slide's layout, letterhead included, so nothing in
+// it can be moved. The script covers the right part of the letterhead (divider and office name) with
+// white on that layout, then draws the UNA logo after the Bagong Pilipinas logo, the divider, and the
+// office name again. This follows the UNA Visual Identity "Logo System" order (DOH seal, Bagong
+// Pilipinas, UNA), with UNA smaller than the logos before it. Positions are in points on the A4 page
+// (595 x 842), measured from the office design: logos end at 163, divider 174-178, text from 191,
+// header band from 101. Only slides listed in UNA_SLIDES_ are changed (and any slide sharing a layout
+// with them). Running it again skips a layout that already has the logo.
 const UNA_LOGO_TITLE_ = 'una-para-sa-kalusugan-logo';
-const UNA_LOGO_RATIO_ = 700 / 302;          // width / height of the picture below
-const UNA_LOGO_SCALE_ = 0.64;               // logo height as a share of the Bagong Pilipinas logo's height
+const UNA_SLIDES_ = [1];
+const UNA_PART_ = {
+  cover:   { left: 167, top: 0, width: 428, height: 100 },          // white over the old divider and name
+  logo:    { left: 171, top: 31, width: 92.7, height: 40 },         // 700 x 302 picture, centred on the seal
+  divider: { left: 274, top: 10.9, width: 4.1, height: 81.4 },
+  name:    { left: 280, top: 23, width: 300, height: 56 },          // text box (its own inset is about 7 points)
+};
+const UNA_NAME_TEXT_ = 'Department of Health\nBureau of Local Health\nSystems Development';
+const UNA_NAME_STYLE_ = { font: 'Montserrat', size: 14, colour: '#103737' };
 
 function addUnaLogoToMaster() {
   const id = P.getProperty('TPL_advisory');
@@ -17,6 +30,40 @@ function addUnaLogoToMaster() {
   deck.saveAndClose();
   report.forEach(function (line) { Logger.log(line); });
   Logger.log('Open the master to check: https://docs.google.com/presentation/d/%s/edit', id);
+}
+
+function unaAddToDeck_(deck, blob) {
+  const slides = deck.getSlides(), report = [], done = {};
+  UNA_SLIDES_.forEach(function (n) {
+    const slide = slides[n - 1];
+    if (!slide) { report.push('Slide ' + n + ': not in the master.'); return; }
+    const layout = slide.getLayout(), key = layout.getObjectId();
+    if (done[key]) { report.push('Slide ' + n + ': shares its layout with slide ' + done[key] + '; done there.'); return; }
+    done[key] = n;
+    if (layout.getPageElements().some(function (el) { return el.getTitle() === UNA_LOGO_TITLE_; })) {
+      report.push('Slide ' + n + ': its layout already has the UNA logo.'); return;
+    }
+    const c = UNA_PART_.cover, cover = layout.insertShape(SlidesApp.ShapeType.RECTANGLE, c.left, c.top, c.width, c.height);
+    cover.getFill().setSolidFill('#FFFFFF'); cover.getBorder().setTransparent(); cover.setTitle(UNA_LOGO_TITLE_ + '-cover');
+    const g = UNA_PART_.logo, img = layout.insertImage(blob, g.left, g.top, g.width, g.height);
+    img.setTitle(UNA_LOGO_TITLE_); img.setDescription('UNA para sa Kalusugan');
+    const d = UNA_PART_.divider, bar = layout.insertShape(SlidesApp.ShapeType.RECTANGLE, d.left, d.top, d.width, d.height);
+    bar.getFill().setSolidFill('#000000'); bar.getBorder().setTransparent(); bar.setTitle(UNA_LOGO_TITLE_ + '-divider');
+    const t = UNA_PART_.name, box = layout.insertTextBox(UNA_NAME_TEXT_, t.left, t.top, t.width, t.height);
+    box.setTitle(UNA_LOGO_TITLE_ + '-name');
+    box.setContentAlignment(SlidesApp.ContentAlignment.MIDDLE);
+    box.getText().getTextStyle().setFontFamily(UNA_NAME_STYLE_.font).setFontSize(UNA_NAME_STYLE_.size)
+      .setForegroundColor(UNA_NAME_STYLE_.colour).setBold(false);
+    box.getText().getRange(0, UNA_NAME_TEXT_.indexOf('\n')).getTextStyle().setBold(true);
+    box.getText().getParagraphStyle().setLineSpacing(100).setSpaceAbove(0).setSpaceBelow(0);
+    report.push('Slide ' + n + ': UNA logo, divider and office name added to its layout.');
+  });
+  slides.forEach(function (slide, i) {
+    const key = slide.getLayout().getObjectId();
+    if (!done[key] && UNA_SLIDES_.indexOf(i + 1) < 0) report.push('Slide ' + (i + 1) + ': left as it is (another design).');
+    else if (done[key] && UNA_SLIDES_.indexOf(i + 1) < 0) report.push('Slide ' + (i + 1) + ': uses the same layout, so it has the logo too.');
+  });
+  return report;
 }
 
 // Lists what is on the master's first slide, its layout and its master, to see where the letterhead is.
@@ -37,42 +84,6 @@ function describeAdvisoryMaster() {
   show('slide', slide);
   show('layout', slide.getLayout());
   show('master', slide.getLayout().getMaster());
-}
-
-function unaBox_(el) {
-  return { el: el, left: el.getLeft(), top: el.getTop(), width: el.getWidth(), height: el.getHeight(),
-           type: el.getPageElementType() };
-}
-
-function unaAddToDeck_(deck, blob) {
-  const T = SlidesApp.PageElementType, pageW = deck.getPageWidth(), pageH = deck.getPageHeight();
-  return deck.getSlides().map(function (slide, i) {
-    const n = i + 1, els = slide.getPageElements();
-    if (els.some(function (el) { return el.getTitle() === UNA_LOGO_TITLE_; })) return 'Slide ' + n + ': already has the UNA logo.';
-    // The letterhead: elements whose middle is in the top tenth of the page.
-    const head = els.map(unaBox_).filter(function (b) { return b.top + b.height / 2 < pageH * 0.1; });
-    const logos = head.filter(function (b) { return (b.type === T.IMAGE || b.type === T.GROUP) && b.left < pageW / 2; })
-      .sort(function (a, b) { return a.left - b.left; });
-    if (!logos.length) return 'Slide ' + n + ': no logo found in the letterhead; skipped.';
-    const last = logos[logos.length - 1], first = logos[0];
-    const lastRight = last.left + last.width;
-    const prev = logos.length > 1 ? logos[logos.length - 2] : null;   // the same spacing as between the logos
-    const space = prev ? Math.max(last.left - (prev.left + prev.width), pageW * 0.008) : pageW * 0.012;
-    const h = last.height * UNA_LOGO_SCALE_, w = h * UNA_LOGO_RATIO_;
-    const middle = first.top + first.height / 2;
-    const img = slide.insertImage(blob, lastRight + space, middle - h / 2, w, h);
-    img.setTitle(UNA_LOGO_TITLE_);
-    img.setDescription('UNA para sa Kalusugan');
-    const shift = w + space, limit = pageW - first.left;
-    let moved = 0;
-    head.forEach(function (b) {
-      if (b.left < lastRight - 0.5) return;               // the logos themselves stay
-      b.el.setLeft(b.left + shift);
-      if (b.left + shift + b.width > limit && b.type === T.SHAPE) b.el.setWidth(Math.max(limit - b.left - shift, b.width * 0.5));
-      moved++;
-    });
-    return 'Slide ' + n + ': UNA logo added after ' + logos.length + ' logo(s); ' + moved + ' item(s) moved right.';
-  });
 }
 
 // UNA para sa Kalusugan logo, 700 x 302 PNG with a transparent background (assets/advisory/una_para_sa_kalusugan.png, reduced).
