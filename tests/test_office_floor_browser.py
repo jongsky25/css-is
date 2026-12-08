@@ -247,16 +247,39 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         viewer = page.locator("#of-viewer")
         floor = viewer.locator(f".of-scene-{scene} .of-map")
         camera = viewer.locator(f".of-scene-{scene} .of-camera")
+
+        def check_view(mode):
+            page.wait_for_function("""([map, mode]) => {
+                const c = map.parentElement.getBoundingClientRect();
+                const r = map.getBoundingClientRect();
+                const expected = Math[mode](c.width, c.height*4/3);
+                const controls = document.querySelectorAll('.of-controls button');
+                const covers = r.left <= c.left+1 && r.top <= c.top+1
+                    && r.right >= c.right-1 && r.bottom >= c.bottom-1;
+                const fits = r.left >= c.left-1 && r.top >= c.top-1
+                    && r.right <= c.right+1 && r.bottom <= c.bottom+1;
+                return (mode === "max" ? covers : fits) && Math.abs(r.width - expected) < 1
+                    && Math.abs(c.height - innerHeight) < 1 && Math.abs(c.width - innerWidth) < 1
+                    && [...controls].every(button => {
+                        const b = button.getBoundingClientRect();
+                        return b.left >= Math.max(c.left,r.left)-1 && b.top >= Math.max(c.top,r.top)-1
+                            && b.right <= Math.min(c.right,r.right)+1 && b.bottom <= Math.min(c.bottom,r.bottom)+1;
+                    });
+            }""", arg=[floor.element_handle(), mode])
+
         for width, height in [(390, 844), (844, 390), (1280, 800), (390, 844)]:
             page.set_viewport_size({"width": width, "height": height})
             expect(page.locator("#of-exit")).to_be_in_viewport()
-            page.wait_for_function("""map => {
-                const c = map.parentElement.getBoundingClientRect();
-                const r = map.getBoundingClientRect();
-                return r.width >= Math.min(c.width,c.height*4/3)-1 && r.left >= c.left-1 && r.top >= c.top-1
-                    && r.right <= c.right+1 && r.bottom <= c.bottom+1;
-            }""", arg=floor.element_handle())
+            check_view("max")
+            viewer.get_by_role("button", name="Fit floor").tap()
+            check_view("min")
+            viewer.get_by_role("button", name="Fill screen").tap()
+            check_view("max")
+        viewer.get_by_role("button", name="Fit floor").tap()
         fit = floor.bounding_box()
+        viewer.get_by_role("button", name="Zoom in").tap()
+        viewer.get_by_role("button", name="Zoom out").tap()
+        check_view("min")
         viewer.get_by_role("button", name="Zoom in").tap()
         box = floor.bounding_box()
         assert box["width"] > fit["width"] * 1.4

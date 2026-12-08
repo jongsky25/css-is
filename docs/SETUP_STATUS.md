@@ -1,3 +1,17 @@
+## Empty Appendix B explanation broke Appendix A and B: relay fix, candidate 10.95 — December 7, 2026
+
+- TF-2612-0016 (reimbursement) failed with the relay's own reason "Exception: Cannot insert an empty text element."
+  (template `claim_rei`), read through the 10.93 admin status view.
+- Cause: `applyBlocks_` in `apps_script/travel_docs.gs` wrote an empty line when a block was empty. The Appendix B
+  `explanation` block is empty when the itinerary was strictly followed. The earlier `diagnoseClaimForms` check sent no
+  blocks, so it passed.
+- Fix: an empty block now only removes its placeholder, and blank lines are skipped. Checked with a fake document in Node
+  and with `tests/test_travel_relay.py` and `tests/test_travel_scripts.py`.
+- The owner pasted the change into the "Office Connect Travel Documents" Apps Script project and deployed it as Version
+  25 on December 7, 2026. The app release (10.95, renumbered after the 10.94 UNA logo release) only records the source
+  and version; the owner said "release".
+- Next action: TF-2612-0016's filer clicks "Try this form again"; an administrator can confirm on its status link.
+
 ## UNA logo on advisories: candidate 10.94 — December 7, 2026
 
 Owner asked for the UNA para sa Kalusugan logo on the advisory, following slide 28 ("Logo System")
@@ -13,7 +27,7 @@ checked by eye. Limit: the screenshot is lower resolution than the official artw
 official PNG under the same file name when available. Next: owner reviews the sample, then
 release 10.94 on owner instruction.
 
-## Travel failure reason for Administrators: candidate 10.93 — December 7, 2026
+## Travel failure reason for Administrators: released 10.93 — December 7, 2026
 
 10.92 showed the relay's reason only to `manage_users` (Super Administrator) and Admin Unit
 members; the filer of TF-2612-0016 is an Administrator (`system_admin`), so their status had no
@@ -5699,3 +5713,12 @@ browser rerun verified the reward preview, steady reduced-motion halo,
 coworker visibility, private room textiles, reload and removal. A crowded
 390-pixel synthetic floor comparison was captured with name labels hidden.
 Physical phone review and production release are pending.
+
+## Full-screen gadget floor — December 7, 2026
+
+Branch `feature/gadget-fullscreen-floor` opens the floor in Fill mode and keeps
+the zoom, fit/fill and close buttons over the visible artwork. All 39 floor and
+floor browser tests passed in the isolated workspace. The three full-screen
+cases also passed after strengthening the coverage and zoom-out assertions.
+WebKit could not launch because system libraries were missing. Physical phone
+review and production deployment are pending.
