@@ -7,7 +7,7 @@ HOW TO RELEASE (since 11.05) — do NOT edit APP_VERSION or CHANGELOG here
 ────────────────────────────────────────────────────────────────────────
 Add one note, changes/<topic>.md, to your pull request (see changes/README.md).
 When it merges, the deploy job runs scripts/release_notes.py stamp, which raises
-APP_VERSION by one step per merged release (8.99 → 9.00) and prepends the note's
+the version by one step per merged release (8.99 → 9.00) and prepends the note's
 summary and bullets to CHANGELOG in the uploaded copy of this file. The values
 below are the committed base; historical entries keep the version released.
 
