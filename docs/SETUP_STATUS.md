@@ -1,3 +1,7 @@
+## Wellness gym artwork and avatar placement
+
+Branch `fix/floor-gym-art` replaces the opaque gym tile and keeps companions on the clear floor in front of the equipment. Phone-width Chromium checks cover the approved break and wellness form. Next step is visual review.
+
 ## Release notes instead of version bumps: candidate 11.06, December 8, 2026
 
 Owner merges several PRs at once; every PR edited APP_VERSION, both changelogs and the sw.js cache version, so

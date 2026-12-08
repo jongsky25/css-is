@@ -490,9 +490,12 @@ html:has(#of-viewer[open]) { overflow:hidden; }
 .of-setting-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.8rem; padding:.65rem .9rem; }
 .of-setting-actions a,.of-setting-actions button,.of-gym-door { font:inherit; font-weight:650; }
 .map-mode .of-meeting-now { pointer-events:auto; z-index:99; top:22%; max-width:24%; }
-.map-mode .of-gym-door { position:absolute; left:40%; top:71%; width:21%; height:18%;
-  z-index:91; border:0; border-radius:6%; background:transparent url('/static/img/office-gym.png') center/100% 100% no-repeat;
-  color:transparent; cursor:pointer; }
+.map-mode .of-gym-door {
+  position:absolute; left:49%; bottom:29%; width:14%; aspect-ratio:885/483;
+  z-index:71; padding:0; border:0; appearance:none;
+  background:transparent url('/static/img/office-gym.webp') center/contain no-repeat;
+  color:transparent; cursor:pointer;
+}
 .of-tv-control {display:none}
 .map-mode .of-tv-control {display:grid; place-items:center; position:absolute; top:14%; left:80%;
   width:max(28px,4.5%); aspect-ratio:1; z-index:92; background:#15543f; color:white; border:2px solid white;
