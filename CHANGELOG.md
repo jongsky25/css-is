@@ -1,7 +1,11 @@
-## 10.99 — December 8, 2026
+## 11.00 — December 8, 2026
 
 - Ask for a named activity’s survey response count or satisfaction score, including by organizing unit.
 - Choose between activities with the same title and ask a follow-up about the selected activity.
+
+## 10.99 — December 8, 2026
+
+- The full set of automatic checks now runs in six parts at once, so an update is ready to go live sooner.
 
 ## 10.98 — December 8, 2026
 

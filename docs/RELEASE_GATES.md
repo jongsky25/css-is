@@ -15,7 +15,11 @@ The shared workflow checks:
   maintenance](DEPENDENCIES.md) for scope and artifact limitations.
 - Python 3.11, with complete test dependencies, Node.js 24, Chromium, and
   the production Tesseract OCR packages.
-- The complete suite in normal order and shuffled order (seed 311).
+- The complete suite in normal order and shuffled order (seed 311). Since 10.99
+  each order runs in six disjoint shards split by test file (`--shard i/6`,
+  `scripts/test_shards.py`, weights in `tests/shard_weights.json`); together the
+  shards run every test. Shard 1 holds every AI evaluation case and writes the
+  complete A22 report. Refresh weights from a CI JUnit report when balance drifts.
 - Explicit Documents WebKit accessibility journeys, including keyboard, emulated
   touch and enlarged-text reflow, with standard WebKit/system installation.
 - A nonempty JUnit report with no failures, errors, or skipped tests.

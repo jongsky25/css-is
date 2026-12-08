@@ -1,3 +1,12 @@
+## Faster merge-to-live, step 2 of 4: six-way sharded suite — candidate 10.99, December 8, 2026
+
+Owner authorized merging each step once its PR checks pass. Step 1 (10.98) merged as 877b9b6 (PR #698;
+its PR CI took ~80 min as before). Step 2 on `claude/nifty-heisenberg-p1ju7y`: `--shard i/6` in
+`tests/conftest.py` with `scripts/test_shards.py` greedily balancing files by `tests/shard_weights.json`
+(from the Dec 7 CI JUnit, 84 min of test time); each order runs as six jobs. Collect-only check: the six
+shards are disjoint and their union equals the full 11,518-test collection. Next: merge on green, then
+step 3 (shuffled order nightly) and step 4 (session schema template; local shard run 54% faster per test).
+
 ## Faster merge-to-live, step 1 of 4: deploy reuses passing PR checks — candidate 10.98, December 8, 2026
 
 Owner asked to cut merge/deploy time without reducing testing, in four steps, one by one, without disturbing
