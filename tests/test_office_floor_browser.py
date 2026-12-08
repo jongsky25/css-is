@@ -285,11 +285,11 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         viewer.get_by_role("button", name="Zoom in").tap()
         box = floor.bounding_box()
         assert box["width"] > fit["width"] * 1.4
-        x, y = .51, .66
+        x, y = .51, .74 if scene == "office" else .66
         page.touchscreen.tap(box["x"] + box["width"] * x, box["y"] + box["height"] * y)
         expect(floor.locator(".of-destination")).to_be_visible()
-        page.wait_for_function("""el => Math.abs(parseFloat(el.style.getPropertyValue('--x'))-51)<0.5
-            && Math.abs(parseFloat(el.style.getPropertyValue('--y'))-66)<0.5""", arg=actor.element_handle())
+        page.wait_for_function("""([el, x, y]) => Math.abs(parseFloat(el.style.getPropertyValue('--x'))-x)<0.5
+            && Math.abs(parseFloat(el.style.getPropertyValue('--y'))-y)<0.5""", arg=[actor.element_handle(), x*100, y*100])
         moves = []
         page.on("request", lambda req: moves.append(req) if req.url.endswith("/office/move") else None)
         page.mouse.move(155, 440)
@@ -321,8 +321,8 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         expect(viewer).to_be_hidden()
         page.reload()
         expect(actor).to_have_attribute("data-state", "here")
-        page.wait_for_function("""el => Math.abs(parseFloat(el.style.getPropertyValue('--x'))-51)<0.5
-            && Math.abs(parseFloat(el.style.getPropertyValue('--y'))-66)<0.5""", arg=actor.element_handle())
+        page.wait_for_function("""([el, x, y]) => Math.abs(parseFloat(el.style.getPropertyValue('--x'))-x)<0.5
+            && Math.abs(parseFloat(el.style.getPropertyValue('--y'))-y)<0.5""", arg=[actor.element_handle(), x*100, y*100])
         browser.close()
 
 
