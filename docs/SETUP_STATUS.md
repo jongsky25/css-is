@@ -1,3 +1,13 @@
+## Faster merge-to-live: nightly start fix — candidate 11.04, December 8, 2026
+
+Step 4 (11.01, PR #703) PR CI took 9.3 min (shards 7.4-9.1 min; 11,550 tests across the six JUnit
+reports) and merged as ca661c7; deploy run 47991409633 reused the PR suite (~4 min to deploy). The first
+manual nightly-shuffled run (47989943242) failed before creating any job. Branch dispatches isolated
+the cause to passing `${{ github.run_number }}` into the number input `shuffle_seed`; release-checks now
+computes the seed itself (`full_shuffle && github.run_number || 311`). Branch run 47992001106 started all
+jobs with this fix. Renumbered 11.02 -> 11.03 -> 11.04 as #701 and #699 released first.
+Next: merge on green; confirm the scheduled nightly run.
+
 ## UNA logo for Google Slides advisories: candidate 11.03 — December 8, 2026
 
 10.94 (released Dec 7: PR #694 merged as fd8b1d3, deploy run 47855952679 succeeded, live sign-in

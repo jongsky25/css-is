@@ -19,10 +19,6 @@ on:
         required: false
         type: boolean
         default: false
-      shuffle_seed:
-        required: false
-        type: number
-        default: 311
 
 permissions:
   contents: read
@@ -163,7 +159,8 @@ jobs:
           TEST_ORDER: ${{ matrix.order }}
           SHARD: ${{ matrix.shard }}
           SHARD_TOTAL: ${{ inputs.full_shuffle && 1 || 6 }}
-          SHUFFLE_SEED: ${{ inputs.shuffle_seed }}
+          # Seed 311 historically; nightly uses its run number (a new order each night).
+          SHUFFLE_SEED: ${{ inputs.full_shuffle && github.run_number || 311 }}
           CSS_TEST_NOW: "2026-10-20T06:00:00"
           # Browser lifecycle only (no API payloads): retain launch/exit evidence
           # when a driver stalls before pytest can finish its report.
