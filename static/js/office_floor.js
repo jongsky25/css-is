@@ -493,7 +493,7 @@
     if (document.hidden || !room.classList.contains("map-mode")) return;
     const now = Date.now();
     const roster = Array.from(actors).filter(([el]) => visible(el));
-    const limit = Math.max(1, Math.min(4,Math.ceil(roster.length/5)));
+    const limit = Math.min(roster.length, Math.max(2, Math.min(4,Math.ceil(roster.length/5))));
     let moving = roster.filter(([,a]) => a.walking).length;
     const chats = new Set(roster.map(([,a]) => a.chat).filter(Boolean));
     for (const chat of chats) {

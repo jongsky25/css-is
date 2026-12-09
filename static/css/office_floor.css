@@ -237,7 +237,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 }
 .of-scene-office .of-item[data-item="chair"] { --item-x:26%; --item-y:29%; --item-width:9%; }
 .of-scene-office .of-item[data-item="chair-window"] { --item-x:20%; --item-y:17%; --item-width:9%; }
-.map-mode .of-scene-office .of-item[data-item^="computer"] { --item-x:var(--approach-x); --item-y:48%; --item-width:8%; height:6%; z-index:201; }
+.map-mode .of-scene-office .of-item[data-item^="computer"] { --item-x:var(--approach-x); --item-y:42%; --item-width:8%; height:6%; z-index:201; }
 .of-scene-office .of-item[data-item="sofa"] { --item-x:21%; --item-y:72%; --item-width:16%; }
 .map-mode .of-scene-office .of-item[data-item="coffee"] { height:8%; --item-x:92%; --item-y:72%; --item-width:7%; }
 .of-scene-cafe .of-item[data-item="coffee"] { --item-x:47%; --item-y:13%; --item-width:17%; }
@@ -419,6 +419,8 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 /* The display fits inside the lower monitor bezel painted at each workstation. */
 .of-live-screen { display:none; position:absolute; left:32%; top:46%; width:36%; height:12%;
   border-radius:8%; background:linear-gradient(115deg,#bce5db,#63a4b3); pointer-events:none; }
+/* Keep the painted display below the tap target, clear of a seated companion’s face. */
+.of-scene-office .of-live-screen { top:146%; height:24%; }
 .of-live-screen::before,.of-live-screen::after { content:""; position:absolute; left:11%; height:14%; background:#38647c; }
 .of-live-screen::before { top:22%; width:65%; }
 .of-live-screen::after { top:56%; width:48%; animation:of-input-line 2.8s steps(5,end) infinite; transform-origin:left; }
