@@ -91,3 +91,41 @@ def test_workspace_current_action_and_supporting_sections(browser, detail_record
         assert conn.execute('SELECT revision FROM document WHERE id=?', (doc['id'],)).fetchone()[0] == doc['revision']
     finally:
         context.close()
+
+
+@pytest.mark.parametrize('width', [390, 1280])
+def test_record_page_puts_next_step_first_and_collapses_the_source(browser, detail_record, viewer, width):
+    conn, user, doc, url = detail_record
+    conn.execute('''INSERT INTO document_file_version(document_id,url,file_id,fingerprint,role,actor_id,created_at)
+        VALUES (?,'https://drive.google.com/file/d/synthetic123/view','synthetic123','hash','source',?,'2026-11-01')''',
+        (doc['id'], user['id'])); conn.commit()
+    context = browser.new_context(viewport={'width': width, 'height': 844})
+    page = context.new_page(); requests = []
+    def serve(route):
+        parts = urlsplit(route.request.url)
+        if parts.hostname != 'office.test': requests.append(route.request.url); route.abort(); return
+        response = viewer.get(parts.path + ('?' + parts.query if parts.query else ''), follow_redirects=False)
+        route.fulfill(status=response.status_code, body=response.content,
+                      headers={k: v for k, v in response.headers.items()
+                               if k.lower() not in ('content-length', 'content-encoding', 'set-cookie')})
+    page.route('**/*', serve)
+    try:
+        page.goto('http://office.test' + url)
+        source = page.locator('details#document-source')
+        assert source.count() == 1 and not source.evaluate('e => e.open')
+        # No Drive frame loads until the reader opens the preview.
+        assert not any('drive.google.com' in r for r in requests)
+        next_box = page.locator('#document-next').bounding_box()
+        assert next_box['y'] < source.bounding_box()['y']
+        if width >= 1280:
+            # The routing slip sits beside the next step; nothing leaves an empty column.
+            slip = page.locator('.doc-action-workspace > .doc-card').last.bounding_box()
+            assert slip['x'] > next_box['x'] + next_box['width'] - 1 and abs(slip['y'] - next_box['y']) < 2
+            width_ratio = source.bounding_box()['width'] / page.locator('.doc-workspace').bounding_box()['width']
+            assert width_ratio > .98
+        page.get_by_role('navigation', name='This document').get_by_role('link', name='Source', exact=True).click()
+        page.wait_for_function("() => document.getElementById('document-source').open")
+        assert page.locator('#document-source iframe').is_visible()
+        assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')
+    finally:
+        context.close()
