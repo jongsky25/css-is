@@ -319,7 +319,7 @@
   const contacts = {
     office:{computer:[34.9,55.5],"computer-west":[25.7,55.5],"computer-east":[64.9,55.5],
             "computer-window":[74.3,55.5],coffee:[88.1,80.3],chair:[26,30.2],"chair-window":[20,19.8],sofa:[19,72]},
-    field:{computer:[62,76],coffee:[66.4,40],chair:[44,55]},
+    field:{computer:[62,76],coffee:[66.4,40],chair:[44,52.8]},
     leave:{treehouse:[88,26],kayak:[25,11],mat:[85,64],"umbrella-mat":[18,54],coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
     cafe:{coffee:[47,25],pastry:[69,25],muffin:[72,25],booth:[5.6,35],"booth-inner":[12.2,33],chair:[80,76],sofa:[7.1,55],computer:[37.4,65],"computer-middle":[51.1,65],"computer-right":[64.8,65]},
   };
@@ -641,6 +641,7 @@
         el.classList.toggle("left", ["bookshelf","pantry-seat-right","chair-east"].includes(item));
         el.dataset.using = item;
         el.dataset.pose = station?.dataset.pose || settingPoses[scene]?.[item] || (item.startsWith("computer") ? "type" : item);
+        if (scene === "field" && item === "chair" && el.dataset.item && el === mate(me)) note("Seated. Tap the path to stand up.");
         if (item === "bbq" && el === mate(me)) note("Enjoying a grilled skewer. Tap Finish meal when you’re ready.");
         if (scene === "cafe" && el === mate(me) && pastryNotes[item]) note(pastryNotes[item]);
         if (scene === "cafe" && el === mate(me) && el.dataset.item === "coffee") note("Your cup is ready.");
@@ -827,6 +828,19 @@
     }
   });
 
+  for (const bed of room.querySelectorAll(".field-bed")) {
+    let dryTimer;
+    bed.addEventListener("click", event => {
+      event.stopPropagation();
+      clearTimeout(dryTimer);
+      bed.classList.remove("watered");
+      void bed.offsetWidth;
+      bed.classList.add("watered");
+      note("Seedlings watered.");
+      dryTimer = setTimeout(() => bed.classList.remove("watered"), 5500);
+    });
+  }
+
   room.addEventListener("click", e => {
     const item = e.target.closest("button.of-item");
     const counter = item?.closest(".of-scene-cafe") && item.dataset.item;
@@ -861,6 +875,7 @@
       }
       selectedParol = null;
       interact.hidden = true;
+      if (room.dataset.scene === "field" && item.dataset.item === "chair") note("Walking to the striped chair…");
       post("/office/move", {scene:room.dataset.scene, item:item.dataset.item});
       return;
     }
