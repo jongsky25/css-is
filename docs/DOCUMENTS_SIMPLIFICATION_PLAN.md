@@ -96,7 +96,9 @@ Screens per everyday job:
 2. **Raw system values are shown to people.**
    1. Lower-case state codes ("registered", "in action", "awaiting acknowledgment").
    2. ISO timestamps ("2026-10-20T06:00:00", "Received 2026-12-09T12:08:53").
-   3. E-mail addresses as people's names ("admin@test.local").
+   3. Login names where a person's name is expected. This happens only for accounts that aren't linked to
+      a directory person (`documents_routes.py:58` falls back to the username). Check this against live
+      data before fixing it.
    4. 20-character numbers ("BLHSD-IN-2026-000004") as the main link text, broken across 2–3 lines on a phone.
 3. **Navigation is a row of underlined text links.** The Documents tabs are plain underlined links that wrap
    onto two lines on a phone ("Settings" alone on line 2). There is no bottom bar, icons or badge counts,
@@ -149,7 +151,6 @@ tests (updated where wording changes, never skipped).
 2. Stop the floating chat button covering controls on Documents pages; at minimum, add bottom padding.
 3. Fix the Inbox item action bar overlapping the help text.
 4. Show dates as "20 Oct 2026, 2:00 pm" and statuses as "Registered", "In action" instead of raw values.
-   Show people's display names instead of e-mail addresses wherever a name exists.
 
 **Done when:** no overlap or overflow at 390 px; same tests pass; theme screenshots match.
 
@@ -229,3 +230,90 @@ the table above.
 Phases 0 and 1 give the largest visible gain for the least risk; ship them first, one PR at a time. Phase 2
 is where the module starts to *feel* like a feed. Phases 3–4 change behaviour and need the owner's
 go-ahead on each PR.
+
+## Implementation guide for each new session
+
+Use this section to run the plan one PR at a time, including in a lower-effort session. Every path below
+was checked on December 9, 2026. Re-read a file before changing it; lines move.
+
+### Starting a session
+
+1. Read `AGENTS.md`, `docs/SETUP_STATUS.md` and this file. Pick the **first unchecked item** in the
+   progress list below, unless the owner names one.
+2. Create a new branch from current `main`, for example `feature/documents-p0-theme`. Make **one PR per
+   numbered item**, unless items are marked "together".
+3. Set up: `bash scripts/cloud_setup.sh`. If browser tests skip with "Executable doesn't exist", apply the
+   Chromium link workaround in `docs/CLOUD_WORKSPACE.md`. A skipped browser test is not a pass.
+4. Take **before** screenshots:
+   `.venv/bin/python scripts/cloud_workspace.py test tests/ux_capture_documents.py -p no:randomly`.
+   It writes PNGs and `metrics.json` to `/tmp/ux-documents/`; copy the folder before the "after" run. It
+   uses synthetic data only and sends nothing.
+5. Make the change. Keep no-JavaScript fallbacks, 44 px targets and visible focus; don't hide page-level
+   overflow. Never create a second "what happens next" logic outside `documents_guidance.build`.
+6. Run the affected tests below with `scripts/cloud_workspace.py test …`. Update a test only where the
+   wording or layout is meant to change, and say so in the PR. Never skip or delete a test.
+7. Take **after** screenshots and put the before/after `metrics.json` figures (page height, first-screen
+   controls) in the PR.
+8. Add `changes/<topic>.md` (see `changes/README.md`); never edit versions or changelogs. Tick the item
+   below, update `docs/SETUP_STATUS.md`, push, and open a draft PR. Merging deploys to production, so it
+   needs the owner's explicit instruction.
+
+### Suggested model and effort
+
+| Phase | Model and effort | Why |
+|---|---|---|
+| 0, 1 | Sonnet, medium | CSS, templates and copy; the tests are pinned and the scope is small |
+| 2 | Sonnet, high (or Opus, medium) | One shared card used on three screens; many browser tests touch navigation |
+| 3 | Opus, high | New one-tap POST actions: permissions, CSRF, revision and undo must stay correct |
+| 4 | Opus, high | Changes registration rules; start only after the owner's two decisions |
+
+### Where each item lives, and the tests to run
+
+**Run for every item:** `tests/test_documents_navigation.py`, `tests/test_document_workspace_navigation.py`
+and `tests/test_documents_presentation.py`. CI also runs `tests/browser_documents_webkit.py` as a required
+gate (`.github/workflows/release-checks.yml`, job `documents_webkit`).
+
+| Item | Files | Also run |
+|---|---|---|
+| 0.1 Theme colours | `static/css/documents.css`: replace `var(--border,…)`, `var(--primary,…)`, `var(--text,…)`, `var(--danger,…)` and the literal `#aaa`, `#0077bb`, `#a36b00` with tokens from `static/css/app.css` (`--line`, `--accent`, `--ink`, `--red`, …). Bump the `documents.css?v=` query in `templates/documents/base.html`. | Screenshot light, dark and contrast themes |
+| 0.2 Chat button overlap | `.sf-float` in `static/css/app.css:859-867`; add bottom space on `.documents` pages (or hide the button there on phones) | `test_document_intake_friction_browser.py` |
+| 0.3 Inbox action bar overlap | `.doc-review-actions` in `static/css/documents.css` (sticky bar, lines 38, 75-76, 116-120); `templates/documents/intake_review.html` | `test_document_intake_friction_browser.py` |
+| 0.4 Readable dates and states | Use the existing `humandate` / `humandt` filters (`app.py:1426-1427`). Raw values: `detail.html:5`, `workspace.html:15`, the "Added to queue" column in `intake_queue.html`, and the status/workflow cells in `static/js/document-registry.js` | `test_document_registry_grid_browser.py`, `test_documents_routes.py` |
+| 1.1 Help behind "How this works" | Paragraphs in `index.html`, `actions.html`, `dashboard.html`, `intake_queue.html`, `new.html`, `intake_review.html` (all `templates/documents/`). Use one `<details>` per screen. | All browser tests that assert the help text |
+| 1.2 Settings out of Inbox | Top links and the Drive-check block of `intake_queue.html` move to `intake_settings.html`. Keep one "Last checked …" line. | `test_documents_intake_lanes.py`, `test_document_intake_friction.py` |
+| 1.3 One filter row in Inbox | `intake_queue.html` chip rows; filtering logic stays in `documents_intake_routes.py:62-65` | `test_documents_intake_lanes.py`, `test_document_inbox_search.py` |
+| 1.4 Cards on phones | Phone CSS for the tables in `index.html` and `intake_queue.html`; the interactive table is `static/js/document-registry.js` | `test_document_registry_grid_browser.py` |
+| 1.5 Quieter Overview | `templates/documents/dashboard.html`, `static/js/document-dashboard.js`, `documents_dashboard.py`. Count tables stay available (accessibility rule). | `test_documents_dashboard_browser.py` |
+| 1.6 Setup gaps to admins only | Closure-policy stage in `documents_guidance.py` and desk cards in `documents_actions.py` | `test_document_guidance_browser.py`, `test_document_action_browser.py` |
+| 2.1 Shared card | New macro beside `templates/documents/forms.html`; use it in `actions.html` first, then the Register and Inbox phone views | `test_document_action_browser.py`, `test_document_step_filters_browser.py` |
+| 2.2 Phone bottom bar | The primary nav is `templates/documents/base.html:8-14`. `test_document_workspace_navigation.py` pins the link texts. | All navigation tests |
+| 2.3 Record page layout | `templates/documents/detail.html`, `workspace.html`, the `#document-current-action` CSS | `test_document_guidance_browser.py`, `test_document_workspace_navigation.py` |
+| 2.4 Labels (together with 2.2) | `base.html`, page headings, the launcher entry `app.py:696`. URLs don't change. | Every test that asserts the old labels |
+| 3.1 One card per document | Desk card building in `documents_actions.py` | `test_document_action_browser.py`, `test_document_step_filters_browser.py` |
+| 3.2 One-tap actions | Card forms post to the existing `POST /documents/{id}/{action}` (`documents_routes.py:961`) with CSRF and `revision`; no new endpoint is needed | Add route tests for permission, stale revision and CSRF |
+| 3.3 Merge My work | `/work/mine` launcher entry `app.py:690`; the desk link in `actions.html` | Work tests that reference `/work/mine` |
+| 3.4 Reply | Add a Reply link on incoming records that opens `/documents/new` (`documents_routes.py:443`) as Outgoing with a reply-to id, and create the `relate` link on registration (today `detail.html:78` asks for a typed numeric ID) | `test_document_registration_browser.py` and a new route test |
+| 3.5 State-fit actions | Action list in `detail.html` (for example `reopen` at line 82 shows on open records) | `test_document_guidance_routes.py` |
+| 4 Two-step registration | `new.html`, `intake_review.html`, `documents_intake.py:561-595`, `work_intake.py` | All intake and registration tests. **Blocked on the owner's two decisions.** |
+
+### Progress
+
+- [ ] 0.1 Theme colours
+- [ ] 0.2 Chat button overlap
+- [ ] 0.3 Inbox action bar overlap
+- [ ] 0.4 Readable dates and states
+- [ ] 1.1 Help behind "How this works"
+- [ ] 1.2 Settings out of Inbox
+- [ ] 1.3 One filter row in Inbox
+- [ ] 1.4 Cards on phones
+- [ ] 1.5 Quieter Overview
+- [ ] 1.6 Setup gaps to admins only
+- [ ] 2.1 Shared card
+- [ ] 2.2 and 2.4 Phone bottom bar and labels
+- [ ] 2.3 Record page layout
+- [ ] 3.1 One card per document
+- [ ] 3.2 One-tap actions
+- [ ] 3.3 Merge My work
+- [ ] 3.4 Reply
+- [ ] 3.5 State-fit actions
+- [ ] 4 Two-step registration (owner decisions first)

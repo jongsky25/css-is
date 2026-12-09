@@ -1,6 +1,6 @@
 ## Documents simplicity assessment — December 9, 2026
 
-Branch `claude/exciting-heisenberg-io825r` adds `docs/DOCUMENTS_SIMPLIFICATION_PLAN.md`: a phone/desktop screenshot audit of every Documents screen (isolated test database, synthetic records), process-flow and visual findings, and a six-phase plan (0 fixes, 1 tidy, 2 cards and bottom bar, 3 one-tap actions and Reply, 4 two-step registration, 5 measure). Documentation only; no code changed. Next step: owner picks the phases to start; Phase 0 (theme colours, overlaps, readable dates and names) is the suggested first PR.
+Branch `claude/exciting-heisenberg-io825r` adds `docs/DOCUMENTS_SIMPLIFICATION_PLAN.md`: a phone/desktop screenshot audit of every Documents screen (isolated test database, synthetic records), process-flow and visual findings, and a six-phase plan (0 fixes, 1 tidy, 2 cards and bottom bar, 3 one-tap actions and Reply, 4 two-step registration, 5 measure). It also adds `tests/ux_capture_documents.py` (opt-in screenshot audit, not collected by normal runs) and an implementation guide with files, tests, model/effort and a progress checklist per item. No application code changed. Next step: a new session takes item 0.1 from that checklist on its own branch from `main` (the plan must be on `main`, or the session must start from this branch).
 
 ## Natural companion routines
 
