@@ -169,6 +169,12 @@ def test_crowded_scenes_keep_every_companion_reachable(office_server, monkeypatc
         browser.close()
 
 
+def head(locator):
+    """A tap point on a companion's head, clear of a lantern drawn at their feet."""
+    box = locator.bounding_box()
+    return {"x": box["width"] / 2, "y": box["height"] * 0.2}
+
+
 def test_companion_walks_to_greet_a_neighbour(office_server, monkeypatch):
     from playwright.sync_api import sync_playwright, expect
     import storage as st
@@ -196,7 +202,8 @@ def test_companion_walks_to_greet_a_neighbour(office_server, monkeypatch):
         paw = sender.locator(".av-foot-l")
         expect(paw).to_have_css("animation-name", "av-stride")
         assert sender.locator(".av-foot-r").evaluate("e => parseFloat(getComputedStyle(e).animationDelay)") < 0
-        receiver.click()
+        # Tap the head: a parol lantern on Ben's lunch spot may sit over his middle.
+        receiver.click(position=head(receiver))
         page.locator('#of-card [data-kind="high5"]').click()
         expect(receiver.locator(".of-bubble")).to_contain_text("🙌 Ana")
         page.wait_for_function("""([a,b]) => {
@@ -1365,8 +1372,13 @@ def test_someone_in_the_beach_chair_can_still_be_tapped(office_server):
         browser.close()
 
 
-def test_someone_standing_at_a_parol_can_still_be_tapped(office_server):
-    """A parol is stacked by depth, so a person standing on its spot stays in front."""
+def test_a_person_and_a_parol_on_the_same_spot_both_stay_tappable(office_server):
+    """The small lantern is drawn over a person on its spot; the person's head stays clear.
+
+    Stacking people over lanterns hid whole lanterns (the parol hunt failed), and
+    lanterns over people hid a person's middle (a centre tap failed). Small on top,
+    with the head clear, keeps both reachable.
+    """
     from playwright.sync_api import sync_playwright
     origin, cookies, (ana, ben) = office_server
     with sync_playwright() as p:
@@ -1375,23 +1387,20 @@ def test_someone_standing_at_a_parol_can_still_be_tapped(office_server):
         ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
         page = ctx.new_page(); page.goto(origin + "/office")
         page.click('#of-destinations [data-scene="office"]')
-        # Stand a visible person on each parol's spot, as lunch at the pantry did in CI.
-        missed = page.evaluate("""() => {
+        blocked = page.evaluate("""() => {
           const first = document.querySelector('.of-parol:not([hidden])');
           const scene = first.closest('.of-scene') || document;
           const mate = [...scene.querySelectorAll('.of-mate')].find(m => m.getBoundingClientRect().width > 0);
-          const missed = [];
+          const blocked = [];
           for (const parol of document.querySelectorAll('.of-parol:not([hidden])')) {
             mate.style.setProperty('--x', parol.dataset.x + '%'); mate.style.setProperty('--y', parol.dataset.y + '%');
             mate.style.setProperty('--depth', String(Math.round(Number(parol.dataset.y))));
             mate.scrollIntoView({block:'center', inline:'center'});
             const a = mate.getBoundingClientRect(), b = parol.getBoundingClientRect();
-            const x = (Math.max(a.left, b.left) + Math.min(a.right, b.right)) / 2;
-            const y = (Math.max(a.top, b.top) + Math.min(a.bottom, b.bottom)) / 2;
-            const hit = document.elementFromPoint(x, y);
-            if (parol.contains(hit)) missed.push(parol.dataset.parol);
+            if (!parol.contains(document.elementFromPoint(b.left + b.width/2, b.top + b.height/2))) blocked.push(parol.dataset.parol + ' lantern');
+            if (!mate.contains(document.elementFromPoint(a.left + a.width/2, a.top + a.height*0.2))) blocked.push(parol.dataset.parol + ' head');
           }
-          return missed;
+          return blocked;
         }""")
-        assert missed == []
+        assert blocked == []
         browser.close()

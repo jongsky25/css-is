@@ -3,7 +3,7 @@
 {% from "_office_scenery.html" import scenery, outdoor_item %}
 {% from "_office_pose.html" import equipment %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=parol-depth-1"><script src="/static/js/office_terrain.js?v=bbq-footprint-1" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=immersive-map-1" defer></script><script src="/static/js/office_floor.js?v=field-stream-1" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=sleigh-banner-1"><script src="/static/js/office_beach.js?v=sleigh-banner-1" defer></script><script src="/static/js/office_waves.js?v=dolphin-leap-1" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=chair-taps-1"><script src="/static/js/office_terrain.js?v=bbq-footprint-1" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=immersive-map-1" defer></script><script src="/static/js/office_floor.js?v=field-stream-1" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=sleigh-banner-1"><script src="/static/js/office_beach.js?v=sleigh-banner-1" defer></script><script src="/static/js/office_waves.js?v=dolphin-leap-1" defer></script>{% endblock %}
 {% macro mate(p, scene, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if p.id in equipped %} christmas-outfit{% endif %}{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
@@ -143,7 +143,7 @@
       {% for key, (name, spot, x, y, color, motif) in parols.items() %}
       <button type="button" class="of-parol" data-parol="{{ key }}" data-name="{{ name }}"
               data-spot-name="{{ spot }}" data-x="{{ x }}" data-y="{{ y }}"
-              style="left:{{ x }}%;top:{{ y }}%;--lantern:{{ color }};--depth:{{ [y|int - 1, 1]|max }}" aria-label="{{ name }} Parol"
+              style="left:{{ x }}%;top:{{ y }}%;--lantern:{{ color }}" aria-label="{{ name }} Parol"
               {% if key in collected %}hidden{% endif %}><span aria-hidden="true">{{ motif }}</span></button>
       {% endfor %}
       <button type="button" id="parol-interact" class="btn" hidden>Interact</button>
