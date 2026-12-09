@@ -92,4 +92,6 @@ def test_workload_empty_mobile_failed_request_assets_and_forbidden_scope(grid_pa
     page.goto('http://office.test/documents/dashboard')
     assert page.get_by_role('button',name='Export PowerPoint report',exact=True).is_disabled()
     assert 'could not load' in page.locator('#workload-presentation-status').inner_text()
+    # Charts still load here, so the count table is collapsed but one tap away.
+    page.locator('#dashboard-workflow-table summary').click()
     assert page.get_by_role('region',name='Workflow stages counts').is_visible()

@@ -2,7 +2,7 @@
 {% block head %}{{ super() }}
 <link rel="stylesheet" href="/static/css/document-dashboard.css?v=8.32">
 <script src="/static/vendor/echarts/echarts.min.js?v=6.1.0" defer></script>
-<script src="/static/js/document-dashboard.js?v=8.32" defer></script>
+<script src="/static/js/document-dashboard.js?v=10.44" defer></script>
 <script src="/static/vendor/pptxgenjs/jszip.min.js?v=3.10.1" defer></script>
 <script src="/static/vendor/pptxgenjs/pptxgen.min.js?v=4.0.1" defer></script>
 <script src="/static/js/document-workload-presentation.js?v=8.41" defer></script>
@@ -26,9 +26,12 @@
 <section class="doc-card dashboard-panel" aria-labelledby="dashboard-{{ key }}-title">
 <h3 id="dashboard-{{ key }}-title">{{ title }}</h3>
 <div id="dashboard-{{ key }}-chart" class="dashboard-chart" aria-hidden="true" hidden></div>
+<details class="dashboard-table" id="dashboard-{{ key }}-table" open><summary>Count table</summary>
 <div class="dashboard-counts" role="region" aria-label="{{ title }} counts" tabindex="0"><table><caption>{{ title }} across all matching pages</caption><thead><tr><th scope="col">{{ 'Lead' if key=='leads' else 'State' }}</th><th scope="col">Records</th></tr></thead><tbody>
-{% for row in entries %}<tr><th scope="row">{% if row.count and row.href %}<a href="{{ row.href }}">{{ row.label }}</a>{% else %}{{ row.label }}{% endif %}</th><td>{{ row.count }}</td></tr>{% else %}<tr><td colspan="2">No matching records.</td></tr>{% endfor %}
+{% for row in entries if row.count or key!='workflow' %}<tr><th scope="row">{% if row.count and row.href %}<a href="{{ row.href }}">{{ row.label }}</a>{% else %}{{ row.label }}{% endif %}</th><td>{{ row.count }}</td></tr>{% else %}<tr><td colspan="2">No matching records.</td></tr>{% endfor %}
 </tbody></table></div>
+</details>
+{% set empty = entries|selectattr('count','equalto',0)|map(attribute='label')|list if key=='workflow' else [] %}{% if empty %}<details class="dashboard-empty"><summary>Show all states ({{ empty|length }} with no records)</summary><p>{{ empty|join(', ') }}</p></details>{% endif %}
 </section>
 {% endfor %}
 </section>
