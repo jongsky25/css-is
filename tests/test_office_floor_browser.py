@@ -290,10 +290,12 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
                     && r.right >= c.right-1 && r.bottom >= c.bottom-1;
                 const fits = r.left >= c.left-1 && r.top >= c.top-1
                     && r.right <= c.right+1 && r.bottom <= c.bottom+1;
+                const toolbarAbove = map.closest(".of-scene-field") && matchMedia("(orientation:portrait) and (max-width:768px)").matches;
                 return (mode === "max" ? covers : fits) && Math.abs(r.width - expected) < 1
-                    && Math.abs(c.height - innerHeight) < 1 && Math.abs(c.width - innerWidth) < 1
+                    && Math.abs(c.bottom - innerHeight) < 1 && (toolbarAbove || c.top === 0) && Math.abs(c.width - innerWidth) < 1
                     && [...controls].every(button => {
                         const b = button.getBoundingClientRect();
+                        if (toolbarAbove) return b.top >= 0 && b.bottom <= c.top && b.left >= 0 && b.right <= innerWidth;
                         return b.left >= Math.max(c.left,r.left)-1 && b.top >= (frame === map ? Math.max(c.top,r.top) : c.top)-1
                             && b.right <= Math.min(c.right,r.right)+1 && b.bottom <= Math.min(c.bottom,r.bottom)+1;
                     });
@@ -353,6 +355,46 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         expect(actor).to_have_attribute("data-state", "here")
         page.wait_for_function("""([el, x, y]) => Math.abs(parseFloat(el.style.getPropertyValue('--x'))-x)<0.5
             && Math.abs(parseFloat(el.style.getPropertyValue('--y'))-y)<0.5""", arg=[actor.element_handle(), x*100, y*100])
+        browser.close()
+
+
+def test_field_water_and_striped_chair(office_server, monkeypatch):
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, (_, uid) = office_server
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {uid: "field"})
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(**pw.devices["Pixel 7"], reduced_motion="reduce")
+        context.add_cookies([cookies[1]])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.goto(origin + "/office")
+        enter_home_scene(page)
+        page.get_by_role("button", name="Fit floor").tap()
+        field = page.locator("#of-scene-field")
+        water = field.locator(".field-water")
+        expect(water).to_be_visible()
+        actor = field.locator(".of-mate.me")
+        expect(actor).to_have_attribute("data-state", "here")
+        field.get_by_role("button", name="Sit in the striped field chair").tap()
+        expect(actor).to_have_attribute("data-using", "chair")
+        for bed in field.locator(".field-bed").all():
+            bed.tap()
+            expect(bed).to_have_class(re.compile("watered"))
+            expect(page.locator("#of-viewer-status")).to_have_text("Seedlings watered.")
+        expect(actor).to_have_attribute("data-using", "chair")
+        expect(bed).not_to_have_class(re.compile("watered"), timeout=7000)
+        box = field.locator(".of-map").bounding_box()
+        page.touchscreen.tap(box["x"] + box["width"] * .51, box["y"] + box["height"] * .66)
+        expect(actor).not_to_have_attribute("data-item", "chair")
+        assert water.evaluate("el => !el.getAnimations({subtree:true}).length")
+        page.emulate_media(reduced_motion="no-preference")
+        current = water.locator(".field-current path").first
+        initial = current.evaluate("el => getComputedStyle(el).strokeDashoffset")
+        page.wait_for_function("([el,initial]) => getComputedStyle(el).strokeDashoffset !== initial",
+                               arg=[current.element_handle(), initial])
         browser.close()
 
 

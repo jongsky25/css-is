@@ -806,3 +806,76 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 
 .map-mode .of-mate[data-chat-facing="across"] .of-seat { transform:skewX(-5deg); transform-origin:50% 85%; }
 .map-mode .of-mate.left[data-chat-facing="across"] .of-seat { transform:skewX(5deg); }
+
+/* Field overlays share the painted map's coordinates at every camera scale. */
+.field-water,.field-tree,.field-bed { display:none; }
+.map-mode .field-water,
+[data-season="christmas"]:not([data-season-artwork="0"]) .map-mode .field-tree {
+  display:block; position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+}
+.field-tree { z-index:74; }
+.field-flow-texture { opacity:0; }
+.field-current { stroke-width:1.25; stroke-dasharray:3 14 1 6; opacity:.8; }
+.field-side-current { stroke-width:.8; stroke-dasharray:2 8 4 10; opacity:.7; }
+.field-foam { opacity:.85; }
+.field-paddy-ripple { opacity:.38; }
+@media (prefers-reduced-motion:no-preference) {
+  .field-flow-texture { animation:field-water-drift 1.6s linear infinite; }
+  .field-current path { animation:field-stream 1.65s linear infinite; }
+  .field-current .field-side-current { animation-duration:2.1s; }
+  .field-foam { animation:field-eddy 1.4s ease-in-out infinite alternate; }
+  .field-paddy-ripple { animation:field-ripple 8s ease-out infinite; }
+  .watered .field-watering-can { animation:field-pour 1.8s ease-in-out; }
+  .watered .field-bed-drops { animation:field-sprinkle .55s ease-in 3; }
+}
+@keyframes field-water-drift {
+  0% { transform:translateY(-2px); opacity:0; }
+  48% { opacity:.72; }
+  100% { transform:translateY(2px); opacity:0; }
+}
+@keyframes field-stream { to { stroke-dashoffset:-24; } }
+@keyframes field-eddy { to { opacity:.35; transform:translateY(.9px); } }
+@keyframes field-ripple {
+  0%,48%,100% { opacity:0; transform:scaleX(.4); }
+  60% { opacity:.8; }
+  85% { opacity:0; transform:scaleX(1.6); }
+}
+@keyframes field-pour {
+  0% { opacity:0; transform:translate(2px,-4px) rotate(10deg); }
+  18%,78% { opacity:1; transform:rotate(-16deg); }
+  100% { opacity:0; }
+}
+@keyframes field-sprinkle {
+  from { opacity:0; transform:translate(2px,-5px); }
+  30% { opacity:1; }
+  to { opacity:0; transform:translate(-3px,7px); }
+}
+.map-mode .field-bed {
+  display:block; position:absolute; transform:translate(-50%,-50%); z-index:79;
+  width:8.3333%; aspect-ratio:40/28; padding:0; border:0; background:transparent; cursor:pointer;
+}
+.map-mode .field-bed::before {
+  content:""; position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%);
+  min-width:44px; min-height:44px; width:100%; height:100%;
+}
+.field-bed > svg { display:block; width:100%; overflow:visible; }
+.field-watering-can { opacity:0; transform-origin:24px -2px; }
+.field-damp-soil { fill:#352715; opacity:0; transition:opacity .5s; }
+.watered .field-damp-soil { opacity:.78; }
+.field-bed-drops { opacity:0; }
+.field-water-icon {
+  position:absolute; top:-4%; right:0; width:clamp(13px,2cqw,22px); aspect-ratio:1;
+  border-radius:50%; background:#245849; border:1px solid #e7eac5; box-shadow:0 1px 2px #283b2ecc;
+}
+.field-water-icon svg { display:block; margin:12%; width:76%; }
+.watered .field-water-icon { background:#126a78; }
+.field-bed:focus-visible { outline:2px solid #fff6b8; border-radius:5px; }
+.map-mode .of-scene-field .of-item[data-item="chair"] { z-index:52; }
+.map-mode .of-scene-field .of-item svg { filter:drop-shadow(0 .18cqw .09cqw #443e2466); }
+.map-mode .of-scene-field .of-mate[data-using="chair"] { width:9.5cqw; }
+@media (orientation:portrait) and (max-width:768px) {
+  #of-viewer:has(.of-world[data-scene="field"]) .of-controls {
+    position:static; flex:none; margin:0; justify-content:flex-start;
+    padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));
+  }
+}
