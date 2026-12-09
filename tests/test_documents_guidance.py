@@ -215,3 +215,16 @@ def test_consolidation_guidance_hides_private_work_and_tracks_changed_inputs(wor
     advice=view(c,u[2],doc)
     assert advice['stage']=='consolidation'
     assert advice['action']['href']==f"/work/{item['id']}/consolidation"
+
+
+def test_setup_gap_advice_depends_on_workflow_administration(registry):
+    c,u,unit,_=registry
+    policy(c,u[1],u[1]['id'])
+    doc=register(c,u[0],unit)
+    doc=act(c,u[1],doc,'verify',verification='verified',reason='checked')
+    doc=finish_assignments(c,u[1],doc)
+    c.execute("UPDATE document SET policy_json='{}' WHERE id=?",(doc['id'],));c.commit();doc=d.raw(c,doc['id'])
+    admin=stage(c,u[1],doc,'closure_policy')
+    assert admin['action']=={'label':'Open routing rules','href':'/documents/rules'} and admin['blocker']
+    reader=stage(c,u[0],doc,'closure_policy')
+    assert reader['title']=='Waiting for workflow setup' and reader['action'] is None and reader['blocker'] is None

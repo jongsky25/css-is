@@ -9,6 +9,12 @@
 </nav>
 {% if view=='mine' %}<p>Contributions moved to Shared work appear in <a href="/work/mine">My shared work</a>.</p>{% endif %}
 {% call how_it_works() %}{% if view=='mine' %}<p>Current instructions, contributions and workflow steps for records you can access. Each card explains who acts next. Open a record to see all its instructions and contributions.</p>{% else %}<p>Division documents with unresolved ownership, overdue dates, changed instructions or contributions needing follow-up. Your current document access still applies.</p>{% endif %}<p>{% if view=='mine' %}A document can appear in more than one group.{% else %}Counts cover all permitted division exceptions. Each document has one current workflow state; personal contributions and instructions are listed in My next steps.{% endif %} Overdue applies to the matching step. Unknown deadlines are not overdue.</p>{% endcall %}
+{% if setup_gaps %}<section class="doc-card doc-setup-gaps" aria-labelledby="setup-gaps-title">
+<h3 id="setup-gaps-title">Needs workflow setup</h3>
+{% set gap_total=setup_gaps|sum(attribute='records') %}<p>{{ gap_total }} open record{{ '' if gap_total==1 else 's' }} cannot close or be released until their document type has closure or release requirements. Only workflow administrators see this.</p>
+<details><summary>By document type ({{ setup_gaps|length }})</summary><ul>{% for gap in setup_gaps %}<li>{{ gap.type }}: {{ gap.records }} record{{ '' if gap.records==1 else 's' }}</li>{% endfor %}</ul></details>
+<p><a href="/documents/rules">Open routing rules</a></p>
+</section>{% endif %}
 <form method="get" action="/documents/actions" class="doc-card" aria-label="Filter {{ 'Division follow-up' if view=='division' else 'My next steps' }}">
 <input type="hidden" name="view" value="{{ view }}">
 <label for="step-state">Documents with…</label>

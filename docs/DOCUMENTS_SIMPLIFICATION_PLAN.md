@@ -307,7 +307,7 @@ gate (`.github/workflows/release-checks.yml`, job `documents_webkit`).
 - [x] 1.3 One filter row in Inbox
 - [x] 1.4 Cards on phones (standard tables; the optional interactive grid is unchanged)
 - [x] 1.5 Quieter Overview
-- [ ] 1.6 Setup gaps to admins only
+- [x] 1.6 Setup gaps to admins only (the banner counts open records by type across the administrator's units, not only those on their own desk)
 - [ ] 2.1 Shared card
 - [ ] 2.2 and 2.4 Phone bottom bar and labels
 - [ ] 2.3 Record page layout

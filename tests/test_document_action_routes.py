@@ -71,3 +71,31 @@ def test_stale_review_card_loses_its_form_after_authority_revocation(detail_reco
     result=viewer.post(url+'/review',data={'csrf':csrf,'revision':doc['revision'],'decision':'approved','reason':'Old form'},follow_redirects=False)
     assert result.status_code==403
     assert d.raw(c,doc['id'])['approved_version'] is None
+
+
+def test_setup_gaps_reach_only_workflow_administrators(detail_record,viewer):
+    c,user,doc,url=detail_record
+    c.execute("UPDATE document SET direction='IN',policy_json='{}' WHERE id=?",(doc['id'],))
+    c.execute("UPDATE document_assignment SET status='completed' WHERE document_id=?",(doc['id'],));c.commit()
+    actions.clear_step_indexes()
+    # A records officer sees no desk task and no banner for a missing type policy.
+    page=actions.page(c,user)
+    assert all(card['document_id']!=doc['id'] for card in page['cards']) and page['setup_gaps']==[]
+    desk=viewer.get('/documents/actions').text
+    assert 'Needs workflow setup' not in desk and 'configure closure' not in desk
+    record=viewer.get(url).text
+    assert 'Waiting for workflow setup' in record and 'Nothing is needed from you now.' in record
+    assert 'Open routing rules' not in record
+    # A workflow administrator for the unit gets one banner and a setup link.
+    c.execute("INSERT INTO document_role_grant(user_id,role,created_at) VALUES (?,'workflow_admin','2026-10-21')",(user['id'],));c.commit()
+    page=actions.page(c,user)
+    assert all(card['document_id']!=doc['id'] for card in page['cards'])
+    assert page['setup_gaps']==[{'type':doc['type'],'records':1}]
+    desk=viewer.get('/documents/actions').text
+    assert desk.count('Needs workflow setup')==1 and '1 open record cannot' in desk
+    assert '<a href="/documents/rules">Open routing rules</a>' in desk
+    record=viewer.get(url).text
+    assert 'Set up closure evidence for this document type' in record and 'href="/documents/rules"' in record
+    # A configured policy removes the gap.
+    c.execute("UPDATE document SET policy_json=? WHERE id=?",('{"closure":[]}',doc['id']));c.commit()
+    assert actions.page(c,user)['setup_gaps']==[]

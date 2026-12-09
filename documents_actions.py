@@ -19,6 +19,7 @@ MAX_PAGE_SIZE=50
 CHILD_LIMIT=3
 SCAN_BATCH=1024
 STATES=('all','ready','waiting','attention')
+SETUP_STAGES=('closure_policy','release_policy')
 # At most 100k compact index references across at most 16 actor snapshots.
 # No source text, advice or work bodies. Never reuse across actors/generations/days.
 _INDEXES=OrderedDict()
@@ -264,7 +265,10 @@ def _cards(conn,scope,documents,today,view,*,summary=False,overdue=False):
                          or doc['action_officer'] or doc['action_signatory']
                          or doc['action_own_operation'])
             if not responsible:continue
-        attention=step in ('operation','delivery_unknown','delivery_partial','consolidation','review_authority','closure_policy','release_policy')
+        # A missing type policy is a setup gap, not anyone's desk task:
+        # workflow administrators see it once, in the setup banner.
+        if step in SETUP_STAGES:continue
+        attention=step in ('operation','delivery_unknown','delivery_partial','consolidation','review_authority')
         state='attention' if attention else 'ready' if advice['action'] else 'waiting'
         link=advice['action']
         url=(base+link['href'] if link and link['href'].startswith('#') else link['href'] if link else base+'#document-next')
@@ -421,6 +425,24 @@ def _uncached_page(conn,scope,today,before,before_due,limit,state,overdue,view='
     return documents,cards,more,counts
 
 
+def _setup_gaps(conn,scope):
+    """Open records, by type, whose type policy lacks closure or release setup.
+
+    Only a workflow administrator for the record's unit sees these; for
+    everyone else the gap is not a desk task.
+    """
+    if not (scope.workflow_all or json.loads(scope.params['registry_workflow_units'])):return []
+    missing=lambda key:f"json_type(d.policy_json,'$.{key}') IS NULL"
+    release=' OR '.join(missing(k) for k in ('signature_required','release','ack_required'))
+    return rows(conn,f"""WITH {scope.assignment_ctes()}
+        SELECT d.type,COUNT(*) AS records FROM document d
+        WHERE {LIVE} AND {scope.view_sql('d')} AND {scope.workflow_sql('d')}
+          AND json_valid(d.policy_json)
+          AND COALESCE(json_extract(d.policy_json,'$.workflow'),'')<>'advisory_draft'
+          AND ({missing('closure')} OR (d.direction='OUT' AND ({release})))
+        GROUP BY d.type ORDER BY records DESC,d.type""",scope.params)
+
+
 def page(conn,user,view='mine',*,today=None,before=0,before_due='',limit=PAGE_SIZE,step_state='all',overdue='0'):
     if view not in ('mine','division'):raise ValueError('Unknown action view.')
     if step_state not in STATES or overdue not in ('0','1'):
@@ -448,6 +470,7 @@ def page(conn,user,view='mine',*,today=None,before=0,before_due='',limit=PAGE_SI
                 'next_before':documents[-1]['id'] if more else None,
                 'next_due':documents[-1]['sort_due'] if more else None,
                 'division_access':bool(scope.division_units),'counts':counts,
+                'setup_gaps':_setup_gaps(conn,scope),
                 'step_state':step_state,'overdue':overdue,'snapshot_at':snapshot_at}
 
 
