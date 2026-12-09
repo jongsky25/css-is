@@ -693,7 +693,7 @@ NAV_GROUPS = [
          "kw": "office floor virtual room online presence poke chat say hi companions avatars colleagues", "cap": None},
         {"key": "logbook", "url": "/logbook", "label": "Logbook", "hint": "The scanned office logbook, one Drive folder per month",
          "kw": "logbook log book scanned scan monthly attendance drive folder month", "cap": None},
-        {"key": "documents", "url": "/documents/actions", "label": "Documents", "hint": "Your next actions and document register", "kw": "documents correspondence registry incoming outgoing", "cap": None},
+        {"key": "documents", "url": "/documents/actions", "label": "Documents", "hint": "For me, Inbox, Records and new documents", "kw": "documents correspondence registry incoming outgoing", "cap": None},
         {"key": "rooms", "url": "/rooms", "label": "Conference room",
          "section": "Reserve",
          "hint": "See what is free and request a slot",

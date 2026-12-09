@@ -1,5 +1,5 @@
 {% extends "documents/base.html" %}{% from 'documents/forms.html' import field,text,receipt_channel with context %}{% from 'documents/help.html' import how_it_works %}
-{% block documents_content %}<h2>Receive or prepare correspondence</h2>
+{% block documents_content %}<h2>New document</h2><p>Receive incoming correspondence or prepare an outgoing document.</p>
 {% call how_it_works() %}<p>Choose what the correspondence is for, check its details, then register it. Permanent incoming/outgoing numbers are assigned only when registration succeeds. You can enter everything manually without a scan.</p><p>Incoming records something received by the office. Outgoing draft prepares correspondence for the existing review and release process.</p><p>Select a PDF to read its first page automatically. If it is a DTRAK routing slip, we also check the next page for the document date. The file is read temporarily and is not saved.</p>{% endcall %}
 {% if enabled %}<form method="post" action="/documents/new" class="doc-card" id="intake-form" data-ux-ignore data-telemetry-ignore><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="intake" value="guided"><input type="hidden" name="submission_id" value="{{ submission_id }}">
 <h3>1. What are you registering?</h3>

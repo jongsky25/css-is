@@ -51,7 +51,7 @@ def context(request):
     path = request.url.path
     origin = (safe_return(path + ('?' + str(request.query_params) if request.query_params else ''))
               if path in QUEUE_FIELDS else safe_return(request.query_params.get('return_to', '')))
-    label = {'/documents': 'Back to register', '/documents/actions': 'Back to My desk',
+    label = {'/documents': 'Back to Records', '/documents/actions': 'Back to For me',
              '/documents/intake': 'Back to Inbox'}.get(urlsplit(origin).path, '')
     return {'return_url': origin, 'return_label': label,
             'show_queue_return': bool(origin and path not in QUEUE_FIELDS),

@@ -14,9 +14,9 @@ def test_register_filters_and_navigation_respect_roles(detail_record, viewer, ad
     assert page.status_code == 200
     assert '<option value="OUT" selected>Outgoing</option>' in page.text
     assert 'name="q" maxlength="120" value="Guided"' in page.text
-    assert '>Inbox</a>' in page.text
-    assert '>Settings</a>' not in page.text
-    assert '>Inbox</a>' not in admin.get('/documents/actions').text
+    assert '<span class="doc-tab-label">Inbox</span>' in page.text
+    assert 'href="/documents/rules"' not in page.text
+    assert '<span class="doc-tab-label">Inbox</span>' not in admin.get('/documents/actions').text
     detail = viewer.get(url)
     targets = Targets(detail.text)
     assert len(targets.ids) == len(set(targets.ids))
@@ -55,8 +55,15 @@ def test_workspace_current_action_and_supporting_sections(browser, detail_record
     page.route('**/*', serve)
     try:
         page.goto('http://office.test' + url)
-        nav = page.get_by_role('navigation', name='Documents', exact=True)
-        assert nav.get_by_role('link').all_text_contents() == ['My desk', 'Inbox', 'Register', 'Overview']
+        if width < 600:
+            # Phones use the bottom bar; Records and Overview sit under More.
+            nav = page.get_by_role('navigation', name='Documents shortcuts', exact=True)
+            assert nav.locator('.doc-tab-label').all_text_contents() == ['For me', 'Inbox', 'Search', 'New', 'More']
+            assert page.get_by_role('navigation', name='Documents', exact=True).count() == 0
+        else:
+            nav = page.get_by_role('navigation', name='Documents', exact=True)
+            assert nav.locator('.doc-tab-label').all_text_contents() == ['For me', 'Inbox', 'Records', 'Overview']
+            assert page.get_by_role('navigation', name='Documents shortcuts', exact=True).count() == 0
         form = page.locator('#document-action-attach form')
         assert form.count() == 1
         assert form.get_attribute('action') == url + '/attach'
