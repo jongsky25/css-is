@@ -20,6 +20,12 @@ def configure(c,uid,did,state,due=None):
     c.execute('''UPDATE document SET lead_id=?,instruction_state='routed',verification=?,
         direction=?,policy_json='{}',due_date=? WHERE id=?''',
         (uid,'pending' if state=='waiting' else 'verified','IN' if state=='attention' else 'OUT',due,did))
+    # A missing type policy is a setup gap for administrators, not a desk step,
+    # so "Needs attention" comes from a sign request with an unknown outcome.
+    c.execute("DELETE FROM document_job WHERE document_id=? AND id LIKE 'filter-%'",(did,))
+    if state=='attention':
+        c.execute('''INSERT INTO document_job(id,document_id,actor_id,kind,payload_json,state,created_at,updated_at)
+            VALUES (?,?,?,'sign','{}','unknown','2026-11-01','2026-11-01')''',(f'filter-{did}',did,uid))
 
 
 def contribution(c,uid,did,due):

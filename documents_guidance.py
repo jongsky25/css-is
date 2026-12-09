@@ -50,15 +50,26 @@ def build(conn, user, values):
                 'owner_role':role,'action':link,'blocker':blocker,
                 'contributions':contributions if personal else []}
 
+    def setup(stage, requirement, blocker):
+        # A missing type policy is a setup gap, not the reader's task. Only a
+        # workflow administrator for this record's unit sees it as one.
+        if values.get('can_archive'):
+            return result(stage,'Set up '+requirement+' for this document type',
+                'This document type has no '+requirement+' configured, so the record cannot move on. '
+                'Add them to the matching routing rule.',
+                owner=None,role='Workflow administrator',href='/documents/rules',
+                label='Open routing rules',allowed=True,blocker=blocker)
+        return result(stage,'Waiting for workflow setup',
+            'A workflow administrator needs to set the '+requirement+' for this document type. '
+            'Nothing is needed from you now.',owner=None,role='Workflow administrator')
+
     def closure():
         blockers=docs.closure_blockers(conn,doc,policy,facts=prepared.get('closure_facts'))
         if blockers:
             first=blockers[0]
             code=first['code']
             if code=='policy':
-                return result('closure_policy','Confirm the closure requirements',
-                    'Ask the workflow administrator to configure closure evidence for this document type.',
-                    owner=None,role='Workflow administrator',blocker=first['message'])
+                return setup('closure_policy','closure evidence',first['message'])
             if code=='acknowledgment':
                 return result('acknowledgment','Record recipient acknowledgment',
                     'Check the recipient outcomes and record acknowledgment evidence for each required recipient.',
@@ -173,9 +184,8 @@ def build(conn, user, values):
             owner=None,role='Concerned records officer',href=href,action='review_route',
             label='Open consolidation review' if href else 'Request review',allowed=bool(href) or officer,personal=True)
     if any(key not in policy for key in ('signature_required','release','ack_required')):
-        return result('release_policy','Confirm the release requirements',
-            'Ask the workflow administrator to configure signing, release evidence and acknowledgment requirements for this type.',
-            owner=None,role='Workflow administrator',blocker='The release policy is incomplete.')
+        return setup('release_policy','signing, release and acknowledgment requirements',
+                     'The release policy is incomplete.')
     if policy['signature_required'] and doc['signed_version']!=doc['current_version']:
         return result('signature','Sign the approved exact version',
             'An authorized signatory checks and signs the approved content, or records their matching externally signed copy. Signing does not dispatch it.',
