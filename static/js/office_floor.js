@@ -305,10 +305,12 @@
   // Distances are percentages of map width; each gait has its own ground speed and step time.
   function gait(el) {
     const w = el.querySelector(".avwrap");
-    if (w.classList.contains("fam-plant") || w.dataset.kind === "turtle") {
+    if (w.dataset.gait === "av-do-plod") {
       return {name:"av-do-plod", speed:5.3, step:1.15, push:.23};
     }
-    if (["bird","rabbit"].includes(w.dataset.kind)) return {name:"av-do-bound", speed:9.6, step:.48, push:.52};
+    if (w.dataset.gait === "av-do-bound") return {name:"av-do-bound", speed:9.6, step:.48, push:.52};
+    if (w.dataset.gait === "av-do-fly") return {name:w.dataset.gait, speed:10, step:.48, push:.12};
+    if (w.dataset.gait === "av-do-swim") return {name:w.dataset.gait, speed:7, step:.85, push:.18};
     return {name:"av-do-trot", speed:8.3, step:.57, push:.12};
   }
 
@@ -352,7 +354,7 @@
     if (a.frame) cancelAnimationFrame(a.frame);
     const sprite = el.querySelector(".avwrap");
     const gait = a.gait;
-    sprite.classList.remove(gait.name);
+    sprite.classList.remove(gait.name, "of-travelling");
     a.walking = false;
     const bend = wandering ? (Math.random()-.5)*.34 : 0;
     const exit = a.approach;
@@ -366,7 +368,7 @@
       a.approach = contact ? goal : null;
       draw(el,contact || goal);
       a.walking = false;
-      sprite.classList.remove(gait.name);
+      sprite.classList.remove(gait.name, "of-travelling");
       const rest = 1800 + Math.random()**2 * (a.area === "beach" ? 16000 : 10500);
       a.nextAt = Math.max(a.nextAt, Date.now() + rest);
       if (arrived) arrived();
@@ -384,8 +386,8 @@
     const playback = el.dataset.item === "coffee" ? Math.max(1,duration/7) : 1;
     const strides = Math.max(1,Math.round(duration*pace/gait.step));
     const step = duration/strides;
-    sprite.style.setProperty("--of-step", step + "s");
-    sprite.classList.add(gait.name);
+    sprite.style.setProperty("--of-step", step/playback + "s");
+    sprite.classList.add(gait.name, "of-travelling");
     a.walking = true;
     let index = 1;
     const start = performance.now();

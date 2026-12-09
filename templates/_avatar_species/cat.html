@@ -25,8 +25,7 @@
   {% if s>=4 %}<path d="M42 105Q34 111 40 119M78 105Q86 111 80 119" fill="none" stroke="#b97745" stroke-width="2"/>{% endif %}
   {% if s>=5 %}<path d="M49 97L52 105 56 102 60 109 64 102 68 105 71 97" fill="{{ cream }}"/>{% endif %}
   <g class="av-paws" fill="{{ cream }}" stroke="var(--av-outline,#815b43)" stroke-width="1.2">
-    <ellipse cx="48" cy="119" rx="9" ry="6"/><ellipse cx="72" cy="119" rx="9" ry="6"/>
-    <path d="M45 119v3m5-3v3m19-3v3m5-3v3" stroke="#c89c79"/>
+    <g class="av-foot-l"><ellipse cx="48" cy="119" rx="9" ry="6"/><path d="M45 119v3m5-3v3" stroke="#c89c79"/></g><g class="av-foot-r"><ellipse cx="72" cy="119" rx="9" ry="6"/><path d="M69 119v3m5-3v3" stroke="#c89c79"/></g>
   </g>
   <g class="av-head">
     <g class="av-ear-l">{% if s>=6 %}<path d="M38 44L35 38 43 43" fill="{{ fur }}" stroke="var(--av-outline,#815b43)"/>{% endif %}<path d="M39 65 Q32 39 42 41 L55 55Z" fill="{{ fur }}" stroke="var(--av-outline,#815b43)" stroke-width="1.5"/><path d="M41 58L39 46 49 55Z" fill="#d98c92"/></g>

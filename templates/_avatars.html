@@ -24,6 +24,13 @@
 #}
 {% from "_avatars_art.html" import species_art, costume_back %}
 
+{% macro travel_gait(kind) -%}
+{{- 'av-do-plod' if avatar_family(kind) == 'plant' or kind == 'turtle' else
+    'av-do-bound' if kind == 'rabbit' else
+    'av-do-fly' if kind in ['bird','owl','bat'] else
+    'av-do-swim' if avatar_is_swimmer(kind) else 'av-do-trot' -}}
+{%- endmacro %}
+
 {% macro avatar_defs() %}
 <style>
   .av-v2 { --av-outline:#815b43; --av-leaf-outline:#41664c; --av-rose-outline:#b46883; }
@@ -143,9 +150,26 @@
   @keyframes av-trot   { 0%,100%{ transform:translateY(0) rotate(0);} 50%{ transform:translateY(-3px) rotate(1.4deg);} }
   .av-do-bound .avstage      { animation:av-bound .45s ease-in-out infinite; }
   @keyframes av-bound  { 0%,100%{ transform:translateY(0) scale(1,1);} 40%{ transform:translateY(-10px) scale(.96,1.05);} 80%{ transform:translateY(0) scale(1.04,.94);} }
-  /* chase: a faster, much springier run, and a big pounce when it catches up */
-  .av-chasing .avstage       { animation:av-chase-leap .34s ease-in-out infinite !important; }
-  @keyframes av-chase-leap { 0%,100%{ transform:translateY(0) scale(1.05,.93);} 45%{ transform:translateY(-26px) scale(.95,1.08);} }
+  .av-ground-shadow { display:none; }
+  :is(.av-do-bound,.av-do-fly) .av-ground-shadow { display:inline; }
+  :is(.av-do-bound,.av-do-fly) :is(.av-rest-shadow,.av-perch) { display:none; }
+  .av-root-feet { display:none; }
+  .av-do-plod .av-root-feet { display:inline; }
+  :is(.av-do-trot,.av-do-zoom,.av-do-plod) :is(.av-foot-l,.av-foot-r) {
+    animation:av-stride var(--of-step,.56s) linear infinite;
+    transform-box:fill-box; transform-origin:50% 0%;
+  }
+  :is(.av-do-trot,.av-do-zoom,.av-do-plod) .av-foot-r { animation-delay:calc(var(--of-step,.56s) * -.5); }
+  @keyframes av-stride {
+    0%,100% { transform:translate(-4px,0) rotate(-12deg); }
+    50% { transform:translate(4px,0) rotate(12deg); }
+    75% { transform:translateY(-4px); }
+  }
+  .av-do-fly .av-wing-l { animation:av-flap-l var(--of-step,.5s) ease-in-out infinite; }
+  .av-do-fly .av-wing-r { animation:av-flap-r var(--of-step,.5s) ease-in-out infinite; }
+  .av-do-fly .avstage { animation:av-wingbeat var(--of-step,.5s) ease-in-out infinite; }
+  @keyframes av-wingbeat { 50% { transform:translateY(-6px); } }
+  .av-do-swim .av-fin-t { animation:av-finflick var(--of-step,.85s) ease-in-out infinite; }
   .av-pounce .avstage        { animation:av-pounce .8s cubic-bezier(.3,.7,.4,1) !important; }
   @keyframes av-pounce { 0%{ transform:translateY(0) scale(1.08,.9);} 35%{ transform:translateY(-48px) scale(.94,1.1) rotate(-6deg);} 65%{ transform:translateY(0) scale(1.1,.88);} 82%{ transform:translateY(-12px);} 100%{ transform:translateY(0);} }
   .av-do-plod .avstage       { animation:av-plod 1.6s ease-in-out infinite; }
@@ -241,8 +265,8 @@
     .avwrap[data-drag]:not(.av-dragging) { transition:none; }
   }
   /* Static preview policy: only a live companion runs reactions. */
-  .avwrap[data-kind]:not([data-interactive]) *,
-  .avwrap[data-kind]:not([data-interactive]) [class],
+  .avwrap[data-kind]:not([data-interactive], .of-travelling) *,
+  .avwrap[data-kind]:not([data-interactive], .of-travelling) [class],
   .avcard > span, .avcard svg *, .avcard svg [class] {
     animation:none !important; transition:none !important;
   }
@@ -340,7 +364,7 @@
   </defs>
 </svg>
 <script src="/static/js/avatar-audio.js?v={{ APP_VERSION|default("0") }}" defer></script>
-<script src="/static/js/avatars.js?v=9.05" defer></script>
+<script src="/static/js/avatars.js?v=species-strides-1" defer></script>
 {% endmacro %}
 
 
@@ -375,7 +399,14 @@
   {# Decorative previews never run movement or care reactions. Avoid allocating
      their movement wrappers and permanently invisible reaction layers. #}
   {% if not static_preview %}<g class="avmove">
-    <g class="avstage">{{ costume_back(kind, s, costume) }}{{ species_art(kind, s, accessory, costume, scope, preferences) }}</g>
+    {% if kind in ["rabbit","bird","bat","owl"] %}<ellipse class="av-ground-shadow" cx="60" cy="121" rx="26" ry="5" fill="#00000012"/>{% endif %}
+    <g class="avstage">
+      {% if avatar_family(kind) == "plant" %}
+      <g class="av-root-feet" fill="none" stroke="#735a3c" stroke-width="4" stroke-linecap="round">
+        <path class="av-foot-l" d="M51 130q1 8-6 8l-3-1"/>
+        <path class="av-foot-r" d="M69 130q-1 8 6 8l3-1"/>
+      </g>
+      {% endif %}{{ costume_back(kind, s, costume) }}{{ species_art(kind, s, accessory, costume, scope, preferences) }}</g>
     {% if avatar_family(kind) == "plant" %}
     <g class="av-drops" fill="#5fa8d8">
       <path d="M46 18 c3.2 5 3.2 8.4 0 9.6 c-3.2 -1.2 -3.2 -4.6 0 -9.6 Z"/>
@@ -408,7 +439,7 @@
                 person="", care_streak=0, last_care="", drag_key="", chase=false, preferences=none, edit_url="") %}
 {% set fam = "fam-animal" if avatar_family(kind) == "animal" else "fam-plant" %}
 {% set verb = avatar_care_verb(kind) %}
-<span class="avwrap {{ fam }}" data-kind="{{ kind }}" data-stage="{{ [[stage|int, 6]|min, 1]|max }}"
+<span class="avwrap {{ fam }}" data-gait="{{ travel_gait(kind) }}" data-kind="{{ kind }}" data-stage="{{ [[stage|int, 6]|min, 1]|max }}"
       {% if mood %}data-mood="{{ mood }}"{% endif %}{% if drag and interactive %} data-drag{% if drag_key %} data-drag-key="{{ drag_key }}"{% endif %}{% if chase %} data-chase{% endif %}{% endif %}
       {% if person %}data-person="{{ person }}"{% endif %}
       {% if care_streak %}data-care-streak="{{ care_streak }}"{% endif %}

@@ -337,13 +337,13 @@
     dog:    { dur: 1600, pause: [2500, 7000],  gait: "av-do-trot",  zoom: 0.08 },
     cat:    { dur: 2800, pause: [6000, 14000], gait: "av-do-trot" },
     rabbit: { dur: 900,  pause: [4000, 10000], gait: "av-do-bound", hops: [1, 3], step: [40, 70] },
-    bird:   { dur: 800,  pause: [3000, 8000],  gait: "av-do-bound", flap: true, step: [50, 90] },
+    plant:  { dur: 2000, pause: [3500, 8500], gait: "av-do-plod", step: [28, 48] },
     turtle: { dur: 6000, pause: [4000, 9000],  gait: "av-do-plod",  step: [30, 55], ease: "linear" }
   };
-  var GAITS = ["av-do-trot", "av-do-zoom", "av-do-bound", "av-do-plod"];
+  var GAITS = ["av-do-trot", "av-do-zoom", "av-do-bound", "av-do-plod", "av-do-fly", "av-do-swim"];
 
   function startWalk(w) {
-    var spec = WALKERS[w.dataset.kind];
+    var spec = WALKERS[w.classList.contains("fam-plant") ? "plant" : w.dataset.kind];
     var move = w.querySelector(".avmove");
     if (!move) return;
     move.style.transformOrigin = "50% 50%";
@@ -367,18 +367,17 @@
         target = min + Math.random() * (max - min);
       }
       target = Math.max(min, Math.min(max, target));
+      if (Math.abs(target - w._avGX) < 1) return 0;
       var dur = fast ? 700 : spec.dur;
       var flip = target < w._avGX ? -1 : 1;
       w._avGX = target;
       w._avBusy = Date.now() + dur + 200;    // idle loop yields while travelling
       w.classList.add(fast ? "av-do-zoom" : spec.gait);
-      if (spec.flap) w.classList.add("av-do-flap");
       move.style.transition = "transform " + (dur / 1000) + "s " + (spec.ease || "ease-in-out");
       move.style.transform = "translate(" + Math.round(target) + "px,0) scale(" + flip + ",1)";
       clearTimeout(w._avGaitT);
       w._avGaitT = setTimeout(function () {
         w.classList.remove.apply(w.classList, GAITS);
-        if (spec.flap) w.classList.remove("av-do-flap");
       }, dur + 80);
       return dur;
     }
@@ -406,9 +405,9 @@
   /* ---- roaming: the bat flies, the fish & dolphin swim ----------------- */
   function startRoam(w) {
     var kind = w.dataset.kind;
-    if (WALKERS[kind] && w.closest(".av-play")) { startWalk(w); return; }
+    if ((WALKERS[kind] || w.classList.contains("fam-plant")) && w.closest(".av-play")) { startWalk(w); return; }
     var swims = kind === "fish" || kind === "dolphin";
-    if (kind !== "bat" && !swims) return;
+    if (w.dataset.gait !== "av-do-fly" && !swims) return;
     var move = w.querySelector(".avmove");
     if (!move) return;
     move.style.transformOrigin = "50% 50%";
@@ -421,6 +420,7 @@
         if (!motionAllowed(w)) return;
         if ((w._avBusy && Date.now() < w._avBusy) || w._avPetting || w.classList.contains("av-dragging")) { hop(); return; }
         var x, y, flip;
+        if (w._avChasing) { hop(); return; }
         if (swims) {
           var p = fig8[leg++ % fig8.length];
           x = p[0]; y = p[1]; flip = p[2];
@@ -428,10 +428,10 @@
           x = Math.round((Math.random() - 0.5) * 44);
           y = Math.round((Math.random() - 0.7) * 26);   // bats prefer up
           flip = x < 0 ? -1 : 1;
-          w.classList.add("av-do-flap");                // flap through the leg
-          clearTimeout(w._avDoT);
-          w._avDoT = setTimeout(function () { w.classList.remove("av-do-flap"); }, 1300);
         }
+        w.classList.add(w.dataset.gait);
+        clearTimeout(w._avGaitT);
+        w._avGaitT = setTimeout(function () { w.classList.remove(w.dataset.gait); }, 2400);
         move.style.transition = "transform 2.4s ease-in-out";
         move.style.transform = "translate(" + x + "px," + y + "px) scale(" + flip + ",1)";
         hop();
@@ -946,6 +946,7 @@
             ptr.y < pr.top - 100 || ptr.y > pr.bottom + 100) { stopChase(); return; }
         var wr = positionedBox(w, geometry, geometry.box);
         var dx = ptr.x - (wr.left + wr.width / 2), dy = ptr.y - (wr.top + wr.height * 0.6);
+        if (w.dataset.gait !== "av-do-fly" && w.dataset.gait !== "av-do-swim") dy = 0;
         var dist = Math.sqrt(dx * dx + dy * dy);
         if (dist < 55) {                              // got it! pounce, then wait
           stopChase();
@@ -960,7 +961,8 @@
         var k = Math.min(1, 32 / dist);              // up to 32px per 80ms tick (~400px/s)
         if (!w._avChasing) {
           w._avChasing = true;
-          w.classList.add("av-chasing");
+          clearTimeout(w._avGaitT);
+          w.classList.add("av-chasing", w.dataset.gait);
           if (w._avGX) { w._avGX = 0; }
         }
         var mv = w.querySelector(".avmove");
