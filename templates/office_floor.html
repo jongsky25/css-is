@@ -1,9 +1,9 @@
 {% extends "dash_layout.html" %}
-{% from "_avatars.html" import avatar, avatar_defs, avatar_svg %}
+{% from "_avatars.html" import avatar, avatar_defs, avatar_svg, travel_gait %}
 {% from "_office_scenery.html" import scenery, outdoor_item %}
 {% from "_office_pose.html" import equipment %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=map-motion-1"><script src="/static/js/office_terrain.js?v=bbq-footprint-1" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=immersive-map-1" defer></script><script src="/static/js/office_floor.js?v=map-motion-1" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=sleigh-banner-1"><script src="/static/js/office_beach.js?v=sleigh-banner-1" defer></script><script src="/static/js/office_waves.js?v=dolphin-leap-1" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=species-strides-1"><script src="/static/js/office_terrain.js?v=bbq-footprint-1" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=immersive-map-1" defer></script><script src="/static/js/office_floor.js?v=species-strides-1" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=sleigh-banner-1"><script src="/static/js/office_beach.js?v=sleigh-banner-1" defer></script><script src="/static/js/office_waves.js?v=dolphin-leap-1" defer></script>{% endblock %}
 {% macro mate(p, scene, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if p.id in equipped %} christmas-outfit{% endif %}{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
@@ -49,7 +49,7 @@
       {% for sc in scenes %}
         {% set locals = sc.spots.values() | sum(start=[]) %}
         {% for p in locals[:2] %}
-        <span class="of-walker of-walker-{{ sc.key }}">{{ avatar_svg(p.kind, p.stage, static_preview=true, preferences=p.preferences) }}</span>
+        <span class="of-walker of-walker-{{ sc.key }} {{ travel_gait(p.kind) }}">{{ avatar_svg(p.kind, p.stage, preferences=p.preferences) }}</span>
         {% endfor %}
       {% endfor %}
       <div class="of-map-light"></div>

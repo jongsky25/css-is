@@ -15,7 +15,7 @@
   0%,12% { transform:translate(0,0); }
   88%,100% { transform:translate(var(--beach-x),var(--beach-y)); }
 }
-.of-walker { position:absolute; width:4%; aspect-ratio:6/7; animation:of-local-walk 13s ease-in-out infinite; }
+.of-walker { position:absolute; width:4%; aspect-ratio:6/7; animation:of-local-walk 10s linear infinite; --outward:1; --return:-1; }
 .of-walker-office { left:26%; top:69%; --walk-x:155%; --walk-y:-57%; }
 .of-walker-cafe { left:47%; top:37%; --walk-x:110%; --walk-y:-56%; }
 .of-walker-field { left:74%; top:39%; --walk-x:100%; --walk-y:-65%; }
@@ -23,17 +23,20 @@
 .of-walker-office + .of-walker-office,
 .of-walker-cafe + .of-walker-cafe,
 .of-walker-field + .of-walker-field,
-.of-walker-leave + .of-walker-leave { animation-delay:-6.5s; margin-left:2%; }
+.of-walker-leave + .of-walker-leave { animation-delay:-5s; margin-left:2%; }
 @keyframes of-local-walk {
-  0%,15%,95%,100% { transform:translate(0,0); }
-  45%,65% { transform:translate(var(--walk-x),var(--walk-y)); }
+  0%,100% { transform:translate(0,0); --facing:var(--outward); }
+  49.99% { transform:translate(var(--walk-x),var(--walk-y)); --facing:var(--outward); }
+  50% { transform:translate(var(--walk-x),var(--walk-y)); --facing:var(--return); }
+  99.99% { transform:translate(0,0); --facing:var(--return); }
 }
+.of-walker svg { transform:scaleX(var(--facing,1)); }
 @media (max-width:600px) {
   .of-walker-office + .of-walker-office,.of-walker-cafe + .of-walker-cafe,
   .of-walker-field + .of-walker-field,.of-walker-leave + .of-walker-leave { display:none; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .of-ferry,.of-walker { animation:none; }
+  .of-ferry,.of-walker,.of-walker [class] { animation:none !important; }
   .of-map-light { transition:none; }
 }
 .of-harbor-portrait { display:none; }
@@ -42,7 +45,7 @@
   .of-harbor-portrait { display:block; }
   .of-walker-office { left:34%; top:57%; --walk-x:155%; --walk-y:-65%; }
   .of-walker-cafe { left:19%; top:37%; --walk-x:155%; --walk-y:0%; }
-  .of-walker-field { left:88%; top:15%; --walk-x:-110%; --walk-y:100%; }
+  .of-walker-field { left:88%; top:15%; --outward:-1; --return:1; --walk-x:-110%; --walk-y:100%; }
   .of-walker-leave { left:54%; top:80%; --walk-x:145%; --walk-y:22%; }
 }
 .of-map-home {

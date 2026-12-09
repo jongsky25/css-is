@@ -193,6 +193,9 @@ def test_companion_walks_to_greet_a_neighbour(office_server, monkeypatch):
         page.wait_for_function("""el => Math.hypot(parseFloat(el.style.getPropertyValue('--x')) - parseFloat(initialFoot[0]),
             parseFloat(el.style.getPropertyValue('--y')) - parseFloat(initialFoot[1])) > 4""",
                                arg=sender.element_handle(), timeout=18000)
+        paw = sender.locator(".av-foot-l")
+        expect(paw).to_have_css("animation-name", "av-stride")
+        assert sender.locator(".av-foot-r").evaluate("e => parseFloat(getComputedStyle(e).animationDelay)") < 0
         receiver.click()
         page.locator('#of-card [data-kind="high5"]').click()
         expect(receiver.locator(".of-bubble")).to_contain_text("🙌 Ana")
