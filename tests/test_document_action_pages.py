@@ -255,3 +255,14 @@ def test_previous_requester_keeps_recovery_card_when_latest_job_has_another_acto
     c.commit()
     card=workflow(c,u[3],doc)
     assert card['state']=='attention' and card['url'].endswith('#document-operations')
+
+
+def test_deadlines_read_as_words():
+    label=actions._date_label
+    today='2026-11-04'  # a Wednesday
+    assert label(None,today)=='Deadline unknown'
+    assert label('2026-11-03',today)=='1 day overdue' and label('2026-10-31',today)=='4 days overdue'
+    assert label(today,today)=='Due today' and label('2026-11-05',today)=='Due tomorrow'
+    assert label('2026-11-06',today)=='Due Friday' and label('2026-11-10',today)=='Due Tuesday'
+    assert label('2026-11-11',today)=='Due November 11, 2026'
+    assert label('not-a-date',today)=='Due not-a-date'

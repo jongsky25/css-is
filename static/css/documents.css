@@ -165,3 +165,23 @@ body:has(.doc-detail) .sf-float{position:static;margin:1rem auto;display:flex;wi
 /* Overview: count tables collapse once charts load; zero-count workflow states sit under "Show all states". */
 .dashboard-table>summary,.dashboard-empty>summary,.doc-setup-gaps summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 .dashboard-empty p{margin:.25rem 0 .5rem;color:var(--soft)}
+/* Shared card (cards.html): status chip, deadline in words, person, one primary action.
+   The title link covers the card so a tap anywhere opens the record; the primary
+   action and scrollable detail sit above that layer. */
+.doc-shared-card{position:relative}
+.doc-shared-card h3 a.doc-card-open{display:flex;flex-direction:column;gap:.15rem}
+.doc-shared-card h3 a.doc-card-open::after{content:'';position:absolute;inset:0;border-radius:inherit}
+.doc-shared-card h3 .doc-subj{order:1;font-weight:700}.doc-shared-card h3 .doc-num{order:2;font-size:.85rem;font-weight:400;color:var(--soft)}
+.doc-shared-card .doc-card-primary,.doc-shared-card .doc-action-detail{position:relative;z-index:1}
+.doc-card-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem}
+.doc-shared-card .doc-action-due{margin-left:0}
+.doc-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .6rem;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:.88rem;font-weight:700;line-height:1.4}
+.doc-chip[data-tone="ready"]{background:var(--green-bg);border-color:var(--green-ln);color:var(--green)}
+.doc-chip[data-tone="waiting"]{background:var(--blue-bg);border-color:var(--blue-ln);color:var(--ink)}
+.doc-chip[data-tone="attention"]{background:var(--amber-bg);border-color:var(--amber-ln);color:var(--amber)}
+.doc-chip[data-tone="done"]{background:var(--surface);color:var(--soft)}
+.doc-card-person{display:flex;align-items:center;gap:.5rem}
+.doc-avatar{flex:none;display:inline-grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--accent-bg);color:var(--accent-ink);font-weight:700}
+.doc-card-primary{display:inline-flex;align-items:center;min-height:44px;padding:0 1rem;border-radius:var(--rpill,999px);background:var(--accent);color:var(--on-accent);font-weight:700;text-decoration:none}
+.doc-card-primary:hover{filter:brightness(1.08)}
+.doc-card-primary:focus-visible,.doc-shared-card h3 a.doc-card-open:focus-visible{outline:3px solid var(--ring,var(--accent));outline-offset:2px}
