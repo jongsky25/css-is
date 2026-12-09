@@ -19,5 +19,7 @@
     </div>
     {% endif %}
   </div>
-  <div class="celebration-art" aria-hidden="true"></div>
+  <div class="celebration-art" aria-hidden="true">
+    {% if celebration_home %}{% include "_newyear_fireworks.html" %}{% endif %}
+  </div>
 </section>
