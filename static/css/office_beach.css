@@ -214,3 +214,14 @@
   22% { opacity:.85; }
   100% { transform:translate(72%,-92%) scale(1.2); opacity:0; }
 }
+
+[data-season="newyear"][data-season-artwork="1"] .of-scene-leave {
+  --terrain: url("/static/img/seasonal/moonlit-leave.webp");
+}
+[data-season="newyear"][data-season-artwork="1"] .map-mode .beach-frame {
+  background: #0a3949;
+}
+[data-season="newyear"][data-season-artwork="1"] .map-mode .beach-shade,
+[data-season="newyear"][data-season-artwork="1"] .map-mode .beach-flight {
+  display: none;
+}

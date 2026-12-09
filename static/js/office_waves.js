@@ -132,6 +132,8 @@
     [395,96],[416,83],[438,74],[461,80],[482,75],[503,66]];
   function breakers(time) {
     foam.clearRect(0,0,surf.width,surf.height);
+    const {season, seasonArtwork, seasonEffects} = document.documentElement.dataset;
+    const luminous = season === "newyear" && seasonArtwork === "1" && seasonEffects === "1";
     let edge = 1;
     for (let x=65; x<503; x+=2) {
       while (x > strand[edge][0]) edge++;
@@ -143,15 +145,19 @@
       const lip = Math.round(beach + 6*run + 2*lace);
       const fade = Math.min(1,(x-65)/20,(503-x)/18);
       // Transparent green water rolls under the crest and washes onto the sand.
-      foam.fillStyle = '#65cbb9';
+      foam.fillStyle = luminous ? '#44e4df' : '#65cbb9';
       foam.globalAlpha = fade*(.12+.19*run);
       foam.fillRect(x,lip-5,2,6+Math.round(4*run));
-      foam.fillStyle = '#fff8df';
+      foam.fillStyle = luminous ? '#abfffa' : '#fff8df';
       foam.globalAlpha = fade*(.29+.55*run);
       foam.fillRect(x,lip,2,1+Math.round(run*(1+lace*.5)));
+      if (luminous) {
+        foam.globalAlpha = fade * run ** 3 * .26;
+        foam.fillRect(x, lip - 3, 2, 6);
+      }
       // Broken flecks between the leading lip and the previous swell.
       if (Math.sin(x*.16+phase*1.5) + Math.cos(x*.47-time) > .4) {
-        foam.globalAlpha *= .64;
+        foam.globalAlpha = fade*(.29+.55*run)*.64;
         foam.fillRect(x,Math.round(lip-3-lace),2,1);
         foam.fillRect(x,Math.round(beach-8+3*Math.sin(phase-1.6)+lace),3,1);
       }
@@ -194,6 +200,9 @@
   });
   observer.observe(sea);
   observer.observe(surf);
+  new MutationObserver(refresh).observe(document.documentElement, {
+    attributes: true, attributeFilter: ["data-season", "data-season-artwork", "data-season-effects"]
+  });
   motion.addEventListener("change",refresh);
   document.addEventListener("visibilitychange",refresh);
 })();
