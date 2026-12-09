@@ -140,12 +140,11 @@
     {% for x,y in [(130,135),(153,126),(172,116),(189,102),(204,88)] %}<path transform="translate({{ x }} {{ y }})" d="M0 0q8 4 2 8t2 6" stroke="{{ '#d45344' if loop.index is odd else '#e4b24c' }}" stroke-width="2.7"/>{% endfor %}
   </g>
 {% elif scene == 'cafe' %}
-  <path d="M95 6q38 22 76 1 43 24 86-1 44 24 91-1" fill="none" stroke="#e9bd6b" stroke-width="2"/>
-  {{ rosette(133,17,0.9,"#e3bc66") }}{{ rosette(215,17,1.05,"#df795e") }}{{ rosette(302,16,0.9,"#e3bc66") }}
-  {{ harvest_fruit(325,59,1.05) }}
-  <g transform="translate(269 57)" stroke="#815e44" stroke-width="1.2">
-    {% for x in [0,10] %}<g transform="translate({{ x }} 0)"><path d="M-3-15h7l-1 8q-3 5-5-1Z" fill="#ffeac2"/><path d="M-2-11h5l-1 5h-3Z" fill="#efae57" stroke="none"/><path d="M1-5v6m-4 0h8" fill="none"/></g>{% endfor %}
+  <g class="cafe-midnight-steam" fill="none" stroke="#fff0d7" stroke-width=".9" stroke-linecap="round">
+    <path d="M214 31c-3-3 3-5 .5-9s-1-5 0-6"/>
+    <path d="M217 30c2-3-2-5 0-8"/>
   </g>
+  <image class="cafe-window-spark" href="/static/img/seasonal/neighborhood-sparks.svg" x="455" y="23" width="13" height="13"/>
 {% else %}
   <path d="M200 5q39 21 77 0m29 0q38 21 78-1" fill="none" stroke="#ddab5f" stroke-width="1.8"/>
   {{ rosette(239,15,0.82,"#ecc66b") }}{{ rosette(346,15,0.82,"#df8c72") }}

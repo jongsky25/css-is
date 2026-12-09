@@ -929,3 +929,25 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
     87%, 100% { opacity: 0; transform: translateY(3px) scale(1.1); }
   }
 }
+
+[data-season="newyear"][data-season-artwork="1"] .of-scene-cafe {
+  --terrain: url("/static/img/seasonal/media-noche-cafe.webp");
+}
+/* The painted café already includes the pendant lighting and window reflections. */
+[data-season="newyear"][data-season-artwork="1"] .of-scene-cafe .cafe-light { display: none; }
+.cafe-midnight-steam, .cafe-window-spark { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  [data-season="newyear"][data-season-artwork="1"][data-season-effects="1"] .cafe-midnight-steam {
+    animation: cafe-midnight-steam 5s ease-out infinite;
+  }
+  [data-season="newyear"][data-season-artwork="1"][data-season-effects="1"] .cafe-window-spark {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: of-sky-bloom 9s ease-out infinite;
+  }
+  @keyframes cafe-midnight-steam {
+    0%, 16% { opacity: 0; transform: translateY(2px); }
+    42% { opacity: .65; }
+    87%, 100% { opacity: 0; transform: translate(1px,-4px); }
+  }
+}
