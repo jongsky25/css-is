@@ -1,0 +1,21 @@
+{#- One card design for Documents lists: a status chip, the deadline in words,
+    who acts next, one primary action, and a card body that opens the record. -#}
+{% macro status_chip(label, tone='neutral') -%}
+<span class="doc-chip" data-tone="{{ tone }}"><span class="doc-chip-icon" aria-hidden="true">{{ {'ready':'●','waiting':'◷','attention':'!','done':'✓'}.get(tone,'•') }}</span>{{ label }}</span>
+{%- endmacro %}
+
+{% macro initials(name) -%}
+<span class="doc-avatar" aria-hidden="true">{{ (name or '?')|trim|first|upper }}</span>
+{%- endmacro %}
+
+{% macro doc_card(id, href, title, status, tone='neutral', number=None, kind=None, due=None, overdue=false, person=None, role=None, summary=None, detail=None, blocker=None, action=None, extra_class='') %}
+<article id="{{ id }}" class="doc-card doc-shared-card {{ extra_class }}" data-state="{{ tone }}">
+<p class="doc-card-meta">{{ status_chip(status, tone) }}{% if kind %} <span class="doc-action-kind">{{ kind }}</span>{% endif %}{% if due %} <span class="doc-action-due{% if overdue %} doc-action-overdue{% endif %}">{{ due }}</span>{% endif %}</p>
+<h3><a class="doc-card-open" href="{{ href }}">{% if number %}<span class="doc-num">{{ number }}</span> {% endif %}<span class="doc-subj">{{ title }}</span></a></h3>
+{% if summary %}<p><strong>{{ summary }}</strong></p>{% endif %}
+{% if role %}<p class="doc-card-person">{% if person %}{{ initials(person) }}<span><strong>{{ person }}</strong> · {{ role }}</span>{% else %}<span>{{ role }}</span>{% endif %}</p>{% endif %}
+{% if detail %}<p class="doc-action-detail">{{ detail }}</p>{% endif %}
+{% if blocker %}<p class="doc-alert">{{ blocker }}</p>{% endif %}
+{% if action %}<p><a class="doc-card-primary" href="{{ action.href }}">{{ action.label }}</a></p>{% endif %}
+</article>
+{% endmacro %}

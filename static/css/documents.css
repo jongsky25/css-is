@@ -165,3 +165,54 @@ body:has(.doc-detail) .sf-float{position:static;margin:1rem auto;display:flex;wi
 /* Overview: count tables collapse once charts load; zero-count workflow states sit under "Show all states". */
 .dashboard-table>summary,.dashboard-empty>summary,.doc-setup-gaps summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 .dashboard-empty p{margin:.25rem 0 .5rem;color:var(--soft)}
+/* Shared card (cards.html): status chip, deadline in words, person, one primary action.
+   The title link covers the card so a tap anywhere opens the record; the primary
+   action and scrollable detail sit above that layer. */
+.doc-shared-card{position:relative}
+.doc-shared-card h3 a.doc-card-open{display:flex;flex-direction:column;gap:.15rem}
+.doc-shared-card h3 a.doc-card-open::after{content:'';position:absolute;inset:0;border-radius:inherit}
+.doc-shared-card h3 .doc-subj{order:1;font-weight:700}.doc-shared-card h3 .doc-num{order:2;font-size:.85rem;font-weight:400;color:var(--soft)}
+.doc-shared-card .doc-card-primary,.doc-shared-card .doc-action-detail{position:relative;z-index:1}
+.doc-card-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem}
+.doc-shared-card .doc-action-due{margin-left:0}
+.doc-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .6rem;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:.88rem;font-weight:700;line-height:1.4}
+.doc-chip[data-tone="ready"]{background:var(--green-bg);border-color:var(--green-ln);color:var(--green)}
+.doc-chip[data-tone="waiting"]{background:var(--blue-bg);border-color:var(--blue-ln);color:var(--ink)}
+.doc-chip[data-tone="attention"]{background:var(--amber-bg);border-color:var(--amber-ln);color:var(--amber)}
+.doc-chip[data-tone="done"]{background:var(--surface);color:var(--soft)}
+.doc-card-person{display:flex;align-items:center;gap:.5rem}
+.doc-avatar{flex:none;display:inline-grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--accent-bg);color:var(--accent-ink);font-weight:700}
+.doc-card-primary{display:inline-flex;align-items:center;min-height:44px;padding:0 1rem;border-radius:var(--rpill,999px);background:var(--accent);color:var(--on-accent);font-weight:700;text-decoration:none}
+.doc-card-primary:hover{filter:brightness(1.08)}
+.doc-card-primary:focus-visible,.doc-shared-card h3 a.doc-card-open:focus-visible{outline:3px solid var(--ring,var(--accent));outline-offset:2px}
+/* Navigation (items 2.2 and 2.4). Desktop: one segmented tab bar. Phones: a fixed bottom
+   bar (For me · Inbox · Search · New · More) replaces the wrapping link row. */
+.doc-primary-nav{display:inline-flex;flex-wrap:wrap;gap:.25rem;padding:.25rem;border:1px solid var(--line);border-radius:.75rem;background:var(--surface)}
+.doc-primary-nav a{display:inline-flex;align-items:center;gap:.4rem;text-decoration:none;color:var(--ink);font-weight:600}
+.doc-primary-nav a[aria-current=page]{background:var(--accent-bg);color:var(--accent-ink)}
+.doc-badge{display:inline-grid;place-items:center;min-width:1.35rem;height:1.35rem;padding:0 .35rem;box-sizing:border-box;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:.78rem;font-weight:700;line-height:1}
+.doc-bottom-bar{display:none}
+@media(max-width:599px){
+ .doc-primary-nav,.doc-new-button{display:none}
+ .documents{padding-bottom:calc(6.5rem + env(safe-area-inset-bottom))}
+ .doc-bottom-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:850;justify-content:space-around;
+   background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -2px 8px rgba(0,0,0,.08);
+   padding:.2rem .25rem calc(.2rem + env(safe-area-inset-bottom))}
+ .doc-bottom-bar>a,.doc-more>summary{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;
+   position:relative;min-height:52px;min-width:44px;padding:.2rem .1rem;border-radius:.5rem;color:var(--ink);text-decoration:none;font-size:.78rem;font-weight:600;cursor:pointer;list-style:none}
+ .doc-more{flex:1 1 0;display:flex}
+ .doc-more>summary::-webkit-details-marker{display:none}
+ .doc-bottom-bar>a[aria-current=page]{color:var(--accent);background:var(--accent-bg)}
+ .doc-bar-icon{font-size:1.25rem;line-height:1}
+ .doc-bottom-bar .doc-badge{position:absolute;top:.1rem;left:calc(50% + .4rem)}
+ .doc-more ul{position:absolute;right:.5rem;bottom:calc(100% + .25rem);margin:0;padding:.3rem;list-style:none;min-width:11rem;
+   background:var(--surface);border:1px solid var(--line);border-radius:.6rem;box-shadow:var(--shadow-md,0 4px 16px rgba(0,0,0,.15))}
+ .doc-more ul a{display:flex;align-items:center;min-height:44px;padding:0 .8rem;border-radius:.4rem;color:var(--ink);text-decoration:none}
+ .doc-bottom-bar a:focus-visible,.doc-more>summary:focus-visible{outline:3px solid var(--ring,var(--accent));outline-offset:-3px}
+ body:has(.documents:not(.doc-intake-review) .doc-bottom-bar) .sf-float{bottom:calc(4.5rem + env(safe-area-inset-bottom))}
+ /* The Inbox review form keeps its own sticky action bar at the bottom instead. */
+ /* Keep focused and scrolled-to controls above the fixed bar. */
+ html:has(.documents:not(.doc-intake-review) .doc-bottom-bar){scroll-padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
+ .doc-intake-review .doc-bottom-bar{display:none}
+ .documents.doc-intake-review{padding-bottom:5rem}
+}

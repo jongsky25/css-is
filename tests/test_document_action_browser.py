@@ -47,3 +47,32 @@ def test_action_card_opens_the_right_current_control(browser,detail_record,viewe
         assert not posts and not errors
         assert c.execute('SELECT revision FROM document WHERE id=?',(doc['id'],)).fetchone()[0]==doc['revision']
     finally:context.close()
+
+
+@pytest.mark.parametrize('width',[390,1280])
+def test_shared_card_body_opens_the_record_and_keeps_one_primary_action(browser,detail_record,viewer,width):
+    c,user,doc,url=detail_record
+    context=browser.new_context(viewport={'width':width,'height':850})
+    page=context.new_page();posts=[]
+    def serve(route):
+        request=route.request;parts=urlsplit(request.url)
+        if parts.hostname!='office.test':route.abort();return
+        if request.method!='GET':posts.append(request.url);route.abort();return
+        response=viewer.get(parts.path+('?' + parts.query if parts.query else ''),follow_redirects=False)
+        route.fulfill(status=response.status_code,body=response.content,
+            headers={k:v for k,v in response.headers.items() if k.lower() not in ('content-length','content-encoding','set-cookie')})
+    page.route('**/*',serve)
+    try:
+        page.goto('http://office.test/documents/actions')
+        card=page.locator('.doc-shared-card').first
+        assert card.locator('.doc-chip').count()==1 and card.locator('.doc-card-primary').count()==1
+        primary=card.locator('.doc-card-primary').bounding_box()
+        assert primary['height']>=44
+        # A tap on the card's plain text (not a link) opens the record.
+        target=urlsplit(card.locator('h3 a').get_attribute('href')).path
+        card.locator('.doc-card-meta').evaluate("element => element.scrollIntoView({block:'center'})")
+        box=card.locator('.doc-card-meta').bounding_box()
+        page.mouse.click(box['x']+box['width']-4,box['y']+box['height']/2)
+        page.wait_for_url(lambda current: urlsplit(current).path==target)
+        assert not posts
+    finally:context.close()

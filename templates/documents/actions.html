@@ -1,6 +1,6 @@
 {% extends "documents/base.html" %}
-{% block documents_content %}{% from 'documents/help.html' import how_it_works %}
-<h2>{{ 'Division follow-up' if view=='division' else 'My desk' }}</h2>
+{% block documents_content %}{% from 'documents/help.html' import how_it_works %}{% from 'documents/cards.html' import doc_card %}
+<h2>{{ 'Division follow-up' if view=='division' else 'For me' }}</h2>
 <nav class="doc-tabs" aria-label="Action views">
 <a href="/documents/actions" {% if view=='mine' %}aria-current="page"{% endif %}>My next steps</a>
 <a href="/documents?queue=mentions">Mentions</a>
@@ -35,16 +35,11 @@
 </nav>{% endif %}
 <div class="doc-action-list">
 {% for card in cards %}
-<article id="{{ card.anchor }}" class="doc-card doc-action-card" data-state="{{ card.state }}">
-<p><strong>{{ card.state_label }}</strong></p>
-<div><span class="doc-action-kind">{{ card.kind }}</span> <span class="doc-action-due{% if card.overdue %} doc-action-overdue{% endif %}">{{ card.due_label }}</span></div>
-<h3><a href="{{ document_url(card.url, card.anchor) }}">{{ card.number }} · {{ card.subject }}</a></h3>
-<p><strong>{{ card.action }}</strong></p>
-{% if card.owner_role %}<p>Responsible: {% if card.owner_id %}<strong>{{ names.get(card.owner_id,'Former staff member') }}</strong> · {% endif %}{{ card.owner_role }}</p>{% endif %}
-{% if card.detail %}<p class="doc-action-detail">{{ card.detail }}</p>{% endif %}
-{% if card.blocker %}<p class="doc-alert">{{ card.blocker }}</p>{% endif %}
-<p><a href="{{ document_url(card.url, card.anchor) }}">{{ card.cta }}</a></p>
-</article>
+{% set href = document_url(card.url, card.anchor) %}{{ doc_card(card.anchor, href, card.subject, card.state_label, card.state, number=card.number,
+  kind=card.kind, due=card.due_label, overdue=card.overdue,
+  person=names.get(card.owner_id,'Former staff member') if card.owner_id else None, role=card.owner_role,
+  summary=card.action, detail=card.detail, blocker=card.blocker,
+  action={'href':href,'label':card.cta}, extra_class='doc-action-card') }}
 {% else %}<p>No {{ 'division exceptions' if view=='division' else 'document steps' }} on this page.</p>{% endfor %}
 </div>
 {% endblock %}

@@ -203,3 +203,14 @@ def test_migrated_legacy_child_cannot_change_overdue_counts(registry):
     assert page['counts']=={'all':1,'ready':1,'waiting':0,'attention':0}
     assert all(card['kind']!='Contribution' for card in page['cards'])
     assert actions.page(c,u[0],today=TODAY,overdue='1')['counts']==dict.fromkeys(actions.STATES,0)
+
+
+def test_badge_reads_only_an_index_the_for_me_page_built(registry):
+    c,u,unit,_=registry
+    for did in seed_many(c,u[0],unit,3):configure(c,u[0]['id'],did,'ready')
+    c.commit();actions.clear_step_indexes()
+    assert actions.badge_count(c,u[0],today=TODAY) is None  # never builds an index itself
+    counts=actions.page(c,u[0],today=TODAY)['counts']
+    assert actions.badge_count(c,u[0],today=TODAY)==counts['all']==3
+    c.execute('UPDATE document_step_generation SET token=? WHERE id=1',('changed',));c.commit()
+    assert actions.badge_count(c,u[0],today=TODAY) is None  # stale generations are not shown

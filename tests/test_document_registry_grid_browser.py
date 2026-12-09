@@ -115,7 +115,7 @@ def test_real_grid_remote_sort_filters_columns_and_safe_record_links(grid_page):
     assert page.locator('.tabulator-row').count() == 6
     page.locator('.tabulator-row a').first.click()
     page.wait_for_url(re.compile(r'/documents/\d+\?return_to='))
-    page.get_by_role('link', name='Back to register').click()
+    page.get_by_role('link', name='Back to Records').click()
     page.wait_for_function("document.getElementById('registry-table-status').textContent.includes('page 2 of 2')")
     assert page.locator('.tabulator-row').count() == 6
     assert '#registry-row-' in page.url
@@ -471,7 +471,7 @@ def test_return_restores_applied_filters_sort_and_escapes_search(grid_page):
     first=page.locator('.tabulator-row a').first
     label=first.inner_text()
     first.click()
-    page.get_by_role('link', name='Back to register').click()
+    page.get_by_role('link', name='Back to Records').click()
     page.wait_for_function("document.getElementById('registry-table-status').textContent.includes('17 matching records')")
     assert page.locator('[name=status]').input_value() == 'in_action'
     assert page.locator('#registry-sort').input_value() == 'due_date:asc'
@@ -490,7 +490,7 @@ def test_standard_return_without_javascript_keeps_older_page(grid_page):
     link=page.locator('#registry-standard tbody a').first
     label=link.inner_text()
     link.click()
-    page.get_by_role('link', name='Back to register').click()
+    page.get_by_role('link', name='Back to Records').click()
     assert page.url.split('#')[0] == origin
     assert page.locator('#registry-standard tbody a').first.inner_text() == label
     assert '#document-row-' in page.url

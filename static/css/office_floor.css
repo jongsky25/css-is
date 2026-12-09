@@ -770,6 +770,8 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 }
 
 .map-mode .of-scene-leave .of-item[data-item="chair"] { z-index:201; }
+/* The chair is drawn in front of whoever sits in it; let taps reach that person. */
+.map-mode .of-scene-leave:has(.of-mate:is([data-using="chair"],[data-ambient="chair"])) .of-item[data-item="chair"] { pointer-events:none; }
 .map-mode .of-scene-office .of-item[data-contact-x] { --item-width:5.8%; height:6%; z-index:90; }
 .map-mode .of-scene-office .of-item[data-item="bookshelf"] { height:14%; }
 .map-mode .of-scene-office .of-item[data-item^="tv"] { --item-width:5.8%; height:9%; }

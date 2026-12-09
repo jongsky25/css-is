@@ -1,16 +1,26 @@
 {% extends "dash_layout.html" %}
 {% block title %}Documents{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/documents.css?v=10.45">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/documents.css?v=10.47">{% endblock %}
 {% block content %}
 <div class="documents {% block documents_class %}{% endblock %}">
-{% set path=request.url.path %}
-<div class="doc-heading"><h1>Documents</h1>{% if enabled %}<a class="btn" href="/documents/new">New correspondence</a>{% endif %}</div>
+{% set path=request.url.path %}{% set badges=nav_counts|default({}) %}
+<div class="doc-heading"><h1>Documents</h1>{% if enabled %}<a class="btn doc-new-button" href="/documents/new">New document</a>{% endif %}</div>
+{% macro badge(count, noun) %}{% if count %}<span class="doc-badge"><span aria-hidden="true">{{ count if count<100 else '99+' }}</span><span class="sr-only">, {{ count }} {{ noun }}</span></span>{% endif %}{% endmacro %}
+{# Desktop: one segmented tab bar. Phones: the bottom bar below replaces it. #}
 <nav aria-label="Documents" class="doc-tabs doc-primary-nav">
-<a href="/documents/actions" {% if path=='/documents/actions' %}aria-current="page"{% endif %}>My desk</a>
-{% if intake_access %}<a href="/documents/intake" {% if path.startswith('/documents/intake') %}aria-current="page"{% endif %}>Inbox</a>{% endif %}
-<a href="/documents" {% if path=='/documents' %}aria-current="page"{% endif %}>Register</a>
-<a href="/documents/dashboard" {% if path=='/documents/dashboard' %}aria-current="page"{% endif %}>Overview</a>
-{% if workflow_admin %}<a href="/documents/rules" {% if path=='/documents/rules' %}aria-current="page"{% endif %}>Settings</a>{% endif %}
+<a href="/documents/actions" {% if path=='/documents/actions' %}aria-current="page"{% endif %}><span class="doc-tab-label">For me</span>{{ badge(badges.for_me, 'documents') }}</a>
+{% if intake_access %}<a href="/documents/intake" {% if path.startswith('/documents/intake') %}aria-current="page"{% endif %}><span class="doc-tab-label">Inbox</span>{{ badge(badges.inbox, 'waiting') }}</a>{% endif %}
+<a href="/documents" {% if path=='/documents' %}aria-current="page"{% endif %}><span class="doc-tab-label">Records</span></a>
+<a href="/documents/dashboard" {% if path=='/documents/dashboard' %}aria-current="page"{% endif %}><span class="doc-tab-label">Overview</span></a>
+{% if workflow_admin %}<a href="/documents/rules" {% if path=='/documents/rules' %}aria-current="page"{% endif %}><span class="doc-tab-label">Settings</span></a>{% endif %}
+</nav>
+<nav aria-label="Documents shortcuts" class="doc-bottom-bar">
+<a href="/documents/actions" {% if path=='/documents/actions' %}aria-current="page"{% endif %}><span class="doc-bar-icon" aria-hidden="true">☰</span><span class="doc-tab-label">For me</span>{{ badge(badges.for_me, 'documents') }}</a>
+{% if intake_access %}<a href="/documents/intake" {% if path.startswith('/documents/intake') %}aria-current="page"{% endif %}><span class="doc-bar-icon" aria-hidden="true">✉</span><span class="doc-tab-label">Inbox</span>{{ badge(badges.inbox, 'waiting') }}</a>{% endif %}
+<a href="/documents#records-search" {% if path=='/documents' %}aria-current="page"{% endif %}><span class="doc-bar-icon" aria-hidden="true">⌕</span><span class="doc-tab-label">Search</span></a>
+{% if enabled %}<a href="/documents/new" {% if path=='/documents/new' %}aria-current="page"{% endif %}><span class="doc-bar-icon" aria-hidden="true">＋</span><span class="doc-tab-label">New</span></a>{% endif %}
+<details class="doc-more"><summary><span class="doc-bar-icon" aria-hidden="true">⋯</span><span class="doc-tab-label">More</span></summary>
+<ul><li><a href="/documents">Records</a></li><li><a href="/documents/dashboard">Overview</a></li>{% if workflow_admin %}<li><a href="/documents/rules">Settings</a></li>{% endif %}</ul></details>
 </nav>
 {% if show_queue_return %}<p><a class="doc-queue-return" href="{{ return_url }}">← {{ return_label }}</a></p>{% endif %}
 {% if not enabled %}<p class="doc-alert" role="status">Documents is not enabled. You can read records you have access to; new work and sending are disabled.</p>{% endif %}

@@ -1,3 +1,19 @@
+## Documents items 2.2 and 2.4: phone bottom bar and labels — December 9, 2026
+
+Item 2.1 merged as PR #734, which also fixed an Office floor bug: someone the idle routine seated in the beach chair could not be tapped, and that failed `test_a_bubble_and_a_poke_reach_the_other_person` at random. Branch `claude/epic-feynman-6xp4dj` does items 2.2 and 2.4.
+
+1. Labels: For me (was My desk), Records (was Register), New document (button and page heading). Back links read "Back to For me" and "Back to Records". URLs are unchanged.
+2. Below 600 px, `.doc-bottom-bar` ("Documents shortcuts") replaces the tab row: For me, Inbox, Search (`/documents#records-search`), New, and More (a `<details>` holding Records, Overview, Settings). Other pages get `scroll-padding-bottom` so scrolled-to controls stay above the bar, and the feedback button sits above it. The Inbox review page hides the bar because its sticky review actions come first.
+3. At 600 px and wider, the primary nav is one segmented tab bar.
+4. Badges come from `context()` in `documents_routes.py`. Inbox uses `documents_intake.lane_counts`. For me uses `documents_actions.badge_count`, which reads only a cached personal index for the current generation and never builds one. A first attempt that built the index on every page broke `test_complete_http_page_query_growth_is_bounded`.
+5. `tests/test_documents_navigation_tasks_browser.py` runs the plan's three tasks ("my items", "new mail", "find a letter") at 390 and 1280 px.
+
+Next step: item 2.3 (record page layout).
+
+## Documents item 2.1: shared card — December 9, 2026
+
+Item 1.6 merged as PR #733 and deployed. Branch `claude/epic-feynman-6xp4dj` does item 2.1. `templates/documents/cards.html` holds `doc_card`, `status_chip` and `initials`. My desk renders every card with `doc_card`: a status chip with an icon, the deadline in words from `documents_actions._date_label` ("2 days overdue", "Due today", "Due tomorrow", "Due Friday", then the full date), the subject with the number under it, the responsible person with an initial, and one primary button. The title link's `::after` covers the card, so a tap anywhere opens the record; the button and the scrollable detail sit above that layer. The Register and Inbox keep their table markup, which became phone cards in item 1.4 with table semantics kept, and use `status_chip` for the workflow and review states. The optional interactive Register grid (`document-registry.js`) is unchanged. Phone My desk 4,171 → 4,472 px because of the button and initials; no overflow, nothing covered. Next step: items 2.2 and 2.4 together (phone bottom bar and labels).
+
 ## Documents item 1.6: setup gaps to administrators only — December 9, 2026
 
 Item 1.5 merged as PR #732 and deployed. Branch `claude/epic-feynman-6xp4dj` does item 1.6. The `closure_policy` and `release_policy` guidance stages (a document type with no closure or release requirements) no longer make desk cards for anyone (`SETUP_STAGES` in `documents_actions.py`), so they also drop out of the step counts. Workflow administrators get one "Needs workflow setup" banner on My desk from `_setup_gaps`: open records they can view in their workflow units whose policy lacks `closure`, or, for outgoing records, any of `signature_required`, `release` and `ack_required`. The banner counts them by type and links to `/documents/rules`. On the record page the same stages read "Waiting for workflow setup … Nothing is needed from you now." for everyone else; a workflow administrator for the record's unit sees what to set up and a link to the routing rules. `test_document_step_filters.configure` now makes its "Needs attention" sample with a sign request whose outcome is unknown, because a missing policy is no longer a desk step. Phone My desk 5,617 → 4,171 px in the screen audit. Next step: item 2.1 (shared card).

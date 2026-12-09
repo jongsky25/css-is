@@ -44,10 +44,16 @@ LIVE="d.archived_at IS NULL AND d.canonical_id IS NULL AND d.status NOT IN ('clo
 
 
 def _date_label(due,today):
+    """The deadline in words: "2 days overdue", "Due today", "Due Friday"."""
     if not due:return 'Deadline unknown'
-    if due<today:return 'Overdue · '+due
-    if due==today:return 'Due today · '+due
-    return 'Due '+due
+    try:days=(date.fromisoformat(due[:10])-date.fromisoformat(today[:10])).days
+    except ValueError:return 'Due '+due
+    if days<0:return f"{-days} day{'' if days==-1 else 's'} overdue"
+    if days==0:return 'Due today'
+    if days==1:return 'Due tomorrow'
+    when=date.fromisoformat(due[:10])
+    if days<7:return 'Due '+when.strftime('%A')
+    return 'Due '+when.strftime('%B %d, %Y')
 
 
 def _card(doc,kind,action,due,today,url,detail='',*,state='ready',owner=None,role='',blocker=None,cta=None,identity='workflow',summary=False):
@@ -472,6 +478,20 @@ def page(conn,user,view='mine',*,today=None,before=0,before_due='',limit=PAGE_SI
                 'division_access':bool(scope.division_units),'counts':counts,
                 'setup_gaps':_setup_gaps(conn,scope),
                 'step_state':step_state,'overdue':overdue,'snapshot_at':snapshot_at}
+
+
+def badge_count(conn,user,today=None):
+    """Documents with a step for this person, for the navigation badge.
+
+    Reads only an index the For me page has already built for the current
+    generation, so other Documents pages never pay for a scan. Returns None
+    (no badge) when no such index is cached.
+    """
+    today=str(today or tzutil.now_local().date().isoformat())
+    uid=permissions.actor(conn,user)['id']
+    generation=conn.execute('SELECT token FROM document_step_generation WHERE id=1').fetchone()[0]
+    cached=_cached_index((generation,uid,today))
+    return None if cached is None else len(cached['all',False])
 
 
 def personal(conn,user,today=None):

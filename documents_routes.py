@@ -19,6 +19,7 @@ import documents_operations as ops
 import documents_rules as rules
 import documents_calendar as cal
 import documents_actions as actions
+import documents_intake as intake_queue
 import documents_memo as memo
 import documents_annotations as annotations
 import documents_file_text as file_text
@@ -51,8 +52,11 @@ def make_router(templates,get_conn):
         page_ids=sorted({card['owner_id'] for card in values.get('cards',[]) if card['owner_id']})
         person_filter=' WHERE u.id IN (SELECT value FROM json_each(?))' if compact else ''
         person_params=(json.dumps(page_ids),) if compact else ()
-        return {**navigation.context(request),'nav_active':'documents','enabled':d.enabled(conn),'csrf':csrf(request),'error':'',
-                'focus_areas':understanding.FOCUS_AREAS,'submitted':{},'intake_access':p.has_role(conn,user,'records'),'is_director':p.director(conn,user),'workflow_admin':p.has_role(conn,user,'workflow_admin'),
+        intake_access=p.has_role(conn,user,'records')
+        nav_counts={'for_me':actions.badge_count(conn,user),
+                    'inbox':intake_queue.lane_counts(conn,user).get('all') if intake_access else None}
+        return {**navigation.context(request),'nav_active':'documents','nav_counts':nav_counts,'enabled':d.enabled(conn),'csrf':csrf(request),'error':'',
+                'focus_areas':understanding.FOCUS_AREAS,'submitted':{},'intake_access':intake_access,'is_director':p.director(conn,user),'workflow_admin':p.has_role(conn,user,'workflow_admin'),
                 'archive_admin':bool(conn.execute("SELECT 1 FROM document_role_grant WHERE user_id=? AND role='workflow_admin' AND revoked_at IS NULL",(user['id'],)).fetchone()),
                 'people':[] if compact else rows(conn,"SELECT u.id,u.username,COALESCE(NULLIF(r.name,''),u.username) AS name FROM admin_user u LEFT JOIN resource_person r ON r.id=u.rp_id WHERE u.active=1 ORDER BY name"),
                 'names':{r['id']:r['name'] for r in rows(conn,"SELECT u.id,COALESCE(NULLIF(r.name,''),u.username) AS name FROM admin_user u LEFT JOIN resource_person r ON r.id=u.rp_id"+person_filter,person_params)},

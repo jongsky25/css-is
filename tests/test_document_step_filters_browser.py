@@ -37,7 +37,7 @@ def test_filter_page_and_return_with_keyboard(browser,detail_record,viewer,width
         expect(page.get_by_role('status')).to_contain_text('5 documents on this page')
         anchor=page.locator('.doc-action-card').first.get_attribute('id')
         page.locator('.doc-action-card h3 a').first.click()
-        back=page.get_by_role('link',name='← Back to My desk',exact=True)
+        back=page.get_by_role('link',name='← Back to For me',exact=True)
         expect(back).to_be_visible();back.click()
         expect(page.get_by_role('status')).to_contain_text('5 documents on this page')
         parts=urlsplit(page.url)
