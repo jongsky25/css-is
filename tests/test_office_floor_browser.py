@@ -365,10 +365,15 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         browser.close()
 
 
-def test_field_water_and_striped_chair(office_server, monkeypatch):
+@pytest.mark.parametrize('newyear', [False, True])
+def test_field_water_and_striped_chair(office_server, monkeypatch, admin, newyear, tmp_path):
     from playwright.sync_api import expect, sync_playwright
     import storage as st
 
+    if newyear:
+        from tests.test_appearance import submit
+        assert submit(admin, 'publish', theme='newyear', outfit='default', artwork_present='1',
+                      artwork='1', effects='1').status_code == 303
     origin, cookies, (_, uid) = office_server
     monkeypatch.setattr(st, "colleague_status_for", lambda *args: {uid: "field"})
     with sync_playwright() as pw:
@@ -402,6 +407,22 @@ def test_field_water_and_striped_chair(office_server, monkeypatch):
         initial = current.evaluate("el => getComputedStyle(el).strokeDashoffset")
         page.wait_for_function("([el,initial]) => getComputedStyle(el).strokeDashoffset !== initial",
                                arg=[current.element_handle(), initial])
+        if newyear:
+            terrain = field.locator('.of-map')
+            art = '/static/img/seasonal/harvest-evening-field.webp'
+            assert art in terrain.evaluate('el => getComputedStyle(el).backgroundImage')
+            page.evaluate('async url => {const img = new Image(); img.src=url; await img.decode()}', art)
+            expect(water.locator('.field-flow-texture')).to_be_hidden()
+            firefly = field.locator('.field-firefly').first
+            expect(firefly).to_have_css('animation-name', 'field-firefly-drift')
+            terrain.screenshot(path=tmp_path / 'harvest-evening-field.png')
+            page.emulate_media(reduced_motion='reduce')
+            expect(firefly).to_have_css('animation-name', 'none')
+            page.emulate_media(reduced_motion='no-preference')
+            page.evaluate("document.documentElement.dataset.seasonEffects='0'")
+            expect(firefly).to_have_css('animation-name', 'none')
+            page.evaluate("document.documentElement.dataset.seasonArtwork='0'")
+            assert 'map-field.webp' in terrain.evaluate('el => getComputedStyle(el).backgroundImage')
         browser.close()
 
 
