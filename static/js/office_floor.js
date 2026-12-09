@@ -318,7 +318,7 @@
   // walkable approach may cross the terrain boundary. Reverse that step on exit.
   const contacts = {
     office:{computer:[34.9,55.5],"computer-west":[25.7,55.5],"computer-east":[64.9,55.5],
-            "computer-window":[74.3,55.5],coffee:[88.1,80.3],chair:[26,30.2],"chair-window":[20,19.8],sofa:[22,72]},
+            "computer-window":[74.3,55.5],coffee:[88.1,80.3],chair:[26,30.2],"chair-window":[20,19.8],sofa:[19,72]},
     field:{computer:[62,76],coffee:[66.4,40],chair:[44,55]},
     leave:{treehouse:[88,26],kayak:[25,11],mat:[85,64],"umbrella-mat":[18,54],coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
     cafe:{coffee:[47,25],pastry:[69,25],muffin:[72,25],booth:[5.6,35],"booth-inner":[12.2,33],chair:[80,76],sofa:[7.1,55],computer:[37.4,65],"computer-middle":[51.1,65],"computer-right":[64.8,65]},
@@ -453,9 +453,10 @@
     for (const member of chat.members) {
       const actor = actors.get(member);
       actor.chat = null;
-      actor.socialAfter = Date.now() + 150000;
+      actor.socialAfter = Date.now() + 35000;
       actor.nextAt = Date.now() + 2000 + Math.random()*6000;
       delete member.dataset.speaking;
+      delete member.dataset.chatFacing;
       delete member.dataset.activity;
     }
   }
@@ -465,30 +466,52 @@
       !a.chat && now >= a.manualUntil && !el.matches(":hover,:focus-visible");
   }
 
-  function startChat(el,a,now) {
+  const smallTalk = [
+    ["Hi there!", "Hey!", "Good to see you!", "You too!", "Coffee later?"],
+    ["Coffee break?", "Sounds good!", "Count me in!", "Me too!", "See you there!"],
+  ];
+
+  function startChat(el,a,now,budget) {
     const partners = Array.from(actors).filter(([other,b]) =>
       other !== el && b.world === a.world && b.area === a.area && !other.dataset.ambient &&
       available(other,b,now) && !(b.socialAfter > now) && distance(a.position,b.position) <= 32);
     partners.sort(([,b],[,c]) => distance(a.position,b.position)-distance(a.position,c.position));
-    const reserved = occupied(a.world,a);
+    const chat = {members:[el], lines:smallTalk[Math.floor(Math.random()*smallTalk.length)], until:now + 30000};
+    const destinations = [a.position];
+    const moves = [];
+    const nearby = a.world.areas[a.area].filter(p => distance(a.position,p) <= 10 &&
+      a.world.clear(a.position,p));
     for (const [other,b] of partners) {
-      const nearby = b.world.nearest(b.position).neighbours.filter(p =>
-        reserved.every(goal => distance(goal,p) > 1.5));
-      if (!nearby.length) continue;
-      const goal = a.world.nearest(a.position,nearby);
-      const chat = {members:[el,other], until:now + 30000};
-      a.chat = b.chat = chat;
-      travel(el,goal,() => {
-        if (a.chat !== chat) return;
-        el.classList.toggle("left", b.position.x < goal.x);
-        other.classList.toggle("left", b.position.x >= goal.x);
-        chat.started = Date.now();
-        chat.until = chat.started + 10000 + Math.random()*15000;
-        el.dataset.activity = other.dataset.activity = "Chatting";
-      });
-      return true;
+      // Prefer a trio. Fourth and fifth participants join from the immediate vicinity.
+      if (chat.members.length >= 3 && distance(a.position,b.position) > 15) break;
+      const fits = p => destinations.every(q =>
+        distance(p,q) >= 5 && distance(p,q) <= 15 && a.world.clear(q,p));
+      let goal = b.position;
+      if (b.approach || distance(a.position,goal) > 10 || !fits(goal)) {
+        if (moves.length >= budget) continue;
+        const reserved = occupied(a.world,b);
+        const choices = nearby.filter(p => fits(p) && reserved.every(q => distance(q,p) >= 3));
+        if (!choices.length) continue;
+        goal = a.world.nearest(b.position,choices);
+        moves.push([other,goal]);
+      }
+      destinations.push(goal);
+      chat.members.push(other);
+      if (chat.members.length === 5) break;
     }
-    return false;
+    if (chat.members.length < 2) return null;
+    for (const member of chat.members) actors.get(member).chat = chat;
+    let pending = moves.length;
+    function begin() {
+      chat.started = Date.now();
+      chat.until = chat.started + 24000;
+      for (const participant of chat.members) participant.dataset.activity = "Chatting";
+    }
+    if (!pending) begin();
+    for (const [member,goal] of moves) travel(member,goal,() => {
+      if (actors.get(member).chat === chat && --pending === 0) begin();
+    });
+    return moves.length;
   }
 
   function tick() {
@@ -501,30 +524,48 @@
     for (const chat of chats) {
       if (now >= chat.until) endChat(chat.members[0]);
       else if (chat.started) {
-        const turn = still() ? 0 : Math.floor((now-chat.started)/2600) % 2;
-        chat.members.forEach((el,i) => el.toggleAttribute("data-speaking", i === turn));
+        const beat = still() ? 0 : Math.floor((now-chat.started)/3200);
+        const turn = beat % chat.members.length;
+        chat.members.forEach((el,i) => {
+          const target = chat.members[i === turn ? (i+1) % chat.members.length : turn];
+          const here = actors.get(el).position, there = actors.get(target).position;
+          const left = there.x < here.x;
+          el.classList.toggle("left",left);
+          el.dataset.chatFacing = here.y - there.y > Math.abs(here.x - there.x) * 1.5 ? "away" : "across";
+          if (i === turn) {
+            const bubble = el.querySelector(".of-small-talk");
+            const line = chat.lines[beat % chat.lines.length];
+            if (bubble.textContent !== line) bubble.textContent = line;
+          }
+          el.toggleAttribute("data-speaking", i === turn);
+        });
       }
     }
-    let pairs = chats.size;
+    let groups = chats.size;
     for (const [el,a] of roster) {
       if (moving >= limit || !available(el,a,now)) continue;
       const office = a.world.areas.desks && el.dataset.movable === "1";
       const routine = office && window.OfficeRoutines.activity(el.dataset.id,new Date(now));
+      // Stay at lunch until the clock changes or the person chooses another activity.
+      if (routine?.label === "Lunch" && el.dataset.activity === "Lunch" && a.area === "pantry") continue;
       const first = !a.initialized;
       const changed = routine && !first && routine.label !== a.lastSchedule;
       if (now < a.nextAt && !changed) continue;
       a.initialized = true;
       // A busy scene opens with some companions already settled and others free to mingle.
       const settled = first && roster.length >= 5 && Number(el.dataset.id) % 3 === 0;
-      const scheduled = changed || (first && routine && (roster.length < 5 || settled || routine.spot !== "desks"));
+      const scheduled = changed || (first && routine && (roster.length === 1 || settled || routine.spot !== "desks"));
       if (routine) a.lastSchedule = routine.label;
       const leavingStation = Boolean(el.dataset.ambient);
       clearAmbient(el);
       if (!settled && !scheduled && !leavingStation && !(a.socialAfter > now) &&
-          pairs < Math.min(2,Math.ceil(roster.length/10)) && startChat(el,a,now)) {
-        pairs++;
-        moving++;
-        continue;
+          groups < Math.min(2,Math.ceil(roster.length/10))) {
+        const joined = startChat(el,a,now,limit-moving);
+        if (joined !== null) {
+          groups++;
+          moving += joined;
+          continue;
+        }
       }
 
       const roll = settled ? .3 : Math.random();
@@ -533,18 +574,21 @@
       if (office && (scheduled || (!leavingStation && roll < .68))) {
         spot = routine.spot;
         label = routine.label;
-        if (!scheduled && spot === "desks" && roll < .15) {
-          spot = "lounge";
-          label = "Taking a break";
+        key = label === "Lunch" ? "lunch" : stationForRoom[spot];
+        if (!scheduled && spot === "desks" && roll < .32) {
+          [spot,key,label] = roll < .10 ? ["pantry","coffee","Coffee break"] :
+            roll < .18 ? ["conference","bookshelf","Browsing books"] :
+            roll < .24 ? ["desks","tv","Watching TV"] : ["lounge","sofa","Reading"];
         }
-        key = label === "Lunch" ? null : stationForRoom[spot];
       } else if (!office && !leavingStation && roll < .65) {
         key = {site:"computer", cafe:roll < .4 ? "computer" : "booth", beach:"chair"}[spot];
         label = key === "computer" ? "Working" : "Taking a break";
       }
       if (key === "computer") pause = 120000 + Math.random()*180000;
       a.entering = settled;
-      if (label && key && useAvailableStation(el,spot,key,true)) {
+      if (label && key && (useAvailableStation(el,spot,key,true) ||
+          (key === "lunch" && useAvailableStation(el,spot,"pantry-seat",true)))) {
+        if (key === "lunch" && el.dataset.ambient !== "lunch") el.dataset.carrying = "meal";
         el.dataset.activity = label;
       } else {
         const reserved = occupied(a.world,a);
@@ -589,12 +633,13 @@
     }
     const destination = goal || actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
     const scene = el.closest(".of-scene").dataset.scene;
-    const seat = contacts[scene]?.[item];
+    const station = item && el.closest(".of-map").querySelector(`.of-item[data-item="${CSS.escape(item)}"]`);
+    const seat = station?.dataset.contactX ? [+station.dataset.contactX,+station.dataset.contactY] : contacts[scene]?.[item];
     travel(el,destination, () => {
       if (item && (el.dataset.item === item || el.dataset.ambient === item)) {
-        el.classList.remove("left");
+        el.classList.toggle("left", ["bookshelf","pantry-seat-right","chair-east"].includes(item));
         el.dataset.using = item;
-        el.dataset.pose = settingPoses[scene]?.[item] || (item.startsWith("computer") ? "type" : item);
+        el.dataset.pose = station?.dataset.pose || settingPoses[scene]?.[item] || (item.startsWith("computer") ? "type" : item);
         if (item === "bbq" && el === mate(me)) note("Enjoying a grilled skewer. Tap Finish meal when you’re ready.");
         if (scene === "cafe" && el === mate(me) && pastryNotes[item]) note(pastryNotes[item]);
         if (scene === "cafe" && el === mate(me) && el.dataset.item === "coffee") note("Your cup is ready.");
@@ -603,11 +648,26 @@
           if (el === mate(me)) note("Tap open water to paddle. Tap Return to shore to land.");
         }
 
+        if (["bookshelf","lunch"].includes(item) && el.dataset.ambient) {
+          actor.breakTimer = setTimeout(() => {
+            const reading = item === "bookshelf";
+            clearAmbient(el);
+            if (useAvailableStation(el,reading ? "lounge" : "pantry",reading ? "sofa" : "pantry-seat",true)) {
+              el.dataset.carrying = reading ? "book" : "meal";
+              el.dataset.activity = reading ? "Reading" : "Lunch";
+            } else {
+              const goal = actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
+              goTo(id,spot,true,goal);
+              el.dataset.carrying = reading ? "book" : "meal";
+            }
+          },6000);
+        }
         if (item === "coffee" && el.dataset.ambient) {
           actor.breakTimer = setTimeout(() => {
             clearAmbient(el);
             const goal = actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
             goTo(id,spot,true,goal);
+            el.dataset.carrying = "cup";
           },7000);
         }
         return;
@@ -642,6 +702,7 @@
   }
 
   function clearAmbient(el) {
+    delete el.dataset.carrying;
     delete el.dataset.waiting;
     if (!el.dataset.ambient) return;
     clearTimeout(actors.get(el).breakTimer);
@@ -653,7 +714,10 @@
   function floorMove(id, spot, point, item) {
     const actor = actors.get(mate(id));
     if (!actor || mate(id).hasAttribute("data-assigned") || !actor.world.areas[spot]) return;
+    const previousItem = mate(id).dataset.using;
     clearItem(id);
+    if (previousItem === "bookshelf" && item?.startsWith("sofa")) mate(id).dataset.carrying = "book";
+    if (previousItem === "lunch" && item?.startsWith("pantry-seat")) mate(id).dataset.carrying = "meal";
     if (!point) {
       if (!useAvailableStation(mate(id),spot,stationForRoom[spot],false)) goTo(id,spot);
       return;

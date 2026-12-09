@@ -5838,3 +5838,13 @@ and Super Administrators, and confirmed, backed-up deletion of one advisory for
 Super Administrators. Archiving affects the register only. All 150 isolated advisory
 tests passed, including the existing browser suites. The deletion route regression
 also passed after adding the failed-backup case. Next step is review before release.
+
+## Office furniture and group conversations — December 9, 2026
+
+Review branch `feature/floor-social-furniture` adds individual seats, TV and
+bookshelf use, counter-to-table lunch trips and local conversations for up to
+five companions. The private preview starts with ten synthetic coworkers for
+phone review. The phone furniture, pantry journey and four scene conversation
+checks passed, along with the three preview setup checks. Review the office in
+Fit floor mode and tap a chair, the bookshelf and the TV. Production release
+requires separate authorization.
