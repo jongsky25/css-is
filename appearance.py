@@ -20,6 +20,7 @@ OUTFITS = {
     "christmas_elf": {"name": "Christmas · Elf helper", "month": 12},
     "christmas_reindeer": {"name": "Christmas · Reindeer", "month": 12},
     "christmas_parol": {"name": "Christmas · Parol keeper", "month": 12},
+    "newyear": {"name": "New Year · Midnight Gala", "month": 0},
     "christmas_knit": {"name": "Christmas · Festive knit", "month": 12},
 }
 current = ContextVar("seasonal_appearance", default=None)

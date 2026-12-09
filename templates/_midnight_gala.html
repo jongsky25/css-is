@@ -1,0 +1,31 @@
+{% macro bow(ivory=false) %}
+{% set cloth = '#fff0cf' if ivory else '#203354' %}
+{% set fold = '#c6a573' if ivory else '#516889' %}
+<g data-gala-bow="{{ 'ivory' if ivory else 'navy' }}" stroke-linejoin="round">
+  {% for side in [1,-1] %}
+  <g transform="scale({{ side }} 1)">
+    <path d="M0-2Q7-8 12-7Q15-3 13 6Q10 8 1 2Z" fill="{{ cloth }}" stroke="{{ '#ccaa72' if ivory else '#f7e4be' }}" stroke-width="1.3"/>
+    <path d="M3 0Q8-3 11-3Q8 0 4 1Z" fill="{{ fold }}"/>
+  </g>
+  {% endfor %}
+  <rect x="-2.6" y="-3.3" width="5.2" height="6.6" rx="1.6" fill="#dfb96e" stroke="#ad8243" stroke-width=".7"/>
+  <path d="M-1-2v3" stroke="#fff0ce" stroke-linecap="round"/>
+</g>
+{% endmacro %}
+
+{% macro neck(costume) %}
+<g class="av-acc">{% if costume == 'newyear' %}{{ bow() }}{% endif %}</g>
+{% endmacro %}
+
+{% macro pot(kind) %}
+{% set shallow = kind in ['bonsai','succulent'] %}
+<g transform="translate(60 {{ 112 if shallow else 109 }}) scale({{ '1.2 .87' if shallow else '1 1' }})">
+  <path d="M-25 0Q0 9 25 0L19 22Q0 31-19 22Z" fill="#1b3052" stroke="#101c33" stroke-width="1.3"/>
+  <path d="M-20 6Q-17 10-15 20" fill="none" stroke="#6a7c9c" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M-26-2Q0 8 26-2L25 2Q0 12-25 2Z" fill="#e1bd76" stroke="#a78046" stroke-width=".8"/>
+  <g transform="translate(0 12) scale(.85)">
+    <path d="M-2 0l-6 11 4-1 2 2 3-12M2 0l6 11-4-1-2 2-3-12" fill="#ead7ae"/>
+    {{ bow(ivory=true) }}
+  </g>
+</g>
+{% endmacro %}

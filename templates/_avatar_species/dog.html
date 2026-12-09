@@ -1,3 +1,4 @@
+{% from "_midnight_gala.html" import neck as gala_neck %}
 {% from "_avatar_wardrobe.html" import wear as _wear %}
 {# Original authored illustrated artwork; placement and motion groups stay separate. #}
 {% from "_avatars_shared.html" import costume_front, eye as _eye, shadow as _shadow, accessory as _accessory, regalia as _regalia %}
@@ -27,7 +28,7 @@
   <g class="av-anchor-head" data-anchor="head" transform="translate(60 {{ hy-25 }})">{{ _wear(preferences,'head') }}</g>{{ _accessory(m,60,hy-25,1,costume=costume) }}
  </g>
  {{ costume_front("dog",s,costume,scaled=true) }}{{ _regalia(s,60,99,0.85) }}
- <g class="av-anchor-neck" data-anchor="neck" transform="translate(60 99)">{{ _wear(preferences,'neck') }}</g>
+ <g class="av-anchor-neck" data-anchor="neck" transform="translate(60 99)">{{ _wear(preferences,'neck') }}{{ gala_neck(costume) }}</g>
  {% if s>=6 %}<path d="M49 96l4 8 7-5 7 5 5-8" fill="url(#avg-dogfur2)"/>{% endif %}
  <g class="av-food" fill="#f4ecda"><path d="M88 32h14v5H88Z"/><circle cx="88" cy="32" r="3"/><circle cx="88" cy="37" r="3"/><circle cx="102" cy="32" r="3"/><circle cx="102" cy="37" r="3"/></g>
 </g>

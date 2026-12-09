@@ -1,3 +1,4 @@
+{% from "_midnight_gala.html" import pot as gala_pot %}
 {% from "_christmas_outfits.html" import head as christmas_head, front as christmas_front %}
 {% from "_avatar_wardrobe.html" import wear as _wear %}
 {# Shared SVG helpers. Species modules load only when their artwork is requested. #}
@@ -24,6 +25,8 @@
 <g class="av-costume-front" transform="translate(60 96) scale({{ scale }}) translate(-60 -96)">
 {% if costume in ['christmas','christmas_elf','christmas_reindeer','christmas_parol','christmas_knit'] %}
   {{ christmas_front(kind, costume) }}
+{% elif plant and costume == 'newyear' %}
+  {{ gala_pot(kind) }}
 {% elif costume == 'halloween_pumpkin' %}
   {% set y = 123 if plant else 107 %}
   <ellipse cx="60" cy="{{ y }}" rx="22" ry="11" fill="#f59a36"/>

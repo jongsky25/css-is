@@ -1,3 +1,4 @@
+{% from "_midnight_gala.html" import neck as gala_neck %}
 {% from "_avatar_wardrobe.html" import wear as _wear %}
 {# Original illustrated goldfish. Water remains outside .avmove in avatar_svg. #}
 {% from "_avatars_shared.html" import costume_front, eye as _eye, accessory as _accessory, regalia as _regalia %}
@@ -15,7 +16,7 @@
  {{ costume_front('fish',s,costume,scaled=true) }}{{ _regalia(s,61,87,0.5) }}
  <g class="av-head">{{ _eye(77,87,4.8 if s<3 else 4.2,'#77543b','#efa04b') }}<path d="M86 95q4 3 6-1" fill="none" stroke="#965434" stroke-width="1.4"/><ellipse cx="82" cy="96" rx="3" ry="1.8" fill="#e99b8a"/>
  <g class="av-anchor-head" data-anchor="head" transform="translate(76 74) scale(.65)">{{ _wear(preferences,'head') }}</g>{{ _accessory(m,76,74,0.65,costume=costume) }}</g>
- <g class="av-anchor-neck" data-anchor="neck" transform="translate(68 100) scale(.6)">{{ _wear(preferences,'neck') }}</g>
+ <g class="av-anchor-neck" data-anchor="neck" transform="translate(68 100) scale(.6)">{{ _wear(preferences,'neck') }}{{ gala_neck(costume) }}</g>
  <g class="av-bubbles" stroke="#8ebbd0" fill="none" stroke-width="1.2"><circle cx="94" cy="76" r="2.5"/><circle cx="99" cy="64" r="1.7"/><circle cx="95" cy="54" r="1.1"/></g>
  <g class="av-food" fill="#e8b04a"><path d="M88 28l4 1-2 3ZM96 32l3 2-3 2ZM92 38l3 1-2 3Z"/></g>
 </g>
