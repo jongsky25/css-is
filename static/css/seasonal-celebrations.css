@@ -12,7 +12,7 @@
 .celebration-copy{padding:12px 18px;position:relative;z-index:1;min-width:0}.celebration-kicker{text-transform:uppercase;font-size:.65rem;font-weight:800;letter-spacing:.15em}.celebration h2{font-size:1rem;margin:.4rem 0;overflow-wrap:anywhere}.celebration p{margin:.4rem 0;font-size:.85rem}.celebration-compact .celebration-copy>p{display:none}
 :is([data-season="christmas"],[data-season="newyear"])[data-season-artwork="1"] .celebration-home{display:grid;grid-template-columns:1.25fr 1fr;background:var(--celebration-night);color:#fff6df;border-color:#927c4d;min-height:250px}
 [data-season-artwork="1"] .celebration-home .celebration-copy{padding:28px 30px}[data-season-artwork="1"] .celebration-home .celebration-kicker{color:#edcf88}[data-season-artwork="1"] .celebration-home h2{font:normal clamp(1.65rem,3vw,2.5rem)/1.15 Georgia,serif;margin:.7rem 0}[data-season-artwork="1"] .celebration-home p{color:#e1ddc9}
-.celebration-art{display:none}[data-season-artwork="1"] .celebration-home .celebration-art{display:block;min-height:220px;background:url('/static/img/seasonal/christmas-parols.svg?v=2') center/contain no-repeat,radial-gradient(ellipse,#e9b44729,transparent 65%)}[data-season="newyear"] .celebration-art{background-image:url('/static/img/seasonal/newyear-parols.svg?v=2')!important}
+.celebration-art{display:none}[data-season-artwork="1"] .celebration-home .celebration-art{display:block;min-height:220px;background:url('/static/img/seasonal/christmas-parols.svg?v=2') center/contain no-repeat,radial-gradient(ellipse,#e9b44729,transparent 65%)}
 [data-season-effects="1"] .celebration-art{animation:parol-glow 5s ease-in-out infinite alternate}@keyframes parol-glow{to{opacity:.7}}
 :is([data-season="christmas"],[data-season="newyear"])[data-season-artwork="1"] .oc-pet-stage{background:radial-gradient(ellipse at 50% 65%,#d5ae5630,transparent 65%);border-bottom:2px solid #b99a55;border-radius:14px}
 [data-season="christmas"] .season-decoration{display:none!important}
@@ -31,17 +31,17 @@
 :is([data-season="christmas"],[data-season="newyear"])[data-season-artwork="1"] .celebration-home .celebration-ribbon{display:inline-block;padding:5px 11px;border:1px solid #c8aa67;border-radius:4px 14px 14px 4px;color:#ffe4a3;background:#fff0b30d;font:italic .85rem Georgia,serif;margin-bottom:15px}
 :is([data-season="christmas"],[data-season="newyear"])[data-season-artwork="1"] body{background-image:radial-gradient(ellipse at 2% 10%,#cda45519,transparent 40%),radial-gradient(ellipse at 100% 45%,#af536815,transparent 45%)}
 :is([data-season="christmas"],[data-season="newyear"])[data-season-artwork="1"] .topnav::after{content:"";position:absolute;inset:auto 0 -22px;height:35px;background:url('/static/img/seasonal/christmas-garland.svg') center top/300px 45px repeat-x;pointer-events:none;z-index:-1}
-[data-season="newyear"][data-season-artwork="1"] .topnav::after{background-image:url('/static/img/seasonal/newyear-bunting.svg')}
+[data-season="newyear"][data-season-artwork="1"] .topnav::after{content:none}
 :is([data-season="christmas"],[data-season="newyear"])[data-season-artwork="1"] .celebration-home{margin-top:1.5rem;border-radius:20px;box-shadow:0 9px 28px #162b2520;isolation:isolate;background-image:radial-gradient(ellipse at 70% 35%,#d9b57522,transparent 65%);border-bottom:4px solid #bb9650}
 [data-season-artwork="1"] .celebration-home .celebration-art{min-height:310px;background-size:contain;background-position:center bottom}
 [data-season-artwork="1"] .celebration-home .celebration-copy{align-self:center;padding:30px 34px}
-:is([data-season="christmas"],[data-season="newyear"])[data-season-artwork="1"] body:has(.celebration-home) .oc-card{border-top:3px solid #b89a60;box-shadow:0 5px 20px #173c2a09}
+[data-season="christmas"][data-season-artwork="1"] body:has(.celebration-home) .oc-card{border-top:3px solid #b89a60;box-shadow:0 5px 20px #173c2a09}
 :is([data-season="christmas"],[data-season="newyear"])[data-season-artwork="1"] .oc-pet-stage{background:url('/static/img/seasonal/christmas-parols.svg?v=2') center bottom/contain no-repeat,radial-gradient(ellipse at center,#edca7750,transparent 70%);min-height:260px;padding-bottom:10px}
-[data-season="newyear"][data-season-artwork="1"] .oc-pet-stage{background-image:url('/static/img/seasonal/newyear-parols.svg?v=2'),radial-gradient(ellipse at center,#ada0e330,transparent 70%)}
+[data-season="newyear"][data-season-artwork="1"] .oc-pet-stage{background-image:radial-gradient(ellipse at center,#ada0e330,transparent 70%)}
 :is([data-season="christmas"],[data-season="newyear"])[data-season-artwork="1"] .oc-pet-stage .oc-pet{position:relative;z-index:1;align-self:center;padding:10px;border-radius:50%;background:radial-gradient(ellipse,var(--surface) 20%,transparent 70%)}
 :is([data-season="christmas"],[data-season="newyear"])[data-season-artwork="1"] .oc-pet-edit{background:var(--surface);border-radius:30px;padding:4px 9px}
 :is([data-season="christmas"],[data-season="newyear"])[data-season-artwork="1"] .celebration-footer{display:block;max-width:1100px;margin:20px auto 0;padding:70px 24px 35px;text-align:center;font:italic 1rem/1.7 Georgia,serif;color:var(--ink-soft);background:url('/static/img/seasonal/christmas-garland.svg') center top/440px 66px repeat-x;border-bottom:4px solid #b89a60}
-[data-season="newyear"][data-season-artwork="1"] .celebration-footer{background-image:url('/static/img/seasonal/newyear-bunting.svg')}
+[data-season="newyear"][data-season-artwork="1"] .celebration-footer{background:none;border:0;padding:24px}
 .celebration-home .newyear-digits>div{background:linear-gradient(140deg,#fff4c315,#fff4c303);box-shadow:inset 0 1px #fff4c329;border-color:#cbb580;min-width:57px}
 .celebration-home .newyear-digits strong{font-size:1.65rem;font-weight:650}.celebration-home .newyear-digits span{letter-spacing:.04em}
 @media(max-width:650px){
@@ -56,4 +56,84 @@
 [data-theme="contrast"] .celebration-art,[data-theme="contrast"] .celebration-ribbon,[data-theme="contrast"] .celebration-footer,[data-theme="contrast"] .topnav::after{display:none!important}
 
 :root[data-theme="contrast"][data-season-artwork="1"] .celebration-home .celebration-art{display:none!important}
-.celebration-art{position:relative}.celebration-year{display:none}[data-season="newyear"] .celebration-year{display:block;position:absolute;bottom:2%;left:0;right:0;text-align:center;font:bold clamp(3rem,5vw,5rem)/1 Georgia,serif;letter-spacing:.12em;color:#f3d898;text-shadow:0 2px 12px #132847}
+
+/* Manila Bay at midnight. The live greeting and clock sit over open sky. */
+:root[data-season="newyear"] .celebration-home .celebration-ribbon,
+:root[data-season="newyear"] .celebration-kicker::before {
+  display: none;
+}
+
+:root[data-season="newyear"][data-season-artwork="1"]:not([data-theme="contrast"]) .celebration-home {
+  display: block;
+  min-height: 0;
+  background: #10182d;
+  border: 0;
+  border-radius: 12px;
+}
+
+:root[data-season="newyear"][data-season-artwork="1"] .celebration-home .celebration-art {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+  background: linear-gradient(90deg, #08102077, transparent 63%),
+              url('/static/img/seasonal/manila-bay.webp') center / cover no-repeat;
+  animation: none;
+}
+
+:root[data-season="newyear"][data-season-artwork="1"] .celebration-home .celebration-copy {
+  box-sizing: border-box;
+  width: 53%;
+  padding: clamp(24px, 3.5vw, 52px) clamp(20px, 3vw, 44px);
+}
+
+:root[data-season="newyear"][data-season-artwork="1"] .celebration-home h2 {
+  max-width: 17ch;
+  font: normal clamp(2.1rem, 4vw, 3.8rem)/1.04 Georgia, serif;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+
+:root[data-season="newyear"] .celebration-home .newyear-digits {
+  gap: clamp(9px, 1.6vw, 24px);
+  margin-block: 1.2rem .65rem;
+}
+
+:root[data-season="newyear"] .newyear-digits > div {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: start;
+}
+
+:root[data-season="newyear"] .newyear-digits strong {
+  font: normal clamp(1.5rem, 2.6vw, 2.4rem)/1 Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+:root[data-season="newyear"] .newyear-digits span {
+  margin-top: .25em;
+  font-size: .64rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 650px) {
+  :root[data-season="newyear"][data-season-artwork="1"] .celebration-home .celebration-art {
+    background: linear-gradient(90deg, #080e2040, transparent 78%),
+                url('/static/img/seasonal/manila-bay-phone.webp') right bottom / 100% 100% no-repeat;
+  }
+  :root[data-season="newyear"][data-season-artwork="1"] .celebration-home .celebration-copy {
+    width: 75%;
+    padding: 24px 0 clamp(70px, 18vw, 100px) 18px;
+  }
+  :root[data-season="newyear"][data-season-artwork="1"] .celebration-home h2 {
+    font-size: clamp(2rem, 8.5vw, 2.65rem)!important;
+  }
+}
+
+@media (forced-colors: active) {
+  :root[data-season="newyear"] .celebration-home .celebration-art { display: none!important; }
+}
