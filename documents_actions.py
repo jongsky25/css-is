@@ -480,6 +480,20 @@ def page(conn,user,view='mine',*,today=None,before=0,before_due='',limit=PAGE_SI
                 'step_state':step_state,'overdue':overdue,'snapshot_at':snapshot_at}
 
 
+def badge_count(conn,user,today=None):
+    """Documents with a step for this person, for the navigation badge.
+
+    Reads only an index the For me page has already built for the current
+    generation, so other Documents pages never pay for a scan. Returns None
+    (no badge) when no such index is cached.
+    """
+    today=str(today or tzutil.now_local().date().isoformat())
+    uid=permissions.actor(conn,user)['id']
+    generation=conn.execute('SELECT token FROM document_step_generation WHERE id=1').fetchone()[0]
+    cached=_cached_index((generation,uid,today))
+    return None if cached is None else len(cached['all',False])
+
+
 def personal(conn,user,today=None):
     return page(conn,user,today=today)['cards']
 

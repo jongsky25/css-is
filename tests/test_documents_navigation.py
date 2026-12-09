@@ -29,7 +29,7 @@ def test_queue_detail_save_and_revocation(detail_record,viewer,admin):
     origin=parse_qs(urlsplit(link).query)['return_to'][0]
     assert origin==f'/documents?q=Guided#document-row-{doc["id"]}'
     page=viewer.get(link)
-    assert 'Back to register' in page.text
+    assert 'Back to Records' in page.text
     assert f'href="{origin}"' in page.text
     action=next(unescape(x) for x in re.findall(r'action="([^"]+)"',page.text) if x.startswith(url+'/verify?'))
     csrf=re.search(r'name="csrf" value="([a-f0-9]+)"',page.text)[1]

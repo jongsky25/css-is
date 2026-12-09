@@ -309,7 +309,7 @@ gate (`.github/workflows/release-checks.yml`, job `documents_webkit`).
 - [x] 1.5 Quieter Overview
 - [x] 1.6 Setup gaps to admins only (the banner counts open records by type across the administrator's units, not only those on their own desk)
 - [x] 2.1 Shared card (the full card on My desk; the Register and Inbox phone cards keep their table markup from 1.4 and share the status chip)
-- [ ] 2.2 and 2.4 Phone bottom bar and labels
+- [x] 2.2 and 2.4 Phone bottom bar and labels (the For me badge reads only the step index that For me builds, so other pages never pay for a scan)
 - [ ] 2.3 Record page layout
 - [ ] 3.1 One card per document
 - [ ] 3.2 One-tap actions
