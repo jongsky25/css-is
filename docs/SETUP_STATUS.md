@@ -5848,3 +5848,15 @@ phone review. The phone furniture, pantry journey and four scene conversation
 checks passed, along with the three preview setup checks. Review the office in
 Fit floor mode and tap a chair, the bookshelf and the TV. Production release
 requires separate authorization.
+
+## Field water and seedling beds — December 9, 2026
+
+Review branch `feature/garden-water-interactions` adds stream and paddy motion,
+watering for the painted beds beside the hut and path, and a woven field chair
+with seated feedback. Portrait phones have a dedicated control row above the map.
+Watering is a temporary effect for the person who taps the bed.
+
+All 56 Office floor service and Chromium browser checks passed with zero skips.
+The Field watering and seating journey also passed after adjusting the path bed
+to clear the holiday tree. The next phone review is to open Field, watch the
+bridge, water a bed, sit and walk away. Physical iPhone Safari remains unverified.

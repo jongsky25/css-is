@@ -22,11 +22,11 @@
   </g>
   {% endfor %}
 </svg>
-{% for name,x,y in [('hut',395,90),('path',353,273)] %}
+{% for name,x,y in [('hut',395,90),('path',326,273)] %}
 <button type="button" class="field-bed" style="left:{{ x / 480 * 100 }}%;top:{{ y / 360 * 100 }}%"
         aria-label="Water the seedlings by the {{ name }}" title="Water the seedlings by the {{ name }}">
   <svg viewBox="0 0 40 28" aria-hidden="true" focusable="false">
-    <path class="field-damp-soil" d="{{ 'M3 12l12 .3-1 2H2Zm17 .5h14l-1 2H19Zm-10-8h20l-1 3H9Z' if name == 'hut' else 'M5 15l23 .6-2 3-23-.8Zm4-12 22 .7-1 3-22-1Z' }}"/>
+    <path class="field-damp-soil" d="{{ 'M3 12l12 .3-1 2H2Zm17 .5h14l-1 2H19Zm-10-8h20l-1 3H9Z' if name == 'hut' else 'M9 12l22 1-1.7 2.8-22-1.4Z' }}"/>
     <g class="field-watering-can" stroke-linejoin="round">
       <path d="M25-5q2-7 6-4t-2 7" fill="none" stroke="#465543" stroke-width="1.9"/>
       <path d="m19-5 8-2 3 8-9 2-4-4-4 2-1-2 6-4Z" fill="#719c88" stroke="#3e5648"/>
