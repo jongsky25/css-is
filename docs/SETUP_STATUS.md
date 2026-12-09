@@ -1,3 +1,7 @@
+## Natural companion routines
+
+Branch `feature/natural-office-routines` adds local visual routines for online and offline companions in all four settings. Phone-width Chromium checks exercise wordless conversations in populated scenes. Next step is phone review of the activity mix and pacing.
+
 ## Neighborhood Café furniture and counter
 
 Draft PR #710 on `fix/cafe-furniture-interactions` includes painted workstations, pastry and coffee orders, booth invitations and office chat. Companions can finish orders at a seat. The optional camera follows walks, and the café lighting follows local time. All 46 isolated office floor tests passed, including phone-width camera tracking, shared dining, reconnecting and morning/evening lighting. Next step is phone review.
