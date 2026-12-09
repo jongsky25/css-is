@@ -1,12 +1,13 @@
 {% extends 'documents/base.html' %}
-{% block documents_content %}
+{% block documents_content %}{% from 'documents/help.html' import how_it_works %}
 <div class="doc-heading"><div><h2>Inbox</h2><p>Office Drive uploads and imported work emails, ready for a records review.</p></div>
 {% if workflow_admin %}<a href="/documents/intake/settings">Drive and Gmail intake settings</a> · <a href="/documents/intake/settings#clear">Clear the queue</a> · <a href="/documents/intake/routing">Routing keywords</a> · {% endif %}<a href="/documents/intake/learning">Learning report</a> · <a href="/documents/intake/digest">Daily digest</a></div>
+{% call how_it_works() %}<p>Drive checks normally run every three minutes. Failed checks wait longer before retrying.</p><p>Searches names and email subjects across your permitted Inbox entries. Counts below match this search; attachment contents and email bodies are not searched.</p><p>Lanes come from the suggested labels: Due soon is urgent or due within 7 days; then For action (including comments), Invitations and For information. Other holds Drive uploads and mail with no action found.</p><p>Ready means no active reviewer claim, including expired claims; it does not mean the source is verified. My reviews have your active claim.</p>{% endcall %}
 {% if request.query_params.get("confirmed") %}<p role="status">Registered as {{ request.query_params.get("confirmed") }} with the suggested details.</p>{% endif %}
 {% if request.query_params.get("confirmed_count") %}<p role="status">{{ request.query_params.get("confirmed_count") }} registered with the suggested details.{% if request.query_params.get("skipped","0")!="0" %} {{ request.query_params.get("skipped") }} could not be confirmed in one tap; open each to review it.{% endif %}</p>{% endif %}
 {% if request.query_params.get("registered") %}<p role="status">Document registered. No next review was opened in this view. Refresh or change the filters to find more available reviews.</p>{% endif %}
 {% if config.intake_enabled!='1' %}<p class="doc-alert">Drive intake is not configured. A records officer with workflow-administrator access can connect the office folders.</p>{% else %}
-<p>Last successful Drive check: {{ config.last_sync or 'Not yet checked' }}. Checks normally run every three minutes. Failed checks wait longer before retrying.</p>
+<p>Last successful Drive check: {{ config.last_sync|humandt or 'Not yet checked' }}.</p>
 <p role="status">{{ sync_progress.label }}{% if sync_progress.last_finished_at %} · Last finished: {{ sync_progress.last_finished_at|humandt }}{% endif %}{% if sync_progress.next_check_at and not sync_progress.running %} · Next check due: {{ sync_progress.next_check_at|humandt }}{% endif %}</p>
 {% if enabled %}<form method="post" action="/documents/intake/sync"><input type="hidden" name="csrf" value="{{ csrf }}"><button {% if sync_progress.running or sync_progress.status=='pending' %}disabled{% endif %}>Check Drive now</button></form>{% endif %}
 {% endif %}
@@ -16,13 +17,11 @@
 <input type="hidden" name="state" value="{{ state }}"><input type="hidden" name="review" value="{{ review }}"><input type="hidden" name="lane" value="{{ lane }}">
 <label>File name or email subject<input type="search" name="q" maxlength="120" value="{{ query }}"></label><button>Search Inbox</button>
 {% if query %}<a href="?state={{ state }}&amp;review={{ review }}&amp;lane={{ lane }}">Clear search</a>{% endif %}</form>
-<p>Searches names and email subjects across your permitted Inbox entries. Counts below match this search; attachment contents and email bodies are not searched.</p>
 <nav class="doc-tabs" aria-label="Intake status">{% for key,label in [('waiting','Waiting'),('attention','Needs attention'),('registered','Registered'),('dismissed','Dismissed')] %}<a href="?state={{ key }}&amp;q={{ query|urlencode }}" {% if state==key %}aria-current="page"{% endif %}>{{ label }} ({{ counts.get(key,0) }})</a>{% endfor %}</nav>
 {% if state in ('waiting','attention') %}
 <nav class="doc-tabs" aria-label="Lanes">{% for key,label in lanes %}<a href="?state={{ state }}&amp;lane={{ key }}&amp;q={{ query|urlencode }}" {% if lane==key %}aria-current="page"{% endif %}>{{ label }} ({{ lane_counts.get(key,0) }})</a>{% endfor %}</nav>
-<p>Lanes come from the suggested labels: Due soon is urgent or due within 7 days; then For action (including comments), Invitations and For information. Other holds Drive uploads and mail with no action found.</p>
 <nav class="doc-tabs" aria-label="Review availability">{% for key,label in [('all','All reviews'),('ready','Ready to review'),('mine','My reviews'),('others','With other reviewers')] %}<a href="?state={{ state }}&amp;lane={{ lane }}&amp;review={{ key }}&amp;q={{ query|urlencode }}" {% if review==key %}aria-current="page"{% endif %}>{{ label }} ({{ review_counts[key] }})</a>{% endfor %}</nav>
-<p>{{ items|length }} on this page · {{ review_counts[review] }} matching reviews across this status queue. Ready means no active reviewer claim, including expired claims; it does not mean the source is verified. My reviews have your active claim.</p>
+<p>{{ items|length }} on this page · {{ review_counts[review] }} matching reviews across this status queue.</p>
 {% endif %}
 {% set bulk = namespace(count=0) %}
 {% if enabled and lane=='information' %}<form method="post" id="bulk-confirm" action="/documents/intake/confirm{% if return_url %}?return_to={{ return_url|urlencode }}{% endif %}"><input type="hidden" name="csrf" value="{{ csrf }}">
