@@ -75,7 +75,7 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         a.locator("#of-open-map").click()
         a.click('#of-destinations [data-scene="office"]')
         a.locator("#of-tools").click()
-        a.click(f'.of-mate[data-id="{ben}"]')                                    # a tap only opens the card
+        ben_mate = a.locator(f'.of-mate[data-id="{ben}"]'); ben_mate.click(position=head(ben_mate))                                    # a tap only opens the card
         expect(a.locator("#of-card")).to_be_visible()
         expect(a.locator("#of-card-name")).to_have_text("Ben")
         expect(b.locator("#of-status")).to_have_text("")
@@ -87,7 +87,7 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         b.locator("#of-tools").click()
         expect(b.locator(f'.of-scene-leave .of-mate[data-id="{ana}"]')).to_be_visible()
         expect(b.locator(f'.of-scene-office .of-mate[data-id="{ben}"]')).to_be_hidden()
-        b.click(f'.of-scene-leave .of-mate[data-id="{ana}"]')                     # someone at the beach
+        ana_mate = b.locator(f'.of-scene-leave .of-mate[data-id="{ana}"]'); ana_mate.click(position=head(ana_mate))                     # someone at the beach
         expect(b.locator("#of-card-meta")).to_contain_text("On leave")
         b.click('#of-card [data-kind="wave"]')
         expect(a.locator("#of-status")).to_have_text("Ben waved at you!", timeout=10000)
@@ -170,7 +170,7 @@ def test_crowded_scenes_keep_every_companion_reachable(office_server, monkeypatc
 
 
 def head(locator):
-    """A tap point on a companion's head, clear of a lantern drawn at their feet."""
+    """A tap point on a companion's head, clear of a lantern at their feet or a chair they sit in."""
     box = locator.bounding_box()
     return {"x": box["width"] / 2, "y": box["height"] * 0.2}
 
@@ -1348,7 +1348,7 @@ def test_offline_roster_mingles_without_live_messages(office_server, monkeypatch
 
 
 def test_someone_in_the_beach_chair_can_still_be_tapped(office_server):
-    """The beach chair is drawn in front of its occupant; a tap must still reach them."""
+    """The beach chair is drawn in front of its occupant, and stays tappable; their head stays clear."""
     from playwright.sync_api import sync_playwright
     origin, cookies, (ana, ben) = office_server
     with sync_playwright() as p:
@@ -1366,7 +1366,10 @@ def test_someone_in_the_beach_chair_can_still_be_tapped(office_server):
           mate.style.setProperty('--depth', String(Math.round(Number(chair.dataset.y))));
           mate.scrollIntoView({block:'center', inline:'center'});
           const box = mate.getBoundingClientRect();
-          return mate.contains(document.elementFromPoint(box.left + box.width/2, box.top + box.height/2));
+          const seat = chair.getBoundingClientRect();
+          const head = mate.contains(document.elementFromPoint(box.left + box.width/2, box.top + box.height*0.2));
+          const free = chair.contains(document.elementFromPoint(seat.left + seat.width/2, seat.top + seat.height/2));
+          return head && free;
         }""", ana)
         assert reaches
         browser.close()
