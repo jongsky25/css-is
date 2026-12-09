@@ -44,10 +44,16 @@ LIVE="d.archived_at IS NULL AND d.canonical_id IS NULL AND d.status NOT IN ('clo
 
 
 def _date_label(due,today):
+    """The deadline in words: "2 days overdue", "Due today", "Due Friday"."""
     if not due:return 'Deadline unknown'
-    if due<today:return 'Overdue · '+due
-    if due==today:return 'Due today · '+due
-    return 'Due '+due
+    try:days=(date.fromisoformat(due[:10])-date.fromisoformat(today[:10])).days
+    except ValueError:return 'Due '+due
+    if days<0:return f"{-days} day{'' if days==-1 else 's'} overdue"
+    if days==0:return 'Due today'
+    if days==1:return 'Due tomorrow'
+    when=date.fromisoformat(due[:10])
+    if days<7:return 'Due '+when.strftime('%A')
+    return 'Due '+when.strftime('%B %d, %Y')
 
 
 def _card(doc,kind,action,due,today,url,detail='',*,state='ready',owner=None,role='',blocker=None,cta=None,identity='workflow',summary=False):

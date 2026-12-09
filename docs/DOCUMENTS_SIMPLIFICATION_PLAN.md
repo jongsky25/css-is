@@ -308,7 +308,7 @@ gate (`.github/workflows/release-checks.yml`, job `documents_webkit`).
 - [x] 1.4 Cards on phones (standard tables; the optional interactive grid is unchanged)
 - [x] 1.5 Quieter Overview
 - [x] 1.6 Setup gaps to admins only (the banner counts open records by type across the administrator's units, not only those on their own desk)
-- [ ] 2.1 Shared card
+- [x] 2.1 Shared card (the full card on My desk; the Register and Inbox phone cards keep their table markup from 1.4 and share the status chip)
 - [ ] 2.2 and 2.4 Phone bottom bar and labels
 - [ ] 2.3 Record page layout
 - [ ] 3.1 One card per document
