@@ -51,6 +51,36 @@ def mark_instruction_read(conn, user, doc_id, directive_id):
             VALUES (?,?,?)''', (directive_id,user['id'],tz.now_iso()))
 
 
+UNDO_MINUTES = 15
+
+
+def _within_undo(stamp):
+    try:
+        then = datetime.fromisoformat(stamp)
+        now = tz.now_local()
+        if then.tzinfo is None:
+            now = now.replace(tzinfo=None)
+        return (now - then).total_seconds() <= UNDO_MINUTES * 60
+    except (TypeError, ValueError):
+        return False
+
+
+def unmark_instruction_read(conn, user, doc_id, directive_id):
+    """Undo a mistaken "Mark read" shortly after it, for the reader only."""
+    with transaction(conn):
+        user = p.actor(conn, user)
+        get(conn, user, doc_id)
+        seen = conn.execute('''SELECT s.read_at FROM document_instruction_read s
+            JOIN document_directive x ON x.id=s.directive_id
+            WHERE s.directive_id=? AND x.document_id=? AND s.user_id=?''',
+            (directive_id, doc_id, user['id'])).fetchone()
+        require(seen, 'This instruction is not marked read by you.')
+        if not _within_undo(seen[0]):
+            raise ValueError(f'Marking read can be undone only within {UNDO_MINUTES} minutes.')
+        conn.execute('DELETE FROM document_instruction_read WHERE directive_id=? AND user_id=?',
+                     (directive_id, user['id']))
+
+
 def list_visible(conn, user, query='', queue='all', *, snippets=True):
     """Complete permitted set for exports and callers that require every record."""
     import documents_registry
@@ -496,7 +526,25 @@ def mutate(conn,user,doc_id,revision,action,data):
             if data['status']=='completed':
                 require(coordinator,'The lead or concerned officer confirms completion.')
             outcome=reason(data.get('outcome'))
+            # History keeps the prior state, so a mistaken update can be undone.
+            data={**data,'previous':{'status':item[0]['status'],'outcome':item[0]['outcome']}}
             conn.execute('UPDATE document_assignment SET status=?,outcome=? WHERE id=?',(data['status'],outcome,item[0]['id']))
+        elif action=='contribution_undo':
+            saved=rows(conn,"SELECT * FROM document_event WHERE id=? AND document_id=? AND action='contribution'",(int(data['event_id']),doc_id))
+            require(saved and saved[0]['actor_id']==user['id'],'Only the person who saved this update can undo it.')
+            detail=json.loads(saved[0]['detail_json'])
+            previous=detail.get('previous')
+            if not isinstance(previous,dict):
+                raise ValueError('This update cannot be undone.')
+            if not _within_undo(saved[0]['occurred_at']):
+                raise ValueError(f'An update can be undone only within {UNDO_MINUTES} minutes. Save a new update instead.')
+            item=rows(conn,'SELECT * FROM document_assignment WHERE id=? AND document_id=?',(int(detail['assignment_id']),doc_id))
+            later=conn.execute('''SELECT 1 FROM document_event WHERE document_id=? AND id>? AND action IN ('contribution','contribution_undo')
+                AND json_extract(detail_json,'$.assignment_id') IN (?,?)''',(doc_id,saved[0]['id'],str(detail['assignment_id']),int(detail['assignment_id']))).fetchone()
+            if not item or later or item[0]['status']!=detail.get('status'):
+                raise Conflict('This contribution changed after the update, so it can no longer be undone.')
+            conn.execute('UPDATE document_assignment SET status=?,outcome=? WHERE id=?',(previous['status'],previous['outcome'],item[0]['id']))
+            data={'event_id':saved[0]['id'],'assignment_id':item[0]['id'],'restored':previous}
         elif action=='route_instruction':
             import documents_instruction_tags as tags
             require(p.director(conn,user),'Only the Director or bureau OIC can issue this routing instruction.')

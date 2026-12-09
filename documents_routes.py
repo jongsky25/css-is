@@ -280,6 +280,23 @@ def make_router(templates,get_conn):
         finally:
             conn.close()
 
+    def quick_done(conn,user,query):
+        """The notice after a one-tap step, with an Undo form while one applies."""
+        done=query.get('done','')
+        if done not in navigation.DONE:
+            return None
+        notice={'message':navigation.DONE[done],'undo':None}
+        undo_action={'read':'instruction_unread','contribution':'contribution_undo'}.get(done)
+        try:
+            doc_id=int(query.get('doc','')); ident=int(query.get('undo',''))
+            doc=d.get(conn,user,doc_id)
+        except (ValueError,TypeError,p.Denied):
+            return notice
+        if undo_action:
+            field='directive_id' if done=='read' else 'event_id'
+            notice['undo']={'action':undo_action,'doc_id':doc_id,'revision':doc['revision'],'fields':{field:ident}}
+        return notice
+
     @router.get('/documents/actions',response_class=HTMLResponse)
     def action_screen(request:Request):
         conn=get_conn()
@@ -295,7 +312,8 @@ def make_router(templates,get_conn):
             page['first_url']='/documents/actions?'+urlencode({'view':view,**filters})
             page['older_url']=('/documents/actions?'+urlencode({'view':view,**filters,'before':page['next_before'],
                                'due':page['next_due']}) if page['more'] else '')
-            response=render(request,conn,'actions',view=view,page_people=True,**page)
+            response=render(request,conn,'actions',view=view,page_people=True,
+                            done=quick_done(conn,user,request.query_params),**page)
             response.headers['Cache-Control']='private, no-store'
             return response
         except (p.Denied,ValueError) as e:
@@ -985,10 +1003,12 @@ def make_router(templates,get_conn):
                 raise parse_error
             user=request.state.user
             revision=int(data['revision'])
-            if action not in ('restore','instruction_read') and d.get(conn,user,doc_id)['archived_at']:
+            if action not in ('restore','instruction_read','instruction_unread') and d.get(conn,user,doc_id)['archived_at']:
                 raise ValueError('Restore this document before changing it.')
             if action=='instruction_read':
                 d.mark_instruction_read(conn,user,doc_id,int(data['directive_id']))
+            elif action=='instruction_unread':
+                d.unmark_instruction_read(conn,user,doc_id,int(data['directive_id']))
             elif action in ('archive','restore'):
                 d.set_archived(conn,user,doc_id,revision,action=='archive',data['reason'])
             elif action=='attach':
@@ -1055,6 +1075,17 @@ def make_router(templates,get_conn):
                 d.merge(conn,user,data['preview'],data['reason'])
             else:
                 d.mutate(conn,user,doc_id,revision,action,data)
+            if data.get('after')=='queue' and action in navigation.QUICK_ACTIONS:
+                # A one-tap card on For me returns to the feed it came from, with
+                # what its notice needs to offer an undo.
+                undo=''
+                if action=='instruction_read':
+                    undo=str(int(data['directive_id']))
+                elif action=='contribution':
+                    undo=str(conn.execute("SELECT MAX(id) FROM document_event WHERE document_id=? AND actor_id=? AND action='contribution'",
+                                          (doc_id,p.actor(conn,user)['id'])).fetchone()[0] or '')
+                return RedirectResponse(navigation.return_to_queue(request,'/documents/'+str(doc_id),
+                                        navigation.QUICK_ACTIONS[action],doc_id,undo),status_code=303)
             return RedirectResponse(navigation.return_to_record(request,'/documents/'+str(doc_id)),status_code=303)
         except (ValueError,KeyError,sqlite3.IntegrityError,http_error(),TimeoutError) as e:
             status=403 if isinstance(e,p.Denied) else 409 if isinstance(e,d.Conflict) else 400

@@ -63,6 +63,27 @@ def return_to_record(request, target):
     return record_url(target, request.query_params.get('return_to', ''))
 
 
+DONE = {'read': 'Instruction marked read.', 'contribution': 'Contribution updated.', 'undone': 'Undone.'}
+# One-tap actions that may return to For me, and the notice each leaves.
+QUICK_ACTIONS = {'instruction_read': 'read', 'contribution': 'contribution',
+                 'instruction_unread': 'undone', 'contribution_undo': 'undone'}
+
+
+def return_to_queue(request, target, done='', doc_id=None, undo=''):
+    """After a one-tap card action, go back to the validated queue, else the record."""
+    origin = safe_return(request.query_params.get('return_to', ''))
+    if not origin:
+        return return_to_record(request, target)
+    parts = urlsplit(origin)
+    query = [(key, value) for key, value in parse_qsl(parts.query) if key != 'done']
+    query = [(key, value) for key, value in query if key not in ('doc', 'undo')]
+    if done in DONE and parts.path == '/documents/actions':
+        query.append(('done', done))
+        if doc_id and str(undo).isdigit():
+            query += [('doc', str(int(doc_id))), ('undo', str(undo))]
+    return urlunsplit(('', '', parts.path, urlencode(query), parts.fragment))
+
+
 def request_work_url(saved, origin='', suggest_target=False):
     """An existing permitted receipt supplies identity; query data grants no access.
 
