@@ -16,12 +16,13 @@
 <input type="hidden" name="state" value="{{ state }}"><input type="hidden" name="review" value="{{ review }}"><input type="hidden" name="lane" value="{{ lane }}">
 <label>File name or email subject<input type="search" name="q" maxlength="120" value="{{ query }}"></label><button>Search Inbox</button>
 {% if query %}<a href="?state={{ state }}&amp;review={{ review }}&amp;lane={{ lane }}">Clear search</a>{% endif %}</form>
+{% set active_queue = state in ('waiting','attention') %}
+{% if active_queue %}<nav class="doc-tabs" aria-label="Lanes">{% for key,label in lanes %}<a href="?state={{ state }}&amp;lane={{ key }}&amp;q={{ query|urlencode }}" {% if lane==key %}aria-current="page"{% endif %}>{{ label }} ({{ lane_counts.get(key,0) }})</a>{% endfor %}</nav>{% endif %}
+<details class="doc-inbox-filter"{% if state!='waiting' or review!='all' or (active_queue and review_counts['mine']) %} open{% endif %}><summary>Filter: {{ {'waiting':'Waiting','attention':'Needs attention','registered':'Registered','dismissed':'Dismissed'}.get(state,state) }}{% if active_queue %} · {{ {'all':'All reviews','ready':'Ready to review','mine':'My reviews','others':'With other reviewers'}.get(review,review) }}{% endif %}</summary>
 <nav class="doc-tabs" aria-label="Intake status">{% for key,label in [('waiting','Waiting'),('attention','Needs attention'),('registered','Registered'),('dismissed','Dismissed')] %}<a href="?state={{ key }}&amp;q={{ query|urlencode }}" {% if state==key %}aria-current="page"{% endif %}>{{ label }} ({{ counts.get(key,0) }})</a>{% endfor %}</nav>
-{% if state in ('waiting','attention') %}
-<nav class="doc-tabs" aria-label="Lanes">{% for key,label in lanes %}<a href="?state={{ state }}&amp;lane={{ key }}&amp;q={{ query|urlencode }}" {% if lane==key %}aria-current="page"{% endif %}>{{ label }} ({{ lane_counts.get(key,0) }})</a>{% endfor %}</nav>
-<nav class="doc-tabs" aria-label="Review availability">{% for key,label in [('all','All reviews'),('ready','Ready to review'),('mine','My reviews'),('others','With other reviewers')] %}<a href="?state={{ state }}&amp;lane={{ lane }}&amp;review={{ key }}&amp;q={{ query|urlencode }}" {% if review==key %}aria-current="page"{% endif %}>{{ label }} ({{ review_counts[key] }})</a>{% endfor %}</nav>
-<p>{{ items|length }} on this page · {{ review_counts[review] }} matching reviews across this status queue.</p>
-{% endif %}
+{% if active_queue %}<nav class="doc-tabs" aria-label="Review availability">{% for key,label in [('all','All reviews'),('ready','Ready to review'),('mine','My reviews'),('others','With other reviewers')] %}<a href="?state={{ state }}&amp;lane={{ lane }}&amp;review={{ key }}&amp;q={{ query|urlencode }}" {% if review==key %}aria-current="page"{% endif %}>{{ label }} ({{ review_counts[key] }})</a>{% endfor %}</nav>{% endif %}
+</details>
+{% if active_queue %}<p>{{ items|length }} on this page · {{ review_counts[review] }} matching reviews across this status queue.</p>{% endif %}
 {% set bulk = namespace(count=0) %}
 {% if enabled and lane=='information' %}<form method="post" id="bulk-confirm" action="/documents/intake/confirm{% if return_url %}?return_to={{ return_url|urlencode }}{% endif %}"><input type="hidden" name="csrf" value="{{ csrf }}">
 <p>Tick the items to register with their suggested details (up to {{ bulk_limit }} at a time). Each gets a number like any other document.</p><button>Confirm ticked items</button></form>{% endif %}

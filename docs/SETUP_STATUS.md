@@ -1,3 +1,7 @@
+## Documents item 1.3: one Inbox filter row — December 9, 2026
+
+Item 1.2 merged as PR #729. Branch `claude/epic-feynman-6xp4dj` does item 1.3: the Inbox keeps the lane row visible; status and reviewer chips sit in one "Filter: Waiting · All reviews" disclosure that opens by itself when either is not the default or the user holds active reviews, so a chosen filter and "My reviews" are never hidden. Filter logic and URLs are unchanged. The "Inbox tools" and "Filter" summaries now draw their own ▸ marker (flex summaries lose the native one). Phone Inbox 1,473 → 1,384 px. Next step: item 1.4 (cards on phones).
+
 ## Documents item 1.2: Inbox tools — December 9, 2026
 
 Item 1.1 merged as PR #728. Branch `claude/epic-feynman-6xp4dj` does item 1.2: the Inbox shows one "Drive last checked …" status line (adding the check state when it is not idle) and a collapsed "Inbox tools" section holding the Drive-check details, "Check Drive now", intake settings, clear queue and routing keywords (administrators), learning report and daily digest. They were not moved into Settings ▸ Intake as the plan said, because that page is administrators-only and reviewers use the digest, learning report and Drive check. Queue messages and sync errors stay visible. Phone Inbox height 1,660 → 1,473 px. Next step: item 1.3 (one filter row in the Inbox).
