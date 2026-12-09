@@ -1,9 +1,10 @@
-{% extends 'documents/base.html' %}{% block documents_class %}doc-intake-review{% endblock %}{% block documents_content %}
+{% extends 'documents/base.html' %}{% block documents_class %}doc-intake-review{% endblock %}{% block documents_content %}{% from 'documents/help.html' import how_it_works %}
 <p><a href="/documents/intake">← Intake queue</a></p>
 {% if request.query_params.get("registered") %}<p role="status">Previous document registered.</p>{% endif %}
 <h2>{{ item.email.subject if item.email else item.original_name }}</h2>
 {% if item.email %}<section class="doc-card"><h3>Received by office email</h3><p>From: {{ item.email.sender }} · Mailbox: {{ item.email.mailbox }}</p><p>Received: {{ item.email.received_at|humandt }}</p>{% if not item.email_files %}<p><strong>No attachment</strong></p>{% else %}<p>All {{ item.email_files|length }} attachments will register together. Open each attachment to check its contents.</p><ul>{% for file in item.email_files %}<li><a href="https://drive.google.com/file/d/{{ file.file_id }}/view" target="_blank" rel="noopener noreferrer">{{ file.current_name }}</a></li>{% endfor %}</ul>{% endif %}</section>{% endif %}
 <p>Added to queue {{ item.discovered_at|humandt }} · No permanent document number yet</p>
+{% call how_it_works() %}{% if can_read_source %}<p>Fills empty document details from the source. Your existing entries stay in place. Check suggestions and confirm before registering.</p>{% endif %}<p>Review next stays within your Inbox status, search and review filter. It skips active reviews held by other staff. If no matching review can be opened, you return to that Inbox view.</p>{% endcall %}
 {% if grouped_under %}<p class="doc-alert">This email is a reply in a conversation that is reviewed from <a href="/documents/intake/{{ grouped_under.intake_id }}">its first email</a>.
 <form method="post" action="/documents/intake/{{ item.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ item.revision }}"><input type="hidden" name="action" value="separate"><button>Review it separately</button></form></p>{% endif %}
 {% if conversation %}<section class="doc-card"><h3>Replies in this conversation ({{ conversation|length }})</h3><p>Later emails with the same subject are kept here instead of as separate queue items. Registering or dismissing this email does the same for them; open one to review it separately if it is a new document.</p>
@@ -30,7 +31,7 @@
 <form method="post" data-ux-ignore data-telemetry-ignore>
 <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ item.revision }}">
 <fieldset {% if not editable or not enabled %}disabled{% endif %}>
-{% if can_read_source %}<button name="action" value="{{ 'reread_fill' if item.suggestions else 'read_fill' }}" formnovalidate>{{ 'Read again and fill empty fields' if item.suggestions else 'Read and fill empty fields' }}</button><p>Fills empty document details from the source. Your existing entries stay in place. Check suggestions and confirm before registering.</p>{% elif not item.email or item.email_files %}<p>Review this file in Drive and enter its details manually. Automatic reading is available for PDFs, supported images and text files.</p>{% endif %}
+{% if can_read_source %}<button name="action" value="{{ 'reread_fill' if item.suggestions else 'read_fill' }}" formnovalidate>{{ 'Read again and fill empty fields' if item.suggestions else 'Read and fill empty fields' }}</button>{% elif not item.email or item.email_files %}<p>Review this file in Drive and enter its details manually. Automatic reading is available for PDFs, supported images and text files.</p>{% endif %}
 {% if item.suggestions %}<details class="doc-ocr-results"><summary>Suggestions and warnings from the scan</summary><dl>{% for key,value in item.suggestions.get('suggestions',{}).items() if value %}<dt>{{ key|replace('_',' ') }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>{% for warning in item.suggestions.get('warnings',[]) %}<p>{{ warning }}</p>{% endfor %}<button name="action" value="apply" formnovalidate>Fill empty fields with saved suggestions</button><button name="action" value="reread" formnovalidate>Read scan again with OCR</button></details>{% endif %}
 <p class="doc-direction-note">BLHSD sender → Outgoing; other senders → Incoming. Updates when saved.</p>
 <div class="doc-fields">
@@ -50,7 +51,6 @@
 <p>Incoming documents go to the Director for instructions. {% if not item.email or item.email_files %}Drive filing follows automatically.{% endif %}</p>
 <button name="action" value="release" formnovalidate>Save and return to queue</button>
 <details><summary>This scan needs attention</summary><label>Reason<textarea name="note" maxlength="1000"></textarea></label><button name="action" value="attention" formnovalidate>Request a clearer scan / flag a problem</button><button name="action" value="dismiss" formnovalidate>Dismiss duplicate or unrelated file</button><p>Dismissing retains the original file in Drive and its intake history.</p></details>
-<p>Review next stays within your Inbox status, search and review filter. It skips active reviews held by other staff. If no matching review can be opened, you return to that Inbox view.</p>
 <div class="doc-review-actions"><button name="action" value="save" formnovalidate>Save review</button><button class="doc-register" name="action" value="register">Register document</button><button class="doc-register" name="action" value="register_next">Register and review next</button></div>
 </fieldset></form></section></div>
 <script src="/static/js/document_intake_layout.js?v=7.11" defer></script>

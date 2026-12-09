@@ -132,3 +132,6 @@ body:has(.doc-detail) .sf-float{position:static;margin:1rem auto;display:flex;wi
 .documents{padding-bottom:5rem}
 /* Before a review starts every action is disabled; a stuck bar would only hide the text under it. */
 .doc-intake-review fieldset:disabled .doc-review-actions{position:static;box-shadow:none}
+/* One "How this works" disclosure per screen keeps explanations out of the way until asked for. */
+.doc-how{margin:.75rem 0}.doc-how>summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:.35rem;color:var(--soft);font-weight:600}
+.doc-how-body{padding:.25rem 0 .25rem .9rem;border-inline-start:3px solid var(--line-strong);color:var(--ink-soft)}.doc-how-body p{margin:.5rem 0}

@@ -1,5 +1,5 @@
 {% extends "documents/base.html" %}
-{% block documents_content %}
+{% block documents_content %}{% from 'documents/help.html' import how_it_works %}
 <h2>{{ 'Division follow-up' if view=='division' else 'My desk' }}</h2>
 <nav class="doc-tabs" aria-label="Action views">
 <a href="/documents/actions" {% if view=='mine' %}aria-current="page"{% endif %}>My next steps</a>
@@ -7,12 +7,8 @@
 {% if is_director %}<a href="/documents?queue=instruction">For my instruction</a>{% endif %}
 {% if division_access %}<a href="/documents/actions?view=division" {% if view=='division' %}aria-current="page"{% endif %}>Division follow-up</a>{% endif %}
 </nav>
-{% if view=='mine' %}
-<p>Current instructions, contributions and workflow steps for records you can access. Each card explains who acts next. Open a record to see all its instructions and contributions.</p>
-<p>Contributions moved to Shared work appear in <a href="/work/mine">My shared work</a>.</p>
-{% else %}
-<p>Division documents with unresolved ownership, overdue dates, changed instructions or contributions needing follow-up. Your current document access still applies.</p>
-{% endif %}
+{% if view=='mine' %}<p>Contributions moved to Shared work appear in <a href="/work/mine">My shared work</a>.</p>{% endif %}
+{% call how_it_works() %}{% if view=='mine' %}<p>Current instructions, contributions and workflow steps for records you can access. Each card explains who acts next. Open a record to see all its instructions and contributions.</p>{% else %}<p>Division documents with unresolved ownership, overdue dates, changed instructions or contributions needing follow-up. Your current document access still applies.</p>{% endif %}<p>{% if view=='mine' %}A document can appear in more than one group.{% else %}Counts cover all permitted division exceptions. Each document has one current workflow state; personal contributions and instructions are listed in My next steps.{% endif %} Overdue applies to the matching step. Unknown deadlines are not overdue.</p>{% endcall %}
 <form method="get" action="/documents/actions" class="doc-card" aria-label="Filter {{ 'Division follow-up' if view=='division' else 'My next steps' }}">
 <input type="hidden" name="view" value="{{ view }}">
 <label for="step-state">Documents with…</label>
@@ -25,9 +21,8 @@
 <button type="submit">Apply filters</button>
 <a href="/documents/actions?view={{ view }}">Reset filters</a>
 </form>
-<p>{% if view=='mine' %}A document can appear in more than one group.{% else %}Counts cover all permitted division exceptions. Each document has one current workflow state; personal contributions and instructions are listed in My next steps.{% endif %} Overdue applies to the matching step. Unknown deadlines are not overdue.</p>
 <p role="status">{{ counts[step_state] }} matching documents · {{ document_count }} documents on this page · {{ cards|length }} steps shown.</p>
-<p>As of {{ snapshot_at|replace('T',' ') }}. Priorities and access can change. <a href="{{ first_url }}">Refresh from first page</a>.</p>
+<p>As of {{ snapshot_at|humandt }}. Priorities and access can change. <a href="{{ first_url }}">Refresh from first page</a>.</p>
 {% if has_before or more %}<nav class="doc-tabs" aria-label="Action pages">
 {% if has_before %}<a href="{{ first_url }}">First page</a>{% endif %}
 {% if more %}<a href="{{ older_url }}" rel="next">Next page</a>{% endif %}
