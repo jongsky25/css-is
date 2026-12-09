@@ -56,8 +56,9 @@
       <div class="of-map-light"></div>
     </div>
     {% for sc in scenes %}
-    <button type="button" data-scene="{{ sc.key }}"
-            aria-haspopup="dialog"><span>{{ sc.label }} · {{ sc.count }}</span></button>
+    <div class="of-landmark" data-landmark="{{ sc.key }}">
+      <button type="button" data-scene="{{ sc.key }}" aria-haspopup="dialog"><span>{{ sc.label }} · {{ sc.count }}</span></button>
+    </div>
     {% endfor %}
   </div>
   <a class="of-map-home" href="/">Home</a>
