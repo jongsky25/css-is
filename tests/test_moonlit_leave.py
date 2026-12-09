@@ -1,0 +1,44 @@
+"""The New Year shore stays moonlit and its seasonal glow follows live preferences."""
+from playwright.sync_api import expect, sync_playwright
+
+from tests.test_appearance import submit
+from tests.test_office_floor_browser import office_server, enter_home_scene
+
+
+def test_moonlit_shore_and_live_fallback(office_server, admin, tmp_path):
+    origin, cookies, _ = office_server
+    assert submit(admin, 'publish', theme='newyear', outfit='default', artwork_present='1',
+                  artwork='1', effects='1').status_code == 303
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, reduced_motion='reduce')
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page()
+        page.clock.set_fixed_time('2026-12-09T04:00:00Z')
+        page.goto(origin + '/office')
+        enter_home_scene(page)
+        page.locator('[data-scale="fit"]').tap()
+        beach = page.locator('.of-scene-leave')
+        sea = beach.locator('.beach-sea')
+        expect(sea).to_have_attribute('data-sky-body', 'moon')
+        expect(sea).to_have_attribute('aria-label', 'Moonlit bay in Manila')
+        expect(sea.locator('.beach-flight')).to_be_hidden()
+        terrain = beach.locator('.of-map')
+        url = '/static/img/seasonal/moonlit-leave.webp'
+        assert url in terrain.evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
+        page.evaluate('async src=>{const img=new Image();img.src=src;await img.decode()}', url)
+        foam = beach.locator('.beach-surf')
+        read_pixels = 'el=>el.toDataURL()'
+        glowing = foam.evaluate(read_pixels)
+        page.evaluate("document.documentElement.dataset.seasonEffects='0'")
+        page.wait_for_function('previous=>document.querySelector(".beach-surf").toDataURL()!==previous', arg=glowing)
+        beach.locator('[data-item="kayak"].beach-landmark').tap()
+        expect(beach.locator('.of-mate.me .beach-paddle')).to_be_visible()
+        beach.get_by_role('button', name='Return to shore', exact=True).tap()
+        page.set_viewport_size({'width': 1080, 'height': 1000})
+        beach.locator('.beach-frame').screenshot(path=tmp_path/'moonlit-beach.png')
+        page.evaluate("document.documentElement.dataset.seasonArtwork='0'")
+        expect(sea).to_have_attribute('data-sky-body', 'sun')
+        assert 'map-leave.webp' in terrain.evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
+        browser.close()

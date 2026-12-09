@@ -98,6 +98,11 @@
     const minutes = now.getUTCHours()*60 + now.getUTCMinutes();
     angle = ((minutes + equation + 4*120.98)/4 - 180)*rad;
     elevation = Math.asin(s(14.60*rad)*s(decl) + c(14.60*rad)*c(decl)*c(angle))/rad;
+    const moonlit = document.documentElement.matches('[data-season="newyear"][data-season-artwork="1"]');
+    if (moonlit) {
+      angle = Math.PI / 5;
+      elevation = -32;
+    }
     darkness = clamp((5-elevation)/16);
     twilight = clamp(1-Math.abs(elevation-1)/15);
     scene.style.setProperty("--darkness", darkness);
@@ -112,10 +117,13 @@
     const caption = days === 0 ? "is today!" : "until Christmas";
     sea.querySelector(".beach-countdown-days").textContent = count;
     sea.querySelector(".beach-countdown-caption").textContent = caption;
-    sea.setAttribute("aria-label", label + " in Manila" + (elevation < -6 ?
+    sea.setAttribute("aria-label", label + " in Manila" + (!moonlit && elevation < -6 ?
       ", with Santa towing a banner: " + count + " " + caption : ""));
     queuePaint();
   }
+  new MutationObserver(light).observe(document.documentElement, {
+    attributes: true, attributeFilter: ["data-season", "data-season-artwork"]
+  });
   light();
   setInterval(light, 60000);
   document.addEventListener("visibilitychange", light);

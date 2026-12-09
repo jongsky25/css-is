@@ -881,3 +881,96 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
     padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));
   }
 }
+
+/* Blue-hour neighborhood. The existing SVG ferry travels above the open berth. */
+[data-season="newyear"][data-season-artwork="1"] .of-destinations {
+  background-image: url("/static/img/seasonal/newyear-neighborhood.webp");
+  --spark-left: 77%;
+  --spark-top: 6%;
+  --reflection-left: 52%;
+}
+[data-season="newyear"][data-season-artwork="1"] .of-berth,
+[data-season="newyear"][data-season-artwork="1"] .of-map-light { display: none; }
+
+@media (orientation: portrait) {
+  [data-season="newyear"][data-season-artwork="1"] .of-destinations {
+    background-image: url("/static/img/seasonal/newyear-neighborhood-portrait.webp");
+    --spark-left: 47%;
+    --spark-top: 4%;
+    --reflection-left: 43%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  [data-season="newyear"][data-season-artwork="1"][data-season-effects="1"] .of-map-life::before,
+  [data-season="newyear"][data-season-artwork="1"][data-season-effects="1"] .of-map-life::after {
+    content: "";
+    position: absolute;
+    opacity: 0;
+    animation: of-sky-bloom 8s ease-out infinite;
+  }
+  .of-map-life::before {
+    left: var(--spark-left);
+    top: var(--spark-top);
+    width: clamp(24px, 5vmin, 60px);
+    aspect-ratio: 1;
+    background: url("/static/img/seasonal/neighborhood-sparks.svg") center/contain no-repeat;
+  }
+  .of-map-life::after {
+    left: var(--reflection-left);
+    bottom: 5%;
+    width: 8%;
+    height: 3%;
+    background: repeating-linear-gradient(0deg, transparent 0 3px, #ffe0a5 4px, transparent 5px);
+    mask-image: radial-gradient(ellipse, #0008, transparent 68%);
+    animation-delay: .2s;
+  }
+  @keyframes of-sky-bloom {
+    0%, 63% { opacity: 0; transform: scale(.1); }
+    69% { opacity: .95; transform: scale(.65); }
+    87%, 100% { opacity: 0; transform: translateY(3px) scale(1.1); }
+  }
+}
+
+[data-season="newyear"][data-season-artwork="1"] .of-scene-cafe {
+  --terrain: url("/static/img/seasonal/media-noche-cafe.webp");
+}
+/* The painted café already includes the pendant lighting and window reflections. */
+[data-season="newyear"][data-season-artwork="1"] .of-scene-cafe .cafe-light { display: none; }
+.cafe-midnight-steam, .cafe-window-spark { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  [data-season="newyear"][data-season-artwork="1"][data-season-effects="1"] .cafe-midnight-steam {
+    animation: cafe-midnight-steam 5s ease-out infinite;
+  }
+  [data-season="newyear"][data-season-artwork="1"][data-season-effects="1"] .cafe-window-spark {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: of-sky-bloom 9s ease-out infinite;
+  }
+  @keyframes cafe-midnight-steam {
+    0%, 16% { opacity: 0; transform: translateY(2px); }
+    42% { opacity: .65; }
+    87%, 100% { opacity: 0; transform: translate(1px,-4px); }
+  }
+}
+
+[data-season="newyear"][data-season-artwork="1"] .of-scene-field {
+  --terrain: url("/static/img/seasonal/harvest-evening-field.webp");
+}
+/* Retain the stream currents without painting the daytime river over the night water. */
+[data-season="newyear"][data-season-artwork="1"] .field-flow-texture { display: none; }
+.field-firefly { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  [data-season="newyear"][data-season-artwork="1"][data-season-effects="1"] .field-firefly {
+    animation-name: field-firefly-drift;
+    animation-duration: 8s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+  @keyframes field-firefly-drift {
+    0%, 15%, 90%, 100% { opacity: 0; }
+    18% { transform: translate(0, 0); }
+    47% { opacity: .9; transform: translate(3px, -3px); }
+    88% { transform: translate(8px, -1px); }
+  }
+}
