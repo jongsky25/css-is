@@ -2,8 +2,8 @@
 <p><a href="/documents/intake">← Intake queue</a></p>
 {% if request.query_params.get("registered") %}<p role="status">Previous document registered.</p>{% endif %}
 <h2>{{ item.email.subject if item.email else item.original_name }}</h2>
-{% if item.email %}<section class="doc-card"><h3>Received by office email</h3><p>From: {{ item.email.sender }} · Mailbox: {{ item.email.mailbox }}</p><p>Received: {{ item.email.received_at }}</p>{% if not item.email_files %}<p><strong>No attachment</strong></p>{% else %}<p>All {{ item.email_files|length }} attachments will register together. Open each attachment to check its contents.</p><ul>{% for file in item.email_files %}<li><a href="https://drive.google.com/file/d/{{ file.file_id }}/view" target="_blank" rel="noopener noreferrer">{{ file.current_name }}</a></li>{% endfor %}</ul>{% endif %}</section>{% endif %}
-<p>Added to queue {{ item.discovered_at }} · No permanent document number yet</p>
+{% if item.email %}<section class="doc-card"><h3>Received by office email</h3><p>From: {{ item.email.sender }} · Mailbox: {{ item.email.mailbox }}</p><p>Received: {{ item.email.received_at|humandt }}</p>{% if not item.email_files %}<p><strong>No attachment</strong></p>{% else %}<p>All {{ item.email_files|length }} attachments will register together. Open each attachment to check its contents.</p><ul>{% for file in item.email_files %}<li><a href="https://drive.google.com/file/d/{{ file.file_id }}/view" target="_blank" rel="noopener noreferrer">{{ file.current_name }}</a></li>{% endfor %}</ul>{% endif %}</section>{% endif %}
+<p>Added to queue {{ item.discovered_at|humandt }} · No permanent document number yet</p>
 {% if grouped_under %}<p class="doc-alert">This email is a reply in a conversation that is reviewed from <a href="/documents/intake/{{ grouped_under.intake_id }}">its first email</a>.
 <form method="post" action="/documents/intake/{{ item.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ item.revision }}"><input type="hidden" name="action" value="separate"><button>Review it separately</button></form></p>{% endif %}
 {% if conversation %}<section class="doc-card"><h3>Replies in this conversation ({{ conversation|length }})</h3><p>Later emails with the same subject are kept here instead of as separate queue items. Registering or dismissing this email does the same for them; open one to review it separately if it is a new document.</p>
@@ -14,7 +14,7 @@
 {% include 'documents/intake_ai.html' %}
 {% if possible_duplicates %}<div class="doc-alert"><p>This scan matches a file already registered. Check before registering it again.</p>{% for doc in possible_duplicates %}<p><a href="/documents/{{ doc.id }}" target="_blank" rel="noopener">{{ doc.number }} · {{ doc.subject }}</a></p>{% endfor %}</div>{% endif %}
 {% if item.error %}<p class="doc-alert">{{ item.error }}</p>{% endif %}
-{% if not editable and claimant and item.claim_until and item.claim_until>now %}<p role="status">Being reviewed by {{ claimant[0] }} until {{ item.claim_until }}.</p>{% endif %}
+{% if not editable and claimant and item.claim_until and item.claim_until>now %}<p role="status">Being reviewed by {{ claimant[0] }} until {{ item.claim_until|humandt }}.</p>{% endif %}
 {% if enabled and item.state=='dismissed' %}<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ item.revision }}"><button name="action" value="requeue">Return this scan to the queue</button></form>{% endif %}
 {% if not editable and enabled and item.state in ('waiting','attention') %}<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ item.revision }}"><button name="action" value="claim">Start or resume review</button><p>Review sessions last 30 minutes. Save to extend your session.</p></form>{% endif %}
 <div class="doc-view-switch" hidden aria-label="Review view">
@@ -50,8 +50,8 @@
 <p>Incoming documents go to the Director for instructions. {% if not item.email or item.email_files %}Drive filing follows automatically.{% endif %}</p>
 <button name="action" value="release" formnovalidate>Save and return to queue</button>
 <details><summary>This scan needs attention</summary><label>Reason<textarea name="note" maxlength="1000"></textarea></label><button name="action" value="attention" formnovalidate>Request a clearer scan / flag a problem</button><button name="action" value="dismiss" formnovalidate>Dismiss duplicate or unrelated file</button><p>Dismissing retains the original file in Drive and its intake history.</p></details>
-<div class="doc-review-actions"><button name="action" value="save" formnovalidate>Save review</button><button class="doc-register" name="action" value="register">Register document</button><button class="doc-register" name="action" value="register_next">Register and review next</button></div>
 <p>Review next stays within your Inbox status, search and review filter. It skips active reviews held by other staff. If no matching review can be opened, you return to that Inbox view.</p>
+<div class="doc-review-actions"><button name="action" value="save" formnovalidate>Save review</button><button class="doc-register" name="action" value="register">Register document</button><button class="doc-register" name="action" value="register_next">Register and review next</button></div>
 </fieldset></form></section></div>
 <script src="/static/js/document_intake_layout.js?v=7.11" defer></script>
 {% endblock %}

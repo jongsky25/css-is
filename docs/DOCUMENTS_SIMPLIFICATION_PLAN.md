@@ -298,10 +298,10 @@ gate (`.github/workflows/release-checks.yml`, job `documents_webkit`).
 
 ### Progress
 
-- [ ] 0.1 Theme colours
-- [ ] 0.2 Chat button overlap
-- [ ] 0.3 Inbox action bar overlap
-- [ ] 0.4 Readable dates and states
+- [x] 0.1 Theme colours
+- [x] 0.2 Chat button overlap
+- [x] 0.3 Inbox action bar overlap
+- [x] 0.4 Readable dates and states
 - [ ] 1.1 Help behind "How this works"
 - [ ] 1.2 Settings out of Inbox
 - [ ] 1.3 One filter row in Inbox

@@ -12,7 +12,7 @@
 {% include 'documents/next_step.html' %}
 <div id="document-current-action"></div>
 <section class="doc-card"><h3>Routing slip</h3>
-<p>{{ doc.sender or 'Sender not recorded' }} · Received {{ doc.received_at or 'not recorded' }}{% if doc.due_date %} · Document deadline {{ doc.due_date }}{% endif %}</p>
+<p>{{ doc.sender or 'Sender not recorded' }} · Received {{ doc.received_at|humandt or 'not recorded' }}{% if doc.due_date %} · Document deadline {{ doc.due_date|humandate }}{% endif %}</p>
 {% for directive in directives %}<article id="instruction-{{ directive.id }}"><p><strong>{{ names.get(directive.actor_id,'Former staff member') }}</strong> · {{ directive.created_at }} · {{ 'Instruction note' if directive.kind=='note' else 'Director directive' }}</p><p class="doc-instruction">{{ directive.text }}</p>
 {% for tag in instruction_tags if tag.directive_id==directive.id %}<span class="doc-tag">@{{ tag.name or 'Former staff member' }} ({{ tag.target_type }})</span> {% endfor %}
 {% if instruction_recipients %}<p>{% for recipient in instruction_recipients if recipient.directive_id==directive.id %}{{ names.get(recipient.user_id,'Former staff member') }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}

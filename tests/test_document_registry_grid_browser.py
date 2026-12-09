@@ -92,7 +92,7 @@ def test_real_grid_remote_sort_filters_columns_and_safe_record_links(grid_page):
     page.mouse.up()
     assert number.bounding_box()['width'] > original_width + 20
     page.select_option('#registry-sort', 'due_date:asc')
-    page.wait_for_function("document.querySelector('.tabulator-row [tabulator-field=due_date]').textContent === '2026-11-01'")
+    page.wait_for_function("document.querySelector('.tabulator-row [tabulator-field=due_date]').textContent === 'November 01, 2026'")
     page.select_option('#registry-sort', 'subject:asc')
     page.wait_for_function("document.querySelector('.tabulator-row [tabulator-field=subject]').textContent.includes('<img')")
     # Header sorting and the keyboard selector stay in sync in both directions.
@@ -164,7 +164,7 @@ def test_saved_view_restores_filters_sort_columns_widths_and_can_be_updated_dele
     page.get_by_role('button', name='Apply filters', exact=True).click()
     page.wait_for_function("document.getElementById('registry-table-status').textContent.includes('17 matching records')")
     page.select_option('#registry-sort', 'due_date:asc')
-    page.wait_for_function("document.querySelector('.tabulator-row [tabulator-field=due_date]').textContent === '2026-11-02'")
+    page.wait_for_function("document.querySelector('.tabulator-row [tabulator-field=due_date]').textContent === 'November 02, 2026'")
     page.locator('#registry-columns summary').click()
     page.get_by_label('Lead', exact=True).uncheck()
     number = page.locator('.tabulator-col[tabulator-field=number]')
@@ -218,7 +218,7 @@ def test_deadline_labels_in_standard_and_interactive_tables(grid_page, app_mod):
     assert page.locator('#registry-standard [data-deadline=overdue]').inner_text() == 'Overdue'
     open_grid(page)
     assert page.locator('#registry-grid [data-deadline=overdue]').count() == 1
-    assert '2026-10-19' in page.locator('.tabulator-row').first.inner_text()
+    assert 'October 19, 2026' in page.locator('.tabulator-row').first.inner_text()
 
 
 def test_saved_view_restores_queue_search_and_failed_save_keeps_current_table(grid_page, app_mod):
@@ -357,7 +357,7 @@ def test_lead_date_filters_save_reload_export_boundaries_and_reset(grid_page,app
     page.get_by_role('button',name='Apply filters',exact=True).click()
     page.wait_for_function("document.getElementById('registry-table-status').textContent.includes('31 matching records')")
     page.select_option('#registry-sort','due_date:asc')
-    page.wait_for_function("document.querySelector('.tabulator-row [tabulator-field=due_date]').textContent==='2026-11-01'")
+    page.wait_for_function("document.querySelector('.tabulator-row [tabulator-field=due_date]').textContent==='November 01, 2026'")
     page.locator('#registry-views summary').click()
     page.get_by_label('View name',exact=True).fill('November lead')
     page.get_by_role('button',name='Save new view',exact=True).click()
@@ -467,7 +467,7 @@ def test_return_restores_applied_filters_sort_and_escapes_search(grid_page):
     page.get_by_role('button', name='Apply filters', exact=True).click()
     page.wait_for_function("document.getElementById('registry-table-status').textContent.includes('17 matching records')")
     page.select_option('#registry-sort', 'due_date:asc')
-    page.wait_for_function("document.querySelector('.tabulator-row [tabulator-field=due_date]').textContent === '2026-11-02'")
+    page.wait_for_function("document.querySelector('.tabulator-row [tabulator-field=due_date]').textContent === 'November 02, 2026'")
     first=page.locator('.tabulator-row a').first
     label=first.inner_text()
     first.click()

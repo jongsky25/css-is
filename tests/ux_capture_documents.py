@@ -30,6 +30,7 @@ SUBJECTS = [
     ('IN', 'Letter', 'Clarification on ambulance service requirements', 'LGU Cebu City', None),
 ]
 DESKTOP = ('register', 'desk', 'detail', 'inbox', 'overview', 'new')
+THEMED = ('register', 'inbox-item', 'detail')  # also captured in the dark and high-contrast themes
 METRICS_JS = '''() => {
   const vis = el => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden'; };
@@ -42,6 +43,26 @@ METRICS_JS = '''() => {
     fields: q('input:not([type=hidden]),select,textarea').length,
     first_screen_controls: q(controls).filter(e => e.getBoundingClientRect().top < innerHeight).length,
     headings: q('h1,h2,h3').map(h => h.tagName + ': ' + h.textContent.trim().slice(0, 60))};
+}'''
+# At the end of the page nothing can scroll out from under a fixed or sticky bar,
+# so anything those bars still cover there is unreachable or unreadable.
+COVERED_JS = '''() => {
+  scrollTo(0, document.documentElement.scrollHeight);
+  const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const bars = [...document.querySelectorAll('.sf-float,.doc-review-actions')]
+    .filter(b => ['fixed', 'sticky'].includes(getComputedStyle(b).position));
+  const items = [...document.querySelectorAll('.documents a[href],.documents button,.documents input,'
+    + '.documents select,.documents textarea,.documents p,.documents li')];
+  const covered = [];
+  for (const bar of bars) {
+    const r = bar.getBoundingClientRect();
+    for (const el of items) {
+      if (bar.contains(el) || el.contains(bar)) continue;
+      const e = el.getBoundingClientRect();
+      if (el.checkVisibility() && e.width > 0 && e.height > 0 && hit(r, e)) covered.push(el.tagName + ': ' + el.textContent.trim().slice(0, 40));
+    }
+  }
+  return covered;
 }'''
 
 
@@ -85,9 +106,15 @@ def test_capture_documents_screens(browser, intake_http, admin):
             response = page.goto('http://office.test' + url)
             page.wait_for_timeout(300)
             info = page.evaluate(METRICS_JS)
+            info['covered_at_end'] = page.evaluate(COVERED_JS)
+            page.evaluate('scrollTo(0, 0)')
             info['status'] = response.status if response else None
             metrics[f'{name}@{width}'] = info
             page.screenshot(path=f'{OUT}/{name}-{width}.png', full_page=True)
+            if width == 390 and name in THEMED:
+                for theme in ('dark', 'contrast'):
+                    page.evaluate(f'document.documentElement.dataset.theme = "{theme}"')
+                    page.screenshot(path=f'{OUT}/{name}-{width}-{theme}.png', full_page=True)
         context.close()
     with open(f'{OUT}/metrics.json', 'w') as fh:
         json.dump(metrics, fh, indent=1)

@@ -2,7 +2,7 @@
 {% block documents_class %}doc-detail{% endblock %}
 {% block documents_content %}
 <h2>{{ doc.number }} · {{ doc.subject }}</h2>
-<p class="doc-record-status">{{ doc.status|replace('_',' ')|capitalize }} · Lead: {{ names.get(doc.lead_id,'Not assigned') if doc.lead_id else 'Not assigned' }} · Due: {{ doc.due_date or 'Not recorded' }}</p>
+<p class="doc-record-status">{{ doc.status|replace('_',' ')|capitalize }} · Lead: {{ names.get(doc.lead_id,'Not assigned') if doc.lead_id else 'Not assigned' }} · Due: {{ doc.due_date|humandate or 'Not recorded' }}</p>
 <nav class="doc-tabs doc-section-nav" aria-label="This document">
 <a href="#document-next">Next action</a><a href="#document-source">Source</a><a href="#document-requests-work">Requests &amp; work</a><a href="#document-files">Files</a><a href="#document-history">History</a>
 </nav>
@@ -30,8 +30,8 @@
 </form></details>
 {% endif %}
 <details class="doc-secondary"><summary>Record details and additional actions</summary>
-<p>{{ doc.type }} · {{ doc.visibility }} · {{ 'Awaiting verification' if doc.verification=='pending' else doc.verification|replace('_',' ') }} · {{ doc.status|replace('_',' ') }}</p>
-<p>Due: {{ doc.due_date or 'Unknown' }} ({{ doc.due_source or 'not set' }}) · Last change {{ doc.updated_at }} · Revision {{ doc.revision }}</p>
+<p>{{ doc.type }} · {{ doc.visibility|capitalize }} · {{ 'Awaiting verification' if doc.verification=='pending' else doc.verification|replace('_',' ')|capitalize }} · {{ doc.status|replace('_',' ')|capitalize }}</p>
+<p>Due: {{ doc.due_date|humandate or 'Unknown' }} ({{ doc.due_source or 'not set' }}) · Last change {{ doc.updated_at|humandt }} · Revision {{ doc.revision }}</p>
 {% if doc.archived_at %}<p class="doc-alert" role="status">Archived {{ doc.archived_at }} by {{ names.get(doc.archived_by,'Former staff member') }}. Restore this record before changing it.</p>{% endif %}
 {% if enabled and can_archive %}{% if doc.archived_at %}
 {{ start(doc,csrf,'restore','Restore from archive') }}{{ text('reason','Reason for restoring') }}{{ end('Restore record') }}

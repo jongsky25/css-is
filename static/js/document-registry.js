@@ -28,6 +28,21 @@
   let applied = defaultFilters();
 
   function text(value) { return String(value ?? '').replaceAll('_', ' '); }
+  // Workflow codes read as words ("in_action" -> "In action"); exports keep the codes.
+  function label(value) { const s = text(value); return s.charAt(0).toUpperCase() + s.slice(1); }
+  // Same wording as the server's humandate/humandt filters: "October 20, 2026 · 2:00 PM".
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+    'August', 'September', 'October', 'November', 'December'];
+  function day(value) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(String(value ?? ''));
+    if (!m || !MONTHS[m[2] - 1]) return String(value ?? '');
+    let out = `${MONTHS[m[2] - 1]} ${m[3]}, ${m[1]}`;
+    const h = Number(m[4]), min = m[5];
+    if (m[4] && !((h === 0 && min === '00') || (h === 23 && min === '59'))) {
+      out += ` · ${h % 12 || 12}:${min} ${h < 12 ? 'AM' : 'PM'}`;
+    }
+    return out;
+  }
   function paragraph(parent, value, className) {
     const line = document.createElement('p');
     line.textContent = value;
@@ -57,14 +72,14 @@
   }
   function workflow(cell) {
     const row = cell.getRow().getData(), wrapper = document.createElement('div');
-    wrapper.textContent = text(cell.getValue());
-    if (row.archived_at) paragraph(wrapper, 'Archived ' + row.archived_at);
+    wrapper.textContent = label(cell.getValue());
+    if (row.archived_at) paragraph(wrapper, 'Archived ' + day(row.archived_at));
     if (row.reconcile) paragraph(wrapper, 'Directive needs reconciliation');
     return wrapper;
   }
   function deadline(cell) {
     const row = cell.getRow().getData(), wrapper = document.createElement('div');
-    wrapper.textContent = cell.getValue() || (row.deadline_label ? '' : 'Unknown');
+    wrapper.textContent = day(cell.getValue()) || (row.deadline_label ? '' : 'Unknown');
     if (row.deadline_label) {
       const badge = document.createElement('span');
       badge.className = 'registry-deadline';
@@ -174,7 +189,7 @@
           {title: 'Number', field: 'number', minWidth: 155, formatter: link},
           {title: 'Subject', field: 'subject', minWidth: 230, widthGrow: 3, variableHeight: true, formatter: subject},
           {title: 'Verification', field: 'verification', minWidth: 155,
-            formatter: cell => plain(cell.getValue() === 'pending' ? 'Awaiting verification' : text(cell.getValue()))},
+            formatter: cell => plain(cell.getValue() === 'pending' ? 'Awaiting verification' : label(cell.getValue()))},
           {title: 'Workflow', field: 'status', minWidth: 160, variableHeight: true, formatter: workflow},
           {title: 'Due date', field: 'due_date', minWidth: 125, variableHeight: true, formatter: deadline},
           {title: 'Lead', field: 'lead', minWidth: 185, formatter: 'plaintext'},
