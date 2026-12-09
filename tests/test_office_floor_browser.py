@@ -225,14 +225,14 @@ def test_daily_routines_return_to_desk_and_respect_manual_moves(office_server, m
         open_room_tools(page)
         actor = page.locator(f'.of-mate[data-id="{ana}"]')
         expect(actor).to_have_attribute("data-state", "here")
-        page.clock.run_for(6000)
+        page.clock.run_for(35000)
         expect(actor).to_have_attribute("data-activity", "Lunch")
         expect(page.locator(f'[data-spot="pantry"] .of-mate[data-id="{ana}"]')).to_have_count(1)
         page.clock.run_for(20000)
         page.clock.set_system_time("2026-12-07T13:30:00")
         page.clock.run_for(30000)
         expect(actor).to_have_attribute("data-activity", "Desk time")
-        expect(actor).to_have_attribute("data-using", "computer")
+        expect(actor).to_have_attribute("data-using", re.compile("^computer"))
         actor.click()
         page.locator('#of-card [data-go="lounge"]').click()
         expect(page.locator(f'[data-spot="lounge"] .of-mate[data-id="{ana}"]')).to_have_count(1)
@@ -240,13 +240,13 @@ def test_daily_routines_return_to_desk_and_respect_manual_moves(office_server, m
         page.clock.run_for(60000)
         expect(page.locator(f'[data-spot="lounge"] .of-mate[data-id="{ana}"]')).to_have_count(1)
         page.emulate_media(reduced_motion="reduce")
-        page.clock.set_system_time("2026-12-08T12:20:00")
         page.clock.run_for(6000)
         expect(page.locator(f'[data-spot="lounge"] .of-mate[data-id="{ana}"]')).to_have_count(1)
         page.emulate_media(reduced_motion="no-preference")
+        page.clock.set_system_time("2026-12-08T12:20:00")
         page.clock.run_for(30000)
         expect(actor).to_have_attribute("data-activity", "Lunch")
-        # Offline colleagues stay still; simulated breaks never manufacture presence.
+        # Visual routines preserve the actual presence state.
         expect(page.locator(f'.of-mate[data-id="{ben}"]')).to_have_attribute("data-state", "offline")
         assert not errors
         browser.close()
@@ -627,7 +627,7 @@ def test_companion_uses_equipment_in_its_setting(office_server, monkeypatch, sce
         panel.locator(f'.of-item[data-item="{item}"]').tap()
         expect(sprite).to_have_attribute("data-pose", pose)
         if pose == "type":
-            expect(panel.locator(".of-live-screen:visible")).to_have_count(1)
+            expect(panel.locator(f'.of-item[data-item="{item}"] .of-live-screen')).to_be_visible()
         expect(sprite.locator(art).first).to_be_visible()
         assert not sprite.locator(".of-equipment").evaluate("el => el.getAnimations({subtree:true}).length")
         if shots:
@@ -640,7 +640,10 @@ def test_companion_uses_equipment_in_its_setting(office_server, monkeypatch, sce
         panel.locator('.of-item[data-item="coffee"]').tap()
         expect(sprite).to_have_attribute("data-pose", "coffee")
         expect(sprite.locator(art).first).to_be_hidden()
-        expect(panel.locator(".of-live-screen:visible")).to_have_count(0)
+        # Other companions may use computers while this one gets coffee.
+        if pose == "type":
+            working = panel.locator(f'.of-mate[data-using="{item}"]').count()
+            assert panel.locator(f'.of-item[data-item="{item}"] .of-live-screen').is_visible() == bool(working)
         expect(sprite.locator(".of-mug")).to_be_visible()
         if kind == "plant":
             page.emulate_media(reduced_motion="no-preference")
@@ -669,7 +672,7 @@ def test_beach_routine_leaves_lookout_before_wandering(office_server):
             new MutationObserver(() => window.beachPoses.push(el.dataset.pose || 'walking'))
               .observe(el, {attributes:true, attributeFilter:['data-pose']});
         }""")
-        page.clock.run_for(45000)
+        page.clock.run_for(100000)
         poses = page.evaluate("window.beachPoses")
         first_stop = poses.index("lookout")
         assert "walking" in poses[first_stop + 1:]
@@ -1191,4 +1194,46 @@ def test_santas_night_flight_at_phone_zoom(office_server, tmp_path):
         page.reload()
         expect(sea).to_have_attribute("data-sky-body", "sun")
         expect(sled).to_be_hidden()
+        browser.close()
+
+
+@pytest.mark.parametrize(("setting", "scene"), [
+    ("office", "office"), ("wfh", "cafe"), ("field", "field"), ("leave", "leave"),
+])
+def test_offline_roster_mingles_without_live_messages(office_server, monkeypatch, setting, scene):
+    from playwright.sync_api import sync_playwright
+    import storage as st
+
+    origin, cookies, _ = office_server
+    floor = of.floor
+    ids = range(100, 120)
+    def roster(conn):
+        base = floor(conn)[0]
+        return [dict(base, id=i) for i in ids]
+
+    monkeypatch.setattr(of, "floor", roster)
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: dict.fromkeys(ids, setting))
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844})
+        ctx.add_cookies([cookies[0]])
+        page = ctx.new_page()
+        page.clock.install(time="2026-12-07T08:14:00")
+        page.goto(origin + "/office")
+        page.locator(f'#of-destinations [data-scene="{scene}"]').click()
+        panel = page.locator(f"#of-scene-{scene}")
+        panel.evaluate("""el => {
+            window.speakers = new Set();
+            new MutationObserver(records => {
+                for (const r of records) if (r.target.hasAttribute('data-speaking'))
+                    speakers.add(r.target.dataset.id);
+            }).observe(el, {subtree:true, attributes:true, attributeFilter:['data-speaking']});
+        }""")
+        for _ in range(12):
+            page.clock.run_for(10000)
+            if page.evaluate("speakers.size >= 2"):
+                break
+        assert page.evaluate("speakers.size >= 2")
+        assert panel.locator('.of-mate[data-state="offline"]').count() == len(ids)
+        assert panel.locator(".of-bubble").count() == 0
         browser.close()

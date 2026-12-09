@@ -12,7 +12,6 @@
   const mate = (id) => room.querySelector('.of-mate[data-id="' + Number(id) + '"]');
   const nameOf = (id) => { const d = mate(id); return d ? d.dataset.name : "Someone"; };
   const still = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const WALKERS_PER_SCENE = 30;
   let statusTimer = null;
 
   function note(text) {
@@ -72,7 +71,7 @@
   let floorCamera;
   const visible = el => el.offsetParent !== null;
   const onMap = el => room.classList.contains("map-mode") && visible(el);
-  const walks = el => actors.has(el) && el.dataset.state !== "offline";
+  const walks = el => actors.has(el);
 
   // Let the beach light reach the sand through its dusk overlay. The shade
   // samples each wearer's position without changing the avatar's depth order.
@@ -133,9 +132,9 @@
     for (const el of sprites) {
       const area = el.parentElement.dataset.spot;
       const goal = world.place(area, [...approaches, ...occupied(world)], Number(el.dataset.id) * 79);
-      actors.set(el, {world, goal, area, position:goal, journey:0, nextAt:0,
+      actors.set(el, {world, goal, area, position:goal, journey:0, nextAt:Date.now() + Math.random()*3500,
                       gait:gait(el), pace:.9 + Math.random()*.2,
-                      desk:area === "desks" ? goal : null, manualUntil:0});
+                      manualUntil:0});
       draw(el,goal);
       if (el.classList.contains("christmas-outfit")) beachLight(el,true);
     }
@@ -377,7 +376,7 @@
     const lengths = [0];
     for (let i = 1; i < path.length; i++) lengths.push(lengths[i-1] + distance(path[i-1],path[i]));
     const length = lengths[lengths.length-1];
-    if (length < .01 || !walks(el) || still() || !onMap(el) || document.hidden) { finish(); return; }
+    if (a.entering || length < .01 || !walks(el) || still() || !onMap(el) || document.hidden) { finish(); return; }
 
     const pace = a.pace * (.94 + Math.random()*.12) * (wandering ? .87 : 1);
     const speed = gait.speed * pace;
@@ -447,64 +446,121 @@
     return best;
   }
 
+  // Ambient visits only live in this page. Reserve both actors during the approach.
+  function endChat(el) {
+    const chat = actors.get(el)?.chat;
+    if (!chat) return;
+    for (const member of chat.members) {
+      const actor = actors.get(member);
+      actor.chat = null;
+      actor.socialAfter = Date.now() + 150000;
+      actor.nextAt = Date.now() + 2000 + Math.random()*6000;
+      delete member.dataset.speaking;
+      delete member.dataset.activity;
+    }
+  }
+
+  function available(el,a,now) {
+    return !el.hasAttribute("data-assigned") && !el.dataset.item && !a.walking &&
+      !a.chat && now >= a.manualUntil && !el.matches(":hover,:focus-visible");
+  }
+
+  function startChat(el,a,now) {
+    const partners = Array.from(actors).filter(([other,b]) =>
+      other !== el && b.world === a.world && b.area === a.area && !other.dataset.ambient &&
+      available(other,b,now) && !(b.socialAfter > now) && distance(a.position,b.position) <= 32);
+    partners.sort(([,b],[,c]) => distance(a.position,b.position)-distance(a.position,c.position));
+    const reserved = occupied(a.world,a);
+    for (const [other,b] of partners) {
+      const nearby = b.world.nearest(b.position).neighbours.filter(p =>
+        reserved.every(goal => distance(goal,p) > 1.5));
+      if (!nearby.length) continue;
+      const goal = a.world.nearest(a.position,nearby);
+      const chat = {members:[el,other], until:now + 30000};
+      a.chat = b.chat = chat;
+      travel(el,goal,() => {
+        if (a.chat !== chat) return;
+        el.classList.toggle("left", b.position.x < goal.x);
+        other.classList.toggle("left", b.position.x >= goal.x);
+        chat.started = Date.now();
+        chat.until = chat.started + 10000 + Math.random()*15000;
+        el.dataset.activity = other.dataset.activity = "Chatting";
+      });
+      return true;
+    }
+    return false;
+  }
+
   function tick() {
-    if (document.hidden || still() || !room.classList.contains("map-mode")) return;
+    if (document.hidden || !room.classList.contains("map-mode")) return;
     const now = Date.now();
-    const active = Array.from(actors.keys()).filter(el => walks(el) && visible(el)).length;
-    const limit = room.dataset.scene === "office" ? Math.max(1, Math.ceil(active*.25)) : WALKERS_PER_SCENE;
-    let moving = 0;
-    for (const [el,a] of actors) if (a.walking && visible(el)) moving++;
-    for (const [el,a] of actors) {
-      if (el.hasAttribute("data-assigned") || moving >= limit || !walks(el) || !visible(el) || a.walking || el.matches(":hover,:focus-visible")) continue;
-      if (!a.nextAt) a.nextAt = now + 1200 + Math.random()*3500;
-      if (now < a.nextAt || now < a.manualUntil) continue;
-      if (a.world.areas.desks && el.dataset.movable === "1") {
-        const routine = window.OfficeRoutines.activity(el.dataset.id, new Date(now));
-        const key = routine.label === "Lunch" ? null : stationForRoom[routine.spot];
-        const waiting = el.dataset.waiting === routine.label;
-        if (!waiting && el.dataset.activity === routine.label && a.area === routine.spot) continue;
-        clearAmbient(el);
-        if (key && useAvailableStation(el,routine.spot,key,true)) {
-          el.dataset.activity = routine.label;
-          moving++;
-          continue;
+    const roster = Array.from(actors).filter(([el]) => visible(el));
+    const limit = Math.min(roster.length, Math.max(2, Math.min(4,Math.ceil(roster.length/5))));
+    let moving = roster.filter(([,a]) => a.walking).length;
+    const chats = new Set(roster.map(([,a]) => a.chat).filter(Boolean));
+    for (const chat of chats) {
+      if (now >= chat.until) endChat(chat.members[0]);
+      else if (chat.started) {
+        const turn = still() ? 0 : Math.floor((now-chat.started)/2600) % 2;
+        chat.members.forEach((el,i) => el.toggleAttribute("data-speaking", i === turn));
+      }
+    }
+    let pairs = chats.size;
+    for (const [el,a] of roster) {
+      if (moving >= limit || !available(el,a,now)) continue;
+      const office = a.world.areas.desks && el.dataset.movable === "1";
+      const routine = office && window.OfficeRoutines.activity(el.dataset.id,new Date(now));
+      const first = !a.initialized;
+      const changed = routine && !first && routine.label !== a.lastSchedule;
+      if (now < a.nextAt && !changed) continue;
+      a.initialized = true;
+      // A busy scene opens with some companions already settled and others free to mingle.
+      const settled = first && roster.length >= 5 && Number(el.dataset.id) % 3 === 0;
+      const scheduled = changed || (first && routine && (roster.length < 5 || settled || routine.spot !== "desks"));
+      if (routine) a.lastSchedule = routine.label;
+      const leavingStation = Boolean(el.dataset.ambient);
+      clearAmbient(el);
+      if (!settled && !scheduled && !leavingStation && !(a.socialAfter > now) &&
+          pairs < Math.min(2,Math.ceil(roster.length/10)) && startChat(el,a,now)) {
+        pairs++;
+        moving++;
+        continue;
+      }
+
+      const roll = settled ? .3 : Math.random();
+      let spot = a.area, key, label;
+      let pause = 30000 + Math.random()*60000;
+      if (office && (scheduled || (!leavingStation && roll < .68))) {
+        spot = routine.spot;
+        label = routine.label;
+        if (!scheduled && spot === "desks" && roll < .15) {
+          spot = "lounge";
+          label = "Taking a break";
         }
-        if (key) {
-          el.dataset.waiting = routine.label;
-          if (waiting) {
-            a.nextAt = now + 3500;
-            continue;
-          }
-        }
+        key = label === "Lunch" ? null : stationForRoom[spot];
+      } else if (!office && !leavingStation && roll < .65) {
+        key = {site:"computer", cafe:roll < .4 ? "computer" : "booth", beach:"chair"}[spot];
+        label = key === "computer" ? "Working" : "Taking a break";
+      }
+      if (key === "computer") pause = 120000 + Math.random()*180000;
+      a.entering = settled;
+      if (label && key && useAvailableStation(el,spot,key,true)) {
+        el.dataset.activity = label;
+      } else {
         const reserved = occupied(a.world,a);
-        if (routine.spot === "desks") {
-          for (const other of actors.values()) if (other !== a && other.world === a.world && other.desk) reserved.push(other.desk);
-        }
-        const destination = routine.spot === "desks" && a.desk ? a.desk :
-          a.world.place(routine.spot, reserved, Number(el.dataset.id)*79);
-        // Reserve space before departure. A full destination is retried later.
-        if (occupied(a.world,a).some(p => distance(p,destination) < 3)) {
-          a.nextAt = now + 15000 + Math.random()*15000;
+        const goal = label && spot !== a.area ? a.world.place(spot,reserved,Number(el.dataset.id)*79) : wanderGoal(el,a);
+        if (!goal || reserved.some(p => distance(goal,p) < 2)) {
+          a.entering = false;
+          a.nextAt = now + 5000;
           continue;
         }
-        if (routine.spot === "desks") a.desk = destination;
-        el.dataset.activity = routine.label;
-        goTo(el.dataset.id, routine.spot, true, destination);
-        moving++;
-        continue;
+        el.dataset.activity = label || "Strolling";
+        if (!label) pause = 5000 + Math.random()*(spot === "beach" ? 25000 : 12000);
+        goTo(el.dataset.id,spot,true,goal);
       }
-      // Outdoor stops share the same claim and approach as a furniture tap.
-      // Walk away after one visit before choosing another stop.
-      const stop = {site:"computer",beach:"chair"}[a.area];
-      if (el.dataset.ambient) {
-        clearAmbient(el);
-      } else if (stop && Math.random() < .23 && useAvailableStation(el,a.area,stop,true)) {
-        moving++;
-        continue;
-      }
-      const goal = wanderGoal(el,a);
-      if (goal) { travel(el,goal,null,true); moving++; }
-      else a.nextAt = now + 2000 + Math.random()*2500;
+      a.entering = false;
+      a.nextAt = now + (settled ? Math.random()*pause : pause);
+      moving++;
     }
   }
   setInterval(tick, 600);
@@ -517,7 +573,9 @@
     // Outdoor companions can choose a point within their scene. Room changes are office-only.
     if (el.dataset.movable !== "1" && (!goal || previous.dataset.spot !== spot)) return;
     if (!automatic) {
+      endChat(el);
       actor.manualUntil = Date.now() + 10*60*1000;
+      actor.lastSchedule = null;
       delete el.dataset.activity;
     }
     if (previous.dataset.spot === spot && !goal) return;
@@ -539,12 +597,12 @@
         el.dataset.pose = settingPoses[scene]?.[item] || (item.startsWith("computer") ? "type" : item);
         if (item === "bbq" && el === mate(me)) note("Enjoying a grilled skewer. Tap Finish meal when you’re ready.");
         if (scene === "cafe" && el === mate(me) && pastryNotes[item]) note(pastryNotes[item]);
-        if (scene === "cafe" && el === mate(me) && item === "coffee") note("Your cup is ready.");
+        if (scene === "cafe" && el === mate(me) && el.dataset.item === "coffee") note("Your cup is ready.");
         if (item === "kayak") {
           paddle(el, {x:34, y:-13});
           if (el === mate(me)) note("Tap open water to paddle. Tap Return to shore to land.");
         }
-        if (el.dataset.ambient && ["survey","lookout"].includes(el.dataset.pose)) actor.nextAt = Date.now() + 14000;
+
         if (item === "coffee" && el.dataset.ambient) {
           actor.breakTimer = setTimeout(() => {
             clearAmbient(el);
@@ -557,16 +615,6 @@
       if (el.hasAttribute("data-assigned")) {
         el.classList.toggle("left", actor.facingLeft);
         return;
-      }
-      if (!automatic || spot === "desks") return;
-      // Face a neighbour during breaks without inventing messages on their behalf.
-      const neighbour = Array.from(actors.entries()).find(([other,b]) =>
-        other !== el && walks(other) && b.world === actor.world && b.area === spot &&
-        !b.walking && distance(actor.position,b.position) < 14);
-      if (neighbour) {
-        const [other,b] = neighbour;
-        el.classList.toggle("left", b.position.x < actor.position.x);
-        other.classList.toggle("left", actor.position.x < b.position.x);
       }
     },false,seat ? {x:seat[0], y:seat[1]} : null);
   }
@@ -629,12 +677,13 @@
   function clearItem(id) {
     const el = mate(id);
     if (!el) return;
+    endChat(el);
     clearAmbient(el);
     if (!el.dataset.item) return;
     delete el.dataset.item;
     delete el.dataset.using;
     delete el.dataset.pose;
-    actors.get(el).manualUntil = 0;
+    actors.get(el).manualUntil = Date.now() + 10000;
   }
 
   const matMenu = room.querySelector(".beach-menu");
@@ -682,10 +731,11 @@
   const pastryMenu = room.querySelector(".cafe-case");
   const brew = room.querySelector(".cafe-brew");
   const boothPrompt = room.querySelector(".cafe-booth-prompt");
+  const occupiedBooth = '.of-mate[data-item^="booth"][data-using^="booth"]';
   function updateBoothPrompt() {
     const mine = mate(me);
-    const seats = room.querySelectorAll('.of-scene-cafe .of-mate[data-using^="booth"]');
-    const atBooth = mine?.dataset.using?.startsWith("booth");
+    const seats = boothPrompt.closest('.of-map').querySelectorAll(occupiedBooth);
+    const atBooth = mine?.matches(occupiedBooth);
     boothPrompt.hidden = !mine || mine.hasAttribute("data-assigned") ||
       !(atBooth ? seats.length === 2 : seats.length === 1);
     boothPrompt.textContent = atBooth ? "Talk to the office" : "Join booth";
@@ -695,7 +745,7 @@
       subtree:true, attributes:true, attributeFilter:["data-using","data-assigned"]
     });
     boothPrompt.addEventListener("click", () => {
-      if (mate(me)?.dataset.using?.startsWith("booth")) {
+      if (mate(me)?.matches(occupiedBooth)) {
         floorCamera.close();
         input.focus();
       } else post("/office/move", {scene:"cafe", item:"booth"});
@@ -790,6 +840,9 @@
     const el = mate(fromId), receiver = mate(toId);
     const a = actors.get(el), b = actors.get(receiver);
     if (!a || !b || !walks(el) || still() || !onMap(el) || a.world !== b.world || el.dataset.item || receiver.dataset.item || el.hasAttribute("data-assigned") || receiver.hasAttribute("data-assigned") || el.dataset.ambient || receiver.dataset.ambient) { done(); return; }
+    endChat(el);
+    endChat(receiver);
+    b.socialAfter = a.socialAfter = Date.now() + 20000;
     const home = a.world.nearest(a.position);
     const target = b.world.nearest(b.position);
     const beside = b.world.nearest(a.position,target.neighbours);
@@ -821,14 +874,11 @@
     const d = mate(id);
     if (!d) return;
     d.dataset.state = state;
-    if (state === "offline" && actors.has(d) && !d.hasAttribute("data-assigned")) {
+    if (state === "offline" && d.dataset.item && actors.has(d)) {
       const a = actors.get(d);
       clearItem(id);
       travel(d,a.world.nearest(a.position));
-      a.manualUntil = 0;
-      delete d.dataset.activity;
-      goTo(id,d.dataset.home,true);
-    }     // an offline companion goes back to its place
+    }
   }
 
   const count = document.getElementById("of-online-count");
@@ -859,10 +909,9 @@
         d.dataset.state = ev.presence[d.dataset.id] || "offline";
         if (actors.has(d)) {
           showTray(d, ev.trays?.[d.dataset.id]);
-          clearItem(d.dataset.id);
           const spot = (ev.spots || {})[d.dataset.id];
           if (spot) floorMove(d.dataset.id, spot, ev.points?.[d.dataset.id], ev.items?.[d.dataset.id]);
-          else if (d.dataset.state === "offline") setState(d.dataset.id, "offline");
+          else if (d.dataset.item) clearItem(d.dataset.id);
         }
       });
       recount();
@@ -886,6 +935,7 @@
       setState(ev.id, ev.here ? "here" : (ev.online ? "online" : "offline"));
       recount();
     } else if (ev.type === "say") {
+      endChat(mate(ev.from));
       bubble(ev.from, ev.text);
     } else if (ev.type === "move") {
       showTray(mate(ev.id), ev.tray);
@@ -1049,7 +1099,7 @@
     if (!d || !card) return;
     target = Number(d.dataset.id);
     const mine = target === me;
-    if (!mine && d.dataset.using?.startsWith("booth") && mate(me)?.dataset.using?.startsWith("booth")) {
+    if (!mine && d.matches(occupiedBooth) && mate(me)?.matches(occupiedBooth)) {
       floorCamera.close();
       input.focus();
       return;
@@ -1064,7 +1114,7 @@
     const meta = [state, assignment?.label, mine && context.pending ? "Wellness break pending approval" : "", d.dataset.team, d.dataset.status, spot ? WHERE[spot.dataset.spot] : "", d.dataset.activity ? "Visual routine: " + d.dataset.activity : ""].filter(Boolean);
     document.getElementById("of-card-meta").textContent = meta.join(" · ");
     document.getElementById("of-card-actions").hidden = mine;
-    const seated = mine && !assignment && d.closest(".of-scene-cafe") &&
+    const seated = mine && d.dataset.item && !assignment && d.closest(".of-scene-cafe") &&
       /^(chair|sofa|computer(?:-.+)?|booth(?:-inner)?)$/.test(d.dataset.using || "");
     card.querySelector('[data-refreshment="eat"]').hidden = !seated || !["muffin","croissant"].includes(d.dataset.pastry);
     card.querySelector('[data-refreshment="sip"]').hidden = !seated || !d.hasAttribute("data-coffee");
