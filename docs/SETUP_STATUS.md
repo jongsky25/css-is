@@ -1,3 +1,7 @@
+## Documents item 1.4: phone cards — December 9, 2026
+
+Item 1.3 merged as PR #730. Branch `claude/epic-feynman-6xp4dj` does item 1.4: below 600 px the standard Register and Inbox tables (`.doc-cards`) show each row as a card, with labels from `data-label`, the Register subject first and the number small. Explicit table roles keep the semantics that `display:block` would drop; the header row is visually hidden. The interactive Tabulator grid, opened on demand, is unchanged. Computers keep the tables. Phone Register 2,287 → 2,659 px for 8 records (labelled fields replace a squeezed table whose columns were cut off); Inbox 1,384 → 1,449 px. Next step: item 1.5 (quieter Overview).
+
 ## Documents item 1.3: one Inbox filter row — December 9, 2026
 
 Item 1.2 merged as PR #729. Branch `claude/epic-feynman-6xp4dj` does item 1.3: the Inbox keeps the lane row visible; status and reviewer chips sit in one "Filter: Waiting · All reviews" disclosure that opens by itself when either is not the default or the user holds active reviews, so a chosen filter and "My reviews" are never hidden. Filter logic and URLs are unchanged. The "Inbox tools" and "Filter" summaries now draw their own ▸ marker (flex summaries lose the native one). Phone Inbox 1,473 → 1,384 px. Next step: item 1.4 (cards on phones).

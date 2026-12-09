@@ -145,3 +145,20 @@ body:has(.doc-detail) .sf-float{position:static;margin:1rem auto;display:flex;wi
 /* Flex summaries lose the native disclosure triangle; draw one so they still read as expandable. */
 .doc-inbox-filter>summary::before,.doc-inbox-tools>summary::before{content:'▸';margin-inline-end:.4rem;transition:transform .15s}
 .doc-inbox-filter[open]>summary::before,.doc-inbox-tools[open]>summary::before{transform:rotate(90deg)}
+/* Phones: Register and Inbox rows become stacked cards (subject first, number small).
+   Explicit table roles keep the table semantics that display:block would drop. */
+@media(max-width:599px){
+ .doc-cards,.doc-cards tbody,.doc-cards tr,.doc-cards td{display:block;width:auto}
+ .doc-cards thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ .doc-table:has(.doc-cards){overflow:visible}
+ .documents .doc-cards tr{margin:.6rem 0;padding:.65rem .8rem;border:1px solid var(--line-strong);border-radius:.6rem;background:var(--surface)}
+ .documents .doc-cards td{padding:.2rem 0;border:0}
+ .documents .doc-cards td[data-label]{display:inline-block;margin-inline-end:1rem;vertical-align:top}
+ .documents .doc-cards td[data-label="Review"]{display:block}
+ .doc-cards td[data-label]::before{content:attr(data-label) ": ";content:attr(data-label) ": " / "";color:var(--soft);font-weight:600}
+ .doc-cards .doc-card-title{padding-bottom:.35rem}
+ .doc-cards .doc-card-title>a{display:inline-flex;flex-direction:column;min-height:44px;justify-content:center}
+ .doc-cards .doc-card-title>a br{display:none}
+ .doc-cards .doc-subj{order:1;font-weight:600}.doc-cards .doc-num{order:2;font-size:.85rem;color:var(--soft)}
+ .doc-cards td form{display:flex;flex-wrap:wrap;gap:.5rem}.doc-cards td form button{margin:.3rem 0;min-height:44px}
+}

@@ -305,7 +305,7 @@ gate (`.github/workflows/release-checks.yml`, job `documents_webkit`).
 - [x] 1.1 Help behind "How this works"
 - [x] 1.2 Settings out of Inbox (as a collapsed "Inbox tools" section: Settings ▸ Intake is administrators-only, but reviewers use the digest, learning report and Drive check)
 - [x] 1.3 One filter row in Inbox
-- [ ] 1.4 Cards on phones
+- [x] 1.4 Cards on phones (standard tables; the optional interactive grid is unchanged)
 - [ ] 1.5 Quieter Overview
 - [ ] 1.6 Setup gaps to admins only
 - [ ] 2.1 Shared card
