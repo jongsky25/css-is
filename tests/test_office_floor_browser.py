@@ -1363,3 +1363,35 @@ def test_someone_in_the_beach_chair_can_still_be_tapped(office_server):
         }""", ana)
         assert reaches
         browser.close()
+
+
+def test_someone_standing_at_a_parol_can_still_be_tapped(office_server):
+    """A parol is stacked by depth, so a person standing on its spot stays in front."""
+    from playwright.sync_api import sync_playwright
+    origin, cookies, (ana, ben) = office_server
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}); ctx.add_cookies([cookies[1]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page(); page.goto(origin + "/office")
+        page.click('#of-destinations [data-scene="office"]')
+        # Stand a visible person on each parol's spot, as lunch at the pantry did in CI.
+        missed = page.evaluate("""() => {
+          const first = document.querySelector('.of-parol:not([hidden])');
+          const scene = first.closest('.of-scene') || document;
+          const mate = [...scene.querySelectorAll('.of-mate')].find(m => m.getBoundingClientRect().width > 0);
+          const missed = [];
+          for (const parol of document.querySelectorAll('.of-parol:not([hidden])')) {
+            mate.style.setProperty('--x', parol.dataset.x + '%'); mate.style.setProperty('--y', parol.dataset.y + '%');
+            mate.style.setProperty('--depth', String(Math.round(Number(parol.dataset.y))));
+            mate.scrollIntoView({block:'center', inline:'center'});
+            const a = mate.getBoundingClientRect(), b = parol.getBoundingClientRect();
+            const x = (Math.max(a.left, b.left) + Math.min(a.right, b.right)) / 2;
+            const y = (Math.max(a.top, b.top) + Math.min(a.bottom, b.bottom)) / 2;
+            const hit = document.elementFromPoint(x, y);
+            if (parol.contains(hit)) missed.push(parol.dataset.parol);
+          }
+          return missed;
+        }""")
+        assert missed == []
+        browser.close()

@@ -497,8 +497,9 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .map-mode .of-map:has(.of-mate[data-item="coffee"],.of-mate[data-ambient="coffee"]) .of-item[data-item="coffee"] { z-index:202; }
 
 .of-parol, .of-parol-cape, .of-scarf, .of-parol-crown, .of-parol-dialog button[hidden], #office-skin[hidden] { display:none; }
+/* Parols stack by depth like people, one step behind a person standing on the same spot. */
 .map-mode .of-parol:not([hidden]) {
-  display:grid; place-items:center; position:absolute; z-index:100;
+  display:grid; place-items:center; position:absolute; z-index:var(--depth,100);
   transform:translate(-50%,-85%); width:clamp(24px,4.5cqw,42px); aspect-ratio:1;
   padding:0; border:none; background:transparent; cursor:pointer;
   filter:drop-shadow(0 1px 2px #362e2b);
