@@ -951,3 +951,24 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
     87%, 100% { opacity: 0; transform: translate(1px,-4px); }
   }
 }
+
+[data-season="newyear"][data-season-artwork="1"] .of-scene-field {
+  --terrain: url("/static/img/seasonal/harvest-evening-field.webp");
+}
+/* Retain the stream currents without painting the daytime river over the night water. */
+[data-season="newyear"][data-season-artwork="1"] .field-flow-texture { display: none; }
+.field-firefly { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  [data-season="newyear"][data-season-artwork="1"][data-season-effects="1"] .field-firefly {
+    animation-name: field-firefly-drift;
+    animation-duration: 8s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+  @keyframes field-firefly-drift {
+    0%, 15%, 90%, 100% { opacity: 0; }
+    18% { transform: translate(0, 0); }
+    47% { opacity: .9; transform: translate(3px, -3px); }
+    88% { transform: translate(8px, -1px); }
+  }
+}
