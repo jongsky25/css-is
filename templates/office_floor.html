@@ -11,6 +11,7 @@
         data-status="{{ p.base_status }}{% if p.birthday %}{{ ' · ' if p.status }}Birthday today 🎂{% endif %}"
         aria-haspopup="dialog" aria-label="{{ p.name }}{% if p.id == me %} (you){% endif %}">
   <span class="of-seat">{{ avatar(p.kind, p.stage, size=(56 if tile else 52), mood=p.mood, preferences=dict(p.preferences, office_skin=true)) }}{% if scene == "leave" %}<i class="beach-skewer" aria-hidden="true"></i><i class="beach-hat" aria-hidden="true"></i><i class="beach-boat" aria-hidden="true"></i><i class="beach-boat beach-rim" aria-hidden="true"></i><i class="beach-paddle" aria-hidden="true"></i>{% endif %}{{ equipment(p.kind,p.stage,scene) }}<i class="of-mug" aria-hidden="true"></i>{% if scene == "cafe" %}<span class="cafe-plate" aria-hidden="true"></span><span class="cafe-cup" aria-hidden="true"></span>{% endif %}<i class="of-seat-back" aria-hidden="true"></i></span>
+  <span class="of-small-talk" aria-hidden="true">•••</span>
   <span class="of-name"><span>{{ p.name }}{% if p.id == me %} (you){% endif %}</span></span>
 </button>
 {% endmacro %}
