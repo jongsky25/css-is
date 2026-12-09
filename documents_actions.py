@@ -449,6 +449,28 @@ def _setup_gaps(conn,scope):
         GROUP BY d.type ORDER BY records DESC,d.type""",scope.params)
 
 
+_STEP_RANK={'ready':0,'attention':1,'waiting':2}
+
+
+def group_cards(cards):
+    """One card per document: its most pressing step leads, the rest follow it.
+
+    Cards arrive in page order (documents by deadline). A step the person can
+    act on leads, then one needing attention, then waiting steps. Ties go to an
+    overdue step, then the document's own workflow step over a personal
+    instruction or contribution, then the earlier deadline. The flat card list, counts and paging are
+    unchanged; this only shapes the display.
+    """
+    groups={}
+    for card in cards:groups.setdefault(card['document_id'],[]).append(card)
+    shaped=[]
+    for steps in groups.values():
+        steps=sorted(steps,key=lambda c:(_STEP_RANK[c['state']],not c['overdue'],
+                                         c['kind'] in ('Instruction','Contribution'),c['due'] or '9999-12-31'))
+        shaped.append({'lead':steps[0],'more':steps[1:]})
+    return shaped
+
+
 def page(conn,user,view='mine',*,today=None,before=0,before_due='',limit=PAGE_SIZE,step_state='all',overdue='0'):
     if view not in ('mine','division'):raise ValueError('Unknown action view.')
     if step_state not in STATES or overdue not in ('0','1'):
@@ -472,7 +494,7 @@ def page(conn,user,view='mine',*,today=None,before=0,before_due='',limit=PAGE_SI
         else:
             documents,cards,more,counts=_uncached_page(
                 conn,scope,today,before,before_due,limit,step_state,overdue=='1',view=view)
-        return {'cards':cards,'document_count':len(documents),'more':more,'has_before':bool(before),
+        return {'cards':cards,'groups':group_cards(cards),'document_count':len(documents),'more':more,'has_before':bool(before),
                 'next_before':documents[-1]['id'] if more else None,
                 'next_due':documents[-1]['sort_due'] if more else None,
                 'division_access':bool(scope.division_units),'counts':counts,

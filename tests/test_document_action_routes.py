@@ -99,3 +99,30 @@ def test_setup_gaps_reach_only_workflow_administrators(detail_record,viewer):
     # A configured policy removes the gap.
     c.execute("UPDATE document SET policy_json=? WHERE id=?",('{"closure":[]}',doc['id']));c.commit()
     assert actions.page(c,user)['setup_gaps']==[]
+
+
+def test_one_card_per_document_leads_with_the_step_to_act_on():
+    def step(doc,kind,state,due=None,overdue=False):
+        return {'document_id':doc,'kind':kind,'state':state,'due':due,'overdue':overdue}
+    cards=[step(1,'Contribution','ready','2026-10-01'),step(2,'Review','waiting'),
+           step(1,'Lead follow-up','ready','2026-10-05'),step(1,'Instruction','waiting'),
+           step(2,'Contribution','attention','2026-12-01'),step(1,'Review','ready','2026-09-01',overdue=True)]
+    groups=actions.group_cards(cards)
+    assert [g['lead']['document_id'] for g in groups]==[1,2]
+    first=groups[0]
+    assert first['lead']['kind']=='Review'
+    assert [s['kind'] for s in first['more']]==['Lead follow-up','Contribution','Instruction']
+    assert groups[1]['lead']['state']=='attention' and len(groups[1]['more'])==1
+
+
+def test_desk_shows_each_document_once_with_its_other_steps_folded(detail_record,viewer):
+    c,user,doc,url=detail_record
+    iid=c.execute("INSERT INTO document_directive(document_id,actor_id,text,created_at) VALUES (?,?,?,'2026-10-21')",(doc['id'],user['id'],'Check the annex')).lastrowid
+    c.execute('INSERT INTO document_instruction_recipient VALUES (?,?)',(iid,user['id']))
+    c.execute("INSERT INTO document_instruction_tag VALUES (?,'person',?)",(iid,user['id']));c.commit()
+    text=viewer.get('/documents/actions').text
+    assert text.count('doc-shared-card doc-action-card')==1
+    more=re.search(r'<details class="doc-card-more"><summary>\+(\d+) more steps?</summary>(.*?)</details>',text,re.S)
+    assert more and int(more.group(1))>=1
+    assert f'-instruction-{iid}"' in more.group(2) and 'Check the annex' in more.group(2)
+    assert 'shown on 1 card.' in text

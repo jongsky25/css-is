@@ -311,7 +311,7 @@ gate (`.github/workflows/release-checks.yml`, job `documents_webkit`).
 - [x] 2.1 Shared card (the full card on My desk; the Register and Inbox phone cards keep their table markup from 1.4 and share the status chip)
 - [x] 2.2 and 2.4 Phone bottom bar and labels (the For me badge reads only the step index that For me builds, so other pages never pay for a scan)
 - [x] 2.3 Record page layout (the source preview is collapsed at every width, not only on desktop; following "Source" opens it)
-- [ ] 3.1 One card per document
+- [x] 3.1 One card per document
 - [ ] 3.2 One-tap actions
 - [ ] 3.3 Merge My work
 - [ ] 3.4 Reply

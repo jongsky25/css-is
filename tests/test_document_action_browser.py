@@ -30,6 +30,9 @@ def test_action_card_opens_the_right_current_control(browser,detail_record,viewe
         if step=='contribution':
             aid=c.execute('SELECT id FROM document_assignment WHERE document_id=?',(doc['id'],)).fetchone()[0]
             selector='#document-contribution-'+str(aid)
+            # The lead's own workflow step leads the card; the personal
+            # contribution waits behind "+N more steps" on the same card.
+            card.locator('.doc-card-more summary').click()
             link=page.get_by_role('link',name='Update contribution',exact=True)
         else:
             selector='#document-action-review' if step=='stale_review' else '#document-action-attach'
@@ -65,7 +68,7 @@ def test_shared_card_body_opens_the_record_and_keeps_one_primary_action(browser,
     try:
         page.goto('http://office.test/documents/actions')
         card=page.locator('.doc-shared-card').first
-        assert card.locator('.doc-chip').count()==1 and card.locator('.doc-card-primary').count()==1
+        assert card.locator('.doc-card-meta .doc-chip').count()==1 and card.locator('.doc-card-primary').count()==1
         primary=card.locator('.doc-card-primary').bounding_box()
         assert primary['height']>=44
         # A tap on the card's plain text (not a link) opens the record.
