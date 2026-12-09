@@ -785,7 +785,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .map-mode .of-mate[data-carrying="book"] .of-equipment { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .map-mode .of-mate:is([data-carrying="cup"],[data-carrying="meal"],[data-pose="lunch"]) .of-seat::before { content:var(--held-food,"☕"); position:absolute; right:18%; bottom:15%; z-index:2; }
 .map-mode .of-mate[data-chat-facing] .av-face-front { transform:translateX(4px); }
-.map-mode .of-mate[data-speaking] .of-small-talk { right:10%; top:-3%; white-space:nowrap; border:1px solid #52654c; box-shadow:0 1px 2px #304a3440; }
+.map-mode .of-mate[data-speaking] .of-small-talk { right:auto; left:50%; top:auto; bottom:85%; translate:var(--bubble-shift,-50%) 0; white-space:nowrap; border:1px solid #52654c; box-shadow:0 1px 2px #304a3440; }
 
 .of-mate:is([data-carrying="meal"],[data-pose="lunch"]) { --held-food:"🍱"; --doing:"Lunch"; }
 
@@ -802,3 +802,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-map:has([data-using="computer-west"]) button[data-item="computer-west"]::after,
 .of-map:has([data-using="computer-east"]) button[data-item="computer-east"]::after,
 .of-map:has([data-using="computer-window"]) button[data-item="computer-window"]::after { pointer-events:none; }
+
+
+.map-mode .of-mate[data-chat-facing="across"] .of-seat { transform:skewX(-5deg); transform-origin:50% 85%; }
+.map-mode .of-mate.left[data-chat-facing="across"] .of-seat { transform:skewX(5deg); }

@@ -534,6 +534,7 @@
           el.dataset.chatFacing = here.y - there.y > Math.abs(here.x - there.x) * 1.5 ? "away" : "across";
           if (i === turn) {
             const bubble = el.querySelector(".of-small-talk");
+            bubble.style.setProperty("--bubble-shift", here.x < 14 ? "0%" : here.x > 86 ? "-100%" : "-50%");
             const line = chat.lines[beat % chat.lines.length];
             if (bubble.textContent !== line) bubble.textContent = line;
           }
@@ -903,9 +904,13 @@
   function visit(fromId,toId,icon,done) {
     const el = mate(fromId), receiver = mate(toId);
     const a = actors.get(el), b = actors.get(receiver);
-    if (!a || !b || !walks(el) || still() || !onMap(el) || a.world !== b.world || el.dataset.item || receiver.dataset.item || el.hasAttribute("data-assigned") || receiver.hasAttribute("data-assigned") || el.dataset.ambient || receiver.dataset.ambient) { done(); return; }
+    if (!a || !b || !walks(el) || still() || !onMap(el) || a.world !== b.world || el.dataset.item || receiver.dataset.item || el.hasAttribute("data-assigned") || receiver.hasAttribute("data-assigned")) { done(); return; }
     endChat(el);
     endChat(receiver);
+    for (const member of [el,receiver]) {
+      clearAmbient(member);
+      delete member.dataset.activity;
+    }
     b.socialAfter = a.socialAfter = Date.now() + 20000;
     const home = a.world.nearest(a.position);
     const target = b.world.nearest(b.position);
