@@ -488,17 +488,20 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
         browser.close()
 
 
-def test_pantry_lunch_reaches_counter_then_seat(office_server):
+def test_pantry_lunch_reaches_counter_then_seat(office_server, monkeypatch):
     from playwright.sync_api import sync_playwright, expect
 
     origin, cookies, (_, ben) = office_server
+    floor = of.floor
+    monkeypatch.setattr(of, "floor", lambda conn: [p for p in floor(conn) if p["id"] == ben])
     start = 720 + ben * 17 % 41 - 20
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
         ctx.add_cookies([cookies[1]])
         page = ctx.new_page()
-        page.clock.install(time=f"2026-12-07T{start // 60:02}:{start % 60:02}:00")
+        page.clock.install(time="2026-12-07T08:00:00")
+        page.clock.pause_at(f"2026-12-07T{start // 60:02}:{start % 60:02}:00")
         page.goto(origin + "/office")
         enter_home_scene(page)
         sprite = page.locator("#of-scene-office .of-mate.me")
