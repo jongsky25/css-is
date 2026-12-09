@@ -1,3 +1,7 @@
+## Documents item 1.2: Inbox tools — December 9, 2026
+
+Item 1.1 merged as PR #728. Branch `claude/epic-feynman-6xp4dj` does item 1.2: the Inbox shows one "Drive last checked …" status line (adding the check state when it is not idle) and a collapsed "Inbox tools" section holding the Drive-check details, "Check Drive now", intake settings, clear queue and routing keywords (administrators), learning report and daily digest. They were not moved into Settings ▸ Intake as the plan said, because that page is administrators-only and reviewers use the digest, learning report and Drive check. Queue messages and sync errors stay visible. Phone Inbox height 1,660 → 1,473 px. Next step: item 1.3 (one filter row in the Inbox).
+
 ## Documents item 1.1: "How this works" — December 9, 2026
 
 Branch `claude/epic-feynman-6xp4dj` does plan item 1.1: a shared `how_it_works` macro (`templates/documents/help.html`) holds each screen's explanatory paragraphs in one collapsed disclosure on Register, My desk, Overview, Inbox, New correspondence and the Inbox item; the Register's interactive table has its own "How this table works". Count lines, status messages, links and the "keep this page open" warning stay visible. Overview snapshot and My desk "As of" times use `humandt`. Phone page heights fell by 50–290 px against the Phase 0 pages (Inbox 1,954 → 1,660 px). Next step: item 1.2 (settings out of the Inbox).
