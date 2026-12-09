@@ -81,6 +81,13 @@ def main():
         uid = st.create_admin_user(conn, 'preview@example.invalid', hashed, salt,
                                    'admin', created_by='synthetic preview')
         st.mark_onboarded(conn, uid)
+        # The private phone preview needs several idle companions to demonstrate group conversations.
+        for number, kind in enumerate(("cat", "dog", "rabbit", "bat", "owl", "bird", "turtle", "fish", "cat", "dog"), 1):
+            guest_hash, guest_salt = auth.hash_password(secrets.token_urlsafe(32))
+            guest = st.create_admin_user(conn, f"companion{number}@example.invalid", guest_hash,
+                                         guest_salt, "viewer", created_by="synthetic preview")
+            conn.execute("UPDATE admin_user SET nickname=? WHERE id=?", (f"Companion {number}", guest))
+            st.set_user_avatar(conn, guest, kind, kind.title())
         st.get_or_create_blhsd(conn)
         conn.close()
         del password

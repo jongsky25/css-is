@@ -240,6 +240,30 @@ ITEM_LABELS.update({key: ("💻", f"Work at the {side} laptop")
                     for key, side in [("computer-middle", "middle"), ("computer-right", "right")]})
 ITEM_LABELS.update({f"computer-{side}": ("💻", f"Use the {side} workstation")
                     for side in ("west", "east", "window")})
+# Painted office stations: room, walkable approach, contact, tap center, pose and label.
+OFFICE_FURNITURE = {
+    "chair-west": ("conference", (12, 25), (14.7, 25), (14.7, 23), "chair", "Sit at the left end of the meeting table"),
+    "chair-east": ("conference", (34, 25), (31, 25), (31, 23), "chair", "Sit at the right end of the meeting table"),
+    "chair-near-left": ("conference", (20, 35), (20, 30), (20, 29), "meeting-near", "Take the left aisle seat"),
+    "chair-far-right": ("conference", (26, 13.5), (26, 19.8), (26, 17), "meeting-window", "Take the right window seat"),
+    "sofa-end": ("lounge", (7, 83), (12, 84), (12, 84), "sofa", "Read on the side sofa"),
+    "sofa-corner": ("lounge", (7, 76), (12, 77), (12, 75), "sofa", "Sit at the sofa corner"),
+    "sofa-right": ("lounge", (28, 66), (26, 72), (26, 72), "sofa", "Read on the right cushion"),
+    "pantry-seat": ("pantry", (70, 87), (74.5, 88), (74.5, 87), "chair", "Sit at the left pantry chair"),
+    "pantry-seat-right": ("pantry", (88, 87), (85, 88), (85, 87), "chair", "Sit at the right pantry chair"),
+    "bookshelf": ("conference", (9, 28), (8, 28), (5.6, 27), "browse", "Browse the bookshelf"),
+    "lunch": ("pantry", (71.5, 74), (74.5, 74), (76, 72), "lunch", "Pick up lunch at the counter"),
+    "tv": ("desks", (72, 34), (72, 34), (71, 17), "watch", "Watch TV"),
+    "tv-right": ("desks", (81, 34), (81, 34), (77, 17), "watch", "Watch TV from the right"),
+}
+for side, x in (("west", 25.7), ("inner", 35), ("east", 64.9), ("window", 74.3)):
+    OFFICE_FURNITURE[f"desk-seat-{side}"] = (
+        "desks", (x, 36), (x, 41), (x, 39.5), "chair", f"Sit at the {side} window-facing desk row"
+    )
+for key, (room, approach, contact, center, pose, label) in OFFICE_FURNITURE.items():
+    ITEMS["office"][key] = (room, *approach)
+    ITEM_LABELS[key] = ("", label)
+
 # The waiting place and the exit are separate from the dispenser and each other.
 COFFEE_SPACES = {
     "office": ((69, 80), (92, 88)),

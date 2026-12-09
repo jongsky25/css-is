@@ -488,6 +488,57 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
         browser.close()
 
 
+def test_pantry_lunch_reaches_counter_then_seat(office_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies, (_, ben) = office_server
+    floor = of.floor
+    monkeypatch.setattr(of, "floor", lambda conn: [p for p in floor(conn) if p["id"] == ben])
+    start = 720 + ben * 17 % 41 - 20
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        page.clock.install(time="2026-12-07T08:00:00")
+        page.clock.pause_at(f"2026-12-07T{start // 60:02}:{start % 60:02}:00")
+        page.goto(origin + "/office")
+        enter_home_scene(page)
+        sprite = page.locator("#of-scene-office .of-mate.me")
+        page.clock.run_for(4500)
+        expect(sprite).to_have_attribute("data-using", "lunch")
+        page.clock.run_for(6500)
+        expect(sprite).to_have_attribute("data-using", re.compile("^pantry-seat"))
+        expect(sprite).to_have_attribute("data-carrying", "meal")
+        browser.close()
+
+
+def test_office_furniture_phone_taps(office_server):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies, _ = office_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                  has_touch=True, reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page.goto(origin + "/office")
+        page.locator('#of-destinations [data-scene="office"]').tap()
+        panel = page.locator("#of-scene-office")
+        sprite = panel.locator(".of-mate.me")
+        for item in ("chair", "chair-window", "chair-west", "chair-east", "chair-near-left",
+                     "chair-far-right", "desk-seat-west", "bookshelf", "sofa", "sofa-right",
+                     "sofa-end", "sofa-corner", "lunch", "pantry-seat", "pantry-seat-right", "tv", "tv-right"):
+            panel.locator(f'button.of-item[data-item="{item}"]').tap(timeout=4500)
+            expect(sprite).to_have_attribute("data-using", item)
+            time.sleep(.27)  # Independent taps must clear the movement throttle.
+        expect(sprite).to_have_attribute("data-pose", "watch")
+        expect(panel.locator(".of-tv-control")).to_be_visible()
+        browser.close()
+
+
 def test_bat_works_at_the_keyboard_and_drinks_at_the_machine(office_server, monkeypatch):
     from pathlib import Path
     from playwright.sync_api import sync_playwright, expect
@@ -1200,7 +1251,7 @@ def test_santas_night_flight_at_phone_zoom(office_server, tmp_path):
 @pytest.mark.parametrize(("setting", "scene"), [
     ("office", "office"), ("wfh", "cafe"), ("field", "field"), ("leave", "leave"),
 ])
-def test_offline_roster_mingles_without_live_messages(office_server, monkeypatch, setting, scene):
+def test_offline_roster_mingles_without_live_messages(office_server, monkeypatch, setting, scene, tmp_path):
     from playwright.sync_api import sync_playwright
     import storage as st
 
@@ -1209,7 +1260,7 @@ def test_offline_roster_mingles_without_live_messages(office_server, monkeypatch
     ids = range(100, 120)
     def roster(conn):
         base = floor(conn)[0]
-        return [dict(base, id=i) for i in ids]
+        return [dict(base, id=i, kind=("cat", "rabbit", "dog", "bat")[i % 4]) for i in ids]
 
     monkeypatch.setattr(of, "floor", roster)
     monkeypatch.setattr(st, "colleague_status_for", lambda *args: dict.fromkeys(ids, setting))
@@ -1222,6 +1273,8 @@ def test_offline_roster_mingles_without_live_messages(office_server, monkeypatch
         page.goto(origin + "/office")
         page.locator(f'#of-destinations [data-scene="{scene}"]').click()
         panel = page.locator(f"#of-scene-{scene}")
+        if scene == "office":
+            page.locator('[data-scale="fit"]').click()
         panel.evaluate("""el => {
             window.speakers = new Set();
             new MutationObserver(records => {
@@ -1231,9 +1284,15 @@ def test_offline_roster_mingles_without_live_messages(office_server, monkeypatch
         }""")
         for _ in range(12):
             page.clock.run_for(10000)
-            if page.evaluate("speakers.size >= 2"):
+            if page.evaluate("speakers.size >= 2") and (
+                scene != "office" or panel.locator('[data-chat-facing]').count() >= 3
+            ):
                 break
         assert page.evaluate("speakers.size >= 2")
+        if scene == "office":
+            assert panel.locator('[data-chat-facing]').count() >= 3
+            assert panel.locator('[data-speaking] .of-small-talk').first.inner_text() != "•••"
+            panel.locator(".of-map").screenshot(path=tmp_path / "office-conversation.png")
         assert panel.locator('.of-mate[data-state="offline"]').count() == len(ids)
         assert panel.locator(".of-bubble").count() == 0
         browser.close()

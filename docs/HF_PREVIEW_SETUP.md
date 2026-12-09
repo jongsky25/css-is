@@ -81,7 +81,7 @@ into an account allowed to access the private Space. Its intended hub URL is
 `https://huggingface.co/spaces/equityinhealth/office-connect-preview`.
 
 App username: **preview@example.invalid**. Use the password stored in the preview
-Space secret. All records are synthetic; initially it contains only that admin and
+Space secret. All records are synthetic; it starts with that admin, ten synthetic office companions and
 the standard organization structure. Create fake activities/requests for review.
 Everything resets on process restart, including sessions. There is no persistent
 disk/bucket or production database. This is a review environment, not a backup.

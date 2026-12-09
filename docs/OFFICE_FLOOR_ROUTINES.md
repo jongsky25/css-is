@@ -7,12 +7,21 @@ work at computers, stroll and take breaks. Field companions visit the survey
 station, café companions use laptops and booths, and beach companions visit the
 lookout and take longer pauses between walks.
 
-Nearby companions can reserve a free neighboring spot for a conversation.
-They face one another and alternate a wordless indicator for 10–25 seconds.
-Both wait at least two and a half minutes before another ambient conversation.
-At most four companions start autonomous walks at once, with fewer in small
-scenes. Ambient conversations and movement stay local to each open page.
-Presence, chat messages and notifications reflect real connections and actions.
+Idle companions gather on nearby open tiles for a 24-second conversation.
+They aim for three participants, welcome up to five when space permits, and
+can chat as a pair. Companions in place can join without walking. Listeners
+turn toward the speaker as short ambient phrases pass around the group.
+A 35-second cooldown leaves time for other activities. At most four companions
+start autonomous walks at once, with fewer in small scenes. The routines,
+phrases and gestures stay local to each open page. Reduced motion uses a
+static speaker. Real chat, notifications and presence use the live connection.
+
+In the office, companions can use the meeting and desk chairs, read on individual
+sofa cushions, browse the shelf, watch the wall TV or sit at the pantry table.
+Coffee breaks also occur outside scheduled windows. At lunch an ambient visitor
+picks up food at the counter and looks for a free pantry seat. Shelf browsers
+look for an open sofa cushion. Tapping the calendar control on the TV opens the
+office calendar.
 
 Manual moves take precedence for ten minutes and claimed furniture stays reserved.
 Hidden pages and list view pause the routine scheduler. Reduced motion uses
