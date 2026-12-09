@@ -1338,3 +1338,28 @@ def test_offline_roster_mingles_without_live_messages(office_server, monkeypatch
         assert panel.locator('.of-mate[data-state="offline"]').count() == len(ids)
         assert panel.locator(".of-bubble").count() == 0
         browser.close()
+
+
+def test_someone_in_the_beach_chair_can_still_be_tapped(office_server):
+    """The beach chair is drawn in front of its occupant; a tap must still reach them."""
+    from playwright.sync_api import sync_playwright
+    origin, cookies, (ana, ben) = office_server
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}); ctx.add_cookies([cookies[1]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page(); page.goto(origin + "/office")
+        page.click('#of-destinations [data-scene="leave"]')
+        # Seat Ana in the chair, as the idle routine does at random.
+        reaches = page.evaluate("""ana => {
+          const chair = document.querySelector('.of-scene-leave .of-item[data-item="chair"]');
+          const mate = document.querySelector(`.of-scene-leave .of-mate[data-id="${ana}"]`);
+          mate.dataset.ambient = 'chair'; mate.dataset.using = 'chair'; mate.dataset.pose = 'lookout';
+          mate.style.setProperty('--x', chair.dataset.x + '%'); mate.style.setProperty('--y', chair.dataset.y + '%');
+          mate.style.setProperty('--depth', String(Math.round(Number(chair.dataset.y))));
+          mate.scrollIntoView({block:'center', inline:'center'});
+          const box = mate.getBoundingClientRect();
+          return mate.contains(document.elementFromPoint(box.left + box.width/2, box.top + box.height/2));
+        }""", ana)
+        assert reaches
+        browser.close()
