@@ -1,3 +1,7 @@
+## Documents item 1.5: quieter Overview — December 9, 2026
+
+Item 1.4 merged as PR #731. Branch `claude/epic-feynman-6xp4dj` does item 1.5: the workflow chart and count table list only stages with records, and the zero-count stages are named under "Show all states (N with no records)". Each count table sits in a "Count table" disclosure that is open in the HTML and is closed by `document-dashboard.js` only after that panel's chart renders, so without JavaScript or when charts fail the tables stay open (the always-available-table rule). Minimum chart height 260 → 160 px. Exports and the JSON data are unchanged. Two browser tests were updated for the intended change: the draft bar is found by label, and two tests open "Count table" before using the table. Phone Overview 3,523 → 2,102 px. Next step: item 1.6 (setup gaps to administrators only).
+
 ## Documents item 1.4: phone cards — December 9, 2026
 
 Item 1.3 merged as PR #730. Branch `claude/epic-feynman-6xp4dj` does item 1.4: below 600 px the standard Register and Inbox tables (`.doc-cards`) show each row as a card, with labels from `data-label`, the Register subject first and the number small. Explicit table roles keep the semantics that `display:block` would drop; the header row is visually hidden. The interactive Tabulator grid, opened on demand, is unchanged. Computers keep the tables. Phone Register 2,287 → 2,659 px for 8 records (labelled fields replace a squeezed table whose columns were cut off); Inbox 1,384 → 1,449 px. Next step: item 1.5 (quieter Overview).
