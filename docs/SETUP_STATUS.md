@@ -1,3 +1,7 @@
+## Documents simplicity assessment — December 9, 2026
+
+Branch `claude/exciting-heisenberg-io825r` adds `docs/DOCUMENTS_SIMPLIFICATION_PLAN.md`: a phone/desktop screenshot audit of every Documents screen (isolated test database, synthetic records), process-flow and visual findings, and a six-phase plan (0 fixes, 1 tidy, 2 cards and bottom bar, 3 one-tap actions and Reply, 4 two-step registration, 5 measure). It also adds `tests/ux_capture_documents.py` (opt-in screenshot audit, not collected by normal runs) and an implementation guide with files, tests, model/effort and a progress checklist per item. No application code changed. Next step: a new session takes item 0.1 from that checklist on its own branch from `main` (the plan must be on `main`, or the session must start from this branch).
+
 ## Natural companion routines
 
 Branch `feature/natural-office-routines` adds local visual routines for online and offline companions in all four settings. Phone-width Chromium checks exercise wordless conversations in populated scenes. Next step is phone review of the activity mix and pacing.
