@@ -303,7 +303,7 @@ gate (`.github/workflows/release-checks.yml`, job `documents_webkit`).
 - [x] 0.3 Inbox action bar overlap
 - [x] 0.4 Readable dates and states
 - [x] 1.1 Help behind "How this works"
-- [ ] 1.2 Settings out of Inbox
+- [x] 1.2 Settings out of Inbox (as a collapsed "Inbox tools" section: Settings ▸ Intake is administrators-only, but reviewers use the digest, learning report and Drive check)
 - [ ] 1.3 One filter row in Inbox
 - [ ] 1.4 Cards on phones
 - [ ] 1.5 Quieter Overview
