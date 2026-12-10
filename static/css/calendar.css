@@ -805,8 +805,8 @@ div.cal-doc-advisory { margin:0 0 1rem; }
   .cal-nav a { flex:0 0 auto; min-height:2.75rem; min-width:2.75rem; white-space:nowrap; }
   .cal-hop-i { display:inline; font-size:1.35rem; line-height:1; }
   .cal-hop-t { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-  .cal-range { order:2; flex:1 1 0; font-size:.82rem; line-height:1.25; }
-  .cal-fdrop, .cal-fdrop[open] { order:3; flex:0 0 auto; }
+  .cal-fdrop, .cal-fdrop[open] { order:2; flex:0 0 auto; margin-left:auto; }
+  .cal-range { order:3; flex:1 0 100%; font-size:.82rem; line-height:1.25; }   /* its own line: beside the arrows it was squeezed to a letter-wide column */
   .cal-fdrop > summary { min-height:2.75rem; }
   .cal-fpanel { position:absolute; left:0; right:0; width:auto; margin-top:.3rem; box-shadow:var(--shadow-md, 0 6px 18px rgba(20,30,50,.15)); }
   .cal-q { order:4; flex:1 1 9rem; min-height:2.75rem; }
