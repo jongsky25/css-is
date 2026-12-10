@@ -58,3 +58,19 @@ def test_workspace_resizes_and_notice_requires_review(calendar_page, viewer, wid
             page.locator('[data-notice-send]').click()
         assert len(sent) == 1 and 'agenda=Updated+agenda' in sent[0]
     assert not writes(state)
+
+
+@pytest.mark.parametrize('width,theme', [(390, 'light'), (390, 'dark'), (1280, 'contrast')])
+def test_status_row_offers_only_other_statuses(calendar_page, viewer, width, theme):
+    page, state, c, context = calendar_page
+    eid = create(viewer, title='Alignment meeting', kind='meeting', start_time='09:30')
+    page.set_viewport_size({'width': width, 'height': 900})
+    page.goto('/calendar')
+    page.evaluate('(theme) => localStorage.setItem("theme", theme)', theme)
+    page.goto(f'/calendar/entries/{eid}')
+    row = page.locator('.cal-quick-status')
+    # A confirmed item is not offered "confirmed" again.
+    expect(row.locator('button')).to_have_text(['Mark tentative', 'Postpone'])
+    expect(row.locator('.cal-people-link')).to_be_visible()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert not writes(state)
