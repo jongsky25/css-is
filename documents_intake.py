@@ -592,8 +592,7 @@ def register(conn,user,item_id,revision,fields,attachments=(),adapter=None):
         doc=d.register_in_transaction(conn,user,{**values,'drive_url':'' if body_only else f"https://drive.google.com/file/d/{items[0]['file_id']}/view",
                                                 'channel':'gmail' if prior['email_id'] else 'office_drive',
                                                 'evidence':'Gmail message '+prior['email']['message_id'] if prior['email_id'] else ''},suppress_assignments=True,defer_rules=values['direction']=='IN')
-        conn.execute("UPDATE document SET verification='verified',instruction_state=? WHERE id=?",
-                     ('pending' if doc['direction']=='IN' else 'not_required',doc['id']))
+        doc=d.receive(conn,user,doc)
         for index,item in enumerate(items):
             if body_only:
                 conn.execute('''UPDATE document_intake SET state='registered',document_id=?,draft_json=?,

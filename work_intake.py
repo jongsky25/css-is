@@ -76,6 +76,7 @@ def register_in_transaction(conn,user,fields):
     # Suppress automatic preliminary assignments in this guided flow: reference
     # records need none, and shared work owns its explicit proposed contributions.
     doc=docs.register_in_transaction(conn,user,fields,suppress_assignments=True)
+    doc=docs.receive(conn,user,doc)
     case=None
     if mode=='new':
         case=work.create_in_transaction(conn,user,{'title':fields.get('work_title') or doc['subject'],
