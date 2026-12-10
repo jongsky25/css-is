@@ -39,20 +39,17 @@ const root=path.resolve(__dirname,'../..');
    await page.locator('[name=type]').fill('Memorandum');
   }
   assert.equal(await page.getByRole('button',{name:'Use this suggestion',exact:true}).count(),0);
-  await page.locator('#intake-approve').click();
   assert(await page.locator('#intake-work').isVisible());
   await page.locator('[name=confirmed]').check();
-  assert(await page.locator('#intake-register').isVisible());
   await page.locator('[name=subject]').fill('Manually corrected subject');
-  assert(await page.locator('#intake-work').isHidden());
-  await page.locator('#intake-approve').click();
-  assert(await page.locator('#intake-register').isVisible());
+  assert(!(await page.locator('[name=confirmed]').isChecked()));
+  await page.locator('[name=confirmed]').check();
   if(process.env.PDF_TEST_FILE){
    await page.locator('#intake-pdf').setInputFiles({name:'replacement.pdf',mimeType:'application/pdf',buffer:fs.readFileSync(process.env.PDF_TEST_FILE)});
    await page.waitForFunction(()=>document.querySelector('[name=document_date]').value==='2026-10-14',{},{timeout:60000});
    await page.waitForFunction(()=>document.getElementById('intake-form').dataset.pageBusy==='false');
    assert.equal(await page.locator('[name=subject]').inputValue(),'Manually corrected subject');
-   assert(await page.locator('#intake-register').isHidden());
+   assert(!(await page.locator('[name=confirmed]').isChecked()));
   }
   const reconcile = async texts => page.evaluate(async texts => {
    const form=document.getElementById('intake-form');
@@ -83,6 +80,6 @@ const root=path.resolve(__dirname,'../..');
    assert((await page.locator('[name=subject]').locator('..').textContent()).includes('DTRAK subject box read'));
   }
   assert.deepEqual(errors,[]);
-  console.log('Automatic reading, visible dates, inline fields, approval invalidation and preserved edits passed.');
+  console.log('Automatic reading, visible dates, inline fields, confirmation reset and preserved edits passed.');
  }finally{await browser?.close();server.kill('SIGTERM');}
 })().catch(e=>{console.error(e);process.exitCode=1;});

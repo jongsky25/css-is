@@ -11,6 +11,8 @@ def test_add_request_is_progressive_and_preserves_entered_values(registration_pa
     page, state, conn = registration_page
     page.set_viewport_size({'width': 390, 'height': 844})
     assert page.locator('[data-request]:visible').count() == 0
+    assert not page.locator('#intake-understanding-options').evaluate('element => element.open')
+    page.locator('#intake-understanding-options > summary').click()
     page.locator('#document-understanding').screenshot(path='/tmp/request-entry-empty-phone.png')
     before = page.locator('#intake-form').evaluate('form => Object.fromEntries(new FormData(form))')
     add = page.get_by_role('button', name='Add request', exact=True)
@@ -36,6 +38,7 @@ def test_add_request_is_progressive_and_preserves_entered_values(registration_pa
 def test_suggestion_reveals_empty_slot_without_overwriting_partial_entry(registration_page):
     import documents_understanding
     page, state, conn = registration_page
+    page.locator('#intake-understanding-options > summary').click()
     page.get_by_role('button', name='Add request', exact=True).click()
     page.locator('[name=need_0_output]').fill('Partially entered output')
     data = documents_understanding.suggest(['Please submit comments on health financing.'])

@@ -62,7 +62,6 @@ def registration_page(browser, app_mod, viewer):
     assert not page.locator('#intake-source-options').evaluate('(element) => element.open')
     page.locator('[name=subject]').fill('Browser retry correspondence')
     page.locator('[name=type]').fill('memorandum')
-    page.locator('#intake-approve').click()
     page.locator('[name=confirmed]').check()
     yield page, state, conn
     context.close()
@@ -123,7 +122,6 @@ def test_definite_validation_error_preserves_fields_and_allows_correction(regist
     assert page.locator('[name=subject]').is_enabled()
     assert page.locator('[name=subject]').input_value() == 'Browser retry correspondence'
     page.locator('[name=type]').fill('letter')
-    page.locator('#intake-approve').click()
     page.locator('[name=confirmed]').check()
     submit(page)
     page.wait_for_url(re.compile(r'/documents/\d+$'))
@@ -163,7 +161,6 @@ def test_understanding_review_confirmation_persistence_and_safe_text(registratio
     page.locator('[name=need_0_output]').fill('Final comments matrix')
     assert not page.locator('[name=need_0_confirmed]').is_checked()
     page.locator('[name=need_0_confirmed]').check()
-    page.locator('#intake-approve').click()
     page.locator('[name=confirmed]').check()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     page.locator('#document-understanding').screenshot(path='/tmp/document-understanding-phone.png')
@@ -181,6 +178,7 @@ def test_understanding_review_confirmation_persistence_and_safe_text(registratio
 
 def test_understanding_source_change_preserves_corrections_but_requires_review(registration_page):
     page, _, _ = registration_page
+    page.locator('#intake-understanding-options > summary').click()
     page.get_by_role('button',name='Add request',exact=True).click()
     page.locator('[name=need_0_action]').fill('Manually corrected request')
     page.locator('[name=need_0_confirmed]').check()
@@ -196,6 +194,7 @@ def test_structured_request_suggestion_reviews_and_saves_deadline(registration_p
     page, _, conn=registration_page
     data=documents_understanding.suggest(['Regional offices are requested to submit the comments matrix via email to reports@example.test by 20 November 2026.'])
     page.evaluate("data => document.getElementById('intake-form').dispatchEvent(new CustomEvent('document-understanding-result', {detail:data}))",data)
+    assert page.locator('#intake-understanding-options').evaluate('element => element.open')
     assert 'Deadline: 2026-11-20' in page.locator('#understanding-suggestions').inner_text()
     assert 'Evidence: by 20 November 2026' in page.locator('#understanding-suggestions').inner_text()
     page.get_by_role('button',name='Use this request for review',exact=True).click()
@@ -204,7 +203,6 @@ def test_structured_request_suggestion_reviews_and_saves_deadline(registration_p
     assert page.locator('[name=need_0_deadline]').input_value()=='2026-11-20'
     assert not page.locator('[name=need_0_confirmed]').is_checked()
     page.locator('[name=need_0_confirmed]').check()
-    page.locator('#intake-approve').click()
     page.locator('[name=confirmed]').check()
     submit(page)
     page.wait_for_url(re.compile(r'/documents/\d+$'))
@@ -219,8 +217,6 @@ def test_direction_change_requires_review_without_losing_entries(registration_pa
     page, state, conn = registration_page
     page.set_viewport_size({'width': 390, 'height': 844})
     page.locator('[name=direction]').select_option('OUT')
-    assert page.locator('#intake-work').is_hidden()
-    assert page.locator('#intake-register').is_hidden()
     assert not page.locator('[name=confirmed]').is_checked()
     assert page.locator('[name=subject]').input_value() == 'Browser retry correspondence'
     assert not state['posts']
@@ -228,7 +224,6 @@ def test_direction_change_requires_review_without_losing_entries(registration_pa
     assert page.locator('#intake-pdf').is_visible()
     page.locator('#intake-source-options > summary').click()
     assert page.locator('[name=subject]').input_value() == 'Browser retry correspondence'
-    page.locator('#intake-approve').click()
     page.locator('[name=confirmed]').check()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     submit(page)
@@ -311,7 +306,6 @@ def test_reply_from_an_incoming_record_registers_a_linked_outgoing_draft(registr
     assert page.locator('[name=subject]').input_value() == 'Re: Request for data'
     assert 'Replying to' in page.locator('.doc-reply-note').inner_text()
     page.locator('[name=type]').fill('letter')
-    page.locator('#intake-approve').click()
     page.locator('[name=confirmed]').check()
     submit(page)
     page.wait_for_url(re.compile(r'/documents/\d+$'))

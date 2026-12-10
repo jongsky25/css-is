@@ -1,11 +1,11 @@
 {% extends "documents/base.html" %}{% from 'documents/forms.html' import field,text,receipt_channel with context %}{% from 'documents/help.html' import how_it_works %}
 {% block documents_content %}<h2>New document</h2><p>Receive incoming correspondence or prepare an outgoing document.</p>
-{% call how_it_works() %}<p>Choose what the correspondence is for, check its details, then register it. Permanent incoming/outgoing numbers are assigned only when registration succeeds. You can enter everything manually without a scan.</p><p>Incoming records something received by the office. Outgoing draft prepares correspondence for the existing review and release process.</p><p>Select a PDF to read its first page automatically. If it is a DTRAK routing slip, we also check the next page for the document date. The file is read temporarily and is not saved.</p>{% endcall %}
+{% call how_it_works() %}<p>Enter what it is, check the details, then register it. References, requests and focus area are optional and can be added on the record afterwards. Permanent incoming/outgoing numbers are assigned only when registration succeeds. You can enter everything manually without a scan.</p><p>Incoming records something received by the office. Outgoing draft prepares correspondence for the existing review and release process.</p><p>Select a PDF to read its first page automatically. If it is a DTRAK routing slip, we also check the next page for the document date. The file is read temporarily and is not saved.</p>{% endcall %}
 {% if enabled %}<form method="post" action="/documents/new" class="doc-card" id="intake-form" data-ux-ignore data-telemetry-ignore><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="intake" value="guided"><input type="hidden" name="submission_id" value="{{ submission_id }}">
-<h3>1. What are you registering?</h3>
+<h3>1. What is it?</h3>
 {% if reply_doc %}<p class="doc-reply-note">Replying to <a href="/documents/{{ reply_doc.id }}">{{ reply_doc.number }} · {{ reply_doc.subject }}</a>. Saving links this draft to it as a reply.</p><input type="hidden" name="reply_to" value="{{ reply_doc.id }}">{% endif %}
 <label>Direction<select name="direction">{% for value,label in [('IN','Incoming'),('OUT','Outgoing draft')] %}<option value="{{ value }}" {% if value==values.get('direction','IN') %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-<p>Enter the details below, or read a source to help fill them.</p>
+<p>Enter the details below, or read a source to fill them.</p>
 <details id="intake-source-options" class="doc-card"{% if preview %} open{% endif %}><summary>Read a PDF or link (optional)</summary>
 {% if preview %}<details open class="doc-card"><summary>Suggestions from the linked document</summary><p>Compare these with the scan before entering or changing the details below.</p><dl>{% for key,value in preview.suggestions.items() if value %}<dt>{{ key|replace('_',' ') }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>{% for excerpt in preview.excerpts %}<blockquote>{{ excerpt }}</blockquote>{% endfor %}{% for warning in preview.warnings %}<p>{{ warning }}</p>{% endfor %}</details>{% endif %}
 <label>PDF file<input type="file" id="intake-pdf" accept="application/pdf,.pdf"></label>
@@ -30,17 +30,22 @@
 <p id="intake-read-status" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></p>
 <details id="intake-suggestions" aria-label="Reading notes" hidden></details>
 <noscript>PDF reading requires JavaScript. You can enter all correspondence details manually below.</noscript></details>
-<section id="intake-details"><h3>2. Enter or review the details</h3><p>Enter the details manually or check fields filled from a source. Approve these details when ready.</p>
-{{ field('drive_url','Attach an existing Drive reference link (optional; saved on registration)',type='url',value=values.get('drive_url',''),required=false) }}
-
+<section id="intake-details">
 {{ text('subject','Subject',values.get('subject','')) }}{{ field('type','Document type',value=values.get('type','')) }}{{ field('sender','Sender / originating office',value=values.get('sender',''),required=false) }}
+{{ field('document_date','Document date','date',values.get('document_date',''),false) }}{{ field('received_at','Received at (Manila)','datetime-local',values.get('received_at',''),false) }}
+{% set ns=namespace(more=values.get('priority','normal')!='normal',needs=false) %}{% for key in ['drive_url','unit_id','due_date','references','channel','evidence'] %}{% if values.get(key) %}{% set ns.more=true %}{% endif %}{% endfor %}{% for key in ['needs_status','focus_primary','focus_secondary','focus_evidence','need_0_action','need_1_action','need_2_action','need_3_action','need_4_action'] %}{% if values.get(key) %}{% set ns.needs=true %}{% endif %}{% endfor %}
+<details id="intake-more" class="doc-card intake-optional"{% if ns.more %} open{% endif %}><summary>More details (optional)</summary>
+{{ field('drive_url','Existing Drive reference link','url',values.get('drive_url',''),false) }}
 <label>Concerned unit<select name="unit_id"><option value="">Not yet determined</option>{% for unit in units %}<option value="{{ unit.id }}" {% if unit.id==(values.get('unit_id',0)|int) %}selected{% endif %}>{{ unit.name }}</option>{% endfor %}</select></label>
-{{ field('document_date','Document date','date',values.get('document_date',''),false) }}{{ field('received_at','Received at (Manila)','datetime-local',values.get('received_at',''),false) }}{{ field('due_date','Explicit deadline stated in the source','date',values.get('due_date',''),false) }}
+{{ field('due_date','Explicit deadline stated in the source','date',values.get('due_date',''),false) }}
 <label>Priority<select name="priority">{% for value,label in [('normal','Normal'),('urgent','Urgent')] %}<option value="{{ value }}" {% if value==values.get('priority','normal') %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
 {{ text('references','DTRAK and other references (one per line)',values.get('references',''),false) }}{{ receipt_channel(values.get('channel','')) }}{{ text('evidence','Receipt evidence / note',values.get('evidence',''),false) }}
+</details>
+<details id="intake-understanding-options" class="doc-card intake-optional"{% if ns.needs %} open{% endif %}><summary>Requests and focus area (optional)</summary><p>Add them now, or later from the record's <strong>Add details</strong>.</p>
 {% include 'documents/understanding_form.html' %}
-<button type="button" id="intake-approve">Approve details</button><p id="intake-approval" role="status">Details need your review.</p></section>
-<section id="intake-work"><h3>3. Choose the work</h3>
+</details>
+</section>
+<section id="intake-work"><h3>2. Shared work</h3>
 <label>Office scenario<select name="scenario" id="intake-scenario">{% for key,scenario in scenarios.items() %}<option value="{{ key }}" {% if not work_enabled and key!='reference' %}disabled{% endif %} {% if key==values.get('scenario','reference') %}selected{% endif %}>{{ scenario.label }}</option>{% endfor %}</select></label>
 <label>Where does it belong?<select name="work_mode" id="intake-mode"><option value="reference" {% if values.get('work_mode','reference')=='reference' %}selected{% endif %}>Reference only — no work item or assignment</option>{% if work_enabled %}<option value="new" {% if values.get('work_mode')=='new' %}selected{% endif %}>Start new shared work</option><option value="existing" {% if values.get('work_mode')=='existing' %}selected{% endif %}>Link existing shared work</option>{% endif %}</select></label>
 {% if not work_enabled %}<p>Shared work is not enabled. Reference-only registration remains available.</p>{% endif %}
@@ -49,7 +54,7 @@
 <label>Suggested lead<select name="proposed_lead_id"><option value="">Officer to decide</option>{% for person in people %}<option value="{{ person.id }}" {% if person.id==(values.get('proposed_lead_id',0)|int) %}selected{% endif %}>{{ person.username }}</option>{% endfor %}</select></label>
 <label><input type="checkbox" name="propose_steps" value="yes" {% if values.get('propose_steps')=='yes' %}checked{% endif %}> Propose the scenario's contribution steps shown above</label><p>Proposals have no confirmed owner or deadline. An officer must confirm assignments. No approval, signature, booking, or travel claim is created.</p></fieldset>
 <fieldset id="intake-existing"><legend>Existing shared work</legend><label>Work item<select name="case_selection"><option value="">Choose a permitted work item</option>{% for case in cases %}{% set selection=case.id|string ~ ':' ~ case.revision|string %}<option value="{{ selection }}" {% if selection==values.get('case_selection') %}selected{% endif %}>{{ case.title }}</option>{% endfor %}</select></label><p>Shows up to 25 recent permitted items. For older work, open that work item and choose “Register new correspondence.” Its creator, lead, and assigned contributors must already be permitted to read the new record. If access needs setup, register it as reference-only first, arrange access, then link it.</p></fieldset>{% endif %}
-</section><section id="intake-register"><h3>4. Confirm and register</h3><label><input type="checkbox" name="confirmed" value="yes" required> I checked the source, entered fields, work destination, and any proposed steps.</label><p>Incoming documents go to the Director for instructions, as Inbox documents do. Shared work you choose for them starts when the Director instructs. Scenario suggestions do not authorize release or signing. Existing document policies and permanent numbering still apply.</p><button type="submit">Register correspondence</button></section>
+</section><section id="intake-register"><h3>3. Register</h3><label><input type="checkbox" name="confirmed" value="yes" required> I checked the source and the details above.</label><p>Incoming documents go to the Director for instructions, as Inbox documents do. Shared work you choose for them starts when the Director instructs. Scenario suggestions do not authorize release or signing. Existing document policies and permanent numbering still apply.</p><button type="submit">Register correspondence</button></section>
 <section id="registration-feedback" hidden aria-label="Registration result">
 <p id="registration-status" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></p>
 <a id="registration-result" hidden>Open saved record</a>
@@ -58,6 +63,6 @@
 <p>Keep this page open until the result is confirmed. If the connection drops, entered values stay on this page and retries use the same submission. No file or form draft is stored in your browser.</p>
 <a href="/documents?queue=mine">Check my document register</a>
 </section></form>
-<script src="/static/js/work-intake.js?v=10.09" defer></script>
+<script src="/static/js/work-intake.js?v=10.10" defer></script>
 <script src="/static/js/document-registration.js" defer></script>
 <script type="module" src="/static/js/pdf-page-intake.mjs"></script>{% endif %}{% endblock %}
