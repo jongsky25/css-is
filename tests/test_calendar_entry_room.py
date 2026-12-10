@@ -252,3 +252,10 @@ def test_the_item_page_switches_status_without_the_edit_form(manager, conn):
 def test_the_edit_form_has_the_people_anchor(manager, conn):
     eid = entry_id(post(manager, "/calendar/new", day(conn)))
     assert 'id="people"' in manager.get(f"/calendar/entries/{eid}/edit").text
+
+
+def test_the_status_row_leaves_out_the_current_status(manager, conn):
+    eid = entry_id(post(manager, "/calendar/new", day(conn), status="tentative"))
+    page = manager.get(f"/calendar/entries/{eid}").text
+    row = page[page.index('class="cal-quick-status"'):page.index("</form>", page.index('class="cal-quick-status"'))]
+    assert 'value="tentative"' not in row and 'value="confirmed"' in row and 'value="postponed"' in row
