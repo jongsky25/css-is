@@ -297,3 +297,24 @@ def test_manual_registration_without_scripts_needs_no_source(browser, app_mod, v
         thread.join(timeout=5)
         server.server_close()
         conn.close()
+
+
+def test_reply_from_an_incoming_record_registers_a_linked_outgoing_draft(registration_page):
+    import documents as d
+    page, state, conn = registration_page
+    user = st.get_admin_user(conn, 'viewer@test.local')
+    incoming = d.register(conn, user, {'subject': 'Request for data', 'type': 'letter', 'direction': 'IN'})
+    page.goto(f"http://office.test/documents/{incoming['id']}")
+    page.get_by_role('link', name='Reply', exact=True).click()
+    page.wait_for_url(re.compile(r'/documents/new\?reply_to=\d+$'))
+    assert page.locator('[name=direction]').input_value() == 'OUT'
+    assert page.locator('[name=subject]').input_value() == 'Re: Request for data'
+    assert 'Replying to' in page.locator('.doc-reply-note').inner_text()
+    page.locator('[name=type]').fill('letter')
+    page.locator('#intake-approve').click()
+    page.locator('[name=confirmed]').check()
+    submit(page)
+    page.wait_for_url(re.compile(r'/documents/\d+$'))
+    reply = int(page.url.rsplit('/', 1)[1])
+    assert conn.execute('SELECT direction FROM document WHERE id=?', (reply,)).fetchone()[0] == 'OUT'
+    assert conn.execute('SELECT kind FROM document_relation WHERE source_id=? AND target_id=?', (reply, incoming['id'])).fetchone()[0] == 'reply'
