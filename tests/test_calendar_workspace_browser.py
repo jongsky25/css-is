@@ -131,3 +131,37 @@ def test_the_phone_toolbar_is_three_thumb_sized_rows(calendar_page):
     page.locator('.cal-fdrop > summary').click()
     panel = page.locator('.cal-fpanel').bounding_box()
     assert panel['x'] >= 0 and panel['x'] + panel['width'] <= 390
+
+
+def test_adding_on_a_phone_starts_with_the_short_sheet_and_warns_of_a_clash(calendar_page, viewer):
+    page, state, c, context = calendar_page
+    me = uid(c, 'viewer@test.local')
+    create(viewer, title='CALEP Standing meeting', start_date='2026-10-20', start_time='09:00', end_time='10:00', people=[str(me)])
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.goto('/calendar?day=2026-10-20')
+    page.locator('a.cal-add').click()
+    quick = page.locator('#cal-quick')
+    expect(quick).to_be_visible()                                              # not the long form
+    expect(quick.locator('input[name="venue"]')).to_be_visible()
+    quick.locator('input[name="start_time"]').fill('09:30')
+    quick.locator('input[name="start_time"]').dispatch_event('change')
+    expect(quick.locator('input[name="end_time"]')).to_have_value('10:30')     # an hour after the start
+    quick.locator('input[name="title"]').fill('CALEP Second thing')
+    quick.get_by_role('link', name='More options…').click()
+    page.wait_for_url('**/calendar/new?**')
+    expect(page.locator('#cal-form input[name="start_time"]')).to_have_value('09:30')
+    me_box = page.locator(f'.cf-people input[name="people"][value="{me}"]')
+    me_box.check()
+    chips = page.locator('#people-chosen .cf-chip')
+    expect(chips).to_have_count(1)
+    warn = page.locator('#cal-form [data-overlaps]')
+    expect(warn).to_contain_text('CALEP Standing meeting, 09:00–10:00')
+    expect(warn).to_contain_text('You can still save.')
+    chips.first.click()                                                        # the chip takes the person off again
+    expect(me_box).not_to_be_checked()
+    expect(warn).to_be_hidden()
+    assert page.evaluate('document.documentElement.scrollWidth') <= 390
+    page.set_viewport_size({'width': 1280, 'height': 900})                     # on a desk, Add still goes to the full form
+    page.goto('/calendar?day=2026-10-20')
+    page.locator('a.cal-add').click()
+    page.wait_for_url('**/calendar/new?day=2026-10-20')
