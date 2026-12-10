@@ -18,7 +18,6 @@
 
 <article class="cal-detail cal-workspace" data-status="{{ e.status }}">
   <h1 class="page"><span {% if e.status in ("cancelled", "postponed") %}style="text-decoration:line-through;opacity:.75"{% endif %}>{{ e.title }}</span></h1>
-  <p class="cal-activity-summary">{{ e.start_date }}{% if e.end_date %} → {{ e.end_date }}{% endif %} · {{ e.start_time or e.time_note or 'All day' }}{% if e.end_time %}–{{ e.end_time }}{% endif %}{% if e.venue %}<br>{{ e.venue }}{% endif %}</p>
   <p class="cal-chips">
     <span class="cal-chip">{{ kind_label }}</span>
     <span class="cal-chip {{ 'warn' if e.status != 'confirmed' }}">{{ status_label }}</span>
@@ -35,6 +34,28 @@
   </form>
   {% endif %}
 
+    <section class="cal-work-card cal-summary" aria-labelledby="activity-details-h">
+      <h2 id="activity-details-h">Activity details</h2>
+  <dl class="cal-facts">
+    <dt>When</dt>
+    <dd><time datetime="{{ e.start_date }}">{{ when_label }}</time></dd>
+    {% if e.venue or e.modality %}<dt>Where</dt>
+    <dd>{{ e.venue or "" }}{% if e.modality %} <span class="cal-chip">{{ {"f2f": "Face to face", "online": "Online", "hybrid": "Hybrid"}[e.modality] }}</span>{% endif %}</dd>{% endif %}
+    {% if e.meeting_url %}<dt>Link</dt><dd><a href="{{ e.meeting_url }}" rel="noopener noreferrer" target="_blank">{{ e.meeting_url }}</a></dd>{% endif %}
+    {% if attendees %}<dt>On it</dt>
+    <dd><ul class="cal-people">{% for p in attendees %}<li>{{ p.name }}{% if p.role == "lead" %} <small>(lead)</small>{% elif p.role == "travel" %} <small>(travelling)</small>{% endif %}</li>{% endfor %}</ul></dd>{% endif %}
+    {% if series %}<dt>Repeats</dt>
+    <dd>{{ series.text }}{% if series.next %} · next: {{ series.next.strftime("%a, %b") }} {{ series.next.day }}{% endif %}</dd>{% endif %}
+    {% if e.tags %}<dt>Tags</dt><dd>{% for t in e.tags %}<span class="cal-tag">{{ t }}</span> {% endfor %}</dd>{% endif %}
+    {% if e.note %}<dt>Notes</dt><dd class="cal-note">{{ e.note }}</dd>{% endif %}
+  </dl>
+
+      <p class="cal-summary-actions">
+        {% if e.meeting_url and e.status != "cancelled" %}<a class="cal-btn primary" href="{{ e.meeting_url }}" rel="noopener noreferrer" target="_blank">{% if e.meeting_url.startswith("https://meet.google.com/") %}Join Google Meet{% else %}Join meeting{% endif %}</a>{% endif %}
+        {% if e.status != "cancelled" %}<a class="cal-btn" href="/calendar/entries/{{ e.id }}/edit">Edit activity</a>{% endif %}
+        {% if documents %}<a class="cal-btn cal-sheet-only" href="/calendar/entries/{{ e.id }}#documents">Documents and email</a>{% endif %}
+      </p>
+    </section>
   <div class="cal-work-grid {{ 'cal-work-grid-simple' if not documents }}">
   <div class="cal-work-main">
 
@@ -85,7 +106,9 @@
 {% set show_advisory = (css.linked and css.advisory) or (not css.linked and css.eligible) %}
   {% if documents %}
   <section class="cal-docs" id="documents" aria-labelledby="documents-h">
-    <h2 id="documents-h">Documents for this activity</h2>
+    {% set n_needed = documents['items']|selectattr('needed')|list|length %}
+    <details class="cal-docs-fold" open data-docs-fold>
+    <summary><h2 id="documents-h">Documents for this activity</h2> <span class="cal-chip soft">{{ n_needed }} recommended</span></summary>
     <p class="cal-hint">Choose the documents you need, then create a draft or prepare a meeting email.</p>
     {% set out = documents['outside'] %}
     <form method="post" action="/calendar/entries/{{ e.id }}/outside" class="cal-outside">
@@ -185,7 +208,7 @@
             <section class="cal-notice-review" data-notice-preview hidden tabindex="-1" aria-labelledby="notice-review-h">
               <h4 id="notice-review-h">Review notice of meeting</h4>
               <p><strong>{{ e.title }}</strong></p>
-              <p>{{ e.start_date }}{% if e.end_date %} → {{ e.end_date }}{% endif %} · {{ e.start_time or e.time_note or 'All day' }}{% if e.end_time %}–{{ e.end_time }}{% endif %}</p>
+              <p>{{ when_label }}</p>
               <p>{{ e.venue or 'Venue to be announced' }}{% if e.modality %} · {{ {'f2f': 'Face to face', 'online': 'Online', 'hybrid': 'Hybrid'}.get(e.modality, e.modality) }}{% endif %}</p>
               {% if e.meeting_url %}<p><a href="{{ e.meeting_url }}" target="_blank" rel="noopener noreferrer">{{ e.meeting_url }}</a></p>{% endif %}
               <h5>Recipients</h5>
@@ -216,32 +239,12 @@
     {% endfor %}
     {% if show_advisory %}{{ advisory_card() }}{% endif %}
     </ul>
+    </details>
   </section>
   {% endif %}
 
   </div>
   <aside class="cal-context" aria-label="Activity context">
-    <section class="cal-work-card" aria-labelledby="activity-details-h">
-      <h2 id="activity-details-h">Activity details</h2>
-  <dl class="cal-facts">
-    <dt>When</dt>
-    <dd>{{ e.start_date }}{% if e.end_date %} → {{ e.end_date }}{% endif %}
-      {% if e.start_time %} · {{ e.start_time }}{% if e.end_time %}–{{ e.end_time }}{% endif %}{% elif e.time_note %} · {{ e.time_note }}{% else %} · All day{% endif %}</dd>
-    {% if e.venue or e.modality %}<dt>Where</dt>
-    <dd>{{ e.venue or "" }}{% if e.modality %} <span class="cal-chip">{{ {"f2f": "Face to face", "online": "Online", "hybrid": "Hybrid"}[e.modality] }}</span>{% endif %}</dd>{% endif %}
-    {% if e.meeting_url %}<dt>Link</dt><dd>
-      {% if e.status != "cancelled" %}<a class="cal-btn primary" href="{{ e.meeting_url }}" rel="noopener noreferrer" target="_blank">{% if e.meeting_url.startswith("https://meet.google.com/") %}Join Google Meet{% else %}Join meeting{% endif %}</a><br>{% endif %}
-      <a href="{{ e.meeting_url }}" rel="noopener noreferrer" target="_blank">{{ e.meeting_url }}</a></dd>{% endif %}
-    {% if attendees %}<dt>On it</dt>
-    <dd><ul class="cal-people">{% for p in attendees %}<li>{{ p.name }}{% if p.role == "lead" %} <small>(lead)</small>{% elif p.role == "travel" %} <small>(travelling)</small>{% endif %}</li>{% endfor %}</ul></dd>{% endif %}
-    {% if series %}<dt>Repeats</dt>
-    <dd>{{ series.text }}{% if series.next %} · next: {{ series.next.strftime("%a, %b") }} {{ series.next.day }}{% endif %}</dd>{% endif %}
-    {% if e.tags %}<dt>Tags</dt><dd>{% for t in e.tags %}<span class="cal-tag">{{ t }}</span> {% endfor %}</dd>{% endif %}
-    {% if e.note %}<dt>Notes</dt><dd class="cal-note">{{ e.note }}</dd>{% endif %}
-  </dl>
-
-      <a class="cal-btn" href="/calendar/entries/{{ e.id }}/edit">Edit activity</a>
-    </section>
     <details class="cal-work-card"><summary>Schedule status and next steps</summary>{% include "_calendar_guidance.html" %}</details>
     <section class="cal-work-card" aria-labelledby="related-actions-h">
       <h2 id="related-actions-h">Related actions</h2>

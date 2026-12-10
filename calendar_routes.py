@@ -90,7 +90,8 @@ def _filters(kind, status, tag, unit, text=""):
 
 # ── preferred layout and whose calendar ──────────────────────────────────────
 # A cookie, read on the server, so a bare visit opens the saved view immediately.
-# Explicit links still mean exactly what they say, and browsing does not replace the preference.
+# Explicit links still mean exactly what they say. Choosing a layout or whose calendar remembers
+# it (every link the toolbar writes carries `scope`); a link that only names a date does not.
 PREF_COOKIE = "cal_pref"
 _PREF_PARAMS = ("scope", "day", "month", "kind", "status", "tag", "unit", "q")
 PREF_LAYOUTS = ("agenda", "week", "timeline", "month", "schedule")
@@ -122,6 +123,17 @@ def with_pref(q, request, layout_key):
 
 def preferred_matches(request, page):
     return read_pref(request) == (page["layout"], page["scope"])
+
+
+def remember_view(resp, request, q, page, layout_key):
+    """Keep the layout and scope this person just chose, so the next plain visit opens there.
+    Only a visit that names a layout or a scope counts, and only values the page accepted."""
+    if not page or not (q.get(layout_key) or q.get("scope")) or preferred_matches(request, page):
+        return resp
+    if page["layout"] in PREF_LAYOUTS and re.fullmatch(r"[a-z_]{1,20}", page["scope"] or ""):
+        resp.set_cookie(PREF_COOKIE, f"{page['layout']}:{page['scope']}", max_age=365 * 24 * 3600,
+                        httponly=True, samesite="lax", path="/")
+    return resp
 
 
 def entry_calendar_back(request, start_date):
@@ -351,8 +363,40 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                                            **page, "preferred": preferred_matches(request, page)})
         if page['layout'] == 'schedule':
             resp.headers.update({'Cache-Control': 'no-store', 'Pragma': 'no-cache'})
-        return resp
+        return remember_view(resp, request, q, page, "view")
 
+    @router.get("/calendar/overlaps")
+    def calendar_overlaps(request: Request):
+        """What the people being added already have at that time, asked by the add forms before
+        saving. It reads through `items_between`, so it can only name items this person may see."""
+        q = request.query_params
+        try:
+            day = date.fromisoformat(q.get("date", ""))
+            people = {int(v) for v in q.getlist("people")[:60]}
+            skip = int(q.get("exclude") or 0)
+        except ValueError:
+            return JSONResponse({"overlaps": []})
+        t1, t2 = q.get("start", ""), q.get("end", "")
+        if not people or not all(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t) for t in (t1, t2)) or t2 <= t1:
+            return JSONResponse({"overlaps": []})
+        conn = get_conn()
+        try:
+            items = oc.items_between(conn, request.state.user, day, day, scope="bureau", layers=("entries", "leave"))
+        finally:
+            conn.close()
+        out = []
+        for i in items:
+            names = sorted(p.get("name") or "Someone you added" for p in i.get("people") or [] if p.get("user_id") in people)
+            if not names or i.get("status") == "cancelled" or i["key"].split(":")[:2] == ["entry", str(skip)]:
+                continue
+            if i["layer"] == "leave":
+                out.append({"title": "On leave", "when": "all day", "names": names})
+            elif i.get("start_time") and i.get("end_time") and i["start_time"][:5] < t2 and t1 < i["end_time"][:5]:
+                out.append({"title": i["title"], "when": f"{i['start_time'][:5]}–{i['end_time'][:5]}", "names": names})
+        return JSONResponse({"overlaps": out[:8], "more": max(0, len(out) - 8)},
+                            headers={"Cache-Control": "no-store"})
+
+    # Kept for pages opened before the view was remembered automatically; nothing links here now.
     @router.post("/calendar/preference")
     async def save_calendar_preference(request: Request):
         form = await request.form()
@@ -471,7 +515,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                          and can_manage_event(request.state.user, activity, conn)
                          and check_dates)
         return templates.TemplateResponse(request, "calendar_entry_form.html", {
-            "nav_active": "calendar", "f": f, "entry": entry, "error": error,
+            "nav_active": "calendar", "f": f, "entry": entry, "error": calendar_guidance.plain_error(error),
             "activity": activity, "can_dates": can_dates, "confirm": confirm,
             "repeats": recurrence.REPEATS, "detach": detach,
             "conflict": conflict, "kinds": FORM_KIND_LABELS, "statuses": STATUS_LABELS,
@@ -809,7 +853,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             f = _blank_form(conn, request.state.user, day)
             # "More options…" on the quick-add sheet hands over what was already typed there.
             q = request.query_params
-            for k in ("title", "kind", "audience", "owner_org_id", "end_date", "start_time", "end_time"):
+            for k in ("title", "kind", "audience", "owner_org_id", "end_date", "start_time", "end_time", "venue"):
                 if q.get(k):
                     f[k] = q[k][:200]
             if q.getlist("people"):
@@ -1005,6 +1049,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
         return templates.TemplateResponse(request, "calendar_entry.html", {
             "nav_active": "calendar", "e": e, "ok": ok, "err": err, "css": css, "heads_up": heads_up, "series": series,
             "calendar_back": entry_calendar_back(request, e["start_date"]),
+            "when_label": calendar_guidance.when_label(e),
             "room_link": room_link, "filing": filing, "documents": documents,
             "guidance": calendar_guidance.entry(e, now=tz.now_local(), restore_days=st.CAL_RESTORE_DAYS,
                 owner=" + ".join(owners), linked=bool(linked), series=series),
@@ -1675,6 +1720,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
         return templates.TemplateResponse(request, "calendar_colours.html", {
             "nav_active": "calendar", "units": units, "palette": palette,
             "error": error, "ok": ok, "any_mine": any(u["mine"] for u in units),
+            "is_admin": (user or {}).get("role") == "admin",
         }, status_code=status_code)
 
     @router.get("/calendar/colours", response_class=HTMLResponse)
@@ -1695,7 +1741,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             try:
                 if f.get("tone") == "release":
                     ctones.release(conn, request.state.user, unit)
-                    msg = "Colour released."
+                    msg = "Back on the default colour."
                 else:
                     tone = ctones.choose(conn, request.state.user, unit, f.get("tone", ""))
                     msg = f"{ctones.PALETTE[tone]['label']} is now your calendar colour."

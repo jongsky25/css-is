@@ -1,7 +1,7 @@
 # Home page (Me, Team, Calendar): assessment and phased plan
 
 December 10, 2026. Review branch `claude/inspiring-wright-qnppty`.
-Status: Me layout C is built (PR #753). Team is assessed (section 12); its four decisions are open.
+Status: Me layout C is released (PR #753). Team layout C is built on `claude/home-team-phase3` (PR #755, section 13), not yet released.
 
 **Method:**
 1. `/`, `/?view=me` and `/?view=calendar` were rendered at 390 px (phone) and 1280 px (desktop) with
@@ -296,3 +296,42 @@ Me has them.
    with names one tap away?
 4. May staff see colleagues' wellness break times on Team ("Sam, break 3 pm"), or only the approver?
    Today the rings show status without a time. This is the same question as section 5, decision 4.
+
+## 13. Team layout C as built (December 10, 2026)
+
+The owner chose C. Built in three steps on `claude/home-team-phase3`, each its own pull request:
+1. **Today** (`office_connect.team_today`): three counts, then who is in the office, at home, in the
+   field, on leave, off, tagged No AWA or not filed, by name. It reads the one-day roster of
+   `/work-arrangement/day`, so it shows nobody that page would not. "Nobody has filed a work
+   arrangement for this period yet" replaces "0 in the office". Team takes Me's compact greeting, with
+   the scope ("HPS · 10 people") in it. While the Christmas or New Year artwork is on, Team keeps the
+   full greeting with the companion's seasonal room, as before (`team_room` in `app.choose`).
+2. **Needs you** (`office_connect.team_needs`), approvers only: breaks and arrangements to decide, by
+   name, from the same queues as `/approvals`; document reviews and room requests; who has not filed
+   for the open period, with the deadline. Everyone gets one line saying how much waits on Me. The
+   personal to-do strip, growth card, leaderboard card and three doors left Team; the shortcut row Me
+   has stands in for the doors.
+3. **This week** (`office_connect.team_week`): one line and one link per module. Staff are linked only
+   to pages they can open (`/wellness`, `/work-arrangement/day`); approvers get the dashboard and the
+   schedule. The three chart cards are unchanged inside a closed "Trends and charts" section, where a
+   short card no longer stretches to the tallest.
+
+Order on the page: greeting, search, Today, Needs you, This week, Coming up, Trends and charts,
+shortcuts.
+
+Decisions 2 to 4 of section 12 were not answered, so the cautious choice was built for each:
+1. The trend slides stay on the home page, folded away (nothing was removed; staff cannot open the
+   module dashboards).
+2. Scopes over 15 people show the counts with the names one tap away, not grouped by section.
+3. Team shows no wellness break times. The rings in "Trends and charts" show status as before.
+
+Measured with the synthetic 10-person section of section 12:
+
+| Viewer | Phone before | Phone now | Desktop before | Desktop now | Team content starts (phone) |
+|---|---|---|---|---|---|
+| Section head | 5,107 px | 2,312 px | 3,082 px | 1,679 px | 313 px (was 1,681 px) |
+| Staff | 4,934 px | 2,003 px | 3,096 px | 1,432 px | 313 px (was 1,475 px) |
+
+Not done: the leaderboard's shared ranks for ties (Phase 0) already exist on
+`/wellness/leaderboard` (`companion_leaderboard.board`), and the home card that showed them is gone.
+`companion_leaderboard.home_card` is no longer called by the home page.

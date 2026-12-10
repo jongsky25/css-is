@@ -116,12 +116,8 @@ def _units(conn, ids):
 
 
 def _tone_map(conn):
-    import json
-    try:
-        raw = json.loads(st.get_setting(conn, _TONES_SETTING) or "{}")
-    except ValueError:
-        raw = {}
-    return {int(k): v for k, v in raw.items() if v in UNIT_TONES and str(k).isdigit()}
+    """{org_unit_id: tone}: chosen colours plus the default scheme (calendar_tones.effective)."""
+    return _ctones.effective(conn)
 
 
 def _tone(unit, unit_id, tones):

@@ -1,7 +1,9 @@
-"""Unit colours for the office calendar: chosen by each section, first come, first served.
+"""Unit colours for the office calendar: every unit starts with its own colour from the
+default scheme, and a section head may swap it for a free one (first come, first served).
 
-Owner decision (docs/ORG_RESTRUCTURE_ASSESSMENT.md, Phase 3): every section head picks
-their section's calendar colour, as long as it looks clearly different from the others.
+Owner decisions (docs/ORG_RESTRUCTURE_ASSESSMENT.md, Phase 3, and docs/CALENDAR_REFINEMENT_PLAN.md):
+every unit has a distinct colour from DEFAULT_SCHEME without anyone having to choose, and a
+section head may still pick another, as long as it looks clearly different from the others.
 The palette is fixed so that is guaranteed: every pair of tones is at least
 MIN_DISTANCE apart (CIE76 colour difference) in both the light and the dark theme,
 which tests/test_calendar_tones.py checks. A colour belongs to one unit at a time; a
@@ -10,7 +12,8 @@ taken colour stays with whoever chose it first until they change or release it.
 The same colour is how a unit is marked in the Word "Calendar of Activities": each
 tone names the Word highlight (or a shading close to `ref`) that the importer reads
 as that unit's (calendar_import). The registry is the `calendar_unit_tones` setting
-({org_unit_id: tone}), which office_calendar already draws from.
+({org_unit_id: tone}) and holds only the colours someone chose; `effective` adds the defaults
+and is what office_calendar draws from.
 """
 from __future__ import annotations
 
@@ -36,9 +39,28 @@ PALETTE = {
     "maroon":  {"label": "Maroon",  "highlight": "darkRed",     "ref": "800000", "light": "#6b2a1a", "dark": "#c08a6a"},
     "lime":    {"label": "Lime",    "highlight": None,          "ref": "99cc00", "light": "#4d7c0f", "dark": "#a3e635"},
     "pink":    {"label": "Pink",    "highlight": None,          "ref": "ff66aa", "light": "#b8336a", "dark": "#ff9ec7"},
+    "navy":    {"label": "Navy",    "highlight": "darkBlue",    "ref": "000080", "light": "#1a2f7a", "dark": "#4d92ec"},
+    "olive":   {"label": "Olive",   "highlight": "darkYellow",  "ref": "808000", "light": "#4a4a12", "dark": "#d4cf8a"},
+    "teal":    {"label": "Teal",    "highlight": "darkCyan",    "ref": "008080", "light": "#134e4a", "dark": "#14b8a6"},
 }
 TONES = tuple(PALETTE)
 NO_TONE = "grey"
+
+# The default scheme (owner request, December 10, 2026): the bureau, the ten sections and
+# the two units outside divisions each start with a colour of their own, so nothing waits
+# on a choice. The two sections of a division get colours from opposite sides of the wheel.
+# A chosen colour (the registry) always wins; a unit whose default someone else chose takes
+# the first free colour. Lime is the spare.
+DEFAULT_SCHEME = {
+    "BUREAU": "green",
+    "S1": "blue",    "S2": "orange",        # Health Systems Integration and Development
+    "S3": "purple",  "S4": "yellow",        # Governance and Performance Accountability
+    "S5": "cyan",    "S6": "red",           # Intelligence and Innovation
+    "S7": "magenta", "S8": "teal",          # Planning and Financing
+    "S9": "maroon",  "S10": "navy",         # Systems Support
+    "MSU": "pink",   "AU": "olive",
+}
+_KEY_ALIASES = {"ADMIN": "AU"}
 
 
 def lab(hex_color):
@@ -76,10 +98,63 @@ def registry(conn):
     return {int(k): v for k, v in raw.items() if v in PALETTE and str(k).isdigit()}
 
 
+def scheme_key(level, name, short_name, path):
+    """The default-scheme key of a unit ('S7', 'MSU', 'BUREAU'...), or None. Read from the
+    short name, the last part of the path, or a name like 'Section 7 ...'."""
+    import re
+    if level == "bureau":
+        return "BUREAU"
+    for raw in (short_name or "", (path or "").rsplit("/", 1)[-1]):
+        key = raw.strip().upper()
+        key = _KEY_ALIASES.get(key, key)
+        if key in DEFAULT_SCHEME:
+            return key
+    m = re.match(r"section\s*(\d{1,2})\b", (name or "").strip(), re.I)
+    return f"S{int(m.group(1))}" if m and f"S{int(m.group(1))}" in DEFAULT_SCHEME else None
+
+
+def _resolve(conn):
+    """(effective {org_unit_id: tone}, ids of the units sitting on their own scheme colour)."""
+    out = registry(conn)
+    taken = set(out.values())
+    waiting, on_scheme = [], set()
+    for uid, name, short, level, path in conn.execute(
+            "SELECT id, name, COALESCE(short_name,''), level, path FROM org_unit "
+            "WHERE retired_at IS NULL AND level IN ('bureau','section') ORDER BY path, id"):
+        if uid in out:
+            continue
+        tone = DEFAULT_SCHEME.get(scheme_key(level, name, short, path))
+        if tone and tone not in taken:
+            out[uid] = tone
+            taken.add(tone)
+            on_scheme.add(uid)
+        else:
+            waiting.append(uid)
+    reserved = set(DEFAULT_SCHEME.values())
+    for uid in waiting:                      # spare colours first, so a default is not taken early
+        free = [t for t in TONES if t not in taken]
+        if not free:
+            break
+        out[uid] = next((t for t in free if t not in reserved), free[0])
+        taken.add(out[uid])
+    return out, on_scheme
+
+
+def effective(conn):
+    """{org_unit_id: tone} as the calendar draws it: the chosen colours, then every other
+    current section, unit and the bureau on its default-scheme colour, or on the first free
+    colour when that default is taken or the unit is not in the scheme. No two units share
+    a colour; a unit is left without one only when the palette has run out."""
+    return _resolve(conn)[0]
+
+
 def holders(conn):
-    """{tone: org_unit_id} -- the inverse of registry (first holder wins on a legacy clash)."""
+    """{tone: org_unit_id} -- which unit each colour stands for, defaults included (first
+    holder wins on a legacy clash). The Word import reads a colour as this unit."""
     out = {}
     for uid, tone in sorted(registry(conn).items()):
+        out.setdefault(tone, uid)
+    for uid, tone in sorted(effective(conn).items()):
         out.setdefault(tone, uid)
     return out
 
@@ -104,13 +179,20 @@ def may_choose(conn, user, unit_id):
 
 def choose(conn, user, unit_id, tone):
     """Give `unit_id` the colour `tone`, releasing the colour it had. Refused while
-    another unit holds that colour -- first come, first served."""
+    another unit uses that colour -- first come, first served."""
     if tone not in PALETTE:
         raise ValueError("Choose one of the listed colours.")
     if not may_choose(conn, user, unit_id):
         raise PermissionError("Only the section head (or its acting OIC) can choose this colour.")
     reg = registry(conn)
-    holder = next((uid for uid, t in reg.items() if t == tone and uid != unit_id), None)
+    # A chosen colour is never taken away, and a section head cannot take a colour the
+    # default scheme gives another unit (an administrator can; that unit moves to a free one).
+    # A stand-in colour, held only because nothing else was free, gives way to a choice.
+    held = dict(reg)
+    if user.get("role") != "admin":
+        eff, on_scheme = _resolve(conn)
+        held.update({uid: eff[uid] for uid in on_scheme})
+    holder = next((uid for uid, t in held.items() if t == tone and uid != unit_id), None)
     if holder is not None:
         name = conn.execute("SELECT name FROM org_unit WHERE id=?", (holder,)).fetchone()
         raise ValueError(f"{PALETTE[tone]['label']} is already {(name[0] if name else 'another unit')}'s colour. "
@@ -146,24 +228,26 @@ def assign_batch(conn, mapping):
 
 def board(conn):
     """Rows for the colours page: every current section/unit (and the bureau) with
-    its colour, plus the palette with who holds each tone."""
-    reg = registry(conn)
+    its colour (`chosen` False when it is the default scheme's), plus the palette with
+    who holds each tone (`chosen_by`: the unit that chose it, which is what blocks it)."""
+    reg, eff = registry(conn), effective(conn)
     units = [dict(zip(("id", "name", "short_name", "level", "path"), r)) for r in conn.execute(
         "SELECT id, name, short_name, level, path FROM org_unit "
         "WHERE retired_at IS NULL AND level IN ('bureau','section') ORDER BY path")]
     names = {u["id"]: u["name"] for u in units}
-    palette = [{"key": t, **PALETTE[t], "holder": next((names.get(u) or "a retired unit"
-                                                       for u, x in reg.items() if x == t), None)}
+    chosen = {x: names.get(u) or "a retired unit" for u, x in sorted(reg.items(), reverse=True)}
+    shown = {x: names.get(u) for u, x in eff.items() if names.get(u)}
+    palette = [{"key": t, **PALETTE[t], "chosen_by": chosen.get(t), "holder": chosen.get(t) or shown.get(t)}
                for t in TONES]
-    return [dict(u, tone=reg.get(u["id"])) for u in units], palette
+    return [dict(u, tone=eff.get(u["id"]), chosen=u["id"] in reg) for u in units], palette
 
 
 def section_number_tones(conn):
-    """{section number: tone} for current sections holding a colour, read from
+    """{section number: tone} for current sections (chosen or default colour), read from
     short names like 'S7' or names like 'Section 7 ...' (used to turn a 'Section 7'
     mention in a calendar line into that section's colour)."""
     import re
-    reg = registry(conn)
+    reg = effective(conn)
     out = {}
     for uid, name, short in conn.execute(
             "SELECT id, name, COALESCE(short_name,'') FROM org_unit WHERE level='section' AND retired_at IS NULL"):

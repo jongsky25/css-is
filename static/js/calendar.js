@@ -12,6 +12,13 @@
       });
     });
   }
+  var key = document.querySelector("details[data-key]");
+  if (key && window.matchMedia("(min-width:641px)").matches) key.open = true;
+  // On a phone the layout switch scrolls sideways; keep the chosen one in sight.
+  var views = document.querySelector(".cal-views"), chosen = views && views.querySelector('[aria-current="true"]');
+  if (chosen && views.scrollWidth > views.clientWidth) {
+    views.scrollLeft = Math.max(0, chosen.offsetLeft - (views.clientWidth - chosen.offsetWidth) / 2);
+  }
   // "Swipe sideways" only where the Week / Timeline box really is wider than the screen.
   var scrollers = Array.prototype.slice.call(document.querySelectorAll(".cal-people-week, .cal-timeline"));
   function hints() {
@@ -256,7 +263,7 @@
   form.querySelector("[data-more]").addEventListener("click", function () {
     var p = [];
     function add(k, v) { if (v) p.push(encodeURIComponent(k) + "=" + encodeURIComponent(v)); }
-    ["title", "kind", "audience", "owner_org_id", "start_date", "end_date", "start_time", "end_time"].forEach(function (n) {
+    ["title", "kind", "audience", "owner_org_id", "start_date", "end_date", "start_time", "end_time", "venue"].forEach(function (n) {
       var el = form.elements[n];
       add(n === "start_date" ? "day" : n, el && el.value);
     });
@@ -267,6 +274,13 @@
   document.addEventListener("click", function (ev) {
     var t = ev.target;
     var btn = t.closest && t.closest("[data-quick]");
+    // On a phone "+ Add" opens this short sheet first; the full form is its "More options…" link.
+    var add = !btn && t.closest && t.closest("a.cal-add");
+    if (add && window.matchMedia("(max-width:640px)").matches && !(ev.ctrlKey || ev.metaKey || ev.shiftKey)) {
+      ev.preventDefault();
+      open((/[?&]day=(\d{4}-\d{2}-\d{2})/.exec(add.getAttribute("href")) || [])[1]);
+      return;
+    }
     if (btn) {
       ev.preventDefault();
       open(btn.dataset.date, btn.dataset.uid, btn.dataset.person);
@@ -286,4 +300,5 @@
     var end = form.querySelector("[data-end]");
     if (end.value && end.value < this.value) end.value = "";
   });
+  if (window.CalendarTimes) CalendarTimes.wire(form, function () { return ""; });
 })();

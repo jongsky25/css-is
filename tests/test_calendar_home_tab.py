@@ -100,6 +100,8 @@ def test_bad_input_falls_back_quietly(viewer):
 
 def test_scope_param_picks_the_pill(viewer):
     assert re.search(r'<option value="mine" selected>Mine only</option>', viewer.get("/?view=calendar&scope=mine").text)
+    assert re.search(r'<option value="mine" selected>Mine only</option>', viewer.get("/?view=calendar").text)   # remembered
+    viewer.cookies.delete("cal_pref")
     assert re.search(r'<option value="bureau" selected>Everything I can see</option>', viewer.get("/?view=calendar").text)
 
 
@@ -154,16 +156,13 @@ def test_titles_are_escaped_on_the_tab(viewer, conn):
 # ------------------------------------------------------------------ the task ---
 
 def test_the_to_do_counts_todays_items_and_links_to_the_tab(app_mod, viewer, conn):
-    """The Team view's to-do strip. The Me view leaves this row out: its "Coming up" lists today."""
+    """Neither tab draws the "N things on the calendar today" row any more: Team's "Coming up"
+    and Me's "My week" list today's items instead (office_connect._task_calendar_today is
+    tested below)."""
     with in_the_directory(app_mod, "viewer@test.local"):
-        assert "things on the calendar today" not in viewer.get("/").text
         mk(conn, "Standup", 0, start_time="09:00")
         html = viewer.get("/").text
-        assert "1 thing on the calendar today" in html and "09:00 CALTB Standup" in html
-        assert 'href="/?view=calendar"' in html and "Open the calendar" in html
-        mk(conn, "Second", 0); mk(conn, "Third", 0)
-        html = viewer.get("/").text
-        assert "3 things on the calendar today" in html and "+1 more" in html
+        assert "on the calendar today" not in html
     me = viewer.get("/?view=me").text
     assert "on the calendar today" not in me and "CALTB Standup" in me
 
