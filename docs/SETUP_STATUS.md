@@ -1,3 +1,7 @@
+## Home page Phase 3 (Team) started — December 10, 2026
+
+Branch `claude/home-team-phase3`, started from PR #753's head (Me redo: compact greeting, My week, My requests). Owner's decisions: growth and leaderboard stay as shortcut links on Me, the three doors stay for now, Team stays the default tab (`HOME_PAGE_PLAN.md` section 11). No code changed yet; `changes/home-team-tab.md` is a placeholder to rewrite when Team changes. Next step, in a new session: assess Team as section 11 describes and offer layouts; build only the one the owner picks. If PR #753 has merged, merge main into this branch first.
+
 ## Home page "My requests" on Me — December 10, 2026
 
 Same branch and PR #753. Below "Needs you", Me lists my requests still under way with their steps (`office_connect.my_requests`, `HOME_PAGE_PLAN.md` section 10): wellness breaks, work arrangements, room requests, supplies and travel filings; "Needs you" drops the waiting lines this list now shows. Tests: three new in `tests/test_home_me.py` (listing and steps, one failing module, every source against the real schema); 302 passed across the home, calendar, wellness, accessibility and seasonal files. Next step: the owner reviews the preview of PR #753; then Phase 3 (Team), the remaining Phase 0 items, or the default-tab decision.

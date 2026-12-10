@@ -195,3 +195,22 @@ readers as well. Requests that need me come first, then those waiting on someone
 at most six, with "+n more". Each source is read on its own, so one module failing leaves the others.
 "Needs you" no longer repeats the "awaiting approval" lines that this list now shows. On phones the
 tabs always sit on their own row, also when no companion is drawn.
+
+## 11. Owner's decisions and Phase 3 brief (December 10, 2026)
+
+Decisions (section 5):
+1. Companion growth and leaderboard stay as two shortcut links on Me.
+2. The three doors stay as a shortcut row for now.
+3. Team stays the default tab for everyone.
+4. Calendar layers: not yet decided (needed for Phase 4).
+
+Phase 3 (Team) is on branch `claude/home-team-phase3`, started from PR #753's head. The work is done in
+a new session, in two steps:
+1. **Assess.** Open Team at 390 and 1280 px as staff and as a chief, with isolated data
+   (`docs/CLOUD_WORKSPACE.md`). Recheck the Team findings in section 2 against the current page, list
+   every Team feature (as section 6 did for Me), and offer layouts for the owner to choose from.
+2. **Build** the chosen layout. Targets from section 4: team content starts on the first phone screen
+   after the hero; "Who is in today" by name; one "Needs you" list for chiefs; decks collapsed to one
+   summary line per module; cards no longer stretch. Keep "Each fact appears once per view" (section 3).
+   Also in scope: "Nobody has filed yet" instead of "0 in the office", and shared ranks for leaderboard
+   ties (Phase 0).
