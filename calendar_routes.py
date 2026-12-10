@@ -365,6 +365,37 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             resp.headers.update({'Cache-Control': 'no-store', 'Pragma': 'no-cache'})
         return remember_view(resp, request, q, page, "view")
 
+    @router.get("/calendar/overlaps")
+    def calendar_overlaps(request: Request):
+        """What the people being added already have at that time, asked by the add forms before
+        saving. It reads through `items_between`, so it can only name items this person may see."""
+        q = request.query_params
+        try:
+            day = date.fromisoformat(q.get("date", ""))
+            people = {int(v) for v in q.getlist("people")[:60]}
+            skip = int(q.get("exclude") or 0)
+        except ValueError:
+            return JSONResponse({"overlaps": []})
+        t1, t2 = q.get("start", ""), q.get("end", "")
+        if not people or not all(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t) for t in (t1, t2)) or t2 <= t1:
+            return JSONResponse({"overlaps": []})
+        conn = get_conn()
+        try:
+            items = oc.items_between(conn, request.state.user, day, day, scope="bureau", layers=("entries", "leave"))
+        finally:
+            conn.close()
+        out = []
+        for i in items:
+            names = sorted(p.get("name") or "Someone you added" for p in i.get("people") or [] if p.get("user_id") in people)
+            if not names or i.get("status") == "cancelled" or i["key"].split(":")[:2] == ["entry", str(skip)]:
+                continue
+            if i["layer"] == "leave":
+                out.append({"title": "On leave", "when": "all day", "names": names})
+            elif i.get("start_time") and i.get("end_time") and i["start_time"][:5] < t2 and t1 < i["end_time"][:5]:
+                out.append({"title": i["title"], "when": f"{i['start_time'][:5]}–{i['end_time'][:5]}", "names": names})
+        return JSONResponse({"overlaps": out[:8], "more": max(0, len(out) - 8)},
+                            headers={"Cache-Control": "no-store"})
+
     # Kept for pages opened before the view was remembered automatically; nothing links here now.
     @router.post("/calendar/preference")
     async def save_calendar_preference(request: Request):
@@ -822,7 +853,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             f = _blank_form(conn, request.state.user, day)
             # "More options…" on the quick-add sheet hands over what was already typed there.
             q = request.query_params
-            for k in ("title", "kind", "audience", "owner_org_id", "end_date", "start_time", "end_time"):
+            for k in ("title", "kind", "audience", "owner_org_id", "end_date", "start_time", "end_time", "venue"):
                 if q.get(k):
                     f[k] = q[k][:200]
             if q.getlist("people"):

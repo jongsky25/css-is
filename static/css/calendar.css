@@ -862,3 +862,29 @@ div.cal-doc-advisory { margin:0 0 1rem; }
   .cal-pwd-item[data-status="tentative"] { border-left-style:dashed; }
   .cal-pwd-item[data-status="postponed"] { opacity:.75; }
 }
+
+/* ---- Refinement phase 5: faster adding ---- */
+.cal-overlaps { margin:.5rem 0 0; padding:.5rem .7rem; border-radius:10px; font-size:.85rem; font-weight:600; line-height:1.35;
+                background:var(--amber-bg); color:var(--ink); border:1px solid var(--amber); overflow-wrap:anywhere; }
+.cal-overlaps[hidden] { display:none; }
+.cf-fold { margin:.6rem 0 0; }
+.cf-fold > summary { cursor:pointer; list-style:none; min-height:2.75rem; display:flex; align-items:center; gap:.4rem; font-weight:700; font-size:.9rem; color:var(--accent); }
+.cf-fold > summary::-webkit-details-marker { display:none; }
+.cf-fold > summary::before { content:"▸"; }
+.cf-fold[open] > summary::before { content:"▾"; }
+.cf-fold > .cf-units { margin-top:0; }
+.cf-chosen { display:flex; flex-wrap:wrap; gap:.35rem; margin:0 0 .5rem; }
+.cf-chosen[hidden] { display:none; }
+.cf-chip { font:inherit; font-size:.82rem; font-weight:700; min-height:2rem; padding:.2rem .7rem; border-radius:999px; cursor:pointer;
+           color:var(--ink); background:var(--accent-bg, var(--surface-2)); border:1px solid var(--accent); }
+@media (max-width:640px) { .cf-chip { min-height:2.75rem; } }
+.cal-quick .cal-overlaps { margin:.3rem 0; }
+
+/* ---- Refinement phase 6: the key folds to one line; the feedback button stays out of the way ---- */
+details.cal-key { margin-top:.6rem; }
+details.cal-key > summary { cursor:pointer; list-style:none; display:inline-flex; align-items:center; gap:.4rem; min-height:2.75rem;
+                            font-size:.85rem; font-weight:700; color:var(--ink-soft); }
+details.cal-key > summary::-webkit-details-marker { display:none; }
+details.cal-key > summary::before { content:"▸"; }
+details.cal-key[open] > summary::before { content:"▾"; }
+body:has(.cal-bar) .sf-float { position:static; display:flex; width:fit-content; margin:0 1rem 1rem auto; }       /* as on the item page: in the flow, never over a button */
