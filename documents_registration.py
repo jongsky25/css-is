@@ -83,7 +83,10 @@ def register(conn, user, fields):
         if fields.get('intake') == 'guided':
             doc, case = work_intake.register_in_transaction(conn, user, fields)
         else:
-            doc, case = docs.register_in_transaction(conn, user, fields), None
+            incoming = fields.get('direction', 'IN') == 'IN'
+            # Incoming mail waits for the Director's instruction, so nobody is assigned yet.
+            doc = docs.register_in_transaction(conn, user, fields, suppress_assignments=incoming)
+            doc, case = docs.receive(conn, user, doc), None
         if reply_to:
             conn.execute('INSERT OR IGNORE INTO document_relation VALUES (?,?,?)', (doc['id'], reply_to['id'], 'reply'))
         receipt = {'document_id': doc['id'], 'case_id': case['id'] if case else None}

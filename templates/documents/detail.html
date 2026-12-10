@@ -12,6 +12,7 @@
 <h3>Requests &amp; work</h3>
 {% include 'documents/understanding_detail.html' %}
 {% include 'documents/assignments.html' %}
+{% if pending_work %}<p class="doc-alert" id="document-pending-work">{% if pending_work.error %}The shared work chosen at registration could not start: {{ pending_work.error }} Start it from this document below.{% else %}The shared work chosen at registration starts when the Director gives the first instruction.{% endif %}</p>{% endif %}
 {% if work_cases or work_enabled %}<h3>Shared work</h3><ul>{% for item in work_cases %}<li><a href="/work/{{ item.id }}">{{ item.title }}</a></li>{% else %}<li>No permitted work items linked.</li>{% endfor %}</ul>{% if work_enabled %}<p><a href="/work/new?source_document_id={{ doc.id }}">Start a work item from this document</a> · <a href="/work">Find existing work</a></p>{% endif %}{% endif %}
 </section>
 {% if enabled and can_work and doc.direction=='OUT' and doc.status not in ['closed','cancelled','released','awaiting_acknowledgment'] and not doc.archived_at %}

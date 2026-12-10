@@ -145,6 +145,8 @@ def make_router(templates,get_conn):
                            and p.director(conn,user) else None)
         values['next_step']=guidance.build(conn,user,values)
         values['fits']=lambda action:d.fits(doc,action)
+        waiting=conn.execute('SELECT error FROM document_pending_work WHERE document_id=?',(doc_id,)).fetchone()
+        values['pending_work']={'error':waiting[0]} if waiting else None
         return values
 
     @router.get('/documents',response_class=HTMLResponse)

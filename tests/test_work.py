@@ -789,13 +789,14 @@ def test_reference_intake_suppresses_automatic_assignments_but_retains_policy(wo
 @pytest.mark.parametrize('scenario,count',[('response',1),('inputs',1),('activity',2)])
 def test_curated_intake_proposes_only_confirmed_choice_without_authority(workspace,scenario,count):
     c,u,unit,_=workspace
-    doc,item=intake.register(c,u[0],intake_fields(unit,scenario=scenario,work_mode='new',
+    # Outgoing: shared work starts at registration (incoming mail waits for the Director).
+    doc,item=intake.register(c,u[0],intake_fields(unit,direction='OUT',scenario=scenario,work_mode='new',
                   outcome=intake.SCENARIOS[scenario]['outcome'],proposed_lead_id=u[2]['id'],propose_steps='yes'))
     contributions=tasks.list_for_case(c,u[0],item['id'])
     assert len(contributions)==count
     assert all(t['status']=='proposed' and t['owner_id'] is None and t['due_date'] is None for t in contributions)
     assert item['lead_id'] is None and doc['lead_id'] is None
-    assert doc['status']=='registered' and doc['approved_version'] is None
+    assert doc['status']=='draft' and doc['approved_version'] is None
     assert not c.execute('SELECT 1 FROM document_assignment').fetchone()
     assert work.linked_documents(c,u[0],item['id'])[0]['id']==doc['id']
     assert inbox.page(c,u[2])[0]==[]
@@ -804,7 +805,7 @@ def test_curated_intake_proposes_only_confirmed_choice_without_authority(workspa
 def test_intake_existing_link_stale_and_access_failure_are_atomic(workspace):
     c,u,unit,_=workspace
     item=case(c,u[0],unit)
-    fields=intake_fields(unit,scenario='inputs',work_mode='existing',case_selection=f"{item['id']}:{item['revision']}")
+    fields=intake_fields(unit,direction='OUT',scenario='inputs',work_mode='existing',case_selection=f"{item['id']}:{item['revision']}")
     doc,linked=intake.register(c,u[0],fields)
     assert linked['id']==item['id'] and len(work.linked_documents(c,u[0],item['id']))==1
     before=c.execute('SELECT * FROM document_sequence').fetchall()
@@ -820,7 +821,7 @@ def test_intake_existing_link_stale_and_access_failure_are_atomic(workspace):
 
 def test_intake_invalid_and_failed_steps_roll_back_numbering(workspace,monkeypatch):
     c,u,unit,_=workspace
-    fields=intake_fields(unit,scenario='response',work_mode='new',outcome='A supported response',propose_steps='yes')
+    fields=intake_fields(unit,direction='OUT',scenario='response',work_mode='new',outcome='A supported response',propose_steps='yes')
     with pytest.raises(ValueError,match='confirm'):intake.register(c,u[0],{**fields,'confirmed':''})
     with pytest.raises(ValueError,match='reference'):intake.register(c,u[0],{**fields,'scenario':'reference'})
     def fail(*args,**kwargs):raise RuntimeError('Task storage failed')
