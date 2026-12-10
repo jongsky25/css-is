@@ -1,7 +1,7 @@
 # Home page (Me, Team, Calendar): assessment and phased plan
 
 December 10, 2026. Review branch `claude/inspiring-wright-qnppty`.
-Status: Me layout C (section 7) is built on the review branch; the owner's decisions in section 5 are still open.
+Status: Me layout C is built (PR #753). Team is assessed (section 12); its four decisions are open.
 
 **Method:**
 1. `/`, `/?view=me` and `/?view=calendar` were rendered at 390 px (phone) and 1280 px (desktop) with
@@ -214,3 +214,85 @@ a new session, in two steps:
    summary line per module; cards no longer stretch. Keep "Each fact appears once per view" (section 3).
    Also in scope: "Nobody has filed yet" instead of "0 in the office", and shared ranks for leaderboard
    ties (Phase 0).
+
+## 12. Team: assessment and three layouts (December 10, 2026)
+
+**Method:** `/` was rendered with Chromium at 390 and 1280 px against an isolated test database (test
+clock Tuesday, October 20, 2026): one synthetic 10-person section with arrangements in force, 7 of 10
+filed for November 1-15 (2 pending), 5 wellness requests (2 pending) and 4 calendar items, viewed as
+its section head and as a staff member. The first-visit tour covered part of the screenshots, so
+positions were read from the page, not from the pictures. No staff were observed.
+
+### Measured
+
+| Viewer | Phone height | Desktop height | Team cards start (phone) | Me, same account (phone) |
+|---|---|---|---|---|
+| Section head | 5,107 px (6.1 screens) | 3,082 px | 1,681 px | 1,388 px |
+| Staff | 4,934 px (5.8 screens) | 3,096 px | 1,475 px | 1,526 px |
+
+Phone order for the section head: greeting and companion 81-456 px, search, to-do 583 px (5 cards,
+563 px), "Coming up" 1,167 px, scope line 1,645 px, three team cards 1,681-3,278 px, growth 3,301 px,
+leaderboard 3,809 px, doors 4,357 px.
+
+### Findings (section 2 rechecked)
+
+1. Still true: team content starts two screens down. The chief's own content is 1,597 of 5,107 px (31%).
+2. Still true: 14 slides sit in two decks (wellness 5, arrangement 8) plus one for activities. Every
+   slide takes the height of the tallest, so the arrangement deck's first slide has 125 px of blank
+   space and its trend slides about 230 px. On desktop all three cards stretch to 754 px; the
+   activities card holds 203 px of content and the wellness card about 300 px.
+3. Still true: faces are companion art without names. Names show only on hover or focus, which a phone
+   does not have. "Not in" names three people in small print; who is in is never named.
+4. Still true: what the chief must act on is split. "4 requests waiting on you" is in the to-do, "7 of
+   10 filed, 10 days left" is a subtitle of the arrangement card, the names still to file are on
+   slide 5, and the two doors repeat "2 waiting on your decision".
+5. Still true: the scope line is small and sits below "Coming up".
+6. New: the page says "5 in the office today" three times (to-do, big number, legend) and the pending
+   approvals three times (to-do, two doors).
+7. New: half of Team is personal. The to-do rows for my own wellness hours and my own filing, the
+   growth card, the leaderboard and the doors (1,632 px) are about me, and Me already has them.
+8. New: staff and chief get the same page. Staff cannot act on "who has filed"; the chief has no list
+   of who has not.
+9. Still open from Phase 0: the leaderboard shows five people as "#1" with 0 pts and opens on the
+   whole bureau, not the team.
+
+### Every team feature
+
+| Feature | On Team today | Elsewhere |
+|---|---|---|
+| Who is in, home or off today | Count and unnamed faces (deck slide 1) | `/work-arrangement/day` |
+| Arrangements in force, coverage by weekday | Deck slides 2-4 | `/work-arrangement/schedule` |
+| Filing for the next period, who has not filed | Subtitle and slide 5 | Schedule page |
+| Wellness this week by person | Unnamed faces with rings | `/wellness/dashboard` |
+| Wellness trends (when, what, mood, weeks) | Deck slides 2-5 | Wellness dashboard |
+| Approvals: wellness, arrangement, document reviews | One to-do row, two doors | `/approvals`, bell (also rooms) |
+| Filing a late break for a staff member | No | `/wellness/late` |
+| Team calendar, birthdays, colleagues away | "Coming up" | Calendar tab |
+| Activities the team ran or spoke at, ratings | Card | CSS pages |
+| Team's rooms, travel, supplies, documents in progress | No | Their own pages |
+
+### Three layouts (mockups at 390 px, sample data, not in the app)
+
+1. **A. Today board:** who is in, home, off, on a break or not filed, by name; then "Coming up"; then
+   one line per module. About 760 px. The same for everyone; approvals stay in the bell and on Me.
+2. **B. Roster:** one row per person with today's place, this week's break and the next filing.
+   About 850 px for 10 people. Answers "what about Ana?" fastest, but grows with the team: a
+   division of 40 is four screens.
+3. **C. Team hub (recommended):** three counts (in office, home or off, not filed); "Today" by name;
+   "Needs you" for approvers only (breaks to decide, arrangements to decide, who has not filed and
+   the deadline, each with names); "This week" with one line and one link per module; "Coming up".
+   About 1,100 px against 5,107 px. Staff see the same page without "Needs you".
+
+With C, the trend slides move behind the "Trends" and "Schedule" links (the wellness dashboard and
+the schedule page), and the personal to-do rows, growth card, leaderboard and doors leave Team because
+Me has them.
+
+### Decisions needed before building
+
+1. Layout: A, B, C, or C with changes.
+2. May the trend slides leave the home page for the module pages, or stay as one collapsed
+   "Trends" section at the bottom of Team?
+3. In large scopes (a division, the Director's bureau view), group "Today" by section, or show counts
+   with names one tap away?
+4. May staff see colleagues' wellness break times on Team ("Sam, break 3 pm"), or only the approver?
+   Today the rings show status without a time. This is the same question as section 5, decision 4.

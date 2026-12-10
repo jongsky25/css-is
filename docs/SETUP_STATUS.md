@@ -6004,3 +6004,16 @@ All 56 Office floor service and Chromium browser checks passed with zero skips.
 The Field watering and seating journey also passed after adjusting the path bed
 to clear the holiday tree. The next phone review is to open Field, watch the
 bridge, water a bed, sit and walk away. Physical iPhone Safari remains unverified.
+
+## Home Phase 3: Team assessed — December 10, 2026
+
+Team was rendered as a section head and as staff at 390 and 1280 px with a synthetic 10-person
+section (`docs/HOME_PAGE_PLAN.md` section 12). It is 5,107 px on a phone for a section head and team
+content starts at 1,681 px. Three layouts were drawn; C (team hub) is recommended. No application
+code changed and no tests were run; the measuring script was temporary and is not in the repository.
+The work is on branch `claude/elegant-heisenberg-i3meq4`, a pull request into
+`claude/home-team-phase3` (PR #755). In this workspace `scripts/cloud_setup.sh` installed the locked
+packages and then exited with an error; the browser needed the link in `docs/CLOUD_WORKSPACE.md`.
+
+Next action: the owner answers the four decisions in section 12, then the chosen layout is built
+with tests and the release note `changes/home-team-tab.md` is rewritten.
