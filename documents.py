@@ -569,7 +569,11 @@ def mutate(conn,user,doc_id,revision,action,data):
                 raise ValueError('Invalid contribution transition.')
             if data['status']=='completed':
                 require(coordinator,'The lead or concerned officer confirms completion.')
-            outcome=reason(data.get('outcome'))
+            # Acknowledging only says the person has it, so the note is optional there.
+            if data['status']=='acknowledged' and not str(data.get('outcome') or '').strip():
+                outcome=item[0]['outcome']
+            else:
+                outcome=reason(data.get('outcome'))
             # History keeps the prior state, so a mistaken update can be undone.
             data={**data,'previous':{'status':item[0]['status'],'outcome':item[0]['outcome']}}
             conn.execute('UPDATE document_assignment SET status=?,outcome=? WHERE id=?',(data['status'],outcome,item[0]['id']))

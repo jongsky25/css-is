@@ -12,7 +12,7 @@
     permission, CSRF and revision check, then returns to this list. -#}
 {% macro quick_form(quick, primary=true) -%}
 <form method="post" action="{{ quick.url }}" class="doc-card-quick"><input type="hidden" name="csrf" value="{{ quick.csrf }}"><input type="hidden" name="revision" value="{{ quick.revision }}"><input type="hidden" name="after" value="queue">{% for name, value in quick.form.fields.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-{% if quick.form.choices %}<label>Progress note<input type="text" name="outcome" maxlength="4000" required autocomplete="off"></label><span class="doc-card-choices">{% for value, label in quick.form.choices %}<button type="submit" name="status" value="{{ value }}"{% if primary and loop.first %} class="doc-card-primary"{% endif %}>{{ label }}</button>{% endfor %}</span>
+{% if quick.form.choices %}{% set ack_only = quick.form.choices|map('first')|list == ['acknowledged'] %}<label>Progress note{% if ack_only %} (optional){% endif %}<input type="text" name="outcome" maxlength="4000"{% if not ack_only %} required{% endif %} autocomplete="off"></label><span class="doc-card-choices">{% for value, label in quick.form.choices %}<button type="submit" name="status" value="{{ value }}"{% if primary and loop.first %} class="doc-card-primary"{% endif %}>{{ label }}</button>{% endfor %}</span>
 {%- else %}<button type="submit"{% if primary %} class="doc-card-primary"{% endif %}>{{ quick.form.label }}</button>{% endif %}</form>
 {%- endmacro %}
 
