@@ -32,6 +32,37 @@ def raw(conn, doc_id):
     return found[0] if found else None
 
 
+# Actions the record's own state still accepts. mutate() refuses the rest; the record page
+# uses fits() so it only offers what would be accepted. Role checks stay with each action.
+PENDING_ACTIONS = frozenset({'route_instruction','confirmed_fields','verify','access','receipt','relate','cancel','reopen','deadline'})
+FINISHED_ACTIONS = frozenset({'reopen','receipt','relate','history','notice_retry'})
+ROUTED_ACTIONS = frozenset({'lead','assign','reevaluate','reconcile','in_action','awaiting_external','close',
+                            'review_route','review','directive','milestone','contribution','attach'})
+
+
+def fits(doc, action):
+    """Whether the record's current state accepts this action (not whether this person may take it)."""
+    finished = doc['status'] in ('closed','cancelled')
+    released = doc['status'] in ('released','awaiting_acknowledgment')
+    if action == 'reopen':
+        return finished
+    if finished:
+        return action in FINISHED_ACTIONS
+    if doc['instruction_state'] == 'pending' and action in ROUTED_ACTIONS:
+        return False
+    if action in ('cancel','confirmed_fields','attach'):
+        return not released
+    if action == 'reconcile':
+        return bool(doc['reconcile'])
+    if action in ('in_action','awaiting_external'):
+        return doc['direction'] == 'IN' and doc['status'] != action
+    if action == 'review_route':
+        return doc['direction'] == 'OUT' and not released
+    if action == 'acknowledge':
+        return released
+    return True
+
+
 def get(conn, user, doc_id):
     doc = raw(conn, doc_id)
     p.require_view(conn, user, doc)
