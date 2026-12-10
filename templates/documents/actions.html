@@ -5,9 +5,26 @@
 <a href="/documents/actions" {% if view=='mine' %}aria-current="page"{% endif %}>My next steps</a>
 <a href="/documents?queue=mentions">Mentions</a>
 {% if is_director %}<a href="/documents?queue=instruction">For my instruction</a>{% endif %}
+<a href="/documents/actions?view=work" {% if view=='work' %}aria-current="page"{% endif %}>Shared work</a>
 {% if division_access %}<a href="/documents/actions?view=division" {% if view=='division' %}aria-current="page"{% endif %}>Division follow-up</a>{% endif %}
 </nav>
-{% if view=='mine' %}<p>Contributions moved to Shared work appear in <a href="/work/mine">My shared work</a>.</p>{% endif %}
+{% if view=='work' %}
+{% call how_it_works() %}<p>Your shared work tasks and decisions, the same list as <a href="/work/mine">My work</a>. Document contributions you can act on are already in My next steps, so they are not repeated here.</p><p>Targets are internal planning dates; official document deadlines still apply.</p>{% endcall %}
+<nav class="doc-tabs" aria-label="Shared work views">
+<a href="/documents/actions?view=work" {% if work_view=='action' %}aria-current="page"{% endif %}>Needs my action</a>
+<a href="/documents/actions?view=work&amp;work=waiting" {% if work_view=='waiting' %}aria-current="page"{% endif %}>Waiting for review</a>
+</nav>
+<p role="status">{{ work_cards|length }} item{{ '' if work_cards|length==1 else 's' }} on this page.</p>
+<div class="doc-action-list">
+{% for item in work_cards %}{{ doc_card(item.id, item.url, item.title, item.status, item.tone, kind=item.kind, due=item.due, overdue=item.overdue,
+  summary=item.summary, detail=item.detail, blocker=item.blocker, action={'href':item.url,'label':item.cta}, extra_class='doc-action-card') }}
+{% else %}<p>{{ 'Nothing waiting for review on this page.' if work_view=='waiting' else 'No shared work needs your action on this page.' }} Only current responsibilities you can read appear here.</p>{% endfor %}
+</div>
+{% if has_before or older_url %}<nav class="doc-tabs" aria-label="Shared work pages">
+{% if has_before %}<a href="{{ first_url }}">First page</a>{% endif %}
+{% if older_url %}<a href="{{ older_url }}" rel="next">Next page</a>{% endif %}
+</nav>{% endif %}
+{% else %}
 {% call how_it_works() %}{% if view=='mine' %}<p>Current instructions, contributions and workflow steps for records you can access. Each card explains who acts next. Open a record to see all its instructions and contributions.</p>{% else %}<p>Division documents with unresolved ownership, overdue dates, changed instructions or contributions needing follow-up. Your current document access still applies.</p>{% endif %}<p>{% if view=='mine' %}A document can appear in more than one group.{% else %}Counts cover all permitted division exceptions. Each document has one current workflow state; personal contributions and instructions are listed in My next steps.{% endif %} Overdue applies to the matching step. Unknown deadlines are not overdue.</p>{% endcall %}
 {% if setup_gaps %}<section class="doc-card doc-setup-gaps" aria-labelledby="setup-gaps-title">
 <h3 id="setup-gaps-title">Needs workflow setup</h3>
@@ -44,4 +61,5 @@
 {% else %}<p>No {{ 'division exceptions' if view=='division' else 'document steps' }} on this page.</p>{% endfor %}
 </div>
 <script src="/static/js/document_action_link.js?v=4" defer></script>
+{% endif %}
 {% endblock %}

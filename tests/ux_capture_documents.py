@@ -79,7 +79,8 @@ def test_capture_documents_screens(browser, intake_http, admin):
                            {'user_id': user['id'], 'task': 'Draft the reply', 'reason': 'Owner'})
         ids.append(doc['id'])
     pages = {
-        'register': '/documents', 'desk': '/documents/actions', 'overview': '/documents/dashboard',
+        'register': '/documents', 'desk': '/documents/actions', 'shared-work': '/documents/actions?view=work',
+        'overview': '/documents/dashboard',
         'new': '/documents/new', 'inbox': '/documents/intake', 'inbox-item': '/documents/intake/1',
         'detail': f'/documents/{ids[0]}', 'detail-out': f'/documents/{ids[3]}',
         'understanding': f'/documents/{ids[0]}/understanding', 'rules': '/documents/rules',

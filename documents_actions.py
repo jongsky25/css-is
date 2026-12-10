@@ -508,6 +508,39 @@ def page(conn,user,view='mine',*,today=None,before=0,before_due='',limit=PAGE_SI
                 'step_state':step_state,'overdue':overdue,'snapshot_at':snapshot_at}
 
 
+# Document contributions in these states are already steps in My next steps,
+# so the Shared work view leaves them out rather than show a second card.
+_ON_MY_DESK=('assigned','acknowledged','in_progress','submitted')
+
+
+def work_page(conn,user,*,waiting=False,before=None,today=None):
+    """Shared work for For me: the same items as /work/mine, as cards."""
+    import work_inbox
+    today=str(today or tzutil.now_local().date())
+    items,cursor=work_inbox.page(conn,user,before=before,waiting=waiting)
+    cards=[]
+    for item in items:
+        if not waiting and item['kind']=='legacy' and item['state'] in _ON_MY_DESK:
+            continue
+        ready=item['can_act'] and not waiting
+        detail=item['context']
+        if item['prerequisites']:
+            detail+=' · Waiting for: '+', '.join(item['prerequisites'])
+        blocker=item['blocker_reason'] or None
+        if blocker and item['followup_date']:
+            try:blocker+=' · Follow-up: '+date.fromisoformat(item['followup_date'][:10]).strftime('%B %d, %Y')
+            except ValueError:blocker+=' · Follow-up: '+item['followup_date']
+        cards.append({'id':'work-item-'+item['key'].replace(':','-'),'url':item['url'],'title':item['title'],
+            'status':'Ready for you' if ready else 'Waiting' if waiting else 'Read only','tone':'ready' if ready else 'waiting',
+            'kind':'Shared work' if item['kind'] in ('task','lead') else 'Document contribution',
+            # Work targets are internal planning dates, not official deadlines.
+            'due':_date_label(item['due_date'],today).replace('Due ','Target ',1) if item['due_date'] else 'No internal target',
+            'overdue':bool(item['due_date'] and item['due_date']<today),
+            'summary':item['action'],'detail':detail,'blocker':blocker,
+            'cta':item['action'] if ready else 'View contribution'})
+    return {'work_cards':cards,'work_next':cursor}
+
+
 def badge_count(conn,user,today=None):
     """Documents with a step for this person, for the navigation badge.
 

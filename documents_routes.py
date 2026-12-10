@@ -303,8 +303,22 @@ def make_router(templates,get_conn):
         try:
             user=p.actor(conn,request.state.user)
             view=request.query_params.get('view','mine')
-            if view not in ('mine','division'):
+            if view not in ('mine','division','work'):
                 return HTMLResponse('Unknown action view.',status_code=400)
+            if view=='work':
+                # Shared work, folded into For me: the same items as /work/mine.
+                work_view=request.query_params.get('work','action')
+                before=request.query_params.get('before')
+                if work_view not in ('action','waiting') or (before is not None and not before.isdigit()):
+                    return HTMLResponse('Invalid shared work page. Open For me and try again.',status_code=400)
+                page=actions.work_page(conn,user,waiting=work_view=='waiting',before=int(before) if before else None)
+                base='/documents/actions?'+urlencode({'view':'work','work':work_view})
+                response=render(request,conn,'actions',view='work',work_view=work_view,page_people=False,
+                                division_access=bool(p.RegistryScope(conn,user).division_units),
+                                first_url=base,older_url=base+'&before='+str(page['work_next']) if page['work_next'] else '',
+                                has_before=bool(before),**page)
+                response.headers['Cache-Control']='private, no-store'
+                return response
             filters=({'step_state':request.query_params.get('step_state','all'),
                       'overdue':request.query_params.get('overdue','0')})
             page=actions.page(conn,user,view,before=request.query_params.get('before','0'),
