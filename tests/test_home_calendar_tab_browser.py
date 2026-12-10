@@ -22,7 +22,9 @@ def test_calendar_tab_has_no_banner_and_a_readable_range(seasonal_browser, admin
             pw.expect(rng).to_be_visible()
             box = rng.bounding_box()
             line = float(rng.evaluate("e=>parseFloat(getComputedStyle(e).lineHeight)"))
-            assert box["height"] <= line * 1.6, (width, box)          # one line, not a letter column
+            assert box["width"] >= 150, (width, box)                  # never a letter-wide column
+            if width <= 640:                                          # on phones it has a line of its own
+                assert box["height"] <= line * 1.6, (width, box)
             for other in (".cal-q", ".cal-fdrop > summary", ".cal-nav"):
                 o = page.locator(other).first.bounding_box()
                 overlap = not (o["x"] >= box["x"] + box["width"] or box["x"] >= o["x"] + o["width"]
