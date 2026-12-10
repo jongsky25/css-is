@@ -1047,6 +1047,60 @@ def team_today(data):
     }
 
 
+def _name_list(names, limit=4):
+    names = list(dict.fromkeys(n for n in names if n))
+    more = len(names) - limit
+    return ", ".join(names[:limit]) + (f" and {more} more" if more > 0 else "")
+
+
+def team_needs(conn, user, data, tasks, bell):
+    """What the team needs from this person, for the Team tab.
+
+    `rows` is for approvers only (None for everyone else): requests to decide, by
+    name, then who has not filed for the period that is open. The counts come from
+    the same queues as /approvals. `mine` counts what waits on the Me tab, so the
+    personal to-do no longer has to sit on Team."""
+    approval_urls = ("/approvals",)
+    personal = [t for t in needs_you(tasks, bell) if not t["url"].startswith(approval_urls)]
+    out = {"rows": None, "mine": len(personal)}
+    if not st.user_is_approving_chief(conn, user):
+        return out
+    rows = []
+    wellness = st.list_wellness_approvals(conn, user)
+    if wellness:
+        rows.append({"key": "wellness", "icon": "🌱", "tone": "todo", "cta": "Review", "url": "/approvals#wellness",
+                     "title": f"{_plural(len(wellness), 'wellness break')} to decide",
+                     "detail": _name_list(c["person_name"] for c in wellness)})
+    awa = st.list_work_arrangement_approvals(conn, user)
+    if awa:
+        rows.append({"key": "awa", "icon": "🗓️", "tone": "todo", "cta": "Review", "url": "/approvals#awa",
+                     "title": f"{_plural(len(awa), 'work arrangement')} to decide",
+                     "detail": _name_list(w.get("person_name") or w.get("username") for w in awa)})
+    # the rest of the approvals the to-do strip and the bell know of (documents, rooms)
+    approvals = next((t for t in tasks if t["key"] == "approvals"), None)
+    if approvals and "document review" in approvals["detail"]:
+        part = next(p for p in approvals["detail"].split(" · ") if "document review" in p)
+        rows.append({"key": "documents", "icon": "📄", "tone": "todo", "cta": "Review", "url": "/approvals",
+                     "title": f"{part} to decide", "detail": ""})
+    seen = {r["url"] for r in rows}
+    for i, b in enumerate(bell or ()):
+        url = b.get("url") or ""
+        if url.startswith("/approvals") and url not in seen and url not in ("/approvals",):
+            seen.add(url)
+            rows.append({"key": f"bell-{i}", "icon": _bell_icon(url), "tone": "todo", "cta": "Review",
+                         "url": url, "title": b["text"], "detail": ""})
+    team = ((data or {}).get("panels") or {}).get("awa", {}).get("team")
+    if team and team.get("unfiled") and team.get("state") in ("open", "closing_today"):
+        n = len(team["unfiled"])
+        due = "closes today" if team["state"] == "closing_today" else f"due {team['deadline_label']}"
+        rows.append({"key": "unfiled", "icon": "📝", "tone": "info", "cta": "See",
+                     "url": "/work-arrangement/schedule",
+                     "title": f"{n} {'has' if n == 1 else 'have'} not filed for {_short_period(team['period_label'])}",
+                     "detail": f"{_name_list(team['unfiled'])} · {due}"})
+    out["rows"] = rows
+    return out
+
+
 # ── Your to-do — the landing page as a personal task hub ─────────────────────
 #
 # The 30-day UX handoff: staff land here (523 views, 33 users) and leave for

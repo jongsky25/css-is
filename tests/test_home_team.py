@@ -76,3 +76,57 @@ def test_team_page_names_people_once_someone_has_filed(app_mod):
         assert 'data-group="onsite"' in strip and "LF-viewer" in strip
         assert 'data-group="unfiled"' in strip and "LF-manager" in strip
         assert "<details" not in strip                                         # a small team shows names outright
+
+
+# ------------------------------------------------------------ Needs you ---
+
+def _team(unfiled=(), state="open"):
+    return {"scope": {"kind": "unit"},
+            "panels": {"awa": {"day": None, "team": {"unfiled": list(unfiled), "state": state,
+                                                      "period_label": "November 1-15, 2026",
+                                                      "deadline_label": "Friday, October 30, 2026"}}}}
+
+
+def test_staff_get_no_needs_you_list_only_the_count_waiting_on_me(app_mod):
+    conn = st.connect(app_mod.DB)
+    try:
+        user = dict(st.get_admin_user(conn, "viewer@test.local"))
+        tasks = [{"key": "awa", "icon": "x", "tone": "todo", "title": "File", "detail": "", "cta": "Go",
+                  "url": "/work-arrangement/file"},
+                 {"key": "office", "icon": "x", "tone": "info", "title": "5 in", "detail": "", "cta": "See",
+                  "url": "/work-arrangement/day"}]
+        out = oc.team_needs(conn, user, _team(["Ana"]), tasks, [{"text": "1 travel claim due", "url": "/travel", "count": 1}])
+        assert out == {"rows": None, "mine": 2}                     # the filing and the travel claim
+    finally:
+        conn.close()
+
+
+def test_an_approver_sees_who_is_waiting_and_who_has_not_filed(app_mod):
+    with in_the_directory(app_mod, "viewer@test.local", "manager@test.local"):
+        conn = st.connect(app_mod.DB)
+        try:
+            staff = dict(st.get_admin_user(conn, "viewer@test.local"))
+            chief = dict(st.get_admin_user(conn, "manager@test.local"))
+            conn.execute("UPDATE resource_person SET designation='Section Head' WHERE id="
+                         "(SELECT rp_id FROM admin_user WHERE id=?)", (chief["id"],))
+            st.create_work_arrangement(conn, staff["id"], st.work_arrangement_open_periods()[0], "REG")
+            conn.commit()
+            out = oc.team_needs(conn, chief, _team(["LF-manager", "B", "C", "D", "E"]), [],
+                                [{"text": "1 conference room request waiting", "url": "/approvals#rooms", "count": 1}])
+            rows = {r["key"]: r for r in out["rows"]}
+            assert rows["awa"]["title"] == "1 work arrangement to decide" and rows["awa"]["detail"] == "LF-viewer"
+            assert rows["awa"]["url"] == "/approvals#awa"
+            assert rows["unfiled"]["title"] == "5 have not filed for Nov 1–15"
+            assert rows["unfiled"]["detail"] == "LF-manager, B, C, D and 1 more · due Friday, October 30, 2026"
+            assert [r["url"] for r in out["rows"]] == ["/approvals#awa", "/approvals#rooms", "/work-arrangement/schedule"]
+            assert oc.team_needs(conn, chief, _team(["A"], state="closed"), [], [])["rows"][-1]["key"] == "awa"
+        finally:
+            conn.close()
+        html = _auth_client(app_mod, "section_manager").get("/").text
+        needs = html[html.index('id="todo-h"'):html.index("</section>", html.index('id="todo-h"'))]
+        assert 'data-need="awa"' in needs and "LF-viewer" in needs and "Needs you" in needs
+        staff_html = _auth_client(app_mod, "viewer").get("/").text
+        assert 'id="todo-h"' not in staff_html and 'class="tm-mine"' in staff_html
+        for gone in ("Your to-do", 'class="doors"', 'id="leaderboard"', 'data-tour="oc-growth"'):
+            assert gone not in html and gone not in staff_html
+        assert 'class="me-shortcuts"' in html

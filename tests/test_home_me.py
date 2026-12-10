@@ -134,10 +134,13 @@ def test_needs_you_shows_the_bell_rows_on_the_page(app_mod, monkeypatch):
     assert "1 travel claim is overdue" in needs and 'href="/travel"' in needs
 
 
-def test_the_team_view_is_unchanged(app_mod):
+def test_the_team_view_keeps_the_personal_rows_on_me(app_mod):
     with in_the_directory(app_mod, "admin@test.local"):
         html = _auth_client(app_mod, "admin").get("/").text
-    assert "Your to-do" in html and 'class="doors"' in html and 'class="me-status"' not in html
+    assert 'class="me-status"' not in html and 'id="req-h"' not in html
+    for gone in ("Your to-do", 'class="doors"', 'data-tour="oc-leaderboard"', 'data-tour="oc-growth"'):
+        assert gone not in html
+    assert 'class="tm-mine"' in html and 'class="me-shortcuts"' in html
 
 
 def test_my_week_has_seven_days_with_my_breaks_rooms_and_calendar(app_mod):

@@ -5814,7 +5814,7 @@ def choose(request: Request, msg: str = "", view: str = "team"):
         # The Calendar tab draws only the calendar, so the team panels, the to-do list, "Coming up",
         # the wellness teaser and the work-arrangement hint are not built for it at all.
         on_calendar = view == "calendar"
-        data, tasks, cal_week, wstats, lb = None, [], None, None, None
+        data, tasks, cal_week, wstats = None, [], None, None
         wa_now, wa_label, wa_file_label, wa_file_filed = None, "", "", False
         # Other tabs already use data.scope.kind; only Calendar needs this flag.
         team_linked = on_calendar and st.team_scope_for_user(conn, request.state.user)[1] != "none"
@@ -5865,14 +5865,6 @@ def choose(request: Request, msg: str = "", view: str = "team"):
                 wstats = st.wellness_stats(conn, request.state.user["id"])
             except Exception:
                 wstats = None
-            try:                                   # the companion leaderboard card (spot feedback #196)
-                qp = request.query_params
-                lb = companion_leaderboard.home_card(
-                    conn, request.state.user, top=companion_leaderboard.clean_top(qp.get("lb_top", "")),
-                    period=qp.get("lb_period", ""), scope=qp.get("lb_scope", ""))
-            except Exception:
-                traceback.print_exc()
-                lb = None
             # ...and the same for the work arrangement door. What's IN FORCE right
             # now leads — that is the schedule someone is actually working today —
             # with whatever's open for filing next as a secondary hint, only when
@@ -5899,16 +5891,17 @@ def choose(request: Request, msg: str = "", view: str = "team"):
         me_stat, needs, shortcuts, week, reqs = None, [], [], None, None
         # Team (docs/HOME_PAGE_PLAN.md section 12): who is where today, by name. Its
         # "N in the office" to-do row would repeat the strip, so it leaves the list.
-        team_today = None
+        team_today, team_need = None, None
         if not on_calendar and not me_layout:
             try:
                 team_today = oc.team_today(data)
             except Exception:
                 traceback.print_exc()
-            if team_today:
-                tasks = [t for t in tasks if t["key"] != "office"]
+            try:
+                team_need = oc.team_needs(conn, request.state.user, data, tasks, request.state.notifications)
+            except Exception:
+                traceback.print_exc()
         if me_layout:
-            lb = None                              # the leaderboard lives on /wellness/leaderboard
             me_stat = oc.me_status(conn, request.state.user, _today_local(), wa_now=wa_now, wa_label=wa_label)
             needs = oc.needs_you(tasks, request.state.notifications)
             try:
@@ -5923,6 +5916,7 @@ def choose(request: Request, msg: str = "", view: str = "team"):
             except Exception:
                 traceback.print_exc()
                 week = None
+        if not on_calendar:
             wanted = ("/wellness", "/work-arrangement", "/work-arrangement/week", "/rooms", "/travel", "/supplies")
             nav = {it["url"]: it for g in nav_groups_for(request.state.user, request.state.is_chief)
                    for it in g["items"]}
@@ -5950,13 +5944,13 @@ def choose(request: Request, msg: str = "", view: str = "team"):
     pet_in_banner = bool(view != "calendar" and (profile or {}).get("avatar_name")
                          and look.get("theme") in ("christmas", "newyear") and look.get("artwork"))
     resp = templates.TemplateResponse(request, "office_connect.html", {
-        "me_layout": me_layout, "team_today": team_today, "pet_in_banner": pet_in_banner, "week": week, "reqs": reqs, "me_stat": me_stat, "needs": needs, "shortcuts": shortcuts,
+        "me_layout": me_layout, "team_today": team_today, "team_need": team_need, "pet_in_banner": pet_in_banner, "week": week, "reqs": reqs, "me_stat": me_stat, "needs": needs, "shortcuts": shortcuts,
         "today_label": f"{today_d:%A}, {today_d:%b} {today_d.day}",
         "nav_active": "home_page", "show_scope": False, "msg": msg,
         "first_name": first_name, "profile": profile,
         "bday_greet": bday_greet,
         "initials": _initials(profile.get("person_name") if profile else ""),
-        "css_url": css_url, "wstats": wstats, "lb": lb,
+        "css_url": css_url, "wstats": wstats,
         "wa_now": wa_now, "wa_label": wa_label,
         "wa_file_label": wa_file_label, "wa_file_filed": wa_file_filed,
         "role_label": auth.ROLE_LABELS.get(role, role),
@@ -5966,10 +5960,6 @@ def choose(request: Request, msg: str = "", view: str = "team"):
         # the Calendar tab's body reads these (layout, qs, scopes, days / grid ...) as plain
         # variables; none of its names clash with the home page's own
         **(cal_page or {}),
-        # The companion's growth was invisible: you could see the creature you
-        # had but not the one you were working toward, nor how it got there.
-        "ladder": st.avatar_growth_ladder(avatar_kind, wstats),
-        "growth_how": st.avatar_growth_actions(avatar_kind),
     })
     if cal_page and cal_page['layout'] == 'schedule':
         resp.headers.update({'Cache-Control': 'no-store', 'Pragma': 'no-cache'})
