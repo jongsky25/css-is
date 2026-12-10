@@ -75,6 +75,9 @@ def install(conn):
       payload_hash TEXT NOT NULL, document_id INTEGER NOT NULL REFERENCES document(id),
       case_id INTEGER REFERENCES work_case(id), created_at TEXT NOT NULL,
       PRIMARY KEY(actor_id,submission_id));
+    CREATE TABLE IF NOT EXISTS document_pending_work (
+      document_id INTEGER PRIMARY KEY REFERENCES document(id), actor_id INTEGER NOT NULL REFERENCES admin_user(id),
+      payload_json TEXT NOT NULL, error TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS document_role_grant (
       id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES admin_user(id),
       role TEXT NOT NULL CHECK(role IN ('records','workflow_admin','grant_admin','signatory')),

@@ -769,7 +769,11 @@ def mutate(conn,user,doc_id,revision,action,data):
                 changes['status']='changes_requested'
         else:
             raise ValueError('Unknown document action.')
-        return finish(conn,user,doc,action,data,changes)
+        result=finish(conn,user,doc,action,data,changes)
+        if action=='route_instruction':
+            import work_intake
+            work_intake.start_pending(conn,doc_id)
+        return result
 
 
 def duplicate_candidates(conn,user,doc_id):
