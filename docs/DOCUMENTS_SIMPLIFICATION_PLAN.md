@@ -218,6 +218,39 @@ Use the existing `/admin/ux-insights` and the Phase 3 study plan in `DOCUMENTS_N
 Track taps per job, time to register, and Inbox items still waiting at the end of the day. The baseline is
 the table above.
 
+**Measures in the app (December 10, 2026).** `/admin/ux-insights` has a "Documents measures" card
+(`documents_measures.py`). It counts registrations by route (Inbox one tap, Inbox full review, New document),
+the median and 90th-percentile hours from arrival in the Inbox to registration, and the Inbox items still
+waiting at the end of each of the last 14 days. It uses only registration history and Inbox states, as
+office totals. One-tap registrations are labelled from this release onwards (`one_tap` in the
+`intake_confirmed` event); earlier ones count as full review. Dismissal time is taken from the item's last
+update. Taps per job still need the staff study, which requires the owner's authorization and staff consent.
+
+**Screens after Phases 0–4 (phone, 390 px, measured with `tests/ux_capture_documents.py` on its synthetic records):**
+
+| Screen | Baseline height | After | Change |
+|---|---|---|---|
+| For me (was My desk) | 5,667 px | 4,844 px | −15% |
+| Register | 2,368 px | 2,588 px | +9%: rows became cards that fit the phone instead of a cut-off table |
+| Inbox | 1,874 px | 1,357 px | −28% |
+| Inbox item | 3,535 px | 3,237 px | −8% |
+| New document | 3,465 px | 2,441 px | −30% |
+| Record | 2,408 px | 2,270 px | −6% |
+| Overview | 3,797 px | 2,018 px | −47% |
+
+No screen overflows the phone width or hides content behind the bottom bar.
+
+**Steps per everyday job after Phases 0–4 (designed path, not yet observed with staff):**
+
+| Job | Steps now |
+|---|---|
+| Register a For-information email | Documents → Inbox → "Confirm and register" on the card (one tap) |
+| Register mail that needs action | Documents → Inbox → item → "Start or resume review" → read/fill → one confirmation box → Register |
+| Register a walk-in letter | New document → five essentials → one confirmation box → Register; requests and focus area later from "Add details" |
+| Act on something assigned to me | Documents (opens on For me, one card per document) → the card's button |
+| Reply to a letter | Record → Reply → outgoing draft, linked on registration |
+| Find an old letter | Documents → Search → type → tap the card |
+
 ## Decisions this plan keeps
 
 1. `/documents` and `/documents/actions` URLs, bookmarks, exports and saved views are unchanged.
@@ -322,3 +355,6 @@ gate (`.github/workflows/release-checks.yml`, job `documents_webkit`).
   - [x] 4.1 One verification and Director rule for manual and Inbox registration (owner's decision 2)
   - [x] 4.2 "Confirm and register" for For-information Inbox mail (owner's decision 1)
   - [x] 4.3 Short registration: Step 1 issues the number, requests and focus area move to "Add details" (New document only; Inbox review keeps requests before the number for action mail, per decision 1, and For-information mail already registers in one tap)
+- [ ] 5 Measure (ongoing)
+  - [x] 5.1 Documents measures card on UX Insights and the after-measurement above
+  - [ ] 5.2 Staff usability study (needs the owner's authorization, an approved preview and staff consent)

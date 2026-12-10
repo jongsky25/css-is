@@ -558,7 +558,7 @@ def extract(conn,user,item_id,revision,adapter=None,force=False,fill_empty=False
     return get(conn,user,item_id)
 
 
-def register(conn,user,item_id,revision,fields,attachments=(),adapter=None):
+def register(conn,user,item_id,revision,fields,attachments=(),adapter=None,one_tap=False):
     user=reviewer(conn,user); d.writable(conn)
     prior=get(conn,user,item_id)
     if prior['document_id']:
@@ -626,7 +626,7 @@ def register(conn,user,item_id,revision,fields,attachments=(),adapter=None):
             event(conn,doc['id'],user,'gmail_imported',{'message_id':email['message_id'],'attachment_count':len(prior['email_files'])})
             import documents_intake_sort as sorting
             sorting.follow_head(conn,user,email['id'],'registered',doc['number'])
-        event(conn,doc['id'],user,'intake_confirmed',{'intake_ids':[i['id'] for i in items],'director_first':doc['direction']=='IN'})
+        event(conn,doc['id'],user,'intake_confirmed',{'intake_ids':[i['id'] for i in items],'director_first':doc['direction']=='IN','one_tap':bool(one_tap)})
         return d.raw(conn,doc['id'])
 
 
@@ -651,7 +651,7 @@ def confirm_suggestions(conn,user,item_id,revision,adapter=None):
     if not one_tap_ready(item['labels'],item['draft']):
         raise ValueError('Only For-information mail can be registered in one tap. Open the review to check what it asks for.')
     item=claim(conn,user,item_id,revision)
-    return register(conn,user,item_id,item['revision'],{**item['draft'],'confirmed':'yes'},adapter=adapter)
+    return register(conn,user,item_id,item['revision'],{**item['draft'],'confirmed':'yes'},adapter=adapter,one_tap=True)
 
 
 def file_pending(conn, adapter):
