@@ -8,7 +8,7 @@
 <span class="doc-avatar" aria-hidden="true">{{ (name or '?')|trim|first|upper }}</span>
 {%- endmacro %}
 
-{% macro doc_card(id, href, title, status, tone='neutral', number=None, kind=None, due=None, overdue=false, person=None, role=None, summary=None, detail=None, blocker=None, action=None, extra_class='') %}
+{% macro doc_card(id, href, title, status, tone='neutral', number=None, kind=None, due=None, overdue=false, person=None, role=None, summary=None, detail=None, blocker=None, action=None, more=None, extra_class='') %}
 <article id="{{ id }}" class="doc-card doc-shared-card {{ extra_class }}" data-state="{{ tone }}">
 <p class="doc-card-meta">{{ status_chip(status, tone) }}{% if kind %} <span class="doc-action-kind">{{ kind }}</span>{% endif %}{% if due %} <span class="doc-action-due{% if overdue %} doc-action-overdue{% endif %}">{{ due }}</span>{% endif %}</p>
 <h3><a class="doc-card-open" href="{{ href }}">{% if number %}<span class="doc-num">{{ number }}</span> {% endif %}<span class="doc-subj">{{ title }}</span></a></h3>
@@ -17,5 +17,8 @@
 {% if detail %}<p class="doc-action-detail">{{ detail }}</p>{% endif %}
 {% if blocker %}<p class="doc-alert">{{ blocker }}</p>{% endif %}
 {% if action %}<p><a class="doc-card-primary" href="{{ action.href }}">{{ action.label }}</a></p>{% endif %}
+{% if more %}<details class="doc-card-more"><summary>+{{ more|length }} more step{{ '' if more|length==1 else 's' }}</summary><ul>
+{% for step in more %}<li id="{{ step.id }}">{{ status_chip(step.status, step.tone) }} <strong>{{ step.kind }}:</strong> {{ step.summary }}{% if step.detail %}<span class="doc-card-more-detail">{{ step.detail|truncate(160) }}</span>{% endif %}{% if step.due %} · <span class="doc-action-due{% if step.overdue %} doc-action-overdue{% endif %}">{{ step.due }}</span>{% endif %}<br><a href="{{ step.href }}">{{ step.label }}</a></li>
+{% endfor %}</ul></details>{% endif %}
 </article>
 {% endmacro %}

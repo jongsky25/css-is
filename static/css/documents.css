@@ -232,3 +232,12 @@ body:has(.doc-detail) .sf-float{position:static;margin:1rem auto;display:flex;wi
  .doc-detail .doc-action-workspace{grid-template-columns:minmax(0,1fr)}
  .doc-detail .doc-action-workspace>.doc-card:last-child{grid-column:1;grid-row:auto}
 }
+/* One card per document (item 3.1): other steps of the same document fold under "+N more steps". */
+.doc-card-more{position:relative;z-index:1;margin:.25rem 0 0;border-top:1px solid var(--line);padding-top:.25rem}
+.doc-card-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.doc-card-more ul{margin:.25rem 0;padding:0;list-style:none}
+.doc-card-more li{padding:.5rem 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.doc-card-more-detail{display:block;color:var(--muted);font-size:.9em}
+.doc-card-more li:first-child{border-top:0}
+.doc-card-more li a{display:inline-flex;align-items:center;min-height:44px}
+.doc-card-more li:target{outline:2px solid var(--accent);outline-offset:2px}
