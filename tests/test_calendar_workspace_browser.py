@@ -165,3 +165,19 @@ def test_adding_on_a_phone_starts_with_the_short_sheet_and_warns_of_a_clash(cale
     page.goto('/calendar?day=2026-10-20')
     page.locator('a.cal-add').click()
     page.wait_for_url('**/calendar/new?day=2026-10-20')
+
+
+def test_the_key_folds_on_a_phone_and_the_feedback_button_covers_nothing(calendar_page):
+    page, state, c, context = calendar_page
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.goto('/calendar?scope=bureau')
+    key = page.locator('details.cal-key')
+    expect(key.locator('summary')).to_be_visible()
+    expect(key.get_by_text('Icon = type')).to_be_hidden()
+    key.locator('summary').click()
+    expect(key.get_by_text('Icon = type')).to_be_visible()
+    if page.locator('.sf-float').count():
+        assert page.locator('.sf-float').evaluate('e => getComputedStyle(e).position') == 'static'
+    page.set_viewport_size({'width': 1280, 'height': 900})
+    page.goto('/calendar?scope=bureau')
+    expect(page.locator('details.cal-key').get_by_text('Icon = type')).to_be_visible()      # room for it on a desk

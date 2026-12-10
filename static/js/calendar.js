@@ -12,6 +12,8 @@
       });
     });
   }
+  var key = document.querySelector("details[data-key]");
+  if (key && window.matchMedia("(min-width:641px)").matches) key.open = true;
   // On a phone the layout switch scrolls sideways; keep the chosen one in sight.
   var views = document.querySelector(".cal-views"), chosen = views && views.querySelector('[aria-current="true"]');
   if (chosen && views.scrollWidth > views.clientWidth) {

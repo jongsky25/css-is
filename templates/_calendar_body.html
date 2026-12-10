@@ -117,7 +117,10 @@
 {% endif %}
 
 {% if layout in ("agenda", "month", "schedule") %}
-<div class="cal-key" aria-label="Legend">
+{#-- The key is one line until asked for: it used to push a phone screen of text under every list.
+     The script opens it on a wide screen, where there is room. --#}
+<details class="cal-key" data-key>
+  <summary>What the colours and icons mean</summary>
   {% if units %}
   <p class="cal-legend" aria-label="Colour key — the unit that owns each item">
     <strong>Colour = unit</strong>
@@ -130,7 +133,7 @@
   </p>
   <p class="cal-legend"><span>The unit's name is always written on the item too, so colour is never the only cue.</span>
     <span><a href="/calendar/colours">Section colours</a></span></p>
-</div>
+</details>
 {% endif %}
 
 {% include "_calendar_quick.html" %}

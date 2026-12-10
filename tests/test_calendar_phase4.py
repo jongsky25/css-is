@@ -243,3 +243,11 @@ def test_the_views_carry_their_plain_names_and_keep_their_links(viewer):
     nav = viewer.get("/calendar?scope=bureau").text.split('class="cal-pills cal-views"')[1].split("</nav>")[0]
     assert re.findall(r">(\w+)</a>", nav) == ["List", "People", "Timeline", "Week", "Month"]
     assert "view=week" in nav and "view=schedule" in nav and "view=timeline" in nav and "view=month" in nav
+
+
+def test_the_key_is_one_line_until_asked_for(viewer):
+    for url in ("/calendar?scope=bureau", "/calendar?view=month", "/?view=calendar"):
+        html = viewer.get(url).text
+        key = html.split('<details class="cal-key" data-key>')[1].split("</details>")[0]
+        assert "What the colours and icons mean" in key and "Icon = type" in key and "/calendar/colours" in key
+    assert 'class="cal-key"' not in viewer.get("/calendar?view=timeline").text

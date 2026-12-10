@@ -879,3 +879,12 @@ div.cal-doc-advisory { margin:0 0 1rem; }
            color:var(--ink); background:var(--accent-bg, var(--surface-2)); border:1px solid var(--accent); }
 @media (max-width:640px) { .cf-chip { min-height:2.75rem; } }
 .cal-quick .cal-overlaps { margin:.3rem 0; }
+
+/* ---- Refinement phase 6: the key folds to one line; the feedback button stays out of the way ---- */
+details.cal-key { margin-top:.6rem; }
+details.cal-key > summary { cursor:pointer; list-style:none; display:inline-flex; align-items:center; gap:.4rem; min-height:2.75rem;
+                            font-size:.85rem; font-weight:700; color:var(--ink-soft); }
+details.cal-key > summary::-webkit-details-marker { display:none; }
+details.cal-key > summary::before { content:"▸"; }
+details.cal-key[open] > summary::before { content:"▾"; }
+body:has(.cal-bar) .sf-float { position:static; display:flex; width:fit-content; margin:0 1rem 1rem auto; }       /* as on the item page: in the flow, never over a button */
