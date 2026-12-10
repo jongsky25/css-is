@@ -94,7 +94,7 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         b.locator("#of-open-map").click()
         b.click('#of-destinations [data-scene="office"]')
         b.locator("#of-tools").click()
-        b.click(f'.of-mate[data-id="{ben}"]')                                    # tap yourself: walk somewhere
+        ben_self = b.locator(f'.of-scene-office .of-mate[data-id="{ben}"]'); ben_self.click(position=head(ben_self))   # tap yourself: walk somewhere
         expect(b.locator("#of-card-actions")).to_be_hidden()
         b.click('#of-card [data-go="pantry"]')
         expect(a.locator(f'[data-spot="pantry"] .of-mate[data-id="{ben}"]')).to_have_count(1, timeout=10000)
@@ -102,7 +102,7 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         a.locator("#of-open-map").click()
         a.click('#of-destinations [data-scene="leave"]')
         a.locator("#of-tools").click()
-        a.click(f'.of-mate[data-id="{ana}"]')                                    # on leave: no office room picker
+        ana_self = a.locator(f'.of-scene-leave .of-mate[data-id="{ana}"]'); ana_self.click(position=head(ana_self))    # on leave: no office room picker
         expect(a.locator("#of-card-go")).to_be_hidden()
         browser.close()
 
