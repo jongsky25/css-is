@@ -18,8 +18,12 @@ def stage(destination):
     runtime = next(ast.literal_eval(n.value) for n in tree.body
                    if isinstance(n, ast.Assign)
                    and any(isinstance(t, ast.Name) and t.id == 'RUNTIME_PY' for t in n.targets))
+    # Data files production ships beside the code (ALLOW = RUNTIME_PY + [...]), such as the routing seed.
+    allow = next(n.value.right for n in tree.body if isinstance(n, ast.Assign)
+                 and any(isinstance(t, ast.Name) and t.id == 'ALLOW' for t in n.targets))
+    data = [name for name in ast.literal_eval(allow) if name.startswith('docs/')]
     tracked = set(subprocess.check_output(['git', 'ls-files'], cwd=ROOT, text=True).splitlines())
-    names = set(runtime + ['version.py', 'requirements.txt', 'scripts/preview_app.py'])
+    names = set(runtime + data + ['version.py', 'requirements.txt', 'scripts/preview_app.py'])
     names.update(name for name in tracked if name.startswith(('templates/', 'static/', 'assets/')))
     for name in sorted(names):
         source = ROOT / name
