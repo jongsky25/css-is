@@ -253,3 +253,6 @@ body:has(.doc-detail) .sf-float{position:static;margin:1rem auto;display:flex;wi
 .doc-notice-undo button{margin:0;min-height:44px}
 .doc-card-secondary{position:relative;z-index:1;margin:.25rem 0 0}
 .doc-card-secondary a{display:inline-flex;align-items:center;min-height:44px}
+
+/* Type-to-search above a person list (document_person_picker.js). */
+.doc-person-search { display:block; width:100%; box-sizing:border-box; min-height:44px; margin:.25rem 0; }

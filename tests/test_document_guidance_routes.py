@@ -95,3 +95,61 @@ def test_current_role_changes_remove_next_action(detail_record,viewer):
     assert '#document-action-verify' not in panel(viewer.get(url))
     st.set_setting(c,'documents.enabled','0');c.commit()
     assert 'data-stage="disabled"' in panel(viewer.get(url))
+
+
+def offered(viewer, url):
+    """The record-page actions offered, by their form anchors."""
+    return set(re.findall(r'id="document-action-([a-z_]+)"', viewer.get(url).text))
+
+
+def set_state(c, doc, **fields):
+    c.execute('UPDATE document SET ' + ','.join(f'{k}=?' for k in fields) + ' WHERE id=?', (*fields.values(), doc['id'])); c.commit()
+
+
+def test_record_page_offers_only_actions_its_state_accepts(detail_record, viewer):
+    c, user, doc, url = detail_record
+    open_actions = offered(viewer, url)
+    assert {'close', 'cancel', 'confirmed_fields', 'attach', 'review_route'} <= open_actions
+    assert not open_actions & {'reopen', 'reconcile', 'acknowledge', 'in_action', 'awaiting_external'}
+    set_state(c, doc, reconcile=1)
+    assert 'reconcile' in offered(viewer, url)
+    set_state(c, doc, reconcile=0, status='released')
+    released = offered(viewer, url)
+    assert not released & {'cancel', 'confirmed_fields', 'attach', 'review_route', 'reopen'}
+    set_state(c, doc, status='closed')
+    closed = offered(viewer, url)
+    assert {'reopen', 'receipt', 'relate'} <= closed
+    assert not closed & {'close', 'cancel', 'verify', 'attach', 'deadline', 'lead', 'assign', 'calendar_preview', 'confirmed_fields'}
+
+
+def test_incoming_record_offers_only_the_status_it_can_move_to(detail_record, viewer):
+    c, user, doc, url = detail_record
+    set_state(c, doc, direction='IN', status='registered')
+    actions = offered(viewer, url)
+    assert {'in_action', 'awaiting_external'} <= actions and 'review_route' not in actions
+    set_state(c, doc, status='in_action')
+    actions = offered(viewer, url)
+    assert 'awaiting_external' in actions and 'in_action' not in actions
+    set_state(c, doc, instruction_state='pending')
+    actions = offered(viewer, url)
+    assert not actions & {'lead', 'assign', 'reevaluate', 'close', 'attach', 'awaiting_external'}
+    assert {'verify', 'deadline', 'cancel', 'confirmed_fields'} <= actions
+
+
+def test_actions_the_page_hides_are_the_ones_the_server_refuses(detail_record):
+    c, user, doc, url = detail_record
+    assert not d.fits(doc, 'reopen')
+    with pytest.raises(ValueError, match='Only closed or cancelled records can be reopened'):
+        d.mutate(c, user, doc['id'], doc['revision'], 'reopen', {'due_date': '2026-12-31', 'reason': 'x'})
+    set_state(c, doc, status='closed')
+    closed = d.get(c, user, doc['id'])
+    for action in ('close', 'cancel', 'deadline', 'confirmed_fields'):
+        assert not d.fits(closed, action)
+        with pytest.raises(ValueError, match='Reopen this record before further work'):
+            d.mutate(c, user, doc['id'], closed['revision'], action, {'reason': 'x', 'due_date': '2026-12-31'})
+    set_state(c, doc, status='released')
+    released = d.get(c, user, doc['id'])
+    for action, message in (('cancel', 'A recorded dispatch cannot be cancelled'), ('confirmed_fields', 'Use a linked follow-up')):
+        assert not d.fits(released, action)
+        with pytest.raises(ValueError, match=message):
+            d.mutate(c, user, doc['id'], released['revision'], action, {'reason': 'x', 'subject': 's', 'type': 't'})

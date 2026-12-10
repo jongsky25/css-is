@@ -144,6 +144,7 @@ def make_router(templates,get_conn):
         values['routing']=(routing.for_document(conn,doc) if doc['instruction_state']=='pending' and doc['direction']=='IN'
                            and p.director(conn,user) else None)
         values['next_step']=guidance.build(conn,user,values)
+        values['fits']=lambda action:d.fits(doc,action)
         return values
 
     @router.get('/documents',response_class=HTMLResponse)
