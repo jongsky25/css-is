@@ -2,6 +2,10 @@
 
 Branch `claude/inspiring-wright-qnppty`, after PR #751. 1. `office_calendar._time_rank` orders a day: all-day items first (unchanged), then the timeline, where a time note holding a clock time sorts at that time, "AM"/"Morning" at the end of the morning and "PM"/"Afternoon" at the end of the day; other notes last. Used by `items_between` and the month grid's lanes. 2. On the home page (all three tabs) the 💬 feedback button is in the page flow at the end instead of fixed in the corner, as on the calendar entry and Office floor pages. Tests: two in `tests/test_calendar_page.py`, new `tests/test_home_feedback_browser.py`. The other Phase 0 items (keyboard legend, "Nobody has filed yet", leaderboard ties, holiday-only days) are not done. Next step: Phase 1, the smaller greeting with the companion beside it.
 
+## Home page Phase 1 on Me — December 10, 2026
+
+Same branch, after Phase 0. On Me the companion is drawn at 84 px beside the greeting (`pet_stage(" me-hero-pet", 84, false)` in `templates/office_connect.html`), and on phones the assistant link is a ✨ button beside the search box (`HOME_PAGE_PLAN.md` section 8). Team is unchanged. Tests: home, seasonal, accessibility and feedback files pass (345); opt-in avatar browser tests pass apart from the known `animal_batch` failures. Next step: "My week" on Me, or Phase 3 (Team) if the owner prefers.
+
 ## Home page Me tab, layout C — December 10, 2026
 
 Branch `claude/inspiring-wright-qnppty`, PR #751, merged to main on the owner's instruction (December 10, 2026), which starts the production deploy. The Me tab of `/` now has a status row, "Needs you" (to-do plus bell) and shortcuts; the companion stays at the top, inside the Christmas/New Year banner when that theme is on (`docs/HOME_PAGE_PLAN.md` section 7). Team is unchanged. Tests: new `tests/test_home_me.py`; home, seasonal and avatar tests updated (the Christmas room test now runs on Team, and a new check covers the companion in the Me banner). `test_avatar_animal_batch_browser` fails on main too, unrelated. Next step: the owner reviews the preview; then "My week" and "My requests", or Phase 0 fixes.

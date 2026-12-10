@@ -160,3 +160,17 @@ The owner chose C "with changes". Built on the review branch, not yet released:
 5. **Not yet built:** "My week" strip and "My requests" (next Me pull requests).
 
 Measured without a companion: Me 4,145 → 1,915 px at 390 px and 2,589 → 1,289 px at 1280 px.
+
+## 8. Phase 1 on Me (December 10, 2026)
+
+Built on the review branch after Phase 0 (calendar order, feedback button). Me only; Team keeps its
+greeting and Christmas room until Phase 3.
+1. The companion is drawn at 84 px beside the greeting, with its sound button and no "Change
+   companion" link ("Your profile →" leads there). On desktop its stage fills the space between the
+   greeting and the tabs, so it can still roam and be dragged; on a phone the tabs move to the next row.
+2. On a phone, "Ask the assistant" becomes a ✨ button beside the search box.
+3. Christmas and New Year with artwork keep the companion in the banner (section 7).
+
+Measured with a companion (manager account): Me is 1,683 px at 390 px and 1,148 px at 1280 px. The
+first "Needs you" row starts at about 460 px on a phone, against about 720 px before; the status row
+above it is part of layout C, so the 300 px target (written for Team's to-do) is not met on Me.

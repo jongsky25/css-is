@@ -96,9 +96,10 @@ def _name_the_cat(app_mod):
 def test_the_companion_stays_at_the_top_in_the_greeting(app_mod):
     _name_the_cat(app_mod)
     html = _auth_client(app_mod, "viewer").get("/?view=me").text
-    stage = html.index('class="oc-pet-stage av-play"')
+    stage = html.index('class="oc-pet-stage av-play me-hero-pet"')     # the compact stage (Phase 1)
     assert html.count('class="oc-pet-stage') == 1
     assert html.rfind('<div class="oc-hero" data-layout="me">', 0, stage) != -1
+    assert 'class="oc-pet-edit"' not in html            # "Your profile →" already leads there
     assert stage < html.index('class="me-status"') < html.index('class="me-shortcuts"')
     shortcuts = html[html.index('class="me-shortcuts"'):]
     assert 'href="/wellness/leaderboard"' in shortcuts and "How Mingming grows" in shortcuts

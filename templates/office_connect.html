@@ -210,6 +210,39 @@
   /* ---- the Me layout (docs/HOME_PAGE_PLAN.md, option C) ---- */
   .oc-hero[data-layout="me"] { margin-bottom:.8rem; }
   .oc-hero[data-layout="me"] .oc-photo { width:52px; height:52px; }
+  /* Compact companion beside the greeting; beats the room styling that makes the hero
+     stage a full-width row (christmas-companions.css, appearance.css). */
+  .oc-hero[data-layout="me"] .oc-me { flex:1 1 0; min-width:0; }
+  .oc-hero[data-layout="me"] .oc-hi { min-width:0; overflow-wrap:anywhere; }
+  :root .oc-hero[data-layout="me"] .oc-pet-stage.me-hero-pet { flex:0 1 150px; order:0; width:auto; max-width:none; justify-content:center;
+      min-height:0; padding:0; margin:0; border:0; border-radius:0; background:none; overflow:visible; }
+  :root .oc-hero[data-layout="me"] .oc-pet-stage.me-hero-pet::before { content:none; }
+  :root .oc-hero[data-layout="me"] .me-hero-pet .oc-pet { width:auto; padding:0; background:none; border-radius:0; }
+  :root .oc-hero[data-layout="me"] .me-hero-pet .avwrap { display:flex; align-items:flex-end; gap:.2rem;
+      width:auto !important; transform:none; }
+  :root .oc-hero[data-layout="me"] .me-hero-pet .avwrap { position:relative; }
+  :root .oc-hero[data-layout="me"] .me-hero-pet .av-bubble { position:absolute; left:42px; top:-.4rem; transform:translateX(-50%);
+      margin:0; white-space:nowrap; z-index:1; }
+  :root .oc-hero[data-layout="me"] .me-hero-pet .av-play-btn { width:84px; }
+  :root .oc-hero[data-layout="me"] .me-hero-pet .av-play-btn > .av-tiltstage { width:84px !important; height:97px !important; top:0; }
+  :root .oc-hero[data-layout="me"] .me-hero-pet .av-sound-controls { margin:0; padding:0; border:0; background:none; }
+  :root .oc-hero[data-layout="me"] .me-hero-pet .av-audio-credits { display:none; }
+  .oc-hero[data-layout="me"] .oc-seg { flex:0 0 auto; }
+  @media (min-width:641px) {
+    /* the stage is the empty stretch between the greeting and the tabs, room to roam */
+    :root .oc-hero[data-layout="me"] .oc-pet-stage.me-hero-pet { flex:1 1 150px; }
+    .oc-hero[data-layout="me"] .oc-me { flex:0 1 auto; }
+    .oc-hero[data-layout="me"] .grow { display:none; }
+  }
+  @media (max-width:640px) {
+    /* the tabs take their own row; search and the assistant share one */
+    .oc-hero[data-layout="me"] .grow { display:none; }
+    .oc-hero[data-layout="me"] .oc-seg { order:5; }
+    .oc-hero[data-layout="me"] ~ .oc-search { flex-direction:row; align-items:center; }
+    .oc-hero[data-layout="me"] ~ .oc-search .try-assistant { align-self:center; flex:0 0 auto;
+        min-width:44px; min-height:44px; padding:0; display:inline-flex; align-items:center; justify-content:center; font-size:1.1rem; }
+    .oc-hero[data-layout="me"] ~ .oc-search .ta-lab { display:none; }
+  }
   .me-status { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.5rem; margin:0 0 1.1rem; }
   .me-st { display:flex; flex-direction:column; gap:.05rem; padding:.6rem .7rem; border:1px solid var(--line);
            border-radius:12px; background:var(--surface); color:inherit; text-decoration:none; min-width:0; }
@@ -338,13 +371,14 @@
   {% else %}
   {#-- The stage is the empty stretch between the greeting and the tabs: the
        companion roams it on its own and can be dragged anywhere inside. --#}
-  {% macro pet_stage(extra="") %}
+  {% macro pet_stage(extra="", size=150, edit=true) %}
     <div class="oc-pet-stage av-play{{ extra }}">
     <div class="oc-pet" data-pet-area>
       {#-- Bumped again from 108: the per-stage artwork carries real detail
            (a leaf count, a shell pattern) that was still hard to make out. --#}
       {{ avatar(profile.avatar_kind, (wstats.stage if wstats else 1), name=profile.avatar_name,
-                size=150, interactive=true, mood=profile.avatar_mood, drag=true, drag_key="css-av-pos-home", chase=true, edit_url="/me#companion") }}
+                size=size, interactive=true, mood=profile.avatar_mood, drag=true, drag_key="css-av-pos-home", chase=true,
+                edit_url="/me#companion" if edit else "") }}
       {% if bday_greet %}<span class="oc-pet-party">🎉 {{ profile.avatar_name }} is celebrating with you!</span>{% endif %}
     </div>
     </div>
@@ -373,7 +407,9 @@
       <p>{% if me_layout %}{{ today_label }}{% else %}{{ role_label }}{% endif %} · <span class="oc-me-cta">Your profile →</span></p>
     </div>
     </a>
-    {% if profile and profile.avatar_name and not pet_in_banner %}{{ pet_stage() }}{% endif %}
+    {#-- Me: a small companion beside the greeting, so "Needs you" starts on the first
+         screen (docs/HOME_PAGE_PLAN.md, Phase 1). "Your profile →" already leads to it. --#}
+    {% if profile and profile.avatar_name and not pet_in_banner %}{{ pet_stage(" me-hero-pet", 84, false) if me_layout else pet_stage() }}{% endif %}
     <span class="grow"></span>
     {{ tabs }}
   </div>
@@ -401,7 +437,7 @@
   {% if view != "calendar" %}
   <div class="oc-search" data-search-mobile-placeholder="Search or ask a question…">
     {{ search_box("Search people, pages, your calendar — or ask a question…", scope="all", tour="search") }}
-    <a class="try-assistant" href="/start">✨ Ask the assistant</a>
+    <a class="try-assistant" href="/start" aria-label="Ask the assistant">✨<span class="ta-lab"> Ask the assistant</span></a>
   </div>
   {% endif %}
 
