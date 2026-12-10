@@ -1,6 +1,18 @@
 ## Documents item 3.4: Reply — December 10, 2026
 
 Item 3.3 merged as PR #740 and deployed. Branch `claude/epic-feynman-6xp4dj` does item 3.4. An incoming record that is not cancelled or archived shows a Reply button under its status line. It opens `/documents/new?reply_to=<id>` as an Outgoing draft with the subject "Re: …" and a "Replying to …" note; the record must be visible to the user, or the page returns 404. On save, `documents_registration.reply_target` checks the record again and that the direction is Outgoing (400 otherwise), and the new record gets a `reply` row in `document_relation` in the same transaction. A retried submission links nothing twice. The typed-ID "Link a reply or related record" form stays for other links. Tests: `tests/test_document_reply_routes.py` and a reply test in `tests/test_document_registration_browser.py`. Next step: item 3.5 (state-fit actions).
+## Activity draft failed on multi-line lists: relay fix — December 10, 2026
+
+A Notice of Meeting draft (entry 512, revision 7) showed "The document service refused this request". The Space log
+gave the relay's own reason: `TypeError: Cannot read properties of null (reading 'setListId')`. `applyBlocks_` in
+`apps_script/travel_docs.gs` chained `setListId` onto `ListItem.setText`, which returns nothing in Apps Script, so every
+list-type block with two or more lines failed. The JS test fakes returned the item from `setText`, which hid it; they now
+return nothing, and the old script fails `tests/test_activity_office_relay.py` with the same error. Fix on
+`claude/practical-planck-sg2ytj`. Verification: relay, travel-script and activity-doc suites, 185 passed.
+
+Next action: the owner pastes `apps_script/travel_docs.gs` into the "Office Connect Travel Documents" Apps Script project,
+deploys a new version and presses Draft again on the activity. The app release itself only carries the source and the note.
+Limit: activity drafts still show only the generic sentence; the relay reason is in the Space log alone.
 
 ## Documents item 3.3: Shared work in For me — December 10, 2026
 

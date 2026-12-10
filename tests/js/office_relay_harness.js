@@ -10,7 +10,7 @@ class Paragraph {
   asParagraph() { if (this.type !== T.PARAGRAPH) throw Error('not paragraph'); return this; }
   asListItem() { if (this.type !== T.LIST_ITEM) throw Error('not list'); return this; }
   getParent() { return this.parent; }
-  setText(text) { this.text = text; return this; }
+  setText(text) { this.text = text; }               // void, as in Apps Script: never chain it
   replaceText(pattern, text) { this.text = this.text.replace(new RegExp(pattern, 'g'), text); return this; }
   getAttributes() { return this.attrs; }
   setAttributes(attrs) { this.attrs = {...attrs}; return this; }
