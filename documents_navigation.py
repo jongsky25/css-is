@@ -6,7 +6,7 @@ QUEUE_FIELDS = {
     '/documents': {'queue', 'q', 'before', 'interactive', 'status', 'verification',
                    'deadline', 'lead_id', 'due_from', 'due_to', 'group_by', 'sort',
                    'dir', 'page', 'saved_view'},
-    '/documents/actions': {'view', 'before', 'due', 'step_state', 'overdue'},
+    '/documents/actions': {'view', 'before', 'due', 'step_state', 'overdue', 'work'},
     '/documents/intake': {'state', 'page', 'review', 'lane', 'q'},
 }
 ROW = re.compile(r'(?:document-row|registry-row|intake-row)-[0-9]+|document-step-[0-9]+-(?:[0-9]+|workflow|(?:instruction|contribution)-[0-9]+)')

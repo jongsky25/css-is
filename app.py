@@ -687,7 +687,7 @@ NAV_GROUPS = [
     # has its own group: everyone requests; room approvers also get the manage items.
     {"name": "Office", "items": [
         {"key": "supplies", "url": "/supplies", "label": "Supplies", "section": "Supplies", "hint": "Requests, approvals, handovers and stock warnings", "kw": "supplies overview dashboard requests approval inventory catalog stock custodian", "cap": None},
-        {"key": "work", "url": "/work/mine", "label": "My work", "section": "Documents", "hint": "Shared outcomes, ownership, and related correspondence", "kw": "work item shared outcome accountable lead", "cap": None},
+        {"key": "work", "url": "/documents/actions?view=work", "label": "My work", "section": "Documents", "hint": "Shared work tasks and decisions, in For me", "kw": "work item shared outcome accountable lead", "cap": None},
         {"key": "advisories", "url": "/advisories", "label": "Advisories", "hint": "Prepare, review, issue and find advisory copies", "kw": "advisory chief director approval issue distribution", "cap": None},
         {"key": "office", "url": "/office", "label": "Office floor", "hint": "Everyone's companion at their desk: who is online, pokes and quick chat",
          "kw": "office floor virtual room online presence poke chat say hi companions avatars colleagues", "cap": None},

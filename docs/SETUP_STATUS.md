@@ -1,3 +1,7 @@
+## Documents item 3.3: Shared work in For me — December 10, 2026
+
+Item 3.2 merged as PR #739 and deployed. Branch `claude/epic-feynman-6xp4dj` does item 3.3. `/documents/actions?view=work` (with `work=waiting` for "Waiting for review") renders `work_inbox.page` items as `doc_card`s through `documents_actions.work_page`; the same permission checks and cursor paging apply, and bad `work` or `before` values return 400. `work_inbox` entries now carry `kind` and `state`, so the "Needs my action" view leaves out unmigrated document contributions in `assigned`, `acknowledged`, `in_progress` or `submitted`, which My next steps already shows. Work targets read "Target Friday" or "2 days overdue", since they are internal planning dates. The For me tab row gains "Shared work", the old "My shared work" sentence is gone, and the launcher's My work entry (`app.py`) opens the tab. `/work/mine` and the Work section's own navigation are unchanged. Tests: `tests/test_documents_shared_work.py`; the screen audit now captures the tab as `shared-work`. Next step: item 3.4 (Reply).
+
 ## Documents item 3.2: one-tap card steps — December 9, 2026
 
 Item 3.1 merged as PR #738. Desk cards carry a `form` (and the document `revision`) for two steps, rendered by `quick_form` in `templates/documents/cards.html`:
