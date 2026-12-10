@@ -1,3 +1,7 @@
+## Documents item 2.3: record page layout — December 9, 2026
+
+Built on top of PR #735 (items 2.2 and 2.4); it becomes its own PR once #735 merges. `templates/documents/workspace.html` now lays out the record page in this order: the action workspace first (next step, current action, routing slip), then the source. The source is one full-width `<details id="document-source">` that starts collapsed, or open when a `?file=` tab was chosen. `document_action_link.js` already opens a `<details>` that is a hash target, so the "Source" section link opens it. With no file and no email body it is a one-line "Document · No source file is attached yet." From 761 px up, the routing slip sits beside the next step. The Drive iframe loads only when the preview is opened. Record page at 1280 px: 2,142 → 1,936 px; at 390 px: 2,614 → 2,487 px; no overflow, nothing covered. Next step: Phase 3, item 3.1 (one card per document).
+
 ## Documents items 2.2 and 2.4: phone bottom bar and labels — December 9, 2026
 
 Item 2.1 merged as PR #734, which also fixed an Office floor bug: someone the idle routine seated in the beach chair could not be tapped, and that failed `test_a_bubble_and_a_poke_reach_the_other_person` at random. Branch `claude/epic-feynman-6xp4dj` does items 2.2 and 2.4.

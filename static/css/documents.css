@@ -104,8 +104,6 @@ html:has(.doc-intake-review){scroll-padding-top:calc(var(--topnav-h,53px) + 70px
 body:has(.doc-detail) .sf-float{position:static;margin:1rem auto;display:flex;width:auto;max-width:calc(100% - 2rem)}
 .doc-detail input[type=checkbox]{display:inline-block;width:auto}
 @media(max-width:760px){
- .doc-detail .doc-action-workspace{grid-row:1}
- .doc-detail .doc-preview{grid-row:2}
  .doc-primary-nav{gap:.25rem}
  .doc-primary-nav a{padding:.6rem .4rem}
  .doc-section-nav{gap:.5rem}
@@ -215,4 +213,22 @@ body:has(.doc-detail) .sf-float{position:static;margin:1rem auto;display:flex;wi
  html:has(.documents:not(.doc-intake-review) .doc-bottom-bar){scroll-padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
  .doc-intake-review .doc-bottom-bar{display:none}
  .documents.doc-intake-review{padding-bottom:5rem}
+}
+/* Record page (item 2.3): next step first, then one full-width, collapsed source preview.
+   Desktop puts the next step and the routing slip side by side. */
+.doc-detail .doc-workspace{grid-template-columns:minmax(0,1fr)}
+.doc-detail .doc-preview{position:static}
+.doc-detail .doc-action-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 1.25rem;align-items:start}
+.doc-detail .doc-action-workspace>*{grid-column:1;min-width:0}
+.doc-detail .doc-action-workspace>.doc-card:last-child{grid-column:2;grid-row:1 / span 2;margin-top:0}
+.doc-source-preview{border:1px solid var(--line);border-radius:.6rem;background:var(--surface);padding:0 1rem}
+.doc-source-preview>p{margin:.8rem 0}
+.doc-source-preview>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:.5rem;font-weight:700}
+.doc-source-preview>summary::before{content:'▸';transition:transform .15s}
+.doc-source-preview[open]>summary::before{transform:rotate(90deg)}
+.doc-source-preview .doc-source-name{font-weight:400;color:var(--soft)}
+.doc-source-preview[open]{padding-bottom:1rem}
+@media(max-width:760px){
+ .doc-detail .doc-action-workspace{grid-template-columns:minmax(0,1fr)}
+ .doc-detail .doc-action-workspace>.doc-card:last-child{grid-column:1;grid-row:auto}
 }
