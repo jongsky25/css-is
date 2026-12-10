@@ -606,8 +606,10 @@ function applyBlocks_(body, blocks) {
     const idx = parent.getChildIndex(para);
     for (let i = 1; i < lines.length; i++) {
       if (isList) {
-        // Copy glyph, nesting and paragraph attributes, and join the original list.
-        parent.insertListItem(idx + i, para.copy()).setText(lines[i]).setListId(para);
+        // Copy glyph, nesting and paragraph attributes, and join the original list. setText returns nothing in Apps
+        // Script, so it cannot be chained (a two-line Notice of Meeting agenda failed on exactly that).
+        const item = parent.insertListItem(idx + i, para.copy());
+        item.setText(lines[i]); item.setListId(para);
       } else parent.insertParagraph(idx + i, lines[i]).setAttributes(para.getAttributes());
     }
   });

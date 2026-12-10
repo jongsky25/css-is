@@ -13,7 +13,7 @@ class Para {
   asParagraph() { if (this.type !== T.PARAGRAPH) throw Error('not a paragraph'); return this; }
   getText() { return this.text; }
   clear() { this.text = ''; delete this.attrs.pageBreak; return this; }
-  setText(text) { this.text = text; return this; }
+  setText(text) { this.text = text; }               // void, as in Apps Script: never chain it
   asListItem() { return this; }
   setListId(item) { this.list = item.list; return this; }
   getParent() { return this.parent; }
