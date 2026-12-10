@@ -364,8 +364,14 @@ def make_router(templates,get_conn):
                     cases.append(chosen)
             except (ValueError,TypeError):
                 pass
+        reply_doc=None
+        if data.get('reply_to'):
+            try:
+                reply_doc=registration.reply_target(conn,p.actor(conn,request.state.user),{**data,'direction':'OUT'})
+            except (ValueError,p.Denied):
+                reply_doc=None
         return templates.TemplateResponse(request,'documents/new.html',context(request,conn,
-            values=data,work_enabled=work.enabled(conn),cases=cases,scenarios=work_intake.SCENARIOS,
+            values=data,reply_doc=reply_doc,work_enabled=work.enabled(conn),cases=cases,scenarios=work_intake.SCENARIOS,
             submission_id=data.get('submission_id') or registration.issue(p.actor(conn,request.state.user)),
             preview=preview,error=error),status_code=status_code)
 
@@ -477,18 +483,21 @@ def make_router(templates,get_conn):
             conn.close()
 
     @router.get('/documents/new',response_class=HTMLResponse)
-    def new(request:Request,case_id:int|None=None):
+    def new(request:Request,case_id:int|None=None,reply_to:int|None=None):
         conn=get_conn()
         try:
             data={}
+            if reply_to:
+                answered=d.get(conn,p.actor(conn,request.state.user),reply_to)
+                data={'direction':'OUT','reply_to':str(answered['id']),'subject':('Re: '+answered['subject'])[:500]}
             if case_id:
                 chosen=work.get(conn,request.state.user,case_id)
                 if not work.can_link(conn,request.state.user,chosen):
                     raise p.Denied('Work item unavailable for linking.')
-                data={'case_selection':str(chosen['id'])+':'+str(chosen['revision']),'work_mode':'existing','scenario':'response'}
+                data={**data,'case_selection':str(chosen['id'])+':'+str(chosen['revision']),'work_mode':'existing','scenario':'response'}
             return intake_page(request,conn,data)
         except p.Denied:
-            return HTMLResponse('Work item unavailable for linking.',status_code=404)
+            return HTMLResponse('Record or work item unavailable.' if reply_to else 'Work item unavailable for linking.',status_code=404)
         finally:
             conn.close()
 

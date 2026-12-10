@@ -316,6 +316,6 @@ gate (`.github/workflows/release-checks.yml`, job `documents_webkit`).
 - [x] 3.1 One card per document
 - [x] 3.2 One-tap actions (instructions and contributions; confirming a lead and registering mail keep their own pages, see `docs/SETUP_STATUS.md`)
 - [x] 3.3 Merge My work
-- [ ] 3.4 Reply
+- [x] 3.4 Reply
 - [ ] 3.5 State-fit actions
 - [ ] 4 Two-step registration (owner decisions recorded under Phase 4)

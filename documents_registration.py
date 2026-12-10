@@ -54,6 +54,18 @@ def status(conn, user, submission_id):
     return _result(conn, user, found[0]) if found else {'state': 'unconfirmed'}
 
 
+def reply_target(conn, user, fields):
+    """The record a new outgoing document answers, checked against current access."""
+    value = str(fields.get('reply_to') or '').strip()
+    if not value:
+        return None
+    if not value.isdigit():
+        raise ValueError('The record you are replying to is not valid. Open it again and choose Reply.')
+    if fields.get('direction', 'IN') != 'OUT':
+        raise ValueError('A reply is registered as an Outgoing draft.')
+    return docs.get(conn, user, int(value))
+
+
 def register(conn, user, fields):
     with transaction(conn):
         user = permissions.actor(conn, user)
@@ -67,10 +79,13 @@ def register(conn, user, fields):
             if not hmac.compare_digest(found[0]['payload_hash'], fingerprint):
                 raise docs.Conflict('This submission was already saved with different details. Check the saved result; these changes have not been applied.')
             return {**result, 'replayed': True}
+        reply_to = reply_target(conn, user, fields)
         if fields.get('intake') == 'guided':
             doc, case = work_intake.register_in_transaction(conn, user, fields)
         else:
             doc, case = docs.register_in_transaction(conn, user, fields), None
+        if reply_to:
+            conn.execute('INSERT OR IGNORE INTO document_relation VALUES (?,?,?)', (doc['id'], reply_to['id'], 'reply'))
         receipt = {'document_id': doc['id'], 'case_id': case['id'] if case else None}
         conn.execute('''INSERT INTO document_registration
             (actor_id,submission_id,payload_hash,document_id,case_id,created_at) VALUES (?,?,?,?,?,?)''',
