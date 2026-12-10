@@ -210,6 +210,39 @@
   /* ---- the Me layout (docs/HOME_PAGE_PLAN.md, option C) ---- */
   .oc-hero[data-layout="me"] { margin-bottom:.8rem; }
   .oc-hero[data-layout="me"] .oc-photo { width:52px; height:52px; }
+  /* Compact companion beside the greeting; beats the room styling that makes the hero
+     stage a full-width row (christmas-companions.css, appearance.css). */
+  .oc-hero[data-layout="me"] .oc-me { flex:1 1 0; min-width:0; }
+  .oc-hero[data-layout="me"] .oc-hi { min-width:0; overflow-wrap:anywhere; }
+  :root .oc-hero[data-layout="me"] .oc-pet-stage.me-hero-pet { flex:0 1 150px; order:0; width:auto; max-width:none; justify-content:center;
+      min-height:0; padding:0; margin:0; border:0; border-radius:0; background:none; overflow:visible; }
+  :root .oc-hero[data-layout="me"] .oc-pet-stage.me-hero-pet::before { content:none; }
+  :root .oc-hero[data-layout="me"] .me-hero-pet .oc-pet { width:auto; padding:0; background:none; border-radius:0; }
+  :root .oc-hero[data-layout="me"] .me-hero-pet .avwrap { display:flex; align-items:flex-end; gap:.2rem;
+      width:auto !important; transform:none; }
+  :root .oc-hero[data-layout="me"] .me-hero-pet .avwrap { position:relative; }
+  :root .oc-hero[data-layout="me"] .me-hero-pet .av-bubble { position:absolute; left:42px; top:-.4rem; transform:translateX(-50%);
+      margin:0; white-space:nowrap; z-index:1; }
+  :root .oc-hero[data-layout="me"] .me-hero-pet .av-play-btn { width:84px; }
+  :root .oc-hero[data-layout="me"] .me-hero-pet .av-play-btn > .av-tiltstage { width:84px !important; height:97px !important; top:0; }
+  :root .oc-hero[data-layout="me"] .me-hero-pet .av-sound-controls { margin:0; padding:0; border:0; background:none; }
+  :root .oc-hero[data-layout="me"] .me-hero-pet .av-audio-credits { display:none; }
+  .oc-hero[data-layout="me"] .oc-seg { flex:0 0 auto; }
+  @media (min-width:641px) {
+    /* the stage is the empty stretch between the greeting and the tabs, room to roam */
+    :root .oc-hero[data-layout="me"] .oc-pet-stage.me-hero-pet { flex:1 1 150px; }
+    .oc-hero[data-layout="me"] .oc-me { flex:0 1 auto; }
+    .oc-hero[data-layout="me"] .grow { display:none; }
+  }
+  @media (max-width:640px) {
+    /* the tabs take their own row; search and the assistant share one */
+    .oc-hero[data-layout="me"] .grow { display:block; flex:0 0 100%; height:0; order:4; }  /* line break */
+    .oc-hero[data-layout="me"] .oc-seg { order:5; }
+    .oc-hero[data-layout="me"] ~ .oc-search { flex-direction:row; align-items:center; }
+    .oc-hero[data-layout="me"] ~ .oc-search .try-assistant { align-self:center; flex:0 0 auto;
+        min-width:44px; min-height:44px; padding:0; display:inline-flex; align-items:center; justify-content:center; font-size:1.1rem; }
+    .oc-hero[data-layout="me"] ~ .oc-search .ta-lab { display:none; }
+  }
   .me-status { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.5rem; margin:0 0 1.1rem; }
   .me-st { display:flex; flex-direction:column; gap:.05rem; padding:.6rem .7rem; border:1px solid var(--line);
            border-radius:12px; background:var(--surface); color:inherit; text-decoration:none; min-width:0; }
@@ -237,6 +270,45 @@
   .me-acts { margin:1.3rem 0 0; }
   /* No padding or border: the stage must fill its parent edge to edge, as it did in
      the header (the seasonal rooms are drawn to that width). */
+  /* The floating 💬 sat on the to-do and "Needs you" buttons and the calendar's "+"
+     while scrolling; here it waits at the end of the page instead, as on the
+     calendar entry and Office floor pages. */
+  body:has(.oc-hero) .sf-float { position:static; display:flex; width:fit-content; height:auto;
+      padding:.6rem .95rem; margin:1.5rem 1rem 1rem auto; font-size:.9rem; }
+  body:has(.oc-hero) .sf-float .sf-lab { display:inline; }
+  /* The week strip on Me: seven day buttons; the checked radio shows its panel. */
+  .mw { position:relative; }
+  .mw-r { position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }
+  .mw-strip { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:.3rem; margin:.2rem 0 .7rem; }
+  .mw-d { display:flex; flex-direction:column; align-items:center; gap:.1rem; padding:.4rem 0 .35rem; min-height:44px;
+          border:1px solid var(--line); border-radius:12px; background:var(--surface); cursor:pointer; }
+  .mw-d .dw { font-size:.7rem; font-weight:700; color:var(--soft); text-transform:uppercase; letter-spacing:.03em; }
+  .mw-d .dn { font-size:1.05rem; font-weight:800; }
+  .mw-d .dots { display:flex; gap:3px; height:6px; }
+  .mw-d .dots i { width:6px; height:6px; border-radius:50%; background:var(--accent); }
+  .mw-d.we .dn { color:var(--soft); }
+  .mw-d.hol { border-color:var(--amber); }
+  .mw-d:hover { border-color:var(--accent); }
+  .mw-p { display:none; }
+  .mw-p h3 { font-size:.95rem; margin:0 0 .5rem; }
+  .mw-hol { font-size:.8rem; font-weight:700; color:var(--amber); }
+  {% for n in range(7) %}
+  #mw-{{ n }}:checked ~ .mw-strip label[for="mw-{{ n }}"] { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+  #mw-{{ n }}:checked ~ .mw-strip label[for="mw-{{ n }}"] :is(.dw, .dn) { color:var(--on-accent); }
+  #mw-{{ n }}:checked ~ .mw-strip label[for="mw-{{ n }}"] .dots i { background:var(--on-accent); }
+  #mw-{{ n }}:focus-visible ~ .mw-strip label[for="mw-{{ n }}"] { box-shadow:var(--ring); }
+  #mw-{{ n }}:checked ~ .mw-panels #mw-p-{{ n }} { display:block; }
+  {% endfor %}
+  .me-steps { list-style:none; display:flex; flex-wrap:wrap; gap:.15rem .9rem; margin:.3rem 0 0; padding:0;
+               font-size:.72rem; color:var(--soft); }
+  .me-steps li { position:relative; padding-left:.85rem; }
+  .me-steps li::before { content:""; position:absolute; left:0; top:.32em; width:.5rem; height:.5rem;
+                         border-radius:50%; border:1.5px solid var(--line-strong); box-sizing:border-box; }
+  .me-steps li[data-state="done"]::before { background:var(--green); border-color:var(--green); }
+  .me-steps li[data-state="now"] { color:var(--ink, inherit); font-weight:700; }
+  .me-steps li[data-state="now"]::before { background:var(--amber); border-color:var(--amber); }
+  .me-item.t-done { box-shadow:inset 4px 0 0 var(--green); }
+  .me-more { margin:.4rem 0 0; font-size:.82rem; color:var(--soft); }
   .me-shortcuts { display:flex; flex-wrap:wrap; gap:.45rem; margin:1.4rem 0 0; }
   .me-shortcuts a { padding:.4rem .8rem; border:1px solid var(--line); border-radius:var(--rpill);
                     background:var(--surface); font-size:.85rem; font-weight:700; color:var(--accent); text-decoration:none; }
@@ -332,13 +404,14 @@
   {% else %}
   {#-- The stage is the empty stretch between the greeting and the tabs: the
        companion roams it on its own and can be dragged anywhere inside. --#}
-  {% macro pet_stage(extra="") %}
+  {% macro pet_stage(extra="", size=150, edit=true) %}
     <div class="oc-pet-stage av-play{{ extra }}">
     <div class="oc-pet" data-pet-area>
       {#-- Bumped again from 108: the per-stage artwork carries real detail
            (a leaf count, a shell pattern) that was still hard to make out. --#}
       {{ avatar(profile.avatar_kind, (wstats.stage if wstats else 1), name=profile.avatar_name,
-                size=150, interactive=true, mood=profile.avatar_mood, drag=true, drag_key="css-av-pos-home", chase=true, edit_url="/me#companion") }}
+                size=size, interactive=true, mood=profile.avatar_mood, drag=true, drag_key="css-av-pos-home", chase=true,
+                edit_url="/me#companion" if edit else "") }}
       {% if bday_greet %}<span class="oc-pet-party">🎉 {{ profile.avatar_name }} is celebrating with you!</span>{% endif %}
     </div>
     </div>
@@ -367,7 +440,9 @@
       <p>{% if me_layout %}{{ today_label }}{% else %}{{ role_label }}{% endif %} · <span class="oc-me-cta">Your profile →</span></p>
     </div>
     </a>
-    {% if profile and profile.avatar_name and not pet_in_banner %}{{ pet_stage() }}{% endif %}
+    {#-- Me: a small companion beside the greeting, so "Needs you" starts on the first
+         screen (docs/HOME_PAGE_PLAN.md, Phase 1). "Your profile →" already leads to it. --#}
+    {% if profile and profile.avatar_name and not pet_in_banner %}{{ pet_stage(" me-hero-pet", 84, false) if me_layout else pet_stage() }}{% endif %}
     <span class="grow"></span>
     {{ tabs }}
   </div>
@@ -395,7 +470,7 @@
   {% if view != "calendar" %}
   <div class="oc-search" data-search-mobile-placeholder="Search or ask a question…">
     {{ search_box("Search people, pages, your calendar — or ask a question…", scope="all", tour="search") }}
-    <a class="try-assistant" href="/start">✨ Ask the assistant</a>
+    <a class="try-assistant" href="/start" aria-label="Ask the assistant">✨<span class="ta-lab"> Ask the assistant</span></a>
   </div>
   {% endif %}
 
@@ -435,6 +510,23 @@
     <p class="me-empty">Nothing needs you right now.</p>
     {% endif %}
   </section>
+  {% if reqs and reqs['items'] %}
+  {#-- What I asked for that is still under way (office_connect.my_requests). --#}
+  <section class="me-needs me-reqs" aria-labelledby="req-h">
+    <h2 id="req-h">My requests <small>{{ reqs['items']|length + reqs.n_more }}</small></h2>
+    <ul class="me-list">
+      {% for r in reqs['items'] %}
+      <li class="me-item t-{{ r.tone }}"><a href="{{ r.url }}">
+        <span class="ic" aria-hidden="true">{{ r.icon }}</span>
+        <span class="tx"><span class="tt">{{ r.title }}</span>
+          <span class="td">{{ r.kind }} · <b>{{ r.status }}</b></span>
+          <ol class="me-steps" aria-label="Progress">{% for s in r.steps %}<li data-state="{{ s.state }}">{{ s.label }}{% if s.state == "now" %}<span class="sr-only"> (current step)</span>{% elif s.state == "done" %}<span class="sr-only"> (done)</span>{% endif %}</li>{% endfor %}</ol></span>
+      </a></li>
+      {% endfor %}
+    </ul>
+    {% if reqs.n_more %}<p class="me-more">+{{ reqs.n_more }} more on their own pages.</p>{% endif %}
+  </section>
+  {% endif %}
   {% elif tasks and view != "calendar" %}
   <section class="oc-todo" aria-labelledby="todo-h" data-tour="oc-todo">
     <h2 id="todo-h">Your to-do</h2>
@@ -457,13 +549,45 @@
   {#-- ---------------- coming up (the office calendar) ----------------
        The next seven days, from the same calendar the /calendar page shows. --#}
   {% if cal_week and view != "calendar" %}
-  <section class="cal-wk" aria-labelledby="calwk-h" data-tour="oc-calendar">
+  <section class="cal-wk{{ ' me-week' if week }}" aria-labelledby="calwk-h" data-tour="oc-calendar">
     <header>
-      <h2 id="calwk-h">Coming up</h2>
+      <h2 id="calwk-h">{{ "My week" if week else "Coming up" }}</h2>
       <span class="cal-wk-sub">{{ cal_week.range }} · {{ cal_week.scope_label }}</span>
       <a class="cal-wk-all" href="{{ cal_week.calendar_url }}">Open the calendar →</a>
     </header>
-    {% if cal_week['items'] %}
+    {% if week %}
+    {#-- Me: seven day buttons, then the chosen day's items (radio buttons and CSS, so it
+         works with no script; the page's CSP allows no inline script). --#}
+    <div class="mw">
+      {% for d in week.days %}<input class="mw-r" type="radio" name="mw-day" id="mw-{{ loop.index0 }}"{% if d.is_today %} checked{% endif %}
+        aria-label="{{ d.long }}{% if d.holiday %}, {{ d.holiday }}{% endif %}: {{ d['items']|length }} item{{ '' if d['items']|length == 1 else 's' }}">{% endfor %}
+      <div class="mw-strip" aria-hidden="true">
+        {% for d in week.days %}<label for="mw-{{ loop.index0 }}" class="mw-d{{ ' we' if d.weekend }}{{ ' hol' if d.holiday }}">
+          <span class="dw">{{ "Today" if d.is_today else d.dow }}</span><span class="dn">{{ d.num }}</span>
+          <span class="dots">{% for _ in d['items'][:3] %}<i></i>{% endfor %}</span></label>{% endfor %}
+      </div>
+      <div class="mw-panels">
+        {% for d in week.days %}
+        <div class="mw-p" id="mw-p-{{ loop.index0 }}">
+          <h3>{{ ("Today · " if d.is_today else "Tomorrow · " if d.label == "Tomorrow" else "") ~ d.long }}{% if d.holiday %} <span class="mw-hol">★ {{ d.holiday }}</span>{% endif %}</h3>
+          {% if d['items'] %}
+          <ul class="cal-wk-list">
+            {% for i in d['items'] %}
+            <li class="cal-wk-item" data-tone="{{ i.tone }}">
+              <span class="cal-wk-when">{{ i.time or "All day" }}</span>
+              <span class="cal-wk-main"><a href="{{ i.url }}">{{ i.title }}</a>
+                {% if i.tag or i.dates %}<small>{% if i.tag %}<b>{{ i.tag }}</b>{% endif %}{% if i.tag and i.dates %} · {% endif %}{{ i.dates }}</small>{% endif %}</span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="cal-wk-empty">{{ "Weekend." if d.weekend else "Nothing on your calendar." }}{% if d.is_today %} <a href="{{ week.add_url }}">Add something</a>{% endif %}</p>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% elif cal_week['items'] %}
     <ul class="cal-wk-list">
       {% for i in cal_week['items'] %}
       <li class="cal-wk-item" data-tone="{{ i.tone }}" data-status="{{ i.status }}">
@@ -484,7 +608,7 @@
     {% if cal_week.celebrating %}<p class="cal-wk-bday">🎂 Celebrating this week:
       {% for c in cal_week.celebrating %}<b>{{ c.name }}</b> ({{ c.when }}){{ ", " if not loop.last }}{% endfor %}
       · <a href="/calendar/birthdays">Monthly list</a></p>{% endif %}
-    {% for h in cal_week.holidays %}<p class="cal-wk-hol">★ {{ h.when }} · {{ h.title }}</p>{% endfor %}
+    {% for h in cal_week.holidays if not week %}<p class="cal-wk-hol">★ {{ h.when }} · {{ h.title }}</p>{% endfor %}
     {% if cal_week.away %}
     <div class="cal-wk-away" aria-label="Away on a trip">
       <span class="cal-wk-away-h">Away</span>
