@@ -5947,10 +5947,14 @@ def choose(request: Request, msg: str = "", view: str = "team"):
     # On Me, a Christmas or New Year banner and the companion merge into one block at
     # the top: the companion stands in the banner's artwork instead of its own room.
     look = getattr(request.state, "appearance", None) or {}
-    pet_in_banner = bool(view != "calendar" and (profile or {}).get("avatar_name")
-                         and look.get("theme") in ("christmas", "newyear") and look.get("artwork"))
+    seasonal_pet = bool((profile or {}).get("avatar_name")
+                        and look.get("theme") in ("christmas", "newyear") and look.get("artwork"))
+    pet_in_banner = me_layout and seasonal_pet
+    # Team keeps the companion's seasonal room in its greeting; the rest of the year it
+    # takes the compact greeting Me has (docs/HOME_PAGE_PLAN.md section 13).
+    team_room = seasonal_pet and not me_layout and view != "calendar"
     resp = templates.TemplateResponse(request, "office_connect.html", {
-        "me_layout": me_layout, "team_today": team_today, "team_need": team_need, "team_week": team_week, "pet_in_banner": pet_in_banner, "week": week, "reqs": reqs, "me_stat": me_stat, "needs": needs, "shortcuts": shortcuts,
+        "me_layout": me_layout, "team_room": team_room, "team_today": team_today, "team_need": team_need, "team_week": team_week, "pet_in_banner": pet_in_banner, "week": week, "reqs": reqs, "me_stat": me_stat, "needs": needs, "shortcuts": shortcuts,
         "today_label": f"{today_d:%A}, {today_d:%b} {today_d.day}",
         "nav_active": "home_page", "show_scope": False, "msg": msg,
         "first_name": first_name, "profile": profile,

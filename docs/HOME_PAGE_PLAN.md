@@ -304,7 +304,8 @@ The owner chose C. Built in three steps on `claude/home-team-phase3`, each its o
    field, on leave, off, tagged No AWA or not filed, by name. It reads the one-day roster of
    `/work-arrangement/day`, so it shows nobody that page would not. "Nobody has filed a work
    arrangement for this period yet" replaces "0 in the office". Team takes Me's compact greeting, with
-   the scope ("HPS · 10 people") in it; at Christmas and New Year the companion stands in the banner.
+   the scope ("HPS · 10 people") in it. While the Christmas or New Year artwork is on, Team keeps the
+   full greeting with the companion's seasonal room, as before (`team_room` in `app.choose`).
 2. **Needs you** (`office_connect.team_needs`), approvers only: breaks and arrangements to decide, by
    name, from the same queues as `/approvals`; document reviews and room requests; who has not filed
    for the open period, with the deadline. Everyone gets one line saying how much waits on Me. The

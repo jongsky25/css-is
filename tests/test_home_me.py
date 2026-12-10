@@ -118,11 +118,12 @@ def test_at_christmas_the_companion_stands_in_the_banner(app_mod):
     banner = html.index('class="celebration celebration-home"')
     stage = html.index('class="oc-pet-stage av-play me-banner-pet"')
     assert banner < stage < html.index("</section>", banner) < html.index('class="oc-hero" data-layout="me"')
-    # Team does the same since Phase 3: one banner holding the only stage
+    # the Team view keeps the layout banner and the companion's room in the greeting
     with in_the_directory(app_mod, "viewer@test.local"):
         team = _auth_client(app_mod, "viewer").get("/?view=team").text
-    assert team.count('class="celebration celebration-home"') == 1 and team.count('class="oc-pet-stage') == 1
-    assert team.index('class="celebration celebration-home"') < team.index('class="oc-pet-stage av-play me-banner-pet"')
+    assert team.count('class="celebration celebration-home"') == 1 and "av-play me-banner-pet" not in team
+    assert team.index('class="celebration celebration-home"') < team.index('class="oc-pet-stage av-play"')
+    assert 'class="oc-hero" data-layout="me"' not in team                  # the room needs the full greeting
 
 
 def test_needs_you_shows_the_bell_rows_on_the_page(app_mod, monkeypatch):

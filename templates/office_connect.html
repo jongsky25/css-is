@@ -445,7 +445,7 @@
        standing in the greeting's artwork (the layout skips its own copy). --#}
   {% with celebration_slot=pet_stage(" me-banner-pet") %}{% include "_seasonal_celebrations.html" %}{% endwith %}
   {% endif %}
-  <div class="oc-hero" data-layout="me">
+  <div class="oc-hero"{% if not team_room %} data-layout="me"{% endif %}>
     {#-- The photo + greeting open your profile: people clicked them (and the
          card around them) expecting to, and /me is where photo, name and
          companion are changed. --#}
@@ -466,7 +466,7 @@
     </a>
     {#-- Me: a small companion beside the greeting, so "Needs you" starts on the first
          screen (docs/HOME_PAGE_PLAN.md, Phase 1). "Your profile →" already leads to it. --#}
-    {% if profile and profile.avatar_name and not pet_in_banner %}{{ pet_stage(" me-hero-pet", 84, false) }}{% endif %}
+    {% if profile and profile.avatar_name and not pet_in_banner %}{{ pet_stage() if team_room else pet_stage(" me-hero-pet", 84, false) }}{% endif %}
     <span class="grow"></span>
     {{ tabs }}
   </div>

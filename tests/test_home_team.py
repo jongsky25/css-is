@@ -45,7 +45,7 @@ def test_team_page_leads_with_today_by_name(app_mod):
     with in_the_directory(app_mod, "viewer@test.local", "manager@test.local"):
         html = _auth_client(app_mod, "viewer").get("/").text
         weekday = tz.today_local().weekday() < 5
-        assert 'data-layout="me"' in html and "data-team-scope" in html       # compact top, scope in the greeting
+        assert 'class="oc-hero" data-layout="me"' in html and "data-team-scope" in html   # compact top, scope in the greeting
         assert 'class="oc-scope"' not in html
         if weekday:
             today = html.index('id="tm-today-h"')

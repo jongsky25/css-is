@@ -416,12 +416,14 @@ def test_growth_actions_are_read_from_the_scoring_constants(app_mod):
 def test_landing_and_profile_both_show_the_ladder(app_mod):
     from tests.conftest import _auth_client
     c = _auth_client(app_mod, "admin")
-    for path in ("/", "/me"):
+    # the ladder lives on the profile; the home page links to it from the shortcuts
+    for path in ("/me",):
         html = c.get(path).text
         assert "gl-strip" in html, path
         assert "grows" in html, path
         # every locked stage advertises the threshold that unlocks it
         assert "pts" in html, path
+    assert "gl-strip" not in c.get("/").text
 
 
 def test_growth_actions_link_to_where_you_do_them(app_mod):
