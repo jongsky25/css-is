@@ -86,8 +86,8 @@ legend that never relies on colour alone.
 
 ## 4. Phases (one PR each, with tests and a `changes/` note)
 
-1. **Phase 0: fixes.** Calendar sort (timed, then AM, then PM, then all-day notes); keyboard legend
-   hidden below 600 px; feedback button clear of to-do links and "+" buttons; "Nobody has filed yet"
+1. **Phase 0: fixes.** Calendar sort (done: all-day items still lead the day, then AM/PM notes join the timeline); keyboard legend
+   hidden below 600 px; feedback button clear of to-do links and "+" buttons (done: it sits at the end of the home page); "Nobody has filed yet"
    instead of "0 in the office"; shared ranks for leaderboard ties; holiday-only days as one line.
 2. **Phase 1: the top of the page.** Compact hero with the companion beside the greeting and the tabs on
    the same row; to-do holds actions only; information items become one "Today" line. Target: the first
@@ -160,3 +160,38 @@ The owner chose C "with changes". Built on the review branch, not yet released:
 5. **Not yet built:** "My week" strip and "My requests" (next Me pull requests).
 
 Measured without a companion: Me 4,145 → 1,915 px at 390 px and 2,589 → 1,289 px at 1280 px.
+
+## 8. Phase 1 on Me (December 10, 2026)
+
+Built on the review branch after Phase 0 (calendar order, feedback button). Me only; Team keeps its
+greeting and Christmas room until Phase 3.
+1. The companion is drawn at 84 px beside the greeting, with its sound button and no "Change
+   companion" link ("Your profile →" leads there). On desktop its stage fills the space between the
+   greeting and the tabs, so it can still roam and be dragged; on a phone the tabs move to the next row.
+2. On a phone, "Ask the assistant" becomes a ✨ button beside the search box.
+3. Christmas and New Year with artwork keep the companion in the banner (section 7).
+
+Measured with a companion (manager account): Me is 1,683 px at 390 px and 1,148 px at 1280 px. The
+first "Needs you" row starts at about 460 px on a phone, against about 720 px before; the status row
+above it is part of layout C, so the 300 px target (written for Team's to-do) is not met on Me.
+
+## 9. "My week" on Me (December 10, 2026)
+
+On Me, the calendar card becomes "My week" (`office_connect.my_week`): seven day buttons from today,
+each with up to three dots for its items, and the chosen day's list below. A day holds my own and
+bureau-wide entries and activities (read through `office_calendar.items_between`, scope "blend"), my
+room requests, my reported leave and my pending or approved wellness breaks; a holiday names the
+day. Birthdays and colleagues away stay below. It is radio buttons and CSS: the page's CSP allows no
+inline script, and it works with scripts off. Team keeps "Coming up". Me with a companion is now about
+1,300 px at 390 px (1,683 px before this step).
+
+## 10. "My requests" on Me (December 10, 2026)
+
+Below "Needs you", Me lists what I asked for that is still under way (`office_connect.my_requests`):
+wellness breaks (pending, or approved and still ahead), pending work arrangements, my upcoming room
+requests, supply requests not yet received, and travel filings not yet submitted. Each row shows the
+request's steps (for example Filed · Approval · Break) with the current one marked, in text for screen
+readers as well. Requests that need me come first, then those waiting on someone, then approved ones;
+at most six, with "+n more". Each source is read on its own, so one module failing leaves the others.
+"Needs you" no longer repeats the "awaiting approval" lines that this list now shows. On phones the
+tabs always sit on their own row, also when no companion is drawn.

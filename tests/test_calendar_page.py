@@ -202,3 +202,27 @@ def test_status_shows_as_a_pill_and_a_postponed_title_is_marked(viewer, conn):
     _entry(conn, "Maybe", status="tentative")
     html = viewer.get(f"/calendar?day={DAY}").text
     assert '<span class="cal-flag">Tentative</span>' in html and 'data-status="tentative"' in html
+
+
+# ------------------------------------------------------------- day order ---
+
+def test_noted_am_and_pm_items_join_the_timeline_instead_of_leading_it(conn):
+    """"PM Learning Exchange" used to sort above an 08:00 workshop: a noted item's
+    empty start time sorted as "" (docs/HOME_PAGE_PLAN.md, Phase 0)."""
+    _entry(conn, "all day")
+    _entry(conn, "pm", time_note="PM")
+    _entry(conn, "note", time_note="after lunch")
+    _entry(conn, "am", time_note="AM")
+    _entry(conn, "afternoon", start_time="13:30", end_time="15:00")
+    _entry(conn, "workshop", start_time="08:00", end_time="09:00")
+    _entry(conn, "evening", start_time="18:00", end_time="19:00")
+    user = st.get_admin_user(conn, "viewer@test.local")
+    got = [i["title"][6:] for i in oc.items_between(conn, user, DAY, DAY, scope="bureau")
+           if i["title"].startswith("CALPG ")]
+    assert got == ["all day", "workshop", "am", "afternoon", "evening", "pm", "note"]
+
+
+def test_a_note_holding_a_time_sorts_at_that_time():
+    assert oc._time_rank({"start_time": None, "time_note": "🏢 13:30–15:00"}) == (1, "13:30")
+    assert oc._time_rank({"start_time": None, "time_note": "Afternoon session"}) == (1, "23:59~")
+    assert oc._time_rank({"start_time": None, "time_note": "Amihan room"}) == (2, "")
