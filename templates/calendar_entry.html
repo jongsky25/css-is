@@ -21,7 +21,7 @@
   <p class="cal-activity-summary">{{ e.start_date }}{% if e.end_date %} → {{ e.end_date }}{% endif %} · {{ e.start_time or e.time_note or 'All day' }}{% if e.end_time %}–{{ e.end_time }}{% endif %}{% if e.venue %}<br>{{ e.venue }}{% endif %}</p>
   <p class="cal-chips">
     <span class="cal-chip">{{ kind_label }}</span>
-    <span class="cal-chip {{ 'warn' if e.status != 'confirmed' }}">{{ status_label }}</span>
+    {% if not (e.status in ("confirmed", "tentative", "postponed") and not e.event_id) %}<span class="cal-chip {{ 'warn' if e.status != 'confirmed' }}">{{ status_label }}</span>{% endif %}
     {% for o in owners %}<span class="cal-chip">{{ o }}</span>{% endfor %}
     <span class="cal-chip" title="Who can see this item">{{ audience_label }}</span>
   </p>
@@ -29,10 +29,11 @@
   {% if e.status in ("confirmed", "tentative", "postponed") and not e.event_id %}
   <form method="post" action="/calendar/entries/{{ e.id }}/status" class="cal-quick-status" aria-label="Change status or people">
     <input type="hidden" name="updated_at" value="{{ e.updated_at or '' }}">
-    <span class="cal-hint">Status:</span>
+    <div class="cal-status-switch" role="group" aria-label="Status">
     {% for k, label in (("confirmed", "Confirmed"), ("tentative", "Tentative"), ("postponed", "Postponed")) %}
-    <button class="cal-btn" type="submit" name="status" value="{{ k }}" {{ 'aria-pressed=true disabled' if e.status == k }}>{{ label }}</button>{% endfor %}
-    <a class="cal-btn" href="/calendar/entries/{{ e.id }}/edit#people">Add or remove people</a>
+    <button type="submit" name="status" value="{{ k }}" {{ 'aria-pressed=true disabled' if e.status == k else 'aria-pressed=false' }}>{{ label }}</button>{% endfor %}
+    </div>
+    <a class="cal-people-link" href="/calendar/entries/{{ e.id }}/edit#people">👥 Add or remove people</a>
   </form>
   {% endif %}
 
