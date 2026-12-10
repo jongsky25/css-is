@@ -486,8 +486,6 @@ a.cal-tt:focus-visible { outline:none; }
 .cal-views { margin:0; }
 .cal-pills a { min-height:2.4rem; display:inline-flex; align-items:center; }
 .cal-actions { display:inline-flex; gap:.5rem; align-items:center; margin-left:auto; }
-.cal-preference { margin:0; }
-.cal-preference .cal-btn:disabled { cursor:default; color:var(--ink-soft); }
 .cal-btn { min-height:2.4rem; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; }
 .cal-more { position:relative; }
 .cal-more > summary { list-style:none; cursor:pointer; user-select:none; }
@@ -791,3 +789,30 @@ div.cal-doc-advisory { margin:0 0 1rem; }
 #cal-form-message:focus { outline:3px solid var(--accent); outline-offset:3px; }
 .cal-sheet-body[aria-busy="true"] { min-height:7rem; }
 @media(max-width:640px) { .cal-guidance dl { grid-template-columns:minmax(0,1fr); gap:.3rem; } .cal-guidance dd { margin-bottom:.5rem; } }
+
+/* ---- Phone toolbar (refinement phase 3): three thumb-sized rows instead of six ---- */
+.cal-hop-i { display:none; }
+@media (max-width:640px) {
+  .cal-bar { flex-wrap:nowrap; gap:.4rem; margin-bottom:.5rem; }
+  .cal-views { width:auto; flex:1 1 auto; min-width:0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding:2px; }
+  .cal-views::-webkit-scrollbar { display:none; }
+  .cal-views a { flex:0 0 auto; padding:.3rem .8rem; min-height:2.75rem; }
+  .cal-actions { width:auto; flex:0 0 auto; gap:.35rem; margin-left:0; }
+  .cal-actions .cal-btn { min-height:2.75rem; min-width:2.75rem; }
+  .cal-actions .cal-add { flex:0 0 auto; white-space:nowrap; }
+  .cal-ctl { gap:.4rem; margin-bottom:.6rem; }
+  .cal-nav { width:auto; flex:0 0 auto; flex-wrap:nowrap; order:1; }
+  .cal-nav a { flex:0 0 auto; min-height:2.75rem; min-width:2.75rem; white-space:nowrap; }
+  .cal-hop-i { display:inline; font-size:1.35rem; line-height:1; }
+  .cal-hop-t { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .cal-range { order:2; flex:1 1 0; font-size:.82rem; line-height:1.25; }
+  .cal-fdrop, .cal-fdrop[open] { order:3; flex:0 0 auto; }
+  .cal-fdrop > summary { min-height:2.75rem; }
+  .cal-fpanel { position:absolute; left:0; right:0; width:auto; margin-top:.3rem; box-shadow:var(--shadow-md, 0 6px 18px rgba(20,30,50,.15)); }
+  .cal-q { order:4; flex:1 1 9rem; min-height:2.75rem; }
+  .cal-scope { order:5; flex:1 1 8rem; font-size:0; gap:0; }          /* the choices say whose; the select keeps its name for screen readers */
+  .cal-scope select { font-size:.9rem; min-height:2.75rem; }
+  .cal-chips-x { order:6; }
+  .cal-page-head .lede { display:none; }                              /* the calendar itself says what it is; the room goes to the first day */
+  .cal-page-head h1.page { margin-bottom:.5rem; }
+}

@@ -104,3 +104,30 @@ def test_the_item_sheet_shows_the_facts_and_leaves_paperwork_to_the_full_page(ca
     expect(page.locator('[data-docs-fold]')).to_have_attribute('open', '')
     expect(page.get_by_role('heading', name='Documents for this activity')).to_be_visible()
     expect(page.locator('.cal-sheet-only')).to_be_hidden()
+
+
+def test_the_phone_toolbar_is_three_thumb_sized_rows(calendar_page):
+    page, state, c, context = calendar_page
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.goto('/calendar?view=month&scope=bureau')
+    m = page.evaluate("""() => {
+      const box = s => document.querySelector(s).getBoundingClientRect();
+      const views = document.querySelector('.cal-views'), on = views.querySelector('[aria-current="true"]').getBoundingClientRect();
+      return {
+        sameRow: Math.abs(box('.cal-views').top - box('.cal-add').top) < 12,
+        toolbarEnd: Math.round(box('#cal-f').bottom + scrollY),
+        pageWidth: document.documentElement.scrollWidth,
+        small: [...document.querySelectorAll('.cal-views a, .cal-actions .cal-btn, .cal-nav a, .cal-fdrop > summary, .cal-q, .cal-scope select')]
+                 .filter(e => e.getBoundingClientRect().height < 43.5).map(e => e.className || e.textContent),
+        chosenInSight: on.left >= views.getBoundingClientRect().left - 1 && on.right <= views.getBoundingClientRect().right + 1,
+      };
+    }""")
+    assert m['sameRow'] and m['pageWidth'] <= 390 and m['small'] == [] and m['chosenInSight'], m
+    assert m['toolbarEnd'] <= 300, m                                          # it used to end near 545 px
+    expect(page.get_by_role('link', name='Nov 2026 →')).to_be_visible()       # the arrow keeps its full name
+    expect(page.get_by_text('Save as preferred view')).to_have_count(0)
+    page.goto('/calendar')                                                    # the month was remembered without a button
+    expect(page.locator('.cal-views [aria-current="true"]')).to_have_text('Month')
+    page.locator('.cal-fdrop > summary').click()
+    panel = page.locator('.cal-fpanel').bounding_box()
+    assert panel['x'] >= 0 and panel['x'] + panel['width'] <= 390

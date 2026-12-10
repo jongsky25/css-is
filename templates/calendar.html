@@ -3,6 +3,6 @@
 {% block title %}Office calendar{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/css/calendar.css?v={{ APP_VERSION }}"><link rel="stylesheet" href="/static/css/calendar_entry.css?v={{ APP_VERSION }}">{% if layout == "schedule" %}<link rel="stylesheet" href="/static/css/calendar-schedule.css?v={{ APP_VERSION }}">{% endif %}{% endblock %}
 {% block content %}
-{{ page_header("Office calendar", "What is on across the bureau: meetings, trips, trainings and holidays.") }}
+<div class="cal-page-head">{{ page_header("Office calendar", "What is on across the bureau: meetings, trips, trainings and holidays.") }}</div>
 {% include "_calendar_body.html" %}
 {% endblock %}

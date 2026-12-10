@@ -12,6 +12,11 @@
       });
     });
   }
+  // On a phone the layout switch scrolls sideways; keep the chosen one in sight.
+  var views = document.querySelector(".cal-views"), chosen = views && views.querySelector('[aria-current="true"]');
+  if (chosen && views.scrollWidth > views.clientWidth) {
+    views.scrollLeft = Math.max(0, chosen.offsetLeft - (views.clientWidth - chosen.offsetWidth) / 2);
+  }
   // "Swipe sideways" only where the Week / Timeline box really is wider than the screen.
   var scrollers = Array.prototype.slice.call(document.querySelectorAll(".cal-people-week, .cal-timeline"));
   function hints() {

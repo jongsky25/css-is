@@ -90,7 +90,8 @@ def _filters(kind, status, tag, unit, text=""):
 
 # ── preferred layout and whose calendar ──────────────────────────────────────
 # A cookie, read on the server, so a bare visit opens the saved view immediately.
-# Explicit links still mean exactly what they say, and browsing does not replace the preference.
+# Explicit links still mean exactly what they say. Choosing a layout or whose calendar remembers
+# it (every link the toolbar writes carries `scope`); a link that only names a date does not.
 PREF_COOKIE = "cal_pref"
 _PREF_PARAMS = ("scope", "day", "month", "kind", "status", "tag", "unit", "q")
 PREF_LAYOUTS = ("agenda", "week", "timeline", "month", "schedule")
@@ -122,6 +123,17 @@ def with_pref(q, request, layout_key):
 
 def preferred_matches(request, page):
     return read_pref(request) == (page["layout"], page["scope"])
+
+
+def remember_view(resp, request, q, page, layout_key):
+    """Keep the layout and scope this person just chose, so the next plain visit opens there.
+    Only a visit that names a layout or a scope counts, and only values the page accepted."""
+    if not page or not (q.get(layout_key) or q.get("scope")) or preferred_matches(request, page):
+        return resp
+    if page["layout"] in PREF_LAYOUTS and re.fullmatch(r"[a-z_]{1,20}", page["scope"] or ""):
+        resp.set_cookie(PREF_COOKIE, f"{page['layout']}:{page['scope']}", max_age=365 * 24 * 3600,
+                        httponly=True, samesite="lax", path="/")
+    return resp
 
 
 def entry_calendar_back(request, start_date):
@@ -351,8 +363,9 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                                            **page, "preferred": preferred_matches(request, page)})
         if page['layout'] == 'schedule':
             resp.headers.update({'Cache-Control': 'no-store', 'Pragma': 'no-cache'})
-        return resp
+        return remember_view(resp, request, q, page, "view")
 
+    # Kept for pages opened before the view was remembered automatically; nothing links here now.
     @router.post("/calendar/preference")
     async def save_calendar_preference(request: Request):
         form = await request.form()

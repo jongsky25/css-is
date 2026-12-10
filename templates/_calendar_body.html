@@ -16,14 +16,6 @@
     <a href="{{ qs(layout='month', month='', day='') }}" {% if layout == "month" %}aria-current="true"{% endif %}>Month</a>
   </nav>
   <span class="cal-actions">
-    <form class="cal-preference" method="post" action="/calendar/preference">
-      <input type="hidden" name="layout" value="{{ layout }}">
-      <input type="hidden" name="scope" value="{{ scope }}">
-      <input type="hidden" name="next" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
-      <button class="cal-btn" type="submit" {% if preferred %}disabled{% endif %}>
-        {{ "✓ Preferred view saved" if preferred else "Save as preferred view" }}
-      </button>
-    </form>
     <a class="cal-btn primary cal-add" href="/calendar/new?day={{ add_day }}">+ Add</a>
     <details class="cal-more">
       <summary class="cal-btn" aria-label="More: quick add, birthdays{% if can_import %}, import{% endif %}">⋯<span class="cal-more-t"> More</span></summary>
@@ -43,21 +35,21 @@
   {% if f.unit %}<input type="hidden" name="unit" value="{{ f.unit }}">{% endif %}
   <nav class="cal-nav" aria-label="Move through the calendar">
     {% if layout in ("week", "schedule") %}
-    <a href="{{ qs(day=prev_day if layout == "schedule" else week.prev) }}">← Last week</a>
+    <a class="cal-hop" href="{{ qs(day=prev_day if layout == "schedule" else week.prev) }}"><span class="cal-hop-i" aria-hidden="true">‹</span><span class="cal-hop-t">← Last week</span></a>
     <a href="{{ qs(day='') }}" {% if is_today_window %}aria-current="date"{% endif %}>This week</a>
-    <a href="{{ qs(day=next_day if layout == "schedule" else week.next) }}">Next week →</a>
+    <a class="cal-hop" href="{{ qs(day=next_day if layout == "schedule" else week.next) }}"><span class="cal-hop-t">Next week →</span><span class="cal-hop-i" aria-hidden="true">›</span></a>
     {% elif layout == "timeline" %}
-    <a href="{{ qs(day=tl.prev) }}">← Earlier</a>
+    <a class="cal-hop" href="{{ qs(day=tl.prev) }}"><span class="cal-hop-i" aria-hidden="true">‹</span><span class="cal-hop-t">← Earlier</span></a>
     <a href="{{ qs(day='') }}" {% if is_today_window %}aria-current="date"{% endif %}>This month</a>
-    <a href="{{ qs(day=tl.next) }}">Later →</a>
+    <a class="cal-hop" href="{{ qs(day=tl.next) }}"><span class="cal-hop-t">Later →</span><span class="cal-hop-i" aria-hidden="true">›</span></a>
     {% elif layout == "month" %}
-    <a href="{{ qs(month=grid.prev) }}">← {{ grid.prev_label }}</a>
+    <a class="cal-hop" href="{{ qs(month=grid.prev) }}"><span class="cal-hop-i" aria-hidden="true">‹</span><span class="cal-hop-t">← {{ grid.prev_label }}</span></a>
     <a href="{{ qs(month='') }}" {% if is_today_window %}aria-current="date"{% endif %}>This month</a>
-    <a href="{{ qs(month=grid.next) }}">{{ grid.next_label }} →</a>
+    <a class="cal-hop" href="{{ qs(month=grid.next) }}"><span class="cal-hop-t">{{ grid.next_label }} →</span><span class="cal-hop-i" aria-hidden="true">›</span></a>
     {% else %}
-    <a href="{{ qs(day=prev_day) }}">{% if searching %}← {{ year - 1 }}{% else %}← Earlier{% endif %}</a>
+    <a class="cal-hop" href="{{ qs(day=prev_day) }}"><span class="cal-hop-i" aria-hidden="true">‹</span><span class="cal-hop-t">{% if searching %}← {{ year - 1 }}{% else %}← Earlier{% endif %}</span></a>
     <a href="{{ qs(day='') }}" {% if is_today_window %}aria-current="date"{% endif %}>Today</a>
-    <a href="{{ qs(day=next_day) }}">{% if searching %}{{ year + 1 }} →{% else %}Later →{% endif %}</a>
+    <a class="cal-hop" href="{{ qs(day=next_day) }}"><span class="cal-hop-t">{% if searching %}{{ year + 1 }} →{% else %}Later →{% endif %}</span><span class="cal-hop-i" aria-hidden="true">›</span></a>
     {% endif %}
   </nav>
   <span class="cal-range">{{ range_label }}{% if filtered %} · filtered{% endif %}</span>
