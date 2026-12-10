@@ -1,3 +1,17 @@
+## Home Phase 3: Team layout C built — December 10, 2026
+
+The owner chose layout C (team hub). Team now runs: greeting, search, Today (who is where, by name), Needs you (approvers' queues and who has not filed; personal rows are one tap away on Me), This week (one line each for wellness, work arrangement and activities), Coming up, Trends and charts (folded), shortcuts. The growth card, leaderboard card and three doors left Team; `HOME_PAGE_PLAN.md` section 13 has the detail and the before/after sizes (section head on a phone 5,107 → 2,312 px; team content starts at 313 px instead of 1,681 px). Team keeps the full greeting with the companion's room while Christmas or New Year artwork is on.
+
+Built on `claude/elegant-heisenberg-i3meq4` as three commits (Today, Needs you, This week) in PR #757 into `claude/home-team-phase3`; main was merged in twice (#754, #758, calendar refinement) with no code conflict. Verification: the six CI shards, dependency audit, release metadata and WebKit accessibility passed on the PR; one shard needed a single re-run because its artifact upload lost the connection after all 1,723 tests had passed. Locally the home, team, wellness, work-arrangement, calendar, companion and seasonal test files passed with no skips; the whole suite was not run locally (too slow in this workspace). Rendered at 320, 390 and 1280 px with a synthetic 10-person section: no sideways scroll, no page errors.
+
+Limits: three of the four section-12 decisions were not answered and were built the cautious way (charts stay folded on home; scopes over 15 people show counts with names one tap away; no wellness break times on Team). Not checked on a physical phone.
+
+Next action: PR #755 (`claude/home-team-phase3` → `main`) releases Team once its checks pass; merging it starts the Hugging Face deployment. Afterwards the owner can answer the three open choices in section 13.
+
+## Home page Phase 3 (Team) started — December 10, 2026
+
+Branch `claude/home-team-phase3`, started from PR #753's head (Me redo: compact greeting, My week, My requests). Owner's decisions: growth and leaderboard stay as shortcut links on Me, the three doors stay for now, Team stays the default tab (`HOME_PAGE_PLAN.md` section 11). No code changed yet; `changes/home-team-tab.md` is a placeholder to rewrite when Team changes. Next step, in a new session: assess Team as section 11 describes and offer layouts; build only the one the owner picks. If PR #753 has merged, merge main into this branch first.
+
 ## Calendar refinement: phases 5 and 6 — December 10, 2026
 
 PR #754 (section colours and phases 1–4) passed CI and was merged to main on the owner's instruction to continue the plan and merge when checks pass; the merge starts the production deploy. Branch `claude/pensive-johnson-ppp5y6`, restarted from main, builds phases 5 and 6 of [the plan](CALENDAR_REFINEMENT_PLAN.md). Phase 5: on a phone "+ Add" opens Quick add, which gains a place field; `static/js/calendar_times.js` sets the end time an hour after the start and asks the new `GET /calendar/overlaps` whether the people being added are already booked (it reads through `office_calendar.items_between`, so only items the asker may see are named, and saving is never blocked); the full form shows ticked people as chips and folds the repeat row and "Other sections involved". Phase 6: the colour and icon key is a one-line fold, and the feedback button is in the page flow on `/calendar`. Local, synthetic data: the non-browser calendar, home, rooms, browser-security and release-note tests and the calendar browser tests passed; the full suite and shuffled order run in CI. Limits and owner choices still open: Month starts on Sunday on purpose (the Word calendar does); calendar times are 24-hour beside the room picker's AM/PM; lighter cards and one icon set wait for a look on the preview; check `/calendar/colours` against the live unit names after the deploy. Next action: merge this PR when CI passes, then the owner's choices above.
@@ -6007,3 +6021,16 @@ All 56 Office floor service and Chromium browser checks passed with zero skips.
 The Field watering and seating journey also passed after adjusting the path bed
 to clear the holiday tree. The next phone review is to open Field, watch the
 bridge, water a bed, sit and walk away. Physical iPhone Safari remains unverified.
+
+## Home Phase 3: Team assessed — December 10, 2026
+
+Team was rendered as a section head and as staff at 390 and 1280 px with a synthetic 10-person
+section (`docs/HOME_PAGE_PLAN.md` section 12). It is 5,107 px on a phone for a section head and team
+content starts at 1,681 px. Three layouts were drawn; C (team hub) is recommended. No application
+code changed and no tests were run; the measuring script was temporary and is not in the repository.
+The work is on branch `claude/elegant-heisenberg-i3meq4`, a pull request into
+`claude/home-team-phase3` (PR #755). In this workspace `scripts/cloud_setup.sh` installed the locked
+packages and then exited with an error; the browser needed the link in `docs/CLOUD_WORKSPACE.md`.
+
+Next action: the owner answers the four decisions in section 12, then the chosen layout is built
+with tests and the release note `changes/home-team-tab.md` is rewritten.

@@ -1009,6 +1009,133 @@ def team_view_data(conn, user, *, get_atoms, view_memo,
     }
 
 
+# ── Team: today, by name (docs/HOME_PAGE_PLAN.md section 12, layout C) ──────
+
+TEAM_NAMES_OPEN = 15          # larger scopes show counts, with the names one tap away
+
+_TODAY_GROUPS = (("onsite", "In the office", "green"), ("wfh", "From home", "accent"),
+                 ("field", "In the field", "accent"), ("leave", "On leave", "amber"),
+                 ("dayoff", "Day off", "amber"), ("noawa", st.WORK_ARRANGEMENT_NOAWA, "soft"),
+                 ("unfiled", "Nothing filed", "soft"))
+
+
+def team_today(data):
+    """Who is where today, by name, for the Team tab. Reads the one-day roster the page
+    already built (storage.work_arrangement_day, the same rows as /work-arrangement/day),
+    so it shows nobody the day page would not. None without a team or a roster."""
+    day = ((data or {}).get("panels") or {}).get("awa", {}).get("day")
+    if not day or data["scope"]["kind"] == "none":
+        return None
+    counts, groups = day["counts"], []
+    for key, label, tone in _TODAY_GROUPS:
+        names = [r["name"] for r in day["groups"].get(key, [])]
+        if names:
+            groups.append({"key": key, "label": label, "tone": tone, "n": len(names), "names": names})
+    head = day.get("headcount", 0)
+    away = sum(counts.get(k, 0) for k in ("wfh", "field", "leave", "dayoff"))
+    unfiled = counts.get("unfiled", 0)
+    return {
+        "is_today": day.get("is_today", True), "weekday_name": day["weekday_name"],
+        "date_label": day["date_label"], "holiday": (day.get("holiday") or {}).get("name"),
+        "headcount": head, "groups": groups, "open": head <= TEAM_NAMES_OPEN,
+        # "0 in the office" read as an empty office when nobody had filed at all
+        "none_filed": bool(head) and unfiled == head,
+        "tiles": [{"n": counts.get("onsite", 0), "label": "in the office"},
+                  {"n": away, "label": "home, field or off"},
+                  {"n": unfiled, "label": "nothing filed"}],
+        "url": "/work-arrangement/day",
+    }
+
+
+def _name_list(names, limit=4):
+    names = list(dict.fromkeys(n for n in names if n))
+    more = len(names) - limit
+    return ", ".join(names[:limit]) + (f" and {more} more" if more > 0 else "")
+
+
+def team_needs(conn, user, data, tasks, bell):
+    """What the team needs from this person, for the Team tab.
+
+    `rows` is for approvers only (None for everyone else): requests to decide, by
+    name, then who has not filed for the period that is open. The counts come from
+    the same queues as /approvals. `mine` counts what waits on the Me tab, so the
+    personal to-do no longer has to sit on Team."""
+    approval_urls = ("/approvals",)
+    personal = [t for t in needs_you(tasks, bell) if not t["url"].startswith(approval_urls)]
+    out = {"rows": None, "mine": len(personal)}
+    if not st.user_is_approving_chief(conn, user):
+        return out
+    rows = []
+    wellness = st.list_wellness_approvals(conn, user)
+    if wellness:
+        rows.append({"key": "wellness", "icon": "🌱", "tone": "todo", "cta": "Review", "url": "/approvals#wellness",
+                     "title": f"{_plural(len(wellness), 'wellness break')} to decide",
+                     "detail": _name_list(c["person_name"] for c in wellness)})
+    awa = st.list_work_arrangement_approvals(conn, user)
+    if awa:
+        rows.append({"key": "awa", "icon": "🗓️", "tone": "todo", "cta": "Review", "url": "/approvals#awa",
+                     "title": f"{_plural(len(awa), 'work arrangement')} to decide",
+                     "detail": _name_list(w.get("person_name") or w.get("username") for w in awa)})
+    # the rest of the approvals the to-do strip and the bell know of (documents, rooms)
+    approvals = next((t for t in tasks if t["key"] == "approvals"), None)
+    if approvals and "document review" in approvals["detail"]:
+        part = next(p for p in approvals["detail"].split(" · ") if "document review" in p)
+        rows.append({"key": "documents", "icon": "📄", "tone": "todo", "cta": "Review", "url": "/approvals",
+                     "title": f"{part} to decide", "detail": ""})
+    seen = {r["url"] for r in rows}
+    for i, b in enumerate(bell or ()):
+        url = b.get("url") or ""
+        if url.startswith("/approvals") and url not in seen and url not in ("/approvals",):
+            seen.add(url)
+            rows.append({"key": f"bell-{i}", "icon": _bell_icon(url), "tone": "todo", "cta": "Review",
+                         "url": url, "title": b["text"], "detail": ""})
+    team = ((data or {}).get("panels") or {}).get("awa", {}).get("team")
+    if team and team.get("unfiled") and team.get("state") in ("open", "closing_today"):
+        n = len(team["unfiled"])
+        due = "closes today" if team["state"] == "closing_today" else f"due {team['deadline_label']}"
+        rows.append({"key": "unfiled", "icon": "📝", "tone": "info", "cta": "See",
+                     "url": "/work-arrangement/schedule",
+                     "title": f"{n} {'has' if n == 1 else 'have'} not filed for {_short_period(team['period_label'])}",
+                     "detail": f"{_name_list(team['unfiled'])} · {due}"})
+    out["rows"] = rows
+    return out
+
+
+def team_week(data, *, chief=False, schedule=False, css_url="/css"):
+    """One line per module for the Team tab; the charts sit below it, folded away."""
+    if not data or data["scope"]["kind"] == "none":
+        return []
+    panels, rows = data["panels"], []
+    w = panels["wellness"].get("team")
+    if w:
+        rows.append({"key": "wellness", "icon": "🌱", "title": "Wellness breaks",
+                     "detail": (f"{w['filed']} of {w['people']} filed this week · {w['pct']}% of hours used"
+                                if w["people"] else "Nobody on the team yet"),
+                     "cta": "Open", "url": "/wellness/dashboard" if chief else "/wellness"})
+    a = panels["awa"]
+    now, nxt = a.get("now"), a.get("team")
+    if now or nxt:
+        parts = []
+        if now:
+            said = (now.get("insights") or {}).get("said") or {}
+            parts.append(said.get("day_off") or said.get("mix")
+                         or f"{now['filed']} of {now['headcount']} on an arrangement now")
+        if nxt and nxt.get("state") in ("open", "closing_today"):
+            parts.append(f"{nxt['filed']} of {nxt['headcount']} filed for {_short_period(nxt['period_label'])}")
+        rows.append({"key": "awa", "icon": "🗓️", "title": "Work arrangement",
+                     "detail": " · ".join(p.rstrip(".") for p in parts),
+                     "cta": "Schedule" if schedule else "Day by day",
+                     "url": "/work-arrangement/schedule" if schedule else "/work-arrangement/day"})
+    c = panels["css"].get("team")
+    if c:
+        n, up = c["total"], len(panels["css"].get("upcoming") or [])
+        detail = (f"{_plural(n, 'activity').replace('activitys', 'activities')} in the last {c['window_days']} days"
+                  if n else f"None in the last {c['window_days']} days")
+        rows.append({"key": "css", "icon": "📊", "title": "Activities",
+                     "detail": detail + (f" · {up} coming up" if up else ""), "cta": "Open", "url": css_url})
+    return rows
+
+
 # ── Your to-do — the landing page as a personal task hub ─────────────────────
 #
 # The 30-day UX handoff: staff land here (523 views, 33 users) and leave for

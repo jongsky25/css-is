@@ -135,8 +135,8 @@ def test_the_home_page_carries_the_leaderboard_card_and_its_link(app_mod):
         c = _auth_client(app_mod, "viewer")
         home = c.get("/")
         assert home.status_code == 200
-        assert 'data-tour="oc-leaderboard"' in home.text and 'href="/wellness/leaderboard"' in home.text
-        assert "You are <strong>#" in home.text
+        # the card left the home page (docs/HOME_PAGE_PLAN.md section 12); the full page stays
+        assert 'data-tour="oc-leaderboard"' not in home.text and 'id="leaderboard"' not in home.text
         full = c.get("/wellness/leaderboard?scope=section&period=all")
         assert full.status_code == 200 and "My section" in full.text and "You are #" in full.text
         assert 'data-tour="oc-leaderboard"' not in c.get("/?view=calendar").text      # the calendar tab draws only the calendar
@@ -160,9 +160,6 @@ def test_the_home_card_filters_are_links_that_keep_the_choice(app_mod):
     from tests.conftest import _auth_client, in_the_directory
     with in_the_directory(app_mod, "viewer@test.local", path="LBFX/D1/S1"):
         c = _auth_client(app_mod, "viewer")
-        page = c.get("/?lb_period=quarter&lb_scope=section&lb_top=all").text
-        assert 'id="leaderboard"' in page and "this quarter" in page and "my section" in page
-        assert "lb_period=month&amp;lb_scope=section&amp;lb_top=all#leaderboard" in page.replace("&lb_", "&amp;lb_")
-        assert "Show top 5" in page                                                              # it can go back to the default
-        assert c.get("/?lb_period=%27&lb_scope=zzz&lb_top=%27").status_code == 200               # junk is just the defaults
-        assert "this month" in c.get("/").text.lower()
+        # old links to the home card's filters still open the home page
+        assert c.get("/?lb_period=quarter&lb_scope=section&lb_top=all").status_code == 200
+        assert c.get("/?lb_period=%27&lb_scope=zzz&lb_top=%27").status_code == 200

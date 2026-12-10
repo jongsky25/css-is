@@ -1326,10 +1326,12 @@ def test_home_door_shows_the_in_force_arrangement_not_just_the_filing_window(
     _approved(wa_org, emp, "CWW", 4, ps=ps)
     _at(monkeypatch, date(2026, 9, 3))
 
-    r = _client_for_id(app_mod, emp).get("/")
+    # the doors left the home page; the Me tab's status row carries the arrangement in force
+    r = _client_for_id(app_mod, emp).get("/?view=me")
     assert r.status_code == 200
-    assert "Now: " + st.work_arrangement_period_label(ps) in r.text
-    assert "CWW" in r.text
+    row = r.text[r.text.index('class="me-status"'):]
+    row = row[:row.index("</div>")]
+    assert st.WORK_ARRANGEMENT_LABELS["CWW"] in row and "Sep 1–15" in row
 
 
 def test_nav_and_search_expose_the_module(app_mod):
@@ -1470,11 +1472,13 @@ def test_landing_card_leads_with_who_is_in_today(wa_org, app_mod, monkeypatch):
     _at(monkeypatch, date(2026, 8, 18))                            # a Tuesday
 
     html = _client_for_id(app_mod, chief).get("/").text
-    assert "in the office today" in html
-    assert "Tuesday, August 18, 2026" in html
-    assert 'href="/work-arrangement/day"' in html
-    # the headline count itself is the link — people clicked it for the names
-    assert 'class="oc-big oc-big-link" href="/work-arrangement/day"' in html
+    # Team opens with "Today", by name; the counts are links to the day page
+    strip = html[html.index('id="tm-today-h"'):]
+    strip = strip[:strip.index("</section>")]
+    assert html.index('id="tm-today-h"') < html.index('class="oc-panels"')
+    assert "Tuesday, August 18, 2026" in strip and "in the office" in strip
+    assert 'class="me-st" href="/work-arrangement/day"' in strip
+    assert 'data-group="dayoff"' in strip                          # the Tuesday off, named
 
 
 # ------------------------------------------------------------- "No AWA" ------
