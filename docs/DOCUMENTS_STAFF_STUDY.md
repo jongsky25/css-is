@@ -92,11 +92,11 @@ path. A participant will usually take more.
 | 3. Register an email that needs action | 7 | 0 | 4 |
 | 4. Register a walk-in letter | 3 | 3 | 2 |
 | 5. Director: give the first instruction | 4 | 1 | 2 |
-| 6. Contributor: acknowledge | 1 | 1 | 1 |
+| 6. Contributor: acknowledge | 1 | 0 | 1 |
 
-One thing to watch: acknowledging needs a typed progress note. The note field is
-required, so a tap on "Acknowledge" alone does nothing visible. See whether
-participants notice the empty field.
+The rehearsal first found that acknowledging needed a typed progress note, so a
+tap on "Acknowledge" alone did nothing visible. The note is now optional for
+acknowledging only; later updates still need one.
 
 ## What to measure
 

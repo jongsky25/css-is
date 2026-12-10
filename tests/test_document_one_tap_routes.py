@@ -47,19 +47,26 @@ def test_contribution_update_needs_a_note_and_the_current_revision(detail_record
     c, user, doc, url = detail_record
     page = viewer.get('/documents/actions').text
     action, fields, body = card_form(page, 'contribution')
-    assert re.search(r'<input type="text" name="outcome"[^>]* required', body)
+    # Acknowledge is the only choice here, so the note is optional.
+    assert 'Progress note (optional)' in body
+    assert not re.search(r'<input type="text" name="outcome"[^>]* required', body)
     assert 'name="status" value="acknowledged"' in body
     before = tuple(assignment(c, doc))
     # A change by someone else since the page loaded makes the tap stale.
     d.mutate(c, user, doc['id'], doc['revision'], 'deadline', {'due_date': '2026-12-31', 'reason': 'Moved'})
-    stale = viewer.post(action, data={**fields, 'status': 'acknowledged', 'outcome': 'On it'}, follow_redirects=False)
+    stale = viewer.post(action, data={**fields, 'status': 'acknowledged', 'outcome': ''}, follow_redirects=False)
     assert stale.status_code == 409 and tuple(assignment(c, doc)) == before
     fresh = d.get(c, user, doc['id'])['revision']
-    blank = viewer.post(action, data={**fields, 'revision': fresh, 'status': 'acknowledged', 'outcome': ''}, follow_redirects=False)
+    # Any other update still needs a note.
+    blank = viewer.post(action, data={**fields, 'revision': fresh, 'status': 'submitted', 'outcome': ''}, follow_redirects=False)
     assert blank.status_code == 400 and tuple(assignment(c, doc)) == before
-    done = viewer.post(action, data={**fields, 'revision': fresh, 'status': 'acknowledged', 'outcome': 'On it'}, follow_redirects=False)
+    done = viewer.post(action, data={**fields, 'revision': fresh, 'status': 'acknowledged', 'outcome': ''}, follow_redirects=False)
     assert done.status_code == 303 and parse_qs(urlsplit(done.headers['location']).query)['done'] == ['contribution']
-    assert tuple(assignment(c, doc))[1:] == ('acknowledged', 'On it')
+    assert tuple(assignment(c, doc))[1:] == ('acknowledged', before[2])
+    # Once acknowledged, the next updates need a note again.
+    page = viewer.get('/documents/actions').text
+    _, _, body = card_form(page, 'contribution')
+    assert re.search(r'<input type="text" name="outcome"[^>]* required', body)
 
 
 def test_one_tap_needs_the_session_form_token(detail_record, viewer):
