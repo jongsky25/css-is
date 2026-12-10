@@ -1,3 +1,5 @@
-{% include 'documents/request_overview.html' %}
-{% if understanding_values %}<details><summary>Source requests and focus details</summary>{% include 'documents/understanding_snapshot.html' %}</details>{% endif %}
-{% if doc.direction=='IN' %}<p><a href="{{ document_url('/documents/' ~ doc.id ~ '/understanding') }}">Review requests and focus areas / history</a></p>{% endif %}
+{% set u=understanding_values or {} %}{% set needs_details=doc.direction=='IN' and not (u.get('needs_status') or u.get('focus_primary') or u.get('need_0_action')) %}
+{% if needs_details and enabled and not doc.archived_at and doc.status not in ('closed','cancelled') %}<section class="doc-card" id="document-add-details" aria-labelledby="document-add-details-title"><h3 id="document-add-details-title">Add details</h3><p>The sender's requests and the focus area are not recorded yet.</p><p><a class="btn" href="{{ document_url('/documents/' ~ doc.id ~ '/understanding') }}">Add requests and focus area</a></p></section>
+{% else %}{% include 'documents/request_overview.html' %}{% endif %}
+{% if understanding_values and not needs_details %}<details><summary>Source requests and focus details</summary>{% include 'documents/understanding_snapshot.html' %}</details>{% endif %}
+{% if doc.direction=='IN' and not needs_details %}<p><a href="{{ document_url('/documents/' ~ doc.id ~ '/understanding') }}">Review requests and focus areas / history</a></p>{% endif %}

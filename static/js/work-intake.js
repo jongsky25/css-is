@@ -73,26 +73,22 @@
     status.textContent = 'Reading has not started. Tap Read document link when ready.';
   });
   form.addEventListener('input', event => { if (event.target !== form.elements.confirmed) form.elements.confirmed.checked = false; });
-  let approved = false;
-  const approval = document.getElementById('intake-approval');
+  // One confirmation: any later edit or new reading clears the "I checked" box.
+  const unconfirm = () => { form.elements.confirmed.checked = false; };
+  function invalidateApproval() { unconfirm(); }
   document.getElementById('intake-details').hidden = false;
-  // Direction lives before the optional reader; changing it still invalidates review.
-  form.elements.direction?.addEventListener('change', invalidateApproval);
-  document.getElementById('intake-work').hidden = true; document.getElementById('intake-register').hidden = true;
-  function invalidateApproval() { approved = false; approval.textContent = 'Details need your review.'; document.getElementById('intake-work').hidden = true; document.getElementById('intake-register').hidden = true; }
-  document.getElementById('intake-details').addEventListener('input', invalidateApproval);
-  form.addEventListener('intake-reading-cleared', invalidateApproval);
-  document.getElementById('intake-approve').addEventListener('click', () => {
-    if (reading || form.dataset.pageBusy === 'true') { approval.textContent = 'Wait for reading to finish, then review the fields.'; return; }
-    const invalid = [...document.querySelectorAll('#intake-details input, #intake-details textarea')].find(field => !field.checkValidity());
-    if (invalid) { invalid.reportValidity(); return; }
-    document.getElementById('intake-work').hidden = false; document.getElementById('intake-register').hidden = false;
-    approved = true; approval.textContent = 'Details approved. Choose the work and confirm registration below.';
-    document.getElementById('intake-scenario').focus();
+  form.elements.direction?.addEventListener('change', unconfirm);
+  form.addEventListener('intake-reading-cleared', unconfirm);
+  // Optional sections open when a reading or an edit fills one of their fields.
+  form.addEventListener('input', event => {
+    const section = event.target.closest?.('details.intake-optional');
+    if (section && event.target.value && event.target.type !== 'checkbox') section.open = true;
+  });
+  form.addEventListener('document-understanding-result', event => {
+    const data = event.detail;
+    if (data && ((data.requests || []).length || (data.focus || []).length || data.status === 'information_only')) document.getElementById('intake-understanding-options').open = true;
   });
   form.addEventListener('submit', event => {
-    if (!approved) { event.preventDefault(); approval.textContent = 'Review the fields and select Approve details before registering.'; document.getElementById('intake-approve').focus(); }
-
     if (reading || form.dataset.pageBusy === 'true') { event.preventDefault(); status.textContent = 'Wait for PDF reading to finish before registering.'; }
   });
   const showResult = result => {

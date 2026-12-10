@@ -3,7 +3,7 @@
 {% block documents_content %}
 <h2>{{ doc.number }} · {{ doc.subject }}</h2>
 <p class="doc-record-status">{{ doc.status|replace('_',' ')|capitalize }} · Lead: {{ names.get(doc.lead_id,'Not assigned') if doc.lead_id else 'Not assigned' }} · Due: {{ doc.due_date|humandate or 'Not recorded' }}</p>
-{% if enabled and doc.direction=='IN' and not doc.archived_at and doc.status!='cancelled' %}<p class="doc-record-reply"><a class="btn" href="/documents/new?reply_to={{ doc.id }}">Reply</a> <span>Starts an outgoing draft linked to this record.</span></p>{% endif %}
+{% if enabled and doc.direction=='IN' and not doc.archived_at and doc.status!='cancelled' %}<p class="doc-record-reply"><a class="btn" href="/documents/new?reply_to={{ doc.id }}">Reply</a> <span>Starts an outgoing draft linked to this record.</span>{% set u=understanding_values or {} %}{% if doc.status!='closed' and not (u.get('needs_status') or u.get('focus_primary') or u.get('need_0_action')) %} <a href="#document-add-details">Add details</a>{% endif %}</p>{% endif %}
 <nav class="doc-tabs doc-section-nav" aria-label="This document">
 <a href="#document-next">Next action</a><a href="#document-source">Source</a><a href="#document-requests-work">Requests &amp; work</a><a href="#document-files">Files</a><a href="#document-history">History</a>
 </nav>
