@@ -4418,6 +4418,11 @@ def ux_insights(request: Request, days: int = UI_INSIGHTS_WINDOW_DAYS_DEFAULT, e
         until = _now_local().isoformat(timespec="seconds")
         events = st.list_ui_events(conn, since=since, until=until, version=version, limit=None)
         feedback = st.list_spot_feedback(conn)
+        try:
+            import documents_measures
+            documents_measures_summary = documents_measures.summary(conn, _now_local(), days=min(days, 90))
+        except sqlite3.OperationalError:
+            documents_measures_summary = None  # Documents tables not created on this database
         retention_days = int(st.get_setting(
             conn, "ui_telemetry_retention_days", str(ret.UI_EVENT_RETENTION_DAYS_DEFAULT)))
     finally:
@@ -4431,6 +4436,7 @@ def ux_insights(request: Request, days: int = UI_INSIGHTS_WINDOW_DAYS_DEFAULT, e
         "version_filter": version,
         "coverage": _ux_coverage(events, since, until, retention_days, version),
         "show_scope": False, "nav_active": "ux_insights",
+        "documents_measures": documents_measures_summary,
     })
 
 

@@ -221,6 +221,27 @@
     </div>
   </div>
 
+  {% if documents_measures %}{% set m = documents_measures %}
+  <div class="acard" id="documents-measures">
+    <h2>Documents measures</h2>
+    <p class="hint" style="margin:0 0 .6rem;">Office totals from registration history and the Inbox, last {{ m.days }} day(s). Hours run from arrival in the Inbox to the number being issued, including nights and weekends.</p>
+    <table class="side-list" style="width:100%;border-collapse:collapse;">
+      <caption class="hint" style="text-align:left;">Registrations by route</caption>
+      <thead><tr><th scope="col" style="text-align:left;">Route</th><th scope="col">Registered</th><th scope="col">Median hours</th><th scope="col">90% within</th><th scope="col">Same day</th></tr></thead>
+      <tbody>
+      {% for r in m.routes %}<tr><th scope="row" style="text-align:left;">{{ r.label }}</th><td>{{ r.count }}</td><td>{{ r.median_hours|round(1) if r.median_hours is not none else '—' }}</td><td>{{ r.p90_hours|round(1) if r.p90_hours is not none else '—' }}</td><td>{{ r.same_day }}</td></tr>{% endfor %}
+      <tr><th scope="row" style="text-align:left;">New document</th><td>{{ m.manual_in }} incoming · {{ m.manual_out }} outgoing</td><td>—</td><td>—</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <table class="side-list" style="width:100%;border-collapse:collapse;margin-top:.8rem;">
+      <caption class="hint" style="text-align:left;">Inbox items still waiting at the end of the day</caption>
+      <thead><tr><th scope="col" style="text-align:left;">Day</th><th scope="col">Waiting</th></tr></thead>
+      <tbody>{% for b in m.backlog %}<tr><th scope="row" style="text-align:left;">{{ b.day }}</th><td>{{ b.waiting }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <p class="hint" style="margin:.6rem 0 0;">One-tap registrations are labelled from this release onwards; earlier ones count as full review. Taps per job come from the staff study, not from these totals.</p>
+  </div>
+  {% endif %}
+
   <div class="acard">
     <h2>Retention</h2>
     <p class="hint">Passive UX events are behavioral data, not audit-of-record — they're purged past this window (currently enforced by running <code>python retention.py --ui-events</code>; not yet on an automatic schedule).</p>
