@@ -35,5 +35,8 @@
 .cal-schedule .cal-schedule-event[data-tone=maroon] { background:var(--cal-maroon-bg); border-color:var(--cal-maroon); color:var(--cal-maroon); }
 .cal-schedule .cal-schedule-event[data-tone=lime] { background:var(--cal-lime-bg); border-color:var(--cal-lime); color:var(--cal-lime); }
 .cal-schedule .cal-schedule-event[data-tone=pink] { background:var(--cal-pink-bg); border-color:var(--cal-pink); color:var(--cal-pink); }
+.cal-schedule .cal-schedule-event[data-tone=navy] { background:var(--cal-navy-bg); border-color:var(--cal-navy); color:var(--cal-navy); }
+.cal-schedule .cal-schedule-event[data-tone=olive] { background:var(--cal-olive-bg); border-color:var(--cal-olive); color:var(--cal-olive); }
+.cal-schedule .cal-schedule-event[data-tone=teal] { background:var(--cal-teal-bg); border-color:var(--cal-teal); color:var(--cal-teal); }
 @media(max-width:759px) { .cal-schedule-day { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; } .cal-schedule .fc { font-size:.9rem; } }
 @media print { #cal-schedule-grid, .cal-schedule-tools { display:none !important; } #cal-schedule-list[hidden] { display:block !important; } }

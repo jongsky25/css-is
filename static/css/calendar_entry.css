@@ -67,3 +67,6 @@ body:has(.cal-workspace) .sf-float { position:static; display:flex; width:fit-co
 .cal-status-change:hover { background:var(--bg); }
 .cal-status-change:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .cal-people-link { display:inline-flex; align-items:center; min-height:44px; margin-left:.2rem; font-weight:600; color:var(--accent); }
+/* The same article inside the calendar's item sheet: the sheet is narrow whatever the screen, so one column. */
+.cal-sheet .cal-workspace { padding-bottom:1rem; }
+.cal-sheet .cal-work-grid,.cal-sheet .cal-context { grid-template-columns:minmax(0,1fr); }

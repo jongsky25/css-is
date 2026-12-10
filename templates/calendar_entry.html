@@ -18,7 +18,7 @@
 
 <article class="cal-detail cal-workspace" data-status="{{ e.status }}">
   <h1 class="page"><span {% if e.status in ("cancelled", "postponed") %}style="text-decoration:line-through;opacity:.75"{% endif %}>{{ e.title }}</span></h1>
-  <p class="cal-activity-summary">{{ e.start_date }}{% if e.end_date %} → {{ e.end_date }}{% endif %} · {{ e.start_time or e.time_note or 'All day' }}{% if e.end_time %}–{{ e.end_time }}{% endif %}{% if e.venue %}<br>{{ e.venue }}{% endif %}</p>
+  <p class="cal-activity-summary">{{ when_label }}{% if e.venue %}<br>{{ e.venue }}{% endif %}</p>
   <p class="cal-chips">
     <span class="cal-chip">{{ kind_label }}</span>
     <span class="cal-chip {{ 'warn' if e.status != 'confirmed' }}">{{ status_label }}</span>
@@ -185,7 +185,7 @@
             <section class="cal-notice-review" data-notice-preview hidden tabindex="-1" aria-labelledby="notice-review-h">
               <h4 id="notice-review-h">Review notice of meeting</h4>
               <p><strong>{{ e.title }}</strong></p>
-              <p>{{ e.start_date }}{% if e.end_date %} → {{ e.end_date }}{% endif %} · {{ e.start_time or e.time_note or 'All day' }}{% if e.end_time %}–{{ e.end_time }}{% endif %}</p>
+              <p>{{ when_label }}</p>
               <p>{{ e.venue or 'Venue to be announced' }}{% if e.modality %} · {{ {'f2f': 'Face to face', 'online': 'Online', 'hybrid': 'Hybrid'}.get(e.modality, e.modality) }}{% endif %}</p>
               {% if e.meeting_url %}<p><a href="{{ e.meeting_url }}" target="_blank" rel="noopener noreferrer">{{ e.meeting_url }}</a></p>{% endif %}
               <h5>Recipients</h5>
@@ -225,8 +225,7 @@
       <h2 id="activity-details-h">Activity details</h2>
   <dl class="cal-facts">
     <dt>When</dt>
-    <dd>{{ e.start_date }}{% if e.end_date %} → {{ e.end_date }}{% endif %}
-      {% if e.start_time %} · {{ e.start_time }}{% if e.end_time %}–{{ e.end_time }}{% endif %}{% elif e.time_note %} · {{ e.time_note }}{% else %} · All day{% endif %}</dd>
+    <dd><time datetime="{{ e.start_date }}">{{ when_label }}</time></dd>
     {% if e.venue or e.modality %}<dt>Where</dt>
     <dd>{{ e.venue or "" }}{% if e.modality %} <span class="cal-chip">{{ {"f2f": "Face to face", "online": "Online", "hybrid": "Hybrid"}[e.modality] }}</span>{% endif %}</dd>{% endif %}
     {% if e.meeting_url %}<dt>Link</dt><dd>

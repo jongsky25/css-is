@@ -471,7 +471,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                          and can_manage_event(request.state.user, activity, conn)
                          and check_dates)
         return templates.TemplateResponse(request, "calendar_entry_form.html", {
-            "nav_active": "calendar", "f": f, "entry": entry, "error": error,
+            "nav_active": "calendar", "f": f, "entry": entry, "error": calendar_guidance.plain_error(error),
             "activity": activity, "can_dates": can_dates, "confirm": confirm,
             "repeats": recurrence.REPEATS, "detach": detach,
             "conflict": conflict, "kinds": FORM_KIND_LABELS, "statuses": STATUS_LABELS,
@@ -1005,6 +1005,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
         return templates.TemplateResponse(request, "calendar_entry.html", {
             "nav_active": "calendar", "e": e, "ok": ok, "err": err, "css": css, "heads_up": heads_up, "series": series,
             "calendar_back": entry_calendar_back(request, e["start_date"]),
+            "when_label": calendar_guidance.when_label(e),
             "room_link": room_link, "filing": filing, "documents": documents,
             "guidance": calendar_guidance.entry(e, now=tz.now_local(), restore_days=st.CAL_RESTORE_DAYS,
                 owner=" + ".join(owners), linked=bool(linked), series=series),
@@ -1675,6 +1676,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
         return templates.TemplateResponse(request, "calendar_colours.html", {
             "nav_active": "calendar", "units": units, "palette": palette,
             "error": error, "ok": ok, "any_mine": any(u["mine"] for u in units),
+            "is_admin": (user or {}).get("role") == "admin",
         }, status_code=status_code)
 
     @router.get("/calendar/colours", response_class=HTMLResponse)
@@ -1695,7 +1697,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             try:
                 if f.get("tone") == "release":
                     ctones.release(conn, request.state.user, unit)
-                    msg = "Colour released."
+                    msg = "Back on the default colour."
                 else:
                     tone = ctones.choose(conn, request.state.user, unit, f.get("tone", ""))
                     msg = f"{ctones.PALETTE[tone]['label']} is now your calendar colour."
