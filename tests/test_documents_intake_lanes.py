@@ -41,9 +41,16 @@ def test_lanes_follow_labels_and_one_tap_confirm_registers(setup):
     with pytest.raises(ValueError, match='no suggested type'):
         intake.confirm_suggestions(c, user, other, intake.get(c, user, other)['revision'], adapter=Drive())
     assert intake.get(c, user, other)['claimed_by'] is None
+    # Mail that asks for something keeps the full review before its number (owner's decision 1).
+    for iid in (due, action, invite):
+        with pytest.raises(ValueError, match='Only For-information mail'):
+            intake.confirm_suggestions(c, user, iid, intake.get(c, user, iid)['revision'], adapter=Drive())
+        assert intake.get(c, user, iid)['claimed_by'] is None and intake.get(c, user, iid)['state'] == 'waiting'
+    assert [i['one_tap'] for i in intake.list_page(c, user, 'waiting', now=NOW)[0]] == [False] * 4
     # A stale revision is refused like any other review action.
+    late, = send(client, mail(7, '[FYI] Office closure notice'))
     with pytest.raises(d.Conflict):
-        intake.confirm_suggestions(c, user, invite, intake.get(c, user, invite)['revision'] - 1, adapter=Drive())
+        intake.confirm_suggestions(c, user, late, intake.get(c, user, late)['revision'] - 1, adapter=Drive())
 
 
 def test_one_tap_confirm_checks_attachments_with_drive(setup):
@@ -81,6 +88,8 @@ def test_queue_screen_lanes_one_tap_and_bulk_confirm(app_mod, admin, monkeypatch
         page = admin.get('/documents/intake?lane=information&q=Lane+check')
         assert page.status_code == 200, page.text
         assert 'For information (3)' in page.text and 'Confirm and register' in page.text
+        # The card shows what will be registered before the one tap.
+        assert page.text.count('Registers as: [FYI] Lane check bulletin') == 3
         assert 'Why these labels' in page.text and 'from the subject' in page.text
         assert 'Confirm ticked items' in page.text and page.text.count('Include in bulk confirm') == 3
         csrf = token(page)
