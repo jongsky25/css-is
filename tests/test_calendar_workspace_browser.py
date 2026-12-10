@@ -26,6 +26,14 @@ def test_workspace_resizes_and_notice_requires_review(calendar_page, viewer, wid
     page.evaluate('(theme) => localStorage.setItem("theme", theme)', theme)
     page.goto(f'/calendar/entries/{eid}')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width, theme)
+    # Facts first: the summary card leads, and on a phone or tablet the paperwork starts folded.
+    summary = page.locator('.cal-summary').bounding_box()
+    assert summary['y'] < page.locator('#documents').bounding_box()['y']
+    fold = page.locator('[data-docs-fold]')
+    if width <= 1000:
+        assert not fold.evaluate('d => d.open') and not page.locator('input[value=outside]').is_visible()
+        fold.locator('summary').first.click()
+    assert fold.evaluate('d => d.open')
     assert not page.locator('.cal-outside-fields').is_visible()
     page.locator('input[value=outside]').check()
     assert page.locator('.cal-outside-fields').is_visible()
@@ -74,3 +82,102 @@ def test_status_row_offers_only_other_statuses(calendar_page, viewer, width, the
     expect(row.locator('.cal-people-link')).to_be_visible()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not writes(state)
+
+
+@pytest.mark.parametrize('width', [390, 1440])
+def test_the_item_sheet_shows_the_facts_and_leaves_paperwork_to_the_full_page(calendar_page, viewer, width):
+    page, state, c, context = calendar_page
+    eid = create(viewer, title='CALEP Sheet facts', kind='meeting', venue='Conference room A', start_date='2026-10-20',
+                 start_time='09:00', end_time='11:00', meeting_url='https://meet.google.com/abc-defg-hij',
+                 people=[str(uid(c, 'viewer@test.local'))])
+    page.set_viewport_size({'width': width, 'height': 900})
+    page.goto('/calendar?day=2026-10-20')
+    page.locator(f'.cal-tt[href="/calendar/entries/{eid}"]').first.click()
+    sheet = page.locator('#cal-sheet')
+    expect(sheet.locator('.cal-summary')).to_contain_text('Tue, Oct 20, 2026 · 09:00–11:00')
+    expect(sheet.get_by_role('link', name='Join Google Meet')).to_be_visible()
+    expect(sheet.locator('.cal-docs')).to_be_hidden()
+    link = sheet.get_by_role('link', name='Documents and email')
+    expect(link).to_be_visible()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    link.click()                                             # the full page, with the documents open
+    expect(page.locator('[data-docs-fold]')).to_have_attribute('open', '')
+    expect(page.get_by_role('heading', name='Documents for this activity')).to_be_visible()
+    expect(page.locator('.cal-sheet-only')).to_be_hidden()
+
+
+def test_the_phone_toolbar_is_three_thumb_sized_rows(calendar_page):
+    page, state, c, context = calendar_page
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.goto('/calendar?view=month&scope=bureau')
+    m = page.evaluate("""() => {
+      const box = s => document.querySelector(s).getBoundingClientRect();
+      const views = document.querySelector('.cal-views'), on = views.querySelector('[aria-current="true"]').getBoundingClientRect();
+      return {
+        sameRow: Math.abs(box('.cal-views').top - box('.cal-add').top) < 12,
+        toolbarEnd: Math.round(box('#cal-f').bottom + scrollY),
+        pageWidth: document.documentElement.scrollWidth,
+        small: [...document.querySelectorAll('.cal-views a, .cal-actions .cal-btn, .cal-nav a, .cal-fdrop > summary, .cal-q, .cal-scope select')]
+                 .filter(e => e.getBoundingClientRect().height < 43.5).map(e => e.className || e.textContent),
+        chosenInSight: on.left >= views.getBoundingClientRect().left - 1 && on.right <= views.getBoundingClientRect().right + 1,
+      };
+    }""")
+    assert m['sameRow'] and m['pageWidth'] <= 390 and m['small'] == [] and m['chosenInSight'], m
+    assert m['toolbarEnd'] <= 300, m                                          # it used to end near 545 px
+    expect(page.get_by_role('link', name='Nov 2026 →')).to_be_visible()       # the arrow keeps its full name
+    expect(page.get_by_text('Save as preferred view')).to_have_count(0)
+    page.goto('/calendar')                                                    # the month was remembered without a button
+    expect(page.locator('.cal-views [aria-current="true"]')).to_have_text('Month')
+    page.locator('.cal-fdrop > summary').click()
+    panel = page.locator('.cal-fpanel').bounding_box()
+    assert panel['x'] >= 0 and panel['x'] + panel['width'] <= 390
+
+
+def test_adding_on_a_phone_starts_with_the_short_sheet_and_warns_of_a_clash(calendar_page, viewer):
+    page, state, c, context = calendar_page
+    me = uid(c, 'viewer@test.local')
+    create(viewer, title='CALEP Standing meeting', start_date='2026-10-20', start_time='09:00', end_time='10:00', people=[str(me)])
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.goto('/calendar?day=2026-10-20')
+    page.locator('a.cal-add').click()
+    quick = page.locator('#cal-quick')
+    expect(quick).to_be_visible()                                              # not the long form
+    expect(quick.locator('input[name="venue"]')).to_be_visible()
+    quick.locator('input[name="start_time"]').fill('09:30')
+    quick.locator('input[name="start_time"]').dispatch_event('change')
+    expect(quick.locator('input[name="end_time"]')).to_have_value('10:30')     # an hour after the start
+    quick.locator('input[name="title"]').fill('CALEP Second thing')
+    quick.get_by_role('link', name='More options…').click()
+    page.wait_for_url('**/calendar/new?**')
+    expect(page.locator('#cal-form input[name="start_time"]')).to_have_value('09:30')
+    me_box = page.locator(f'.cf-people input[name="people"][value="{me}"]')
+    me_box.check()
+    chips = page.locator('#people-chosen .cf-chip')
+    expect(chips).to_have_count(1)
+    warn = page.locator('#cal-form [data-overlaps]')
+    expect(warn).to_contain_text('CALEP Standing meeting, 09:00–10:00')
+    expect(warn).to_contain_text('You can still save.')
+    chips.first.click()                                                        # the chip takes the person off again
+    expect(me_box).not_to_be_checked()
+    expect(warn).to_be_hidden()
+    assert page.evaluate('document.documentElement.scrollWidth') <= 390
+    page.set_viewport_size({'width': 1280, 'height': 900})                     # on a desk, Add still goes to the full form
+    page.goto('/calendar?day=2026-10-20')
+    page.locator('a.cal-add').click()
+    page.wait_for_url('**/calendar/new?day=2026-10-20')
+
+
+def test_the_key_folds_on_a_phone_and_the_feedback_button_covers_nothing(calendar_page):
+    page, state, c, context = calendar_page
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.goto('/calendar?scope=bureau')
+    key = page.locator('details.cal-key')
+    expect(key.locator('summary')).to_be_visible()
+    expect(key.get_by_text('Icon = type')).to_be_hidden()
+    key.locator('summary').click()
+    expect(key.get_by_text('Icon = type')).to_be_visible()
+    if page.locator('.sf-float').count():
+        assert page.locator('.sf-float').evaluate('e => getComputedStyle(e).position') == 'static'
+    page.set_viewport_size({'width': 1280, 'height': 900})
+    page.goto('/calendar?scope=bureau')
+    expect(page.locator('details.cal-key').get_by_text('Icon = type')).to_be_visible()      # room for it on a desk

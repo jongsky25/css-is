@@ -5973,6 +5973,8 @@ def choose(request: Request, msg: str = "", view: str = "team"):
     })
     if cal_page and cal_page['layout'] == 'schedule':
         resp.headers.update({'Cache-Control': 'no-store', 'Pragma': 'no-cache'})
+    if cal_page:
+        calendar_routes.remember_view(resp, request, dict(request.query_params), cal_page, "layout")
     return resp
 
 

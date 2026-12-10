@@ -100,6 +100,8 @@ def test_bad_input_falls_back_quietly(viewer):
 
 def test_scope_param_picks_the_pill(viewer):
     assert re.search(r'<option value="mine" selected>Mine only</option>', viewer.get("/?view=calendar&scope=mine").text)
+    assert re.search(r'<option value="mine" selected>Mine only</option>', viewer.get("/?view=calendar").text)   # remembered
+    viewer.cookies.delete("cal_pref")
     assert re.search(r'<option value="bureau" selected>Everything I can see</option>', viewer.get("/?view=calendar").text)
 
 
