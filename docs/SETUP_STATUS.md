@@ -1,3 +1,16 @@
+## Activity draft failed on multi-line lists: relay fix — December 10, 2026
+
+A Notice of Meeting draft (entry 512, revision 7) showed "The document service refused this request". The Space log
+gave the relay's own reason: `TypeError: Cannot read properties of null (reading 'setListId')`. `applyBlocks_` in
+`apps_script/travel_docs.gs` chained `setListId` onto `ListItem.setText`, which returns nothing in Apps Script, so every
+list-type block with two or more lines failed. The JS test fakes returned the item from `setText`, which hid it; they now
+return nothing, and the old script fails `tests/test_activity_office_relay.py` with the same error. Fix on
+`claude/practical-planck-sg2ytj`. Verification: relay, travel-script and activity-doc suites, 185 passed.
+
+Next action: the owner pastes `apps_script/travel_docs.gs` into the "Office Connect Travel Documents" Apps Script project,
+deploys a new version and presses Draft again on the activity. The app release itself only carries the source and the note.
+Limit: activity drafts still show only the generic sentence; the relay reason is in the Space log alone.
+
 ## Documents item 3.3: Shared work in For me — December 10, 2026
 
 Item 3.2 merged as PR #739 and deployed. Branch `claude/epic-feynman-6xp4dj` does item 3.3. `/documents/actions?view=work` (with `work=waiting` for "Waiting for review") renders `work_inbox.page` items as `doc_card`s through `documents_actions.work_page`; the same permission checks and cursor paging apply, and bad `work` or `before` values return 400. `work_inbox` entries now carry `kind` and `state`, so the "Needs my action" view leaves out unmigrated document contributions in `assigned`, `acknowledged`, `in_progress` or `submitted`, which My next steps already shows. Work targets read "Target Friday" or "2 days overdue", since they are internal planning dates. The For me tab row gains "Shared work", the old "My shared work" sentence is gone, and the launcher's My work entry (`app.py`) opens the tab. `/work/mine` and the Work section's own navigation are unchanged. Tests: `tests/test_documents_shared_work.py`; the screen audit now captures the tab as `shared-work`. Next step: item 3.4 (Reply).
