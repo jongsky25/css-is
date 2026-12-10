@@ -170,9 +170,21 @@ def test_crowded_scenes_keep_every_companion_reachable(office_server, monkeypatc
 
 
 def head(locator):
-    """A tap point on a companion's head, clear of a lantern at their feet or a chair they sit in."""
-    box = locator.bounding_box()
-    return {"x": box["width"] / 2, "y": box["height"] * 0.2}
+    """A tap point on a companion that nothing covers, trying the head first.
+
+    A lantern at their feet, a chair they sit in or the lunch counter they sit at can
+    cover part of them; a person must still be tappable somewhere on their figure."""
+    point = locator.evaluate("""el => {
+        const box = el.getBoundingClientRect();
+        for (const fy of [.2, .12, .3, .4, .5, .6, .7])
+            for (const fx of [.5, .35, .65, .25, .75]) {
+                const hit = document.elementFromPoint(box.left + box.width * fx, box.top + box.height * fy);
+                if (hit && el.contains(hit)) return {x: box.width * fx, y: box.height * fy};
+            }
+        return null;
+    }""")
+    assert point, "the companion is covered everywhere and cannot be tapped"
+    return point
 
 
 def test_companion_walks_to_greet_a_neighbour(office_server, monkeypatch):
