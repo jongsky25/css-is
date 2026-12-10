@@ -430,7 +430,7 @@ def test_growth_actions_link_to_where_you_do_them(app_mod):
     how = st.avatar_growth_actions("cat")
     assert all(a.get("href") for a in how["points"])
     from tests.conftest import _auth_client
-    html = _auth_client(app_mod, "admin").get("/").text
+    html = _auth_client(app_mod, "admin").get("/me").text          # the growth card's home since the Me layout
     assert '<a href="/wellness/apply">Take a wellness break →</a>' in html
 
 

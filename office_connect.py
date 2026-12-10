@@ -1313,3 +1313,110 @@ def calendar_week_block(conn, user, *, view, today=None):
         "away": away_people[:CAL_WEEK_AWAY], "n_away_more": max(len(away_people) - CAL_WEEK_AWAY, 0),
         "calendar_url": f"/calendar?scope={scope}", "add_url": f"/calendar/new?day={today.isoformat()}",
     }
+
+
+# ── The Me tab: a status row and one "Needs you" list ────────────────────────
+#
+# docs/HOME_PAGE_PLAN.md, option C. Three numbers answer "where do I stand"
+# (wellness hours left, the arrangement in force, where I'll be today), and one
+# list answers "what needs me". That list is the to-do strip's actionable rows
+# plus whatever the nav bell knows that the strip does not (travel deadlines,
+# room and meal updates, feedback replies, the logbook reminder, decisions on
+# my own requests), so the bell and the page can no longer disagree. The bell's
+# rows are the ones the auth middleware already built for this request: no
+# second read of any queue.
+
+_STATUS_INFO_KEYS = {"office", "calendar_today"}       # shown by the status row and "Coming up" instead
+_UPDATE_PATHS = {"/wellness", "/work-arrangement", "/my/feedback", "/rooms/mine", "/rooms/meals", "/work/updates"}
+_BELL_ICONS = (("/travel", "🧳"), ("/rooms", "🏢"), ("/my/feedback", "💬"), ("/logbook", "📒"),
+               ("/documents", "📄"), ("/work-arrangement", "🗓️"), ("/work", "📋"), ("/wellness", "🌱"),
+               ("/calendar", "📅"), ("/approvals", "✅"))
+_SHORT_DAY = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def _hours(n):
+    return int(n) if float(n).is_integer() else n
+
+
+def _short_period(label):
+    """"October 16-31, 2026" -> "Oct 16–31": the status row has a third of a phone's width."""
+    words = (label or "").replace(",", "").split()
+    if len(words) >= 2 and words[-1].isdigit() and len(words[-1]) == 4:
+        words = words[:-1]
+    return " ".join(w[:3] if w.isalpha() else w.replace("-", "–") for w in words)
+
+
+def _where_today(conn, user, today):
+    """Where the whereabouts form has this person today, and the next day that differs."""
+    url = "/work-arrangement/week"
+    if today.weekday() >= 5:
+        return {"label": "Weekend", "sub": "Back on Monday", "url": url}
+    days = st.whereabouts_week(conn, user["id"], st.whereabouts_week_start(today))
+    iso = today.isoformat()
+    now = next((d for d in days if d["iso"] == iso), None)
+    label = st.whereabouts_choice_label(now) if now else "Office"
+    if now and now.get("holiday"):
+        label = "Holiday"
+    later = next((d for d in days if d["iso"] > iso and st.whereabouts_choice_label(d) != label), None)
+    sub = (f"{_SHORT_DAY[later['date'].weekday()]}: {st.whereabouts_choice_label(later)}"
+           if later else "Rest of the week")
+    return {"label": label, "sub": sub, "url": url}
+
+
+def me_status(conn, user, today=None, *, wa_now=None, wa_label=""):
+    """The Me tab's three numbers. Each part fails alone: one broken source shows
+    a dash, never a missing page."""
+    today = today or tz.today_local()
+    out = {}
+    try:
+        uid = user["id"]
+        weekly = st.WELLNESS_WEEKLY_HOURS
+        left = max(0, weekly - st.wellness_hours_used(conn, uid, st.wellness_week_start()))
+        iso = today.isoformat()
+        nxt = sorted((c for c in st.list_my_wellness_claims(conn, uid)
+                      if c["status"] in ("pending", "approved") and c["break_date"] >= iso),
+                     key=lambda c: (c["break_date"], c["start_time"]))
+        if nxt:
+            d = date.fromisoformat(nxt[0]["break_date"])
+            when = "Today" if d == today else _SHORT_DAY[d.weekday()]
+            sub = f"{when} {nxt[0]['start_time']} · {nxt[0]['status']}"
+        else:
+            sub = "this week"
+        out["wellness"] = {"label": f"{_hours(left)} h left", "sub": sub, "url": "/wellness"}
+    except Exception:                            # noqa: BLE001
+        out["wellness"] = {"label": "—", "sub": "this week", "url": "/wellness"}
+    label = (wa_now or {}).get("arrangement_label") or "Not filed"
+    if wa_now and wa_now.get("status") == "pending":
+        label += " (pending)"
+    out["awa"] = {"label": label, "sub": _short_period(wa_label), "url": "/work-arrangement"}
+    try:
+        out["where"] = _where_today(conn, user, today)
+    except Exception:                            # noqa: BLE001
+        out["where"] = {"label": "—", "sub": "", "url": "/work-arrangement/week"}
+    return out
+
+
+def _bell_icon(url):
+    return next((icon for prefix, icon in _BELL_ICONS if url.startswith(prefix)), "🔔")
+
+
+def needs_you(tasks, bell):
+    """One list: the to-do strip's rows that ask something of the person, then the
+    bell's rows the strip does not already cover, actions before updates."""
+    out = [t for t in tasks if t["key"] not in _STATUS_INFO_KEYS and t["tone"] != "done"]
+    urls = {t["url"] for t in out}
+    approvals = any(t["key"] == "approvals" for t in out)
+    for i, row in enumerate(bell or ()):
+        url = row.get("url") or ""
+        if not url or url in urls or url == "/work/mine":
+            continue
+        # the approvals row already counts wellness, arrangement and document reviews;
+        # room requests are not in it
+        if approvals and url.startswith("/approvals") and url != "/approvals#rooms":
+            continue
+        urls.add(url)
+        update = url.split("#", 1)[0].split("?", 1)[0] in _UPDATE_PATHS
+        out.append({"key": f"bell-{i}", "icon": _bell_icon(url), "tone": "info" if update else "todo",
+                    "title": row["text"], "detail": "", "cta": "See" if update else "Open", "url": url})
+    out.sort(key=lambda t: _TONE_ORDER[t["tone"]])
+    return out

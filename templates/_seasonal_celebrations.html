@@ -20,4 +20,5 @@
     {% endif %}
   </div>
   <div class="celebration-art" aria-hidden="true"><span class="celebration-year" data-newyear-year>{{ seasonal.target_year if seasonal else 2027 }}</span></div>
+  {% if celebration_slot %}{{ celebration_slot }}{% endif %}
 </section>

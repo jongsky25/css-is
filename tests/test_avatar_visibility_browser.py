@@ -32,7 +32,10 @@ def test_native_visibility_and_touch(baseline_server, tmp_path):
             browser=pw.chromium.connect_over_cdp(f'http://127.0.0.1:{port}',no_defaults=True)
             context=browser.contexts[0];context.add_cookies([cookie]);context.add_init_script(PROBE)
             page=context.pages[0];page.set_viewport_size({'width':390,'height':844});page.goto(origin+'/?view=me')
-            cdp=context.new_cdp_session(page);page.wait_for_timeout(500)
+            cdp=context.new_cdp_session(page)
+            # On the Me tab the companion sits below "Needs you" (docs/HOME_PAGE_PLAN.md);
+            # bring it on screen so "visible" means visible.
+            page.locator('.avwrap').scroll_into_view_if_needed();page.wait_for_timeout(500)
             illustrated_filters=page.locator('.avwrap svg[data-avatar-art="v2"]').evaluate_all('(els)=>els.map(el=>getComputedStyle(el).filter)')
             if illustrated_filters: assert all(value=='none' for value in illustrated_filters)
             visible=snapshot(page,cdp)
