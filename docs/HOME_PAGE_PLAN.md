@@ -184,3 +184,14 @@ room requests, my reported leave and my pending or approved wellness breaks; a h
 day. Birthdays and colleagues away stay below. It is radio buttons and CSS: the page's CSP allows no
 inline script, and it works with scripts off. Team keeps "Coming up". Me with a companion is now about
 1,300 px at 390 px (1,683 px before this step).
+
+## 10. "My requests" on Me (December 10, 2026)
+
+Below "Needs you", Me lists what I asked for that is still under way (`office_connect.my_requests`):
+wellness breaks (pending, or approved and still ahead), pending work arrangements, my upcoming room
+requests, supply requests not yet received, and travel filings not yet submitted. Each row shows the
+request's steps (for example Filed · Approval · Break) with the current one marked, in text for screen
+readers as well. Requests that need me come first, then those waiting on someone, then approved ones;
+at most six, with "+n more". Each source is read on its own, so one module failing leaves the others.
+"Needs you" no longer repeats the "awaiting approval" lines that this list now shows. On phones the
+tabs always sit on their own row, also when no companion is drawn.

@@ -177,3 +177,50 @@ def test_team_keeps_coming_up(app_mod):
     with in_the_directory(app_mod, "admin@test.local"):
         html = _auth_client(app_mod, "admin").get("/").text
     assert "Coming up" in html and 'name="mw-day"' not in html
+
+
+def test_my_requests_lists_what_i_asked_for_with_its_steps(app_mod):
+    import tzutil as tz
+    conn = st.connect(app_mod.DB)
+    user = dict(st.get_admin_user(conn, "viewer@test.local"))
+    today = tz.today_local()
+    day = today + timedelta(days=1)
+    cid = st.create_wellness_claim(conn, user["id"], day.isoformat(), "15:00", "exercise", hours=1)
+    try:
+        reqs = oc.my_requests(conn, user, today=today)
+        brk = next(r for r in reqs["items"] if r["kind"] == "Wellness break")
+        assert brk["status"] == "Awaiting approval" and brk["tone"] == "wait" and brk["url"] == "/wellness"
+        assert [s["state"] for s in brk["steps"]] == ["done", "now", "todo"]
+        html = _auth_client(app_mod, "viewer").get("/?view=me").text
+        mine = html[html.index('id="req-h"'):html.index("</section>", html.index('id="req-h"'))]
+        assert "Wellness break" in mine and "Awaiting approval" in mine and 'data-state="now"' in mine
+        assert html.index('id="todo-h"') < html.index('id="req-h"') < html.index("My week")
+        needs = html[html.index('id="todo-h"'):html.index('id="req-h"')]
+        assert 'class="me-item t-wait"' not in needs          # waiting rows moved out of "Needs you"
+    finally:
+        conn.execute("DELETE FROM wellness_claim WHERE id=?", (cid,)); conn.commit(); conn.close()
+
+
+def test_a_failing_module_leaves_the_others(app_mod, monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("rooms down")
+    monkeypatch.setattr(oc, "_REQUEST_SOURCES", (boom, oc._req_wellness))
+    conn = st.connect(app_mod.DB)
+    try:
+        assert set(oc.my_requests(conn, dict(st.get_admin_user(conn, "viewer@test.local")))) == {"items", "n_more"}
+    finally:
+        conn.close()
+    assert _auth_client(app_mod, "viewer").get("/?view=me").status_code == 200
+
+
+def test_every_request_source_runs_against_the_real_schema(app_mod):
+    """my_requests hides a failing module, so check each source's queries directly."""
+    import tzutil as tz
+    conn = st.connect(app_mod.DB)
+    try:
+        st.init_db(conn)
+        user = dict(st.get_admin_user(conn, "viewer@test.local"))
+        for source in oc._REQUEST_SOURCES:
+            assert isinstance(source(conn, user, tz.today_local()), list), source.__name__
+    finally:
+        conn.close()

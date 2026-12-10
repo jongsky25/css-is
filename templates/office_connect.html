@@ -236,7 +236,7 @@
   }
   @media (max-width:640px) {
     /* the tabs take their own row; search and the assistant share one */
-    .oc-hero[data-layout="me"] .grow { display:none; }
+    .oc-hero[data-layout="me"] .grow { display:block; flex:0 0 100%; height:0; order:4; }  /* line break */
     .oc-hero[data-layout="me"] .oc-seg { order:5; }
     .oc-hero[data-layout="me"] ~ .oc-search { flex-direction:row; align-items:center; }
     .oc-hero[data-layout="me"] ~ .oc-search .try-assistant { align-self:center; flex:0 0 auto;
@@ -299,6 +299,16 @@
   #mw-{{ n }}:focus-visible ~ .mw-strip label[for="mw-{{ n }}"] { box-shadow:var(--ring); }
   #mw-{{ n }}:checked ~ .mw-panels #mw-p-{{ n }} { display:block; }
   {% endfor %}
+  .me-steps { list-style:none; display:flex; flex-wrap:wrap; gap:.15rem .9rem; margin:.3rem 0 0; padding:0;
+               font-size:.72rem; color:var(--soft); }
+  .me-steps li { position:relative; padding-left:.85rem; }
+  .me-steps li::before { content:""; position:absolute; left:0; top:.32em; width:.5rem; height:.5rem;
+                         border-radius:50%; border:1.5px solid var(--line-strong); box-sizing:border-box; }
+  .me-steps li[data-state="done"]::before { background:var(--green); border-color:var(--green); }
+  .me-steps li[data-state="now"] { color:var(--ink, inherit); font-weight:700; }
+  .me-steps li[data-state="now"]::before { background:var(--amber); border-color:var(--amber); }
+  .me-item.t-done { box-shadow:inset 4px 0 0 var(--green); }
+  .me-more { margin:.4rem 0 0; font-size:.82rem; color:var(--soft); }
   .me-shortcuts { display:flex; flex-wrap:wrap; gap:.45rem; margin:1.4rem 0 0; }
   .me-shortcuts a { padding:.4rem .8rem; border:1px solid var(--line); border-radius:var(--rpill);
                     background:var(--surface); font-size:.85rem; font-weight:700; color:var(--accent); text-decoration:none; }
@@ -500,6 +510,23 @@
     <p class="me-empty">Nothing needs you right now.</p>
     {% endif %}
   </section>
+  {% if reqs and reqs['items'] %}
+  {#-- What I asked for that is still under way (office_connect.my_requests). --#}
+  <section class="me-needs me-reqs" aria-labelledby="req-h">
+    <h2 id="req-h">My requests <small>{{ reqs['items']|length + reqs.n_more }}</small></h2>
+    <ul class="me-list">
+      {% for r in reqs['items'] %}
+      <li class="me-item t-{{ r.tone }}"><a href="{{ r.url }}">
+        <span class="ic" aria-hidden="true">{{ r.icon }}</span>
+        <span class="tx"><span class="tt">{{ r.title }}</span>
+          <span class="td">{{ r.kind }} · <b>{{ r.status }}</b></span>
+          <ol class="me-steps" aria-label="Progress">{% for s in r.steps %}<li data-state="{{ s.state }}">{{ s.label }}{% if s.state == "now" %}<span class="sr-only"> (current step)</span>{% elif s.state == "done" %}<span class="sr-only"> (done)</span>{% endif %}</li>{% endfor %}</ol></span>
+      </a></li>
+      {% endfor %}
+    </ul>
+    {% if reqs.n_more %}<p class="me-more">+{{ reqs.n_more }} more on their own pages.</p>{% endif %}
+  </section>
+  {% endif %}
   {% elif tasks and view != "calendar" %}
   <section class="oc-todo" aria-labelledby="todo-h" data-tour="oc-todo">
     <h2 id="todo-h">Your to-do</h2>
