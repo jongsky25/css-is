@@ -282,7 +282,7 @@ def test_snapshot_daily_dismissal_and_focus(snapshot_page):
 def test_growth_strip_keyboard_scroll_and_reflow(shell_page, width):
     page, state, *_ = shell_page
     page.set_viewport_size({'width': width, 'height': 844})
-    goto(page)
+    goto(page, '/me')                      # the growth ladder left the home page (Me layout C)
     strip = page.locator('.gl-strip').first
     expect(strip).to_have_attribute('tabindex', '0')
     strip.focus()
