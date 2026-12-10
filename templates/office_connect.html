@@ -237,6 +237,12 @@
   .me-acts { margin:1.3rem 0 0; }
   /* No padding or border: the stage must fill its parent edge to edge, as it did in
      the header (the seasonal rooms are drawn to that width). */
+  /* The floating 💬 sat on the to-do and "Needs you" buttons and the calendar's "+"
+     while scrolling; here it waits at the end of the page instead, as on the
+     calendar entry and Office floor pages. */
+  body:has(.oc-hero) .sf-float { position:static; display:flex; width:fit-content; height:auto;
+      padding:.6rem .95rem; margin:1.5rem 1rem 1rem auto; font-size:.9rem; }
+  body:has(.oc-hero) .sf-float .sf-lab { display:inline; }
   .me-shortcuts { display:flex; flex-wrap:wrap; gap:.45rem; margin:1.4rem 0 0; }
   .me-shortcuts a { padding:.4rem .8rem; border:1px solid var(--line); border-radius:var(--rpill);
                     background:var(--surface); font-size:.85rem; font-weight:700; color:var(--accent); text-decoration:none; }

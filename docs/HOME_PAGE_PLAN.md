@@ -86,8 +86,8 @@ legend that never relies on colour alone.
 
 ## 4. Phases (one PR each, with tests and a `changes/` note)
 
-1. **Phase 0: fixes.** Calendar sort (timed, then AM, then PM, then all-day notes); keyboard legend
-   hidden below 600 px; feedback button clear of to-do links and "+" buttons; "Nobody has filed yet"
+1. **Phase 0: fixes.** Calendar sort (done: all-day items still lead the day, then AM/PM notes join the timeline); keyboard legend
+   hidden below 600 px; feedback button clear of to-do links and "+" buttons (done: it sits at the end of the home page); "Nobody has filed yet"
    instead of "0 in the office"; shared ranks for leaderboard ties; holiday-only days as one line.
 2. **Phase 1: the top of the page.** Compact hero with the companion beside the greeting and the tabs on
    the same row; to-do holds actions only; information items become one "Today" line. Target: the first
