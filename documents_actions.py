@@ -56,14 +56,17 @@ def _date_label(due,today):
     return 'Due '+when.strftime('%B %d, %Y')
 
 
-def _card(doc,kind,action,due,today,url,detail='',*,state='ready',owner=None,role='',blocker=None,cta=None,identity='workflow',summary=False):
+def _card(doc,kind,action,due,today,url,detail='',*,state='ready',owner=None,role='',blocker=None,cta=None,identity='workflow',summary=False,form=None):
     if summary:
         return {'document_id':doc['id'],'state':state,'overdue':bool(due and due<today)}
     return {'anchor':f"document-step-{doc['id']}-{identity}",'document_id':doc['id'],'number':doc['number'],'subject':doc['subject'],
             'kind':kind,'action':action,'detail':detail,'due':due,
             'due_label':_date_label(due,today),'url':url,'overdue':bool(due and due<today),
             'state':state,'state_label':{'ready':'Ready for you','waiting':'Waiting','attention':'Needs attention'}[state],
-            'owner_id':owner,'owner_role':role,'blocker':blocker,'cta':cta}
+            'owner_id':owner,'owner_role':role,'blocker':blocker,'cta':cta,
+            # A one-tap form posts to the record's existing action route; the
+            # route repeats every permission, CSRF and revision check.
+            'revision':doc['revision'] if form else None,'form':form}
 
 
 def _selection(scope,view):
@@ -255,7 +258,8 @@ def _cards(conn,scope,documents,today,view,*,summary=False,overdue=False):
             for note in instructions.get(did,[]):
                 cards.append(_card(doc,'Instruction','Read and acknowledge instruction',doc['due_date'],today,
                     base+f"#instruction-{note['id']}",note['text'],owner=uid,role='Instruction recipient',
-                    state='ready' if enabled else 'waiting',blocker=None if enabled else advice['message'],cta='Read instruction',identity=f"instruction-{note['id']}",summary=summary))
+                    state='ready' if enabled else 'waiting',blocker=None if enabled else advice['message'],cta='Read instruction',identity=f"instruction-{note['id']}",summary=summary,
+                    form={'action':'instruction_read','fields':{'directive_id':note['id']},'label':'Mark read','notice':'read'} if enabled else None))
             for a in own:
                 if not a['progress_choices']:continue
                 paused=not enabled or doc['instruction_state']=='pending' or bool(jobs.get(did))
@@ -264,7 +268,9 @@ def _cards(conn,scope,documents,today,view,*,summary=False,overdue=False):
                     card_url,a['action'],state='waiting' if paused else 'ready',
                     owner=advice['owner_id'] if paused else uid,
                     role=advice['owner_role'] if paused else 'Contributor' if a['status']!='submitted' else 'Lead or records officer',
-                    blocker=advice['message'] if paused else None,cta='View next step' if paused else 'Update contribution',identity=f"contribution-{a['id']}",summary=summary))
+                    blocker=advice['message'] if paused else None,cta='View next step' if paused else 'Update contribution',identity=f"contribution-{a['id']}",summary=summary,
+                    form=None if paused else {'action':'contribution','fields':{'assignment_id':a['id']},
+                        'choices':a['progress_choices'],'label':'Save update','notice':'contribution'}))
             # A contributor-only reader keeps concrete personal steps, rather
             # than acquiring a new lead/reviewer task by being able to view it.
             responsible=(doc['lead_id']==uid or doc['reviewer_id']==uid or doc['creator_id']==uid

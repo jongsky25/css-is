@@ -8,7 +8,15 @@
 <span class="doc-avatar" aria-hidden="true">{{ (name or '?')|trim|first|upper }}</span>
 {%- endmacro %}
 
-{% macro doc_card(id, href, title, status, tone='neutral', number=None, kind=None, due=None, overdue=false, person=None, role=None, summary=None, detail=None, blocker=None, action=None, more=None, extra_class='') %}
+{#- A one-tap step posts to the record's own action route, which repeats every
+    permission, CSRF and revision check, then returns to this list. -#}
+{% macro quick_form(quick, primary=true) -%}
+<form method="post" action="{{ quick.url }}" class="doc-card-quick"><input type="hidden" name="csrf" value="{{ quick.csrf }}"><input type="hidden" name="revision" value="{{ quick.revision }}"><input type="hidden" name="after" value="queue">{% for name, value in quick.form.fields.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+{% if quick.form.choices %}<label>Progress note<input type="text" name="outcome" maxlength="4000" required autocomplete="off"></label><span class="doc-card-choices">{% for value, label in quick.form.choices %}<button type="submit" name="status" value="{{ value }}"{% if primary and loop.first %} class="doc-card-primary"{% endif %}>{{ label }}</button>{% endfor %}</span>
+{%- else %}<button type="submit"{% if primary %} class="doc-card-primary"{% endif %}>{{ quick.form.label }}</button>{% endif %}</form>
+{%- endmacro %}
+
+{% macro doc_card(id, href, title, status, tone='neutral', number=None, kind=None, due=None, overdue=false, person=None, role=None, summary=None, detail=None, blocker=None, action=None, more=None, extra_class='', quick=None) %}
 <article id="{{ id }}" class="doc-card doc-shared-card {{ extra_class }}" data-state="{{ tone }}">
 <p class="doc-card-meta">{{ status_chip(status, tone) }}{% if kind %} <span class="doc-action-kind">{{ kind }}</span>{% endif %}{% if due %} <span class="doc-action-due{% if overdue %} doc-action-overdue{% endif %}">{{ due }}</span>{% endif %}</p>
 <h3><a class="doc-card-open" href="{{ href }}">{% if number %}<span class="doc-num">{{ number }}</span> {% endif %}<span class="doc-subj">{{ title }}</span></a></h3>
@@ -16,9 +24,9 @@
 {% if role %}<p class="doc-card-person">{% if person %}{{ initials(person) }}<span><strong>{{ person }}</strong> · {{ role }}</span>{% else %}<span>{{ role }}</span>{% endif %}</p>{% endif %}
 {% if detail %}<p class="doc-action-detail">{{ detail }}</p>{% endif %}
 {% if blocker %}<p class="doc-alert">{{ blocker }}</p>{% endif %}
-{% if action %}<p><a class="doc-card-primary" href="{{ action.href }}">{{ action.label }}</a></p>{% endif %}
+{% if quick %}{{ quick_form(quick) }}{% if action %}<p class="doc-card-secondary"><a href="{{ action.href }}">{{ action.label }}</a></p>{% endif %}{% elif action %}<p><a class="doc-card-primary" href="{{ action.href }}">{{ action.label }}</a></p>{% endif %}
 {% if more %}<details class="doc-card-more"><summary>+{{ more|length }} more step{{ '' if more|length==1 else 's' }}</summary><ul>
-{% for step in more %}<li id="{{ step.id }}">{{ status_chip(step.status, step.tone) }} <strong>{{ step.kind }}:</strong> {{ step.summary }}{% if step.detail %}<span class="doc-card-more-detail">{{ step.detail|truncate(160) }}</span>{% endif %}{% if step.due %} · <span class="doc-action-due{% if step.overdue %} doc-action-overdue{% endif %}">{{ step.due }}</span>{% endif %}<br><a href="{{ step.href }}">{{ step.label }}</a></li>
+{% for step in more %}<li id="{{ step.id }}">{{ status_chip(step.status, step.tone) }} <strong>{{ step.kind }}:</strong> {{ step.summary }}{% if step.detail %}<span class="doc-card-more-detail">{{ step.detail|truncate(160) }}</span>{% endif %}{% if step.due %} · <span class="doc-action-due{% if step.overdue %} doc-action-overdue{% endif %}">{{ step.due }}</span>{% endif %}<br><a href="{{ step.href }}">{{ step.label }}</a>{% if step.quick %}{{ quick_form(step.quick, false) }}{% endif %}</li>
 {% endfor %}</ul></details>{% endif %}
 </article>
 {% endmacro %}

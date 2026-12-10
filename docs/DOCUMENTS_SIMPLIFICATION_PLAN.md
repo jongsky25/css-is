@@ -205,10 +205,12 @@ for one document.
 
 3. Make manual and Inbox registration share one set of verification and Director-routing rules.
 
-**Decisions needed:**
-1. Whether a number may be issued before requests and focus area are reviewed. The current design
-   requires review first.
-2. Whether manually registered incoming mail should go to the Director like Inbox mail.
+**Owner's decisions (December 9, 2026):**
+1. A number may be issued before requests and focus area are reviewed **only for For-information mail**.
+   Those Inbox cards get a "Confirm and register" button that shows the sender, subject and date read
+   from the letter and issues the number in one tap. Mail that needs action keeps the review before
+   the number.
+2. Manually registered incoming mail **goes to the Director**, like Inbox mail.
 
 ### Phase 5: measure (ongoing)
 
@@ -265,7 +267,7 @@ was checked on December 9, 2026. Re-read a file before changing it; lines move.
 | 0, 1 | Sonnet, medium | CSS, templates and copy; the tests are pinned and the scope is small |
 | 2 | Sonnet, high (or Opus, medium) | One shared card used on three screens; many browser tests touch navigation |
 | 3 | Opus, high | New one-tap POST actions: permissions, CSRF, revision and undo must stay correct |
-| 4 | Opus, high | Changes registration rules; start only after the owner's two decisions |
+| 4 | Opus, high | Changes registration rules; the owner's two decisions are recorded under Phase 4 |
 
 ### Where each item lives, and the tests to run
 
@@ -294,7 +296,7 @@ gate (`.github/workflows/release-checks.yml`, job `documents_webkit`).
 | 3.3 Merge My work | `/work/mine` launcher entry `app.py:690`; the desk link in `actions.html` | Work tests that reference `/work/mine` |
 | 3.4 Reply | Add a Reply link on incoming records that opens `/documents/new` (`documents_routes.py:443`) as Outgoing with a reply-to id, and create the `relate` link on registration (today `detail.html:78` asks for a typed numeric ID) | `test_document_registration_browser.py` and a new route test |
 | 3.5 State-fit actions | Action list in `detail.html` (for example `reopen` at line 82 shows on open records) | `test_document_guidance_routes.py` |
-| 4 Two-step registration | `new.html`, `intake_review.html`, `documents_intake.py:561-595`, `work_intake.py` | All intake and registration tests. **Blocked on the owner's two decisions.** |
+| 4 Two-step registration | `new.html`, `intake_review.html`, `documents_intake.py:561-595`, `work_intake.py` | All intake and registration tests. The owner's decisions are recorded under Phase 4. |
 
 ### Progress
 
@@ -312,8 +314,8 @@ gate (`.github/workflows/release-checks.yml`, job `documents_webkit`).
 - [x] 2.2 and 2.4 Phone bottom bar and labels (the For me badge reads only the step index that For me builds, so other pages never pay for a scan)
 - [x] 2.3 Record page layout (the source preview is collapsed at every width, not only on desktop; following "Source" opens it)
 - [x] 3.1 One card per document
-- [ ] 3.2 One-tap actions
+- [x] 3.2 One-tap actions (instructions and contributions; confirming a lead and registering mail keep their own pages, see `docs/SETUP_STATUS.md`)
 - [ ] 3.3 Merge My work
 - [ ] 3.4 Reply
 - [ ] 3.5 State-fit actions
-- [ ] 4 Two-step registration (owner decisions first)
+- [ ] 4 Two-step registration (owner decisions recorded under Phase 4)

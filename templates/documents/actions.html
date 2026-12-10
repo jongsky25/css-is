@@ -27,6 +27,7 @@
 <button type="submit">Apply filters</button>
 <a href="/documents/actions?view={{ view }}">Reset filters</a>
 </form>
+{% if done %}<div class="doc-notice" role="status"><span>{{ done.message }}</span>{% if done.undo %}<form method="post" action="{{ document_url('/documents/' ~ done.undo.doc_id ~ '/' ~ done.undo.action) }}" class="doc-notice-undo"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ done.undo.revision }}"><input type="hidden" name="after" value="queue">{% for name, value in done.undo.fields.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}<button type="submit">Undo</button></form>{% endif %}</div>{% endif %}
 <p role="status">{{ counts[step_state] }} matching documents · {{ document_count }} documents on this page · {{ cards|length }} step{{ '' if cards|length==1 else 's' }} shown on {{ groups|length }} card{{ '' if groups|length==1 else 's' }}.</p>
 <p>As of {{ snapshot_at|humandt }}. Priorities and access can change. <a href="{{ first_url }}">Refresh from first page</a>.</p>
 {% if has_before or more %}<nav class="doc-tabs" aria-label="Action pages">
@@ -35,11 +36,11 @@
 </nav>{% endif %}
 <div class="doc-action-list">
 {% for group in groups %}{% set card = group.lead %}
-{% set href = document_url(card.url, card.anchor) %}{% set more = [] %}{% for step in group.more %}{% set step_href = document_url(step.url, step.anchor) %}{% set _ = more.append({'id':step.anchor,'status':step.state_label,'tone':step.state,'kind':step.kind,'summary':step.action,'detail':step.detail,'due':step.due_label,'overdue':step.overdue,'href':step_href,'label':step.cta}) %}{% endfor %}{{ doc_card(card.anchor, href, card.subject, card.state_label, card.state, number=card.number,
+{% set href = document_url(card.url, card.anchor) %}{% set more = [] %}{% for step in group.more %}{% set step_href = document_url(step.url, step.anchor) %}{% set _ = more.append({'id':step.anchor,'status':step.state_label,'tone':step.state,'kind':step.kind,'summary':step.action,'detail':step.detail,'due':step.due_label,'overdue':step.overdue,'href':step_href,'label':step.cta,'quick':{'url':document_url('/documents/'~step.document_id~'/'~step.form.action, step.anchor),'revision':step.revision,'csrf':csrf,'form':step.form} if step.form else none}) %}{% endfor %}{{ doc_card(card.anchor, href, card.subject, card.state_label, card.state, number=card.number,
   kind=card.kind, due=card.due_label, overdue=card.overdue,
   person=names.get(card.owner_id,'Former staff member') if card.owner_id else None, role=card.owner_role,
   summary=card.action, detail=card.detail, blocker=card.blocker,
-  action={'href':href,'label':card.cta}, more=more, extra_class='doc-action-card') }}
+  action={'href':href,'label':card.cta}, more=more, extra_class='doc-action-card', quick={'url':document_url('/documents/'~card.document_id~'/'~card.form.action, card.anchor),'revision':card.revision,'csrf':csrf,'form':card.form} if card.form else none) }}
 {% else %}<p>No {{ 'division exceptions' if view=='division' else 'document steps' }} on this page.</p>{% endfor %}
 </div>
 <script src="/static/js/document_action_link.js?v=4" defer></script>
