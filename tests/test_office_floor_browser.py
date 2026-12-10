@@ -173,8 +173,18 @@ def head(locator):
     """A tap point on a companion that nothing covers, trying the head first.
 
     A lantern at their feet, a chair they sit in or the lunch counter they sit at can
-    cover part of them; a person must still be tappable somewhere on their figure."""
-    point = locator.evaluate("""el => {
+    cover part of them; a person must still be tappable somewhere on their figure.
+    A person still walking can move under furniture after the point is chosen, so
+    wait until they stand still first."""
+    point = locator.evaluate("""async el => {
+        const frame = () => new Promise(r => requestAnimationFrame(r));
+        let last = '', still = 0;
+        for (let i = 0; i < 600 && still < 5; i++) {
+            await frame();
+            const r = el.getBoundingClientRect(), key = [r.left, r.top, r.width, r.height].join();
+            still = key === last ? still + 1 : 0;
+            last = key;
+        }
         const box = el.getBoundingClientRect();
         for (const fy of [.2, .12, .3, .4, .5, .6, .7])
             for (const fx of [.5, .35, .65, .25, .75]) {
