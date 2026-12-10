@@ -271,7 +271,11 @@ def list_page(conn, user, state='waiting', page=1, review='all', *, now=None, qu
     now=now or tz.now_iso()
     params={'viewer':user['id'],'state':state,'offset':(page-1)*30,'now':now,'soon':_soon(now),'lane':lane,'query':queue_query(query)}
     items=rows(conn,'''SELECT e.labels_json,json_extract(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END,'$.due_date') AS draft_due,
-        json_extract(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END,'$.type') AS draft_type,i.id,i.original_name,i.discovered_at,i.state,i.revision,i.claimed_by,
+        json_extract(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END,'$.type') AS draft_type,
+        json_extract(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END,'$.subject') AS draft_subject,
+        json_extract(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END,'$.sender') AS draft_sender,
+        json_extract(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END,'$.document_date') AS draft_date,
+        json_extract(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END,'$.priority') AS draft_priority,i.id,i.original_name,i.discovered_at,i.state,i.revision,i.claimed_by,
         i.claim_until,i.document_id,i.filing_state,i.filing_attempts,i.filing_next_at,i.filing_last_at,i.filing_blocked,i.error,i.email_id,e.subject AS email_subject,u.username AS reviewer,
         (SELECT COUNT(*) FROM document_intake_email r JOIN document_intake ri ON ri.id=r.primary_intake_id
             WHERE r.thread_head_id=i.email_id AND ri.state IN ('waiting','attention')) AS reply_count,
@@ -285,6 +289,8 @@ def list_page(conn, user, state='waiting', page=1, review='all', *, now=None, qu
     for item in items:
         try: item['labels']=json.loads(item.pop('labels_json') or '{}')
         except ValueError: item['labels']={}
+        item['one_tap']=bool(item['email_id']) and one_tap_ready(item['labels'],{'type':item['draft_type'],
+            'due_date':item['draft_due'],'priority':item['draft_priority']})
     counts=dict(conn.execute('SELECT i.state,COUNT(*) FROM document_intake i LEFT JOIN document d ON d.id=i.document_id WHERE '+QUEUE_VISIBLE+' AND '+QUEUE_SEARCH+' GROUP BY i.state',params))
 
     return items[:30],len(items)>30,counts
@@ -624,14 +630,26 @@ def register(conn,user,item_id,revision,fields,attachments=(),adapter=None):
         return d.raw(conn,doc['id'])
 
 
+def one_tap_ready(labels, draft):
+    """Mail that may get its number in one tap (owner's decision, December 9, 2026).
+
+    Only For-information mail with a suggested type, no deadline and no urgency: mail that
+    needs action keeps the full review of requests and focus area before its number."""
+    return bool((labels.get('type') and str(draft.get('type') or '') not in ('','Unclassified'))
+                and (labels.get('action') or {}).get('value')=='for information'
+                and draft.get('priority')!='urgent' and not draft.get('due_date'))
+
+
 def confirm_suggestions(conn,user,item_id,revision,adapter=None):
     """Stage 3 one-tap confirm: claim the email and register it with its prefilled review.
 
-    Only for emails whose suggested labels set a document type; anything else needs the full review.
+    Only for For-information emails (one_tap_ready); anything else needs the full review.
     The same checks as a manual registration apply (source files, direction, received date)."""
     item=get(conn,user,item_id)
     if not item['email_id'] or not item['labels'].get('type') or item['draft'].get('type','') in ('','Unclassified'):
         raise ValueError('This item has no suggested type to confirm. Open the review and enter the details.')
+    if not one_tap_ready(item['labels'],item['draft']):
+        raise ValueError('Only For-information mail can be registered in one tap. Open the review to check what it asks for.')
     item=claim(conn,user,item_id,revision)
     return register(conn,user,item_id,item['revision'],{**item['draft'],'confirmed':'yes'},adapter=adapter)
 
