@@ -358,3 +358,4 @@ gate (`.github/workflows/release-checks.yml`, job `documents_webkit`).
 - [ ] 5 Measure (ongoing)
   - [x] 5.1 Documents measures card on UX Insights and the after-measurement above
   - [ ] 5.2 Staff usability study (needs the owner's authorization, an approved preview and staff consent)
+    - Study kit ready: `docs/DOCUMENTS_STAFF_STUDY.md`, seeded by `documents_study_seed.py` on the private preview. Sessions with staff have not run.

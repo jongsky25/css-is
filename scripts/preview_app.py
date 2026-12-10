@@ -89,6 +89,9 @@ def main():
             conn.execute("UPDATE admin_user SET nickname=? WHERE id=?", (f"Companion {number}", guest))
             st.set_user_avatar(conn, guest, kind, kind.title())
         st.get_or_create_blhsd(conn)
+        # Documents staff study (docs/DOCUMENTS_STAFF_STUDY.md): synthetic accounts and mail.
+        import documents_study_seed
+        documents_study_seed.seed(conn, hashed, salt)
         conn.close()
         del password
         import app
