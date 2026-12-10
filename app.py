@@ -5897,6 +5897,16 @@ def choose(request: Request, msg: str = "", view: str = "team"):
         # team sees on "/", where the switch already highlights Me.
         me_layout = not on_calendar and (view == "me" or not (data and data["scope"]["kind"] != "none"))
         me_stat, needs, shortcuts, week, reqs = None, [], [], None, None
+        # Team (docs/HOME_PAGE_PLAN.md section 12): who is where today, by name. Its
+        # "N in the office" to-do row would repeat the strip, so it leaves the list.
+        team_today = None
+        if not on_calendar and not me_layout:
+            try:
+                team_today = oc.team_today(data)
+            except Exception:
+                traceback.print_exc()
+            if team_today:
+                tasks = [t for t in tasks if t["key"] != "office"]
         if me_layout:
             lb = None                              # the leaderboard lives on /wellness/leaderboard
             me_stat = oc.me_status(conn, request.state.user, _today_local(), wa_now=wa_now, wa_label=wa_label)
@@ -5937,10 +5947,10 @@ def choose(request: Request, msg: str = "", view: str = "team"):
     # On Me, a Christmas or New Year banner and the companion merge into one block at
     # the top: the companion stands in the banner's artwork instead of its own room.
     look = getattr(request.state, "appearance", None) or {}
-    pet_in_banner = bool(me_layout and (profile or {}).get("avatar_name")
+    pet_in_banner = bool(view != "calendar" and (profile or {}).get("avatar_name")
                          and look.get("theme") in ("christmas", "newyear") and look.get("artwork"))
     resp = templates.TemplateResponse(request, "office_connect.html", {
-        "me_layout": me_layout, "pet_in_banner": pet_in_banner, "week": week, "reqs": reqs, "me_stat": me_stat, "needs": needs, "shortcuts": shortcuts,
+        "me_layout": me_layout, "team_today": team_today, "pet_in_banner": pet_in_banner, "week": week, "reqs": reqs, "me_stat": me_stat, "needs": needs, "shortcuts": shortcuts,
         "today_label": f"{today_d:%A}, {today_d:%b} {today_d.day}",
         "nav_active": "home_page", "show_scope": False, "msg": msg,
         "first_name": first_name, "profile": profile,

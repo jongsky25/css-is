@@ -250,6 +250,25 @@
   .me-st .k { font-size:.74rem; color:var(--soft); }
   .me-st .v { font-weight:800; font-size:1.02rem; overflow-wrap:anywhere; }
   .me-st .s { font-size:.74rem; color:var(--soft); overflow-wrap:anywhere; }
+  /* Team: today by name */
+  .tm-today { margin:0 0 1.3rem; }
+  .tm-today h2 { font-size:1.05rem; margin:0 0 .5rem; display:flex; flex-wrap:wrap; align-items:baseline; gap:.2rem .5rem; }
+  .tm-today h2 small { color:var(--soft); font-weight:600; }
+  .tm-today h2 a { margin-left:auto; font-size:.82rem; font-weight:700; padding:.3rem 0; }
+  .tm-tiles { margin-bottom:.6rem; } .tm-tiles .me-st { text-align:center; } .tm-tiles .v { font-size:1.35rem; }
+  .tm-groups { list-style:none; margin:0; padding:.15rem .85rem; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
+  .tm-groups li { display:flex; gap:.2rem .8rem; padding:.5rem 0; font-size:.9rem; }
+  .tm-groups li + li { border-top:1px solid var(--line); }
+  .tm-groups .k { flex:0 0 8.6rem; font-weight:700; }
+  .tm-groups .k i { display:inline-block; width:.6rem; height:.6rem; border-radius:50%; margin-right:.4rem; }
+  .tm-groups .k i[data-tone="green"] { background:var(--green); } .tm-groups .k i[data-tone="accent"] { background:var(--accent); }
+  .tm-groups .k i[data-tone="amber"] { background:var(--amber); } .tm-groups .k i[data-tone="soft"] { background:var(--line-strong); }
+  .tm-groups .k b { color:var(--soft); font-weight:700; margin-left:.15rem; }
+  .tm-groups .n { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .tm-groups details { flex:1; } .tm-groups summary { display:flex; justify-content:space-between; cursor:pointer; min-height:28px; align-items:center; }
+  .tm-groups summary .k { flex:1; } .tm-groups details .n { display:block; padding:.3rem 0 .1rem; }
+  .tm-show { font-size:.8rem; font-weight:700; color:var(--accent); }
+  @media (max-width:420px) { .tm-groups li { flex-direction:column; } .tm-groups .k { flex:none; } }
   .me-needs { margin:0 0 1.3rem; }
   .me-needs h2 { font-size:1.05rem; margin:0 0 .5rem; }
   .me-needs h2 small { color:var(--soft); font-weight:600; }
@@ -421,7 +440,7 @@
        standing in the greeting's artwork (the layout skips its own copy). --#}
   {% with celebration_slot=pet_stage(" me-banner-pet") %}{% include "_seasonal_celebrations.html" %}{% endwith %}
   {% endif %}
-  <div class="oc-hero"{% if me_layout %} data-layout="me"{% endif %}>
+  <div class="oc-hero" data-layout="me">
     {#-- The photo + greeting open your profile: people clicked them (and the
          card around them) expecting to, and /me is where photo, name and
          companion are changed. --#}
@@ -437,12 +456,12 @@
       {% elif bday_greet %}<h1>Malapit na ang kaarawan mo{% if first_name %}, {{ first_name }}{% endif %}! 🎂</h1>
       <p class="oc-bday-en">Your birthday is {{ bday_greet.when_en }}.</p>
       {% else %}<h1>Hi{% if first_name %}, {{ first_name }}{% endif %} 👋</h1>{% endif %}
-      <p>{% if me_layout %}{{ today_label }}{% else %}{{ role_label }}{% endif %} · <span class="oc-me-cta">Your profile →</span></p>
+      <p>{% if me_layout or not d %}{{ today_label }}{% else %}<span class="oc-scope-in" data-team-scope>{{ d.scope.label }}{% if d.scope.size %} · {{ d.scope.size }} {{ 'person' if d.scope.size == 1 else 'people' }}{% endif %}</span> · {{ today_label }}{% endif %} · <span class="oc-me-cta">Your profile →</span></p>
     </div>
     </a>
     {#-- Me: a small companion beside the greeting, so "Needs you" starts on the first
          screen (docs/HOME_PAGE_PLAN.md, Phase 1). "Your profile →" already leads to it. --#}
-    {% if profile and profile.avatar_name and not pet_in_banner %}{{ pet_stage(" me-hero-pet", 84, false) if me_layout else pet_stage() }}{% endif %}
+    {% if profile and profile.avatar_name and not pet_in_banner %}{{ pet_stage(" me-hero-pet", 84, false) }}{% endif %}
     <span class="grow"></span>
     {{ tabs }}
   </div>
@@ -478,6 +497,38 @@
        What the person needs to do next, before any team analytics: the page
        people land on most (523 views / 30 days) was leaving them to find
        "apply", "file" and "approve" through the menus. --#}
+  {% if team_today %}
+  {#-- ---------------- Team: today, by name ----------------
+       docs/HOME_PAGE_PLAN.md section 12, layout C. The same rows as /work-arrangement/day. --#}
+  {% set tt = team_today %}
+  <section class="tm-today" aria-labelledby="tm-today-h" data-tour="oc-awa">
+    <h2 id="tm-today-h">{{ "Today" if tt.is_today else tt.weekday_name }} <small>{{ tt.date_label }}</small>
+      <a href="{{ tt.url }}">Day by day →</a></h2>
+    {% if tt.holiday %}
+    <p class="me-empty">★ {{ tt.holiday }}. Nobody is scheduled.</p>
+    {% elif tt.none_filed %}
+    <p class="me-empty">Nobody has filed a work arrangement for this period yet.</p>
+    {% elif tt.groups %}
+    <div class="me-status tm-tiles">
+      {% for t in tt.tiles %}<a class="me-st" href="{{ tt.url }}"><span class="v">{{ t.n }}</span><span class="s">{{ t.label }}</span></a>{% endfor %}
+    </div>
+    <ul class="tm-groups">
+      {% for g in tt.groups %}
+      <li data-group="{{ g.key }}">
+        {% if tt.open %}
+        <span class="k"><i data-tone="{{ g.tone }}" aria-hidden="true"></i>{{ g.label }} <b>{{ g.n }}</b></span>
+        <span class="n">{{ g.names|join(", ") }}</span>
+        {% else %}
+        <details><summary><span class="k"><i data-tone="{{ g.tone }}" aria-hidden="true"></i>{{ g.label }} <b>{{ g.n }}</b></span>
+          <span class="tm-show">Names</span></summary>
+          <span class="n">{{ g.names|join(", ") }}</span></details>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  {% endif %}
   {% if me_layout %}
   {#-- ---------------- Me: where I stand, then what needs me ----------------
        docs/HOME_PAGE_PLAN.md, option C. "Needs you" is the to-do strip's
@@ -659,10 +710,6 @@
     {% for sc in shortcuts %}<a href="{{ sc.url }}"><span aria-hidden="true">{{ sc.icon }}</span> {{ sc.label }}</a>{% endfor %}
   </nav>
   {% elif d %}
-    {% if d.scope.kind != "none" and not me_view %}
-    <p class="oc-scope">Showing <strong>{{ d.scope.label }}</strong>{% if d.scope.size %} — {{ d.scope.size }}
-      {{ 'person' if d.scope.size == 1 else 'people' }}{% endif %}.</p>
-    {% endif %}
     {% for n in d.notes if not ('approvals' in task_keys and n.key in ('wellness_approvals', 'awa_approvals')) %}
       <div class="panel tint-{{ n.tone|default('blue') }}" style="margin-bottom:1rem;">
         {{ n.text }} <a href="{{ n.url }}">{{ n.cta }}</a>
@@ -845,7 +892,8 @@
         {#-- ---- one day, by name ----
              The card's first answer, because "who is in right now" beats any
              fortnight aggregate for the person opening this page at 9am. --#}
-        {% if a.day and not a.day.is_weekend %}
+        {#-- On Team the "Today" strip above the cards answers this by name. --#}
+        {% if a.day and not a.day.is_weekend and not team_today %}
         {% call deck_slide("Who is in the office/onsite", caption=false) %}
         {#-- The headline is the link: people clicked the count itself looking
              for the names behind it. --#}

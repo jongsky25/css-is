@@ -1009,6 +1009,44 @@ def team_view_data(conn, user, *, get_atoms, view_memo,
     }
 
 
+# ── Team: today, by name (docs/HOME_PAGE_PLAN.md section 12, layout C) ──────
+
+TEAM_NAMES_OPEN = 15          # larger scopes show counts, with the names one tap away
+
+_TODAY_GROUPS = (("onsite", "In the office", "green"), ("wfh", "From home", "accent"),
+                 ("field", "In the field", "accent"), ("leave", "On leave", "amber"),
+                 ("dayoff", "Day off", "amber"), ("noawa", st.WORK_ARRANGEMENT_NOAWA, "soft"),
+                 ("unfiled", "Nothing filed", "soft"))
+
+
+def team_today(data):
+    """Who is where today, by name, for the Team tab. Reads the one-day roster the page
+    already built (storage.work_arrangement_day, the same rows as /work-arrangement/day),
+    so it shows nobody the day page would not. None without a team or a roster."""
+    day = ((data or {}).get("panels") or {}).get("awa", {}).get("day")
+    if not day or data["scope"]["kind"] == "none":
+        return None
+    counts, groups = day["counts"], []
+    for key, label, tone in _TODAY_GROUPS:
+        names = [r["name"] for r in day["groups"].get(key, [])]
+        if names:
+            groups.append({"key": key, "label": label, "tone": tone, "n": len(names), "names": names})
+    head = day.get("headcount", 0)
+    away = sum(counts.get(k, 0) for k in ("wfh", "field", "leave", "dayoff"))
+    unfiled = counts.get("unfiled", 0)
+    return {
+        "is_today": day.get("is_today", True), "weekday_name": day["weekday_name"],
+        "date_label": day["date_label"], "holiday": (day.get("holiday") or {}).get("name"),
+        "headcount": head, "groups": groups, "open": head <= TEAM_NAMES_OPEN,
+        # "0 in the office" read as an empty office when nobody had filed at all
+        "none_filed": bool(head) and unfiled == head,
+        "tiles": [{"n": counts.get("onsite", 0), "label": "in the office"},
+                  {"n": away, "label": "home, field or off"},
+                  {"n": unfiled, "label": "nothing filed"}],
+        "url": "/work-arrangement/day",
+    }
+
+
 # ── Your to-do — the landing page as a personal task hub ─────────────────────
 #
 # The 30-day UX handoff: staff land here (523 views, 33 users) and leave for
