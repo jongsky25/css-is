@@ -1,3 +1,13 @@
+## Home Phase 3: Team layout C built — December 10, 2026
+
+The owner chose layout C (team hub). Team now runs: greeting, search, Today (who is where, by name), Needs you (approvers' queues and who has not filed; personal rows are one tap away on Me), This week (one line each for wellness, work arrangement and activities), Coming up, Trends and charts (folded), shortcuts. The growth card, leaderboard card and three doors left Team; `HOME_PAGE_PLAN.md` section 13 has the detail and the before/after sizes (section head on a phone 5,107 → 2,312 px; team content starts at 313 px instead of 1,681 px). Team keeps the full greeting with the companion's room while Christmas or New Year artwork is on.
+
+Built on `claude/elegant-heisenberg-i3meq4` as three commits (Today, Needs you, This week) in PR #757 into `claude/home-team-phase3`; main was merged in twice (#754, #758, calendar refinement) with no code conflict. Verification: the six CI shards, dependency audit, release metadata and WebKit accessibility passed on the PR; one shard needed a single re-run because its artifact upload lost the connection after all 1,723 tests had passed. Locally the home, team, wellness, work-arrangement, calendar, companion and seasonal test files passed with no skips; the whole suite was not run locally (too slow in this workspace). Rendered at 320, 390 and 1280 px with a synthetic 10-person section: no sideways scroll, no page errors.
+
+Limits: three of the four section-12 decisions were not answered and were built the cautious way (charts stay folded on home; scopes over 15 people show counts with names one tap away; no wellness break times on Team). Not checked on a physical phone.
+
+Next action: PR #755 (`claude/home-team-phase3` → `main`) releases Team once its checks pass; merging it starts the Hugging Face deployment. Afterwards the owner can answer the three open choices in section 13.
+
 ## Home page Phase 3 (Team) started — December 10, 2026
 
 Branch `claude/home-team-phase3`, started from PR #753's head (Me redo: compact greeting, My week, My requests). Owner's decisions: growth and leaderboard stay as shortcut links on Me, the three doors stay for now, Team stays the default tab (`HOME_PAGE_PLAN.md` section 11). No code changed yet; `changes/home-team-tab.md` is a placeholder to rewrite when Team changes. Next step, in a new session: assess Team as section 11 describes and offer layouts; build only the one the owner picks. If PR #753 has merged, merge main into this branch first.
