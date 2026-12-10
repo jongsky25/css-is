@@ -78,7 +78,7 @@ def test_status_row_reads_hours_left_arrangement_and_whereabouts(app_mod):
 def test_me_leads_with_status_and_needs_you_and_drops_the_team_furniture(app_mod):
     html = _auth_client(app_mod, "viewer").get("/?view=me").text
     status, needs = html.index('class="me-status"'), html.index('id="todo-h"')
-    assert status < needs < html.index("Coming up") < html.index('class="me-shortcuts"')
+    assert status < needs < html.index("My week") < html.index('class="me-shortcuts"')
     for gone in ('class="doors"', 'data-tour="oc-leaderboard"', 'data-tour="oc-growth"',
                  'data-tour="oc-wellness"', 'data-tour="oc-awa"', "Your to-do"):
         assert gone not in html, gone
@@ -138,3 +138,42 @@ def test_the_team_view_is_unchanged(app_mod):
     with in_the_directory(app_mod, "admin@test.local"):
         html = _auth_client(app_mod, "admin").get("/").text
     assert "Your to-do" in html and 'class="doors"' in html and 'class="me-status"' not in html
+
+
+def test_my_week_has_seven_days_with_my_breaks_rooms_and_calendar(app_mod):
+    import tzutil as tz
+    conn = st.connect(app_mod.DB)
+    user = dict(st.get_admin_user(conn, "viewer@test.local"))
+    today = tz.today_local()
+    tomorrow = today + timedelta(days=1)
+    eid = st.cal_create(conn, "MW Section huddle", tomorrow.isoformat(), audience="bureau", start_time="09:00")
+    late = st.cal_create(conn, "MW Learning exchange", tomorrow.isoformat(), audience="bureau", time_note="PM")
+    try:
+        cid = st.create_wellness_claim(conn, user["id"], tomorrow.isoformat(), "15:00", "exercise", hours=1)
+    except Exception:                       # a weekend tomorrow: no break can be filed
+        cid = None
+    try:
+        week = oc.my_week(conn, user, today=today)
+        assert [d["iso"] for d in week["days"]] == [(today + timedelta(days=n)).isoformat() for n in range(7)]
+        assert week["days"][0]["is_today"] and week["days"][1]["label"] == "Tomorrow"
+        titles = [i["title"] for i in week["days"][1]["items"]]
+        assert titles.index("MW Section huddle") < titles.index("MW Learning exchange")
+        if cid:
+            brk = next(i for i in week["days"][1]["items"] if i["title"].startswith("Wellness break"))
+            assert brk["time"] == "15:00–16:00" and brk["tag"] == "pending" and brk["url"] == "/wellness"
+            assert titles.index("MW Section huddle") < titles.index(brk["title"]) < titles.index("MW Learning exchange")
+        html = _auth_client(app_mod, "viewer").get("/?view=me").text
+        assert html.count('name="mw-day"') == 7 and html.count(' checked') >= 1
+        assert 'id="mw-0" checked' in html                 # today is chosen first
+        assert "MW Section huddle" in html and "Tomorrow · " in html
+    finally:
+        st.cal_delete(conn, eid); st.cal_delete(conn, late)
+        if cid:
+            conn.execute("DELETE FROM wellness_claim WHERE id=?", (cid,)); conn.commit()
+        conn.close()
+
+
+def test_team_keeps_coming_up(app_mod):
+    with in_the_directory(app_mod, "admin@test.local"):
+        html = _auth_client(app_mod, "admin").get("/").text
+    assert "Coming up" in html and 'name="mw-day"' not in html

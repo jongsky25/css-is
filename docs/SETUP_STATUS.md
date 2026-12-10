@@ -6,6 +6,10 @@ Branch `claude/inspiring-wright-qnppty`, after PR #751. 1. `office_calendar._tim
 
 Same branch, after Phase 0. On Me the companion is drawn at 84 px beside the greeting (`pet_stage(" me-hero-pet", 84, false)` in `templates/office_connect.html`), and on phones the assistant link is a ✨ button beside the search box (`HOME_PAGE_PLAN.md` section 8). Team is unchanged. Tests: home, seasonal, accessibility and feedback files pass (345); opt-in avatar browser tests pass apart from the known `animal_batch` failures. Next step: "My week" on Me, or Phase 3 (Team) if the owner prefers.
 
+## Home page "My week" on Me — December 10, 2026
+
+Same branch and PR #753. On Me the calendar card is "My week" (`office_connect.my_week`, `HOME_PAGE_PLAN.md` section 9): seven day buttons and the chosen day's items, including my wellness breaks and room requests; radio buttons and CSS, no script. Team keeps "Coming up". Tests: `tests/test_home_me.py` (two new), new `tests/test_home_week_browser.py`, card tests in `tests/test_calendar_home.py` accept either title; 459 passed across the home and calendar files. Next step: "My requests" on Me.
+
 ## Home page Me tab, layout C — December 10, 2026
 
 Branch `claude/inspiring-wright-qnppty`, PR #751, merged to main on the owner's instruction (December 10, 2026), which starts the production deploy. The Me tab of `/` now has a status row, "Needs you" (to-do plus bell) and shortcuts; the companion stays at the top, inside the Christmas/New Year banner when that theme is on (`docs/HOME_PAGE_PLAN.md` section 7). Team is unchanged. Tests: new `tests/test_home_me.py`; home, seasonal and avatar tests updated (the Christmas room test now runs on Team, and a new check covers the companion in the Me banner). `test_avatar_animal_batch_browser` fails on main too, unrelated. Next step: the owner reviews the preview; then "My week" and "My requests", or Phase 0 fixes.

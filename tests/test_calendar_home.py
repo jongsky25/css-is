@@ -191,7 +191,8 @@ def test_home_shows_the_card_on_both_tabs_and_links_to_the_calendar(app_mod, adm
         for client in (admin, viewer):
             for url in ("/", "/?view=me"):
                 html = client.get(url).text
-                assert "Coming up" in html and "CALHM Staff huddle" in html, (url,)
+                # Me (and any account with no team) shows the card as "My week"
+                assert ("Coming up" in html or "My week" in html) and "CALHM Staff huddle" in html, (url,)
                 assert f'href="/calendar/entries/{eid}"' in html and "Open the calendar" in html
                 assert "Tomorrow" in html and "09:00" in html
     finally:
@@ -209,7 +210,7 @@ def test_home_card_empty_state_and_escaping(app_mod, viewer):
         assert "<b>bold</b>" not in html and "&lt;b&gt;bold&lt;/b&gt;" in html
     finally:
         st.cal_delete(conn, eid); conn.close()
-    assert "Coming up" in empty                      # the card is always there; with nothing on, it says so
+    assert "Coming up" in empty or "My week" in empty  # the card is always there; with nothing on, it says so
 
 
 def test_home_still_renders_when_the_card_fails(viewer, monkeypatch):
@@ -217,4 +218,4 @@ def test_home_still_renders_when_the_card_fails(viewer, monkeypatch):
         raise RuntimeError("calendar down")
     monkeypatch.setattr(oc, "calendar_week_block", boom)
     r = viewer.get("/")
-    assert r.status_code == 200 and "Coming up" not in r.text and "Hi" in r.text
+    assert r.status_code == 200 and "Coming up" not in r.text and "My week" not in r.text and "Hi" in r.text

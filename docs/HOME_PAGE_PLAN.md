@@ -174,3 +174,13 @@ greeting and Christmas room until Phase 3.
 Measured with a companion (manager account): Me is 1,683 px at 390 px and 1,148 px at 1280 px. The
 first "Needs you" row starts at about 460 px on a phone, against about 720 px before; the status row
 above it is part of layout C, so the 300 px target (written for Team's to-do) is not met on Me.
+
+## 9. "My week" on Me (December 10, 2026)
+
+On Me, the calendar card becomes "My week" (`office_connect.my_week`): seven day buttons from today,
+each with up to three dots for its items, and the chosen day's list below. A day holds my own and
+bureau-wide entries and activities (read through `office_calendar.items_between`, scope "blend"), my
+room requests, my reported leave and my pending or approved wellness breaks; a holiday names the
+day. Birthdays and colleagues away stay below. It is radio buttons and CSS: the page's CSP allows no
+inline script, and it works with scripts off. Team keeps "Coming up". Me with a companion is now about
+1,300 px at 390 px (1,683 px before this step).

@@ -1420,3 +1420,78 @@ def needs_you(tasks, bell):
                     "title": row["text"], "detail": "", "cta": "See" if update else "Open", "url": url})
     out.sort(key=lambda t: _TONE_ORDER[t["tone"]])
     return out
+
+
+# ── "My week" on the Me tab (docs/HOME_PAGE_PLAN.md, option C) ───────────────
+#
+# Seven days from today, each with what is on MY calendar: my own and bureau-wide
+# entries and activities (the "blend" scope, read through office_calendar so
+# visibility is decided once), my room requests, my reported leave and my
+# wellness breaks. Holidays name the day. The Team tab keeps "Coming up".
+
+_MW_WELLNESS = ("pending", "approved")
+
+
+def _plus_hours(hhmm, hours):
+    try:
+        h, m = (int(x) for x in hhmm.split(":"))
+        mins = h * 60 + m + round(float(hours or 0) * 60)
+        return f"{mins // 60 % 24:02d}:{mins % 60:02d}"
+    except (AttributeError, ValueError):
+        return ""
+
+
+def my_week(conn, user, *, today=None):
+    today = today or tz.today_local()
+    end = today + timedelta(days=CAL_WEEK_DAYS - 1)
+    uid = user["id"]
+    items = ocal.items_between(conn, user, today, end, scope="blend")
+    days = []
+    for n in range(CAL_WEEK_DAYS):
+        d = today + timedelta(days=n)
+        days.append({"iso": d.isoformat(), "dow": d.strftime("%a"), "num": d.day,
+                     "label": _day_label(d.isoformat(), today),
+                     "long": f"{d.strftime('%A, %B')} {d.day}", "is_today": n == 0,
+                     "weekend": d.weekday() >= 5, "holiday": "", "items": []})
+    by_iso = {x["iso"]: x for x in days}
+
+    def put(day_iso, row):
+        if day_iso in by_iso:
+            by_iso[day_iso]["items"].append(row)
+
+    for i in items:
+        layer = i["layer"]
+        if layer == "holidays":
+            if i["start"] in by_iso:
+                by_iso[i["start"]]["holiday"] = i["title"]
+            continue
+        mine = any(p.get("user_id") == uid for p in i.get("people") or [])
+        if layer in ("rooms", "leave") and not mine:
+            continue
+        if layer not in ("entries", "activities", "rooms", "leave"):
+            continue
+        tag = {"rooms": "Room", "leave": "Leave"}.get(layer, "")
+        if i["status"] == "tentative":
+            tag = (tag + " · " if tag else "") + ("pending" if layer == "rooms" else "tentative")
+        elif i["status"] == "postponed":
+            tag = (tag + " · " if tag else "") + "postponed"
+        a, b = max(i["start"], today.isoformat()), min(i["end"], end.isoformat())
+        for k in range((date.fromisoformat(b) - date.fromisoformat(a)).days + 1):
+            day_iso = (date.fromisoformat(a) + timedelta(days=k)).isoformat()
+            put(day_iso, {"title": i["title"], "url": i["url"], "tag": tag, "tone": i["tone"],
+                          "start_time": i["start_time"], "time_note": i["time_note"],
+                          "time": (i["start_time"] + (f"–{i['end_time']}" if i["end_time"] else "")
+                                   if i["start_time"] else i["time_note"] or ""),
+                          "dates": _range_label(i["start"], i["end"]) if i["end"] != i["start"] else ""})
+    for c in st.list_my_wellness_claims(conn, uid):
+        if c["status"] not in _MW_WELLNESS or not (today.isoformat() <= c["break_date"] <= end.isoformat()):
+            continue
+        stop = _plus_hours(c["start_time"], c["hours"])
+        put(c["break_date"], {"title": f"Wellness break · {c['activity_label']}", "url": "/wellness",
+                              "tag": "pending" if c["status"] == "pending" else "", "tone": "green",
+                              "start_time": c["start_time"], "time_note": None,
+                              "time": (c["start_time"] or "") + (f"–{stop}" if stop else ""), "dates": ""})
+    for x in days:
+        x["items"].sort(key=lambda r: (*ocal._time_rank(r), r["title"].lower()))
+    return {"days": days, "n_total": sum(len(x["items"]) for x in days),
+            "calendar_url": "/calendar?scope=blend", "add_url": f"/calendar/new?day={today.isoformat()}"}

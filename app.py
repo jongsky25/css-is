@@ -5896,11 +5896,16 @@ def choose(request: Request, msg: str = "", view: str = "team"):
         # The Me layout (docs/HOME_PAGE_PLAN.md, option C): also what an account with no
         # team sees on "/", where the switch already highlights Me.
         me_layout = not on_calendar and (view == "me" or not (data and data["scope"]["kind"] != "none"))
-        me_stat, needs, shortcuts = None, [], []
+        me_stat, needs, shortcuts, week = None, [], [], None
         if me_layout:
             lb = None                              # the leaderboard lives on /wellness/leaderboard
             me_stat = oc.me_status(conn, request.state.user, _today_local(), wa_now=wa_now, wa_label=wa_label)
             needs = oc.needs_you(tasks, request.state.notifications)
+            try:
+                week = oc.my_week(conn, request.state.user, today=_today_local()) if cal_week else None
+            except Exception:
+                traceback.print_exc()
+                week = None
             wanted = ("/wellness", "/work-arrangement", "/work-arrangement/week", "/rooms", "/travel", "/supplies")
             nav = {it["url"]: it for g in nav_groups_for(request.state.user, request.state.is_chief)
                    for it in g["items"]}
@@ -5928,7 +5933,7 @@ def choose(request: Request, msg: str = "", view: str = "team"):
     pet_in_banner = bool(me_layout and (profile or {}).get("avatar_name")
                          and look.get("theme") in ("christmas", "newyear") and look.get("artwork"))
     resp = templates.TemplateResponse(request, "office_connect.html", {
-        "me_layout": me_layout, "pet_in_banner": pet_in_banner, "me_stat": me_stat, "needs": needs, "shortcuts": shortcuts,
+        "me_layout": me_layout, "pet_in_banner": pet_in_banner, "week": week, "me_stat": me_stat, "needs": needs, "shortcuts": shortcuts,
         "today_label": f"{today_d:%A}, {today_d:%b} {today_d.day}",
         "nav_active": "home_page", "show_scope": False, "msg": msg,
         "first_name": first_name, "profile": profile,
