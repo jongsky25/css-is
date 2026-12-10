@@ -109,3 +109,35 @@ legend that never relies on colour alone.
 3. Default tab: Team for everyone (today), or Me for staff and Team for chiefs?
 4. Calendar layers: may colleagues see each other's wellness break times, or only "on a break", or only
    the person and their approver?
+
+## 6. Me: every personal feature, and three alternative layouts (December 10, 2026)
+
+The first assessment covered only what Me shows today. Every personal feature in the app:
+
+| Feature | On Me today | In the bell today |
+|---|---|---|
+| Wellness: hours left, apply, check in, pending, decisions | Yes (to-do, card, door) | Decisions only |
+| Work arrangement: in force, file, pending, decisions | Yes (to-do, card, door) | Decisions only |
+| Whereabouts (`/work-arrangement/week`) | Only a mismatch with a trip | No |
+| My work / documents For me (`work_inbox`) | Up to 3 items | Yes |
+| Approvals: wellness, arrangement, document reviews | Yes | Wellness, arrangement, rooms |
+| Calendar: my items and bureau-wide | Yes ("Coming up") | No |
+| Travel claims: deadlines, papers owed | No | Yes |
+| Room reservations and meal requests | No | Room updates only |
+| Supply requests | No | No |
+| Feedback replies (`/my/feedback`) | No | Yes |
+| Logbook scanning reminder | No | Yes |
+| Activities spoken at and ratings | Yes (card) | No |
+| Birthday cards, companion, leaderboard | Yes | No |
+
+The bell and Me's to-do are two "what needs me" lists built from different sources, so they disagree.
+
+Three layouts were drawn at 390 px with sample data (mockups only, not in the app):
+1. **A. Today feed:** one timeline (Now, Later today, This week, Coming up) mixing actions and events.
+   About 970 px. Clear for a day; status of requests and longer deadlines get lost.
+2. **B. Status tiles:** one tile per module with its state and one button. About 900 px. Scans
+   fast, but every module gets equal space whether or not it needs anything.
+3. **C. Personal hub (recommended):** a three-number status row (wellness, arrangement, where I'll
+   be), "Needs you" built from the same sources as the bell, "My week" (7-day strip and the chosen
+   day's items, including my wellness break and room), "My requests" with progress, and shortcuts. The
+   companion is a small chip in the header. About 1,230 px, against 4,145 px today.
