@@ -1,6 +1,6 @@
 ## Documents item 3.2: one-tap card steps — December 9, 2026
 
-Built on top of item 3.1 on a local branch; it becomes its own PR after #736 and 3.1. Desk cards carry a `form` (and the document `revision`) for two steps, rendered by `quick_form` in `templates/documents/cards.html`:
+Item 3.1 merged as PR #738. Desk cards carry a `form` (and the document `revision`) for two steps, rendered by `quick_form` in `templates/documents/cards.html`:
 
 1. Instruction: "Mark read" posts `instruction_read` with `directive_id`.
 2. Contribution: a required one-line progress note and one button per `guidance.assignment_choices` transition, posting `contribution` with `assignment_id` and `status`.
