@@ -1,6 +1,6 @@
 # Calendar refinement plan (December 2026)
 
-**Status:** phase 1 and the section colour scheme are built on `claude/pensive-johnson-ppp5y6`; phases 2–6 are not started.
+**Status:** the section colour scheme and phases 1–4 are built on `claude/pensive-johnson-ppp5y6` (PR #754); phases 5 and 6 are not started.
 **Builds on:** [the calendar UX plan](CALENDAR_UX_PLAN.md) (all phases shipped to 5.0), [Schedule](CALENDAR_SCHEDULE.md) and [guidance](CALENDAR_GUIDANCE.md).
 
 The owner asked on December 10, 2026 for an assessment of the calendar's flow, fill-up and visual design, then a plan. The calendar was read end to end and run on synthetic data at 390 px and 1440 px. Nothing overflowed sideways. The findings below are what the phases answer.
@@ -70,12 +70,12 @@ Rules:
 Each phase is one pull request with tests, checked at 390 px and 1440 px in light and dark.
 
 1. **Fix what is broken.** *(built)* Item sheet styled; refusals in plain words; one asset version on every calendar page; phone Save bar in one row; friendly dates on the item. Not done: the feedback button still floats over content while scrolling, and times are still 24-hour beside the room picker's AM/PM.
-2. **Item page: facts first.** A summary card on top (friendly date, place, Join, people, Edit); documents under one "Documents (n recommended)" line; the sheet shows the summary and actions only.
-3. **Phone toolbar in two rows.** One scrollable view switch; "‹ Today ›" with the range; search, Whose and the preference behind Filters and More; remember the last view (decision 3); 44 px targets; first item at about 330 px.
-4. **Clearer views.** Rename per decision 1; People as a day-by-day list on phones; Month starting Monday; later days of a multi-day item as slim rows.
+2. **Item page: facts first.** *(built)* A summary card on top (friendly date, place, Join, people, Edit); documents under one "Documents (n recommended)" line; the sheet shows the summary and actions only.
+3. **Phone toolbar.** *(built, as three rows)* One scrollable view switch beside Add and More; "‹ Today ›" with the range and Filters; search beside Whose. Choosing a view or whose calendar remembers it (decision 3; `calendar_routes.remember_view`), so the "Save as preferred view" button is gone. 44 px targets. The first day starts at about 281 px on a 390 px phone (it was 554).
+4. **Clearer views.** *(built, except the Monday start)* Renamed per decision 1 (the `view=` values are unchanged, so `view=week` is People and `view=schedule` is Week); People is a day-by-day list on phones; later days of a multi-day item are slim rows. Month still starts on Sunday: the code keeps it that way on purpose to match the office's Word calendar, so that change waits for the owner's word.
 5. **Faster adding.** Decision 2; a place field in Quick add; the full form leads with title, date, time and place, with the rest under "More options"; people as search with chips; end time one hour after the start; overlaps shown before saving.
 6. **Visual polish.** Lighter cards, a collapsible legend, one icon set, reviewed against the scheme on the preview.
 
 ## Verification so far
 
-Synthetic data only. 1,014 calendar, import, birthday, MCP and Telegram calendar tests and 59 calendar, rooms and appearance browser tests passed locally on the phase 1 and colour changes. No real phone, Safari, production data or preview publish was involved.
+Synthetic data only. 1,014 calendar, import, birthday, MCP and Telegram calendar tests and 59 calendar, rooms and appearance browser tests passed locally on the phase 1 and colour changes. After phases 2–4 the calendar, home and release-note tests and the calendar browser tests passed locally again. No real phone, Safari, production data or preview publish was involved.

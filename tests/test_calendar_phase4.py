@@ -125,7 +125,7 @@ def test_the_remembered_view_is_only_set_when_it_changes_and_never_from_a_bad_va
 def test_a_link_that_names_something_always_wins_and_a_bare_visit_saves_nothing(viewer):
     save_pref(viewer)
     html = viewer.get("/calendar?day=2026-10-12").text                                    # explicit date: agenda, not the remembered month
-    assert 'aria-current="true">Agenda' in html and 'aria-current="true">Month' not in html
+    assert 'aria-current="true">List' in html and 'aria-current="true">Month' not in html
     assert pref_cookie(viewer) == "month:mine"                                           # browsing does not replace it
     viewer.cookies.delete("cal_pref")
     viewer.get("/calendar")                                                               # nothing chosen, nothing saved
@@ -143,7 +143,7 @@ def test_everything_i_can_see_is_the_default_without_a_saved_preference(viewer):
 def test_a_forged_cookie_is_ignored(viewer, bad):
     viewer.cookies.set("cal_pref", bad)
     r = viewer.get("/calendar")
-    assert r.status_code == 200 and 'aria-current="true">Agenda' in r.text
+    assert r.status_code == 200 and 'aria-current="true">List' in r.text
 
 
 def test_a_remembered_scope_the_person_is_not_offered_falls_back_quietly(viewer):
@@ -155,7 +155,7 @@ def test_a_remembered_team_layout_still_works_for_someone_with_a_team(app_mod, v
     with in_the_directory(app_mod, "viewer@test.local", path="CALP4/D1/S1"):
         save_pref(viewer, "week", "blend")
         assert pref_cookie(viewer) == "week:blend"
-        assert 'aria-current="true">Week' in viewer.get("/?view=calendar").text
+        assert 'aria-current="true">People' in viewer.get("/?view=calendar").text
 
 
 def test_the_cookie_is_httponly_lax_and_a_year_long(viewer):
@@ -230,3 +230,16 @@ def test_more_options_keeps_what_was_typed_in_quick_add(viewer):
                       "&start_time=09:30&kind=training").text
     assert 'value="Budget talk"' in html and 'value="2026-10-15"' in html and 'value="09:30"' in html
     assert re.search(r'<option value="training"\s+selected', html)
+
+
+def test_later_days_of_a_long_item_are_slim_rows(viewer, conn):
+    mk(conn, "Long trip", "2026-10-13", end_date="2026-10-15", venue="Far away")
+    html = viewer.get("/calendar?day=2026-10-13&q=CALP4+Long").text
+    rows = [r.split(">")[0] for r in html.split('<li class="cal-item')[1:]]
+    assert len(rows) == 3 and ["cal-cont" in r for r in rows] == [False, True, True]
+
+
+def test_the_views_carry_their_plain_names_and_keep_their_links(viewer):
+    nav = viewer.get("/calendar?scope=bureau").text.split('class="cal-pills cal-views"')[1].split("</nav>")[0]
+    assert re.findall(r">(\w+)</a>", nav) == ["List", "People", "Timeline", "Week", "Month"]
+    assert "view=week" in nav and "view=schedule" in nav and "view=timeline" in nav and "view=month" in nav

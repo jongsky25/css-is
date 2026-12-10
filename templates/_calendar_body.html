@@ -8,11 +8,13 @@
 {% set team_layout = layout in ("week", "timeline") %}
 {% set kind_icon = {"meeting": "👥", "training": "🎓", "travel": "🧳", "audit_mr": "📋", "banner": "📣", "deadline": "⏰", "activity": "★", "leave": "🌴", "birthday": "🎂", "room": "🏢"} %}
 <div class="cal-bar">
+  {#-- The names people see: List (agenda), People (week: who is where), Timeline, Week (schedule: the
+       hour grid) and Month. The links keep their old `view=` values, so saved links still work. --#}
   <nav class="cal-pills cal-views" aria-label="Layout">
-    <a href="{{ qs(layout='', month='', day='') }}" {% if layout == "agenda" %}aria-current="true"{% endif %}>Agenda</a>
-    <a href="{{ qs(layout='week', month='', day='') }}" {% if layout == "week" %}aria-current="true"{% endif %}>Week</a>
+    <a href="{{ qs(layout='', month='', day='') }}" {% if layout == "agenda" %}aria-current="true"{% endif %}>List</a>
+    <a href="{{ qs(layout='week', month='', day='') }}" {% if layout == "week" %}aria-current="true"{% endif %}>People</a>
     <a href="{{ qs(layout='timeline', month='', day='') }}" {% if layout == "timeline" %}aria-current="true"{% endif %}>Timeline</a>
-    <a href="{{ qs(layout='schedule', month='', day='') }}" {% if layout == "schedule" %}aria-current="true"{% endif %}>Schedule</a>
+    <a href="{{ qs(layout='schedule', month='', day='') }}" {% if layout == "schedule" %}aria-current="true"{% endif %}>Week</a>
     <a href="{{ qs(layout='month', month='', day='') }}" {% if layout == "month" %}aria-current="true"{% endif %}>Month</a>
   </nav>
   <span class="cal-actions">

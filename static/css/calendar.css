@@ -816,3 +816,49 @@ div.cal-doc-advisory { margin:0 0 1rem; }
   .cal-page-head .lede { display:none; }                              /* the calendar itself says what it is; the room goes to the first day */
   .cal-page-head h1.page { margin-bottom:.5rem; }
 }
+
+/* ---- Refinement phase 4: People day by day on a phone; later days of a long item stay slim ---- */
+.cal-item.cal-cont { padding-top:.3rem; padding-bottom:.3rem; }
+.cal-item.cal-cont .cal-meta, .cal-item.cal-cont .cal-owner { display:none; }      /* said once, on the first day */
+.cal-item.cal-cont .cal-tt { font-weight:600; }
+.cal-pwd-list { display:none; }
+@media (max-width:640px) {
+  .cal-people-week { display:none; }
+  .cal-pwd-list { display:grid; gap:.5rem; margin:0 0 .8rem; }
+  .cal-pwd { border:1px solid var(--line); border-radius:14px; background:var(--surface); }
+  .cal-pwd.today { border-color:var(--accent); }
+  .cal-pwd > summary { display:flex; align-items:center; flex-wrap:wrap; gap:.3rem .5rem; min-height:2.75rem; padding:.3rem .8rem; cursor:pointer; font-size:.95rem; }
+  .cal-pwd > summary span:not(.cal-today-tag) { color:var(--ink-soft); }
+  .cal-pwd > summary em { font-style:normal; font-size:.78rem; color:var(--red); }
+  .cal-pwd-sec, .cal-pwd-band { margin:.2rem .8rem .1rem; font-size:.7rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--soft); }
+  .cal-pwd ul { list-style:none; margin:0; padding:0 .8rem .5rem; }
+  .cal-pwd li { padding:.45rem 0; border-top:1px solid var(--line); display:grid; gap:.3rem; }
+  .cal-pwd-who { display:flex; justify-content:space-between; align-items:baseline; gap:.6rem; }
+  .cal-pwd-name { font-weight:700; min-width:0; overflow-wrap:anywhere; }
+  .cal-pwd-state { font-size:.8rem; color:var(--ink-soft); text-align:right; min-width:0; overflow-wrap:anywhere; display:inline-flex; align-items:center; gap:.35rem; }
+  .cal-pwd-state i { width:.6rem; height:.6rem; border-radius:50%; background:var(--green); flex:0 0 auto; box-sizing:border-box; }
+  .st-wfh .cal-pwd-state i { background:var(--accent); }
+  .st-field .cal-pwd-state i { background:var(--amber); }
+  .st-dayoff .cal-pwd-state i { background:transparent; border:2px solid var(--grey); }
+  .st-leave .cal-pwd-state i { background:var(--grey); }
+  .plotted .cal-pwd-state i { opacity:.4; }
+  .cal-pwd-item { --tone:var(--cal-grey); --tone-bg:var(--cal-grey-bg); display:block; min-height:2.75rem; box-sizing:border-box; padding:.6rem .7rem;
+                  border-left:4px solid var(--tone); border-radius:8px; background:var(--tone-bg); color:var(--ink); text-decoration:none; font-size:.9rem; font-weight:600; overflow-wrap:anywhere; }
+  .cal-pwd > .cal-pwd-item, .cal-pwd > .cal-more { margin:0 .8rem .4rem; }
+  .cal-pwd-item[data-tone="green"] { --tone:var(--cal-green); --tone-bg:var(--cal-green-bg); }
+  .cal-pwd-item[data-tone="yellow"] { --tone:var(--cal-yellow); --tone-bg:var(--cal-yellow-bg); }
+  .cal-pwd-item[data-tone="magenta"] { --tone:var(--cal-magenta); --tone-bg:var(--cal-magenta-bg); }
+  .cal-pwd-item[data-tone="orange"] { --tone:var(--cal-orange); --tone-bg:var(--cal-orange-bg); }
+  .cal-pwd-item[data-tone="cyan"] { --tone:var(--cal-cyan); --tone-bg:var(--cal-cyan-bg); }
+  .cal-pwd-item[data-tone="blue"] { --tone:var(--cal-blue); --tone-bg:var(--cal-blue-bg); }
+  .cal-pwd-item[data-tone="red"] { --tone:var(--cal-red); --tone-bg:var(--cal-red-bg); }
+  .cal-pwd-item[data-tone="purple"] { --tone:var(--cal-purple); --tone-bg:var(--cal-purple-bg); }
+  .cal-pwd-item[data-tone="maroon"] { --tone:var(--cal-maroon); --tone-bg:var(--cal-maroon-bg); }
+  .cal-pwd-item[data-tone="lime"] { --tone:var(--cal-lime); --tone-bg:var(--cal-lime-bg); }
+  .cal-pwd-item[data-tone="pink"] { --tone:var(--cal-pink); --tone-bg:var(--cal-pink-bg); }
+  .cal-pwd-item[data-tone="navy"] { --tone:var(--cal-navy); --tone-bg:var(--cal-navy-bg); }
+  .cal-pwd-item[data-tone="olive"] { --tone:var(--cal-olive); --tone-bg:var(--cal-olive-bg); }
+  .cal-pwd-item[data-tone="teal"] { --tone:var(--cal-teal); --tone-bg:var(--cal-teal-bg); }
+  .cal-pwd-item[data-status="tentative"] { border-left-style:dashed; }
+  .cal-pwd-item[data-status="postponed"] { opacity:.75; }
+}
