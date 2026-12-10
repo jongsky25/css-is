@@ -130,3 +130,34 @@ def test_an_approver_sees_who_is_waiting_and_who_has_not_filed(app_mod):
         for gone in ("Your to-do", 'class="doors"', 'id="leaderboard"', 'data-tour="oc-growth"'):
             assert gone not in html and gone not in staff_html
         assert 'class="me-shortcuts"' in html
+
+
+# ------------------------------------------------------------ This week ---
+
+def _panels(**awa):
+    return {"scope": {"kind": "unit"},
+            "panels": {"wellness": {"team": {"filed": 5, "people": 10, "pct": 20}},
+                       "awa": {"now": {"filed": 8, "headcount": 10, "insights": {"said": {"day_off": "Tuesday is the emptiest day — 3 away."}}},
+                               "team": {"filed": 7, "headcount": 10, "state": "open", "period_label": "November 1-15, 2026"}, **awa},
+                       "css": {"team": {"total": 0, "window_days": 90}, "upcoming": [1, 2]}}}
+
+
+def test_this_week_is_one_line_per_module_with_a_link_the_viewer_can_open():
+    staff = {r["key"]: r for r in oc.team_week(_panels())}
+    assert staff["wellness"]["detail"] == "5 of 10 filed this week · 20% of hours used"
+    assert staff["awa"]["detail"] == "Tuesday is the emptiest day — 3 away · 7 of 10 filed for Nov 1–15"
+    assert staff["css"]["detail"] == "None in the last 90 days · 2 coming up"
+    assert (staff["wellness"]["url"], staff["awa"]["url"]) == ("/wellness", "/work-arrangement/day")
+    chief = {r["key"]: r for r in oc.team_week(_panels(), chief=True, schedule=True, css_url="/css/x")}
+    assert (chief["wellness"]["url"], chief["awa"]["url"], chief["css"]["url"]) == (
+        "/wellness/dashboard", "/work-arrangement/schedule", "/css/x")
+    assert oc.team_week(None) == [] and oc.team_week({"scope": {"kind": "none"}}) == []
+
+
+def test_team_page_folds_the_charts_under_this_week(app_mod):
+    with in_the_directory(app_mod, "viewer@test.local", "manager@test.local"):
+        html = _auth_client(app_mod, "viewer").get("/").text
+    week, trends = html.index('id="tm-week-h"'), html.index('<details class="tm-trends">')
+    assert week < trends < html.index('class="oc-panels"') < html.index("</details>", trends)
+    assert html.count('data-week="') == 3 and "<details class=\"tm-trends\" open" not in html
+    assert 'href="/wellness/dashboard"' not in html[week:trends]            # staff cannot open the dashboard

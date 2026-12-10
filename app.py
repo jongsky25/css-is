@@ -5891,10 +5891,16 @@ def choose(request: Request, msg: str = "", view: str = "team"):
         me_stat, needs, shortcuts, week, reqs = None, [], [], None, None
         # Team (docs/HOME_PAGE_PLAN.md section 12): who is where today, by name. Its
         # "N in the office" to-do row would repeat the strip, so it leaves the list.
-        team_today, team_need = None, None
+        team_today, team_need, team_week = None, None, []
         if not on_calendar and not me_layout:
             try:
                 team_today = oc.team_today(data)
+            except Exception:
+                traceback.print_exc()
+            try:
+                team_week = oc.team_week(
+                    data, chief=request.state.is_chief, css_url=css_url,
+                    schedule=st.user_can_view_work_arrangement_schedule(conn, request.state.user))
             except Exception:
                 traceback.print_exc()
             try:
@@ -5944,7 +5950,7 @@ def choose(request: Request, msg: str = "", view: str = "team"):
     pet_in_banner = bool(view != "calendar" and (profile or {}).get("avatar_name")
                          and look.get("theme") in ("christmas", "newyear") and look.get("artwork"))
     resp = templates.TemplateResponse(request, "office_connect.html", {
-        "me_layout": me_layout, "team_today": team_today, "team_need": team_need, "pet_in_banner": pet_in_banner, "week": week, "reqs": reqs, "me_stat": me_stat, "needs": needs, "shortcuts": shortcuts,
+        "me_layout": me_layout, "team_today": team_today, "team_need": team_need, "team_week": team_week, "pet_in_banner": pet_in_banner, "week": week, "reqs": reqs, "me_stat": me_stat, "needs": needs, "shortcuts": shortcuts,
         "today_label": f"{today_d:%A}, {today_d:%b} {today_d.day}",
         "nav_active": "home_page", "show_scope": False, "msg": msg,
         "first_name": first_name, "profile": profile,

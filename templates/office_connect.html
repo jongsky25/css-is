@@ -267,6 +267,11 @@
   .tm-groups summary .k { flex:1; } .tm-groups details .n { display:block; padding:.3rem 0 .1rem; }
   .tm-show { font-size:.8rem; font-weight:700; color:var(--accent); }
   @media (max-width:420px) { .tm-groups li { flex-direction:column; } .tm-groups .k { flex:none; } }
+  .tm-trends { margin:0 0 1rem; }
+  .tm-trends > summary { cursor:pointer; font-weight:700; padding:.7rem .2rem; min-height:44px; box-sizing:border-box; }
+  .tm-trends > summary small { color:var(--soft); font-weight:500; margin-left:.3rem; }
+  .tm-trends[open] > summary { margin-bottom:.5rem; }
+  .tm-trends .oc-panels { align-items:start; }      /* a short card no longer stretches to the tallest */
   .tm-mine { margin:-.5rem 0 1.3rem; font-size:.9rem; }
   .tm-mine a { display:inline-block; padding:.35rem 0; font-weight:700; }
   .me-needs { margin:0 0 1.3rem; }
@@ -501,7 +506,7 @@
   {#-- ---------------- Team: today, by name ----------------
        docs/HOME_PAGE_PLAN.md section 12, layout C. The same rows as /work-arrangement/day. --#}
   {% set tt = team_today %}
-  <section class="tm-today" aria-labelledby="tm-today-h" data-tour="oc-awa">
+  <section class="tm-today" aria-labelledby="tm-today-h" data-tour="oc-today">
     <h2 id="tm-today-h">{{ "Today" if tt.is_today else tt.weekday_name }} <small>{{ tt.date_label }}</small>
       <a href="{{ tt.url }}">Day by day →</a></h2>
     {% if tt.holiday %}
@@ -604,6 +609,20 @@
 
   {#-- ---------------- coming up (the office calendar) ----------------
        The next seven days, from the same calendar the /calendar page shows. --#}
+  {% if team_week %}
+  {#-- One line per module; the charts are folded into "Trends" below. --#}
+  <section class="me-needs tm-week" aria-labelledby="tm-week-h">
+    <h2 id="tm-week-h">This week</h2>
+    <ul class="me-list">
+      {% for t in team_week %}
+      <li class="me-item t-info" data-week="{{ t.key }}"><a href="{{ t.url }}">
+        <span class="ic" aria-hidden="true">{{ t.icon }}</span>
+        <span class="tx"><span class="tt">{{ t.title }}</span><span class="td">{{ t.detail }}</span></span>
+        <span class="cta">{{ t.cta }} →</span></a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
   {% if cal_week and view != "calendar" %}
   <section class="cal-wk{{ ' me-week' if week }}" aria-labelledby="calwk-h" data-tour="oc-calendar">
     <header>
@@ -716,6 +735,8 @@
   </nav>
   {% elif d %}
 
+  <details class="tm-trends">
+  <summary>Trends and charts <small>wellness, work arrangement, activities</small></summary>
   <div class="oc-panels">
 
     {# ---------------- Wellness ---------------- #}
@@ -1149,6 +1170,7 @@
     </section>
 
   </div>
+  </details>
   {% endif %}
 
   {% if not me_layout and shortcuts %}

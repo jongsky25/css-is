@@ -1101,6 +1101,41 @@ def team_needs(conn, user, data, tasks, bell):
     return out
 
 
+def team_week(data, *, chief=False, schedule=False, css_url="/css"):
+    """One line per module for the Team tab; the charts sit below it, folded away."""
+    if not data or data["scope"]["kind"] == "none":
+        return []
+    panels, rows = data["panels"], []
+    w = panels["wellness"].get("team")
+    if w:
+        rows.append({"key": "wellness", "icon": "🌱", "title": "Wellness breaks",
+                     "detail": (f"{w['filed']} of {w['people']} filed this week · {w['pct']}% of hours used"
+                                if w["people"] else "Nobody on the team yet"),
+                     "cta": "Open", "url": "/wellness/dashboard" if chief else "/wellness"})
+    a = panels["awa"]
+    now, nxt = a.get("now"), a.get("team")
+    if now or nxt:
+        parts = []
+        if now:
+            said = (now.get("insights") or {}).get("said") or {}
+            parts.append(said.get("day_off") or said.get("mix")
+                         or f"{now['filed']} of {now['headcount']} on an arrangement now")
+        if nxt and nxt.get("state") in ("open", "closing_today"):
+            parts.append(f"{nxt['filed']} of {nxt['headcount']} filed for {_short_period(nxt['period_label'])}")
+        rows.append({"key": "awa", "icon": "🗓️", "title": "Work arrangement",
+                     "detail": " · ".join(p.rstrip(".") for p in parts),
+                     "cta": "Schedule" if schedule else "Day by day",
+                     "url": "/work-arrangement/schedule" if schedule else "/work-arrangement/day"})
+    c = panels["css"].get("team")
+    if c:
+        n, up = c["total"], len(panels["css"].get("upcoming") or [])
+        detail = (f"{_plural(n, 'activity').replace('activitys', 'activities')} in the last {c['window_days']} days"
+                  if n else f"None in the last {c['window_days']} days")
+        rows.append({"key": "css", "icon": "📊", "title": "Activities",
+                     "detail": detail + (f" · {up} coming up" if up else ""), "cta": "Open", "url": css_url})
+    return rows
+
+
 # ── Your to-do — the landing page as a personal task hub ─────────────────────
 #
 # The 30-day UX handoff: staff land here (523 views, 33 users) and leave for
