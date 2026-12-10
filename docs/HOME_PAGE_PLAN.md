@@ -1,7 +1,7 @@
 # Home page (Me, Team, Calendar): assessment and phased plan
 
-December 10, 2026. Review branch `claude/inspiring-wright-qnppty`. This is analysis only; no code changed.
-Status: draft. The owner's decisions in section 5 are still open.
+December 10, 2026. Review branch `claude/inspiring-wright-qnppty`.
+Status: Me layout C (section 7) is built on the review branch; the owner's decisions in section 5 are still open.
 
 **Method:**
 1. `/`, `/?view=me` and `/?view=calendar` were rendered at 390 px (phone) and 1280 px (desktop) with
@@ -141,3 +141,22 @@ Three layouts were drawn at 390 px with sample data (mockups only, not in the ap
    be), "Needs you" built from the same sources as the bell, "My week" (7-day strip and the chosen
    day's items, including my wellness break and room), "My requests" with progress, and shortcuts. The
    companion is a small chip in the header. About 1,230 px, against 4,145 px today.
+
+## 7. Me layout C as built (December 10, 2026)
+
+The owner chose C "with changes". Built on the review branch, not yet released:
+1. **Top:** the greeting, then the companion. On Christmas and New Year with artwork on, the
+   companion stands inside the greeting banner, which Me draws itself (`pet_in_banner` in
+   `app.choose`; the layout skips its copy). Otherwise it keeps its stage in the greeting, as on Team.
+   The owner asked for this in place of C's small chip and of a room at the bottom of the page. A
+   companion roaming the whole page was considered and not built: it would cover buttons on phones.
+2. **Status row:** wellness hours left (and the next break), arrangement and period, where I'll be today
+   (`office_connect.me_status`).
+3. **Needs you:** the to-do's actionable rows plus the bell's rows, de-duplicated, urgent first
+   (`office_connect.needs_you`).
+4. **Coming up** (unchanged), activities I spoke at (only when there are some), and shortcuts. The
+   shortcuts take the companion's growth and leaderboard links; the leaderboard, growth card and the
+   two doors leave Me. Team is unchanged.
+5. **Not yet built:** "My week" strip and "My requests" (next Me pull requests).
+
+Measured without a companion: Me 4,145 → 1,915 px at 390 px and 2,589 → 1,289 px at 1280 px.

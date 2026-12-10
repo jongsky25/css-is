@@ -5893,11 +5893,43 @@ def choose(request: Request, msg: str = "", view: str = "team"):
             except Exception:
                 wa_now, wa_label = None, ""
                 wa_file_label, wa_file_filed = "", False
+        # The Me layout (docs/HOME_PAGE_PLAN.md, option C): also what an account with no
+        # team sees on "/", where the switch already highlights Me.
+        me_layout = not on_calendar and (view == "me" or not (data and data["scope"]["kind"] != "none"))
+        me_stat, needs, shortcuts = None, [], []
+        if me_layout:
+            lb = None                              # the leaderboard lives on /wellness/leaderboard
+            me_stat = oc.me_status(conn, request.state.user, _today_local(), wa_now=wa_now, wa_label=wa_label)
+            needs = oc.needs_you(tasks, request.state.notifications)
+            wanted = ("/wellness", "/work-arrangement", "/work-arrangement/week", "/rooms", "/travel", "/supplies")
+            nav = {it["url"]: it for g in nav_groups_for(request.state.user, request.state.is_chief)
+                   for it in g["items"]}
+            icons = {"/wellness": "🌱", "/work-arrangement": "🗓️", "/work-arrangement/week": "🧭",
+                     "/rooms": "🏢", "/travel": "🧳", "/supplies": "📦"}
+            labels = {"/wellness": "Wellness break", "/work-arrangement": "Work arrangement",
+                      "/work-arrangement/week": "Where I'll be", "/rooms": "Reserve a room",
+                      "/travel": "Travel", "/supplies": "Supplies"}
+            shortcuts = [{"url": u, "icon": icons[u], "label": labels[u]}
+                         for u in wanted if u in nav or u in ("/work-arrangement/week",)]
+            shortcuts.append({"url": css_url, "icon": "📊", "label": "CSS surveys & reports"})
+            if (profile or {}).get("avatar_name"):
+                # The companion card's own links, now that the companion sits up top.
+                shortcuts += [{"url": "/me#companion-growth-title", "icon": "🌿",
+                               "label": f"How {profile['avatar_name']} grows"},
+                              {"url": "/wellness/leaderboard", "icon": "🏆", "label": "Leaderboard"}]
     finally:
         conn.close()
     role = request.state.user["role"]
     avatar_kind = (profile or {}).get("avatar_kind") or st.AVATAR_DEFAULT
+    today_d = _today_local()
+    # On Me, a Christmas or New Year banner and the companion merge into one block at
+    # the top: the companion stands in the banner's artwork instead of its own room.
+    look = getattr(request.state, "appearance", None) or {}
+    pet_in_banner = bool(me_layout and (profile or {}).get("avatar_name")
+                         and look.get("theme") in ("christmas", "newyear") and look.get("artwork"))
     resp = templates.TemplateResponse(request, "office_connect.html", {
+        "me_layout": me_layout, "pet_in_banner": pet_in_banner, "me_stat": me_stat, "needs": needs, "shortcuts": shortcuts,
+        "today_label": f"{today_d:%A}, {today_d:%b} {today_d.day}",
         "nav_active": "home_page", "show_scope": False, "msg": msg,
         "first_name": first_name, "profile": profile,
         "bday_greet": bday_greet,

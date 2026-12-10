@@ -1,3 +1,7 @@
+## Home page Me tab, layout C — December 10, 2026
+
+Branch `claude/inspiring-wright-qnppty`, draft PR #751, not merged or deployed. The Me tab of `/` now has a status row, "Needs you" (to-do plus bell) and shortcuts; the companion stays at the top, inside the Christmas/New Year banner when that theme is on (`docs/HOME_PAGE_PLAN.md` section 7). Team is unchanged. Tests: new `tests/test_home_me.py`; home, seasonal and avatar tests updated (the Christmas room test now runs on Team, and a new check covers the companion in the Me banner). `test_avatar_animal_batch_browser` fails on main too, unrelated. Next step: the owner reviews the preview; then "My week" and "My requests", or Phase 0 fixes.
+
 ## Home page assessment and plan — December 10, 2026
 
 Branch `claude/inspiring-wright-qnppty`, analysis only. `docs/HOME_PAGE_PLAN.md` assesses the Me, Team and Calendar tabs of `/`, measured at 390 and 1280 px on an isolated synthetic database, and proposes six phases (0 fixes, 1 top of page, 2 Me, 3 Team, 4 Calendar, 5 measure). One bug found: calendar items with only "AM"/"PM" sort before timed items on the same day (`office_calendar.items_between`). Next step: the owner answers the four decisions in section 5 of the plan, then Phase 0.

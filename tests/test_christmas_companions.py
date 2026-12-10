@@ -6,6 +6,7 @@ import appearance as rules
 import storage as st
 from tests.test_appearance import submit
 from tests.test_appearance_browser import seasonal_browser, page_for, pw
+from tests.conftest import in_the_directory
 
 STYLES = ['christmas', 'christmas_elf', 'christmas_reindeer', 'christmas_parol', 'christmas_knit']
 
@@ -44,10 +45,12 @@ def test_named_companion_full_width_controls_and_scene(seasonal_browser, admin, 
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     try:
+      # The room lives in the Team greeting; on Me the companion stands in the banner (below).
+      with in_the_directory(app_mod, 'viewer@test.local'):
         for width in (320, 390, 768, 1024, 1440):
             page.set_viewport_size({'width': width, 'height': 1000})
             for mode in ('light', 'dark'):
-                page.goto('http://testserver/?view=me')
+                page.goto('http://testserver/?view=team')
                 page.evaluate('(mode)=>{document.documentElement.dataset.theme=mode;document.documentElement.dataset.textscale="lg";}',mode)
                 stage = page.locator('.oc-pet-stage')
                 box, parent = stage.bounding_box(), stage.locator('..').bounding_box()
@@ -76,22 +79,39 @@ def test_named_companion_full_width_controls_and_scene(seasonal_browser, admin, 
                 if width in (390, 768, 1440):
                     page.screenshot(path=str(tmp_path/f'nook-{mode}-{width}.png'),full_page=True)
                     stage.screenshot(path=str(tmp_path/f'panel-{mode}-{width}.png'), style='.topnav{visibility:hidden}')
-        page.goto('http://testserver/?view=me')
+        page.goto('http://testserver/?view=team')
         page.evaluate('document.documentElement.dataset.theme="contrast"')
         assert page.locator('.oc-pet-stage').evaluate('(el)=>getComputedStyle(el,"::before").display') == 'none'
         page.evaluate('document.documentElement.dataset.seasonArtwork="0"')
         assert page.locator('.oc-pet-stage').evaluate('(el)=>getComputedStyle(el,"::before").content') == 'none'
-        page.goto('http://testserver/me')
-        page.locator('#avatar_name').fill('Keep this name')
-        svg = page.locator('svg[data-avatar-kind="rabbit"]').first
-        svg.locator('.av-head').first.evaluate('(el)=>el.dataset.preserved="yes"')
-        for style in ('christmas_reindeer','christmas_parol','christmas_knit'):
-            assert submit(admin, 'publish', theme='christmas', outfit=style).status_code == 303
-            page.evaluate("window.dispatchEvent(new Event('focus'))")
-            pw.expect(svg).to_have_attribute('data-avatar-outfit',style)
-            pw.expect(svg.locator('.av-head').first).to_have_attribute('data-preserved','yes')
-            pw.expect(page.locator('#avatar_name')).to_have_value('Keep this name')
-        assert not errors
+      for width in (320, 390, 768, 1440):
+        page.set_viewport_size({'width': width, 'height': 1000})
+        page.goto('http://testserver/?view=me')
+        assert page.locator('.celebration-home').count() == 1 and page.locator('.oc-pet-stage').count() == 1
+        banner = page.locator('.celebration-home').bounding_box()
+        stage = page.locator('.celebration-home > .me-banner-pet')
+        box, art = stage.bounding_box(), stage.locator('.av-tiltstage').bounding_box()
+        assert banner['x'] - 1 <= box['x'] and box['x'] + box['width'] <= banner['x'] + banner['width'] + 1
+        assert banner['y'] <= art['y'] and box['y'] + box['height'] <= banner['y'] + banner['height'] + 1
+        copy = page.locator('.celebration-home .celebration-copy').bounding_box()
+        if width > 650:
+            assert box['x'] >= copy['x'] + copy['width'] - 1       # beside the greeting
+        else:
+            assert art['y'] >= copy['y'] + copy['height'] - 1      # under it
+        assert stage.locator('.av-play-btn').is_enabled() and stage.locator('.oc-pet-edit').is_visible()
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        page.screenshot(path=str(tmp_path/f'me-banner-{width}.png'))
+      page.goto('http://testserver/me')
+      page.locator('#avatar_name').fill('Keep this name')
+      svg = page.locator('svg[data-avatar-kind="rabbit"]').first
+      svg.locator('.av-head').first.evaluate('(el)=>el.dataset.preserved="yes"')
+      for style in ('christmas_reindeer','christmas_parol','christmas_knit'):
+          assert submit(admin, 'publish', theme='christmas', outfit=style).status_code == 303
+          page.evaluate("window.dispatchEvent(new Event('focus'))")
+          pw.expect(svg).to_have_attribute('data-avatar-outfit',style)
+          pw.expect(svg.locator('.av-head').first).to_have_attribute('data-preserved','yes')
+          pw.expect(page.locator('#avatar_name')).to_have_value('Keep this name')
+      assert not errors
     finally:
         context.close()
 

@@ -773,9 +773,10 @@ def test_apply_page_names_the_approver(app_mod, wellness_org):
 
 
 def test_home_shows_the_two_doors(viewer):
+    """An account with no team lands on the Me layout, where the doors are shortcuts."""
     r = viewer.get("/")
     assert r.status_code == 200
-    assert "Wellness — my 2-hour break" in r.text
+    assert 'class="me-shortcuts"' in r.text and "Wellness break" in r.text
     assert 'href="/wellness"' in r.text
 
 
