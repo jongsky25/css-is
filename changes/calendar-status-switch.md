@@ -1,3 +1,3 @@
-A calendar item's status buttons now read as one switch.
+A calendar item offers only the status changes that apply.
 
-- On a calendar item, Confirmed, Tentative and Postponed sit in one switch with the current status filled in, and "Add or remove people" is a link beside it instead of a fourth button.
+- On a calendar item, the status row no longer offers the status it already has: a confirmed item shows "Mark tentative" and "Postpone", and "Add or remove people" is a link beside them.

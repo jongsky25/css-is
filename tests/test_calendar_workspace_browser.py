@@ -61,21 +61,16 @@ def test_workspace_resizes_and_notice_requires_review(calendar_page, viewer, wid
 
 
 @pytest.mark.parametrize('width,theme', [(390, 'light'), (390, 'dark'), (1280, 'contrast')])
-def test_status_switch_marks_the_current_status(calendar_page, viewer, width, theme, tmp_path_factory):
+def test_status_row_offers_only_other_statuses(calendar_page, viewer, width, theme):
     page, state, c, context = calendar_page
     eid = create(viewer, title='Alignment meeting', kind='meeting', start_time='09:30')
     page.set_viewport_size({'width': width, 'height': 900})
     page.goto('/calendar')
     page.evaluate('(theme) => localStorage.setItem("theme", theme)', theme)
     page.goto(f'/calendar/entries/{eid}')
-    switch = page.locator('.cal-status-switch')
-    current = switch.locator('button[aria-pressed=true]')
-    expect(current).to_have_count(1)
-    expect(current).to_have_text('Confirmed')
-    other = switch.locator('button[value=tentative]')
-    # The current status is filled in, so it does not look like the other options.
-    assert current.evaluate('b => getComputedStyle(b).backgroundColor') != other.evaluate('b => getComputedStyle(b).backgroundColor')
-    boxes = [switch.locator('button').nth(i).bounding_box() for i in range(3)]
-    assert len({round(b['y']) for b in boxes}) == 1, boxes  # one row, even on a phone
+    row = page.locator('.cal-quick-status')
+    # A confirmed item is not offered "confirmed" again.
+    expect(row.locator('button')).to_have_text(['Mark tentative', 'Postpone'])
+    expect(row.locator('.cal-people-link')).to_be_visible()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not writes(state)
