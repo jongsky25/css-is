@@ -11,4 +11,5 @@
   <div class="halloween-ambient" aria-hidden="true"><span class="halloween-mist"></span><svg class="halloween-flying-bat" viewBox="0 0 70 35"><path d="M35 18Q16-4 0 4l8 14q15-6 18 12l9-7 9 7q3-18 18-12l8-14Q54-4 35 18" fill="#c49cdb"/></svg></div>
 </section>
 
-{% include "_seasonal_celebrations.html" %}
+{#-- The Me home tab draws the celebration itself, with the companion inside it. --#}
+{% if not pet_in_banner %}{% include "_seasonal_celebrations.html" %}{% endif %}

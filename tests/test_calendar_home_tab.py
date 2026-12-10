@@ -153,15 +153,19 @@ def test_titles_are_escaped_on_the_tab(viewer, conn):
 
 # ------------------------------------------------------------------ the task ---
 
-def test_the_to_do_counts_todays_items_and_links_to_the_tab(viewer, conn):
-    assert "things on the calendar today" not in viewer.get("/").text
-    mk(conn, "Standup", 0, start_time="09:00")
-    html = viewer.get("/").text
-    assert "1 thing on the calendar today" in html and "09:00 CALTB Standup" in html
-    assert 'href="/?view=calendar"' in html and "Open the calendar" in html
-    mk(conn, "Second", 0); mk(conn, "Third", 0)
-    html = viewer.get("/").text
-    assert "3 things on the calendar today" in html and "+1 more" in html
+def test_the_to_do_counts_todays_items_and_links_to_the_tab(app_mod, viewer, conn):
+    """The Team view's to-do strip. The Me view leaves this row out: its "Coming up" lists today."""
+    with in_the_directory(app_mod, "viewer@test.local"):
+        assert "things on the calendar today" not in viewer.get("/").text
+        mk(conn, "Standup", 0, start_time="09:00")
+        html = viewer.get("/").text
+        assert "1 thing on the calendar today" in html and "09:00 CALTB Standup" in html
+        assert 'href="/?view=calendar"' in html and "Open the calendar" in html
+        mk(conn, "Second", 0); mk(conn, "Third", 0)
+        html = viewer.get("/").text
+        assert "3 things on the calendar today" in html and "+1 more" in html
+    me = viewer.get("/?view=me").text
+    assert "on the calendar today" not in me and "CALTB Standup" in me
 
 
 def test_banners_holidays_and_other_days_do_not_count(world):                       # noqa: F811

@@ -19,6 +19,7 @@ def test_cached_geometry_preserves_drag_chase_resize_scroll(baseline_server):
         page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(origin+'/?view=me');page.wait_for_timeout(600)
         wrap=page.locator('.avwrap[data-interactive]');button=wrap.locator('.av-play-btn')
+        wrap.scroll_into_view_if_needed();page.wait_for_timeout(150)   # below "Needs you" on the Me tab
         page.evaluate('''()=>{window.avatarGeometryReads=0;for(const el of document.querySelectorAll('.avwrap[data-interactive],.avwrap[data-interactive] .av-head,.av-play')){
           const original=el.getBoundingClientRect;el.getBoundingClientRect=function(){avatarGeometryReads++;return original.call(this)}}}''')
         # Browser input deliberately queries its own native bounds; the counter

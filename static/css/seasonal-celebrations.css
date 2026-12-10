@@ -57,3 +57,22 @@
 
 :root[data-theme="contrast"][data-season-artwork="1"] .celebration-home .celebration-art{display:none!important}
 .celebration-art{position:relative}.celebration-year{display:none}[data-season="newyear"] .celebration-year{display:block;position:absolute;bottom:2%;left:0;right:0;text-align:center;font:bold clamp(3rem,5vw,5rem)/1 Georgia,serif;letter-spacing:.12em;color:#f3d898;text-shadow:0 2px 12px #132847}
+
+/* Me home tab: the companion stands in the greeting's artwork (templates/office_connect.html,
+   pet_in_banner), in the same grid cell as .celebration-art so the art keeps its fade mask
+   to itself. No box of its own: the banner is the scene. */
+.celebration-home:has(.me-banner-pet) .celebration-art{grid-column:2;grid-row:1}
+.celebration-home .me-banner-pet{grid-column:2;grid-row:1;z-index:1;align-self:end;--nook-avatar:150px;min-height:0;padding:34px 12px 16px;box-sizing:border-box}
+:root .celebration-home .oc-pet-stage.me-banner-pet{background:none}
+:root .celebration-home .oc-pet-stage.me-banner-pet .oc-pet{display:flex;flex-direction:column;align-items:center;width:min(100%,300px);cursor:default;padding:0;border-radius:0;
+  /* a dark halo keeps a light companion and its controls readable on bright artwork */
+  background:radial-gradient(ellipse 60% 55% at 50% 50%,color-mix(in srgb,var(--celebration-night) 90%,transparent) 0%,color-mix(in srgb,var(--celebration-night) 70%,transparent) 45%,transparent 100%)}
+.celebration-home .me-banner-pet :is(p,h2){font:inherit;color:inherit;margin:0;max-width:none}
+.celebration-home .me-banner-pet .av-audio-credits{color:#fff1d3}
+:root .celebration-home .me-banner-pet .oc-pet-edit{min-height:44px;padding:5px 16px;background:color-mix(in srgb,var(--celebration-night) 85%,transparent);color:#fff1d3;border:1px solid #c8aa67}
+:root[data-theme="contrast"] .celebration-home .oc-pet-stage.me-banner-pet .oc-pet{background:none}
+:root[data-theme="contrast"] .celebration-home .me-banner-pet :is(.av-audio-credits,.oc-pet-edit){color:var(--ink);background:var(--surface);border-color:currentColor}
+@media(max-width:650px){
+  .celebration-home .me-banner-pet{grid-column:1;grid-row:2;--nook-avatar:130px;padding-top:30px}
+  .celebration-home:has(.me-banner-pet) .celebration-art{grid-column:1;grid-row:2;height:auto!important;min-height:190px}
+}

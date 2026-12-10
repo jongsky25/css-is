@@ -21,6 +21,11 @@
                             border-radius:10px; background:var(--bg); color:var(--ink); box-sizing:border-box; }
   #calendar-feed { overflow-wrap:anywhere; }
   #calendar-feed p > a { display:inline-block; min-height:24px; padding:.2rem 0; }
+  /* Fieldsets size to their widest content by default, and a long option would widen
+     a select, and buttons kept their one-line width: all pushed /me past a 320–390 px screen at 200% text. */
+  fieldset { min-width:0; }
+  select { max-width:100%; }
+  .feed-actions .btn { min-width:0; max-width:100%; white-space:normal; text-align:center; }
   .feed-settings, .feed-actions { display:flex; flex-wrap:wrap; gap:.7rem; align-items:center; margin:.8rem 0; }
   .feed-settings label { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; min-width:0; }
   .feed-settings select { max-width:100%; min-width:0; }

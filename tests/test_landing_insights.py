@@ -341,8 +341,9 @@ def test_the_me_view_says_it_is_about_speaking(app_mod):
     with in_the_directory(app_mod, "admin@test.local"):
         html = _auth_client(app_mod, "admin").get("/?view=me").text
 
-    assert "Activities you spoke at" in html
+    # Me shows the card only when there is something in it, and then by the speaking rule.
     assert "Activities you ran or spoke at" not in html
+    assert "Nothing in the last" not in html
 
 
 def test_the_awa_card_leads_with_the_dates_it_covers(app_mod):

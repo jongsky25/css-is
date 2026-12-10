@@ -207,6 +207,40 @@
   /* same pill, amber — reserved for "this needs your decision", never for a
      plain status readout, so the colour keeps meaning "waiting on you". */
   .door .meta.warn { color:var(--amber); background:var(--amber-bg); }
+  /* ---- the Me layout (docs/HOME_PAGE_PLAN.md, option C) ---- */
+  .oc-hero[data-layout="me"] { margin-bottom:.8rem; }
+  .oc-hero[data-layout="me"] .oc-photo { width:52px; height:52px; }
+  .me-status { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.5rem; margin:0 0 1.1rem; }
+  .me-st { display:flex; flex-direction:column; gap:.05rem; padding:.6rem .7rem; border:1px solid var(--line);
+           border-radius:12px; background:var(--surface); color:inherit; text-decoration:none; min-width:0; }
+  .me-st:hover, .me-st:focus-visible { border-color:var(--accent); }
+  .me-st .k { font-size:.74rem; color:var(--soft); }
+  .me-st .v { font-weight:800; font-size:1.02rem; overflow-wrap:anywhere; }
+  .me-st .s { font-size:.74rem; color:var(--soft); overflow-wrap:anywhere; }
+  .me-needs { margin:0 0 1.3rem; }
+  .me-needs h2 { font-size:1.05rem; margin:0 0 .5rem; }
+  .me-needs h2 small { color:var(--soft); font-weight:600; }
+  .me-list { list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:14px;
+             background:var(--surface); overflow:hidden; }
+  .me-item + .me-item { border-top:1px solid var(--line); }
+  .me-item a { display:flex; align-items:center; gap:.7rem; padding:.65rem .85rem; color:inherit; text-decoration:none; }
+  .me-item a:hover, .me-item a:focus-visible { background:var(--surface-2); }
+  .me-item .ic { font-size:1.2rem; flex:0 0 auto; }
+  .me-item .tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:.05rem; overflow-wrap:anywhere; }
+  .me-item .tt { font-weight:700; font-size:.92rem; }
+  .me-item .td { font-size:.8rem; color:var(--soft); }
+  .me-item .cta { flex:0 0 auto; font-size:.8rem; font-weight:700; padding:.3rem .75rem; border-radius:var(--rpill);
+                  background:var(--accent); color:var(--on-accent); }
+  .me-item.t-info .cta, .me-item.t-wait .cta { background:var(--surface); color:var(--accent); border:1px solid var(--line); }
+  .me-item.t-todo { box-shadow:inset 4px 0 0 var(--amber); }
+  .me-empty { color:var(--soft); margin:0 0 1.2rem; }
+  .me-acts { margin:1.3rem 0 0; }
+  /* No padding or border: the stage must fill its parent edge to edge, as it did in
+     the header (the seasonal rooms are drawn to that width). */
+  .me-shortcuts { display:flex; flex-wrap:wrap; gap:.45rem; margin:1.4rem 0 0; }
+  .me-shortcuts a { padding:.4rem .8rem; border:1px solid var(--line); border-radius:var(--rpill);
+                    background:var(--surface); font-size:.85rem; font-weight:700; color:var(--accent); text-decoration:none; }
+  .me-shortcuts a:hover, .me-shortcuts a:focus-visible { border-color:var(--accent); }
   @media (max-width:640px) {
     .oc-hero { gap:.7rem; } .oc-hi h1 { font-size:1.25rem; }
     /* The companion's box is an inline width the macro writes, so a phone-sized
@@ -296,7 +330,25 @@
     {{ tabs }}
   </div>
   {% else %}
-  <div class="oc-hero">
+  {#-- The stage is the empty stretch between the greeting and the tabs: the
+       companion roams it on its own and can be dragged anywhere inside. --#}
+  {% macro pet_stage(extra="") %}
+    <div class="oc-pet-stage av-play{{ extra }}">
+    <div class="oc-pet" data-pet-area>
+      {#-- Bumped again from 108: the per-stage artwork carries real detail
+           (a leaf count, a shell pattern) that was still hard to make out. --#}
+      {{ avatar(profile.avatar_kind, (wstats.stage if wstats else 1), name=profile.avatar_name,
+                size=150, interactive=true, mood=profile.avatar_mood, drag=true, drag_key="css-av-pos-home", chase=true, edit_url="/me#companion") }}
+      {% if bday_greet %}<span class="oc-pet-party">🎉 {{ profile.avatar_name }} is celebrating with you!</span>{% endif %}
+    </div>
+    </div>
+  {% endmacro %}
+  {% if pet_in_banner %}
+  {#-- Me during Christmas or New Year: one block at the top, the companion
+       standing in the greeting's artwork (the layout skips its own copy). --#}
+  {% with celebration_slot=pet_stage(" me-banner-pet") %}{% include "_seasonal_celebrations.html" %}{% endwith %}
+  {% endif %}
+  <div class="oc-hero"{% if me_layout %} data-layout="me"{% endif %}>
     {#-- The photo + greeting open your profile: people clicked them (and the
          card around them) expecting to, and /me is where photo, name and
          companion are changed. --#}
@@ -312,22 +364,10 @@
       {% elif bday_greet %}<h1>Malapit na ang kaarawan mo{% if first_name %}, {{ first_name }}{% endif %}! 🎂</h1>
       <p class="oc-bday-en">Your birthday is {{ bday_greet.when_en }}.</p>
       {% else %}<h1>Hi{% if first_name %}, {{ first_name }}{% endif %} 👋</h1>{% endif %}
-      <p>{{ role_label }} · <span class="oc-me-cta">Your profile →</span></p>
+      <p>{% if me_layout %}{{ today_label }}{% else %}{{ role_label }}{% endif %} · <span class="oc-me-cta">Your profile →</span></p>
     </div>
     </a>
-    {% if profile and profile.avatar_name %}
-    {#-- The stage is the empty stretch between the greeting and the tabs: the
-         companion roams it on its own and can be dragged anywhere inside. --#}
-    <div class="oc-pet-stage av-play">
-    <div class="oc-pet" data-pet-area>
-      {#-- Bumped again from 108: the per-stage artwork carries real detail
-           (a leaf count, a shell pattern) that was still hard to make out. --#}
-      {{ avatar(profile.avatar_kind, (wstats.stage if wstats else 1), name=profile.avatar_name,
-                size=150, interactive=true, mood=profile.avatar_mood, drag=true, drag_key="css-av-pos-home", chase=true, edit_url="/me#companion") }}
-      {% if bday_greet %}<span class="oc-pet-party">🎉 {{ profile.avatar_name }} is celebrating with you!</span>{% endif %}
-    </div>
-    </div>
-    {% endif %}
+    {% if profile and profile.avatar_name and not pet_in_banner %}{{ pet_stage() }}{% endif %}
     <span class="grow"></span>
     {{ tabs }}
   </div>
@@ -363,7 +403,39 @@
        What the person needs to do next, before any team analytics: the page
        people land on most (523 views / 30 days) was leaving them to find
        "apply", "file" and "approve" through the menus. --#}
-  {% if tasks and view != "calendar" %}
+  {% if me_layout %}
+  {#-- ---------------- Me: where I stand, then what needs me ----------------
+       docs/HOME_PAGE_PLAN.md, option C. "Needs you" is the to-do strip's
+       actionable rows plus the bell's (office_connect.needs_you). --#}
+  {% if me_stat %}
+  <div class="me-status" aria-label="Where you stand">
+    <a class="me-st" href="{{ me_stat.wellness.url }}"><span class="k">🌱 Wellness</span>
+      <span class="v">{{ me_stat.wellness.label }}</span><span class="s">{{ me_stat.wellness.sub }}</span></a>
+    <a class="me-st" href="{{ me_stat.awa.url }}"><span class="k">🗓️ Arrangement</span>
+      <span class="v">{{ me_stat.awa.label }}</span><span class="s">{{ me_stat.awa.sub }}</span></a>
+    <a class="me-st" href="{{ me_stat.where.url }}"><span class="k">🧭 Where I'll be</span>
+      <span class="v">{{ me_stat.where.label }}</span><span class="s">{{ me_stat.where.sub }}</span></a>
+  </div>
+  {% endif %}
+  {% if d %}{% for n in d.notes if n.key == "unlinked" %}
+  <div class="panel tint-{{ n.tone|default('blue') }}" style="margin-bottom:1rem;">{{ n.text }} <a href="{{ n.url }}">{{ n.cta }}</a></div>
+  {% endfor %}{% endif %}
+  <section class="me-needs" aria-labelledby="todo-h" data-tour="oc-todo">
+    <h2 id="todo-h">Needs you{% if needs %} <small>{{ needs|length }}</small>{% endif %}</h2>
+    {% if needs %}
+    <ul class="me-list">
+      {% for t in needs %}
+      <li class="me-item t-{{ t.tone }}"><a href="{{ t.url }}">
+        <span class="ic" aria-hidden="true">{{ t.icon }}</span>
+        <span class="tx"><span class="tt">{{ t.title }}</span>{% if t.detail %}<span class="td">{{ t.detail }}</span>{% endif %}</span>
+        <span class="cta">{{ t.cta }}</span></a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="me-empty">Nothing needs you right now.</p>
+    {% endif %}
+  </section>
+  {% elif tasks and view != "calendar" %}
   <section class="oc-todo" aria-labelledby="todo-h" data-tour="oc-todo">
     <h2 id="todo-h">Your to-do</h2>
     <ul class="oc-tasks">
@@ -435,7 +507,34 @@
   </section>
   {% else %}
 
-  {% if d %}
+  {% if me_layout %}
+  {% set c = d.panels.css if d else None %}
+  {% if c and c.personal.rows %}
+  {% set cv = c.personal %}
+  <section class="oc-card me-acts" data-tour="oc-css">
+    <h2>Activities you spoke at</h2>
+    <p class="sub">Last {{ cv.window_days }} days</p>
+    <ul class="oc-list">
+      {% for r in cv.rows %}
+      <li><a class="t" href="{{ r.url }}">{{ r.name }}</a>
+        <div class="oc-meta"><span>{{ r.date }}</span>
+          {% if r.score is not none %}<span class="oc-score {{ tone_txt[r.tone] }}">{{ r.shown }}</span>
+            {% if r.low_n %}<span class="oc-chip">{{ r.respondents }} responses — too few to read</span>{% else %}<span>{{ r.respondents }} responses</span>{% endif %}
+          {% else %}<span class="sc-soft">No ratings yet</span>{% endif %}</div></li>
+      {% endfor %}
+    </ul>
+    <p class="foot">Attendance isn’t recorded here — only who ran an activity and who spoke at it.</p>
+  </section>
+  {% endif %}
+
+  {% if not (profile and profile.avatar_name) %}
+  <p class="me-empty"><a href="/me#companion">Choose a companion →</a> It grows with every wellness break.</p>
+  {% endif %}
+
+  <nav class="me-shortcuts" aria-label="Shortcuts">
+    {% for sc in shortcuts %}<a href="{{ sc.url }}"><span aria-hidden="true">{{ sc.icon }}</span> {{ sc.label }}</a>{% endfor %}
+  </nav>
+  {% elif d %}
     {% if d.scope.kind != "none" and not me_view %}
     <p class="oc-scope">Showing <strong>{{ d.scope.label }}</strong>{% if d.scope.size %} — {{ d.scope.size }}
       {{ 'person' if d.scope.size == 1 else 'people' }}{% endif %}.</p>
@@ -881,7 +980,7 @@
   {% endif %}
 
   {# ---------------- how your companion grows ---------------- #}
-  {% if ladder %}
+  {% if ladder and not me_layout %}
   <section class="oc-card" style="margin-top:1.4rem;" data-tour="oc-growth">
     <h2>{% if profile and profile.avatar_name %}How {{ profile.avatar_name }} grows
         {% else %}How your companion grows{% endif %}</h2>
@@ -922,6 +1021,7 @@
   {% endif %}
 
   {# ---------------- the three doors ---------------- #}
+  {% if not me_layout %}
   <div class="doors">
     <a class="door" href="{{ '/approvals#wellness' if d and d.approvals and d.approvals.wellness else '/wellness' }}">
       <span class="em" aria-hidden="true">🌱</span>
@@ -951,6 +1051,7 @@
       <span class="meta">{{ role_label }}</span>
     </a>
   </div>
+  {% endif %}
   {% endif %}{#-- /not the Calendar tab --#}
 </div>
 {#-- Arrows, dots and left/right keys for the card decks. The tracks already
