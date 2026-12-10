@@ -319,3 +319,6 @@ gate (`.github/workflows/release-checks.yml`, job `documents_webkit`).
 - [x] 3.4 Reply
 - [x] 3.5 State-fit actions
 - [ ] 4 Two-step registration (owner decisions recorded under Phase 4)
+  - [x] 4.1 One verification and Director rule for manual and Inbox registration (owner's decision 2)
+  - [ ] 4.2 "Confirm and register" for For-information Inbox mail (owner's decision 1)
+  - [ ] 4.3 Short registration: Step 1 issues the number, requests and focus area move to "Add details"

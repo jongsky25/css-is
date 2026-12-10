@@ -391,6 +391,19 @@ def register_in_transaction(conn, user, fields, now=None, suppress_assignments=F
     return doc
 
 
+def receive(conn, user, doc):
+    """The rule shared by Inbox and manual registration, applied inside the registration transaction.
+
+    Incoming mail waits for the Director's first routing instruction before anyone is assigned.
+    The record counts as verified when the person who confirmed the source may verify it
+    themselves (a records officer for it, or the Director); otherwise it waits for verification."""
+    verified = p.officer(conn, user, doc)
+    conn.execute('UPDATE document SET verification=?, instruction_state=? WHERE id=?',
+                 ('verified' if verified else doc['verification'],
+                  'pending' if doc['direction'] == 'IN' else 'not_required', doc['id']))
+    return raw(conn, doc['id'])
+
+
 def rule_save(conn,user,name,body, rule_id=None, revision=None, state='draft'):
     with transaction(conn):
         writable(conn)
@@ -756,7 +769,11 @@ def mutate(conn,user,doc_id,revision,action,data):
                 changes['status']='changes_requested'
         else:
             raise ValueError('Unknown document action.')
-        return finish(conn,user,doc,action,data,changes)
+        result=finish(conn,user,doc,action,data,changes)
+        if action=='route_instruction':
+            import work_intake
+            work_intake.start_pending(conn,doc_id)
+        return result
 
 
 def duplicate_candidates(conn,user,doc_id):
