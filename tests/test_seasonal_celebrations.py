@@ -57,6 +57,11 @@ def test_countdown_real_home_wrong_device_clock_and_live_form(seasonal_browser, 
         page.clock.install(time=rules.local_timestamp('2030-01-01T00:00') * 1000)
         page.goto('http://testserver/?view=me')
         pw.expect(page.locator('[data-countdown]')).to_be_visible()
+        art = page.locator('.celebration-home .celebration-art')
+        for width, asset in ((390, 'manila-bay-phone.webp'), (1280, 'manila-bay.webp')):
+            page.set_viewport_size({'width': width, 'height': 844})
+            assert asset in art.evaluate('(el) => getComputedStyle(el).backgroundImage')
+            assert viewer.get('/static/img/seasonal/' + asset).status_code == 200
         assert page.locator('[data-countdown-unit=days]').inner_text() == '00'
         page.clock.fast_forward(3500)
         pw.expect(page.locator('[data-newyear-greeting]')).to_be_visible()

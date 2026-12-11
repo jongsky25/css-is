@@ -1,3 +1,7 @@
+## New Year Manila Bay appearance — December 11, 2026
+
+The saved design on `feat/newyear-manila-bay` had never reached main. The fix restores its phone and desktop illustrations and motion-aware fireworks to the current Home layout. Midnight Gala has its own outfit selection so published party-hat choices keep working. All 38 focused appearance, seasonal and Gala tests passed. [Phone render](design/seasonal/manila-bay-home-phone.png). Ready for review before production release.
+
 ## New Year companion attire — December 11, 2026
 
 The review branch `fix/new-year-attire` adds the missing New Year outfit to the appearance editor, gallery and matching button. All 23 appearance unit and browser tests passed, including a phone-width check that starts with Christmas reindeer and saves the New Year outfit as a draft. The next step is review before release.

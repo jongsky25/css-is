@@ -1,3 +1,4 @@
+{% from "_midnight_gala.html" import neck as gala_neck %}
 {% from "_avatar_wardrobe.html" import wear as _wear %}
 {# Original authored illustrated artwork; placement and motion groups stay separate. #}
 {% from "_avatars_shared.html" import costume_front, eye as _eye, shadow as _shadow, accessory as _accessory, regalia as _regalia %}
@@ -24,7 +25,7 @@
  {% if s>=5 %}<path d="M32 103Q58 116 83 103" stroke="#c0d391" stroke-width="2" fill="none"/>{% endif %}
  {% if s>=6 %}<path d="M53 80l4-6 5 6-5 6Z" fill="#b4ce89"/>{% endif %}
  {{ costume_front("turtle",s,costume,scaled=true) }}{{ _regalia(s,60,96,0.7) }}
- <g class="av-anchor-neck" data-anchor="neck" transform="translate(84 97) scale(.5)">{{ _wear(preferences,'neck') }}</g>
+ <g class="av-anchor-neck" data-anchor="neck" transform="translate(84 97) scale(.5)">{{ _wear(preferences,'neck') }}{{ gala_neck(costume) }}</g>
  <g class="av-food"><path d="M91 32q8-9 16-2-1 11-11 12Z" fill="url(#avg-leaf)"/><path d="M94 38l10-7" stroke="#537c53" stroke-width="1"/></g>
 </g>
 {% endmacro %}
