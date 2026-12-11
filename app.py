@@ -519,6 +519,7 @@ templates.env.globals["t"] = i18n.t
 # drives each species' idle-motion class and the care verb picks the water/feed
 # button. Globals (not per-render context) because the macros are imported into
 # many templates and must never depend on a route remembering to pass these.
+templates.env.globals["avatar_thresholds"] = st.avatar_thresholds
 templates.env.globals["avatar_family"] = st.avatar_family
 templates.env.globals["avatar_care_verb"] = st.avatar_care_verb
 templates.env.globals["avatar_is_swimmer"] = st.avatar_is_swimmer
@@ -6306,14 +6307,14 @@ def _render_me(request, msg="", err="", form=None):
         profile['avatar_name'] = form.get('avatar_name', profile.get('avatar_name', ''))
         if 'avatar_appearance_mode' in form:
             preferences = wardrobe.normalize(kind, form.get('avatar_appearance_mode'),
-                                              [form.get('avatar_primary'), form.get('avatar_secondary')])
+                                              [form.get('avatar_primary'), form.get('avatar_secondary')], form.get('rabbit_coat'))
     return templates.TemplateResponse(request, "me.html", {
         "nav_active": "", "show_scope": False,
         "profile": profile, "has_person": bool(profile and profile.get("rp_id")),
         "initials": _initials(profile.get("person_name") if profile else ""),
         "catalog": st.AVATAR_CATALOG, "name_maxlen": st.AVATAR_NAME_MAXLEN,
         "wstats": wstats, "wardrobe_preferences": preferences,
-        "wardrobe_modes": wardrobe.MODES, "wardrobe_catalog": wardrobe.CATALOG,
+        "rabbit_coats": wardrobe.RABBIT_COATS, "wardrobe_modes": wardrobe.MODES, "wardrobe_catalog": wardrobe.CATALOG,
         "ladder": st.avatar_growth_ladder(kind, wstats),
         "growth_how": st.avatar_growth_actions(kind),
         "msg": msg, "err": err, **_birthday_ctx(profile, form), "my_cards": _my_card_count(profile, request),
@@ -6331,7 +6332,7 @@ def me_form(request: Request, msg: str = "", err: str = ""):
 
 @app.get("/me/companion-preview", response_class=HTMLResponse)
 def companion_preview(request: Request, kind: str = "plant", stage: int = 1,
-                      mode: str = "seasonal", primary: str = "", secondary: str = ""):
+                      mode: str = "seasonal", primary: str = "", secondary: str = "", coat: str = "cream"):
     if not st.valid_avatar_kind(kind):
         return HTMLResponse("Choose a listed companion.", status_code=400)
     try:
@@ -6339,7 +6340,7 @@ def companion_preview(request: Request, kind: str = "plant", stage: int = 1,
     except ValueError as error:
         return HTMLResponse(str(error), status_code=400)
     art = templates.env.get_template('_avatars.html').module.avatar_svg(
-        kind, max(1, min(6, stage)), static_preview=True, preferences=preferences)
+        kind, stage, static_preview=True, preferences=dict(preferences, coat=coat if coat in wardrobe.RABBIT_COATS else "cream"))
     return HTMLResponse(str(art), headers={"Cache-Control": "private, no-store"})
 
 
@@ -6456,7 +6457,7 @@ async def me_submit(request: Request):
             st.set_user_employee_no(conn, uid, p.get("employee_no"))
         st.set_user_avatar(conn, uid, kind, pet_name)
         if preferences is not None:
-            st.set_avatar_wardrobe(conn, uid, kind, preferences['mode'], preferences['items'])
+            st.set_avatar_wardrobe(conn, uid, kind, preferences['mode'], preferences['items'], preferences.get('coat'))
         _audit(request, conn, "avatar_choose", target_type="user",
                target_id=uid,
                summary=f"set companion to {kind} named '{st.clean_avatar_name(pet_name)}'")

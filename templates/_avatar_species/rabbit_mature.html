@@ -1,0 +1,34 @@
+{% from "_avatar_wardrobe.html" import wear %}
+{% from "_avatars_shared.html" import accessory, costume_front, shadow %}
+{% from "_midnight_gala.html" import neck as gala_neck %}
+
+{# Layers share the artwork's original registration. The fixed viewport leaves
+   room above the ears during a turn. The fur under each ear overlaps its root. #}
+{% macro layer(coat, part, cls) -%}
+<image class="{{ cls }}" href="/static/avatars/rabbit/{{ coat }}-{{ part }}.webp"
+       x="18" y="4" width="84" height="125.29"/>
+{%- endmacro %}
+
+{% macro mature(month, costume, preferences) %}
+{% set coat = 'chestnut' if preferences and preferences.get('coat') == 'chestnut' else 'cream' %}
+{{ shadow(29) }}
+<g class="av-v2 rabbit-mature" data-coat="{{ coat }}">
+  <g transform="translate(58 89)">{{ wear(preferences,'back') }}</g>
+  {{ layer(coat,'body','rabbit-torso') }}
+  {{ layer(coat,'feet','rabbit-hind-feet') }}
+  {{ costume_front("rabbit",6,costume,scaled=true) }}
+  <g class="av-anchor-neck" data-anchor="neck" transform="translate(56 89)">{{ wear(preferences,'neck') }}</g>
+  {{ gala_neck(costume,'translate(56 89)') }}
+  <g class="av-head rabbit-head">
+    {{ layer(coat,'ear-l','rabbit-ear-l') }}{{ layer(coat,'ear-r','rabbit-ear-r') }}
+    {{ layer(coat,'back','rabbit-back') }}
+    <g class="av-face-front">
+      {{ layer(coat,'head','rabbit-face') }}{{ layer(coat,'nose','rabbit-nose') }}
+      {{ layer(coat,'lids','rabbit-lids') }}
+    </g>
+    <g class="av-anchor-head" data-anchor="head" transform="translate(56 46)">{{ wear(preferences,'head') }}</g>
+    {{ accessory(month,56,46,0.85,costume=costume) }}
+  </g>
+  <g class="av-food"><path d="M88 30l8 17 6-19Z" fill="#ed9c50"/><path d="M94 30l-3-9m6 8 2-10" stroke="#689568" stroke-width="2"/></g>
+</g>
+{% endmacro %}

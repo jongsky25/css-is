@@ -119,7 +119,7 @@ def board(conn, viewer, period=DEFAULT_PERIOD, scope=DEFAULT_SCOPE, today=None):
         kind = kind if kind in st.AVATAR_KEYS else st.AVATAR_DEFAULT
         streak = _streak(weeks.get(uid, set()), this_week)
         total = all_points.get(uid, 0) + streak * st.WELLNESS_PTS_STREAK_WEEK
-        stage = min(sum(1 for t in st.WELLNESS_LEVELS if total >= t), len(st.WELLNESS_STAGE_NAMES))
+        stage = st.avatar_stage_at(kind, total)
         if period == "all":
             points = total
         else:

@@ -1,10 +1,16 @@
-<fieldset id="companion-customizer" data-stage="{{ wstats.stage if wstats else 1 }}" style="margin-top:1rem;border:1px solid var(--line);border-radius:12px;padding:1rem">
+<fieldset id="companion-customizer" data-stage="{{ wstats.stage if wstats else 1 }}" data-points="{{ wstats.points if wstats else 0 }}" style="margin-top:1rem;border:1px solid var(--line);border-radius:12px;padding:1rem">
   <legend>Customize companion</legend>
   <p class="hint">Try an appearance, then save your profile to keep it. Changing species removes incompatible accessories.</p>
   <div class="field">
     <label for="avatar-appearance-mode">Appearance</label>
     <select id="avatar-appearance-mode" name="avatar_appearance_mode">
       {% for key,label in wardrobe_modes.items() %}<option value="{{ key }}" {{ 'selected' if wardrobe_preferences.mode == key }}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field" data-rabbit-coat {% if profile.avatar_kind != 'rabbit' %}hidden{% endif %}>
+    <label for="rabbit-coat">Rabbit coat at 700 points</label>
+    <select id="rabbit-coat" name="rabbit_coat">
+      {% for key,label in rabbit_coats.items() %}<option value="{{ key }}" {{ 'selected' if wardrobe_preferences.coat == key }}>{{ label }}</option>{% endfor %}
     </select>
   </div>
   {% for slot,label in [('primary','Head or body / pot finish'),('secondary','Secondary accessory / plant ornament')] %}

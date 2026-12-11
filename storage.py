@@ -1256,6 +1256,8 @@ def _add_missing_columns(conn):
             conn.execute("ALTER TABLE admin_user ADD COLUMN avatar_kind TEXT")
         if "avatar_appearance_mode" not in au_cols:
             conn.execute("ALTER TABLE admin_user ADD COLUMN avatar_appearance_mode TEXT NOT NULL DEFAULT 'seasonal'")
+        if "rabbit_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN rabbit_coat TEXT NOT NULL DEFAULT 'cream'")
         if "avatar_equipment" not in au_cols:
             conn.execute("ALTER TABLE admin_user ADD COLUMN avatar_equipment TEXT NOT NULL DEFAULT '[]'")
         if "avatar_name" not in au_cols:
@@ -5151,6 +5153,7 @@ def _admin_row(r):
             "bureau_access": r[17] or "", "has_account_signature": bool(r[18]),
             "nickname": r[19] or "", "employee_no": r[20] or "",
             "avatar_appearance_mode": r[21] or "seasonal", "avatar_equipment": r[22] or "[]",
+            "rabbit_coat": r[23] or "cream",
             "pending": (r[2] == "")}      # no password set yet => still invited
 
 
@@ -5164,7 +5167,7 @@ _ADMIN_COLS = ("id, username, pw_hash, salt, role, active, must_change, rp_id, "
                "(photo IS NOT NULL) AS has_account_photo, "
                "COALESCE(bureau_access, ''), "
                "(signature IS NOT NULL) AS has_account_signature, "
-               "nickname, employee_no, avatar_appearance_mode, avatar_equipment")
+               "nickname, employee_no, avatar_appearance_mode, avatar_equipment, rabbit_coat")
 
 
 def get_admin_user(conn, username):
@@ -5318,7 +5321,7 @@ def get_user_profile(conn, user_id):
         "rp_id": acct.get("rp_id"),
         "avatar_kind": acct.get("avatar_kind") or AVATAR_DEFAULT,
         "avatar_name": acct.get("avatar_name") or "",
-        "avatar_wardrobe": wardrobe.normalize(acct.get("avatar_kind") or AVATAR_DEFAULT, acct.get("avatar_appearance_mode"), acct.get("avatar_equipment")),
+        "avatar_wardrobe": wardrobe.normalize(acct.get("avatar_kind") or AVATAR_DEFAULT, acct.get("avatar_appearance_mode"), acct.get("avatar_equipment"), acct.get("rabbit_coat")),
         "avatar_last_care_at": acct.get("avatar_last_care_at"),
         "avatar_mood": avatar_mood(acct.get("avatar_last_care_at")),
         "avatar_care_streak": acct.get("avatar_care_streak") or 0,
@@ -7678,6 +7681,8 @@ def clean_avatar_name(name):
 def avatar_stage_name(kind, stage):
     """The growth-stage label (e.g. 'In bloom') for a species at a 1..6 stage.
     Clamps out-of-range stages so gamification drift can never index-error."""
+    if kind == "rabbit" and int(stage or 1) >= len(avatar_thresholds(kind)):
+        return "Fully grown"
     names = AVATAR_STAGE_NAMES[avatar_family(kind)]
     idx = max(1, min(int(stage or 1), len(names))) - 1
     return names[idx]
@@ -9277,7 +9282,16 @@ def wellness_streak(conn, user_id):
     return streak
 
 
-def wellness_stats(conn, user_id):
+def avatar_thresholds(kind):
+    """Companions with mature artwork extend the shared wellness ladder."""
+    return [*WELLNESS_LEVELS, 700] if kind == "rabbit" else WELLNESS_LEVELS
+
+
+def avatar_stage_at(kind, points):
+    return sum(points >= threshold for threshold in avatar_thresholds(kind))
+
+
+def wellness_stats(conn, user_id, kind=None):
     """Everything the hub page shows: points, level, avatar stage, streak,
     badges, and progress toward the next stage."""
     completed, reflections, full_weeks = _wellness_counts(conn, user_id)
@@ -9285,9 +9299,13 @@ def wellness_stats(conn, user_id):
     points = (completed * WELLNESS_PTS_BREAK + reflections * WELLNESS_PTS_REFLECTION
               + full_weeks * WELLNESS_PTS_FULL_WEEK + streak * WELLNESS_PTS_STREAK_WEEK)
     level = sum(1 for t in WELLNESS_LEVELS if points >= t)          # 1..6
-    stage = min(level, len(WELLNESS_STAGE_NAMES))
-    next_at = WELLNESS_LEVELS[level] if level < len(WELLNESS_LEVELS) else None
-    prev_at = WELLNESS_LEVELS[level - 1]
+    if kind is None and level == len(WELLNESS_LEVELS):
+        row = conn.execute("SELECT avatar_kind FROM admin_user WHERE id=?", (user_id,)).fetchone()
+        kind = row[0] if row else None
+    thresholds = avatar_thresholds(kind)
+    stage = avatar_stage_at(kind, points)
+    next_at = thresholds[stage] if stage < len(thresholds) else None
+    prev_at = thresholds[stage - 1]
     progress = 100 if next_at is None else round(
         (points - prev_at) * 100 / (next_at - prev_at))
     badges = [{"key": r[0], "awarded_at": r[1],
@@ -9297,14 +9315,14 @@ def wellness_stats(conn, user_id):
                   "SELECT badge, awarded_at FROM wellness_badge WHERE user_id=? "
                   "ORDER BY awarded_at", (user_id,))]
     return {"points": points, "level": level, "stage": stage,
-            "stage_name": WELLNESS_STAGE_NAMES[stage - 1],
+            "stage_name": avatar_stage_name(kind, stage) if kind else WELLNESS_STAGE_NAMES[stage - 1],
             "streak": streak, "completed": completed, "reflections": reflections,
             "full_weeks": full_weeks, "badges": badges,
             "next_at": next_at, "progress": progress}
 
 
 def avatar_growth_ladder(kind, stats):
-    """The six growth stages of ONE species, with where this person stands.
+    """The growth stages of ONE species, with where this person stands.
 
     Pure presentation over what wellness_stats already derives — no new state,
     nothing persisted, so it cannot drift from the points that actually drive the
@@ -9325,7 +9343,7 @@ def avatar_growth_ladder(kind, stats):
              "points_at": pts,
              "reached": (i + 1) <= stage_now,
              "current": (i + 1) == stage_now}
-            for i, pts in enumerate(WELLNESS_LEVELS)]
+            for i, pts in enumerate(avatar_thresholds(kind))]
 
 
 def avatar_growth_actions(kind):
@@ -12707,10 +12725,14 @@ def cal_link_event(conn, entry_id, event_id, *, by=None):
               summary=f"Linked '{cur['title']}' to CSS activity #{event_id}")
 
 
-def set_avatar_wardrobe(conn, user_id, kind, mode, items):
+def set_avatar_wardrobe(conn, user_id, kind, mode, items, coat=None):
     preferences = wardrobe.validate(kind, mode, items)
     if not conn.execute("SELECT 1 FROM admin_user WHERE id=? AND COALESCE(avatar_kind,?)=?", (user_id, AVATAR_DEFAULT, kind)).fetchone():
         raise ValueError("Choose a companion belonging to this account.")
-    conn.execute("UPDATE admin_user SET avatar_appearance_mode=?, avatar_equipment=? WHERE id=?", (preferences['mode'], json.dumps(preferences['items']), user_id))
+    if coat is not None and coat not in wardrobe.RABBIT_COATS:
+        raise ValueError("Choose a listed rabbit coat.")
+    conn.execute("UPDATE admin_user SET avatar_appearance_mode=?, avatar_equipment=?, "
+                 "rabbit_coat=COALESCE(?, rabbit_coat) WHERE id=?",
+                 (preferences['mode'], json.dumps(preferences['items']), coat if kind == "rabbit" else None, user_id))
     conn.commit()
     return preferences

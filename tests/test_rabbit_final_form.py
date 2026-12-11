@@ -1,0 +1,60 @@
+"""The seventh rabbit stage is derived from points and uses the owner's coat."""
+import re
+from datetime import date, timedelta
+
+import storage as st
+from playwright.sync_api import expect, sync_playwright
+from tests.avatar_integration_support import baseline_server
+
+
+def test_rabbit_thresholds():
+    assert [st.avatar_stage_at("rabbit", p) for p in (399, 400, 699, 700, 701)] == [5, 6, 6, 7, 7]
+    assert st.avatar_stage_at("bat", 700) == 6
+    ladder = st.avatar_growth_ladder("rabbit", {"stage": 6})
+    assert ladder[-1] == dict(stage=7, points_at=700, name="Fully grown", current=False, reached=False)
+
+
+def test_rabbit_owner_and_interactions(baseline_server, app_mod):
+    origin, cookie, uid = baseline_server
+    conn = st.connect(app_mod.DB)
+    st.set_user_avatar(conn, uid, "rabbit", "Clover")
+    # One short break per historic week gives exactly ten points, with no streak.
+    for week in range(70):
+        day = (date(2021, 1, 4) + timedelta(weeks=week)).isoformat()
+        conn.execute("INSERT INTO wellness_claim(user_id,week_start,break_date,start_time,hours,activity,status) "
+                     "VALUES(?,?,?,'10:00',1,'exercise','completed')", (uid, day, day))
+    conn.commit()
+    stats = st.wellness_stats(conn, uid)
+    assert (stats["points"], stats["level"], stats["stage"], stats["next_at"]) == (700, 6, 7, None)
+    conn.close()
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(viewport={"width": 390, "height": 844})
+        context.add_cookies([cookie])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.goto(origin + "/me#companion")
+        page.locator("#rabbit-coat").select_option("chestnut")
+        expect(page.locator("#companion-customizer-preview [data-coat=chestnut]")).to_have_count(1)
+        page.locator("#companion-customizer button[type=submit]").click()
+        page.wait_for_url("**/?msg=*")
+        page.goto(origin + "/wellness")
+        rabbit = page.locator('.avwrap[data-stage="7"][data-interactive]')
+        expect(rabbit.locator("[data-coat=chestnut]")).to_have_count(1)
+        # The play button handles keyboard, touch-generated clicks and mouse clicks.
+        button = rabbit.locator(".av-play-btn")
+        button.focus()
+        button.press("Enter")
+        expect(rabbit).to_have_class(re.compile("av-rabbit-listen"))
+        button.press("Enter")
+        expect(rabbit).to_have_class(re.compile("av-rabbit-binky"))
+        box = button.bounding_box()
+        page.mouse.move(box["x"] + box["width"] * .35, box["y"] + box["height"] * .55)
+        page.mouse.down()
+        expect(rabbit).to_have_class(re.compile("av-petting"))
+        page.mouse.up()
+        expect(rabbit).not_to_have_class(re.compile("av-petting"))
+        page.emulate_media(reduced_motion="reduce")
+        button.press("Enter")
+        expect(rabbit).not_to_have_class(re.compile("av-rabbit-(listen|binky)"))
+        browser.close()

@@ -271,6 +271,7 @@
     animation:none !important; transition:none !important;
   }
   /* End static preview policy. */
+  {% include "_rabbit_motion.css" %}
 </style>
 {#-- shared gradient defs, ONCE per page. Zero-size (not display:none — that
      breaks gradient references) with ids prefixed avg- so 16 picker cards
@@ -364,13 +365,13 @@
   </defs>
 </svg>
 <script src="/static/js/avatar-audio.js?v={{ APP_VERSION|default("0") }}" defer></script>
-<script src="/static/js/avatars.js?v=species-strides-1" defer></script>
+<script src="/static/js/avatars.js?v=rabbit-mature-1" defer></script>
 {% endmacro %}
 
 
 {#-- one species at a stage; returns just the <svg> so pickers/heroes can size it --#}
 {% macro avatar_svg(kind, stage, outfit_month=none, outfit=none, static_preview=false, preferences=none) %}
-{% set s = [[stage|int, 6]|min, 1]|max %}
+{% set s = [[stage|int, (avatar_thresholds(kind)|length if avatar_thresholds is defined else 6)]|min, 1]|max %}
 {% set scope = avatar_uid() if kind in ["cat","plant","cactus","bonsai","sunflower","fern","mushroom","succulent"] else "" %}
 {% set preferences = preferences if preferences is not none else (avatar_preferences(kind) if avatar_preferences is defined and outfit is none and outfit_month is none else {'mode':'seasonal','items':[]}) %}
 {% if not preferences %}{% set preferences = {'mode':'seasonal','items':[]} %}{% endif %}
@@ -439,7 +440,7 @@
                 person="", care_streak=0, last_care="", drag_key="", chase=false, preferences=none, edit_url="") %}
 {% set fam = "fam-animal" if avatar_family(kind) == "animal" else "fam-plant" %}
 {% set verb = avatar_care_verb(kind) %}
-<span class="avwrap {{ fam }}" data-gait="{{ travel_gait(kind) }}" data-kind="{{ kind }}" data-stage="{{ [[stage|int, 6]|min, 1]|max }}"
+<span class="avwrap {{ fam }}" data-gait="{{ travel_gait(kind) }}" data-kind="{{ kind }}" data-stage="{{ [[stage|int, (avatar_thresholds(kind)|length if avatar_thresholds is defined else 6)]|min, 1]|max }}"
       {% if mood %}data-mood="{{ mood }}"{% endif %}{% if drag and interactive %} data-drag{% if drag_key %} data-drag-key="{{ drag_key }}"{% endif %}{% if chase %} data-chase{% endif %}{% endif %}
       {% if person %}data-person="{{ person }}"{% endif %}
       {% if care_streak %}data-care-streak="{{ care_streak }}"{% endif %}
