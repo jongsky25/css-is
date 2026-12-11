@@ -223,6 +223,20 @@ def test_coordinate_move_reaches_listeners_and_reconnecting_viewers():
     assert of.moved_points() == {19: point}
 
 
+def test_field_jeep_requires_a_driver_and_shares_the_destination(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(of, "_now", lambda: clock[0])
+    of.join(1)
+    point = {"x": 50, "y": 65}
+    assert of.move(1, "site", point, scene="field", item="jeep") == "spot"
+    assert of.move(1, "", scene="field", item="jeep") is None
+    assert of.move(2, "", scene="field", item="jeep") == "occupied"
+    clock[0] += 1
+    assert of.move(1, "site", point, scene="field", item="jeep") is None
+    assert of.moved_items()[1] == "jeep"
+    assert of.moved_points()[1] == point
+
+
 def test_cafe_tray_and_shared_booth_last_until_final_disconnect(monkeypatch):
     clock = [100.0]
     monkeypatch.setattr(of, "_now", lambda: clock[0])

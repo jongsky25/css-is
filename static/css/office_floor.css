@@ -825,7 +825,6 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   .field-current .field-side-current { animation-duration:2.1s; }
   .field-foam { animation:field-eddy 1.4s ease-in-out infinite alternate; }
   .field-paddy-ripple { animation:field-ripple 8s ease-out infinite; }
-  .watered .field-watering-can { animation:field-pour 1.8s ease-in-out; }
   .watered .field-bed-drops { animation:field-sprinkle .55s ease-in 3; }
 }
 @keyframes field-water-drift {
@@ -839,11 +838,6 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   0%,48%,100% { opacity:0; transform:scaleX(.4); }
   60% { opacity:.8; }
   85% { opacity:0; transform:scaleX(1.6); }
-}
-@keyframes field-pour {
-  0% { opacity:0; transform:translate(2px,-4px) rotate(10deg); }
-  18%,78% { opacity:1; transform:rotate(-16deg); }
-  100% { opacity:0; }
 }
 @keyframes field-sprinkle {
   from { opacity:0; transform:translate(2px,-5px); }
@@ -859,7 +853,6 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   min-width:44px; min-height:44px; width:100%; height:100%;
 }
 .field-bed > svg { display:block; width:100%; overflow:visible; }
-.field-watering-can { opacity:0; transform-origin:24px -2px; }
 .field-damp-soil { fill:#352715; opacity:0; transition:opacity .5s; }
 .watered .field-damp-soil { opacity:.78; }
 .field-bed-drops { opacity:0; }
@@ -972,3 +965,63 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
     88% { transform: translate(8px, -1px); }
   }
 }
+
+.field-landmark,.field-interior,.field-return,.field-can,.field-parking { display:none; }
+.map-mode .field-landmark {
+  display:grid; place-items:end; position:absolute; z-index:78; transform:translate(-50%,-50%);
+  min-width:36px; min-height:36px; padding:0; border:0; background:transparent; cursor:pointer;
+}
+.field-jeep { left:55.4%; top:14%; width:9%; height:10%; }
+.field-hut { left:71%; top:13%; width:12%; height:13%; }
+.field-landmark span { display:grid; place-items:center; width:clamp(13px,2.2cqw,23px); aspect-ratio:1; font:700 clamp(13px,2cqw,20px)/1 sans-serif; border:1px solid #e5eacb; border-radius:50%; padding:0 .22em; color:#fff9d9; background:#305944; line-height:1.15; }
+.field-landmark:disabled span,.field-bed:disabled .field-water-icon { visibility:hidden; }
+.map-mode .of-mate.pouring[data-using^="water-"] .field-can {
+  display:block; position:absolute; width:54%; left:-15%; bottom:3%; z-index:2;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .pouring .field-can { animation:field-tip .8s ease-in-out alternate 2; transform-origin:75% 45%; }
+  @keyframes field-tip { to { transform:rotate(-23deg); } }
+}
+.map-mode .of-map:has([data-using="jeep"]) .field-parking {
+  display:block; position:absolute; left:50%; top:7.827%; width:10.36%; height:11.51%;
+  background:url('/static/img/field-parking.webp') center/100% 100%; pointer-events:none;
+}
+[data-season="newyear"][data-season-artwork="1"] .map-mode .field-parking {
+  background-image:url('/static/img/field-parking-evening.webp') !important;
+}
+.of-map:has([data-using="jeep"]) .field-jeep { visibility:hidden; }
+.map-mode .of-mate[data-using="jeep"] .of-seat::before,
+.map-mode .of-mate[data-using="jeep"] .of-seat::after {
+  content:""; position:absolute; inset:0 -18% -10%; background:url('/static/img/field-jeep.webp') center bottom/contain no-repeat;
+}
+.map-mode .of-mate[data-using="jeep"] .of-seat::after {
+  width:auto; height:auto; border:0; border-radius:0; background-image:url('/static/img/field-jeep-frame.webp');
+}
+.map-mode .of-mate[data-using="jeep"] .avwrap {
+  position:relative; transform:translate(-3%,-13%) scale(.44); transform-origin:50% 50%;
+  clip-path:inset(0 0 15%);
+}
+.map-mode .of-mate[data-using="jeep"]:not(.left) .of-seat { scale:-1 1; }
+.map-mode .of-mate.left[data-using="jeep"] .avwrap { scale:1; }
+.map-mode .of-map:has(.me[data-using="hut"]) .field-interior {
+  display:block; position:absolute; inset:0; z-index:210;
+  background:#315547 url('/static/img/seasonal/companion-sala.svg') center/cover;
+}
+.map-mode .of-mate:not(.me)[data-using="hut"] { visibility:hidden; }
+.map-mode .of-mate.me[data-using="hut"] { left:50%; top:89%; width:20%; z-index:211; }
+.map-mode .of-map:has(.me:is([data-using="hut"],[data-using="jeep"])) .field-return {
+  position:absolute; display:block; right:2%; bottom:3%; z-index:212; border:1px solid #f2e4b6;
+  border-radius:.6rem; padding:.55em .85em; background:#234e40; color:#fff9df; font-weight:700;
+}
+
+.map-mode .of-map:has(.me[data-using="hut"]) :is(.field-landmark,.field-bed,.of-item,.of-mate:not(.me)) { visibility:hidden; }
+
+/* A view across the terraced paddies, framed by the timber window. */
+.field-interior::before {
+  content:""; position:absolute; left:15.5%; top:23%; width:69%; height:47%;
+  box-sizing:border-box; border:.65cqw solid #745a39; box-shadow:0 .5cqw 0 #b59469, inset 0 .5cqw 1cqw #33251888;
+  background:linear-gradient(90deg,transparent 49.3%,#745a39 49.3% 50.7%,transparent 50.7%),
+    linear-gradient(transparent 48.7%,#745a39 48.7% 51%,transparent 51%),
+    var(--terrain) left 15% / 280% auto;
+}
+.watered .field-water-icon { visibility:hidden; }

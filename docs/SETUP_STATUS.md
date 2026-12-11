@@ -1,3 +1,7 @@
+## Field companion interactions — December 11, 2026
+
+Branch `feat/field-avatar-interactions` adds avatar watering, jeep driving and a field house interior. The Office floor unit tests and three Field browser scenarios passed (29 tests). Browser coverage includes phone emulation with daytime and New Year art, and animated desktop movement. [See the phone screenshots](design/field-interactions/phone.webp). Next action is owner review before release.
+
 ## Calendar tab on phones: date range and holiday banner — December 10, 2026
 
 The owner reported two problems on the home Calendar tab on a phone (Christmas artwork on). 1. The range line ("Dec 07 – Dec 13, 2026 · 7 items") was squeezed to a letter-wide column beside the arrows and ran under Filters: on phones `static/css/calendar.css` now puts it on its own line, with Filters at the right end of the arrows row. 2. The big Christmas/New Year banner with the "Maligayang Pasko" ribbon was drawn on `/?view=calendar`: `templates/_seasonal_scene.html` now skips the celebration there (Team, Me and other pages keep it). Branch `claude/peaceful-knuth-91pcqv`. Tests: new `tests/test_home_calendar_tab_browser.py` (320, 390, 430 with large text, 1280 px); the home, calendar, seasonal and appearance test files (132) passed locally with no skips. Next action: merge the PR when CI passes; merging deploys.

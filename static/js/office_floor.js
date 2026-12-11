@@ -319,7 +319,7 @@
   const contacts = {
     office:{computer:[34.9,55.5],"computer-west":[25.7,55.5],"computer-east":[64.9,55.5],
             "computer-window":[74.3,55.5],coffee:[88.1,80.3],chair:[26,30.2],"chair-window":[20,19.8],sofa:[19,72]},
-    field:{computer:[62,76],coffee:[66.4,40],chair:[44,52.8]},
+    field:{hut:[70.6,18.6],"water-hut":[84.5,26.4],"water-path":[70.5,77.3],computer:[62,76],coffee:[66.4,40],chair:[44,52.8]},
     leave:{treehouse:[88,26],kayak:[25,11],mat:[85,64],"umbrella-mat":[18,54],coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
     cafe:{coffee:[47,25],pastry:[69,25],muffin:[72,25],booth:[5.6,35],"booth-inner":[12.2,33],chair:[80,76],sofa:[7.1,55],computer:[37.4,65],"computer-middle":[51.1,65],"computer-right":[64.8,65]},
   };
@@ -379,7 +379,8 @@
     if (a.entering || length < .01 || !walks(el) || still() || !onMap(el) || document.hidden) { finish(); return; }
 
     const pace = a.pace * (.94 + Math.random()*.12) * (wandering ? .87 : 1);
-    const speed = gait.speed * pace;
+    const driving = el.dataset.using === "jeep";
+    const speed = gait.speed * pace * (driving ? 2 : 1);
     const ramp = Math.min(.45, length/speed);
     const duration = length/speed + ramp;
     // Coffee is a timed server claim. Leave time to pour and drink after a long route.
@@ -387,7 +388,7 @@
     const strides = Math.max(1,Math.round(duration*pace/gait.step));
     const step = duration/strides;
     sprite.style.setProperty("--of-step", step/playback + "s");
-    sprite.classList.add(gait.name, "of-travelling");
+    if (!driving) sprite.classList.add(gait.name, "of-travelling");
     a.walking = true;
     let index = 1;
     const start = performance.now();
@@ -635,12 +636,14 @@
     const destination = goal || actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
     const scene = el.closest(".of-scene").dataset.scene;
     const station = item && el.closest(".of-map").querySelector(`.of-item[data-item="${CSS.escape(item)}"]`);
-    const seat = station?.dataset.contactX ? [+station.dataset.contactX,+station.dataset.contactY] : contacts[scene]?.[item];
+    const boarding = item === "jeep" && goal?.x === 56 && goal.y === 21;
+    const seat = boarding ? [55.4, 18.3] : station?.dataset.contactX ? [+station.dataset.contactX,+station.dataset.contactY] : contacts[scene]?.[item];
     travel(el,destination, () => {
       if (item && (el.dataset.item === item || el.dataset.ambient === item)) {
         el.classList.toggle("left", ["bookshelf","pantry-seat-right","chair-east"].includes(item));
         el.dataset.using = item;
         el.dataset.pose = station?.dataset.pose || settingPoses[scene]?.[item] || (item.startsWith("computer") ? "type" : item);
+        if (scene === "field") fieldArrival(el, item);
         if (scene === "field" && item === "chair" && el.dataset.item && el === mate(me)) note("Seated. Tap the path to stand up.");
         if (item === "bbq" && el === mate(me)) note("Enjoying a grilled skewer. Tap Finish meal when you’re ready.");
         if (scene === "cafe" && el === mate(me) && pastryNotes[item]) note(pastryNotes[item]);
@@ -717,6 +720,14 @@
     const actor = actors.get(mate(id));
     if (!actor || mate(id).hasAttribute("data-assigned") || !actor.world.areas[spot]) return;
     const previousItem = mate(id).dataset.using;
+    if (previousItem === "jeep" && point && (item === "jeep" || (!item && point.x === 56 && point.y === 21))) {
+      const el = mate(id);
+      const nearest = actor.world.nearest(point);
+      travel(el, actor.world.clear(nearest, point) ? point : nearest, () => {
+        if (!item) clearItem(id);
+      });
+      return;
+    }
     clearItem(id);
     if (previousItem === "bookshelf" && item?.startsWith("sofa")) mate(id).dataset.carrying = "book";
     if (previousItem === "lunch" && item?.startsWith("pantry-seat")) mate(id).dataset.carrying = "meal";
@@ -828,18 +839,37 @@
     }
   });
 
-  for (const bed of room.querySelectorAll(".field-bed")) {
-    let dryTimer;
-    bed.addEventListener("click", event => {
-      event.stopPropagation();
-      clearTimeout(dryTimer);
-      bed.classList.remove("watered");
-      void bed.offsetWidth;
+  const field = room.querySelector(".of-scene-field");
+  const fieldReturn = field.querySelector(".field-return");
+  const fieldTimers = new WeakMap();
+  function fieldArrival(el, item) {
+    if (item.startsWith("water-")) {
+      const bed = field.querySelector(`[data-field-action="${item}"]`);
+      clearTimeout(fieldTimers.get(bed));
       bed.classList.add("watered");
-      note("Seedlings watered.");
-      dryTimer = setTimeout(() => bed.classList.remove("watered"), 5500);
-    });
+      el.classList.add("pouring");
+      clearTimeout(fieldTimers.get(el));
+      fieldTimers.set(el, setTimeout(() => el.classList.remove("pouring"), 1900));
+      fieldTimers.set(bed, setTimeout(() => bed.classList.remove("watered"), 5500));
+      if (el === mate(me)) note("Seedlings watered.");
+    } else if (el === mate(me) && (item === "jeep" || item === "hut")) {
+      fieldReturn.textContent = item === "jeep" ? "Park and get out" : "Leave the house";
+      note(item === "jeep" ? "Tap a field path to drive." : "Inside the field house.");
+      if (item === "hut") fieldReturn.focus({preventScroll:true});
+    }
   }
+
+  field.addEventListener("click", event => {
+    const button = event.target.closest("[data-field-action], .field-return");
+    if (!button) return;
+    event.stopPropagation();
+    const el = mate(me);
+    if (!field.contains(el) || el.hasAttribute("data-assigned")) return;
+    const item = button.dataset.fieldAction;
+    const body = item ? {scene:"field", item} : {spot:"site",
+      point:el.dataset.using === "hut" ? {x:71,y:23} : {x:56,y:21}};
+    post("/office/move", body, () => field.contains(el) && !el.hasAttribute("data-assigned"));
+  });
 
   room.addEventListener("click", e => {
     const item = e.target.closest("button.of-item");
@@ -896,7 +926,7 @@
       paddle(el,point);
       return;
     }
-    if (sea) return;
+    if (sea || el.dataset.using === "hut") return;
     const cell = actor.world.nearest(point);
     if (!actor.world.clear(cell,point)) return;
     const spot = Object.keys(actor.world.areas).find(key => actor.world.areas[key].includes(cell)) || actor.area;
@@ -910,7 +940,7 @@
     map.querySelector(".of-destination")?.remove();
     map.append(marker);
     setTimeout(() => marker.remove(),1100);
-    post("/office/move", {spot, point});
+    post("/office/move", el.dataset.using === "jeep" ? {scene:"field", item:"jeep", point} : {spot, point});
     if (spot === "gym") openWellness();
   });
 
