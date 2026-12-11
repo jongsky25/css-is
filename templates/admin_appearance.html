@@ -3,7 +3,7 @@
 {% block title %}Appearance{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="/static/css/appearance-admin.css?v=2">
-<script src="/static/js/appearance-admin.js?v=4" defer></script>
+<script src="/static/js/appearance-admin.js?v=5" defer></script>
 {% endblock %}
 
 {% macro fields() %}
@@ -63,7 +63,7 @@
 <form method="post" action="/admin/appearance" id="appearance-editor" data-dirty-track>
 {{ fields() }}{{ picks(selected, 'editor', true) }}
 <section data-appearance-sample aria-label="Seasonal outfit examples">
-{% for group, title in [('default', 'Everyday outfit'), ('christmas', 'Christmas outfits'), ('halloween', 'Halloween outfits')] %}
+{% for group, title in [('default', 'Everyday outfit'), ('christmas', 'Christmas outfits'), ('halloween', 'Halloween outfits'), ('newyear', 'New Year outfits')] %}
 <details class="appearance-outfit-group" data-outfit-group="{{ group }}" {{ 'open' if group == selected.theme or group == 'default' }}>
 <summary>{{ title }}</summary><div class="appearance-outfit-gallery">
 {% for key, option in outfits.items() if (key.startswith(group) if group != 'default' else key == 'default') %}
