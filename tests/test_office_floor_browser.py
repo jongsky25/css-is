@@ -418,7 +418,9 @@ def test_field_water_and_striped_chair(office_server, monkeypatch, admin, newyea
         for bed in field.locator(".field-bed").all():
             bed.tap()
             expect(actor).to_have_attribute("data-using", bed.get_attribute("data-field-action"), timeout=30000)
-            expect(actor.locator(".field-can")).to_be_visible()
+            expect(actor.locator(".field-pour-stream")).to_be_visible()
+            expect(actor).to_have_class(re.compile(r"\bleft\b"))
+            expect(bed.locator(".field-seedlings")).to_have_css("opacity", "1")
             if bed.get_attribute("data-field-action") == "water-path":
                 field.locator(".of-map").screenshot(path=tmp_path / "watering.png")
             expect(bed).to_have_class(re.compile("watered"))
@@ -429,7 +431,11 @@ def test_field_water_and_striped_chair(office_server, monkeypatch, admin, newyea
         box = field.locator(".of-map").bounding_box()
         page.wait_for_timeout(300)
         page.touchscreen.tap(box["x"] + box["width"] * .51, box["y"] + box["height"] * .66)
+        if not phone:
+            expect(actor.locator(".field-road-dust")).to_be_visible()
+            expect(actor.locator(".field-wheel-spokes").first).to_have_css("animation-name", "field-wheel-turn")
         page.wait_for_function("el => parseFloat(el.style.getPropertyValue('--y')) > 60", arg=actor.element_handle())
+        expect(actor.locator(".field-road-dust")).to_be_hidden()
         expect(actor).to_have_attribute("data-using", "jeep", timeout=30000)
         field.locator(".of-map").screenshot(path=tmp_path / "jeep-ride.png")
         field.get_by_role("button", name="Park and get out").tap()

@@ -388,6 +388,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .map-mode .of-mate[data-pose] .of-equipment { display:block; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 [data-pose="type"] .of-equipment :is(.of-type-paws,.of-shoot),
 [data-pose="coffee"] .of-equipment .of-hold-paw,
+[data-hut-place="bench"]:not(.hut-walking):not(:has(.fam-plant)) .of-equipment .of-folded-paws,
 [data-pose="chair"] .of-equipment .of-folded-paws,
 [data-pose="sofa"] .of-equipment .of-book,
 [data-pose="coffee"] .of-equipment :is(.of-cup-shoot,.of-water-drops),
@@ -1057,7 +1058,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 }
 
 .map-mode .of-map:has(.me[data-using="hut"]) .field-bench { left:2%; right:auto; }
-.map-mode .of-mate.me[data-hut-place="bench"] { left:38%; top:84%; }
+.map-mode .of-mate.me[data-hut-place="bench"] { left:38%; top:76%; }
 .map-mode .of-mate.me[data-hut-place="floor"] { left:38%; top:92%; }
 .map-mode .of-mate[data-hut-place="bench"] .of-seat { transform:scaleY(.88); transform-origin:center bottom; }
 @media (prefers-reduced-motion:no-preference) {

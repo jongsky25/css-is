@@ -1,6 +1,6 @@
 ## Field companion interactions — December 11, 2026
 
-Branch `feat/field-avatar-interactions` adds avatar watering, jeep driving and a field house interior. The Office floor unit tests and three Field browser scenarios passed (29 tests). Browser coverage includes phone emulation with daytime and New Year art, and animated desktop movement. [See the phone screenshots](design/field-interactions/phone.webp). Next action is owner review before release.
+[PR #761](https://github.com/jongsky25/css-is/pull/761) packages seedling watering and damp soil, a drivable jeep with wheel and dirt effects, a window bench inside the field house, and refreshed field furniture. The 26 Office floor unit tests and three Field browser scenarios passed locally. An additional motion-enabled phone playthrough covered the full sequence with a cat companion. [See the phone screenshots](design/field-interactions/phone.webp). Next action is owner review of the package and its CI checks before merge.
 
 ## Calendar documents linked to Documents — December 11, 2026
 
