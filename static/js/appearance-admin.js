@@ -7,7 +7,7 @@
     button.addEventListener('click',function(){
       var form=button.closest('form');
       var theme=form.querySelector('[name="theme"]:checked').value;
-      form.elements.outfit.value=theme==='newyear'?'default':theme;
+      form.elements.outfit.value=theme;
       form.elements.outfit.dispatchEvent(new Event('change',{bubbles:true}));
     });
   });
@@ -15,7 +15,7 @@
     var theme=form.querySelector('[name="theme"]:checked').value;
     var outfit=form.elements.outfit.value;
     var mismatch=form.querySelector('[data-outfit-mismatch]');
-    if(mismatch)mismatch.hidden=!((theme==='christmas' && outfit.startsWith('halloween')) || (theme==='halloween' && outfit.startsWith('christmas')));
+    if(mismatch)mismatch.hidden=theme==='default' || outfit==='default' || outfit==='monthly' || outfit.split('_')[0]===theme;
     if(form===editor){
       document.querySelectorAll('[data-outfit-group]').forEach(function(group){
         group.open=group.dataset.outfitGroup===theme || group.dataset.outfitGroup==='default';

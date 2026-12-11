@@ -1,3 +1,7 @@
+## New Year companion attire — December 11, 2026
+
+The review branch `fix/new-year-attire` adds the missing New Year outfit to the appearance editor, gallery and matching button. All 23 appearance unit and browser tests passed, including a phone-width check that starts with Christmas reindeer and saves the New Year outfit as a draft. The next step is review before release.
+
 ## Notice of meeting e-signature — December 11, 2026
 
 The owner asked that a notice of meeting can carry an e-signature once approved. Branch `claude/gracious-allen-is2if2`, restarted from main after PR #760. 1. The converted notice template has one `{{OFFICE_CONNECT_SIGNATURE}}` line above the Director's name, and the relay's file-copy page leaves it out, because signing needs it exactly once. 2. Registering a calendar draft also attaches it as the record's draft version once Drive confirms the file. If Drive cannot, the record fills the draft into its attach form. 3. A test takes a registered calendar notice through verify, review, approval and signing. Tests: `tests/test_documents_calendar_drafts.py`, `tests/test_activity_office_templates.py` and the file-copy test in `tests/test_activity_docs.py`. Not live until an administrator follows the steps in [ACTIVITY_DOCS_SETUP.md](ACTIVITY_DOCS_SETUP.md): redeploy the relay, rebuild the notice template, set the Notice of meeting rule and the Director's signatory grant and signature. Next action: the owner reviews the PR; merging deploys the app part only.

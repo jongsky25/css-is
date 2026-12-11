@@ -164,3 +164,22 @@ def test_full_scene_controls_same_month_costume_change_and_mobile(seasonal_brows
         pw.expect(page.locator('.halloween-footer')).to_be_hidden()
     finally:
         context.close()
+
+
+def test_newyear_matching_outfit_on_mobile(seasonal_browser, admin):
+    context, page = page_for(seasonal_browser, admin, viewport={'width': 390, 'height': 844})
+    try:
+        page.goto('http://testserver/admin/appearance')
+        editor = page.locator('#appearance-editor')
+        editor.locator('[name=outfit]').select_option('christmas_reindeer')
+        editor.locator('[name=theme][value=newyear]').check()
+        gallery = editor.locator('[data-outfit-group=newyear]')
+        pw.expect(gallery.locator('[data-pick-outfit=newyear]')).to_be_visible()
+        pw.expect(gallery.locator('.av-newyear-hat').first).to_be_visible()
+        pw.expect(gallery.locator('.av-newyear-pot-band').first).to_be_visible()
+        editor.locator('[data-match-outfit]').click()
+        pw.expect(editor.locator('[name=outfit]')).to_have_value('newyear')
+        editor.get_by_role('button', name='Save draft').click()
+        pw.expect(editor.locator('[name=outfit]')).to_have_value('newyear')
+    finally:
+        context.close()
