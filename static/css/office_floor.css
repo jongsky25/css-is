@@ -864,7 +864,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .watered .field-water-icon { background:#126a78; }
 .field-bed:focus-visible { outline:2px solid #fff6b8; border-radius:5px; }
 .map-mode .of-scene-field .of-item[data-item="chair"] { z-index:52; }
-.map-mode .of-scene-field .of-item svg { filter:drop-shadow(0 .18cqw .09cqw #443e2466); }
+.map-mode .of-scene-field .of-item svg { filter:drop-shadow(.07cqw .15cqw .12cqw #61543d55); }
 .map-mode .of-scene-field .of-mate[data-using="chair"] { width:9.5cqw; }
 @media (orientation:portrait) and (max-width:768px) {
   #of-viewer:has(.of-world[data-scene="field"]) .of-controls {
@@ -1063,4 +1063,8 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 @media (prefers-reduced-motion:no-preference) {
   .of-mate.hut-walking .of-seat { animation:hut-step .24s ease-in-out infinite alternate; }
   @keyframes hut-step { to { transform:translateY(-3%); } }
+}
+
+[data-season="newyear"][data-season-artwork="1"] .map-mode .of-scene-field .of-item svg {
+  filter:brightness(.85) saturate(.84) drop-shadow(.08cqw .16cqw .15cqw #392c3266);
 }

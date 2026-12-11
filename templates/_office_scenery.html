@@ -208,9 +208,29 @@
 {% macro outdoor_item(scene,item) %}
 <svg viewBox="0 0 64 50" aria-hidden="true" focusable="false" stroke-linejoin="round" stroke-linecap="round">
 {% if scene == 'field' %}
-  <ellipse cx="32" cy="44" rx="{{ 19 if item == 'chair' else 25 }}" ry="3.4" fill="#45522a" opacity=".35"/>
+  <defs>
+    <radialGradient id="field-shadow-{{ item }}"><stop stop-color="#384321" stop-opacity=".57"/><stop offset=".64" stop-color="#50522b" stop-opacity=".29"/><stop offset="1" stop-color="#676230" stop-opacity="0"/></radialGradient>
+    {% if item != 'chair' %}
+    <linearGradient id="field-wood-{{ item }}" x2=".22" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#ead59b"/><stop offset=".48" stop-color="#c19c61"/><stop offset=".72" stop-color="#ae824d"/><stop offset="1" stop-color="#825f39"/>
+    </linearGradient>
+    {% endif %}
+  </defs>
+  <ellipse cx="34" cy="43" rx="{{ 23 if item == 'chair' else 30 }}" ry="5" transform="rotate(-5 34 43)" fill="url(#field-shadow-{{ item }})"/>
 {% endif %}
-{% if item == 'computer' %}
+{% if scene == 'field' and item == 'computer' %}
+  <g stroke-linejoin="round">
+    <path d="m11 28 2 16 2-1-1-16m35-3-2 18 2-1 3-18m-32-2-1 14m35-14 2 13" fill="#926e43" stroke="#695637" stroke-width="1.15"/>
+    <path d="m8 24 42-4 11 7-51 6Z" fill="url(#field-wood-computer)" stroke="#76603f" stroke-width="1.15"/>
+    <path d="m10 31 50-5v2l-50 6Z" fill="#936b40"/><path d="m10 31 49-5m-49 2 10-1m31-4 4 .8" fill="none" stroke="#e7c58c" stroke-width=".8"/>
+    <path d="m13 25 9-6 9 2 8-5 11 8-10 4-9-1-11 3Z" fill="#846844" opacity=".5" transform="translate(.8 1.1)"/>
+    <path d="m13 25 9-6 9 2 8-5 11 8-10 4-9-1-11 3Z" fill="#f1dfae" stroke="#a38352" stroke-width=".85"/>
+    <path d="m22 19 8 8 1-6m8-5 1 12" fill="none" stroke="#ac956c" stroke-width=".8"/>
+    <path d="m18 25 6-3 5 2 5-1 3-4m-12 7 2-1m13-4 4 2" fill="none" stroke="#829676" stroke-width=".9"/>
+    <circle cx="50" cy="25" r="3.7" fill="#dbc691" stroke="#786342" stroke-width=".9"/>
+    <path d="m48 27 2-4 1 1Z" fill="#a8543f"/><path d="m51 23-1 4-1-1Z" fill="#71807a"/>
+  </g>
+{% elif item == 'computer' %}
   <g stroke="#5d4934" stroke-width="1.8"><path d="M6 29l4 15m41-17-3 17m-33-22-4 14m44-15 3 14" fill="none"/>
     <path d="M8 22l43-3 10 9-53 4Z" fill="#b38b56"/>
     <path d="M11 22l10-5 10 2 9-4 10 9-10 4-10-2-11 4Z" fill="#f9e4b3"/>
@@ -218,7 +238,7 @@
     <circle cx="48" cy="24" r="4" fill="#ece1c0"/><path d="M46 26l2-5 1 3Z" fill="#ae5340" stroke="none"/>
   </g>
 {% elif item == 'coffee' %}
-  <g class="of-flask-table" stroke="#614431" stroke-width="1.6"><path d="M7 31l3 15m42-17-3 17" fill="none" stroke-width="3"/><path d="M5 26l43-3 10 7-50 5Z" fill="#be925c"/><path d="M16 27l-1-17q0-5 6-5h4q5 0 5 5l1 16q-6 4-15 1Z" fill="{{ '#408178' if scene=='field' else '#c65b44' }}"/><path d="M17 7V4h11v4Z" fill="#e9d7aa"/><path d="M29 12q11-4 5 9h-4" fill="none" stroke-width="3"/><path d="M38 19h8l-1 8h-6Z" fill="#fff0cb"/><path d="M46 20q7-2 2 4h-2" fill="none"/></g>
+  <g class="of-flask-table" stroke="{{ '#776044' if scene == 'field' else '#614431' }}" stroke-width="{{ 1.1 if scene == 'field' else 1.6 }}"><path d="M7 31l3 15m42-17-3 17" fill="none" stroke-width="3"/><path d="M5 26l43-3 10 7-50 5Z" fill="{{ 'url(#field-wood-coffee)' if scene == 'field' else '#be925c' }}"/>{% if scene == 'field' %}<path d="m9 32 44-4m-37 2 13-.8" fill="none" stroke="#e9ca92" stroke-width=".8"/>{% endif %}<path d="M16 27l-1-17q0-5 6-5h4q5 0 5 5l1 16q-6 4-15 1Z" fill="{{ '#408178' if scene=='field' else '#c65b44' }}"/><path d="M17 7V4h11v4Z" fill="#e9d7aa"/><path d="M29 12q11-4 5 9h-4" fill="none" stroke-width="3"/><path d="M38 19h8l-1 8h-6Z" fill="#fff0cb"/><path d="M46 20q7-2 2 4h-2" fill="none"/></g>
   <g class="of-christmas-drinks" stroke-linejoin="round" stroke-linecap="round">
     {% if scene == 'leave' %}
     {# A palm-frond drinks stand with a shell swag and an ice chest. #}
@@ -257,12 +277,14 @@
     <path d="m20 24 21 18m5-15-18 17m-12-15 22 17m6-16-24 17" stroke="#ca9758" stroke-width="1.2"/>
   </g>
   <defs>
+    <linearGradient id="field-chair-fold" x2=".24" y2="1"><stop stop-color="#f9dea0" stop-opacity=".36"/><stop offset=".46" stop-color="#dcc38a" stop-opacity=".08"/><stop offset=".77" stop-color="#324d3c" stop-opacity=".43"/><stop offset="1" stop-color="#d4c888" stop-opacity=".2"/></linearGradient>
     <pattern id="field-chair-weave" width="8" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(18)">
-      <rect width="8" height="4" fill="#42786c"/><path d="M2 0v4" stroke="#ecdca7" stroke-width="2.8"/>
+      <rect width="8" height="4" fill="#567b5b"/><path d="M2 0v4" stroke="#dfc789" stroke-width="2.3"/>
       <path d="M0 .6h8" stroke="#ead59f" stroke-opacity=".28" stroke-width=".7"/>
     </pattern>
   </defs>
-  <path d="M13 27l10-22 23 2-5 18 10 3-8 7-22-2Z" fill="url(#field-chair-weave)" stroke="#594b34" stroke-width="1.7"/>
+  <path d="M13 27l10-22 23 2-5 18 10 3-8 7-22-2Z" fill="url(#field-chair-weave)" stroke="#726346" stroke-width="1.05"/>
+  <path d="M13 27l10-22 23 2-5 18 10 3-8 7-22-2Z" fill="url(#field-chair-fold)"/>
   <path d="m15 27 26-2 9 3-8 5-21-2Z" fill="#396751" opacity=".4"/>
   <path d="m23 5 23 2m-4 26 8-5m-36 0 8-22" fill="none" stroke="#d0a06a" stroke-width="1.5"/>
   <circle cx="30" cy="37.4" r="1.4" fill="#dec89e" stroke="#735938" stroke-width=".7"/>
