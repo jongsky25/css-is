@@ -145,6 +145,8 @@ def make_router(templates,get_conn):
                            and p.director(conn,user) else None)
         values['next_step']=guidance.build(conn,user,values)
         values['fits']=lambda action:d.fits(doc,action)
+        values['calendar_link']=cal.linked_entry(conn,user,doc_id)
+        values['calendar_day']=cal.event_date_hint(conn,doc_id) if not values['calendar_link'] else ''
         waiting=conn.execute('SELECT error FROM document_pending_work WHERE document_id=?',(doc_id,)).fetchone()
         values['pending_work']={'error':waiting[0]} if waiting else None
         return values
@@ -373,8 +375,13 @@ def make_router(templates,get_conn):
                 reply_doc=registration.reply_target(conn,p.actor(conn,request.state.user),{**data,'direction':'OUT'})
             except (ValueError,p.Denied):
                 reply_doc=None
+        calendar_item=None
+        if str(data.get('calendar_entry') or '').isdigit():
+            import office_calendar
+            found=office_calendar.viewable_entry(conn,request.state.user,int(data['calendar_entry']))
+            calendar_item={'id':found['id'],'title':found['title']} if found else None
         return templates.TemplateResponse(request,'documents/new.html',context(request,conn,
-            values=data,reply_doc=reply_doc,work_enabled=work.enabled(conn),cases=cases,scenarios=work_intake.SCENARIOS,
+            values=data,reply_doc=reply_doc,calendar_item=calendar_item,work_enabled=work.enabled(conn),cases=cases,scenarios=work_intake.SCENARIOS,
             submission_id=data.get('submission_id') or registration.issue(p.actor(conn,request.state.user)),
             preview=preview,error=error),status_code=status_code)
 
@@ -486,10 +493,15 @@ def make_router(templates,get_conn):
             conn.close()
 
     @router.get('/documents/new',response_class=HTMLResponse)
-    def new(request:Request,case_id:int|None=None,reply_to:int|None=None):
+    def new(request:Request,case_id:int|None=None,reply_to:int|None=None,calendar_entry:int|None=None,calendar_doc:str=''):
         conn=get_conn()
         try:
             data={}
+            if calendar_entry:
+                try:
+                    data=cal.prefill(conn,request.state.user,calendar_entry,calendar_doc)
+                except p.Denied as exc:
+                    return HTMLResponse(str(exc),status_code=404)
             if reply_to:
                 answered=d.get(conn,p.actor(conn,request.state.user),reply_to)
                 data={'direction':'OUT','reply_to':str(answered['id']),'subject':('Re: '+answered['subject'])[:500]}
