@@ -592,6 +592,15 @@ def test_the_letterhead_is_built_into_the_real_header_of_every_template():
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_file_copy_page_leaves_out_the_signature_mark():
+    signed = file_copy()["signed"]
+    texts = [c.get("text") for c in signed["children"] if c["type"] == "PARAGRAPH"]
+    assert signed["status"] == "ok"
+    assert texts.count("{{OFFICE_CONNECT_SIGNATURE}}") == 1          # signing needs the mark exactly once
+    assert texts.count("FROM:\tDIRECTOR") == 2                      # the rest of the notice is still copied
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_the_file_copy_page_has_its_own_empty_header_and_footer_and_the_routing_tables():
     ok = file_copy()["ok"]
     assert ok["status"] == "ok"

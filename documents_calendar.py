@@ -132,3 +132,33 @@ def for_entry(conn,user,entry):
     except Exception:                                    # noqa: BLE001
         logging.getLogger(__name__).warning('Calendar document links unavailable for entry %s',entry.get('id'),exc_info=True)
         return None
+
+
+ATTACH_NOTE = 'Draft made from the calendar item.'
+
+
+def draft_reference(conn,doc):
+    """The calendar draft's link on a record that has no draft version yet, else ''. Signing needs a draft version."""
+    if doc['current_version'] or doc['direction']!='OUT':
+        return ''
+    if not conn.execute('SELECT 1 FROM document_calendar WHERE document_id=?',(doc['id'],)).fetchone():
+        return ''
+    found=conn.execute("SELECT url FROM document_file_version WHERE document_id=? AND role='reference' ORDER BY id LIMIT 1",(doc['id'],)).fetchone()
+    return found[0] if found else ''
+
+
+def attach_draft(conn,user,doc_id,adapter=None):
+    """Right after a calendar draft is registered, make it the record's draft version so it can be reviewed, approved
+    and signed. Drive is asked to confirm the exact version first. Returns '' when attached (or nothing to do), else a
+    plain reason; never raises, because the registration itself has already succeeded."""
+    try:
+        doc=d.get(conn,user,doc_id)
+        url=draft_reference(conn,doc)
+        if not url:
+            return ''
+        import documents_operations as ops
+        ops.attach(conn,user,doc_id,doc['revision'],url,'material',ATTACH_NOTE,adapter)
+        return ''
+    except Exception as exc:                             # noqa: BLE001 - the person can attach it on the record
+        logging.getLogger(__name__).warning('Calendar draft not attached to document %s: %s',doc_id,type(exc).__name__)
+        return 'The draft could not be attached as a version yet. Attach it on the record before review and signing.'

@@ -147,6 +147,7 @@ def make_router(templates,get_conn):
         values['fits']=lambda action:d.fits(doc,action)
         values['calendar_link']=cal.linked_entry(conn,user,doc_id)
         values['calendar_day']=cal.event_date_hint(conn,doc_id) if not values['calendar_link'] else ''
+        values['calendar_draft_url']=cal.draft_reference(conn,doc) if values['calendar_link'] else ''
         waiting=conn.execute('SELECT error FROM document_pending_work WHERE document_id=?',(doc_id,)).fetchone()
         values['pending_work']={'error':waiting[0]} if waiting else None
         return values
@@ -946,6 +947,13 @@ def make_router(templates,get_conn):
         finally:
             conn.close()
 
+    def attach_calendar_draft(user,doc_id):
+        conn=get_conn()
+        try:
+            return cal.attach_draft(conn,user,doc_id)
+        finally:
+            conn.close()
+
     @router.post('/documents/new')
     async def create(request:Request):
         import asyncio
@@ -955,6 +963,9 @@ def make_router(templates,get_conn):
         try:
             data=await posted(request)
             result=await asyncio.to_thread(save_registration,request.state.user,data)
+            if data.get('calendar_entry') and not result.get('replayed'):
+                # A calendar draft becomes the record's draft version, so it can be approved and signed.
+                await asyncio.to_thread(attach_calendar_draft,request.state.user,result['document_id'])
             return JSONResponse(result,headers=headers) if json_reply else RedirectResponse(result['url'],status_code=303)
         except (ValueError,sqlite3.IntegrityError) as exc:
             code=403 if isinstance(exc,p.Denied) else 409 if isinstance(exc,d.Conflict) else 400
