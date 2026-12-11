@@ -17,8 +17,8 @@ calculation with a correction message instead of silently changing the figures.
 records/workflow grants, organizational paths and existing chief/OIC seats once
 per read snapshot. It compiles the existing detail rules into SQL predicates:
 
-- Restricted records always require explicit access, including for Directors,
-  records officers and technical administrators.
+- Restricted records require explicit access, including for Directors and records
+  officers. Only the Super Administrator is exempt (owner decision, December 11, 2026).
 - Verified bureau records retain their existing visibility; other records use
   creator, explicit-access and concerned-unit officer rules.
 - Scoped grants use exact organizational paths and descendants, so `D1` cannot

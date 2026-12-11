@@ -133,7 +133,7 @@ def test_only_lead_or_officer_may_acknowledge_and_unrelated_accounts_see_nothing
         with pytest.raises(permissions.Denied, match='lead or an authorized'):
             proposals.acknowledge(c, u, doc['id'], 0, data)
     c.execute('UPDATE work_case SET lead_id=? WHERE id=?', (u['id'], saved['case_id'])); c.commit()
-    outsider = st.get_admin_user(c, 'admin@test.local')
+    outsider = st.get_admin_user(c, 'encoder@test.local')
     with pytest.raises(permissions.Denied):
         proposals.acknowledge(c, outsider, doc['id'], 0, data)
     assert c.execute('SELECT COUNT(*) FROM document_request_work_review').fetchone()[0] == 0

@@ -16,6 +16,8 @@ import documents_memo as memo
 import documents_actions as actions
 from documents_storage import rows, transaction
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 @pytest.fixture
 def registry(tmp_path):

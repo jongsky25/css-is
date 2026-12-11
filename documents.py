@@ -229,7 +229,7 @@ def preview_admin_setup(conn, user, usernames, authorization):
 
 
 def bootstrap_admins(conn, user, preview):
-    """One-time, explicitly confirmed grants; never infer document authority from app roles."""
+    """One-time, explicitly confirmed grants. Only the Super Administrator holds Documents authority without a grant."""
     with transaction(conn):
         user = setup_operator(conn, user)
         if setup_blocker(conn):
@@ -284,7 +284,7 @@ def notify(conn, doc, eid, kind, extra=()):
     recipients |= {r[0] for r in conn.execute('SELECT user_id FROM document_access WHERE document_id=?',(doc['id'],))}
     for acct in rows(conn,'SELECT id FROM admin_user WHERE active=1'):
         a = p.actor(conn,acct)
-        if p.officer(conn,a,doc):
+        if p.officer(conn,a,doc,include_super=False):
             recipients.add(a['id'])
     for uid in recipients - {None}:
         if p.can_view(conn,{'id':uid},doc):
@@ -819,8 +819,10 @@ def merge(conn,user,preview,note):
             raise ValueError('Resolve different leads and deadlines before merging.')
         # Retain originals as immutable receipt history. Canonical visibility is the
         # intersection, never union, of prior readership, including pending records.
-        viewers=[r['id'] for r in rows(conn,'SELECT id FROM admin_user WHERE active=1') if p.can_view(conn,r,source) and p.can_view(conn,r,target)]
-        require(user['id'] in viewers)
+        # The Super Administrator sees every record anyway, so is not written in as an explicit reader.
+        viewers=[r['id'] for r in rows(conn,'SELECT id FROM admin_user WHERE active=1') if not p.super_admin(conn,r)
+                 and p.can_view(conn,r,source) and p.can_view(conn,r,target)]
+        require(p.can_view(conn,user,source) and p.can_view(conn,user,target))
         conn.execute('DELETE FROM document_access WHERE document_id=?',(target['id'],))
         for uid in viewers:
             conn.execute('INSERT INTO document_access VALUES (?,?,?)',(target['id'],uid,'merge'))
@@ -840,7 +842,8 @@ def reverse_merge(conn,user,source_id,note):
         if source['archived_at'] or target['archived_at']:
             raise ValueError('Restore archived documents before correcting a merge.')
         require(p.officer(conn,user,source) and p.officer(conn,user,target))
-        viewers=[r['id'] for r in rows(conn,'SELECT id FROM admin_user WHERE active=1') if p.can_view(conn,r,target)]
+        viewers=[r['id'] for r in rows(conn,'SELECT id FROM admin_user WHERE active=1') if not p.super_admin(conn,r)
+                 and p.can_view(conn,r,target)]
         conn.execute('DELETE FROM document_access WHERE document_id=?',(source_id,))
         for uid in viewers:
             conn.execute('INSERT INTO document_access VALUES (?,?,?)',(source_id,uid,'merge_correction'))

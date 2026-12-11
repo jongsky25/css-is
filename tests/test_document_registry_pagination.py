@@ -16,6 +16,8 @@ import storage as st
 from tests.test_documents import registry, register, act
 from tests.document_registry_reference import legacy_visible, legacy_metrics
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 QUEUES = ('all', 'IN', 'OUT', 'verification', 'review', 'release', 'mine',
           'mentions', 'unassigned', 'archived', 'gmail', 'gmail_review', 'instruction')

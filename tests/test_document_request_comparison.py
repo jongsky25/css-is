@@ -9,6 +9,8 @@ from test_work import workspace
 from test_document_request_work import setup
 from test_documents_understanding import reviewed
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 def test_compare_changed_source_to_original_and_independently_edited_work(workspace):
     c,u,unit,_=workspace

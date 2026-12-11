@@ -30,9 +30,9 @@ def schedule(conn, now=None):
                 kind='overdue'
                 days=(now.date()-due).days
                 for acct in rows(conn,'SELECT id FROM admin_user WHERE active=1'):
-                    if days>=policy['escalate_director_days'] and p.director(conn,acct):
+                    if days>=policy['escalate_director_days'] and p.director_seat(conn,acct):
                         recipients.add(acct['id'])
-                    elif days>=policy['escalate_chief_days'] and p.officer(conn,acct,doc):
+                    elif days>=policy['escalate_chief_days'] and p.officer(conn,acct,doc,include_super=False):
                         recipients.add(acct['id'])
             elif elapsed:
                 kind=elapsed[-1][1]  # Delayed scheduler collapses elapsed advance milestones.

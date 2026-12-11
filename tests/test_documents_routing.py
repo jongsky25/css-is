@@ -118,7 +118,7 @@ def test_routing_page_review_page_and_queue(app_mod, admin):
     old = {key: st.get_setting(c, 'documents.' + key, None) for key in keys}
     made = []
     try:
-        assert admin.get('/documents/intake/routing').status_code == 403
+        assert admin.get('/documents/intake/routing').status_code == 200   # the Super Administrator needs no grant
         for role in ('records', 'workflow_admin'):
             c.execute('INSERT INTO document_role_grant(user_id,role,created_at) VALUES (?,?,?)', (user['id'], role, 'routing-http'))
         c.commit()
