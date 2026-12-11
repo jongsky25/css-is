@@ -966,7 +966,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   }
 }
 
-.field-landmark,.field-interior,.field-return,.field-can,.field-parking { display:none; }
+.field-landmark,.field-interior,.field-return,.field-bench,.field-can,.field-parking { display:none; }
 .map-mode .field-landmark {
   display:grid; place-items:end; position:absolute; z-index:78; transform:translate(-50%,-50%);
   min-width:36px; min-height:36px; padding:0; border:0; background:transparent; cursor:pointer;
@@ -1008,7 +1008,8 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   background:#315547 url('/static/img/seasonal/companion-sala.svg') center/cover;
 }
 .map-mode .of-mate:not(.me)[data-using="hut"] { visibility:hidden; }
-.map-mode .of-mate.me[data-using="hut"] { left:50%; top:89%; width:20%; z-index:211; }
+.map-mode .of-mate.me[data-using="hut"] { left:77%; top:94%; width:20%; z-index:211; }
+.map-mode .of-map:has(.me[data-using="hut"]) .field-bench,
 .map-mode .of-map:has(.me:is([data-using="hut"],[data-using="jeep"])) .field-return {
   position:absolute; display:block; right:2%; bottom:3%; z-index:212; border:1px solid #f2e4b6;
   border-radius:.6rem; padding:.55em .85em; background:#234e40; color:#fff9df; font-weight:700;
@@ -1053,4 +1054,13 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
     25% { opacity:.7; }
     to { transform:translate(55%,-35%) scale(1.18); opacity:0; }
   }
+}
+
+.map-mode .of-map:has(.me[data-using="hut"]) .field-bench { left:2%; right:auto; }
+.map-mode .of-mate.me[data-hut-place="bench"] { left:38%; top:84%; }
+.map-mode .of-mate.me[data-hut-place="floor"] { left:38%; top:92%; }
+.map-mode .of-mate[data-hut-place="bench"] .of-seat { transform:scaleY(.88); transform-origin:center bottom; }
+@media (prefers-reduced-motion:no-preference) {
+  .of-mate.hut-walking .of-seat { animation:hut-step .24s ease-in-out infinite alternate; }
+  @keyframes hut-step { to { transform:translateY(-3%); } }
 }

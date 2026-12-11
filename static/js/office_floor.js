@@ -770,6 +770,15 @@
     endChat(el);
     clearAmbient(el);
     if (!el.dataset.item) return;
+    if (el === mate(me) && el.dataset.using === "hut") {
+      hutWalk?.cancel();
+      hutWalk = null;
+      el.classList.remove("hut-walking");
+      delete el.dataset.hutPlace;
+      fieldBench.disabled = fieldReturn.disabled = false;
+      fieldBench.textContent = "Sit by the window";
+      fieldBench.setAttribute("aria-pressed", "false");
+    }
     delete el.dataset.item;
     delete el.dataset.using;
     delete el.dataset.pose;
@@ -855,6 +864,29 @@
   const field = room.querySelector(".of-scene-field");
   const fieldReturn = field.querySelector(".field-return");
   const fieldTimers = new WeakMap();
+  const fieldBench = field.querySelector(".field-bench");
+  let hutWalk = null;
+
+  async function walkInHouse(el, place) {
+    const start = getComputedStyle(el);
+    const from = {left:start.left, top:start.top};
+    el.dataset.hutPlace = place;
+    el.classList.toggle("left", place === "bench");
+    if (!still()) {
+      el.classList.add("hut-walking");
+      const end = getComputedStyle(el);
+      const animation = el.animate([from, {left:end.left, top:end.top}], {
+        duration:place === "floor" ? 260 : 900, easing:"ease-in-out"
+      });
+      hutWalk = animation;
+      try { await animation.finished; } catch { return false; }
+      if (hutWalk !== animation) return false;
+      hutWalk = null;
+      el.classList.remove("hut-walking");
+    }
+    return el.dataset.using === "hut";
+  }
+
   function fieldArrival(el, item) {
     if (item.startsWith("water-")) {
       const bed = field.querySelector(`[data-field-action="${item}"]`);
@@ -875,12 +907,26 @@
     }
   }
 
-  field.addEventListener("click", event => {
-    const button = event.target.closest("[data-field-action], .field-return");
+  field.addEventListener("click", async event => {
+    const button = event.target.closest("[data-field-action], .field-return, .field-bench");
     if (!button) return;
     event.stopPropagation();
     const el = mate(me);
     if (!field.contains(el) || el.hasAttribute("data-assigned")) return;
+    if (el.dataset.using === "hut") {
+      fieldBench.disabled = fieldReturn.disabled = true;
+      const sit = button === fieldBench && el.dataset.hutPlace !== "bench";
+      const place = button === fieldReturn ? "door" : sit ? "bench" : "floor";
+      if (!await walkInHouse(el, place)) return;
+      fieldBench.disabled = fieldReturn.disabled = false;
+      fieldBench.textContent = sit ? "Stand up" : "Sit by the window";
+      fieldBench.setAttribute("aria-pressed", String(sit));
+      if (button === fieldBench) {
+        note(sit ? "Seated by the window." : "Standing by the bench.");
+        fieldBench.focus({preventScroll:true});
+        return;
+      }
+    }
     const item = button.dataset.fieldAction;
     const body = item ? {scene:"field", item} : {spot:"site",
       point:el.dataset.using === "hut" ? {x:71,y:23} : {x:56,y:21}};
