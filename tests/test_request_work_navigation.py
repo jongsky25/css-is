@@ -21,7 +21,7 @@ def prepare(record, viewer):
     return saved,nav.request_work_url(saved,ORIGIN)
 
 
-def test_round_trip_changed_source_and_read_only(proposal_record,viewer,admin):
+def test_round_trip_changed_source_and_read_only(proposal_record,viewer,admin, outsider):
     c,u,doc,unit,url=proposal_record
     saved,target=prepare(proposal_record,viewer)
     revise_record(c,u,doc,need_0_output='Changed deliverable')
@@ -35,7 +35,7 @@ def test_round_trip_changed_source_and_read_only(proposal_record,viewer,admin):
     assert 'The saved request changed.' in page.text
     assert html.escape(ORIGIN,quote=True) in page.text
     for t,rows in before.items(): assert c.execute('SELECT * FROM '+t).fetchall()==rows
-    assert admin.get(target).status_code==404
+    assert outsider.get(target).status_code==404
 
 
 @pytest.mark.parametrize('source',['-1','99999999','1'*30,'١','bad'])

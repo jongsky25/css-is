@@ -81,7 +81,7 @@ def test_without_context_nothing_changes(proposal_record, viewer):
         assert not [h for h in hrefs(screen_page.text) if 'source_task' in h]
 
 
-def test_forged_or_foreign_context_shows_nothing_and_hostile_queues_are_dropped(proposal_record, viewer, admin):
+def test_forged_or_foreign_context_shows_nothing_and_hostile_queues_are_dropped(proposal_record, viewer, admin, outsider):
     c, u, doc, saved, receipt, work_url = setup(proposal_record, viewer)
     case = saved['case_id']
     other = work.create(c, u, {'title': 'Other work', 'outcome': 'Other output', 'unit_id': str(proposal_record[3])})
@@ -92,7 +92,7 @@ def test_forged_or_foreign_context_shows_nothing_and_hostile_queues_are_dropped(
     for screen in SCREENS:
         page = viewer.get(f"/work/{case}/{screen}?source_task={saved['task_id']}&return_to=https://evil.test/")
         assert NAV in page.text and 'evil.test' not in page.text and 'Back to Documents queue' not in page.text
-        denied = admin.get(f"/work/{case}/{screen}?{context_query(saved)}")
+        denied = outsider.get(f"/work/{case}/{screen}?{context_query(saved)}")
         assert denied.status_code == 404 and BACK not in denied.text
 
 

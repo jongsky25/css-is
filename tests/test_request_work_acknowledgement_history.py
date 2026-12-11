@@ -87,11 +87,11 @@ def test_history_does_not_change_the_warning_or_write_anything(proposal_record, 
     assert tables(c) == before and c.execute('SELECT COUNT(*) FROM audit_log').fetchone()[0] == audits
 
 
-def test_someone_without_access_gets_no_history(proposal_record, viewer, admin):
+def test_someone_without_access_gets_no_history(proposal_record, viewer, admin, outsider):
     c, u, doc, unit, url = proposal_record
     saved = propose(proposal_record, viewer)
     revise_record(c, u, doc, need_0_output='Changed once')
     acknowledge_after_change(c, u, doc, saved, viewer, url, 'Changed twice', 'Secret note')
     acknowledge_after_change(c, u, doc, saved, viewer, url, 'Changed three times', 'Other note')
-    response = admin.get(url)
+    response = outsider.get(url)
     assert response.status_code == 404 and 'Secret note' not in response.text and HISTORY not in response.text

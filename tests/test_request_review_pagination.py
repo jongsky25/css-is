@@ -85,11 +85,11 @@ def test_invalid_cursors_are_bounded(proposal_record, viewer, cursor):
     assert 'Invalid source-review history cursor.' in response.text
 
 
-def test_cursor_grants_no_access_and_never_selects_another_request(proposal_record, viewer, admin):
+def test_cursor_grants_no_access_and_never_selects_another_request(proposal_record, viewer, admin, outsider):
     c, u, doc, unit, url = proposal_record
     saved = seed_history(proposal_record, viewer, 21)
     target = older(viewer.get(url))
-    response = admin.get(target)
+    response = outsider.get(target)
     assert response.status_code == 404 and 'Review 0' not in response.text
     # An unrelated/high ID is only a bound on the already authorized request.
     page = viewer.get(url + '?review_before=9223372036854775807&return_to=https://evil.test')

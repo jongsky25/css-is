@@ -9,6 +9,8 @@ from tests.test_documents import registry, register
 from tests.test_document_registry_pagination import mixed, QUEUES, seed_many
 from tests.document_registry_reference import legacy_visible
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 @pytest.mark.parametrize('queue', QUEUES)
 @pytest.mark.parametrize('query', ['', 'Needle', 'Watershed', 'alias receipt'])

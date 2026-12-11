@@ -12,6 +12,8 @@ from tests.test_documents import registry
 from tests.test_document_registry_pagination import mixed, QUEUES, seed_many
 from tests.document_registry_reference import legacy_visible
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 def exported(conn, user, options):
     content, count = grid.export_csv(conn, user, options)

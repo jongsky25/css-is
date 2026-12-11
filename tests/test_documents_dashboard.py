@@ -10,6 +10,8 @@ import documents_permissions as permissions
 from tests.test_documents import registry
 from tests.test_document_registry_pagination import mixed, legacy_visible, seed_many
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 def link_params(href):
     return {key:values[0] for key,values in parse_qs(urlsplit(href).query,keep_blank_values=True).items()}

@@ -12,6 +12,8 @@ import storage as st
 from test_documents import registry
 from test_documents_email import payload, signed
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 SECRET = 'test-only-secret-with-at-least-32-characters'
 
 

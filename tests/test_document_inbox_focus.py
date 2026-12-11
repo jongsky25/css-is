@@ -68,6 +68,8 @@ def test_filter_claim_and_return_context(intake_http, admin, viewer):
 
 from tests.test_document_guidance_browser import browser
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 @pytest.mark.parametrize('scripts',[True,False])
 def test_phone_filter_resume_and_return_without_claiming_on_read(browser,intake_http,admin,scripts):
     from urllib.parse import urlsplit

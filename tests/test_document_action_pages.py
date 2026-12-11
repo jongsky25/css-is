@@ -13,6 +13,8 @@ from tests.test_documents_guidance import view
 from tests.test_document_registry_pagination import seed_many
 from tests.test_work import workspace, consolidation_fixture, request_consolidation
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 def workflow(c,user,doc):
     cards=actions.page(c,user)['cards']
@@ -236,6 +238,7 @@ def test_action_statements_parse_on_system_sqlite(registry,tmp_path):
     corpus=tmp_path/'statements.json';corpus.write_text(json.dumps(captured))
     program='''import json,sqlite3,sys
 from pathlib import Path
+
 c=sqlite3.connect(Path(sys.argv[1]).as_uri()+'?mode=ro',uri=True)
 cases=json.loads(Path(sys.argv[2]).read_text())
 for case in cases:

@@ -11,6 +11,8 @@ import documents_permissions as permissions
 import storage as st
 import work
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 @pytest.fixture
 def workspace(tmp_path):
@@ -21,7 +23,7 @@ def workspace(tmp_path):
     users = []
     for i in range(5):
         uid = st.create_admin_user(conn, f'work{i}@example.test', 'unused', 'unused',
-                                   'viewer', active=True)
+                                   'admin' if i == 4 else 'viewer', active=True)
         st.mark_onboarded(conn, uid)
         users.append(st.get_admin_user_by_id(conn, uid))
     conn.execute("INSERT INTO document_role_grant(user_id,role,unit_id,created_at) VALUES (?,'records',?,'2026-10-16')",
@@ -2646,6 +2648,7 @@ def test_digest_read_between_claim_and_send_is_omitted(workspace,monkeypatch):
 # P3.5: exact, permission-scoped support counts and matching drill-downs.
 import work_support as support
 from datetime import date
+
 
 
 def support_counts(report):
