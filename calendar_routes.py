@@ -490,6 +490,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
         try:
             if e["status"] == "cancelled" or e["kind"] not in DOC_KINDS:
                 return None
+            import documents_calendar                          # the Documents module's links back to this item
             return {"items": activity_docs.state_for(conn, e, KIND_LABELS.get(e["kind"], "")),
                     "relay": gdocs_relay.configured(),
                     "outside": activity_docs.get_outside(conn, e["id"]),
@@ -499,7 +500,8 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                     "meals": _meals_tagged(conn, e["id"]),
                     "invited_as": activity_docs.INVITED_AS,
                     "uploads_ready": _uploads_ready(conn),
-                    "notice": _notice_block(conn, user, e)}
+                    "notice": _notice_block(conn, user, e),
+                    "records": documents_calendar.for_entry(conn, user, e) if user else None}
         except Exception:                                   # noqa: BLE001
             return None
 

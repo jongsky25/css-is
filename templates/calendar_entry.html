@@ -168,6 +168,8 @@
         <div class="cal-doc-head">
           <strong>{{ d.label }}</strong>
           {% if d.choice is none %}<span class="cal-chip soft">{{ 'Recommended' if d.needed else 'Suggested: not needed' }}</span>{% else %}<span class="cal-chip soft">Your choice</span>{% endif %}
+          {% set rec = (documents['records'] or {}).get('by_key', {}).get(d.key) %}
+          {% if rec and rec.number %}<a class="cal-chip" href="{{ rec.url }}">Registered {{ rec.number }}</a>{% elif rec %}<span class="cal-chip soft">Registered in Documents</span>{% endif %}
         </div>
         <p class="cal-hint">{{ d.blurb }} {{ d.reason }}</p>
         <form method="post" action="/calendar/entries/{{ e.id }}/documents/{{ d.key }}/needed" class="cal-doc-choice">
@@ -188,7 +190,13 @@
             <button class="cal-btn primary" type="submit">{{ 'Draft again in Google Docs' if d.doc_url else 'Draft in Google Docs' }}</button></form>
           {% else %}<p class="cal-hint">Drafting in Google Docs is not switched on yet.</p>{% endif %}
           {% if d.doc_url %}<p><a href="{{ d.doc_url }}" target="_blank" rel="noopener">Open the latest draft</a></p>
-          <p class="cal-hint">The draft is shared with you in Google Docs; no email is sent. Drafting again makes another copy and this link moves to it.</p>{% endif %}
+          <p class="cal-hint">The draft is shared with you in Google Docs; no email is sent. Drafting again makes another copy and this link moves to it.</p>
+          {% if documents['records'] is not none %}{% set rec = documents['records']['by_key'].get(d.key) %}
+          {% if rec and rec.number %}<p class="cal-hint">Registered in Documents as <a href="{{ rec.url }}">{{ rec.number }}</a>.{% if not rec.current %} That record holds an earlier draft: attach this one on the record.{% endif %}</p>
+          {% elif rec %}<p class="cal-hint">Someone has registered this draft in Documents.</p>
+          {% else %}<p><a class="cal-btn" href="/documents/new?calendar_entry={{ e.id }}&amp;calendar_doc={{ d.key }}">Register in Documents</a></p>
+          <p class="cal-hint">Gives the draft a permanent outgoing number and sends it through review and release. Register once it is ready.</p>{% endif %}
+          {% endif %}{% endif %}
           {% if d.doc_state == 'failed' and d.note %}<p class="cal-doc-error" role="alert">{{ d.note }}</p>{% endif %}
         </details>
         {% if d.key == 'notice_of_meeting' and documents['notice'] %}{% set nt = documents['notice'] %}
@@ -239,6 +247,10 @@
     {% endfor %}
     {% if show_advisory %}{{ advisory_card() }}{% endif %}
     </ul>
+    {% if documents['records'] and documents['records']['others'] %}
+    <div class="cal-doc-records" id="doc-records"><h3>Linked records in Documents</h3>
+      <ul>{% for r in documents['records']['others'] %}<li><a href="{{ r.url }}">{{ r.number }}</a> · {{ r.subject }}</li>{% endfor %}</ul></div>
+    {% endif %}
     </details>
   </section>
   {% endif %}
