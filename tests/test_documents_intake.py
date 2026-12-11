@@ -7,6 +7,8 @@ import documents_permissions as p
 import storage as st
 from test_documents import registry
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 class Drive:
     def __init__(self):

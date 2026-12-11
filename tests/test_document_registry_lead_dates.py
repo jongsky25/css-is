@@ -12,6 +12,8 @@ from tests.test_documents import registry
 from tests.test_document_registry_pagination import seed_many
 from tests.test_document_registry_views import state, create
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 def test_lead_date_selection_before_pagination_export_and_permission_recheck(registry):
     conn, users, unit, _ = registry

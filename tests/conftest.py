@@ -401,6 +401,26 @@ def manager(app_mod):
     yield c
     c.close()
 @pytest.fixture
+def plain_user_four(request):
+    """In the shared Documents and Work fixtures, account 4 is a Super Administrator. Since December 11, 2026 that role
+    manages Documents and sees every record, so modules that use account 4 as "someone without access" opt in here
+    (pytestmark) to make it plain staff for their own tests. Other modules keep the Super Administrator."""
+    for name in ('registry', 'workspace'):
+        if name in request.fixturenames:
+            conn, users = request.getfixturevalue(name)[:2]
+            conn.execute("UPDATE admin_user SET role='viewer' WHERE id=?", (users[4]['id'],)); conn.commit()
+            users[4]['role'] = 'viewer'
+    yield
+
+@pytest.fixture
+def outsider(app_mod):
+    """Plain staff with no Documents role or seat: the account Documents must refuse. The Super Administrator can no
+    longer play this part, because it manages Documents and sees every record (owner decision, December 11, 2026)."""
+    c = _auth_client(app_mod, "encoder")
+    yield c
+    c.close()
+
+@pytest.fixture
 def admin(app_mod):
     c = _auth_client(app_mod, "admin")
     yield c

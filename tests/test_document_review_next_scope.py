@@ -9,6 +9,8 @@ from tests.test_documents_intake import seed, fields
 from tests.test_document_intake_friction import intake_http
 from tests.test_documents_routes import token
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 def test_next_matches_beyond_first_page_and_skips_other_claims(registry):
     conn,users,_,_=registry

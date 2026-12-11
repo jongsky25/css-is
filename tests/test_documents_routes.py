@@ -11,7 +11,7 @@ def token(response):
     return found.group(1)
 
 
-def test_routes_disabled_csrf_and_private_records(app_mod,viewer,admin):
+def test_routes_disabled_csrf_and_private_records(app_mod,viewer,admin,outsider):
     c=st.connect(app_mod.DB);st.init_db(c)
     old=st.get_setting(c,'documents.enabled','0')
     try:
@@ -27,9 +27,10 @@ def test_routes_disabled_csrf_and_private_records(app_mod,viewer,admin):
         url=created.headers['location'];detail=viewer.get(url)
         assert detail.status_code==200,detail.text
         assert 'Hidden document' in detail.text
-        assert admin.get(url).status_code==404
-        assert 'Hidden document' not in admin.get('/documents').text
-        assert 'Hidden document' not in admin.get('/documents/export.csv').text
+        assert outsider.get(url).status_code==404
+        assert 'Hidden document' not in outsider.get('/documents').text
+        assert 'Hidden document' not in outsider.get('/documents/export.csv').text
+        assert admin.get(url).status_code==200   # the Super Administrator sees every record
         # Token from another session cannot mutate the document.
         forged=admin.post(url+'/cancel',data={'csrf':csrf,'revision':'1','reason':'no'},follow_redirects=False)
         assert forged.status_code in (403,404)
@@ -40,11 +41,12 @@ def test_routes_disabled_csrf_and_private_records(app_mod,viewer,admin):
         st.set_setting(c,'documents.enabled',old);c.close()
 
 
-def test_rule_screen_requires_explicit_workflow_grant(app_mod,admin):
-    assert admin.get('/documents/rules').status_code==403
+def test_rule_screen_requires_explicit_workflow_grant(app_mod,admin,outsider):
+    assert outsider.get('/documents/rules').status_code==403
+    assert admin.get('/documents/rules').status_code==200   # the Super Administrator needs no grant
 
 
-def test_action_screen_renders_only_permitted_documents(app_mod,viewer,admin):
+def test_action_screen_renders_only_permitted_documents(app_mod,viewer,admin,outsider):
     c=st.connect(app_mod.DB);st.init_db(c)
     old=st.get_setting(c,'documents.enabled','0')
     try:
@@ -57,14 +59,14 @@ def test_action_screen_renders_only_permitted_documents(app_mod,viewer,admin):
         assert page.status_code==200 and 'Action screen route record' in page.text
         assert 'Verify the source and document details' in page.text
         assert 'Waiting' in page.text  # Verification precedes reconciliation.
-        assert 'Action screen route record' not in admin.get('/documents/actions').text
+        assert 'Action screen route record' not in outsider.get('/documents/actions').text
         assert viewer.get('/documents/actions?view=division').status_code==403
         assert viewer.get('/documents/actions?view=invalid').status_code==400
     finally:
         st.set_setting(c,'documents.enabled',old);c.close()
 
 
-def test_memo_annotation_and_file_text_routes(app_mod,viewer,admin,monkeypatch):
+def test_memo_annotation_and_file_text_routes(app_mod,viewer,admin,monkeypatch,outsider):
     from docx import Document
     import documents_operations as ops
     c=st.connect(app_mod.DB);st.init_db(c)
@@ -88,7 +90,7 @@ def test_memo_annotation_and_file_text_routes(app_mod,viewer,admin,monkeypatch):
         c.commit()
         note_page=viewer.get(f'{url}/annotate/{vid}')
         assert note_page.status_code==200
-        assert admin.get(f'{url}/annotate/{vid}').status_code==404
+        assert outsider.get(f'{url}/annotate/{vid}').status_code==404
         saved=viewer.post(f'{url}/annotate/{vid}',data={'csrf':token(note_page),
             'revision':doc['revision'],'kind':'note','page_number':2,'body':'Check this page.'},follow_redirects=False)
         assert saved.status_code==303
@@ -119,7 +121,7 @@ def test_memo_annotation_and_file_text_routes(app_mod,viewer,admin,monkeypatch):
         st.set_setting(c,'documents.enabled',old);c.close()
 
 
-def test_instruction_mentions_render_and_require_session_token(app_mod,viewer,admin):
+def test_instruction_mentions_render_and_require_session_token(app_mod,viewer,admin,outsider):
     c=st.connect(app_mod.DB);st.init_db(c)
     old=st.get_setting(c,'documents.enabled','0')
     try:
@@ -141,7 +143,7 @@ def test_instruction_mentions_render_and_require_session_token(app_mod,viewer,ad
         search=viewer.get('/documents?q=script')
         assert 'Instruction mention route' in search.text
         assert '&lt;script&gt;' in search.text and '<script>alert(1)</script>' not in search.text
-        assert 'Instruction mention route' not in admin.get('/documents?q=script').text
+        assert 'Instruction mention route' not in outsider.get('/documents?q=script').text
         assert viewer.get('/documents?q=%22+OR+%2A').status_code==200
         assert 'Mark instruction read' not in detail.text  # Authors already saw their own note.
         directive_id=c.execute("SELECT id FROM document_directive WHERE document_id=? AND kind='note'",(doc['id'],)).fetchone()[0]

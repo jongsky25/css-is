@@ -8,7 +8,7 @@ from tests.test_document_guidance_browser import browser
 from tests.test_document_guidance_routes import detail_record, Targets
 
 
-def test_register_filters_and_navigation_respect_roles(detail_record, viewer, admin):
+def test_register_filters_and_navigation_respect_roles(detail_record, viewer, admin, outsider):
     conn, user, doc, url = detail_record
     page = viewer.get('/documents?queue=OUT&q=Guided')
     assert page.status_code == 200
@@ -16,7 +16,7 @@ def test_register_filters_and_navigation_respect_roles(detail_record, viewer, ad
     assert 'name="q" maxlength="120" value="Guided"' in page.text
     assert '<span class="doc-tab-label">Inbox</span>' in page.text
     assert 'href="/documents/rules"' not in page.text
-    assert '<span class="doc-tab-label">Inbox</span>' not in admin.get('/documents/actions').text
+    assert '<span class="doc-tab-label">Inbox</span>' not in outsider.get('/documents/actions').text
     detail = viewer.get(url)
     targets = Targets(detail.text)
     assert len(targets.ids) == len(set(targets.ids))

@@ -89,7 +89,7 @@ def test_digest_page_saves_choices(app_mod, admin):
     try:
         granted = c.execute("SELECT COUNT(*) FROM document_role_grant WHERE user_id=? AND role='records'", (user['id'],)).fetchone()[0]
         if not granted:
-            assert admin.get('/documents/intake/digest').status_code == 403
+            assert admin.get('/documents/intake/digest').status_code == 200   # The Super Administrator holds the records powers.
         c.execute('INSERT INTO document_role_grant(user_id,role,created_at) VALUES (?,?,?)', (user['id'], 'records', 'digest-http'))
         c.commit()
         page = admin.get('/documents/intake/digest')

@@ -9,6 +9,8 @@ from tests.test_documents import registry
 from tests.test_document_registry_pagination import seed_many
 from tests.test_document_registry_views import state, create
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 def test_workflow_groups_span_pages_and_export_even_with_hidden_workflow(registry):
     conn, users, unit, _ = registry

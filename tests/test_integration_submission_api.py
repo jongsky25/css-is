@@ -139,7 +139,7 @@ def test_submission_honours_current_workflow_blockers(api,blocker):
     assert counts(c)==before and current(c,u[2],item,task)['status']=='in_progress'
 
 
-@pytest.mark.parametrize('index',[0,3,4])
+@pytest.mark.parametrize('index',[0,3])  # Account 4, the Super Administrator, may act on every record.
 def test_unassigned_staff_creator_and_technical_admin_cannot_submit(api,index):
     c,u,unit,clients,app=api
     item,task,_=prepared(api); before=counts(c)
