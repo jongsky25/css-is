@@ -3,7 +3,7 @@
 {% from "_office_scenery.html" import scenery, outdoor_item %}
 {% from "_office_pose.html" import equipment %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=field-companion-2"><script src="/static/js/office_terrain.js?v=bbq-footprint-1" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=immersive-map-1" defer></script><script src="/static/js/office_floor.js?v=field-companion-2" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=moonlit-leave-1"><script src="/static/js/office_beach.js?v=moonlit-leave-1" defer></script><script src="/static/js/office_waves.js?v=moonlit-leave-1" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=field-companion-2"><script src="/static/js/office_terrain.js?v=bbq-footprint-1" defer></script><script src="/static/js/office_routines.js?v=1" defer></script><script src="/static/js/office_camera.js?v=immersive-map-1" defer></script><script src="/static/js/office_floor.js?v=field-companion-2" defer></script><script src="/static/js/office_actions.js?v=1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=newyear-show-1"><script src="/static/js/office_beach.js?v=newyear-show-1" defer></script><script src="/static/js/office_waves.js?v=moonlit-leave-1" defer></script>{% endblock %}
 {% macro mate(p, scene, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if p.id in equipped %} christmas-outfit{% endif %}{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
@@ -88,7 +88,9 @@
     {% for sc in scenes %}
     <section class="of-scene of-scene-{{ sc.key }}" id="of-scene-{{ sc.key }}" data-scene="{{ sc.key }}" aria-label="{{ sc.label }}">
       <div class="of-camera" tabindex="0" aria-label="{{ sc.label }} map and people">
-      {% if sc.key == "leave" %}<div class="beach-frame"><div class="beach-sea" role="img" aria-label="Manila Bay with dolphins and a surfacing whale"><canvas class="beach-swells" aria-hidden="true" width="640" height="152"></canvas><canvas class="beach-dolphins" aria-hidden="true" width="640" height="152"></canvas><canvas class="beach-sky" aria-hidden="true" width="720" height="342"></canvas><div class="beach-flight" aria-hidden="true">
+      {% if sc.key == "leave" %}<div class="beach-frame"><div class="beach-sea" role="img" aria-label="Manila Bay with dolphins and a surfacing whale"><canvas class="beach-swells" aria-hidden="true" width="640" height="152"></canvas><canvas class="beach-dolphins" aria-hidden="true" width="640" height="152"></canvas><canvas class="beach-sky" aria-hidden="true" width="720" height="342"></canvas><div class="beach-fireworks" aria-hidden="true">
+        {% for burst in range(3) %}{% include "_newyear_fireworks.html" %}{% endfor %}
+      </div><div class="beach-flight" aria-hidden="true">
         <div class="beach-sleigh-train">
           <svg class="beach-countdown" viewBox="0 0 200 66" focusable="false">
             <defs>

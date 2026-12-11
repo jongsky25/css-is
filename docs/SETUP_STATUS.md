@@ -1,6 +1,6 @@
 ## New Year Home layout — December 11, 2026
 
-Branch `fix/team-newyear-layout` puts the Team and Me companions in the Manila Bay greeting. Phones preserve the image proportions and place the controls beside the companion. The browser regression covers both tabs at 320, 390 and 1024 pixels with a named companion wearing Midnight Gala. All 68 targeted Home, seasonal and appearance tests passed. Next step is review before release. [Team phone screenshot](design/seasonal/newyear-team-phone.png)
+Branch `fix/team-newyear-layout` puts the Team and Me companions in the Manila Bay greeting. Phones preserve the image proportions and place the controls beside the companion. The browser regression covers both tabs at 320, 390 and 1024 pixels with a named companion wearing Midnight Gala. All 68 targeted Home, seasonal and appearance tests passed. The countdown now has a gold-edged clock face, and the Beach shows staggered fireworks in the visible sky when seasonal artwork and effects are enabled. The 20 focused appearance and New Year checks passed, including both Home tabs and the fitted phone Beach view. Next step is review before release. [Beach fireworks](design/seasonal/newyear-beach-show.png) and [Team phone screenshot](design/seasonal/newyear-team-phone.png)
 
 ## New Year Manila Bay appearance — December 11, 2026
 

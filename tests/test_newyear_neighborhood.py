@@ -34,6 +34,28 @@ def test_newyear_neighborhood(office_server, admin, tmp_path):
             for scene in ('office', 'field', 'leave', 'cafe'):
                 overview.locator(f'button[data-scene="{scene}"]').click()
                 expect(page.locator('#of-room')).to_have_attribute('data-scene', scene)
+                if scene == 'leave':
+                    show = page.locator('#of-viewer .beach-fireworks')
+                    expect(show).to_be_visible()
+                    shells = show.locator('.bay-fireworks').all()
+                    assert len(shells) == 3
+                    assert len({shell.bounding_box()['x'] for shell in shells}) == 3
+                    launches = show.locator('.bay-launch').evaluate_all(
+                        "els => els.map(el => [getComputedStyle(el).animationName, getComputedStyle(el).animationDelay])")
+                    assert all(name == 'bay-rise' for name, _ in launches)
+                    assert len({delay for _, delay in launches}) == 3
+                    page.emulate_media(reduced_motion='reduce')
+                    expect(show).to_be_hidden()
+                    page.emulate_media(reduced_motion='no-preference')
+                    page.evaluate("document.documentElement.dataset.seasonEffects='0'")
+                    expect(show).to_be_hidden()
+                    page.evaluate("document.documentElement.dataset.seasonEffects='1'")
+                    if orientation == 'portrait':
+                        page.locator('#of-viewer [data-scale="fit"]').click()
+                        expect(page.locator('#of-viewer [data-scale="fit"]')).to_have_text('Fill screen')
+                        # Capture an open shell at a repeatable point in the show.
+                        show.evaluate("el => el.getAnimations({subtree:true}).forEach(a => { a.pause(); a.currentTime = 1650; })")
+                        page.locator('#of-viewer').screenshot(path=tmp_path / 'newyear-beach-show.png')
                 page.locator('#of-exit').click()
                 expect(overview).to_be_visible()
         page.emulate_media(reduced_motion='reduce')

@@ -194,6 +194,12 @@ def test_newyear_home_tabs_share_compact_companion_scene(seasonal_browser, admin
                     pw.expect(pet.locator('.av-volume')).to_be_visible()
                     assert 'cover' in banner.locator('.celebration-art').evaluate(
                         '(el) => getComputedStyle(el).backgroundSize')
+                    clock = banner.locator('[data-countdown]')
+                    pw.expect(clock).to_be_visible()
+                    cells = clock.locator('[data-countdown-unit]').all()
+                    bounds = [cell.bounding_box() for cell in cells]
+                    assert len(bounds) == 4 and len({box['y'] for box in bounds}) == 1
+                    assert bounds[-1]['x'] + bounds[-1]['width'] <= banner.bounding_box()['x'] + banner.bounding_box()['width']
                     if width < 650:
                         avatar = pet.locator('.av-play-btn').bounding_box()
                         sound = pet.locator('.av-sound-controls').bounding_box()
