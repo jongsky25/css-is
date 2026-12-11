@@ -34,7 +34,7 @@ def install_context(app, get_conn):
                 active = rules.resolve(store.load(conn))
                 actor = st.get_admin_user_by_id(conn, request.state.user['id']) or {}
                 personal = {'kind': actor.get('avatar_kind') or st.AVATAR_DEFAULT,
-                            'preferences': wardrobe.normalize(actor.get('avatar_kind') or st.AVATAR_DEFAULT, actor.get('avatar_appearance_mode'), actor.get('avatar_equipment'))}
+                            'preferences': wardrobe.normalize(actor.get('avatar_kind') or st.AVATAR_DEFAULT, actor.get('avatar_appearance_mode'), actor.get('avatar_equipment'), actor.get('rabbit_coat'))}
                 return active, personal
             conn = get_conn()
             try:
@@ -153,7 +153,7 @@ def make_router(templates, get_conn):
 
     @router.get("/appearance/avatar/{kind}/{stage}", response_class=HTMLResponse)
     def avatar(request: Request, kind: str, stage: int):
-        if not st.valid_avatar_kind(kind) or not 1 <= stage <= 6:
+        if not st.valid_avatar_kind(kind) or not 1 <= stage <= len(st.avatar_thresholds(kind)):
             return HTMLResponse("Unknown avatar.", status_code=404, headers=PRIVATE)
         module = templates.env.get_template("_avatars.html").module
         return HTMLResponse(str(module.avatar_svg(kind, stage, preferences=False)), headers=PRIVATE)

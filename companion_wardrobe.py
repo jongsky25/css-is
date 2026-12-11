@@ -4,6 +4,7 @@ import json
 
 PLANTS = frozenset({'plant', 'cactus', 'bonsai', 'sunflower', 'fern', 'mushroom', 'succulent'})
 ANIMALS = frozenset({'cat', 'dog', 'rabbit', 'bird', 'turtle', 'fish', 'dolphin', 'owl', 'bat'})
+RABBIT_COATS = {"cream": "Velvet cream", "chestnut": "Chestnut Dutch"}
 MODES = {'seasonal': 'Follow seasonal appearance', 'personal': 'My accessories', 'none': 'No accessories'}
 # Each slot has one owner transform. Placement is inside the species' growth rig.
 CATALOG = {
@@ -40,7 +41,7 @@ def validate(kind, mode, items):
     return {'mode': mode, 'items': sorted(items, key=lambda key: CATALOG[key]['order'])}
 
 
-def normalize(kind, mode='seasonal', items=()):
+def normalize(kind, mode='seasonal', items=(), coat=None):
     """Retired/corrupt saved IDs must never prevent a page from rendering."""
     if isinstance(items, str):
         try:
@@ -55,7 +56,10 @@ def normalize(kind, mode='seasonal', items=()):
         if entry and kind in entry['species'] and entry['slot'] not in slots:
             kept.append(key)
             slots.add(entry['slot'])
-    return validate(kind, mode if mode in MODES else 'seasonal', kept)
+    preferences = validate(kind, mode if mode in MODES else 'seasonal', kept)
+    if kind == 'rabbit' and coat in RABBIT_COATS:
+        preferences['coat'] = coat
+    return preferences
 
 
 def for_kind(kind):
@@ -72,4 +76,9 @@ def from_form(kind, data, previous_kind=None):
         raise ValueError('Choose a listed companion accessory.')
     if previous_kind and previous_kind != kind:
         items = [key for key in items if kind in CATALOG[key]['species']]
-    return validate(kind, data.get('avatar_appearance_mode', 'seasonal'), items)
+    preferences = validate(kind, data.get('avatar_appearance_mode', 'seasonal'), items)
+    if kind == 'rabbit' and 'rabbit_coat' in data:
+        if data['rabbit_coat'] not in RABBIT_COATS:
+            raise ValueError('Choose a listed rabbit coat.')
+        preferences['coat'] = data['rabbit_coat']
+    return preferences

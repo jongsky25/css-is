@@ -3,6 +3,10 @@
 {# Original authored illustrated artwork; placement and motion groups stay separate. #}
 {% from "_avatars_shared.html" import costume_front, eye as _eye, shadow as _shadow, accessory as _accessory, regalia as _regalia %}
 {% macro art(s, m=0, costume="", scope="", preferences=none) %}
+{% if s == 7 %}
+{% from "_avatar_species/rabbit_mature.html" import mature %}
+{{ mature(m, costume, preferences) }}
+{% else %}
 {% set sc = 0.64 + (s-1)*0.072 %}
 {% set ear = [19,24,29,32,35,38][s-1] %}
 {% set hy = 75 if s<3 else 71 %}
@@ -30,4 +34,5 @@
  {% if s>=6 %}<path d="M48 96l5 5 7-4 7 4 5-5" fill="#fff6e9"/>{% endif %}
  <g class="av-food"><path d="M88 30l8 17 6-19Z" fill="#ed9c50"/><path d="M94 30l-3-9m6 8 2-10" stroke="#689568" stroke-width="2"/></g>
 </g>
+{% endif %}
 {% endmacro %}

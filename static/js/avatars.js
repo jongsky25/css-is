@@ -35,7 +35,27 @@
   function motionAllowed(w) {
     return w.isConnected && !still() && !document.hidden && !w._avOffscreen && !asleep(w);
   }
+  function matureRabbit(w) {
+    return w.dataset.kind === "rabbit" && w.dataset.stage === "7";
+  }
+  function rabbitSide(w, event) {
+    var art = w.querySelector(".rabbit-face");
+    if (!art || event.detail === 0 && event.type === "click") return;
+    var face = art.getBoundingClientRect();
+    var onLeft = event.clientX < face.left + face.width / 2;
+    var matrix = art.getScreenCTM();
+    if (matrix && matrix.a < 0) onLeft = !onLeft;
+    w.dataset.rabbitSide = onLeft ? "left" : "right";
+  }
+  function clearRabbitReaction(w) {
+    clearTimeout(w._rabbitTimer);
+    w.classList.remove("av-rabbit-listen", "av-rabbit-binky");
+  }
   function stopMotion(w) {
+    if (matureRabbit(w)) {
+      clearRabbitReaction(w);
+      w._rabbitLastTap = 0;
+    }
     w.dataset.motionPaused = '1';
     ['_avIdleT','_avRoamT','_avGaitT','_avChainT','_avDoT','_avActionT','_avPetT','_avExpT'].forEach(function (key) { clearTimeout(w[key]); w[key] = null; });
     clearInterval(w._avHeartI);
@@ -726,7 +746,19 @@
     wake(w);                                           // a tap stirs a sleeper
     play("tap", w.dataset.kind);
     priorityAction(w, 800);
-    replayClass(w, "happy");
+    if (matureRabbit(w)) {
+      var now = Date.now();
+      var playful = now - (w._rabbitLastTap || 0) <= 400;
+      w._rabbitLastTap = playful ? 0 : now;
+      clearRabbitReaction(w);
+      rabbitSide(w, e);
+      if (!still()) {
+        w.classList.add(playful ? "av-rabbit-binky" : "av-rabbit-listen");
+        w._rabbitTimer = setTimeout(function () { clearRabbitReaction(w); }, playful ? 920 : 820);
+      }
+    } else {
+      replayClass(w, "happy");
+    }
     bubbleFlash(w, phraseFor(w));
   });
   document.addEventListener("animationend", function (e) {
@@ -866,6 +898,7 @@
       w.style.transition = "";
       start = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y };
       w.setPointerCapture(e.pointerId);
+      if (matureRabbit(w)) rabbitSide(w, e);
       // held still long enough = petting, not a tap and not a drag
       clearTimeout(w._avPetT);
       w._avPetT = setTimeout(startPet, 450);
@@ -873,6 +906,10 @@
     function startPet() {
       if (!w.isConnected || document.hidden || w._avOffscreen) return;
       priorityAction(w, 1000);
+      if (matureRabbit(w)) {
+        clearRabbitReaction(w);
+        w._rabbitLastTap = 0;
+      }
       w._avPetting = true;
       w.classList.add("av-petting");
       play("pet", w.dataset.kind);
