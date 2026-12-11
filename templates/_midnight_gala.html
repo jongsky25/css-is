@@ -13,8 +13,8 @@
 </g>
 {% endmacro %}
 
-{% macro neck(costume) %}
-<g class="av-acc">{% if costume == 'newyear_gala' %}{{ bow() }}{% endif %}</g>
+{% macro neck(costume, transform) %}
+<g class="av-acc" transform="{{ transform }}">{% if costume == 'newyear_gala' %}{{ bow() }}{% endif %}</g>
 {% endmacro %}
 
 {% macro pot(kind) %}
