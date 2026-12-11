@@ -24,6 +24,11 @@
 <g class="av-costume-front" transform="translate(60 96) scale({{ scale }}) translate(-60 -96)">
 {% if costume in ['christmas','christmas_elf','christmas_reindeer','christmas_parol','christmas_knit'] %}
   {{ christmas_front(kind, costume) }}
+{% elif plant and costume == 'newyear' %}
+  <g class="av-newyear-pot-band">
+    <path d="M41 115Q60 119 79 115L77 125Q60 129 43 125Z" fill="#172d50" stroke="#e2b758" stroke-width="1.4"/>
+    <path d="m60 116 1.6 3.7 4 .5-3 2.6.9 3.8-3.5-2-3.5 2 .9-3.8-3-2.6 4-.5Z" fill="#ffe6a2"/>
+  </g>
 {% elif costume == 'halloween_pumpkin' %}
   {% set y = 123 if plant else 107 %}
   <ellipse cx="60" cy="{{ y }}" rx="22" ry="11" fill="#f59a36"/>
@@ -74,6 +79,13 @@
   {% elif costume == 'halloween_pumpkin' %}
     <ellipse cy="-3" rx="13" ry="7" fill="#f38c29" stroke="#bf5c24"/>
     <path d="M0-9Q-5-18 4-20" stroke="#527c3e" stroke-width="4" stroke-linecap="round"/><path d="M2-12Q14-23 16-12 9-9 2-12" fill="#7d9c4c"/>
+  {% elif costume == 'newyear' %}
+    <g class="av-newyear-hat">
+      <path d="M-12 0 1-23 12 0Z" fill="#172d50" stroke="#e2b758" stroke-width="1.4"/>
+      <path d="m-7-8 13-5m-16 11 20-7" fill="none" stroke="#f0ca71" stroke-width="2.4"/>
+      <ellipse cy="0" rx="13" ry="2.3" fill="#e2b758"/>
+      <path d="m1-28 1.5 3.5L6-24l-3 2.4.8 3.6L1-20l-3 2 .8-3.6L-4-24l3.6-.5Z" fill="#ffe6a2"/>
+    </g>
   {% elif m == 1 %}{# January — party hat #}
     <path d="M-7 0 L0 -17 L7 0 Z" fill="url(#avg-petal2)"/>
     <path d="M-4.5 -6 L4.5 -6 L5.7 -3 L-5.7 -3 Z" fill="url(#avg-sun)"/>
