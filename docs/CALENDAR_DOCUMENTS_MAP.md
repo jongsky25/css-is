@@ -42,7 +42,17 @@ Google Doc. The item then says the record holds an earlier draft, and the person
 
 Tests: `tests/test_documents_calendar_drafts.py`.
 
-## 4. Not done
+## 4. E-signature on the notice of meeting (second change)
+
+1. The notice template carries one `{{OFFICE_CONNECT_SIGNATURE}}` line above the Director's name, and the file-copy page
+   leaves it out (setup steps in [ACTIVITY_DOCS_SETUP.md](ACTIVITY_DOCS_SETUP.md)).
+2. Registering a calendar draft now also attaches it as the record's draft version, after Drive confirms the exact file
+   (`documents_calendar.attach_draft`). Only a draft version can be approved and signed. If Drive cannot confirm it, the
+   registration still stands, and the record says so and fills the draft into "Attach an exact draft version".
+3. The path is then the module's own: verify, send to review, the Director approves, previews and signs (a separate signed
+   PDF in Drive), release.
+
+## 5. Not done
 
 1. The emailed notice is not registered. It is a message, and its send record stays on the calendar item.
 2. A follow-up made from an incoming notice of meeting is still a generic private reminder. It does not create a

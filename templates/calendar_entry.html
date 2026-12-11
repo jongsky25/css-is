@@ -191,6 +191,7 @@
           {% else %}<p class="cal-hint">Drafting in Google Docs is not switched on yet.</p>{% endif %}
           {% if d.doc_url %}<p><a href="{{ d.doc_url }}" target="_blank" rel="noopener">Open the latest draft</a></p>
           <p class="cal-hint">The draft is shared with you in Google Docs; no email is sent. Drafting again makes another copy and this link moves to it.</p>
+          {% if d.key == 'notice_of_meeting' %}<p class="cal-hint" id="notice-signature-hint">Above the Director&rsquo;s name the draft has a {{ '{{OFFICE_CONNECT_SIGNATURE}}' }} line. Register it in Documents and the Director&rsquo;s e-signature replaces it once the notice is approved. If it will be signed on paper instead, delete that line.</p>{% endif %}
           {% if documents['records'] is not none %}{% set rec = documents['records']['by_key'].get(d.key) %}
           {% if rec and rec.number %}<p class="cal-hint">Registered in Documents as <a href="{{ rec.url }}">{{ rec.number }}</a>.{% if not rec.current %} That record holds an earlier draft: attach this one on the record.{% endif %}</p>
           {% elif rec %}<p class="cal-hint">Someone has registered this draft in Documents.</p>

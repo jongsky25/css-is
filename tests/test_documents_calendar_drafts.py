@@ -11,6 +11,7 @@ import documents_calendar as cal
 import documents_registration as registration
 import storage as st
 import tzutil as tz
+from tests.test_documents import registry  # noqa: F401
 
 DRAFT = 'https://docs.google.com/document/d/notice1234567890abc/edit'
 
@@ -48,6 +49,7 @@ def test_register_draft_links_both_ways(meeting, viewer):
     c, user, entry_id = meeting
     page = viewer.get(f'/calendar/entries/{entry_id}')
     assert f'/documents/new?calendar_entry={entry_id}&amp;calendar_doc=notice_of_meeting' in page.text
+    assert 'id="notice-signature-hint"' in page.text and '{{OFFICE_CONNECT_SIGNATURE}}' in page.text
     saved = register_from_calendar(viewer, entry_id)
     assert saved.status_code == 303
     doc_id = c.execute('SELECT document_id FROM document_calendar WHERE entry_id=?', (entry_id,)).fetchone()[0]
@@ -110,3 +112,63 @@ def test_inbox_event_date_prefills_the_follow_up(meeting, viewer):
     assert cal.event_date_hint(c, doc['id']) == '2027-01-14'
     page = viewer.get(f"/documents/{doc['id']}")
     assert 'Suggest a calendar follow-up' in page.text and 'name="day" type="date" value="2027-01-14"' in page.text
+
+
+# ---- the registered draft becomes a signable version ------------------------------------------------------------
+
+FILE_URL = 'https://drive.google.com/file/d/notice1234567890abc/view'
+
+
+def test_registering_attaches_the_draft_as_a_version(meeting, viewer, monkeypatch):
+    from tests.test_documents import Adapter
+    monkeypatch.setattr('documents_operations.get_adapter', lambda: Adapter())
+    c, user, entry_id = meeting
+    assert register_from_calendar(viewer, entry_id).status_code == 303
+    doc_id = c.execute('SELECT document_id FROM document_calendar WHERE entry_id=?', (entry_id,)).fetchone()[0]
+    doc = d.raw(c, doc_id)
+    version = c.execute('SELECT role, file_id, fingerprint FROM document_file_version WHERE id=?', (doc['current_version'],)).fetchone()
+    assert tuple(version) == ('draft', 'notice1234567890abc', 'v1')
+    record = viewer.get(f'/documents/{doc_id}')
+    assert 'id="calendar-draft-attach"' not in record.text
+
+
+def test_when_drive_cannot_confirm_it_the_record_offers_the_draft_to_attach(meeting, viewer, monkeypatch):
+    class Down:
+        def call(self, *args):
+            raise ConnectionError('relay unreachable')
+    monkeypatch.setattr('documents_operations.get_adapter', lambda: Down())
+    c, user, entry_id = meeting
+    assert register_from_calendar(viewer, entry_id).status_code == 303      # registration still stands
+    doc_id = c.execute('SELECT document_id FROM document_calendar WHERE entry_id=?', (entry_id,)).fetchone()[0]
+    assert d.raw(c, doc_id)['current_version'] is None
+    record = viewer.get(f'/documents/{doc_id}')
+    assert 'id="calendar-draft-attach"' in record.text
+    assert f'name="url" type="url" value="{FILE_URL}"' in record.text
+    assert '>Draft made from the calendar item.</textarea>' in record.text
+
+
+def test_a_registered_calendar_notice_can_be_approved_and_signed(registry):
+    from tests.test_documents import Adapter
+    import documents_operations as ops
+    c, users, unit, _ = registry
+    author, records, director = users[0], users[1], users[2]
+    d.rule_save(c, records, 'Notice', {'type': 'Notice of meeting', 'lead_id': records['id'], 'policy': {
+        'approval': 'director', 'signature_required': True, 'ack_required': False, 'release': ['authority'],
+        'closure': ['outcome'], 'cutoff': '17:00', 'reminder_time': '08:00'}}, state='active')
+    entry_id = st.cal_create(c, 'Planning meeting', '2026-12-20', kind='meeting', audience='people',
+                             people=[(author['id'], 'attending')], by=author['username'])
+    c.execute("INSERT INTO calendar_entry_doc(entry_id, doc_key, needed, doc_url, doc_state, note, rev, updated_by, updated_at) "
+              "VALUES (?, 'notice_of_meeting', 1, ?, 'done', '', 1, 'x', ?)", (entry_id, DRAFT, tz.now_iso()))
+    c.commit()
+    fields = cal.prefill(c, author, entry_id, 'notice_of_meeting')
+    saved = registration.register(c, author, {**fields, 'submission_id': registration.issue(author)})
+    assert cal.attach_draft(c, author, saved['document_id'], Adapter()) == ''
+    doc = d.raw(c, saved['document_id'])
+    doc = d.mutate(c, records, doc['id'], doc['revision'], 'verify', {'verification': 'verified', 'reason': 'checked'})
+    doc = d.mutate(c, records, doc['id'], doc['revision'], 'review_route',
+                   {'review_class': 'director', 'reviewer_id': director['id'], 'reason': 'Director signs notices'})
+    doc = d.mutate(c, director, doc['id'], doc['revision'], 'review', {'decision': 'approved', 'reason': 'Reviewed'})
+    assert doc['status'] == 'approved' and doc['approved_version'] == doc['current_version']
+    operation = ops.queue(c, director, doc['id'], doc['revision'], 'sign', {'confirmed_fingerprint': 'v1'})
+    ops.execute(c, operation, Adapter())
+    assert d.raw(c, doc['id'])['signed_version'] is not None

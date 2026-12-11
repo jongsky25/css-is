@@ -11,6 +11,7 @@ function makeDoc(children) {
     const o = Object.assign({}, c);
     o.getType = () => o.type; o.asParagraph = () => o; o.asTable = () => o; o.asListItem = () => o;
     o.copy = () => Object.assign({}, c);
+    o.getText = () => o.text || '';
     o.setBold = () => o; o.editAsText = () => ({ setBold() { return this; }, setFontFamily() { return this; }, setFontSize() { return this; } });
     o.setColumnWidth = () => o;
     return o;
@@ -76,6 +77,8 @@ console.log(JSON.stringify({
   empty: run({ children: original, extras: { boxes: [] } }),
   off: run({ children: original, noDocs: true }),
   fail: run({ children: original, fail: true }),
+  signed: run({ children: [{ type: 'PARAGRAPH', text: 'NOTICE OF MEETING' }, { type: 'PARAGRAPH', text: '{{OFFICE_CONNECT_SIGNATURE}}' },
+                           { type: 'PARAGRAPH', text: 'FROM:\tDIRECTOR' }], extras: { boxes: [] } }),
   tables: (function () {
     const ctx = { PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) }, console };
     vm.createContext(ctx);

@@ -6,7 +6,7 @@ const AO_TEMPLATES = [
   { key: 'invitation', source: 'Blank [Memo - Invitation - Internal]', build: ao_memo_,
     expect: ['date', 'for_name', 'for_title', 'for_office', 'from_name', 'from_title', 'unit_name',
              'subject', 'reiteration', 'rationale', 'details', 'representatives', 'contact_details'] },
-  { key: 'notice_of_meeting', source: 'Blank [NOM] .docx', build: ao_notice_,
+  { key: 'notice_of_meeting', source: 'Blank [NOM] .docx', build: ao_notice_, signature: true,
     expect: ['date', 'inv_name', 'inv_office', 'head_name', 'head_title', 'unit_name',
              'subject', 'meeting_date', 'meeting_time', 'venue', 'meeting_link', 'agenda'] },
   { key: 'concept_note', source: 'Blank [Concept Note and Program]', build: ao_concept_,
@@ -99,9 +99,14 @@ function checkOfficeTemplates() {
   Logger.log(report.join('\n')); return report.join('\n');
 }
 
+// The Documents module signs an approved draft by replacing this mark, which must stand once, on a line of its own.
+const AO_SIGNATURE_MARK = '{{OFFICE_CONNECT_SIGNATURE}}';
+
 function ao_missing_(id, t) {
   const text = DocumentApp.openById(id).getBody().getText();
-  return t.expect.filter(function (key) { return text.indexOf('{{' + key + '}}') < 0; });
+  const missing = t.expect.filter(function (key) { return text.indexOf('{{' + key + '}}') < 0; });
+  if (t.signature && text.split(AO_SIGNATURE_MARK).length !== 2) missing.push('OFFICE_CONNECT_SIGNATURE (exactly once)');
+  return missing;
 }
 function ao_norm_(text) { return String(text).replace(/[\s\u00a0]+/g, ' ').trim(); }
 
@@ -269,6 +274,10 @@ function ao_notice_(id) {
     list.setGlyphType(DocumentApp.GlyphType.BULLET).setIndentStart(36).setIndentFirstLine(18);
     for (let i = cell.getNumChildren() - 1; i > 0; i--) cell.removeChild(cell.getChild(i));
   }
+  // The signature goes above the Director's name, aligned like the title line under it. Inserted last so the
+  // table positions found by the plan stay valid.
+  const mark = body.insertParagraph(plan.sender, body.getChild(plan.sender + 1).asParagraph().copy());
+  ao_text_(mark, AO_SIGNATURE_MARK);
   doc.saveAndClose();
 }
 

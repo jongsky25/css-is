@@ -256,6 +256,10 @@ vm.runInContext('AT_TEMPLATES.splice(0, AT_TEMPLATES.length, AT_TEMPLATES.filter
 output.legacyRebuild = kept.ctx.rebuildActivityTemplates();
 const nomBody = notice(), nom = context(nomBody, {key: 'notice_of_meeting'});
 const nomReport = nom.ctx.makeOfficeNoticeTemplate();
+const nomSpec = vm.runInContext('AO_TEMPLATES.find(t => t.key === "notice_of_meeting")', nom.ctx);
+const unsignedBody = new Body(nomBody.children.filter(p => p.text !== '{{OFFICE_CONNECT_SIGNATURE}}'));
+output.noticeSignature = {spec: nomSpec.signature === true, converted: nom.ctx.ao_missing_('CANDIDATE', nomSpec),
+  unsigned: (() => { const e = context(unsignedBody, {key: 'notice_of_meeting'}); return e.ctx.ao_missing_('CANDIDATE', nomSpec); })()};
 const snapshot = body => body.children.map(p => p instanceof Table
   ? {type: 'table', grid: p.grid, columnWidths: p.columnWidths, rows: p.rows.map(r => r.cells.map(c => c.getText()))}
   : {type: p.type, text: p.text, attrs: p.attrs, runs: p.runs ? p.runs.map(run => ({...run})) : undefined});
@@ -281,7 +285,7 @@ nom.ctx.applyBlocks_(nomBody, {agenda: ['First topic', 'Second topic']});
 nom.ctx.applyFields_(nomBody, {date: 'Today', head_name: 'CONFIGURED HEAD', head_title: 'Configured title',
   unit_name: 'Bureau', subject: 'Meeting subject', meeting_date: 'Meeting day', meeting_time: '9:00 AM', venue: 'Room', meeting_link: ''});
 output.noticeFilled = {children: snapshot(nomBody), text: nomBody.getText()};
-const agendaCell = nomBody.children[9].getCell(4, 2);
+const agendaCell = nomBody.children.filter(c => c instanceof Table)[1].getCell(4, 2);
 output.noticeAgenda = agendaCell.children.map(p => ({text: p.text, type: p.type, attrs: p.attrs}));
 output.concepts = {};
 for (const key of ['concept_note', 'program_flow']) {

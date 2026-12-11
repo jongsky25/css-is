@@ -655,3 +655,24 @@ reference after normalizing image order. Release metadata and whitespace checks
 pass. The full suite was not run. Google `Body.clear()` frame preservation, maker
 logs, real-calendar drafts and DOCX/PDF comparisons remain pending administrator
 access; this increment stays in draft until those checks are recorded.
+
+
+## E-signature on the notice of meeting (December 11, 2026)
+
+The converted notice of meeting has a `{{OFFICE_CONNECT_SIGNATURE}}` line above the Director's name (`ao_notice_`). The
+Documents module's signing replaces that line with the signatory's saved signature once the registered notice is approved
+([DOCUMENT_MANAGEMENT_SETUP.md](DOCUMENT_MANAGEMENT_SETUP.md), Preview/sign). Signing needs the line exactly once, so the
+relay's file-copy page (`addFileCopy_`) now leaves it out.
+
+An administrator does these steps in this order, in the Apps Script project:
+
+1. Replace `travel_docs` with the new version and **deploy a new version of the web app**. Until then, a new notice's file
+   copy repeats the line and signing refuses it.
+2. Replace `activity_office_templates` and run `makeOfficeNoticeTemplate()`. The current template lacks the line, so it is
+   rebuilt and `TPL_notice_of_meeting` points to the new Doc. `checkOfficeTemplates()` reports a template without it as
+   `MISSING OFFICE_CONNECT_SIGNATURE (exactly once)`.
+3. In Documents, set a rule for the type `Notice of meeting` with `signature_required`, its reviewer and its release
+   evidence. Give the Director the `signatory` grant, and have the Director save a signature in My profile.
+
+Notices drafted before step 2 have no line and cannot be e-signed; draft them again. A notice signed on paper needs the
+line deleted from the draft by hand.
