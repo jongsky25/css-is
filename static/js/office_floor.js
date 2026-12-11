@@ -347,9 +347,17 @@
     step(began);
   }
 
+  // Tire contact follows the dirt loop and entrance traced on the 480 × 360 painting.
+  const fieldRoad = new Path2D("M266 60Q305 56 346 76Q356 96 351 115Q407 161 368 199Q379 228 322 245Q271 255 241 300Q187 290 145 267Q126 247 142 228Q143 210 112 197Q73 178 97 145Q111 107 153 99Q190 96 217 79L266 60M241 300L238 360");
+  const roadSurface = document.createElement("canvas").getContext("2d");
+  roadSurface.lineWidth = 24;
+  roadSurface.lineJoin = "round";
+
   function travel(el, goal, arrived, wandering = false, contact = null) {
     const a = actors.get(el);
     el.removeAttribute("data-paddling");
+    el.removeAttribute("data-driving");
+    el.removeAttribute("data-on-dirt");
     const ticket = ++a.journey;
     if (a.frame) cancelAnimationFrame(a.frame);
     const sprite = el.querySelector(".avwrap");
@@ -364,6 +372,8 @@
     if (contact) path.push(contact);
     a.goal = goal;
     function finish() {
+      el.removeAttribute("data-driving");
+      el.removeAttribute("data-on-dirt");
       el.toggleAttribute("data-afloat", el.dataset.item === "kayak");
       a.approach = contact ? goal : null;
       draw(el,contact || goal);
@@ -388,6 +398,7 @@
     const strides = Math.max(1,Math.round(duration*pace/gait.step));
     const step = duration/strides;
     sprite.style.setProperty("--of-step", step/playback + "s");
+    el.toggleAttribute("data-driving", driving);
     if (!driving) sprite.classList.add(gait.name, "of-travelling");
     a.walking = true;
     let index = 1;
@@ -414,7 +425,9 @@
         a.heading = {x:(q.x-p.x)/span, y:.75*(q.y-p.y)/span};
         if (Math.abs(a.heading.x) > .22) el.classList.toggle("left",a.heading.x < 0);
       }
-      draw(el,{x:p.x+(q.x-p.x)*t, y:p.y+(q.y-p.y)*t});
+      const position = {x:p.x+(q.x-p.x)*t, y:p.y+(q.y-p.y)*t};
+      if (driving) el.toggleAttribute("data-on-dirt", roadSurface.isPointInStroke(fieldRoad, position.x*4.8, position.y*3.6));
+      draw(el,position);
       a.frame = requestAnimationFrame(frame);
     }
     a.frame = requestAnimationFrame(frame);

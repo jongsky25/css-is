@@ -992,13 +992,13 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-map:has([data-using="jeep"]) .field-jeep { visibility:hidden; }
 .map-mode .of-mate[data-using="jeep"] .of-seat::before,
 .map-mode .of-mate[data-using="jeep"] .of-seat::after {
-  content:""; position:absolute; inset:0 -18% -10%; background:url('/static/img/field-jeep.webp') center bottom/contain no-repeat;
+  content:""; position:absolute; inset:-20% -25% -10%; background:url('/static/img/field-jeep.webp') center bottom/contain no-repeat;
 }
 .map-mode .of-mate[data-using="jeep"] .of-seat::after {
   width:auto; height:auto; border:0; border-radius:0; background-image:url('/static/img/field-jeep-frame.webp');
 }
 .map-mode .of-mate[data-using="jeep"] .avwrap {
-  position:relative; transform:translate(-3%,-13%) scale(.44); transform-origin:50% 50%;
+  position:relative; transform:translate(-3%,-20%) scale(.54); transform-origin:50% 50%;
   clip-path:inset(0 0 15%);
 }
 .map-mode .of-mate[data-using="jeep"]:not(.left) .of-seat { scale:-1 1; }
@@ -1032,4 +1032,25 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   .watered .field-seedlings { animation:field-leaves .52s .25s ease-in-out 3; }
   .field-pour-stream { stroke-dasharray:3 1; animation:field-stream .7s linear infinite; }
   @keyframes field-leaves { 50% { transform:scaleY(.73) rotate(-5deg); } }
+}
+
+.of-seat .field-wheel-art,.field-road-dust { display:none; }
+.map-mode .of-mate[data-using="jeep"] .field-wheel-art {
+  display:block; position:absolute; inset:-20% auto auto -25%; width:150%; height:130%;
+  pointer-events:none; z-index:2;
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-driving] .field-wheel-spokes { animation:field-wheel-turn .42s linear infinite; }
+  @keyframes field-wheel-turn { to { transform:rotate(360deg); } }
+  [data-driving][data-on-dirt] .field-road-dust {
+    display:block; position:absolute; left:91%; top:61%; width:40%; height:23%;
+    background:radial-gradient(ellipse at 30% 75%,#ccb17a 8%,transparent 46%),
+               radial-gradient(ellipse at 67% 43%,#decca1 6%,transparent 48%);
+    pointer-events:none; animation:field-dust .6s ease-out infinite;
+  }
+  @keyframes field-dust {
+    from { transform:translateX(-12%) scale(.65); opacity:0; }
+    25% { opacity:.7; }
+    to { transform:translate(55%,-35%) scale(1.18); opacity:0; }
+  }
 }
