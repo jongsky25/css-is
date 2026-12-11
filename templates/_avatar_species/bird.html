@@ -1,3 +1,4 @@
+{% from "_midnight_gala.html" import neck as gala_neck %}
 {% from "_avatar_wardrobe.html" import wear as _wear %}
 {# Original authored illustrated artwork; placement and motion groups stay separate. #}
 {% from "_avatars_shared.html" import costume_front, eye as _eye, shadow as _shadow, accessory as _accessory, regalia as _regalia %}
@@ -22,7 +23,7 @@
   </g><g class="av-anchor-head" data-anchor="head" transform="translate(60 49)">{{ _wear(preferences,'head') }}</g>{{ _accessory(m,60,49,0.8,costume=costume) }}
  </g>
  {{ costume_front("bird",s,costume,scaled=true) }}{{ _regalia(s,60,96,0.7) }}
- <g class="av-anchor-neck" data-anchor="neck" transform="translate(60 96)">{{ _wear(preferences,'neck') }}</g>
+ <g class="av-anchor-neck" data-anchor="neck" transform="translate(60 96)">{{ _wear(preferences,'neck') }}</g>{{ gala_neck(costume, 'translate(60 96)') }}
  {% if s>=6 %}<path d="M52 103q8 7 16 0m-13 6q5 4 10 0" fill="none" stroke="#78b5ae" stroke-width="1.5"/>{% endif %}
  <g class="av-food" fill="#96744f"><ellipse cx="94" cy="32" rx="3" ry="5"/><ellipse cx="101" cy="37" rx="3" ry="4"/></g>
 </g>

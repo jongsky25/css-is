@@ -1,3 +1,4 @@
+{% from "_midnight_gala.html" import pot as gala_pot %}
 {% from "_christmas_outfits.html" import head as christmas_head, front as christmas_front %}
 {% from "_avatar_wardrobe.html" import wear as _wear %}
 {# Shared SVG helpers. Species modules load only when their artwork is requested. #}
@@ -24,6 +25,8 @@
 <g class="av-costume-front" transform="translate(60 96) scale({{ scale }}) translate(-60 -96)">
 {% if costume in ['christmas','christmas_elf','christmas_reindeer','christmas_parol','christmas_knit'] %}
   {{ christmas_front(kind, costume) }}
+{% elif plant and costume == 'newyear_gala' %}
+  {{ gala_pot(kind) }}
 {% elif plant and costume == 'newyear' %}
   <g class="av-newyear-pot-band">
     <path d="M41 115Q60 119 79 115L77 125Q60 129 43 125Z" fill="#172d50" stroke="#e2b758" stroke-width="1.4"/>

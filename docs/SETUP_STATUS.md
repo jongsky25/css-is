@@ -2,6 +2,10 @@
 
 The owner asked that the Super Administrator be all-encompassing in Documents and chose "manage and act on every record". Branch `claude/gracious-allen-is2if2`, restarted from main after PR #762. `documents_permissions.py` gives an active Super Administrator account the records, workflow and grant administrator powers on every unit and sight of every record, restricted ones included. It also gets Director-class authority: the Director's Inbox, the first routing instruction, review and approval. Signing still needs a Signatory grant. The Super Administrator is not added to every record's notices or as an explicit reader on merges. Details: [ADMINISTRATOR_POWERS_PLAN.md](ADMINISTRATOR_POWERS_PLAN.md) section 5. Tests: new `tests/test_documents_super_admin.py`. 33 tests that used the Super Administrator as the account without access now use a plain-staff `outsider` fixture; several setup tests now assert the new rule. The Documents, Work and advisory test files pass locally. Next action: the owner reviews the PR; merging deploys.
 
+## New Year Manila Bay appearance — December 11, 2026
+
+The saved design on `feat/newyear-manila-bay` had never reached main. The fix restores its phone and desktop illustrations and motion-aware fireworks to the current Home layout. Midnight Gala has its own outfit selection so published party-hat choices keep working. All 38 focused appearance, seasonal and Gala tests passed. [Phone render](design/seasonal/manila-bay-home-phone.png). Ready for review before production release.
+
 ## New Year companion attire — December 11, 2026
 
 The review branch `fix/new-year-attire` adds the missing New Year outfit to the appearance editor, gallery and matching button. All 23 appearance unit and browser tests passed, including a phone-width check that starts with Christmas reindeer and saves the New Year outfit as a draft. The next step is review before release.

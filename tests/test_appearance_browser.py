@@ -167,6 +167,7 @@ def test_full_scene_controls_same_month_costume_change_and_mobile(seasonal_brows
 
 
 def test_newyear_matching_outfit_on_mobile(seasonal_browser, admin):
+    import re
     context, page = page_for(seasonal_browser, admin, viewport={'width': 390, 'height': 844})
     try:
         page.goto('http://testserver/admin/appearance')
@@ -178,6 +179,11 @@ def test_newyear_matching_outfit_on_mobile(seasonal_browser, admin):
         pw.expect(gallery.locator('.av-newyear-hat').first).to_be_visible()
         pw.expect(gallery.locator('.av-newyear-pot-band').first).to_be_visible()
         editor.locator('[data-match-outfit]').click()
+        preview = page.frame_locator('#appearance-preview')
+        editor.locator('#appearance-preview-button').click()
+        art = preview.locator('.celebration-home .celebration-art')
+        pw.expect(art).to_have_css('background-image', re.compile(r'manila-bay-phone\.webp'))
+        pw.expect(gallery.locator('[data-pick-outfit=newyear_gala]')).to_be_visible()
         pw.expect(editor.locator('[name=outfit]')).to_have_value('newyear')
         editor.get_by_role('button', name='Save draft').click()
         pw.expect(editor.locator('[name=outfit]')).to_have_value('newyear')
