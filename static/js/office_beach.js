@@ -18,6 +18,9 @@
     const view = camera.getBoundingClientRect();
     const left = clamp((view.left - box.left) / box.width);
     const right = clamp((view.right - box.left) / box.width);
+    // Keep the distant show in the visible sky as the beach camera pans or zooms.
+    sea.style.setProperty("--sky-left", (left * 100) + "%");
+    sea.style.setProperty("--sky-width", ((right - left) * 100) + "%");
     const {width, height} = canvas;
     const horizon = Math.round(height * .50);
     const night = elevation < -6;

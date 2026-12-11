@@ -225,3 +225,59 @@
 [data-season="newyear"][data-season-artwork="1"] .map-mode .beach-flight {
   display: none;
 }
+
+.beach-fireworks { display: none; }
+
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :root[data-season="newyear"][data-season-artwork="1"][data-season-effects="1"]:not([data-theme="contrast"]) .map-mode .beach-fireworks {
+    display: block;
+    position: absolute;
+    inset: 0 auto 50% var(--sky-left, 0%);
+    width: var(--sky-width, 100%);
+    z-index: 3;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .beach-fireworks .bay-fireworks {
+    display: block;
+    position: absolute;
+    bottom: -12%;
+    left: 26%;
+    transform: translateX(-50%);
+    width: 45%;
+    height: 114%;
+    color: #ffce80;
+    --burst-delay: -1.2s;
+  }
+  .beach-fireworks .bay-fireworks:nth-child(2) {
+    left: 73%;
+    height: 97%;
+    color: #faa9ce;
+    --burst-delay: -2.4s;
+  }
+  .beach-fireworks .bay-fireworks:nth-child(3) {
+    left: 50%;
+    height: 82%;
+    color: #96ddff;
+    --burst-delay: 0s;
+  }
+  .beach-fireworks :is(.bay-launch, .bay-bloom, .bay-trail) {
+    animation-delay: var(--burst-delay);
+  }
+  /* Open the shell into long spokes, then let the tips drift and fade. */
+  @keyframes beach-shell {
+    0%, 21% { opacity: 0; stroke-dasharray: 1 110; stroke-dashoffset: 0; }
+    25% { opacity: 1; stroke-dasharray: 20 110; stroke-dashoffset: 0; }
+    43% { opacity: 1; stroke-dasharray: 86 110; stroke-dashoffset: -6; }
+    61% { opacity: .9; stroke-dasharray: 50 110; stroke-dashoffset: -48; }
+    82%, 100% { opacity: 0; stroke-dasharray: 3 110; stroke-dashoffset: -98; }
+  }
+  .beach-fireworks .bay-trail {
+    animation-name: beach-shell;
+    stroke-width: 2.6;
+  }
+  .beach-fireworks .bay-ember {
+    stroke-width: 1.8;
+    animation-delay: calc(var(--burst-delay) + .1s);
+  }
+}
