@@ -1,4 +1,5 @@
 """PDF text/vector output from real authorized dashboard snapshots."""
+import pytest
 from io import BytesIO
 from pypdf import PdfReader
 import storage as st
@@ -9,6 +10,8 @@ from tests.test_documents import registry
 from tests.test_document_registry_pagination import seed_many
 from tests.test_supplies import supplies_db,setup_catalog,create, reader as approver_reader
 from tests.test_supplies_stock import opening
+
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
 
 
 def content(payload):

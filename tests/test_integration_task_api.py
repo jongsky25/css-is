@@ -92,7 +92,7 @@ def test_revision_conflict_and_key_reuse_do_not_mutate_or_consume_a_failed_key(a
     assert counts(c) == before
 
 
-@pytest.mark.parametrize('user_index', [0, 3, 4])
+@pytest.mark.parametrize('user_index', [0, 3])  # Account 4, the Super Administrator, may act on every record.
 def test_creator_other_staff_and_technical_admin_cannot_acknowledge(api, user_index):
     c, u, unit, clients, app = api
     item, task, _ = ready(api); before = counts(c)
