@@ -423,7 +423,7 @@ def test_field_water_and_striped_chair(office_server, monkeypatch, admin, newyea
                 field.locator(".of-map").screenshot(path=tmp_path / "watering.png")
             expect(bed).to_have_class(re.compile("watered"))
             expect(page.locator("#of-viewer-status")).to_have_text("Seedlings watered.")
-        expect(bed).not_to_have_class(re.compile("watered"), timeout=7000)
+        expect(field.locator(".watered .field-seedlings")).to_have_count(2)
         field.get_by_role("button", name="Ride the jeep").tap()
         expect(actor).to_have_attribute("data-using", "jeep", timeout=30000)
         box = field.locator(".of-map").bounding_box()

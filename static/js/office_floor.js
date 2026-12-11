@@ -319,7 +319,7 @@
   const contacts = {
     office:{computer:[34.9,55.5],"computer-west":[25.7,55.5],"computer-east":[64.9,55.5],
             "computer-window":[74.3,55.5],coffee:[88.1,80.3],chair:[26,30.2],"chair-window":[20,19.8],sofa:[19,72]},
-    field:{hut:[70.6,18.6],"water-hut":[84.5,26.4],"water-path":[70.5,77.3],computer:[62,76],coffee:[66.4,40],chair:[44,52.8]},
+    field:{hut:[70.6,18.6],"water-hut":[88.1,27.1],"water-path":[73.7,77.9],computer:[62,76],coffee:[66.4,40],chair:[44,52.8]},
     leave:{treehouse:[88,26],kayak:[25,11],mat:[85,64],"umbrella-mat":[18,54],coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
     cafe:{coffee:[47,25],pastry:[69,25],muffin:[72,25],booth:[5.6,35],"booth-inner":[12.2,33],chair:[80,76],sofa:[7.1,55],computer:[37.4,65],"computer-middle":[51.1,65],"computer-right":[64.8,65]},
   };
@@ -846,11 +846,14 @@
     if (item.startsWith("water-")) {
       const bed = field.querySelector(`[data-field-action="${item}"]`);
       clearTimeout(fieldTimers.get(bed));
+      el.classList.add("left");
+      bed.classList.remove("watered");
+      void bed.offsetWidth;
       bed.classList.add("watered");
       el.classList.add("pouring");
       clearTimeout(fieldTimers.get(el));
       fieldTimers.set(el, setTimeout(() => el.classList.remove("pouring"), 1900));
-      fieldTimers.set(bed, setTimeout(() => bed.classList.remove("watered"), 5500));
+      fieldTimers.set(bed, setTimeout(() => bed.classList.remove("watered"), 45000));
       if (el === mate(me)) note("Seedlings watered.");
     } else if (el === mate(me) && (item === "jeep" || item === "hut")) {
       fieldReturn.textContent = item === "jeep" ? "Park and get out" : "Leave the house";

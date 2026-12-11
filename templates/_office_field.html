@@ -27,6 +27,11 @@
         aria-label="Water the seedlings by the {{ name }}" title="Water the seedlings by the {{ name }}">
   <svg viewBox="0 0 40 28" aria-hidden="true" focusable="false">
     <path class="field-damp-soil" d="{{ 'M3 12l12 .3-1 2H2Zm17 .5h14l-1 2H19Zm-10-8h20l-1 3H9Z' if name == 'hut' else 'M9 12l22 1-1.7 2.8-22-1.4Z' }}"/>
+    <g class="field-seedlings" stroke="#42652d" stroke-width=".65">
+      {% for x,y in ([(8,12),(15,11),(25,13),(30,6)] if name == 'hut' else [(12,13),(17,12),(22,13),(27,12)]) %}
+      <path d="M{{ x }} {{ y }}q-4-1-3-4 3 0 3 3 0-4 4-4 0 3-4 5Z" fill="#a1c959"/>
+      {% endfor %}
+    </g>
     <g class="field-bed-drops" fill="none" stroke="#c7faff" stroke-width="1.2" stroke-linecap="round"><path d="m11 2-2 4m9-6-2 4m9-2-2 4m6 0-2 4m-12-4-2 4"/></g>
   </svg>
   <span class="field-water-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 1C7 5 3 7 3 10a5 5 0 0 0 10 0C13 7 9 4 8 1Z" fill="#8bdcde"/><path d="M5 10q0 2 2 2" stroke="#fff" fill="none"/></svg></span>
