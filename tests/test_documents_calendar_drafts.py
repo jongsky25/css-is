@@ -65,17 +65,17 @@ def test_register_draft_links_both_ways(meeting, viewer):
     assert f'href="/calendar/entries/{entry_id}"' in record.text and 'Suggest a calendar follow-up' not in record.text
 
 
-def test_record_hidden_from_a_calendar_viewer_shows_no_details(meeting, viewer, admin):
+def test_record_hidden_from_a_calendar_viewer_shows_no_details(meeting, viewer, outsider):
     c, user, entry_id = meeting
     register_from_calendar(viewer, entry_id)
     doc_id = c.execute('SELECT document_id FROM document_calendar WHERE entry_id=?', (entry_id,)).fetchone()[0]
     c.execute("UPDATE document SET visibility='restricted' WHERE id=?", (doc_id,)); c.commit()
     number = d.raw(c, doc_id)['number']
-    boss = st.get_admin_user(c, 'admin@test.local')
+    boss = st.get_admin_user(c, 'encoder@test.local')
     c.execute("INSERT INTO calendar_entry_person(entry_id, user_id, role) VALUES (?, ?, 'attending')", (entry_id, boss['id'])); c.commit()
     seen = cal.for_entry(c, boss, st.cal_get(c, entry_id))
     assert seen['by_key']['notice_of_meeting'] == {'hidden': True} and seen['others'] == []
-    page = admin.get(f'/calendar/entries/{entry_id}')
+    page = outsider.get(f'/calendar/entries/{entry_id}')
     assert page.status_code == 200
     assert number not in page.text and 'Notice of meeting - Quarterly' not in page.text
     assert 'Someone has registered this draft in Documents.' in page.text and 'calendar_doc=notice_of_meeting' not in page.text

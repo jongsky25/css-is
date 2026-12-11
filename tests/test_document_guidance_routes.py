@@ -37,7 +37,7 @@ def panel(response):
     return re.search(r'<section[^>]+id="document-next".*?</section>',response.text,re.S)[0]
 
 
-def test_detail_action_targets_exist_and_reads_preserve_workflow(detail_record,viewer,admin,monkeypatch):
+def test_detail_action_targets_exist_and_reads_preserve_workflow(detail_record,viewer,admin,monkeypatch,outsider):
     c,user,doc,url=detail_record
     def no_provider(*args,**kwargs):raise AssertionError('A GET called a provider')
     monkeypatch.setattr('documents_workspace.WorkspaceRelay.call',no_provider)
@@ -52,10 +52,11 @@ def test_detail_action_targets_exist_and_reads_preserve_workflow(detail_record,v
     assert all(link in targets.ids for link in Targets(guidance).links)
     assert [tuple(r) for r in c.execute('SELECT * FROM document_event WHERE document_id=?',(doc['id'],))]==before
     assert d.raw(c,doc['id'])['revision']==doc['revision']
-    # An administrator's technical role grants no document access.
+    # Staff without a Documents role or seat get nothing; the Super Administrator sees it.
     c.execute("UPDATE document SET visibility='restricted' WHERE id=?",(doc['id'],));c.commit()
-    assert admin.get(url).status_code==404
-    assert 'Guided response' not in admin.get('/documents').text
+    assert outsider.get(url).status_code==404
+    assert admin.get(url).status_code==200  # The Super Administrator sees every record, restricted ones included.
+    assert 'Guided response' not in outsider.get('/documents').text
 
 
 def test_failed_action_rerenders_fresh_advice_and_escapes_review_feedback(detail_record,viewer):

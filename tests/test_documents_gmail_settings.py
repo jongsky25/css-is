@@ -113,7 +113,7 @@ def test_http_settings_csrf_validation_and_pause(app_mod, admin, viewer, monkeyp
     original = dict(c.execute("SELECT key,value FROM app_setting WHERE key LIKE 'documents.%'"))
     url = '/documents/intake/settings'
     try:
-        assert admin.get(url).status_code == 403  # General admin alone is insufficient.
+        assert admin.get(url).status_code == 200  # The Super Administrator manages Documents settings.
         for role in ('records','workflow_admin'):
             c.execute('INSERT INTO document_role_grant(user_id,role,created_at) VALUES (?,?,?)', (user['id'],role,'gmail-settings-test'))
         c.commit()

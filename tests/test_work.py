@@ -21,7 +21,7 @@ def workspace(tmp_path):
     users = []
     for i in range(5):
         uid = st.create_admin_user(conn, f'work{i}@example.test', 'unused', 'unused',
-                                   'admin' if i == 4 else 'viewer', active=True)
+                                   'viewer', active=True)
         st.mark_onboarded(conn, uid)
         users.append(st.get_admin_user_by_id(conn, uid))
     conn.execute("INSERT INTO document_role_grant(user_id,role,unit_id,created_at) VALUES (?,'records',?,'2026-10-16')",

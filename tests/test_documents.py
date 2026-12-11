@@ -22,7 +22,7 @@ def registry(tmp_path):
     path=str(tmp_path/'documents.db'); c=st.connect(path); st.init_db(c)
     users=[]
     for i in range(5):
-        uid=st.create_admin_user(c,f'person{i}@example.test','hash','salt','admin' if i==4 else 'viewer',active=True)
+        uid=st.create_admin_user(c,f'person{i}@example.test','hash','salt','viewer',active=True)
         users.append(st.get_admin_user_by_id(c,uid))
     unit=st.add_org_unit(c,'Division','division','BLHSD/D1')
     bureau=st.add_org_unit(c,'BLHSD','bureau','BLHSD')

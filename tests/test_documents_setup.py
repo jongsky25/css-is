@@ -182,8 +182,8 @@ def test_http_preview_confirmation_csrf_and_one_time_access(setup_db, app_mod, m
         assert client.post(url, data=confirm).status_code == 409
         assert st.get_setting(conn, 'documents.enabled') == '0'
         assert st.get_setting(conn, 'documents.sending_enabled') == '0'
-        # The operator gets no Documents grant by virtue of being system admin.
-        assert client.get('/documents/rules').status_code == 403
+        # The Super Administrator manages Documents without a grant (owner decision, December 11, 2026).
+        assert client.get('/documents/rules').status_code == 200
         client.cookies.set(auth.COOKIE_NAME, session_token(users[1]))
         assert client.get('/documents/rules').status_code == 200
         assert client.get(url).status_code == 403
@@ -191,8 +191,8 @@ def test_http_preview_confirmation_csrf_and_one_time_access(setup_db, app_mod, m
 
 def test_enable_requires_explicit_global_grant_and_keeps_sending_off(setup_db):
     conn, users, _ = setup_db
-    with pytest.raises(permissions.Denied):
-        d.set_module_enabled(conn, users[0], True, '0', 'Controlled acceptance')
+    with pytest.raises(permissions.Denied):          # only the Super Administrator operates the module switch
+        d.set_module_enabled(conn, users[1], True, '0', 'Controlled acceptance')
     preview = d.preview_admin_setup(conn, users[0], users[0]['username'], 'Owner approved')
     d.bootstrap_admins(conn, users[0], preview)
     d.set_module_enabled(conn, users[0], True, '0', 'Controlled acceptance')
@@ -204,14 +204,14 @@ def test_enable_requires_explicit_global_grant_and_keeps_sending_off(setup_db):
     assert json.loads(row[1])['after'] == {'enabled': '1', 'sending_enabled': '0'}
     with pytest.raises(d.Conflict):
         d.set_module_enabled(conn, users[0], False, '0', 'Stale form')
-    # Revoking document authority blocks enablement, but does not prevent emergency disabling.
+    # Revoked grants do not matter to the Super Administrator, and disabling always works.
     conn.execute("UPDATE document_role_grant SET revoked_at='2026-10-16'");conn.commit()
     st.set_setting(conn, 'documents.sending_enabled', '1')
     d.set_module_enabled(conn, users[0], False, '1', 'Stop acceptance')
     assert not d.enabled(conn)
     assert st.get_setting(conn, 'documents.sending_enabled') == '0'
-    with pytest.raises(permissions.Denied):
-        d.set_module_enabled(conn, users[0], True, '2', 'Attempt after revocation')
+    d.set_module_enabled(conn, users[0], True, '2', 'Super Administrator after revocation')
+    assert d.enabled(conn) and st.get_setting(conn, 'documents.sending_enabled') == '0'
 
 
 def test_module_control_audit_failure_rolls_back_switches(setup_db, monkeypatch):
@@ -231,9 +231,12 @@ def test_module_control_audit_failure_rolls_back_switches(setup_db, monkeypatch)
 def test_scoped_grant_cannot_enable_bureau_wide_module(setup_db):
     conn, users, _ = setup_db
     unit = st.add_org_unit(conn, 'Scoped division', 'division', 'BLHSD/SCOPED')
-    conn.execute("INSERT INTO document_role_grant(user_id,role,unit_id,created_at) VALUES (?,'grant_admin',?,'2026-10-16')", (users[0]['id'], unit));conn.commit()
-    with pytest.raises(permissions.Denied):
-        d.set_module_enabled(conn, users[0], True, '0', 'Scoped authority only')
+    for user in users[:2]:
+        conn.execute("INSERT INTO document_role_grant(user_id,role,unit_id,created_at) VALUES (?,'grant_admin',?,'2026-10-16')", (user['id'], unit))
+    conn.commit()
+    for forged in (users[1], {**users[1], 'role': 'admin'}):   # a grant or a claimed role is not the Super Administrator
+        with pytest.raises(permissions.Denied):
+            d.set_module_enabled(conn, forged, True, '0', 'Scoped authority only')
     assert not d.enabled(conn)
 
 

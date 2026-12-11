@@ -69,3 +69,20 @@ email, so editing it could take over that account through a reset link).
 5. Tests: every route above, per role (Administrator allowed/refused, Super allowed), including
    direct POSTs that bypass the hidden buttons; audit entries unchanged.
 6. Candidate version on a review branch; release only on owner instruction.
+
+## 5. Documents: the Super Administrator manages and acts on everything (December 11, 2026)
+
+The owner chose to make the Super Administrator all-encompassing in Documents, including sight of restricted records.
+In `documents_permissions.py`, an active account whose stored role is Super Administrator (the session's claim is
+never trusted):
+
+1. holds the `records`, `workflow_admin` and `grant_admin` powers on every unit without a grant: rules, role grants,
+   setup and the module switches, Inbox, Gmail and routing settings;
+2. sees every record, restricted ones included, and is a records officer on every record (verify, route, work, release);
+3. has Director-class authority: the Director's Inbox, the first routing instruction, review and approval.
+
+Signing is the exception: it applies the signer's own saved signature, so it still needs a Signatory grant, which the
+Super Administrator can give, including to themselves. Standing access does not add the Super Administrator to every
+record's notices or escalations (`officer(..., include_super=False)`, `director_seat`), nor as an explicit reader when
+records are merged. The Administrator (`system_admin`) level is unchanged. Tests: `tests/test_documents_super_admin.py`;
+tests that used the Super Administrator as the account without access now use the `outsider` fixture (plain staff).

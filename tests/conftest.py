@@ -401,6 +401,14 @@ def manager(app_mod):
     yield c
     c.close()
 @pytest.fixture
+def outsider(app_mod):
+    """Plain staff with no Documents role or seat: the account Documents must refuse. The Super Administrator can no
+    longer play this part, because it manages Documents and sees every record (owner decision, December 11, 2026)."""
+    c = _auth_client(app_mod, "encoder")
+    yield c
+    c.close()
+
+@pytest.fixture
 def admin(app_mod):
     c = _auth_client(app_mod, "admin")
     yield c

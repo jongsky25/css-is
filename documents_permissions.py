@@ -24,9 +24,21 @@ def scope_contains(conn, parent, child):
     return parent in paths and child in paths and (paths[child] == paths[parent] or paths[child].startswith(paths[parent] + '/'))
 
 
+# Owner decision (December 11, 2026): the Super Administrator manages Documents and can act on every record, restricted ones
+# included, as records officer, workflow and grant administrator and Director-class reviewer. Signing stays an explicit
+# Signatory grant, because it applies the signer's own signature. The role is read from the account, never the session.
+SUPER_ROLES = ('records', 'workflow_admin', 'grant_admin')
+
+
+def super_admin(conn, user):
+    found = st.get_admin_user_by_id(conn, user.get('id')) if isinstance(user, dict) else None
+    return bool(found and found.get('active') and auth.is_super_admin(found))
+
+
 def has_role(conn, user, role, unit_id=None):
-    return any(scope_contains(conn, r['unit_id'], unit_id) for r in rows(conn,
-        'SELECT unit_id FROM document_role_grant WHERE user_id=? AND role=? AND revoked_at IS NULL', (user['id'], role)))
+    if role in SUPER_ROLES and super_admin(conn, user):
+        return True
+    return has_role_granted(conn, user, role, unit_id)
 
 
 def seats(conn, user):
@@ -39,6 +51,12 @@ def seats(conn, user):
 
 
 def director(conn, user):
+    """Director-class authority in Documents: the Director or bureau OIC, and the Super Administrator."""
+    return super_admin(conn, user) or director_seat(conn, user)
+
+
+def director_seat(conn, user):
+    """The directory's own answer: the Director or bureau OIC seat, without the Super Administrator's standing powers."""
     return bool(st._org_accounts_at_rank(conn, 3) and user['id'] in st._org_accounts_at_rank(conn, 3)) or any(s['level'] == 'bureau' for s in seats(conn, user))
 
 
@@ -46,6 +64,8 @@ def director_for(conn, user, unit_id):
     """Director-class authority over one unit: the Director overseeing it (or the OIC
     on that Director's office), or the top Director / bureau OIC for bureau and
     Administrative Unit items. With one Director this equals director()."""
+    if super_admin(conn, user):
+        return True
     office = st.overseeing_office_unit(conn, unit_id)
     if office:
         oic = conn.execute('SELECT admin_user_id FROM section_oic WHERE org_unit_id=?', (office,)).fetchone()
@@ -63,11 +83,28 @@ def review_authority(conn, user, doc):
         for seat in seats(conn, user))
 
 
-def officer(conn, user, doc):
-    evaluation=json.loads(doc.get('matches_json') or '{}')
-    concerned={doc['unit_id']} | set(evaluation.get('unit_ids',[]) if isinstance(evaluation,dict) else [])
-    return any(has_role(conn,user,'records',unit) for unit in concerned) or director(conn,user) or any(
-        scope_contains(conn,s['id'],unit) for s in seats(conn,user) for unit in concerned)
+def officer(conn, user, doc, *, include_super=True):
+    """include_super=False when choosing whom to notify: the Super Administrator may act on every record, but is not
+    sent every record's notices unless their own grants or directory seat concern it."""
+    if super_admin(conn, user):
+        if include_super:
+            return True
+        at_top = director_seat(conn, user)
+    else:
+        at_top = director(conn, user)
+    concerned = _concerned(doc)
+    return any(has_role_granted(conn, user, 'records', unit) for unit in concerned) or at_top or any(scope_contains(conn, s['id'], unit) for s in seats(conn, user) for unit in concerned)
+
+
+def has_role_granted(conn, user, role, unit_id=None):
+    """A Documents grant actually held, without the Super Administrator's standing powers."""
+    return any(scope_contains(conn, r['unit_id'], unit_id) for r in rows(conn,
+        'SELECT unit_id FROM document_role_grant WHERE user_id=? AND role=? AND revoked_at IS NULL', (user['id'], role)))
+
+
+def _concerned(doc):
+    evaluation = json.loads(doc.get('matches_json') or '{}')
+    return {doc['unit_id']} | set(evaluation.get('unit_ids', []) if isinstance(evaluation, dict) else [])
 
 
 def can_view(conn, user, doc):
@@ -80,11 +117,11 @@ def can_view(conn, user, doc):
     if doc['canonical_id']:
         target = rows(conn, 'SELECT * FROM document WHERE id=?', (doc['canonical_id'],))
         return bool(target and can_view(conn, user, target[0]))
-    if auth.is_super_admin(user) and conn.execute('SELECT 1 FROM advisory_record WHERE document_id=?', (doc['id'],)).fetchone():
-        return True  # Owner decision (Nov 25, 2026): the Super Administrator can see every advisory to check them.
+    if auth.is_super_admin(user):
+        return True  # Owner decisions (Nov 25 and Dec 11, 2026): the Super Administrator sees every record and advisory.
     explicit = conn.execute('SELECT 1 FROM document_access WHERE document_id=? AND user_id=?', (doc['id'], user['id'])).fetchone()
     if doc['visibility'] == 'restricted':
-        return bool(explicit)  # Even a Director or technical admin needs explicit access.
+        return bool(explicit)  # Even a Director needs explicit access; only the Super Administrator is exempt (above).
     if doc['verification'] == 'verified' and doc['visibility'] == 'bureau':
         return True
     return bool(explicit or doc['creator_id'] == user['id'] or officer(conn, user, doc))
@@ -136,7 +173,8 @@ class RegistryScope:
         self.user = actor(conn, user)
         self.uid = self.user['id']
         current_seats = seats(conn, self.user)
-        self.is_director = (self.uid in st._org_accounts_at_rank(conn, 3)
+        self.is_super = auth.is_super_admin(self.user)
+        self.is_director = (self.is_super or self.uid in st._org_accounts_at_rank(conn, 3)
                             or any(s['level'] == 'bureau' for s in current_seats))
         paths = dict(conn.execute('SELECT id,path FROM org_unit'))
         grants = rows(conn, '''SELECT role,unit_id FROM document_role_grant
@@ -150,7 +188,7 @@ class RegistryScope:
         records = [g['unit_id'] for g in grants if g['role'] == 'records']
         workflow = [g['unit_id'] for g in grants if g['role'] == 'workflow_admin']
         self.officer_all = self.is_director or None in records
-        self.workflow_all = None in workflow
+        self.workflow_all = self.is_super or None in workflow
         self.division_units = [s['id'] for s in current_seats if s['level']=='division']
         signatories = [g['unit_id'] for g in grants if g['role']=='signatory']
         self.signatory_all = None in signatories
@@ -190,7 +228,7 @@ class RegistryScope:
             WHERE access.document_id={alias}.id AND access.user_id=:registry_actor)'''
         advisory = f'''(:registry_super=1 AND EXISTS (SELECT 1 FROM advisory_record super_view
             WHERE super_view.document_id={alias}.id))'''
-        return f'''COALESCE({advisory} OR (CASE WHEN {alias}.visibility='restricted' THEN {explicit}
+        return f'''COALESCE(:registry_super=1 OR {advisory} OR (CASE WHEN {alias}.visibility='restricted' THEN {explicit}
             ELSE ({explicit} OR {alias}.creator_id=:registry_actor
               OR ({alias}.verification='verified' AND {alias}.visibility='bureau')
               OR {self.officer_sql(alias)}) END),0)'''
