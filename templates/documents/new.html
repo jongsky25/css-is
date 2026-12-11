@@ -4,6 +4,7 @@
 {% if enabled %}<form method="post" action="/documents/new" class="doc-card" id="intake-form" data-ux-ignore data-telemetry-ignore><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="intake" value="guided"><input type="hidden" name="submission_id" value="{{ submission_id }}">
 <h3>1. What is it?</h3>
 {% if reply_doc %}<p class="doc-reply-note">Replying to <a href="/documents/{{ reply_doc.id }}">{{ reply_doc.number }} · {{ reply_doc.subject }}</a>. Saving links this draft to it as a reply.</p><input type="hidden" name="reply_to" value="{{ reply_doc.id }}">{% endif %}
+{% if calendar_item %}<p class="doc-reply-note" id="calendar-draft-note">Registering the draft made for the calendar item <a href="/calendar/entries/{{ calendar_item.id }}">{{ calendar_item.title }}</a>. Saving gives it a permanent outgoing number and links this record to the item.</p><input type="hidden" name="calendar_entry" value="{{ calendar_item.id }}">{% endif %}
 <label>Direction<select name="direction">{% for value,label in [('IN','Incoming'),('OUT','Outgoing draft')] %}<option value="{{ value }}" {% if value==values.get('direction','IN') %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
 <p>Enter the details below, or read a source to fill them.</p>
 <details id="intake-source-options" class="doc-card"{% if preview %} open{% endif %}><summary>Read a PDF or link (optional)</summary>
