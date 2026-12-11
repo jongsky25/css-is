@@ -387,8 +387,8 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         browser.close()
 
 
-@pytest.mark.parametrize('newyear', [False, True])
-def test_field_water_and_striped_chair(office_server, monkeypatch, admin, newyear, tmp_path):
+@pytest.mark.parametrize(('newyear', 'phone'), [(False, True), (True, True), (False, False)])
+def test_field_water_and_striped_chair(office_server, monkeypatch, admin, newyear, phone, tmp_path):
     from playwright.sync_api import expect, sync_playwright
     import storage as st
 
@@ -400,7 +400,8 @@ def test_field_water_and_striped_chair(office_server, monkeypatch, admin, newyea
     monkeypatch.setattr(st, "colleague_status_for", lambda *args: {uid: "field"})
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        context = browser.new_context(**pw.devices["Pixel 7"], reduced_motion="reduce")
+        device = pw.devices["Pixel 7"] if phone else {"viewport": {"width": 1280, "height": 900}, "has_touch": True}
+        context = browser.new_context(**device, reduced_motion="reduce" if phone else "no-preference")
         context.add_cookies([cookies[1]])
         context.add_init_script("localStorage.setItem('css_tour_optout','1')")
         page = context.new_page()
@@ -413,16 +414,46 @@ def test_field_water_and_striped_chair(office_server, monkeypatch, admin, newyea
         actor = field.locator(".of-mate.me")
         expect(actor).to_have_attribute("data-state", "here")
         field.get_by_role("button", name="Sit in the striped field chair").tap()
-        expect(actor).to_have_attribute("data-using", "chair")
+        expect(actor).to_have_attribute("data-using", "chair", timeout=30000)
         for bed in field.locator(".field-bed").all():
             bed.tap()
+            expect(actor).to_have_attribute("data-using", bed.get_attribute("data-field-action"), timeout=30000)
+            expect(actor.locator(".field-pour-stream")).to_be_visible()
+            expect(actor).to_have_class(re.compile(r"\bleft\b"))
+            expect(bed.locator(".field-seedlings")).to_have_css("opacity", "1")
+            if bed.get_attribute("data-field-action") == "water-path":
+                field.locator(".of-map").screenshot(path=tmp_path / "watering.png")
             expect(bed).to_have_class(re.compile("watered"))
             expect(page.locator("#of-viewer-status")).to_have_text("Seedlings watered.")
-        expect(actor).to_have_attribute("data-using", "chair")
-        expect(bed).not_to_have_class(re.compile("watered"), timeout=7000)
+        expect(field.locator(".watered .field-seedlings")).to_have_count(2)
+        field.get_by_role("button", name="Ride the jeep").tap()
+        expect(actor).to_have_attribute("data-using", "jeep", timeout=30000)
         box = field.locator(".of-map").bounding_box()
+        page.wait_for_timeout(300)
         page.touchscreen.tap(box["x"] + box["width"] * .51, box["y"] + box["height"] * .66)
-        expect(actor).not_to_have_attribute("data-item", "chair")
+        if not phone:
+            expect(actor.locator(".field-road-dust")).to_be_visible()
+            expect(actor.locator(".field-wheel-spokes").first).to_have_css("animation-name", "field-wheel-turn")
+        page.wait_for_function("el => parseFloat(el.style.getPropertyValue('--y')) > 60", arg=actor.element_handle())
+        expect(actor.locator(".field-road-dust")).to_be_hidden()
+        expect(actor).to_have_attribute("data-using", "jeep", timeout=30000)
+        field.locator(".of-map").screenshot(path=tmp_path / "jeep-ride.png")
+        field.get_by_role("button", name="Park and get out").tap()
+        expect(actor).not_to_have_attribute("data-item", "jeep", timeout=30000)
+        field.get_by_role("button", name="Enter the field house").tap()
+        expect(actor).to_have_attribute("data-using", "hut", timeout=30000)
+        expect(field.locator(".field-interior")).to_be_visible()
+        bench = field.get_by_role("button", name="Sit by the window")
+        bench.tap()
+        expect(field.get_by_role("button", name="Stand up")).to_have_attribute("aria-pressed", "true")
+        expect(actor).to_have_attribute("data-hut-place", "bench")
+        field.locator(".of-map").screenshot(path=tmp_path / "inside-field-house.png")
+        field.get_by_role("button", name="Stand up").tap()
+        expect(bench).to_have_attribute("aria-pressed", "false")
+        expect(actor).to_have_attribute("data-hut-place", "floor")
+        field.get_by_role("button", name="Leave the house").tap()
+        expect(field.locator(".field-interior")).to_be_hidden()
+        page.emulate_media(reduced_motion="reduce")
         assert water.evaluate("el => !el.getAnimations({subtree:true}).length")
         page.emulate_media(reduced_motion="no-preference")
         current = water.locator(".field-current path").first

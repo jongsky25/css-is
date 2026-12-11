@@ -319,7 +319,7 @@
   const contacts = {
     office:{computer:[34.9,55.5],"computer-west":[25.7,55.5],"computer-east":[64.9,55.5],
             "computer-window":[74.3,55.5],coffee:[88.1,80.3],chair:[26,30.2],"chair-window":[20,19.8],sofa:[19,72]},
-    field:{computer:[62,76],coffee:[66.4,40],chair:[44,52.8]},
+    field:{hut:[70.6,18.6],"water-hut":[88.1,27.1],"water-path":[73.7,77.9],computer:[62,76],coffee:[66.4,40],chair:[44,52.8]},
     leave:{treehouse:[88,26],kayak:[25,11],mat:[85,64],"umbrella-mat":[18,54],coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
     cafe:{coffee:[47,25],pastry:[69,25],muffin:[72,25],booth:[5.6,35],"booth-inner":[12.2,33],chair:[80,76],sofa:[7.1,55],computer:[37.4,65],"computer-middle":[51.1,65],"computer-right":[64.8,65]},
   };
@@ -347,9 +347,17 @@
     step(began);
   }
 
+  // Tire contact follows the dirt loop and entrance traced on the 480 × 360 painting.
+  const fieldRoad = new Path2D("M266 60Q305 56 346 76Q356 96 351 115Q407 161 368 199Q379 228 322 245Q271 255 241 300Q187 290 145 267Q126 247 142 228Q143 210 112 197Q73 178 97 145Q111 107 153 99Q190 96 217 79L266 60M241 300L238 360");
+  const roadSurface = document.createElement("canvas").getContext("2d");
+  roadSurface.lineWidth = 24;
+  roadSurface.lineJoin = "round";
+
   function travel(el, goal, arrived, wandering = false, contact = null) {
     const a = actors.get(el);
     el.removeAttribute("data-paddling");
+    el.removeAttribute("data-driving");
+    el.removeAttribute("data-on-dirt");
     const ticket = ++a.journey;
     if (a.frame) cancelAnimationFrame(a.frame);
     const sprite = el.querySelector(".avwrap");
@@ -364,6 +372,8 @@
     if (contact) path.push(contact);
     a.goal = goal;
     function finish() {
+      el.removeAttribute("data-driving");
+      el.removeAttribute("data-on-dirt");
       el.toggleAttribute("data-afloat", el.dataset.item === "kayak");
       a.approach = contact ? goal : null;
       draw(el,contact || goal);
@@ -379,7 +389,8 @@
     if (a.entering || length < .01 || !walks(el) || still() || !onMap(el) || document.hidden) { finish(); return; }
 
     const pace = a.pace * (.94 + Math.random()*.12) * (wandering ? .87 : 1);
-    const speed = gait.speed * pace;
+    const driving = el.dataset.using === "jeep";
+    const speed = gait.speed * pace * (driving ? 2 : 1);
     const ramp = Math.min(.45, length/speed);
     const duration = length/speed + ramp;
     // Coffee is a timed server claim. Leave time to pour and drink after a long route.
@@ -387,7 +398,8 @@
     const strides = Math.max(1,Math.round(duration*pace/gait.step));
     const step = duration/strides;
     sprite.style.setProperty("--of-step", step/playback + "s");
-    sprite.classList.add(gait.name, "of-travelling");
+    el.toggleAttribute("data-driving", driving);
+    if (!driving) sprite.classList.add(gait.name, "of-travelling");
     a.walking = true;
     let index = 1;
     const start = performance.now();
@@ -413,7 +425,9 @@
         a.heading = {x:(q.x-p.x)/span, y:.75*(q.y-p.y)/span};
         if (Math.abs(a.heading.x) > .22) el.classList.toggle("left",a.heading.x < 0);
       }
-      draw(el,{x:p.x+(q.x-p.x)*t, y:p.y+(q.y-p.y)*t});
+      const position = {x:p.x+(q.x-p.x)*t, y:p.y+(q.y-p.y)*t};
+      if (driving) el.toggleAttribute("data-on-dirt", roadSurface.isPointInStroke(fieldRoad, position.x*4.8, position.y*3.6));
+      draw(el,position);
       a.frame = requestAnimationFrame(frame);
     }
     a.frame = requestAnimationFrame(frame);
@@ -635,12 +649,14 @@
     const destination = goal || actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
     const scene = el.closest(".of-scene").dataset.scene;
     const station = item && el.closest(".of-map").querySelector(`.of-item[data-item="${CSS.escape(item)}"]`);
-    const seat = station?.dataset.contactX ? [+station.dataset.contactX,+station.dataset.contactY] : contacts[scene]?.[item];
+    const boarding = item === "jeep" && goal?.x === 56 && goal.y === 21;
+    const seat = boarding ? [55.4, 18.3] : station?.dataset.contactX ? [+station.dataset.contactX,+station.dataset.contactY] : contacts[scene]?.[item];
     travel(el,destination, () => {
       if (item && (el.dataset.item === item || el.dataset.ambient === item)) {
         el.classList.toggle("left", ["bookshelf","pantry-seat-right","chair-east"].includes(item));
         el.dataset.using = item;
         el.dataset.pose = station?.dataset.pose || settingPoses[scene]?.[item] || (item.startsWith("computer") ? "type" : item);
+        if (scene === "field") fieldArrival(el, item);
         if (scene === "field" && item === "chair" && el.dataset.item && el === mate(me)) note("Seated. Tap the path to stand up.");
         if (item === "bbq" && el === mate(me)) note("Enjoying a grilled skewer. Tap Finish meal when you’re ready.");
         if (scene === "cafe" && el === mate(me) && pastryNotes[item]) note(pastryNotes[item]);
@@ -717,6 +733,14 @@
     const actor = actors.get(mate(id));
     if (!actor || mate(id).hasAttribute("data-assigned") || !actor.world.areas[spot]) return;
     const previousItem = mate(id).dataset.using;
+    if (previousItem === "jeep" && point && (item === "jeep" || (!item && point.x === 56 && point.y === 21))) {
+      const el = mate(id);
+      const nearest = actor.world.nearest(point);
+      travel(el, actor.world.clear(nearest, point) ? point : nearest, () => {
+        if (!item) clearItem(id);
+      });
+      return;
+    }
     clearItem(id);
     if (previousItem === "bookshelf" && item?.startsWith("sofa")) mate(id).dataset.carrying = "book";
     if (previousItem === "lunch" && item?.startsWith("pantry-seat")) mate(id).dataset.carrying = "meal";
@@ -746,6 +770,15 @@
     endChat(el);
     clearAmbient(el);
     if (!el.dataset.item) return;
+    if (el === mate(me) && el.dataset.using === "hut") {
+      hutWalk?.cancel();
+      hutWalk = null;
+      el.classList.remove("hut-walking");
+      delete el.dataset.hutPlace;
+      fieldBench.disabled = fieldReturn.disabled = false;
+      fieldBench.textContent = "Sit by the window";
+      fieldBench.setAttribute("aria-pressed", "false");
+    }
     delete el.dataset.item;
     delete el.dataset.using;
     delete el.dataset.pose;
@@ -828,18 +861,77 @@
     }
   });
 
-  for (const bed of room.querySelectorAll(".field-bed")) {
-    let dryTimer;
-    bed.addEventListener("click", event => {
-      event.stopPropagation();
-      clearTimeout(dryTimer);
+  const field = room.querySelector(".of-scene-field");
+  const fieldReturn = field.querySelector(".field-return");
+  const fieldTimers = new WeakMap();
+  const fieldBench = field.querySelector(".field-bench");
+  let hutWalk = null;
+
+  async function walkInHouse(el, place) {
+    const start = getComputedStyle(el);
+    const from = {left:start.left, top:start.top};
+    el.dataset.hutPlace = place;
+    el.classList.toggle("left", place === "bench");
+    if (!still()) {
+      el.classList.add("hut-walking");
+      const end = getComputedStyle(el);
+      const animation = el.animate([from, {left:end.left, top:end.top}], {
+        duration:place === "floor" ? 260 : 900, easing:"ease-in-out"
+      });
+      hutWalk = animation;
+      try { await animation.finished; } catch { return false; }
+      if (hutWalk !== animation) return false;
+      hutWalk = null;
+      el.classList.remove("hut-walking");
+    }
+    return el.dataset.using === "hut";
+  }
+
+  function fieldArrival(el, item) {
+    if (item.startsWith("water-")) {
+      const bed = field.querySelector(`[data-field-action="${item}"]`);
+      clearTimeout(fieldTimers.get(bed));
+      el.classList.add("left");
       bed.classList.remove("watered");
       void bed.offsetWidth;
       bed.classList.add("watered");
-      note("Seedlings watered.");
-      dryTimer = setTimeout(() => bed.classList.remove("watered"), 5500);
-    });
+      el.classList.add("pouring");
+      clearTimeout(fieldTimers.get(el));
+      fieldTimers.set(el, setTimeout(() => el.classList.remove("pouring"), 1900));
+      fieldTimers.set(bed, setTimeout(() => bed.classList.remove("watered"), 45000));
+      if (el === mate(me)) note("Seedlings watered.");
+    } else if (el === mate(me) && (item === "jeep" || item === "hut")) {
+      fieldReturn.textContent = item === "jeep" ? "Park and get out" : "Leave the house";
+      note(item === "jeep" ? "Tap a field path to drive." : "Inside the field house.");
+      if (item === "hut") fieldReturn.focus({preventScroll:true});
+    }
   }
+
+  field.addEventListener("click", async event => {
+    const button = event.target.closest("[data-field-action], .field-return, .field-bench");
+    if (!button) return;
+    event.stopPropagation();
+    const el = mate(me);
+    if (!field.contains(el) || el.hasAttribute("data-assigned")) return;
+    if (el.dataset.using === "hut") {
+      fieldBench.disabled = fieldReturn.disabled = true;
+      const sit = button === fieldBench && el.dataset.hutPlace !== "bench";
+      const place = button === fieldReturn ? "door" : sit ? "bench" : "floor";
+      if (!await walkInHouse(el, place)) return;
+      fieldBench.disabled = fieldReturn.disabled = false;
+      fieldBench.textContent = sit ? "Stand up" : "Sit by the window";
+      fieldBench.setAttribute("aria-pressed", String(sit));
+      if (button === fieldBench) {
+        note(sit ? "Seated by the window." : "Standing by the bench.");
+        fieldBench.focus({preventScroll:true});
+        return;
+      }
+    }
+    const item = button.dataset.fieldAction;
+    const body = item ? {scene:"field", item} : {spot:"site",
+      point:el.dataset.using === "hut" ? {x:71,y:23} : {x:56,y:21}};
+    post("/office/move", body, () => field.contains(el) && !el.hasAttribute("data-assigned"));
+  });
 
   room.addEventListener("click", e => {
     const item = e.target.closest("button.of-item");
@@ -896,7 +988,7 @@
       paddle(el,point);
       return;
     }
-    if (sea) return;
+    if (sea || el.dataset.using === "hut") return;
     const cell = actor.world.nearest(point);
     if (!actor.world.clear(cell,point)) return;
     const spot = Object.keys(actor.world.areas).find(key => actor.world.areas[key].includes(cell)) || actor.area;
@@ -910,7 +1002,7 @@
     map.querySelector(".of-destination")?.remove();
     map.append(marker);
     setTimeout(() => marker.remove(),1100);
-    post("/office/move", {spot, point});
+    post("/office/move", el.dataset.using === "jeep" ? {scene:"field", item:"jeep", point} : {spot, point});
     if (spot === "gym") openWellness();
   });
 

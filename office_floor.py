@@ -222,7 +222,9 @@ ITEMS = {
     "office": {"chair": ("conference", 26, 35), "chair-window": ("conference", 20, 13.5), "computer": ("desks", 35, 60),
                "computer-west": ("desks", 25.7, 60), "computer-east": ("desks", 64.9, 60),
                "computer-window": ("desks", 74.3, 60), "sofa": ("lounge", 22, 66), "coffee": ("pantry", 88, 83.3)},
-    "field": {"chair": ("site", 44, 55), "computer": ("site", 62, 73), "coffee": ("site", 68, 36)},
+    "field": {"jeep": ("site", 56, 21), "hut": ("site", 71, 23),
+              "water-hut": ("site", 79, 28), "water-path": ("site", 66, 79),
+              "chair": ("site", 44, 55), "computer": ("site", 62, 73), "coffee": ("site", 68, 36)},
     "leave": {"bbq": ("beach", 30, 47), "treehouse": ("beach", 77, 43), "kayak": ("beach", 23, 32),
               "mat": ("beach", 76, 62), "umbrella-mat": ("beach", 24, 59),
               "sofa": ("beach", 34, 62), "chair": ("beach", 64, 54), "coffee": ("beach", 49, 78)},
@@ -355,7 +357,11 @@ def move(user_id: int, spot: str, point: dict | None = None, *, scene="office", 
         if item == "coffee" and any(claim[:2] == (scene, "coffee") for claim in _items.values()):
             item = "coffee-line"
             x, y = COFFEE_SPACES[scene][0]
-        point = {"x": x, "y": y}
+        driving = scene == "field" and item == "jeep" and point is not None
+        if driving and (not existing or existing[:2] != (scene, item)):
+            return "spot"
+        if not driving:
+            point = {"x": x, "y": y}
         if any(owner != user_id and claim[:2] == (scene, item) for owner, claim in _items.items()):
             return "line_full" if item == "coffee-line" else "occupied"
     if spot not in SPOTS[scene] or (point is None and spot not in MOVE_SPOTS):
