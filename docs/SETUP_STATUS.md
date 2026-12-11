@@ -1,3 +1,7 @@
+## New Year Home layout — December 11, 2026
+
+Branch `fix/team-newyear-layout` puts the Team and Me companions in the Manila Bay greeting. Phones preserve the image proportions and place the controls beside the companion. The browser regression covers both tabs at 320, 390 and 1024 pixels with a named companion wearing Midnight Gala. All 68 targeted Home, seasonal and appearance tests passed. Next step is review before release. [Team phone screenshot](design/seasonal/newyear-team-phone.png)
+
 ## New Year Manila Bay appearance — December 11, 2026
 
 The saved design on `feat/newyear-manila-bay` had never reached main. The fix restores its phone and desktop illustrations and motion-aware fireworks to the current Home layout. Midnight Gala has its own outfit selection so published party-hat choices keep working. All 38 focused appearance, seasonal and Gala tests passed. [Phone render](design/seasonal/manila-bay-home-phone.png). Ready for review before production release.

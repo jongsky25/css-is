@@ -167,3 +167,42 @@ def test_real_seasonal_layouts_and_accessibility_modes(seasonal_browser, admin, 
             pw.expect(page.locator('.celebration-art')).to_be_hidden()
     finally:
         context.close()
+
+
+def test_newyear_home_tabs_share_compact_companion_scene(seasonal_browser, admin, viewer, app_mod, tmp_path):
+    from tests.conftest import in_the_directory
+    from tests.test_christmas_companions import name_rabbit
+
+    name_rabbit(app_mod, 'viewer@test.local')
+    assert submit(admin, 'publish', theme='newyear', outfit='newyear_gala',
+                  artwork_present='1', artwork='1').status_code == 303
+    context, page = page_for(seasonal_browser, viewer, reduced_motion='reduce')
+    context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+    try:
+        with in_the_directory(app_mod, 'viewer@test.local'):
+            for width in (320, 390, 1024):
+                page.set_viewport_size({'width': width, 'height': 844})
+                for view in ('team', 'me'):
+                    page.goto('http://testserver/?view=' + view)
+                    banner = page.locator('.celebration-home')
+                    pet = banner.locator('.oc-pet-stage')
+                    assert page.locator('.oc-pet-stage').count() == 1
+                    pw.expect(pet.locator('[data-gala-bow="navy"]')).to_be_visible()
+                    pw.expect(pet.locator('.oc-pet-edit')).to_be_visible()
+                    if pet.locator('.av-volume').is_hidden():
+                        pet.locator('.av-sound-btn').click()
+                    pw.expect(pet.locator('.av-volume')).to_be_visible()
+                    assert 'cover' in banner.locator('.celebration-art').evaluate(
+                        '(el) => getComputedStyle(el).backgroundSize')
+                    if width < 650:
+                        avatar = pet.locator('.av-play-btn').bounding_box()
+                        sound = pet.locator('.av-sound-controls').bounding_box()
+                        assert avatar['x'] + avatar['width'] <= sound['x'] + 1
+                        edit = pet.locator('.oc-pet-edit').bounding_box()
+                        assert sound['y'] + sound['height'] <= edit['y'] + 1
+                        assert pet.bounding_box()['height'] < 200
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                    if width == 390:
+                        banner.screenshot(path=str(tmp_path / f'newyear-{view}.png'))
+    finally:
+        context.close()
