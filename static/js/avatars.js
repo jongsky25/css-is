@@ -92,12 +92,93 @@
   function matureRabbit(w) {
     return w.dataset.kind === "rabbit" && w.dataset.stage === "7";
   }
+  function matureCat(w) {
+    return w.dataset.kind === "cat" && w.dataset.stage === "7";
+  }
+
+  // The atlas has 60 gait frames, then 29 seated face/cheek views from left
+  // to right. Each cell has matching crown and collar coordinates in the JSON.
+  function initPaintedCat(w) {
+    var cat = w.querySelector(".cat-mature");
+    if (!cat) return;
+    var viewport = cat.querySelector(".cat-frames");
+    if (!viewport) return;
+    var atlas = viewport.querySelector("image"), rest = cat.querySelector(".cat-rest");
+    var head = cat.querySelector('[data-anchor=head]'), neck = cat.querySelector('[data-anchor=neck]');
+    var back = cat.querySelector('[data-anchor=back]');
+    var mounts, loading, timer, previous = -1, step = 0, look = 0, goal = 0;
+    var until = 0, sequence = false, direction = 1;
+    function draw(frame) {
+      if (previous === frame) return;
+      previous = frame;
+      viewport.style.display = frame ? "block" : "none";
+      rest.style.display = frame ? "none" : "block";
+      if (frame) viewport.setAttribute("viewBox", (frame % 8 * 120) + " " + (Math.floor(frame / 8) * 140) + " 120 140");
+      if (!mounts) return;
+      var p = mounts[frame];
+      head.setAttribute("transform", "translate(" + p[0] + " " + p[1] + ")");
+      neck.setAttribute("transform", "translate(" + p[2] + " " + p[3] + ")");
+      back.setAttribute("transform", "translate(" + p[2] + " " + (p[3]+5) + ")");
+      cat.setAttribute("transform", step && direction < 0 ? "translate(120 0) scale(-1 1)" : "translate(0 0)");
+    }
+    function reset() {
+      clearTimeout(timer); timer = 0;
+      goal = look = step = until = 0; sequence = false;
+      draw(0);
+    }
+    function tick() {
+      timer = 0;
+      if (!motionAllowed(w)) { reset(); return; }
+      var walking = w.classList.contains("av-do-trot");
+      if (goal && !w._avPetting && performance.now() > until) goal = 0;
+      if (goal || Math.abs(look) > .25) {
+        var target = goal * (w._avPetting ? 12 + 2 * Math.sin(performance.now()/185) : 10);
+        look += (target-look) * .38;
+        step = 0; sequence = false;
+        draw(74 + Math.round(look));
+      } else if (walking || sequence || step) {
+        look = 0;
+        step++;
+        if (walking && !sequence && step === 22) step = 10;
+        if (step >= 60) { reset(); return; }
+        draw(step);
+      } else { reset(); return; }
+      timer = setTimeout(tick, goal || look ? 32 : 72);
+    }
+    function start() {
+      if (!motionAllowed(w) || timer) return;
+      if (mounts) { tick(); return; }
+      if (loading) return;
+      loading = true;
+      var painted = new Promise(function (resolve, reject) {
+        atlas.onload = resolve; atlas.onerror = reject; atlas.setAttribute("href", atlas.dataset.src);
+      });
+      Promise.all([painted, fetch("/static/avatars/cat/" + cat.dataset.form + ".json").then(function (r) {
+        if (!r.ok) throw new Error("Cat pose coordinates unavailable");
+        return r.json();
+      })]).then(function (assets) {
+        mounts = assets[1]; tick();
+      }).catch(function () { loading = false; reset(); });
+    }
+    w._catMotion = {
+      reset: reset,
+      face: function (side) { direction = side; },
+      cue: function (side) { goal = side; until = performance.now()+750; start(); },
+      release: function () { goal = 0; },
+      play: function () { goal = look = step = 0; sequence = true; start(); }
+    };
+    var observer = new MutationObserver(function () {
+      if (w.classList.contains("av-do-trot")) start();
+    });
+    observer.observe(w, {attributes:true, attributeFilter:["class"]});
+  }
   function matureDog(w) {
     return w.dataset.kind === "dog" && w.dataset.stage === "7";
   }
   // The mature dog's rig turns its head, shoulders and paws independently.
   // Move its container without interpolating a whole-body mirror through zero.
   function travelFacing(w, direction) {
+    if (w._catMotion) { w._catMotion.face(direction); return ""; }
     if (!matureDog(w)) return " scale(" + direction + ", 1)";
     var facing = direction < 0 ? "left" : "right";
     if (w.dataset.dogFacing !== facing) w.dataset.dogFacing = facing;
@@ -165,13 +246,17 @@
     return (w.dataset.kind === "owl" || w.dataset.kind === "bird") && w.dataset.stage === "7";
   }
   function reactionSide(w, event) {
-    var art = matureSwimmer(w) ? w.querySelector(".fish-mature, .dolphin-rest") : w.querySelector(".rabbit-portrait, .farmdog-face, .owl-face, .bird-face, svg[data-avatar-kind=bat]");
+    var selector = ".rabbit-portrait, .farmdog-face, .owl-face, .bird-face, svg[data-avatar-kind=bat]";
+    if (matureSwimmer(w)) selector = ".fish-mature, .dolphin-rest";
+    if (matureCat(w)) selector = "svg[data-avatar-kind=cat]";
+    var art = w.querySelector(selector);
     if (!art || event.detail === 0 && event.type === "click") return;
     var face = art.getBoundingClientRect();
     var onLeft = event.clientX < face.left + face.width / 2;
     var matrix = matureDolphin(w) ? null : art.getScreenCTM();
     if (matrix && matrix.a < 0) onLeft = !onLeft;
     if (matureDolphin(w)) faceDolphin(w, onLeft ? -1 : 1);
+    if (w._catMotion) w._catMotion.cue(onLeft ? -1 : 1);
     w.dataset.reactionSide = onLeft ? "left" : "right";
   }
   function clearRabbitReaction(w) {
@@ -183,6 +268,7 @@
     w.style.removeProperty("--rabbit-look");
   }
   function stopMotion(w) {
+    if (w._catMotion) w._catMotion.reset();
     if (w._avResetMushroom) w._avResetMushroom();
     if (matureRabbit(w)) {
       clearRabbitReaction(w);
@@ -471,6 +557,7 @@
 
   function startIdle(w) {
     var reps = BEHAVIORS[w.dataset.kind];
+    if (matureCat(w)) reps = [["av-do-stretch", 4600]];
     if (matureBird(w)) {
       reps = [["av-do-slowblink", 1100], ["av-do-hop", 900], ["av-do-flap", 1200], ["av-do-tilt", 1800]];
     }
@@ -485,6 +572,7 @@
         w._avBusy = Date.now() + pick[1] + 80; // head/part gestures own their transforms until recovery
         w._avPartBusyUntil = w._avBusy;
         replayClass(w, pick[0], ALL_DO);
+        if (w._catMotion) w._catMotion.play();
         clearTimeout(w._avDoT);
         w._avDoT = setTimeout(function () { w.classList.remove(pick[0]); }, pick[1] + 80);
         maybeVoice(w);                                 // occasionally vocalize, too
@@ -785,10 +873,10 @@
       for (var i = 0; i < wraps.length; i++) {
         var wr = wraps[i];
         if (!wr.hasAttribute("data-interactive") || !motionAllowed(wr) || wr._avAway || wr._avPetting) continue;
-        var stage = matureDog(wr) ? null : wr.querySelector(".av-tiltstage");
+        var stage = matureDog(wr) || matureCat(wr) ? null : wr.querySelector(".av-tiltstage");
         var spec = WATCH[wr.dataset.kind];
         var partsBusy = wr._avPartBusyUntil && now < wr._avPartBusyUntil;
-        var h = spec && !partsBusy ? wr.querySelector(".av-head") : null;
+        var h = spec && !matureCat(wr) && !partsBusy ? wr.querySelector(".av-head") : null;
         var geometry = geometryFor(wr);
         var sr = stage ? positionedBox(wr, geometry, geometry.box) : null;
         // A pivot moves the dog's head across its torso between geometry snapshots.
@@ -955,7 +1043,7 @@
     var keyboardFlight = matureFlyer(w) && e.detail === 0;
     var keyboardSwim = matureSwimmer(w) && e.detail === 0;
     var keyboardPlod = matureMushroom(w) && e.detail === 0;
-    var reactionDuration = matureBat(w) ? 1050 : 600;
+    var reactionDuration = matureCat(w) && e.detail === 0 ? 4600 : (matureBat(w) ? 1050 : 600);
     priorityAction(w, keyboardPlod ? 6800 : keyboardFlight || keyboardSwim ? 2400 : reactionDuration + 200);
     if (matureRabbit(w)) {
       var now = Date.now();
@@ -968,6 +1056,9 @@
         w.classList.add(playful ? "av-rabbit-binky" : "av-rabbit-listen");
         w._rabbitTimer = setTimeout(function () { clearRabbitReaction(w); }, playful ? 920 : 820);
       }
+    } else if (w._catMotion) {
+      if (e.detail === 0) w._catMotion.play();
+      else reactionSide(w, e);
     } else if (matureMushroom(w)) {
       if (keyboardPlod && motionAllowed(w)) {
         replayClass(w, "av-do-plod", GAITS);
@@ -1128,7 +1219,7 @@
       w.style.transition = "";
       start = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y };
       w.setPointerCapture(e.pointerId);
-      if (matureRabbit(w) || matureDog(w) || matureFlyer(w) || matureSwimmer(w)) reactionSide(w, e);
+      if (matureCat(w) || matureRabbit(w) || matureDog(w) || matureFlyer(w) || matureSwimmer(w)) reactionSide(w, e);
       // held still long enough = petting, not a tap and not a drag
       clearTimeout(w._avPetT);
       w._avPetT = setTimeout(startPet, 450);
@@ -1153,12 +1244,14 @@
       clearInterval(w._avHeartI);
       if (!w._avPetting) return;
       w._avPetting = false;
+      if (w._catMotion) w._catMotion.release();
       w.classList.remove("av-petting");
       w._avPetted = true;                                  // the release is not a tap
       setTimeout(function () { w._avPetted = false; }, 0);
     }
     w.addEventListener("pointermove", function (e) {
       if (!start) return;
+      if (w._avPetting && w._catMotion) { reactionSide(w, e); return; }
       // A held mushroom follows the finger across its cap. Moving before
       // the hold engages keeps the normal drag gesture.
       if (w.hasAttribute("data-mush-hold")) return;
@@ -1319,6 +1412,7 @@
       refreshSleep(w);
       // Picker/growth/teaser copies are illustrations, not additional pets.
       if (!w.hasAttribute("data-interactive")) continue;
+      if (matureCat(w)) initPaintedCat(w);
       if (matureMushroom(w)) initMushroom(w);
       initDrag(w);
       trackGeometry(w);

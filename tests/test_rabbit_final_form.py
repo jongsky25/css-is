@@ -26,7 +26,7 @@ def test_painted_heads_stay_inside_every_turn_cell():
 
 def test_rabbit_thresholds():
     assert [st.avatar_stage_at("rabbit", p) for p in (399, 400, 699, 700, 701)] == [5, 6, 6, 7, 7]
-    assert st.avatar_stage_at("cat", 700) == 6
+    assert st.avatar_stage_at("turtle", 700) == 6
     ladder = st.avatar_growth_ladder("rabbit", {"stage": 6})
     assert ladder[-1] == dict(stage=7, points_at=700, name="Fully grown", current=False, reached=False)
 
@@ -100,7 +100,7 @@ def test_super_admin_can_preview_mature_species_without_points(baseline_server, 
     try:
         st.set_user_avatar(conn, uid, "cat", "Clover")
         stats = st.wellness_stats(conn, uid)
-        assert (stats["points"], stats["level"], stats["stage"]) == (0, 1, 6)
+        assert (stats["points"], stats["level"], stats["stage"]) == (0, 1, 7)
         assert st.avatar_stage_at("rabbit", 0, "system_admin") == 1
     finally:
         conn.close()
@@ -113,7 +113,7 @@ def test_super_admin_can_preview_mature_species_without_points(baseline_server, 
         page = context.new_page()
         page.goto(origin + "/me#companion")
         preview = page.locator("#companion-customizer-preview")
-        expect(preview.locator('[data-avatar-kind="cat"][data-avatar-stage="6"]')).to_have_count(1)
+        expect(preview.locator('[data-avatar-kind="cat"][data-avatar-stage="7"]')).to_have_count(1)
         page.locator('label.avcard').filter(has=page.locator('input[value="bat"]')).click()
         expect(preview.locator('[data-avatar-kind="bat"][data-avatar-stage="7"]')).to_have_count(1)
         page.locator('label.avcard').filter(has=page.locator('input[value="rabbit"]')).click()

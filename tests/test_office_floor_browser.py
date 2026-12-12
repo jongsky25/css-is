@@ -221,9 +221,10 @@ def test_companion_walks_to_greet_a_neighbour(office_server, monkeypatch):
         page.wait_for_function("""el => Math.hypot(parseFloat(el.style.getPropertyValue('--x')) - parseFloat(initialFoot[0]),
             parseFloat(el.style.getPropertyValue('--y')) - parseFloat(initialFoot[1])) > 4""",
                                arg=sender.element_handle(), timeout=18000)
-        paw = sender.locator(".av-foot-l")
-        expect(paw).to_have_css("animation-name", "av-stride")
-        assert sender.locator(".av-foot-r").evaluate("e => parseFloat(getComputedStyle(e).animationDelay)") < 0
+        stride = sender.locator(".cat-mature .cat-stride")
+        expect(stride).to_be_visible()
+        expect(stride).to_have_css("animation-name", "of-cat-stride")
+        expect(sender.locator(".cat-rest")).to_be_hidden()
         # Tap the head: a parol lantern on Ben's lunch spot may sit over his middle.
         receiver.click(position=head(receiver))
         page.locator('#of-card [data-kind="high5"]').click()
