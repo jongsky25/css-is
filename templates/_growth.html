@@ -21,6 +21,9 @@
   .gl-art { width:92px; height:92px; margin:0 auto; border-radius:18px;
             background:var(--surface-2); border:1px solid var(--line);
             display:flex; align-items:center; justify-content:center; position:relative; }
+  .gl-strip:has(.gl-mature-rabbit) { align-items:flex-end; }
+  .gl-mature-rabbit { width:calc(100px * var(--rabbit-mature-scale)); }
+  .gl-mature-rabbit .gl-art { zoom:var(--rabbit-mature-scale); }
   .gl-art svg { width:100%; height:100%; display:block; }
   /* A locked stage is dimmed, not hidden — the point is to see it coming. */
   .gl-step.locked .gl-art { opacity:.32; filter:grayscale(1); }
@@ -54,7 +57,7 @@
   <div class="gl-strip" role="list" tabindex="0"
        aria-label="Growth stages for {{ pet_name or 'your companion' }}">
     {% for s in ladder %}
-    <div class="gl-step {{ 'current' if s.current else ('locked' if not s.reached else '') }}"
+    <div class="gl-step {% if kind == 'rabbit' and s.stage == 7 %}gl-mature-rabbit {% endif %}{{ 'current' if s.current else ('locked' if not s.reached else '') }}"
          role="listitem">
       <div class="gl-art" role="img"
            aria-label="Stage {{ s.stage }}, {{ s.name }} —
