@@ -216,10 +216,10 @@ jobs:
           .venv-webkit/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-test.txt
           .venv-webkit/bin/python -m pip check
           .venv-webkit/bin/python -m playwright install --with-deps webkit
-      - name: Verify Documents and beach journeys in WebKit
+      - name: Verify Documents, beach and bat coat journeys in WebKit
         run: |
           mkdir -p test-results
-          .venv-webkit/bin/python scripts/cloud_workspace.py test tests/browser_documents_webkit.py tests/browser_beach_webkit.py --junitxml=test-results/webkit.xml
+          .venv-webkit/bin/python scripts/cloud_workspace.py test tests/browser_documents_webkit.py tests/browser_beach_webkit.py tests/browser_vesper_webkit.py --junitxml=test-results/webkit.xml
           .venv-webkit/bin/python scripts/check_release.py junit test-results/webkit.xml
       - uses: actions/upload-artifact@v4
         if: always()
