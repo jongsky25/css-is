@@ -1,3 +1,4 @@
-The turtle artwork brief is ready for the next design session.
+The turtle design study includes two painted 700-point forms, Ambervault and Jadestream.
 
-- The brief calls for a same-scale comparison, a walking and shell-tuck reel, and a phone study for two proposed 700-point forms.
+- Compare both forms with the current 400-point turtle at home and wellness sizes.
+- Play the walking turn or hide-and-peek and inspect individual poses in the phone study.
