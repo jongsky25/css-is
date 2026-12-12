@@ -1,0 +1,33 @@
+.farmdog-expression { display:none; }
+.farmdog-far { filter:brightness(.76); }
+.av-asleep .farmdog-blink { display:inline; }
+@media (prefers-reduced-motion:no-preference) {
+  .avwrap[data-kind="dog"][data-stage="7"]:is(.av-do-trot,.av-do-zoom,.av-petting) .avstage { animation:none; }
+  .farmdog-leg { transform-box:fill-box; transform-origin:50% 12%; }
+  .farmdog-tail { transform-box:fill-box; transform-origin:15% 86%; }
+  .farmdog-head { transform-box:view-box; transform-origin:30px 68px; transition:transform .25s ease-out; }
+  :is(.av-do-trot,.av-do-zoom) .farmdog-leg {
+    animation:farmdog-stride var(--of-step,.64s) linear infinite;
+  }
+  :is(.av-do-trot,.av-do-zoom) .farmdog-leg.alternate {
+    animation-delay:calc(var(--of-step,.64s) * -.5);
+  }
+  :is(.av-do-wag,.av-do-trot,.av-do-zoom) .farmdog-tail {
+    animation:farmdog-tail .64s ease-in-out -.12s infinite alternate;
+  }
+  :is(.av-do-trot,.av-do-zoom) .farmdog-head { animation:farmdog-nod .32s ease-in-out -.08s infinite alternate; }
+  .av-do-blink .farmdog-blink { display:inline; animation: farmdog-blink .4s both; }
+  .av-do-ear .farmdog-right, .av-do-ear[data-reaction-side="left"] .farmdog-left { display:inline; }
+  .av-do-ear[data-reaction-side="left"] .farmdog-right { display:none; }
+  .av-do-ear .farmdog-face { visibility:hidden; }
+  .av-petting .farmdog-head { transform:translate(3px,1px) rotate(9deg); }
+  .av-petting[data-reaction-side="left"] .farmdog-head { transform:translate(-3px,1px) rotate(-9deg); }
+}
+@keyframes farmdog-stride {
+  0%,100% { transform:skewX(-9deg); }
+  50% { transform:skewX(9deg); }
+  75% { transform:scaleY(.86); }
+}
+@keyframes farmdog-tail { to { transform:rotate(-12deg); } }
+@keyframes farmdog-nod { to { transform:rotate(2deg); } }
+@keyframes farmdog-blink { 0%,100% { opacity:0; } 35%,65% { opacity:1; } }

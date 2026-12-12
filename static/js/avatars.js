@@ -41,14 +41,17 @@
   function matureRabbit(w) {
     return w.dataset.kind === "rabbit" && w.dataset.stage === "7";
   }
-  function rabbitSide(w, event) {
-    var art = w.querySelector(".rabbit-face");
+  function matureDog(w) {
+    return w.dataset.kind === "dog" && w.dataset.stage === "7";
+  }
+  function reactionSide(w, event) {
+    var art = w.querySelector(".rabbit-face, .farmdog-face");
     if (!art || event.detail === 0 && event.type === "click") return;
     var face = art.getBoundingClientRect();
     var onLeft = event.clientX < face.left + face.width / 2;
     var matrix = art.getScreenCTM();
     if (matrix && matrix.a < 0) onLeft = !onLeft;
-    w.dataset.rabbitSide = onLeft ? "left" : "right";
+    w.dataset.reactionSide = onLeft ? "left" : "right";
   }
   function clearRabbitReaction(w) {
     clearTimeout(w._rabbitTimer);
@@ -755,12 +758,13 @@
       var playful = now - (w._rabbitLastTap || 0) <= 400;
       w._rabbitLastTap = playful ? 0 : now;
       clearRabbitReaction(w);
-      rabbitSide(w, e);
+      reactionSide(w, e);
       if (!still()) {
         w.classList.add(playful ? "av-rabbit-binky" : "av-rabbit-listen");
         w._rabbitTimer = setTimeout(function () { clearRabbitReaction(w); }, playful ? 920 : 820);
       }
-    } else if (matureBat(w)) {
+    } else if (matureBat(w) || matureDog(w)) {
+      if (matureDog(w)) reactionSide(w, e);
       if (motionAllowed(w)) {
         replayClass(w, "av-do-ear", ALL_DO);
         w._avDoT = setTimeout(function () { w.classList.remove("av-do-ear"); }, 600);
@@ -907,7 +911,7 @@
       w.style.transition = "";
       start = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y };
       w.setPointerCapture(e.pointerId);
-      if (matureRabbit(w)) rabbitSide(w, e);
+      if (matureRabbit(w) || matureDog(w)) reactionSide(w, e);
       // held still long enough = petting, not a tap and not a drag
       clearTimeout(w._avPetT);
       w._avPetT = setTimeout(startPet, 450);
