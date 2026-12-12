@@ -6319,7 +6319,7 @@ def _render_me(request, msg="", err="", form=None):
         "preview_stages": {key: st.avatar_stage_at(key, (wstats or {}).get("points", 0),
                                                   request.state.user["role"]) for key in st.AVATAR_KEYS},
         "companion_coats": wardrobe.COATS, "wardrobe_modes": wardrobe.MODES, "wardrobe_catalog": wardrobe.CATALOG,
-        "ladder": st.avatar_growth_ladder(kind, wstats),
+        "ladder": st.avatar_growth_ladder(kind, wstats, preferences.get("coat")),
         "growth_how": st.avatar_growth_actions(kind),
         "msg": msg, "err": err, **_birthday_ctx(profile, form), "my_cards": _my_card_count(profile, request),
         "feed": _feed_ctx(request, profile), "feed_scopes": st.FEED_SCOPES,
@@ -6408,6 +6408,8 @@ async def me_submit(request: Request):
         if 'avatar_appearance_mode' in p:
             try:
                 preferences = wardrobe.from_form(kind, p, (profile or {}).get('avatar_kind'))
+                if kind == 'dog' and 'coat' in preferences and st.wellness_stats(conn, uid, kind)['stage'] < 7:
+                    raise ValueError('Dog forms unlock at 700 wellness points.')
             except ValueError as error:
                 return _render_me(request, err=str(error), form=p)
         if photo:
@@ -16839,9 +16841,7 @@ def wellness_hub(request: Request, cheer: str = "", badges: str = "", err: str =
     finally:
         conn.close()
     # The mascot IS the adopted companion (STAFF_ONBOARDING_AVATAR_PLAN.md §D2):
-    # its species picks the art, and the derived wellness stage its growth. The
-    # stage NAME follows the species' family (plants "Seed…Flourishing", animals
-    # their own), overriding wellness_stats' plant-only default.
+    # its species picks the art, and the derived wellness stage its growth.
     avatar_kind = (profile or {}).get("avatar_kind") or st.AVATAR_DEFAULT
     avatar_name = (profile or {}).get("avatar_name") or ""
     avatar_mood = (profile or {}).get("avatar_mood") or "droopy"
@@ -16850,7 +16850,6 @@ def wellness_hub(request: Request, cheer: str = "", badges: str = "", err: str =
     avatar_person = ((profile or {}).get("person_name") or "").split(" ")[0]
     avatar_care_streak = (profile or {}).get("avatar_care_streak") or 0
     avatar_last_care = (profile or {}).get("avatar_last_care_at") or ""
-    stats = dict(stats, stage_name=st.avatar_stage_name(avatar_kind, stats["stage"]))
     return templates.TemplateResponse(request, "wellness_hub.html", {
         "nav_active": "wellness", "show_scope": False,
         "stats": stats, "week_start": week, "used": used,

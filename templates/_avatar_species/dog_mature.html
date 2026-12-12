@@ -8,10 +8,25 @@
 {%- endmacro %}
 
 {% macro mature(month, costume, preferences) %}
+{% set spaniel = preferences and preferences.get('coat') == 'spaniel' %}
+{% set path = 'spaniel/' if spaniel else '' %}
+{% set hx, hy, hw, hh = (6,20,68,61) if spaniel else (5,18,47,60) %}
+{% set crown = 39 if spaniel else 27 %}
+{% set neck_x = 41 if spaniel else 28 %}
 {{ shadow(37) }}
 {# Ground travel expects right-facing artwork. Each diagonal pair shares a phase. #}
-<g class="farmdog av-v2" transform="translate(120 0) scale(-1 1)">
+<g class="farmdog av-v2" data-form="{{ 'spaniel' if spaniel else 'farmdog' }}" transform="translate(120 0) scale(-1 1)">
   <g transform="translate(57 74)">{{ wear(preferences,'back') }}</g>
+  {% if spaniel %}
+  {{ part('spaniel/tail','farmdog-tail',80,55,36,39) }}
+  <g class="farmdog-far">
+    {{ part('spaniel/leg','farmdog-leg alternate',44,86,13,38) }}
+    {{ part('spaniel/leg','farmdog-leg',85,86,15,38) }}
+  </g>
+  {{ part('spaniel/leg','farmdog-leg alternate',73,86,15,40) }}
+  {{ part('spaniel/leg','farmdog-leg',32,86,13,40) }}
+  {{ part('spaniel/body','farmdog-body',28,54,67,48) }}
+  {% else %}
   {{ part('tail','farmdog-tail',83,37,32,43) }}
   <g class="farmdog-far">
     {{ part('fore','farmdog-leg alternate',22,76,14,47) }}
@@ -20,16 +35,17 @@
   {{ part('body','farmdog-body',17,46,78,48) }}
   {{ part('hind','farmdog-leg alternate',76,63,23,63) }}
   {{ part('fore','farmdog-leg',32,72,16,54) }}
-  <g transform="translate(-25 -21)">{{ costume_front('dog',6,costume,scaled=true) }}</g>
+  {% endif %}
+  <g transform="translate({{ neck_x - 53 }} -21)">{{ costume_front('dog',6,costume,scaled=true) }}</g>
   <g class="farmdog-head av-head">
-    {{ part('head','farmdog-face',5,18,47,60) }}
-    {{ part('left','farmdog-expression farmdog-left',5,18,47,60) }}
-    {{ part('right','farmdog-expression farmdog-right',5,18,47,60) }}
-    {{ part('blink','farmdog-expression farmdog-blink',5,18,47,60) }}
-    <g class="av-anchor-neck" data-anchor="neck" transform="translate(28 69)">{{ wear(preferences,'neck') }}</g>
-    {{ neck(costume,'translate(28 69)') }}
-    <g class="av-anchor-head" data-anchor="head" transform="translate(27 21)">{{ wear(preferences,'head') }}</g>
-    {{ accessory(month,27,21,0.85,costume) }}
+    {{ part(path ~ 'head','farmdog-face',hx,hy,hw,hh) }}
+    {{ part(path ~ 'left','farmdog-expression farmdog-left',hx,hy,hw,hh) }}
+    {{ part(path ~ 'right','farmdog-expression farmdog-right',hx,hy,hw,hh) }}
+    {{ part(path ~ 'blink','farmdog-expression farmdog-blink',hx,hy,hw,hh) }}
+    <g class="av-anchor-neck" data-anchor="neck" transform="translate({{ neck_x }} 69)">{{ wear(preferences,'neck') }}</g>
+    {{ neck(costume,'translate(' ~ neck_x ~ ' 69)') }}
+    <g class="av-anchor-head" data-anchor="head" transform="translate({{ crown }} {{ hy+3 }})">{{ wear(preferences,'head') }}</g>
+    {{ accessory(month,crown,hy+3,0.85,costume) }}
   </g>
   <g class="av-food" fill="#f4ecda"><path d="M88 32h14v5H88Z"/><circle cx="88" cy="32" r="3"/><circle cx="88" cy="37" r="3"/><circle cx="102" cy="32" r="3"/><circle cx="102" cy="37" r="3"/></g>
 </g>
