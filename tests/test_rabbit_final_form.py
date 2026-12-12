@@ -1,10 +1,27 @@
 """The seventh rabbit stage is derived from points and uses the owner's coat."""
 import re
 from datetime import date, timedelta
+from pathlib import Path
+
+from PIL import Image
 
 import storage as st
 from playwright.sync_api import expect, sync_playwright
 from tests.avatar_integration_support import baseline_server
+
+
+def test_painted_heads_stay_inside_every_turn_cell():
+    art = Path(__file__).resolve().parents[1] / "static/avatars/rabbit"
+    for coat in ("cream", "chestnut"):
+        with Image.open(art / f"{coat}-turn-head.webp") as atlas:
+            assert atlas.size == (25 * 192, 130)
+            for index in range(25):
+                cell = atlas.crop((index * 192, 0, (index + 1) * 192, 130))
+                # Stray paint from an adjacent pose shows up as a sharp vertical line.
+                visible = cell.getchannel("A").point(lambda alpha: 255 if alpha > 32 else 0)
+                left, top, right, bottom = visible.getbbox()
+                assert 0 < left < right < cell.width
+                assert 0 < top < bottom < cell.height
 
 
 def test_rabbit_thresholds():
