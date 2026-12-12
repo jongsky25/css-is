@@ -44,11 +44,11 @@
   function matureDog(w) {
     return w.dataset.kind === "dog" && w.dataset.stage === "7";
   }
-  function matureOwl(w) {
-    return w.dataset.kind === "owl" && w.dataset.stage === "7";
+  function matureFlyer(w) {
+    return (w.dataset.kind === "owl" || w.dataset.kind === "bird") && w.dataset.stage === "7";
   }
   function reactionSide(w, event) {
-    var art = w.querySelector(".rabbit-face, .farmdog-face, .owl-face");
+    var art = w.querySelector(".rabbit-face, .farmdog-face, .owl-face, .bird-face");
     if (!art || event.detail === 0 && event.type === "click") return;
     var face = art.getBoundingClientRect();
     var onLeft = event.clientX < face.left + face.width / 2;
@@ -338,6 +338,9 @@
 
   function startIdle(w) {
     var reps = BEHAVIORS[w.dataset.kind];
+    if (w.dataset.kind === "bird" && w.dataset.stage === "7") {
+      reps = [["av-do-slowblink", 1100], ["av-do-hop", 900], ["av-do-flap", 1200], ["av-do-tilt", 1800]];
+    }
     if (!reps || !reps.length) return;
     (function tick() {
       w._avIdleT = setTimeout(function () {
@@ -755,8 +758,8 @@
     if (!w || w._avDragMoved || w._avPetted || w._avAway) return;   // drags/pets aren't taps; nobody's home while exploring
     wake(w);                                           // a tap stirs a sleeper
     play("tap", w.dataset.kind);
-    var owlFlight = matureOwl(w) && e.detail === 0;
-    priorityAction(w, owlFlight ? 2400 : 800);
+    var keyboardFlight = matureFlyer(w) && e.detail === 0;
+    priorityAction(w, keyboardFlight ? 2400 : 800);
     if (matureRabbit(w)) {
       var now = Date.now();
       var playful = now - (w._rabbitLastTap || 0) <= 400;
@@ -767,13 +770,13 @@
         w.classList.add(playful ? "av-rabbit-binky" : "av-rabbit-listen");
         w._rabbitTimer = setTimeout(function () { clearRabbitReaction(w); }, playful ? 920 : 820);
       }
-    } else if (owlFlight) {
+    } else if (keyboardFlight) {
       if (motionAllowed(w)) {
         replayClass(w, "av-do-fly", GAITS);
         w._avGaitT = setTimeout(function () { w.classList.remove("av-do-fly"); }, 2400);
       }
-    } else if (matureBat(w) || matureDog(w) || matureOwl(w)) {
-      if (matureDog(w) || matureOwl(w)) reactionSide(w, e);
+    } else if (matureBat(w) || matureDog(w) || matureFlyer(w)) {
+      if (matureDog(w) || matureFlyer(w)) reactionSide(w, e);
       if (motionAllowed(w)) {
         replayClass(w, "av-do-ear", ALL_DO);
         w._avDoT = setTimeout(function () { w.classList.remove("av-do-ear"); }, 600);
@@ -920,7 +923,7 @@
       w.style.transition = "";
       start = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y };
       w.setPointerCapture(e.pointerId);
-      if (matureRabbit(w) || matureDog(w) || matureOwl(w)) reactionSide(w, e);
+      if (matureRabbit(w) || matureDog(w) || matureFlyer(w)) reactionSide(w, e);
       // held still long enough = petting, not a tap and not a drag
       clearTimeout(w._avPetT);
       w._avPetT = setTimeout(startPet, 450);
