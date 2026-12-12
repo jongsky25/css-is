@@ -35,6 +35,59 @@
   function motionAllowed(w) {
     return w.isConnected && !still() && !document.hidden && !w._avOffscreen && !asleep(w);
   }
+  function matureSucculent(w) {
+    return w.dataset.kind === "succulent" && w.dataset.stage === "7";
+  }
+
+  function walkSucculent(w) {
+    wake(w);
+    if (!motionAllowed(w)) return;
+    priorityAction(w, 3000);
+    replayClass(w, "succulent-walking");
+    w.classList.add("av-do-plod");
+    w._avGaitT = setTimeout(function () {
+      w.classList.remove("succulent-walking", "av-do-plod");
+    }, 3000);
+  }
+
+  function initSucculent(w) {
+    var button = w.querySelector(".av-play-btn");
+    var pointer = null;
+    var holdTimer, releaseTimer;
+    function release(immediate) {
+      clearTimeout(holdTimer);
+      clearTimeout(releaseTimer);
+      pointer = null;
+      w.classList.remove("succulent-held");
+      if (immediate) w.classList.remove("succulent-pressed");
+      else releaseTimer = setTimeout(function () { w.classList.remove("succulent-pressed"); }, 110);
+    }
+    w._avReleaseSucculent = function () { release(true); };
+    button.addEventListener("pointerdown", function (e) {
+      if (pointer !== null || e.button !== 0) return;
+      wake(w);
+      if (!motionAllowed(w)) return;
+      release(true);
+      pointer = e.pointerId;
+      priorityAction(w, 800);
+      reactionSide(w, e);
+      w.classList.add("succulent-pressed");
+      if (!w.hasAttribute("data-drag")) button.setPointerCapture(pointer);
+      holdTimer = setTimeout(function () { w.classList.add("succulent-held"); }, 400);
+    });
+    w.addEventListener("pointermove", function (e) {
+      if (e.pointerId !== pointer) return;
+      if (w._avDragMoved) release(true);
+      else reactionSide(w, e);
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (type) {
+      w.addEventListener(type, function (e) {
+        if (pointer === e.pointerId) release(type !== "pointerup");
+      });
+    });
+    var walk = w.querySelector(".succulent-walk-btn");
+    if (walk) walk.addEventListener("click", function () { walkSucculent(w); });
+  }
   function matureBat(w) {
     return w.dataset.kind === "bat" && w.dataset.stage === "7";
   }
@@ -114,7 +167,7 @@
     return (w.dataset.kind === "owl" || w.dataset.kind === "bird") && w.dataset.stage === "7";
   }
   function reactionSide(w, event) {
-    var art = matureSwimmer(w) ? w.querySelector(".fish-mature, .dolphin-rest") : w.querySelector(".rabbit-portrait, .farmdog-face, .owl-face, .bird-face, svg[data-avatar-kind=bat]");
+    var art = matureSwimmer(w) ? w.querySelector(".fish-mature, .dolphin-rest") : w.querySelector(".rabbit-portrait, .farmdog-face, .owl-face, .bird-face, .succulent-portrait, svg[data-avatar-kind=bat]");
     if (!art || event.detail === 0 && event.type === "click") return;
     var face = art.getBoundingClientRect();
     var onLeft = event.clientX < face.left + face.width / 2;
@@ -128,6 +181,8 @@
     w.classList.remove("av-rabbit-listen", "av-rabbit-binky");
   }
   function stopMotion(w) {
+    if (w._avReleaseSucculent) w._avReleaseSucculent();
+    w.classList.remove("succulent-walking");
     if (matureRabbit(w)) {
       clearRabbitReaction(w);
       delete w.dataset.rabbitLook;
@@ -180,6 +235,7 @@
     });
   }
   function priorityAction(w, duration) {
+    w.classList.remove("succulent-walking");
     w._avBusy = Date.now() + duration;
     w._avPartBusyUntil = w._avBusy;
     clearTimeout(w._avRoamT); clearTimeout(w._avChainT); clearTimeout(w._avGaitT); clearTimeout(w._avDoT);
@@ -415,6 +471,7 @@
 
   function startIdle(w) {
     var reps = BEHAVIORS[w.dataset.kind];
+    if (matureSucculent(w)) reps = [["av-do-plump", 2800], ["av-do-slowblink", 250]];
     if (matureBird(w)) {
       reps = [["av-do-slowblink", 1100], ["av-do-hop", 900], ["av-do-flap", 1200], ["av-do-tilt", 1800]];
     }
@@ -881,7 +938,7 @@
 
   /* ---- tap: happy bounce + sparkle + a personal word -------------------- */
   document.addEventListener("click", function (e) {
-    if (e.target.closest(".av-care-btn") || e.target.closest(".av-sound-controls") ||
+    if (e.target.closest(".av-care-btn, .succulent-walk-btn") || e.target.closest(".av-sound-controls") ||
         e.target.closest(".av-explore-btn")) return;
     var w = e.target.closest(".avwrap[data-interactive]");
     // The space AROUND the companion — its name, stage line, the gaps beside
@@ -910,6 +967,8 @@
         w.classList.add(playful ? "av-rabbit-binky" : "av-rabbit-listen");
         w._rabbitTimer = setTimeout(function () { clearRabbitReaction(w); }, playful ? 920 : 820);
       }
+    } else if (matureSucculent(w)) {
+      if (e.detail === 0) walkSucculent(w);
     } else if (keyboardFlight || keyboardSwim) {
       var gait = keyboardSwim ? "av-do-swim" : "av-do-fly";
       if (motionAllowed(w)) {
@@ -1051,7 +1110,7 @@
 
     var start = null;
     w.addEventListener("pointerdown", function (e) {
-      if (e.target.closest(".av-care-btn") || e.target.closest(".av-sound-controls") ||
+      if (e.target.closest(".av-care-btn, .succulent-walk-btn") || e.target.closest(".av-sound-controls") ||
           e.target.closest(".av-explore-btn") || w._avAway) return;
       if (w._avGX) {
         // walk the art back under the hand: the drag clamp works on the wrap
@@ -1094,6 +1153,8 @@
     }
     w.addEventListener("pointermove", function (e) {
       if (!start) return;
+      // A held succulent follows the finger across its face. An immediate swipe still drags.
+      if (w.classList.contains("succulent-held")) return;
       var dx = e.clientX - start.px, dy = e.clientY - start.py;
       if (!w._avDragMoved && Math.abs(dx) + Math.abs(dy) <= 4) return;
       var bounds = playBounds();              // read before gesture/class writes
@@ -1251,6 +1312,7 @@
       // Picker/growth/teaser copies are illustrations, not additional pets.
       if (!w.hasAttribute("data-interactive")) continue;
       initDrag(w);
+      if (matureSucculent(w)) initSucculent(w);
       trackGeometry(w);
       initExplore(w);
       registerMotion(w);
