@@ -1,111 +1,186 @@
-"""Bake both coats' frontal layers and 25 registered headings from rabbit_profile.svg.
+"""Bake the mature rabbit's painted rig. Run offline with NumPy, SciPy and Pillow.
 
-Run offline with Pillow, PyGObject and the GdkPixbuf SVG loader. The browser
-only clips the resulting WebPs. All poses use the original 236 x 352 canvas.
+The source sheets contain two coats. The portrait columns show front, quarter
+and profile. All runtime layers register to the same 236 x 352 design canvas.
 """
-import math
-import re
 from pathlib import Path
-from xml.etree import ElementTree as ET
 
-import gi
-from PIL import Image, ImageChops, ImageFilter
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
+from scipy.ndimage import distance_transform_edt, map_coordinates
+from scipy.spatial import Delaunay
 
-gi.require_version("GdkPixbuf", "2.0")
-from gi.repository import GdkPixbuf
-
+SOURCE = Path(__file__).with_name("rabbit_paint")
 ART = Path(__file__).resolve().parents[2] / "static/avatars/rabbit"
-MASTER = Path(__file__).with_name("rabbit_profile.svg")
-CROP = (16, 110, 208, 240)
+CELL = (192, 130)
+CROP = (16, 110)
 HALF = 12
-COLORS = {
-    "cream": ("#fff5df", "#f6dbb7", "#d8af85", "#fae6c9", "#e6c8a6", "#bd8b64", "#b18d6f"),
-    "chestnut": ("#b67b55", "#9f6541", "#78462b", "#fff5e6", "#f4e4d3", "#532f1d", "#74513b"),
-}
-NUMBER = re.compile(r"-?\d*\.?\d+")
+# Sheet coordinates for the nose, the near eye and the far eye in each drawing.
+# The last far-eye landmark collapses at the far edge of the profile.
+NOSES = [(273, 303, 35, 20), (401, 302, 28, 21), (466, 299, 17, 18)]
+NEAR = [(166, 228, 66, 50), (240, 227, 73, 51), (339, 228, 55, 50)]
+FAR = [(364, 227, 63, 51), (417, 222, 28, 46), (423, 228, 1, 6)]
+# Crown, temples, cheeks, chin, lip and muzzle corners.
+CONTOURS = [
+    [(263,47),(125,91),(401,95),(56,193),(465,195),(34,310),(492,312),
+     (100,414),(426,410),(267,470),(272,347),(209,364),(337,364)],
+    [(256,45),(113,93),(370,92),(58,198),(432,190),(34,313),(473,311),
+     (98,410),(426,411),(266,464),(404,345),(335,365),(442,351)],
+    [(247,50),(112,90),(347,94),(49,199),(402,188),(32,311),(473,313),
+     (97,411),(418,402),(258,463),(463,341),(405,359),(470,338)],
+]
 
 
-def pose(source, fraction, part, coat):
-    root = ET.fromstring(source)
-    # The nose advances quickly while the nearer eye rounds the cheek. The
-    # bridge hides the far eye before the rabbit reaches full profile.
-    turn = math.sin(fraction * math.pi / 2)
-    near_x = 77 + 52 * fraction
-    far_x = 139 + 36 * turn
-    for el in root.iter():
-        name = el.get("id")
-        if "data-front" in el.attrib:
-            front = iter(float(x) for x in NUMBER.findall(el.get("data-front")))
-            travel = turn if el.get("data-travel") == "muzzle" else fraction
-
-            def coordinate(match):
-                start = next(front)
-                return f"{start + travel * (float(match[0]) - start):.3f}"
-            el.set("d", NUMBER.sub(coordinate, el.get("d")))
-        if name in ("near-eye", "far-eye"):
-            if name == "near-eye":
-                x, y = near_x, 174 - 6 * fraction
-                scale = 1
-            else:
-                x, y = far_x, 174 - 9 * fraction
-                scale = -max(0, math.cos(min(1, fraction / .78) * math.pi / 2))
-            el.set("transform", f"translate({x} {y}) scale({scale} {1.12 - .12 * turn}) translate(-129 -168)")
-        if name in ("far-whisker", "far-mouth", "tooth"):
-            el.set("opacity", str(1 - turn))
-        if name == "fur-strokes":
-            el.set("opacity", str(.32 * turn))
-        hidden = (
-            (name == "blaze" and coat == "cream")
-            or (name == "nose" and part != "nose")
-            or (name == "skull" and part in ("nose", "detail"))
-            or (name == "features" and part in ("back", "nose"))
-            or el.get("class") == ("open" if part == "lids" else "shut")
-        )
-        if hidden:
-            el.set("display", "none")
-    loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
-    loader.set_size(472, 704)
-    loader.write(ET.tostring(root))
-    loader.close()
-    bitmap = loader.get_pixbuf()
-    return Image.frombytes("RGBA", (472, 704), bitmap.get_pixels()).resize((236, 352), Image.Resampling.LANCZOS)
+def save(image, filename):
+    image.save(ART / filename, quality=90, method=6)
 
 
-def bake(coat):
-    source = MASTER.read_text()
-    for token, value in zip(("FUR_LIGHT", "FUR_MID", "FUR_SHADE", "CHEEK", "CHEEK_SHADE", "INK", "WHISKER"), COLORS[coat]):
-        source = re.sub(rf"\b{token}\b", value, source)
-    width, height = CROP[2] - CROP[0], CROP[3] - CROP[1]
-    parts = ("head", "back", "nose", "lids")
-    sheets = {part: Image.new("RGBA", (width * (2 * HALF + 1), height)) for part in parts}
-    for step in range(HALF + 1):
-        fraction = step / HALF
-        detail = pose(source, fraction, "detail", coat)
-        back = pose(source, fraction, "back", coat)
-        opened = Image.alpha_composite(back, detail)
-        closed = pose(source, fraction, "lids", coat)
-        # Only the eye patches need to cover the face during a blink.
-        difference = ImageChops.difference(opened.convert("RGB"), closed.convert("RGB"))
-        mask = difference.convert("L").point(lambda value: 255 if value > 3 else 0)
-        lids = Image.new("RGBA", opened.size)
-        lids.paste(closed, mask=mask.filter(ImageFilter.MaxFilter(3)))
-        layers = dict(head=detail, back=back, nose=pose(source, fraction, "nose", coat), lids=lids)
-        for part, image in layers.items():
-            sheet = sheets[part]
-            sheet.paste(image.crop(CROP), (width * (HALF + step), 0))
+def ellipse_mask(oval, padding=0, blur=0):
+    x, y, rx, ry = oval
+    mask = Image.new("L", (512, 512))
+    ImageDraw.Draw(mask).ellipse((x-rx-padding, y-ry-padding, x+rx+padding, y+ry+padding), fill=255)
+    return mask.filter(ImageFilter.GaussianBlur(blur)) if blur else mask
+
+
+def patch(image, mask):
+    result = image.copy()
+    result.putalpha(ImageChops.multiply(image.getchannel("A"), mask))
+    return result
+
+
+def key_layers(opened, closed, key):
+    nose = NOSES[key]
+    x, y, rx, ry = nose
+    nose_mask = ellipse_mask(nose, 3, 1)
+    # The sniffing nose moves independently. Paint muzzle fur underneath it.
+    fur = opened.crop((x-rx-4, y+ry+3, x+rx+5, y+ry+18))
+    under = opened.copy()
+    under.paste(fur.resize((2*rx+9, 2*ry+9)), (x-rx-4, y-ry-4))
+    face = Image.composite(under, opened, nose_mask)
+    face.putalpha(opened.getchannel("A"))
+    lids = ellipse_mask(NEAR[key], 15, 4)
+    if key < 2:
+        lids = ImageChops.lighter(lids, ellipse_mask(FAR[key], 12, 3))
+    return {"head":face, "lids":patch(closed, lids), "nose":patch(opened, nose_mask)}
+
+
+def landmarks(key):
+    points = [(0,0), (511,0), (0,511), (511,511), (0,255), (511,255), *CONTOURS[key]]
+    for x, y, rx, ry in (NEAR[key], FAR[key], NOSES[key]):
+        points.extend([(x-rx,y), (x,y-ry), (x+rx,y), (x,y+ry), (x,y)])
+    return np.array(points, dtype=float)
+
+
+def texture(image):
+    pixels = np.asarray(image, dtype=np.float32).copy()
+    pixels[..., :3] *= pixels[..., 3:] / 255
+    return pixels
+
+
+def sample_map(a, b, weight, xy):
+    # Warp each key to common facial landmarks before interpolating its paint.
+    mesh = Delaunay(a + (b-a) * weight)
+    simplex = mesh.find_simplex(xy)
+    transform = mesh.transform[simplex]
+    bary = np.einsum("...ij,...j->...i", transform[..., :2, :], xy-transform[..., 2, :])
+    bary = np.dstack((bary, 1-bary.sum(axis=-1)))
+    maps = []
+    for points in (a, b):
+        source = np.einsum("...k,...kj->j...", bary, points[mesh.simplices[simplex]])[::-1]
+        source[:, simplex < 0] = -1
+        maps.append(source)
+    return maps
+
+
+def frame(first, second, maps, weight):
+    mixed = np.zeros((*maps[0].shape[1:], 4), dtype=np.float32)
+    for image, coords, amount in zip((first,second), maps, (1-weight,weight)):
+        for channel in range(4):
+            mixed[...,channel] += amount * map_coordinates(image[...,channel], coords, order=1, prefilter=False)
+    mixed[..., :3] *= 255 / np.maximum(1, mixed[..., 3:])
+    return Image.fromarray(mixed.clip(0,255).astype("uint8")).resize(CELL, Image.Resampling.LANCZOS)
+
+
+def portrait(coat, row, heads, closed):
+    keys = []
+    for key in range(3):
+        box = (key*512,row*512,(key+1)*512,(row+1)*512)
+        layers = key_layers(heads.crop(box), closed.crop(box), key)
+        keys.append({part:texture(layer) for part,layer in layers.items()})
+    # Render at double resolution, then filter down to the shipped atlas cells.
+    y,x = np.mgrid[:CELL[1]*2,:CELL[0]*2] / 2 + .25
+    xy = np.dstack(((x+CROP[0]-20)*512/172, (y+CROP[1]-103)*512/143))
+    sheets = {part:Image.new("RGBA",(CELL[0]*(2*HALF+1),CELL[1])) for part in keys[0]}
+    for step in range(HALF+1):
+        section = min(step//6,1)
+        weight = (step-section*6)/6
+        maps = sample_map(landmarks(section),landmarks(section+1),weight,xy)
+        for part,sheet in sheets.items():
+            cell = frame(keys[section][part],keys[section+1][part],maps,weight)
+            sheet.paste(cell,((HALF+step)*CELL[0],0))
             if step:
-                mirrored = image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-                # Mirror around the planted neck at x=108 on the 236px canvas.
-                offset = image.width - 216
-                left = mirrored.crop((CROP[0] + offset, CROP[1], CROP[2] + offset, CROP[3]))
-                sheet.paste(left, (width * (HALF - step), 0))
+                # The neck hinge is at design x=108, four pixels left of cell center.
+                left = Image.new("RGBA", CELL)
+                left.paste(ImageOps.mirror(cell),(-8,0))
+                sheet.paste(left,((HALF-step)*CELL[0],0))
             else:
-                resting = opened if part == "head" else image
-                resting.save(ART / f"{coat}-{part}.webp", quality=90, method=6)
-    for part, sheet in sheets.items():
-        sheet.save(ART / f"{coat}-turn-{part}.webp", quality=90, method=6)
+                resting = Image.new("RGBA",(236,352))
+                resting.paste(cell,CROP)
+                save(resting,f"{coat}-{part}.webp")
+    for part,sheet in sheets.items():
+        save(sheet,f"{coat}-turn-{part}.webp")
+
+    # The map's rear-facing pose shows the fur on the back of the skull.
+    # Sample the nape of the profile drawing, well behind the visible eye.
+    profile = heads.crop((1024,row*512,1536,(row+1)*512))
+    nape = profile.crop((33,45,240,466)).resize((250,425),Image.Resampling.LANCZOS)
+    back = Image.new("RGBA",(512,512))
+    back.paste(nape,(10,45))
+    back.paste(ImageOps.mirror(nape),(260,45))
+    # Extend fur into the silhouette's boundary before applying its matte.
+    pixels = np.asarray(back)
+    nearest = distance_transform_edt(pixels[...,3] < 180, return_distances=False, return_indices=True)
+    back = Image.fromarray(pixels[tuple(nearest)])
+    back.putalpha(heads.crop((0,row*512,512,(row+1)*512)).getchannel("A"))
+    resting = Image.new("RGBA",(236,352))
+    resting.paste(back.resize((172,143),Image.Resampling.LANCZOS),(20,103))
+    save(resting,f"{coat}-back.webp")
+
+
+def body_parts(coat, row, sheet):
+    top = row*512
+    def cut(left,right):
+        cell = sheet.crop((left,top,right,top+512))
+        return cell.crop(cell.getchannel("A").point(lambda a: 255 if a>8 else 0).getbbox())
+
+    def registered(image, box):
+        x,y,w,h = box
+        layer = Image.new("RGBA",(472,704))
+        layer.paste(image.resize((2*w,2*h),Image.Resampling.LANCZOS),(2*x,2*y))
+        return layer
+
+    upright = ImageOps.mirror(cut(640,980))
+    save(registered(upright,(53,7,51,143)),f"{coat}-ear-l.webp")
+    save(registered(cut(990,1536),(120,30,87,120)),f"{coat}-ear-r.webp")
+    body = registered(cut(0,638),(29,189,176,152))
+    with Image.open(SOURCE/"collar.webp") as collar:
+        body.alpha_composite(collar.resize((118,94),Image.Resampling.LANCZOS),(150,424))
+    # Separate the two outside paws at their upper crease. Keep a small fur
+    # overlap at the cuffs so the hind-foot push can lift without a gap.
+    feet = Image.new("L",body.size)
+    draw = ImageDraw.Draw(feet)
+    for polygon in ([(29,323),(48,321),(55,316),(65,313),(75,315),(82,322),(83,343),(29,343)],
+                    [(140,324),(147,316),(158,313),(172,315),(187,322),(189,343),(140,343)]):
+        draw.polygon([(2*x,2*y) for x,y in polygon],fill=255)
+    feet = feet.filter(ImageFilter.GaussianBlur(1))
+    save(patch(body,feet),f"{coat}-feet.webp")
+    keep = ImageOps.invert(feet.filter(ImageFilter.MinFilter(13)))
+    save(patch(body,keep),f"{coat}-body.webp")
 
 
 if __name__ == "__main__":
-    for name in COLORS:
-        bake(name)
+    with (Image.open(SOURCE/"heads.webp") as heads, Image.open(SOURCE/"closed.webp") as closed,
+          Image.open(SOURCE/"body-parts.webp") as parts):
+        for row,coat in enumerate(("cream","chestnut")):
+            portrait(coat,row,heads,closed)
+            body_parts(coat,row,parts)
