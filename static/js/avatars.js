@@ -44,11 +44,14 @@
   function matureDog(w) {
     return w.dataset.kind === "dog" && w.dataset.stage === "7";
   }
+  function matureFish(w) {
+    return w.dataset.kind === "fish" && w.dataset.stage === "7";
+  }
   function matureFlyer(w) {
     return (w.dataset.kind === "owl" || w.dataset.kind === "bird") && w.dataset.stage === "7";
   }
   function reactionSide(w, event) {
-    var art = w.querySelector(".rabbit-face, .farmdog-face, .owl-face, .bird-face");
+    var art = matureFish(w) ? w.querySelector(".fish-mature") : w.querySelector(".rabbit-face, .farmdog-face, .owl-face, .bird-face");
     if (!art || event.detail === 0 && event.type === "click") return;
     var face = art.getBoundingClientRect();
     var onLeft = event.clientX < face.left + face.width / 2;
@@ -508,6 +511,15 @@
     holder.style.width = r.width + "px";
     holder.style.height = r.height + "px";
     holder.style.transform = "translate(" + Math.round(r.left) + "px," + Math.round(r.top) + "px)";
+    if (matureFish(w)) {
+      // Leave the pond at home while the original, interactive artwork travels.
+      var pond = svg.cloneNode(false);
+      pond.removeAttribute("id");
+      var water = svg.querySelector(".av-water");
+      pond.appendChild(water);
+      span.appendChild(pond);
+      w._avPond = pond;
+    }
     holder.appendChild(svg);              // gradient url(#avg-*) refs resolve page-wide
     overlay.appendChild(holder);
     document.body.appendChild(overlay);
@@ -548,6 +560,11 @@
     function restore() {
       if (!holder.isConnected) return;
       clearTimeout(holder._avIdleT); clearTimeout(holder._avDoT);
+      if (w._avPond) {
+        svg.insertBefore(w._avPond.firstElementChild, svg.querySelector(".avmove"));
+        w._avPond.remove();
+        w._avPond = null;
+      }
       if (svg && w._avHomeSpan) w._avHomeSpan.appendChild(svg);
       var overlay = holder.parentElement;
       holder.remove();
@@ -759,7 +776,8 @@
     wake(w);                                           // a tap stirs a sleeper
     play("tap", w.dataset.kind);
     var keyboardFlight = matureFlyer(w) && e.detail === 0;
-    priorityAction(w, keyboardFlight ? 2400 : 800);
+    var keyboardSwim = matureFish(w) && e.detail === 0;
+    priorityAction(w, keyboardFlight || keyboardSwim ? 2400 : 800);
     if (matureRabbit(w)) {
       var now = Date.now();
       var playful = now - (w._rabbitLastTap || 0) <= 400;
@@ -770,13 +788,14 @@
         w.classList.add(playful ? "av-rabbit-binky" : "av-rabbit-listen");
         w._rabbitTimer = setTimeout(function () { clearRabbitReaction(w); }, playful ? 920 : 820);
       }
-    } else if (keyboardFlight) {
+    } else if (keyboardFlight || keyboardSwim) {
+      var gait = keyboardSwim ? "av-do-swim" : "av-do-fly";
       if (motionAllowed(w)) {
-        replayClass(w, "av-do-fly", GAITS);
-        w._avGaitT = setTimeout(function () { w.classList.remove("av-do-fly"); }, 2400);
+        replayClass(w, gait, GAITS);
+        w._avGaitT = setTimeout(function () { w.classList.remove(gait); }, 2400);
       }
-    } else if (matureBat(w) || matureDog(w) || matureFlyer(w)) {
-      if (matureDog(w) || matureFlyer(w)) reactionSide(w, e);
+    } else if (matureBat(w) || matureDog(w) || matureFlyer(w) || matureFish(w)) {
+      if (matureDog(w) || matureFlyer(w) || matureFish(w)) reactionSide(w, e);
       if (motionAllowed(w)) {
         replayClass(w, "av-do-ear", ALL_DO);
         w._avDoT = setTimeout(function () { w.classList.remove("av-do-ear"); }, 600);
@@ -923,7 +942,7 @@
       w.style.transition = "";
       start = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y };
       w.setPointerCapture(e.pointerId);
-      if (matureRabbit(w) || matureDog(w) || matureFlyer(w)) reactionSide(w, e);
+      if (matureRabbit(w) || matureDog(w) || matureFlyer(w) || matureFish(w)) reactionSide(w, e);
       // held still long enough = petting, not a tap and not a drag
       clearTimeout(w._avPetT);
       w._avPetT = setTimeout(startPet, 450);

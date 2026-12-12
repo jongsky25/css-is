@@ -33,5 +33,5 @@
 {% macro species_art(kind, s, m=0, costume="", scope="", preferences=none, static_preview=false) %}
 {%- set selected = kind if kind in species else 'plant' -%}
 {%- from "_avatar_species/" ~ selected ~ ".html" import art -%}
-{{- art(s, m, costume, scope, preferences, static_preview) if selected in ("owl","bird") else art(s, m, costume, scope, preferences) -}}
+{{- art(s, m, costume, scope, preferences, static_preview) if selected in ("owl","bird","fish") else art(s, m, costume, scope, preferences) -}}
 {% endmacro %}

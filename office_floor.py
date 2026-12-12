@@ -175,7 +175,7 @@ def floor(conn) -> list[dict]:
     import storage as st
     rows = conn.execute(
         "SELECT a.id, a.avatar_kind, a.avatar_name, a.avatar_last_care_at, a.nickname, "
-        "a.avatar_appearance_mode, a.avatar_equipment, a.rabbit_coat, a.bat_coat, a.dog_coat, a.owl_coat, a.bird_coat, r.name AS person_name, "
+        "a.avatar_appearance_mode, a.avatar_equipment, a.rabbit_coat, a.bat_coat, a.dog_coat, a.owl_coat, a.bird_coat, a.fish_coat, r.name AS person_name, "
         "COALESCE(NULLIF(ou.short_name, ''), ou.name) AS team "
         "FROM admin_user a LEFT JOIN resource_person r ON r.id = a.rp_id "
         "LEFT JOIN org_unit ou ON ou.id = r.org_unit_id "
@@ -183,7 +183,7 @@ def floor(conn) -> list[dict]:
     ).fetchall()
     out = []
     cols = ("id", "avatar_kind", "avatar_name", "avatar_last_care_at", "nickname",
-            "avatar_appearance_mode", "avatar_equipment", "rabbit_coat", "bat_coat", "dog_coat", "owl_coat", "bird_coat", "person_name", "team")
+            "avatar_appearance_mode", "avatar_equipment", "rabbit_coat", "bat_coat", "dog_coat", "owl_coat", "bird_coat", "fish_coat", "person_name", "team")
     for row in rows:
         r = dict(zip(cols, row))
         kind = r["avatar_kind"] if st.valid_avatar_kind(r["avatar_kind"] or "") else st.AVATAR_DEFAULT
