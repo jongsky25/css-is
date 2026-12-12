@@ -44,6 +44,9 @@
   function matureDog(w) {
     return w.dataset.kind === "dog" && w.dataset.stage === "7";
   }
+  function matureBird(w) {
+    return w.dataset.kind === "bird" && w.dataset.stage === "7";
+  }
   function matureSwimmer(w) {
     return (w.dataset.kind === "fish" || w.dataset.kind === "dolphin") && w.dataset.stage === "7";
   }
@@ -122,6 +125,10 @@
       delete w.dataset.rabbitLook;
       delete w.dataset.rabbitFacing;
       w._rabbitLastTap = 0;
+    }
+    if (matureBird(w)) {
+      w.style.removeProperty("--bird-watch");
+      w.style.removeProperty("--bird-travel");
     }
     w.dataset.motionPaused = '1';
     ['_avIdleT','_avRoamT','_avGaitT','_avChainT','_avDoT','_avActionT','_avPetT','_avExpT'].forEach(function (key) { clearTimeout(w[key]); w[key] = null; });
@@ -396,7 +403,7 @@
 
   function startIdle(w) {
     var reps = BEHAVIORS[w.dataset.kind];
-    if (w.dataset.kind === "bird" && w.dataset.stage === "7") {
+    if (matureBird(w)) {
       reps = [["av-do-slowblink", 1100], ["av-do-hop", 900], ["av-do-flap", 1200], ["av-do-tilt", 1800]];
     }
     if (!reps || !reps.length) return;
@@ -510,7 +517,7 @@
     move.style.transformOrigin = "50% 50%";
     /* swimmers repeat a lazy figure-eight; the bat picks random waypoints */
     var fig8 = [[16, -5, -1], [0, -10, -1], [-16, -5, 1], [0, 0, 1]];
-    var leg = 0;
+    var leg = 0, previousX = 0;
     (function hop() {
       w._avRoamT = setTimeout(function () {
         if (!w.isConnected) return;
@@ -534,7 +541,14 @@
           flip = 1;
         }
         move.style.transition = "transform 2.4s ease-in-out";
-        move.style.transform = "translate(" + x + "px," + y + "px) scale(" + flip + ",1)";
+        var travel = "translate(" + x + "px," + y + "px)";
+        if (matureBird(w)) {
+          w.style.setProperty("--bird-travel", String(Math.sign(x - previousX) * 2));
+          previousX = x;
+          move.style.transform = travel;
+        } else {
+          move.style.transform = travel + " scale(" + flip + ",1)";
+        }
         hop();
       }, swims ? 2600 : 2600 + Math.random() * 2600);
     })();
@@ -722,7 +736,7 @@
         // while it's over the companion's own box (Spot Feedback #82, "make
         // the pet 3d") — a tilt-card effect, not species curiosity, so it
         // runs for every kind, not just the WATCH list below.
-        if (stage) {
+        if (stage && !matureBird(wr)) {
           var within = sr.width > 0 &&
             e.clientX >= sr.left && e.clientX <= sr.right &&
             e.clientY >= sr.top && e.clientY <= sr.bottom;
@@ -747,6 +761,16 @@
           }
         }
         if (!h || !r.width) continue;
+        if (matureBird(wr)) {
+          if (e.pointerType === "touch") continue;
+          var yaw = Math.max(-2, Math.min(2, (e.clientX - r.left - r.width / 2) / (r.width * .42)));
+          wr.style.setProperty("--bird-watch", yaw.toFixed(2));
+          clearTimeout(h._avBackT);
+          h._avBackT = setTimeout((function (wrap) {
+            return function () { wrap.style.removeProperty("--bird-watch"); };
+          })(wr), 2000);
+          continue;
+        }
         var tilt = Math.max(-spec.max, Math.min(spec.max,
                    (e.clientX - (r.left + r.width / 2)) / spec.div));
         h.style.transform = "rotate(" + tilt.toFixed(1) + "deg)";
@@ -1131,6 +1155,9 @@
           if (w.dataset.kind === "rabbit") {
             var rabbitFacing = direction < 0 ? "left" : "right";
             if (w.dataset.rabbitFacing !== rabbitFacing) w.dataset.rabbitFacing = rabbitFacing;
+            facing = "";
+          } else if (matureBird(w)) {
+            w.style.setProperty("--bird-travel", String(direction * 2));
             facing = "";
           }
           if (mv.style.transform !== facing) mv.style.transform = facing;

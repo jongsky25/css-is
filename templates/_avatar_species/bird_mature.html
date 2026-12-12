@@ -14,9 +14,9 @@
 {{ shadow(26) }}
 <g class="av-v2 bird-mature" data-form="{{ form }}">
   <g transform="translate(60 90)">{{ wear(preferences,'back') }}</g>
-  <g transform="rotate({{ 53 if tide else 48 }} 54 88)">
+  <g class="bird-tail"><g transform="rotate({{ 53 if tide else 48 }} 54 88)">
     {{ layer(form,'tail',27 if tide else 29,83,37 if tide else 42,47 if tide else 43) }}
-  </g>
+  </g></g>
   <path class="bird-feet" fill="none" stroke="#ac793e" stroke-width="1.9" stroke-linecap="round"
         d="M50 111q2 6 0 11m0-1-5 2m5-2 4 2m15-12q-2 5 0 11m0-1-4 2m4-2 5 2"/>
   {% for mirror in [false,true] %}
@@ -24,11 +24,21 @@
     <g class="bird-wing" transform="rotate(-54 41 84)">{{ layer(form,'wing',4,76,40,23) }}</g>
   </g>
   {% endfor %}
-  {{ layer(form,'breast',33 if tide else 29,67 if tide else 71,54 if tide else 62,52 if tide else 48) }}
+  {{ layer(form,'breast',33 if tide else 29,67 if tide else 71,54 if tide else 62,52 if tide else 48,'bird-breast') }}
   {{ costume_front('bird',7,costume,scaled=true) }}
   <g class="av-head"><g class="bird-turn">
-    {{ layer(form,'head',x,y,w,h,'bird-face') }}
-    {% if not static_preview %}{{ layer(form,'blink',x,y,w,h,'bird-blink') }}{% endif %}
+    <g class="bird-forward">
+      {{ layer(form,'head',x,y,w,h,'bird-face') }}
+      {% if not static_preview %}{{ layer(form,'blink',x,y,w,h,'bird-blink') }}{% endif %}
+    </g>
+    {% if not static_preview %}
+    {% for side in ['left','right'] %}
+    <g{% if side == 'left' %} transform="translate(120) scale(-1 1)"{% endif %}>
+      {{ layer(form,'glance',x+1,y,w-2,h,'bird-glance-' ~ side) }}
+      {{ layer(form,'turn',x+3,y,w-4,h,'bird-turn-' ~ side) }}
+    </g>
+    {% endfor %}
+    {% endif %}
     <g class="av-anchor-head" data-anchor="head" transform="translate(60 {{ y+11 }})">{{ wear(preferences,'head') }}</g>
     {{ accessory(month,60,y+11,0.9,costume=costume) }}
   </g></g>
