@@ -1,0 +1,54 @@
+const baseline=fetch('baseline.svg').then(r=>r.text());
+async function mount(host,k){
+  host.replaceChildren();
+  if(k){const canvas=document.createElement('canvas');canvas.width=480;canvas.height=560;host.append(canvas);await ready;return p=>drawCandidate(canvas,k,p)}
+  host.innerHTML=await baseline;
+  const get=s=>host.querySelector(s),body=get('.av-body'),head=get('.av-turtle-head'),lid=get('.av-lid');
+  const feet=[get('.av-foot-l'),get('.av-foot-r')];
+  return p=>{
+    const cycle=p.stride*2*pi, face=Math.cos(p.angle)>=0?1:-1;
+    get('#baseline').setAttribute('transform',`translate(${60+p.travel} 0) scale(${face} 1) translate(-60 0)`);
+    body.setAttribute('transform',`translate(60 109) rotate(${-1.3*Math.cos(cycle/2)*p.walk}) scale(${1+.04*p.reach} ${1-.07*p.reach}) translate(-60 -109)`);
+    head.setAttribute('transform',`translate(${93-26*p.tuck+2*p.reach} ${103+7*p.tuck}) scale(${1-.45*p.tuck}) translate(-93 -103)`);
+    lid.style.display=p.blink>.6?'inline':'none';
+    feet.forEach((f,i)=>{const step=(p.stride+i*.5)%1;
+      const x=(step<.5?-4+16*step:4-16*(step-.5))*p.walk;
+      const y=-4*Math.max(0,1-Math.abs(step-.75)*4)*p.walk;
+      f.setAttribute('transform',`translate(${x} ${y}) rotate(${x*3} ${i?79:35} 104)`);});
+  };
+}
+const rest=()=>({angle:0,reach:0,tuck:0,blink:0,travel:0,walk:0,stride:0});
+async function phone(){
+  const arena=document.querySelector('.arena'),choices=document.querySelector('.choices');
+  if(!arena)return;
+  let selected=1,draw=()=>{},angle=0,target=0,extension=0,touchStart=null,playing=null,previous=0,token=0;
+  async function select(k){
+    const version=++token;selected=k;playing=null;angle=target=extension=0;touchStart=null;
+    [...choices.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===k)));
+    document.querySelector('#name').textContent=names[k];document.querySelector('#points').textContent=k?'700 points · Proposed form':'400 points · Current stage six';
+    const renderer=await mount(arena,k);if(version===token){draw=renderer;draw(rest())}
+  }
+  names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>select(i);choices.append(b)});
+  function engage(left){playing=null;target=left?pi:0;touchStart=performance.now()}
+  function side(e){return e.clientX<arena.getBoundingClientRect().left+arena.clientWidth/2}
+  arena.onpointerdown=e=>{arena.setPointerCapture(e.pointerId);engage(side(e))};
+  arena.onpointermove=e=>{if(touchStart!==null)target=side(e)?pi:0};
+  arena.onpointerup=arena.onpointercancel=arena.onlostpointercapture=()=>touchStart=null;
+  arena.oncontextmenu=e=>e.preventDefault();
+  arena.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();if(!e.repeat)engage(e.key==='ArrowLeft')}};
+  arena.onkeyup=arena.onblur=()=>touchStart=null;
+  document.querySelector('#replay').onclick=()=>{playing=performance.now();angle=target=extension=0;touchStart=null};
+  function tick(now){
+    const dt=Math.min(.05,(now-previous)/1000);previous=now;
+    let p=rest();
+    if(playing!==null){const t=(now-playing)/1000;if(t<=12)p=studyPose(t);else playing=null}
+    else{
+      const moving=Math.abs(target-angle);angle+=Math.sign(target-angle)*Math.min(moving,dt*2.25);
+      extension+=((touchStart!==null&&now-touchStart>230?1:0)-extension)*(1-Math.exp(-dt*6));
+      Object.assign(p,{angle,reach:extension,travel:-3*Math.cos(angle)*extension,walk:Math.min(1,moving*3),stride:now/730});
+    }
+    draw(p);requestAnimationFrame(tick);
+  }
+  await select(selected);requestAnimationFrame(tick);
+}
+phone();

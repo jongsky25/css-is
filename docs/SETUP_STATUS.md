@@ -1,3 +1,9 @@
+## Turtle artwork review — December 12, 2026
+
+The [phone study](https://turtle-field-study-791.social-mesa-9100.chatgpt.site) shows the unadorned stage-six renderer with Ambervault and Jadestream. The [comparison](design/turtle-field-study/comparison.png) uses one foot line and three display sizes. Width and height measurements use the resting silhouette at 4× raster scale and a 50% alpha threshold to exclude the ground shadow. The [12-second reel](design/turtle-field-study/movement.mp4) samples the review poses at 24 fps. The candidate shells use generated side and front paintings with animated necks and feet.
+
+A 390 px Chromium touch study exercised selection, replay, both sides, sustained contact, release and reversing a turn. Branch `review/turtle-painted-study` holds the standalone study. Next action is owner review on a phone before application integration.
+
 ## New Year Home layout — December 11, 2026
 
 Branch `fix/team-newyear-layout` puts the Team and Me companions in the Manila Bay greeting. Phones preserve the image proportions and place the controls beside the companion. The browser regression covers both tabs at 320, 390 and 1024 pixels with a named companion wearing Midnight Gala. All 68 targeted Home, seasonal and appearance tests passed. The countdown now has a gold-edged clock face, and the Beach shows staggered fireworks in the visible sky when seasonal artwork and effects are enabled. The 20 focused appearance and New Year checks passed, including both Home tabs and the fitted phone Beach view. Next step is review before release. [Beach fireworks](design/seasonal/newyear-beach-show.png) and [Team phone screenshot](design/seasonal/newyear-team-phone.png)
