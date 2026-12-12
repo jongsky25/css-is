@@ -6408,7 +6408,7 @@ async def me_submit(request: Request):
         if 'avatar_appearance_mode' in p:
             try:
                 preferences = wardrobe.from_form(kind, p, (profile or {}).get('avatar_kind'))
-                if kind in ('dog', 'owl', 'bird', 'fish') and 'coat' in preferences and st.wellness_stats(conn, uid, kind)['stage'] < 7:
+                if kind in ('dog', 'owl', 'bird', 'fish', 'dolphin') and 'coat' in preferences and st.wellness_stats(conn, uid, kind)['stage'] < 7:
                     raise ValueError(f'{kind.title()} forms unlock at 700 wellness points.')
             except ValueError as error:
                 return _render_me(request, err=str(error), form=p)

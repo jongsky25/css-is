@@ -31,7 +31,7 @@
   .avwrap[data-interactive][data-motion-paused="0"]:not(.av-asleep) .rabbit-nose { animation:rabbit-sniff 3.4s ease-in-out infinite; }
   .avwrap[data-reaction-side="left"] { --rabbit-turn:-1; }
   .avwrap[data-reaction-side="right"] { --rabbit-turn:1; }
-  .av-rabbit-listen .rabbit-head { animation:rabbit-attend .8s ease-in-out; }
+
   .av-rabbit-listen[data-reaction-side="left"] .rabbit-ear-l,
   .av-rabbit-listen[data-reaction-side="right"] .rabbit-ear-r { animation:rabbit-listen .65s ease; }
   .avwrap[data-stage="7"][data-kind="rabbit"].av-petting .avstage { animation:none; }
@@ -45,7 +45,7 @@
   .av-rabbit-binky .av-rest-shadow { visibility:hidden; }
   .av-rabbit-binky .av-ground-shadow { display:inline; }
 }
-@keyframes rabbit-attend { 35%,58% { transform:rotate(calc(var(--rabbit-turn,1) * 6deg)); } }
+
 @keyframes rabbit-listen { 32%,55% { transform:rotate(calc(var(--rabbit-turn,-1) * 10deg)); } }
 @keyframes rabbit-sniff { 64%,74% { transform:translateY(-.55px); } 0%,59%,69%,80%,100% { transform:none; } }
 @keyframes rabbit-push { 25% { transform:translateY(1px); } 50% { transform:translateY(-2px) scaleY(.92); } }
@@ -57,3 +57,52 @@
   77% { transform:scale(1.04,.94); }
 }
 @keyframes rabbit-blink { 40%,60% { opacity:1; } }
+
+/* The travel layer translates while these registered views turn. The integer
+   selects the nearest painted view as the continuous yaw passes through front. */
+@property --rabbit-yaw { syntax:"<number>"; inherits:true; initial-value:0; }
+@property --rabbit-frame { syntax:"<integer>"; inherits:false; initial-value:0; }
+.rabbit-mature .rabbit-head svg.rabbit-portrait {
+  display:block; overflow:hidden; filter:none; transform:none; width:68.34px; height:46.27px;
+}
+.rabbit-views {
+  --rabbit-frame:calc(8 * var(--rabbit-yaw,0));
+  transform:translateX(calc(-192px * var(--rabbit-frame)));
+}
+.rabbit-ear-root-l {
+  transform-origin:46px 48px;
+  transform:translateX(calc(1.05px * var(--rabbit-yaw))) rotate(calc(-4deg * var(--rabbit-yaw))) scaleX(calc(1 + .08 * var(--rabbit-yaw)));
+}
+.rabbit-ear-root-r {
+  transform-origin:65px 48px;
+  transform:translateX(calc(1.05px * var(--rabbit-yaw))) rotate(calc(-3deg * var(--rabbit-yaw))) scaleX(calc(1 - .12 * var(--rabbit-yaw)));
+}
+.rabbit-headwear { transform:translateX(calc(1.05px * var(--rabbit-yaw))); }
+.rabbit-hind-feet { translate:calc(.9px * var(--rabbit-yaw)) 0; }
+.rabbit-torso, .rabbit-neckwear { translate:calc(1.8px * var(--rabbit-yaw)) 0; }
+.of-mate.left .of-seat .avwrap[data-kind="rabbit"] { scale:1; }
+.of-walker svg[data-avatar-kind="rabbit"] { transform:none; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Early-stage vector art already separates the face and ears from the skull. */
+  svg[data-avatar-kind="rabbit"]:not([data-avatar-stage="7"]) .av-face-front {
+    translate:calc(3.6px * var(--rabbit-facing,0)) 0;
+    transition:translate .32s ease;
+  }
+  svg[data-avatar-kind="rabbit"]:not([data-avatar-stage="7"]) :is(.av-ear-l,.av-ear-r) {
+    translate:calc(-1.2px * var(--rabbit-facing,0)) 0;
+    transition:translate .36s ease;
+  }
+  .av-do-bound[data-rabbit-facing="left"], .of-mate.left { --rabbit-facing:-1; }
+  .av-do-bound[data-rabbit-facing="right"], .of-mate:not(.left) .av-do-bound { --rabbit-facing:1; }
+  .of-walker { --rabbit-facing:var(--facing,0); }
+  .rabbit-mature { transition:--rabbit-yaw .36s cubic-bezier(.3,0,.2,1); }
+  [data-rabbit-look="left"] .rabbit-mature { --rabbit-yaw:-.625; }
+  [data-rabbit-look="right"] .rabbit-mature { --rabbit-yaw:.625; }
+  :is(.av-do-bound,.av-chasing)[data-rabbit-facing="left"] .rabbit-mature,
+  .of-mate.left .rabbit-mature { --rabbit-yaw:-1; }
+  :is(.av-do-bound,.av-chasing)[data-rabbit-facing="right"] .rabbit-mature,
+  .of-mate:not(.left) .av-do-bound .rabbit-mature,
+  .of-mate:not(.left)[data-chat-facing="across"] .rabbit-mature { --rabbit-yaw:1; }
+  .of-walker .rabbit-mature { --rabbit-yaw:var(--facing,0); }
+  :is(.av-rabbit-listen,.av-petting) .rabbit-mature { --rabbit-yaw:var(--rabbit-turn,1); }
+}

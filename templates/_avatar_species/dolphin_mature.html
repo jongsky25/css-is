@@ -1,0 +1,37 @@
+{% from "_avatar_wardrobe.html" import wear %}
+{% from "_avatars_shared.html" import accessory, costume_front %}
+{% from "_midnight_gala.html" import neck %}
+
+{% macro mature(month, costume, preferences, static_preview=false) %}
+{% set dusk = preferences and preferences.get('coat') == 'duskwake' %}
+{% set form = 'duskwake' if dusk else 'suncrest' %}
+{% set width, y, height, head_x = (105,70,36.6,96) if dusk else (96,62.6,48.5,89) %}
+{% set path = '/static/avatars/dolphin/' ~ form ~ '/' %}
+<g class="av-v2 dolphin-mature" data-form="{{ form }}"><g class="dolphin-approach"><g class="dolphin-heading">
+  <g transform="translate(60 93)">{{ wear(preferences,'back') }}</g>
+  <image class="dolphin-rest" href="{{ path }}rest.webp" x="{{ 60-width/2 }}" y="{{ y }}" width="{{ width }}" height="{{ height }}"/>
+  {% if not static_preview %}
+  <image class="dolphin-stroke" href="{{ path }}swim.webp" x="{{ 60-width/2 }}" y="{{ y-4 }}" width="{{ width }}" height="{{ height+8 }}"/>
+  {# Cells include the transparent margins around the body in each painted heading. #}
+  <svg class="dolphin-turn" x="{{ 60-width*210/376 }}" y="{{ y+height/2-width*130/376 }}"
+       width="{{ width*420/376 }}" height="{{ width*260/376 }}" viewBox="0 0 420 260" overflow="hidden">
+    <image data-src="{{ path }}turn.webp" width="2520" height="1820"/>
+  </svg>
+  <g class="dolphin-lid" transform="translate({{ 96 if dusk else 91.4 }} 84)">
+    <ellipse rx="3" ry="3.1" fill="{{ '#aa9bad' if dusk else '#88b5ae' }}"/>
+    <path d="M-2.8 0q2.8 2.2 5.6 0" stroke="#675952" fill="none" stroke-width=".7"/>
+  </g>
+  {% endif %}
+  <g class="dolphin-outfit" data-head-x="{{ head_x }}">
+    {{ costume_front('dolphin',7,costume,scaled=true) }}
+    <g data-anchor="head" class="av-anchor-head" transform="translate({{ head_x }} 73) scale(.7)">{{ wear(preferences,'head') }}</g>
+    {{ accessory(month,head_x,73,0.7,costume=costume) }}
+    <g data-anchor="neck" class="av-anchor-neck" transform="translate({{ head_x-6 }} 96) scale(.7)">{{ wear(preferences,'neck') }}</g>
+    {{ neck(costume,'translate(' ~ (head_x-6) ~ ' 96) scale(.7)') }}
+  </g>
+</g></g>
+{% if not static_preview %}
+<g class="av-bubbles" stroke="#8ebbd0" fill="none" stroke-width="1.2"><circle cx="98" cy="78" r="2"/><circle cx="101" cy="69" r="1.5"/></g>
+<g class="av-food" fill="#d69a4d"><path d="M91 28l4 1-2 3zM98 34l3 1-2 3z"/></g>
+{% endif %}</g>
+{% endmacro %}
