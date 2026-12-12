@@ -1,0 +1,48 @@
+.owl-wings, .owl-look, .owl-mature svg.owl-blink { display:none; }
+.owl-mature svg.owl-blink { overflow:hidden; filter:none; }
+.av-asleep .owl-mature svg.owl-blink { display:inline; }
+.av-asleep .owl-lids { transform:translateX(-800px); }
+@media (prefers-reduced-motion:no-preference) {
+  .av-do-slowblink .owl-mature svg.owl-blink { display:inline; }
+  .av-do-slowblink .owl-lids { animation:owl-blink 1.1s steps(8) both; }
+  @keyframes owl-blink {
+    0%,100% { transform:translateX(0); }
+    43%,57% { transform:translateX(-800px); }
+  }
+  .owl-turn { transform-origin:60px 79px; transition:transform .28s ease-out; }
+  [data-reaction-side="left"] { --owl-turn:-6deg; }
+  [data-reaction-side="right"] { --owl-turn:6deg; }
+  :is(.av-do-ear,.av-petting)[data-reaction-side="left"] .owl-left,
+  :is(.av-do-ear,.av-petting)[data-reaction-side="right"] .owl-right { display:inline; }
+  :is(.av-do-ear,.av-petting) .owl-turn { transform:rotate(var(--owl-turn,0deg)); }
+  .av-petting .owl-turn { transform:translateY(2px) rotate(var(--owl-turn,0deg)) scale(1.03); }
+  .avwrap[data-kind="owl"][data-stage="7"].av-do-fly .avstage { animation:none; }
+  .avwrap[data-kind="owl"][data-stage="7"].av-do-fly .av-perch { display:inline; }
+  :is(.av-do-fly,.av-do-flap) .owl-mature {
+    --owl-duration:2.4s; transform-origin:60px 123px;
+    animation:owl-flight var(--owl-duration) ease-in-out both;
+  }
+  .av-do-flap .owl-mature { --owl-duration:1.2s; }
+  :is(.av-do-fly,.av-do-flap) .owl-wings { display:inline; }
+  :is(.av-do-fly,.av-do-flap) .owl-wing {
+    transform-origin:42px 78px; animation:owl-beat var(--owl-duration) ease-in-out both;
+  }
+  :is(.av-do-fly,.av-do-flap) .owl-talons { animation:owl-reach var(--owl-duration) both; }
+  @keyframes owl-flight {
+    0%,100% { transform:none; }
+    10%,94% { transform:scale(1.02,.94); }
+    25%,63% { transform:translateY(-32px) scale(.74); }
+    78% { transform:translateY(-23px) scale(.76); }
+  }
+  @keyframes owl-beat {
+    0%,100% { transform:scaleX(0); }
+    17%,39%,82% { transform:rotate(50deg) scale(.50,.72); }
+    29%,52% { transform:rotate(-25deg) scaleX(.62); }
+    64%,72% { transform:rotate(4deg) scaleX(.60); }
+  }
+  @keyframes owl-reach {
+    0%,100% { transform:none; }
+    33%,69% { transform:translateY(-4px); }
+    83%,91% { transform:translateY(3px); }
+  }
+}

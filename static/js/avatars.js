@@ -44,8 +44,11 @@
   function matureDog(w) {
     return w.dataset.kind === "dog" && w.dataset.stage === "7";
   }
+  function matureOwl(w) {
+    return w.dataset.kind === "owl" && w.dataset.stage === "7";
+  }
   function reactionSide(w, event) {
-    var art = w.querySelector(".rabbit-face, .farmdog-face");
+    var art = w.querySelector(".rabbit-face, .farmdog-face, .owl-face");
     if (!art || event.detail === 0 && event.type === "click") return;
     var face = art.getBoundingClientRect();
     var onLeft = event.clientX < face.left + face.width / 2;
@@ -752,7 +755,8 @@
     if (!w || w._avDragMoved || w._avPetted || w._avAway) return;   // drags/pets aren't taps; nobody's home while exploring
     wake(w);                                           // a tap stirs a sleeper
     play("tap", w.dataset.kind);
-    priorityAction(w, 800);
+    var owlFlight = matureOwl(w) && e.detail === 0;
+    priorityAction(w, owlFlight ? 2400 : 800);
     if (matureRabbit(w)) {
       var now = Date.now();
       var playful = now - (w._rabbitLastTap || 0) <= 400;
@@ -763,8 +767,13 @@
         w.classList.add(playful ? "av-rabbit-binky" : "av-rabbit-listen");
         w._rabbitTimer = setTimeout(function () { clearRabbitReaction(w); }, playful ? 920 : 820);
       }
-    } else if (matureBat(w) || matureDog(w)) {
-      if (matureDog(w)) reactionSide(w, e);
+    } else if (owlFlight) {
+      if (motionAllowed(w)) {
+        replayClass(w, "av-do-fly", GAITS);
+        w._avGaitT = setTimeout(function () { w.classList.remove("av-do-fly"); }, 2400);
+      }
+    } else if (matureBat(w) || matureDog(w) || matureOwl(w)) {
+      if (matureDog(w) || matureOwl(w)) reactionSide(w, e);
       if (motionAllowed(w)) {
         replayClass(w, "av-do-ear", ALL_DO);
         w._avDoT = setTimeout(function () { w.classList.remove("av-do-ear"); }, 600);
@@ -911,7 +920,7 @@
       w.style.transition = "";
       start = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y };
       w.setPointerCapture(e.pointerId);
-      if (matureRabbit(w) || matureDog(w)) reactionSide(w, e);
+      if (matureRabbit(w) || matureDog(w) || matureOwl(w)) reactionSide(w, e);
       // held still long enough = petting, not a tap and not a drag
       clearTimeout(w._avPetT);
       w._avPetT = setTimeout(startPet, 450);
