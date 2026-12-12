@@ -9289,7 +9289,9 @@ def avatar_thresholds(kind):
     return [*WELLNESS_LEVELS, 700] if kind in ("rabbit", "bat") else WELLNESS_LEVELS
 
 
-def avatar_stage_at(kind, points):
+def avatar_stage_at(kind, points, role=None):
+    if role == "admin":  # Super Administrator can review the mature artwork.
+        return len(avatar_thresholds(kind))
     return sum(points >= threshold for threshold in avatar_thresholds(kind))
 
 
@@ -9301,11 +9303,12 @@ def wellness_stats(conn, user_id, kind=None):
     points = (completed * WELLNESS_PTS_BREAK + reflections * WELLNESS_PTS_REFLECTION
               + full_weeks * WELLNESS_PTS_FULL_WEEK + streak * WELLNESS_PTS_STREAK_WEEK)
     level = sum(1 for t in WELLNESS_LEVELS if points >= t)          # 1..6
-    if kind is None and level == len(WELLNESS_LEVELS):
-        row = conn.execute("SELECT avatar_kind FROM admin_user WHERE id=?", (user_id,)).fetchone()
-        kind = row[0] if row else None
+    account = conn.execute("SELECT role, avatar_kind FROM admin_user WHERE id=?", (user_id,)).fetchone()
+    role = account[0] if account else None
+    if kind is None and account:
+        kind = account[1]
     thresholds = avatar_thresholds(kind)
-    stage = avatar_stage_at(kind, points)
+    stage = avatar_stage_at(kind, points, role)
     next_at = thresholds[stage] if stage < len(thresholds) else None
     prev_at = thresholds[stage - 1]
     progress = 100 if next_at is None else round(

@@ -83,7 +83,7 @@ def board(conn, viewer, period=DEFAULT_PERIOD, scope=DEFAULT_SCOPE, today=None):
         scope = "bureau"
 
     people = conn.execute(
-        "SELECT a.id, a.avatar_kind, a.avatar_name, a.avatar_care_streak, ou.path "
+        "SELECT a.id, a.avatar_kind, a.avatar_name, a.avatar_care_streak, ou.path, a.role "
         "FROM admin_user a JOIN resource_person rp ON rp.id=a.rp_id LEFT JOIN org_unit ou ON ou.id=rp.org_unit_id "
         "WHERE a.active=1").fetchall()
     people = [p for p in people if _in_scope(p[4], prefix)]
@@ -115,11 +115,11 @@ def board(conn, viewer, period=DEFAULT_PERIOD, scope=DEFAULT_SCOPE, today=None):
     this_week = st.wellness_week_start(today)
 
     rows = []
-    for uid, kind, name, care, _path in people:
+    for uid, kind, name, care, _path, role in people:
         kind = kind if kind in st.AVATAR_KEYS else st.AVATAR_DEFAULT
         streak = _streak(weeks.get(uid, set()), this_week)
         total = all_points.get(uid, 0) + streak * st.WELLNESS_PTS_STREAK_WEEK
-        stage = st.avatar_stage_at(kind, total)
+        stage = st.avatar_stage_at(kind, total, role)
         if period == "all":
             points = total
         else:

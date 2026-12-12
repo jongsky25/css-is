@@ -171,7 +171,7 @@
       <div class="avgrid" role="radiogroup" aria-label="Choose your companion">
         {% for a in catalog %}
         <label class="avcard" title="{{ a.label }}">
-          <input type="radio" name="avatar_kind" value="{{ a.key }}"
+          <input type="radio" name="avatar_kind" value="{{ a.key }}" data-preview-stage="{{ preview_stages[a.key] }}"
                  {{ 'checked' if a.key == profile.avatar_kind }} required>
           <span style="display:inline-block;">{{ avatar_svg(a.key, 2, static_preview=true) }}</span>
           <div class="nm">{{ a.label }}</div>

@@ -6293,7 +6293,9 @@ def _render_me(request, msg="", err="", form=None):
         # Same growth ladder the landing page shows: picking a companion here and
         # not being told how it grows is exactly the gap this closes.
         try:
-            wstats = st.wellness_stats(conn, request.state.user["id"])
+            preview_kind = (form or {}).get("avatar_kind")
+            wstats = st.wellness_stats(conn, request.state.user["id"],
+                                      preview_kind if st.valid_avatar_kind(preview_kind) else None)
         except Exception:
             wstats = None
     finally:
@@ -6314,6 +6316,8 @@ def _render_me(request, msg="", err="", form=None):
         "initials": _initials(profile.get("person_name") if profile else ""),
         "catalog": st.AVATAR_CATALOG, "name_maxlen": st.AVATAR_NAME_MAXLEN,
         "wstats": wstats, "wardrobe_preferences": preferences,
+        "preview_stages": {key: st.avatar_stage_at(key, (wstats or {}).get("points", 0),
+                                                  request.state.user["role"]) for key in st.AVATAR_KEYS},
         "rabbit_coats": wardrobe.RABBIT_COATS, "wardrobe_modes": wardrobe.MODES, "wardrobe_catalog": wardrobe.CATALOG,
         "ladder": st.avatar_growth_ladder(kind, wstats),
         "growth_how": st.avatar_growth_actions(kind),
