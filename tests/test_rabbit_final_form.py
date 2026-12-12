@@ -94,3 +94,38 @@ def test_super_admin_can_preview_mature_species_without_points(baseline_server, 
         page.goto(origin + "/wellness")
         expect(page.locator('.avwrap[data-stage="7"] [data-coat="chestnut"]')).to_have_count(1)
         browser.close()
+
+
+def test_chasing_rabbit_turns_through_front_without_collapsing(baseline_server, app_mod):
+    origin, cookie, uid = baseline_server
+    conn = st.connect(app_mod.DB)
+    try:
+        st.set_user_avatar(conn, uid, "rabbit", "Clover")
+    finally:
+        conn.close()
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(viewport={"width": 1440, "height": 1000})
+        context.add_cookies([cookie])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.goto(origin + "/?view=me")
+        rabbit = page.locator(".avwrap[data-chase]").first
+        rabbit.scroll_into_view_if_needed()
+        rabbit.locator(".av-play-btn").press("Enter")
+        expect(rabbit).not_to_have_class(re.compile("av-rabbit-listen"))
+        play = page.locator(".av-play").first.bounding_box()
+        box = rabbit.bounding_box()
+        y = box["y"] + box["height"] * .5
+        for side, x, frame in [("left", play["x"] + 2, "-8"),
+                               ("right", play["x"] + play["width"] - 2, "8")]:
+            page.mouse.move(x, y)
+            expect(rabbit).to_have_attribute("data-rabbit-facing", side)
+            expect(rabbit.locator(".rabbit-views")).to_have_css("--rabbit-frame", frame)
+            # Translation is independent of heading, even during a reversal.
+            assert rabbit.locator(".avmove").evaluate(
+                "el => new DOMMatrix(getComputedStyle(el).transform === 'none' ? undefined : getComputedStyle(el).transform).a === 1"
+            )
+        page.emulate_media(reduced_motion="reduce")
+        expect(rabbit.locator(".rabbit-views")).to_have_css("--rabbit-frame", "0")
+        browser.close()
