@@ -1,0 +1,19 @@
+.fish-stroke,.fish-lid { display:none; }
+.av-asleep .fish-lid { display:inline; }
+@media (prefers-reduced-motion:no-preference) {
+  :is(.av-do-swim,.av-do-fin,.av-explore-pet) .fish-stroke { display:inline; }
+  :is(.av-do-swim,.av-do-fin,.av-explore-pet) .fish-rest { visibility:hidden; }
+  .av-do-blink .fish-lid { display:inline; animation:fish-blink .36s ease both; }
+  @keyframes fish-blink { 0%,100% {opacity:0} 35%,65% {opacity:1} }
+  .fish-turn { transform-origin:60px 92px; transition:transform .27s ease-out; }
+  [data-reaction-side="left"] { --fish-direction:-1; }
+  :is(.av-do-ear,.av-petting) .fish-turn { transform:scaleX(var(--fish-direction,1)); }
+  .av-petting .fish-turn { transform:scaleX(var(--fish-direction,1)) scale(1.06); }
+  .av-do-swim .fish-mature { transform-origin:60px 92px; animation:fish-push 2.4s ease both; }
+  @keyframes fish-push {
+    0%,100% {transform:none}
+    15% {transform:translateX(-1px) rotate(-2deg)}
+    42%,68% {transform:translateX(3px) rotate(1deg)}
+    87% {transform:translateX(1px) rotate(-1deg)}
+  }
+}

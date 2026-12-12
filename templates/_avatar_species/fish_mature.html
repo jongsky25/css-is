@@ -1,0 +1,34 @@
+{% from "_avatar_wardrobe.html" import wear %}
+{% from "_avatars_shared.html" import accessory, costume_front %}
+{% from "_midnight_gala.html" import neck %}
+
+{% macro mature(month, costume, preferences, static_preview=false) %}
+{% set veil = preferences and preferences.get('coat') == 'moonveil' %}
+{% set form = 'moonveil' if veil else 'marigold' %}
+{% set x,y,w,h = (2,59,111,65.45) if veil else (10,53,90,73.62) %}
+{% set eye_x,eye_y = (100,92) if veil else (86,92) %}
+<g class="av-v2 fish-mature" data-form="{{ form }}"><g class="fish-turn">
+  <g transform="translate(60 94)">{{ wear(preferences,'back') }}</g>
+  <image class="fish-rest" href="/static/avatars/fish/{{ form }}/rest.webp"
+         x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}"/>
+  {% if not static_preview %}
+  <image class="fish-stroke" href="/static/avatars/fish/{{ form }}/swim.webp"
+         x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}"/>
+  <g class="fish-lid"><g transform="translate({{ eye_x }} {{ eye_y }})">
+    <ellipse rx="{{ 4.4 if veil else 4.9 }}" ry="{{ 4 if veil else 4.6 }}" fill="{{ '#f4d6b5' if veil else '#f8c58b' }}"/>
+    <path d="M-4 0q4 3.8 8 -.2" stroke="#805541" stroke-width=".8" fill="none" stroke-linecap="round"/>
+  </g></g>
+  {% endif %}
+  {{ costume_front('fish',7,costume,scaled=true) }}
+  <g data-anchor="head" class="av-anchor-head" transform="translate({{ eye_x-3 }} {{ eye_y-13 }}) scale(.72)">{{ wear(preferences,'head') }}</g>
+  {{ accessory(month,eye_x-3,eye_y-13,0.72,costume=costume) }}
+  <g data-anchor="neck" class="av-anchor-neck" transform="translate({{ eye_x-8 }} 103) scale(.72)">{{ wear(preferences,'neck') }}</g>
+  {{ neck(costume,'translate(' ~ (eye_x-8) ~ ' 103) scale(.72)') }}
+  {% if not static_preview %}
+  <g class="av-bubbles" transform="translate({{ 9 if veil else 0 }})" fill="none" stroke="#83b4ca" stroke-width="1">
+    <circle cx="98" cy="85" r="2.1"/><circle cx="101" cy="77" r="1.5"/>
+  </g>
+  <g class="av-food" fill="#d69a4d"><path d="M91 28l4 1-2 3zM98 34l3 1-2 3z"/></g>
+  {% endif %}
+</g></g>
+{% endmacro %}
