@@ -19,11 +19,3 @@
 @keyframes vesper-stroke { to { transform:translateX(-2880px); } }
 @keyframes vesper-lift { 48% { transform:translateY(-4px); } }
 @keyframes vesper-blink { 0%,100% { opacity:0; } 38%,60% { opacity:1; } }
-
-/* Color only the fur and membranes so costume colors stay true in both coats. */
-.vesper[data-coat="copper"] :is(.vesper-body,.vesper-listen,.vesper-lids) {
-  filter:sepia(.92) saturate(1.65) brightness(1.27);
-}
-.vesper[data-coat="copper"] .vesper-wings {
-  filter:sepia(.92) saturate(2.65) hue-rotate(-13deg) brightness(1.14);
-}

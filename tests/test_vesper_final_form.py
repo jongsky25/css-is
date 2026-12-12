@@ -1,5 +1,7 @@
 from datetime import date, timedelta
 
+from PIL import Image
+
 from playwright.sync_api import expect, sync_playwright
 
 import storage as st
@@ -12,7 +14,7 @@ def test_bat_ladder():
     assert st.avatar_stage_at("cat", 701) == 6
 
 
-def test_vesper_existing_owner(baseline_server, app_mod):
+def test_vesper_existing_owner(baseline_server, app_mod, tmp_path):
     origin, cookie, uid = baseline_server
     conn = st.connect(app_mod.DB)
     st.set_user_avatar(conn, uid, "bat", "Plum")
@@ -33,8 +35,16 @@ def test_vesper_existing_owner(baseline_server, app_mod):
         page.goto(origin + "/me#companion")
         coat = page.locator("#bat-coat")
         expect(coat).to_have_value("plum")
+        preview = page.locator("#companion-customizer-preview")
         coat.select_option("copper")
         expect(page.locator("#companion-customizer-preview .vesper")).to_have_attribute("data-coat", "copper")
+        # Check the painted coat as well as the selected preference.
+        capture = tmp_path / "copper-preview.png"
+        preview.screenshot(path=capture)
+        with Image.open(capture) as image:
+            pixels = image.convert("RGB")
+            copper = sum(r > g + 25 and g > b + 12 for r, g, b in pixels.get_flattened_data())
+            assert copper > pixels.width * pixels.height * 0.1
         page.locator("#companion-customizer button[type=submit]").click()
         page.wait_for_url("**/?msg=*")
         page.goto(origin + "/wellness")
