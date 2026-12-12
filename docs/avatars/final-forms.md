@@ -2,7 +2,7 @@
 
 The rabbit keeps its original six stages at 0, 30, 75, 150, 250 and 400 points. At 700 current wellness points it displays stage seven. Wellness level still caps at six. The artwork follows the same derived points as the existing stages. The profile coat preference works independently of equipment and seasonal outfits.
 
-Both mature rabbit coats use 25 views with the paws and neck planted. Edit the frontal and profile paths in `scripts/avatar_release/rabbit_profile.svg`, then run `python3 scripts/avatar_release/rabbit_turn_views.py` with Pillow, PyGObject and the GdkPixbuf SVG loader. Inspect the three-quarter views as well as the endpoints. The far eye should disappear behind the muzzle, the ear roots should stay under the head, and closed lids should cover only the visible eyes. Static previews use the small resting portrait.
+Both mature rabbit coats use 25 views with the paws and neck planted. Edit the frontal and profile paths in `scripts/avatar_release/rabbit_profile.svg`, then run `python3 scripts/avatar_release/rabbit_turn_views.py` with Pillow, PyGObject and the GdkPixbuf SVG loader. Inspect the three-quarter views as well as the endpoints. The far eye should disappear behind the muzzle, the ear roots should stay under the head, and closed lids should cover only the visible eyes. Static previews use the small resting portrait. [Compare the previous turn with both illustrated coats](rabbit-profile-comparison.webp).
 
 ## Repeating the process for the bat
 
