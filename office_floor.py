@@ -175,7 +175,7 @@ def floor(conn) -> list[dict]:
     import storage as st
     rows = conn.execute(
         "SELECT a.id, a.avatar_kind, a.avatar_name, a.avatar_last_care_at, a.nickname, "
-        "a.avatar_appearance_mode, a.avatar_equipment, a.rabbit_coat, r.name AS person_name, "
+        "a.avatar_appearance_mode, a.avatar_equipment, a.rabbit_coat, a.bat_coat, r.name AS person_name, "
         "COALESCE(NULLIF(ou.short_name, ''), ou.name) AS team "
         "FROM admin_user a LEFT JOIN resource_person r ON r.id = a.rp_id "
         "LEFT JOIN org_unit ou ON ou.id = r.org_unit_id "
@@ -183,7 +183,7 @@ def floor(conn) -> list[dict]:
     ).fetchall()
     out = []
     cols = ("id", "avatar_kind", "avatar_name", "avatar_last_care_at", "nickname",
-            "avatar_appearance_mode", "avatar_equipment", "rabbit_coat", "person_name", "team")
+            "avatar_appearance_mode", "avatar_equipment", "rabbit_coat", "bat_coat", "person_name", "team")
     for row in rows:
         r = dict(zip(cols, row))
         kind = r["avatar_kind"] if st.valid_avatar_kind(r["avatar_kind"] or "") else st.AVATAR_DEFAULT
@@ -195,7 +195,7 @@ def floor(conn) -> list[dict]:
         out.append({"id": r["id"], "name": name, "team": (r["team"] or "").strip() or "Office", "kind": kind, "stage": stage,
                     "pet": (r["avatar_name"] or "").strip(),
                     "mood": st.avatar_mood(r["avatar_last_care_at"]),
-                    "preferences": st.wardrobe.normalize(kind, r["avatar_appearance_mode"], r["avatar_equipment"], r["rabbit_coat"])})
+                    "preferences": st.wardrobe.normalize(kind, r["avatar_appearance_mode"], r["avatar_equipment"], r.get(f"{kind}_coat"))})
     return out
 
 

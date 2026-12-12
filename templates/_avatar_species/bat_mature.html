@@ -7,7 +7,7 @@
 
 {% macro mature(month, costume, preferences, office_arms) %}
 {{ shadow(28) }}
-<g class="av-v2 vesper">
+<g class="av-v2 vesper" data-coat="{{ 'copper' if preferences and preferences.get('coat') == 'copper' else 'plum' }}">
   <g transform="translate(60 89)">{{ wear(preferences,'back') }}</g>
   <g class="vesper-wings">
     {{ layer('spread','vesper-spread') }}

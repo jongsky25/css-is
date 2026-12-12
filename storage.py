@@ -1256,6 +1256,8 @@ def _add_missing_columns(conn):
             conn.execute("ALTER TABLE admin_user ADD COLUMN avatar_kind TEXT")
         if "avatar_appearance_mode" not in au_cols:
             conn.execute("ALTER TABLE admin_user ADD COLUMN avatar_appearance_mode TEXT NOT NULL DEFAULT 'seasonal'")
+        if "bat_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN bat_coat TEXT NOT NULL DEFAULT 'plum'")
         if "rabbit_coat" not in au_cols:
             conn.execute("ALTER TABLE admin_user ADD COLUMN rabbit_coat TEXT NOT NULL DEFAULT 'cream'")
         if "avatar_equipment" not in au_cols:
@@ -5153,7 +5155,7 @@ def _admin_row(r):
             "bureau_access": r[17] or "", "has_account_signature": bool(r[18]),
             "nickname": r[19] or "", "employee_no": r[20] or "",
             "avatar_appearance_mode": r[21] or "seasonal", "avatar_equipment": r[22] or "[]",
-            "rabbit_coat": r[23] or "cream",
+            "rabbit_coat": r[23] or "cream", "bat_coat": r[24] or "plum",
             "pending": (r[2] == "")}      # no password set yet => still invited
 
 
@@ -5167,7 +5169,7 @@ _ADMIN_COLS = ("id, username, pw_hash, salt, role, active, must_change, rp_id, "
                "(photo IS NOT NULL) AS has_account_photo, "
                "COALESCE(bureau_access, ''), "
                "(signature IS NOT NULL) AS has_account_signature, "
-               "nickname, employee_no, avatar_appearance_mode, avatar_equipment, rabbit_coat")
+               "nickname, employee_no, avatar_appearance_mode, avatar_equipment, rabbit_coat, bat_coat")
 
 
 def get_admin_user(conn, username):
@@ -5321,7 +5323,8 @@ def get_user_profile(conn, user_id):
         "rp_id": acct.get("rp_id"),
         "avatar_kind": acct.get("avatar_kind") or AVATAR_DEFAULT,
         "avatar_name": acct.get("avatar_name") or "",
-        "avatar_wardrobe": wardrobe.normalize(acct.get("avatar_kind") or AVATAR_DEFAULT, acct.get("avatar_appearance_mode"), acct.get("avatar_equipment"), acct.get("rabbit_coat")),
+        "companion_coats": {species: acct.get(f"{species}_coat") for species in wardrobe.COATS},
+        "avatar_wardrobe": wardrobe.normalize(acct.get("avatar_kind") or AVATAR_DEFAULT, acct.get("avatar_appearance_mode"), acct.get("avatar_equipment"), acct.get(f"{acct.get('avatar_kind')}_coat")),
         "avatar_last_care_at": acct.get("avatar_last_care_at"),
         "avatar_mood": avatar_mood(acct.get("avatar_last_care_at")),
         "avatar_care_streak": acct.get("avatar_care_streak") or 0,
@@ -12731,10 +12734,11 @@ def set_avatar_wardrobe(conn, user_id, kind, mode, items, coat=None):
     preferences = wardrobe.validate(kind, mode, items)
     if not conn.execute("SELECT 1 FROM admin_user WHERE id=? AND COALESCE(avatar_kind,?)=?", (user_id, AVATAR_DEFAULT, kind)).fetchone():
         raise ValueError("Choose a companion belonging to this account.")
-    if coat is not None and coat not in wardrobe.RABBIT_COATS:
-        raise ValueError("Choose a listed rabbit coat.")
+    if coat is not None and coat not in wardrobe.COATS.get(kind, {}):
+        raise ValueError(f"Choose a listed {kind} coat.")
     conn.execute("UPDATE admin_user SET avatar_appearance_mode=?, avatar_equipment=?, "
-                 "rabbit_coat=COALESCE(?, rabbit_coat) WHERE id=?",
-                 (preferences['mode'], json.dumps(preferences['items']), coat if kind == "rabbit" else None, user_id))
+                 "rabbit_coat=COALESCE(?, rabbit_coat), bat_coat=COALESCE(?, bat_coat) WHERE id=?",
+                 (preferences['mode'], json.dumps(preferences['items']), coat if kind == "rabbit" else None,
+                  coat if kind == "bat" else None, user_id))
     conn.commit()
     return preferences
