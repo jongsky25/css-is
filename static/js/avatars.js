@@ -178,11 +178,15 @@
     clearTimeout(w._rabbitTimer);
     w.classList.remove("av-rabbit-listen", "av-rabbit-binky");
   }
+  function releaseRabbitGaze(w) {
+    clearTimeout(w._rabbitGazeTimer);
+    w.style.removeProperty("--rabbit-look");
+  }
   function stopMotion(w) {
     if (w._avResetMushroom) w._avResetMushroom();
     if (matureRabbit(w)) {
       clearRabbitReaction(w);
-      delete w.dataset.rabbitLook;
+      releaseRabbitGaze(w);
       delete w.dataset.rabbitFacing;
       w._rabbitLastTap = 0;
     }
@@ -809,12 +813,12 @@
             e.clientX >= sr.left && e.clientX <= sr.right &&
             e.clientY >= sr.top && e.clientY <= sr.bottom;
           if (matureRabbit(wr)) {
-            var side = "";
-            if (within) {
-              var offset = (e.clientX - sr.left) / sr.width - .5;
-              if (Math.abs(offset) > .12) side = offset < 0 ? "left" : "right";
+            releaseRabbitGaze(wr);
+            if (within && !(wr._avPartBusyUntil > now) && e.pointerType !== "touch") {
+              var look = (e.clientX - sr.left - sr.width / 2) / (sr.width * .45);
+              wr.style.setProperty("--rabbit-look", Math.max(-1, Math.min(1, look)).toFixed(2));
+              wr._rabbitGazeTimer = setTimeout(releaseRabbitGaze, 2000, wr);
             }
-            if (side !== (wr.dataset.rabbitLook || "")) wr.dataset.rabbitLook = side;
           } else if (within) {
             var lx = (e.clientX - (sr.left + sr.width / 2)) / (sr.width / 2);
             var ly = (e.clientY - (sr.top + sr.height / 2)) / (sr.height / 2);
@@ -958,6 +962,7 @@
       var playful = now - (w._rabbitLastTap || 0) <= 400;
       w._rabbitLastTap = playful ? 0 : now;
       clearRabbitReaction(w);
+      releaseRabbitGaze(w);
       reactionSide(w, e);
       if (!still()) {
         w.classList.add(playful ? "av-rabbit-binky" : "av-rabbit-listen");
@@ -1133,6 +1138,7 @@
       priorityAction(w, 1000);
       if (matureRabbit(w)) {
         clearRabbitReaction(w);
+        releaseRabbitGaze(w);
         w._rabbitLastTap = 0;
       }
       w._avPetting = true;
