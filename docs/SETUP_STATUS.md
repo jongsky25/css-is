@@ -6066,3 +6066,11 @@ packages and then exited with an error; the browser needed the link in `docs/CLO
 
 Next action: the owner answers the four decisions in section 12, then the chosen layout is built
 with tests and the release note `changes/home-team-tab.md` is rewritten.
+
+## Fully grown Super Administrator companions — December 12, 2026
+
+The review branch `feature/super-admin-grown-avatar` builds on the Vesper bat
+in #769. The profile, wellness hub, office floor and leaderboard use the maximum
+species stage for Super Administrators while scoring still counts actual activity.
+149 companion and wellness tests plus a mobile-width screenshot check passed.
+Next action is visual review of Bat and Rabbit under Profile → Your companion.

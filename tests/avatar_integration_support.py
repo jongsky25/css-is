@@ -13,7 +13,7 @@ import pytest
 
 
 @pytest.fixture
-def baseline_server(app_mod):
+def baseline_server(app_mod, request):
     import auth
     import hashlib
     import importlib.metadata
@@ -47,7 +47,7 @@ def baseline_server(app_mod):
     }, indent=2))
     from starlette.middleware.gzip import GZipMiddleware
     conn = st.connect(app_mod.DB)
-    user = st.get_admin_user(conn, 'admin@test.local')
+    user = st.get_admin_user(conn, getattr(request, 'param', 'admin@test.local'))
     st.set_user_avatar(conn, user['id'], os.getenv('CSS_AVATAR_KIND', 'cat'), 'Baseline Cat')
     if os.getenv('CSS_AVATAR_MATURE') == '1':
         from datetime import date, timedelta

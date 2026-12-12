@@ -14,7 +14,8 @@
   var original = {mode: mode.value, primary: primary.value, secondary: secondary.value,
     coats: coats.map(function (el) { return el.value; }), kind: selectedKind(), name: name.value};
   var pending, timer, generation = 0;
-  function selectedKind() { var chosen = kinds.find(function (el) { return el.checked; }); return chosen ? chosen.value : 'plant'; }
+  function selectedOption() { return kinds.find(function (el) { return el.checked; }); }
+  function selectedKind() { var chosen = selectedOption(); return chosen ? chosen.value : 'plant'; }
   function compatible() {
     var kind = selectedKind(), cleared = false;
     coats.forEach(function (el) { el.parentElement.hidden = kind !== el.dataset.coatSpecies; });
@@ -37,7 +38,7 @@
     timer = setTimeout(async function () {
       pending = new AbortController();
       var coat = coats.find(function (el) { return el.dataset.coatSpecies === selectedKind(); });
-      var query = new URLSearchParams({kind: selectedKind(), stage: coat && Number(panel.dataset.points) >= 700 ? 7 : panel.dataset.stage, coat: coat ? coat.value : "",
+      var query = new URLSearchParams({kind: selectedKind(), stage: selectedOption()?.dataset.previewStage || 1, coat: coat ? coat.value : "",
         mode: mode.value, primary: primary.value, secondary: secondary.value});
       try {
         var response = await fetch('/me/companion-preview?' + query, {signal: pending.signal, cache: 'no-store'});

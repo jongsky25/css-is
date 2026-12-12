@@ -62,3 +62,35 @@ def test_rabbit_owner_and_interactions(baseline_server, app_mod):
         button.press("Enter")
         expect(rabbit).not_to_have_class(re.compile("av-rabbit-(listen|binky)"))
         browser.close()
+
+
+def test_super_admin_can_preview_mature_species_without_points(baseline_server, app_mod):
+    origin, cookie, uid = baseline_server
+    conn = st.connect(app_mod.DB)
+    try:
+        st.set_user_avatar(conn, uid, "cat", "Clover")
+        stats = st.wellness_stats(conn, uid)
+        assert (stats["points"], stats["level"], stats["stage"]) == (0, 1, 6)
+        assert st.avatar_stage_at("rabbit", 0, "system_admin") == 1
+    finally:
+        conn.close()
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(viewport={"width": 390, "height": 844})
+        context.add_cookies([cookie])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.goto(origin + "/me#companion")
+        preview = page.locator("#companion-customizer-preview")
+        expect(preview.locator('[data-avatar-kind="cat"][data-avatar-stage="6"]')).to_have_count(1)
+        page.locator('label.avcard').filter(has=page.locator('input[value="bat"]')).click()
+        expect(preview.locator('[data-avatar-kind="bat"][data-avatar-stage="7"]')).to_have_count(1)
+        page.locator('label.avcard').filter(has=page.locator('input[value="rabbit"]')).click()
+        page.locator("#rabbit-coat").select_option("chestnut")
+        expect(preview.locator('[data-avatar-stage="7"] [data-coat="chestnut"]')).to_have_count(1)
+        page.locator("#companion-customizer button[type=submit]").click()
+        page.wait_for_url("**/?msg=*")
+        page.goto(origin + "/wellness")
+        expect(page.locator('.avwrap[data-stage="7"] [data-coat="chestnut"]')).to_have_count(1)
+        browser.close()

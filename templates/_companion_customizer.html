@@ -1,4 +1,4 @@
-<fieldset id="companion-customizer" data-stage="{{ wstats.stage if wstats else 1 }}" data-points="{{ wstats.points if wstats else 0 }}" style="margin-top:1rem;border:1px solid var(--line);border-radius:12px;padding:1rem">
+<fieldset id="companion-customizer" style="margin-top:1rem;border:1px solid var(--line);border-radius:12px;padding:1rem">
   <legend>Customize companion</legend>
   <p class="hint">Try an appearance, then save your profile to keep it. Changing species removes incompatible accessories.</p>
   <div class="field">
@@ -9,7 +9,7 @@
   </div>
   {% for species,coats in companion_coats.items() %}
   <div class="field" {% if profile.avatar_kind != species %}hidden{% endif %}>
-    <label for="{{ species }}-coat">{{ species|capitalize }} coat at 700 points</label>
+    <label for="{{ species }}-coat">Fully grown {{ species }} coat</label>
     <select id="{{ species }}-coat" name="{{ species }}_coat" data-coat-species="{{ species }}">
       {% set selected = wardrobe_preferences.coat if profile.avatar_kind == species else profile.companion_coats.get(species) %}
       {% for key,label in coats.items() %}<option value="{{ key }}" {{ 'selected' if selected == key }}>{{ label }}</option>{% endfor %}
