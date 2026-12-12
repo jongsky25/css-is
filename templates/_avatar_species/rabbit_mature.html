@@ -5,18 +5,18 @@
 {# Layers share the artwork's original registration. The fixed viewport leaves
    room above the ears during a turn. The fur under each ear overlaps its root. #}
 {% macro layer(coat, part, cls) -%}
-<image class="{{ cls }}" href="/static/avatars/rabbit/{{ coat }}-{{ part }}.webp"
+<image class="{{ cls }}" href="/static/avatars/rabbit/{{ coat }}-{{ part }}.webp?v=profile1"
        x="18" y="4" width="84" height="125.29"/>
 {%- endmacro %}
 
-{# Seventeen registered views span -36 to +36 degrees. Each 192 x 130
+{# Twenty-five registered views span both profiles. Each 192 x 130
    cell is the same crop of the original 236 x 352 coat artwork. #}
 {% macro turn_layer(coat, part, cls) -%}
-<image class="{{ cls }}" href="/static/avatars/rabbit/{{ coat }}-turn-{{ part }}.webp"
-       x="-1536" y="0" width="3264" height="130"/>
+<image class="{{ cls }}" href="/static/avatars/rabbit/{{ coat }}-turn-{{ part }}.webp?v=profile1"
+       x="-2304" y="0" width="4800" height="130"/>
 {%- endmacro %}
 
-{% macro mature(month, costume, preferences) %}
+{% macro mature(month, costume, preferences, static_preview=false) %}
 {% set coat = 'chestnut' if preferences and preferences.get('coat') == 'chestnut' else 'cream' %}
 {{ shadow(29) }}
 <g class="av-v2 rabbit-mature" data-coat="{{ coat }}">
@@ -31,16 +31,20 @@
   <g class="av-head rabbit-head">
     <g class="rabbit-ear-root-l">{{ layer(coat,'ear-l','rabbit-ear-l') }}</g>
     <g class="rabbit-ear-root-r">{{ layer(coat,'ear-r','rabbit-ear-r') }}</g>
+    {% if static_preview %}
+    {{ layer(coat,'head','rabbit-face') }}{{ layer(coat,'nose','rabbit-nose') }}
+    {% else %}
     <svg class="rabbit-portrait" x="23.695" y="43.155" width="68.34" height="46.27"
          viewBox="0 0 192 130" aria-hidden="true">
       <g class="rabbit-views">
         {{ turn_layer(coat,'back','rabbit-back') }}
         <g class="av-face-front">
-          {{ turn_layer(coat,'head','rabbit-face') }}{{ turn_layer(coat,'nose','rabbit-nose') }}
-          {{ turn_layer(coat,'lids','rabbit-lids') }}
+          {{ turn_layer(coat,'head','rabbit-face') }}
+          {{ turn_layer(coat,'lids','rabbit-lids') }}{{ turn_layer(coat,'nose','rabbit-nose') }}
         </g>
       </g>
     </svg>
+    {% endif %}
     <g class="rabbit-headwear">
       <g class="av-anchor-head" data-anchor="head" transform="translate(56 46)">{{ wear(preferences,'head') }}</g>
       {{ accessory(month,56,46,0.85,costume=costume) }}
