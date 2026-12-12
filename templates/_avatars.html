@@ -143,6 +143,7 @@
   .av-do-bloom .av-bloom     { animation:av-bloomturn 3s ease-in-out; }
   @keyframes av-bloomturn { 0%,100%{ transform:rotate(0);} 35%{ transform:rotate(9deg);} 75%{ transform:rotate(-6deg);} }
 
+  .avwrap[data-kind="cat"][data-stage="7"] .avstage { animation:none; }
   /* ---- ground-roam gaits: avatars.js toggles these while a walker travels
           a leg (dog trots/zooms, rabbit+bird bound, turtle plods) ----------- */
   .av-do-trot .avstage, .av-do-zoom .avstage { animation:av-trot .5s ease-in-out infinite; }
@@ -371,7 +372,7 @@
   </defs>
 </svg>
 <script src="/static/js/avatar-audio.js?v={{ APP_VERSION|default("0") }}" defer></script>
-<script src="/static/js/avatars.js?v=dog-turn-2" defer></script>
+<script src="/static/js/avatars.js?v=painted-cat-1" defer></script>
 {% endmacro %}
 
 
