@@ -226,8 +226,8 @@
 {% endif %}
 {% endmacro %}
 
-{% macro illustrated_pot(shallow=false) %}
-<ellipse cx="60" cy="135" rx="29" ry="3" fill="#302f3c" opacity=".12"/>
+{% macro illustrated_pot(shallow=false, ground_shadow=true) %}
+{% if ground_shadow %}<ellipse cx="60" cy="135" rx="29" ry="3" fill="#302f3c" opacity=".12"/>{% endif %}
 {% if shallow %}
 <path d="M29 112L91 112L83 130Q60 137 37 130Z" fill="url(#avg-pot2)" stroke="#66556e" stroke-width="1.5"/>
 <path d="M38 118L43 128M77 131L80 123" stroke="#cab8c9" stroke-width="3" stroke-linecap="round"/>
