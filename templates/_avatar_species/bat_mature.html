@@ -1,25 +1,27 @@
 {% from "_avatar_wardrobe.html" import wear %}
 {% from "_avatars_shared.html" import accessory, costume_front, shadow %}
 {% from "_midnight_gala.html" import neck %}
-{% macro layer(part, cls) %}
-<image class="{{ cls }}" href="/static/avatars/bat/{{ part }}.webp" width="120" height="125" y="8"/>
+{% macro layer(base, part, cls) %}
+<image class="{{ cls }}" href="{{ base }}/{{ part }}.webp" width="120" height="125" y="8"/>
 {% endmacro %}
 
 {% macro mature(month, costume, preferences, office_arms) %}
+{% set coat = 'copper' if preferences and preferences.get('coat') == 'copper' else 'plum' %}
+{% set base = '/static/avatars/bat/copper' if coat == 'copper' else '/static/avatars/bat' %}
 {{ shadow(28) }}
-<g class="av-v2 vesper" data-coat="{{ 'copper' if preferences and preferences.get('coat') == 'copper' else 'plum' }}">
+<g class="av-v2 vesper" data-coat="{{ coat }}">
   <g transform="translate(60 89)">{{ wear(preferences,'back') }}</g>
   <g class="vesper-wings">
-    {{ layer('spread','vesper-spread') }}
-    {{ layer('folded','vesper-folded') }}
+    {{ layer(base, 'spread','vesper-spread') }}
+    {{ layer(base, 'folded','vesper-folded') }}
     {# Each registered wingbeat frame is 120 user units wide. #}
     <svg class="vesper-flight" x="0" y="8" width="120" height="125" style="overflow:hidden;filter:none">
-      <image class="vesper-strip" href="/static/avatars/bat/wingbeat.webp" width="2880" height="125"/>
+      <image class="vesper-strip" href="{{ base }}/wingbeat.webp" width="2880" height="125"/>
     </svg>
   </g>
-  {{ layer('body','vesper-body') }}
-  {{ layer('listen','vesper-listen') }}
-  <image class="vesper-lids" href="/static/avatars/bat/blink.webp" x="44.25" y="53.5" width="31.75" height="11.75"/>
+  {{ layer(base, 'body','vesper-body') }}
+  {{ layer(base, 'listen','vesper-listen') }}
+  <image class="vesper-lids" href="{{ base }}/blink.webp" x="44.25" y="53.5" width="31.75" height="11.75"/>
   {{ office_arms() }}
   {{ costume_front('bat',6,costume,scaled=true) }}
   <g class="av-anchor-neck" data-anchor="neck" transform="translate(60 84)">{{ wear(preferences,'neck') }}</g>
