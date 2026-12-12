@@ -1,0 +1,39 @@
+{% from "_avatar_wardrobe.html" import wear %}
+{% from "_avatars_shared.html" import shadow, accessory, costume_front %}
+{% from "_midnight_gala.html" import neck %}
+
+{% macro layer(form, part, x, y, w, h, cls='') -%}
+<image class="{{ cls }}" href="/static/avatars/bird/{{ form }}/{{ part }}.webp"
+       x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}" preserveAspectRatio="none"/>
+{%- endmacro %}
+
+{% macro mature(month, costume, preferences, static_preview=false) %}
+{% set tide = preferences and preferences.get('coat') == 'tideplume' %}
+{% set form = 'tideplume' if tide else 'cloverfan' %}
+{% set x,y,w,h = (28,16,64,72) if tide else (24,27,72,65) %}
+{{ shadow(26) }}
+<g class="av-v2 bird-mature" data-form="{{ form }}">
+  <g transform="translate(60 90)">{{ wear(preferences,'back') }}</g>
+  <g transform="rotate({{ 53 if tide else 48 }} 54 88)">
+    {{ layer(form,'tail',27 if tide else 29,83,37 if tide else 42,47 if tide else 43) }}
+  </g>
+  <path class="bird-feet" fill="none" stroke="#ac793e" stroke-width="1.9" stroke-linecap="round"
+        d="M50 111q2 6 0 11m0-1-5 2m5-2 4 2m15-12q-2 5 0 11m0-1-4 2m4-2 5 2"/>
+  {% for mirror in [false,true] %}
+  <g{% if mirror %} transform="translate(120) scale(-1 1)"{% endif %}>
+    <g class="bird-wing" transform="rotate(-54 41 84)">{{ layer(form,'wing',4,76,40,23) }}</g>
+  </g>
+  {% endfor %}
+  {{ layer(form,'breast',33 if tide else 29,67 if tide else 71,54 if tide else 62,52 if tide else 48) }}
+  {{ costume_front('bird',7,costume,scaled=true) }}
+  <g class="av-head"><g class="bird-turn">
+    {{ layer(form,'head',x,y,w,h,'bird-face') }}
+    {% if not static_preview %}{{ layer(form,'blink',x,y,w,h,'bird-blink') }}{% endif %}
+    <g class="av-anchor-head" data-anchor="head" transform="translate(60 {{ y+11 }})">{{ wear(preferences,'head') }}</g>
+    {{ accessory(month,60,y+11,0.9,costume=costume) }}
+  </g></g>
+  <g class="av-anchor-neck" data-anchor="neck" transform="translate(60 89)">{{ wear(preferences,'neck') }}</g>
+  {{ neck(costume,'translate(60 89)') }}
+  {% if not static_preview %}<g class="av-food" fill="#96744f"><ellipse cx="94" cy="32" rx="3" ry="5"/><ellipse cx="101" cy="37" rx="3" ry="4"/></g>{% endif %}
+</g>
+{% endmacro %}

@@ -84,7 +84,7 @@ def board(conn, viewer, period=DEFAULT_PERIOD, scope=DEFAULT_SCOPE, today=None):
 
     people = conn.execute(
         "SELECT a.id, a.avatar_kind, a.avatar_name, a.avatar_care_streak, ou.path, a.role, "
-        "CASE WHEN a.avatar_kind='owl' THEN a.owl_coat ELSE a.dog_coat END "
+        "CASE WHEN a.avatar_kind='owl' THEN a.owl_coat WHEN a.avatar_kind='bird' THEN a.bird_coat ELSE a.dog_coat END "
         "FROM admin_user a JOIN resource_person rp ON rp.id=a.rp_id LEFT JOIN org_unit ou ON ou.id=rp.org_unit_id "
         "WHERE a.active=1").fetchall()
     people = [p for p in people if _in_scope(p[4], prefix)]

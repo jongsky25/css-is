@@ -1,0 +1,35 @@
+.bird-blink { opacity:0; }
+.av-asleep .bird-blink { opacity:1; }
+@media (prefers-reduced-motion:no-preference) {
+  :is(.av-do-blink,.av-do-slowblink) .bird-blink { animation:bird-blink .5s ease both; }
+  .av-do-slowblink .bird-blink { animation-duration:1s; }
+  @keyframes bird-blink { 0%,100% {opacity:0} 38%,62% {opacity:1} }
+  .bird-turn { transform-origin:60px 84px; transition:transform .24s ease-out; }
+  [data-reaction-side="left"] .bird-turn { --turn:-9deg; --lean:-2px; }
+  [data-reaction-side="right"] .bird-turn { --turn:9deg; --lean:2px; }
+  :is(.av-do-ear,.av-petting) .bird-turn { transform:translateX(var(--lean,0px)) rotate(var(--turn,0deg)); }
+  .av-petting .bird-turn { transform:translate(var(--lean,0px),2px) rotate(var(--turn,0deg)) scale(1.04); }
+  .avwrap[data-kind="bird"][data-stage="7"].av-do-fly .avstage { animation:none; }
+  :is(.av-do-fly,.av-do-flap) .bird-mature {
+    --flight:2.4s; transform-origin:60px 123px; animation:bird-flight var(--flight) ease-in-out both;
+  }
+  .av-do-flap .bird-mature { --flight:1.2s; }
+  :is(.av-do-fly,.av-do-flap) .bird-wing { transform-origin:41px 84px; animation:bird-stroke var(--flight) ease-in-out both; }
+  :is(.av-do-fly,.av-do-flap) .bird-feet { animation:bird-reach var(--flight) ease-in-out both; }
+  @keyframes bird-flight {
+    0%,100% { transform:none; }
+    7%,93% { transform:scale(1,.96); }
+    26%,68% { transform:translateY(-12px); }
+  }
+  @keyframes bird-stroke {
+    0%,100% { transform:rotate(-54deg); }
+    17%,38%,79% { transform:rotate(30deg); }
+    28%,49% { transform:rotate(-30deg); }
+    60%,69% { transform:rotate(0deg); }
+  }
+  @keyframes bird-reach {
+    0%,100% { transform:none; }
+    27%,65% { transform:translateY(-4px); }
+    79%,89% { transform:translateY(2px); }
+  }
+}
