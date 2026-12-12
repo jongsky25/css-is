@@ -1,4 +1,9 @@
-.owl-wings, .owl-look, .owl-mature svg.owl-blink { display:none; }
+@property --owl-pose {
+  syntax:"<integer>";
+  inherits:true;
+  initial-value:0;
+}
+.owl-wings, .owl-mature svg.owl-swivel, .owl-mature svg.owl-blink { display:none; }
 .owl-mature svg.owl-blink { overflow:hidden; filter:none; }
 .av-asleep .owl-mature svg.owl-blink { display:inline; }
 .av-asleep .owl-lids { transform:translateX(-800px); }
@@ -9,14 +14,36 @@
     0%,100% { transform:translateX(0); }
     43%,57% { transform:translateX(-800px); }
   }
-  .owl-turn { transform-origin:60px 79px; transition:transform .28s ease-out; }
-  [data-reaction-side="left"] { --owl-turn:-6deg; }
-  [data-reaction-side="right"] { --owl-turn:6deg; }
-  :is(.av-do-ear,.av-petting)[data-reaction-side="left"] .owl-left,
-  :is(.av-do-ear,.av-petting)[data-reaction-side="right"] .owl-right { display:inline; }
-  :is(.av-do-ear,.av-petting) .owl-turn { transform:rotate(var(--owl-turn,0deg)); }
-  .av-petting .owl-turn { transform:translateY(2px) rotate(var(--owl-turn,0deg)) scale(1.03); }
-  .avwrap[data-kind="owl"][data-stage="7"].av-do-fly .avstage { animation:none; }
+  /* The atlas runs from left profile through frontal (cell 12) to right profile. */
+  .avwrap[data-interactive][data-motion-paused="0"] .owl-mature svg.owl-swivel {
+    display:inline; overflow:hidden; filter:none;
+  }
+  .avwrap[data-interactive][data-motion-paused="0"] .owl-face { opacity:0; }
+  .owl-turn {
+    --owl-pose:var(--owl-gaze,0);
+    transition:--owl-pose .32s cubic-bezier(.25,.1,.25,1);
+  }
+  .owl-poses { transform:translateX(calc((12 + var(--owl-pose)) * -100px)); }
+  .owl-crown {
+    transform-origin:60px 19px;
+    transform:translateX(calc(var(--owl-pose) * .28px))
+              scaleX(calc(1 - max(var(--owl-pose), calc(-1 * var(--owl-pose))) * .018));
+  }
+  [data-reaction-side="left"] { --owl-side:-1; }
+  [data-reaction-side="right"] { --owl-side:1; }
+  .av-do-ear .owl-turn { --owl-pose:calc(8 * var(--owl-side,0)); }
+  .av-petting .owl-turn { --owl-pose:calc(12 * var(--owl-side,0)); }
+  :is(.av-do-fly,.av-do-slowblink,.av-asleep) .owl-turn { --owl-pose:0; }
+  .av-do-slowblink .owl-blink { animation:owl-face-forward .32s step-end; }
+  @keyframes owl-face-forward { from { visibility:hidden; } }
+  .av-do-turn .owl-mature .av-head { animation:none; }
+  .av-do-turn .owl-turn { animation:owl-scan 2.4s ease-in-out; }
+  @keyframes owl-scan {
+    0%,100% { --owl-pose:0; }
+    25%,40% { --owl-pose:9; }
+    70%,82% { --owl-pose:-7; }
+  }
+  .avwrap[data-kind="owl"][data-stage="7"]:is(.av-do-fly,.av-petting) .avstage { animation:none; }
   .avwrap[data-kind="owl"][data-stage="7"].av-do-fly .av-perch { display:inline; }
   :is(.av-do-fly,.av-do-flap) .owl-mature {
     --owl-duration:2.4s; transform-origin:60px 123px;

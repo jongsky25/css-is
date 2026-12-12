@@ -35,13 +35,15 @@
   <g class="av-head"><g class="owl-turn">
     {{ layer(form,'head','owl-face',hx,hy,hw,70) }}
     {% if not static_preview %}
-    {% for side in ['left','right'] %}{{ layer(form,side,'owl-look owl-' ~ side,hx,hy,hw,70) }}{% endfor %}
+    <svg class="owl-swivel" x="{{ hx }}" y="{{ hy }}" width="{{ hw }}" height="70" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="hidden">
+      {{ layer(form,'swivel','owl-poses',0,0,2500,100) }}
+    </svg>
     <svg class="owl-blink" x="{{ hx }}" y="{{ hy }}" width="{{ hw }}" height="70" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="hidden">
       {{ layer(form,'blink','owl-lids',0,0,900,100) }}
     </svg>
     {% endif %}
-    <g class="av-anchor-head" data-anchor="head" transform="translate(60 {{ hy+6 }})">{{ wear(preferences,'head') }}</g>
-    {{ accessory(month,60,hy+6,1,costume=costume) }}
+    <g class="owl-crown"><g class="av-anchor-head" data-anchor="head" transform="translate(60 {{ hy+6 }})">{{ wear(preferences,'head') }}</g>
+    {{ accessory(month,60,hy+6,1,costume=costume) }}</g>
   </g></g>
   {% if not static_preview %}<g class="av-food" fill="#b96275"><circle cx="92" cy="34" r="3.5"/><circle cx="97" cy="38" r="3"/></g>{% endif %}
 </g>
