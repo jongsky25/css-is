@@ -7,7 +7,8 @@ ANIMALS = frozenset({'cat', 'dog', 'rabbit', 'bird', 'turtle', 'fish', 'dolphin'
 RABBIT_COATS = {"cream": "Velvet cream", "chestnut": "Chestnut Dutch"}
 BAT_COATS = {"plum": "Twilight plum", "copper": "Copper fox"}
 DOG_FORMS = {"farmdog": "Honey Farmdog", "spaniel": "Golden Spaniel"}
-COATS = {"rabbit": RABBIT_COATS, "bat": BAT_COATS, "dog": DOG_FORMS}
+OWL_FORMS = {"honeyruff": "Honeyruff", "pearlwing": "Pearlwing"}
+COATS = {"owl": OWL_FORMS, "rabbit": RABBIT_COATS, "bat": BAT_COATS, "dog": DOG_FORMS}
 MODES = {'seasonal': 'Follow seasonal appearance', 'personal': 'My accessories', 'none': 'No accessories'}
 # Each slot has one owner transform. Placement is inside the species' growth rig.
 CATALOG = {

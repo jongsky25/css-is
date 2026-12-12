@@ -7,9 +7,9 @@
       {% for key,label in wardrobe_modes.items() %}<option value="{{ key }}" {{ 'selected' if wardrobe_preferences.mode == key }}>{{ label }}</option>{% endfor %}
     </select>
   </div>
-  {% for species,coats in companion_coats.items() if species != 'dog' or preview_stages.dog >= 7 %}
+  {% for species,coats in companion_coats.items() if species not in ('dog','owl') or preview_stages[species] >= 7 %}
   <div class="field" {% if profile.avatar_kind != species %}hidden{% endif %}>
-    <label for="{{ species }}-coat">{% if species == "dog" %}Fully grown dog form{% else %}Fully grown {{ species }} coat{% endif %}</label>
+    <label for="{{ species }}-coat">{% if species in ("dog","owl") %}Fully grown {{ species }} form{% else %}Fully grown {{ species }} coat{% endif %}</label>
     <select id="{{ species }}-coat" name="{{ species }}_coat" data-coat-species="{{ species }}">
       {% set selected = wardrobe_preferences.coat if profile.avatar_kind == species else profile.companion_coats.get(species) %}
       {% for key,label in coats.items() %}<option value="{{ key }}" {{ 'selected' if selected == key }}>{{ label }}</option>{% endfor %}

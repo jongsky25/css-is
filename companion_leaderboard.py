@@ -83,7 +83,8 @@ def board(conn, viewer, period=DEFAULT_PERIOD, scope=DEFAULT_SCOPE, today=None):
         scope = "bureau"
 
     people = conn.execute(
-        "SELECT a.id, a.avatar_kind, a.avatar_name, a.avatar_care_streak, ou.path, a.role, a.dog_coat "
+        "SELECT a.id, a.avatar_kind, a.avatar_name, a.avatar_care_streak, ou.path, a.role, "
+        "CASE WHEN a.avatar_kind='owl' THEN a.owl_coat ELSE a.dog_coat END "
         "FROM admin_user a JOIN resource_person rp ON rp.id=a.rp_id LEFT JOIN org_unit ou ON ou.id=rp.org_unit_id "
         "WHERE a.active=1").fetchall()
     people = [p for p in people if _in_scope(p[4], prefix)]
@@ -115,7 +116,7 @@ def board(conn, viewer, period=DEFAULT_PERIOD, scope=DEFAULT_SCOPE, today=None):
     this_week = st.wellness_week_start(today)
 
     rows = []
-    for uid, kind, name, care, _path, role, dog_coat in people:
+    for uid, kind, name, care, _path, role, coat in people:
         kind = kind if kind in st.AVATAR_KEYS else st.AVATAR_DEFAULT
         streak = _streak(weeks.get(uid, set()), this_week)
         total = all_points.get(uid, 0) + streak * st.WELLNESS_PTS_STREAK_WEEK
@@ -127,7 +128,7 @@ def board(conn, viewer, period=DEFAULT_PERIOD, scope=DEFAULT_SCOPE, today=None):
                       + (full.get(uid) or (0,))[0] * st.WELLNESS_PTS_FULL_WEEK)
         species = next((a["label"] for a in st.AVATAR_CATALOG if a["key"] == kind), "Companion")
         rows.append({"user_id": uid, "kind": kind, "pet": (name or "").strip() or species, "species": species,
-                     "stage": stage, "stage_name": st.avatar_stage_name(kind, stage, dog_coat), "points": points,
+                     "stage": stage, "stage_name": st.avatar_stage_name(kind, stage, coat), "points": points,
                      "breaks": (done.get(uid) or (0,))[0], "streak": streak, "care": care or 0,
                      "badges": (badges.get(uid) or (0,))[0], "is_me": uid == (viewer or {}).get("id")})
     rows.sort(key=lambda r: (-r["points"], -r["care"], -r["badges"], r["pet"].lower(), r["user_id"]))
