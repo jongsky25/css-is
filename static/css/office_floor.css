@@ -1069,3 +1069,10 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 [data-season="newyear"][data-season-artwork="1"] .map-mode .of-scene-field .of-item svg {
   filter:brightness(.85) saturate(.84) drop-shadow(.08cqw .16cqw .15cqw #392c3266);
 }
+
+/* Fully grown dogs pivot inside their SVG while the floor owns travel. */
+.of-walker svg[data-avatar-kind="dog"][data-avatar-stage="7"] { transform:none; --dog-facing:var(--facing,1); }
+.of-mate.left:not([data-using="jeep"]) .of-seat .avwrap[data-kind="dog"][data-stage="7"] {
+  scale:1;
+  --dog-facing:-1;
+}

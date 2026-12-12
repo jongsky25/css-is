@@ -20,8 +20,6 @@
   .av-do-ear .farmdog-right, .av-do-ear[data-reaction-side="left"] .farmdog-left { display:inline; }
   .av-do-ear[data-reaction-side="left"] .farmdog-right { display:none; }
   .av-do-ear .farmdog-face { visibility:hidden; }
-  .av-petting .farmdog-head { transform:translate(3px,1px) rotate(9deg); }
-  .av-petting[data-reaction-side="left"] .farmdog-head { transform:translate(-3px,1px) rotate(-9deg); }
 }
 @keyframes farmdog-stride {
   0%,100% { transform:skewX(-9deg); }
@@ -31,3 +29,77 @@
 @keyframes farmdog-tail { to { transform:rotate(-12deg); } }
 @keyframes farmdog-nod { to { transform:rotate(2deg); } }
 @keyframes farmdog-blink { 0%,100% { opacity:0; } 35%,65% { opacity:1; } }
+
+/* A bearing of zero is a chest-on pose. Mirror only the handedness of the
+   painted parts; their width is independent of the direction of travel. */
+@property --dog-bearing { syntax:"<number>"; inherits:true; initial-value:1; }
+@property --dog-look { syntax:"<number>"; inherits:true; initial-value:0; }
+[data-dog-facing="left"] { --dog-facing:-1; }
+.dog-bearing {
+  --dog-bearing:var(--dog-facing,1);
+  --hand:calc(1 - 2 * max(0, sign(-1 * var(--dog-bearing))));
+  --pivot:calc(1 - abs(var(--dog-bearing)));
+  transform-box:view-box;
+  transform-origin:60px 126px;
+  scale:var(--hand) 1;
+}
+.dog-front,.dog-look { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .dog-bearing { transition:--dog-bearing .46s ease-in-out; }
+  .farmdog {
+    --neck-travel:32px;
+    --fore-far:40px; --fore-near:11px; --hind-far:-10px; --hind-near:-33px;
+  }
+  .farmdog[data-form="spaniel"] {
+    --neck-travel:20px;
+    --fore-far:19px; --fore-near:12px; --hind-far:-26px; --hind-near:-27px;
+  }
+  .farmdog-body {
+    transform-box:fill-box; transform-origin:center;
+    translate:calc(4px * var(--pivot)) 0;
+    scale:calc(1 - .40 * var(--pivot)) calc(1 + .04 * var(--pivot));
+  }
+  .farmdog-tail {
+    translate:calc(-31px * var(--pivot)) calc(-3px * var(--pivot));
+    scale:calc(1 - .50 * var(--pivot)) 1;
+  }
+  .dog-back-anchor { translate:calc(3px * var(--pivot)) 0; }
+  .dog-chest-anchor { translate:calc(var(--neck-travel) * var(--pivot)) 0; }
+  .fore-far { --paw-step:var(--fore-far); }
+  .fore-near { --paw-step:var(--fore-near); }
+  .hind-far { --paw-step:var(--hind-far); }
+  .hind-near { --paw-step:var(--hind-near); }
+  .farmdog-leg { translate:calc(var(--paw-step) * var(--pivot)) 0; }
+  .farmdog-head {
+    --gaze:calc(var(--dog-look) * var(--hand));
+    --side-pose:clamp(0, (abs(var(--gaze)) - .32) * 6, 1);
+    --front-pose:clamp(0, (var(--pivot) - .27) * 3, 1);
+    transition:--dog-look .22s ease-out, transform .25s ease-out;
+    translate:calc(var(--neck-travel) * (1 - var(--dog-bearing) * var(--dog-bearing)) - 2px * var(--gaze)) calc(1px * var(--pivot));
+  }
+  .farmdog-head .farmdog-face { opacity:calc((1 - var(--side-pose)) * (1 - var(--front-pose))); }
+  .dog-look,.dog-front { display:inline; pointer-events:none; }
+  .dog-look {
+    transform-box:fill-box; transform-origin:center;
+    scale:calc(1 - 2 * max(0, sign(-1 * var(--gaze)))) 1;
+    opacity:calc(var(--side-pose) * (1 - var(--front-pose)));
+  }
+  .dog-front { opacity:var(--front-pose); }
+  .av-petting .farmdog-head {
+    --dog-look:calc(-1 * var(--hand));
+    transform:translate(2px,1px) rotate(3deg);
+  }
+  .av-petting[data-reaction-side="left"] .farmdog-head {
+    --dog-look:var(--hand);
+    transform:translate(-2px,1px) rotate(-3deg);
+  }
+  /* On a tap, lift the ear first, then turn the muzzle toward that side. */
+  .av-do-ear[data-reaction-side] .farmdog-head {
+    --dog-look:calc(-1 * var(--hand));
+    transition-delay:.12s, 0s;
+  }
+  .av-do-ear[data-reaction-side="left"] .farmdog-head { --dog-look:var(--hand); }
+  .av-do-ear :is(.farmdog-left,.farmdog-right) { opacity:calc(1 - var(--side-pose)); }
+  :is(.av-do-blink,.av-asleep) .farmdog-head { --side-pose:0; --front-pose:0; }
+  .avwrap[data-motion-paused="1"] .dog-bearing { transition:none; }
+}
