@@ -30,7 +30,11 @@
   50% { transform:translate(var(--walk-x),var(--walk-y)); --facing:var(--return); }
   99.99% { transform:translate(0,0); --facing:var(--return); }
 }
-.of-walker svg { transform:scaleX(var(--facing,1)); }
+.of-walker > svg { transform:scaleX(var(--facing,1)); }
+.of-walker > svg[data-avatar-kind="fish"][data-avatar-stage="7"] { transform:none; }
+/* Each leg of the ten-second walk ends in a change of heading. */
+.of-walker .fish-turn { animation:of-fish-leg 5s linear infinite; }
+@keyframes of-fish-leg { from { --leg-progress:0; } to { --leg-progress:1; } }
 @media (max-width:600px) {
   .of-walker-office + .of-walker-office,.of-walker-cafe + .of-walker-cafe,
   .of-walker-field + .of-walker-field,.of-walker-leave + .of-walker-leave { display:none; }

@@ -61,6 +61,16 @@ def test_fish_owner_forms_and_motion(baseline_server, app_mod):
             fish = page.locator('.avwrap[data-interactive][data-kind=fish]')
             expect(fish.locator(".fish-mature")).to_have_attribute("data-form", form)
             expect(page.locator(".stage-sub")).to_contain_text(label)
+            # Reverse direction before reaching profile. Keep the viewport at full
+            # width while the fish moves through the painted three-quarter poses.
+            play = fish.locator(".av-play-btn")
+            play.press("ArrowLeft")
+            angles = fish.locator(".fish-angles")
+            expect(angles).to_be_visible()
+            assert angles.evaluate("e => e.viewBox.baseVal.width") == 120
+            play.press("ArrowRight")
+            expect(angles).to_be_hidden()
+            expect(fish.locator(".fish-profile")).to_have_attribute("transform", "")
             fish.locator(".av-play-btn").press("Enter")
             expect(fish.locator(".fish-stroke")).to_be_visible()
             expect(fish.locator(".fish-stroke")).to_be_hidden(timeout=5000)
