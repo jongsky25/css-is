@@ -2,12 +2,13 @@ const names = ['Garden turtle','Ambervault','Jadestream'];
 const clamp = x => Math.max(0, Math.min(1,x));
 const smooth = x => (x=clamp(x), x*x*(3-2*x));
 const pi = Math.PI;
-const profile = [{}, {w:78,h:43,leg:7,reach:40}, {w:86,h:32,leg:5.5,reach:45}];
-const images = new Map();
-const parts = ['', '-front', '-quarter', '-quarter-rim', '-face', '-face-quarter', '-face-front', '-fore', '-hind'];
-const ready = Promise.all(['amber','jade'].flatMap(key=>parts.map(async part=>{
-  const im=new Image();im.src=key+part+'.webp';await im.decode();images.set(key+part,im);
-})));
+const paintings=[];
+const ready=Promise.all(['amber','jade'].map(async (name,i)=>{
+  const image=new Image();
+  image.src=name+'-poses.webp';
+  await image.decode();
+  paintings[i+1]=image;
+}));
 function studyPose(t,kind=1){
   const ramp=(a,b)=>smooth((t-a)/(b-a));
   const restAngle=kind?pi/2:0;
@@ -32,115 +33,87 @@ function hideAndPeek(t){
     wiggle:Math.sin((t-3.6)*14)*(ease(3.55,3.8)-ease(4.06,4.36)),
     blink:0};
 }
-function path(c,d,fill,stroke,width=.7){
-  const p=new Path2D(d);
-  if(fill){c.fillStyle=fill;c.fill(p)}
-  if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke(p)}
+// Each cell contains a complete painted animal, including the shadow under the rim.
+// Rows turn from profile to front. Columns retract from standing to shell-only.
+const cellWidth=336,cellHeight=182;
+const poseCanvas=document.createElement('canvas');
+poseCanvas.width=cellWidth;
+poseCanvas.height=cellHeight;
+const poseContext=poseCanvas.getContext('2d');
+const strideCanvas=document.createElement('canvas');
+strideCanvas.width=cellWidth;
+strideCanvas.height=cellHeight+12;
+const strideContext=strideCanvas.getContext('2d');
+
+function paintPose(kind,yaw,retraction){
+  const row=clamp(yaw/(pi/2))*16,column=clamp(retraction)*8;
+  const row0=Math.floor(row),col0=Math.floor(column);
+  poseContext.clearRect(0,0,cellWidth,cellHeight);
+  poseContext.globalCompositeOperation='lighter';
+  for(let dy=0;dy<=1;dy++)for(let dx=0;dx<=1;dx++){
+    const weight=(dy?row-row0:1-row+row0)*(dx?column-col0:1-column+col0);
+    if(weight<=0)continue;
+    poseContext.globalAlpha=weight;
+    poseContext.drawImage(paintings[kind],(col0+dx)*cellWidth,(row0+dy)*cellHeight,
+      cellWidth,cellHeight,0,0,cellWidth,cellHeight);
+  }
+  poseContext.globalAlpha=1;
+  poseContext.globalCompositeOperation='source-over';
 }
-function oval(c,x,y,rx,ry,color){
-  if(rx<=0||ry<=0)return;
-  c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,pi*2);c.fill();
-}
-// Use the painted profile, three-quarter and chest-on views at their registered angles.
-function portrait(c, key, parts, yaw, x, y, width, height) {
-  const stage=yaw*4/pi;
-  const index=Math.min(1,Math.floor(stage));
-  const mix=smooth((stage-index-.3)/.4);
-  const paint=i=>c.drawImage(images.get(key+parts[i]),x,y,width,height);
-  if(mix<1)paint(index);
-  if(mix>0){c.save();c.globalAlpha*=mix;paint(index+1);c.restore()}
-}
+
+const restingFrames=new WeakMap();
 function drawCandidate(canvas,kind,p){
-  const c=canvas.getContext('2d'), jade=kind===2, key=jade?'jade':'amber', spec=profile[kind];
-  c.setTransform(canvas.width/120,0,0,canvas.height/140,0,0);c.clearRect(0,0,120,140);
-  const side=Math.cos(p.angle), front=Math.sin(p.angle), yaw=Math.acos(Math.abs(side));
-  const cycle=p.stride*(jade?.91:.73), phase=2*pi*cycle;
-  // Keep the extended beak inside the shared study frame on either side.
-  const reach=(jade?57:55)+5*p.reach;
-  const cx=Math.max(2-side*reach,Math.min(118-side*reach,58+2*front+p.travel));
-  const hide=p.hide??0;
-  const footLine=119.75;
-  const weight=Math.sin(phase-.85)*p.walk, sway=weight*(jade?.85:1.3);
-  const base=109+.7*Math.cos(phase-.7)*p.walk+1.35*p.tuck+8*hide;
-  const shellWidth=Math.hypot((jade?80:78)*side,(jade?54:61)*front);
-  oval(c,cx,121,33-6*front,2.1,'rgba(58,64,42,.14)');
-  const feet=[];
-  for(const fore of [-1,1]) for(const near of [-1,1]){
-    const z=near*side+fore*front;
-    const step=(cycle+(fore*near>0?.5:0)+(fore>0?.12:0))%1;
-    const lift=step>.63?Math.sin(pi*(step-.63)/.37):0;
-    const slide=step<.63?3-6*step/.63:-3+6*smooth((step-.63)/.37);
-    feet.push({fore,z,x:cx+fore*(jade?24:22)*side-near*18*front+slide*p.walk*side,
-      y:footLine-(1-z)*1.65-lift*4*p.walk, lift, near});
+  const resting=p.angle===pi/2 && (p.gaze??p.angle)===p.angle &&
+    !p.walk && !p.reach && !p.tuck && !p.travel && !p.blink && !p.hide && !p.wiggle;
+  if(resting && restingFrames.get(canvas)===kind)return;
+  if(resting)restingFrames.set(canvas,kind);else restingFrames.delete(canvas);
+
+  const c=canvas.getContext('2d');
+  const direction=Math.cos(p.angle)<0?-1:1;
+  const angle=p.angle+.28*((p.gaze??p.angle)-p.angle);
+  const yaw=Math.acos(Math.abs(Math.cos(angle))),front=Math.sin(yaw);
+  const tuck=p.hide?p.hide*.38+p.tuck*.62:p.tuck;
+  paintPose(kind,yaw,tuck);
+  // The original side portrait supplies the eye and a sliver of the upper lid.
+  // Fold the lid down on the peek beat, within the bounds of the painted eye.
+  if(p.blink>.02 && tuck<.1 && yaw<.09){
+    const jade=kind===2, x=(jade?102:101)*2.8,y=(jade?27:22)*2.8;
+    poseContext.save();poseContext.beginPath();
+    poseContext.ellipse(x,y,4.2,4.3,0,0,2*pi);poseContext.clip();
+    poseContext.drawImage(poseCanvas,x-5,y-7,10,3,x-5,y-5,10,10*p.blink);
+    poseContext.restore();
   }
-  feet.sort((a,b)=>a.z-b.z);
-  function drawFoot(f){
-    if(hide===1)return;
-    const rear=clamp((1-f.z)/2);
-    const width=(jade?15:18)*(1-.17*rear),height=(jade?21:24)*(1-.15*rear);
-    const profileDirection=side<0?-1:1;
-    const turn=profileDirection===-f.near?0:smooth((front-.55)/.35);
-    const leg=images.get(key+(f.fore>0?'-fore':'-hind'));
-    function paint(direction,opacity){
-      if(opacity<=0)return;
-      c.save();c.translate(cx+(f.x-cx)*(1-.48*hide),f.y-16*hide);c.scale(direction,1);
-      c.globalAlpha=opacity*(1-smooth((hide-.72)/.28));c.rotate(f.lift*.17*p.walk);
-      c.drawImage(leg,-width*.48,-height,width,height);c.restore();
-    }
-    paint(profileDirection,1-turn);
-    paint(-f.near,turn);
+  c.setTransform(canvas.width/120,0,0,canvas.height/140,0,0);
+  c.clearRect(0,0,120,140);
+  const walk=p.walk*(1-tuck),phase=2*pi*p.stride*(kind===2?.91:.73);
+  const shift=p.travel,ground=119.75;
+  c.fillStyle='rgba(58,64,42,.14)';c.beginPath();
+  c.ellipse(60+shift,121,33-5*front,2,0,0,2*pi);c.fill();
+  c.translate(60+shift,ground);c.scale(direction,1);
+  c.rotate(.013*Math.sin(phase-.8)*walk+.075*(p.wiggle??0));c.translate(-60,-ground);
+  // Deform one continuous painting. The upper leg stays joined to its shoulder
+  // as each sole rises and plants. Neck extension shares the same mapping.
+  const hip=109+tuck*7,neckStart=65-front*5;
+  const sourceHip=(hip-56)*2.8;
+  const bodyDrop=.65*(1-Math.cos(phase))*walk;
+  const reach=p.reach*(1-tuck);
+  const stretch=x=>x+reach*(1-front)*3*smooth((x-neckStart)/38);
+  // Rasterize on integer boundaries before rotating the painted silhouette.
+  // This keeps antialiasing on the outline rather than between adjacent strips.
+  const scale=cellWidth/120;
+  strideContext.clearRect(0,0,strideCanvas.width,strideCanvas.height);
+  for(let i=0;i<cellWidth;i+=4){
+    const width=Math.min(4,cellWidth-i);
+    const x=i/scale,mid=(i+width/2)/scale;
+    const left=Math.round(stretch(x)*scale);
+    const right=Math.round(stretch((i+width)/scale)*scale);
+    const headLift=reach*2.3*((1-front)*smooth((mid-neckStart)/28)+front*Math.exp(-((mid-60)**2)/96));
+    const top=Math.round(6+(bodyDrop-headLift)*scale);
+    const joint=Math.round(6+(hip+bodyDrop-56)*scale);
+    const lift=walk*2.8*Math.max(0,Math.sin(phase+(mid-60)*.09));
+    const bottom=Math.round(6+cellHeight-lift*scale);
+    strideContext.drawImage(poseCanvas,i,0,width,sourceHip,left,top,right-left,joint-top);
+    strideContext.drawImage(poseCanvas,i,sourceHip,width,cellHeight-sourceHip,left,joint,right-left,bottom-joint);
   }
-  feet.filter(f=>f.z<0).forEach(drawFoot);
-  c.save();c.translate(cx+sway,base);
-  c.globalAlpha=1-hide;c.translate(0,-9*hide);
-  const belly=c.createLinearGradient(0,-5,0,7);
-  belly.addColorStop(0,'#48432e');belly.addColorStop(.55,jade?'#747653':'#8c784c');belly.addColorStop(1,jade?'#b3af76':'#bfab74');
-  oval(c,0,-1,shellWidth*.38,6.4,belly);
-  c.save();c.beginPath();c.ellipse(0,-1,shellWidth*.38,6.4,0,0,2*pi);c.clip();
-  c.globalAlpha*=.42;
-  c.drawImage(images.get(key+'-hind'),0,images.get(key+'-hind').height*.25,
-    images.get(key+'-hind').width*.75,images.get(key+'-hind').height*.23,-shellWidth*.39,-7,shellWidth*.78,15);
-  c.restore();c.restore();
-  feet.filter(f=>f.z>=0).forEach(drawFoot);
-  c.save();c.translate(cx+sway,base);
-  c.save();c.scale((side||.001)*(1-.7*hide),1);c.globalAlpha=1-hide;
-  const tail=c.createLinearGradient(0,-9,0,1);
-  tail.addColorStop(0,jade?'#9bb78c':'#b7af72');tail.addColorStop(1,'#596e48');
-  path(c,`M-26 -12 Q-35 -4 -${jade?48:44} -5 Q-41 1 -27 1Z`,tail,'#61714a',.6);c.restore();
-  const headAngle=p.gaze??Math.min(pi,Math.max(0,p.angle+.16*Math.sin(2*p.angle)));
-  const facing=Math.cos(headAngle),headFront=Math.sin(headAngle);
-  const headWidth=(jade?49:43)-(jade?23:17)*headFront;
-  const headHeight=(jade?32:36)-6*headFront;
-  const nose=side*((jade?57:55)+5*p.reach-(jade?37:34)*p.tuck-16*headFront);
-  const top=-headHeight-1+8*headFront-4*Math.sin(2*yaw)+10*p.tuck-4*p.reach-.6*weight;
-  function head(){
-    if(p.hide && p.tuck>=.999)return;
-    c.save();c.translate(nose,top-8*hide);c.scale(facing<0?-1:1,1);
-    const x=-headWidth*(1-.5*headFront);
-    portrait(c,key,faceParts,Math.acos(Math.abs(facing)),x,0,headWidth,headHeight);
-    if(p.blink>.05 && headFront<.2)blinkEye(c,key,x,headWidth,headHeight,p.blink);
-    c.restore();
-  }
-  function shell(poses){
-    c.save();c.scale(side<0?-1:1,1);c.rotate((jade?.014:.021)*weight+.085*(p.wiggle??0));
-    portrait(c,key,poses,yaw,-shellWidth/2,-spec.h,shellWidth,spec.h);c.restore();
-  }
-  // The dark socket sits behind the neck; the painted lip occludes it.
-  if(yaw>.22 && yaw<1.36)shell(shellParts);
-  head();
-  shell(rimParts);
-  if(front>.55){
-    c.save();c.globalAlpha=smooth((front-.55)/.32)*(1-smooth(p.tuck));head();c.restore();
-  }
-  c.restore();
-}
-const faceParts=['-face','-face-quarter','-face-front'];
-const shellParts=['','-quarter','-front'];
-const rimParts=['','-quarter-rim','-front'];
-function blinkEye(c,key,x,width,height,amount){
-  const jade=key==='jade', ex=x+width*(jade?.777:.786), ey=height*(jade?.135:.15);
-  c.save();c.globalAlpha*=Math.min(1,amount*1.3);
-  oval(c,ex,ey,width*.056,height*.067*amount,jade?'#9aab67':'#b89c46');
-  c.strokeStyle=jade?'#49583a':'#6e571f';c.lineWidth=.55;
-  c.beginPath();c.moveTo(ex-width*.049,ey);c.quadraticCurveTo(ex,ey+1.2*amount,ex+width*.048,ey-.25);c.stroke();c.restore();
+  c.drawImage(strideCanvas,0,56-6/scale,120,strideCanvas.height/scale);
 }
