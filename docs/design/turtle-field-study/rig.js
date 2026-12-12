@@ -2,7 +2,7 @@ const names = ['Garden turtle','Ambervault','Jadestream'];
 const clamp = x => Math.max(0, Math.min(1,x));
 const smooth = x => (x=clamp(x), x*x*(3-2*x));
 const pi = Math.PI;
-const profile = [{}, {w:78,h:58,leg:7,reach:40}, {w:86,h:41,leg:5.5,reach:45}];
+const profile = [{}, {w:78,h:43,leg:7,reach:40}, {w:86,h:32,leg:5.5,reach:45}];
 const images = new Map();
 const parts = ['', '-front', '-quarter', '-quarter-rim', '-face', '-face-quarter', '-face-front', '-fore', '-hind'];
 const ready = Promise.all(['amber','jade'].flatMap(key=>parts.map(async part=>{
