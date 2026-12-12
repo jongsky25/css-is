@@ -1,3 +1,3 @@
-Fully grown dogs turn through a front-facing pose and look toward you with a painted three-quarter profile.
+Fully grown dogs step into a turn and follow your pointer with their muzzle.
 
-- The Honey Farmdog and Golden Spaniel shift their paws and shoulders as they change direction, and turn their muzzle toward your pointer or a held touch.
+- The Honey Farmdog and Golden Spaniel shift their weight between paw placements, turn through a chest-on pose, and look from side to side when you move or hold your touch.

@@ -583,10 +583,6 @@
     holder.className = "avwrap " + (w.classList.contains("fam-plant") ? "fam-plant" : "fam-animal") +
                        " av-explore-pet";
     holder.dataset.kind = w.dataset.kind;
-    if (matureDog(w)) {
-      holder.dataset.stage = w.dataset.stage;
-      holder.dataset.dogFacing = w.dataset.dogFacing || "right";
-    }
     if (w.dataset.mood) holder.dataset.mood = w.dataset.mood;
     holder._av = true;                    // the MutationObserver must never re-init it
     holder.style.width = r.width + "px";
@@ -626,7 +622,7 @@
         }
         homeX = x;
         holder.style.transition = "transform " + dur.toFixed(2) + "s ease-in-out";
-        holder.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)" + travelFacing(holder, flip);
+        holder.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) scale(" + flip + ",1)";
         if (w.dataset.kind === "dolphin" && Math.random() < 0.3) {
           holder.classList.add("av-do-hop");    // the dolphin leaps mid-swim
           setTimeout(function () { holder.classList.remove("av-do-hop"); }, 1000);
@@ -659,7 +655,7 @@
     if (still() || document.hidden || w._avOffscreen || !w.isConnected || !w._avHomeSpan) { restore(); return; }
     var r = w._avHomeSpan.getBoundingClientRect();
     holder.style.transition = "transform 1.1s ease-in-out";
-    holder.style.transform = "translate(" + Math.round(r.left) + "px," + Math.round(r.top) + "px)" + travelFacing(holder, w.dataset.dogFacing === "left" ? -1 : 1);
+    holder.style.transform = "translate(" + Math.round(r.left) + "px," + Math.round(r.top) + "px) scale(1,1)";
     var fallback = setTimeout(restore, 1300);
     holder.addEventListener("transitionend", function () {
       clearTimeout(fallback); restore();
@@ -724,7 +720,7 @@
         var geometry = geometryFor(wr);
         var sr = stage ? positionedBox(wr, geometry, geometry.box) : null;
         // A pivot moves the dog's head across its torso between geometry snapshots.
-        var r = h && matureDog(wr) ? h.getBoundingClientRect()
+        var r = h && matureDog(wr) ? h.querySelector(".farmdog-face").getBoundingClientRect()
           : h ? positionedBox(wr, geometry, geometry.head) : null;
         var excite = wr.dataset.kind === "dog" && vel > 1.5 &&
           (!wr._avNextExcite || now > wr._avNextExcite);

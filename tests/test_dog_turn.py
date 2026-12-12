@@ -33,13 +33,30 @@ def test_turn_passes_through_full_width_chest(baseline_server, app_mod, coat):
           turn.pause();
           turn.currentTime = turn.effect.getTiming().duration / 2;
         }""")
-        expect(dog.locator(".dog-front")).to_have_css("opacity", "1")
-        assert dog.locator(".farmdog-body").bounding_box()["width"] > width * .55
+        chest = dog.locator(".dog-brisket")
+        views = dog.locator(".dog-views")
+        expect(chest).to_have_css("opacity", "1")
+        expect(views).to_have_css("--dog-frame", "8")
+        assert chest.bounding_box()["width"] > width * .55
+        # The inside forepaw holds its ground as the hips pass the centreline.
+        contact = dog.locator(".dog-step.fore-near image").evaluate("""leg => {
+          const rig = leg.closest('.dog-bearing');
+          const turn = rig.getAnimations().find(a => a.transitionProperty === '--dog-bearing');
+          const box = leg.getBBox();
+          const toe = new DOMPoint(box.x + box.width / 2, box.y + box.height);
+          return [.495, .505].map(t => {
+            turn.currentTime = turn.effect.getTiming().duration * t;
+            const p = toe.matrixTransform(leg.getScreenCTM());
+            return [p.x, p.y];
+          });
+        }""")
+        for a, b in zip(*contact):
+            assert abs(a - b) < 1
         dog.locator(".dog-bearing").evaluate("el => el.getAnimations().forEach(a => a.finish())")
-        expect(dog.locator(".dog-front")).to_have_css("opacity", "0")
+        expect(chest).to_have_css("opacity", "0")
         box = face.bounding_box()
         page.mouse.move(box["x"] + box["width"] * 1.25, box["y"] + box["height"] / 2)
-        expect(dog.locator(".dog-look")).to_have_css("opacity", "1")
+        expect(views).to_have_css("--dog-frame", "0")
         page.emulate_media(reduced_motion="reduce")
-        expect(dog.locator(".dog-look")).to_be_hidden()
+        expect(dog.locator(".dog-portrait")).to_be_hidden()
         browser.close()
