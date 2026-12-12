@@ -38,6 +38,57 @@
   function matureBat(w) {
     return w.dataset.kind === "bat" && w.dataset.stage === "7";
   }
+  function matureMushroom(w) {
+    return w.dataset.kind === "mushroom" && w.dataset.stage === "7";
+  }
+  function initMushroom(w) {
+    var button = w.querySelector(".av-play-btn");
+    var art = button.querySelector(".mushroom-mature");
+    var pointer = null, pressedAt = 0, holdTimer, releaseTimer, puffTimer;
+    function side(event) {
+      var box = art.getBoundingClientRect();
+      var left = event.clientX < box.left + box.width / 2;
+      if (art.getScreenCTM().a < 0) left = !left;
+      w.dataset.mushSide = left ? "left" : "right";
+    }
+    function reset() {
+      clearTimeout(holdTimer); clearTimeout(releaseTimer); clearTimeout(puffTimer);
+      pointer = null;
+      delete w.dataset.mushSide; delete w.dataset.mushHold;
+      w.classList.remove("mush-puff");
+    }
+    w._avResetMushroom = reset;
+    button.addEventListener("pointerdown", function (event) {
+      if (!event.isPrimary || event.button !== 0) return;
+      wake(w);
+      if (!motionAllowed(w)) return;
+      reset();
+      priorityAction(w, 1200);
+      pointer = event.pointerId;
+      pressedAt = performance.now();
+      if (!w.hasAttribute("data-drag")) button.setPointerCapture(pointer);
+      side(event);
+      holdTimer = setTimeout(function () {
+        if (pointer !== null) w.dataset.mushHold = "";
+      }, 350);
+    });
+    w.addEventListener("pointermove", function (event) {
+      if (event.pointerId === pointer && !w._avDragMoved) side(event);
+    });
+    function release(event) {
+      if (pointer !== event.pointerId) return;
+      pointer = null; clearTimeout(holdTimer);
+      if (w._avDragMoved || event.type === "pointercancel" || !motionAllowed(w)) { reset(); return; }
+      releaseTimer = setTimeout(function () {
+        delete w.dataset.mushHold; delete w.dataset.mushSide;
+        w.classList.add("mush-puff");
+        puffTimer = setTimeout(reset, 1400);
+      }, Math.max(0, 155 - (performance.now() - pressedAt)));
+    }
+    w.addEventListener("pointerup", release);
+    w.addEventListener("pointercancel", release);
+    w.addEventListener("lostpointercapture", release);
+  }
   function matureRabbit(w) {
     return w.dataset.kind === "rabbit" && w.dataset.stage === "7";
   }
@@ -128,6 +179,7 @@
     w.classList.remove("av-rabbit-listen", "av-rabbit-binky");
   }
   function stopMotion(w) {
+    if (w._avResetMushroom) w._avResetMushroom();
     if (matureRabbit(w)) {
       clearRabbitReaction(w);
       delete w.dataset.rabbitLook;
@@ -424,7 +476,7 @@
         if (!w.isConnected) return;                    // removed from the page
         if (!motionAllowed(w)) return;
         if (w._avPetting || w.classList.contains("av-dragging")) { tick(); return; }
-        if (w._avBusy && Date.now() < w._avBusy) { tick(); return; }  // mid-walk: gait owns .avstage
+        if (w.dataset.mushSide || (w._avBusy && Date.now() < w._avBusy)) { tick(); return; }  // mid-walk: gait owns .avstage
         var pick = reps[Math.floor(Math.random() * reps.length)];
         w._avBusy = Date.now() + pick[1] + 80; // head/part gestures own their transforms until recovery
         w._avPartBusyUntil = w._avBusy;
@@ -500,7 +552,7 @@
       w._avRoamT = setTimeout(function () {
         if (!w.isConnected) return;
         if (!motionAllowed(w)) return;
-        if ((w._avBusy && Date.now() < w._avBusy) || w._avPetting || w._avAway ||
+        if ((w._avBusy && Date.now() < w._avBusy) || w._avPetting || w.dataset.mushSide || w._avAway ||
             w._avDragMoved || w._avChasing || w.classList.contains("av-dragging")) { amble(); return; }
         var legs = 1, fast = false;
         if (spec.zoom && Math.random() < spec.zoom) { legs = 3; fast = true; }  // zoomies!
@@ -910,6 +962,11 @@
         w.classList.add(playful ? "av-rabbit-binky" : "av-rabbit-listen");
         w._rabbitTimer = setTimeout(function () { clearRabbitReaction(w); }, playful ? 920 : 820);
       }
+    } else if (matureMushroom(w)) {
+      if (e.detail === 0 && motionAllowed(w)) {
+        replayClass(w, "av-do-plod", GAITS);
+        w._avGaitT = setTimeout(function () { w.classList.remove("av-do-plod"); }, 2650);
+      }
     } else if (keyboardFlight || keyboardSwim) {
       var gait = keyboardSwim ? "av-do-swim" : "av-do-fly";
       if (motionAllowed(w)) {
@@ -1094,10 +1151,14 @@
     }
     w.addEventListener("pointermove", function (e) {
       if (!start) return;
+      // A held mushroom follows the finger across its cap. Moving before
+      // the hold engages keeps the normal drag gesture.
+      if (w.hasAttribute("data-mush-hold")) return;
       var dx = e.clientX - start.px, dy = e.clientY - start.py;
       if (!w._avDragMoved && Math.abs(dx) + Math.abs(dy) <= 4) return;
       var bounds = playBounds();              // read before gesture/class writes
       if (!w._avDragMoved) {
+        if (w._avResetMushroom) w._avResetMushroom();
         stopPet();                                         // movement means drag, not pet
         clearTimeout(w._avPetT);
         w._avDragMoved = true;
@@ -1250,6 +1311,7 @@
       refreshSleep(w);
       // Picker/growth/teaser copies are illustrations, not additional pets.
       if (!w.hasAttribute("data-interactive")) continue;
+      if (matureMushroom(w)) initMushroom(w);
       initDrag(w);
       trackGeometry(w);
       initExplore(w);

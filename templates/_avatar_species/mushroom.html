@@ -2,7 +2,11 @@
 {# mushroom artwork. Keep placement groups separate from animated groups. #}
 {% from "_avatars_shared.html" import eye as _eye, accessory as _accessory, illustrated_pot as _illustrated_pot, plant_finish as _plant_finish %}
 
-{% macro art(s, m=0, costume="", scope="", preferences=none) %}
+{% macro art(s, m=0, costume="", scope="", preferences=none, static_preview=false) %}
+{% if s >= 7 %}
+{% from "_avatar_species/mushroom_mature.html" import mature %}
+{{ mature(m, costume, preferences, static_preview) }}
+{% else %}
 {% set cap='url(#' ~ scope ~ '-cap)' if scope else 'url(#avg-mush)' %}
 {% set y=[0,94,85,74,64,54,47][s] %}{% set r=[0,8,12,17,22,28,32][s] %}
 {% set stem=[0,5,7,9,11,12,13][s] %}
@@ -43,4 +47,5 @@
   </g>{% endif %}{% endfor %}
   {{ _plant_finish('mushroom',s,0,costume,preferences) }}
 </g>
+{% endif %}
 {% endmacro %}

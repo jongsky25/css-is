@@ -1,0 +1,56 @@
+/* Layer pivots are in the shared 120 × 140 avatar viewBox. */
+.mushroom-mature { --lean:0deg; --rim:0deg; --look:0px; --stride:1.24s; --lift:-4px; --body-rise:-6px; }
+.mushroom-mature[data-form="lantern_bell"] { --stride:1.02s; --lift:-7px; --body-rise:-8px; }
+.mush-feet { display:none; }
+.mush-stalk { transform-origin:60px 107px; }
+.mush-eye, .mush-small-cap { transform-box:fill-box; transform-origin:center; }
+.mush-shoot { transform-box:fill-box; transform-origin:center bottom; }
+@media (prefers-reduced-motion:no-preference) {
+  [data-mush-side="left"] .mushroom-mature { --lean:-3deg; --rim:-1.5deg; --look:-.45px; }
+  [data-mush-side="right"] .mushroom-mature { --lean:3deg; --rim:1.5deg; --look:.45px; }
+  [data-mush-side="left"][data-mush-hold] .mushroom-mature { --lean:-5deg; --rim:-2.2deg; }
+  [data-mush-side="right"][data-mush-hold] .mushroom-mature { --lean:5deg; --rim:2.2deg; }
+  .mush-stalk { transform:rotate(var(--lean)); transition:transform .34s cubic-bezier(.2,.78,.3,1.12); }
+  .mush-cap { transform:rotate(var(--rim)); transition:transform .48s cubic-bezier(.3,.36,.25,1.3); }
+  .mush-dome { transform:rotate(calc(var(--rim)*.62)); transition:transform .36s ease; }
+  .mush-iris { transform:translateX(var(--look)); transition:transform .15s ease-out; }
+  .mush-shoot { transform:rotate(var(--rim)); transition:transform .42s ease; }
+  .mush-shoot-right { transition-duration:.56s; }
+  .av-do-blink .mush-eye { animation:mush-blink .28s ease; }
+  .av-do-wobble .mush-cap { animation:av-wobble .9s ease; }
+  .av-do-wobble .mush-dome { animation:av-wobble .9s .06s ease; }
+  :is(.av-do-wobble,.av-do-spore) .mush-small-cap { animation:mush-settle .75s ease; }
+  :is(.av-do-wobble,.av-do-spore) .mush-shoot-right .mush-small-cap { animation-duration:.96s; animation-delay:.09s; }
+  .avwrap[data-kind=mushroom][data-stage="7"]:is(.av-petting,[data-mush-side],.av-do-plod) .avstage,
+  .of-walker.av-do-plod:has(.mushroom-mature) .avstage { animation:none; }
+  .mushroom-mature { transform-origin:60px 137px; transition:transform .22s ease; }
+  .av-do-plod .mushroom-mature { transform:scale(.94); }
+  .av-do-plod .mush-feet { display:inline; }
+  .av-do-plod .mush-foot { animation:mush-left-step var(--stride) linear infinite; }
+  .av-do-plod .mush-foot-right { animation-name:mush-right-step; animation-delay:calc(var(--stride)*-.5); }
+  .av-do-plod .mush-weight { transform-origin:60px 131px; animation:mush-weight var(--stride) ease-in-out infinite; }
+  .av-do-plod .mush-cap { animation:mush-cap-carry var(--stride) ease-in-out infinite; }
+  .av-do-plod .mush-small-cap { animation:mush-cap-carry var(--stride) -.12s ease-in-out infinite; }
+  .av-do-plod .mush-shoot-right .mush-small-cap { animation-delay:-.26s; }
+}
+@keyframes mush-left-step {
+  0%,100% { transform:translate(4px,0); } 50% { transform:translate(-4px,0); }
+  74% { transform:translate(0,var(--lift)); }
+}
+@keyframes mush-right-step {
+  0%,100% { transform:translate(-4px,0); } 50% { transform:translate(4px,0); }
+  74% { transform:translate(0,var(--lift)); }
+}
+@keyframes mush-weight {
+  0%,50%,100% { transform:translateY(-3px); }
+  25% { transform:translate(1.8px,var(--body-rise)) rotate(2.7deg); }
+  75% { transform:translate(-1.8px,var(--body-rise)) rotate(-2.7deg); }
+}
+@keyframes mush-cap-carry { 10%,100% { transform:rotate(-1deg); } 38% { transform:rotate(-3.2deg); } 85% { transform:rotate(3deg); } }
+@keyframes mush-blink { 35%,65% { transform:scaleY(.09); } }
+@keyframes mush-settle { 28% { transform:rotate(-4deg); } 61% { transform:rotate(2.6deg); } 84% { transform:rotate(-1deg); } }
+@media (prefers-reduced-motion:no-preference) {
+  .mush-puff .av-spore { animation:av-rise 1.4s ease-out; }
+  .mush-puff .mush-small-cap { animation:mush-settle .75s ease; }
+  .mush-puff .mush-shoot-right .mush-small-cap { animation-duration:.96s; }
+}

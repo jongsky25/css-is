@@ -109,6 +109,7 @@ def test_cached_lean_tracks_actual_transition_position(baseline_server):
     (out/'transition-geometry.json').write_text(json.dumps(results,indent=2))
 
 
+@pytest.mark.parametrize("baseline_server", ["viewer@test.local"], indirect=True)
 def test_plant_geometry_does_not_read_unused_svg_head(baseline_server,app_mod):
     import storage as st
     from datetime import date,timedelta
