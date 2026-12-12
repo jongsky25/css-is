@@ -8,12 +8,15 @@ const parts = ['', '-front', '-quarter', '-quarter-rim', '-face', '-face-quarter
 const ready = Promise.all(['amber','jade'].flatMap(key=>parts.map(async part=>{
   const im=new Image();im.src=key+part+'.webp';await im.decode();images.set(key+part,im);
 })));
-function studyPose(t){
+function studyPose(t,kind=1){
   const ramp=(a,b)=>smooth((t-a)/(b-a));
-  return {angle:pi*(ramp(2.4,4.6)-ramp(8.6,11)), stride:t*1.45,
-    walk:1-ramp(4.6,5.1)+ramp(8.4,9), reach:ramp(4.8,5.45)-ramp(5.6,5.95),
+  const restAngle=kind?pi/2:0;
+  const angle=pi*(ramp(2.4,4.6)-ramp(8.6,10.55))+restAngle*(1-ramp(.35,1.7)+ramp(10.55,11.7));
+  const activity=kind?ramp(.35,.9)*(1-ramp(11.2,11.8)):1;
+  return {angle, stride:t*1.45,
+    walk:activity*(1-ramp(4.6,5.1)+ramp(8.4,9)), reach:ramp(4.8,5.45)-ramp(5.6,5.95),
     tuck:ramp(5.8,6.48)-ramp(7.3,8.15), blink:Math.sin(pi*ramp(7.84,8.2)),
-    travel:-3+6*ramp(0,2.4)-6*ramp(4,5)+6*ramp(10.6,12)};
+    travel:activity*(-3+6*ramp(0,2.4)-6*ramp(4,5)+6*ramp(10.6,12))};
 }
 function path(c,d,fill,stroke,width=.7){
   const p=new Path2D(d);
@@ -40,7 +43,7 @@ function drawCandidate(canvas,kind,p){
   const cycle=p.stride*(jade?.91:.73), phase=2*pi*cycle;
   // Keep the extended beak inside the shared study frame on either side.
   const reach=(jade?57:55)+5*p.reach;
-  const cx=Math.max(2-side*reach,Math.min(118-side*reach,58+p.travel));
+  const cx=Math.max(2-side*reach,Math.min(118-side*reach,58+2*front+p.travel));
   const footLine=119.75;
   const weight=Math.sin(phase-.85)*p.walk, sway=weight*(jade?.85:1.3);
   const base=109+.7*Math.cos(phase-.7)*p.walk+1.35*p.tuck;
@@ -59,10 +62,17 @@ function drawCandidate(canvas,kind,p){
   function drawFoot(f){
     const rear=clamp((1-f.z)/2);
     const width=(jade?15:18)*(1-.17*rear),height=(jade?21:24)*(1-.15*rear);
-    c.save();c.translate(f.x,f.y);c.scale(side<0?-1:1,1);
-    c.rotate(f.lift*.17*p.walk);
-    c.drawImage(images.get(key+(f.fore>0?'-fore':'-hind')), -width*.48,-height,width,height);
-    c.restore();
+    const profileDirection=side<0?-1:1;
+    const turn=profileDirection===-f.near?0:smooth((front-.55)/.35);
+    const leg=images.get(key+(f.fore>0?'-fore':'-hind'));
+    function paint(direction,opacity){
+      if(opacity<=0)return;
+      c.save();c.translate(f.x,f.y);c.scale(direction,1);
+      c.globalAlpha=opacity;c.rotate(f.lift*.17*p.walk);
+      c.drawImage(leg,-width*.48,-height,width,height);c.restore();
+    }
+    paint(profileDirection,1-turn);
+    paint(-f.near,turn);
   }
   feet.filter(f=>f.z<0).forEach(drawFoot);
   c.save();c.translate(cx+sway,base);

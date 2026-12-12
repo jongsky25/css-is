@@ -17,37 +17,44 @@ async function mount(host,k){
       f.setAttribute('transform',`translate(${x} ${y}) rotate(${x*3} ${i?79:35} 104)`);});
   };
 }
-const rest=()=>({angle:0,reach:0,tuck:0,blink:0,travel:0,walk:0,stride:0});
+const rest=(kind=1)=>({angle:kind?pi/2:0,reach:0,tuck:0,blink:0,travel:0,walk:0,stride:0});
 async function phone(){
   const arena=document.querySelector('.arena'),choices=document.querySelector('.choices');
   if(!arena)return;
   let selected=1,draw=()=>{},angle=0,target=0,extension=0,touchStart=null,playing=null,previous=0,token=0;
   const scrub=document.querySelector('#scrub'),time=document.querySelector('#time');
-  let paused=null, lastPose=rest(), gaze=0;
+  let recenterAt=Infinity,paused=null, lastPose=rest(), gaze=0;
   function showTime(t){scrub.value=t;time.value=t.toFixed(1)+' s'}
   scrub.oninput=()=>{playing=null;paused=Number(scrub.value);showTime(paused)};
   async function select(k){
-    const version=++token;selected=k;playing=paused=null;gaze=0;showTime(0);angle=target=extension=0;touchStart=null;
+    const version=++token;selected=k;playing=paused=null;lastPose=rest(k);gaze=angle=target=lastPose.angle;extension=0;recenterAt=Infinity;showTime(0);touchStart=null;
     [...choices.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===k)));
     document.querySelector('#name').textContent=names[k];document.querySelector('#points').textContent=k?'700 points · Proposed form':'400 points · Current stage six';
-    const renderer=await mount(arena,k);if(version===token){draw=renderer;draw(rest())}
+    const renderer=await mount(arena,k);if(version===token){draw=renderer;draw(lastPose)}
   }
   names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>select(i);choices.append(b)});
-  function engage(left){angle=lastPose.angle;gaze=lastPose.gaze??angle;playing=paused=null;target=left?pi:0;touchStart=performance.now()}
+  function engage(left){recenterAt=Infinity;angle=lastPose.angle;gaze=lastPose.gaze??angle;playing=paused=null;target=left?pi:0;touchStart=performance.now()}
   function side(e){return e.clientX<arena.getBoundingClientRect().left+arena.clientWidth/2}
   arena.onpointerdown=e=>{arena.setPointerCapture(e.pointerId);engage(side(e))};
   arena.onpointermove=e=>{if(touchStart!==null)target=side(e)?pi:0};
-  arena.onpointerup=arena.onpointercancel=arena.onlostpointercapture=()=>touchStart=null;
+  function release(){
+    if(touchStart===null)return;
+    const now=performance.now();
+    if(selected)recenterAt=now+(now-touchStart>230?120:950);
+    touchStart=null;
+  }
+  arena.onpointerup=arena.onpointercancel=arena.onlostpointercapture=release;
   arena.oncontextmenu=e=>e.preventDefault();
   arena.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();if(!e.repeat)engage(e.key==='ArrowLeft')}};
-  arena.onkeyup=arena.onblur=()=>touchStart=null;
-  document.querySelector('#replay').onclick=()=>{paused=null;playing=performance.now();angle=target=extension=0;touchStart=null};
+  arena.onkeyup=arena.onblur=release;
+  document.querySelector('#replay').onclick=()=>{paused=null;playing=performance.now();gaze=angle=target=rest(selected).angle;extension=0;recenterAt=Infinity;touchStart=null};
   function tick(now){
     const dt=Math.min(.05,(now-previous)/1000);previous=now;
-    let p=rest();
-    if(playing!==null){const t=(now-playing)/1000;if(t<=12){p=studyPose(t);showTime(t)}else{playing=null;showTime(0)}}
-    else if(paused!==null)p=studyPose(paused);
+    let p=rest(selected);
+    if(playing!==null){const t=(now-playing)/1000;if(t<=12){p=studyPose(t,selected);showTime(t)}else{playing=null;showTime(0)}}
+    else if(paused!==null)p=studyPose(paused,selected);
     else{
+      if(now>=recenterAt){target=rest(selected).angle;recenterAt=Infinity}
       gaze+=Math.sign(target-gaze)*Math.min(Math.abs(target-gaze),dt*3.25);
       const moving=Math.abs(target-angle);angle+=Math.sign(target-angle)*Math.min(moving,dt*2.25);
       extension+=((touchStart!==null&&now-touchStart>230?1:0)-extension)*(1-Math.exp(-dt*6));
