@@ -51,7 +51,7 @@
     return (w.dataset.kind === "owl" || w.dataset.kind === "bird") && w.dataset.stage === "7";
   }
   function reactionSide(w, event) {
-    var art = matureFish(w) ? w.querySelector(".fish-mature") : w.querySelector(".rabbit-face, .farmdog-face, .owl-face, .bird-face");
+    var art = matureFish(w) ? w.querySelector(".fish-mature") : w.querySelector(".rabbit-face, .farmdog-face, .owl-face, .bird-face, svg[data-avatar-kind=bat]");
     if (!art || event.detail === 0 && event.type === "click") return;
     var face = art.getBoundingClientRect();
     var onLeft = event.clientX < face.left + face.width / 2;
@@ -449,7 +449,7 @@
     move.style.transformOrigin = "50% 50%";
     /* swimmers repeat a lazy figure-eight; the bat picks random waypoints */
     var fig8 = [[16, -5, -1], [0, -10, -1], [-16, -5, 1], [0, 0, 1]];
-    var leg = 0;
+    var leg = 0, previousX = 0;
     (function hop() {
       w._avRoamT = setTimeout(function () {
         if (!w.isConnected) return;
@@ -469,7 +469,14 @@
         clearTimeout(w._avGaitT);
         w._avGaitT = setTimeout(function () { w.classList.remove(w.dataset.gait); }, 2400);
         move.style.transition = "transform 2.4s ease-in-out";
-        move.style.transform = "translate(" + x + "px," + y + "px) scale(" + flip + ",1)";
+        var travel = "translate(" + x + "px," + y + "px)";
+        if (kind === "bat") {
+          w.dataset.batBank = x === previousX ? "" : (x < previousX ? "left" : "right");
+          previousX = x;
+          move.style.transform = travel;
+        } else {
+          move.style.transform = travel + " scale(" + flip + ",1)";
+        }
         hop();
       }, swims ? 2600 : 2600 + Math.random() * 2600);
     })();
@@ -795,7 +802,7 @@
         w._avGaitT = setTimeout(function () { w.classList.remove(gait); }, 2400);
       }
     } else if (matureBat(w) || matureDog(w) || matureFlyer(w) || matureFish(w)) {
-      if (matureDog(w) || matureFlyer(w) || matureFish(w)) reactionSide(w, e);
+      reactionSide(w, e);
       if (motionAllowed(w)) {
         replayClass(w, "av-do-ear", ALL_DO);
         w._avDoT = setTimeout(function () { w.classList.remove("av-do-ear"); }, 600);
@@ -1050,6 +1057,11 @@
         if (mv) {
           if (mv.style.transition !== "transform 0.15s") mv.style.transition = "transform .15s";
           var facing = "scale(" + (dx < 0 ? -1 : 1) + ", 1)";
+          if (w.dataset.kind === "bat") {
+            var bank = Math.abs(dx) < 4 ? "" : (dx < 0 ? "left" : "right");
+            if (w.dataset.batBank !== bank) w.dataset.batBank = bank;
+            facing = "none";
+          }
           if (mv.style.transform !== facing) mv.style.transform = facing;
         }
         w._avBusy = Date.now() + 300;
