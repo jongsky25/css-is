@@ -9,3 +9,7 @@ The rabbit keeps its original six stages at 0, 30, 75, 150, 250 and 400 points. 
 3. Extend the species thresholds in `storage.avatar_thresholds` and give the new stage a name. The growth ladder, leaderboard, wellness progress, profile previews and owner views use this progression. Preserve every earlier stage and the shared wellness levels.
 4. Scope new actions to the species and final stage in `static/js/avatars.js` and its template CSS. Reuse the existing tap, hold, drag, reduced-motion and visibility handling. The rabbit reference turns toward a tap, performs a twist-hop on a second tap within 400 ms, and leans into a 450 ms hold.
 5. Exercise 699, 700 and above, including an existing account, another species, static previews, both touch sides, keyboard activation, hold release, reduced motion and outfits. Add a release note and merge through the required PR checks.
+
+## Next species
+
+Use [the dog final-form brief](dog-final-form.md) for the next artwork and motion review.
