@@ -7,7 +7,14 @@
        x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}" preserveAspectRatio="none"/>
 {%- endmacro %}
 
-{% macro mature(month, costume, preferences) %}
+{# Project each hip with the torso, then bend the leg toward its planted paw. #}
+{% macro leg(name, cls, x, y, w, h) -%}
+<g class="dog-step {{ cls }}" style="--hip-offset:{{ x + w/2 - 60 }}px;--leg-length:{{ h }}px">
+  {{ part(name,'farmdog-leg ' ~ cls,x,y,w,h) }}
+</g>
+{%- endmacro %}
+
+{% macro mature(month, costume, preferences, static_preview=false) %}
 {% set spaniel = preferences and preferences.get('coat') == 'spaniel' %}
 {% set path = 'spaniel/' if spaniel else '' %}
 {% set hx, hy, hw, hh = (6,20,68,61) if spaniel else (5,18,47,60) %}
@@ -15,30 +22,40 @@
 {% set neck_x = 41 if spaniel else 28 %}
 {{ shadow(37) }}
 {# Ground travel expects right-facing artwork. Each diagonal pair shares a phase. #}
-<g class="farmdog av-v2" data-form="{{ 'spaniel' if spaniel else 'farmdog' }}" transform="translate(120 0) scale(-1 1)">
-  <g transform="translate(57 74)">{{ wear(preferences,'back') }}</g>
+<g class="dog-bearing"><g class="farmdog av-v2" data-form="{{ 'spaniel' if spaniel else 'farmdog' }}" transform="translate(120 0) scale(-1 1)">
+  <g class="dog-back-anchor"><g transform="translate(57 74)">{{ wear(preferences,'back') }}</g></g>
   {% if spaniel %}
   {{ part('spaniel/tail','farmdog-tail',80,55,36,39) }}
   <g class="farmdog-far">
-    {{ part('spaniel/leg','farmdog-leg alternate',44,86,13,38) }}
-    {{ part('spaniel/leg','farmdog-leg',85,86,15,38) }}
+    {{ leg('spaniel/leg','alternate fore-far',44,86,13,38) }}
+    {{ leg('spaniel/leg','hind-far',85,86,15,38) }}
   </g>
-  {{ part('spaniel/leg','farmdog-leg alternate',73,86,15,40) }}
-  {{ part('spaniel/leg','farmdog-leg',32,86,13,40) }}
+  {{ leg('spaniel/leg','alternate hind-near',73,86,15,40) }}
+  {{ leg('spaniel/leg','fore-near',32,86,13,40) }}
   {{ part('spaniel/body','farmdog-body',28,54,67,48) }}
   {% else %}
   {{ part('tail','farmdog-tail',83,37,32,43) }}
   <g class="farmdog-far">
-    {{ part('fore','farmdog-leg alternate',22,76,14,47) }}
-    {{ part('hind','farmdog-leg',66,71,22,52) }}
+    {{ leg('fore','alternate fore-far',22,76,14,47) }}
+    {{ leg('hind','hind-far',66,71,22,52) }}
   </g>
   {{ part('body','farmdog-body',17,46,78,48) }}
-  {{ part('hind','farmdog-leg alternate',76,63,23,63) }}
-  {{ part('fore','farmdog-leg',32,72,16,54) }}
+  {{ leg('hind','alternate hind-near',76,63,23,63) }}
+  {{ leg('fore','fore-near',32,72,16,54) }}
   {% endif %}
-  <g transform="translate({{ neck_x - 53 }} -21)">{{ costume_front('dog',6,costume,scaled=true) }}</g>
+  {% if not static_preview %}
+  {{ part(path ~ 'chest','dog-brisket',39 if spaniel else 37,54 if spaniel else 46,42 if spaniel else 46,48) }}
+  {% endif %}
+  <g class="dog-chest-anchor"><g transform="translate({{ neck_x - 53 }} -21)">{{ costume_front('dog',6,costume,scaled=true) }}</g></g>
   <g class="farmdog-head av-head">
     {{ part(path ~ 'head','farmdog-face',hx,hy,hw,hh) }}
+    {% if not static_preview %}
+    <svg class="dog-portrait" x="{{ hx }}" y="{{ hy }}" width="{{ hw }}" height="{{ hh }}"
+         style="width:{{ hw }}px;height:{{ hh }}px;filter:none;overflow:hidden;transform:none"
+         viewBox="0 0 200 200" preserveAspectRatio="none">
+      <image class="dog-views" href="/static/avatars/dog/{{ path }}turn.webp" width="1800" height="200"/>
+    </svg>
+    {% endif %}
     {{ part(path ~ 'left','farmdog-expression farmdog-left',hx,hy,hw,hh) }}
     {{ part(path ~ 'right','farmdog-expression farmdog-right',hx,hy,hw,hh) }}
     {{ part(path ~ 'blink','farmdog-expression farmdog-blink',hx,hy,hw,hh) }}
@@ -48,5 +65,5 @@
     {{ accessory(month,crown,hy+3,0.85,costume) }}
   </g>
   <g class="av-food" fill="#f4ecda"><path d="M88 32h14v5H88Z"/><circle cx="88" cy="32" r="3"/><circle cx="88" cy="37" r="3"/><circle cx="102" cy="32" r="3"/><circle cx="102" cy="37" r="3"/></g>
-</g>
+</g></g>
 {% endmacro %}

@@ -44,19 +44,83 @@
   function matureDog(w) {
     return w.dataset.kind === "dog" && w.dataset.stage === "7";
   }
-  function matureFish(w) {
-    return w.dataset.kind === "fish" && w.dataset.stage === "7";
+  // The mature dog's rig turns its head, shoulders and paws independently.
+  // Move its container without interpolating a whole-body mirror through zero.
+  function travelFacing(w, direction) {
+    if (!matureDog(w)) return " scale(" + direction + ", 1)";
+    var facing = direction < 0 ? "left" : "right";
+    if (w.dataset.dogFacing !== facing) w.dataset.dogFacing = facing;
+    return "";
+  }
+  function matureBird(w) {
+    return w.dataset.kind === "bird" && w.dataset.stage === "7";
+  }
+  function matureSwimmer(w) {
+    return (w.dataset.kind === "fish" || w.dataset.kind === "dolphin") && w.dataset.stage === "7";
+  }
+  function matureDolphin(w) {
+    return w.dataset.kind === "dolphin" && w.dataset.stage === "7";
+  }
+
+  // Turn through the painted headings. Retarget the running spring when a
+  // second tap arrives so both angular position and velocity stay continuous.
+  function faceDolphin(w, direction) {
+    var root = (w._avAway || w).querySelector(".dolphin-heading");
+    if (!root || !motionAllowed(w)) return;
+    var state = root._turn;
+    if (!state) {
+      state = root._turn = { angle: 0, goal: 0, speed: 0, frame: 0 };
+    }
+    state.goal = direction < 0 ? 180 : 0;
+    if (state.frame || state.angle === state.goal && state.speed === 0) return;
+    var viewport = root.querySelector(".dolphin-turn");
+    var image = viewport.querySelector("image");
+    var outfit = root.querySelector(".dolphin-outfit");
+    var previous = performance.now();
+
+    function advance(now) {
+      state.frame = 0;
+      var dt = Math.min(.04, (now - previous) / 1000);
+      previous = now;
+      state.speed += (18 * (state.goal - state.angle) - 8.5 * state.speed) * dt;
+      state.angle = Math.max(0, Math.min(180, state.angle + state.speed * dt));
+      if (!root.isConnected || !motionAllowed(w) || Math.abs(state.angle - state.goal) < .25 && Math.abs(state.speed) < 2) {
+        state.angle = state.goal;
+        state.speed = 0;
+      }
+      var offset = Math.min(state.angle, 180 - state.angle);
+      var cell = Math.round(offset / 2.5);
+      root.toggleAttribute("data-turning", cell > 0);
+      root.setAttribute("transform", state.angle > 90 ? "translate(120 0) scale(-1 1)" : "translate(0 0)");
+      viewport.setAttribute("viewBox", (cell % 6 * 420) + " " + (Math.floor(cell / 6) * 260) + " 420 260");
+      // The beak and the wardrobe anchors converge on the centre at head-on.
+      outfit.setAttribute("transform", "translate(" + (60 - Number(outfit.dataset.headX)) * (1 - Math.cos(offset * Math.PI / 180)) + " 0)");
+      if (state.angle !== state.goal || state.speed !== 0) state.frame = requestAnimationFrame(advance);
+    }
+    if (!image.hasAttribute("href")) {
+      image.addEventListener("load", function () {
+        image.dataset.ready = "1";
+        if (motionAllowed(w) && root.isConnected) {
+          previous = performance.now();
+          state.frame = requestAnimationFrame(advance);
+        }
+      }, { once: true });
+      image.setAttribute("href", image.dataset.src);
+    } else if (image.dataset.ready) {
+      state.frame = requestAnimationFrame(advance);
+    }
   }
   function matureFlyer(w) {
     return (w.dataset.kind === "owl" || w.dataset.kind === "bird") && w.dataset.stage === "7";
   }
   function reactionSide(w, event) {
-    var art = matureFish(w) ? w.querySelector(".fish-mature") : w.querySelector(".rabbit-face, .farmdog-face, .owl-face, .bird-face, svg[data-avatar-kind=bat]");
+    var art = matureSwimmer(w) ? w.querySelector(".fish-mature, .dolphin-rest") : w.querySelector(".rabbit-portrait, .farmdog-face, .owl-face, .bird-face, svg[data-avatar-kind=bat]");
     if (!art || event.detail === 0 && event.type === "click") return;
     var face = art.getBoundingClientRect();
     var onLeft = event.clientX < face.left + face.width / 2;
-    var matrix = art.getScreenCTM();
+    var matrix = matureDolphin(w) ? null : art.getScreenCTM();
     if (matrix && matrix.a < 0) onLeft = !onLeft;
+    if (matureDolphin(w)) faceDolphin(w, onLeft ? -1 : 1);
     w.dataset.reactionSide = onLeft ? "left" : "right";
   }
   function clearRabbitReaction(w) {
@@ -66,7 +130,17 @@
   function stopMotion(w) {
     if (matureRabbit(w)) {
       clearRabbitReaction(w);
+      delete w.dataset.rabbitLook;
+      delete w.dataset.rabbitFacing;
       w._rabbitLastTap = 0;
+    }
+    if (matureDog(w)) {
+      var head = w.querySelector(".farmdog-head");
+      if (head) { clearTimeout(head._avBackT); head.style.removeProperty("--dog-look"); }
+    }
+    if (matureBird(w)) {
+      w.style.removeProperty("--bird-watch");
+      w.style.removeProperty("--bird-travel");
     }
     w.dataset.motionPaused = '1';
     ['_avIdleT','_avRoamT','_avGaitT','_avChainT','_avDoT','_avActionT','_avPetT','_avExpT'].forEach(function (key) { clearTimeout(w[key]); w[key] = null; });
@@ -112,7 +186,7 @@
     if (w._avStopChase) w._avStopChase();
     w.classList.remove.apply(w.classList, ALL_DO.concat(GAITS));
     var head = w.querySelector('.av-head');
-    if (head) head.style.transform = '';
+    if (head) { head.style.transform = ''; head.style.removeProperty("--dog-look"); }
     clearTimeout(w._avActionT);
     w._avActionT = setTimeout(function () { if (motionAllowed(w)) startRoam(w); }, duration + 100);
   }
@@ -341,7 +415,7 @@
 
   function startIdle(w) {
     var reps = BEHAVIORS[w.dataset.kind];
-    if (w.dataset.kind === "bird" && w.dataset.stage === "7") {
+    if (matureBird(w)) {
       reps = [["av-do-slowblink", 1100], ["av-do-hop", 900], ["av-do-flap", 1200], ["av-do-tilt", 1800]];
     }
     if (!reps || !reps.length) return;
@@ -409,7 +483,13 @@
       w._avBusy = Date.now() + dur + 200;    // idle loop yields while travelling
       w.classList.add(fast ? "av-do-zoom" : spec.gait);
       move.style.transition = "transform " + (dur / 1000) + "s " + (spec.ease || "ease-in-out");
-      move.style.transform = "translate(" + Math.round(target) + "px,0) scale(" + flip + ",1)";
+      var travel = "translate(" + Math.round(target) + "px,0)";
+      if (w.dataset.kind === "rabbit") {
+        w.dataset.rabbitFacing = flip < 0 ? "left" : "right";
+        move.style.transform = travel;
+      } else {
+        move.style.transform = travel + travelFacing(w, flip);
+      }
       clearTimeout(w._avGaitT);
       w._avGaitT = setTimeout(function () {
         w.classList.remove.apply(w.classList, GAITS);
@@ -468,10 +548,16 @@
         w.classList.add(w.dataset.gait);
         clearTimeout(w._avGaitT);
         w._avGaitT = setTimeout(function () { w.classList.remove(w.dataset.gait); }, 2400);
+        if (matureDolphin(w)) {
+          faceDolphin(w, x === 16 || x === 0 && y === 0 ? 1 : -1);
+          flip = 1;
+        }
         move.style.transition = "transform 2.4s ease-in-out";
         var travel = "translate(" + x + "px," + y + "px)";
-        if (kind === "bat") {
-          w.dataset.batBank = x === previousX ? "" : (x < previousX ? "left" : "right");
+        if (kind === "bat" || matureBird(w)) {
+          var heading = Math.sign(x - previousX);
+          if (kind === "bat") w.dataset.batBank = heading === 0 ? "" : (heading < 0 ? "left" : "right");
+          else w.style.setProperty("--bird-travel", String(heading * 2));
           previousX = x;
           move.style.transform = travel;
         } else {
@@ -518,7 +604,7 @@
     holder.style.width = r.width + "px";
     holder.style.height = r.height + "px";
     holder.style.transform = "translate(" + Math.round(r.left) + "px," + Math.round(r.top) + "px)";
-    if (matureFish(w)) {
+    if (matureSwimmer(w)) {
       // Leave the pond at home while the original, interactive artwork travels.
       var pond = svg.cloneNode(false);
       pond.removeAttribute("id");
@@ -546,6 +632,10 @@
         var y = 72 + Math.random() * Math.max(1, window.innerHeight - r.height - 96);
         var dur = Math.max(2, Math.min(6, Math.abs(x - homeX) / 90));
         var flip = x < homeX ? -1 : 1;
+        if (matureDolphin(w)) {
+          faceDolphin(w, flip);
+          flip = 1;
+        }
         homeX = x;
         holder.style.transition = "transform " + dur.toFixed(2) + "s ease-in-out";
         holder.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) scale(" + flip + ",1)";
@@ -639,13 +729,15 @@
       for (var i = 0; i < wraps.length; i++) {
         var wr = wraps[i];
         if (!wr.hasAttribute("data-interactive") || !motionAllowed(wr) || wr._avAway || wr._avPetting) continue;
-        var stage = wr.hasAttribute("data-interactive") ? wr.querySelector(".av-tiltstage") : null;
+        var stage = matureDog(wr) ? null : wr.querySelector(".av-tiltstage");
         var spec = WATCH[wr.dataset.kind];
         var partsBusy = wr._avPartBusyUntil && now < wr._avPartBusyUntil;
         var h = spec && !partsBusy ? wr.querySelector(".av-head") : null;
         var geometry = geometryFor(wr);
         var sr = stage ? positionedBox(wr, geometry, geometry.box) : null;
-        var r = h ? positionedBox(wr, geometry, geometry.head) : null;
+        // A pivot moves the dog's head across its torso between geometry snapshots.
+        var r = h && matureDog(wr) ? h.querySelector(".farmdog-face").getBoundingClientRect()
+          : h ? positionedBox(wr, geometry, geometry.head) : null;
         var excite = wr.dataset.kind === "dog" && vel > 1.5 &&
           (!wr._avNextExcite || now > wr._avNextExcite);
         measured.push({ wrap: wr, stage: stage, stageBox: sr, spec: spec,
@@ -660,11 +752,18 @@
         // while it's over the companion's own box (Spot Feedback #82, "make
         // the pet 3d") — a tilt-card effect, not species curiosity, so it
         // runs for every kind, not just the WATCH list below.
-        if (stage) {
+        if (stage && !matureBird(wr)) {
           var within = sr.width > 0 &&
             e.clientX >= sr.left && e.clientX <= sr.right &&
             e.clientY >= sr.top && e.clientY <= sr.bottom;
-          if (within) {
+          if (matureRabbit(wr)) {
+            var side = "";
+            if (within) {
+              var offset = (e.clientX - sr.left) / sr.width - .5;
+              if (Math.abs(offset) > .12) side = offset < 0 ? "left" : "right";
+            }
+            if (side !== (wr.dataset.rabbitLook || "")) wr.dataset.rabbitLook = side;
+          } else if (within) {
             var lx = (e.clientX - (sr.left + sr.width / 2)) / (sr.width / 2);
             var ly = (e.clientY - (sr.top + sr.height / 2)) / (sr.height / 2);
             stage.style.transition = "";
@@ -678,13 +777,28 @@
           }
         }
         if (!h || !r.width) continue;
+        if (matureBird(wr)) {
+          if (e.pointerType === "touch") continue;
+          var yaw = Math.max(-2, Math.min(2, (e.clientX - r.left - r.width / 2) / (r.width * .42)));
+          wr.style.setProperty("--bird-watch", yaw.toFixed(2));
+          clearTimeout(h._avBackT);
+          h._avBackT = setTimeout((function (wrap) {
+            return function () { wrap.style.removeProperty("--bird-watch"); };
+          })(wr), 2000);
+          continue;
+        }
         var tilt = Math.max(-spec.max, Math.min(spec.max,
                    (e.clientX - (r.left + r.width / 2)) / spec.div));
-        h.style.transform = "rotate(" + tilt.toFixed(1) + "deg)";
-        h.style.transition = "transform .5s ease";
+        if (matureDog(wr)) {
+          var gaze = Math.max(-1, Math.min(1, (lastPX - (r.left + r.width / 2)) / (r.width * .65)));
+          h.style.setProperty("--dog-look", gaze.toFixed(2));
+        } else {
+          h.style.transform = "rotate(" + tilt.toFixed(1) + "deg)";
+          h.style.transition = "transform .5s ease";
+        }
         clearTimeout(h._avBackT);
         h._avBackT = setTimeout((function (hh) {
-          return function () { hh.style.transform = ""; };
+          return function () { hh.style.transform = ""; hh.style.removeProperty("--dog-look"); };
         })(h), 2000);
         if (item.exciteBox) {
           var wb = item.exciteBox;
@@ -783,7 +897,7 @@
     wake(w);                                           // a tap stirs a sleeper
     play("tap", w.dataset.kind);
     var keyboardFlight = matureFlyer(w) && e.detail === 0;
-    var keyboardSwim = matureFish(w) && e.detail === 0;
+    var keyboardSwim = matureSwimmer(w) && e.detail === 0;
     var reactionDuration = matureBat(w) ? 1050 : 600;
     priorityAction(w, keyboardFlight || keyboardSwim ? 2400 : reactionDuration + 200);
     if (matureRabbit(w)) {
@@ -802,7 +916,7 @@
         replayClass(w, gait, GAITS);
         w._avGaitT = setTimeout(function () { w.classList.remove(gait); }, 2400);
       }
-    } else if (matureBat(w) || matureDog(w) || matureFlyer(w) || matureFish(w)) {
+    } else if (matureBat(w) || matureDog(w) || matureFlyer(w) || matureSwimmer(w)) {
       reactionSide(w, e);
       if (motionAllowed(w)) {
         replayClass(w, "av-do-ear", ALL_DO);
@@ -950,7 +1064,7 @@
       w.style.transition = "";
       start = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y };
       w.setPointerCapture(e.pointerId);
-      if (matureRabbit(w) || matureDog(w) || matureFlyer(w) || matureFish(w)) reactionSide(w, e);
+      if (matureRabbit(w) || matureDog(w) || matureFlyer(w) || matureSwimmer(w)) reactionSide(w, e);
       // held still long enough = petting, not a tap and not a drag
       clearTimeout(w._avPetT);
       w._avPetT = setTimeout(startPet, 450);
@@ -1057,11 +1171,20 @@
         var mv = w.querySelector(".avmove");
         if (mv) {
           if (mv.style.transition !== "transform 0.15s") mv.style.transition = "transform .15s";
-          var facing = "scale(" + (dx < 0 ? -1 : 1) + ", 1)";
+          var direction = dx < 0 ? -1 : 1;
+          if (matureDolphin(w)) faceDolphin(w, direction);
+          var facing = travelFacing(w, matureDolphin(w) ? 1 : direction).trim();
           if (w.dataset.kind === "bat") {
-            var bank = Math.abs(dx) < 4 ? "" : (dx < 0 ? "left" : "right");
+            var bank = Math.abs(dx) < 4 ? "" : (direction < 0 ? "left" : "right");
             if (w.dataset.batBank !== bank) w.dataset.batBank = bank;
-            facing = "none";
+            facing = "";
+          } else if (w.dataset.kind === "rabbit") {
+            var rabbitFacing = direction < 0 ? "left" : "right";
+            if (w.dataset.rabbitFacing !== rabbitFacing) w.dataset.rabbitFacing = rabbitFacing;
+            facing = "";
+          } else if (matureBird(w)) {
+            w.style.setProperty("--bird-travel", String(direction * 2));
+            facing = "";
           }
           if (mv.style.transform !== facing) mv.style.transform = facing;
         }
@@ -1080,6 +1203,7 @@
       var d = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key];
       if (!d) return;
       e.preventDefault();
+      if (matureDog(w) && d[0]) travelFacing(w, Math.sign(d[0]));
       pos.x += d[0]; pos.y += d[1];
       clampToPlay(); apply(true); save();
     });

@@ -136,6 +136,8 @@
 .of-mate.left .of-seat .avwrap { scale:-1 1; }
 .of-mate .of-seat .avwrap[data-kind="bat"].of-travelling { scale:1; --bat-bank:1; }
 .of-mate.left .of-seat .avwrap[data-kind="bat"].of-travelling { --bat-bank:-1; }
+.of-mate .of-seat .avwrap[data-kind="bird"][data-stage="7"] { --bird-watch:1; scale:1; }
+.of-mate.left .of-seat .avwrap[data-kind="bird"][data-stage="7"] { --bird-watch:-1; }
 .of-name { padding:.15rem .4rem; border-radius:.55rem; background:#fffdf6; color:#233e34; max-width:100%; line-height:1.25; font-size:.85rem; font-weight:650; box-shadow:0 1px 3px #4c4b361a; overflow-wrap:anywhere; }
 .of-name::before { content:""; display:inline-block; vertical-align:.08em; width:.45rem; height:.45rem; border-radius:50%; margin-right:.23rem; background:#7f8886; }
 .of-mate:is([data-state="here"],[data-state="online"]) .of-name::before { background:#168053; }
@@ -1008,6 +1010,8 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 }
 .map-mode .of-mate[data-using="jeep"]:not(.left) .of-seat { scale:-1 1; }
 .map-mode .of-mate.left[data-using="jeep"] .avwrap { scale:1; }
+/* The whole jeep seat mirrors when driving right. */
+.map-mode .of-mate[data-using="jeep"] .avwrap[data-kind="bird"][data-stage="7"] { --bird-watch:-1; }
 .map-mode .of-map:has(.me[data-using="hut"]) .field-interior {
   display:block; position:absolute; inset:0; z-index:210;
   background:#315547 url('/static/img/seasonal/companion-sala.svg') center/cover;
@@ -1072,4 +1076,11 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 
 [data-season="newyear"][data-season-artwork="1"] .map-mode .of-scene-field .of-item svg {
   filter:brightness(.85) saturate(.84) drop-shadow(.08cqw .16cqw .15cqw #392c3266);
+}
+
+/* Fully grown dogs pivot inside their SVG while the floor owns travel. */
+.of-walker svg[data-avatar-kind="dog"][data-avatar-stage="7"] { transform:none; --dog-facing:var(--facing,1); }
+.of-mate.left:not([data-using="jeep"]) .of-seat .avwrap[data-kind="dog"][data-stage="7"] {
+  scale:1;
+  --dog-facing:-1;
 }

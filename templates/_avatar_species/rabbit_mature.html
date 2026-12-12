@@ -9,6 +9,13 @@
        x="18" y="4" width="84" height="125.29"/>
 {%- endmacro %}
 
+{# Seventeen registered views span -36 to +36 degrees. Each 192 x 130
+   cell is the same crop of the original 236 x 352 coat artwork. #}
+{% macro turn_layer(coat, part, cls) -%}
+<image class="{{ cls }}" href="/static/avatars/rabbit/{{ coat }}-turn-{{ part }}.webp"
+       x="-1536" y="0" width="3264" height="130"/>
+{%- endmacro %}
+
 {% macro mature(month, costume, preferences) %}
 {% set coat = 'chestnut' if preferences and preferences.get('coat') == 'chestnut' else 'cream' %}
 {{ shadow(29) }}
@@ -16,18 +23,28 @@
   <g transform="translate(58 89)">{{ wear(preferences,'back') }}</g>
   {{ layer(coat,'body','rabbit-torso') }}
   {{ layer(coat,'feet','rabbit-hind-feet') }}
+  <g class="rabbit-neckwear">
   {{ costume_front("rabbit",6,costume,scaled=true) }}
   <g class="av-anchor-neck" data-anchor="neck" transform="translate(56 89)">{{ wear(preferences,'neck') }}</g>
   {{ gala_neck(costume,'translate(56 89)') }}
+  </g>
   <g class="av-head rabbit-head">
-    {{ layer(coat,'ear-l','rabbit-ear-l') }}{{ layer(coat,'ear-r','rabbit-ear-r') }}
-    {{ layer(coat,'back','rabbit-back') }}
-    <g class="av-face-front">
-      {{ layer(coat,'head','rabbit-face') }}{{ layer(coat,'nose','rabbit-nose') }}
-      {{ layer(coat,'lids','rabbit-lids') }}
+    <g class="rabbit-ear-root-l">{{ layer(coat,'ear-l','rabbit-ear-l') }}</g>
+    <g class="rabbit-ear-root-r">{{ layer(coat,'ear-r','rabbit-ear-r') }}</g>
+    <svg class="rabbit-portrait" x="23.695" y="43.155" width="68.34" height="46.27"
+         viewBox="0 0 192 130" aria-hidden="true">
+      <g class="rabbit-views">
+        {{ turn_layer(coat,'back','rabbit-back') }}
+        <g class="av-face-front">
+          {{ turn_layer(coat,'head','rabbit-face') }}{{ turn_layer(coat,'nose','rabbit-nose') }}
+          {{ turn_layer(coat,'lids','rabbit-lids') }}
+        </g>
+      </g>
+    </svg>
+    <g class="rabbit-headwear">
+      <g class="av-anchor-head" data-anchor="head" transform="translate(56 46)">{{ wear(preferences,'head') }}</g>
+      {{ accessory(month,56,46,0.85,costume=costume) }}
     </g>
-    <g class="av-anchor-head" data-anchor="head" transform="translate(56 46)">{{ wear(preferences,'head') }}</g>
-    {{ accessory(month,56,46,0.85,costume=costume) }}
   </g>
   <g class="av-food"><path d="M88 30l8 17 6-19Z" fill="#ed9c50"/><path d="M94 30l-3-9m6 8 2-10" stroke="#689568" stroke-width="2"/></g>
 </g>
