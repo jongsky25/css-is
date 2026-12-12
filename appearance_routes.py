@@ -34,7 +34,7 @@ def install_context(app, get_conn):
                 active = rules.resolve(store.load(conn))
                 actor = st.get_admin_user_by_id(conn, request.state.user['id']) or {}
                 personal = {'kind': actor.get('avatar_kind') or st.AVATAR_DEFAULT,
-                            'preferences': wardrobe.normalize(actor.get('avatar_kind') or st.AVATAR_DEFAULT, actor.get('avatar_appearance_mode'), actor.get('avatar_equipment'), actor.get('rabbit_coat'))}
+                            'preferences': wardrobe.normalize(actor.get('avatar_kind') or st.AVATAR_DEFAULT, actor.get('avatar_appearance_mode'), actor.get('avatar_equipment'), actor.get(f"{actor.get('avatar_kind')}_coat"))}
                 return active, personal
             conn = get_conn()
             try:

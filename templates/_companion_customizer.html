@@ -7,12 +7,15 @@
       {% for key,label in wardrobe_modes.items() %}<option value="{{ key }}" {{ 'selected' if wardrobe_preferences.mode == key }}>{{ label }}</option>{% endfor %}
     </select>
   </div>
-  <div class="field" data-rabbit-coat {% if profile.avatar_kind != 'rabbit' %}hidden{% endif %}>
-    <label for="rabbit-coat">Fully grown rabbit coat</label>
-    <select id="rabbit-coat" name="rabbit_coat">
-      {% for key,label in rabbit_coats.items() %}<option value="{{ key }}" {{ 'selected' if wardrobe_preferences.coat == key }}>{{ label }}</option>{% endfor %}
+  {% for species,coats in companion_coats.items() %}
+  <div class="field" {% if profile.avatar_kind != species %}hidden{% endif %}>
+    <label for="{{ species }}-coat">Fully grown {{ species }} coat</label>
+    <select id="{{ species }}-coat" name="{{ species }}_coat" data-coat-species="{{ species }}">
+      {% set selected = wardrobe_preferences.coat if profile.avatar_kind == species else profile.companion_coats.get(species) %}
+      {% for key,label in coats.items() %}<option value="{{ key }}" {{ 'selected' if selected == key }}>{{ label }}</option>{% endfor %}
     </select>
   </div>
+  {% endfor %}
   {% for slot,label in [('primary','Head or body / pot finish'),('secondary','Secondary accessory / plant ornament')] %}
   <div class="field" data-personal-accessories>
     <label for="avatar-{{ slot }}">{{ label }}</label>

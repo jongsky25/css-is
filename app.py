@@ -6309,7 +6309,7 @@ def _render_me(request, msg="", err="", form=None):
         profile['avatar_name'] = form.get('avatar_name', profile.get('avatar_name', ''))
         if 'avatar_appearance_mode' in form:
             preferences = wardrobe.normalize(kind, form.get('avatar_appearance_mode'),
-                                              [form.get('avatar_primary'), form.get('avatar_secondary')], form.get('rabbit_coat'))
+                                              [form.get('avatar_primary'), form.get('avatar_secondary')], form.get(f'{kind}_coat'))
     return templates.TemplateResponse(request, "me.html", {
         "nav_active": "", "show_scope": False,
         "profile": profile, "has_person": bool(profile and profile.get("rp_id")),
@@ -6318,7 +6318,7 @@ def _render_me(request, msg="", err="", form=None):
         "wstats": wstats, "wardrobe_preferences": preferences,
         "preview_stages": {key: st.avatar_stage_at(key, (wstats or {}).get("points", 0),
                                                   request.state.user["role"]) for key in st.AVATAR_KEYS},
-        "rabbit_coats": wardrobe.RABBIT_COATS, "wardrobe_modes": wardrobe.MODES, "wardrobe_catalog": wardrobe.CATALOG,
+        "companion_coats": wardrobe.COATS, "wardrobe_modes": wardrobe.MODES, "wardrobe_catalog": wardrobe.CATALOG,
         "ladder": st.avatar_growth_ladder(kind, wstats),
         "growth_how": st.avatar_growth_actions(kind),
         "msg": msg, "err": err, **_birthday_ctx(profile, form), "my_cards": _my_card_count(profile, request),
@@ -6336,7 +6336,7 @@ def me_form(request: Request, msg: str = "", err: str = ""):
 
 @app.get("/me/companion-preview", response_class=HTMLResponse)
 def companion_preview(request: Request, kind: str = "plant", stage: int = 1,
-                      mode: str = "seasonal", primary: str = "", secondary: str = "", coat: str = "cream"):
+                      mode: str = "seasonal", primary: str = "", secondary: str = "", coat: str = ""):
     if not st.valid_avatar_kind(kind):
         return HTMLResponse("Choose a listed companion.", status_code=400)
     try:
@@ -6344,7 +6344,7 @@ def companion_preview(request: Request, kind: str = "plant", stage: int = 1,
     except ValueError as error:
         return HTMLResponse(str(error), status_code=400)
     art = templates.env.get_template('_avatars.html').module.avatar_svg(
-        kind, stage, static_preview=True, preferences=dict(preferences, coat=coat if coat in wardrobe.RABBIT_COATS else "cream"))
+        kind, stage, static_preview=True, preferences=dict(preferences, coat=coat if coat in wardrobe.COATS.get(kind, {}) else None))
     return HTMLResponse(str(art), headers={"Cache-Control": "private, no-store"})
 
 
