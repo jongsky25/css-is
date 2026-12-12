@@ -2,6 +2,10 @@
 
 The rabbit keeps its original six stages at 0, 30, 75, 150, 250 and 400 points. At 700 current wellness points it displays stage seven. Wellness level still caps at six. The artwork follows the same derived points as the existing stages. The profile coat preference works independently of equipment and seasonal outfits.
 
+## Bird artwork review
+
+Start the two-form bird study with the [bird handoff](bird-final-form.md). It includes the new-session prompt and the approved owl picker reference.
+
 ## Repeating the process for the bat
 
 1. Start from current main and inspect the bat at its actual HUD and hero sizes. Agree on a resting silhouette, two or three key flight poses and a tap/hold study before cutting assets.
