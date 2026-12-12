@@ -21,7 +21,7 @@
   {% endif %}
   {{ costume_front('fish',7,costume,scaled=true) }}
   <g data-anchor="head" class="av-anchor-head" transform="translate({{ eye_x-3 }} {{ eye_y-13 }}) scale(.72)">{{ wear(preferences,'head') }}</g>
-  {{ accessory(month,eye_x-3,eye_y-13,.72,costume=costume) }}
+  {{ accessory(month,eye_x-3,eye_y-13,0.72,costume=costume) }}
   <g data-anchor="neck" class="av-anchor-neck" transform="translate({{ eye_x-8 }} 103) scale(.72)">{{ wear(preferences,'neck') }}</g>
   {{ neck(costume,'translate(' ~ (eye_x-8) ~ ' 103) scale(.72)') }}
   {% if not static_preview %}
