@@ -34,6 +34,10 @@ def test_rabbit_owner_and_interactions(baseline_server, app_mod):
         context.add_init_script("localStorage.setItem('css_tour_optout','1')")
         page = context.new_page()
         page.goto(origin + "/me#companion")
+        ladder = page.locator(".gl-strip")
+        flourishing = ladder.locator('svg[data-avatar-stage="6"]').bounding_box()
+        fully_grown = ladder.locator('svg[data-avatar-stage="7"]').bounding_box()
+        assert fully_grown["height"] >= flourishing["height"] * 1.35
         page.locator("#rabbit-coat").select_option("chestnut")
         expect(page.locator("#companion-customizer-preview [data-coat=chestnut]")).to_have_count(1)
         page.locator("#companion-customizer button[type=submit]").click()

@@ -1,3 +1,22 @@
+/* Enlarge the art frame, including outfits and gesture layers, at the final unlock. */
+:root { --rabbit-mature-scale:1.4; }
+.avwrap[data-kind="rabbit"][data-stage="7"] > .av-play-btn {
+  display:flex;
+  justify-content:center;
+}
+.avwrap[data-kind="rabbit"][data-stage="7"] .av-tiltstage {
+  zoom:var(--rabbit-mature-scale);
+  flex:none;
+}
+#companion-customizer-preview:has(> svg[data-avatar-kind="rabbit"][data-avatar-stage="7"]) {
+  zoom:var(--rabbit-mature-scale);
+}
+/* Map seats and walkers have fixed footprints. Keep their paws at the seat anchor. */
+.of-seat .avwrap[data-kind="rabbit"][data-stage="7"] .av-tiltstage { zoom:1; }
+:is(.of-seat,.of-walker) svg[data-avatar-kind="rabbit"][data-avatar-stage="7"] {
+  scale:var(--rabbit-mature-scale);
+  transform-origin:50% 86%;
+}
 .rabbit-lids { opacity:0; }
 .av-asleep .rabbit-lids, .av-petting .rabbit-lids { opacity:1; }
 .rabbit-head { transform-box:view-box; transform-origin:56px 84px; }
