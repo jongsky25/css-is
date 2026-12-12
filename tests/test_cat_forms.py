@@ -77,6 +77,12 @@ def test_cat_owner_and_painted_motion(baseline_server, app_mod):
             touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
             expect(frames).to_be_hidden()
             expect(art.locator(".cat-rest")).to_be_visible()
+            # Moving immediately drags, while moving after a hold pets the other cheek.
+            page.mouse.move(bounds["x"] + 50, bounds["y"] + 50)
+            page.mouse.down()
+            page.mouse.move(bounds["x"] + 70, bounds["y"] + 50)
+            expect(pet).to_have_class(re.compile("av-dragging"))
+            page.mouse.up()
             page.emulate_media(reduced_motion="reduce")
             button.press("Enter")
             expect(frames).to_be_hidden()

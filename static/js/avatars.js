@@ -195,8 +195,10 @@
     return (w.dataset.kind === "owl" || w.dataset.kind === "bird") && w.dataset.stage === "7";
   }
   function reactionSide(w, event) {
-    var art = matureSwimmer(w) ? w.querySelector(".fish-mature, .dolphin-rest") : w.querySelector(".cat-rest, .rabbit-portrait, .farmdog-face, .owl-face, .bird-face, svg[data-avatar-kind=bat]");
-    if (w._catMotion) art = w.querySelector("svg[data-avatar-kind=cat]");
+    var selector = ".rabbit-portrait, .farmdog-face, .owl-face, .bird-face, svg[data-avatar-kind=bat]";
+    if (matureSwimmer(w)) selector = ".fish-mature, .dolphin-rest";
+    if (matureCat(w)) selector = "svg[data-avatar-kind=cat]";
+    var art = w.querySelector(selector);
     if (!art || event.detail === 0 && event.type === "click") return;
     var face = art.getBoundingClientRect();
     var onLeft = event.clientX < face.left + face.width / 2;
