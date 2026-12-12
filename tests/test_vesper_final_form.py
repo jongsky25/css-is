@@ -1,0 +1,48 @@
+from datetime import date, timedelta
+
+from playwright.sync_api import expect, sync_playwright
+
+import storage as st
+from tests.avatar_integration_support import baseline_server
+
+
+def test_bat_ladder():
+    assert [st.avatar_stage_at("bat", p) for p in (399, 400, 699, 700, 701)] == [5, 6, 6, 7, 7]
+    assert st.avatar_growth_ladder("bat", {"stage": 6})[-1]["name"] == "Vesper"
+    assert st.avatar_stage_at("dog", 701) == 6
+
+
+def test_vesper_existing_owner(baseline_server, app_mod):
+    origin, cookie, uid = baseline_server
+    conn = st.connect(app_mod.DB)
+    st.set_user_avatar(conn, uid, "bat", "Plum")
+    for week in range(70):
+        day = (date(2021, 1, 4) + timedelta(weeks=week)).isoformat()
+        conn.execute("INSERT INTO wellness_claim(user_id,week_start,break_date,start_time,hours,activity,status) "
+                     "VALUES(?,?,?,'10:00',1,'exercise','completed')", (uid, day, day))
+    conn.commit()
+    stats = st.wellness_stats(conn, uid)
+    conn.close()
+    assert (stats["level"], stats["stage"], stats["stage_name"]) == (6, 7, "Vesper")
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(viewport={"width": 390, "height": 844})
+        context.add_cookies([cookie])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.goto(origin + "/wellness")
+        bat = page.locator('.avwrap[data-kind="bat"][data-interactive]')
+        expect(bat.locator(".vesper-flight")).to_be_visible()
+        button = bat.locator(".av-play-btn")
+        button.press("Enter")
+        expect(bat.locator(".vesper-listen")).to_be_visible()
+        box = button.bounding_box()
+        page.mouse.move(box["x"] + box["width"]/2, box["y"] + box["height"]/2)
+        page.mouse.down()
+        expect(bat.locator(".vesper-folded")).to_be_visible()
+        page.mouse.up()
+        expect(bat.locator(".vesper-folded")).to_be_hidden()
+        page.emulate_media(reduced_motion="reduce")
+        expect(bat.locator(".vesper-flight")).to_be_hidden()
+        expect(bat.locator(".vesper-spread")).to_be_visible()
+        browser.close()

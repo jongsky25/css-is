@@ -1,0 +1,21 @@
+.vesper .vesper-flight, .vesper-folded, .vesper-listen, .vesper-lids { display:none; }
+.av-petting .vesper-spread, .av-asleep .vesper-spread { display:none; }
+:is(.av-petting,.av-asleep) :is(.vesper-folded,.vesper-lids) { display:inline; }
+.map-mode .of-mate:is([data-pose="type"],[data-using="coffee"]) .vesper-wings { display:none; }
+@media (prefers-reduced-motion: no-preference) {
+  .avwrap[data-interactive][data-motion-paused="0"]:not(.av-petting,.av-asleep) .vesper-flight,
+  .av-do-fly .vesper-flight { display:block; }
+  .avwrap[data-interactive][data-motion-paused="0"]:not(.av-petting,.av-asleep) .vesper-spread,
+  .av-do-fly .vesper-spread { display:none; }
+  .vesper-strip { animation:vesper-stroke 1.2s steps(24,end) infinite; }
+  .avwrap[data-interactive][data-motion-paused="0"]:not(.av-petting,.av-asleep) .vesper {
+    animation:vesper-lift 1.2s ease-in-out infinite;
+  }
+  .av-do-ear .vesper-body { display:none; }
+  .av-do-ear .vesper-listen { display:inline; }
+  .av-do-blink .vesper-lids { display:inline; animation:vesper-blink .28s both; }
+  .avwrap[data-kind="bat"][data-stage="7"].av-petting .avstage { animation:none; }
+}
+@keyframes vesper-stroke { to { transform:translateX(-2880px); } }
+@keyframes vesper-lift { 48% { transform:translateY(-4px); } }
+@keyframes vesper-blink { 0%,100% { opacity:0; } 38%,60% { opacity:1; } }
