@@ -4,9 +4,10 @@ const smooth = x => (x=clamp(x), x*x*(3-2*x));
 const pi = Math.PI;
 const profile = [{}, {w:78,h:58,leg:7,reach:40}, {w:86,h:41,leg:5.5,reach:45}];
 const images = new Map();
-const ready = Promise.all(['amber','jade','amber-front','jade-front'].map(async name=>{
-  const im = new Image(); im.src=name+'.webp'; await im.decode(); images.set(name,im);
-}));
+const parts = ['', '-front', '-quarter', '-quarter-rim', '-face', '-face-quarter', '-face-front', '-fore', '-hind'];
+const ready = Promise.all(['amber','jade'].flatMap(key=>parts.map(async part=>{
+  const im=new Image();im.src=key+part+'.webp';await im.decode();images.set(key+part,im);
+})));
 function studyPose(t){
   const ramp=(a,b)=>smooth((t-a)/(b-a));
   return {angle:pi*(ramp(2.4,4.6)-ramp(8.6,11)), stride:t*1.45,
@@ -23,67 +24,95 @@ function oval(c,x,y,rx,ry,color){
   if(rx<=0||ry<=0)return;
   c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,pi*2);c.fill();
 }
-function wash(c,x,y,r,stops){
-  const g=c.createRadialGradient(x,y,0,x,y,r);
-  stops.forEach(([at,col])=>g.addColorStop(at,col));return g;
+// Use the painted profile, three-quarter and chest-on views at their registered angles.
+function portrait(c, key, parts, yaw, x, y, width, height) {
+  const stage=yaw*4/pi;
+  const index=Math.min(1,Math.floor(stage));
+  const mix=smooth((stage-index-.3)/.4);
+  const paint=i=>c.drawImage(images.get(key+parts[i]),x,y,width,height);
+  if(mix<1)paint(index);
+  if(mix>0){c.save();c.globalAlpha*=mix;paint(index+1);c.restore()}
 }
 function drawCandidate(canvas,kind,p){
-  const c=canvas.getContext('2d'), spec=profile[kind], jade=kind===2;
-  c.setTransform(canvas.width/120,0,0,canvas.height/140,0,0);
-  c.clearRect(0,0,120,140);c.translate(0,-1);c.lineCap='round';c.lineJoin='round';
-  const side=Math.cos(p.angle), front=Math.sin(p.angle), phase=2*pi*p.stride;
-  const cx=58+p.travel, shellW=Math.hypot(spec.w*side,(jade?56:62)*front);
-  const bodyY=110+(.95*Math.sin(phase-.9))*p.walk;
-  const sway=1.35*Math.sin(phase-.8)*p.walk;
-  const skin=jade?['#c6d99b','#85ac74','#456e59']:['#d9d999','#9ab66e','#526d48'];
-  oval(c,cx,121,33-5*front,2.3,'rgba(67,74,51,.13)');
-  // Project the four planted feet around the shell as the shoulders pivot.
+  const c=canvas.getContext('2d'), jade=kind===2, key=jade?'jade':'amber', spec=profile[kind];
+  c.setTransform(canvas.width/120,0,0,canvas.height/140,0,0);c.clearRect(0,0,120,140);
+  const side=Math.cos(p.angle), front=Math.sin(p.angle), yaw=Math.acos(Math.abs(side));
+  const cycle=p.stride*(jade?.91:.73), phase=2*pi*cycle;
+  // Keep the extended beak inside the shared study frame on either side.
+  const reach=(jade?57:55)+5*p.reach;
+  const cx=Math.max(2-side*reach,Math.min(118-side*reach,58+p.travel));
+  const footLine=119.75;
+  const weight=Math.sin(phase-.85)*p.walk, sway=weight*(jade?.85:1.3);
+  const base=109+.7*Math.cos(phase-.7)*p.walk+1.35*p.tuck;
+  const shellWidth=Math.hypot((jade?80:78)*side,(jade?54:61)*front);
+  oval(c,cx,121,33-6*front,2.1,'rgba(58,64,42,.14)');
   const feet=[];
   for(const fore of [-1,1]) for(const near of [-1,1]){
-    const step=phase+(fore*near>0?pi:0)+(fore>0?.25:0);
     const z=near*side+fore*front;
-    feet.push({z,x:cx+fore*spec.w*.29*side-near*18*front+Math.sin(step)*3.6*p.walk*side,
-      y:118+z*.95-Math.max(0,Math.cos(step))*3.4*p.walk,shade:z<-.1});
+    const step=(cycle+(fore*near>0?.5:0)+(fore>0?.12:0))%1;
+    const lift=step>.63?Math.sin(pi*(step-.63)/.37):0;
+    const slide=step<.63?3-6*step/.63:-3+6*smooth((step-.63)/.37);
+    feet.push({fore,z,x:cx+fore*(jade?24:22)*side-near*18*front+slide*p.walk*side,
+      y:footLine-(1-z)*1.65-lift*4*p.walk, lift, near});
   }
-  function foot(f){
-    c.save();c.translate(f.x,f.y);c.scale(spec.leg/7,1);
-    path(c,'M-6 -17 Q-3 -19 5 -15 L5 -8 Q5 -5 8 -3 Q10 0 6 1 Q0 2 -6 1 Q-8 0 -7 -4 Z',
-      f.shade?'#597451':wash(c,-3,-10,17,[[0,skin[0]],[.55,skin[1]],[1,skin[2]]]),skin[2]);
-    for(const x of [-3,1,5])path(c,`M${x} 0 q0 -1.8 1 -2`,null,'#d7d6a6',.95);
+  feet.sort((a,b)=>a.z-b.z);
+  function drawFoot(f){
+    const rear=clamp((1-f.z)/2);
+    const width=(jade?15:18)*(1-.17*rear),height=(jade?21:24)*(1-.15*rear);
+    c.save();c.translate(f.x,f.y);c.scale(side<0?-1:1,1);
+    c.rotate(f.lift*.17*p.walk);
+    c.drawImage(images.get(key+(f.fore>0?'-fore':'-hind')), -width*.48,-height,width,height);
     c.restore();
   }
-  feet.sort((a,b)=>a.z-b.z).forEach(f=>{if(front<.6 || f.z>-.2)foot(f)});
-  c.save();c.translate(cx+sway,bodyY);
+  feet.filter(f=>f.z<0).forEach(drawFoot);
+  c.save();c.translate(cx+sway,base);
+  const belly=c.createLinearGradient(0,-5,0,7);
+  belly.addColorStop(0,'#48432e');belly.addColorStop(.55,jade?'#747653':'#8c784c');belly.addColorStop(1,jade?'#b3af76':'#bfab74');
+  oval(c,0,-1,shellWidth*.38,6.4,belly);
+  c.save();c.beginPath();c.ellipse(0,-1,shellWidth*.38,6.4,0,0,2*pi);c.clip();
+  c.globalAlpha=.42;
+  c.drawImage(images.get(key+'-hind'),0,images.get(key+'-hind').height*.25,
+    images.get(key+'-hind').width*.75,images.get(key+'-hind').height*.23,-shellWidth*.39,-7,shellWidth*.78,15);
+  c.restore();c.restore();
+  feet.filter(f=>f.z>=0).forEach(drawFoot);
+  c.save();c.translate(cx+sway,base);
   c.save();c.scale(side||.001,1);
-  path(c,`M-26 -12 Q-35 -4 -${jade?48:44} -5 Q-41 1 -27 1Z`,skin[1],skin[2]);c.restore();
-  const headX=side*(spec.reach+4*p.reach-26*p.tuck);
-  const headY=-16+front*7+8*p.tuck-3*p.reach;
+  const tail=c.createLinearGradient(0,-9,0,1);
+  tail.addColorStop(0,jade?'#9bb78c':'#b7af72');tail.addColorStop(1,'#596e48');
+  path(c,`M-26 -12 Q-35 -4 -${jade?48:44} -5 Q-41 1 -27 1Z`,tail,'#61714a',.6);c.restore();
+  const headAngle=p.gaze??Math.min(pi,Math.max(0,p.angle+.16*Math.sin(2*p.angle)));
+  const facing=Math.cos(headAngle),headFront=Math.sin(headAngle);
+  const headWidth=(jade?49:43)-(jade?23:17)*headFront;
+  const headHeight=(jade?32:36)-6*headFront;
+  const nose=side*((jade?57:55)+5*p.reach-(jade?37:34)*p.tuck-16*headFront);
+  const top=-headHeight-1+8*headFront-4*Math.sin(2*yaw)+10*p.tuck-4*p.reach-.6*weight;
   function head(){
-    c.save();c.translate(headX,headY);c.scale(1-.28*p.tuck,1-.38*p.tuck);
-    const dir=side<0?-1:1, a=Math.abs(side);
-    c.scale(dir,1);
-    // Neck root continues into the shell even at maximum extension.
-    path(c,`M${-28*a-4} 1 Q${-13-2*front} -1 ${-8-5*front} -5 Q${-5-3*front} -13 4 -12 Q13 -12 14 -4 Q17 4 10 8 Q4 12 -5 9 Q${-13-3*a} 9 ${-30*a-4} ${14-8*front}Z`,
-      wash(c,0,-8,26,[[0,skin[0]],[.52,skin[1]],[1,skin[2]]]),skin[2],.75);
-    oval(c,2,5,5,1.6,'rgba(239,205,150,.48)');
-    for(const [x,y] of [[-6,-5],[-8,-2],[-5,-2],[-10,1]])oval(c,x,y,.8,.54,'#75976c');
-    function eye(x,scale){
-      c.save();c.translate(x,-3.8);c.scale(scale,Math.max(.08,1-p.blink));
-      oval(c,0,0,2.8,3.1,'#5c7051');oval(c,0,-.1,2.4,2.6,'#fff2d5');
-      oval(c,.6,-.15,1.8,2.2,'#3d4937');oval(c,1.05,-.95,.65,.7,'#fffcde');c.restore();
-    }
-    eye(6.7,1);if(front>.45)eye(-6,(front-.45)/.55);
-    path(c,`M${3-6*front} 5 Q7 7 12 2.9`,null,'#4e644d',.82);
-    oval(c,11,.6,.75,.55,skin[2]);c.restore();
+    c.save();c.translate(nose,top);c.scale(facing<0?-1:1,1);
+    const x=-headWidth*(1-.5*headFront);
+    portrait(c,key,faceParts,Math.acos(Math.abs(facing)),x,0,headWidth,headHeight);
+    if(p.blink>.05 && headFront<.2)blinkEye(c,key,x,headWidth,headHeight,p.blink);
+    c.restore();
   }
-  if(front<.95)head();
-  const key=jade?'jade':'amber';
-  const y=-spec.h;
-  c.save(); if(side<0)c.scale(-1,1);
-  c.drawImage(images.get(key),-shellW/2,y,shellW,spec.h);
-  c.globalAlpha=smooth(front);
-  c.drawImage(images.get(key+'-front'),-shellW/2,y,shellW,spec.h);c.restore();
-  // At chest-on angles the neck emerges through the opening in the rim.
-  c.save();c.globalAlpha=smooth((front-.52)/.36)*(1-p.tuck);if(c.globalAlpha>.001)head();c.restore();
+  function shell(poses){
+    c.save();c.scale(side<0?-1:1,1);c.rotate((jade?.014:.021)*weight);
+    portrait(c,key,poses,yaw,-shellWidth/2,-spec.h,shellWidth,spec.h);c.restore();
+  }
+  // The dark socket sits behind the neck; the painted lip occludes it.
+  if(yaw>.22 && yaw<1.36)shell(shellParts);
+  head();
+  shell(rimParts);
+  if(front>.55){
+    c.save();c.globalAlpha=smooth((front-.55)/.32)*(1-smooth(p.tuck));head();c.restore();
+  }
   c.restore();
+}
+const faceParts=['-face','-face-quarter','-face-front'];
+const shellParts=['','-quarter','-front'];
+const rimParts=['','-quarter-rim','-front'];
+function blinkEye(c,key,x,width,height,amount){
+  const jade=key==='jade', ex=x+width*(jade?.777:.786), ey=height*(jade?.135:.15);
+  c.save();c.globalAlpha*=Math.min(1,amount*1.3);
+  oval(c,ex,ey,width*.056,height*.067*amount,jade?'#9aab67':'#b89c46');
+  c.strokeStyle=jade?'#49583a':'#6e571f';c.lineWidth=.55;
+  c.beginPath();c.moveTo(ex-width*.049,ey);c.quadraticCurveTo(ex,ey+1.2*amount,ex+width*.048,ey-.25);c.stroke();c.restore();
 }

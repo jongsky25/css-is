@@ -22,14 +22,18 @@ async function phone(){
   const arena=document.querySelector('.arena'),choices=document.querySelector('.choices');
   if(!arena)return;
   let selected=1,draw=()=>{},angle=0,target=0,extension=0,touchStart=null,playing=null,previous=0,token=0;
+  const scrub=document.querySelector('#scrub'),time=document.querySelector('#time');
+  let paused=null, lastPose=rest(), gaze=0;
+  function showTime(t){scrub.value=t;time.value=t.toFixed(1)+' s'}
+  scrub.oninput=()=>{playing=null;paused=Number(scrub.value);showTime(paused)};
   async function select(k){
-    const version=++token;selected=k;playing=null;angle=target=extension=0;touchStart=null;
+    const version=++token;selected=k;playing=paused=null;gaze=0;showTime(0);angle=target=extension=0;touchStart=null;
     [...choices.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===k)));
     document.querySelector('#name').textContent=names[k];document.querySelector('#points').textContent=k?'700 points · Proposed form':'400 points · Current stage six';
     const renderer=await mount(arena,k);if(version===token){draw=renderer;draw(rest())}
   }
   names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>select(i);choices.append(b)});
-  function engage(left){playing=null;target=left?pi:0;touchStart=performance.now()}
+  function engage(left){angle=lastPose.angle;gaze=lastPose.gaze??angle;playing=paused=null;target=left?pi:0;touchStart=performance.now()}
   function side(e){return e.clientX<arena.getBoundingClientRect().left+arena.clientWidth/2}
   arena.onpointerdown=e=>{arena.setPointerCapture(e.pointerId);engage(side(e))};
   arena.onpointermove=e=>{if(touchStart!==null)target=side(e)?pi:0};
@@ -37,17 +41,19 @@ async function phone(){
   arena.oncontextmenu=e=>e.preventDefault();
   arena.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();if(!e.repeat)engage(e.key==='ArrowLeft')}};
   arena.onkeyup=arena.onblur=()=>touchStart=null;
-  document.querySelector('#replay').onclick=()=>{playing=performance.now();angle=target=extension=0;touchStart=null};
+  document.querySelector('#replay').onclick=()=>{paused=null;playing=performance.now();angle=target=extension=0;touchStart=null};
   function tick(now){
     const dt=Math.min(.05,(now-previous)/1000);previous=now;
     let p=rest();
-    if(playing!==null){const t=(now-playing)/1000;if(t<=12)p=studyPose(t);else playing=null}
+    if(playing!==null){const t=(now-playing)/1000;if(t<=12){p=studyPose(t);showTime(t)}else{playing=null;showTime(0)}}
+    else if(paused!==null)p=studyPose(paused);
     else{
+      gaze+=Math.sign(target-gaze)*Math.min(Math.abs(target-gaze),dt*3.25);
       const moving=Math.abs(target-angle);angle+=Math.sign(target-angle)*Math.min(moving,dt*2.25);
       extension+=((touchStart!==null&&now-touchStart>230?1:0)-extension)*(1-Math.exp(-dt*6));
-      Object.assign(p,{angle,reach:extension,travel:-3*Math.cos(angle)*extension,walk:Math.min(1,moving*3),stride:now/730});
+      Object.assign(p,{angle,gaze:angle+Math.max(-.32,Math.min(.32,gaze-angle)),reach:extension,travel:-3*Math.cos(angle)*extension,walk:Math.min(1,moving*3),stride:now/730});
     }
-    draw(p);requestAnimationFrame(tick);
+    lastPose=p;draw(p);requestAnimationFrame(tick);
   }
   await select(selected);requestAnimationFrame(tick);
 }
