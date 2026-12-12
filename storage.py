@@ -1256,6 +1256,8 @@ def _add_missing_columns(conn):
             conn.execute("ALTER TABLE admin_user ADD COLUMN avatar_kind TEXT")
         if "avatar_appearance_mode" not in au_cols:
             conn.execute("ALTER TABLE admin_user ADD COLUMN avatar_appearance_mode TEXT NOT NULL DEFAULT 'seasonal'")
+        if "dolphin_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN dolphin_coat TEXT NOT NULL DEFAULT 'suncrest'")
         if "fish_coat" not in au_cols:
             conn.execute("ALTER TABLE admin_user ADD COLUMN fish_coat TEXT NOT NULL DEFAULT 'marigold'")
         if "bird_coat" not in au_cols:
@@ -5165,6 +5167,7 @@ def _admin_row(r):
             "avatar_appearance_mode": r[21] or "seasonal", "avatar_equipment": r[22] or "[]",
             "rabbit_coat": r[23] or "cream", "bat_coat": r[24] or "plum", "dog_coat": r[25] or "farmdog",
             "owl_coat": r[26] or "honeyruff", "bird_coat": r[27] or "cloverfan", "fish_coat": r[28] or "marigold",
+            "dolphin_coat": r[29] or "suncrest",
             "pending": (r[2] == "")}      # no password set yet => still invited
 
 
@@ -5178,7 +5181,7 @@ _ADMIN_COLS = ("id, username, pw_hash, salt, role, active, must_change, rp_id, "
                "(photo IS NOT NULL) AS has_account_photo, "
                "COALESCE(bureau_access, ''), "
                "(signature IS NOT NULL) AS has_account_signature, "
-               "nickname, employee_no, avatar_appearance_mode, avatar_equipment, rabbit_coat, bat_coat, dog_coat, owl_coat, bird_coat, fish_coat")
+               "nickname, employee_no, avatar_appearance_mode, avatar_equipment, rabbit_coat, bat_coat, dog_coat, owl_coat, bird_coat, fish_coat, dolphin_coat")
 
 
 def get_admin_user(conn, username):
@@ -7693,6 +7696,8 @@ def clean_avatar_name(name):
 def avatar_stage_name(kind, stage, coat=None):
     """The growth-stage label (e.g. 'In bloom') for a species at a 1..6 stage.
     Clamps out-of-range stages so gamification drift can never index-error."""
+    if kind == "dolphin" and int(stage or 1) >= 7:
+        return wardrobe.DOLPHIN_FORMS.get(coat, wardrobe.DOLPHIN_FORMS["suncrest"])
     if kind == "fish" and int(stage or 1) >= 7:
         return wardrobe.FISH_FORMS.get(coat, wardrobe.FISH_FORMS["marigold"])
     if kind == "bird" and int(stage or 1) >= 7:
@@ -9306,7 +9311,7 @@ def wellness_streak(conn, user_id):
 
 def avatar_thresholds(kind):
     """Companions with mature artwork extend the shared wellness ladder."""
-    return [*WELLNESS_LEVELS, 700] if kind in ("rabbit", "bat", "dog", "owl", "bird", "fish") else WELLNESS_LEVELS
+    return [*WELLNESS_LEVELS, 700] if kind in ("rabbit", "bat", "dog", "owl", "bird", "fish", "dolphin") else WELLNESS_LEVELS
 
 
 def avatar_stage_at(kind, points, role=None):
@@ -9323,11 +9328,11 @@ def wellness_stats(conn, user_id, kind=None):
     points = (completed * WELLNESS_PTS_BREAK + reflections * WELLNESS_PTS_REFLECTION
               + full_weeks * WELLNESS_PTS_FULL_WEEK + streak * WELLNESS_PTS_STREAK_WEEK)
     level = sum(1 for t in WELLNESS_LEVELS if points >= t)          # 1..6
-    account = conn.execute("SELECT role, avatar_kind, dog_coat, owl_coat, bird_coat, fish_coat FROM admin_user WHERE id=?", (user_id,)).fetchone()
+    account = conn.execute("SELECT role, avatar_kind, dog_coat, owl_coat, bird_coat, fish_coat, dolphin_coat FROM admin_user WHERE id=?", (user_id,)).fetchone()
     role = account[0] if account else None
     if kind is None and account:
         kind = account[1]
-    coat = account[{"owl": 3, "bird": 4, "fish": 5}.get(kind, 2)] if account else None
+    coat = account[{"owl": 3, "bird": 4, "fish": 5, "dolphin": 6}.get(kind, 2)] if account else None
     thresholds = avatar_thresholds(kind)
     stage = avatar_stage_at(kind, points, role)
     next_at = thresholds[stage] if stage < len(thresholds) else None
@@ -12760,10 +12765,11 @@ def set_avatar_wardrobe(conn, user_id, kind, mode, items, coat=None):
     conn.execute("UPDATE admin_user SET avatar_appearance_mode=?, avatar_equipment=?, "
                  "rabbit_coat=COALESCE(?, rabbit_coat), bat_coat=COALESCE(?, bat_coat), "
                  "dog_coat=COALESCE(?, dog_coat), owl_coat=COALESCE(?, owl_coat), "
-                 "bird_coat=COALESCE(?, bird_coat), fish_coat=COALESCE(?, fish_coat) WHERE id=?",
+                 "bird_coat=COALESCE(?, bird_coat), fish_coat=COALESCE(?, fish_coat), "
+                 "dolphin_coat=COALESCE(?, dolphin_coat) WHERE id=?",
                  (preferences['mode'], json.dumps(preferences['items']), coat if kind == "rabbit" else None,
                   coat if kind == "bat" else None, coat if kind == "dog" else None,
                   coat if kind == "owl" else None, coat if kind == "bird" else None,
-                  coat if kind == "fish" else None, user_id))
+                  coat if kind == "fish" else None, coat if kind == "dolphin" else None, user_id))
     conn.commit()
     return preferences
