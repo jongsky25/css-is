@@ -11,10 +11,16 @@
   <g data-anchor="back" transform="translate(60 {{ collar + 5 }})">{{ wear(preferences,'back') }}</g>
   <image class="cat-rest" href="/static/avatars/cat/{{ form }}.webp" width="120" height="140"/>
   {% if not static_preview %}
+  {% if preferences and (preferences.get('floor_walker') or preferences.get('office_skin')) %}
+  <svg class="cat-floor-gait" width="120" height="140" viewBox="0 0 120 140" style="overflow:hidden;filter:none;width:120px;height:140px">
+    <image class="cat-stride" width="1440" height="140" href="/static/avatars/cat/{{ form }}-stride.webp"/>
+  </svg>
+  {% else %}
   <svg class="cat-frames" width="120" height="140" viewBox="0 0 120 140"
        style="display:none;overflow:hidden;filter:none;width:120px;height:140px">
     <image width="960" height="1680" data-src="/static/avatars/cat/{{ form }}-motion.webp"/>
   </svg>
+  {% endif %}
   {% endif %}
   <g data-anchor="neck" transform="translate(60 {{ collar }})">
     <g transform="scale(.8) translate(-60 -98)">{{ costume_front('cat',6,costume,scaled=true) }}</g>
