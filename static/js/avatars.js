@@ -47,6 +47,57 @@
   function matureFish(w) {
     return w.dataset.kind === "fish" && w.dataset.stage === "7";
   }
+  // The atlas has 25 camera angles along one bent-spine turn. Keep the
+  // playhead on the artwork so changing direction or leaving the card
+  // continues from the pose already on screen.
+  function faceFish(w, direction) {
+    var fish = w.querySelector(".fish-mature");
+    if (!fish) return;
+    var goal = direction < 0 ? 24 : 0;
+    if ((fish._turnGoal || 0) === goal) return;
+    fish._turnGoal = goal;
+    cancelAnimationFrame(fish._turnRAF);
+    var angles = fish.querySelector(".fish-angles");
+    var profile = fish.querySelector(".fish-profile");
+    var mounts = fish.querySelectorAll(".fish-mount");
+    var from = fish._turnPose || 0;
+    if (from === 0 || from === 24) fish._turnFromLeft = from === 24;
+    var mirror = fish._turnFromLeft ? -1 : 1;
+    angles.setAttribute("transform", mirror < 0 ? "translate(120) scale(-1 1)" : "");
+    var duration = 820 * Math.abs(goal - from) / 24;
+    var start = performance.now();
+    function draw(now) {
+      var motion = motionAllowed(w) && duration > 0;
+      var t = motion ? Math.min(1, Math.max(0, (now - start) / duration)) : 1;
+      var pose = from + (goal - from) * t * t * (3 - 2 * t);
+      var frame = Math.round(pose);
+      fish._turnPose = pose;
+      var turning = frame > 0 && frame < 24;
+      fish.toggleAttribute("data-turning", turning);
+      if (turning) {
+        var tile = mirror < 0 ? 24 - frame : frame;
+        angles.setAttribute("viewBox", (tile % 5 * 120) + " " + (Math.floor(tile / 5) * 80) + " 120 80");
+      }
+      var yaw = Math.PI * pose / 24;
+      var sign = frame > 12 ? -1 : 1;
+      profile.setAttribute("transform", sign < 0 ? "translate(120 0) scale(-1 1)" : "");
+      mounts.forEach(function (mount) {
+        var pivot = Number(mount.dataset.pivot);
+        var x = 60 + (pivot - 60) * Math.cos(yaw) + mirror * 3 * Math.sin(yaw);
+        var y = -(pivot - 60) * .13 * Math.sin(yaw) * Math.sin(yaw);
+        mount.setAttribute("transform", "translate(" + x + " " + y + ") scale(" + sign + " 1) translate(" + -pivot + " 0)");
+      });
+      if (t < 1) fish._turnRAF = requestAnimationFrame(draw);
+    }
+    draw(start);
+  }
+  function turnAtOfficeWaypoint(event) {
+    if (event.animationName !== "of-fish-leg") return;
+    var walker = event.target.closest(".of-walker");
+    if (walker) faceFish(walker, Number(getComputedStyle(walker).getPropertyValue("--facing")));
+  }
+  document.addEventListener("animationstart", turnAtOfficeWaypoint);
+  document.addEventListener("animationiteration", turnAtOfficeWaypoint);
   function matureFlyer(w) {
     return (w.dataset.kind === "owl" || w.dataset.kind === "bird") && w.dataset.stage === "7";
   }
@@ -58,6 +109,7 @@
     var matrix = art.getScreenCTM();
     if (matrix && matrix.a < 0) onLeft = !onLeft;
     w.dataset.reactionSide = onLeft ? "left" : "right";
+    if (matureFish(w)) faceFish(w, onLeft ? -1 : 1);
   }
   function clearRabbitReaction(w) {
     clearTimeout(w._rabbitTimer);
@@ -468,6 +520,11 @@
         w.classList.add(w.dataset.gait);
         clearTimeout(w._avGaitT);
         w._avGaitT = setTimeout(function () { w.classList.remove(w.dataset.gait); }, 2400);
+        if (matureFish(w)) {
+          faceFish(w, x < (move._fishLastX || 0) ? -1 : 1);
+          move._fishLastX = x;
+          flip = 1;
+        }
         move.style.transition = "transform 2.4s ease-in-out";
         move.style.transform = "translate(" + x + "px," + y + "px) scale(" + flip + ",1)";
         hop();
@@ -506,6 +563,7 @@
     holder.className = "avwrap " + (w.classList.contains("fam-plant") ? "fam-plant" : "fam-animal") +
                        " av-explore-pet";
     holder.dataset.kind = w.dataset.kind;
+    holder.dataset.stage = w.dataset.stage;
     if (w.dataset.mood) holder.dataset.mood = w.dataset.mood;
     holder._av = true;                    // the MutationObserver must never re-init it
     holder.style.width = r.width + "px";
@@ -539,6 +597,10 @@
         var y = 72 + Math.random() * Math.max(1, window.innerHeight - r.height - 96);
         var dur = Math.max(2, Math.min(6, Math.abs(x - homeX) / 90));
         var flip = x < homeX ? -1 : 1;
+        if (matureFish(holder)) {
+          faceFish(holder, flip);
+          flip = 1;
+        }
         homeX = x;
         holder.style.transition = "transform " + dur.toFixed(2) + "s ease-in-out";
         holder.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) scale(" + flip + ",1)";
@@ -573,6 +635,7 @@
     }
     if (still() || document.hidden || w._avOffscreen || !w.isConnected || !w._avHomeSpan) { restore(); return; }
     var r = w._avHomeSpan.getBoundingClientRect();
+    if (matureFish(holder)) faceFish(holder, r.left < holder.getBoundingClientRect().left ? -1 : 1);
     holder.style.transition = "transform 1.1s ease-in-out";
     holder.style.transform = "translate(" + Math.round(r.left) + "px," + Math.round(r.top) + "px) scale(1,1)";
     var fallback = setTimeout(restore, 1300);
@@ -791,6 +854,7 @@
     } else if (keyboardFlight || keyboardSwim) {
       var gait = keyboardSwim ? "av-do-swim" : "av-do-fly";
       if (motionAllowed(w)) {
+        if (keyboardSwim) faceFish(w, w.querySelector(".fish-mature")._turnGoal === 24 ? 1 : -1);
         replayClass(w, gait, GAITS);
         w._avGaitT = setTimeout(function () { w.classList.remove(gait); }, 2400);
       }
@@ -1049,7 +1113,9 @@
         var mv = w.querySelector(".avmove");
         if (mv) {
           if (mv.style.transition !== "transform 0.15s") mv.style.transition = "transform .15s";
-          var facing = "scale(" + (dx < 0 ? -1 : 1) + ", 1)";
+          var direction = dx < 0 ? -1 : 1;
+          if (matureFish(w)) faceFish(w, direction);
+          var facing = matureFish(w) ? "none" : "scale(" + direction + ", 1)";
           if (mv.style.transform !== facing) mv.style.transform = facing;
         }
         w._avBusy = Date.now() + 300;
@@ -1067,6 +1133,7 @@
       var d = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key];
       if (!d) return;
       e.preventDefault();
+      if (matureFish(w) && d[0]) faceFish(w, d[0]);
       pos.x += d[0]; pos.y += d[1];
       clampToPlay(); apply(true); save();
     });
