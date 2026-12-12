@@ -4,6 +4,10 @@ The [phone study](https://turtle-field-study-791.social-mesa-9100.chatgpt.site) 
 
 A 390 px Chromium touch study exercised selection, replay, both sides, sustained contact, release, reversing a turn, scrubbing to full tuck and resuming touch from the front pose. Branch `review/turtle-painted-study` holds the standalone study. Next action is owner review on a phone before application integration.
 
+## Painted mushroom forms — December 12, 2026
+
+Branch `feat/painted-mushroom-forms` implements the [approved mushroom study](https://github.com/jongsky25/css-is/pull/793). Honeyfold is the default at 700 current wellness points. The owner can select Lantern Bell in the profile and keep the choice across accessory and outfit changes. The two SVG paintings use separate layers for the eyes, caps and shoots. Holding the cap lets the owner switch sides, and moving before the hold engages drags the pot. Keyboard play shows the root-foot walk. The isolated companion, wellness and office checks passed, including touch tests at phone width. Next step is implementation review on the branch.
+
 ## New Year Home layout — December 11, 2026
 
 Branch `fix/team-newyear-layout` puts the Team and Me companions in the Manila Bay greeting. Phones preserve the image proportions and place the controls beside the companion. The browser regression covers both tabs at 320, 390 and 1024 pixels with a named companion wearing Midnight Gala. All 68 targeted Home, seasonal and appearance tests passed. The countdown now has a gold-edged clock face, and the Beach shows staggered fireworks in the visible sky when seasonal artwork and effects are enabled. The 20 focused appearance and New Year checks passed, including both Home tabs and the fitted phone Beach view. Next step is review before release. [Beach fireworks](design/seasonal/newyear-beach-show.png) and [Team phone screenshot](design/seasonal/newyear-team-phone.png)
