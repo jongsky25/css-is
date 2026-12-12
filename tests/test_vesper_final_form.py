@@ -52,6 +52,20 @@ def test_vesper_existing_owner(baseline_server, app_mod, tmp_path):
         expect(bat.locator(".vesper")).to_have_attribute("data-coat", "copper")
         expect(bat.locator(".vesper-flight")).to_be_visible()
         button = bat.locator(".av-play-btn")
+        # Tap both wings in the phone layout and capture the banked poses.
+        # Compare the same instant of the wingbeat in both directions.
+        paused_wings = page.add_style_tag(content=".vesper-strip { animation-delay:-.13s; animation-play-state:paused; }")
+        for side, fraction, roll in (("left", .25, "-14deg"), ("right", .75, "14deg")):
+            width = button.bounding_box()["width"]
+            button.click(position={"x": width * fraction, "y": width / 2}, force=True)
+            expect(bat).to_have_attribute("data-reaction-side", side)
+            expect(bat.locator(".avstage")).to_have_css("rotate", roll, timeout=1500)
+            frame = -4 if side == "left" else 4
+            expect(bat.locator(".vesper-views")).to_have_css("--vesper-frame", str(frame))
+            expect(bat.locator(".vesper-flight-heading")).to_have_css("--vesper-frame", str(frame))
+            page.screenshot(clip=bat.locator(".av-tiltstage").bounding_box(),
+                            path=tmp_path / f"bank-{side}.png")
+        paused_wings.evaluate("style => style.remove()")
         button.press("Enter")
         expect(bat.locator(".vesper-listen")).to_be_visible()
         box = button.bounding_box()
@@ -63,4 +77,14 @@ def test_vesper_existing_owner(baseline_server, app_mod, tmp_path):
         page.emulate_media(reduced_motion="reduce")
         expect(bat.locator(".vesper-flight")).to_be_hidden()
         expect(bat.locator(".vesper-spread")).to_be_visible()
+        expect(bat.locator(".vesper-views")).to_have_css("--vesper-frame", "0")
+        page.emulate_media(reduced_motion="no-preference")
+        page.goto(origin + "/?view=me")
+        bat.scroll_into_view_if_needed()
+        stage = page.locator(".av-play").first.bounding_box()
+        for side, x in (("left", stage["x"] + 1), ("right", stage["x"] + stage["width"] - 1)):
+            box = bat.bounding_box()
+            page.mouse.move(x, box["y"] + box["height"] * .6)
+            expect(bat).to_have_attribute("data-bat-bank", side)
+            expect(bat.locator(".avmove")).to_have_css("transform", "none")
         browser.close()

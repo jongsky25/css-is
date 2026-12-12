@@ -31,6 +31,8 @@
   99.99% { transform:translate(0,0); --facing:var(--return); }
 }
 .of-walker svg { transform:scaleX(var(--facing,1)); }
+.of-walker svg[data-avatar-kind="bat"] { --bat-bank:var(--facing,0); transform:none; }
+.of-walker [data-avatar-kind="bat"] svg { transform:none; }
 @media (max-width:600px) {
   .of-walker-office + .of-walker-office,.of-walker-cafe + .of-walker-cafe,
   .of-walker-field + .of-walker-field,.of-walker-leave + .of-walker-leave { display:none; }
@@ -132,6 +134,8 @@
 .of-seat { position:relative; line-height:0; transition:translate 1.4s ease-in-out; }
 .of-seat .avwrap[data-stage="1"] svg { transform:scale(1.25); transform-origin:50% 82%; }
 .of-mate.left .of-seat .avwrap { scale:-1 1; }
+.of-mate .of-seat .avwrap[data-kind="bat"].of-travelling { scale:1; --bat-bank:1; }
+.of-mate.left .of-seat .avwrap[data-kind="bat"].of-travelling { --bat-bank:-1; }
 .of-mate .of-seat .avwrap[data-kind="bird"][data-stage="7"] { --bird-watch:1; scale:1; }
 .of-mate.left .of-seat .avwrap[data-kind="bird"][data-stage="7"] { --bird-watch:-1; }
 .of-name { padding:.15rem .4rem; border-radius:.55rem; background:#fffdf6; color:#233e34; max-width:100%; line-height:1.25; font-size:.85rem; font-weight:650; box-shadow:0 1px 3px #4c4b361a; overflow-wrap:anywhere; }

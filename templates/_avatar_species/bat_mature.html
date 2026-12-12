@@ -5,29 +5,49 @@
 <image class="{{ cls }}" href="{{ base }}/{{ part }}.webp" width="120" height="125" y="8"/>
 {% endmacro %}
 
+{# Nine views share the same 66 × 108 viewport. Cell four faces front. #}
+{% macro portrait(base, part, cls) %}
+<image class="{{ cls }}" href="{{ base }}/turn-{{ part }}.webp" x="-264" width="594" height="108"/>
+{% endmacro %}
+
 {% macro mature(month, costume, preferences, office_arms) %}
 {% set coat = 'copper' if preferences and preferences.get('coat') == 'copper' else 'plum' %}
 {% set base = '/static/avatars/bat/copper' if coat == 'copper' else '/static/avatars/bat' %}
 {{ shadow(28) }}
 <g class="av-v2 vesper" data-coat="{{ coat }}">
-  <g transform="translate(60 89)">{{ wear(preferences,'back') }}</g>
+  <g class="vesper-anatomy">
+    <g transform="translate(60 89)">{{ wear(preferences,'back') }}</g>
+  </g>
   <g class="vesper-wings">
     {{ layer(base, 'spread','vesper-spread') }}
+    <g class="vesper-flight">
+      <svg class="vesper-flight-window" x="0" y="8" width="120" height="125" viewBox="0 0 120 125">
+        <g class="vesper-flight-heading">
+          <image class="vesper-strip" href="{{ base }}/flight-turn.webp" y="-500" width="2880" height="1125"/>
+        </g>
+      </svg>
+    </g>
     {{ layer(base, 'folded','vesper-folded') }}
-    {# Each registered wingbeat frame is 120 user units wide. #}
-    <svg class="vesper-flight" x="0" y="8" width="120" height="125" style="overflow:hidden;filter:none">
-      <image class="vesper-strip" href="{{ base }}/wingbeat.webp" width="2880" height="125"/>
-    </svg>
   </g>
-  {{ layer(base, 'body','vesper-body') }}
-  {{ layer(base, 'listen','vesper-listen') }}
-  <image class="vesper-lids" href="{{ base }}/blink.webp" x="44.25" y="53.5" width="31.75" height="11.75"/>
-  {{ office_arms() }}
-  {{ costume_front('bat',6,costume,scaled=true) }}
-  <g class="av-anchor-neck" data-anchor="neck" transform="translate(60 84)">{{ wear(preferences,'neck') }}</g>
-  {{ neck(costume,'translate(60 84)') }}
-  <g class="av-anchor-head" data-anchor="head" transform="translate(60 42) scale(.85)">{{ wear(preferences,'head') }}</g>
-  {{ accessory(month,60,42,0.85,costume) }}
+  <g class="vesper-anatomy">
+    <svg class="vesper-portrait" x="27" y="20" width="66" height="108" viewBox="0 0 66 108">
+      <g class="vesper-views">
+        {{ portrait(base, 'body', 'vesper-body') }}
+        {{ portrait(base, 'listen', 'vesper-listen') }}
+        {{ portrait(base, 'blink', 'vesper-lids') }}
+      </g>
+    </svg>
+    {{ office_arms() }}
+    <g class="vesper-neckwear">
+      {{ costume_front('bat',6,costume,scaled=true) }}
+      <g class="av-anchor-neck" data-anchor="neck" transform="translate(60 84)">{{ wear(preferences,'neck') }}</g>
+      {{ neck(costume,'translate(60 84)') }}
+    </g>
+    <g class="vesper-headwear">
+      <g class="av-anchor-head" data-anchor="head" transform="translate(60 42) scale(.85)">{{ wear(preferences,'head') }}</g>
+      {{ accessory(month,60,42,0.85,costume) }}
+    </g>
+  </g>
   <g class="av-food"><path d="M88 32Q96 26 102 32Q98 40 90 38Z" fill="#f0c46a"/></g>
 </g>
 {% endmacro %}
