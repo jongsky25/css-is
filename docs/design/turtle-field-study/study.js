@@ -22,18 +22,21 @@ async function phone(){
   const arena=document.querySelector('.arena'),choices=document.querySelector('.choices');
   if(!arena)return;
   let selected=1,draw=()=>{},angle=0,target=0,extension=0,touchStart=null,playing=null,previous=0,token=0;
+  let clip=studyPose,duration=12,lane=0;
+  const peekButton=document.querySelector("#peek");
   const scrub=document.querySelector('#scrub'),time=document.querySelector('#time');
   let recenterAt=Infinity,paused=null, lastPose=rest(), gaze=0;
   function showTime(t){scrub.value=t;time.value=t.toFixed(1)+' s'}
   scrub.oninput=()=>{playing=null;paused=Number(scrub.value);showTime(paused)};
   async function select(k){
+    lane=0;peekButton.hidden=!k;clip=studyPose;duration=12;scrub.max=duration;
     const version=++token;selected=k;playing=paused=null;lastPose=rest(k);gaze=angle=target=lastPose.angle;extension=0;recenterAt=Infinity;showTime(0);touchStart=null;
     [...choices.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===k)));
     document.querySelector('#name').textContent=names[k];document.querySelector('#points').textContent=k?'700 points · Proposed form':'400 points · Current stage six';
     const renderer=await mount(arena,k);if(version===token){draw=renderer;draw(lastPose)}
   }
   names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>select(i);choices.append(b)});
-  function engage(left){recenterAt=Infinity;angle=lastPose.angle;gaze=lastPose.gaze??angle;playing=paused=null;target=left?pi:0;touchStart=performance.now()}
+  function engage(left){lane=lastPose.lane??0;recenterAt=Infinity;angle=lastPose.angle;gaze=lastPose.gaze??angle;playing=paused=null;target=left?pi:0;touchStart=performance.now()}
   function side(e){return e.clientX<arena.getBoundingClientRect().left+arena.clientWidth/2}
   arena.onpointerdown=e=>{arena.setPointerCapture(e.pointerId);engage(side(e))};
   arena.onpointermove=e=>{if(touchStart!==null)target=side(e)?pi:0};
@@ -47,21 +50,28 @@ async function phone(){
   arena.oncontextmenu=e=>e.preventDefault();
   arena.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();if(!e.repeat)engage(e.key==='ArrowLeft')}};
   arena.onkeyup=arena.onblur=release;
-  document.querySelector('#replay').onclick=()=>{paused=null;playing=performance.now();gaze=angle=target=rest(selected).angle;extension=0;recenterAt=Infinity;touchStart=null};
+  function play(animation,seconds){clip=animation;duration=seconds;scrub.max=seconds;paused=null;playing=performance.now();gaze=angle=target=rest(selected).angle;extension=0;recenterAt=Infinity;touchStart=null}
+  peekButton.onclick=()=>play(hideAndPeek,hideDuration);
+  document.querySelector('#replay').onclick=()=>play(studyPose,12);
   function tick(now){
     const dt=Math.min(.05,(now-previous)/1000);previous=now;
     let p=rest(selected);
-    if(playing!==null){const t=(now-playing)/1000;if(t<=12){p=studyPose(t,selected);showTime(t)}else{playing=null;showTime(0)}}
-    else if(paused!==null)p=studyPose(paused,selected);
+    if(playing!==null){const t=(now-playing)/1000;if(t<=duration){p=clip(t,selected);showTime(t)}else{playing=null;showTime(0)}}
+    else if(paused!==null)p=clip(paused,selected);
     else{
       if(now>=recenterAt){target=rest(selected).angle;recenterAt=Infinity}
       gaze+=Math.sign(target-gaze)*Math.min(Math.abs(target-gaze),dt*3.25);
       const moving=Math.abs(target-angle);angle+=Math.sign(target-angle)*Math.min(moving,dt*2.25);
       extension+=((touchStart!==null&&now-touchStart>230?1:0)-extension)*(1-Math.exp(-dt*6));
-      Object.assign(p,{angle,gaze:angle+Math.max(-.32,Math.min(.32,gaze-angle)),reach:extension,travel:-3*Math.cos(angle)*extension,walk:Math.min(1,moving*3),stride:now/730});
+      lane*=Math.exp(-dt*4);
+      Object.assign(p,{angle,lane,gaze:angle+Math.max(-.32,Math.min(.32,gaze-angle)),reach:extension,travel:-3*Math.cos(angle)*extension,walk:Math.min(1,moving*3),stride:now/730});
     }
-    lastPose=p;draw(p);requestAnimationFrame(tick);
+    lastPose=p;draw(p);
+    if(arena.firstElementChild)arena.firstElementChild.style.transform=p.lane?`translateX(${p.lane*Math.min(70,arena.clientWidth*.16)}px)`:'';
+    requestAnimationFrame(tick);
   }
-  await select(selected);requestAnimationFrame(tick);
+  await select(selected);
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play(hideAndPeek,hideDuration);
+  requestAnimationFrame(tick);
 }
 phone();
