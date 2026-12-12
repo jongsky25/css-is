@@ -91,8 +91,8 @@
               last_care=avatar_last_care) }}
     <div class="stage-name">{{ avatar_name or stats.stage_name }}</div>
     <div class="stage-sub">{{ stats.stage_name }} · Stage {{ s }} of {{ avatar_thresholds(avatar_kind)|length }} · Level {{ stats.level }}</div>
-    {% if avatar_kind == "dog" and s == 7 %}
-    <a class="rename-link" href="/me#companion-customizer">Choose your dog’s form →</a>
+    {% if avatar_kind in ("dog","owl") and s == 7 %}
+    <a class="rename-link" href="/me#companion-customizer">Choose your {{ avatar_kind }}’s form →</a>
     {% else %}
     <a class="rename-link" href="/me">Rename or change your companion →</a>
     {% endif %}

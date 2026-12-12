@@ -2,7 +2,11 @@
 {% from "_avatar_wardrobe.html" import wear as _wear %}
 {# Original illustrated owl; face and accessories share pointer tracking. #}
 {% from "_avatars_shared.html" import costume_front, eye as _eye, shadow as _shadow, accessory as _accessory, regalia as _regalia %}
-{% macro art(s,m=0,costume="", scope="", preferences=none) %}
+{% macro art(s,m=0,costume="", scope="", preferences=none, static_preview=false) %}
+{% if s == 7 %}
+{% from "_avatar_species/owl_mature.html" import mature %}
+{{ mature(m, costume, preferences, static_preview) }}
+{% else %}
 {% set sc=0.65+(s-1)*0.068 %}{% set hy=70 if s<3 else 64 %}{% set belly=21 if s<3 else 25 %}
 {{ _shadow(28) }}<path class="av-perch" d="M27 122Q59 116 94 122M80 120l9-9" fill="none" stroke="#82644b" stroke-width="4" stroke-linecap="round"/>
 <g class="av-v2 av-body" transform="translate(60 99) scale({{ sc }}) translate(-60 -99)" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(60 94)">{{ _wear(preferences,'back') }}</g>
@@ -24,4 +28,5 @@
  <g class="av-anchor-neck" data-anchor="neck" transform="translate(60 97)">{{ _wear(preferences,'neck') }}</g>{{ gala_neck(costume, 'translate(60 97)') }}
  <g class="av-food"><circle cx="92" cy="34" r="3.5" fill="#b96275"/><circle cx="97" cy="38" r="3" fill="#cf8490"/><path d="M92 30q2-4 6-4" fill="none" stroke="#68865d" stroke-width="2"/></g>
 </g>
+{% endif %}
 {% endmacro %}

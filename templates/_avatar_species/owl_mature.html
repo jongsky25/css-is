@@ -1,0 +1,48 @@
+{% from "_avatar_wardrobe.html" import wear %}
+{% from "_avatars_shared.html" import shadow, accessory, costume_front %}
+{% from "_midnight_gala.html" import neck %}
+
+{% macro layer(form, part, cls, x, y, width, height) -%}
+<image class="{{ cls }}" href="/static/avatars/owl/{{ form }}/{{ part }}.webp"
+       x="{{ x }}" y="{{ y }}" width="{{ width }}" height="{{ height }}" preserveAspectRatio="none"/>
+{%- endmacro %}
+
+{% macro mature(month, costume, preferences, static_preview=false) %}
+{% set pearl = preferences and preferences.get('coat') == 'pearlwing' %}
+{% set form = 'pearlwing' if pearl else 'honeyruff' %}
+{% set hx, hy, hw = (21.5, 11.5, 77) if pearl else (17, 12.5, 86) %}
+{% set bx, by, bw, bh = (29, 55.5, 62, 69) if pearl else (24, 59.5, 72, 65) %}
+{% set foot_y = by + bh * (0.87 if pearl else 0.86) %}
+{{ shadow(28) }}
+<path class="av-perch" d="M27 122Q59 116 94 122M80 120l9-9" fill="none" stroke="#82644b" stroke-width="4" stroke-linecap="round"/>
+<g class="av-v2 owl-mature" data-form="{{ form }}">
+  <g transform="translate(60 90)">{{ wear(preferences,'back') }}</g>
+  {% if not static_preview %}
+  {% set span = 94 if pearl else 82 %}
+  <g class="owl-wings">
+    {% for mirrored in [false,true] %}
+    <g{% if mirrored %} transform="translate(120) scale(-1 1)"{% endif %}>
+      {{ layer(form,'wing','owl-wing',48-span,70,span,35 if pearl else 39) }}
+    </g>
+    {% endfor %}
+  </g>
+  {% endif %}
+  {{ layer(form,'talons','owl-talons',bx,foot_y,bw,124.5-foot_y) }}
+  {{ layer(form,'breast','owl-breast',bx,by,bw,foot_y-by+1.25) }}
+  {{ costume_front('owl',7,costume,scaled=true) }}
+  <g class="av-anchor-neck" data-anchor="neck" transform="translate(60 82)">{{ wear(preferences,'neck') }}</g>
+  {{ neck(costume,'translate(60 82)') }}
+  <g class="av-head"><g class="owl-turn">
+    {{ layer(form,'head','owl-face',hx,hy,hw,70) }}
+    {% if not static_preview %}
+    {% for side in ['left','right'] %}{{ layer(form,side,'owl-look owl-' ~ side,hx,hy,hw,70) }}{% endfor %}
+    <svg class="owl-blink" x="{{ hx }}" y="{{ hy }}" width="{{ hw }}" height="70" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="hidden">
+      {{ layer(form,'blink','owl-lids',0,0,900,100) }}
+    </svg>
+    {% endif %}
+    <g class="av-anchor-head" data-anchor="head" transform="translate(60 {{ hy+6 }})">{{ wear(preferences,'head') }}</g>
+    {{ accessory(month,60,hy+6,1,costume=costume) }}
+  </g></g>
+  {% if not static_preview %}<g class="av-food" fill="#b96275"><circle cx="92" cy="34" r="3.5"/><circle cx="97" cy="38" r="3"/></g>{% endif %}
+</g>
+{% endmacro %}
