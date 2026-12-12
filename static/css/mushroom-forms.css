@@ -25,6 +25,9 @@
   .of-walker.av-do-plod:has(.mushroom-mature) .avstage { animation:none; }
   .mushroom-mature { transform-origin:60px 137px; transition:transform .22s ease; }
   .av-do-plod .mushroom-mature { transform:scale(.94); }
+  /* The roaming controller supplies travel in the panel and on the office
+     floor. Keyboard play walks a short return trip inside the avatar box. */
+  .mush-walk-play .mushroom-mature { animation:mush-return-walk 6.8s ease-in-out; }
   .av-do-plod .mush-feet { display:inline; }
   .av-do-plod .mush-foot { animation:mush-left-step var(--stride) linear infinite; }
   .av-do-plod .mush-foot-right { animation-name:mush-right-step; animation-delay:calc(var(--stride)*-.5); }
@@ -53,4 +56,10 @@
   .mush-puff .av-spore { animation:av-rise 1.4s ease-out; }
   .mush-puff .mush-small-cap { animation:mush-settle .75s ease; }
   .mush-puff .mush-shoot-right .mush-small-cap { animation-duration:.96s; }
+}
+@keyframes mush-return-walk {
+  0%,100% { transform:translateX(0) scale(1); }
+  10%,90% { transform:translateX(0) scale(.83); }
+  26%,30% { transform:translateX(-9px) scale(.83); }
+  63%,68% { transform:translateX(9px) scale(.83); }
 }

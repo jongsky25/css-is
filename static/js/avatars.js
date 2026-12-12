@@ -501,7 +501,7 @@
     plant:  { dur: 2000, pause: [3500, 8500], gait: "av-do-plod", step: [28, 48] },
     turtle: { dur: 6000, pause: [4000, 9000],  gait: "av-do-plod",  step: [30, 55], ease: "linear" }
   };
-  var GAITS = ["av-do-trot", "av-do-zoom", "av-do-bound", "av-do-plod", "av-do-fly", "av-do-swim"];
+  var GAITS = ["av-do-trot", "av-do-zoom", "av-do-bound", "av-do-plod", "av-do-fly", "av-do-swim", "mush-walk-play"];
 
   function startWalk(w) {
     var spec = WALKERS[w.classList.contains("fam-plant") ? "plant" : w.dataset.kind];
@@ -950,8 +950,9 @@
     play("tap", w.dataset.kind);
     var keyboardFlight = matureFlyer(w) && e.detail === 0;
     var keyboardSwim = matureSwimmer(w) && e.detail === 0;
+    var keyboardPlod = matureMushroom(w) && e.detail === 0;
     var reactionDuration = matureBat(w) ? 1050 : 600;
-    priorityAction(w, keyboardFlight || keyboardSwim ? 2400 : reactionDuration + 200);
+    priorityAction(w, keyboardPlod ? 6800 : keyboardFlight || keyboardSwim ? 2400 : reactionDuration + 200);
     if (matureRabbit(w)) {
       var now = Date.now();
       var playful = now - (w._rabbitLastTap || 0) <= 400;
@@ -963,9 +964,10 @@
         w._rabbitTimer = setTimeout(function () { clearRabbitReaction(w); }, playful ? 920 : 820);
       }
     } else if (matureMushroom(w)) {
-      if (e.detail === 0 && motionAllowed(w)) {
+      if (keyboardPlod && motionAllowed(w)) {
         replayClass(w, "av-do-plod", GAITS);
-        w._avGaitT = setTimeout(function () { w.classList.remove("av-do-plod"); }, 2650);
+        w.classList.add("mush-walk-play");
+        w._avGaitT = setTimeout(function () { w.classList.remove("av-do-plod", "mush-walk-play"); }, 6800);
       }
     } else if (keyboardFlight || keyboardSwim) {
       var gait = keyboardSwim ? "av-do-swim" : "av-do-fly";
