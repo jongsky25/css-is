@@ -17,6 +17,8 @@
   scale:var(--rabbit-mature-scale);
   transform-origin:50% 86%;
 }
+.rabbit-back { display:none; }
+.map-mode .of-mate:is([data-pose="type"],[data-pose="meeting-near"],[data-pose="watch"],[data-chat-facing="away"]) .rabbit-back { display:inline; }
 .rabbit-lids { opacity:0; }
 .av-asleep .rabbit-lids, .av-petting .rabbit-lids { opacity:1; }
 .rabbit-head { transform-box:view-box; transform-origin:56px 84px; }
