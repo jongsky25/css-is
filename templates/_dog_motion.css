@@ -20,8 +20,6 @@
   .av-do-ear .farmdog-right, .av-do-ear[data-reaction-side="left"] .farmdog-left { display:inline; }
   .av-do-ear[data-reaction-side="left"] .farmdog-right { display:none; }
   .av-do-ear .farmdog-face { visibility:hidden; }
-  .av-petting .farmdog-head { transform:translate(3px,1px) rotate(9deg); }
-  .av-petting[data-reaction-side="left"] .farmdog-head { transform:translate(-3px,1px) rotate(-9deg); }
 }
 @keyframes farmdog-stride {
   0%,100% { transform:skewX(-9deg); }
@@ -31,3 +29,108 @@
 @keyframes farmdog-tail { to { transform:rotate(-12deg); } }
 @keyframes farmdog-nod { to { transform:rotate(2deg); } }
 @keyframes farmdog-blink { 0%,100% { opacity:0; } 35%,65% { opacity:1; } }
+
+/* A bearing of zero is a chest-on pose. Mirror only the handedness of the
+   painted parts; their width is independent of the direction of travel. */
+@property --dog-bearing { syntax:"<number>"; inherits:true; initial-value:1; }
+@property --dog-look { syntax:"<number>"; inherits:true; initial-value:0; }
+[data-dog-facing="left"] { --dog-facing:-1; }
+.dog-bearing {
+  --dog-bearing:var(--dog-facing,1);
+  --hand:calc(1 - 2 * max(0, sign(-1 * var(--dog-bearing))));
+  --pivot:calc(1 - abs(var(--dog-bearing)));
+  transform-box:view-box;
+  transform-origin:60px 126px;
+  scale:var(--hand) 1;
+}
+@property --dog-frame { syntax:"<integer>"; inherits:false; initial-value:11; }
+.farmdog .dog-portrait,.dog-brisket { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .dog-bearing { transition:--dog-bearing .64s cubic-bezier(.38,.06,.62,.94); }
+  .farmdog {
+    --neck-travel:32px;
+    --body-to-center:4px;
+    --chest-view:clamp(0, (var(--pivot) - .25) / .55, 1);
+  }
+  .farmdog[data-form="spaniel"] {
+    --neck-travel:20px;
+    --body-to-center:-1.5px;
+  }
+  .farmdog-body {
+    transform-box:fill-box; transform-origin:center;
+    translate:calc(var(--body-to-center) * var(--pivot)) 0;
+    opacity:calc(1 - var(--chest-view));
+    scale:calc(1 - .40 * var(--pivot)) calc(1 + .04 * var(--pivot));
+  }
+  .dog-brisket {
+    display:inline;
+    opacity:var(--chest-view);
+    translate:calc(-6px * (1 - var(--pivot))) 0;
+  }
+  .farmdog-tail {
+    opacity:clamp(0, (abs(var(--dog-bearing)) - .08) / .25, 1);
+    translate:calc(-31px * var(--pivot)) calc(-3px * var(--pivot));
+    scale:calc(1 - .50 * var(--pivot)) 1;
+  }
+  .dog-back-anchor { translate:calc(3px * var(--pivot)) 0; }
+  .dog-chest-anchor { translate:calc(var(--neck-travel) * var(--pivot)) 0; }
+  /* At a reversal the two diagonal pairs step in succession. During the
+     gap each paw's screen position is constant as the hips pass over it. */
+  .fore-far,.hind-far { --depth:9px; }
+  .fore-near,.hind-near { --depth:-9px; }
+  .dog-step {
+    --lead:clamp(0, (var(--dog-bearing) - .42) / .58, 1);
+    --trail:clamp(0, (-1 * var(--dog-bearing) - .04) / .58, 1);
+    --paw-yaw:calc(var(--lead) - var(--trail));
+    --paw-front:calc(1 - var(--lead) - var(--trail));
+    --rise:calc(4 * (var(--lead) * (1 - var(--lead)) + var(--trail) * (1 - var(--trail))));
+    --hip:calc(var(--hip-offset) * (abs(var(--dog-bearing)) - 1) + var(--depth) * var(--hand) * var(--pivot));
+    --toe:calc(var(--hip-offset) * (var(--hand) * var(--paw-yaw) - 1) + var(--depth) * var(--hand) * var(--paw-front));
+    transform-origin:50% 0%; transform-box:fill-box;
+    translate:var(--hip) 0;
+    transform:skewX(atan2(calc(var(--toe) - var(--hip)), var(--leg-length))) scaleY(calc(1 - .105 * var(--rise)));
+  }
+  .dog-step.alternate {
+    --lead:clamp(0, (var(--dog-bearing) - .04) / .58, 1);
+    --trail:clamp(0, (-1 * var(--dog-bearing) - .42) / .58, 1);
+  }
+  .farmdog-head {
+    --gaze:calc(var(--dog-look) * var(--hand));
+    /* The resting head is frame 11. Centre is 8 and each profile is
+       eight views away. The neck comes through centre with the chest. */
+    --yaw:calc((.375 + var(--gaze) - .375 * abs(var(--gaze))) * abs(var(--dog-bearing)));
+    --attend:clamp(0, (abs(var(--gaze)) - .15) * 4, 1);
+    transition:--dog-look .22s ease-out, transform .25s ease-out;
+    translate:calc(var(--neck-travel) * (1 - var(--dog-bearing) * var(--dog-bearing)) - 2px * var(--gaze)) calc(1px * var(--pivot));
+  }
+  .farmdog-head:has(.dog-portrait) .farmdog-face { opacity:0; }
+  .farmdog-head .dog-portrait { display:block; pointer-events:none; }
+  .dog-views {
+    --dog-frame:calc(8 + 8 * var(--yaw));
+    /* Nine registered portraits cover both directions. Reflect the cropped
+       view around its centre only after it has passed through the frontal view. */
+    --portrait-hand:calc(1 - 2 * max(0, sign(8 - var(--dog-frame))));
+    transform-origin:0 0;
+    transform:translateX(calc(100px * (1 - var(--portrait-hand)))) scaleX(var(--portrait-hand))
+              translateX(calc(-200px * abs(var(--dog-frame) - 8)));
+  }
+  .av-petting .farmdog-head {
+    --dog-look:calc(-1 * var(--hand));
+    transform:translate(2px,1px) rotate(3deg);
+  }
+  .av-petting[data-reaction-side="left"] .farmdog-head {
+    --dog-look:var(--hand);
+    transform:translate(-2px,1px) rotate(-3deg);
+  }
+  /* On a tap, lift the ear first, then turn the muzzle toward that side. */
+  .av-do-ear[data-reaction-side] .farmdog-head {
+    --dog-look:calc(-1 * var(--hand));
+    transition-delay:.12s, 0s;
+  }
+  .av-do-ear[data-reaction-side="left"] .farmdog-head { --dog-look:var(--hand); }
+  .av-do-ear :is(.farmdog-left,.farmdog-right) { opacity:calc(1 - var(--attend)); }
+  .av-do-ear .dog-portrait { opacity:var(--attend); }
+  :is(.av-asleep,.av-do-blink) .farmdog-head { --yaw:.375; }
+  .av-asleep .dog-portrait { visibility:hidden; }
+  .avwrap[data-motion-paused="1"] .dog-bearing { transition:none; }
+}

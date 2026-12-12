@@ -2,10 +2,10 @@
 {% from "_avatar_wardrobe.html" import wear as _wear %}
 {# Original authored illustrated artwork; placement and motion groups stay separate. #}
 {% from "_avatars_shared.html" import costume_front, eye as _eye, shadow as _shadow, accessory as _accessory, regalia as _regalia %}
-{% macro art(s, m=0, costume="", scope="", preferences=none) %}
+{% macro art(s, m=0, costume="", scope="", preferences=none, static_preview=false) %}
 {% if s == 7 %}
 {% from "_avatar_species/dog_mature.html" import mature %}
-{{ mature(m, costume, preferences) }}
+{{ mature(m, costume, preferences, static_preview) }}
 {% else %}
 {% set sc = 0.64 + (s-1)*0.072 %}
 {% set hy = 74 if s<3 else (70 if s<5 else 67) %}

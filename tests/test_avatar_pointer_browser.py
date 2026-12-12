@@ -30,7 +30,10 @@ def test_curiosity_and_lean_survive_batched_geometry(baseline_server, app_mod):
             page.wait_for_timeout(50)
             state=wrap.evaluate('''w=>({tilt:w.querySelector('.av-tiltstage').style.transform,
                 head:w.querySelector('.av-head').style.transform})''')
-            if kind == "bird" and wrap.get_attribute("data-stage") == "7":
+            if kind == 'dog' and wrap.get_attribute('data-stage') == '7':
+                gaze = wrap.locator('.farmdog-head').evaluate("el => el.style.getPropertyValue('--dog-look')")
+                assert -1 <= float(gaze) <= 1 and state['tilt'] == ''
+            elif kind == "bird" and wrap.get_attribute("data-stage") == "7":
                 yaw = wrap.evaluate("w => Number(w.style.getPropertyValue('--bird-watch'))")
                 assert 0 < yaw <= 2
                 assert state == {'tilt': '', 'head': ''}
