@@ -1,14 +1,31 @@
+@property --bird-yaw {
+  syntax:"<number>";
+  inherits:true;
+  initial-value:0;
+}
+.bird-glance-left,.bird-glance-right,.bird-turn-left,.bird-turn-right { opacity:0; }
 .bird-blink { opacity:0; }
 .av-asleep .bird-blink { opacity:1; }
 @media (prefers-reduced-motion:no-preference) {
   :is(.av-do-blink,.av-do-slowblink) .bird-blink { animation:bird-blink .5s ease both; }
   .av-do-slowblink .bird-blink { animation-duration:1s; }
   @keyframes bird-blink { 0%,100% {opacity:0} 38%,62% {opacity:1} }
-  .bird-turn { transform-origin:60px 84px; transition:transform .24s ease-out; }
-  [data-reaction-side="left"] .bird-turn { --turn:-9deg; --lean:-2px; }
-  [data-reaction-side="right"] .bird-turn { --turn:9deg; --lean:2px; }
-  :is(.av-do-ear,.av-petting) .bird-turn { transform:translateX(var(--lean,0px)) rotate(var(--turn,0deg)); }
-  .av-petting .bird-turn { transform:translate(var(--lean,0px),2px) rotate(var(--turn,0deg)) scale(1.04); }
+  /* Sweep through the painted views in order, including on a mid-turn reversal.
+     Narrow opacity ramps keep adjacent eyes and bills from lingering together. */
+  .bird-mature { --bird-yaw:var(--bird-watch,0); transition:--bird-yaw .26s ease-in-out; }
+  .av-do-fly .bird-mature { --bird-yaw:var(--bird-travel,var(--bird-watch,0)); }
+  [data-reaction-side="left"]:is(.av-do-ear,.av-petting) .bird-mature { --bird-yaw:-2; }
+  [data-reaction-side="right"]:is(.av-do-ear,.av-petting) .bird-mature { --bird-yaw:2; }
+  .av-asleep .bird-mature { --bird-yaw:0; }
+  .bird-forward { opacity:clamp(0,calc(5 - 9 * max(var(--bird-yaw),calc(-1 * var(--bird-yaw)))),1); }
+  .bird-glance-right { opacity:clamp(0,min(calc(9 * var(--bird-yaw) - 4),calc(14 - 9 * var(--bird-yaw))),1); }
+  .bird-glance-left { opacity:clamp(0,min(calc(-9 * var(--bird-yaw) - 4),calc(14 + 9 * var(--bird-yaw))),1); }
+  .bird-turn-right { opacity:clamp(0,calc(9 * var(--bird-yaw) - 13),1); }
+  .bird-turn-left { opacity:clamp(0,calc(-9 * var(--bird-yaw) - 13),1); }
+  .bird-turn { transform:translateX(calc(var(--bird-yaw) * 1px)); }
+  .bird-breast { transform:translateX(calc(var(--bird-yaw) * .4px)); }
+  .bird-tail { transform:translateX(calc(var(--bird-yaw) * -.65px)); }
+  .av-petting .bird-turn { transform-origin:60px 84px; transform:translate(calc(var(--bird-yaw) * 1.25px),1px) scale(1.025); }
   .avwrap[data-kind="bird"][data-stage="7"].av-do-fly .avstage { animation:none; }
   :is(.av-do-fly,.av-do-flap) .bird-mature {
     --flight:2.4s; transform-origin:60px 123px; animation:bird-flight var(--flight) ease-in-out both;
