@@ -8,6 +8,8 @@ from tests.avatar_integration_support import baseline_server
 
 pytestmark = pytest.mark.skipif(os.getenv('CSS_AVATAR_BASELINE') != '1', reason='Opt-in browser artwork acceptance')
 
+# Exercise the earned stage-six rigs, including species with a seventh stage.
+@pytest.mark.parametrize('baseline_server', ['viewer@test.local'], indirect=True)
 @pytest.mark.parametrize('kind', os.getenv('CSS_AVATAR_BATCH_KINDS', 'dog,rabbit,bird,turtle').split(','))
 def test_animal_care_and_rig(baseline_server, app_mod, kind):
     import storage as st
