@@ -7681,6 +7681,8 @@ def clean_avatar_name(name):
 def avatar_stage_name(kind, stage):
     """The growth-stage label (e.g. 'In bloom') for a species at a 1..6 stage.
     Clamps out-of-range stages so gamification drift can never index-error."""
+    if kind == "bat" and int(stage or 1) >= 7:
+        return "Vesper"
     if kind == "rabbit" and int(stage or 1) >= len(avatar_thresholds(kind)):
         return "Fully grown"
     names = AVATAR_STAGE_NAMES[avatar_family(kind)]
@@ -9284,7 +9286,7 @@ def wellness_streak(conn, user_id):
 
 def avatar_thresholds(kind):
     """Companions with mature artwork extend the shared wellness ladder."""
-    return [*WELLNESS_LEVELS, 700] if kind == "rabbit" else WELLNESS_LEVELS
+    return [*WELLNESS_LEVELS, 700] if kind in ("rabbit", "bat") else WELLNESS_LEVELS
 
 
 def avatar_stage_at(kind, points):

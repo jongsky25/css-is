@@ -35,6 +35,9 @@
   function motionAllowed(w) {
     return w.isConnected && !still() && !document.hidden && !w._avOffscreen && !asleep(w);
   }
+  function matureBat(w) {
+    return w.dataset.kind === "bat" && w.dataset.stage === "7";
+  }
   function matureRabbit(w) {
     return w.dataset.kind === "rabbit" && w.dataset.stage === "7";
   }
@@ -424,6 +427,7 @@
 
   /* ---- roaming: the bat flies, the fish & dolphin swim ----------------- */
   function startRoam(w) {
+    if (matureBat(w)) return; // The mature bat hovers over its perch.
     var kind = w.dataset.kind;
     if ((WALKERS[kind] || w.classList.contains("fam-plant")) && w.closest(".av-play")) { startWalk(w); return; }
     var swims = kind === "fish" || kind === "dolphin";
@@ -755,6 +759,11 @@
       if (!still()) {
         w.classList.add(playful ? "av-rabbit-binky" : "av-rabbit-listen");
         w._rabbitTimer = setTimeout(function () { clearRabbitReaction(w); }, playful ? 920 : 820);
+      }
+    } else if (matureBat(w)) {
+      if (motionAllowed(w)) {
+        replayClass(w, "av-do-ear", ALL_DO);
+        w._avDoT = setTimeout(function () { w.classList.remove("av-do-ear"); }, 600);
       }
     } else {
       replayClass(w, "happy");
