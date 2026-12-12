@@ -116,10 +116,15 @@ def test_plant_geometry_does_not_read_unused_svg_head(baseline_server,app_mod):
     from playwright.sync_api import sync_playwright
     origin,cookie,uid=baseline_server
     conn=st.connect(app_mod.DB);st.set_user_avatar(conn,uid,'mushroom','Native Control')
-    for week in range(40):
-        day=(date(2026,7,13)-timedelta(weeks=week)).isoformat()
-        conn.execute("INSERT OR IGNORE INTO wellness_claim(user_id,week_start,break_date,start_time,hours,activity,status) VALUES(?,?,?,'10:00',1,'exercise','completed')",(uid,day,day))
-    conn.commit();assert st.wellness_stats(conn,uid)['stage']==6;conn.close()
+    # The release workflow seeds these weeks in baseline_server. Standalone
+    # runs start with an empty history and need the same stage-six fixture.
+    if not conn.execute("SELECT 1 FROM wellness_claim WHERE user_id=?", (uid,)).fetchone():
+        for week in range(40):
+            day=(date(2026,7,13)-timedelta(weeks=week)).isoformat()
+            conn.execute("INSERT INTO wellness_claim(user_id,week_start,break_date,start_time,hours,activity,status) VALUES(?,?,?,'10:00',1,'exercise','completed')",(uid,day,day))
+        conn.commit()
+    assert st.wellness_stats(conn,uid)['stage']==6
+    conn.close()
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox'])
         context=browser.new_context(viewport={'width':390,'height':844},timezone_id='UTC')
