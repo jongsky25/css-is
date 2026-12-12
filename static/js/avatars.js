@@ -47,6 +47,9 @@
   function matureFish(w) {
     return w.dataset.kind === "fish" && w.dataset.stage === "7";
   }
+  function matureOwl(w) {
+    return w.dataset.kind === "owl" && w.dataset.stage === "7";
+  }
   function matureFlyer(w) {
     return (w.dataset.kind === "owl" || w.dataset.kind === "bird") && w.dataset.stage === "7";
   }
@@ -68,6 +71,7 @@
       clearRabbitReaction(w);
       w._rabbitLastTap = 0;
     }
+    if (matureOwl(w)) w.style.removeProperty("--owl-gaze");
     w.dataset.motionPaused = '1';
     ['_avIdleT','_avRoamT','_avGaitT','_avChainT','_avDoT','_avActionT','_avPetT','_avExpT'].forEach(function (key) { clearTimeout(w[key]); w[key] = null; });
     clearInterval(w._avHeartI);
@@ -106,6 +110,7 @@
     });
   }
   function priorityAction(w, duration) {
+    if (matureOwl(w)) w.style.removeProperty("--owl-gaze");
     w._avBusy = Date.now() + duration;
     w._avPartBusyUntil = w._avBusy;
     clearTimeout(w._avRoamT); clearTimeout(w._avChainT); clearTimeout(w._avGaitT); clearTimeout(w._avDoT);
@@ -176,7 +181,8 @@
     w._avMotion = null;
   }
   function measureGeometry(w) {
-    var play = w.closest(".av-play"), head = WATCH[w.dataset.kind] ? w.querySelector(".av-head") : null;
+    var play = w.closest(".av-play");
+    var head = WATCH[w.dataset.kind] ? w.querySelector(matureOwl(w) ? ".owl-face" : ".av-head") : null;
     if (w._avMotion && w._avMotion.start === null) syncGeometryTransition(w);
     var position = geometryPosition(w), box = w.getBoundingClientRect();
     var geometry = { box: box, head: head ? head.getBoundingClientRect() : null,
@@ -463,7 +469,7 @@
         } else {
           x = Math.round((Math.random() - 0.5) * 44);
           y = Math.round((Math.random() - 0.7) * 26);   // bats prefer up
-          flip = x < 0 ? -1 : 1;
+          flip = x < 0 && !matureOwl(w) ? -1 : 1;
         }
         w.classList.add(w.dataset.gait);
         clearTimeout(w._avGaitT);
@@ -605,7 +611,7 @@
   });
 
   /* ---- curiosity: some companions watch your pointer --------------------
-   * The owl's whole act is the full ±12° disc swivel; dog/cat/bird get a
+   * Mature owls track in profile. Earlier owls tilt up to 12°; other watchers get a
    * subtler ±8° glance. A fast pointer whooshing past the dog also gets it
    * excited (brief tail wag, cooled down so it can't wag forever). --------- */
   var WATCH = {
@@ -632,7 +638,7 @@
       for (var i = 0; i < wraps.length; i++) {
         var wr = wraps[i];
         if (!wr.hasAttribute("data-interactive") || !motionAllowed(wr) || wr._avAway || wr._avPetting) continue;
-        var stage = wr.hasAttribute("data-interactive") ? wr.querySelector(".av-tiltstage") : null;
+        var stage = matureOwl(wr) ? null : wr.querySelector(".av-tiltstage");
         var spec = WATCH[wr.dataset.kind];
         var partsBusy = wr._avPartBusyUntil && now < wr._avPartBusyUntil;
         var h = spec && !partsBusy ? wr.querySelector(".av-head") : null;
@@ -671,6 +677,14 @@
           }
         }
         if (!h || !r.width) continue;
+        if (matureOwl(wr)) {
+          var gaze = (e.clientX - r.left - r.width / 2) / (r.width * .65);
+          var pose = Math.round(Math.max(-1, Math.min(1, gaze)) * 12);
+          wr.style.setProperty("--owl-gaze", pose);
+          clearTimeout(wr._avBackT);
+          wr._avBackT = setTimeout(function (owl) { owl.style.removeProperty("--owl-gaze"); }, 2000, wr);
+          continue;
+        }
         var tilt = Math.max(-spec.max, Math.min(spec.max,
                    (e.clientX - (r.left + r.width / 2)) / spec.div));
         h.style.transform = "rotate(" + tilt.toFixed(1) + "deg)";
