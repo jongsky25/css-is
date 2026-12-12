@@ -9,7 +9,7 @@ from tests.avatar_integration_support import baseline_server
 def test_bat_ladder():
     assert [st.avatar_stage_at("bat", p) for p in (399, 400, 699, 700, 701)] == [5, 6, 6, 7, 7]
     assert st.avatar_growth_ladder("bat", {"stage": 6})[-1]["name"] == "Vesper"
-    assert st.avatar_stage_at("dog", 701) == 6
+    assert st.avatar_stage_at("cat", 701) == 6
 
 
 def test_vesper_existing_owner(baseline_server, app_mod):

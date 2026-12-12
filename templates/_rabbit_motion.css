@@ -29,11 +29,11 @@
   .av-do-ear .rabbit-ear-l { animation:rabbit-listen .55s ease; }
   .av-do-ear2 .rabbit-ear-r { animation:rabbit-listen .55s ease reverse; }
   .avwrap[data-interactive][data-motion-paused="0"]:not(.av-asleep) .rabbit-nose { animation:rabbit-sniff 3.4s ease-in-out infinite; }
-  .avwrap[data-rabbit-side="left"] { --rabbit-turn:-1; }
-  .avwrap[data-rabbit-side="right"] { --rabbit-turn:1; }
+  .avwrap[data-reaction-side="left"] { --rabbit-turn:-1; }
+  .avwrap[data-reaction-side="right"] { --rabbit-turn:1; }
   .av-rabbit-listen .rabbit-head { animation:rabbit-attend .8s ease-in-out; }
-  .av-rabbit-listen[data-rabbit-side="left"] .rabbit-ear-l,
-  .av-rabbit-listen[data-rabbit-side="right"] .rabbit-ear-r { animation:rabbit-listen .65s ease; }
+  .av-rabbit-listen[data-reaction-side="left"] .rabbit-ear-l,
+  .av-rabbit-listen[data-reaction-side="right"] .rabbit-ear-r { animation:rabbit-listen .65s ease; }
   .avwrap[data-stage="7"][data-kind="rabbit"].av-petting .avstage { animation:none; }
   .av-petting .rabbit-head { transform:translateY(1.5px) rotate(calc(var(--rabbit-turn,1) * 8deg)); }
   .av-petting .rabbit-ear-l { transform:rotate(-8deg); }
