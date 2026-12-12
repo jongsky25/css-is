@@ -9,15 +9,18 @@
 .vesper svg.vesper-portrait {
   display:block; overflow:hidden; width:66px; height:108px; filter:none; transform:none;
 }
-.vesper svg.vesper-half { width:60px; height:125px; overflow:hidden; filter:none; transform:none; }
+.vesper svg.vesper-flight-window { width:120px; height:125px; overflow:hidden; filter:none; transform:none; }
+.vesper-flight-heading, .vesper-views { --vesper-frame:calc(4 * var(--vesper-yaw,0)); }
+.vesper-flight-heading {
+  transform:translateY(calc(-125px * var(--vesper-frame)));
+}
 .vesper-views {
-  --vesper-frame:calc(4 * var(--vesper-yaw,0));
   transform:translateX(calc(-66px * var(--vesper-frame)));
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-avatar-kind="bat"] .vesper {
     --vesper-yaw:var(--bat-bank,0);
-    transition:--vesper-yaw .32s ease-in-out;
+    transition:--vesper-yaw .44s cubic-bezier(.32,.05,.22,1);
   }
   .vesper-headwear { translate:calc(4px * var(--vesper-yaw)) 0; }
   .vesper-neckwear { translate:calc(5px * var(--vesper-yaw)) 0; }
@@ -25,26 +28,30 @@
   .av-do-fly[data-bat-bank="left"], .av-do-ear[data-kind="bat"][data-reaction-side="left"] { --bat-bank:-1; }
   .av-do-fly[data-bat-bank="right"], .av-do-ear[data-kind="bat"][data-reaction-side="right"] { --bat-bank:1; }
 
-  /* Hinge each wing at the shoulder and draw its root under the turning torso. */
+  .avwrap[data-kind="bat"][data-stage="7"][data-interactive][data-motion-paused="0"]:not(.av-petting,.av-asleep) .av-rest-shadow { display:none; }
+  .avwrap[data-kind="bat"][data-stage="7"][data-interactive][data-motion-paused="0"]:not(.av-petting,.av-asleep) .av-ground-shadow {
+    display:inline;
+    translate:calc(5px * var(--bat-bank,0)) 0;
+    transition:translate .44s ease-in-out;
+  }
+  /* Roll toward the turn before the head and trailing hips finish turning. */
   [data-avatar-kind="bat"] .avstage {
     transform-box:view-box;
     transform-origin:60px 80px;
     rotate:calc(14deg * var(--bat-bank,0));
     transition:rotate .32s ease-in-out;
   }
-  .vesper-wing-left, .vesper-wing-right {
+  /* The hovering torso pitches around the shoulders. The painted head, feet
+     and worn items sit in the same coordinate system throughout the stroke. */
+  :is(.avwrap[data-interactive][data-motion-paused="0"]:not(.av-petting,.av-asleep),.av-do-fly) .vesper-anatomy {
     transform-box:view-box;
-    --wing-inset:calc(7px * var(--vesper-yaw) * var(--vesper-yaw));
+    transform-origin:60px 72px;
+    transform:scale(.81,.74);
   }
-  .vesper-wing-left {
-    translate:calc(4px * var(--vesper-yaw) + var(--wing-inset)) 0;
-    transform-origin:42px 79px;
-    transform:rotate(calc(12deg * var(--vesper-yaw))) scaleX(calc(1 + .29 * var(--vesper-yaw)));
-  }
-  .vesper-wing-right {
-    translate:calc(4px * var(--vesper-yaw) - var(--wing-inset)) 0;
-    transform-origin:78px 79px;
-    transform:rotate(calc(12deg * var(--vesper-yaw))) scaleX(calc(1 - .29 * var(--vesper-yaw)));
+  .vesper-anatomy { transition:transform .24s ease-out; }
+  .vesper {
+    --bank-depth:calc(var(--vesper-yaw) * var(--vesper-yaw));
+    translate:calc(10px * var(--vesper-yaw)) calc(-5px * var(--bank-depth));
   }
   [data-avatar-kind="bat"] .av-face-front {
     translate:calc(3px * var(--bat-bank,0)) 0;
@@ -60,9 +67,9 @@
   .av-do-fly .vesper-flight { display:block; }
   .avwrap[data-interactive][data-motion-paused="0"]:not(.av-petting,.av-asleep) .vesper-spread,
   .av-do-fly .vesper-spread { display:none; }
-  .vesper-strip { animation:vesper-stroke 1.2s steps(24,end) infinite; }
-  .avwrap[data-interactive][data-motion-paused="0"]:not(.av-petting,.av-asleep) .vesper {
-    animation:vesper-lift 1.2s ease-in-out infinite;
+  .vesper-strip { animation:vesper-stroke .52s steps(24,end) infinite; }
+  :is(.avwrap[data-interactive][data-motion-paused="0"]:not(.av-petting,.av-asleep),.av-do-fly) .vesper {
+    animation:vesper-lift .52s ease-in-out infinite;
   }
   .av-do-ear .vesper-body { display:none; }
   .av-do-ear .vesper-listen { display:inline; }
@@ -70,5 +77,9 @@
   .avwrap[data-kind="bat"][data-stage="7"].av-petting .avstage { animation:none; }
 }
 @keyframes vesper-stroke { to { transform:translateX(-2880px); } }
-@keyframes vesper-lift { 48% { transform:translateY(-4px); } }
+/* The body rises after the power stroke, then settles on recovery. */
+@keyframes vesper-lift {
+  0%,100% { transform:translateY(1.4px); }
+  58% { transform:translateY(-2.8px); }
+}
 @keyframes vesper-blink { 0%,100% { opacity:0; } 38%,60% { opacity:1; } }

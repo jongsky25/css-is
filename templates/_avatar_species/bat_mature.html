@@ -15,39 +15,38 @@
 {% set base = '/static/avatars/bat/copper' if coat == 'copper' else '/static/avatars/bat' %}
 {{ shadow(28) }}
 <g class="av-v2 vesper" data-coat="{{ coat }}">
-  <g transform="translate(60 89)">{{ wear(preferences,'back') }}</g>
+  <g class="vesper-anatomy">
+    <g transform="translate(60 89)">{{ wear(preferences,'back') }}</g>
+  </g>
   <g class="vesper-wings">
-    {# Both halves sample the same stroke frame and hinge at their own shoulder. #}
-    {% for pose, part in [('spread','spread'), ('flight','wingbeat')] %}
-    <g class="vesper-{{ pose }}">
-      {% for side, x in [('left',0), ('right',60)] %}
-      <g class="vesper-wing-{{ side }}">
-        <svg class="vesper-half" x="{{ x }}" y="8" width="60" height="125" viewBox="{{ x }} 0 60 125">
-          <image {% if pose == 'flight' %}class="vesper-strip"{% endif %}
-                 href="{{ base }}/{{ part }}.webp" width="{{ 2880 if pose == 'flight' else 120 }}" height="125"/>
-        </svg>
-      </g>
-      {% endfor %}
+    {{ layer(base, 'spread','vesper-spread') }}
+    <g class="vesper-flight">
+      <svg class="vesper-flight-window" x="0" y="8" width="120" height="125" viewBox="0 0 120 125">
+        <g class="vesper-flight-heading">
+          <image class="vesper-strip" href="{{ base }}/flight-turn.webp" y="-500" width="2880" height="1125"/>
+        </g>
+      </svg>
     </g>
-    {% endfor %}
     {{ layer(base, 'folded','vesper-folded') }}
   </g>
-  <svg class="vesper-portrait" x="27" y="20" width="66" height="108" viewBox="0 0 66 108">
-    <g class="vesper-views">
-      {{ portrait(base, 'body', 'vesper-body') }}
-      {{ portrait(base, 'listen', 'vesper-listen') }}
-      {{ portrait(base, 'blink', 'vesper-lids') }}
+  <g class="vesper-anatomy">
+    <svg class="vesper-portrait" x="27" y="20" width="66" height="108" viewBox="0 0 66 108">
+      <g class="vesper-views">
+        {{ portrait(base, 'body', 'vesper-body') }}
+        {{ portrait(base, 'listen', 'vesper-listen') }}
+        {{ portrait(base, 'blink', 'vesper-lids') }}
+      </g>
+    </svg>
+    {{ office_arms() }}
+    <g class="vesper-neckwear">
+      {{ costume_front('bat',6,costume,scaled=true) }}
+      <g class="av-anchor-neck" data-anchor="neck" transform="translate(60 84)">{{ wear(preferences,'neck') }}</g>
+      {{ neck(costume,'translate(60 84)') }}
     </g>
-  </svg>
-  {{ office_arms() }}
-  <g class="vesper-neckwear">
-    {{ costume_front('bat',6,costume,scaled=true) }}
-    <g class="av-anchor-neck" data-anchor="neck" transform="translate(60 84)">{{ wear(preferences,'neck') }}</g>
-    {{ neck(costume,'translate(60 84)') }}
-  </g>
-  <g class="vesper-headwear">
-    <g class="av-anchor-head" data-anchor="head" transform="translate(60 42) scale(.85)">{{ wear(preferences,'head') }}</g>
-    {{ accessory(month,60,42,0.85,costume) }}
+    <g class="vesper-headwear">
+      <g class="av-anchor-head" data-anchor="head" transform="translate(60 42) scale(.85)">{{ wear(preferences,'head') }}</g>
+      {{ accessory(month,60,42,0.85,costume) }}
+    </g>
   </g>
   <g class="av-food"><path d="M88 32Q96 26 102 32Q98 40 90 38Z" fill="#f0c46a"/></g>
 </g>

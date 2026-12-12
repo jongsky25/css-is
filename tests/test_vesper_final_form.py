@@ -54,7 +54,7 @@ def test_vesper_existing_owner(baseline_server, app_mod, tmp_path):
         button = bat.locator(".av-play-btn")
         # Tap both wings in the phone layout and capture the banked poses.
         # Compare the same instant of the wingbeat in both directions.
-        paused_wings = page.add_style_tag(content=".vesper-strip { animation-delay:-.60s; animation-play-state:paused; }")
+        paused_wings = page.add_style_tag(content=".vesper-strip { animation-delay:-.13s; animation-play-state:paused; }")
         for side, fraction, roll in (("left", .25, "-14deg"), ("right", .75, "14deg")):
             width = button.bounding_box()["width"]
             button.click(position={"x": width * fraction, "y": width / 2}, force=True)
@@ -62,6 +62,7 @@ def test_vesper_existing_owner(baseline_server, app_mod, tmp_path):
             expect(bat.locator(".avstage")).to_have_css("rotate", roll, timeout=1500)
             frame = -4 if side == "left" else 4
             expect(bat.locator(".vesper-views")).to_have_css("--vesper-frame", str(frame))
+            expect(bat.locator(".vesper-flight-heading")).to_have_css("--vesper-frame", str(frame))
             page.screenshot(clip=bat.locator(".av-tiltstage").bounding_box(),
                             path=tmp_path / f"bank-{side}.png")
         paused_wings.evaluate("style => style.remove()")
@@ -76,6 +77,7 @@ def test_vesper_existing_owner(baseline_server, app_mod, tmp_path):
         page.emulate_media(reduced_motion="reduce")
         expect(bat.locator(".vesper-flight")).to_be_hidden()
         expect(bat.locator(".vesper-spread")).to_be_visible()
+        expect(bat.locator(".vesper-views")).to_have_css("--vesper-frame", "0")
         page.emulate_media(reduced_motion="no-preference")
         page.goto(origin + "/?view=me")
         bat.scroll_into_view_if_needed()

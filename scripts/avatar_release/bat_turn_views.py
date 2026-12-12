@@ -21,15 +21,22 @@ def turn_mesh(angle):
     ears = 13 * np.exp(-((y - 133) / 67)**2)
     radians = np.radians(angle)
     projected = 240 + offset * np.cos(radians) + np.sin(radians) * (torso + cheek + muzzle + ears)
+    # In a bank the head leads and the hips trail behind it in depth. Project
+    # that rearward axis into the screen as well as foreshortening the belly.
+    aft = np.maximum(0, y[:, 0] - 255)
+    aft = aft**2 / (aft + 35)
+    projected -= np.sin(radians) * .47 * aft[:, None]
+    screen_y = y[:, 0] - .45 * abs(np.sin(radians)) * aft
     grid = range(0, 481, 8)
     mesh = []
     for top in range(0, 496, 8):
         bottom = top + 8
-        upper = np.interp(grid, projected[top], x[top])
-        lower = np.interp(grid, projected[bottom], x[bottom])
+        src_top, src_bottom = np.interp([top, bottom], screen_y, y[:, 0])
+        upper = np.interp(grid, projected[round(src_top)], x[top])
+        lower = np.interp(grid, projected[round(src_bottom)], x[bottom])
         for i, left in enumerate(grid[:-1]):
             mesh.append(((left, top, left + 8, bottom),
-                         (upper[i], top, lower[i], bottom, lower[i+1], bottom, upper[i+1], top)))
+                         (upper[i], src_top, lower[i], src_bottom, lower[i+1], src_bottom, upper[i+1], src_top)))
     return mesh
 
 

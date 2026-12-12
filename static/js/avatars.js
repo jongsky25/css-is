@@ -784,7 +784,8 @@
     play("tap", w.dataset.kind);
     var keyboardFlight = matureFlyer(w) && e.detail === 0;
     var keyboardSwim = matureFish(w) && e.detail === 0;
-    priorityAction(w, keyboardFlight || keyboardSwim ? 2400 : 800);
+    var reactionDuration = matureBat(w) ? 1050 : 600;
+    priorityAction(w, keyboardFlight || keyboardSwim ? 2400 : reactionDuration + 200);
     if (matureRabbit(w)) {
       var now = Date.now();
       var playful = now - (w._rabbitLastTap || 0) <= 400;
@@ -805,7 +806,7 @@
       reactionSide(w, e);
       if (motionAllowed(w)) {
         replayClass(w, "av-do-ear", ALL_DO);
-        w._avDoT = setTimeout(function () { w.classList.remove("av-do-ear"); }, 600);
+        w._avDoT = setTimeout(function () { w.classList.remove("av-do-ear"); }, reactionDuration);
       }
     } else {
       replayClass(w, "happy");
