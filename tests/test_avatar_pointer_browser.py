@@ -30,9 +30,14 @@ def test_curiosity_and_lean_survive_batched_geometry(baseline_server, app_mod):
             page.wait_for_timeout(50)
             state=wrap.evaluate('''w=>({tilt:w.querySelector('.av-tiltstage').style.transform,
                 head:w.querySelector('.av-head').style.transform})''')
-            assert 'rotateY(' in state['tilt'] and 'rotateX(' in state['tilt'], (kind,state)
-            angle=float(re.search(r'rotate\(([-\d.]+)deg\)',state['head'])[1])
-            assert -maximum <= angle <= maximum
+            if kind == "bird" and wrap.get_attribute("data-stage") == "7":
+                yaw = wrap.evaluate("w => Number(w.style.getPropertyValue('--bird-watch'))")
+                assert 0 < yaw <= 2
+                assert state == {'tilt': '', 'head': ''}
+            else:
+                assert 'rotateY(' in state['tilt'] and 'rotateX(' in state['tilt'], (kind,state)
+                angle=float(re.search(r'rotate\(([-\d.]+)deg\)',state['head'])[1])
+                assert -maximum <= angle <= maximum
             page.mouse.move(10,10);page.wait_for_timeout(50)
             assert wrap.locator('.av-tiltstage').evaluate('e=>e.style.transform') == ''
             results.append({'kind':kind,'pointer_inside':state,'head_angle_within_limit':True,'tilt_resets_outside':True})
