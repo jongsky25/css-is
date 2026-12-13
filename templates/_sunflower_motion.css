@@ -1,0 +1,22 @@
+.avwrap[data-kind="sunflower"][data-stage="7"] .avstage { animation:none; }
+.avwrap[data-kind="sunflower"][data-stage="7"] .av-play-btn { touch-action:pan-y; }
+@media (prefers-reduced-motion:no-preference) {
+  .sunflower-mature { --reach:9deg; --stretch:1.025; }
+  .sunflower-mature[data-form="copper_chorus"] { --reach:6.4deg; --stretch:1.06; }
+  .sunflower-lean, .sunflower-stalk { transform-origin:60px 107px; }
+  .sunflower-lean { transition:transform .35s ease-out; }
+  .sunflower-head { transition:transform .55s cubic-bezier(.22,.7,.24,1.16); }
+  .sunflower-front, .sunflower-profile { transition:opacity .37s ease-in-out; }
+  .avwrap[data-reaction-side="left"] .sunflower-mature { --side:-1; }
+  .sunflower-pressed .sunflower-lean { transform:rotate(calc(var(--side,1)*var(--reach)*.55)); }
+  .sunflower-held .sunflower-lean { transform:rotate(calc(var(--side,1)*var(--reach))); }
+  .sunflower-pressed .sunflower-head { transform:rotate(calc(var(--side,1)*5deg)); }
+  .sunflower-pressed .sunflower-front { opacity:0; }
+  .sunflower-pressed[data-reaction-side="left"] .sunflower-left,
+  .sunflower-pressed[data-reaction-side="right"] .sunflower-right { opacity:1; }
+  .av-do-stretch .sunflower-stalk { animation:sunflower-stretch 1.2s ease; }
+  .av-caring-water .sunflower-stalk { animation:sunflower-stretch 1.6s ease .6s; }
+  .av-caring-water .sunflower-nod { animation:sunflower-nod 2.15s ease .88s; }
+  @keyframes sunflower-stretch { 35% { transform:scale(1.025,.95); } 70% { transform:scale(.99,var(--stretch)); } }
+  @keyframes sunflower-nod { 22% { transform:rotate(-8deg); } 44% { transform:rotate(10deg); } 68% { transform:rotate(-5deg); } 84% { transform:rotate(2deg); } }
+}
