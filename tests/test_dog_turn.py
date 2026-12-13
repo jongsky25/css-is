@@ -18,6 +18,8 @@ def test_turn_passes_through_full_width_chest(baseline_server, app_mod, coat):
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         page = browser.new_page()
+        # The bearing transition runs while the companion is awake.
+        page.clock.install(time="2026-12-07T12:00:00")
         page.context.add_cookies([cookie])
         page.add_init_script("localStorage.setItem('css_tour_optout','1')")
         page.goto(origin + "/wellness")
