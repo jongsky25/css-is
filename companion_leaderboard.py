@@ -87,7 +87,7 @@ def board(conn, viewer, period=DEFAULT_PERIOD, scope=DEFAULT_SCOPE, today=None):
         "CASE WHEN a.avatar_kind='owl' THEN a.owl_coat WHEN a.avatar_kind='bird' THEN a.bird_coat "
         "WHEN a.avatar_kind='cat' THEN a.cat_coat "
         "WHEN a.avatar_kind='mushroom' THEN a.mushroom_coat "
-        "WHEN a.avatar_kind='fish' THEN a.fish_coat WHEN a.avatar_kind='dolphin' THEN a.dolphin_coat ELSE a.dog_coat END "
+        "WHEN a.avatar_kind='fish' THEN a.fish_coat WHEN a.avatar_kind='dolphin' THEN a.dolphin_coat WHEN a.avatar_kind='succulent' THEN a.succulent_coat ELSE a.dog_coat END "
         "FROM admin_user a JOIN resource_person rp ON rp.id=a.rp_id LEFT JOIN org_unit ou ON ou.id=rp.org_unit_id "
         "WHERE a.active=1").fetchall()
     people = [p for p in people if _in_scope(p[4], prefix)]

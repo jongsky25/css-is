@@ -39,7 +39,7 @@
             --av-sway:7s; --av-breathe:6.4s; perspective:700px; }
   .av-play-btn { display:block; border:0; padding:0; width:100%; background:transparent;
                  color:inherit; cursor:pointer; border-radius:1rem; }
-  .av-care-btn, .av-sound-btn, .av-explore-btn { min-width:44px; min-height:44px; }
+  .av-care-btn, .av-sound-btn, .av-explore-btn, .succulent-walk-btn { min-width:44px; min-height:44px; }
   .avwrap svg { display:block; overflow:visible;
                 filter:drop-shadow(0 8px 6px rgba(20,30,50,.16)); }
   /* Illustrated companions supply drawn shadows: avoid repainting a filtered SVG. */
@@ -177,7 +177,7 @@
   @keyframes av-plod   { 0%,100%{ transform:rotate(-1.3deg);} 50%{ transform:rotate(1.3deg);} }
 
   /* ---- care: watering / feeding (button sets av-caring-* on the wrap) ---- */
-  .av-care-btn, .av-sound-btn, .av-explore-btn { display:inline-block; font:inherit; font-size:.78rem; font-weight:800; cursor:pointer;
+  .av-care-btn, .av-sound-btn, .av-explore-btn, .succulent-walk-btn { display:inline-block; font:inherit; font-size:.78rem; font-weight:800; cursor:pointer;
                  margin-top:.3rem; border:1px solid var(--line); border-radius:999px;
                  background:var(--surface); color:var(--ink-soft); padding:.24rem .8rem;
                  transition:transform .1s, border-color .15s; }
@@ -276,6 +276,7 @@
   {% include "_bat_motion.css" %}
   {% include "_dog_motion.css" %}
   {% include "_owl_motion.css" %}
+  {% include "_succulent_motion.css" %}
   {% include "_bird_motion.css" %}
   {% include "_fish_motion.css" %}
   {% include "_dolphin_motion.css" %}
@@ -373,7 +374,7 @@
 </svg>
 <script src="/static/js/avatar-audio.js?v={{ APP_VERSION|default("0") }}" defer></script>
 <link rel="stylesheet" href="/static/css/mushroom-forms.css?v=1">
-<script src="/static/js/avatars.js?v=painted-cat-1" defer></script>
+<script src="/static/js/avatars.js?v=succulent-forms-2" defer></script>
 {% endmacro %}
 
 
@@ -466,6 +467,9 @@
   <button type="button" class="av-care-btn" data-care-action="{{ verb }}"
           aria-label="{{ 'Water' if verb == 'water' else 'Feed' }} {{ name or 'your companion' }}">
     {{ '💧 Water' if verb == 'water' else '🍽️ Feed' }}</button>
+  {% if kind == 'succulent' and stage == 7 %}
+  <button type="button" class="succulent-walk-btn" aria-label="Walk with {{ name or 'your succulent' }}">Walk</button>
+  {% endif %}
   {% if avatar_is_swimmer(kind) %}
   <button type="button" class="av-explore-btn" aria-pressed="false"
           aria-label="Let {{ name or 'your companion' }} swim around the whole page"
