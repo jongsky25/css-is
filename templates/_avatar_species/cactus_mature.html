@@ -1,0 +1,33 @@
+{% from "_avatars_shared.html" import illustrated_pot, plant_finish %}
+{% from "_avatar_wardrobe.html" import wear %}
+
+{% macro mature(scope, month, costume, preferences, static_preview) %}
+{% set cushion = preferences and preferences.get('coat') == 'carmine_cushion' %}
+<g class="av-v2 av-body cactus-mature" data-form="{{ 'carmine_cushion' if cushion else 'apricot_spire' }}"
+   stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(60 108)">{{ wear(preferences,'back') }}</g>
+  <defs>
+    <linearGradient id="{{ scope }}-root" x2=".25" y2="1">
+      <stop stop-color="#825c39"/><stop offset=".38" stop-color="#c79c66"/>
+      <stop offset=".62" stop-color="#d6ae76"/><stop offset="1" stop-color="#8c603e"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="60" cy="135" rx="29" ry="3" fill="#302f3c" opacity=".12"/>
+  {% for x,sign,side in [(50,1,'l'),(70,-1,'r')] %}
+  <g transform="translate({{ x }} 129) scale({{ sign }} 1)">
+    <g class="av-foot-{{ side }}"><g class="cactus-toes">
+      <path d="M-3-2C-1-3 3-2 3 1C3 4.3 1.4 7.4-2.2 8.6C-5 9.6-8.4 9-10 8C-12.4 9-15 8-15.7 6.8C-16.7 5-15.3 3.9-13 4L-10.6 4.6C-12.6 2.6-11.7 1.8-10 2.1C-7.7 2.4-6.5 4-5.3 3.9Q-3 3-3-2Z"
+            fill="url(#{{ scope }}-root)" stroke="#644530" stroke-width=".72"/>
+      <path d="M-13.6 5.3q2.3-.1 4.9 1.4M-9.8 3.4q2.8 2.6 4.2 2.7" fill="none" stroke="#f9d698" stroke-width=".85"/>
+      <path d="M-8.8 7.8q2.8 .65 5.8-.25" fill="none" stroke="#785837" stroke-width=".7"/>
+    </g></g>
+  </g>
+  {% endfor %}
+  {{ illustrated_pot(ground_shadow=false) }}
+  <g class="cactus-lean"><g class="cactus-stem">
+    {% if cushion %}{% include "_avatar_species/cactus_barrel.html" %}
+    {% else %}{% include "_avatar_species/cactus_spire.html" %}{% endif %}
+  </g></g>
+  {{ plant_finish('cactus',7,month,costume,preferences) }}
+</g>
+{% endmacro %}

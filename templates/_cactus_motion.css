@@ -1,0 +1,38 @@
+.avwrap[data-kind="cactus"][data-stage="7"] .avstage { animation:none; }
+.avwrap[data-kind="cactus"][data-stage="7"] .av-play-btn { touch-action:pan-y; }
+
+@media (prefers-reduced-motion:no-preference) {
+  .cactus-mature { --hold:6.3deg; --full:1.034; --stretch:1.045; }
+  .cactus-mature[data-form="carmine_cushion"] { --hold:5deg; --full:1.049; --stretch:1.033; }
+  .cactus-lean, .cactus-stem { transform-origin:60px 107px; }
+  .cactus-lean, .cactus-face-plane, .cactus-gaze, .cactus-flower, .cactus-toes {
+    transition:transform .24s ease-out;
+  }
+  .cactus-pressed { --side:1; }
+  .cactus-pressed[data-reaction-side="left"] { --side:-1; }
+  .cactus-pressed .cactus-lean { transform:rotate(calc(var(--side) * 2deg)); }
+  .cactus-held .cactus-lean { transform:rotate(calc(var(--side) * var(--hold))); }
+  .cactus-pressed .cactus-face-plane { transform:translateX(calc(var(--side) * 5px)); }
+  .cactus-pressed .cactus-gaze { transform:translateX(calc(var(--side) * 11px)); }
+  .cactus-pressed .cactus-flower { transform:translateX(calc(var(--side) * 6px)) rotate(calc(var(--side) * 1.5deg)); }
+  .cactus-held .av-foot-l .cactus-toes { transform:rotate(calc(var(--side) * 3deg)); }
+  .cactus-held .av-foot-r .cactus-toes { transform:rotate(calc(var(--side) * -3deg)); }
+  .av-do-stretch .cactus-stem { animation:cactus-stretch 1.2s ease; }
+  .av-do-stretch .cactus-flower { animation:cactus-nod 1.2s ease .16s; }
+  .av-do-stretch .cactus-toes { animation:cactus-brace 1.2s ease; }
+  .av-caring-water .cactus-stem { animation:cactus-swell 2.94s ease-in-out .36s; }
+  .av-caring-water .cactus-flower { animation:cactus-nod 2.94s ease .7s; }
+  .av-caring-water .cactus-toes { animation:cactus-brace 2.94s ease .36s; }
+  .av-caring-water .cactus-lid { animation:cactus-blink .42s ease .44s; }
+  @keyframes cactus-stretch {
+    35% { transform:rotate(-1deg) scale(1.022,.963); }
+    70% { transform:rotate(1deg) scale(.978,var(--stretch)); }
+  }
+  @keyframes cactus-swell { 50% { transform:scale(var(--full),1.014); } }
+  @keyframes cactus-nod { 35% { transform:rotate(2.4deg); } 75% { transform:rotate(-1.5deg); } }
+  @keyframes cactus-brace { 42% { transform:rotate(-4deg); } 75% { transform:rotate(3deg); } }
+  @keyframes cactus-blink {
+    0%,100% { opacity:1; transform:translateY(var(--lid-travel)); }
+    32% { opacity:1; transform:translateY(0); }
+  }
+}

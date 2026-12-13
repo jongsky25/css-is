@@ -35,6 +35,9 @@
   function motionAllowed(w) {
     return w.isConnected && !still() && !document.hidden && !w._avOffscreen && !asleep(w);
   }
+  function matureCactus(w) {
+    return w.dataset.kind === "cactus" && w.dataset.stage === "7";
+  }
   function matureBlossom(w) {
     return w.dataset.kind === "plant" && w.dataset.stage === "7";
   }
@@ -464,6 +467,7 @@
     if (w._turtleMotion) selector = "svg[data-avatar-kind=turtle]";
     if (matureBlossom(w)) selector = ".blossom-mature";
     if (w._bonsaiMotion) selector = ".bonsai-tree";
+    if (matureCactus(w)) selector = ".cactus-lean";
     if (matureCat(w)) selector = "svg[data-avatar-kind=cat]";
     var art = w.querySelector(selector);
     if (!art || event.detail === 0 && event.type === "click") return;
@@ -1252,7 +1256,7 @@
 
   /* ---- tap: happy bounce + sparkle + a personal word -------------------- */
   document.addEventListener("click", function (e) {
-    if (e.target.closest(".av-care-btn, .succulent-walk-btn, .bonsai-walk-btn, .plant-walk-btn") || e.target.closest(".av-sound-controls") ||
+    if (e.target.closest(".av-care-btn, .succulent-walk-btn, .bonsai-walk-btn, .cactus-walk-btn, .plant-walk-btn") || e.target.closest(".av-sound-controls") ||
         e.target.closest(".av-explore-btn")) return;
     var w = e.target.closest(".avwrap[data-interactive]");
     // The space AROUND the companion — its name, stage line, the gaps beside
@@ -1287,7 +1291,7 @@
     } else if (w._turtleMotion) {
       if (keyboardTurtle) w._turtleMotion.play();
       else reactionSide(w, e);
-    } else if (w._bonsaiMotion || matureSucculent(w) || matureBlossom(w)) {
+    } else if (w._bonsaiMotion || matureSucculent(w) || matureCactus(w) || matureBlossom(w)) {
       if (e.detail === 0) walkPlant(w);
     } else if (w._catMotion) {
       if (e.detail === 0) w._catMotion.play();
@@ -1441,7 +1445,7 @@
 
     var start = null;
     w.addEventListener("pointerdown", function (e) {
-      if (e.target.closest(".av-care-btn, .succulent-walk-btn, .bonsai-walk-btn, .plant-walk-btn") || e.target.closest(".av-sound-controls") ||
+      if (e.target.closest(".av-care-btn, .succulent-walk-btn, .bonsai-walk-btn, .cactus-walk-btn, .plant-walk-btn") || e.target.closest(".av-sound-controls") ||
           e.target.closest(".av-explore-btn, .av-hide-btn") || w._avAway) return;
       if (w._avGX) {
         // walk the art back under the hand: the drag clamp works on the wrap
@@ -1488,7 +1492,7 @@
     w.addEventListener("pointermove", function (e) {
       if (!start) return;
       // A held succulent follows the finger across its face. An immediate swipe still drags.
-      if (w.classList.contains("succulent-held") || w.classList.contains("bonsai-held") || w.classList.contains("plant-held")) return;
+      if (w.classList.contains("succulent-held") || w.classList.contains("bonsai-held") || w.classList.contains("cactus-held") || w.classList.contains("plant-held")) return;
       if (w._avPetting && (w._catMotion || w._turtleMotion)) { reactionSide(w, e); return; }
       // A held mushroom follows the finger across its cap. Moving before
       // the hold engages keeps the normal drag gesture.
@@ -1659,7 +1663,7 @@
       if (matureMushroom(w)) initMushroom(w);
       initDrag(w);
       if (w.dataset.kind === "bonsai" && w.dataset.stage === "7") w._bonsaiMotion = initBonsaiMotion(w);
-      if (w._bonsaiMotion || matureSucculent(w) || matureBlossom(w)) initPlantTouch(w);
+      if (w._bonsaiMotion || matureSucculent(w) || matureCactus(w) || matureBlossom(w)) initPlantTouch(w);
       trackGeometry(w);
       initExplore(w);
       registerMotion(w);
