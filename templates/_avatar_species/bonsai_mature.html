@@ -1,0 +1,26 @@
+{% from "_avatars_shared.html" import illustrated_pot, plant_finish %}
+{% from "_avatar_wardrobe.html" import wear %}
+
+{% macro mature(scope, month, costume, preferences, static_preview) %}
+{% set form = 'eastward_pine' if preferences and preferences.get('coat') == 'eastward_pine' else 'ember_stair' %}
+{% set path = '/static/avatars/bonsai/' %}
+<g class="av-v2 av-body bonsai-mature" data-form="{{ form }}" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(60 108)">{{ wear(preferences,'back') }}</g>
+  <image class="av-foot-l" href="{{ path }}root-foot.webp" x="31.8" y="127.2" width="18.6" height="10.6"/>
+  <g transform="translate(120.6 0) scale(-1 1)">
+    <image class="av-foot-r" href="{{ path }}root-foot.webp" x="31.8" y="127.2" width="18.6" height="10.6"/>
+  </g>
+  {{ illustrated_pot(true) }}
+  {% if not static_preview %}
+  <defs><filter id="{{ scope }}-bend" x="0" y="0" width="120" height="140" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    {% for part in ('left','right','flowers') %}
+    <feImage href="{{ path }}{{ form }}-{{ part }}.png" x="0" y="0" width="120" height="140" result="weight"/>
+    <feDisplacementMap in="{{ 'SourceGraphic' if loop.first else 'bent' }}" in2="weight" scale="0"
+                       xChannelSelector="R" yChannelSelector="G" data-part="{{ part }}" result="bent"/>
+    {% endfor %}
+  </filter></defs>
+  {% endif %}
+  <image class="bonsai-tree" href="{{ path }}{{ form }}.webp" width="120" height="140"/>
+  {{ plant_finish('bonsai',7,month,costume,preferences) }}
+</g>
+{% endmacro %}

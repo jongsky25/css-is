@@ -39,30 +39,100 @@
     return w.dataset.kind === "succulent" && w.dataset.stage === "7";
   }
 
-  function walkSucculent(w) {
+  // Bend a continuous painting so touch reversal cannot separate a limb at its joint.
+  // The maps leave the root flare neutral and give distal foliage most of the travel.
+  function initBonsaiMotion(w) {
+    var tree = w.querySelector(".bonsai-tree");
+    var filter = w.querySelector(".bonsai-mature filter");
+    var maps = filter.querySelectorAll("feDisplacementMap");
+    var pose = [0, 0, 0], velocity = [0, 0, 0];
+    var frame = 0, last = 0, began = 0, action = "";
+    function reset() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      action = "";
+      pose.fill(0);
+      velocity.fill(0);
+      tree.removeAttribute("filter");
+    }
+    function tick(now) {
+      frame = 0;
+      if (!motionAllowed(w)) { reset(); return; }
+      var dt = Math.min(.033, (now - last) / 1000);
+      last = now;
+      var age = (now - began) / 1000, left = 0, right = 0;
+      if (action === "touch") {
+        var strength = 7 + 9 * Math.min(1, age / .65);
+        if (w.dataset.reactionSide === "left") left = strength;
+        else right = -strength;
+      } else if (action === "water" || action === "breeze") {
+        var watering = action === "water";
+        var t = Math.max(0, age - (watering ? .65 : 0));
+        var wave = Math.sin(t * (watering ? 6 : 3.3)) * Math.exp(-t * 1.1);
+        left = wave * (watering ? 16 : 9);
+        right = left * (watering ? -.9 : .85);
+        if (t > 3.5) action = "";
+      }
+      var targets = [left, right, .28 * (pose[0] + pose[1])];
+      for (var i = 0; i < pose.length; i++) {
+        velocity[i] += ((targets[i] - pose[i]) * (i === 2 ? 45 : 90) - velocity[i] * 10) * dt;
+        pose[i] += velocity[i] * dt;
+        maps[i].setAttribute("scale", pose[i].toFixed(3));
+      }
+      if (action || pose.some(function (v,i) { return Math.abs(v) + Math.abs(velocity[i]) > .04; })) {
+        frame = requestAnimationFrame(tick);
+      } else reset();
+    }
+    return {
+      play: function (mode) {
+        if (!motionAllowed(w)) return;
+        action = mode;
+        began = performance.now();
+        if (!frame) {
+          last = began;
+          tree.setAttribute("filter", "url(#" + filter.id + ")");
+          frame = requestAnimationFrame(tick);
+        }
+      },
+      release: function () {
+        if (action === "touch") {
+          // Even a quick tap imparts a short impulse to the nearer foliage.
+          var side = w.dataset.reactionSide === "left" ? 0 : 1;
+          velocity[side] += side === 0 ? 18 : -18;
+          action = "";
+        }
+      },
+      reset: reset
+    };
+  }
+
+  function walkPlant(w) {
     wake(w);
     if (!motionAllowed(w)) return;
     priorityAction(w, 3000);
-    replayClass(w, "succulent-walking");
+    if (w._bonsaiMotion) w._bonsaiMotion.reset();
+    else replayClass(w, "succulent-walking");
     w.classList.add("av-do-plod");
     w._avGaitT = setTimeout(function () {
       w.classList.remove("succulent-walking", "av-do-plod");
     }, 3000);
   }
 
-  function initSucculent(w) {
+  function initPlantTouch(w) {
     var button = w.querySelector(".av-play-btn");
     var pointer = null;
     var holdTimer, releaseTimer;
+    var species = w.dataset.kind;
     function release(immediate) {
       clearTimeout(holdTimer);
       clearTimeout(releaseTimer);
       pointer = null;
-      w.classList.remove("succulent-held");
-      if (immediate) w.classList.remove("succulent-pressed");
-      else releaseTimer = setTimeout(function () { w.classList.remove("succulent-pressed"); }, 110);
+      w.classList.remove(species + "-held");
+      if (w._bonsaiMotion) w._bonsaiMotion.release();
+      if (immediate) w.classList.remove(species + "-pressed");
+      else releaseTimer = setTimeout(function () { w.classList.remove(species + "-pressed"); }, 110);
     }
-    w._avReleaseSucculent = function () { release(true); };
+    w._avReleasePlant = function () { release(true); };
     button.addEventListener("pointerdown", function (e) {
       if (pointer !== null || e.button !== 0) return;
       wake(w);
@@ -71,9 +141,10 @@
       pointer = e.pointerId;
       priorityAction(w, 800);
       reactionSide(w, e);
-      w.classList.add("succulent-pressed");
+      w.classList.add(species + "-pressed");
+      if (w._bonsaiMotion) w._bonsaiMotion.play("touch");
       if (!w.hasAttribute("data-drag")) button.setPointerCapture(pointer);
-      holdTimer = setTimeout(function () { w.classList.add("succulent-held"); }, 400);
+      holdTimer = setTimeout(function () { w.classList.add(species + "-held"); }, 400);
     });
     w.addEventListener("pointermove", function (e) {
       if (e.pointerId !== pointer) return;
@@ -85,8 +156,8 @@
         if (pointer === e.pointerId) release(type !== "pointerup");
       });
     });
-    var walk = w.querySelector(".succulent-walk-btn");
-    if (walk) walk.addEventListener("click", function () { walkSucculent(w); });
+    var walk = w.querySelector("." + species + "-walk-btn");
+    if (walk) walk.addEventListener("click", function () { walkPlant(w); });
   }
   function matureBat(w) {
     return w.dataset.kind === "bat" && w.dataset.stage === "7";
@@ -386,6 +457,7 @@
     var selector = ".rabbit-portrait, .farmdog-face, .owl-face, .bird-face, .succulent-portrait, svg[data-avatar-kind=bat]";
     if (matureSwimmer(w)) selector = ".fish-mature, .dolphin-rest";
     if (w._turtleMotion) selector = "svg[data-avatar-kind=turtle]";
+    if (w._bonsaiMotion) selector = ".bonsai-tree";
     if (matureCat(w)) selector = "svg[data-avatar-kind=cat]";
     var art = w.querySelector(selector);
     if (!art || event.detail === 0 && event.type === "click") return;
@@ -408,7 +480,8 @@
   }
   function stopMotion(w) {
     if (w._turtleMotion) w._turtleMotion.reset();
-    if (w._avReleaseSucculent) w._avReleaseSucculent();
+    if (w._avReleasePlant) w._avReleasePlant();
+    if (w._bonsaiMotion) w._bonsaiMotion.reset();
     w.classList.remove("succulent-walking");
     if (w._catMotion) w._catMotion.reset();
     if (w._avResetMushroom) w._avResetMushroom();
@@ -718,6 +791,7 @@
         w._avPartBusyUntil = w._avBusy;
         replayClass(w, pick[0], ALL_DO);
         if (w._turtleMotion) w._turtleMotion.play();
+        if (w._bonsaiMotion) w._bonsaiMotion.play("breeze");
         if (w._catMotion) w._catMotion.play();
         clearTimeout(w._avDoT);
         w._avDoT = setTimeout(function () { w.classList.remove(pick[0]); }, pick[1] + 80);
@@ -1171,7 +1245,7 @@
 
   /* ---- tap: happy bounce + sparkle + a personal word -------------------- */
   document.addEventListener("click", function (e) {
-    if (e.target.closest(".av-care-btn, .succulent-walk-btn") || e.target.closest(".av-sound-controls") ||
+    if (e.target.closest(".av-care-btn, .succulent-walk-btn, .bonsai-walk-btn") || e.target.closest(".av-sound-controls") ||
         e.target.closest(".av-explore-btn")) return;
     var w = e.target.closest(".avwrap[data-interactive]");
     // The space AROUND the companion — its name, stage line, the gaps beside
@@ -1206,8 +1280,8 @@
     } else if (w._turtleMotion) {
       if (keyboardTurtle) w._turtleMotion.play();
       else reactionSide(w, e);
-    } else if (matureSucculent(w)) {
-      if (e.detail === 0) walkSucculent(w);
+    } else if (w._bonsaiMotion || matureSucculent(w)) {
+      if (e.detail === 0) walkPlant(w);
     } else if (w._catMotion) {
       if (e.detail === 0) w._catMotion.play();
       else reactionSide(w, e);
@@ -1257,6 +1331,7 @@
     play(action, w.dataset.kind);
     if (w._turtleMotion) w._turtleMotion.reset();
     priorityAction(w, 3600);
+    if (w._bonsaiMotion) w._bonsaiMotion.play("water");
     w.classList.remove("happy", "av-pounce");
     replayClass(w, cls, ["av-caring-water", "av-caring-feed"]);
     clearTimeout(w._avCareT);
@@ -1359,7 +1434,7 @@
 
     var start = null;
     w.addEventListener("pointerdown", function (e) {
-      if (e.target.closest(".av-care-btn, .succulent-walk-btn") || e.target.closest(".av-sound-controls") ||
+      if (e.target.closest(".av-care-btn, .succulent-walk-btn, .bonsai-walk-btn") || e.target.closest(".av-sound-controls") ||
           e.target.closest(".av-explore-btn, .av-hide-btn") || w._avAway) return;
       if (w._avGX) {
         // walk the art back under the hand: the drag clamp works on the wrap
@@ -1406,7 +1481,7 @@
     w.addEventListener("pointermove", function (e) {
       if (!start) return;
       // A held succulent follows the finger across its face. An immediate swipe still drags.
-      if (w.classList.contains("succulent-held")) return;
+      if (w.classList.contains("succulent-held") || w.classList.contains("bonsai-held")) return;
       if (w._avPetting && (w._catMotion || w._turtleMotion)) { reactionSide(w, e); return; }
       // A held mushroom follows the finger across its cap. Moving before
       // the hold engages keeps the normal drag gesture.
@@ -1415,6 +1490,7 @@
       if (!w._avDragMoved && Math.abs(dx) + Math.abs(dy) <= 4) return;
       var bounds = playBounds();              // read before gesture/class writes
       if (!w._avDragMoved) {
+        if (w._bonsaiMotion) w._avReleasePlant();
         if (w._avResetMushroom) w._avResetMushroom();
         stopPet();                                         // movement means drag, not pet
         clearTimeout(w._avPetT);
@@ -1575,7 +1651,8 @@
       if (matureCat(w)) initPaintedCat(w);
       if (matureMushroom(w)) initMushroom(w);
       initDrag(w);
-      if (matureSucculent(w)) initSucculent(w);
+      if (w.dataset.kind === "bonsai" && w.dataset.stage === "7") w._bonsaiMotion = initBonsaiMotion(w);
+      if (w._bonsaiMotion || matureSucculent(w)) initPlantTouch(w);
       trackGeometry(w);
       initExplore(w);
       registerMotion(w);
