@@ -17,14 +17,14 @@
     <g transform="translate({{ x }} {{ y }})"><g class="sunflower-nod"><g class="sunflower-head">
       <image class="sunflower-front" href="{{ path }}.webp" x="{{ -rx }}" y="{{ -ry }}" width="{{ 2*rx }}" height="{{ 2*ry }}" transform="rotate({{ angle }})" preserveAspectRatio="none"/>
       {% if not static_preview %}
-      {% set half = ry*(.58 if copper else .63) %}
+      {% set half = ry*(0.58 if copper else 0.63) %}
       {% for side,sign in [('left',-1),('right',1)] %}
       <g class="sunflower-profile sunflower-{{ side }}" transform="scale({{ sign }} 1) rotate({{ angle/2 }})" opacity="0">
-        <image href="{{ path }}-turn.webp" x="{{ -half }}" y="{{ -.98*ry }}" width="{{ 2*half }}" height="{{ 1.96*ry }}" preserveAspectRatio="none"/>
+        <image href="{{ path }}-turn.webp" x="{{ -half }}" y="{{ -0.98*ry }}" width="{{ 2*half }}" height="{{ 1.96*ry }}" preserveAspectRatio="none"/>
       </g>
       {% endfor %}
       {% endif %}
-      {% if loop.last %}{{ accessory(month,0,-ry*.54,.5,costume=costume) }}{% endif %}
+      {% if loop.last %}{{ accessory(month,0,-ry*0.54,0.5,costume=costume) }}{% endif %}
     </g></g></g>
     {% endfor %}
   </g></g>
