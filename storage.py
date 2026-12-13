@@ -1258,6 +1258,8 @@ def _add_missing_columns(conn):
             conn.execute("ALTER TABLE admin_user ADD COLUMN avatar_appearance_mode TEXT NOT NULL DEFAULT 'seasonal'")
         if "succulent_coat" not in au_cols:
             conn.execute("ALTER TABLE admin_user ADD COLUMN succulent_coat TEXT NOT NULL DEFAULT 'blue_saucer'")
+        if "bonsai_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN bonsai_coat TEXT NOT NULL DEFAULT 'ember_stair'")
         if "turtle_coat" not in au_cols:
             conn.execute("ALTER TABLE admin_user ADD COLUMN turtle_coat TEXT NOT NULL DEFAULT 'ambervault'")
         if "cat_coat" not in au_cols:
@@ -5177,7 +5179,7 @@ def _admin_row(r):
             "owl_coat": r[26] or "honeyruff", "bird_coat": r[27] or "cloverfan", "fish_coat": r[28] or "marigold",
             "dolphin_coat": r[29] or "suncrest", "mushroom_coat": r[30] or "honeyfold", "cat_coat": r[31] or "ochre",
             "succulent_coat": r[32] or "blue_saucer",
-            "turtle_coat": r[33] or "ambervault",
+            "turtle_coat": r[33] or "ambervault", "bonsai_coat": r[34] or "ember_stair",
             "pending": (r[2] == "")}      # no password set yet => still invited
 
 
@@ -5191,7 +5193,7 @@ _ADMIN_COLS = ("id, username, pw_hash, salt, role, active, must_change, rp_id, "
                "(photo IS NOT NULL) AS has_account_photo, "
                "COALESCE(bureau_access, ''), "
                "(signature IS NOT NULL) AS has_account_signature, "
-               "nickname, employee_no, avatar_appearance_mode, avatar_equipment, rabbit_coat, bat_coat, dog_coat, owl_coat, bird_coat, fish_coat, dolphin_coat, mushroom_coat, cat_coat, succulent_coat, turtle_coat")
+               "nickname, employee_no, avatar_appearance_mode, avatar_equipment, rabbit_coat, bat_coat, dog_coat, owl_coat, bird_coat, fish_coat, dolphin_coat, mushroom_coat, cat_coat, succulent_coat, turtle_coat, bonsai_coat")
 
 
 def get_admin_user(conn, username):
@@ -7708,6 +7710,8 @@ def avatar_stage_name(kind, stage, coat=None):
     Clamps out-of-range stages so gamification drift can never index-error."""
     if kind == "succulent" and int(stage or 1) >= 7:
         return wardrobe.SUCCULENT_FORMS.get(coat, wardrobe.SUCCULENT_FORMS["blue_saucer"])
+    if kind == "bonsai" and int(stage or 1) >= 7:
+        return wardrobe.BONSAI_FORMS.get(coat, wardrobe.BONSAI_FORMS["ember_stair"])
     if kind == "turtle" and int(stage or 1) >= 7:
         return wardrobe.TURTLE_FORMS.get(coat, wardrobe.TURTLE_FORMS["ambervault"])
     if kind == "cat" and int(stage or 1) >= 7:
@@ -9329,7 +9333,7 @@ def wellness_streak(conn, user_id):
 
 def avatar_thresholds(kind):
     """Companions with mature artwork extend the shared wellness ladder."""
-    return [*WELLNESS_LEVELS, 700] if kind in ("cat", "rabbit", "bat", "dog", "owl", "bird", "fish", "dolphin", "mushroom", "succulent", "turtle") else WELLNESS_LEVELS
+    return [*WELLNESS_LEVELS, 700] if kind in ("cat", "rabbit", "bat", "dog", "owl", "bird", "fish", "dolphin", "mushroom", "succulent", "turtle", "bonsai") else WELLNESS_LEVELS
 
 
 def avatar_stage_at(kind, points, role=None):
@@ -9346,11 +9350,11 @@ def wellness_stats(conn, user_id, kind=None):
     points = (completed * WELLNESS_PTS_BREAK + reflections * WELLNESS_PTS_REFLECTION
               + full_weeks * WELLNESS_PTS_FULL_WEEK + streak * WELLNESS_PTS_STREAK_WEEK)
     level = sum(1 for t in WELLNESS_LEVELS if points >= t)          # 1..6
-    account = conn.execute("SELECT role, avatar_kind, dog_coat, owl_coat, bird_coat, fish_coat, dolphin_coat, mushroom_coat, cat_coat, succulent_coat, turtle_coat FROM admin_user WHERE id=?", (user_id,)).fetchone()
+    account = conn.execute("SELECT role, avatar_kind, dog_coat, owl_coat, bird_coat, fish_coat, dolphin_coat, mushroom_coat, cat_coat, succulent_coat, turtle_coat, bonsai_coat FROM admin_user WHERE id=?", (user_id,)).fetchone()
     role = account[0] if account else None
     if kind is None and account:
         kind = account[1]
-    coat = account[{"owl": 3, "bird": 4, "fish": 5, "dolphin": 6, "mushroom": 7, "cat": 8, "succulent": 9, "turtle": 10}.get(kind, 2)] if account else None
+    coat = account[{"owl": 3, "bird": 4, "fish": 5, "dolphin": 6, "mushroom": 7, "cat": 8, "succulent": 9, "turtle": 10, "bonsai": 11}.get(kind, 2)] if account else None
     thresholds = avatar_thresholds(kind)
     stage = avatar_stage_at(kind, points, role)
     next_at = thresholds[stage] if stage < len(thresholds) else None
@@ -12786,12 +12790,13 @@ def set_avatar_wardrobe(conn, user_id, kind, mode, items, coat=None):
                  "bird_coat=COALESCE(?, bird_coat), fish_coat=COALESCE(?, fish_coat), "
                  "dolphin_coat=COALESCE(?, dolphin_coat), mushroom_coat=COALESCE(?, mushroom_coat), cat_coat=COALESCE(?, cat_coat), "
                  "succulent_coat=COALESCE(?, succulent_coat), "
-                 "turtle_coat=COALESCE(?, turtle_coat) WHERE id=?",
+                 "turtle_coat=COALESCE(?, turtle_coat), bonsai_coat=COALESCE(?, bonsai_coat) WHERE id=?",
                  (preferences['mode'], json.dumps(preferences['items']), coat if kind == "rabbit" else None,
                   coat if kind == "bat" else None, coat if kind == "dog" else None,
                   coat if kind == "owl" else None, coat if kind == "bird" else None,
                   coat if kind == "fish" else None, coat if kind == "dolphin" else None,
                   coat if kind == "mushroom" else None, coat if kind == "cat" else None,
-                  coat if kind == "succulent" else None, coat if kind == "turtle" else None, user_id))
+                  coat if kind == "succulent" else None, coat if kind == "turtle" else None,
+                  coat if kind == "bonsai" else None, user_id))
     conn.commit()
     return preferences

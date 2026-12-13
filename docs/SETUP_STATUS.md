@@ -1,3 +1,7 @@
+## Painted bonsai forms — December 13, 2026
+
+Ember Stair and Eastward Pine unlock at 700 current wellness points. Both use the approved paintings with hazel eyes and three-toed root feet. The profile saves the form independently of accessories and seasonal appearance. On the wellness page, hold either side to bend nearby branches, slide to reverse, or choose Walk to play the root-foot gait. [Artwork and motion study](https://bonsai-form-study-dec.social-mesa-9100.chatgpt.site)
+
 ## Painted turtles in the app — December 13, 2026
 
 Branch `feat/painted-turtle-forms` implements the [turtle study](avatars/turtle-final-form.md). At 700 current wellness points, owners can save Ambervault or Jadestream in their profile. Both face forward at rest. On the wellness page, hold either side to reach, or choose **Hide and peek** to watch the turtle walk, withdraw, wiggle its shell and peek out. Head and neck equipment follows the animal. The office floor uses a smaller walking strip.
