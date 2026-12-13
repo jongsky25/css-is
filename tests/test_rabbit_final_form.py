@@ -50,6 +50,8 @@ def test_rabbit_owner_and_interactions(baseline_server, app_mod):
         context.add_cookies([cookie])
         context.add_init_script("localStorage.setItem('css_tour_optout','1')")
         page = context.new_page()
+        # Pointer-follow requires an awake rabbit, even on overnight CI runs.
+        page.clock.install(time="2026-12-07T12:00:00")
         page.goto(origin + "/me#companion")
         ladder = page.locator(".gl-strip")
         flourishing = ladder.locator('svg[data-avatar-stage="6"]').bounding_box()
