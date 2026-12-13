@@ -2,7 +2,11 @@
 {# cactus artwork. Keep placement groups separate from animated groups. #}
 {% from "_avatars_shared.html" import illustrated_pot as _illustrated_pot, plant_finish as _plant_finish %}
 
-{% macro art(s,m=0,costume="",scope="", preferences=none) %}
+{% macro art(s,m=0,costume="",scope="", preferences=none,static_preview=false) %}
+{% if s >= 7 %}
+{% from "_avatar_species/cactus_mature.html" import mature %}
+{{ mature(scope,m,costume,preferences,static_preview) }}
+{% else %}
 {% set leaf='url(#' ~ scope ~ '-leaf)' if scope else 'url(#avg-cactus)' %}
 {% set top=[0,88,76,63,52,44,38][s] %}
 <g class="av-v2 av-body" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(60 108) scale({{ 0.6+s*0.06 }})">{{ _wear(preferences,'back') }}</g>
@@ -19,4 +23,5 @@
 {% if s==6 %}<g transform="translate(86 56)"><g class="av-bloom"><path d="M0 3Q-13-3-8-9Q-2-14 0-5Q7-16 11-8Q15 0 0 3Z" fill="#efabb6" stroke="#ad6883"/><circle r="2.5" fill="#f6d489"/></g></g><path d="M39 105Q25 102 29 94Q39 90 43 104" fill="{{ leaf }}" stroke="#41664c"/>{% endif %}
 </g><path d="M42 109l4-2m29 3 3-2" stroke="#c8ad7b" stroke-width="3"/>
 {{ _plant_finish('cactus',s,m,costume,preferences) }}</g>
+{% endif %}
 {% endmacro %}
