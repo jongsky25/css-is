@@ -1,3 +1,7 @@
+## Blossom forms — December 13, 2026
+
+Rose Posy and Meadow Arc unlock at 700 current wellness points, including on accounts using the default plant. Both use the approved flower and leaf paintings, pot eyes and root feet. Select a form in the profile. The wellness companion turns toward a touch, leans during a hold and nods when watered. [Approved artwork and motion](https://blossom-field-studies-802.social-mesa-9100.chatgpt.site)
+
 ## Painted bonsai forms — December 13, 2026
 
 Ember Stair and Eastward Pine unlock at 700 current wellness points. Both use the approved paintings with hazel eyes and three-toed root feet. The profile saves the form independently of accessories and seasonal appearance. On the wellness page, hold either side to bend nearby branches, slide to reverse, or choose Walk to play the root-foot gait. [Artwork and motion study](https://bonsai-form-study-dec.social-mesa-9100.chatgpt.site)

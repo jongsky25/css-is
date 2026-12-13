@@ -391,7 +391,7 @@ def test_growth_ladder_survives_missing_or_odd_stats(app_mod):
     all (a brand-new account) — the ladder must still render, at stage 1."""
     for stats in (None, {}, {"stage": 0}, {"stage": 99}):
         ladder = st.avatar_growth_ladder("plant", stats)
-        assert len(ladder) == 6
+        assert len(ladder) == 7
         assert all(s["name"] for s in ladder)
 
 

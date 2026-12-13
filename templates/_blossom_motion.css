@@ -1,0 +1,25 @@
+.avwrap[data-kind="plant"][data-stage="7"] .avstage { animation:none; }
+.avwrap[data-kind="plant"][data-stage="7"] .av-play-btn { touch-action:pan-y; }
+@media (prefers-reduced-motion: no-preference) {
+  .avwrap[data-interactive] .blossom-sway { animation:blossom-sway 3.5s ease-in-out infinite alternate; }
+  .blossom-sway, .blossom-lean, .blossom-stretch { transform-origin:60px 106px; }
+  .plant-pressed { --lean:2.5deg; --turn:7deg; --cup:.83; --look:.55px; --bend:1; }
+  .plant-held { --lean:4.5deg; --turn:12deg; --cup:.68; --look:1px; --bend:.975; }
+  [data-reaction-side="left"] { --blossom-side:-1; }
+  .blossom-lean, .blossom-turn, .blossom-petals, .blossom-center, .blossom-gaze {
+    transition:transform .42s cubic-bezier(.22,.7,.24,1.12);
+  }
+  .blossom-lean { transform:rotate(calc(var(--blossom-side,1)*var(--lean,0deg))) scale(var(--bend,1)); }
+  .blossom-turn { transform:rotate(calc(var(--blossom-side,1)*var(--turn,0deg))); transition-delay:calc(var(--bloom-delay)*.4); }
+  .blossom-petals { transform:skewY(calc(var(--blossom-side,1)*var(--turn,0deg)*.65)) scaleX(var(--cup,1)); }
+  .blossom-center { transform:translateX(calc(var(--blossom-side,1)*var(--look,0px)*2)); }
+  .blossom-gaze { transform:translateX(calc(var(--blossom-side,1)*var(--look,0px))); }
+  .av-caring-water .blossom-eyes { animation:blossom-blink .21s ease .22s; }
+  .av-caring-water .blossom-leaf { animation:blossom-lift 1.65s ease .82s; }
+  .av-caring-water .blossom-nod { animation:blossom-nod 1.53s ease calc(.78s + var(--bloom-delay)); }
+  .av-do-stretch .blossom-stretch { animation:av-stretch 1.2s ease; }
+  @keyframes blossom-sway { from { transform:rotate(-1.7deg); } to { transform:rotate(1.7deg); } }
+  @keyframes blossom-blink { 50% { transform:scaleY(.13); } }
+  @keyframes blossom-lift { 50% { transform:rotate(12deg); } }
+  @keyframes blossom-nod { 25% { transform:rotate(13deg); } 75% { transform:rotate(-6deg); } }
+}

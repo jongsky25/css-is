@@ -15,6 +15,7 @@ from tests.test_honey_farmdog import earn_weekly_breaks
 @pytest.mark.parametrize("kind,default,alternate", [
     ("fish", "marigold", "moonveil"), ("dolphin", "suncrest", "duskwake"),
     ("turtle", "ambervault", "jadestream"),
+    ("plant", "rose_posy", "meadow_arc"),
     ("bonsai", "ember_stair", "eastward_pine"),
 ])
 def test_painted_threshold_and_locked_form(viewer, app_mod, kind, default, alternate):
