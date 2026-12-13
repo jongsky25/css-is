@@ -48,12 +48,15 @@ def test_bonsai_owner_artwork_and_motion(baseline_server, app_mod):
             expect(page.locator(".stage-sub")).to_contain_text(name)
             expect(pet.locator(".av-foot-l")).to_be_visible()
             pet.locator(".av-play-btn").press("Enter")
-            expect(pet.locator(".av-foot-r")).to_have_css("animation-name", "av-stride")
+            expect(pet.locator(".av-foot-r")).to_have_css("animation-name", "bonsai-root-step")
             pet.locator(".av-care-btn").click()
             expect(tree).to_have_attribute("filter", re.compile("bend"))
+            page.wait_for_function("""Math.abs(document.querySelector(
+                '.avwrap[data-interactive][data-kind=bonsai] [data-part="left"]').scale.baseVal) > 1""")
             expect(pet.locator(".avstage")).to_have_css("animation-name", "none")
             pet.scroll_into_view_if_needed()
             bounds = tree.bounding_box()
+
             def point(fraction):
                 return {"x": bounds["x"] + bounds["width"] * fraction, "y": bounds["y"] + bounds["height"] / 2}
 

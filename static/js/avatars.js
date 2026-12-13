@@ -109,13 +109,14 @@
   function walkPlant(w) {
     wake(w);
     if (!motionAllowed(w)) return;
-    priorityAction(w, 3000);
+    var duration = w._bonsaiMotion ? 2500 : 3000;
+    priorityAction(w, duration);
     if (w._bonsaiMotion) w._bonsaiMotion.reset();
     else replayClass(w, "succulent-walking");
     w.classList.add("av-do-plod");
     w._avGaitT = setTimeout(function () {
       w.classList.remove("succulent-walking", "av-do-plod");
-    }, 3000);
+    }, duration);
   }
 
   function initPlantTouch(w) {
@@ -785,7 +786,7 @@
         if (!w.isConnected) return;                    // removed from the page
         if (!motionAllowed(w)) return;
         if (w._avPetting || w.classList.contains("av-dragging")) { tick(); return; }
-        if (w.dataset.mushSide || (w._avBusy && Date.now() < w._avBusy)) { tick(); return; }  // mid-walk: gait owns .avstage
+        if (w.dataset.mushSide || w.classList.contains("bonsai-held") || (w._avBusy && Date.now() < w._avBusy)) { tick(); return; }  // mid-walk: gait owns .avstage
         var pick = reps[Math.floor(Math.random() * reps.length)];
         w._avBusy = Date.now() + pick[1] + 80; // head/part gestures own their transforms until recovery
         w._avPartBusyUntil = w._avBusy;
@@ -864,7 +865,7 @@
       w._avRoamT = setTimeout(function () {
         if (!w.isConnected) return;
         if (!motionAllowed(w)) return;
-        if ((w._avBusy && Date.now() < w._avBusy) || w._avPetting || w.dataset.mushSide || w._avAway ||
+        if ((w._avBusy && Date.now() < w._avBusy) || w._avPetting || w.dataset.mushSide || w.classList.contains("bonsai-held") || w._avAway ||
             w._avDragMoved || w._avChasing || w.classList.contains("av-dragging")) { amble(); return; }
         var legs = 1, fast = false;
         if (spec.zoom && Math.random() < spec.zoom) { legs = 3; fast = true; }  // zoomies!
