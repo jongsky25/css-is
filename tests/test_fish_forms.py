@@ -16,6 +16,7 @@ from tests.test_honey_farmdog import earn_weekly_breaks
     ("fish", "marigold", "moonveil"), ("dolphin", "suncrest", "duskwake"),
     ("turtle", "ambervault", "jadestream"),
     ("bonsai", "ember_stair", "eastward_pine"),
+    ("cactus", "apricot_spire", "carmine_cushion"),
 ])
 def test_painted_threshold_and_locked_form(viewer, app_mod, kind, default, alternate):
     points = (399, 400, 699, 700, 701)
