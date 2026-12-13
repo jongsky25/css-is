@@ -86,6 +86,7 @@ def board(conn, viewer, period=DEFAULT_PERIOD, scope=DEFAULT_SCOPE, today=None):
         "SELECT a.id, a.avatar_kind, a.avatar_name, a.avatar_care_streak, ou.path, a.role, "
         "CASE WHEN a.avatar_kind='owl' THEN a.owl_coat WHEN a.avatar_kind='bird' THEN a.bird_coat "
         "WHEN a.avatar_kind='cactus' THEN a.cactus_coat "
+        "WHEN a.avatar_kind IS NULL OR a.avatar_kind='plant' THEN a.plant_coat "
         "WHEN a.avatar_kind='bonsai' THEN a.bonsai_coat "
         "WHEN a.avatar_kind='turtle' THEN a.turtle_coat "
         "WHEN a.avatar_kind='cat' THEN a.cat_coat "

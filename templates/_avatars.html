@@ -39,7 +39,7 @@
             --av-sway:7s; --av-breathe:6.4s; perspective:700px; }
   .av-play-btn { display:block; border:0; padding:0; width:100%; background:transparent;
                  color:inherit; cursor:pointer; border-radius:1rem; }
-  .av-care-btn, .av-hide-btn, .av-sound-btn, .av-explore-btn, .succulent-walk-btn, .bonsai-walk-btn, .cactus-walk-btn { min-width:44px; min-height:44px; }
+  .av-care-btn, .av-hide-btn, .av-sound-btn, .av-explore-btn, .succulent-walk-btn, .bonsai-walk-btn, .cactus-walk-btn, .plant-walk-btn { min-width:44px; min-height:44px; }
   .avwrap svg { display:block; overflow:visible;
                 filter:drop-shadow(0 8px 6px rgba(20,30,50,.16)); }
   /* Illustrated companions supply drawn shadows: avoid repainting a filtered SVG. */
@@ -177,7 +177,7 @@
   @keyframes av-plod   { 0%,100%{ transform:rotate(-1.3deg);} 50%{ transform:rotate(1.3deg);} }
 
   /* ---- care: watering / feeding (button sets av-caring-* on the wrap) ---- */
-  .av-care-btn, .av-hide-btn, .av-sound-btn, .av-explore-btn, .succulent-walk-btn, .bonsai-walk-btn, .cactus-walk-btn { display:inline-block; font:inherit; font-size:.78rem; font-weight:800; cursor:pointer;
+  .av-care-btn, .av-hide-btn, .av-sound-btn, .av-explore-btn, .succulent-walk-btn, .bonsai-walk-btn, .cactus-walk-btn, .plant-walk-btn { display:inline-block; font:inherit; font-size:.78rem; font-weight:800; cursor:pointer;
                  margin-top:.3rem; border:1px solid var(--line); border-radius:999px;
                  background:var(--surface); color:var(--ink-soft); padding:.24rem .8rem;
                  transition:transform .1s, border-color .15s; }
@@ -289,6 +289,7 @@
     25% { transform:translate(1px,-2.4px) rotate(-7deg); }
   }
   .avwrap[data-kind="bonsai"][data-stage="7"] .av-play-btn { touch-action:pan-y; }
+  {% include "_blossom_motion.css" %}
   {% include "_bird_motion.css" %}
   {% include "_fish_motion.css" %}
   {% include "_dolphin_motion.css" %}
@@ -386,7 +387,7 @@
 </svg>
 <script src="/static/js/avatar-audio.js?v={{ APP_VERSION|default("0") }}" defer></script>
 <link rel="stylesheet" href="/static/css/mushroom-forms.css?v=1">
-<script src="/static/js/avatars.js?v=cactus-forms-1" defer></script>
+<script src="/static/js/avatars.js?v=blossom-forms-1" defer></script>
 {% endmacro %}
 
 
@@ -423,7 +424,7 @@
   {% if not static_preview %}<g class="avmove">
     {% if kind in ["rabbit","bird","bat","owl"] %}<ellipse class="av-ground-shadow" cx="60" cy="121" rx="26" ry="5" fill="#00000012"/>{% endif %}
     <g class="avstage">
-      {% if avatar_family(kind) == "plant" and not (kind in ("mushroom","bonsai","cactus") and s == 7) %}
+      {% if avatar_family(kind) == "plant" and not (kind in ("mushroom","bonsai","cactus","plant") and s == 7) %}
       <g class="av-root-feet" fill="none" stroke="#735a3c" stroke-width="4" stroke-linecap="round">
         <path class="av-foot-l" d="M51 130q1 8-6 8l-3-1"/>
         <path class="av-foot-r" d="M69 130q-1 8 6 8l3-1"/>
@@ -481,7 +482,7 @@
     {{ '💧 Water' if verb == 'water' else '🍽️ Feed' }}</button>
   {% if kind == 'turtle' and stage|int == 7 %}
   <button type="button" class="av-hide-btn">Hide and peek</button>
-  {% elif kind in ('bonsai','succulent','cactus') and stage|int == 7 %}
+  {% elif kind in ('bonsai','succulent','cactus','plant') and stage|int == 7 %}
   <button type="button" class="{{ kind }}-walk-btn" aria-label="Walk with {{ name or ('your ' ~ kind) }}">Walk</button>
   {% endif %}
   {% if avatar_is_swimmer(kind) %}

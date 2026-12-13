@@ -99,7 +99,7 @@ def test_stage_name_resolution_per_family():
 def test_stage_name_clamps_out_of_range():
     # gamification drift must never index-error the label lookup
     assert st.avatar_stage_name("plant", 0) == "Seed"
-    assert st.avatar_stage_name("plant", 99) == "Flourishing"
+    assert st.avatar_stage_name("plant", 99) == "Rose Posy"
     assert st.avatar_stage_name("cat", None) == "Hatchling"
 
 

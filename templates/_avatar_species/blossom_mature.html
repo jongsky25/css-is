@@ -1,0 +1,57 @@
+{% macro form_name(preferences) -%}
+{{ 'meadow_arc' if preferences and preferences.get('coat') == 'meadow_arc' else 'rose_posy' }}
+{%- endmacro %}
+
+{% macro feet() %}
+{% for x,side,leg in [(49,-1.25,'l'),(71,1.25,'r')] %}
+<g transform="translate({{ x }} 130) scale({{ side }} 1)"><g class="av-foot-{{ leg }}">
+  <path d="M-2 -2 Q1 -4 3 -1 L2 3 C3.8 3 6 4.3 6.6 6 C6.1 7.4 3.4 7.7 1 7.2 C-1 7.6 -3.6 7.2 -4.1 6.2 Q-4.8 4.8 -2.2 3Z" fill="#a3724d" stroke="#674731" stroke-width=".9"/>
+  <path d="M.1 .5 Q-.6 3.5 -.1 4.3 Q2.2 4.1 4.3 5.6" fill="none" stroke="#d5a97c" stroke-width="1" stroke-linecap="round"/>
+</g></g>
+{% endfor %}
+{% endmacro %}
+
+{% macro eyes() %}
+<g transform="translate(60 122.5)"><g class="blossom-gaze"><g class="blossom-eyes">
+{% for x in [-7.5,7.5] %}<g transform="translate({{ x }} 0)">
+  <ellipse rx="2.6" ry="3.45" fill="#392c2b"/><ellipse cx="-.65" cy="-1.15" rx=".78" ry=".96" fill="#fff1d4"/>
+</g>{% endfor %}
+</g></g></g>
+{% endmacro %}
+
+{% macro canopy(preferences,scope) %}
+{% set rose = form_name(preferences) == 'rose_posy' %}
+{% set image = '/static/avatars/blossom/' ~ ('rose' if rose else 'arc') %}
+{% if rose %}
+  {% set stems = ['M60 106 C56 85 62 62 59 37','M59 91 C55 72 28 74 29 54','M59 83 C64 71 88 76 90 53','M59 90 Q63 79 60 69'] %}
+  {% set leaves = [(58,98,31,30,1),(59,92,32,26,-1),(49,78,25,20,1),(76,74,25,32,-1),(59,76,23,60,1)] %}
+  {% set flowers = [(59,37,38,-8),(29,54,30,-26),(90,53,33,22),(60,69,22,12)] %}
+{% else %}
+  {% set stems = ['M60 106 C52 78 68 53 62 23','M59 87 C45 77 38 40 23 48','M59 92 C74 77 80 44 95 56'] %}
+  {% set leaves = [(59,99,32,26,1),(60,92,37,22,-1),(47,71,29,26,1),(79,66,24,23,-1),(60,61,23,56,-1),(59,79,28,65,1)] %}
+  {% set flowers = [(62,23,34,9),(23,48,26,-32),(95,56,29,33)] %}
+{% endif %}
+<g class="blossom-sway"><g class="blossom-lean"><g class="blossom-stretch">
+{% for path in stems %}
+  <path d="{{ path }}" fill="none" stroke="#526241" stroke-width="{{ 3.2 if loop.first else 1.95 }}"/>
+  <path d="{{ path }}" fill="none" stroke="#98a166" stroke-width="{{ 1.25 if loop.first else 0.85 }}" transform="translate(-.4 0)"/>
+{% endfor %}
+{% for x,y,width,angle,side in leaves %}
+  <g transform="translate({{ x }} {{ y }}) scale({{ side }} 1) rotate({{ angle }})"><g class="blossom-leaf">
+    <image href="{{ image }}leaf.webp" x="{{ -width }}" y="{{ -width*(0.33 if rose else 0.125) }}" width="{{ width }}" height="{{ width*(0.653 if rose else 0.247) }}"/>
+  </g></g>
+{% endfor %}
+{% for x,y,width,angle in flowers %}
+  {% set h = width*(0.89 if rose else 1.02) %}
+  {% set center = scope ~ '-heart-' ~ loop.index %}
+  {% set petal %}<image href="{{ image }}.webp" x="{{ -width*(0.5 if rose else 0.47) }}" y="{{ -h*(0.56 if rose else 0.52) }}" width="{{ width }}" height="{{ h }}"/>{% endset %}
+  <g transform="translate({{ x }} {{ y }}) rotate({{ angle }})" style="--bloom-delay:{{ loop.index0*0.105 }}s">
+    <g class="blossom-nod"><g class="blossom-turn">
+      <g class="blossom-petals">{{ petal }}</g>
+      <clipPath id="{{ center }}"><ellipse rx="{{ width*(0.135 if rose else 0.092) }}" ry="{{ h*(0.13 if rose else 0.09) }}"/></clipPath>
+      <g class="blossom-center"><g clip-path="url(#{{ center }})">{{ petal }}</g></g>
+    </g></g>
+  </g>
+{% endfor %}
+</g></g></g>
+{% endmacro %}

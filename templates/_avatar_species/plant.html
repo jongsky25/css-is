@@ -3,16 +3,19 @@
 {% from "_avatars_shared.html" import costume_front, pot_bow as _pot_bow, pot_regalia as _pot_regalia %}
 
 {% macro art(s, m=0, costume="", scope="", preferences=none) %}
+{% if s == 7 %}{% import "_avatar_species/blossom_mature.html" as blossom %}{% endif %}
 {% set leaf = 'url(#' ~ scope ~ '-leaf)' if scope else 'url(#avg-leaf)' %}
-<g class="av-v2 av-body" stroke-linejoin="round"><g transform="translate(60 108) scale({{ 0.6+s*0.06 }})">{{ _wear(preferences,'back') }}</g>
+<g class="av-v2 av-body{% if s == 7 %} blossom-mature{% endif %}"{% if s == 7 %} data-form="{{ blossom.form_name(preferences) }}"{% endif %} stroke-linejoin="round"><g transform="translate(60 108) scale({{ 0.6+s*0.06 }})">{{ _wear(preferences,'back') }}</g>
   <ellipse cx="60" cy="133" rx="25" ry="3" fill="#302f3c" opacity=".12"/>
+  {% if s == 7 %}{{ blossom.feet() }}{% endif %}
   <path d="M37 109 Q60 116 83 109 L78 130 Q60 139 42 130Z" fill="url(#avg-pot)" stroke="#885b48" stroke-width="1.4"/>
   <path d="M43 116 Q47 119 49 130" stroke="#ffdfb3" stroke-width="3" opacity=".5" fill="none"/>
   <ellipse cx="60" cy="108" rx="26" ry="8" fill="#e8ad87" stroke="#885b48" stroke-width="1.4"/>
   <ellipse class="av-soil" cx="60" cy="107" rx="21" ry="5" fill="#67483b"/>
   <ellipse class="av-soilwet" cx="60" cy="107" rx="21" ry="5" fill="#3c302b"/>
   <path d="M44 106 Q53 102 69 105" fill="none" stroke="#a77f60" stroke-width="1.8" stroke-linecap="round"/>
-  {% if s == 1 %}
+  {% if s == 7 %}{{ blossom.canopy(preferences,scope) }}
+  {% elif s == 1 %}
   <path d="M53 106 Q49 96 58 92 Q68 92 68 102 Q63 110 53 106" fill="#eac494" stroke="#8c6948" stroke-width="1.3"/>
   <path d="M58 94 Q61 99 57 105" stroke="#ae855c" fill="none"/>
   <path d="M61 96 Q69 87 65 80" stroke="#58894d" stroke-width="3" fill="none" stroke-linecap="round"/>
@@ -52,7 +55,8 @@
   </g>
   {% endif %}
   <g class="av-anchor-pot" data-anchor="pot" transform="translate(60 119)">{{ _wear(preferences,'pot') }}</g>
-  <g transform="translate(60 108)">{{ _wear(preferences,'ornament') }}</g>{{ _pot_bow(m, 40, 113) }}{{ _pot_regalia(s,60,115) }}
+  <g transform="translate(60 108)">{{ _wear(preferences,'ornament') }}</g>{{ _pot_bow(m, 40, 113) }}{% if s < 7 %}{{ _pot_regalia(s,60,115) }}{% endif %}
+  {% if s == 7 %}{{ blossom.eyes() }}{% endif %}
   {{ costume_front("plant", s, costume, scaled=true) }}
 </g>
 {% endmacro %}

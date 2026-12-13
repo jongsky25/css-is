@@ -15,6 +15,7 @@ from tests.test_honey_farmdog import earn_weekly_breaks
 @pytest.mark.parametrize("kind,default,alternate", [
     ("fish", "marigold", "moonveil"), ("dolphin", "suncrest", "duskwake"),
     ("turtle", "ambervault", "jadestream"),
+    ("plant", "rose_posy", "meadow_arc"),
     ("bonsai", "ember_stair", "eastward_pine"),
     ("cactus", "apricot_spire", "carmine_cushion"),
 ])
