@@ -1461,6 +1461,7 @@
       var d = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key];
       if (!d) return;
       e.preventDefault();
+      wake(w);
       if (matureDog(w) && d[0]) travelFacing(w, Math.sign(d[0]));
       if (w._turtleMotion && d[0]) w._turtleMotion.cue(Math.sign(d[0]));
       pos.x += d[0]; pos.y += d[1];
