@@ -1,0 +1,30 @@
+{% from "_avatars_shared.html" import illustrated_pot, plant_finish %}
+{% from "_avatar_wardrobe.html" import wear %}
+
+{% macro mature(month, costume, preferences, static_preview) %}
+{% set rose = preferences and preferences.get('coat') == 'rose_spire' %}
+{% set form = 'rose_spire' if rose else 'blue_saucer' %}
+{% set path = '/static/avatars/succulent/' ~ form ~ '/' %}
+{% set x,y,w,h = (24,31,72,80) if rose else (10,51,100,60) %}
+{% set ex,ey,ew,eh = (40.263,67.96,43.17,19.52) if rose else (36.2,72.25,51.2,19.464) %}
+<g class="av-v2 av-body succulent-mature" data-form="{{ form }}" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(60 108)">{{ wear(preferences,'back') }}</g>
+  {{ illustrated_pot(true) }}
+  <path d="M42 110l5-2m28 3 4-3" stroke="#d5c4a7" stroke-width="3"/>
+  <g class="succulent-lean">
+    <image class="succulent-stalk" href="{{ path }}flowers.webp" x="{{ 68 if rose else 65 }}" y="{{ 13 if rose else 26 }}"
+           width="{{ 31 if rose else 35 }}" height="{{ 86 if rose else 76 }}" preserveAspectRatio="none"/>
+    <g class="succulent-crown">
+      <image class="succulent-portrait" href="{{ path }}crown.webp" x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}" preserveAspectRatio="none"/>
+      {% if not static_preview %}
+      <image class="succulent-plump" href="{{ path }}plump.webp" x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}" preserveAspectRatio="none"/>
+      <svg class="succulent-eyes" x="{{ ex }}" y="{{ ey }}" width="{{ ew }}" height="{{ eh }}" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <image class="succulent-lids" href="{{ path }}eyes.webp" width="500" height="200" preserveAspectRatio="none"/>
+      </svg>
+      {% endif %}
+    </g>
+  </g>
+  <image href="{{ path }}offset.webp" x="18" y="93" width="30" height="20"/>
+  {{ plant_finish('succulent',7,month,costume,preferences) }}
+</g>
+{% endmacro %}
