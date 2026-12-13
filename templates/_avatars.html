@@ -39,7 +39,7 @@
             --av-sway:7s; --av-breathe:6.4s; perspective:700px; }
   .av-play-btn { display:block; border:0; padding:0; width:100%; background:transparent;
                  color:inherit; cursor:pointer; border-radius:1rem; }
-  .av-care-btn, .av-sound-btn, .av-explore-btn, .succulent-walk-btn { min-width:44px; min-height:44px; }
+  .av-care-btn, .av-hide-btn, .av-sound-btn, .av-explore-btn, .succulent-walk-btn { min-width:44px; min-height:44px; }
   .avwrap svg { display:block; overflow:visible;
                 filter:drop-shadow(0 8px 6px rgba(20,30,50,.16)); }
   /* Illustrated companions supply drawn shadows: avoid repainting a filtered SVG. */
@@ -177,7 +177,7 @@
   @keyframes av-plod   { 0%,100%{ transform:rotate(-1.3deg);} 50%{ transform:rotate(1.3deg);} }
 
   /* ---- care: watering / feeding (button sets av-caring-* on the wrap) ---- */
-  .av-care-btn, .av-sound-btn, .av-explore-btn, .succulent-walk-btn { display:inline-block; font:inherit; font-size:.78rem; font-weight:800; cursor:pointer;
+  .av-care-btn, .av-hide-btn, .av-sound-btn, .av-explore-btn, .succulent-walk-btn { display:inline-block; font:inherit; font-size:.78rem; font-weight:800; cursor:pointer;
                  margin-top:.3rem; border:1px solid var(--line); border-radius:999px;
                  background:var(--surface); color:var(--ink-soft); padding:.24rem .8rem;
                  transition:transform .1s, border-color .15s; }
@@ -416,7 +416,7 @@
         <path class="av-foot-l" d="M51 130q1 8-6 8l-3-1"/>
         <path class="av-foot-r" d="M69 130q-1 8 6 8l3-1"/>
       </g>
-      {% endif %}{% if kind != "mushroom" or s < 7 %}{{ costume_back(kind, s, costume) }}{% endif %}{{ species_art(kind, s, accessory, costume, scope, preferences) }}</g>
+      {% endif %}{% if kind not in ("turtle","mushroom") or s < 7 %}{{ costume_back(kind, s, costume) }}{% endif %}{{ species_art(kind, s, accessory, costume, scope, preferences) }}</g>
     {% if avatar_family(kind) == "plant" %}
     <g class="av-drops" fill="#5fa8d8">
       <path d="M46 18 c3.2 5 3.2 8.4 0 9.6 c-3.2 -1.2 -3.2 -4.6 0 -9.6 Z"/>
@@ -435,7 +435,7 @@
       <path d="M95 22 h5 l-5 5 h5" stroke-width="1.8"/>
     </g>
   </g>{% else %}
-  {% if kind != "mushroom" or s < 7 %}{{ costume_back(kind, s, costume) }}{% endif %}{{ species_art(kind, s, accessory, costume, scope, preferences, static_preview=true) }}
+  {% if kind not in ("turtle","mushroom") or s < 7 %}{{ costume_back(kind, s, costume) }}{% endif %}{{ species_art(kind, s, accessory, costume, scope, preferences, static_preview=true) }}
   {% endif %}
 </svg>
 {% endmacro %}
@@ -467,7 +467,9 @@
   <button type="button" class="av-care-btn" data-care-action="{{ verb }}"
           aria-label="{{ 'Water' if verb == 'water' else 'Feed' }} {{ name or 'your companion' }}">
     {{ '💧 Water' if verb == 'water' else '🍽️ Feed' }}</button>
-  {% if kind == 'succulent' and stage == 7 %}
+  {% if kind == 'turtle' and stage|int == 7 %}
+  <button type="button" class="av-hide-btn">Hide and peek</button>
+  {% elif kind == 'succulent' and stage == 7 %}
   <button type="button" class="succulent-walk-btn" aria-label="Walk with {{ name or 'your succulent' }}">Walk</button>
   {% endif %}
   {% if avatar_is_swimmer(kind) %}

@@ -26,7 +26,7 @@ def test_painted_heads_stay_inside_every_turn_cell():
 
 def test_rabbit_thresholds():
     assert [st.avatar_stage_at("rabbit", p) for p in (399, 400, 699, 700, 701)] == [5, 6, 6, 7, 7]
-    assert st.avatar_stage_at("turtle", 700) == 6
+    assert st.avatar_stage_at("fern", 700) == 6
     ladder = st.avatar_growth_ladder("rabbit", {"stage": 6})
     assert ladder[-1] == dict(stage=7, points_at=700, name="Fully grown", current=False, reached=False)
 

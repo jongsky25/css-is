@@ -225,12 +225,96 @@
     });
     observer.observe(w, {attributes:true, attributeFilter:["class"]});
   }
+  // turtle_frames.py bakes 17 turn views, 16 planted steps, 16 reach frames,
+  // then the eight-second hide-and-peek. Head and collar follow the same cell.
+  function initPaintedTurtle(w) {
+    var root = w.querySelector(".turtle-mature");
+    var viewport = root && root.querySelector(".turtle-frames");
+    if (!viewport) return;
+    var rest = root.querySelector(".turtle-rest"), atlas = viewport.querySelector("image");
+    var head = root.querySelector('[data-anchor="head"]'), neck = root.querySelector('[data-anchor="neck"]');
+    var back = root.querySelector('[data-anchor="back"]');
+    var mounts, loading, timer, previous = -1;
+    var heading = 0, direction = 1, gaze = 0, cueUntil = 0, reach = 0, playStart = null;
+
+    function draw(frame, mirror) {
+      root.setAttribute("transform", mirror ? "translate(120 0) scale(-1 1)" : "translate(0 0)");
+      if (frame === previous) return;
+      previous = frame;
+      rest.style.display = frame ? "none" : "block";
+      viewport.style.display = frame ? "block" : "none";
+      viewport.setAttribute("viewBox", (frame % 12 * 120) + " " + (Math.floor(frame / 12) * 69) + " 120 69");
+      var p = mounts[frame];
+      head.setAttribute("transform", "translate(" + p[0] + " " + p[1] + ") scale(.6)");
+      neck.setAttribute("transform", "translate(" + p[2] + " " + p[3] + ") scale(.58)");
+      head.style.opacity = neck.style.opacity = back.style.opacity = p[4];
+    }
+    function reset() {
+      clearTimeout(timer); timer = null;
+      heading = reach = gaze = cueUntil = 0;
+      playStart = null;
+      if (mounts) draw(0, false);
+    }
+    function tick() {
+      timer = null;
+      if (!motionAllowed(w) || w.classList.contains("av-dragging")) { reset(); return; }
+      var now = performance.now();
+      if (playStart !== null) {
+        if (playStart === 0) playStart = now;
+        var elapsed = now - playStart;
+        if (elapsed >= 8000) { reset(); return; }
+        draw(49 + Math.floor(elapsed * .015), false);
+      } else {
+        var walking = w.classList.contains("av-do-plod");
+        var looking = gaze && (w._avPetting || now < cueUntil);
+        var target = looking ? gaze : walking ? direction : 0;
+        var delta = target * 16 - heading;
+        heading += Math.sign(delta) * Math.min(2, Math.abs(delta));
+        reach = Math.max(0, Math.min(15, reach + (w._avPetting && looking ? 2 : -2)));
+        var frame = Math.abs(heading);
+        if (frame === 16 && reach) frame = 33 + reach;
+        else if (frame === 16 && walking && !looking) frame = 17 + Math.floor(now / 86) % 16;
+        draw(frame, heading < 0);
+        if (!target && !heading && !reach) return;
+      }
+      timer = setTimeout(tick, 40);
+    }
+    function start() {
+      if (!motionAllowed(w) || timer) return;
+      if (mounts) { tick(); return; }
+      if (loading) return;
+      loading = true;
+      var painted = new Promise(function (resolve, reject) {
+        atlas.onload = resolve; atlas.onerror = reject; atlas.setAttribute("href", atlas.dataset.src);
+      });
+      Promise.all([painted, fetch("/static/avatars/turtle/" + root.dataset.form + ".json").then(function (r) {
+        if (!r.ok) throw new Error("Turtle pose coordinates unavailable");
+        return r.json();
+      })]).then(function (assets) {
+        mounts = assets[1]; tick();
+      }).catch(function () { loading = false; reset(); });
+    }
+    var hideButton = w.querySelector(".av-hide-btn");
+    if (hideButton) hideButton.addEventListener("click", function (event) {
+      event.stopPropagation();
+      wake(w);
+      if (motionAllowed(w)) { priorityAction(w, 8000); w._turtleMotion.play(); }
+    });
+    w._turtleMotion = {
+      face: function (side) { direction = side; start(); },
+      cue: function (side) { playStart = null; gaze = side; cueUntil = performance.now() + 850; start(); },
+      release: function () { gaze = 0; },
+      play: function () { if (motionAllowed(w)) { playStart = 0; gaze = reach = heading = 0; start(); } },
+      reset: reset
+    };
+  }
   function matureDog(w) {
     return w.dataset.kind === "dog" && w.dataset.stage === "7";
   }
   // The mature dog's rig turns its head, shoulders and paws independently.
   // Move its container without interpolating a whole-body mirror through zero.
   function travelFacing(w, direction) {
+    if (w._turtleMotion) { w._turtleMotion.face(direction); return ""; }
     if (w._catMotion) { w._catMotion.face(direction); return ""; }
     if (!matureDog(w)) return " scale(" + direction + ", 1)";
     var facing = direction < 0 ? "left" : "right";
@@ -301,6 +385,7 @@
   function reactionSide(w, event) {
     var selector = ".rabbit-portrait, .farmdog-face, .owl-face, .bird-face, .succulent-portrait, svg[data-avatar-kind=bat]";
     if (matureSwimmer(w)) selector = ".fish-mature, .dolphin-rest";
+    if (w._turtleMotion) selector = "svg[data-avatar-kind=turtle]";
     if (matureCat(w)) selector = "svg[data-avatar-kind=cat]";
     var art = w.querySelector(selector);
     if (!art || event.detail === 0 && event.type === "click") return;
@@ -309,6 +394,7 @@
     var matrix = matureDolphin(w) ? null : art.getScreenCTM();
     if (matrix && matrix.a < 0) onLeft = !onLeft;
     if (matureDolphin(w)) faceDolphin(w, onLeft ? -1 : 1);
+    if (w._turtleMotion) w._turtleMotion.cue(onLeft ? -1 : 1);
     if (w._catMotion) w._catMotion.cue(onLeft ? -1 : 1);
     w.dataset.reactionSide = onLeft ? "left" : "right";
   }
@@ -321,6 +407,7 @@
     w.style.removeProperty("--rabbit-look");
   }
   function stopMotion(w) {
+    if (w._turtleMotion) w._turtleMotion.reset();
     if (w._avReleaseSucculent) w._avReleaseSucculent();
     w.classList.remove("succulent-walking");
     if (w._catMotion) w._catMotion.reset();
@@ -613,6 +700,7 @@
 
   function startIdle(w) {
     var reps = BEHAVIORS[w.dataset.kind];
+    if (w._turtleMotion) reps = [["av-do-hide", 8000]];
     if (matureSucculent(w)) reps = [["av-do-plump", 2800], ["av-do-slowblink", 250]];
     if (matureCat(w)) reps = [["av-do-stretch", 4600]];
     if (matureBird(w)) {
@@ -629,6 +717,7 @@
         w._avBusy = Date.now() + pick[1] + 80; // head/part gestures own their transforms until recovery
         w._avPartBusyUntil = w._avBusy;
         replayClass(w, pick[0], ALL_DO);
+        if (w._turtleMotion) w._turtleMotion.play();
         if (w._catMotion) w._catMotion.play();
         clearTimeout(w._avDoT);
         w._avDoT = setTimeout(function () { w.classList.remove(pick[0]); }, pick[1] + 80);
@@ -930,7 +1019,7 @@
       for (var i = 0; i < wraps.length; i++) {
         var wr = wraps[i];
         if (!wr.hasAttribute("data-interactive") || !motionAllowed(wr) || wr._avAway || wr._avPetting) continue;
-        var stage = matureDog(wr) || matureCat(wr) ? null : wr.querySelector(".av-tiltstage");
+        var stage = matureDog(wr) || matureCat(wr) || wr._turtleMotion ? null : wr.querySelector(".av-tiltstage");
         var spec = WATCH[wr.dataset.kind];
         var partsBusy = wr._avPartBusyUntil && now < wr._avPartBusyUntil;
         var h = spec && !matureCat(wr) && !partsBusy ? wr.querySelector(".av-head") : null;
@@ -1100,8 +1189,9 @@
     var keyboardFlight = matureFlyer(w) && e.detail === 0;
     var keyboardSwim = matureSwimmer(w) && e.detail === 0;
     var keyboardPlod = matureMushroom(w) && e.detail === 0;
+    var keyboardTurtle = w._turtleMotion && e.detail === 0;
     var reactionDuration = matureCat(w) && e.detail === 0 ? 4600 : (matureBat(w) ? 1050 : 600);
-    priorityAction(w, keyboardPlod ? 6800 : keyboardFlight || keyboardSwim ? 2400 : reactionDuration + 200);
+    priorityAction(w, keyboardTurtle ? 8000 : keyboardPlod ? 6800 : keyboardFlight || keyboardSwim ? 2400 : reactionDuration + 200);
     if (matureRabbit(w)) {
       var now = Date.now();
       var playful = now - (w._rabbitLastTap || 0) <= 400;
@@ -1113,6 +1203,9 @@
         w.classList.add(playful ? "av-rabbit-binky" : "av-rabbit-listen");
         w._rabbitTimer = setTimeout(function () { clearRabbitReaction(w); }, playful ? 920 : 820);
       }
+    } else if (w._turtleMotion) {
+      if (keyboardTurtle) w._turtleMotion.play();
+      else reactionSide(w, e);
     } else if (matureSucculent(w)) {
       if (e.detail === 0) walkSucculent(w);
     } else if (w._catMotion) {
@@ -1162,6 +1255,7 @@
     var cls = action === "water" ? "av-caring-water" : "av-caring-feed";
     wake(w);                                           // being cared for stirs a sleeper
     play(action, w.dataset.kind);
+    if (w._turtleMotion) w._turtleMotion.reset();
     priorityAction(w, 3600);
     w.classList.remove("happy", "av-pounce");
     replayClass(w, cls, ["av-caring-water", "av-caring-feed"]);
@@ -1266,7 +1360,7 @@
     var start = null;
     w.addEventListener("pointerdown", function (e) {
       if (e.target.closest(".av-care-btn, .succulent-walk-btn") || e.target.closest(".av-sound-controls") ||
-          e.target.closest(".av-explore-btn") || w._avAway) return;
+          e.target.closest(".av-explore-btn, .av-hide-btn") || w._avAway) return;
       if (w._avGX) {
         // walk the art back under the hand: the drag clamp works on the wrap
         // box, so a leftover roam offset would make grab and pet disagree
@@ -1278,7 +1372,7 @@
       w.style.transition = "";
       start = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y };
       w.setPointerCapture(e.pointerId);
-      if (matureCat(w) || matureRabbit(w) || matureDog(w) || matureFlyer(w) || matureSwimmer(w)) reactionSide(w, e);
+      if (w._turtleMotion || matureCat(w) || matureRabbit(w) || matureDog(w) || matureFlyer(w) || matureSwimmer(w)) reactionSide(w, e);
       // held still long enough = petting, not a tap and not a drag
       clearTimeout(w._avPetT);
       w._avPetT = setTimeout(startPet, 450);
@@ -1303,6 +1397,7 @@
       clearInterval(w._avHeartI);
       if (!w._avPetting) return;
       w._avPetting = false;
+      if (w._turtleMotion) w._turtleMotion.release();
       if (w._catMotion) w._catMotion.release();
       w.classList.remove("av-petting");
       w._avPetted = true;                                  // the release is not a tap
@@ -1312,7 +1407,7 @@
       if (!start) return;
       // A held succulent follows the finger across its face. An immediate swipe still drags.
       if (w.classList.contains("succulent-held")) return;
-      if (w._avPetting && w._catMotion) { reactionSide(w, e); return; }
+      if (w._avPetting && (w._catMotion || w._turtleMotion)) { reactionSide(w, e); return; }
       // A held mushroom follows the finger across its cap. Moving before
       // the hold engages keeps the normal drag gesture.
       if (w.hasAttribute("data-mush-hold")) return;
@@ -1323,6 +1418,7 @@
         if (w._avResetMushroom) w._avResetMushroom();
         stopPet();                                         // movement means drag, not pet
         clearTimeout(w._avPetT);
+        if (w._turtleMotion) w._turtleMotion.reset();
         w._avDragMoved = true;
         w.classList.add("av-dragging");
       }
@@ -1426,7 +1522,9 @@
       var d = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key];
       if (!d) return;
       e.preventDefault();
+      wake(w);
       if (matureDog(w) && d[0]) travelFacing(w, Math.sign(d[0]));
+      if (w._turtleMotion && d[0]) w._turtleMotion.cue(Math.sign(d[0]));
       pos.x += d[0]; pos.y += d[1];
       clampToPlay(); apply(true); save();
     });
@@ -1473,6 +1571,7 @@
       refreshSleep(w);
       // Picker/growth/teaser copies are illustrations, not additional pets.
       if (!w.hasAttribute("data-interactive")) continue;
+      if (w.dataset.kind === "turtle" && w.dataset.stage === "7") initPaintedTurtle(w);
       if (matureCat(w)) initPaintedCat(w);
       if (matureMushroom(w)) initMushroom(w);
       initDrag(w);

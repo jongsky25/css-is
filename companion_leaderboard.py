@@ -85,6 +85,7 @@ def board(conn, viewer, period=DEFAULT_PERIOD, scope=DEFAULT_SCOPE, today=None):
     people = conn.execute(
         "SELECT a.id, a.avatar_kind, a.avatar_name, a.avatar_care_streak, ou.path, a.role, "
         "CASE WHEN a.avatar_kind='owl' THEN a.owl_coat WHEN a.avatar_kind='bird' THEN a.bird_coat "
+        "WHEN a.avatar_kind='turtle' THEN a.turtle_coat "
         "WHEN a.avatar_kind='cat' THEN a.cat_coat "
         "WHEN a.avatar_kind='mushroom' THEN a.mushroom_coat "
         "WHEN a.avatar_kind='fish' THEN a.fish_coat WHEN a.avatar_kind='dolphin' THEN a.dolphin_coat WHEN a.avatar_kind='succulent' THEN a.succulent_coat ELSE a.dog_coat END "

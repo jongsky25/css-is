@@ -2,7 +2,11 @@
 {% from "_avatar_wardrobe.html" import wear as _wear %}
 {# Original authored illustrated artwork; placement and motion groups stay separate. #}
 {% from "_avatars_shared.html" import costume_front, eye as _eye, shadow as _shadow, accessory as _accessory, regalia as _regalia %}
-{% macro art(s, m=0, costume="", scope="", preferences=none) %}
+{% macro art(s, m=0, costume="", scope="", preferences=none, static_preview=false) %}
+{% if s == 7 %}
+{% from "_avatar_species/turtle_mature.html" import mature %}
+{{ mature(m,costume,preferences,static_preview) }}
+{% else %}
 {% set sc = 0.64 + (s-1)*0.072 %}
 {% set top = [83,78,72,66,61,57][s-1] %}
 {{ _shadow(32) }}
@@ -28,4 +32,5 @@
  <g class="av-anchor-neck" data-anchor="neck" transform="translate(84 97) scale(.5)">{{ _wear(preferences,'neck') }}</g>{{ gala_neck(costume, 'translate(84 97) scale(.5)') }}
  <g class="av-food"><path d="M91 32q8-9 16-2-1 11-11 12Z" fill="url(#avg-leaf)"/><path d="M94 38l10-7" stroke="#537c53" stroke-width="1"/></g>
 </g>
+{% endif %}
 {% endmacro %}

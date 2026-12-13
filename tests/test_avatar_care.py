@@ -376,9 +376,9 @@ def test_profile_includes_care_streak(conn):
 def test_growth_ladder_marks_where_you_are(app_mod):
     ladder = st.avatar_growth_ladder("turtle", {"stage": 3})
 
-    assert [s["stage"] for s in ladder] == [1, 2, 3, 4, 5, 6]
-    assert [s["points_at"] for s in ladder] == st.WELLNESS_LEVELS
-    assert [s["reached"] for s in ladder] == [True, True, True, False, False, False]
+    assert [s["stage"] for s in ladder] == [1, 2, 3, 4, 5, 6, 7]
+    assert [s["points_at"] for s in ladder] == [*st.WELLNESS_LEVELS, 700]
+    assert [s["reached"] for s in ladder] == [True, True, True, False, False, False, False]
     assert [s["current"] for s in ladder].count(True) == 1
     assert next(s for s in ladder if s["current"])["stage"] == 3
     # names follow the SPECIES family, not a single hardcoded set
