@@ -31,6 +31,8 @@ def test_default_blossom_owner(baseline_server, app_mod):
         context.add_init_script("localStorage.setItem('css_tour_optout','1')")
         page = context.new_page()
         touch = context.new_cdp_session(page)
+        page.goto(origin + "/wellness")
+        expect(page.locator(".avwrap[data-interactive] .blossom-mature")).to_have_attribute("data-form", "meadow_arc")
         for form, name in (("rose_posy", "Rose Posy"), ("meadow_arc", "Meadow Arc")):
             page.goto(origin + "/me#companion-customizer")
             picker = page.get_by_label("Fully grown plant form")
@@ -38,6 +40,8 @@ def test_default_blossom_owner(baseline_server, app_mod):
             preview = page.locator("#companion-customizer-preview .blossom-mature")
             expect(preview).to_have_attribute("data-form", form)
             expect(preview.locator(".blossom-sway")).to_have_css("animation-name", "none")
+            if not page.get_by_label("Pet name").input_value():
+                page.get_by_label("Pet name").fill("Peony")
             page.get_by_role("button", name="Save companion").click()
             page.wait_for_url("**/?msg=*")
             expect(page.locator(".avwrap[data-interactive] .blossom-mature").first).to_have_attribute("data-form", form)
@@ -75,6 +79,7 @@ def test_default_blossom_owner(baseline_server, app_mod):
             expect(picker).to_have_value(form)
             expect(page.locator(".gl-strip .blossom-mature")).to_have_attribute("data-form", form)
             with closing(st.connect(app_mod.DB)) as conn:
+                assert st.get_user_profile(conn, uid)["avatar_name"] == "Peony"
                 assert companion_leaderboard.board(conn, {"id": uid})["me"]["stage_name"] == name
                 assert next(p for p in office_floor.floor(conn) if p["id"] == uid)["preferences"]["coat"] == form
             page.goto(origin + "/office", wait_until="domcontentloaded")
