@@ -1,3 +1,7 @@
+## Sunflower forms — December 13, 2026
+
+Golden Mantle and Copper Chorus unlock at 700 current wellness points. Each has painted front and three-quarter blooms, pot eyes and root feet. Owners choose a form in their profile and can turn it toward either side, hold, water it or play its walk in wellness. [Artwork and motion study](https://sunflower-field-studies-805.social-mesa-9100.chatgpt.site)
+
 ## Blossom forms — December 13, 2026
 
 Rose Posy and Meadow Arc unlock at 700 current wellness points, including on accounts using the default plant. Both use the approved flower and leaf paintings, pot eyes and root feet. Select a form in the profile. The wellness companion turns toward a touch, leans during a hold and nods when watered. [Approved artwork and motion](https://blossom-field-studies-802.social-mesa-9100.chatgpt.site)
