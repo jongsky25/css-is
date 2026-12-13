@@ -39,7 +39,7 @@ def test_migration_preferences_and_care_survive(app_mod):
     assert set(after['avatar_wardrobe']['items'])=={'small_cap','bandana'}
     assert after['avatar_name']=='Miso' and after['avatar_last_care_at']==before['avatar_last_care_at']
     st.set_user_avatar(conn,uid,'fern','Miso')
-    assert st.get_user_profile(conn,uid)['avatar_wardrobe']=={'mode':'personal','items':[]}
+    assert st.get_user_profile(conn,uid)['avatar_wardrobe']=={'mode':'personal','items':[],'coat':'tideglass_fan'}
     conn.execute("UPDATE admin_user SET avatar_equipment=? WHERE id=?",('["retired", {"x":1}]',uid));conn.commit()
     assert st.get_user_profile(conn,uid)['avatar_wardrobe']['items']==[]
     conn.close()

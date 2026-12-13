@@ -14,12 +14,13 @@ FISH_FORMS = {"marigold": "Marigold Fan", "moonveil": "Moonveil"}
 DOLPHIN_FORMS = {"suncrest": "Suncrest", "duskwake": "Duskwake"}
 CACTUS_FORMS = {"apricot_spire": "Apricot Spire", "carmine_cushion": "Carmine Cushion"}
 SUNFLOWER_FORMS = {"golden_mantle": "Golden Mantle", "copper_chorus": "Copper Chorus"}
+FERN_FORMS = {"tideglass_fan": "Tideglass Fan", "willowfall_fern": "Willowfall Fern"}
 BLOSSOM_FORMS = {"rose_posy": "Rose Posy", "meadow_arc": "Meadow Arc"}
 BONSAI_FORMS = {"ember_stair": "Ember Stair", "eastward_pine": "Eastward Pine"}
 TURTLE_FORMS = {"ambervault": "Ambervault", "jadestream": "Jadestream"}
 SUCCULENT_FORMS = {"blue_saucer": "Blue Saucer", "rose_spire": "Rose Spire"}
 MUSHROOM_FORMS = {"honeyfold": "Honeyfold", "lantern_bell": "Lantern Bell"}
-COATS = {"sunflower": SUNFLOWER_FORMS, "plant": BLOSSOM_FORMS, "cactus": CACTUS_FORMS, "bonsai": BONSAI_FORMS, "turtle": TURTLE_FORMS, "succulent": SUCCULENT_FORMS, "cat": CAT_FORMS, "mushroom": MUSHROOM_FORMS, "dolphin": DOLPHIN_FORMS, "fish": FISH_FORMS, "bird": BIRD_FORMS, "owl": OWL_FORMS, "rabbit": RABBIT_COATS, "bat": BAT_COATS, "dog": DOG_FORMS}
+COATS = {"sunflower": SUNFLOWER_FORMS, "fern": FERN_FORMS, "plant": BLOSSOM_FORMS, "cactus": CACTUS_FORMS, "bonsai": BONSAI_FORMS, "turtle": TURTLE_FORMS, "succulent": SUCCULENT_FORMS, "cat": CAT_FORMS, "mushroom": MUSHROOM_FORMS, "dolphin": DOLPHIN_FORMS, "fish": FISH_FORMS, "bird": BIRD_FORMS, "owl": OWL_FORMS, "rabbit": RABBIT_COATS, "bat": BAT_COATS, "dog": DOG_FORMS}
 MODES = {'seasonal': 'Follow seasonal appearance', 'personal': 'My accessories', 'none': 'No accessories'}
 # Each slot has one owner transform. Placement is inside the species' growth rig.
 CATALOG = {

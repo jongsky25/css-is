@@ -1,0 +1,27 @@
+.avwrap[data-kind="fern"][data-stage="7"] .av-play-btn { touch-action:pan-y; }
+@media (prefers-reduced-motion: no-preference) {
+  .avwrap[data-kind="fern"][data-stage="7"]:not(.av-do-plod) .avstage { animation:none; }
+  .fern-lean, .fern-wave { transform-origin:60px 107px; }
+  .fern-tip, .fern-tip-wave { transform-origin:var(--fern-pivot); }
+  .fern-lean, .fern-tip { transition:transform .55s cubic-bezier(.22,.8,.28,1.25); }
+  .fern-tip { transition-delay:65ms; }
+  .fern-pressed { --fern-angle:2.6deg; }
+  .fern-held { --fern-angle:4deg; }
+  .avwrap[data-reaction-side="left"] .fern-branch[data-side="left"] { --fern-direction:-1; }
+  .avwrap[data-reaction-side="right"] .fern-branch[data-side="right"] { --fern-direction:1; }
+  .fern-lean, .fern-tip { transform:rotate(calc(var(--fern-direction,0) * var(--fern-angle,0deg))); }
+  .fern-tap[data-reaction-side="left"] .fern-branch[data-side="left"],
+  .fern-tap[data-reaction-side="right"] .fern-branch[data-side="right"] { --fern-tap-animation:fern-ripple; }
+  .fern-tap .fern-wave { animation:var(--fern-tap-animation,none) 1s ease var(--fern-delay); }
+  .fern-tap .fern-tip-wave { animation:var(--fern-tap-animation,none) 1.25s ease calc(var(--fern-delay) + 110ms); }
+  .av-do-ripple .fern-wave { animation:fern-ripple 1.15s ease-in-out var(--fern-delay); }
+  .av-do-ripple .fern-tip-wave { animation:fern-ripple 1.3s ease-in-out calc(var(--fern-delay) + 110ms); }
+  .av-caring-water .fern-branch[data-water-tip] .fern-wave { animation:fern-dip 1s ease .69s; }
+  .av-caring-water .fern-branch[data-water-tip] .fern-tip-wave { animation:fern-dip 1.22s ease .77s; }
+  .av-caring-water .fern-eyes { transform-origin:60px 123px; animation:fern-blink .23s ease .7s; }
+  @keyframes fern-ripple { 35% { transform:rotate(2.7deg); } 70% { transform:rotate(-2deg); } }
+  @keyframes fern-dip { 27% { transform:rotate(6deg); } 58% { transform:rotate(-3deg); } 80% { transform:rotate(1deg); } }
+  @keyframes fern-blink { 50% { transform:scaleY(.2); } }
+  .avwrap.av-caring-water .fern-drop path { animation:fern-drop .8s ease-in; }
+  @keyframes fern-drop { 0% { opacity:0; transform:translateY(-30px); } 25% { opacity:1; } 90% { opacity:1; } 100% { opacity:0; transform:translateY(0); } }
+}
