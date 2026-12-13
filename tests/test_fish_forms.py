@@ -14,8 +14,9 @@ from tests.test_honey_farmdog import earn_weekly_breaks
 
 @pytest.mark.parametrize("kind,default,alternate", [
     ("fish", "marigold", "moonveil"), ("dolphin", "suncrest", "duskwake"),
+    ("turtle", "ambervault", "jadestream"),
 ])
-def test_swimmer_threshold_and_locked_form(viewer, app_mod, kind, default, alternate):
+def test_painted_threshold_and_locked_form(viewer, app_mod, kind, default, alternate):
     points = (399, 400, 699, 700, 701)
     assert [st.avatar_stage_at(kind, p) for p in points] == [5, 6, 6, 7, 7]
     assert st.avatar_stage_at(kind, 0, "admin") == 7

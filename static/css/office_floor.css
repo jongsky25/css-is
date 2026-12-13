@@ -1099,3 +1099,15 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   :is(.of-travelling,.of-walker) .cat-mature [data-anchor="back"] { transform:translate(var(--cat-neck-x),calc(var(--cat-neck-y) + 5px)); }
 }
 @keyframes of-cat-stride { to { transform:translateX(-1440px); } }
+
+.avwrap svg.turtle-floor-gait, .of-walker svg.turtle-floor-gait { display:none; transform:none; }
+@media (prefers-reduced-motion:no-preference) {
+  :is(.of-travelling,.of-walker) .turtle-mature .turtle-rest { display:none; }
+  .of-seat .avwrap.of-travelling svg.turtle-floor-gait, .of-walker svg.turtle-floor-gait { display:block; }
+  :is(.of-travelling,.of-walker) .turtle-stride { animation:of-turtle-stride var(--of-step,1s) steps(16,end) infinite; }
+  :is(.of-travelling,.of-walker) .turtle-mature { --turtle-head:translate(101px,73px); --turtle-neck:translate(94px,89px); }
+  :is(.of-travelling,.of-walker) .turtle-mature[data-form="jadestream"] { --turtle-head:translate(103px,79px); --turtle-neck:translate(96px,91px); }
+  :is(.of-travelling,.of-walker) .turtle-mature [data-anchor="head"] { transform:var(--turtle-head) scale(.6); }
+  :is(.of-travelling,.of-walker) .turtle-mature [data-anchor="neck"] { transform:var(--turtle-neck) scale(.58); }
+}
+@keyframes of-turtle-stride { to { transform:translateX(-1920px); } }

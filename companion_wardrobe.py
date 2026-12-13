@@ -12,8 +12,9 @@ OWL_FORMS = {"honeyruff": "Honeyruff", "pearlwing": "Pearlwing"}
 BIRD_FORMS = {"cloverfan": "Cloverfan", "tideplume": "Tideplume"}
 FISH_FORMS = {"marigold": "Marigold Fan", "moonveil": "Moonveil"}
 DOLPHIN_FORMS = {"suncrest": "Suncrest", "duskwake": "Duskwake"}
+TURTLE_FORMS = {"ambervault": "Ambervault", "jadestream": "Jadestream"}
 MUSHROOM_FORMS = {"honeyfold": "Honeyfold", "lantern_bell": "Lantern Bell"}
-COATS = {"cat": CAT_FORMS, "mushroom": MUSHROOM_FORMS, "dolphin": DOLPHIN_FORMS, "fish": FISH_FORMS, "bird": BIRD_FORMS, "owl": OWL_FORMS, "rabbit": RABBIT_COATS, "bat": BAT_COATS, "dog": DOG_FORMS}
+COATS = {"turtle": TURTLE_FORMS, "cat": CAT_FORMS, "mushroom": MUSHROOM_FORMS, "dolphin": DOLPHIN_FORMS, "fish": FISH_FORMS, "bird": BIRD_FORMS, "owl": OWL_FORMS, "rabbit": RABBIT_COATS, "bat": BAT_COATS, "dog": DOG_FORMS}
 MODES = {'seasonal': 'Follow seasonal appearance', 'personal': 'My accessories', 'none': 'No accessories'}
 # Each slot has one owner transform. Placement is inside the species' growth rig.
 CATALOG = {
