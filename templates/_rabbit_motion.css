@@ -17,6 +17,8 @@
   scale:var(--rabbit-mature-scale);
   transform-origin:50% 86%;
 }
+.rabbit-back { display:none; }
+.map-mode .of-mate:is([data-pose="type"],[data-pose="meeting-near"],[data-pose="watch"],[data-chat-facing="away"]) .rabbit-back { display:inline; }
 .rabbit-lids { opacity:0; }
 .av-asleep .rabbit-lids, .av-petting .rabbit-lids { opacity:1; }
 .rabbit-head { transform-box:view-box; transform-origin:56px 84px; }
@@ -66,20 +68,22 @@
   display:block; overflow:hidden; filter:none; transform:none; width:68.34px; height:46.27px;
 }
 .rabbit-views {
-  --rabbit-frame:calc(8 * var(--rabbit-yaw,0));
+  --rabbit-frame:calc(12 * var(--rabbit-yaw,0));
   transform:translateX(calc(-192px * var(--rabbit-frame)));
 }
+.rabbit-mature { --rabbit-profile: max(var(--rabbit-yaw), calc(-1 * var(--rabbit-yaw))); }
 .rabbit-ear-root-l {
   transform-origin:46px 48px;
-  transform:translateX(calc(1.05px * var(--rabbit-yaw))) rotate(calc(-4deg * var(--rabbit-yaw))) scaleX(calc(1 + .08 * var(--rabbit-yaw)));
+  transform:translateX(calc(6px * var(--rabbit-profile) - 2px * var(--rabbit-yaw))) rotate(calc(-7deg * var(--rabbit-yaw))) scaleX(calc(1 - .21 * var(--rabbit-profile)));
 }
 .rabbit-ear-root-r {
   transform-origin:65px 48px;
-  transform:translateX(calc(1.05px * var(--rabbit-yaw))) rotate(calc(-3deg * var(--rabbit-yaw))) scaleX(calc(1 - .12 * var(--rabbit-yaw)));
+  transform:translateX(calc(-6px * var(--rabbit-profile) - 2px * var(--rabbit-yaw))) rotate(calc(-9deg * var(--rabbit-yaw))) scaleX(calc(1 - .27 * var(--rabbit-profile)));
 }
-.rabbit-headwear { transform:translateX(calc(1.05px * var(--rabbit-yaw))); }
-.rabbit-hind-feet { translate:calc(.9px * var(--rabbit-yaw)) 0; }
-.rabbit-torso, .rabbit-neckwear { translate:calc(1.8px * var(--rabbit-yaw)) 0; }
+.rabbit-headwear {
+  transform-origin:56px 46px;
+  transform:translateX(calc(1.8px * var(--rabbit-yaw))) scaleX(calc(1 - .16 * var(--rabbit-profile)));
+}
 .of-mate.left .of-seat .avwrap[data-kind="rabbit"] { scale:1; }
 .of-walker svg[data-avatar-kind="rabbit"] { transform:none; }
 @media (prefers-reduced-motion: no-preference) {
@@ -95,14 +99,19 @@
   .av-do-bound[data-rabbit-facing="left"], .of-mate.left { --rabbit-facing:-1; }
   .av-do-bound[data-rabbit-facing="right"], .of-mate:not(.left) .av-do-bound { --rabbit-facing:1; }
   .of-walker { --rabbit-facing:var(--facing,0); }
-  .rabbit-mature { transition:--rabbit-yaw .36s cubic-bezier(.3,0,.2,1); }
-  [data-rabbit-look="left"] .rabbit-mature { --rabbit-yaw:-.625; }
-  [data-rabbit-look="right"] .rabbit-mature { --rabbit-yaw:.625; }
+  .rabbit-mature {
+    --rabbit-yaw:var(--rabbit-look,var(--rabbit-listening,0));
+    transition:--rabbit-yaw .36s cubic-bezier(.3,0,.2,1);
+  }
+  .av-do-ear { --rabbit-listening:-.42; }
+  .av-do-ear2 { --rabbit-listening:.42; }
   :is(.av-do-bound,.av-chasing)[data-rabbit-facing="left"] .rabbit-mature,
   .of-mate.left .rabbit-mature { --rabbit-yaw:-1; }
   :is(.av-do-bound,.av-chasing)[data-rabbit-facing="right"] .rabbit-mature,
   .of-mate:not(.left) .av-do-bound .rabbit-mature,
   .of-mate:not(.left)[data-chat-facing="across"] .rabbit-mature { --rabbit-yaw:1; }
   .of-walker .rabbit-mature { --rabbit-yaw:var(--facing,0); }
-  :is(.av-rabbit-listen,.av-petting) .rabbit-mature { --rabbit-yaw:var(--rabbit-turn,1); }
+  .av-rabbit-listen .rabbit-mature { --rabbit-yaw:calc(.67 * var(--rabbit-turn,1)); }
+  .av-petting .rabbit-mature { --rabbit-yaw:var(--rabbit-turn,1); }
+  .avwrap.av-asleep .rabbit-mature { --rabbit-yaw:0; }
 }

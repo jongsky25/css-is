@@ -1084,3 +1084,18 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   scale:1;
   --dog-facing:-1;
 }
+
+/* Floor sprites share the small twelve-contact strip, paced by the trip.
+   The map already owns the outer heading. Keep the crop facing forward. */
+.of-seat .avwrap svg.cat-floor-gait, .of-walker svg.cat-floor-gait { display:none; transform:none; }
+@media (prefers-reduced-motion:no-preference) {
+  :is(.of-travelling,.of-walker) .cat-mature { --cat-head-x:97px; --cat-neck-x:100px; --cat-neck-y:74px; }
+  :is(.of-travelling,.of-walker) .cat-mature[data-form="sable"] { --cat-head-x:100px; --cat-neck-x:103px; --cat-neck-y:73px; }
+  :is(.of-travelling,.of-walker) .cat-mature .cat-rest { display:none; }
+  .of-seat .avwrap.of-travelling svg.cat-floor-gait, .of-walker svg.cat-floor-gait { display:block; }
+  :is(.of-travelling,.of-walker) .cat-stride { animation:of-cat-stride var(--of-step,.72s) steps(12,end) infinite; }
+  :is(.of-travelling,.of-walker) .cat-mature [data-anchor="head"] { transform:translate(var(--cat-head-x),50px); }
+  :is(.of-travelling,.of-walker) .cat-mature [data-anchor="neck"] { transform:translate(var(--cat-neck-x),var(--cat-neck-y)); }
+  :is(.of-travelling,.of-walker) .cat-mature [data-anchor="back"] { transform:translate(var(--cat-neck-x),calc(var(--cat-neck-y) + 5px)); }
+}
+@keyframes of-cat-stride { to { transform:translateX(-1440px); } }

@@ -1,15 +1,32 @@
 """The seventh rabbit stage is derived from points and uses the owner's coat."""
 import re
 from datetime import date, timedelta
+from pathlib import Path
+
+from PIL import Image
 
 import storage as st
 from playwright.sync_api import expect, sync_playwright
 from tests.avatar_integration_support import baseline_server
 
 
+def test_painted_heads_stay_inside_every_turn_cell():
+    art = Path(__file__).resolve().parents[1] / "static/avatars/rabbit"
+    for coat in ("cream", "chestnut"):
+        with Image.open(art / f"{coat}-turn-head.webp") as atlas:
+            assert atlas.size == (25 * 192, 130)
+            for index in range(25):
+                cell = atlas.crop((index * 192, 0, (index + 1) * 192, 130))
+                # Stray paint from an adjacent pose shows up as a sharp vertical line.
+                visible = cell.getchannel("A").point(lambda alpha: 255 if alpha > 32 else 0)
+                left, top, right, bottom = visible.getbbox()
+                assert 0 < left < right < cell.width
+                assert 0 < top < bottom < cell.height
+
+
 def test_rabbit_thresholds():
     assert [st.avatar_stage_at("rabbit", p) for p in (399, 400, 699, 700, 701)] == [5, 6, 6, 7, 7]
-    assert st.avatar_stage_at("cat", 700) == 6
+    assert st.avatar_stage_at("turtle", 700) == 6
     ladder = st.avatar_growth_ladder("rabbit", {"stage": 6})
     assert ladder[-1] == dict(stage=7, points_at=700, name="Fully grown", current=False, reached=False)
 
@@ -38,6 +55,7 @@ def test_rabbit_owner_and_interactions(baseline_server, app_mod):
         flourishing = ladder.locator('svg[data-avatar-stage="6"]').bounding_box()
         fully_grown = ladder.locator('svg[data-avatar-stage="7"]').bounding_box()
         assert fully_grown["height"] >= flourishing["height"] * 1.35
+        assert ladder.locator('image[href*="-turn-"]').count() == 0
         page.locator("#rabbit-coat").select_option("chestnut")
         expect(page.locator("#companion-customizer-preview [data-coat=chestnut]")).to_have_count(1)
         page.locator("#companion-customizer button[type=submit]").click()
@@ -47,7 +65,18 @@ def test_rabbit_owner_and_interactions(baseline_server, app_mod):
         expect(rabbit.locator("[data-coat=chestnut]")).to_have_count(1)
         # The play button handles keyboard, touch-generated clicks and mouse clicks.
         button = rabbit.locator(".av-play-btn")
+        stage = rabbit.locator(".av-tiltstage")
+        stage.scroll_into_view_if_needed()
+        box = rabbit.bounding_box()
+        frames = rabbit.locator(".rabbit-views")
+        for x, expected in ((.275, "-6"), (.725, "6"), (.96, "12")):
+            page.mouse.move(box["x"] + x * box["width"], box["y"] + .5 * box["height"])
+            expect(frames).to_have_css("--rabbit-frame", expected)
+        expect(frames).to_have_css("--rabbit-frame", "0", timeout=3500)
         button.focus()
+        button.press("Enter")
+        expect(frames).to_have_css("--rabbit-frame", "8")
+        expect(rabbit).not_to_have_class(re.compile("av-rabbit-listen"))
         button.press("Enter")
         expect(rabbit).to_have_class(re.compile("av-rabbit-listen"))
         button.press("Enter")
@@ -56,6 +85,7 @@ def test_rabbit_owner_and_interactions(baseline_server, app_mod):
         page.mouse.move(box["x"] + box["width"] * .35, box["y"] + box["height"] * .55)
         page.mouse.down()
         expect(rabbit).to_have_class(re.compile("av-petting"))
+        expect(frames).to_have_css("--rabbit-frame", "-12")
         page.mouse.up()
         expect(rabbit).not_to_have_class(re.compile("av-petting"))
         page.emulate_media(reduced_motion="reduce")
@@ -70,7 +100,7 @@ def test_super_admin_can_preview_mature_species_without_points(baseline_server, 
     try:
         st.set_user_avatar(conn, uid, "cat", "Clover")
         stats = st.wellness_stats(conn, uid)
-        assert (stats["points"], stats["level"], stats["stage"]) == (0, 1, 6)
+        assert (stats["points"], stats["level"], stats["stage"]) == (0, 1, 7)
         assert st.avatar_stage_at("rabbit", 0, "system_admin") == 1
     finally:
         conn.close()
@@ -83,7 +113,7 @@ def test_super_admin_can_preview_mature_species_without_points(baseline_server, 
         page = context.new_page()
         page.goto(origin + "/me#companion")
         preview = page.locator("#companion-customizer-preview")
-        expect(preview.locator('[data-avatar-kind="cat"][data-avatar-stage="6"]')).to_have_count(1)
+        expect(preview.locator('[data-avatar-kind="cat"][data-avatar-stage="7"]')).to_have_count(1)
         page.locator('label.avcard').filter(has=page.locator('input[value="bat"]')).click()
         expect(preview.locator('[data-avatar-kind="bat"][data-avatar-stage="7"]')).to_have_count(1)
         page.locator('label.avcard').filter(has=page.locator('input[value="rabbit"]')).click()
@@ -117,8 +147,8 @@ def test_chasing_rabbit_turns_through_front_without_collapsing(baseline_server, 
         play = page.locator(".av-play").first.bounding_box()
         box = rabbit.bounding_box()
         y = box["y"] + box["height"] * .5
-        for side, x, frame in [("left", play["x"] + 2, "-8"),
-                               ("right", play["x"] + play["width"] - 2, "8")]:
+        for side, x, frame in [("left", play["x"] + 2, "-12"),
+                               ("right", play["x"] + play["width"] - 2, "12")]:
             page.mouse.move(x, y)
             expect(rabbit).to_have_attribute("data-rabbit-facing", side)
             expect(rabbit.locator(".rabbit-views")).to_have_css("--rabbit-frame", frame)

@@ -1,0 +1,36 @@
+{% from "_avatar_wardrobe.html" import wear %}
+{% from "_avatars_shared.html" import shadow, accessory, costume_front %}
+{% from "_midnight_gala.html" import neck %}
+{% macro mature(month, costume, preferences, static_preview=false) %}
+{% set sable = preferences and preferences.get('coat') == 'sable' %}
+{% set form = 'sable' if sable else 'ochre' %}
+{% set crown = 31 if sable else 44.2 %}
+{% set collar = 58.5 if sable else 68.8 %}
+{{ shadow(30) }}
+<g class="cat-mature" data-form="{{ form }}">
+  <g data-anchor="back" transform="translate(60 {{ collar + 5 }})">{{ wear(preferences,'back') }}</g>
+  <image class="cat-rest" href="/static/avatars/cat/{{ form }}.webp" width="120" height="140"/>
+  {% if not static_preview %}
+  {% if preferences and (preferences.get('floor_walker') or preferences.get('office_skin')) %}
+  <svg class="cat-floor-gait" width="120" height="140" viewBox="0 0 120 140" style="overflow:hidden;filter:none;width:120px;height:140px">
+    <image class="cat-stride" width="1440" height="140" href="/static/avatars/cat/{{ form }}-stride.webp"/>
+  </svg>
+  {% else %}
+  <svg class="cat-frames" width="120" height="140" viewBox="0 0 120 140"
+       style="display:none;overflow:hidden;filter:none;width:120px;height:140px">
+    <image width="960" height="1680" data-src="/static/avatars/cat/{{ form }}-motion.webp"/>
+  </svg>
+  {% endif %}
+  {% endif %}
+  <g data-anchor="neck" transform="translate(60 {{ collar }})">
+    <g transform="scale(.8) translate(-60 -98)">{{ costume_front('cat',6,costume,scaled=true) }}</g>
+    {{ wear(preferences,'neck') }}{{ neck(costume,'scale(.8)') }}
+  </g>
+  <g class="av-head" data-anchor="head" transform="translate(60 {{ crown }})">
+    {{ wear(preferences,'head') }}{{ accessory(month,0,0,0.82,costume) }}
+  </g>
+  {% if not static_preview %}
+  <g class="av-food"><ellipse cx="94" cy="34" rx="7" ry="4" fill="url(#avg-fish)"/><path d="M100 34l6-4-1 4 1 4Z" fill="#e5731f"/><circle cx="91" cy="33" r=".9" fill="#221a14"/></g>
+  {% endif %}
+</g>
+{% endmacro %}

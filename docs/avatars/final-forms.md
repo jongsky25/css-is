@@ -2,6 +2,8 @@
 
 The rabbit keeps its original six stages at 0, 30, 75, 150, 250 and 400 points. At 700 current wellness points it displays stage seven. Wellness level still caps at six. The artwork follows the same derived points as the existing stages. The profile coat preference works independently of equipment and seasonal outfits.
 
+Both mature rabbit coats use 25 views with the paws and neck planted. The registered paint sheets in `scripts/avatar_release/rabbit_paint/` hold the two coats in rows. The head columns are the front, three-quarter, and right profile. The closed-eye sheet supplies the lids, and the body sheet supplies the seated form and two ears. Rebuild with `python3 scripts/avatar_release/rabbit_turn_views.py` using Python 3.11+, Pillow, NumPy and SciPy. If facial features move in a source painting, update the corresponding landmarks in that script. Inspect the three-quarter views as well as the endpoints. The far eye should disappear behind the muzzle, the ear roots should stay under the head, and closed lids should cover only the visible eyes. Static previews use the small resting portrait. [View the before-and-after coat paintings](rabbit-painted-coats.webp). [Compare the previous turn with both illustrated coats](rabbit-profile-comparison.webp).
+
 ## Repeating the process for the bat
 
 1. Start from current main and inspect the bat at its actual HUD and hero sizes. Agree on a resting silhouette, two or three key flight poses and a tap/hold study before cutting assets.

@@ -143,6 +143,7 @@
   .av-do-bloom .av-bloom     { animation:av-bloomturn 3s ease-in-out; }
   @keyframes av-bloomturn { 0%,100%{ transform:rotate(0);} 35%{ transform:rotate(9deg);} 75%{ transform:rotate(-6deg);} }
 
+  .avwrap[data-kind="cat"][data-stage="7"] .avstage { animation:none; }
   /* ---- ground-roam gaits: avatars.js toggles these while a walker travels
           a leg (dog trots/zooms, rabbit+bird bound, turtle plods) ----------- */
   .av-do-trot .avstage, .av-do-zoom .avstage { animation:av-trot .5s ease-in-out infinite; }
@@ -372,7 +373,8 @@
   </defs>
 </svg>
 <script src="/static/js/avatar-audio.js?v={{ APP_VERSION|default("0") }}" defer></script>
-<script src="/static/js/avatars.js?v=succulent-forms-1" defer></script>
+<link rel="stylesheet" href="/static/css/mushroom-forms.css?v=1">
+<script src="/static/js/avatars.js?v=succulent-forms-2" defer></script>
 {% endmacro %}
 
 
@@ -409,12 +411,12 @@
   {% if not static_preview %}<g class="avmove">
     {% if kind in ["rabbit","bird","bat","owl"] %}<ellipse class="av-ground-shadow" cx="60" cy="121" rx="26" ry="5" fill="#00000012"/>{% endif %}
     <g class="avstage">
-      {% if avatar_family(kind) == "plant" %}
+      {% if avatar_family(kind) == "plant" and not (kind == "mushroom" and s == 7) %}
       <g class="av-root-feet" fill="none" stroke="#735a3c" stroke-width="4" stroke-linecap="round">
         <path class="av-foot-l" d="M51 130q1 8-6 8l-3-1"/>
         <path class="av-foot-r" d="M69 130q-1 8 6 8l3-1"/>
       </g>
-      {% endif %}{{ costume_back(kind, s, costume) }}{{ species_art(kind, s, accessory, costume, scope, preferences) }}</g>
+      {% endif %}{% if kind != "mushroom" or s < 7 %}{{ costume_back(kind, s, costume) }}{% endif %}{{ species_art(kind, s, accessory, costume, scope, preferences) }}</g>
     {% if avatar_family(kind) == "plant" %}
     <g class="av-drops" fill="#5fa8d8">
       <path d="M46 18 c3.2 5 3.2 8.4 0 9.6 c-3.2 -1.2 -3.2 -4.6 0 -9.6 Z"/>
@@ -433,7 +435,7 @@
       <path d="M95 22 h5 l-5 5 h5" stroke-width="1.8"/>
     </g>
   </g>{% else %}
-  {{ costume_back(kind, s, costume) }}{{ species_art(kind, s, accessory, costume, scope, preferences, static_preview=true) }}
+  {% if kind != "mushroom" or s < 7 %}{{ costume_back(kind, s, costume) }}{% endif %}{{ species_art(kind, s, accessory, costume, scope, preferences, static_preview=true) }}
   {% endif %}
 </svg>
 {% endmacro %}
