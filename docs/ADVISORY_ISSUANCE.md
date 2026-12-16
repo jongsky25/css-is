@@ -5,7 +5,9 @@ and [review](ADVISORY_REVIEW.md). Release status is recorded in [setup status](S
 
 ## Issuance and authority
 
-The initiator can issue after exact-version Director approval. An initiator can also
+The initiator and the members of the preparing section (the advisory's editors) can
+issue after exact-version Director approval; every signed-in account can read the
+approved advisory (owner decision, Dec 16, 2026). An initiator can also
 give explicit advisory release access to a staff account with an existing scoped
 Documents Records officer grant. Both grant and advisory access must remain current;
 application administrator status alone grants no release authority. Grant removal is
