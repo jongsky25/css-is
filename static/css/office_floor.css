@@ -600,6 +600,10 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-action-panel section form:not([hidden]),.of-action-panel label:not([hidden]) {display:grid; gap:.35rem}
 .of-action-panel section form {margin-top:.8rem; gap:.75rem!important}
 .of-action-panel input,.of-action-panel select,.of-action-panel button {padding:.48rem; font:inherit; min-width:0}
+/* The panel is always the cream card, so its fields are light too: in dark mode they took the browser's dark grey
+   while keeping the panel's dark green text, and could not be read (spot feedback #240). */
+.of-action-panel {color-scheme:light}
+.of-action-panel input,.of-action-panel select {background:#fff; color:#173e32; border:1px solid #93a38e; border-radius:.45rem}
 .of-action-panel summary {cursor:pointer; font-weight:bold}
 .of-action-panel:not([data-active="wellness"]) #of-pending {display:none}
 #of-week {display:grid; grid-template-columns:repeat(7,1fr); gap:.15rem; margin:.5rem 0}
