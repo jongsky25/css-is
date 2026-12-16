@@ -100,5 +100,13 @@ by `scripts/tour_videos/build.py`, kept in the "Office Connect tutorials" folder
 Drive (`tours.VIDEOS`) and played inside Office Connect on the Tutorial videos page (`/help/videos`,
 embedded Drive players; the page's "?" menu and the Guide link there), as the owner asked. How to re-make
 one: `scripts/tour_videos/README.md`. The players work for staff only once the Drive files can be viewed by
-them (sharing is the owner's decision).
+them: on the owner's instruction (December 16, 2026) the Drive folder and its six videos are shared as
+"anyone with the link can view".
+
+## Help Center (plan order item 8)
+
+`/help` is the Help Center: quick links (welcome tour, what's new, tutorial videos, ask a question, print the
+guides, and "Still stuck?", which opens Send feedback), then the guides grouped like the menu
+(`app.help_groups_for`, cap-filtered), each with its tour, video and print links. `/help/print/<key>` prints one
+guide on one page with the page's address and video; `/help/print` prints every guide the person can open.
 

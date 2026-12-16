@@ -43,7 +43,7 @@ def test_tour_absent_on_login(client):
 def test_help_manual_renders(admin):
     r = admin.get("/help")
     assert r.status_code == 200
-    assert "Guide" in r.text
+    assert "Help Center" in r.text
     # the Home tour section + its replay-in-context link (the hub moved to /css
     # in the onboarding fork — the tour markup lives there now)
     assert ">CSS hub<" in r.text and ">Home page<" in r.text
@@ -99,3 +99,26 @@ def test_the_videos_play_on_a_page_inside_office_connect(viewer):
             assert f'id="{key}-{lang}"' in page.text
             assert url.replace("/view", "/preview") in page.text           # the Drive player, embedded
     assert "Office calendar" in page.text and 'href="/calendar?tour=1"' in page.text
+
+
+def test_the_help_center_groups_guides_like_the_menu(viewer, admin):
+    page = viewer.get("/help").text
+    assert "Help Center" in page and 'href="/help/videos"' in page and 'href="/?welcome=1"' in page
+    groups = [g for g in ("Getting started", "Wellness", "AWA", "Office", "Travel", "Calendar")
+              if f'class="help-group-h">{g}<' in page]
+    assert groups[0] == "Getting started" and len(groups) >= 4
+    assert page.index("<h3>Home page</h3>") < page.index("<h3>My wellness break</h3>") < page.index("<h3>Office calendar</h3>")
+    assert 'class="help-group-h">Administrator<' not in page               # only what this person can open
+    assert 'class="help-group-h">Administrator<' in admin.get("/help").text
+
+
+def test_each_guide_prints_on_one_page(viewer):
+    one = viewer.get("/help/print/rooms")
+    assert one.status_code == 200 and "How to use Conference room" in one.text
+    assert one.text.count('class="guide"') == 1 and "/rooms" in one.text
+    assert all(s["title"] in one.text for s in tours.tour_for("rooms"))
+    video = viewer.get("/help/print/calendar").text
+    assert "/help/videos#calendar-fil" in video
+    every = viewer.get("/help/print").text
+    assert every.count('class="guide"') == every.count("How to use ") > 10
+    assert viewer.get("/help/print/users").status_code == 404           # an admin page: not this person's
