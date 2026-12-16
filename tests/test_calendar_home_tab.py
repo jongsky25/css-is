@@ -74,7 +74,9 @@ def test_the_calendar_tab_does_not_build_the_team_panels_or_the_to_do_list(viewe
 def test_links_on_the_tab_stay_on_the_home_page(viewer, conn):
     mk(conn, "Linked", 1)
     html = viewer.get("/?view=calendar&layout=month&month=2026-10&kind=meeting").text
-    nav = [h for h in hrefs(html) if (h.startswith("/?") and h != "/?view=me") or h.startswith("/calendar?")]
+    # The header's "?" menu replays Home's tours; it is not part of the tab.
+    header_tours = {"/?view=me", "/?welcome=1", "/?whatsnew=1"}
+    nav = [h for h in hrefs(html) if (h.startswith("/?") and h not in header_tours) or h.startswith("/calendar?")]
     assert nav and all(h.startswith("/?view=calendar") for h in nav), [h for h in nav if not h.startswith("/?view=calendar")]
     assert 'action="/"' in html and 'name="view" value="calendar"' in html
     assert 'name="layout" value="month"' in html and 'name="month" value="2026-10"' in html
