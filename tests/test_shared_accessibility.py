@@ -257,7 +257,8 @@ def test_tour_hidden_back_is_excluded_and_escape_restores(shell_page):
     expect(page.locator('.tour-card')).to_have_count(0)
     expect(page.locator('main')).to_be_focused()
     assert not page.locator('main').evaluate('(el) => el.inert')
-    assert not state['posts']
+    # Home opens with the welcome tour for this new account; dismissing it records only that.
+    assert state['posts'] == ['/tour/welcome/seen']
 
 
 def test_snapshot_daily_dismissal_and_focus(snapshot_page):

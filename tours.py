@@ -621,6 +621,42 @@ TOURS = {
 }
 
 
+# The welcome tour: shown once per account on Home, the first time it opens after
+# sign-in (storage.welcome_tour_due), and again from "?" → Welcome tour. Like the
+# menu, each step may name a `cap` (app._cap_ok), so each role sees its own extra
+# steps. A target may list several selectors: tour.js takes the first one visible,
+# so a menu step points at the menu bar on a computer and the ☰ button on a phone.
+WELCOME = [
+    {"target": ".topnav .brand", "title": "Welcome to Office Connect",
+     "body": "Your office in one place: wellness breaks, work arrangement, rooms, travel, supplies, "
+             "documents and the calendar. This short tour shows where things are."},
+    {"target": "[data-tour='search']", "title": "Search or ask",
+     "body": "Type what you need, such as “request supplies” or “who is in today”. For a how-to question, "
+             "choose the Help result: it shows the step and can take you there."},
+    {"target": ".topnav .navgroups, .topnav .nav-toggle", "title": "The menu",
+     "body": "Wellness, AWA, Office, Travel and Calendar hold the everyday pages. You only see what your "
+             "role can use. On a phone, tap ☰ to open it."},
+    {"target": "[data-tour='oc-todo']", "title": "What needs you",
+     "body": "Breaks to check in, arrangements to file and requests to decide show here. Tap a line to "
+             "do it. When the list is empty, you are up to date."},
+    {"cap": "approver", "target": "[data-tour='nav-wellness'], .topnav .nav-toggle", "title": "Your approvals",
+     "body": "Open Approvals, in the Wellness or AWA menu, to decide wellness breaks, work arrangements "
+             "and room requests in one place. The person is told of your decision."},
+    {"cap": "chief", "target": "[data-tour='nav-awa'], .topnav .nav-toggle", "title": "For chiefs",
+     "body": "Team monitoring and late breaks are under Wellness; the team schedule and ANNEX C are "
+             "under AWA. They cover the people you approve for."},
+    {"cap": "room_admin", "target": "[data-tour='nav-travel'], .topnav .nav-toggle",
+     "title": "For the Administrative Section",
+     "body": "The Office menu has room requests, meal orders and closures. The Travel menu has the "
+             "papers to review, flags to verify, claims to receive and the pre-audit."},
+    {"cap": "operate", "target": "[data-tour='nav-administrator'], .topnav .nav-toggle", "title": "Administrator",
+     "body": "Settings, accounts, backups, holidays and usage insights are in the Administrator menu."},
+    {"target": "[data-tour='help'], .topnav .nav-toggle", "title": "Help on every page",
+     "body": "Tap ? (on a phone, in the ☰ menu) for a tour of the page you are on, or open the Guide "
+             "for all of them. Welcome tour, in the same place, shows this tour again."},
+]
+
+
 def tour_for(key):
     """The ordered steps for a page key, or [] when the page has no tour."""
     return TOURS.get(key or "", [])

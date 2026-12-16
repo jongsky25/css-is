@@ -6489,6 +6489,40 @@ def _companion_promo_due(user):
 
 
 templates.env.globals["companion_promo_due"] = _companion_promo_due
+
+
+def _welcome_tour_for(user, is_chief=False, forced=False):
+    """The welcome tour's steps for this person (tours.WELCOME, cap-filtered like the
+    menu), or [] once the account has finished or skipped it. `forced` is "?" →
+    Welcome tour, which replays it any time."""
+    if not user or not user.get("id"):
+        return []
+    if not forced:
+        conn = get_conn()
+        try:
+            if not st.welcome_tour_due(conn, user["id"]):
+                return []
+        except Exception:                      # noqa: BLE001 -- a tour must never break a page
+            traceback.print_exc()
+            return []
+        finally:
+            conn.close()
+    return [{k: v for k, v in s.items() if k != "cap"}
+            for s in tours.WELCOME if _cap_ok(user, s.get("cap"), is_chief)]
+
+
+templates.env.globals["welcome_tour_for"] = _welcome_tour_for
+
+
+@app.post("/tour/welcome/seen")
+def welcome_tour_seen(request: Request):
+    """Finishing or skipping the welcome tour records it on the account, so it is not shown again on any device."""
+    conn = get_conn()
+    try:
+        st.mark_welcome_tour_seen(conn, request.state.user["id"])
+    finally:
+        conn.close()
+    return JSONResponse({"ok": True})
 templates.env.globals["COMPANION_PROMO_END"] = st.COMPANION_PROMO_END
 
 

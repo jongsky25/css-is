@@ -1111,6 +1111,9 @@ def _add_missing_columns(conn):
     # companion_promo_seen: when the account closed the year-end companion promotion notice. NULL = not yet.
     if au0 and "companion_promo_seen" not in au0:
         conn.execute("ALTER TABLE admin_user ADD COLUMN companion_promo_seen TEXT")
+    # welcome_tour_seen: when the account finished or skipped the welcome tour on Home. NULL = not yet.
+    if au0 and "welcome_tour_seen" not in au0:
+        conn.execute("ALTER TABLE admin_user ADD COLUMN welcome_tour_seen TEXT")
     for col in ("cal_feed_token", "cal_feed_scope"):
         if au0 and col not in au0:
             conn.execute(f"ALTER TABLE admin_user ADD COLUMN {col} TEXT")
@@ -9389,6 +9392,20 @@ def companion_promo_due(conn, user_id, today=None):
 
 def mark_companion_promo_seen(conn, user_id):
     conn.execute("UPDATE admin_user SET companion_promo_seen=? WHERE id=?", (tz.now_iso(), user_id))
+    conn.commit()
+
+
+def welcome_tour_due(conn, user_id):
+    """True until this account has finished or skipped the welcome tour (on any device)."""
+    if not user_id:
+        return False
+    r = conn.execute("SELECT welcome_tour_seen FROM admin_user WHERE id=?", (user_id,)).fetchone()
+    return bool(r) and not r[0]
+
+
+def mark_welcome_tour_seen(conn, user_id):
+    conn.execute("UPDATE admin_user SET welcome_tour_seen=? WHERE id=? AND welcome_tour_seen IS NULL",
+                 (tz.now_iso(), user_id))
     conn.commit()
 
 
