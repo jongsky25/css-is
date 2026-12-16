@@ -1552,4 +1552,35 @@ def test_companions_keep_their_size_when_seated_and_zoomed(office_server):
         page.locator('[data-scale="up"]').click()
         page.locator('[data-scale="up"]').click()
         assert me.evaluate(share) <= standing + .005
+
+
+def test_wellness_panel_fields_are_readable_in_dark_mode(office_server):
+    """Spot feedback #240: in dark mode the gym panel's fields took the browser's dark grey and kept the cream
+    card's dark green text, so what to fill in could not be seen. Each field must read at 4.5:1 or better."""
+    from playwright.sync_api import sync_playwright
+    origin, cookies, _ = office_server
+
+    def luminance(rgb):
+        def channel(c):
+            c = c / 255
+            return c / 12.92 if c <= .03928 else ((c + .055) / 1.055) ** 2.4
+        r, g, b = (channel(int(x)) for x in rgb)
+        return .2126 * r + .7152 * g + .0722 * b
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark", reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page()
+        page.goto(origin + "/office")
+        page.evaluate("document.documentElement.dataset.theme = 'dark'")
+        page.evaluate("document.dispatchEvent(new Event('office-wellness'))")
+        fields = page.locator('#of-wellness section[data-panel="wellness"] select')
+        assert fields.count() >= 3
+        for i in range(fields.count()):
+            fg, bg = fields.nth(i).evaluate("""el => { const s = getComputedStyle(el);
+                return [s.color, s.backgroundColor].map(c => c.match(/\\d+/g).slice(0, 3)); }""")
+            hi, lo = sorted((luminance(fg), luminance(bg)), reverse=True)
+            assert (hi + .05) / (lo + .05) >= 4.5, (i, fg, bg)
         browser.close()
