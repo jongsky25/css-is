@@ -25,6 +25,7 @@ import hashlib
 import recurrence
 import short_links
 import json
+import os
 import companion_wardrobe as wardrobe
 import sqlite3
 import uuid
@@ -364,6 +365,12 @@ def init_db(conn):
         badge      TEXT NOT NULL,                -- key into WELLNESS_BADGES
         awarded_at TEXT,
         UNIQUE(user_id, badge)
+    );
+
+    CREATE TABLE IF NOT EXISTS avatar_care_day (  -- one row per day a care counted (growth points, 2027)
+        user_id INTEGER NOT NULL REFERENCES admin_user(id),
+        day     TEXT NOT NULL,                    -- 'YYYY-MM-DD', local
+        PRIMARY KEY (user_id, day)
     );
     """)
     # --- Work arrangement module (ANNEX C: the semi-monthly internal work
@@ -1101,6 +1108,9 @@ def _add_missing_columns(conn):
     # so each person sees at most one celebration card per phase per year. NULL = never.
     if au0 and "bday_greeted" not in au0:
         conn.execute("ALTER TABLE admin_user ADD COLUMN bday_greeted INTEGER")
+    # companion_promo_seen: when the account closed the year-end companion promotion notice. NULL = not yet.
+    if au0 and "companion_promo_seen" not in au0:
+        conn.execute("ALTER TABLE admin_user ADD COLUMN companion_promo_seen TEXT")
     for col in ("cal_feed_token", "cal_feed_scope"):
         if au0 and col not in au0:
             conn.execute(f"ALTER TABLE admin_user ADD COLUMN {col} TEXT")
@@ -5308,6 +5318,9 @@ def record_avatar_care(conn, user_id, now=None):
     stamp = now_dt.isoformat(timespec="seconds")
     conn.execute("UPDATE admin_user SET avatar_last_care_at=?, avatar_care_streak=? "
                  "WHERE id=?", (stamp, streak, user_id))
+    # One row a day for growth points (growth_points.py: a point a day from 2027).
+    conn.execute("INSERT OR IGNORE INTO avatar_care_day(user_id, day) VALUES (?,?)",
+                 (user_id, now_dt.date().isoformat()))
     badge = _award_badge(conn, user_id, "avatar_care_7",
                          when=stamp) if streak >= 7 else None
     conn.commit()
@@ -9355,8 +9368,32 @@ def avatar_thresholds(kind):
     return [*WELLNESS_LEVELS, 700] if kind in ("cat", "rabbit", "bat", "dog", "owl", "bird", "fish", "dolphin", "mushroom", "succulent", "turtle", "bonsai", "cactus", "plant", "fern", "sunflower") else WELLNESS_LEVELS
 
 
-def avatar_stage_at(kind, points, role=None):
-    if role == "admin":  # Super Administrator can review the mature artwork.
+# Year-end promotion (owner request, December 2026): every companion shows its top stage, and every mature
+# form can be chosen, until local midnight on COMPANION_PROMO_END. Points are untouched, so on that day each
+# companion returns to the stage its points have earned. Each account sees a one-time notice (companion_promo_due).
+# The test suite sets the environment value to a past date so growth tests keep their point-based stages.
+COMPANION_PROMO_END = date.fromisoformat(os.environ.get("COMPANION_PROMO_END") or "2027-01-01")
+
+
+def companion_promo_active(today=None):
+    return (today or tz.today_local()) < COMPANION_PROMO_END
+
+
+def companion_promo_due(conn, user_id, today=None):
+    """True while the promotion runs and this account has not yet closed its notice."""
+    if not user_id or not companion_promo_active(today):
+        return False
+    r = conn.execute("SELECT companion_promo_seen FROM admin_user WHERE id=?", (user_id,)).fetchone()
+    return bool(r) and not r[0]
+
+
+def mark_companion_promo_seen(conn, user_id):
+    conn.execute("UPDATE admin_user SET companion_promo_seen=? WHERE id=?", (tz.now_iso(), user_id))
+    conn.commit()
+
+
+def avatar_stage_at(kind, points, role=None, today=None):
+    if role == "admin" or companion_promo_active(today):  # admins review the mature artwork; see the promotion above
         return len(avatar_thresholds(kind))
     return sum(points >= threshold for threshold in avatar_thresholds(kind))
 
@@ -9366,8 +9403,8 @@ def wellness_stats(conn, user_id, kind=None):
     badges, and progress toward the next stage."""
     completed, reflections, full_weeks = _wellness_counts(conn, user_id)
     streak = wellness_streak(conn, user_id)
-    points = (completed * WELLNESS_PTS_BREAK + reflections * WELLNESS_PTS_REFLECTION
-              + full_weeks * WELLNESS_PTS_FULL_WEEK + streak * WELLNESS_PTS_STREAK_WEEK)
+    import growth_points               # wellness and, from 2027, other features (docs/COMPANION_GROWTH_POINTS_PLAN.md)
+    points = growth_points.total(conn, user_id)
     level = sum(1 for t in WELLNESS_LEVELS if points >= t)          # 1..6
     account = conn.execute("SELECT role, avatar_kind, dog_coat, owl_coat, bird_coat, fish_coat, dolphin_coat, mushroom_coat, cat_coat, succulent_coat, turtle_coat, bonsai_coat, cactus_coat, plant_coat, fern_coat, sunflower_coat FROM admin_user WHERE id=?", (user_id,)).fetchone()
     role = account[0] if account else None
@@ -9418,25 +9455,19 @@ def avatar_growth_ladder(kind, stats, coat=None):
             for i, pts in enumerate(avatar_thresholds(kind))]
 
 
-def avatar_growth_actions(kind):
-    """How the companion grows, read straight off the scoring constants so the
-    explanation can never disagree with the arithmetic. `care` is the cosmetic
-    day-streak, which earns a badge rather than points — said plainly rather than
-    left to look like a fifth way to level up."""
+def avatar_growth_actions(kind, today=None):
+    """How the companion grows, read straight off growth_points so the explanation can never disagree with the
+    arithmetic. `now` are the ways that earn today; before 2027 `coming` lists the rates that start then
+    (docs/COMPANION_GROWTH_POINTS_PLAN.md). `care` is the day-streak badge; from 2027 a day's care also earns a point."""
+    import growth_points
+    ways = growth_points.ways_to_earn(today)
     return {
-        "points": [
-            # `href` — each line reads like a to-do, and people clicked it like
-            # one (the home growth card's single biggest dead-click spot), so
-            # each goes where you'd actually do it.
-            {"label": "Take a wellness break", "points": WELLNESS_PTS_BREAK,
-             "href": "/wellness/apply"},
-            {"label": "Write a reflection afterwards", "points": WELLNESS_PTS_REFLECTION,
-             "href": "/wellness"},
-            {"label": f"Use your full {WELLNESS_WEEKLY_HOURS} hours in a week",
-             "points": WELLNESS_PTS_FULL_WEEK, "href": "/wellness/apply"},
-            {"label": "Each week of an unbroken streak", "points": WELLNESS_PTS_STREAK_WEEK,
-             "href": "/wellness"},
-        ],
+        # `href` — each line reads like a to-do, and people clicked it like one (the home growth card's single
+        # biggest dead-click spot), so each goes where you'd actually do it.
+        "points": ways["now"],
+        "coming": ways["coming"],
+        "start": ways["start"],
+        "care_points": any(w["key"] == "care_day" for w in ways["now"]),
         "care": {"verb": avatar_care_verb(kind),
                  "badge": WELLNESS_BADGES["avatar_care_7"][0],
                  "blurb": WELLNESS_BADGES["avatar_care_7"][1]},

@@ -14,6 +14,33 @@ Verification: Office floor, seasonal and moonlit suites in Chromium (results in 
 this cloud image, so `tests/browser_beach_webkit.py` was not run locally; CI runs it. Next: owner reviews the PR
 screenshots or a preview; merging deploys.
 
+## Year-end companion promotion — December 16, 2026
+
+Owner asked that everyone use the top-stage companion until the end of December, expiring January 1, 2027, and that
+everyone opening the app after the update be told it is temporary. `storage.avatar_stage_at` returns the top stage for
+every account while `COMPANION_PROMO_END` (2027-01-01, Manila date) is in the future; points are not touched, so stages
+revert by themselves on that date and mature forms (coats) stop showing. A notice in `dash_layout.html` shows on any
+page until the account closes it (`admin_user.companion_promo_seen`, `POST /companion-promo/seen`). The test suite sets
+`COMPANION_PROMO_END=2000-01-01` in `tests/conftest.py`; `tests/test_companion_promo.py` turns it on. Next: CI on the
+PR; merge only on owner instruction (merging deploys). Nothing to remove after January 1; the code can be cleaned up later.
+
+## Wellness exact time from phone pickers (spot feedback #244) — December 16, 2026
+
+Choosing "an exact time" on /wellness/apply with a picker that fires only "change" (phones, the desktop clock pop-up)
+left the hidden start_time empty, so the pre-check said "Pick a valid start time" while the box showed a time.
+The form now takes the box's time on change and just before checking. Verification: new browser test (fails before,
+passes after) and wellness suites (74 passed). Next: CI on the PR; merge on owner instruction; mark #244 Done.
+
+## Companion growth from more features (from spot feedback #238) — December 16, 2026
+
+#238 said late AWA filing cost wellness points; the code has no such rule (a broken streak drops its streak points).
+Owner then asked to link growth to other features. Plan and decisions: [COMPANION_GROWTH_POINTS_PLAN.md](COMPANION_GROWTH_POINTS_PLAN.md).
+From 2027-01-01: AWA on time 10/period, whereabouts by Monday 2/week, travel on time 10, care 1/day, feedback Done 5,
+birthday cards 2 (10/month), CSS 5 at 10 and 5 at 30 responses (to the activity's creator and calendar staff);
+wellness lowered to 5/3/3/1. Points before 2027 keep old values. New `growth_points.py` (added to `deploy_hf.py`),
+table `avatar_care_day`; `wellness_stats` and the leaderboard read it. Verification: new `tests/test_growth_points.py`
+(13) and related suites (769 passed, 22 skipped). Next: CI on the PR; merge on owner instruction; reply to #238.
+
 ## Owl rotation and fish direction changes — December 16, 2026
 
 [PR #822](https://github.com/jongsky25/css-is/pull/822) on
@@ -55,7 +82,10 @@ Three Playwright tests failed intermittently in CI on December 16 and blocked un
 1. Rabbit (`tests/test_rabbit_final_form.py`): an app bug. `reactionSide` measured the side from `.rabbit-portrait`, whose box covers the whole strip of 25 painted views and slides as the head turns. Main fixed the app side the same day (`4102f3e`, the side is judged from the whole rabbit). This branch keeps a check that holds the left side while the head still faces right; it fails on the old code.
 2. Bonsai (`tests/test_bonsai_forms.py`): the idle loop bends the tree in a breeze at random. One starting just after the release kept the bend filter past the 5-second assertion. The test stops the idle timer before the touch checks.
 3. Office walk (`tests/test_office_floor_browser.py`): all four reference accounts have lunch at 12:20, and only two companions may walk at once. Ana sometimes waited behind two trips for 15–17 s locally, against an 18 s timeout. The test now deactivates the two extra accounts. A new `tap()` helper picks a new point when a companion sits down behind furniture after the point was chosen; every companion tap in that file now uses it, after the same race failed `test_a_bubble_and_a_poke_reach_the_other_person` in CI.
-Verification: the three tests passed in 8 repeated local runs, half with 4× CPU throttling; PR #817 CI passed twice on the same head (run 49754285757, attempts 1 and 2). Merged on owner instruction (December 16).
+4. Office full screen, field (`test_full_screen_floor_and_tap_destination[field]`, owner asked to fix it too): Ben strolls in the field, and when he stood on the fixed tap point the tap opened his card instead of setting a destination. Forcing Ben onto the point reproduces it. The test now checks that the point shows open floor, and if Ben covers it, first sends him to a nearby spot.
+Verification: the three original tests passed in 8 repeated local runs, half with 4× CPU throttling; PR #817 CI passed twice on one head (run 49754285757, attempts 1 and 2). Merged as PR #817 on the owner's "merge when ready". Items 4 and 5 are in PR #824 (owner approved merging it).
+5. Turtle (`test_painted_turtle_owner`), which failed the deploy gate for the #817 merge (the next deploy succeeded): the eight-second hide-and-peek runs on the test's installed page clock, which ran at about half real time on the runner, so the fixed 6.5 s and 9 s waits ran out. The test now advances that clock with `page.clock.run_for` and stops the idle loop. With the clock frozen after the play starts, the old test fails at the cap check and the new one passes.
+Verification for 4 and 5: the full-screen test passed 4 repeated runs of all three scenes; the whole office floor file passed 35/35; the turtle file passed 3 runs, one with 4× CPU throttling.
 
 ## Growth shortcut lands on its heading (spot feedback #243) — December 16, 2026
 

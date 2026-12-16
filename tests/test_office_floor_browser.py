@@ -368,6 +368,27 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         box = floor.bounding_box()
         assert box["width"] > fit["width"] * 1.4
         x, y = .51, .74 if scene == "office" else .66
+        # Ben strolls in the field and on the beach. A tap that lands on him opens his card
+        # instead of choosing a destination, so if he stands on the point, send him
+        # elsewhere first: a chosen destination also ends his strolling for a while.
+        clear = """async (map, [actor, x, y]) => {
+            const frame = () => new Promise(r => requestAnimationFrame(r));
+            let last = '', still = 0;
+            for (let i = 0; i < 600 && still < 5; i++) {
+                await frame();
+                const a = actor.getBoundingClientRect(), key = [a.left, a.top].join();
+                still = key === last ? still + 1 : 0;
+                last = key;
+            }
+            const r = map.getBoundingClientRect();
+            return document.elementFromPoint(r.left + r.width*x, r.top + r.height*y) === map;
+        }"""
+        if not floor.evaluate(clear, [actor.element_handle(), x, y]):
+            aside_x, aside_y = {"office": (.35, .74), "field": (.35, .66), "leave": (.59, .66)}[scene]
+            page.touchscreen.tap(box["x"] + box["width"] * aside_x, box["y"] + box["height"] * aside_y)
+            page.wait_for_function(f"([map, actor]) => ({clear})(map, [actor, {x}, {y}])",
+                                   arg=[floor.element_handle(), actor.element_handle()], polling=500, timeout=20000)
+        box = floor.bounding_box()
         page.touchscreen.tap(box["x"] + box["width"] * x, box["y"] + box["height"] * y)
         expect(floor.locator(".of-destination")).to_be_visible()
         page.wait_for_function("""([el, x, y]) => Math.abs(parseFloat(el.style.getPropertyValue('--x'))-x)<0.5

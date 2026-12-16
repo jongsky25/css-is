@@ -6474,6 +6474,35 @@ async def me_submit(request: Request):
     return RedirectResponse("/?msg=" + quote("Profile saved."), status_code=303)
 
 
+def _companion_promo_due(user):
+    """Whether the shared layout shows the year-end companion promotion notice (storage.COMPANION_PROMO_END)."""
+    if not user or not user.get("id") or not st.companion_promo_active():
+        return False
+    conn = get_conn()
+    try:
+        return st.companion_promo_due(conn, user["id"])
+    except Exception:                          # noqa: BLE001 -- a notice must never break a page
+        traceback.print_exc()
+        return False
+    finally:
+        conn.close()
+
+
+templates.env.globals["companion_promo_due"] = _companion_promo_due
+templates.env.globals["COMPANION_PROMO_END"] = st.COMPANION_PROMO_END
+
+
+@app.post("/companion-promo/seen")
+def companion_promo_seen(request: Request):
+    """Closing the promotion notice records it on the account, so it is not shown again on any device."""
+    conn = get_conn()
+    try:
+        st.mark_companion_promo_seen(conn, request.state.user["id"])
+    finally:
+        conn.close()
+    return JSONResponse({"ok": True})
+
+
 @app.post("/me/birthday/remove")
 def me_birthday_remove(request: Request):
     """Withdraw in one click: the date, the sharing choice and the consent record all go."""
