@@ -20,17 +20,341 @@ TOURS dict is rendered, cap-filtered, by the /help manual.
 from __future__ import annotations
 
 # Keyed by the dash_layout `cur` page key. Public/survey pages get no tours.
+# The order is the /help guide's order: everyday office features first, then
+# the Customer Satisfaction Survey pages. tests/test_tours_browser.py opens every
+# tour on its page, so a new tour needs its URL there too.
 # Targets are plain CSS selectors resolved against the live page; most reuse an
 # existing landmark class so no template markup was needed. A step whose target
 # is absent (hidden by role, or no data yet) is skipped silently.
 TOURS = {
-    "encode": [
-        {"target": "[data-tour='encode-intro']", "title": "Enter paper responses",
-         "body": "Choose the survey form that matches the paper responses. Paper entry records submitted feedback; it does not create a new activity."},
-        {"target": "[data-tour='encode-walkin']", "title": "Walk-in service feedback",
-         "body": "Use the standing walk-in form for ARTA service feedback. Check that the paper uses this survey before entering it."},
-        {"target": "[data-tour='encode-search']", "title": "Find the right activity",
-         "body": "Search for the activity or resource person, check its date and form type, then choose Enter. Copy the paper answers carefully and save each response once."},
+    "home_page": [
+        {"target": "[data-tour='search']",
+         "title": "Search and ask in one box",
+         "body": "Type a colleague, a meeting, a page or a question such as “who is in the office today?”. "
+                 "Choose the Ask line for a direct answer. Ctrl-K or the magnifier opens this box anywhere."},
+        {"target": "[data-tour='oc-tabs']",
+         "title": "Team, Me or Calendar",
+         "body": "Team shows your unit today. Me shows only your own breaks, filings and requests. "
+                 "Calendar opens the full office calendar without leaving this page."},
+        {"target": "[data-tour='oc-today']",
+         "title": "Who is where today",
+         "body": "How many of your team are in the office, working from home, in the field or on leave. "
+                 "Tap a group for names, or Day by day for the whole week."},
+        {"target": "[data-tour='oc-status']",
+         "title": "Where you stand",
+         "body": "Your wellness hours this week, your work arrangement, and where you will be. Tap a tile to open it."},
+        {"target": "[data-tour='oc-todo']",
+         "title": "Needs you",
+         "body": "Things waiting on you: a break to check in, an arrangement to file, a request to approve. "
+                 "Tap a line to do it. When the list is empty, you are up to date."},
+        {"target": "[data-tour='oc-calendar']",
+         "title": "Your week",
+         "body": "The next seven days from the office calendar: meetings, trips, holidays and who is away. "
+                 "On Me, tap a day to see its items. Open the calendar to add something."},
+        {"target": "[data-tour='oc-trends']",
+         "title": "Wellness and work arrangement",
+         "body": "Open this for your team's charts: wellness hours used, work arrangements filed and "
+                 "activities run. Each chart links to its full page."},
+        {"target": "[data-tour='oc-shortcuts']",
+         "title": "Shortcuts",
+         "body": "One tap to request a wellness break, file your work arrangement, reserve a room, "
+                 "file travel or ask for supplies."},
+    ],
+    "calendar": [
+        {"target": "[data-tour='cal-views']",
+         "title": "Choose a layout",
+         "body": "List shows what is coming up. People shows who is where each day. Timeline, Week and Month "
+                 "show the same items laid out by date. The page remembers your choice."},
+        {"target": "[data-tour='cal-add']",
+         "title": "Add an item",
+         "body": "Add a meeting, training, trip, deadline or leave. Name the people involved so it shows on "
+                 "their calendars too."},
+        {"target": "[data-tour='cal-search']",
+         "title": "Search and choose whose",
+         "body": "Search titles, places and people. Use Whose to switch between your own items, your section, "
+                 "your division or everything you can see."},
+        {"target": "[data-tour='cal-filters']",
+         "title": "Filter the calendar",
+         "body": "Show only one type, status, tag or unit. Each filter you use appears as a chip; tap its ✕ to remove it."},
+        {"target": "[data-tour='cal-more']",
+         "title": "More",
+         "body": "Quick add, reserve the conference room, see birthdays, and set up your calendar on your phone."},
+    ],
+    "work_arrangement": [
+        {"target": "[data-tour='wa-current']", "title": "Your schedule today",
+         "body": "This shows the arrangement in force for the current half-month: regular on-site, compressed workweek, or a work-from-home day. If nothing was filed, you are on the regular schedule."},
+        {"target": "[data-tour='wa-periods']", "title": "File for the next period",
+         "body": "Each open period shows its deadline. File for it, or ask for a change if one is already approved. Filing closes on the Friday before the period begins."},
+        {"target": "[data-tour='wa-noawa']", "title": "No arrangement at all?",
+         "body": "On leave or waiting for a decision from outside the bureau? Mark yourself here with a short reason so your row is not left blank. It needs no approval."},
+        {"target": "[data-tour='wa-noawa-tag']", "title": "You are marked as having no arrangement",
+         "body": "Your reason shows on ANNEX C and carries into every new period. Update the reason here, or remove the tag when you have an arrangement to file."},
+        {"target": "[data-tour='wa-chief']", "title": "For chiefs and the Admin Officer",
+         "body": "Open the approvals queue to decide your staff's requests, or the period schedule to see the whole team and download ANNEX C."},
+    ],
+    "work_arrangement_file": [
+        {"target": "h1.page", "title": "File your work arrangement",
+         "body": "One arrangement per half-month period. It goes to your approver, and your current arrangement stays in force until they decide."},
+        {"target": "[data-tour='wa-file-period']", "title": "Pick the period",
+         "body": "Choose which half-month you are filing for. Each choice shows its filing deadline."},
+        {"target": "[data-tour='wa-file-type']", "title": "Pick your arrangement",
+         "body": "Regular on-site, compressed workweek or a work-from-home day. For the last two, pick the weekday; you will be warned if few colleagues would be left on-site that day."},
+        {"target": "[data-tour='wa-file-send']", "title": "Send it for approval",
+         "body": "Add an optional note above, then send. Check the result on My work arrangement; you can withdraw it while it is still waiting."},
+        {"target": "[data-tour='wa-file-form']", "title": "Nothing open?",
+         "body": "If no period is open, filing has closed for now. Come back after the next cut-off, or ask an admin to reopen a period."},
+    ],
+    "work_arrangement_schedule": [
+        {"target": "[data-tour='wa-sched-upcoming']", "title": "Next period is being filed",
+         "body": "Approvals made this week belong to the next period. Open it or download its ANNEX C here so you print the right sheet."},
+        {"target": "[data-tour='wa-sched-summary']", "title": "One period at a glance",
+         "body": "Use earlier and later to move between periods. The tiles show how many have filed, how many are approved or waiting, and the day with the fewest people on-site."},
+        {"target": "[data-tour='wa-sched-download']", "title": "Download ANNEX C",
+         "body": "Get the period's ANNEX C as Excel or PDF, or both halves of the month in one Excel file. Only approved arrangements print."},
+        {"target": "[data-tour='wa-sched-coverage']", "title": "Who is on-site each day",
+         "body": "Check each weekday for thin coverage. Names of people who have not filed yet are listed below the table so you can remind them before the deadline."},
+        {"target": "[data-tour='wa-sched-roster']", "title": "The full roster",
+         "body": "Everyone in your view with their arrangement and status. Admins can also mark someone who is not logging in, for example a person on leave."},
+    ],
+    "wellness": [
+        {"target": "[data-tour='well-companion']",
+         "title": "Your companion",
+         "body": "Your companion grows as you earn points. Tap it to care for it. "
+                 "Rename it or change its look on your profile."},
+        {"target": "[data-tour='well-points']",
+         "title": "Points and streak",
+         "body": "Breaks taken and reflections earn points, and each week in a row adds to your streak. "
+                 "From January 2027, filing your work arrangement on time and other tasks earn points too."},
+        {"target": "[data-tour='well-week']",
+         "title": "This week's 2 hours",
+         "body": "You may take up to 2 hours of wellness break each week. The dots show hours already claimed. "
+                 "Tap Request a break to book your time."},
+        {"target": "[data-tour='well-requests']",
+         "title": "My break requests",
+         "body": "Track each request. After an approved break, tap Check in to record it and earn points. "
+                 "Withdraw a request if your plans change."},
+        {"target": "[data-tour='well-chief']",
+         "title": "For section chiefs",
+         "body": "Open your approvals, see how your section uses its hours, or file a break your staff "
+                 "took but could not file in time."},
+    ],
+    "wellness_apply": [
+        {"target": "[data-tour='wapply-left']",
+         "title": "Hours left",
+         "body": "How many of the week's 2 hours you can still request. A request waiting for approval already counts."},
+        {"target": "[data-tour='wapply-date']",
+         "title": "Pick a day",
+         "body": "Choose a workday in the current week."},
+        {"target": "[data-tour='wapply-length']",
+         "title": "One or two hours",
+         "body": "Take the 2 hours in one sitting or split them into two 1-hour breaks."},
+        {"target": "[data-tour='wapply-time']",
+         "title": "Start time",
+         "body": "Only times you can still book are shown. Choose a slot, or type an exact time."},
+        {"target": "[data-tour='wapply-activity']",
+         "title": "What you plan to do",
+         "body": "Pick a healthy activity, such as exercise or rest. Choose Others and describe it if it is not listed."},
+        {"target": "[data-tour='wapply-send']",
+         "title": "Send for approval",
+         "body": "Your request goes to your approver, named on the button. You will be notified when they decide."},
+    ],
+    "wellness_approvals": [
+        {"target": "h1.page",
+         "title": "Your approvals",
+         "body": "Everything waiting on your decision, in one place. The heading tells you how many requests are waiting."},
+        {"target": "[data-tour='appr-jump']",
+         "title": "Jump to a queue",
+         "body": "Wellness breaks, work arrangements and conference room requests, with how many each has waiting. "
+                 "Queues with requests are listed first."},
+        {"target": "[data-tour='appr-wellness']",
+         "title": "Wellness breaks",
+         "body": "Your staff's break requests. Check the day, time and activity, then approve or deny."},
+        {"target": "[data-tour='appr-awa']",
+         "title": "Work arrangements",
+         "body": "Filed arrangements for the period. A flag warns when approving would leave a weekday thin; the decision is still yours."},
+        {"target": "[data-tour='appr-rooms']",
+         "title": "Conference room",
+         "body": "Room requests. Competing requests for the same hours are shown so you can decline them."},
+        {"target": "form.df",
+         "title": "Decide",
+         "body": "Add an optional remark, then Approve or Deny. The requester is notified of your decision."},
+    ],
+    "rooms": [
+        {"target": "[data-tour='rooms-tabs']", "title": "Conference room tabs",
+         "body": "See availability, track your reservations, and check your meal requests. The Administrative Section also gets tabs for approvals, closures and the door display."},
+        {"target": "[data-tour='rooms-week']", "title": "Move between weeks",
+         "body": "Use the arrows to see other weeks, or Today to come back to this week."},
+        {"target": "[data-tour='rooms-legend']", "title": "Read the board",
+         "body": "This shows the earliest date you can request and what each mark means: free, requested, booked, yours or unavailable."},
+        {"target": "[data-tour='rooms-board'] .rm-grid", "title": "Pick your hours",
+         "body": "Tap a free hour, then another on the same day, to choose a range. Then fill in the meeting details in the request form and send it."},
+        {"target": "[data-tour='rooms-request-open']", "title": "Open the request form",
+         "body": "On a phone or smaller screen, tap + Request to fill in the date, hours and meeting details yourself."},
+    ],
+    "rooms_meals_mine": [
+        {"target": "[data-tour='meals-tabs']", "title": "Meal requests",
+         "body": "Request meals for any activity or venue, even without a room booking. My meal requests shows how each one is going."},
+        {"target": "[data-tour='meals-form']", "title": "Describe the activity",
+         "body": "Give the title, date, venue and number of people. Send it at least 2 calendar days before the activity."},
+        {"target": "[data-tour='meals-times']", "title": "Choose the meals",
+         "body": "Tick each meal you need and set its delivery time. Add dietary needs in the box above."},
+        {"target": "[data-tour='meals-send']", "title": "Submit",
+         "body": "There is no approval step. The Administrative Section orders the meals; follow progress under My meal requests."},
+    ],
+    "meals_mine": [
+        {"target": "[data-tour='meals-tabs']", "title": "Your meal requests",
+         "body": "Request new meals here, or come back to this tab to see where each request stands."},
+        {"target": "[data-tour='meals-status-help']", "title": "How to tell it went through",
+         "body": "Open this to learn what each status means. Ordered is your confirmation. You are not notified of changes, so check this page."},
+        {"target": "[data-tour='meals-list']", "title": "Each request and its meals",
+         "body": "Open a reference to see the details. The status of every meal is shown with the date it was last marked."},
+    ],
+    "travel_mine": [
+        {"target": "[data-tour='travel-tabs']", "title": "Travel claim tabs",
+         "body": "See your claims, open the claims table, file a new claim, or check the policy rates used for the forms."},
+        {"target": "[data-tour='travel-warn']", "title": "Something needs liquidating",
+         "body": "A cash advance was handed in but has no liquidation yet. Use the link to file it."},
+        {"target": "[data-tour='travel-todo']", "title": "Activities that may need a claim",
+         "body": "In-person and hybrid activities you are part of appear here. Choose File a claim to start, or No claim needed to hide one."},
+        {"target": "[data-tour='travel-blank']", "title": "Not on the calendar?",
+         "body": "Use this to file for travel that is not listed above."},
+        {"target": "[data-tour='travel-filings']", "title": "Your filings",
+         "body": "Every claim you started, with its status and due date. Open one to see its checklist, forms and next step."},
+        {"target": ".tv-guidance", "title": "Who acts next",
+         "body": "On a claim, this box tells you who needs to act and what to do next."},
+    ],
+    "travel_review": [
+        {"target": "h1.page", "title": "Review travel papers",
+         "body": "Travellers who chose you ask you to check their forms and attachments before they hand in the paper copies. Approving here does not approve or pay the claim."},
+        {"target": "[data-tour='travel-review-queue']", "title": "Waiting for you",
+         "body": "Each claim sent to you is listed here. Choose Review the papers to open it."},
+        {"target": "[data-tour='travel-review-docs']", "title": "Check each document",
+         "body": "Open every form and uploaded file and check it is complete and correct."},
+        {"target": "[data-tour='travel-review-note']", "title": "Note what is wrong",
+         "body": "Add a note for each missing or incorrect item, so the traveller knows exactly what to fix."},
+        {"target": "[data-tour='travel-review-actions']", "title": "Send back or approve",
+         "body": "Send your notes to return the claim to the traveller, or approve when everything is in order. Either way the traveller gets an email."},
+    ],
+    "documents": [
+        {"target": "[data-tour='documents-heading']",
+         "title": "Documents",
+         "body": "Track letters, memos and requests from the moment they arrive until they are answered "
+                 "or sent out. Every screen in this section starts here."},
+        {"target": "[data-tour='documents-tabs']",
+         "title": "The four main screens",
+         "body": "For me lists what you need to do. Inbox holds new mail to register, if you handle records. "
+                 "Records lets you search every document, and Overview shows the workload."},
+        {"target": "[data-tour='documents-tabs-phone']",
+         "title": "Your shortcuts on a phone",
+         "body": "On a phone the main screens sit at the bottom: For me, Inbox if you handle records, "
+                 "Search, and New. Tap More for Records and Overview."},
+        {"target": "[data-tour='documents-new']",
+         "title": "Register a document",
+         "body": "Tap New document to record an incoming or outgoing document. You can attach the file "
+                 "and say who should act on it."},
+        {"target": "[data-tour='documents-views']",
+         "title": "Choose what to see",
+         "body": "My next steps shows the documents waiting for you. Mentions shows where you were tagged. "
+                 "Shared work lists your work tasks. Directors and division heads get their own lists here too."},
+        {"target": "[data-tour='documents-filter']",
+         "title": "Narrow the list",
+         "body": "Show only steps that are ready for you, waiting on someone else or needing attention. "
+                 "Tick Overdue only to see what is late, then tap Apply filters."},
+        {"target": "[data-tour='documents-work-views']",
+         "title": "Your shared work",
+         "body": "Needs my action lists work tasks and decisions waiting for you. Waiting for review lists "
+                 "what you handed in. Open a card to see the next step."},
+    ],
+    "work": [
+        {"target": "[data-tour='work-nav']",
+         "title": "Shared work",
+         "body": "Shared work keeps a task's goal, its lead and its letters in one place. Use these links "
+                 "to see your own tasks, every work item, your team's progress and the latest discussion."},
+        {"target": "[data-tour='work-views']",
+         "title": "What needs you",
+         "body": "Needs my action lists the tasks and decisions waiting for you. Waiting for review lists "
+                 "what you have handed in and is waiting for someone else."},
+        {"target": "[data-tour='work-item']",
+         "title": "One task per card",
+         "body": "Each card shows the task, its next step and the target date. Tap the button on the card "
+                 "to do the next step. Target dates are internal; official deadlines still apply."},
+        {"target": "[data-tour='work-new']",
+         "title": "Start a work item",
+         "body": "Start a new work item when a task needs several people. Name the expected result, "
+                 "the lead and the target date."},
+    ],
+    "supplies": [
+        {"target": "[data-tour='supplies-nav']",
+         "title": "Find your way in Supplies",
+         "body": "These links open each part of Supplies. Staff see Home, Request supplies and My requests. "
+                 "Approvers, custodians and administrators also see the screens for their job."},
+        {"target": "[data-tour='supplies-request']",
+         "title": "Ask for supplies",
+         "body": "Tap Request supplies, pick the items and how many you need, add a purpose, then send. "
+                 "Your request goes to your approver."},
+        {"target": "[data-tour='supplies-needs']",
+         "title": "Needs your action",
+         "body": "Requests that are waiting for you appear here, such as a draft to finish or a request "
+                 "sent back for correction. Tap the button on the card to continue."},
+        {"target": "[data-tour='supplies-latest']",
+         "title": "Follow your requests",
+         "body": "Your latest requests show where each one is, from approval to release. "
+                 "When you receive the items, confirm it on the release."},
+        {"target": "[data-tour='supplies-counts']",
+         "title": "Work waiting for you",
+         "body": "Each box counts records you can act on, such as approvals, items ready to issue or "
+                 "stock warnings. Tap a box to open the list."},
+    ],
+    "advisories": [
+        {"target": "[data-tour='advisories-heading']",
+         "title": "Advisories",
+         "body": "Prepare, approve and send office advisories. All signed-in staff can read the advisories listed here."},
+        {"target": "[data-tour='advisories-new']",
+         "title": "Start an advisory",
+         "body": "Tap New advisory and say what it is for: an activity, a new activity or a general notice. "
+                 "Issued advisories for you lists the ones sent to you."},
+        {"target": "[data-tour='advisories-help']",
+         "title": "The four steps",
+         "body": "Open this for the short version: write it in Google Slides, the Division Chief and then "
+                 "the Director approve it, and it is emailed to the people you chose."},
+        {"target": "[data-tour='advisories-filter']",
+         "title": "Find an advisory",
+         "body": "Filter by division, status, month or audience, then tap Filter."},
+        {"target": "[data-tour='advisories-counts']",
+         "title": "See where each one stands",
+         "body": "These counts show how many advisories are drafts, waiting for approval, issued or need "
+                 "attention. Tap one to list them."},
+    ],
+    "office": [
+        {"target": "[data-tour='office-floor']",
+         "title": "The office floor",
+         "body": "Everyone's companion, placed by today's status: Office, Café for working from home, Field, "
+                 "or On leave. Tap a colleague to poke, wave or high-five. Tap your own to walk it around."},
+        {"target": "[data-tour='office-view']",
+         "title": "Map and views",
+         "body": "Neighborhood map moves between the places. Full screen and Zoom give a closer look. "
+                 "People list shows everyone as simple tiles, easier on a small screen."},
+        {"target": "[data-tour='office-room']",
+         "title": "Conference room",
+         "body": "Shows whether the room is in use right now. Tap it to see bookings or reserve the room."},
+        {"target": "[data-tour='office-say']",
+         "title": "Say something",
+         "body": "Type a short message or tap a quick reaction. It shows as a bubble for a few seconds to "
+                 "people who have this page open, and is not saved."},
+    ],
+    "logbook": [
+        {"target": "[data-tour='logbook-scanners']",
+         "title": "Who scans",
+         "body": "The people chosen here scan the office logbook each month. They get a reminder from "
+                 "the 25th until someone marks the month scanned."},
+        {"target": "[data-tour='logbook-how']",
+         "title": "How to scan",
+         "body": "Open the month's folder in the Google Drive app, scan the pages as one PDF, "
+                 "then come back and press Mark scanned."},
+        {"target": "[data-tour='logbook-months']",
+         "title": "One folder per month",
+         "body": "Each month shows whether it is scanned and links to its Drive folder. "
+                 "Anyone with an office email can open the folders."},
     ],
     "home": [
         {"target": "[data-tour='search']",
@@ -55,22 +379,40 @@ TOURS = {
          "body": "Open this “?” any time to replay a page's tour, or open the full "
                  "written guide that collects every tour in one place."},
     ],
-    "home_page": [
-        {"target": "[data-tour='search']",
-         "title": "Search and ask in one box",
-         "body": "Type a colleague's name, a meeting, a page or a help topic. Type a question, such as "
-                 "“who is in the office today?”, and choose the Ask line at the top to get the answer "
-                 "right there. Ctrl-K, or the magnifier at the top of every page, opens the same box."},
-        {"target": ".try-assistant",
-         "title": "Prefer a full page?",
-         "body": "The assistant also has its own page. It answers questions about your to-dos, "
-                 "wellness hours, work arrangement, the conference room and who is in the office."},
-        {"target": ".cc",
-         "title": "A colleague's card",
-         "body": "Open a colleague from search to see their position, their unit, and whether they are "
-                 "in the office, working from home, in the field, on leave or off today. Only that "
-                 "basic status is shown to everyone; notes, places and reasons stay private. They "
-                 "may also show when they are away in the next seven days."},
+    "create": [
+        {"target": "h1.page",
+         "title": "New survey",
+         "body": "Set an activity's context once here, then generate the QR codes people "
+                 "scan to rate it."},
+        {"target": "fieldset",
+         "title": "One step at a time",
+         "body": "Work down the numbered sections — event type, the activity details, "
+                 "then the QR options."},
+        {"target": "button[type='submit']",
+         "title": "Generate & save",
+         "body": "Once the sections are filled in, this creates the activity and its QR "
+                 "codes in one go."},
+    ],
+    "monitor": [
+        {"target": "h1.page",
+         "title": "Monitor",
+         "body": "Track who registered and who has answered the survey, activity by "
+                 "activity."},
+        {"target": ".mon-list",
+         "title": "Your activities",
+         "body": "Each activity in its lifecycle — upcoming, ongoing, then recently "
+                 "wrapped."},
+        {"target": ".mon-card",
+         "title": "Open one to track it",
+         "body": "See the live count of who registered and who has completed the CSS."},
+    ],
+    "encode": [
+        {"target": "[data-tour='encode-intro']", "title": "Enter paper responses",
+         "body": "Choose the survey form that matches the paper responses. Paper entry records submitted feedback; it does not create a new activity."},
+        {"target": "[data-tour='encode-walkin']", "title": "Walk-in service feedback",
+         "body": "Use the standing walk-in form for ARTA service feedback. Check that the paper uses this survey before entering it."},
+        {"target": "[data-tour='encode-search']", "title": "Find the right activity",
+         "body": "Search for the activity or resource person, check its date and form type, then choose Enter. Copy the paper answers carefully and save each response once."},
     ],
     "pulse": [
         {"target": ".scopebar",
@@ -168,19 +510,6 @@ TOURS = {
          "body": "Comments are sorted into what people valued and what they'd change — a "
                  "mixed comment appears under both."},
     ],
-    "monitor": [
-        {"target": "h1.page",
-         "title": "Monitor",
-         "body": "Track who registered and who has answered the survey, activity by "
-                 "activity."},
-        {"target": ".mon-list",
-         "title": "Your activities",
-         "body": "Each activity in its lifecycle — upcoming, ongoing, then recently "
-                 "wrapped."},
-        {"target": ".mon-card",
-         "title": "Open one to track it",
-         "body": "See the live count of who registered and who has completed the CSS."},
-    ],
     "directory": [
         {"target": "h1.page",
          "title": "Directory",
@@ -190,20 +519,6 @@ TOURS = {
          "title": "Work section by section",
          "body": "Set the bureau name, then build divisions, sections and people in order "
                  "down the page."},
-    ],
-    "create": [
-        {"target": "h1.page",
-         "title": "New survey",
-         "body": "Set an activity's context once here, then generate the QR codes people "
-                 "scan to rate it."},
-        {"target": "fieldset",
-         "title": "One step at a time",
-         "body": "Work down the numbered sections — event type, the activity details, "
-                 "then the QR options."},
-        {"target": "button[type='submit']",
-         "title": "Generate & save",
-         "body": "Once the sections are filled in, this creates the activity and its QR "
-                 "codes in one go."},
     ],
 }
 

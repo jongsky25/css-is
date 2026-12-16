@@ -71,14 +71,14 @@
 {% endfor %}
 
 {% if is_chief %}
-<div class="chiefbar">
+<div class="chiefbar" data-tour="well-chief">
   <a class="btn ghost" href="/approvals#wellness">Approvals queue{% if queue_n %} ({{ queue_n }}){% endif %}</a>
   <a class="btn ghost" href="/wellness/dashboard">Utilization dashboard</a>
   <a class="btn ghost" href="/wellness/late">File a late break</a>
 </div>
 {% endif %}
 
-<div class="panel well-hero av-play">
+<div class="panel well-hero av-play" data-tour="well-companion">
   <div class="avatar-box" data-pet-area style="cursor:pointer;">
     {# The mascot IS the adopted companion (STAFF_ONBOARDING_AVATAR_PLAN.md §D2):
        one shared inline-SVG set, species from the profile, growth stage derived
@@ -98,7 +98,7 @@
     {% endif %}
   </div>
 
-  <div class="hero-stats">
+  <div class="hero-stats" data-tour="well-points">
     <div class="statgrid">
       <div class="stat"><div class="n">{{ stats.points }}</div><div class="l">Points</div></div>
       <div class="stat"><div class="n">{{ stats.streak }}</div><div class="l">Week streak</div></div>
@@ -119,7 +119,7 @@
   </div>
 </div>
 
-<div class="panel entitle{{ ' tappable' if can_request }}">
+<div class="panel entitle{{ ' tappable' if can_request }}" data-tour="well-week">
   <div>
     <strong>This week ({{ week_start }}):</strong>
     <span style="color:var(--soft)">{{ used }} of {{ weekly_hours }} hours claimed</span>
@@ -160,7 +160,7 @@
 </div>
 {% endif %}
 
-<div class="panel">
+<div class="panel" data-tour="well-requests">
   <h2 style="margin:.1rem 0 .7rem; font-size:1.05rem;">My break requests</h2>
   {% if claims %}
   <table class="claims">

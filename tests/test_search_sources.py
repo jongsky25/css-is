@@ -134,6 +134,19 @@ def test_help_finds_a_page_guide_with_the_tour_link(admin):
     assert h and all(r["url"].endswith("tour=1") for r in h)
 
 
+@pytest.mark.parametrize("q,url", [
+    ("meal delivery time", "/meals/new?tour=1"),
+    ("annex c", "/work-arrangement/schedule?tour=1"),
+    ("check in break", "/wellness?tour=1"),
+    ("cash advance", "/travel?tour=1"),
+    ("request supplies", "/supplies?tour=1"),
+    ("new advisory", "/advisories?tour=1"),
+])
+def test_help_finds_the_tour_of_each_office_feature(admin, q, url):
+    rows = admin.get(f"/api/search?q={q}").json()
+    assert url in [r["url"] for r in rows if r["section"] == "Help"], q
+
+
 # ── scope + length ────────────────────────────────────────────────────────────
 
 def test_css_scope_returns_none_of_the_new_sections(app_mod, conn):

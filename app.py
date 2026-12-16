@@ -16918,7 +16918,7 @@ def _wellness_apply_page(request, err="", form=None):
         return JSONResponse({"activities": st.WELLNESS_ACTIVITIES, "slots": slots_by_date},
                             headers={"Cache-Control": "no-store"})
     return templates.TemplateResponse(request, "wellness_apply.html", {
-        "nav_active": "wellness", "show_scope": False,
+        "nav_active": "wellness_apply", "show_scope": False,
         "activities": st.WELLNESS_ACTIVITIES, "approver_title": approver_title,
         "approver_name": approver_name,
         "left": max(0, st.WELLNESS_WEEKLY_HOURS - used),
@@ -17168,7 +17168,7 @@ def approvals_inbox(request: Request, ok: str = "", err: str = "", period: str =
         except ValueError:
             pass
     return templates.TemplateResponse(request, "approvals.html", {
-        "nav_active": "approvals", "show_scope": False,
+        "nav_active": "wellness_approvals", "show_scope": False,
         "consolidation_reviews": consolidation_reviews, "document_queue": document_queue, "wellness": wellness, "awa": awa, "ok": ok, "err": err,
         "room_queue": room_queue, "show_rooms": room_admin, "show_chief": chief,
         "decided_period": decided, "decided_period_label": decided_label,
@@ -17692,7 +17692,7 @@ def _wa_file_page(request, period_start="", change_of=None, err="", form=None):
         open_periods = [p for p in open_periods
                         if p["period_start"] == change_of["period_start"]]
     return templates.TemplateResponse(request, "work_arrangement_file.html", {
-        "nav_active": "work_arrangement", "show_scope": False,
+        "nav_active": "work_arrangement_file", "show_scope": False,
         "types": st.WORK_ARRANGEMENT_TYPES,
         "weekdays": st.WORK_ARRANGEMENT_WEEKDAYS,
         "day_types": list(st._WA_DAY_TYPES),
@@ -18070,7 +18070,7 @@ def work_arrangement_schedule(request: Request, period: str = ""):
     finally:
         conn.close()
     return templates.TemplateResponse(request, "work_arrangement_schedule.html", {
-        "nav_active": "work_arrangement", "show_scope": False,
+        "nav_active": "work_arrangement_schedule", "show_scope": False,
         "d": data, "legend": st.WORK_ARRANGEMENT_LEGEND, "upcoming": upcoming,
         "prev_period": st.work_arrangement_prev_period(ps),
         "next_period": st.work_arrangement_next_period(ps),
