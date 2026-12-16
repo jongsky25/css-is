@@ -22,8 +22,10 @@ def test_moonlit_shore_and_live_fallback(office_server, admin, tmp_path):
         beach = page.locator('.of-scene-leave')
         sea = beach.locator('.beach-sea')
         expect(sea).to_have_attribute('data-sky-body', 'moon')
-        expect(sea).to_have_attribute('aria-label', 'Moonlit bay in Manila')
-        expect(sea.locator('.beach-flight')).to_be_hidden()
+        # Santa's Christmas countdown also flies over the New Year bay.
+        expect(sea).to_have_attribute('aria-label', 'Moonlit bay in Manila, with Santa towing a banner: 16 days until Christmas')
+        expect(sea.locator('.beach-flight')).to_be_visible()
+        expect(sea.locator('.beach-countdown-days')).to_have_text('16 days')
         terrain = beach.locator('.of-map')
         url = '/static/img/seasonal/moonlit-leave.webp'
         assert url in terrain.evaluate("el=>getComputedStyle(el,'::before').backgroundImage")

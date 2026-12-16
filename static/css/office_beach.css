@@ -220,8 +220,7 @@
 [data-season="newyear"][data-season-artwork="1"] .map-mode .beach-frame {
   background: #0a3949;
 }
-[data-season="newyear"][data-season-artwork="1"] .map-mode .beach-shade,
-[data-season="newyear"][data-season-artwork="1"] .map-mode .beach-flight {
+[data-season="newyear"][data-season-artwork="1"] .map-mode .beach-shade {
   display: none;
 }
 

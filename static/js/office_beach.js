@@ -114,7 +114,7 @@
     const caption = days === 0 ? "is today!" : "until Christmas";
     sea.querySelector(".beach-countdown-days").textContent = count;
     sea.querySelector(".beach-countdown-caption").textContent = caption;
-    sea.setAttribute("aria-label", label + " in Manila" + (!moonlit && elevation < -6 ?
+    sea.setAttribute("aria-label", label + " in Manila" + (elevation < -6 ?
       ", with Santa towing a banner: " + count + " " + caption : ""));
     queuePaint();
   }
