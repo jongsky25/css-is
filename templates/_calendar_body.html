@@ -10,7 +10,7 @@
 <div class="cal-bar">
   {#-- The names people see: List (agenda), People (week: who is where), Timeline, Week (schedule: the
        hour grid) and Month. The links keep their old `view=` values, so saved links still work. --#}
-  <nav class="cal-pills cal-views" aria-label="Layout">
+  <nav class="cal-pills cal-views" aria-label="Layout" data-tour="cal-views">
     <a href="{{ qs(layout='', month='', day='') }}" {% if layout == "agenda" %}aria-current="true"{% endif %}>List</a>
     <a href="{{ qs(layout='week', month='', day='') }}" {% if layout == "week" %}aria-current="true"{% endif %}>People</a>
     <a href="{{ qs(layout='timeline', month='', day='') }}" {% if layout == "timeline" %}aria-current="true"{% endif %}>Timeline</a>
@@ -18,8 +18,8 @@
     <a href="{{ qs(layout='month', month='', day='') }}" {% if layout == "month" %}aria-current="true"{% endif %}>Month</a>
   </nav>
   <span class="cal-actions">
-    <a class="cal-btn primary cal-add" href="/calendar/new?day={{ add_day }}">+ Add</a>
-    <details class="cal-more">
+    <a class="cal-btn primary cal-add" data-tour="cal-add" href="/calendar/new?day={{ add_day }}">+ Add</a>
+    <details class="cal-more" data-tour="cal-more">
       <summary class="cal-btn" aria-label="More: quick add, birthdays{% if can_import %}, import{% endif %}">⋯<span class="cal-more-t"> More</span></summary>
       <div class="cal-menu">
         <button class="cal-menu-item cal-quick-open" type="button" data-quick data-date="{{ add_day }}" hidden>⚡ Quick add</button>
@@ -55,7 +55,7 @@
     {% endif %}
   </nav>
   <span class="cal-range">{{ range_label }}{% if filtered %} · filtered{% endif %}</span>
-  <input class="cal-q" type="search" name="q" value="{{ f.q }}" placeholder="Search titles, places, people…" aria-label="Search the calendar"
+  <input class="cal-q" data-tour="cal-search" type="search" name="q" value="{{ f.q }}" placeholder="Search titles, places, people…" aria-label="Search the calendar"
          maxlength="80" enterkeyhint="search" autocomplete="off">
 
   {% if not team_layout %}
@@ -65,7 +65,7 @@
     </select></label>
   {% endif %}
 
-  <details class="cal-fdrop" {% if n_f %}data-active{% endif %}>
+  <details class="cal-fdrop" data-tour="cal-filters" {% if n_f %}data-active{% endif %}>
     <summary class="cal-btn">Filters{% if n_f %} ({{ n_f }}){% endif %}</summary>
     <div class="cal-fpanel">
       <label>Type <select name="kind" class="cal-auto"><option value="">All</option>

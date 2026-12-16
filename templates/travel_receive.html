@@ -7,7 +7,7 @@
 {{ flash(msg=msg) }}
 {% if err %}<div class="tv-warn" role="alert">{{ err }}</div>{% endif %}
 
-<div class="tv-card">
+<div class="tv-card" data-tour="treceive-waiting">
   <h2>Waiting to be received ({{ waiting|length }})</h2>
   {% if waiting %}
   <div class="table-wrap"><table class="list resp-table">
@@ -17,12 +17,12 @@
         <td data-label="Traveller">{{ f.who }}</td>
         <td data-label="Activity">{{ f.act_title }}</td>
         <td data-label="Submitted">{{ (f.submitted_at or '')[:10] }}</td>
-        <td class="actions" data-label=""><form method="post" action="/travel/receive/{{ f.ref_code }}"><button class="btn small" type="submit">Mark received</button></form></td></tr>
+        <td class="actions" data-label="" data-tour="treceive-mark"><form method="post" action="/travel/receive/{{ f.ref_code }}"><button class="btn small" type="submit">Mark received</button></form></td></tr>
     {% endfor %}</tbody></table></div>
   {% else %}<p class="tv-hint">Nothing waiting.</p>{% endif %}
 </div>
 
-<div class="tv-card">
+<div class="tv-card" data-tour="treceive-done">
   <h2>Recently received</h2>
   {% if received %}
   <div class="table-wrap"><table class="list resp-table">

@@ -1,0 +1,175 @@
+"""Every page tour matches its live page.
+
+Each tour in tours.py is opened on its real page as an administrator, in the test
+reference database, at desktop and phone widths. The page must announce the
+tour's key (dash_layout's `cur`), and the tour must still have something to
+show: the steps whose target is visible are counted, as tour.js counts them.
+A step whose target depends on data or role may be absent, but at least two
+steps (or every step of a shorter tour) must render. This is
+what keeps a tour from quietly going stale when a page is redesigned.
+"""
+from urllib.parse import urlsplit
+
+import pytest
+from playwright.sync_api import expect
+
+import storage as st
+import tours
+from conftest import ROLE_USERS, join_admin_section
+from tests.test_document_guidance_browser import browser
+
+# Where each tour lives. A new tour must be added here too (the coverage test
+# below fails otherwise), so it is checked on its page.
+TOUR_PAGES = {
+    "home_page": "/",
+    "home": "/css",
+    "encode": "/encode",
+    "pulse": "/dashboard",
+    "people": "/dashboard/people",
+    "teams": "/dashboard/teams",
+    "trends": "/dashboard/trends",
+    "participation": "/dashboard/participation",
+    "reports": "/reports",
+    "verbatims": "/reports/verbatims",
+    "monitor": "/monitor",
+    "directory": "/directory",
+    "create": "/create",
+    "calendar": "/calendar",
+    "office": "/office",
+    "logbook": "/logbook",
+    "wellness": "/wellness",
+    "wellness_apply": "/wellness/apply",
+    "wellness_approvals": "/approvals",
+    "work_arrangement": "/work-arrangement",
+    "work_arrangement_file": "/work-arrangement/file",
+    "work_arrangement_schedule": "/work-arrangement/schedule",
+    "rooms": "/rooms",
+    "rooms_meals_mine": "/meals/new",
+    "meals_mine": "/meals/mine",
+    "travel_mine": "/travel",
+    "travel_review": "/travel/review",
+    "documents": "/documents/actions",
+    "work": "/work/mine",
+    "supplies": "/supplies",
+    "advisories": "/advisories",
+    "wellness_leaderboard": "/wellness/leaderboard",
+    "work_arrangement_day": "/work-arrangement/day",
+    "shared": "/shared",
+    "arta": "/arta",
+    "wellness_team": "/wellness/dashboard",
+    "wellness_late": "/wellness/late",
+    "travel_verify": "/travel/verify",
+    "travel_receive": "/travel/receive",
+    "travel_preaudit": "/travel/preaudit",
+}
+
+# Pages that share another page's tour: its steps for that page must show there too.
+SHARED_TOUR_PAGES = {"/rooms/mine": "rooms"}
+
+# Tours whose later targets are cards that exist only once activities are
+# running: the reference database shows just their heading. Every other tour
+# needs at least two visible steps.
+DATA_ONLY = {"monitor"}
+
+
+def test_every_tour_has_a_page_to_check():
+    assert set(tours.TOURS) == set(TOUR_PAGES)
+
+
+@pytest.fixture
+def admin_page(browser, admin, app_mod):
+    # In the Administrative Section, the administrator also handles room
+    # requests (so /approvals opens) and reviews travel papers.
+    conn = st.connect(app_mod.DB)
+    join_admin_section(conn, st.get_admin_user(conn, ROLE_USERS["admin"])["id"])
+    conn.close()
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from threading import Thread
+    errors = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def handle_request(self):
+            if self.command == 'POST':
+                raw = self.rfile.read(int(self.headers.get('Content-Length', '0')))
+                response = admin.post(self.path, content=raw, follow_redirects=False,
+                    headers={'Content-Type': self.headers.get('Content-Type', 'application/octet-stream')})
+            else:
+                response = admin.get(self.path, follow_redirects=False)
+            self.send_response(response.status_code)
+            for key, value in response.headers.items():
+                if key.lower() not in ('content-length', 'content-encoding', 'set-cookie', 'connection', 'transfer-encoding'):
+                    self.send_header(key, value)
+            self.send_header('Content-Length', str(len(response.content)))
+            self.end_headers()
+            try:
+                self.wfile.write(response.content)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+        do_GET = do_POST = handle_request
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    server.daemon_threads = False
+    worker = Thread(target=server.serve_forever, kwargs={'poll_interval': .05}, daemon=True)
+    worker.start()
+    context = browser.new_context(base_url='http://127.0.0.1:' + str(server.server_port),
+                                  reduced_motion='reduce', service_workers='block')
+    # The tour must not open by itself: the test reads its steps, it does not click through.
+    context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+    page = context.new_page()
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    # Live streams (the office floor) never end, so the in-process client would wait forever; tours do not need them.
+    page.route('**/*', lambda route: route.continue_()
+               if urlsplit(route.request.url).hostname == '127.0.0.1' and not urlsplit(route.request.url).path.endswith('/stream')
+               else route.abort())
+    try:
+        yield page
+    finally:
+        context.close()
+        server.shutdown(); server.server_close(); worker.join(timeout=2)
+    assert not errors
+
+
+VISIBLE_STEPS = """() => (window.PAGE_TOUR || []).map(s => {
+  const el = document.querySelector(s.target);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 ? s.target : null;
+})"""
+
+
+@pytest.mark.parametrize('width', [390, 1280])
+def test_each_tour_shows_on_its_page(admin_page, width):
+    page = admin_page
+    page.set_viewport_size({'width': width, 'height': 900})
+    page.set_default_timeout(20000)
+    problems = []
+    for url, key in [(u, k) for k, u in TOUR_PAGES.items()] + list(SHARED_TOUR_PAGES.items()):
+        response = page.goto(url)
+        if response.status != 200:
+            problems.append(f"{key}: {url} answered {response.status}")
+            continue
+        if page.evaluate("window.PAGE_KEY") != key:
+            problems.append(f"{key}: {url} is keyed {page.evaluate('window.PAGE_KEY')!r}")
+            continue
+        steps = tours.tour_for(key)
+        shown = [t for t in page.evaluate(VISIBLE_STEPS) if t]
+        need = 1 if key in DATA_ONLY else min(2, len(steps))
+        if len(shown) < need:
+            missing = [s["target"] for s in steps if s["target"] not in shown]
+            problems.append(f"{key}: {len(shown)} of {len(steps)} steps visible at {width}px; missing {missing}")
+    assert not problems, "\n".join(problems)
+
+
+def test_show_me_opens_the_tour_at_its_step(admin_page):
+    page = admin_page
+    page.set_viewport_size({'width': 390, 'height': 900})
+    page.goto('/work-arrangement/schedule?tour=1&step=3')
+    card = page.locator('.tour-card')
+    expect(card.locator('.tour-h')).to_have_text('Download ANNEX C')
+    expect(card.locator('.tour-back')).to_be_visible()        # the earlier steps are still there
+    card.locator('.tour-back').click()
+    expect(card.locator('.tour-h')).not_to_have_text('Download ANNEX C')

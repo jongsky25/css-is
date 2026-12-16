@@ -15,17 +15,17 @@
 </style>
 
 <div class="lb-pick">
-  <div role="group" aria-label="Period"><b>Period</b>
+  <div role="group" aria-label="Period" data-tour="lb-period"><b>Period</b>
     {% for k, label in periods %}<a class="lb-pill" href="?period={{ k }}&scope={{ b.scope }}" {% if k == b.period %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</div>
-  <div role="group" aria-label="Who to compare"><b>Compare with</b>
+  <div role="group" aria-label="Who to compare" data-tour="lb-scope"><b>Compare with</b>
     {% for k, label in b.scope_options %}<a class="lb-pill" href="?period={{ b.period }}&scope={{ k }}" {% if k == b.scope %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</div>
 </div>
 
-{% if b.me %}<p><strong>You are #{{ b.me.rank }} of {{ b.rows|length }}</strong> · {{ b.period_label|lower }} · {{ b.scope_label|lower }}
+{% if b.me %}<p data-tour="lb-me"><strong>You are #{{ b.me.rank }} of {{ b.rows|length }}</strong> · {{ b.period_label|lower }} · {{ b.scope_label|lower }}
   — {{ b.me.points }} point{{ '' if b.me.points == 1 else 's' }}.</p>{% endif %}
 
 {% if b.rows %}
-<div class="table-wrap"><table class="list lb-tbl">
+<div class="table-wrap" data-tour="lb-table"><table class="list lb-tbl">
   <caption class="sr-only">Companion leaderboard, {{ b.period_label|lower }}, {{ b.scope_label|lower }}</caption>
   <thead><tr><th class="num">#</th><th>Companion</th><th>Stage</th><th class="num">Points</th><th class="num">Breaks</th>
     <th class="num" title="Weeks in a row with a completed break">Break streak</th>
@@ -43,7 +43,7 @@
   </tbody></table></div>
 {% else %}{{ empty_state("No companions here yet.", "Nobody active is in this group.", "🌱") }}{% endif %}
 
-<p class="lb-note">Points are the ones that grow your companion: wellness breaks and, from 1 January 2027, filing on time,
+<p class="lb-note" data-tour="lb-note">Points are the ones that grow your companion: wellness breaks and, from 1 January 2027, filing on time,
   caring for your companion, fixed feedback, birthday cards and CSS collected (<a href="/me#companion-growth-title">see how</a>).
   {% if b.period == "all" %}All time also counts your current break streak, so it matches your hub.{% else %}
   A month or quarter counts only what was earned in it. Break streak and stage always reflect everything so far.{% endif %}

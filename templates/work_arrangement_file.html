@@ -53,7 +53,7 @@
                  "One arrangement per half-month period. Filing closes on the Friday before a period begins, so the schedule is settled before the period starts.") }}
 {% endif %}
 
-<div class="panel">
+<div class="panel" data-tour="wa-file-form">
   {% if err %}{{ flash(err=err) }}{% endif %}
 
   {% if change_of %}
@@ -72,7 +72,7 @@
     {% if change_of %}
       <input type="hidden" name="period_start" value="{{ change_of.period_start }}">
     {% else %}
-    <div class="field">
+    <div class="field" data-tour="wa-file-period">
       <label>Which period</label>
       <div class="lens" role="radiogroup" aria-label="Which period">
         {% for p in open_periods %}
@@ -91,7 +91,7 @@
     </div>
     {% endif %}
 
-    <div class="field">
+    <div class="field" data-tour="wa-file-type">
       <label>Work arrangement</label>
       <div class="acts" role="radiogroup" aria-label="Work arrangement">
         {% for code, short, long in types %}
@@ -133,7 +133,7 @@
              placeholder="e.g. childcare on Wednesdays, or a medical reason worth flagging",
              attrs='rows="2"') }}
 
-    <button class="btn" type="submit">
+    <button class="btn" type="submit" data-tour="wa-file-send">
       {%- if change_of %}Send the change to {{ approver_name or approver_title or "my section chief" }}
       {%- elif approver_name %}Send for approval of {{ approver_name }}
       {%- else %}Send to {{ approver_title or "my section chief" }}{% endif -%}

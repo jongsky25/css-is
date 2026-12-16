@@ -75,7 +75,7 @@
 {#-- An approved wellness break in progress: the gym room is one tap away (docs/OFFICE_GYM_PLAN.md). --#}
 <p class="of-gym-invite" role="status">You're on your wellness break. <a href="/office/gym">Go to the gym room →</a></p>
 {% endif %}
-<div class="of-view"><a class="of-gym-link" href="/office/gym">🏓 Gym room</a><button hidden type="button" id="of-open-map">Neighborhood map</button><button hidden type="button" id="of-expand" aria-haspopup="dialog" aria-controls="of-viewer">Full screen</button><button hidden type="button" id="of-zoom" aria-pressed="false" aria-controls="of-room">Zoom in</button><button hidden type="button" id="of-list" aria-pressed="false" aria-controls="of-room">People list</button></div>
+<div class="of-view" data-tour="office-view"><a class="of-gym-link" href="/office/gym">🏓 Gym room</a><button hidden type="button" id="of-open-map">Neighborhood map</button><button hidden type="button" id="of-expand" aria-haspopup="dialog" aria-controls="of-viewer">Full screen</button><button hidden type="button" id="of-zoom" aria-pressed="false" aria-controls="of-room">Zoom in</button><button hidden type="button" id="of-list" aria-pressed="false" aria-controls="of-room">People list</button></div>
 <dialog id="of-viewer" aria-label="Full screen floor">
   <div class="of-view of-controls">
     <button type="button" data-scale="down" aria-label="Zoom out">−</button>
@@ -89,7 +89,7 @@
   <p id="of-viewer-status" role="status"></p>
 </dialog>
 <div class="of-layout">
-  <div class="of-world{% if me in equipped %} christmas-office{% endif %}" id="of-room" data-me="{{ me }}" data-scene="{{ home_scene }}" data-time="day">
+  <div class="of-world{% if me in equipped %} christmas-office{% endif %}" data-tour="office-floor" id="of-room" data-me="{{ me }}" data-scene="{{ home_scene }}" data-time="day">
     {% for sc in scenes %}
     <section class="of-scene of-scene-{{ sc.key }}" id="of-scene-{{ sc.key }}" data-scene="{{ sc.key }}" aria-label="{{ sc.label }}">
       <div class="of-camera" tabindex="0" aria-label="{{ sc.label }} map and people">
@@ -164,7 +164,7 @@
         <section class="of-zone of-zone-{{ key }}" aria-label="{{ label }}">
           <h3>{{ label }} <span data-count="{{ key }}">{{ sc.spots[key]|length }}</span></h3>
           {% if key == 'conference' %}
-          <button type="button" class="of-meeting-now" data-office-panel="booking" aria-label="Book the conference room">{% if room %}<strong>In use</strong> · {{ room.title }}{% if room.until %} · until {{ room.until }}{% endif %}{% else %}Room unbooked{% endif %}</button>
+          <button type="button" class="of-meeting-now" data-tour="office-room" data-office-panel="booking" aria-label="Book the conference room">{% if room %}<strong>In use</strong> · {{ room.title }}{% if room.until %} · until {{ room.until }}{% endif %}{% else %}Room unbooked{% endif %}</button>
           {% elif key == 'gym' %}
           <button type="button" class="of-gym-door" data-wellness>Wellness gym</button>
           {% endif %}
@@ -232,7 +232,7 @@
     <p id="parol-count">{{ collected|length }} of {{ parols|length }} collected</p>
     <button type="button" class="btn" id="office-skin" {% if collected|length < parols|length %}hidden{% endif %}>{{ 'Remove Christmas skin' if me in equipped else 'Equip Christmas skin' }}</button>
     <h2>Talk to the office</h2>
-    <form class="of-say" id="of-say" autocomplete="off">
+    <form class="of-say" id="of-say" data-tour="office-say" autocomplete="off">
       <label class="sr-only" for="of-text">Say something to the office</label>
       <input id="of-text" type="text" maxlength="{{ max_text }}" placeholder="Say something…" enterkeyhint="send">
       <button class="btn" type="submit">Say</button>
