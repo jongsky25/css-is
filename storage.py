@@ -372,6 +372,14 @@ def init_db(conn):
         day     TEXT NOT NULL,                    -- 'YYYY-MM-DD', local
         PRIMARY KEY (user_id, day)
     );
+
+    CREATE TABLE IF NOT EXISTS tour_rating (      -- "Was this tour helpful?": one answer per person per tour
+        user_id  INTEGER NOT NULL REFERENCES admin_user(id),
+        page_key TEXT NOT NULL,                   -- tours.TOURS key, or 'welcome' / 'whats_new'
+        helpful  INTEGER NOT NULL,                -- 1 yes, 0 no
+        rated_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, page_key)
+    );
     """)
     # --- Work arrangement module (ANNEX C: the semi-monthly internal work
     # arrangement schedule — who is on-site, compressed, or working from home) ---
@@ -1114,6 +1122,9 @@ def _add_missing_columns(conn):
     # welcome_tour_seen: when the account finished or skipped the welcome tour on Home. NULL = not yet.
     if au0 and "welcome_tour_seen" not in au0:
         conn.execute("ALTER TABLE admin_user ADD COLUMN welcome_tour_seen TEXT")
+    # whats_new_seen: the id of the newest "What's new" entry the account has seen (tours.WHATS_NEW). NULL = none.
+    if au0 and "whats_new_seen" not in au0:
+        conn.execute("ALTER TABLE admin_user ADD COLUMN whats_new_seen TEXT")
     for col in ("cal_feed_token", "cal_feed_scope"):
         if au0 and col not in au0:
             conn.execute(f"ALTER TABLE admin_user ADD COLUMN {col} TEXT")
@@ -9401,6 +9412,33 @@ def welcome_tour_due(conn, user_id):
         return False
     r = conn.execute("SELECT welcome_tour_seen FROM admin_user WHERE id=?", (user_id,)).fetchone()
     return bool(r) and not r[0]
+
+
+def rate_tour(conn, user_id, page_key, helpful):
+    """Record a person's answer to "Was this tour helpful?"; a later answer replaces theirs."""
+    conn.execute("INSERT OR REPLACE INTO tour_rating(user_id, page_key, helpful, rated_at) VALUES (?,?,?,?)",
+                 (user_id, page_key, 1 if helpful else 0, tz.now_iso()))
+    conn.commit()
+
+
+def tour_ratings(conn):
+    """{page_key: {"yes": n, "no": n}} over everyone's latest answers."""
+    out = {}
+    for key, helpful, n in conn.execute(
+            "SELECT page_key, helpful, COUNT(*) FROM tour_rating GROUP BY page_key, helpful"):
+        out.setdefault(key, {"yes": 0, "no": 0})["yes" if helpful else "no"] = n
+    return out
+
+
+def whats_new_seen(conn, user_id):
+    """The id of the newest "What's new" entry this account has seen, or None."""
+    r = conn.execute("SELECT whats_new_seen FROM admin_user WHERE id=?", (user_id,)).fetchone()
+    return r[0] if r else None
+
+
+def mark_whats_new_seen(conn, user_id, entry_id):
+    conn.execute("UPDATE admin_user SET whats_new_seen=? WHERE id=?", (entry_id, user_id))
+    conn.commit()
 
 
 def mark_welcome_tour_seen(conn, user_id):

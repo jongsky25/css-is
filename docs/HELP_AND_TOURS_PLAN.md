@@ -70,3 +70,24 @@ shown once to every account, existing ones included, as the introduction to the 
 menu offer Welcome tour (`/?welcome=1`). A step's target may list several selectors; `tour.js` takes the
 first one on screen, so menu steps point at the menu bar on a computer and ☰ on a phone.
 
+## "What's new" tour (plan order item 4)
+
+`tours.WHATS_NEW` holds announcements, newest first, each with a stable `id`, plain text, an optional
+`cap` and a "Show me" `url` (a page tour step). Home shows those newer than the account's
+`admin_user.whats_new_seen`, at most `WHATS_NEW_MAX`, as centred cards (a step with no `target`), only after
+the welcome tour; finishing, skipping or "Show me" posts `/tour/whats-new/seen` with the newest id. Finishing
+the welcome tour also marks the current news seen. "?" and the phone menu offer What's new
+(`/?whatsnew=1`). Only news worth trying goes in the list (`changes/README.md`), not every release note.
+
+## "Was this helpful?" (plan order item 5)
+
+The last step of every tour asks Yes / No (`POST /tour/rating`, table `tour_rating`, one answer per person
+per tour, the latest kept). "No" may add a note, which becomes a Spot Feedback item ("The <page> tour was not
+helpful: …"). People who triage feedback see each tour's Yes / No counts in the Guide (/help).
+
+## Phone layout of the tour card (plan order item 6)
+
+At 640px and below, `tour.js` docks the card full width to the edge away from the target (top or bottom),
+and `app.css` enlarges text and makes the buttons at least 44px tall. `tests/test_tours_browser.py` checks
+at 390px that the card spans the screen and does not cover a target that fits beside it.
+
