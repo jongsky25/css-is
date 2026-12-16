@@ -480,8 +480,15 @@
     var art = w.querySelector(selector);
     if (!art || event.detail === 0 && event.type === "click") return;
     var face = art.getBoundingClientRect();
-    var onLeft = event.clientX < face.left + face.width / 2;
+    var centre = face.left + face.width / 2;
     var matrix = matureDolphin(w) ? null : art.getScreenCTM();
+    if (matrix && art.classList.contains("rabbit-portrait")) {
+      // The portrait's box spans its whole strip of painted views, which slides
+      // as the head turns. Measure from the centre of the visible view instead.
+      var view = art.viewBox.baseVal;
+      centre = matrix.a * (view.x + view.width / 2) + matrix.c * (view.y + view.height / 2) + matrix.e;
+    }
+    var onLeft = event.clientX < centre;
     if (matrix && matrix.a < 0) onLeft = !onLeft;
     if (matureDolphin(w)) faceDolphin(w, onLeft ? -1 : 1);
     if (w._turtleMotion) w._turtleMotion.cue(onLeft ? -1 : 1);

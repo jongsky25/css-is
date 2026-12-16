@@ -1,3 +1,11 @@
+## Intermittent companion browser tests — December 16, 2026
+
+Three Playwright tests failed intermittently in CI on December 16 and blocked unrelated pull requests. Branch `claude/happy-goldberg-qvkewb`.
+1. Rabbit (`tests/test_rabbit_final_form.py`): an app bug. `reactionSide` in `static/js/avatars.js` used the box of `.rabbit-portrait`, which covers the whole strip of 25 painted views and slides as the head turns. A press during the listen turn counted as the wrong side. The side is now measured from the centre of the visible view. A new check holds the left side while the head faces right; it fails on the old code.
+2. Bonsai (`tests/test_bonsai_forms.py`): the idle loop bends the tree in a breeze at random. One starting just after the release kept the bend filter past the 5-second assertion. The test stops the idle timer before the touch checks.
+3. Office walk (`tests/test_office_floor_browser.py`): all four reference accounts have lunch at 12:20, and only two companions may walk at once. Ana sometimes waited behind two trips for 15–17 s locally, against an 18 s timeout. The test now deactivates the two extra accounts. A new `tap()` helper picks a new point when a companion sits down behind furniture after the point was chosen.
+Verification: the three tests passed in 8 repeated local runs, half of them with 4× CPU throttling. Next: CI on the pull request across several runs; merge only on owner instruction.
+
 ## Change companion button (spot feedback #242) — December 16, 2026
 
 Open Spot Feedback pulled Dec 14: 10 open, all New (#234–#243). Owner asked to fix #242. On a computer the
