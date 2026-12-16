@@ -6704,6 +6704,20 @@ def help_page(request: Request):
     })
 
 
+@app.get("/help/videos", response_class=HTMLResponse)
+def help_videos(request: Request):
+    """Tutorial videos (tours.VIDEOS), played here inside Office Connect, for the
+    pages this person can open, each beside a link to that page's tour."""
+    guides = {g["key"]: g for g in help_catalog_for(request.state.user, request.state.is_chief)}
+    videos = [{"key": key, "label": guides[key]["label"], "tour": guides[key]["replay_url"],
+               "langs": [{"code": lang, "name": tours.VIDEO_LANGUAGES[lang], "player": tours.video_player(url)}
+                         for lang, url in links.items()]}
+              for key, links in tours.VIDEOS.items() if key in guides]
+    return templates.TemplateResponse(request, "help_videos.html", {
+        "nav_active": "", "show_scope": False, "videos": videos,
+    })
+
+
 @app.get("/api/search")
 def api_search(request: Request, q: str = "", scope: str = "all", suggest: bool = False):
     """Record search: runs every search_sources source for `scope` ("all" or "css";

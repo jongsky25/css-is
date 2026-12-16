@@ -667,8 +667,8 @@ WELCOME = [
 WHATS_NEW = [
     {"id": "2026-12-16-tutorial-videos", "title": "Short videos, in English and Filipino",
      "body": "Watch a one-minute video on filing your work arrangement, requesting a wellness break or "
-             "using the calendar. Find it under ? on those pages, or in the Guide.",
-     "url": "/help#help-work_arrangement_file"},
+             "using the calendar. Find them under ? on those pages, or in Help → Tutorial videos.",
+     "url": "/help/videos"},
     {"id": "2026-12-16-welcome-tour", "title": "A welcome tour, any time",
      "body": "A short tour of Home now greets new accounts. Replay it whenever you like: "
              "tap ? (on a phone, in the ☰ menu) and choose Welcome tour.",
@@ -688,8 +688,9 @@ WHATS_NEW_MAX = 4
 
 
 # Short narrated videos of a page's tour (scripts/tour_videos/README.md), kept in
-# the "Office Connect tutorials" folder on Google Drive and linked from the page's
-# "?" menu and its section of the Guide. Keyed like TOURS; one link per language.
+# the "Office Connect tutorials" folder on Google Drive and played on the Tutorial
+# videos page (/help/videos), which the page's "?" menu and the Guide link to.
+# Keyed like TOURS; one Drive link per language.
 VIDEOS = {
     "calendar": {"en": "https://drive.google.com/file/d/1OrTYk53gHuEiinzrpr9_hrVzftmaKDZq/view",
                  "fil": "https://drive.google.com/file/d/12wmQqntqNaDR9Uwbs2UWLFuWPeaUg2pW/view"},
@@ -702,8 +703,14 @@ VIDEO_LANGUAGES = {"en": "English", "fil": "Filipino"}
 
 
 def videos_for(key):
-    """[(language label, url)] for a page's tutorial video, or []."""
-    return [(VIDEO_LANGUAGES[lang], url) for lang, url in VIDEOS.get(key or "", {}).items()]
+    """[(language label, link)] to a page's tutorial video on the Tutorial videos
+    page (/help/videos), where it plays inside Office Connect; [] when it has none."""
+    return [(VIDEO_LANGUAGES[lang], f"/help/videos#{key}-{lang}") for lang in VIDEOS.get(key or "", {})]
+
+
+def video_player(url):
+    """The Drive player for a video's link, to embed on /help/videos."""
+    return url.replace("/view", "/preview")
 
 
 def tour_for(key):

@@ -85,7 +85,17 @@ def test_each_video_belongs_to_a_tour_in_both_languages():
 def test_a_page_with_a_video_links_it_from_help(viewer):
     page = viewer.get("/calendar").text
     assert page.count("Watch the video (English)") == 1 and "Watch the video (Filipino)" in page
-    assert tours.VIDEOS["calendar"]["fil"] in page
+    assert 'href="/help/videos#calendar-fil"' in page and 'href="/help/videos"' in page
     assert "Watch the video" not in viewer.get("/rooms").text
     guide = viewer.get("/help").text
-    assert 'id="help-work_arrangement_file"' in guide and tours.VIDEOS["wellness_apply"]["en"] in guide
+    assert 'id="help-work_arrangement_file"' in guide and 'href="/help/videos#wellness_apply-en"' in guide
+
+
+def test_the_videos_play_on_a_page_inside_office_connect(viewer):
+    page = viewer.get("/help/videos")
+    assert page.status_code == 200
+    for key, links in tours.VIDEOS.items():
+        for lang, url in links.items():
+            assert f'id="{key}-{lang}"' in page.text
+            assert url.replace("/view", "/preview") in page.text           # the Drive player, embedded
+    assert "Office calendar" in page.text and 'href="/calendar?tour=1"' in page.text
