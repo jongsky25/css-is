@@ -223,6 +223,7 @@
 [data-season="newyear"][data-season-artwork="1"] .map-mode .beach-shade {
   display: none;
 }
+.map-mode .beach-sea[data-santa-home] .beach-flight { display: none; }
 
 /* Fireworks rise over the bay every night, with a fuller show at New Year. */
 .map-mode .beach-sea .beach-fireworks { display: none; }

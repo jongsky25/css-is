@@ -8,7 +8,8 @@ moonlit silhouettes. `office_beach.js` passes the sun or moon position as `--gli
 dashed reflection. The SVG fireworks on the beach became a canvas (`.beach-fireworks`, `data-show="night"` or `"newyear"`)
 shown whenever the sky body is the moon, except with reduced motion, forced colours or the contrast theme. A tap on the
 night sky launches a shell. `_newyear_fireworks.html` remains for the seasonal banner. On owner request the Santa
-sleigh and Christmas countdown also fly over the New Year (moonlit) beach.
+sleigh and Christmas countdown also fly over the New Year (moonlit) beach until Christmas Day (Manila);
+from December 26 the New Year beach hides them (`data-santa-home`). The default theme keeps its year-round countdown.
 Verification: Office floor, seasonal and moonlit suites in Chromium (results in the PR). WebKit is not installed in
 this cloud image, so `tests/browser_beach_webkit.py` was not run locally; CI runs it. Next: owner reviews the PR
 screenshots or a preview; merging deploys.

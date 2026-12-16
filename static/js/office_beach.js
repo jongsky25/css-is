@@ -114,7 +114,12 @@
     const caption = days === 0 ? "is today!" : "until Christmas";
     sea.querySelector(".beach-countdown-days").textContent = count;
     sea.querySelector(".beach-countdown-caption").textContent = caption;
-    sea.setAttribute("aria-label", label + " in Manila" + (elevation < -6 ?
+    // Over the New Year bay Santa flies until Christmas Day, then makes way for the new year.
+    const manila = new Date(now.getTime() + 8*3600000);
+    const christmasDone = moonlit && (manila.getUTCMonth() === 0 ||
+      (manila.getUTCMonth() === 11 && manila.getUTCDate() > 25));
+    sea.toggleAttribute("data-santa-home", christmasDone);
+    sea.setAttribute("aria-label", label + " in Manila" + (elevation < -6 && !christmasDone ?
       ", with Santa towing a banner: " + count + " " + caption : ""));
     queuePaint();
   }

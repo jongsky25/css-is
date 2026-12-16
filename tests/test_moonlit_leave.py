@@ -26,6 +26,19 @@ def test_moonlit_shore_and_live_fallback(office_server, admin, tmp_path):
         expect(sea).to_have_attribute('aria-label', 'Moonlit bay in Manila, with Santa towing a banner: 16 days until Christmas')
         expect(sea.locator('.beach-flight')).to_be_visible()
         expect(sea.locator('.beach-countdown-days')).to_have_text('16 days')
+        # Once Christmas is over, the sleigh leaves the New Year sky.
+        for instant, flying in (('2026-12-25T15:59:00Z', True), ('2026-12-25T16:00:00Z', False),
+                                ('2027-01-01T04:00:00Z', False)):
+            page.clock.set_fixed_time(instant)
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            if flying:
+                expect(sea.locator('.beach-flight')).to_be_visible()
+                expect(sea.locator('.beach-countdown-days')).to_have_text('Christmas')
+            else:
+                expect(sea.locator('.beach-flight')).to_be_hidden()
+                expect(sea).to_have_attribute('aria-label', 'Moonlit bay in Manila')
+        page.clock.set_fixed_time('2026-12-09T04:00:00Z')
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
         terrain = beach.locator('.of-map')
         url = '/static/img/seasonal/moonlit-leave.webp'
         assert url in terrain.evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
