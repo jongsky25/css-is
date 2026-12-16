@@ -745,25 +745,23 @@ def sync_access(conn, user, aid, *, setter=None):
                                  + slides.describe(result.error))
 
 
-def unchanged_since_approval(conn, user, aid, *, check=None):
-    """'' when the Slides file is still the approved copy; otherwise a sentence saying what to do."""
+def ready_to_issue(conn, user, aid, *, setter=None):
+    """'' when an approved advisory may be issued; otherwise a sentence saying what is wrong.
+
+    What is emailed is the copy frozen when it was sent for review, never the live Slides file. From
+    that moment the file is shared without edit rights (people_for), so it cannot drift from that copy.
+    Drive's version and modifiedTime both move without any edit (sharing changes, comments), so they
+    are not compared (Dec 16, 2026). This only makes sure the edit lock is in place, retrying it once."""
     record = _record(conn, aid)
-    if not record.get('kind') or not record['current_revision']:
+    if not record.get('kind') or not record['current_revision'] or not record.get('slides_file_id'):
         return ''
-    payload = json.loads(rows(conn, 'SELECT payload_json FROM advisory_revision WHERE id=?', (record['current_revision'],))[0]['payload_json'])
-    taken = payload.get('slides') or {}
-    # Compare the last edit time, not Drive's version: sharing changes at each review step raise
-    # the version without any edit. Copies saved before modified_time was kept fall back to it.
-    if taken.get('modified_time'):
-        approved, look = taken['modified_time'], slides.last_edit
-    else:
-        approved, look = taken.get('version'), slides.version
-    found = (check or look)(record['slides_file_id'])
-    if not found.ok:
-        return 'Could not check the Google Slides file before issuing. ' + slides.describe(found.error)
-    if found.value != approved:
-        return ('The Google Slides file was changed after it was approved, so the approved copy no longer matches it. '
-                'Withdraw it for revision and send it for review again.')
+    info = json.loads(record['slides_json'] or '{}')
+    if info.get('access') == 'ok':
+        return ''
+    warning = sync_access(conn, user, aid, setter=setter)
+    if warning:
+        return ('The Google Slides file could not be set to view-only, so the advisory cannot be issued yet. '
+                'Try again in a minute; if it keeps happening, tell the system administrator.')
     return ''
 
 

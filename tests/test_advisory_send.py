@@ -1,5 +1,5 @@
 """Increment 3 of docs/ADVISORY_SLIDES_PLAN.md: send a Slides advisory for review with a snapshot,
-access that follows the stage, and the edited-after-approval check. Fake relay, no network or mail."""
+access that follows the stage, and the view-only check before issuing. Fake relay, no network or mail."""
 import hashlib
 import uuid
 
@@ -109,21 +109,20 @@ def test_return_gives_editing_back_and_resend_restarts_chief_review(ready):
     assert d.raw(c, record["document_id"])["reviewer_id"] == u["chief"]["id"]
 
 
-def test_approval_then_readers_only_and_edits_after_approval_block_issue(ready):
+def test_approval_then_readers_only_and_issue_needs_only_the_edit_lock(ready):
     c, u, aid = ready
     send(c, u["author"], aid)
     act(c, u["chief"], aid, "endorse")
     act(c, u["director"], aid, "approve")
+    # The last sharing update failed: issuing retries it, and refuses only if it fails again.
+    assert new_flow.sync_access(c, u["author"], aid, setter=Access(ok=False))
+    assert "could not be set to view-only" in new_flow.ready_to_issue(c, u["author"], aid, setter=Access(ok=False))
     access = Access()
-    new_flow.sync_access(c, u["author"], aid, setter=access)
+    assert new_flow.ready_to_issue(c, u["author"], aid, setter=access) == ""
     assert access.calls[-1]["editors"] == [] and access.calls[-1]["commenters"] == []
     assert "chief@doh.gov.ph" in access.calls[-1]["readers"]
-    same = lambda file_id: slides.Outcome(True, value="t")
-    edited = lambda file_id: slides.Outcome(True, value="t2")
-    down = lambda file_id: slides.Outcome(False, error="unreachable")
-    assert new_flow.unchanged_since_approval(c, u["author"], aid, check=same) == ""
-    assert "changed after it was approved" in new_flow.unchanged_since_approval(c, u["author"], aid, check=edited)
-    assert "Could not check" in new_flow.unchanged_since_approval(c, u["author"], aid, check=down)
+    # Once locked, no Drive call is made: its version and edit time move without edits (Dec 16, 2026).
+    assert new_flow.ready_to_issue(c, u["author"], aid, setter=lambda *a, **k: pytest.fail("no call")) == ""
     page = new_flow.home(c, u["author"], aid)
     assert page["headline"] == "Approved by the Director." and page["step"] == 3      # Director ticked, Issued next
 
@@ -325,16 +324,6 @@ def test_issued_page_on_a_phone_fits_and_shows_share(ready, app_mod):
             page.screenshot(path=os.path.join(shots, "7-issued-share.png"), full_page=True)
         browser.close()
     assert png.startswith(b"\x89PNG")
-
-
-def test_sharing_changes_alone_do_not_block_issue(ready):
-    """Drive raises the file's version when sharing changes; only an edit (modifiedTime) blocks issue."""
-    c, u, aid = ready
-    send(c, u["author"], aid)
-    act(c, u["chief"], aid, "endorse")
-    act(c, u["director"], aid, "approve")
-    relay = lambda action, **kw: gdocs_relay.RelayResult(True, data={"id": FILE, "version": "12", "modified_time": "t"})
-    assert new_flow.unchanged_since_approval(c, u["author"], aid, check=lambda f: slides.last_edit(f, call=relay)) == ""
 
 
 def test_approved_advisory_readable_by_all_but_issued_only_by_its_section(ready):
