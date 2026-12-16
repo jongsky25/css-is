@@ -313,3 +313,24 @@ def test_the_issued_copy_shows_the_words_on_the_pdf_and_attaches_the_image(ready
     (args, kwargs), = sent
     assert args[3] == f"Advisory {record['number']}: Office notice" and kwargs["html"]
     assert [a[1] for a in kwargs["attachments"]] == ["application/pdf", "image/png"]
+
+
+def test_step_emails_read_dates_and_venue_from_the_pdf_not_the_saved_form(ready):
+    """Dec 16, 2026: the saved form can be out of date when the Slides file was edited directly."""
+    import pymupdf
+    from tests.test_advisory_send import snap
+    c, u, aid = ready
+    c.execute("UPDATE advisory_record SET details_json=json_set(details_json,'$.dates','Dec 8','$.venue','Old room') WHERE id=?", (aid,))
+    c.commit()
+    sheet = pymupdf.open()
+    page = sheet.new_page(width=960, height=540)
+    page.insert_text((40, 60), "Office notice", fontsize=28)
+    page.insert_text((40, 110), "December 24-26, 2026", fontsize=18)
+    page.insert_text((40, 150), "Venue: BLHSD Conference Room", fontsize=18)
+    send(c, u["author"], aid, taken=snap(text=sheet.tobytes()[5:]))
+    record = new_flow._record(c, aid)
+    doc = d.raw(c, record["document_id"])
+    notice = rows(c, "SELECT * FROM document_notice WHERE kind='advisory_submitted'")[0]
+    _, body, html = review.notice_email(c, doc, notice, "l")
+    assert "December 24-26, 2026" in body and "Venue: BLHSD Conference Room" in body and "What the advisory says" in html
+    assert "Dec 8" not in body and "Old room" not in body and "Dates:" not in body

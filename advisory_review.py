@@ -365,10 +365,12 @@ def notice_email(conn,doc,notice,link):
     import advisory_new
     section=advisory_new._unit(conn,record.get('section_id')) if record.get('section_id') else None
     office=', '.join(x for x in ((section or {}).get('name'),names['division']) if x)
-    summary=[('Advisory no.',number),('Title',title),('Dates',details.get('dates')),('Venue',details.get('venue')),
-             ('Attention',details.get('attention')),('Prepared by',person(preparer)+(f' – {office}' if office else '')),
+    summary=[('Advisory no.',number),('Title',title),('Prepared by',person(preparer)+(f' – {office}' if office else '')),
              ('Division Chief',person(chief)),('Director',person(director))]
     summary=[(k,v) for k,v in summary if v]
+    # Dates, venue and the rest are read from the PDF of the copy this step concerned, not from the saved form, which
+    # can differ when the Slides file was edited directly (owner decision, Dec 16, 2026).
+    words=revision_text(conn,record,notice.get('event_id'))
 
     greeting=f"Good day, {reader_name}," if reader_name else 'Good day,'
     note_label=f"{'Comments' if step=='returned' else 'Note'} from {actor}"
@@ -376,7 +378,8 @@ def notice_email(conn,doc,notice,link):
     issue=step=='approved' and not fyi
     button,target=('Issue the advisory',link.rstrip('/')+'/issue') if issue else ('Open the advisory',link)
     comments=[f"{note_label}:",*('  '+x for x in note.splitlines()),''] if note else []
-    lines=([greeting,'',happened]+([action] if action else [])+['']+comments+[f"{k}: {v}" for k,v in summary]
+    said=['What the advisory says:','-'*40,words,'-'*40,''] if words else []
+    lines=([greeting,'',happened]+([action] if action else [])+['']+comments+said+[f"{k}: {v}" for k,v in summary]
            +['',f"{button}: {target}"])
     cells=''.join(
         f'<tr><td style="padding:6px 12px 6px 0; font-family:Arial,Helvetica,sans-serif; font-size:13px; color:{mailer._SOFT}; '
@@ -389,9 +392,25 @@ def notice_email(conn,doc,notice,link):
          f'border-radius:4px;"><p style="margin:0 0 6px; font-family:Arial,Helvetica,sans-serif; font-size:13px; '
          f'color:{mailer._SOFT};">{_e(note_label)}</p><p style="margin:0; font-family:Arial,Helvetica,sans-serif; '
          f'font-size:15px; line-height:1.5; color:{mailer._INK}; white-space:pre-line;">{_e(note)}</p></div>') if note else ''
+    text_box=(f'<p style="margin:20px 0 6px; font-family:Arial,Helvetica,sans-serif; font-size:13px; color:{mailer._SOFT};">'
+              f'What the advisory says</p><div style="padding:14px 16px; background:#ffffff; border:1px solid {mailer._BORDER}; '
+              f'border-radius:8px; font-family:Arial,Helvetica,sans-serif; font-size:14px; line-height:1.55; color:{mailer._INK}; '
+              f'white-space:pre-line;">{_e(words)}</div>') if words else ''
     html=mailer._email_html(greeting=greeting,heading=heading,intro=intro,cta_label=button,link=target,
-                            extra_html=box+table)
+                            extra_html=box+text_box+table)
     return subject,'\n'.join(lines),html
+
+
+def revision_text(conn,record,event_id):
+    """The words on the PDF of the revision a step concerned (the current one when the step names none)."""
+    import advisory_distribution
+    detail=conn.execute('SELECT detail_json FROM document_event WHERE id=?',(event_id,)).fetchone() if event_id else None
+    revision=(json.loads(detail[0] or '{}').get('revision_id') if detail else None) or record.get('current_revision')
+    if not revision:return ''
+    found=conn.execute('''SELECT f.data,f.sha256 FROM advisory_artifact f JOIN advisory_revision r ON r.id=f.revision_id
+        WHERE r.advisory_id=? AND r.id=? AND f.format='pdf' ''',(record['id'],revision)).fetchone()
+    if not found or aw.digest(found[0])!=found[1]:return ''
+    return advisory_distribution.pdf_text(found[0])
 
 
 def notice_current(conn,doc,notice):
