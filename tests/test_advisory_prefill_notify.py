@@ -334,3 +334,70 @@ def test_step_emails_read_dates_and_venue_from_the_pdf_not_the_saved_form(ready)
     _, body, html = review.notice_email(c, doc, notice, "l")
     assert "December 24-26, 2026" in body and "Venue: BLHSD Conference Room" in body and "What the advisory says" in html
     assert "Dec 8" not in body and "Old room" not in body and "Dates:" not in body
+
+
+def test_withdrawn_and_cancelled_tell_only_reviewers_it_reached_and_quote_the_reason(ready):
+    """Dec 16, 2026: 'Withdrawn from review' / 'Cancelled' subjects, the preparer's reason, and the Chief or Director
+    told only once the advisory had reached them."""
+    c, u, aid = ready
+    uid = {k: v["id"] for k, v in u.items()}
+    def told(kind):
+        return sorted(x[1] for x in notices(c, aid) if x[0] == kind)
+    send(c, u["author"], aid)
+    act(c, u["author"], aid, "withdraw", reason="Need to fix the venue.")
+    assert told("advisory_fyi:withdrawn") == sorted([uid["chief"], uid["mate"]])          # not yet with the Director
+    record = new_flow._record(c, aid)
+    doc = d.raw(c, record["document_id"])
+    notice = rows(c, "SELECT * FROM document_notice WHERE kind='advisory_fyi:withdrawn' AND user_id=?", (uid["chief"],))[0]
+    subject, body, html = review.notice_email(c, doc, notice, "l")
+    assert subject == f"Withdrawn from review: Advisory {record['number']} – Office notice"
+    assert "You do not need to review it now." in body and "Reason from Author:\n  Need to fix the venue." in body
+    assert "An advisory was withdrawn from review" in html
+
+    send(c, u["author"], aid)
+    act(c, u["chief"], aid, "endorse")
+    act(c, u["author"], aid, "withdraw", reason="Again")
+    assert told("advisory_fyi:withdrawn").count(uid["director"]) == 1                     # it had reached the Director
+    act(c, u["author"], aid, "cancel", reason="Event moved.")
+    assert sorted(set(told("advisory_fyi:cancelled"))) == sorted([uid["chief"], uid["director"], uid["mate"]])
+    notice = rows(c, "SELECT * FROM document_notice WHERE kind='advisory_fyi:cancelled' AND user_id=?", (uid["director"],))[0]
+    subject, body, _ = review.notice_email(c, d.raw(c, record["document_id"]), notice, "l")
+    assert subject.startswith("Cancelled: ") and "No action is needed from you." in body and "Event moved." in body
+
+
+def test_cancelling_a_draft_never_sent_does_not_email_the_reviewers(ready):
+    c, u, aid = ready
+    uid = {k: v["id"] for k, v in u.items()}
+    act(c, u["author"], aid, "cancel", reason="Not needed")
+    assert [x[1] for x in notices(c, aid) if x[0] == "advisory_fyi:cancelled"] == [uid["mate"]]
+
+
+def test_cancelling_an_issued_advisory_emails_everyone_it_went_to_once(ready, monkeypatch):
+    """Dec 16, 2026: every address the issued copy was sent to is told it is cancelled; copies never sent are not."""
+    import advisory_distribution as dist
+    import documents_operations as ops
+    import mailer, send_reminders
+    from tests.test_advisory_send import approved, issue
+    c, u, aid = ready
+    approved(c, u, aid)
+    issue(c, u, aid)
+    st.set_setting(c, "documents.sending_enabled", "1"); c.commit()
+    monkeypatch.setattr(st, "email_feature_enabled", lambda *a: True)
+    monkeypatch.setattr(mailer, "email_configured", lambda: True)
+    sent = []
+    monkeypatch.setattr(send_reminders, "_send", lambda *a, **k: sent.append((a, k)) or {"sent": True})
+    jobs = [r[0] for r in c.execute("SELECT job_id FROM advisory_delivery ORDER BY rowid")]
+    for job in jobs[:2]:
+        ops.execute(c, job)
+    went = sorted(a[2] for a, _ in sent)
+    sent.clear()
+    act(c, u["author"], aid, "cancel_issued", reason="A new advisory follows.")
+    record = new_flow._record(c, aid)
+    assert dist.deliver_cancellations(c) == 2 and dist.deliver_cancellations(c) == 0       # each address once
+    assert sorted(a[2] for a, _ in sent) == went
+    args, kwargs = sent[0]
+    assert args[3] == f"Cancelled: Advisory {record['number']} – Office notice"
+    assert "Please disregard it." in args[4] and "A new advisory follows." in kwargs["html"] and "/advisories/" not in kwargs["html"]
+    fyi = rows(c, "SELECT * FROM document_notice WHERE kind='advisory_fyi:issue_cancelled' AND user_id=?", (u["chief"]["id"],))[0]
+    _, body, _ = review.notice_email(c, d.raw(c, record["document_id"]), fyi, "l")
+    assert "Everyone it was sent to is being emailed that it is cancelled (2 addresses)." in body

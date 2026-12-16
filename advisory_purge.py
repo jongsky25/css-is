@@ -86,6 +86,7 @@ def purge(conn, user, *, reason, target=None):
         conn.execute(f'DELETE FROM advisory_decision WHERE packet_id IN ({_marks(packets)})', packets)
         conn.execute(f'DELETE FROM advisory_action_request WHERE advisory_id IN ({_marks(aids)})', aids)
         conn.execute(f'DELETE FROM advisory_delivery WHERE issue_id IN ({_marks(issues)})', issues)
+        conn.execute(f'DELETE FROM advisory_cancel_notice WHERE issue_id IN ({_marks(issues)})', issues)
         conn.execute(f'DELETE FROM advisory_issue_action WHERE issue_id IN ({_marks(issues)})', issues)
         conn.execute(f'DELETE FROM advisory_publication WHERE advisory_id IN ({_marks(aids)})', aids)
         conn.execute(f'UPDATE advisory_issue SET supersedes_id=NULL WHERE id IN ({_marks(issues)})', issues)
