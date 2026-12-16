@@ -1,0 +1,31 @@
+{# The far eye and fins come into view at the midpoint of a young swimmer's turn. #}
+{% from "_avatars_shared.html" import eye %}
+{% macro nose_on(kind,s) %}
+{% set dolphin = kind == 'dolphin' %}
+{% set ink = '#426b80' if dolphin else '#b66130' %}
+<g class="swim-front" stroke="{{ ink }}" stroke-width="1.4">
+  {% for sign in [-1,1] %}
+  <g transform="translate(60 92) scale({{ sign }} 1)">
+    <path class="swim-pectoral" d="M11 1Q25 0 30 12Q20 14 11 8Z" fill="url(#{{ 'avg-dolphin' if dolphin else 'avg-fish2' }})"/>
+  </g>
+  {% endfor %}
+  {% if dolphin %}
+  <path d="M55 79Q57 68 63 64L66 80" fill="url(#avg-dolphin)"/>
+  <ellipse cx="60" cy="91" rx="18" ry="18" fill="url(#avg-dolphin)"/>
+  <path d="M44 98Q60 91 76 98Q69 111 60 109Q50 110 44 98" fill="url(#avg-dolphin2)" stroke="none"/>
+  <path d="M51 94Q60 89 69 94Q71 101 60 101Q49 101 51 94Z" fill="url(#avg-dolphin)"/>
+  <path d="M53 97Q60 100 67 97" fill="none"/>
+  {% else %}
+  <path d="M56 79Q54 67 60 68Q66 67 64 79" fill="url(#avg-fish2)"/>
+  <ellipse cx="60" cy="92" rx="16" ry="{{ 16 if s<3 else 15 }}" fill="url(#avg-fish)"/>
+  <path d="M48 100Q60 105 72 100Q60 113 48 100" fill="#ffe1b0" stroke="none"/>
+  <path d="M56 96Q60 100 64 96" fill="none"/>
+  {% endif %}
+  <path d="M53 80Q57 77 62 78" fill="none" stroke="#fff" opacity=".55" stroke-width="2"/>
+  <g stroke="none">
+    {% for sign in [-1,1] %}
+    {{ eye(60+sign*(11 if dolphin else 10),88,4.2 if s<3 else 3.7,'#3e6475' if dolphin else '#77543b','#72a8c0' if dolphin else '#efa04b') }}
+    {% endfor %}
+  </g>
+</g>
+{% endmacro %}
