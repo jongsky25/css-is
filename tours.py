@@ -665,6 +665,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-16-tutorial-videos", "title": "Short videos, in English and Filipino",
+     "body": "Watch a one-minute video on filing your work arrangement, requesting a wellness break or "
+             "using the calendar. Find it under ? on those pages, or in the Guide.",
+     "url": "/help#help-work_arrangement_file"},
     {"id": "2026-12-16-welcome-tour", "title": "A welcome tour, any time",
      "body": "A short tour of Home now greets new accounts. Replay it whenever you like: "
              "tap ? (on a phone, in the ☰ menu) and choose Welcome tour.",
@@ -681,6 +685,25 @@ WHATS_NEW = [
 
 # The most cards one "What's new" shows: after a long absence, only the latest news.
 WHATS_NEW_MAX = 4
+
+
+# Short narrated videos of a page's tour (scripts/tour_videos/README.md), kept in
+# the "Office Connect tutorials" folder on Google Drive and linked from the page's
+# "?" menu and its section of the Guide. Keyed like TOURS; one link per language.
+VIDEOS = {
+    "calendar": {"en": "https://drive.google.com/file/d/1OrTYk53gHuEiinzrpr9_hrVzftmaKDZq/view",
+                 "fil": "https://drive.google.com/file/d/12wmQqntqNaDR9Uwbs2UWLFuWPeaUg2pW/view"},
+    "work_arrangement_file": {"en": "https://drive.google.com/file/d/1ORnnJeOlUoX98GzasUTtAqT6vLz7RnOt/view",
+                              "fil": "https://drive.google.com/file/d/1rDNi8uAsC7muk8KLgKWge8GZjSHWkJPk/view"},
+    "wellness_apply": {"en": "https://drive.google.com/file/d/1UHSP-BfKpBif5_SpoWp-7o0LvOFgk2aa/view",
+                       "fil": "https://drive.google.com/file/d/1SdN5eEFCbJtP7BYI5-nx9Hsg2XT2nP6F/view"},
+}
+VIDEO_LANGUAGES = {"en": "English", "fil": "Filipino"}
+
+
+def videos_for(key):
+    """[(language label, url)] for a page's tutorial video, or []."""
+    return [(VIDEO_LANGUAGES[lang], url) for lang, url in VIDEOS.get(key or "", {}).items()]
 
 
 def tour_for(key):

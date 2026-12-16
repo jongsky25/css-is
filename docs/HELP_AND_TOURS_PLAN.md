@@ -91,3 +91,12 @@ At 640px and below, `tour.js` docks the card full width to the edge away from th
 and `app.css` enlarges text and makes the buttons at least 44px tall. `tests/test_tours_browser.py` checks
 at 390px that the card spans the screen and does not cover a target that fits beside it.
 
+## Videos per feature (plan order item 7)
+
+First three: calendar, work arrangement filing and wellness break, each in English (ElevenLabs voice
+Matilda) and Filipino (Maria Clara), about a minute, captions in a band below a 390x844 phone screen.
+Recorded from the test reference database (synthetic data) by `tests/test_record_tour_videos.py`, built
+by `scripts/tour_videos/build.py`, kept in the "Office Connect tutorials" folder on the owner's Google
+Drive and linked by `tours.VIDEOS`. How to re-make one: `scripts/tour_videos/README.md`. Staff can open
+them only once the Drive files are shared with them (owner's decision).
+

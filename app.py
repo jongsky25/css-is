@@ -1324,6 +1324,7 @@ def _ai_describe_action(action_key, args, archive_candidates):
 
 # Guided page tours — tour_for(cur) feeds the live coach-marks; TOURS feeds /help.
 templates.env.globals["tour_for"] = tours.tour_for
+templates.env.globals["videos_for"] = tours.videos_for
 templates.env.globals["TOURS"] = tours.TOURS
 
 

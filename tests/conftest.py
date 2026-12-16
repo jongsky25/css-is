@@ -127,6 +127,8 @@ def pytest_ignore_collect(collection_path, config):
         'test_home_search_boot_browser.py',
         "test_avatar_frame_budget_browser.py",
     }
+    if collection_path.name == "test_record_tour_videos.py":    # makes videos, not a check
+        return not os.getenv("TOUR_VIDEO_DIR")
     return collection_path.name in opt_in and os.getenv("CSS_AVATAR_BASELINE") != "1"
 
 

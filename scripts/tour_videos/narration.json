@@ -1,0 +1,74 @@
+{
+  "_about": "Narration for the per-feature tutorial videos (docs/HELP_AND_TOURS_PLAN.md, item 7). Each video opens its page as a staff member on a phone (390x844, synthetic data), says `intro` over the plain page, then one line per tour step (the steps a staff member sees, in order), then `outro`. A line's length sets how long its step stays on screen. Re-record with scripts/tour_videos/README.md when a page or its tour changes.",
+  "voices": {"en": "XrExE9yKIg1WjnnlVkGX", "fil": "lFCOuzIb9hJoQutHWXC0"},
+  "videos": {
+    "calendar": {
+      "url": "/calendar",
+      "title": {"en": "Office calendar", "fil": "Office calendar"},
+      "en": [
+        "This is the office calendar. Here is how to find your way around.",
+        "List shows what is coming up. People shows who is where each day. Timeline, Week and Month lay the same items out by date.",
+        "Tap Add to put a meeting, training, trip, deadline or leave on the calendar. Name the people involved, so it shows on their calendars too.",
+        "Search titles, places and people, and choose whose items to see: yours, your section, your division, or everything you can see.",
+        "Use Filters to show only one type, status, tag or unit. Tap the cross on a chip to remove it.",
+        "Under More, you can quick-add, reserve the conference room, see birthdays, and put the calendar on your phone.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ito ang office calendar. Ganito ang paggamit nito.",
+        "Sa List, makikita ang mga paparating. Sa People, kung nasaan ang bawat isa araw-araw. Ang Timeline, Week at Month ay inaayos ang parehong mga item ayon sa petsa.",
+        "Pindutin ang Add para maglagay ng meeting, training, biyahe, deadline o leave. Ilagay ang mga kasama, para lumabas din ito sa kanilang calendar.",
+        "Maghanap ayon sa pamagat, lugar o tao, at piliin kung kanino ang makikita: sa iyo, sa section mo, sa division mo, o lahat ng puwede mong makita.",
+        "Gamitin ang Filters para isang uri, status, tag o unit lang ang lumabas. Pindutin ang ekis sa chip para alisin ito.",
+        "Sa More, puwedeng mag-quick add, mag-reserve ng conference room, makita ang mga birthday, at ilagay ang calendar sa iyong phone.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "work_arrangement_file": {
+      "url": "/work-arrangement/file",
+      "title": {"en": "Filing your work arrangement", "fil": "Pag-file ng work arrangement"},
+      "en": [
+        "This is where you file your work arrangement for each half-month.",
+        "You file one arrangement per period. It goes to your approver, and your current arrangement stays in place until they decide.",
+        "First, pick the half-month you are filing for. Each choice shows its deadline.",
+        "Then choose regular on-site, compressed workweek, or a work-from-home day, and pick the weekday. You will be warned if few colleagues would be left on-site that day.",
+        "Add a note if you like, and send it for approval. You can withdraw it while it is still waiting.",
+        "If no period is open, filing has closed for now. Come back after the next cut-off.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Dito mo ipa-file ang iyong work arrangement para sa bawat kalahating buwan.",
+        "Isang arrangement bawat period. Mapupunta ito sa iyong approver, at mananatili ang kasalukuyan mong arrangement hangga't wala pa silang desisyon.",
+        "Una, piliin ang kalahating buwan na ipa-file mo. Makikita sa bawat pagpipilian ang deadline nito.",
+        "Pagkatapos, piliin kung regular on-site, compressed workweek, o work-from-home day, at piliin ang araw. May babala kung kaunti na lang ang maiiwan sa opisina sa araw na iyon.",
+        "Magdagdag ng note kung gusto mo, at ipadala para sa approval. Puwede mo itong bawiin habang naghihintay pa.",
+        "Kung walang bukas na period, sarado muna ang filing. Bumalik pagkatapos ng susunod na cut-off.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "wellness_apply": {
+      "url": "/wellness/apply",
+      "title": {"en": "Requesting a wellness break", "fil": "Pag-request ng wellness break"},
+      "en": [
+        "Here is how to request your weekly wellness break.",
+        "First, see how many of this week's two hours you can still request.",
+        "Choose a workday in the current week.",
+        "Take the two hours at once, or split them into two one-hour breaks.",
+        "Pick a start time. Only times you can still book are shown.",
+        "Choose a healthy activity, such as exercise or rest, or describe your own.",
+        "Send it to your approver. You will be notified when they decide.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito mag-request ng iyong lingguhang wellness break.",
+        "Una, tingnan kung ilan pa sa dalawang oras ngayong linggo ang puwede mong i-request.",
+        "Pumili ng araw ng trabaho sa linggong ito.",
+        "Puwedeng sabay ang dalawang oras, o hatiin sa dalawang tig-isang oras na break.",
+        "Pumili ng oras ng simula. Ang mga oras lang na puwede pang i-book ang makikita.",
+        "Pumili ng malusog na gawain, gaya ng ehersisyo o pahinga, o isulat ang sarili mong gawain.",
+        "Ipadala ito sa iyong approver. Aabisuhan ka kapag may desisyon na.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    }
+  }
+}

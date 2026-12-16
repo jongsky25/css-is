@@ -1,3 +1,12 @@
+## Tutorial videos (help plan item 7) — December 16, 2026
+
+PR #837 (What's new, "Was this helpful?", phone tour card) merged on the owner's instruction. Owner approved
+ElevenLabs voiceovers and a Google Drive folder. Six videos (calendar, AWA filing, wellness break; English and
+Filipino) made from synthetic data and uploaded to "Office Connect tutorials" on Drive; `tours.VIDEOS` links
+them from "?" and the Guide, and What's new announces them. Re-make: `scripts/tour_videos/README.md`. The Drive
+files are still private: staff need them shared before this goes live. Next: owner decides sharing; CI; merge on
+owner instruction; then the Help Center page (plan item 8).
+
 ## "What's new", "Was this helpful?" and phone tour card (help plan items 4–6) — December 16, 2026
 
 PR #836 (welcome tour) merged on the owner's instruction. Branch `claude/inspiring-meitner-o1r8mh` restarted
