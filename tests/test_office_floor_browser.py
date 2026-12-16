@@ -75,7 +75,7 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         a.locator("#of-open-map").click()
         a.click('#of-destinations [data-scene="office"]')
         a.locator("#of-tools").click()
-        ben_mate = a.locator(f'.of-mate[data-id="{ben}"]'); ben_mate.click(position=head(ben_mate))                                    # a tap only opens the card
+        ben_mate = a.locator(f'.of-mate[data-id="{ben}"]'); tap(ben_mate)                                    # a tap only opens the card
         expect(a.locator("#of-card")).to_be_visible()
         expect(a.locator("#of-card-name")).to_have_text("Ben")
         expect(b.locator("#of-status")).to_have_text("")
@@ -87,14 +87,14 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         b.locator("#of-tools").click()
         expect(b.locator(f'.of-scene-leave .of-mate[data-id="{ana}"]')).to_be_visible()
         expect(b.locator(f'.of-scene-office .of-mate[data-id="{ben}"]')).to_be_hidden()
-        ana_mate = b.locator(f'.of-scene-leave .of-mate[data-id="{ana}"]'); ana_mate.click(position=head(ana_mate))                     # someone at the beach
+        ana_mate = b.locator(f'.of-scene-leave .of-mate[data-id="{ana}"]'); tap(ana_mate)                     # someone at the beach
         expect(b.locator("#of-card-meta")).to_contain_text("On leave")
         b.click('#of-card [data-kind="wave"]')
         expect(a.locator("#of-status")).to_have_text("Ben waved at you!", timeout=10000)
         b.locator("#of-open-map").click()
         b.click('#of-destinations [data-scene="office"]')
         b.locator("#of-tools").click()
-        ben_self = b.locator(f'.of-scene-office .of-mate[data-id="{ben}"]'); ben_self.click(position=head(ben_self))   # tap yourself: walk somewhere
+        ben_self = b.locator(f'.of-scene-office .of-mate[data-id="{ben}"]'); tap(ben_self)   # tap yourself: walk somewhere
         expect(b.locator("#of-card-actions")).to_be_hidden()
         b.click('#of-card [data-go="pantry"]')
         expect(a.locator(f'[data-spot="pantry"] .of-mate[data-id="{ben}"]')).to_have_count(1, timeout=10000)
@@ -102,7 +102,7 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         a.locator("#of-open-map").click()
         a.click('#of-destinations [data-scene="leave"]')
         a.locator("#of-tools").click()
-        ana_self = a.locator(f'.of-scene-leave .of-mate[data-id="{ana}"]'); ana_self.click(position=head(ana_self))    # on leave: no office room picker
+        ana_self = a.locator(f'.of-scene-leave .of-mate[data-id="{ana}"]'); tap(ana_self)    # on leave: no office room picker
         expect(a.locator("#of-card-go")).to_be_hidden()
         browser.close()
 
