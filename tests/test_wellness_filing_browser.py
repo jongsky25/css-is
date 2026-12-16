@@ -85,3 +85,24 @@ def test_preflight_does_not_count_as_submit_or_clear_abandonment():
         assert sum(e['event_type'] == 'form_submit' for e in events) == 1
         assert sum(e['event_type'] == 'form_abandon' for e in events) == 1
         browser.close()
+
+
+def test_exact_time_from_a_picker_that_only_fires_change_is_sent(wellness_org, app_mod, future_weekday):
+    """Spot feedback #244: a phone time picker set the box with only a "change" event, the form sent no time and the
+    check answered "Pick a valid start time", so the send button seemed to do nothing."""
+    conn, uid = wellness_org['conn'], wellness_org['emp']
+    client = _client_for_id(app_mod, uid)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=shutil.which('chromium') or None)
+        context, page = page_for(browser, client, viewport={'width': 390, 'height': 844}, has_touch=True)
+        page.goto('http://testserver/wellness/apply')
+        page.locator('label.datepill').filter(has=page.locator('input[value="' + future_weekday + '"]')).click()
+        page.get_by_text('Choose an exact time', exact=True).tap()
+        page.evaluate("""() => { const box = document.getElementById('customTimeInput');
+            box.value = '10:11'; box.dispatchEvent(new Event('change', {bubbles: true})); }""")
+        page.locator('.acts label').filter(has=page.locator('input[value="exercise"]')).click()
+        page.locator('#wellnessApplyForm button[type="submit"]').click()
+        expect(page.get_by_role('heading', name='Wellness break', exact=True)).to_be_visible()
+        assert conn.execute('SELECT start_time FROM wellness_claim WHERE user_id=?', (uid,)).fetchall() == [('10:11',)]
+        context.close()
+        browser.close()

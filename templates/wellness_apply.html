@@ -270,11 +270,15 @@
       customInput.required = true;
       customInput.focus();
     });
-    customInput.addEventListener("input", function () {
+    // Phone time pickers (and the desktop clock pop-up) often fire only "change", not "input": without it the box
+    // showed a time while the form sent none, and the check said "Pick a valid start time" (spot feedback #244).
+    function takeExactTime() {
       customRadio.value = customInput.value;
       customRadio.checked = true;
       customInput.required = true;
-    });
+    }
+    customInput.addEventListener("input", takeExactTime);
+    customInput.addEventListener("change", takeExactTime);
     document.addEventListener("change", function (e) {
       if (e.target.name === "start_time" && e.target !== customRadio) {
         customInput.value = "";
@@ -327,6 +331,7 @@
     if (target) { target.setAttribute("aria-invalid", "true"); target.focus(); }
   }
   async function check() {
+    if (customRadio.checked) customRadio.value = customInput.value;   // whatever the box shows is what is sent
     var response = await fetch("/wellness/apply/validate", {method:"POST", body:new URLSearchParams(new FormData(form))});
     if (!response.ok) throw new Error("Validation unavailable");
     return response.json();
