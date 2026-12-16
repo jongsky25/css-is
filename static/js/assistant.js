@@ -135,7 +135,8 @@
     card.innerHTML =
       '<p class="start-card-msg">' + esc(data.text) + "</p>" +
       '<div class="start-card-actions">' +
-      (data.url ? '<a class="btn ghost" href="' + esc(data.url) + '">Open guide →</a>' : "") +
+      (data.url ? '<a class="btn ghost" href="' + esc(data.url) + '">' +
+        (data.kind === "help" ? "Show me →" : "Open guide →") + "</a>" : "") +
       linksHtml(data.links) +
       FB.replace("Good suggestion", "Good answer") + "</div>";
     if (Array.isArray(data.choices)) {

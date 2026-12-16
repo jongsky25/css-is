@@ -59,7 +59,7 @@
 </div>
 
 {% if upcoming %}
-<div class="panel upcoming">
+<div class="panel upcoming" data-tour="wa-sched-upcoming">
   <b>{{ upcoming.period_label }} is being filed now</b> —
   {{ upcoming.approved }} approved, {{ upcoming.pending }} waiting.
   Approvals made this week are for that period, so they print on <em>its</em> ANNEX C,
@@ -72,7 +72,7 @@
 </div>
 {% endif %}
 
-<div class="panel">
+<div class="panel" data-tour="wa-sched-summary">
   <div class="periodbar">
     <a href="/work-arrangement/schedule?period={{ prev_period }}">‹ earlier</a>
     <span class="now">{{ d.period_label }}</span>
@@ -103,14 +103,14 @@
     {% endif %}
   </div>
 
-  <div class="dl">
+  <div class="dl" data-tour="wa-sched-download">
     <a class="btn" href="/work-arrangement/annex-c.xlsx?period={{ d.period_start }}">ANNEX C (Excel)</a>
     <a class="btn" href="/work-arrangement/annex-c.pdf?period={{ d.period_start }}">ANNEX C (PDF)</a>
     <a class="btn" href="/work-arrangement/annex-c.xlsx?month={{ d.period_start[:7] }}">Whole month, both halves (Excel)</a>
   </div>
 </div>
 
-<div class="panel">
+<div class="panel" data-tour="wa-sched-coverage">
   <h3 style="margin-top:0;">Coverage by weekday</h3>
   <table class="t">
     <thead><tr><th>Day</th><th>On-site</th><th>Off-site</th><th></th><th></th></tr></thead>
@@ -145,7 +145,7 @@
   {% endif %}
 </div>
 
-<div class="panel">
+<div class="panel" data-tour="wa-sched-roster">
   <h3 style="margin-top:0;">ANNEX C — {{ d.period_label }}</h3>
   {% if d.roster %}
   <table class="t">

@@ -11,16 +11,16 @@
 {{ flash(msg=ok, err=error) }}
 
 <div class="rm-wrap" id="rm-wrap" data-earliest="{{ earliest.isoformat() }}">
-  <section class="rm-board" aria-label="Availability">
-    <div class="rm-bar">
+  <section class="rm-board" aria-label="Availability" data-tour="rooms-board">
+    <div class="rm-bar" data-tour="rooms-week">
       <div class="rm-nav">
         <a class="btn ghost small" href="/rooms?week={{ board.prev.isoformat() }}" aria-label="Previous week">◀</a>
         <a class="btn ghost small" href="/rooms?week={{ board.this_week.isoformat() }}">Today</a>
         <a class="btn ghost small" href="/rooms?week={{ board.next.isoformat() }}" aria-label="Next week">▶</a>
       </div>
-      <button type="button" class="btn rm-open-panel" id="rm-open" aria-controls="rm-panel" aria-expanded="false">+ Request</button>
+      <button type="button" class="btn rm-open-panel" id="rm-open" data-tour="rooms-request-open" aria-controls="rm-panel" aria-expanded="false">+ Request</button>
     </div>
-    <p class="rm-hint">Earliest date you can request: <strong>{{ earliest.strftime('%a') }} {{ earliest.day }} {{ earliest.strftime('%b') }}</strong> (same-day requests are welcome when the room is available). Meals require at least 2 calendar days’ notice.
+    <p class="rm-hint" data-tour="rooms-legend">Earliest date you can request: <strong>{{ earliest.strftime('%a') }} {{ earliest.day }} {{ earliest.strftime('%b') }}</strong> (same-day requests are welcome when the room is available). Meals require at least 2 calendar days’ notice.
       Click an hour, then another in the same day to pick a range. <span class="rm-legend"><span>✓ Free to request</span><span>○ Requested, not reserved</span><span>● Booked</span><span>★ Your request or booking</span><span>✕ Unavailable</span></span></p>
 
     <nav class="rm-daystrip" aria-label="Choose a day">

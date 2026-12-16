@@ -3,7 +3,7 @@
 {% block head %}<link rel="stylesheet" href="/static/css/supplies.css">{% endblock %}
 {% block content %}
 <div class="supply-wrap">
-  <nav class="supply-actions" aria-label="Supplies navigation">
+  <nav class="supply-actions" aria-label="Supplies navigation" data-tour="supplies-nav">
     {% if requester_only %}
     <a href="/supplies">Home</a>
     <a href="/supplies/requests/new">Request supplies</a>

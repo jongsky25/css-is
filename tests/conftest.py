@@ -195,6 +195,40 @@ ROLE_USERS = {
 }
 
 
+@pytest.fixture(autouse=True)
+def _page_tours_stay_closed(request):
+    """A page tour opens by itself on a person's first visit to a page and covers
+    it until dismissed, which is right for people and wrong for a browser test
+    about something else. Every browser context starts as a person who has
+    turned tours off; a tour opened with ?tour=1 still opens. A test about the
+    first-visit tour itself is marked `tour_autostart`."""
+    if request.node.get_closest_marker("tour_autostart"):
+        yield
+        return
+    try:
+        from playwright.sync_api._generated import Browser
+    except ImportError:
+        yield
+        return
+    optout = "try{localStorage.setItem('css_tour_optout','1')}catch(e){}"
+    new_context, new_page = Browser.new_context, Browser.new_page
+
+    def context_with_tours_off(self, *args, **kwargs):
+        context = new_context(self, *args, **kwargs)
+        context.add_init_script(optout)
+        return context
+
+    def page_with_tours_off(self, *args, **kwargs):
+        page = new_page(self, *args, **kwargs)
+        page.add_init_script(optout)
+        return page
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(Browser, "new_context", context_with_tours_off)
+        patch.setattr(Browser, "new_page", page_with_tours_off)
+        yield
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _browser_request_origins():
     """HTTP clients model a browser's Origin; security tests can clear it.

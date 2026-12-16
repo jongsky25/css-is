@@ -43,7 +43,7 @@
     <td class="actions" data-label="">
       {% if can_act and r.status in ('requested', 'approved') %}
       <details class="rm-withdraw">
-        <summary class="btn danger small">Withdraw…</summary>
+        <summary class="btn danger small" data-tour="rooms-mine-withdraw">Withdraw…</summary>
         <form method="post" action="/rooms/{{ r.id }}/withdraw">
           <label>Reason <span class="opt">(optional)</span>
             <input name="reason" maxlength="200"></label>
@@ -66,7 +66,7 @@
   {{ rows(attention, false) }}
 </section>
 {% endif %}
-<section class="rm-mine-sec">
+<section class="rm-mine-sec" data-tour="rooms-mine-upcoming">
   <h2>Upcoming</h2>
   {% if upcoming %}{{ rows(upcoming, true) }}
   {% else %}<div class="card"><p>You have nothing coming up. <a href="/rooms">Request the conference room</a>.</p></div>{% endif %}
