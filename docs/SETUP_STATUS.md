@@ -82,13 +82,14 @@ The 111 moving cases kept the full width of the travel container. The adult
 bat stayed in place. The animal motion checks passed all 432 stage, mood and
 theme cases. All 72 form and care checks, 42 related appearance, animal
 and turn checks, and 61 Office tests passed. Both Blossom forms also passed
-a mobile tap and interruption check on the Wellness page. Next, review the
-motion and the GitHub checks before an owner-authorized release.
+a mobile tap and interruption check on the Wellness page. PR #830 merged
+at `20fb9b70` after CI and Avatar release acceptance passed.
 
 ## Full animal turns in Wellness — December 16, 2026
 
-Branch `feat/animal-full-turns` builds on [PR #830](https://github.com/jongsky25/css-is/pull/830)
-at `acef7261`. Both Office template conflicts are resolved through main `043fccda`.
+[PR #834](https://github.com/jongsky25/css-is/pull/834) on `feat/animal-full-turns`
+builds on [PR #830](https://github.com/jongsky25/css-is/pull/830). Both include the
+Office template fixes and the feature tours from main `f5f8846a`.
 **Turn around** now works for the cat, dog, rabbit, bird, turtle, bat, fish and
 dolphin. The owl keeps its existing turn and the dolphin keeps its swimming
 motion. Each new turn uses 60 projected angles and a matching closing pose.
@@ -101,9 +102,11 @@ Accessories fade while the companion faces away.
 Local checks covered all 64 silhouettes and seams, controls for alternate
 coats, reduced motion, the turtle's Hide and peek, and a 390 × 844 Wellness
 test of turning, exploring and returning with both adult swimmers.
-After explicit production approval and passing checks, merge #830 first.
-Retarget the animal branch to main and recheck its single release note,
-CI and Avatar release acceptance before releasing it. Merging deploys.
+All 137 functional tests and 432 motion cases passed locally, followed by
+16 local turn, Blossom and tour checks after the feature tours landed.
+The owner authorized merging both PRs when ready. #834 now targets main
+with one new release note. Verify CI and Avatar release acceptance before
+merging, then check the automatic deployment, live version and health.
 
 ## Owl rotation and fish direction changes — December 16, 2026
 
