@@ -1,27 +1,28 @@
 /* The movement container only translates. Its contents turn in local SVG space. */
 @property --compass { syntax:"<number>"; inherits:true; initial-value:0; }
 @property --swim-bearing { syntax:"<number>"; inherits:true; initial-value:1; }
-@property --plant-step { syntax:"<integer>"; inherits:true; initial-value:0; }
+@property --orbit-step { syntax:"<integer>"; inherits:true; initial-value:0; }
 .avwrap[data-travel-facing="left"] { --travel-side:-1; }
 .avwrap[data-travel-facing="right"] { --travel-side:1; }
 .swim-front,.turtle-far-eye { opacity:0; }
-.avwrap svg.plant-orbit {
+.avwrap svg.companion-orbit {
   display:none; filter:none; width:120px; height:140px;
   overflow:hidden; pointer-events:none;
 }
 @media (prefers-reduced-motion:no-preference) {
+  .av-away .av-turn-btn { display:none; }
   /* Sixty projected headings, plus a matching front frame at the seam. */
-  .av-do-turn.fam-plant .avmove { transform-box:view-box; }
-  .av-do-turn.fam-plant .plant-orbit {
-    display:block; animation:plant-circle 2.4s cubic-bezier(.32,.08,.68,.92) both;
+  .av-do-turn:not([data-kind="owl"]) .avmove { transform-box:view-box; }
+  .avwrap.av-do-turn svg.companion-orbit {
+    display:block; animation:companion-circle 2.4s cubic-bezier(.32,.08,.68,.92) both;
   }
-  .plant-orbit image { transform:translateX(calc(-120px * var(--plant-step))); }
-  @keyframes plant-circle { from { --plant-step:0; } to { --plant-step:60; } }
-  .av-do-turn.fam-plant .plant-orbit + .avstage { visibility:hidden; animation:none; }
-  .av-do-turn.fam-plant .plant-orbit + .avstage :is(.av-equipment,.av-regalia,.av-costume-front) {
-    visibility:visible; animation:pot-accessories 2.4s ease-in-out both;
+  .companion-orbit image { transform:translateX(calc(-120px * var(--orbit-step))); }
+  @keyframes companion-circle { from { --orbit-step:0; } to { --orbit-step:60; } }
+  .av-do-turn .companion-orbit + .avstage { visibility:hidden; animation:none; }
+  .av-do-turn .companion-orbit + .avstage :is(.av-equipment,.av-regalia,.av-costume-front) {
+    visibility:visible; animation:orbit-accessories 2.4s ease-in-out both;
   }
-  @keyframes pot-accessories {
+  @keyframes orbit-accessories {
     0%,100% { translate:0 0; opacity:1; }
     25% { translate:15px 0; opacity:0; }
     75% { translate:-15px 0; opacity:0; }

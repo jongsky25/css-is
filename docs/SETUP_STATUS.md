@@ -74,19 +74,39 @@ midway through the reversal. Both adult cat forms use a seated pivot in
 interactive walks and chases. The Office map retains its separate adult cat
 walking artwork.
 
-The owl is the only animal with a complete rear view and full circle.
-Adult fish, dolphins, dogs, turtles and cats reverse through front views.
-Rabbits turn their face, ears and shoulders. Birds turn their head with a
-body shift. The mature bat hovers and banks. Full rear views for these eight
-animals would require additional poses.
+The owl already had a complete rear view and full circle. The remaining
+animals get their full rotations in the follow-up described below.
 
 Verification covered 112 species and stage combinations in Chromium.
 The 111 moving cases kept the full width of the travel container. The adult
 bat stayed in place. The animal motion checks passed all 432 stage, mood and
 theme cases. All 72 form and care checks, 42 related appearance, animal
 and turn checks, and 61 Office tests passed. Both Blossom forms also passed
-a mobile tap and interruption check on the Wellness page. Next, review the
-motion and the GitHub checks before an owner-authorized release.
+a mobile tap and interruption check on the Wellness page. PR #830 merged
+at `20fb9b70` after CI and Avatar release acceptance passed.
+
+## Full animal turns in Wellness — December 16, 2026
+
+[PR #834](https://github.com/jongsky25/css-is/pull/834) on `feat/animal-full-turns`
+builds on [PR #830](https://github.com/jongsky25/css-is/pull/830). Both include the
+Office template fixes and the feature tours from main `f5f8846a`.
+**Turn around** now works for the cat, dog, rabbit, bird, turtle, bat, fish and
+dolphin. The owl keeps its existing turn and the dolphin keeps its swimming
+motion. Each new turn uses 60 projected angles and a matching closing pose.
+Regenerate the 64 strips for stages 1–6 and both adult forms with
+`.venv/bin/python scripts/avatar_release/animal_orbits.py`. The renderer uses
+the original art with depth and shading for parts that turn out of view.
+Only a visible care card with motion enabled loads its selected strip.
+Accessories fade while the companion faces away.
+
+Local checks covered all 64 silhouettes and seams, controls for alternate
+coats, reduced motion, the turtle's Hide and peek, and a 390 × 844 Wellness
+test of turning, exploring and returning with both adult swimmers.
+All 137 functional tests and 432 motion cases passed locally, followed by
+16 local turn, Blossom and tour checks after the feature tours landed.
+The owner authorized merging both PRs when ready. #834 now targets main
+with one new release note. Verify CI and Avatar release acceptance before
+merging, then check the automatic deployment, live version and health.
 
 ## Owl rotation and fish direction changes — December 16, 2026
 
