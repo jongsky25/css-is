@@ -55,6 +55,10 @@ def test_bonsai_owner_artwork_and_motion(baseline_server, app_mod):
                 '.avwrap[data-interactive][data-kind=bonsai] [data-part="left"]').scale.baseVal) > 1""")
             expect(pet.locator(".avstage")).to_have_css("animation-name", "none")
             pet.scroll_into_view_if_needed()
+            # The idle loop bends the tree in a breeze at random intervals of several
+            # seconds, and one starting just after the release kept the bend filter
+            # past the assertion below. Stop it so only the touch moves the tree.
+            pet.evaluate("w => clearTimeout(w._avIdleT)")
             bounds = tree.bounding_box()
 
             def point(fraction):
