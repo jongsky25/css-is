@@ -47,6 +47,9 @@
   .gl-how a:hover, .gl-how a:focus-visible { color:var(--accent); text-decoration:underline; }
   .gl-how .pts { font-weight:800; color:var(--accent); white-space:nowrap; }
   .gl-care { font-size:.76rem; color:var(--soft); margin:.5rem 0 0; }
+  .gl-coming { margin:.6rem 0 0; font-size:.8rem; }
+  .gl-coming > summary { cursor:pointer; font-weight:700; color:var(--accent); min-height:44px; display:flex; align-items:center; }
+  .gl-coming p { margin:.2rem 0 0; color:var(--soft); font-size:.76rem; }
 </style>
 {% endmacro %}
 
@@ -90,8 +93,20 @@
     <li>{% if a.href %}<a href="{{ a.href }}">{{ a.label }} →</a>{% else %}<span>{{ a.label }}</span>{% endif %}<span class="pts">+{{ a.points }}</span></li>
     {% endfor %}
   </ul>
+  {% if how.coming %}
+  {#-- Before 2027: the new ways to earn, so nobody is surprised on the day (docs/COMPANION_GROWTH_POINTS_PLAN.md). --#}
+  <details class="gl-coming">
+    <summary>From 1 January 2027: more ways to grow</summary>
+    <p>Points you have now stay. From then on, these earn points:</p>
+    <ul class="gl-how">
+      {% for a in how.coming %}
+      <li><span>{{ a.label }}</span><span class="pts">+{{ a.points }}</span></li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
   <p class="gl-care">{{ how.care.verb|capitalize }} {{ pet_name or 'your companion' }} each
     day for the <strong>{{ how.care.badge }}</strong> badge — {{ how.care.blurb|lower }}.
-    Caring for it doesn’t add points; the breaks above are what make it grow.</p>
+    {% if how.care_points %}Each day you do also adds a point.{% else %}Caring for it doesn’t add points yet; the breaks above are what make it grow.{% endif %}</p>
 </div>
 {% endmacro %}

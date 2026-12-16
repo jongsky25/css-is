@@ -4,13 +4,15 @@ Read-only and derived on every call from the wellness claims, reflections, badge
 gamification layer, so nothing here can drift from the record. People appear by their pet's name only. The viewer picks
 who is compared (their section, division or the whole bureau) and over what period (this month, this quarter, all time).
 
-Points follow the formula the pet's own growth uses: a completed break +10, a reflection +5, a week with the full two
-hours +5. The all-time board adds the current wellness-streak bonus (+2 a week), so it matches the points on the hub; a
-month or quarter is what was earned inside it, with no streak bonus, since a streak is a current state, not a period's.
+Points come from growth_points, the calculation the pet's own growth uses (wellness, and from 2027 other features:
+docs/COMPANION_GROWTH_POINTS_PLAN.md). The all-time board adds the current wellness-streak bonus, so it matches the
+points on the hub; a month or quarter is what was earned inside it, with no streak bonus, since a streak is a current
+state, not a period's.
 Ties on points are broken by the companion care streak, then by badges."""
 from __future__ import annotations
 from datetime import date, timedelta
 
+import growth_points
 import storage as st
 import tzutil as tz
 
@@ -52,18 +54,6 @@ def _in_scope(path, prefix):
     return not prefix or (path or "") == prefix or (path or "").startswith(prefix + "/")
 
 
-def _streak(weeks, this_week):
-    """Consecutive weeks with a completed break, counted back from this week (an unfinished week does not break it)."""
-    cur = date.fromisoformat(this_week)
-    if cur.isoformat() not in weeks:
-        cur -= timedelta(days=7)
-    n = 0
-    while cur.isoformat() in weeks:
-        n += 1
-        cur -= timedelta(days=7)
-    return n
-
-
 def _by_user(conn, sql, params=()):
     return {r[0]: r[1:] for r in conn.execute(sql, params)}
 
@@ -103,38 +93,24 @@ def board(conn, viewer, period=DEFAULT_PERIOD, scope=DEFAULT_SCOPE, today=None):
         window, wp = " AND c.break_date BETWEEN ? AND ?", (start, end)
     done = _by_user(conn, "SELECT c.user_id, COUNT(*) FROM wellness_claim c WHERE c.status='completed'" + window
                     + " GROUP BY c.user_id", wp)
-    refl = _by_user(conn, "SELECT c.user_id, COUNT(*) FROM wellness_reflection r JOIN wellness_claim c ON c.id=r.claim_id "
-                          "WHERE 1=1" + window + " GROUP BY c.user_id", wp)
-    full = _by_user(conn, "SELECT user_id, COUNT(*) FROM (SELECT c.user_id, c.week_start FROM wellness_claim c "
-                          "WHERE c.status='completed'" + window + " GROUP BY c.user_id, c.week_start HAVING SUM(c.hours) >= ?) "
-                          "GROUP BY user_id", wp + (st.WELLNESS_WEEKLY_HOURS,))
     badges = _by_user(conn, "SELECT user_id, COUNT(*) FROM wellness_badge GROUP BY user_id")
-    # all-time facts for the stage and the streak, whatever the period shown
-    weeks, all_points = {}, {}
+    # all-time facts for the stage and the streak, whatever the period shown. Points come from growth_points, the
+    # one calculation (wellness and, from 2027, other features: docs/COMPANION_GROWTH_POINTS_PLAN.md).
+    weeks = {}
     for uid, wk in conn.execute("SELECT DISTINCT user_id, week_start FROM wellness_claim WHERE status='completed'"):
         weeks.setdefault(uid, set()).add(wk)
-    for uid, n in conn.execute("SELECT user_id, COUNT(*) FROM wellness_claim WHERE status='completed' GROUP BY user_id"):
-        all_points[uid] = n * st.WELLNESS_PTS_BREAK
-    for uid, n in conn.execute("SELECT c.user_id, COUNT(*) FROM wellness_reflection r JOIN wellness_claim c ON c.id=r.claim_id "
-                               "GROUP BY c.user_id"):
-        all_points[uid] = all_points.get(uid, 0) + n * st.WELLNESS_PTS_REFLECTION
-    for uid, n in conn.execute("SELECT user_id, COUNT(*) FROM (SELECT user_id, week_start FROM wellness_claim "
-                               "WHERE status='completed' GROUP BY user_id, week_start HAVING SUM(hours) >= ?) GROUP BY user_id",
-                               (st.WELLNESS_WEEKLY_HOURS,)):
-        all_points[uid] = all_points.get(uid, 0) + n * st.WELLNESS_PTS_FULL_WEEK
+    all_points = growth_points.by_user(conn)
+    period_points = growth_points.by_user(conn, start, end) if start else all_points
     this_week = st.wellness_week_start(today)
 
     rows = []
     for uid, kind, name, care, _path, role, coat in people:
         kind = kind if kind in st.AVATAR_KEYS else st.AVATAR_DEFAULT
-        streak = _streak(weeks.get(uid, set()), this_week)
-        total = all_points.get(uid, 0) + streak * st.WELLNESS_PTS_STREAK_WEEK
+        run = growth_points.streak_weeks(weeks.get(uid, set()), this_week)
+        streak = len(run)
+        total = all_points.get(uid, 0) + growth_points.streak_points(run)
         stage = st.avatar_stage_at(kind, total, role)
-        if period == "all":
-            points = total
-        else:
-            points = ((done.get(uid) or (0,))[0] * st.WELLNESS_PTS_BREAK + (refl.get(uid) or (0,))[0] * st.WELLNESS_PTS_REFLECTION
-                      + (full.get(uid) or (0,))[0] * st.WELLNESS_PTS_FULL_WEEK)
+        points = total if period == "all" else period_points.get(uid, 0)
         species = next((a["label"] for a in st.AVATAR_CATALOG if a["key"] == kind), "Companion")
         rows.append({"user_id": uid, "kind": kind, "pet": (name or "").strip() or species, "species": species,
                      "stage": stage, "stage_name": st.avatar_stage_name(kind, stage, coat), "points": points,

@@ -5,10 +5,12 @@ from datetime import date
 import pytest
 
 import companion_leaderboard as lb
+import growth_points as gp
 import storage as st
 from test_calendar_home import world                                  # noqa: F401  (throwaway org + accounts)
 
 TODAY = date(2030, 3, 13)                                             # a Wednesday; its week starts 2030-03-11
+N = gp.NEW                                                            # 2030 is after the 2027 change of rates
 
 
 def breaks(w, who, *days, status="completed", reflect=()):
@@ -30,8 +32,8 @@ def test_points_follow_the_pets_own_formula_and_people_are_ranked_best_first(wor
     breaks(world, "s1", "2030-03-11", "2030-03-12", reflect=("2030-03-11",))      # 2 breaks + 1 reflection + a full week
     breaks(world, "s1b", "2030-03-11")
     got = {r["user_id"]: r for r in rows(world, "s3")}
-    assert got[world["s1"]["id"]]["points"] == 10 + 10 + 5 + 5 and got[world["s1"]["id"]]["breaks"] == 2
-    assert got[world["s1b"]["id"]]["points"] == 10
+    assert got[world["s1"]["id"]]["points"] == 2 * N["break"] + N["reflection"] + N["full_week"] and got[world["s1"]["id"]]["breaks"] == 2
+    assert got[world["s1b"]["id"]]["points"] == N["break"]
     order = [r["user_id"] for r in rows(world, "s3")]
     assert order[:2] == [world["s1"]["id"], world["s1b"]["id"]]
     assert [r["rank"] for r in rows(world, "s3")][:2] == [1, 2]
@@ -59,16 +61,16 @@ def test_a_pet_shows_by_its_name_and_falls_back_to_its_species(world):
 def test_the_period_decides_what_counts(world):
     breaks(world, "s1", "2030-03-12", "2030-02-12", "2030-01-15", "2029-11-20")
     pts = lambda p: next(r for r in rows(world, "s1", p) if r["user_id"] == world["s1"]["id"])["points"]
-    assert pts("month") == 10                                                       # only March
-    assert pts("quarter") == 30                                                     # January to March
-    assert pts("all") == 40 + 2 * 1                                                 # everything, plus the 1-week current streak bonus
+    assert pts("month") == N["break"]                                                       # only March
+    assert pts("quarter") == 3 * N["break"]                                                     # January to March
+    assert pts("all") == 4 * N["break"] + N["streak_week"]                                                 # everything, plus the 1-week current streak bonus
 
 
 def test_the_all_time_board_adds_the_current_streak_like_the_hub(world):
     breaks(world, "s1", "2030-03-12", "2030-03-05", "2030-02-26")                  # three weeks in a row ending this week
     me = next(r for r in rows(world, "s1", "all") if r["user_id"] == world["s1"]["id"])
     hub = st.wellness_stats(world["conn"], world["s1"]["id"])
-    assert me["streak"] == 3 and me["points"] == 30 + 3 * 2
+    assert me["streak"] == 3 and me["points"] == 3 * N["break"] + 3 * N["streak_week"]
     assert me["stage"] == min(sum(1 for t in st.WELLNESS_LEVELS if me["points"] >= t), 6)
     assert hub["completed"] == 3 and hub["streak"] in (0, 3)                        # the hub counts from the real today
 
