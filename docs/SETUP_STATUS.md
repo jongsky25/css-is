@@ -1,3 +1,19 @@
+## Beach sea, dolphins and nightly fireworks — December 16, 2026
+
+Branch `claude/focused-archimedes-m8n4o1`. The owner reviewed an animated mock-up, then asked for fireworks on
+ordinary nights as well as at New Year ("no one will open" the New Year view). `static/js/office_waves.js` now leaves the
+painted water still and draws swells, sun/moon glints, the whale and three dolphins over it on a 360-pixel grid matching
+the artwork. Dolphins are rebuilt each frame and snapped to solid pixels, so they turn without jagged edges and switch to
+moonlit silhouettes. `office_beach.js` passes the sun or moon position as `--glint-x`/`--glint` instead of drawing the
+dashed reflection. The SVG fireworks on the beach became a canvas (`.beach-fireworks`, `data-show="night"` or `"newyear"`)
+shown whenever the sky body is the moon, except with reduced motion, forced colours or the contrast theme. A tap on the
+night sky launches a shell. `_newyear_fireworks.html` remains for the seasonal banner. On owner request the Santa
+sleigh and Christmas countdown also fly over the New Year (moonlit) beach until Christmas Day (Manila);
+from December 26 the New Year beach hides them (`data-santa-home`). The default theme keeps its year-round countdown.
+Verification: Office floor, seasonal and moonlit suites in Chromium (results in the PR). WebKit is not installed in
+this cloud image, so `tests/browser_beach_webkit.py` was not run locally; CI runs it. Next: owner reviews the PR
+screenshots or a preview; merging deploys.
+
 ## Office gym panel fields in dark mode (spot feedback #240) — December 16, 2026
 
 The Office floor's wellness gym panel is a fixed cream card, but in dark mode its selects took the browser's dark grey

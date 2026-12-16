@@ -1309,6 +1309,7 @@ def test_beach_skin_light_and_dolphins_on_mobile(office_server, monkeypatch, tmp
         context.add_cookies([cookies[0]])
         context.add_init_script("localStorage.setItem('css_tour_optout','1')")
         page = context.new_page()
+        brightness = {}
         for phase, utc in (("day", "04"), ("night", "14")):
             page.clock.set_fixed_time(f"2026-12-08T{utc}:00:00Z")
             page.goto(origin + "/office")
@@ -1319,19 +1320,24 @@ def test_beach_skin_light_and_dolphins_on_mobile(office_server, monkeypatch, tmp
             expect(wearer).to_be_visible()
             assert wearer.evaluate("el => +getComputedStyle(el,'::after').opacity") == (phase == "night")
             canvas = scene.locator(".beach-dolphins")
-            # Both dolphins should show their pale undersides even with motion reduced.
-            page.wait_for_function("""el => {
+            # A held frame shows two whole dolphins mid-leap, even with motion reduced:
+            # solid outline, back and underside pixels on each half of the bay.
+            tones = page.wait_for_function("""el => {
                 const {data} = el.getContext('2d').getImageData(0,0,el.width,el.height);
-                const bellies = [0,0];
+                const count = [0,0], colours = [new Set(), new Set()];
+                let light = 0, solid = 0;
                 for (let i=0; i<data.length; i+=4) {
-                    if (data[i]===220 && data[i+1]===237 && data[i+2]===223) {
-                        const x = (i/4) % el.width;
-                        bellies[Number(x >= el.width/2)]++;
-                    }
+                    if (data[i+3] !== 255) continue;
+                    const half = Number((i/4) % el.width >= el.width/2);
+                    count[half]++;
+                    colours[half].add(data.slice(i, i+3).join());
+                    light += data[i] + data[i+1] + data[i+2]; solid++;
                 }
-                return bellies.every(count => count > 25);
-            }""", arg=canvas.element_handle())
+                return count.every(n => n > 40) && colours.every(c => c.size >= 3) && light / solid / 3;
+            }""", arg=canvas.element_handle()).json_value()
+            brightness[phase] = tones
             page.screenshot(path=tmp_path / f"beach-{phase}.png", scale="css")
+        assert brightness["night"] < brightness["day"] * .6  # moonlit silhouettes
         # Sample the map just outside the body before and after a live unequip.
         bounds = wearer.bounding_box()
         clip = {"x":bounds["x"]-7, "y":bounds["y"]+bounds["height"]*.55, "width":5, "height":5}
@@ -1410,6 +1416,49 @@ def test_santas_night_flight_at_phone_zoom(office_server, tmp_path):
         page.reload()
         expect(sea).to_have_attribute("data-sky-body", "sun")
         expect(sled).to_be_hidden()
+        browser.close()
+
+
+def test_fireworks_on_an_ordinary_night(office_server, tmp_path):
+    from playwright.sync_api import expect, sync_playwright
+
+    origin, cookies, _ = office_server
+    sky_lit = """el => {
+        const {data} = el.getContext('2d').getImageData(0,0,el.width,Math.round(el.height*.5));
+        return data.some((v,i) => i%4 === 3 && v > 120);
+    }"""
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        context = browser.new_context(**pw.devices["iPhone 13"], reduced_motion="no-preference")
+        context.add_cookies([cookies[0]])
+        context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = context.new_page()
+        page.clock.set_fixed_time("2026-12-09T04:00:00Z")
+        page.goto(origin + "/office")
+        enter_home_scene(page)
+        page.get_by_role("button", name="Fit floor", exact=True).tap()
+        sea = page.locator(".beach-sea")
+        show = sea.locator(".beach-fireworks")
+        expect(sea).to_have_attribute("data-sky-body", "sun")
+        expect(show).to_be_hidden()
+        page.clock.set_fixed_time("2026-12-08T14:00:00Z")
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(sea).to_have_attribute("data-sky-body", "moon")
+        expect(show).to_be_visible()
+        expect(show).to_have_attribute("data-show", "night")
+        page.wait_for_function(sky_lit, arg=show.element_handle(), timeout=15000)
+        # A tap on the sky sends up a shell where the person tapped.
+        box = sea.bounding_box()
+        sea.tap(position={"x": box["width"] * .8, "y": box["height"] * .2})
+        page.wait_for_function("""el => {
+            const {data, width} = el.getContext('2d').getImageData(0,0,el.width,el.height*.55);
+            for (let i=3; i<data.length; i+=4) if (data[i] > 120 && (i>>2) % width > width*.62) return true;
+            return false;
+        }""", arg=show.element_handle())
+        page.wait_for_timeout(1200)
+        page.screenshot(path=tmp_path / "night-fireworks.png", scale="css")
+        page.emulate_media(reduced_motion="reduce")
+        expect(show).to_be_hidden()
         browser.close()
 
 
