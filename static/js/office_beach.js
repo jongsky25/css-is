@@ -62,15 +62,9 @@
     }
     ctx.restore();
 
-    const reflection = visibility * (night ? .43 : .23 + .42*twilight);
-    for (let i=0; i<50; i++) {
-      const depth = i/50;
-      const spread = 1 + depth*17;
-      const ry = horizon+2 + depth**1.55*(height-horizon)*.84;
-      const rx = x + Math.sin(i*19.7)*spread;
-      ctx.fillStyle = 'rgba(' + (night ? '201,227,244,' : '255,227,144,') + reflection*(1-depth*.75) + ')';
-      ctx.fillRect(Math.round(rx-spread/2),Math.round(ry),Math.ceil(spread*(.7+(i%4)*.25)),1+Math.floor(depth*2));
-    }
+    // office_waves.js draws the twinkling path of light on the water beneath it.
+    sea.style.setProperty("--glint-x", (x / width).toFixed(4));
+    sea.style.setProperty("--glint", (visibility * (night ? .75 : .55 + .35*twilight)).toFixed(3));
     sea.dataset.skyBody = night ? "moon" : "sun";
   }
 

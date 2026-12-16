@@ -35,9 +35,8 @@
   /* Carry the moving texture beneath the transparent top of the shore map. */
   inset:50% 0 auto; height:59%; image-rendering:pixelated;
 }
-.map-mode .beach-sea .beach-dolphins {
-  z-index:2; filter:brightness(calc(1 - .26 * var(--darkness,0)));
-}
+/* The dolphins carry their own daylight, dusk and moonlit colours. */
+.map-mode .beach-sea .beach-dolphins { z-index:2; }
 .map-mode .beach-sea .beach-swells {
   background:url("/static/img/beach-horizon.webp") center bottom / 100% 202% no-repeat;
   pointer-events:none;
@@ -226,58 +225,10 @@
   display: none;
 }
 
-.beach-fireworks { display: none; }
-
+/* Fireworks rise over the bay every night, with a fuller show at New Year. */
+.map-mode .beach-sea .beach-fireworks { display: none; }
 @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  :root[data-season="newyear"][data-season-artwork="1"][data-season-effects="1"]:not([data-theme="contrast"]) .map-mode .beach-fireworks {
-    display: block;
-    position: absolute;
-    inset: 0 auto 50% var(--sky-left, 0%);
-    width: var(--sky-width, 100%);
-    z-index: 3;
-    overflow: hidden;
-    pointer-events: none;
-  }
-  .beach-fireworks .bay-fireworks {
-    display: block;
-    position: absolute;
-    bottom: -12%;
-    left: 26%;
-    transform: translateX(-50%);
-    width: 45%;
-    height: 114%;
-    color: #ffce80;
-    --burst-delay: -1.2s;
-  }
-  .beach-fireworks .bay-fireworks:nth-child(2) {
-    left: 73%;
-    height: 97%;
-    color: #faa9ce;
-    --burst-delay: -2.4s;
-  }
-  .beach-fireworks .bay-fireworks:nth-child(3) {
-    left: 50%;
-    height: 82%;
-    color: #96ddff;
-    --burst-delay: 0s;
-  }
-  .beach-fireworks :is(.bay-launch, .bay-bloom, .bay-trail) {
-    animation-delay: var(--burst-delay);
-  }
-  /* Open the shell into long spokes, then let the tips drift and fade. */
-  @keyframes beach-shell {
-    0%, 21% { opacity: 0; stroke-dasharray: 1 110; stroke-dashoffset: 0; }
-    25% { opacity: 1; stroke-dasharray: 20 110; stroke-dashoffset: 0; }
-    43% { opacity: 1; stroke-dasharray: 86 110; stroke-dashoffset: -6; }
-    61% { opacity: .9; stroke-dasharray: 50 110; stroke-dashoffset: -48; }
-    82%, 100% { opacity: 0; stroke-dasharray: 3 110; stroke-dashoffset: -98; }
-  }
-  .beach-fireworks .bay-trail {
-    animation-name: beach-shell;
-    stroke-width: 2.6;
-  }
-  .beach-fireworks .bay-ember {
-    stroke-width: 1.8;
-    animation-delay: calc(var(--burst-delay) + .1s);
+  :root:not([data-theme="contrast"]) .map-mode .beach-sea[data-sky-body="moon"] .beach-fireworks {
+    display: block; z-index: 3; image-rendering: pixelated;
   }
 }
