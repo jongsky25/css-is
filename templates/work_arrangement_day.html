@@ -48,7 +48,7 @@
 
 <div class="backbar">
   <a href="/work-arrangement">← My work arrangement</a>
-  <span class="tabs" role="tablist" aria-label="Day or week">
+  <span class="tabs" role="tablist" aria-label="Day or week" data-tour="waday-views">
     <a href="/work-arrangement/day" aria-current="page">Day</a><a href="/work-arrangement/roster?week={{ d.date_iso }}">Week</a>
   </span>
   <a href="/work-arrangement/week">Report my week</a>
@@ -58,7 +58,7 @@
 </div>
 
 <div class="panel">
-  <div class="daybar">
+  <div class="daybar" data-tour="waday-pick">
     <a href="/work-arrangement/day?day={{ prev_day }}">‹ previous day</a>
     <span class="now">{{ d.date_label }}</span>
     <a href="/work-arrangement/day?day={{ next_day }}">next day ›</a>
@@ -80,7 +80,7 @@
     {{ empty_state("It's the weekend",
                    "Nobody is scheduled on a Saturday or Sunday. Use ‹ previous day / next day › to step to a working day.", "🗓") }}
   {% else %}
-  <div class="tiles">
+  <div class="tiles" data-tour="waday-counts">
     <div class="tile">
       <div class="n good">{{ d.counts.onsite }}</div><div class="l">In the office/Onsite</div>
     </div>
@@ -117,7 +117,7 @@
 {% for key, heading, means in groups %}
   {% set people = d.groups[key] %}
   {% if people %}
-  <div class="panel">
+  <div class="panel" data-tour="waday-group">
     <div class="grp">
       {#-- REG stands in for "in the office"; the other three have their own art. --#}
       <span class="ic">{{ arrangement_icon("REG" if key in ("onsite", "unfiled")
@@ -156,7 +156,7 @@
 {% endfor %}
 {% endif %}
 
-<div class="panel">
+<div class="panel" data-tour="waday-legend">
   <p class="legend">{{ legend }}</p>
   <p class="legend">This is the schedule people filed, not an attendance record — the
   system never tracks who actually came in. A nominated day recurs: someone off on
