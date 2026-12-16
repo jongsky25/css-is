@@ -70,11 +70,17 @@ def test_painted_turtle_owner(baseline_server, app_mod):
             play.press("ArrowLeft")
             expect(art).to_be_visible()
             expect(pet.locator(".turtle-mature")).to_have_attribute("transform", "translate(120 0) scale(-1 1)")
+            # The eight-second hide-and-peek runs on the page's installed clock, which fell to
+            # about half of real time on a slow CI runner. Advance that clock instead of
+            # waiting on it, and stop the idle loop, which plays the same sequence at random.
+            pet.evaluate("w => clearTimeout(w._avIdleT)")
             play.press("Enter")
             expect(art).to_be_visible()
-            expect(cap).to_have_css("opacity", "0", timeout=6500)
+            page.clock.run_for(3500)                  # the shell hides the cap from 3.2 s to 5.9 s
+            expect(cap).to_have_css("opacity", "0")
             expect(collar).to_have_css("opacity", "0")
-            expect(art).to_be_hidden(timeout=9000)
+            page.clock.run_for(5000)                  # the sequence ends at 8 s; a walk waits at least 4 s more
+            expect(art).to_be_hidden()
             expect(cap).to_have_css("opacity", "1")
             for fraction, side in ((.25, "left"), (.75, "right")):
                 rect = pet.locator("svg[data-avatar-kind=turtle]").bounding_box()
