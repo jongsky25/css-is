@@ -685,8 +685,9 @@ MINUTES_PROMPTS = {
 
 def _minutes(conn, entry, title, me, profile, head_name, unit, positions=False) -> td.DocPayload:
     """Minutes of the meeting (spot feedback #177). The app knows the date, place and who was invited; what was said,
-    decided and assigned is the person's to write, so those parts are prompts and an empty action table."""
-    people = describe_people(conn, entry, None, positions)
+    decided and assigned is the person's to write, so those parts are prompts and an empty action table. Attendees are
+    listed most senior first, as on the notice (ranked_people)."""
+    people = [(name, (prof.get("designation") or "") if positions else "") for prof, name in ranked_people(conn, entry)]
     attendees = [_line(i, n, d) for i, (n, d) in enumerate(people, 1)] or ["[List who attended.]"]
     fields = {"title": title, "unit_name": unit, "meeting_when": when_text(entry), "venue": where_text(entry),
               "prepared_by": me, "prepared_title": (profile.get("designation") or "") if positions else "",
