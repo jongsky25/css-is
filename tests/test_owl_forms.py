@@ -86,13 +86,15 @@ def test_owl_owner_forms_and_motion(baseline_server, app_mod):
             expect(owl.locator(".owl-lids")).to_have_css("animation-name", "owl-blink")
             owl.evaluate("w => w.classList.remove('av-do-slowblink')")
             for fraction, side in ((.25, "left"), (.75, "right")):
-                face = owl.locator(".owl-face").bounding_box()
+                face = owl.locator("svg[data-avatar-kind]").bounding_box()
                 point = {"x": face["x"] + face["width"] * fraction, "y": face["y"] + face["height"] / 2}
                 touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [point]})
                 expect(owl).to_have_attribute("data-reaction-side", side)
-                expect(owl.locator(".owl-" + side)).to_be_visible()
+                views = owl.locator(".owl-face .owl-views")
+                expect(views).to_have_css("--owl-frame", "0" if side == "left" else "32")
+                expect(owl.locator(".owl-breast .owl-views")).to_have_css("--owl-frame", "0" if side == "left" else "32")
                 touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-                expect(owl.locator(".owl-" + side)).to_be_hidden()
+                expect(views).to_have_css("--owl-frame", "16")
             page.emulate_media(reduced_motion="reduce")
             owl.locator(".av-play-btn").press("Enter")
             expect(owl.locator(".owl-wings")).to_be_hidden()

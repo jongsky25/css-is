@@ -1,3 +1,18 @@
+## Mature owl and fish turns — December 16, 2026
+
+Branch `feat/owl-fish-turns` gives Honeyruff and Pearlwing 33 coordinated
+head and breast poses. Marigold Fan and Moonveil turn through a front view
+using 25 poses mirrored at the center, following the dolphin's direction
+reversal. The owl stays perched for its side glances. Neither motion includes
+a rear view. Regenerate the six strips with
+`.venv/bin/python scripts/avatar_release/owl_fish_views.py`.
+
+The 12 form checks passed. Of 47 other companion and care checks, 46 passed on
+the first run and the bounce timing check passed on an isolated rerun.
+Chromium checks covered interrupted turns, reduced motion, the Office heading
+styles and both owls' landing poses. Next step is review on a phone and CI.
+Production release needs owner instruction.
+
 ## Growth shortcut lands on its heading (spot feedback #243) — December 16, 2026
 
 Home's "How <companion> grows" shortcut opened /me with the heading under the sticky top bar, so people landed

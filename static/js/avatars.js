@@ -412,8 +412,13 @@
   function matureSwimmer(w) {
     return (w.dataset.kind === "fish" || w.dataset.kind === "dolphin") && w.dataset.stage === "7";
   }
-  function matureDolphin(w) {
-    return w.dataset.kind === "dolphin" && w.dataset.stage === "7";
+  function faceSwimmer(w, direction) {
+    if (w.dataset.kind === "dolphin") {
+      faceDolphin(w, direction);
+    } else if (motionAllowed(w)) {
+      var fish = (w._avAway || w).querySelector(".fish-turn");
+      if (fish) fish.style.setProperty("--fish-facing", String(direction));
+    }
   }
 
   // Turn through the painted headings. Retarget the running spring when a
@@ -464,6 +469,9 @@
       state.frame = requestAnimationFrame(advance);
     }
   }
+  function faceFlyer(w, direction) {
+    w.style.setProperty("--" + w.dataset.kind + "-travel", String(direction * (matureBird(w) ? 2 : 1)));
+  }
   function matureFlyer(w) {
     return (w.dataset.kind === "owl" || w.dataset.kind === "bird") && w.dataset.stage === "7";
   }
@@ -472,8 +480,8 @@
   // The rabbit is judged by its whole frame, not its portrait: the portrait holds a strip of painted views that slides
   // as the head turns, so its box moved with the turn and the side came out wrong at random.
   function reactionSide(w, event, settle) {
-    var selector = "svg[data-avatar-kind=rabbit], .farmdog-face, .owl-face, .bird-face, .succulent-portrait, svg[data-avatar-kind=bat]";
-    if (matureSwimmer(w)) selector = ".fish-mature, .dolphin-rest";
+    var selector = "svg[data-avatar-kind=rabbit], .farmdog-face, svg[data-avatar-kind=owl], .bird-face, .succulent-portrait, svg[data-avatar-kind=bat]";
+    if (matureSwimmer(w)) selector = ".fish-rest, .dolphin-rest";
     if (w._turtleMotion) selector = "svg[data-avatar-kind=turtle]";
     if (matureSunflower(w)) selector = ".sunflower-mature";
     if (matureFern(w)) selector = "svg[data-avatar-kind=fern]";
@@ -485,9 +493,9 @@
     if (!art || event.detail === 0 && event.type === "click") return;
     var face = art.getBoundingClientRect();
     var onLeft = event.clientX < face.left - (settle || 0) + face.width / 2;
-    var matrix = matureDolphin(w) ? null : art.getScreenCTM();
+    var matrix = matureSwimmer(w) ? null : art.getScreenCTM();
     if (matrix && matrix.a < 0) onLeft = !onLeft;
-    if (matureDolphin(w)) faceDolphin(w, onLeft ? -1 : 1);
+    if (matureSwimmer(w)) faceSwimmer(w, onLeft ? -1 : 1);
     if (w._turtleMotion) w._turtleMotion.cue(onLeft ? -1 : 1);
     if (w._catMotion) w._catMotion.cue(onLeft ? -1 : 1);
     w.dataset.reactionSide = onLeft ? "left" : "right";
@@ -517,9 +525,9 @@
       var head = w.querySelector(".farmdog-head");
       if (head) { clearTimeout(head._avBackT); head.style.removeProperty("--dog-look"); }
     }
-    if (matureBird(w)) {
-      w.style.removeProperty("--bird-watch");
-      w.style.removeProperty("--bird-travel");
+    if (matureFlyer(w)) {
+      w.style.removeProperty("--" + w.dataset.kind + "-watch");
+      w.style.removeProperty("--" + w.dataset.kind + "-travel");
     }
     w.dataset.motionPaused = '1';
     ['_avIdleT','_avRoamT','_avGaitT','_avChainT','_avDoT','_avActionT','_avPetT','_avExpT'].forEach(function (key) { clearTimeout(w[key]); w[key] = null; });
@@ -631,6 +639,8 @@
   }
   function measureGeometry(w) {
     var play = w.closest(".av-play"), head = WATCH[w.dataset.kind] ? w.querySelector(".av-head") : null;
+    // The clipped owl strip extends far beyond the visible head.
+    if (matureFlyer(w) && !matureBird(w)) head = w.querySelector("svg[data-avatar-kind]");
     if (w._avMotion && w._avMotion.start === null) syncGeometryTransition(w);
     var position = geometryPosition(w), box = w.getBoundingClientRect();
     var geometry = { box: box, head: head ? head.getBoundingClientRect() : null,
@@ -935,16 +945,16 @@
         w.classList.add(w.dataset.gait);
         clearTimeout(w._avGaitT);
         w._avGaitT = setTimeout(function () { w.classList.remove(w.dataset.gait); }, 2400);
-        if (matureDolphin(w)) {
-          faceDolphin(w, x === 16 || x === 0 && y === 0 ? 1 : -1);
+        if (matureSwimmer(w)) {
+          faceSwimmer(w, x === 16 || x === 0 && y === 0 ? 1 : -1);
           flip = 1;
         }
         move.style.transition = "transform 2.4s ease-in-out";
         var travel = "translate(" + x + "px," + y + "px)";
-        if (kind === "bat" || matureBird(w)) {
+        if (kind === "bat" || matureFlyer(w)) {
           var heading = Math.sign(x - previousX);
           if (kind === "bat") w.dataset.batBank = heading === 0 ? "" : (heading < 0 ? "left" : "right");
-          else w.style.setProperty("--bird-travel", String(heading * 2));
+          else faceFlyer(w, heading);
           previousX = x;
           move.style.transform = travel;
         } else {
@@ -1019,8 +1029,8 @@
         var y = 72 + Math.random() * Math.max(1, window.innerHeight - r.height - 96);
         var dur = Math.max(2, Math.min(6, Math.abs(x - homeX) / 90));
         var flip = x < homeX ? -1 : 1;
-        if (matureDolphin(w)) {
-          faceDolphin(w, flip);
+        if (matureSwimmer(w)) {
+          faceSwimmer(w, flip);
           flip = 1;
         }
         homeX = x;
@@ -1039,6 +1049,9 @@
     var holder = w._avAway;
     if (!holder) return;
     clearTimeout(w._avExpT);
+    if (matureSwimmer(w) && w._avHomeSpan && motionAllowed(w)) {
+      faceSwimmer(w, holder.getBoundingClientRect().left > w._avHomeSpan.getBoundingClientRect().left ? -1 : 1);
+    }
     w._avAway = null;
     var svg = holder.querySelector("svg");
     function restore() {
@@ -1060,9 +1073,10 @@
     holder.style.transition = "transform 1.1s ease-in-out";
     holder.style.transform = "translate(" + Math.round(r.left) + "px," + Math.round(r.top) + "px) scale(1,1)";
     var fallback = setTimeout(restore, 1300);
-    holder.addEventListener("transitionend", function () {
+    holder.addEventListener("transitionend", function (event) {
+      if (event.target !== holder) return;
       clearTimeout(fallback); restore();
-    }, { once: true });
+    });
   }
 
   function initExplore(w) {
@@ -1089,7 +1103,7 @@
   });
 
   /* ---- curiosity: some companions watch your pointer --------------------
-   * The owl's whole act is the full ±12° disc swivel; dog/cat/bird get a
+   * Younger owls use a ±12° disc swivel. Younger dogs, cats and birds get a
    * subtler ±8° glance. A fast pointer whooshing past the dog also gets it
    * excited (brief tail wag, cooled down so it can't wag forever). --------- */
   var WATCH = {
@@ -1139,7 +1153,7 @@
         // while it's over the companion's own box (Spot Feedback #82, "make
         // the pet 3d") — a tilt-card effect, not species curiosity, so it
         // runs for every kind, not just the WATCH list below.
-        if (stage && !matureBird(wr)) {
+        if (stage && !matureFlyer(wr)) {
           var within = sr.width > 0 &&
             e.clientX >= sr.left && e.clientX <= sr.right &&
             e.clientY >= sr.top && e.clientY <= sr.bottom;
@@ -1164,13 +1178,14 @@
           }
         }
         if (!h || !r.width) continue;
-        if (matureBird(wr)) {
+        if (matureFlyer(wr)) {
           if (e.pointerType === "touch") continue;
-          var yaw = Math.max(-2, Math.min(2, (e.clientX - r.left - r.width / 2) / (r.width * .42)));
-          wr.style.setProperty("--bird-watch", yaw.toFixed(2));
+          var limit = matureBird(wr) ? 2 : 1;
+          var yaw = Math.max(-limit, Math.min(limit, (e.clientX - r.left - r.width / 2) / (r.width * .42)));
+          wr.style.setProperty("--" + wr.dataset.kind + "-watch", yaw.toFixed(2));
           clearTimeout(h._avBackT);
           h._avBackT = setTimeout((function (wrap) {
-            return function () { wrap.style.removeProperty("--bird-watch"); };
+            return function () { wrap.style.removeProperty("--" + wrap.dataset.kind + "-watch"); };
           })(wr), 2000);
           continue;
         }
@@ -1603,8 +1618,8 @@
         if (mv) {
           if (mv.style.transition !== "transform 0.15s") mv.style.transition = "transform .15s";
           var direction = dx < 0 ? -1 : 1;
-          if (matureDolphin(w)) faceDolphin(w, direction);
-          var facing = travelFacing(w, matureDolphin(w) ? 1 : direction).trim();
+          if (matureSwimmer(w)) faceSwimmer(w, direction);
+          var facing = travelFacing(w, matureSwimmer(w) ? 1 : direction).trim();
           if (w.dataset.kind === "bat") {
             var bank = Math.abs(dx) < 4 ? "" : (direction < 0 ? "left" : "right");
             if (w.dataset.batBank !== bank) w.dataset.batBank = bank;
@@ -1613,8 +1628,8 @@
             var rabbitFacing = direction < 0 ? "left" : "right";
             if (w.dataset.rabbitFacing !== rabbitFacing) w.dataset.rabbitFacing = rabbitFacing;
             facing = "";
-          } else if (matureBird(w)) {
-            w.style.setProperty("--bird-travel", String(direction * 2));
+          } else if (matureFlyer(w)) {
+            faceFlyer(w, direction);
             facing = "";
           }
           if (mv.style.transform !== facing) mv.style.transform = facing;
@@ -1635,6 +1650,10 @@
       if (!d) return;
       e.preventDefault();
       wake(w);
+      if (matureSwimmer(w) && d[0]) faceSwimmer(w, Math.sign(d[0]));
+      if (matureFlyer(w) && d[0] && motionAllowed(w)) {
+        w.style.setProperty("--" + w.dataset.kind + "-watch", String(Math.sign(d[0])));
+      }
       if (matureDog(w) && d[0]) travelFacing(w, Math.sign(d[0]));
       if (w._turtleMotion && d[0]) w._turtleMotion.cue(Math.sign(d[0]));
       pos.x += d[0]; pos.y += d[1];

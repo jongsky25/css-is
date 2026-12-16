@@ -1111,3 +1111,15 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   :is(.of-travelling,.of-walker) .turtle-mature [data-anchor="neck"] { transform:var(--turtle-neck) scale(.58); }
 }
 @keyframes of-turtle-stride { to { transform:translateX(-1920px); } }
+
+/* Let the mature artwork face the route without reflecting the whole seat. */
+.of-walker svg:is([data-avatar-kind="owl"],[data-avatar-kind="fish"])[data-avatar-stage="7"] {
+  transform:none; --owl-travel:var(--facing,0); --fish-facing:var(--facing,1);
+}
+.of-walker svg:is(.owl-portrait,.owl-blink,.fish-portrait) { transform:none; }
+.of-mate .of-seat .avwrap:is([data-kind="owl"],[data-kind="fish"])[data-stage="7"] {
+  scale:1; --owl-watch:.55; --fish-facing:1;
+}
+.of-mate.left .of-seat .avwrap:is([data-kind="owl"],[data-kind="fish"])[data-stage="7"] {
+  --owl-watch:-.55; --fish-facing:-1;
+}

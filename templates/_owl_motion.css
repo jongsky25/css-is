@@ -1,4 +1,17 @@
-.owl-wings, .owl-look, .owl-mature svg.owl-blink { display:none; }
+/* Clipped strips must not shift the pivot of the surrounding animations. */
+[data-avatar-kind="owl"][data-avatar-stage="7"] :is(.avmove,.avstage,.av-head) { transform-box:view-box; }
+/* The disc and breast share a 33-view strip layout. The head leads the
+   shallower shoulder turn, with the talons anchored to the perch. */
+@property --owl-yaw { syntax:"<number>"; inherits:true; initial-value:0; }
+@property --owl-frame { syntax:"<integer>"; inherits:false; initial-value:16; }
+svg.owl-portrait, .avwrap svg.owl-portrait {
+  display:block; overflow:hidden; filter:none; transform:none; pointer-events:none;
+}
+.owl-views {
+  --owl-frame:calc(16 + 16 * var(--owl-yaw,0));
+  transform:translateX(calc(-100px * var(--owl-frame,16)));
+}
+.owl-wings, .owl-mature svg.owl-blink { display:none; }
 .owl-mature svg.owl-blink { overflow:hidden; filter:none; }
 .av-asleep .owl-mature svg.owl-blink { display:inline; }
 .av-asleep .owl-lids { transform:translateX(-800px); }
@@ -9,13 +22,24 @@
     0%,100% { transform:translateX(0); }
     43%,57% { transform:translateX(-800px); }
   }
-  .owl-turn { transform-origin:60px 79px; transition:transform .28s ease-out; }
-  [data-reaction-side="left"] { --owl-turn:-6deg; }
-  [data-reaction-side="right"] { --owl-turn:6deg; }
-  :is(.av-do-ear,.av-petting)[data-reaction-side="left"] .owl-left,
-  :is(.av-do-ear,.av-petting)[data-reaction-side="right"] .owl-right { display:inline; }
-  :is(.av-do-ear,.av-petting) .owl-turn { transform:rotate(var(--owl-turn,0deg)); }
-  .av-petting .owl-turn { transform:translateY(2px) rotate(var(--owl-turn,0deg)) scale(1.03); }
+  .owl-mature {
+    --owl-yaw:var(--owl-watch,0);
+    transition:--owl-yaw .46s cubic-bezier(.32,.05,.26,1);
+  }
+  .av-do-fly .owl-mature { --owl-yaw:var(--owl-travel,var(--owl-watch,0)); }
+  :is(.av-do-ear,.av-petting)[data-reaction-side="left"] .owl-mature { --owl-yaw:-1; }
+  :is(.av-do-ear,.av-petting)[data-reaction-side="right"] .owl-mature { --owl-yaw:1; }
+  :is(.av-asleep,.av-do-slowblink) .owl-mature { --owl-yaw:0; transition:none; }
+  .owl-turn { translate:calc(3px * var(--owl-yaw)) 0; }
+  .owl-crown { translate:calc(6px * var(--owl-yaw)) 0; }
+  .owl-mature .av-anchor-neck { translate:calc(4px * var(--owl-yaw)) 0; }
+  .av-do-turn .owl-mature .av-head { animation:none; }
+  .av-do-turn .owl-mature { animation:owl-scan 2.4s ease-in-out; }
+  @keyframes owl-scan {
+    0%,100% { --owl-yaw:0; }
+    27%,38% { --owl-yaw:-.87; }
+    66%,78% { --owl-yaw:.87; }
+  }
   .avwrap[data-kind="owl"][data-stage="7"].av-do-fly .avstage { animation:none; }
   .avwrap[data-kind="owl"][data-stage="7"].av-do-fly .av-perch { display:inline; }
   :is(.av-do-fly,.av-do-flap) .owl-mature {
@@ -27,7 +51,10 @@
   :is(.av-do-fly,.av-do-flap) .owl-wing {
     transform-origin:42px 78px; animation:owl-beat var(--owl-duration) ease-in-out both;
   }
-  :is(.av-do-fly,.av-do-flap) .owl-talons { animation:owl-reach var(--owl-duration) both; }
+  :is(.av-do-fly,.av-do-flap) .owl-talons {
+    transform-box:fill-box; transform-origin:50% 0;
+    animation:owl-reach var(--owl-duration) both;
+  }
   @keyframes owl-flight {
     0%,100% { transform:none; }
     10%,94% { transform:scale(1.02,.94); }
@@ -43,6 +70,6 @@
   @keyframes owl-reach {
     0%,100% { transform:none; }
     33%,69% { transform:translateY(-4px); }
-    83%,91% { transform:translateY(3px); }
+    83%,91% { transform:scaleY(1.28); }
   }
 }
