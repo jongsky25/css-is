@@ -137,6 +137,22 @@ def test_change_companion_link_opens_profile_on_desktop(seasonal_browser, admin,
         context.close()
 
 
+def test_growth_shortcut_lands_below_the_top_bar(seasonal_browser, admin, viewer, app_mod):
+    """Spot feedback #243: Home's "How <name> grows" shortcut scrolled its heading under the sticky top bar."""
+    name_rabbit(app_mod, 'viewer@test.local')
+    context, page = page_for(seasonal_browser, viewer, reduced_motion='reduce', viewport={'width': 390, 'height': 900})
+    context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+    try:
+        page.goto('http://testserver/')
+        page.locator('.me-shortcuts a[href="/me#companion-growth-title"]').first.click()
+        page.wait_for_url('**/me#companion-growth-title')
+        top, bar = page.evaluate("""()=>[document.getElementById('companion-growth-title').getBoundingClientRect().top,
+                                         document.querySelector('.topnav').getBoundingClientRect().bottom]""")
+        assert top >= bar
+    finally:
+        context.close()
+
+
 def test_editor_christmas_choices_mismatch_and_private_preview(seasonal_browser, admin, viewer, app_mod):
     name_rabbit(app_mod, 'admin@test.local')
     assert submit(admin,'draft',theme='christmas',outfit='halloween_vampire').status_code == 303
