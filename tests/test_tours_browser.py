@@ -141,11 +141,12 @@ def serve_as(browser):
 def admin_page(serve_as, admin, app_mod):
     # In the Administrative Section, the administrator also handles room
     # requests (so /approvals opens) and reviews travel papers. The welcome tour
-    # is behind them, so Home shows its own tour.
+    # and the news are behind them, so Home shows its own tour.
     conn = st.connect(app_mod.DB)
     user_id = st.get_admin_user(conn, ROLE_USERS["admin"])["id"]
     join_admin_section(conn, user_id)
     st.mark_welcome_tour_seen(conn, user_id)
+    st.mark_whats_new_seen(conn, user_id, tours.WHATS_NEW[0]["id"])
     conn.close()
     return serve_as(admin)
 
@@ -192,3 +193,23 @@ def test_show_me_opens_the_tour_at_its_step(admin_page):
     expect(card.locator('.tour-back')).to_be_visible()        # the earlier steps are still there
     card.locator('.tour-back').click()
     expect(card.locator('.tour-h')).not_to_have_text('Download ANNEX C')
+
+
+@pytest.mark.parametrize('url', ['/calendar?tour=1', '/work-arrangement/file?tour=1', '/supplies?tour=1'])
+def test_on_a_phone_the_card_spans_the_screen_and_leaves_the_target_in_view(admin_page, url):
+    page = admin_page
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.goto(url)
+    card = page.locator('.tour-card')
+    expect(card).to_be_visible()
+    while True:
+        page.wait_for_timeout(80)                     # the card is placed again after layout
+        box, spot = card.bounding_box(), page.locator('.tour-spot').bounding_box()
+        assert box['width'] >= 370 and box['x'] >= 0 and box['x'] + box['width'] <= 390
+        assert 44 <= card.locator('.tour-next').bounding_box()['height']
+        if spot['height'] < 844 * 0.4:                # a target that fits beside the card stays uncovered
+            overlap = min(box['y'] + box['height'], spot['y'] + spot['height']) - max(box['y'], spot['y'])
+            assert overlap <= 0, (url, card.locator('.tour-h').text_content())
+        if card.locator('.tour-next').text_content() == 'Done':
+            break
+        card.locator('.tour-next').click()

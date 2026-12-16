@@ -8,6 +8,16 @@ game; no growth points. Plan: [OFFICE_GYM_PLAN.md](OFFICE_GYM_PLAN.md). New `off
 three-browser live match and solo/workout), office floor suites. Next: CI on the PR; merge on owner instruction;
 reply to #239.
 
+## "What's new", "Was this helpful?" and phone tour card (help plan items 4–6) — December 16, 2026
+
+PR #836 (welcome tour) merged on the owner's instruction. Branch `claude/inspiring-meitner-o1r8mh` restarted
+from main. Home shows `tours.WHATS_NEW` announcements once per account after the welcome tour; every tour asks
+"Was this tour helpful?" (a "no" note becomes Spot Feedback; counts in /help for feedback triage); on phones
+the card docks full width away from its target. Details: [HELP_AND_TOURS_PLAN.md](HELP_AND_TOURS_PLAN.md).
+Verification: new `tests/test_whats_new_tour.py`, `tests/test_tour_rating.py`, phone layout checks in
+`tests/test_tours_browser.py`; tour, home, calendar tab, accessibility and feedback suites. Next: CI; merge on
+owner instruction; then per-feature videos (plan item 7: English and Filipino voiceover, Google Drive).
+
 ## Welcome tour by role (help plan item 3) — December 16, 2026
 
 PR #832 (tours for 40 pages, "Show me" search answers) merged on the owner's instruction and deployed by the
