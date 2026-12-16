@@ -10,10 +10,14 @@
      card with Back / Next / Skip, traps focus, Esc skips. No dependencies. */
 (function () {
   "use strict";
-  var steps = (window.PAGE_TOUR || []).filter(function (s) { return s && s.target; });
+  // A step with no target is a centred card (the "What's new" tour); a step with
+  // a `url` adds a "Show me" button that opens that page's tour.
+  var steps = (window.PAGE_TOUR || []).filter(function (s) { return s && (s.target || s.title); });
   var pageKey = window.PAGE_KEY || "";
-  // The welcome tour (Home, once per account): the server decides when it is due.
-  var welcome = !!window.TOUR_WELCOME;
+  // Home's once-per-account tours: "welcome" (first visit) or "whats_new" (after a
+  // release with news). The server decides when one is due and what it marks.
+  var kind = window.TOUR_KIND || "";
+  var welcome = !!kind;
 
   // ---- per-device seen / opt-out flags (mirrors the snapshot popup pattern) ----
   function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
@@ -63,12 +67,15 @@
       '<div class="tour-nav">' +
         '<button type="button" class="tour-skip">Skip</button>' +
         '<span class="tour-spacer"></span>' +
+        '<a class="tour-show btn ghost" hidden>Show me</a>' +
         '<button type="button" class="tour-back btn ghost">Back</button>' +
         '<button type="button" class="tour-next btn">Next</button>' +
       '</div>';
     card.querySelector(".tour-skip").addEventListener("click", skip);
     card.querySelector(".tour-back").addEventListener("click", function () { go(idx - 1); });
     card.querySelector(".tour-next").addEventListener("click", function () { go(idx + 1); });
+    // "Show me" leaves for that page's tour: this tour counts as seen first.
+    card.querySelector(".tour-show").addEventListener("click", function () { teardown(true); });
 
     document.body.appendChild(backdrop);
     document.body.appendChild(spot);
@@ -81,11 +88,16 @@
 
   function teardown(markSeen) {
     if (markSeen) lsSet(SEEN_KEY, "1");
-    if (markSeen && welcome) {
+    if (markSeen && kind === "welcome") {
       // Recorded on the account, so no other device shows it again. Home's own
       // tour covers the same ground, so it does not follow on the next visit.
       lsSet("css_tour_home_page", "1");
       try { fetch("/tour/welcome/seen", { method: "POST", credentials: "same-origin", keepalive: true }); } catch (_) {}
+    }
+    if (markSeen && kind === "whats_new" && window.TOUR_MARK) {
+      var form = new FormData();
+      form.append("id", window.TOUR_MARK);
+      try { fetch("/tour/whats-new/seen", { method: "POST", credentials: "same-origin", keepalive: true, body: form }); } catch (_) {}
     }
     window.removeEventListener("resize", place);
     window.removeEventListener("scroll", place, true);
@@ -108,9 +120,11 @@
     card.querySelector(".tour-body").textContent = step.body || "";
     card.querySelector(".tour-back").style.visibility = idx === 0 ? "hidden" : "visible";
     card.querySelector(".tour-next").textContent = idx === live.length - 1 ? "Done" : "Next";
+    var show = card.querySelector(".tour-show");
+    if (step.url) { show.href = step.url; show.hidden = false; } else { show.removeAttribute("href"); show.hidden = true; }
     // Instant (not smooth) scroll so the target's rect is final synchronously —
     // a smooth scroll races place() against the still-moving viewport.
-    step._el.scrollIntoView({ block: "center", inline: "nearest" });
+    if (step._el) step._el.scrollIntoView({ block: "center", inline: "nearest" });
     place();                                   // position against the settled rect
     requestAnimationFrame(place);              // re-measure once the card has laid out
     card.querySelector(".tour-next").focus();
@@ -119,6 +133,16 @@
   function place() {
     if (!live || !card) return;
     var el = live[idx]._el;
+    var vw = document.documentElement.clientWidth;
+    var vh = document.documentElement.clientHeight;
+    var cw = card.offsetWidth, ch = card.offsetHeight, gap = 12;
+    if (!el) {                                      // no target: dim the page, centre the card
+      spot.style.top = (vh / 2) + "px"; spot.style.left = (vw / 2) + "px";
+      spot.style.width = "0px"; spot.style.height = "0px";
+      card.style.top = Math.max(gap, (vh - ch) / 2) + "px";
+      card.style.left = Math.max(gap, (vw - cw) / 2) + "px";
+      return;
+    }
     var r = el.getBoundingClientRect();
     var pad = 6;
     spot.style.top = (r.top - pad) + "px";
@@ -126,9 +150,6 @@
     spot.style.width = (r.width + pad * 2) + "px";
     spot.style.height = (r.height + pad * 2) + "px";
 
-    var vw = document.documentElement.clientWidth;
-    var vh = document.documentElement.clientHeight;
-    var cw = card.offsetWidth, ch = card.offsetHeight, gap = 12;
     var top = r.bottom + gap;                       // prefer below the target
     if (top + ch > vh - gap) top = r.top - ch - gap; // else above
     if (top < gap) top = Math.max(gap, (vh - ch) / 2);
@@ -141,7 +162,7 @@
     if (e.key === "Escape") { e.preventDefault(); skip(); return; }
     if (e.key !== "Tab") return;
     // simple focus trap inside the card
-    var f = card.querySelectorAll("button:not([style*='hidden'])");
+    var f = card.querySelectorAll("button:not([style*='hidden']), a[href]:not([hidden])");
     f = Array.prototype.filter.call(f, function (b) { return b.offsetParent !== null; });
     if (!f.length) return;
     var first = f[0], last = f[f.length - 1];
@@ -156,10 +177,10 @@
     if (live) return;                               // already running
     var resolved = [], first = 0;
     steps.forEach(function (s, i) {
-      var el = visible(s.target);
-      if (!el) return;
+      var el = s.target ? visible(s.target) : null;
+      if (s.target && !el) return;
       if (from && i < from - 1) first = resolved.length + 1;
-      resolved.push({ title: s.title, body: s.body, _el: el });
+      resolved.push({ title: s.title, body: s.body, url: s.url || "", _el: el });
     });
     if (!resolved.length) return;                   // nothing to show for this role
     live = resolved;
@@ -175,7 +196,7 @@
     if (t) { e.preventDefault(); start(); }
   });
 
-  var forced = /[?&](tour|welcome)=1(&|$)/.test(window.location.search);
+  var forced = /[?&](tour|welcome|whatsnew)=1(&|$)/.test(window.location.search);
   var at = /[?&]step=(\d+)(&|$)/.exec(window.location.search);
   if (!steps.length) return;
   if (forced) { start(at ? parseInt(at[1], 10) : 0); return; }

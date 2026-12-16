@@ -657,6 +657,32 @@ WELCOME = [
 ]
 
 
+# "What's new": short announcements of changes people will want to try, newest
+# first. Not every release note belongs here, only news worth a tap. Each entry
+# is shown once per account on Home, as a centred card whose "Show me" opens the
+# matching page tour (`url`, usually a tour step). `id` never changes once
+# released: the account remembers the newest id it has seen. An entry may name a
+# `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
+# the top.
+WHATS_NEW = [
+    {"id": "2026-12-16-welcome-tour", "title": "A welcome tour, any time",
+     "body": "A short tour of Home now greets new accounts. Replay it whenever you like: "
+             "tap ? (on a phone, in the ☰ menu) and choose Welcome tour.",
+     "url": "/?welcome=1"},
+    {"id": "2026-12-16-search-show-me", "title": "Ask search how to do something",
+     "body": "Type a question such as “how do I request supplies”. The Help result shows the step "
+             "that answers it, and opens the page's tour right there.",
+     "url": "/supplies?tour=1&step=2"},
+    {"id": "2026-12-16-page-tours", "title": "A tour on every page",
+     "body": "Calendar, work arrangement, wellness, rooms, meals, travel, documents, supplies and more "
+             "now have a short tour. Tap ? at the top and choose Take a tour of this page.",
+     "url": "/calendar?tour=1"},
+]
+
+# The most cards one "What's new" shows: after a long absence, only the latest news.
+WHATS_NEW_MAX = 4
+
+
 def tour_for(key):
     """The ordered steps for a page key, or [] when the page has no tour."""
     return TOURS.get(key or "", [])

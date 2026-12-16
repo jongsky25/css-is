@@ -930,6 +930,7 @@ body.sf-picking, body.sf-picking * { cursor:crosshair !important; }
 .tour-body { margin:0; font-size:.875rem; line-height:1.5; color:var(--ink-soft); }
 .tour-nav { display:flex; align-items:center; gap:.5rem; padding-top:.3rem; }
 .tour-spacer { flex:1 1 auto; }
+.tour-show[hidden] { display:none; }
 .tour-skip { border:none; background:none; cursor:pointer; color:var(--soft); font-size:.8rem;
   padding:.35rem .4rem; border-radius:var(--r1); }
 .tour-skip:hover { color:var(--ink); text-decoration:underline; }

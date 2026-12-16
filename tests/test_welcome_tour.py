@@ -28,15 +28,15 @@ def _reset(app_mod, role):
 def test_home_shows_it_once_per_account_and_it_can_be_replayed(app_mod, viewer):
     _reset(app_mod, "viewer")
     home = viewer.get("/").text
-    assert "window.TOUR_WELCOME=true" in home
+    assert 'window.TOUR_KIND="welcome"' in home
     assert _page_tour(home)[0]["title"] == "Welcome to Office Connect"
-    assert "window.TOUR_WELCOME" not in viewer.get("/calendar").text      # Home only
+    assert "window.TOUR_KIND" not in viewer.get("/calendar").text      # Home only
     assert viewer.post("/tour/welcome/seen").json() == {"ok": True}
     home = viewer.get("/").text
-    assert "window.TOUR_WELCOME" not in home
+    assert "window.TOUR_KIND" not in home
     assert _page_tour(home) == tours.tour_for("home_page")                # Home's own tour is back
     assert 'href="/?welcome=1"' in home
-    assert "window.TOUR_WELCOME=true" in viewer.get("/?welcome=1").text
+    assert 'window.TOUR_KIND="welcome"' in viewer.get("/?welcome=1").text
 
 
 def test_each_role_sees_its_own_steps(app_mod, viewer, admin):

@@ -6516,10 +6516,58 @@ templates.env.globals["welcome_tour_for"] = _welcome_tour_for
 
 @app.post("/tour/welcome/seen")
 def welcome_tour_seen(request: Request):
-    """Finishing or skipping the welcome tour records it on the account, so it is not shown again on any device."""
+    """Finishing or skipping the welcome tour records it on the account, so it is not shown again on any device.
+    The welcome tour already covers what "What's new" announces so far, so that is counted as seen too."""
     conn = get_conn()
     try:
         st.mark_welcome_tour_seen(conn, request.state.user["id"])
+        if tours.WHATS_NEW and not st.whats_new_seen(conn, request.state.user["id"]):
+            st.mark_whats_new_seen(conn, request.state.user["id"], tours.WHATS_NEW[0]["id"])
+    finally:
+        conn.close()
+    return JSONResponse({"ok": True})
+
+
+def _whats_new_for(user, is_chief=False, forced=False):
+    """Home's "What's new" tour: {"steps": [...], "mark": newest id} with the
+    announcements (tours.WHATS_NEW, cap-filtered) newer than the newest one this
+    account has seen, at most WHATS_NEW_MAX; no steps while the welcome tour is
+    still due (it comes first). `forced` is "?" → What's new: the latest ones again."""
+    empty = {"steps": [], "mark": ""}
+    if not user or not user.get("id") or not tours.WHATS_NEW:
+        return empty
+    ids = [e["id"] for e in tours.WHATS_NEW]
+    newer = tours.WHATS_NEW
+    if not forced:
+        conn = get_conn()
+        try:
+            if st.welcome_tour_due(conn, user["id"]):
+                return empty
+            seen = st.whats_new_seen(conn, user["id"])
+        except Exception:                      # noqa: BLE001 -- a tour must never break a page
+            traceback.print_exc()
+            return empty
+        finally:
+            conn.close()
+        if seen in ids:
+            newer = tours.WHATS_NEW[:ids.index(seen)]
+    steps = [{"title": e["title"], "body": e["body"], "url": e.get("url", "")}
+             for e in newer if _cap_ok(user, e.get("cap"), is_chief)][:tours.WHATS_NEW_MAX]
+    return {"steps": steps, "mark": ids[0]} if steps else empty
+
+
+templates.env.globals["whats_new_for"] = _whats_new_for
+
+
+@app.post("/tour/whats-new/seen")
+async def whats_new_seen(request: Request):
+    """Finishing, skipping or leaving "What's new" by "Show me" records the newest entry shown."""
+    entry_id = str((await request.form()).get("id") or "")
+    if entry_id not in {e["id"] for e in tours.WHATS_NEW}:
+        return JSONResponse({"ok": False}, status_code=400)
+    conn = get_conn()
+    try:
+        st.mark_whats_new_seen(conn, request.state.user["id"], entry_id)
     finally:
         conn.close()
     return JSONResponse({"ok": True})
