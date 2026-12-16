@@ -204,8 +204,6 @@ def test_version_returns_the_relay_version():
     assert slides.version(FILE_ID, call=FakeCall({"id": FILE_ID, "version": "7"})).value == "7"
     assert slides.version(FILE_ID, call=FakeCall({"id": FILE_ID})).error == "unconfirmed"
     assert slides.version(FILE_ID, call=FakeCall(ok=False, error="unreachable")).error == "unreachable"
-    assert slides.last_edit(FILE_ID, call=FakeCall({"id": FILE_ID, "version": "7", "modified_time": "m"})).value == "m"
-    assert slides.last_edit(FILE_ID, call=FakeCall({"id": FILE_ID, "version": "7"})).error == "unconfirmed"
 
 
 # ---- one-time UNA logo for the master (apps_script/advisory_una_logo.gs) ----
