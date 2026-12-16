@@ -25,9 +25,19 @@ search, add a video per feature, and make the system easier for everyone. One ph
    The `work` tour lives on the `/work/*` pages.
 3. The /help guide lists everyday office pages first, then the survey pages (the order of `TOURS`).
 
-## Open questions for the owner
+## Owner answers (December 16, 2026)
 
-1. Which features staff use most, and which are for managers only (sets the order for later phases).
-2. Videos: captions only or voiceover; English, Filipino or both; stored in the app or on YouTube/Drive.
-3. Search: open the tour straight away, or show a short answer with a "Show me" button.
-4. Which phase 4 items to do.
+1. Usage: find out. Who can see each page comes from the menu's capabilities in `app.py` (`NAV_GROUPS`).
+   How often each page is used comes from the live UX insights (`/admin/ux-insights`, masked handoff
+   file); an administrator downloads it, since sessions do not read production data.
+2. Videos: with voiceover. Language and where videos are kept are still open.
+3. Search: left to us. Chosen: show the matching steps as a short answer with a "Show me" button that
+   starts the tour at that step. A tour that starts by itself surprises people and cannot be skimmed;
+   text also works for screen readers and slow phones.
+4. Phase 4 items were explained to the owner; choice pending.
+
+## Pages everyone can open that still have no tour
+
+Companion leaderboard, Who's in the office (`/work-arrangement/day`), My room reservations, the room door
+display, survey Activities and Resource Persons reports, Shared materials, and Walk-in QR. Manager pages
+without a tour: wellness team monitoring and late breaks, and the travel verify, receive and pre-audit queues.
