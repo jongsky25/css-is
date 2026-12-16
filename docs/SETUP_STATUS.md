@@ -8,6 +8,13 @@ page until the account closes it (`admin_user.companion_promo_seen`, `POST /comp
 `COMPANION_PROMO_END=2000-01-01` in `tests/conftest.py`; `tests/test_companion_promo.py` turns it on. Next: CI on the
 PR; merge only on owner instruction (merging deploys). Nothing to remove after January 1; the code can be cleaned up later.
 
+## Wellness exact time from phone pickers (spot feedback #244) — December 16, 2026
+
+Choosing "an exact time" on /wellness/apply with a picker that fires only "change" (phones, the desktop clock pop-up)
+left the hidden start_time empty, so the pre-check said "Pick a valid start time" while the box showed a time.
+The form now takes the box's time on change and just before checking. Verification: new browser test (fails before,
+passes after) and wellness suites (74 passed). Next: CI on the PR; merge on owner instruction; mark #244 Done.
+
 ## Companion growth from more features (from spot feedback #238) — December 16, 2026
 
 #238 said late AWA filing cost wellness points; the code has no such rule (a broken streak drops its streak points).
