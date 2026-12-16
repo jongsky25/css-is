@@ -1,3 +1,30 @@
+## Owl rotation and fish direction changes — December 16, 2026
+
+[PR #822](https://github.com/jongsky25/css-is/pull/822) on
+`feat/owl-fish-turns` adds a full perched rotation to all seven owl stages.
+Use **Turn around** in Wellness to replay the idle motion. The younger owls
+move their vector features independently. Honeyruff and Pearlwing use 72
+angles plus the closing front pose. The active coat loads its rotation
+strip when visible with motion enabled. Front accessories fade out as
+the owl turns away. Flight and chase no longer mirror younger owls.
+
+Regenerate the two full rotations with
+`.venv/bin/python scripts/avatar_release/owl_orbit.py`. The separate 33-view
+owl glances and 25-view fish reversals use
+`.venv/bin/python scripts/avatar_release/owl_fish_views.py`. Marigold Fan
+and Moonveil reverse through a front view like the dolphin.
+
+Chromium checks covered all stages, both Office headings, mobile touch,
+interrupted turns, reduced motion and flight. At their narrowest, the painted
+heads kept over 91% of their front width and the bodies over 84%. All 14
+form checks and 47 related companion and care checks passed after correcting
+the profile sampling times in the new test. The initial avatar acceptance
+run expected the old head tilt. The updated check follows the whole owl
+through both profiles and the rear and verifies its width. All 432 local
+animal cases passed across three themes. The owner authorized deployment
+after verification. Require CI and avatar acceptance on the final commit,
+then verify the automatic deployment and live version.
+
 ## Rooms grid on phones (spot feedback #241) — December 16, 2026
 
 On a phone the Rooms availability grid collapsed to a ~145px block (app.css makes tables scroll under 640px), so the

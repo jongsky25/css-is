@@ -82,7 +82,7 @@ def test_swimmer_owner_forms_and_motion(baseline_server, app_mod, kind, forms):
             expect(pet.locator(f".{kind}-lid")).to_be_visible()
             pet.evaluate("w => w.classList.remove('av-do-blink')")
             for fraction, side in ((.25, "left"), (.75, "right")):
-                face = pet.locator(".dolphin-rest" if kind == "dolphin" else ".fish-mature").bounding_box()
+                face = pet.locator(f".{kind}-rest").bounding_box()
                 point = {"x": face["x"] + face["width"] * fraction, "y": face["y"] + face["height"] / 2}
                 touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [point]})
                 expect(pet).to_have_attribute("data-reaction-side", side)
@@ -93,7 +93,30 @@ def test_swimmer_owner_forms_and_motion(baseline_server, app_mod, kind, forms):
                     expect(heading).to_have_attribute("transform", "translate(120 0) scale(-1 1)" if side == "left" else "translate(0 0)")
                     expect(heading).not_to_have_attribute("data-turning", "")
                 else:
-                    expect(pet.locator(".fish-turn")).to_have_css("transform", "none")
+                    turn = pet.locator(".fish-turn")
+                    expect(turn).to_have_css("--fish-yaw", "-1" if side == "left" else "1")
+                    expect(turn).to_have_css("scale", "-1 1" if side == "left" else "1")
+                    expect(pet.locator(".fish-portrait")).to_have_css("opacity", "0")
+            if kind == "fish":
+                # Reverse partway through a keyboard turn. The old reflection
+                # collapsed the fish at the middle of this transition.
+                midpoint, before, after = pet.evaluate("""w => {
+                    const body = w.querySelector('.fish-turn');
+                    const press = key => w.querySelector('.av-play-btn').dispatchEvent(
+                        new KeyboardEvent('keydown', {key, bubbles:true}));
+                    const yaw = () => Number(getComputedStyle(body).getPropertyValue('--fish-yaw'));
+                    press('ArrowLeft');
+                    const turn = body.getAnimations().find(a => a.transitionProperty === '--fish-yaw');
+                    turn.pause();
+                    turn.currentTime = turn.effect.getTiming().duration / 2;
+                    const seen = getComputedStyle(w.querySelector('.fish-portrait')).opacity === '1'
+                      && Math.abs(body.getScreenCTM().a) > .1;
+                    const start = yaw();
+                    press('ArrowRight');
+                    return [seen, start, yaw()];
+                }""")
+                assert midpoint and abs(before) < .01 and abs(before-after) < .01
+                expect(turn).to_have_css("--fish-yaw", "1")
             pet.locator(".av-explore-btn").click()
             expect(page.locator(f".av-explore-pet .{kind}-mature")).to_have_attribute("data-form", form)
             expect(pet.locator(".av-water")).to_have_count(1)
