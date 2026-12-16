@@ -6,6 +6,7 @@ import uuid
 import pytest
 
 import advisory_new as new_flow
+import gdocs_relay
 import advisory_review as review
 import advisory_slides as slides
 import advisory_workflow as aw
@@ -117,8 +118,8 @@ def test_approval_then_readers_only_and_edits_after_approval_block_issue(ready):
     new_flow.sync_access(c, u["author"], aid, setter=access)
     assert access.calls[-1]["editors"] == [] and access.calls[-1]["commenters"] == []
     assert "chief@doh.gov.ph" in access.calls[-1]["readers"]
-    same = lambda file_id: slides.Outcome(True, value="5")
-    edited = lambda file_id: slides.Outcome(True, value="6")
+    same = lambda file_id: slides.Outcome(True, value="t")
+    edited = lambda file_id: slides.Outcome(True, value="t2")
     down = lambda file_id: slides.Outcome(False, error="unreachable")
     assert new_flow.unchanged_since_approval(c, u["author"], aid, check=same) == ""
     assert "changed after it was approved" in new_flow.unchanged_since_approval(c, u["author"], aid, check=edited)
@@ -323,3 +324,13 @@ def test_issued_page_on_a_phone_fits_and_shows_share(ready, app_mod):
             page.screenshot(path=os.path.join(shots, "7-issued-share.png"), full_page=True)
         browser.close()
     assert png.startswith(b"\x89PNG")
+
+
+def test_sharing_changes_alone_do_not_block_issue(ready):
+    """Drive raises the file's version when sharing changes; only an edit (modifiedTime) blocks issue."""
+    c, u, aid = ready
+    send(c, u["author"], aid)
+    act(c, u["chief"], aid, "endorse")
+    act(c, u["director"], aid, "approve")
+    relay = lambda action, **kw: gdocs_relay.RelayResult(True, data={"id": FILE, "version": "12", "modified_time": "t"})
+    assert new_flow.unchanged_since_approval(c, u["author"], aid, check=lambda f: slides.last_edit(f, call=relay)) == ""

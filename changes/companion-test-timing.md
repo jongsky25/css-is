@@ -1,3 +1,3 @@
-A fully grown rabbit now leans toward the side of its face you hold, even mid-turn.
+Automatic checks of the rabbit, bonsai and Office floor companions no longer fail at random.
 
-- Holding the left or right of a fully grown rabbit's face picks that side reliably while its head is still turning.
+- The checks behind each update are steadier, so fixes reach you without needless delays.

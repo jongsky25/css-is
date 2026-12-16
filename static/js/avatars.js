@@ -467,8 +467,12 @@
   function matureFlyer(w) {
     return (w.dataset.kind === "owl" || w.dataset.kind === "bird") && w.dataset.stage === "7";
   }
-  function reactionSide(w, event) {
-    var selector = ".rabbit-portrait, .farmdog-face, .owl-face, .bird-face, .succulent-portrait, svg[data-avatar-kind=bat]";
+  // `settle`: how far the art is still offset by a roam it is walking back from. The side is judged from where the art
+  // comes to rest under the hand, not from where it is mid-way (a rabbit that had wandered left turned the wrong way).
+  // The rabbit is judged by its whole frame, not its portrait: the portrait holds a strip of painted views that slides
+  // as the head turns, so its box moved with the turn and the side came out wrong at random.
+  function reactionSide(w, event, settle) {
+    var selector = "svg[data-avatar-kind=rabbit], .farmdog-face, .owl-face, .bird-face, .succulent-portrait, svg[data-avatar-kind=bat]";
     if (matureSwimmer(w)) selector = ".fish-mature, .dolphin-rest";
     if (w._turtleMotion) selector = "svg[data-avatar-kind=turtle]";
     if (matureSunflower(w)) selector = ".sunflower-mature";
@@ -480,15 +484,8 @@
     var art = w.querySelector(selector);
     if (!art || event.detail === 0 && event.type === "click") return;
     var face = art.getBoundingClientRect();
-    var centre = face.left + face.width / 2;
+    var onLeft = event.clientX < face.left - (settle || 0) + face.width / 2;
     var matrix = matureDolphin(w) ? null : art.getScreenCTM();
-    if (matrix && art.classList.contains("rabbit-portrait")) {
-      // The portrait's box spans its whole strip of painted views, which slides
-      // as the head turns. Measure from the centre of the visible view instead.
-      var view = art.viewBox.baseVal;
-      centre = matrix.a * (view.x + view.width / 2) + matrix.c * (view.y + view.height / 2) + matrix.e;
-    }
-    var onLeft = event.clientX < centre;
     if (matrix && matrix.a < 0) onLeft = !onLeft;
     if (matureDolphin(w)) faceDolphin(w, onLeft ? -1 : 1);
     if (w._turtleMotion) w._turtleMotion.cue(onLeft ? -1 : 1);
@@ -1470,18 +1467,23 @@
       // A link inside the companion ("Change companion →") must stay a link: capturing
       // the pointer here sends its click to the companion instead (spot feedback #242).
       if (e.target.closest("a[href]")) return;
+      var settle = 0;                                     // how far the art still is from where it comes back to
       if (w._avGX) {
         // walk the art back under the hand: the drag clamp works on the wrap
         // box, so a leftover roam offset would make grab and pet disagree
         var mv = w.querySelector(".avmove");
-        if (mv) { mv.style.transition = "transform .3s ease"; mv.style.transform = ""; }
+        if (mv) {
+          var shown = getComputedStyle(mv).transform;
+          settle = shown && shown !== "none" ? new DOMMatrixReadOnly(shown).m41 : 0;
+          mv.style.transition = "transform .3s ease"; mv.style.transform = "";
+        }
         w._avGX = 0;
       }
       wake(w);
       w.style.transition = "";
       start = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y };
       w.setPointerCapture(e.pointerId);
-      if (w._turtleMotion || matureCat(w) || matureRabbit(w) || matureDog(w) || matureFlyer(w) || matureSwimmer(w)) reactionSide(w, e);
+      if (w._turtleMotion || matureCat(w) || matureRabbit(w) || matureDog(w) || matureFlyer(w) || matureSwimmer(w)) reactionSide(w, e, settle);
       // held still long enough = petting, not a tap and not a drag
       clearTimeout(w._avPetT);
       w._avPetT = setTimeout(startPet, 450);

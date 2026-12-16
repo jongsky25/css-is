@@ -99,6 +99,17 @@ def test_rabbit_owner_and_interactions(baseline_server, app_mod):
         expect(frames).to_have_css("--rabbit-frame", "-12")
         page.mouse.up()
         expect(rabbit).not_to_have_class(re.compile("av-petting"))
+        # A rabbit that had wandered left still turns to the hand on its left: the side is judged from where the
+        # art comes to rest, not from where it is mid-way back (this failed CI at random when a roam had just ended).
+        page.wait_for_timeout(600)
+        page.evaluate("""()=>{const w=document.querySelector('.avwrap[data-stage="7"][data-interactive]');
+            const m=w.querySelector('.avmove');m.style.transition='none';m.style.transform='translate(-40px,0)';
+            w._avGX=-40;m.getBoundingClientRect();}""")
+        page.mouse.down()
+        expect(rabbit).to_have_class(re.compile("av-petting"))
+        expect(frames).to_have_css("--rabbit-frame", "-12")
+        page.mouse.up()
+        expect(rabbit).not_to_have_class(re.compile("av-petting"))
         page.emulate_media(reduced_motion="reduce")
         button.press("Enter")
         expect(rabbit).not_to_have_class(re.compile("av-rabbit-(listen|binky)"))
