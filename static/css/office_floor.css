@@ -292,10 +292,8 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 }
 .of-item svg { width:100%; height:auto; filter:drop-shadow(0 .35cqw .2cqw #46381855); }
 
-/* Keep seated bodies in proportion to the painted furniture at every camera scale. */
-.map-mode .of-mate[data-using]:not([data-using="coffee-line"]) {
-  width:13cqw;
-}
+/* Companions on sofas, the shelf, the TV and other furniture keep their standing size (poses
+   painted to a particular desk or seat set their own width below). */
 .map-mode .of-mate[data-using] .of-name { top:104%; }
 .map-mode .of-mate[data-using] .avstage { animation:none; }
 .map-mode .of-mate[data-pose="type"] .of-seat,

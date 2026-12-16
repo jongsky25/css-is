@@ -1523,3 +1523,33 @@ def test_a_person_and_a_parol_on_the_same_spot_both_stay_tappable(office_server)
         }""")
         assert blocked == []
         browser.close()
+
+
+def test_companions_keep_their_size_when_seated_and_zoomed(office_server):
+    """A companion on the sofa or at the coffee bar is no larger than it is standing, also zoomed in
+    (owner report, December 16, 2026: a reading companion covered the whole sofa)."""
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies, _ = office_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                  has_touch=True, reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page()
+        page.goto(origin + "/office")
+        page.locator('#of-destinations [data-scene="office"]').tap()
+        panel = page.locator("#of-scene-office")
+        me = panel.locator(".of-mate.me")
+        share = "el => el.getBoundingClientRect().width / el.closest('.of-map').getBoundingClientRect().width"
+        standing = me.evaluate(share)
+        for item in ("sofa-right", "coffee"):
+            panel.locator(f'button.of-item[data-item="{item}"]').tap(timeout=4500)
+            expect(me).to_have_attribute("data-using", item)
+            assert me.evaluate(share) <= standing + .005
+            time.sleep(.27)  # Independent taps must clear the movement throttle.
+        page.locator('[data-scale="up"]').click()
+        page.locator('[data-scale="up"]').click()
+        assert me.evaluate(share) <= standing + .005
+        browser.close()
