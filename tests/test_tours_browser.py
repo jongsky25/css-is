@@ -77,67 +77,86 @@ def test_every_tour_has_a_page_to_check():
 
 
 @pytest.fixture
-def admin_page(browser, admin, app_mod):
-    # In the Administrative Section, the administrator also handles room
-    # requests (so /approvals opens) and reviews travel papers.
-    conn = st.connect(app_mod.DB)
-    join_admin_section(conn, st.get_admin_user(conn, ROLE_USERS["admin"])["id"])
-    conn.close()
+def serve_as(browser):
+    """Open pages in a real browser as the account behind a TestClient."""
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     from threading import Thread
-    errors = []
+    errors, servers, contexts = [], [], []
 
-    class Handler(BaseHTTPRequestHandler):
-        def log_message(self, *args):
-            pass
-
-        def handle_request(self):
-            if self.command == 'POST':
-                raw = self.rfile.read(int(self.headers.get('Content-Length', '0')))
-                response = admin.post(self.path, content=raw, follow_redirects=False,
-                    headers={'Content-Type': self.headers.get('Content-Type', 'application/octet-stream')})
-            else:
-                response = admin.get(self.path, follow_redirects=False)
-            self.send_response(response.status_code)
-            for key, value in response.headers.items():
-                if key.lower() not in ('content-length', 'content-encoding', 'set-cookie', 'connection', 'transfer-encoding'):
-                    self.send_header(key, value)
-            self.send_header('Content-Length', str(len(response.content)))
-            self.end_headers()
-            try:
-                self.wfile.write(response.content)
-            except (BrokenPipeError, ConnectionResetError):
+    def open_as(client, tours_off=True):
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
                 pass
 
-        do_GET = do_POST = handle_request
+            def handle_request(self):
+                if self.command == 'POST':
+                    raw = self.rfile.read(int(self.headers.get('Content-Length', '0')))
+                    response = client.post(self.path, content=raw, follow_redirects=False,
+                        headers={'Content-Type': self.headers.get('Content-Type', 'application/octet-stream')})
+                else:
+                    response = client.get(self.path, follow_redirects=False)
+                self.send_response(response.status_code)
+                for key, value in response.headers.items():
+                    if key.lower() not in ('content-length', 'content-encoding', 'set-cookie', 'connection', 'transfer-encoding'):
+                        self.send_header(key, value)
+                self.send_header('Content-Length', str(len(response.content)))
+                self.end_headers()
+                try:
+                    self.wfile.write(response.content)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
 
-    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
-    server.daemon_threads = False
-    worker = Thread(target=server.serve_forever, kwargs={'poll_interval': .05}, daemon=True)
-    worker.start()
-    context = browser.new_context(base_url='http://127.0.0.1:' + str(server.server_port),
-                                  reduced_motion='reduce', service_workers='block')
-    # The tour must not open by itself: the test reads its steps, it does not click through.
-    context.add_init_script("localStorage.setItem('css_tour_optout','1')")
-    page = context.new_page()
-    page.on('pageerror', lambda e: errors.append(str(e)))
-    # Live streams (the office floor) never end, so the in-process client would wait forever; tours do not need them.
-    page.route('**/*', lambda route: route.continue_()
-               if urlsplit(route.request.url).hostname == '127.0.0.1' and not urlsplit(route.request.url).path.endswith('/stream')
-               else route.abort())
+            do_GET = do_POST = handle_request
+
+        server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        server.daemon_threads = False
+        worker = Thread(target=server.serve_forever, kwargs={'poll_interval': .05}, daemon=True)
+        worker.start()
+        servers.append((server, worker))
+        context = browser.new_context(base_url='http://127.0.0.1:' + str(server.server_port),
+                                      reduced_motion='reduce', service_workers='block')
+        contexts.append(context)
+        if not tours_off:
+            # conftest turns tours off in every new context; this person has never dismissed one.
+            context.add_init_script("try{localStorage.removeItem('css_tour_optout')}catch(e){}")
+        page = context.new_page()
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        # Live streams (the office floor) never end, so the in-process client would wait forever; tours do not need them.
+        page.route('**/*', lambda route: route.continue_()
+                   if urlsplit(route.request.url).hostname == '127.0.0.1' and not urlsplit(route.request.url).path.endswith('/stream')
+                   else route.abort())
+        return page
+
     try:
-        yield page
+        yield open_as
     finally:
-        context.close()
-        server.shutdown(); server.server_close(); worker.join(timeout=2)
+        for context in contexts:
+            context.close()
+        for server, worker in servers:
+            server.shutdown(); server.server_close(); worker.join(timeout=2)
     assert not errors
 
 
+@pytest.fixture
+def admin_page(serve_as, admin, app_mod):
+    # In the Administrative Section, the administrator also handles room
+    # requests (so /approvals opens) and reviews travel papers. The welcome tour
+    # is behind them, so Home shows its own tour.
+    conn = st.connect(app_mod.DB)
+    user_id = st.get_admin_user(conn, ROLE_USERS["admin"])["id"]
+    join_admin_section(conn, user_id)
+    st.mark_welcome_tour_seen(conn, user_id)
+    conn.close()
+    return serve_as(admin)
+
+
+# As tour.js decides: the first element matching the target that is on screen.
 VISIBLE_STEPS = """() => (window.PAGE_TOUR || []).map(s => {
-  const el = document.querySelector(s.target);
-  if (!el) return null;
-  const r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0 ? s.target : null;
+  for (const el of document.querySelectorAll(s.target)) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) return s.target;
+  }
+  return null;
 })"""
 
 

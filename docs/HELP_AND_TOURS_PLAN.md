@@ -61,3 +61,12 @@ search, add a video per feature, and make the system easier for everyone. One ph
    a test about the first-visit tour is marked `tour_autostart`.
 4. Still without a tour: the room door display and the survey Activities and Resource Persons reports,
    which share the Reports page's tour.
+
+## Welcome tour (plan order item 3)
+
+`tours.WELCOME`, cap-filtered per step like the menu (`app._welcome_tour_for`), replaces Home's own tour
+until the account finishes or skips it (`admin_user.welcome_tour_seen`, `POST /tour/welcome/seen`). It is
+shown once to every account, existing ones included, as the introduction to the tours. "?" and the phone
+menu offer Welcome tour (`/?welcome=1`). A step's target may list several selectors; `tour.js` takes the
+first one on screen, so menu steps point at the menu bar on a computer and ☰ on a phone.
+
