@@ -8,13 +8,18 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 
 import office_floor as of
+import office_gym as gym
 import storage as st
 import tzutil as tz
 
 _ERRORS = {"empty": "Type something first.", "too_fast": "A moment, please.",
            "self": "You cannot poke yourself.", "kind": "Unknown action.", "unknown": "That person is not on the floor.",
            "line_full": "Someone is already waiting here. Try again in a moment.",
-           "occupied": "Someone is already using that item.", "spot": "Choose a place in your reported setting."}
+           "occupied": "Someone is already using that item.", "spot": "Choose a place in your reported setting.",
+           "not_here": "That person is not in the gym room.", "activity": "Choose a workout or the court.",
+           "in_match": "Finish or leave your match first.", "court_busy": "The court is in use. Watch, or wait for the match to end.",
+           "no_invite": "That challenge has ended.", "no_match": "That match has ended.",
+           "not_your_turn": "It is the other player's turn.", "stale": "The rally moved on."}
 
 
 def make_router(templates, get_conn):
@@ -77,6 +82,99 @@ def make_router(templates, get_conn):
         finally:
             conn.close()
 
+    # ---- the gym room (office_gym.py, docs/OFFICE_GYM_PLAN.md): kept in memory only, like the floor ----
+    def _own_companion(conn, uid):
+        me = next((p for p in of.floor(conn) if p["id"] == uid), None)
+        if not me:
+            return {"pet": "", "kind": "plant", "stage": 1, "label": "Companion"}
+        label = next((a["label"] for a in st.AVATAR_CATALOG if a["key"] == me["kind"]), "Companion")
+        return {"pet": me["pet"] or label, "kind": me["kind"], "stage": me["stage"], "label": label}
+
+    @router.get("/office/gym", response_class=HTMLResponse)
+    def gym_page(request: Request):
+        conn = get_conn()
+        try:
+            me = _own_companion(conn, request.state.user["id"])
+        finally:
+            conn.close()
+        return templates.TemplateResponse(request, "office_gym.html", {
+            "nav_active": "office", "me": request.state.user["id"], "mine": me,
+            "workouts": gym.WORKOUTS, "win_points": gym.WIN_POINTS, "today": tz.today_local().isoformat()})
+
+    @router.get("/office/gym/stream")
+    async def gym_stream(request: Request):
+        uid = request.state.user["id"]
+        conn = get_conn()
+        try:
+            me = _own_companion(conn, uid)
+        finally:
+            conn.close()
+
+        async def stream():
+            q = gym.join(uid, me)
+            try:
+                yield f"data: {json.dumps(gym.snapshot())}\n\n"
+                while True:
+                    if await request.is_disconnected():
+                        break
+                    try:
+                        ev = await asyncio.wait_for(q.get(), timeout=25)
+                        yield f"data: {json.dumps(ev)}\n\n"
+                    except asyncio.TimeoutError:
+                        of.touch(uid)
+                        yield ": keepalive\n\n"
+            finally:
+                gym.leave(uid, q)
+
+        return StreamingResponse(stream(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    def _gym_reply(err):
+        if err:
+            return JSONResponse({"ok": False, "error": _ERRORS.get(err, err)}, status_code=429 if err == "too_fast" else 409)
+        return JSONResponse({"ok": True})
+
+    def _int(value):
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return -1
+
+    @router.post("/office/gym/activity")
+    async def gym_activity(request: Request):
+        data = await _json(request)
+        return _gym_reply(gym.set_activity(request.state.user["id"], str(data.get("activity") or "")))
+
+    @router.post("/office/gym/challenge")
+    async def gym_challenge(request: Request):
+        data = await _json(request)
+        return _gym_reply(gym.challenge(request.state.user["id"], _int(data.get("to"))))
+
+    @router.post("/office/gym/accept")
+    async def gym_accept(request: Request):
+        data = await _json(request)
+        return _gym_reply(gym.accept(request.state.user["id"], _int(data.get("from"))))
+
+    @router.post("/office/gym/decline")
+    async def gym_decline(request: Request):
+        data = await _json(request)
+        return _gym_reply(gym.decline(request.state.user["id"], _int(data.get("from"))))
+
+    @router.post("/office/gym/hit")
+    async def gym_hit(request: Request):
+        data = await _json(request)
+        return _gym_reply(gym.hit(request.state.user["id"], _int(data.get("match")), _int(data.get("rally")),
+                                  day=tz.today_local().isoformat()))
+
+    @router.post("/office/gym/miss")
+    async def gym_miss(request: Request):
+        data = await _json(request)
+        return _gym_reply(gym.miss(request.state.user["id"], _int(data.get("match")), _int(data.get("rally"))))
+
+    @router.post("/office/gym/forfeit")
+    async def gym_forfeit(request: Request):
+        return _gym_reply(gym.forfeit(request.state.user["id"]))
+
     @router.get("/office", response_class=HTMLResponse)
     def office_page(request: Request):
         conn = get_conn()
@@ -96,6 +194,7 @@ def make_router(templates, get_conn):
         return templates.TemplateResponse(request, "office_floor.html", {
             "office_today": tz.today_local().isoformat(), "floor_context": context, "parols": of.PAROLS, "collected": collected, "equipped": equipped,
             "nav_active": "office", "people": people, "scenes": of.scenes(people),
+            "gym_invite": uid in (extras.get("breaks") or ()),
             "office_furniture": of.OFFICE_FURNITURE, "items": of.ITEMS, "item_labels": of.ITEM_LABELS,
             "home_scene": of.assigned_scene(statuses.get(uid)), "room": extras["room"], "spot_labels": of.SPOT_LABELS, "move_spots": of.MOVE_SPOTS,
             "me": uid, "presence": of.presence(), "presets": of.PRESETS, "max_text": of.MAX_TEXT},
