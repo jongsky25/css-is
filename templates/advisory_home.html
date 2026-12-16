@@ -14,7 +14,7 @@
 {% if notice %}<p class="adv-ok" role="status">{{ notice }}</p>{% endif %}
 {% if error %}<p class="adv-alert" role="alert">{{ error }}</p>{% endif %}
 <p><strong>{{ headline }}</strong>{% if next_line %} {{ next_line }}{% endif %}</p>
-{% if reviewers and reviewers.chief %}<p class="hint">Division Chief: <strong>{{ reviewers.chief.name }}</strong> ({{ reviewers.chief.title.split(', ',1)[-1] }}) · Director: <strong>{{ reviewers.director.name }}</strong>. Both can read and comment in Google Slides now; they approve once it is sent.</p>{% elif reviewers and reviewers.problem %}<p class="adv-alert">{{ reviewers.problem }}</p>{% endif %}
+{% if reviewers and reviewers.chief %}<p class="hint">Division Chief: <strong>{{ reviewers.chief.name }}</strong> ({{ reviewers.chief.title.split(', ',1)[-1] }}) · Director: <strong>{{ reviewers.director.name }}</strong>. {% if record.status in ('draft','changes_requested') %} Both can read and comment in Google Slides now; they approve once it is sent.{% elif record.status == 'in_review' %} Both can read and comment in Google Slides.{% endif %}</p>{% elif reviewers and reviewers.problem %}<p class="adv-alert">{{ reviewers.problem }}</p>{% endif %}
 
 <div class="adv-main">
 {% if slides and slides_shared %}

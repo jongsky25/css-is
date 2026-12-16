@@ -167,6 +167,9 @@ def validated_receipt(parsed) -> dict:
     value = parsed["amount"]
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ai_core.AIBadResponse("Invalid document amount")
+    if value == 0:
+        # A boarding pass or a ticket that prints no price: a reading, not a malformed one (spot feedback #234).
+        return {**clean({}), "note": "No amount is printed on this document. Type the amount you paid."}
     try:
         amount = Decimal(str(value))
     except InvalidOperation as exc:
@@ -218,6 +221,13 @@ def _hhmm(v) -> str:
     return v if _TIME.match(v) else ""
 
 
+def _rejected(conn, iid, exc):
+    """Log a reading the checks refused, with which check refused it: the validators' own fixed wording, never the
+    model's text (spot feedback #234: the log said only "rejected_validation", so nobody could tell why)."""
+    st.update_ai_interaction_outcome(conn, iid, "rejected_validation",
+                                     error=f"{FEATURE}_rejected: {str(exc)[:60]}")
+
+
 async def read(conn, user, ip, raw: bytes, mime: str) -> dict:
     """One Gemini call over the file. Returns clean(); raises ai_core.AIError when AI is off, over
     budget or failing, so the caller can tell the person to type the amount."""
@@ -226,8 +236,8 @@ async def read(conn, user, ip, raw: bytes, mime: str) -> dict:
         temperature=0.0, max_output_tokens=512, timeout=25.0, images=[(mime, raw)])
     try:
         return validated_receipt(result.get("parsed"))
-    except ai_core.AIBadResponse:
-        st.update_ai_interaction_outcome(conn, iid, "rejected_validation")
+    except ai_core.AIBadResponse as exc:
+        _rejected(conn, iid, exc)
         raise
 
 
@@ -358,8 +368,8 @@ async def read_doc(doc, conn, user, ip, raw: bytes, mime: str) -> dict:
         temperature=0.0, max_output_tokens=512, timeout=25.0, images=[(mime, raw)])
     try:
         return validate(result.get("parsed"))
-    except ai_core.AIBadResponse:
-        st.update_ai_interaction_outcome(conn, iid, "rejected_validation")
+    except ai_core.AIBadResponse as exc:
+        _rejected(conn, iid, exc)
         raise
 
 
