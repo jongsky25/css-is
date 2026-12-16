@@ -335,3 +335,18 @@ def test_sharing_changes_alone_do_not_block_issue(ready):
     act(c, u["director"], aid, "approve")
     relay = lambda action, **kw: gdocs_relay.RelayResult(True, data={"id": FILE, "version": "12", "modified_time": "t"})
     assert new_flow.unchanged_since_approval(c, u["author"], aid, check=lambda f: slides.last_edit(f, call=relay)) == ""
+
+
+def test_approved_advisory_readable_by_all_but_issued_only_by_its_section(ready):
+    """Owner decision Dec 16, 2026: everyone reads it; only the preparing section may issue."""
+    c, u, aid = ready
+    send(c, u["author"], aid)
+    act(c, u["chief"], aid, "endorse")
+    act(c, u["director"], aid, "approve")
+    import advisory_distribution as dist
+    record = aw.get_visible(c, u["author"], aid)
+    assert dist.can_issue(c, u["author"], record) and dist.can_issue(c, u["mate"], record)
+    assert dist.preview(c, u["mate"], aid)["record"]["id"] == aid      # the teammate can open "Issue the advisory"
+    for outsider in ("chief", "director"):
+        assert aw.get_readable(c, u[outsider], aid)["status"] == "approved"
+        assert not dist.can_issue(c, u[outsider], record)
