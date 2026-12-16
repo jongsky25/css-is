@@ -18,9 +18,14 @@ ACTIONS={'issue','retry_delivery','delivery_no_effect','delivery_accepted','publ
 
 
 def can_issue(conn,user,record):
+    """The preparer, their section team (the advisory's editors), or a Records officer they allowed.
+    Everyone else can read an approved advisory but not issue it (owner decision, Dec 16, 2026)."""
     user=p.actor(conn,user)
-    return user['id']==record['initiator_id'] or (p.has_role(conn,user,'records',record['unit_id']) and bool(conn.execute(
-        "SELECT 1 FROM document_access WHERE document_id=? AND user_id=? AND source='advisory_release'",(record['document_id'],user['id'])).fetchone()))
+    if user['id']==record['initiator_id']:return True
+    if conn.execute("SELECT 1 FROM document_access WHERE document_id=? AND user_id=? AND source='advisory_editor'",
+                    (record['document_id'],user['id'])).fetchone():return True
+    return p.has_role(conn,user,'records',record['unit_id']) and bool(conn.execute(
+        "SELECT 1 FROM document_access WHERE document_id=? AND user_id=? AND source='advisory_release'",(record['document_id'],user['id'])).fetchone())
 
 
 def latest(conn,aid):
