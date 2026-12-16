@@ -29,12 +29,25 @@ search, add a video per feature, and make the system easier for everyone. One ph
 
 1. Usage: find out. Who can see each page comes from the menu's capabilities in `app.py` (`NAV_GROUPS`).
    How often each page is used comes from the live UX insights (`/admin/ux-insights`, masked handoff
-   file); an administrator downloads it, since sessions do not read production data.
-2. Videos: with voiceover. Language and where videos are kept are still open.
-3. Search: left to us. Chosen: show the matching steps as a short answer with a "Show me" button that
-   starts the tour at that step. A tour that starts by itself surprises people and cannot be skimmed;
-   text also works for screen readers and slow phones.
-4. Phase 4 items were explained to the owner; choice pending.
+   file); the owner downloads it, since sessions do not sign in to the live app or read production data.
+2. Videos: with voiceover, in English and Filipino, kept on Google Drive and linked from the app (not
+   stored in it). Voice generation spends ElevenLabs credits: confirm before generating.
+3. Search: show the matching steps as a short answer with a "Show me" button that starts the tour at that
+   step. A tour that starts by itself surprises people and cannot be skimmed; text also works for screen
+   readers and slow phones.
+4. All phase 4 items approved. Order left to us.
+
+## Order
+
+1. Phase 1, tours for every main page (PR #832).
+2. Phase 2, search answers with "Show me", and tours for the pages listed below.
+3. Welcome tour by role on first sign-in.
+4. "What's new" tour after each release.
+5. "Was this helpful?" at the end of each tour, to the feedback inbox.
+6. Phone layout of the tour card.
+7. Videos per feature (English and Filipino voiceover, on Google Drive).
+8. Help Center page gathering tours, videos and one-page printable guides.
+9. Simpler wording on hard screens, and Filipino text, guided by the usage data and tour feedback.
 
 ## Pages everyone can open that still have no tour
 
