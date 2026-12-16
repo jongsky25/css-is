@@ -1,6 +1,8 @@
 from contextlib import closing
+from pathlib import Path
 
 import pytest
+from PIL import Image, ImageChops
 from playwright.sync_api import expect, sync_playwright
 
 import companion_leaderboard
@@ -9,6 +11,25 @@ import storage as st
 from tests.avatar_integration_support import baseline_server
 from tests.conftest import join_admin_section
 from tests.test_honey_farmdog import earn_weekly_breaks
+
+
+@pytest.mark.parametrize("form", ["honeyruff", "pearlwing"])
+def test_owl_rotation_keeps_volume(form):
+    strip = Image.open(Path(__file__).parents[1] / "static/avatars/owl" / form / "orbit.webp")
+    assert strip.size == (73 * 200, 240)
+    frames = [strip.crop((i*200, 0, (i+1)*200, 240)) for i in range(73)]
+    # Check solid pixels, independently of the fixed SVG viewport and branch.
+    for top, bottom in [(35, 125), (155, 195)]:
+        widths = []
+        for frame in frames:
+            mask = frame.getchannel("A").crop((0, top, 200, bottom)).point(lambda a: 255 if a > 160 else 0)
+            left, _, right, _ = mask.getbbox()
+            widths.append(right-left)
+        assert min(widths) > (.88 if top == 35 else .8) * widths[0]
+    for a, b in [(0, 36), (18, 54)]:
+        diff = ImageChops.difference(frames[a].convert("RGB"), frames[b].convert("RGB"))
+        assert diff.convert("L").point(lambda v: 255 if v > 35 else 0).histogram()[255] > 3000
+    assert ImageChops.difference(frames[0].getchannel("A"), frames[-1].getchannel("A")).getbbox() is None
 
 
 def test_owl_threshold_and_locked_form(viewer, app_mod):
@@ -52,6 +73,7 @@ def test_owl_owner_forms_and_motion(baseline_server, app_mod):
             preview = page.locator("#companion-customizer-preview .owl-mature")
             expect(preview).to_have_attribute("data-form", form)
             expect(preview.locator(".owl-wings")).to_have_count(0)
+            expect(preview.locator(".owl-orbit")).to_have_count(0)
             page.get_by_role("button", name="Save companion").click()
             page.wait_for_url("**/?msg=*")
             expect(page.locator('.avwrap[data-interactive][data-kind=owl] .owl-mature').first).to_have_attribute("data-form", form)
@@ -59,8 +81,30 @@ def test_owl_owner_forms_and_motion(baseline_server, app_mod):
             owl = page.locator('.avwrap[data-interactive][data-kind=owl]')
             expect(owl.locator(".owl-mature")).to_have_attribute("data-form", form)
             expect(page.locator(".stage-sub")).to_contain_text(label)
+            turn = owl.get_by_role("button", name="Turn around")
+            turn.tap()
+            expect(owl.locator(".owl-orbit")).to_be_visible()
+            expect(owl.locator(".owl-face")).to_be_hidden()
+            steps = owl.evaluate("""w => {
+                const body = w.querySelector('.owl-mature');
+                const circle = body.getAnimations().find(a => a.animationName === 'owl-circle');
+                circle.pause();
+                // The eased animation reaches profile about 30% into the turn.
+                return [0, .305, .5, .695, 1].map(t => {
+                    circle.currentTime = t * circle.effect.getTiming().duration;
+                    const view = getComputedStyle(body.querySelector('.owl-orbit image'));
+                    return -new DOMMatrix(view.transform).m41 / 100;
+                });
+            }""")
+            assert steps == pytest.approx([0, 18, 36, 54, 72], abs=1)
+            # Starting a flight partway through a turn restores the normal layers.
+            owl.evaluate("""w => {
+                w.querySelector('.owl-mature').getAnimations()[0].currentTime = 1200;
+            }""")
             owl.locator(".av-play-btn").press("Enter")
             expect(owl.locator(".owl-wings")).to_be_visible()
+            expect(owl.locator(".owl-orbit")).to_be_hidden()
+            expect(owl.locator(".owl-face")).to_be_visible()
             # Sample the actual animated wing bounds at both stroke extremes and glide.
             clipping = owl.evaluate("""wrap => {
                 const svg = wrap.querySelector('svg[data-avatar-kind]');
@@ -96,6 +140,7 @@ def test_owl_owner_forms_and_motion(baseline_server, app_mod):
                 touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
                 expect(views).to_have_css("--owl-frame", "16")
             page.emulate_media(reduced_motion="reduce")
+            expect(turn).to_be_hidden()
             owl.locator(".av-play-btn").press("Enter")
             expect(owl.locator(".owl-wings")).to_be_hidden()
             page.emulate_media(reduced_motion="no-preference")

@@ -27,7 +27,7 @@
 {{ shadow(28) }}
 <path class="av-perch" d="M27 122Q59 116 94 122M80 120l9-9" fill="none" stroke="#82644b" stroke-width="4" stroke-linecap="round"/>
 <g class="av-v2 owl-mature" data-form="{{ form }}">
-  <g transform="translate(60 90)">{{ wear(preferences,'back') }}</g>
+  <g class="owl-gear"><g transform="translate(60 90)">{{ wear(preferences,'back') }}</g></g>
   {% if not static_preview %}
   {% set span = 94 if pearl else 82 %}
   <g class="owl-wings">
@@ -40,9 +40,17 @@
   {% endif %}
   {{ layer(form,'talons','owl-talons',bx,foot_y,bw,124.5-foot_y) }}
   {{ portrait(form,'breast','owl-breast',bx,by,bw,foot_y-by+1.25,static_preview) }}
+  {% if not static_preview %}
+  <svg class="owl-orbit" x="10" y="8" width="100" height="120" viewBox="0 0 100 120"
+       style="width:100px;height:120px" overflow="hidden">
+    <image data-src="/static/avatars/owl/{{ form }}/orbit.webp" width="7300" height="120" preserveAspectRatio="none"/>
+  </svg>
+  {% endif %}
+  <g class="owl-gear">
   {{ costume_front('owl',7,costume,scaled=true) }}
   <g class="av-anchor-neck" data-anchor="neck" transform="translate(60 82)">{{ wear(preferences,'neck') }}</g>
   {{ neck(costume,'translate(60 82)') }}
+  </g>
   <g class="av-head"><g class="owl-turn">
     {{ portrait(form,'head','owl-face',hx,hy,hw,70,static_preview) }}
     {% if not static_preview %}
@@ -50,7 +58,7 @@
       {{ layer(form,'blink','owl-lids',0,0,900,100) }}
     </svg>
     {% endif %}
-    <g class="owl-crown"><g class="av-anchor-head" data-anchor="head" transform="translate(60 {{ hy+6 }})">{{ wear(preferences,'head') }}</g>
+    <g class="owl-crown owl-gear"><g class="av-anchor-head" data-anchor="head" transform="translate(60 {{ hy+6 }})">{{ wear(preferences,'head') }}</g>
     {{ accessory(month,60,hy+6,1,costume=costume) }}</g>
   </g></g>
   {% if not static_preview %}<g class="av-food" fill="#b96275"><circle cx="92" cy="34" r="3.5"/><circle cx="97" cy="38" r="3"/></g>{% endif %}

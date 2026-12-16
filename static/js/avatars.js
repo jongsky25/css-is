@@ -472,6 +472,9 @@
   function faceFlyer(w, direction) {
     w.style.setProperty("--" + w.dataset.kind + "-travel", String(direction * (matureBird(w) ? 2 : 1)));
   }
+  function turnsInFlight(w) {
+    return w.dataset.kind === "owl" || matureBird(w);
+  }
   function matureFlyer(w) {
     return (w.dataset.kind === "owl" || w.dataset.kind === "bird") && w.dataset.stage === "7";
   }
@@ -525,7 +528,7 @@
       var head = w.querySelector(".farmdog-head");
       if (head) { clearTimeout(head._avBackT); head.style.removeProperty("--dog-look"); }
     }
-    if (matureFlyer(w)) {
+    if (turnsInFlight(w)) {
       w.style.removeProperty("--" + w.dataset.kind + "-watch");
       w.style.removeProperty("--" + w.dataset.kind + "-travel");
     }
@@ -539,6 +542,23 @@
     if (w._avAway) returnHome(w);
   }
   function syncMotion(w) {
+    // Load the views for a visible owl even if asleep, so Turn around can wake it.
+    if (w.dataset.kind === "owl" && w.dataset.stage === "7" &&
+        !still() && !w._avOffscreen && !document.hidden && w.isConnected) {
+      var strip = w.querySelector(".owl-orbit image:not([href])");
+      if (strip) {
+        strip.addEventListener("load", function () {
+          strip.closest(".owl-mature").classList.add("orbit-ready");
+          var button = w.querySelector(".av-turn-btn");
+          if (button) button.disabled = false;
+        }, { once: true });
+        strip.addEventListener("error", function () {
+          var button = w.querySelector(".av-turn-btn");
+          if (button) button.remove();
+        }, { once: true });
+        strip.setAttribute("href", strip.dataset.src);
+      }
+    }
     if (!motionAllowed(w)) { stopMotion(w); return; }
     if (w.dataset.motionPaused === '0') return;
     w.dataset.motionPaused = '0';
@@ -818,6 +838,7 @@
         if (!motionAllowed(w)) return;
         if (w._avPetting || w.classList.contains("av-dragging")) { tick(); return; }
         if (w.dataset.mushSide || (w._bonsaiMotion && w._bonsaiMotion.active()) || (w._avBusy && Date.now() < w._avBusy)) { tick(); return; }  // mid-walk: gait owns .avstage
+        if (w.dataset.kind === "owl" && w.classList.contains("av-do-fly")) { tick(); return; }
         var pick = reps[Math.floor(Math.random() * reps.length)];
         w._avBusy = Date.now() + pick[1] + 80; // head/part gestures own their transforms until recovery
         w._avPartBusyUntil = w._avBusy;
@@ -951,7 +972,7 @@
         }
         move.style.transition = "transform 2.4s ease-in-out";
         var travel = "translate(" + x + "px," + y + "px)";
-        if (kind === "bat" || matureFlyer(w)) {
+        if (kind === "bat" || turnsInFlight(w)) {
           var heading = Math.sign(x - previousX);
           if (kind === "bat") w.dataset.batBank = heading === 0 ? "" : (heading < 0 ? "left" : "right");
           else faceFlyer(w, heading);
@@ -1298,6 +1319,16 @@
     if (!w || w._avDragMoved || w._avPetted || w._avAway) return;   // drags/pets aren't taps; nobody's home while exploring
     wake(w);                                           // a tap stirs a sleeper
     play("tap", w.dataset.kind);
+    if (e.target.closest(".av-turn-btn")) {
+      if (motionAllowed(w)) {
+        var replay = w.classList.contains("av-do-turn");
+        priorityAction(w, 2600);
+        if (replay) void w.offsetWidth;
+        w.classList.add("av-do-turn");
+        w._avDoT = setTimeout(function () { w.classList.remove("av-do-turn"); }, 2600);
+      }
+      return;
+    }
     var keyboardFlight = matureFlyer(w) && e.detail === 0;
     var keyboardSwim = matureSwimmer(w) && e.detail === 0;
     var keyboardPlod = matureMushroom(w) && e.detail === 0;
@@ -1478,7 +1509,7 @@
     var start = null;
     w.addEventListener("pointerdown", function (e) {
       if (e.target.closest(".av-care-btn, .succulent-walk-btn, .bonsai-walk-btn, .cactus-walk-btn, .plant-walk-btn, .fern-walk-btn, .sunflower-walk-btn") || e.target.closest(".av-sound-controls") ||
-          e.target.closest(".av-explore-btn, .av-hide-btn") || w._avAway) return;
+          e.target.closest(".av-explore-btn, .av-hide-btn, .av-turn-btn") || w._avAway) return;
       // A link inside the companion ("Change companion →") must stay a link: capturing
       // the pointer here sends its click to the companion instead (spot feedback #242).
       if (e.target.closest("a[href]")) return;
@@ -1628,7 +1659,7 @@
             var rabbitFacing = direction < 0 ? "left" : "right";
             if (w.dataset.rabbitFacing !== rabbitFacing) w.dataset.rabbitFacing = rabbitFacing;
             facing = "";
-          } else if (matureFlyer(w)) {
+          } else if (turnsInFlight(w)) {
             faceFlyer(w, direction);
             facing = "";
           }
@@ -1651,7 +1682,7 @@
       e.preventDefault();
       wake(w);
       if (matureSwimmer(w) && d[0]) faceSwimmer(w, Math.sign(d[0]));
-      if (matureFlyer(w) && d[0] && motionAllowed(w)) {
+      if (turnsInFlight(w) && d[0] && motionAllowed(w)) {
         w.style.setProperty("--" + w.dataset.kind + "-watch", String(Math.sign(d[0])));
       }
       if (matureDog(w) && d[0]) travelFacing(w, Math.sign(d[0]));

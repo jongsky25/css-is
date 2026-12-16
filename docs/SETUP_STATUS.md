@@ -1,17 +1,25 @@
-## Mature owl and fish turns — December 16, 2026
+## Owl rotation and fish direction changes — December 16, 2026
 
-Branch `feat/owl-fish-turns` gives Honeyruff and Pearlwing 33 coordinated
-head and breast poses. Marigold Fan and Moonveil turn through a front view
-using 25 poses mirrored at the center, following the dolphin's direction
-reversal. The owl stays perched for its side glances. Neither motion includes
-a rear view. Regenerate the six strips with
-`.venv/bin/python scripts/avatar_release/owl_fish_views.py`.
+Draft [PR #822](https://github.com/jongsky25/css-is/pull/822) on
+`feat/owl-fish-turns` adds a full perched rotation to all seven owl stages.
+Use **Turn around** in Wellness to replay the idle motion. The younger owls
+move their vector features independently. Honeyruff and Pearlwing use 72
+angles plus the closing front pose. The active coat loads its rotation
+strip when visible with motion enabled. Front accessories fade out as
+the owl turns away. Flight and chase no longer mirror younger owls.
 
-The 12 form checks passed. Of 47 other companion and care checks, 46 passed on
-the first run and the bounce timing check passed on an isolated rerun.
-Chromium checks covered interrupted turns, reduced motion, the Office heading
-styles and both owls' landing poses. Next step is review on a phone and CI.
-Production release needs owner instruction.
+Regenerate the two full rotations with
+`.venv/bin/python scripts/avatar_release/owl_orbit.py`. The separate 33-view
+owl glances and 25-view fish reversals use
+`.venv/bin/python scripts/avatar_release/owl_fish_views.py`. Marigold Fan
+and Moonveil reverse through a front view like the dolphin.
+
+Chromium checks covered all stages, both Office headings, mobile touch,
+interrupted turns, reduced motion and flight. At their narrowest, the painted
+heads kept over 91% of their front width and the bodies over 84%. All 14
+form checks and 47 related companion and care checks passed after correcting
+the profile sampling times in the new test. Next steps are phone review
+and CI. Production release requires owner instruction.
 
 ## Growth shortcut lands on its heading (spot feedback #243) — December 16, 2026
 
