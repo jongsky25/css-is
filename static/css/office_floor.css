@@ -1128,6 +1128,10 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   --owl-watch:-.55; --fish-facing:-1;
 }
 
+/* Use the same head, tail and body poses as Home when a walk reverses. */
+.of-walker svg[data-local-turn] { transform:none; --travel-side:var(--facing,1); }
+.of-mate .of-seat .avwrap:has([data-local-turn]) { scale:1; --travel-side:1; }
+.of-mate.left:not([data-using="jeep"]) .of-seat .avwrap:has([data-local-turn]) { --travel-side:-1; }
 /* The gym room (docs/OFFICE_GYM_PLAN.md): a link beside the view controls and, during a wellness break, an invite. */
 .of-view .of-gym-link { margin-right:auto; align-self:center; font-weight:700; color:#17523e; text-decoration:none;
   min-height:44px; display:inline-flex; align-items:center; }
