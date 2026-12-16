@@ -1,9 +1,16 @@
+## Office gym panel fields in dark mode (spot feedback #240) — December 16, 2026
+
+The Office floor's wellness gym panel is a fixed cream card, but in dark mode its selects took the browser's dark grey
+and kept the card's dark green text (about 2:1), so the fields could not be read. The panel now uses a light colour
+scheme with white fields. Verification: new dark-mode contrast test (fails before, passes after) and office floor
+suites (62 passed). Next: CI on the PR; merge on owner instruction; mark #240 Done.
+
 ## Wellness exact time from phone pickers (spot feedback #244) — December 16, 2026
 
 Choosing "an exact time" on /wellness/apply with a picker that fires only "change" (phones, the desktop clock pop-up)
 left the hidden start_time empty, so the pre-check said "Pick a valid start time" while the box showed a time.
 The form now takes the box's time on change and just before checking. Verification: new browser test (fails before,
-passes after) and wellness suites (74 passed). Next: CI on the PR; merge on owner instruction; mark #244 Done.
+passes after) and wellness suites (74 passed). Merged as PR #828 and live; #244 marked Done.
 
 ## Companion growth from more features (from spot feedback #238) — December 16, 2026
 
