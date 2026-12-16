@@ -9,6 +9,7 @@
     clearTimeout(timer);timer=null;
     busy=true;
     try{
+      var asked=Date.now();   // the change is timed from when we asked: time that passed while waiting is not added again
       var response=await fetch('/appearance/current',{cache:'no-store',headers:{Accept:'application/json'}});
       if(!response.ok || !response.headers.get('content-type').includes('application/json'))return;
       var active=await response.json();
@@ -55,7 +56,7 @@
         svg.dataset.avatarMonth=String(active.month);
         svg.dataset.avatarOutfit=active.outfit;
       });
-      var delay=active.next_transition ? (active.next_transition-active.server_time)*1000+250 : 60000;
+      var delay=active.next_transition ? asked+(active.next_transition-active.server_time)*1000+250-Date.now() : 60000;
       clearTimeout(timer);
       timer=setTimeout(refresh,Math.max(1000,Math.min(60000,delay)));
     }catch(error){/* A transient network failure leaves the last valid styling. */}
