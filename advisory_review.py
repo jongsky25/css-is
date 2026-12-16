@@ -320,6 +320,10 @@ def notice_email(conn,doc,notice,link):
     preparer={'id':record['initiator_id'],'name':st._account_display_name(conn,record['initiator_id']) or ''}
     if step=='approved' and fyi:
         happened+=f" {preparer['name'] or 'The preparer'} can now issue it."
+    if step=='issued' and notice.get('event_id'):        # who it reached (owner decision, Dec 16, 2026)
+        found=conn.execute('SELECT detail_json FROM document_event WHERE id=?',(notice['event_id'],)).fetchone()
+        count=json.loads(found[0] or '{}').get('recipient_count') if found else None
+        if count:happened=f"{actor}{role} issued it and emailed it to {count} address{'' if count==1 else 'es'}."
     decide=not fyi and step in _DECIDE
     final=decide and director and reader==director['id']
     if decide:
@@ -334,6 +338,9 @@ def notice_email(conn,doc,notice,link):
     elif step=='approved' and not fyi:
         heading='An advisory is approved and ready to issue'
         action='Please issue it. You will see exactly who gets it before anything is sent.'
+    elif step=='issued':
+        heading='An advisory was issued'
+        action=''
     else:
         heading='Advisory update'
         action=''

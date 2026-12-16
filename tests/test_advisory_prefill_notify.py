@@ -271,3 +271,45 @@ def test_the_approval_sends_the_preparer_to_issue_it_and_tells_the_chief(ready):
     assert fyi_subject == f"Advisory {record['number']}: Office notice"
     assert "Author can now issue it." in fyi_body and "Please issue it" not in fyi_body
     assert "Open the advisory: https://office.example/advisories/1" in fyi_body
+
+
+def test_the_issued_copy_shows_the_words_on_the_pdf_and_attaches_the_image(ready, monkeypatch):
+    """Dec 16, 2026: every recipient gets a designed email with the text read from the issued PDF itself, the PDF and
+    the image; the people who worked on it are told how many addresses it reached."""
+    import pymupdf
+    import advisory_distribution as dist
+    import documents_operations as ops
+    import mailer, send_reminders
+    from tests.test_advisory_send import approved, issue
+    c, u, aid = ready
+    approved(c, u, aid)
+    planned = issue(c, u, aid)
+    record = new_flow._record(c, aid)
+    doc = d.raw(c, record["document_id"])
+    fyi = rows(c, "SELECT * FROM document_notice WHERE kind='advisory_fyi:issued'")[0]
+    fyi_subject, fyi_body, fyi_html = review.notice_email(c, doc, fyi, "l")
+    count = len(planned["recipients"])
+    assert f"Author issued it and emailed it to {count} addresses." in fyi_body and "An advisory was issued" in fyi_html
+
+    page_doc = pymupdf.open()
+    page = page_doc.new_page(width=960, height=540)
+    page.insert_text((40, 60), "Office notice", fontsize=28)
+    page.insert_text((40, 110), "Closed on December 24 to 26.", fontsize=16)
+    issued = dist.latest(c, aid)
+    subject, body, html = dist.issued_message(c, record, issued, page_doc.tobytes())
+    assert subject == f"Advisory {record['number']}: Office notice"
+    assert "Closed on December 24 to 26." in body and "Closed on December 24 to 26." in html
+    assert "issued this advisory on 20 October 2026" in body and "T06:00" not in body
+    assert "/advisories/" not in html                           # no sign-in link: outside partners get it too
+    assert dist.pdf_text(b"not a pdf") == ""
+
+    st.set_setting(c, "documents.sending_enabled", "1"); c.commit()
+    monkeypatch.setattr(st, "email_feature_enabled", lambda *a: True)
+    monkeypatch.setattr(mailer, "email_configured", lambda: True)
+    sent = []
+    monkeypatch.setattr(send_reminders, "_send", lambda *a, **k: sent.append((a, k)) or {"sent": True})
+    job = c.execute("SELECT job_id FROM advisory_delivery LIMIT 1").fetchone()[0]
+    assert ops.execute(c, job)["state"] == "confirmed"
+    (args, kwargs), = sent
+    assert args[3] == f"Advisory {record['number']}: Office notice" and kwargs["html"]
+    assert [a[1] for a in kwargs["attachments"]] == ["application/pdf", "image/png"]

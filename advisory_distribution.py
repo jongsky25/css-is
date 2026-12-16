@@ -167,6 +167,53 @@ def _record_dispatch(conn,user,record,issue,job,outcome,evidence):
     event(conn,record['document_id'],user,'advisory_delivery_recorded',{'issue_id':issue['id'],'dispatch_id':did,'job_id':job['id'],'outcome':outcome})
 
 
+def pdf_text(pdf):
+    """The words printed on the issued PDF, so the email can never disagree with the official copy (owner decision,
+    Dec 16, 2026). Empty when the PDF has no readable text."""
+    try:
+        import io
+        from pypdf import PdfReader
+        text='\n'.join((page.extract_text() or '') for page in PdfReader(io.BytesIO(pdf)).pages[:4])
+    except Exception:
+        return ''
+    lines=[' '.join(line.split()) for line in text.splitlines()]
+    text=re.sub(r'\n{3,}','\n\n','\n'.join(lines)).strip()
+    return text[:4000]
+
+
+def issued_on(issued_at):
+    from datetime import datetime
+    try:
+        when=datetime.fromisoformat(issued_at)
+    except (TypeError,ValueError):
+        return issued_at or ''
+    return f"{when.day} {when:%B %Y}"
+
+
+def issued_message(conn,record,issue,pdf,image=True):
+    """Subject, text and HTML for the issued advisory every recipient gets (owner decision, Dec 16, 2026): its number
+    and title, the date, the words on the official copy, and the PDF and image attached. No sign-in link: outside
+    partners get it too."""
+    import mailer
+    from mailer import _e
+    details=json.loads(record.get('details_json') or '{}')
+    subject_row=conn.execute('SELECT subject FROM document WHERE id=?',(record['document_id'],)).fetchone()
+    title=details.get('title') or (subject_row[0] if subject_row else '') or ''
+    number=record['number']
+    heading=f"Advisory {number}"+(f": {title}" if title else '')
+    words=pdf_text(pdf)
+    date=issued_on(issue['issued_at'])
+    intro=(f"The Bureau of Local Health Systems Development issued this advisory on {date}. "
+           +("The official copy is attached as a PDF, with an image you can share." if image else
+             "The official copy is attached as a PDF."))
+    text=[ 'Good day,','',heading,'',intro]+(['','-'*40,words,'-'*40] if words else [])
+    box=(f'<div style="margin:18px 0 0; padding:14px 16px; background:{mailer._BG}; border:1px solid {mailer._BORDER}; '
+         f'border-radius:8px; font-family:Arial,Helvetica,sans-serif; font-size:15px; line-height:1.55; color:{mailer._INK}; '
+         f'white-space:pre-line;">{_e(words)}</div>') if words else ''
+    html=mailer._email_html(greeting='Good day,',heading=heading,intro=_e(intro),extra_html=box)
+    return heading[:150],'\n'.join(text),html
+
+
 def execute(conn,operation,*,token,reconcile=False):
     """One recipient per durable claim; no transport retry after uncertain execution."""
     import mailer
@@ -187,13 +234,16 @@ def execute(conn,operation,*,token,reconcile=False):
             jobs.failed(conn,operation,token,'failed',blocked=True,note='Email transport is not configured.');return {'state':'failed'}
         pdf=aw.artifact(conn,user,record['id'],issue['revision_id'],'pdf')
         if aw.digest(pdf)!=issue['pdf_hash'] or job['version_id']!=issue['version_id']:raise d.Conflict('The issued PDF is unavailable.')
+        try:png=aw.artifact(conn,user,record['id'],issue['revision_id'],'png')
+        except ValueError:png=None            # an older advisory with no saved image still goes out with its PDF
+        subject,body,html=issued_message(conn,record,issue,pdf,image=bool(png))
         job.update(delivery)
         conn.execute("UPDATE document_job SET state='running',updated_at=? WHERE id=?",(tz.now_iso(),operation))
     try:
         from send_reminders import _send
-        result=_send(conn,'document_dispatch',delivery['recipient'],'Advisory '+record['number'],
-            'Please see the attached official advisory '+record['number']+'. Issued '+issue['issued_at']+'.',
-            attachments=[(advisory.filename(record['number'],'pdf'),'application/pdf',pdf)])
+        attachments=[(advisory.filename(record['number'],'pdf'),'application/pdf',pdf)]
+        if png:attachments.append((advisory.filename(record['number'],'png'),'image/png',png))
+        result=_send(conn,'document_dispatch',delivery['recipient'],subject,body,html=html,attachments=attachments)
         if not result.get('sent'):raise ValueError('Unconfirmed delivery')
         with transaction(conn):
             jobs.owned(conn,operation,token)
