@@ -27,13 +27,14 @@ def test_clamped_chase_avoids_redundant_style_writes(baseline_server):
         page.wait_for_timeout(400)
         page.evaluate('''()=>{const w=document.querySelector('.avwrap[data-interactive]'),m=w.querySelector('.avmove');
           window.chaseWrites=[];window.chaseObserver=new MutationObserver(rs=>chaseWrites.push(...rs.map(r=>({target:r.target===w?'wrap':'art',old:r.oldValue,value:r.target.getAttribute('style')}))));
-          for(const e of [w,m])chaseObserver.observe(e,{attributes:true,attributeFilter:['style'],attributeOldValue:true});}''')
+          for(const e of [w,m])chaseObserver.observe(e,{attributes:true,attributeFilter:['style','data-travel-facing'],attributeOldValue:true});}''')
         page.wait_for_timeout(1000)
-        state=page.evaluate('''()=>({writes:chaseWrites,chasing:document.querySelector('.avwrap[data-interactive]').classList.contains('av-chasing'),facing:document.querySelector('.avwrap[data-interactive] .avmove').style.transform})''')
+        state=page.evaluate('''()=>({writes:chaseWrites,chasing:document.querySelector('.avwrap[data-interactive]').classList.contains('av-chasing'),facing:document.querySelector('.avwrap[data-interactive]').dataset.travelFacing})''')
         assert state['chasing']
-        assert state['facing']=='scale(-1, 1)'
+        assert state['facing']=='left'
         assert state['writes']==[],state
         page.mouse.move(play['x']+play['width']/2,wrap['y']+wrap['height']*.6)
         page.wait_for_timeout(200)
-        assert page.locator('.avwrap[data-interactive] .avmove').evaluate('e=>e.style.transform')=='scale(1, 1)'
+        assert page.locator('.avwrap[data-interactive]').get_attribute('data-travel-facing')=='right'
+        assert page.locator('.avwrap[data-interactive] .avmove').evaluate('e=>e.style.transform')==''
         context.close();browser.close()
