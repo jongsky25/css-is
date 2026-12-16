@@ -116,6 +116,27 @@ def test_named_companion_full_width_controls_and_scene(seasonal_browser, admin, 
         context.close()
 
 
+def test_change_companion_link_opens_profile_on_desktop(seasonal_browser, admin, viewer, app_mod):
+    """Spot feedback #242: the drag handler captured the pointer, so a mouse click on
+    "Change companion" in the Me banner never reached the link."""
+    name_rabbit(app_mod, 'viewer@test.local')
+    assert submit(admin, 'publish', theme='christmas', outfit='christmas_elf',
+                  artwork_present='1', artwork='1').status_code == 303
+    context, page = page_for(seasonal_browser, viewer, reduced_motion='reduce',
+                             viewport={'width': 1440, 'height': 900})
+    context.add_init_script("localStorage.setItem('css_tour_optout','1')")
+    try:
+        page.goto('http://testserver/?view=me')
+        link = page.locator('.celebration-home .me-banner-pet .oc-pet-edit')
+        banner = page.locator('.celebration-home .me-banner-pet .oc-pet').bounding_box()
+        assert link.bounding_box()['width'] < banner['width'] - 40      # a compact button, not a full-width bar
+        assert link.evaluate('(el)=>getComputedStyle(el).color') == 'rgb(255, 241, 211)'
+        link.click()
+        page.wait_for_url('**/me#companion')
+    finally:
+        context.close()
+
+
 def test_editor_christmas_choices_mismatch_and_private_preview(seasonal_browser, admin, viewer, app_mod):
     name_rabbit(app_mod, 'admin@test.local')
     assert submit(admin,'draft',theme='christmas',outfit='halloween_vampire').status_code == 303

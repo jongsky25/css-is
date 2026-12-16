@@ -69,7 +69,8 @@
   background:radial-gradient(ellipse 60% 55% at 50% 50%,color-mix(in srgb,var(--celebration-night) 90%,transparent) 0%,color-mix(in srgb,var(--celebration-night) 70%,transparent) 45%,transparent 100%)}
 .celebration-home .me-banner-pet :is(p,h2){font:inherit;color:inherit;margin:0;max-width:none}
 .celebration-home .me-banner-pet .av-audio-credits{color:#fff1d3}
-:root .celebration-home .me-banner-pet .oc-pet-edit{min-height:44px;padding:5px 16px;background:color-mix(in srgb,var(--celebration-night) 85%,transparent);color:#fff1d3;border:1px solid #c8aa67}
+/* .oc-pet-stage in the selector outranks christmas-companions.css, which loads later (spot feedback #242) */
+:root .celebration-home .oc-pet-stage.me-banner-pet .oc-pet-edit{width:fit-content;margin-inline:auto;min-height:44px;padding:5px 16px;font-size:.9rem;background:color-mix(in srgb,var(--celebration-night) 85%,transparent);color:#fff1d3;border:1px solid #c8aa67}
 :root[data-theme="contrast"] .celebration-home .oc-pet-stage.me-banner-pet .oc-pet{background:none}
 :root[data-theme="contrast"] .celebration-home .me-banner-pet :is(.av-audio-credits,.oc-pet-edit){color:var(--ink);background:var(--surface);border-color:currentColor}
 @media(max-width:650px){

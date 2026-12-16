@@ -1460,6 +1460,9 @@
     w.addEventListener("pointerdown", function (e) {
       if (e.target.closest(".av-care-btn, .succulent-walk-btn, .bonsai-walk-btn, .cactus-walk-btn, .plant-walk-btn, .fern-walk-btn, .sunflower-walk-btn") || e.target.closest(".av-sound-controls") ||
           e.target.closest(".av-explore-btn, .av-hide-btn") || w._avAway) return;
+      // A link inside the companion ("Change companion →") must stay a link: capturing
+      // the pointer here sends its click to the companion instead (spot feedback #242).
+      if (e.target.closest("a[href]")) return;
       if (w._avGX) {
         // walk the art back under the hand: the drag clamp works on the wrap
         // box, so a leftover roam offset would make grab and pet disagree
