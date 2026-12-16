@@ -1,0 +1,216 @@
+"""The gym room (office_gym.py, docs/OFFICE_GYM_PLAN.md, spot feedback #239): match rules, the routes, and a live
+match in real browsers with someone watching."""
+from __future__ import annotations
+
+import socket
+import threading
+import time
+
+import pytest
+
+import office_floor as of
+import office_gym as gym
+
+
+@pytest.fixture(autouse=True)
+def _empty_room():
+    gym.reset()
+    yield
+    gym.reset()
+
+
+def enter(uid, pet="Pet"):
+    return gym.join(uid, {"pet": pet, "kind": "cat", "stage": 3})
+
+
+# ---------------------------------------------------------------- match rules ---
+
+def test_a_challenge_must_be_accepted_by_the_person_challenged():
+    enter(1); enter(2); enter(3)
+    assert gym.challenge(1, 2) is None
+    assert gym.accept(3, 1) == "no_invite"                      # not theirs to accept
+    assert gym.accept(2, 1) is None
+    m = gym.match_state()
+    assert (m["a"], m["b"], m["turn"], m["rally"]) == (1, 2, 2, 0)
+    assert gym.challenge(3, 1) == "court_busy"                  # one match at a time; the rest watch
+
+
+def test_only_the_player_whose_turn_it_is_can_hit_or_miss():
+    enter(1); enter(2); gym.challenge(1, 2); gym.accept(2, 1)
+    mid = gym.match_state()["id"]
+    assert gym.hit(1, mid, 0) == "not_your_turn"
+    assert gym.hit(2, mid, 5) == "stale"                         # an old rally number is refused
+    assert gym.hit(2, mid, 0) is None
+    assert gym.match_state()["turn"] == 1 and gym.match_state()["rally"] == 1
+
+
+def test_a_miss_scores_for_the_other_player_and_five_wins():
+    enter(1); enter(2); gym.challenge(1, 2); gym.accept(2, 1)
+    q = enter(3)                                                 # a spectator hears everything
+    mid = gym.match_state()["id"]
+    for i in range(gym.WIN_POINTS):
+        gym._last_action.clear()
+        assert gym.miss(2, mid, 0) is None
+        if i < gym.WIN_POINTS - 1:
+            assert gym.match_state()["score"] == {"1": i + 1, "2": 0}
+    assert gym.match_state() is None
+    events = [q.get_nowait()["type"] for _ in range(q.qsize())]
+    assert events.count("point") == gym.WIN_POINTS - 1 and events[-1] == "match_end"
+
+
+def test_leaving_the_room_ends_your_match_and_lapses_your_challenges():
+    q1, q2 = enter(1), enter(2)
+    enter(3)
+    gym.challenge(3, 2)
+    gym.challenge(1, 2); gym.accept(2, 1)
+    gym.leave(1, q1)
+    assert gym.match_state() is None and not gym.here(1)
+    assert 3 in gym._invites                                     # 3's challenge to 2 still stands while 2 is here
+    gym.leave(2, q2)
+    assert 3 not in gym._invites                                 # and lapses when 2 leaves
+
+
+def test_the_longest_rally_of_the_day_is_kept():
+    enter(1); enter(2); gym.challenge(1, 2); gym.accept(2, 1)
+    mid = gym.match_state()["id"]
+    for rally, who in enumerate((2, 1, 2)):
+        gym._last_action.clear()
+        assert gym.hit(who, mid, rally, day="2027-01-05") is None
+    assert gym.snapshot()["best"] == {"day": "2027-01-05", "rally": 3, "by": [1, 2]}
+
+
+def test_activities_are_from_the_list_and_players_stay_on_court():
+    enter(1); enter(2)
+    assert gym.set_activity(1, "workout:weights") is None
+    assert gym.set_activity(1, "dance") == "activity"
+    gym.challenge(1, 2); gym.accept(2, 1)
+    assert gym.set_activity(2, "workout:stretch") == "in_match"
+
+
+def test_the_room_shows_companions_never_names():
+    enter(1, pet="Mingming")
+    person = gym.snapshot()["people"][0]
+    assert set(person) == {"id", "pet", "kind", "stage", "activity"}
+
+
+# --------------------------------------------------------------------- routes ---
+
+def test_routes_need_you_in_the_room(app_mod):
+    from tests.conftest import _auth_client
+    c = _auth_client(app_mod, "viewer")
+    assert c.get("/office/gym").status_code == 200
+    r = c.post("/office/gym/activity", json={"activity": "court"})
+    assert r.status_code == 409 and "not in the gym" in r.json()["error"]
+
+
+def test_the_floor_links_to_the_gym_and_invites_during_a_break(app_mod, monkeypatch):
+    from tests.conftest import _auth_client
+    c = _auth_client(app_mod, "viewer")
+    html = c.get("/office").text
+    assert 'href="/office/gym"' in html and "of-gym-invite" not in html
+    real = of.today_extras
+    import storage as st
+    conn = st.connect(app_mod.DB)
+    uid = st.get_admin_user(conn, "viewer@test.local")["id"]
+    conn.close()
+
+    def on_break(conn, viewer_id, now):
+        out = real(conn, viewer_id, now)
+        out["breaks"] = set(out["breaks"]) | {uid}
+        return out
+    monkeypatch.setattr(of, "today_extras", on_break)
+    assert "Go to the gym room" in c.get("/office").text
+
+
+# ------------------------------------------------------------- real browsers ---
+
+@pytest.fixture()
+def gym_server(app_mod):
+    import auth
+    import storage as st
+    import uvicorn
+    conn = st.connect(app_mod.DB)
+    users = [st.get_admin_user(conn, n) for n in ("admin@test.local", "viewer@test.local", "encoder@test.local")]
+    for u, (kind, pet) in zip(users, (("cat", "Mingming"), ("rabbit", "Clover"), ("plant", "Sprig"))):
+        st.set_user_avatar(conn, u["id"], kind, pet)
+    conn.commit(); conn.close()
+    sock = socket.socket(); sock.bind(("127.0.0.1", 0))
+    origin = f"http://127.0.0.1:{sock.getsockname()[1]}"
+    server = uvicorn.Server(uvicorn.Config(app_mod.app, log_level="error", lifespan="off"))
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 20
+    while not server.started:
+        assert time.monotonic() < deadline, "Local fixture server did not start"
+        time.sleep(.02)
+    cookies = [{"name": auth.COOKIE_NAME, "value": app_mod._issue_session(dict(u)), "url": origin} for u in users]
+    yield origin, cookies
+    server.should_exit = True; thread.join(timeout=10); sock.close()
+
+
+def _return_when_ready(page):
+    page.wait_for_function("""() => { const z = document.getElementById('gy-window');
+        if (!z || z.hidden) return false;
+        const b = document.getElementById('gy-ball').getBoundingClientRect(), w = z.getBoundingClientRect();
+        return b.top < w.bottom && b.bottom > w.top; }""", timeout=8000)
+    page.click("#gy-hit")
+
+
+def test_a_live_match_with_someone_watching(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages, errors = [], []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844})
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        ana, ben, watcher = pages
+        for page in pages:
+            expect(page.locator("#gy-people li")).to_have_count(3, timeout=10000)
+        expect(watcher.locator("#gy-people")).to_contain_text("Clover")
+        ana.get_by_role("button", name="Challenge Clover").click()
+        expect(ben.locator("#gy-invite")).to_contain_text("Mingming challenges you")
+        ben.click("#gy-accept")
+        expect(watcher.locator("#gy-status")).to_contain_text("are playing", timeout=5000)
+        expect(watcher.locator("#gy-invite")).to_be_hidden()          # a challenge shows only to the one challenged
+        expect(watcher.locator("#gy-people")).to_contain_text("On the court")
+        _return_when_ready(ben)                                    # Ben receives the serve
+        _return_when_ready(ana)
+        expect(watcher.locator("#gy-rally")).to_have_text("2", timeout=5000)
+        # Ben lets the next one go: the point is Ana's, on every screen.
+        expect(watcher.locator("#gy-top-score, #gy-bottom-score").filter(has_text="1")).to_have_count(1, timeout=8000)
+        expect(ana.locator("#gy-status")).to_contain_text("Point to You", timeout=5000)
+        ana.click("#gy-forfeit")
+        expect(watcher.locator("#gy-status")).to_contain_text("Clover wins", timeout=5000)
+        assert not errors
+        browser.close()
+
+
+def test_solo_against_your_companion_and_a_workout(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844})
+        ctx.add_cookies([cookies[0]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(origin + "/office/gym")
+        page.click("#gy-solo")
+        _return_when_ready(page)
+        expect(page.locator("#gy-rally")).not_to_have_text("0", timeout=5000)
+        page.click("#gy-solo")                                     # stop
+        page.click("#gy-tab-workout")
+        page.click("#gy-start")
+        expect(page.locator("#gy-tap")).to_be_enabled()
+        page.click("#gy-tap")
+        expect(page.locator("#gy-tally")).to_contain_text("on the beat")
+        assert not errors
+        browser.close()

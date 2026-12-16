@@ -1,3 +1,13 @@
+## Office gym room (spot feedback #239) — December 16, 2026
+
+Owner chose: a gym room anyone can enter from the Office floor, with an invite during an approved wellness break; a
+tap-along workout; pickleball two players live with everyone else watching (solo against your companion); no card
+game; no growth points. Plan: [OFFICE_GYM_PLAN.md](OFFICE_GYM_PLAN.md). New `office_gym.py` (in-memory, added to
+`deploy_hf.py`), `/office/gym` routes in `office_floor_routes.py`, `templates/office_gym.html`, `static/js/office_gym.js`,
+`static/css/office_gym.css`; floor link and break invite. Verification: `tests/test_office_gym.py` (11, incl. a
+three-browser live match and solo/workout), office floor suites. Next: CI on the PR; merge on owner instruction;
+reply to #239.
+
 ## "What's new", "Was this helpful?" and phone tour card (help plan items 4–6) — December 16, 2026
 
 PR #836 (welcome tour) merged on the owner's instruction. Branch `claude/inspiring-meitner-o1r8mh` restarted
@@ -60,7 +70,7 @@ screenshots or a preview; merging deploys.
 The Office floor's wellness gym panel is a fixed cream card, but in dark mode its selects took the browser's dark grey
 and kept the card's dark green text (about 2:1), so the fields could not be read. The panel now uses a light colour
 scheme with white fields. Verification: new dark-mode contrast test (fails before, passes after) and office floor
-suites (62 passed). Next: CI on the PR; merge on owner instruction; mark #240 Done.
+suites (62 passed). Merged as PR #831 and live; #240 marked Done.
 
 ## Year-end companion promotion — December 16, 2026
 

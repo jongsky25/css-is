@@ -1130,3 +1130,11 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-walker svg[data-local-turn] { transform:none; --travel-side:var(--facing,1); }
 .of-mate .of-seat .avwrap:has([data-local-turn]) { scale:1; --travel-side:1; }
 .of-mate.left:not([data-using="jeep"]) .of-seat .avwrap:has([data-local-turn]) { --travel-side:-1; }
+/* The gym room (docs/OFFICE_GYM_PLAN.md): a link beside the view controls and, during a wellness break, an invite. */
+.of-view .of-gym-link { margin-right:auto; align-self:center; font-weight:700; color:#17523e; text-decoration:none;
+  min-height:44px; display:inline-flex; align-items:center; }
+.of-view .of-gym-link:hover, .of-view .of-gym-link:focus-visible { text-decoration:underline; }
+.of-gym-invite { margin:.5rem 0; padding:.6rem .8rem; border-radius:.7rem; background:#eef8ef; color:#173e32;
+  border:1px solid #9cc8a6; font-weight:600; }
+.of-gym-invite a { color:#17523e; }
+.of-map-gym { left:auto; right:calc(env(safe-area-inset-right) + 8px); }
