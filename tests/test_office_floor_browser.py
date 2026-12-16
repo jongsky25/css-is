@@ -57,7 +57,9 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         browser = p.chromium.launch()
         pages = []
         for cookie in cookies:
-            ctx = browser.new_context(viewport={"width": 390, "height": 844})
+            # Messages, not motion, are under test here: with walking on, a coworker could keep strolling for the
+            # whole 30 s click timeout ("element is not stable"). Walking has its own tests below.
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
             ctx.add_cookies([cookie])
             ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
             page = ctx.new_page()

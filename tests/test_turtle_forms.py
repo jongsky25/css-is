@@ -86,8 +86,12 @@ def test_painted_turtle_owner(baseline_server, app_mod):
                     const box=document.querySelector('.avwrap[data-interactive] .turtle-frames').viewBox.baseVal;
                     return (box.y/69)*12+box.x/120 >= 33;
                 }""")
+                # An idle plod can start right after the release and show the frames again, so watch for the release
+                # hiding them rather than for them being hidden when the check happens to look (as in the bonsai test).
+                art.first.evaluate("""a => { a._avSettled = false; new MutationObserver(() => {
+                    if (a.style.display === 'none') a._avSettled = true; }).observe(a, {attributeFilter: ['style']}); }""")
                 touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-                expect(art).to_be_hidden()
+                page.wait_for_function("document.querySelector('.avwrap[data-interactive] .turtle-frames')._avSettled")
             page.get_by_role("button", name="Hide and peek").click()
             expect(art).to_be_visible()
             page.emulate_media(reduced_motion="reduce")
