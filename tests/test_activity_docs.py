@@ -1169,7 +1169,7 @@ def test_a_failed_draft_logs_the_relay_error_but_shows_the_plain_sentence(caplog
     assert "entry=7 doc=notice_of_meeting" in caplog.text and "relay_error=Exception: boom" in caplog.text
 
 
-def test_notice_lists_staff_most_senior_first_then_by_name(viewer, conn, relay):
+def test_notice_and_minutes_list_staff_most_senior_first_then_by_name(viewer, conn, relay):
     org = st.add_org_unit(conn, "Ranking Office", "section", "BLHSD/RANKING")
     staff = [("Zed Aide", None, "Administrative Aide IV"),
              ("Bea Officer", None, "Health Program Officer II"),
@@ -1190,7 +1190,11 @@ def test_notice_lists_staff_most_senior_first_then_by_name(viewer, conn, relay):
     ad.set_visitors(conn, eid, "Outside Guest, CHD", "viewer@test.local")
     draft(viewer, eid, "notice_of_meeting")
     names = [row["inv_name"] for row in relay.calls[0]["rows"]["invitees"]["data"]]
-    assert names == ["Fay Director", "Gus Chief", "Eve Head", "Hal Supervisor", "Cara Senior", "Dan Grade",
-                     "Ana Officer", "Bea Officer", "Zed Aide", "Ivy Blank", "Outside Guest, CHD"]
+    ranked = ["Fay Director", "Gus Chief", "Eve Head", "Hal Supervisor", "Cara Senior", "Dan Grade",
+              "Ana Officer", "Bea Officer", "Zed Aide", "Ivy Blank"]
+    assert names == ranked + ["Outside Guest, CHD"]
     assert relay.calls[0]["blocks"]["invited"][0] == "1. Fay Director"
     assert relay.calls[0]["blocks"]["invited"][-1] == "11. Outside Guest, CHD"
+    # The minutes list the same people in the same order.
+    draft(viewer, eid, "minutes")
+    assert relay.calls[1]["blocks"]["attendees"] == [f"{i}. {name}" for i, name in enumerate(ranked, 1)]
