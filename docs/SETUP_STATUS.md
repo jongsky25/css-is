@@ -66,6 +66,37 @@ wellness lowered to 5/3/3/1. Points before 2027 keep old values. New `growth_poi
 table `avatar_care_day`; `wellness_stats` and the leaderboard read it. Verification: new `tests/test_growth_points.py`
 (13) and related suites (769 passed, 22 skipped). Next: CI on the PR; merge on owner instruction; reply to #238.
 
+## Companion turns across growth stages — December 16, 2026
+
+Branch `feat/companion-round-turns` adds **Turn around** in Wellness for all seven
+plants. Each of the 56 stage and form combinations uses 60 projected views
+plus the closing front pose. Regenerate them from the project artwork with
+`.venv/bin/python scripts/avatar_release/plant_orbits.py`. Only the visible
+interactive plant with a Turn around control requests its strip. Reduced
+motion keeps the original still artwork. The pot stays round as the light
+and facial features travel around it.
+
+Home and Wellness now move the companion without squeezing its entire body
+through zero width. In stages 1–6 the cat, dog and bird lead with their heads,
+the turtle turns across its shell, and the fish and dolphin face forward
+midway through the reversal. Both adult cat forms use a seated pivot in
+interactive walks and chases. The Office map retains its separate adult cat
+walking artwork.
+
+The owl is the only animal with a complete rear view and full circle.
+Adult fish, dolphins, dogs, turtles and cats reverse through front views.
+Rabbits turn their face, ears and shoulders. Birds turn their head with a
+body shift. The mature bat hovers and banks. Full rear views for these eight
+animals would require additional poses.
+
+Verification covered 112 species and stage combinations in Chromium.
+The 111 moving cases kept the full width of the travel container. The adult
+bat stayed in place. The animal motion checks passed all 432 stage, mood and
+theme cases. All 72 form and care checks, 42 related appearance, animal
+and turn checks, and 61 Office tests passed. Both Blossom forms also passed
+a mobile tap and interruption check on the Wellness page. Next, review the
+motion and the GitHub checks before an owner-authorized release.
+
 ## Owl rotation and fish direction changes — December 16, 2026
 
 [PR #822](https://github.com/jongsky25/css-is/pull/822) on
