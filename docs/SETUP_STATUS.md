@@ -1,3 +1,16 @@
+## Seated companions drawn at standing size (owner phone report) — December 16, 2026
+
+Owner's phone screenshots showed their companion reading on the Office sofa at about twice the size of everyone
+else. Cause: a companion using generic furniture (sofa, shelf, TV, coffee, pantry/beach/field seats) was drawn at
+13% of the floor's width, against 7.5% (crowded) or 10% for standing companions, capped at 4.4/5.2rem; zoomed in, the
+gap reached 2.5×. Measured in all four settings (office, café, field, beach) at iPhone 13 size. That rule is removed, so
+these companions keep their standing size; poses painted to a desk, meeting seat, café laptop, booth or field chair
+keep their own widths. Making standing companions scale with zoom was tried and dropped: a companion standing below
+the window desk then had its head under the empty chair's tap area (`test_a_person_and_a_parol_on_the_same_spot_both_stay_tappable`).
+Verification: new `test_companions_keep_their_size_when_seated_and_zoomed` (fails before, passes after); office floor,
+café and companion form suites 71 passed, 0 skipped. Known limit: zoomed in, desk-pose companions still look larger
+than standing ones. Owner said "merge"; merged as PR #833 once CI passed (merging deploys).
+
 ## Guided tours and "Show me" search answers (help plan phases 1–2) — December 16, 2026
 
 Plan, decisions and owner answers: [HELP_AND_TOURS_PLAN.md](HELP_AND_TOURS_PLAN.md). Branch
