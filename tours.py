@@ -652,7 +652,7 @@ WELCOME = [
     {"cap": "operate", "target": "[data-tour='nav-administrator'], .topnav .nav-toggle", "title": "Administrator",
      "body": "Settings, accounts, backups, holidays and usage insights are in the Administrator menu."},
     {"target": "[data-tour='help'], .topnav .nav-toggle", "title": "Help on every page",
-     "body": "Tap ? (on a phone, in the ☰ menu) for a tour of the page you are on, or open the Guide "
+     "body": "Tap ? (on a phone, in the ☰ menu) for a tour of the page you are on, or open the Help Center "
              "for all of them. Welcome tour, in the same place, shows this tour again."},
 ]
 
@@ -689,7 +689,7 @@ WHATS_NEW_MAX = 4
 
 # Short narrated videos of a page's tour (scripts/tour_videos/README.md), kept in
 # the "Office Connect tutorials" folder on Google Drive and played on the Tutorial
-# videos page (/help/videos), which the page's "?" menu and the Guide link to.
+# videos page (/help/videos), which the page's "?" menu and the Help Center link to.
 # Keyed like TOURS; one Drive link per language.
 VIDEOS = {
     "calendar": {"en": "https://drive.google.com/file/d/1OrTYk53gHuEiinzrpr9_hrVzftmaKDZq/view",

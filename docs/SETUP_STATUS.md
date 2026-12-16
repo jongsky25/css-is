@@ -1,3 +1,13 @@
+## Help Center (help plan item 8) — December 16, 2026
+
+PR #838 (tutorial videos, played on `/help/videos`) merged on the owner's instruction; the owner then had the
+Drive folder and its six videos shared as "anyone with the link can view", so staff can play them. The Guide is
+now the Help Center: quick links, guides grouped like the menu, one-page printable guides (`/help/print`).
+Details: [HELP_AND_TOURS_PLAN.md](HELP_AND_TOURS_PLAN.md). Verification: new Help Center and print tests in
+`tests/test_tours.py`, tour, welcome, What's new, rating, accessibility, browser security and AI help suites.
+Next: CI; merge on owner instruction; then simpler wording and Filipino text (plan item 9), guided by the
+usage export the owner may still send.
+
 ## Tutorial videos (help plan item 7) — December 16, 2026
 
 PR #837 (What's new, "Was this helpful?", phone tour card) merged on the owner's instruction. Owner approved

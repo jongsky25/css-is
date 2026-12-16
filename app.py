@@ -994,18 +994,32 @@ def help_catalog_for(user, is_chief=False):
     the answers-mode NL router (docs/AI_INTEGRATION_PLAN.md Phase 2): a `help_key`
     the router picks can never point at a screen this user isn't already allowed
     to open, exactly like ai_route_catalog's `destination`."""
-    meta = {"home": ("CSS hub", None, "/css"), "home_page": ("Home page", None, "/")}
+    meta = {"home": ("CSS hub", None, "/css", "CSS"), "home_page": ("Home page", None, "/", HELP_START_GROUP)}
     for g in NAV_GROUPS:
         for it in g["items"]:
-            meta[it["key"]] = (it["label"], it["cap"], it["url"])
+            meta[it["key"]] = (it["label"], it["cap"], it["url"], g["name"])
     out = []
     for key, steps in tours.TOURS.items():
-        label, cap, url = meta.get(key, (key.replace("_", " ").title(), None, "/"))
+        label, cap, url, group = meta.get(key, (key.replace("_", " ").title(), None, "/", HELP_START_GROUP))
         if not _cap_ok(user, cap, is_chief):
             continue
         replay_url = url + ("&" if "?" in url else "?") + "tour=1"
-        out.append({"key": key, "label": label, "url": url, "replay_url": replay_url, "steps": steps})
+        out.append({"key": key, "label": label, "url": url, "replay_url": replay_url, "steps": steps,
+                    "group": group})
     return out
+
+
+# The Help Center (/help) shows guides under the menu's own groups, after this one.
+HELP_START_GROUP = "Getting started"
+
+
+def help_groups_for(user, is_chief=False):
+    """[(group name, [guide, ...])] for the Help Center: the menu's groups, in menu
+    order, holding only the guides this person can open; empty groups left out."""
+    guides = help_catalog_for(user, is_chief)
+    order = [HELP_START_GROUP] + [g["name"] for g in NAV_GROUPS]
+    return [(name, [g for g in guides if g["group"] == name]) for name in order
+            if any(g["group"] == name for g in guides)]
 
 
 # Fixed catalog of read-only aggregate answers the answers-mode NL router may
@@ -6690,8 +6704,10 @@ def help_page(request: Request):
     searchable reference. Shares its source (tours.TOURS) with the live tours so
     the two can never drift. Sections are cap-filtered to what the user may open;
     each links back to its page with ?tour=1 to replay the tour in context."""
-    sections = [{"key": s["key"], "label": s["label"], "url": s["replay_url"], "steps": s["steps"]}
-                for s in help_catalog_for(request.state.user, request.state.is_chief)]
+    groups = [(name, [{"key": s["key"], "label": s["label"], "url": s["replay_url"], "steps": s["steps"]}
+                      for s in guides])
+              for name, guides in help_groups_for(request.state.user, request.state.is_chief)]
+    sections = [s for _name, guides in groups for s in guides]
     ratings = None
     if _cap_ok(request.state.user, "triage_feedback", request.state.is_chief):
         conn = get_conn()               # whoever triages feedback sees how each tour is received
@@ -6700,7 +6716,27 @@ def help_page(request: Request):
         finally:
             conn.close()
     return templates.TemplateResponse(request, "help.html", {
-        "nav_active": "", "show_scope": False, "sections": sections, "ratings": ratings,
+        "nav_active": "", "show_scope": False, "sections": sections, "groups": groups, "ratings": ratings,
+    })
+
+
+@app.get("/help/print", response_class=HTMLResponse)
+@app.get("/help/print/{key}", response_class=HTMLResponse)
+def help_print(request: Request, key: str = ""):
+    """One-page printable guides: a page's tour as numbered steps, with the page's
+    address and its video, for a desk or a notice board. Without a key, every guide
+    this person can open, one per printed page."""
+    guides = help_catalog_for(request.state.user, request.state.is_chief)
+    if key:
+        guides = [g for g in guides if g["key"] == key]
+        if not guides:
+            return HTMLResponse("Guide not found", status_code=404)
+    base = str(request.base_url).rstrip("/")
+    return templates.TemplateResponse(request, "help_print.html", {
+        "guides": [dict(g, address=base + g["url"],
+                        videos=[(lang, base + link) for lang, link in tours.videos_for(g["key"])])
+                   for g in guides],
+        "printed": _today_local(),
     })
 
 
