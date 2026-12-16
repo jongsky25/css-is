@@ -64,6 +64,19 @@
       '<div class="tour-step" aria-hidden="true"></div>' +
       '<h2 id="tour-title" class="tour-h"></h2>' +
       '<p class="tour-body"></p>' +
+      // Asked on the last step only. "No" may say what was unclear; that note
+      // reaches the feedback inbox (POST /tour/rating).
+      '<div class="tour-rate" hidden>' +
+        '<span class="tour-rate-q">Was this tour helpful?</span>' +
+        '<button type="button" class="tour-yes btn ghost small">Yes</button>' +
+        '<button type="button" class="tour-no btn ghost small">No</button>' +
+        '<div class="tour-why" hidden>' +
+          '<label for="tour-why-text">What was unclear? (optional)</label>' +
+          '<textarea id="tour-why-text" rows="2" maxlength="500"></textarea>' +
+          '<button type="button" class="tour-send btn small">Send</button>' +
+        '</div>' +
+        '<p class="tour-thanks" role="status"></p>' +
+      '</div>' +
       '<div class="tour-nav">' +
         '<button type="button" class="tour-skip">Skip</button>' +
         '<span class="tour-spacer"></span>' +
@@ -74,6 +87,16 @@
     card.querySelector(".tour-skip").addEventListener("click", skip);
     card.querySelector(".tour-back").addEventListener("click", function () { go(idx - 1); });
     card.querySelector(".tour-next").addEventListener("click", function () { go(idx + 1); });
+    card.querySelector(".tour-yes").addEventListener("click", function () { rate(true, ""); });
+    card.querySelector(".tour-no").addEventListener("click", function () {
+      card.querySelector(".tour-why").hidden = false;
+      card.querySelector(".tour-yes").hidden = card.querySelector(".tour-no").hidden = true;
+      card.querySelector("#tour-why-text").focus();
+      rate(false, "");                          // counted now; the note is extra
+    });
+    card.querySelector(".tour-send").addEventListener("click", function () {
+      rate(false, card.querySelector("#tour-why-text").value.trim());
+    });
     // "Show me" leaves for that page's tour: this tour counts as seen first.
     card.querySelector(".tour-show").addEventListener("click", function () { teardown(true); });
 
@@ -95,7 +118,7 @@
       try { fetch("/tour/welcome/seen", { method: "POST", credentials: "same-origin", keepalive: true }); } catch (_) {}
     }
     if (markSeen && kind === "whats_new" && window.TOUR_MARK) {
-      var form = new FormData();
+      var form = new URLSearchParams();
       form.append("id", window.TOUR_MARK);
       try { fetch("/tour/whats-new/seen", { method: "POST", credentials: "same-origin", keepalive: true, body: form }); } catch (_) {}
     }
@@ -110,6 +133,23 @@
 
   function skip() { teardown(true); }
 
+  var rated = false;
+  function rate(helpful, note) {
+    var form = new URLSearchParams();
+    form.append("key", kind || pageKey);
+    form.append("helpful", helpful ? "1" : "0");
+    if (note) { form.append("note", note); form.append("page_url", location.pathname + location.search); }
+    try { fetch("/tour/rating", { method: "POST", credentials: "same-origin", keepalive: true, body: form }); } catch (_) {}
+    if (helpful || note) {
+      rated = true;
+      card.querySelector(".tour-why").hidden = true;
+      card.querySelector(".tour-yes").hidden = card.querySelector(".tour-no").hidden = true;
+      card.querySelector(".tour-rate-q").hidden = true;
+      card.querySelector(".tour-thanks").textContent = note ? "Thank you. The team will read this." : "Thank you!";
+      card.querySelector(".tour-next").focus();
+    }
+  }
+
   function go(n) {
     if (n < 0) return;
     if (n >= live.length) { teardown(true); return; }   // finished
@@ -120,6 +160,7 @@
     card.querySelector(".tour-body").textContent = step.body || "";
     card.querySelector(".tour-back").style.visibility = idx === 0 ? "hidden" : "visible";
     card.querySelector(".tour-next").textContent = idx === live.length - 1 ? "Done" : "Next";
+    card.querySelector(".tour-rate").hidden = rated || idx !== live.length - 1;
     var show = card.querySelector(".tour-show");
     if (step.url) { show.href = step.url; show.hidden = false; } else { show.removeAttribute("href"); show.hidden = true; }
     // Instant (not smooth) scroll so the target's rect is final synchronously —
@@ -162,7 +203,7 @@
     if (e.key === "Escape") { e.preventDefault(); skip(); return; }
     if (e.key !== "Tab") return;
     // simple focus trap inside the card
-    var f = card.querySelectorAll("button:not([style*='hidden']), a[href]:not([hidden])");
+    var f = card.querySelectorAll("button:not([style*='hidden']), a[href]:not([hidden]), textarea");
     f = Array.prototype.filter.call(f, function (b) { return b.offsetParent !== null; });
     if (!f.length) return;
     var first = f[0], last = f[f.length - 1];

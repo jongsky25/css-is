@@ -79,3 +79,9 @@ the welcome tour; finishing, skipping or "Show me" posts `/tour/whats-new/seen` 
 the welcome tour also marks the current news seen. "?" and the phone menu offer What's new
 (`/?whatsnew=1`). Only news worth trying goes in the list (`changes/README.md`), not every release note.
 
+## "Was this helpful?" (plan order item 5)
+
+The last step of every tour asks Yes / No (`POST /tour/rating`, table `tour_rating`, one answer per person
+per tour, the latest kept). "No" may add a note, which becomes a Spot Feedback item ("The <page> tour was not
+helpful: …"). People who triage feedback see each tour's Yes / No counts in the Guide (/help).
+

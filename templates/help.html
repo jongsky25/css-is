@@ -16,6 +16,7 @@
   .help-sec-hd { display:flex; align-items:baseline; justify-content:space-between; gap:1rem;
     flex-wrap:wrap; margin-bottom:.5rem; }
   .help-sec-hd h2 { font-size:1.1rem; margin:0; color:var(--ink); }
+  .help-rating { margin:.1rem 0 .5rem; font-size:.8rem; color:var(--soft); }
   .help-sec-hd a { font-size:.82rem; font-weight:600; color:var(--accent); text-decoration:none; white-space:nowrap; }
   .help-sec-hd a:hover { text-decoration:underline; }
   .help-dl { margin:0; display:grid; gap:.5rem; }
@@ -46,6 +47,8 @@
       <h2>{{ s.label }}</h2>
       <a href="{{ s.url }}">Replay this tour in context →</a>
     </div>
+    {% if ratings is not none %}{% set r = ratings.get(s.key, {"yes": 0, "no": 0}) %}
+    <p class="help-rating">Helpful: {{ r.yes }} · Not helpful: {{ r.no }}</p>{% endif %}
     <dl class="help-dl">
       {% for st in s.steps %}
       <dt>{{ st.title }}</dt>

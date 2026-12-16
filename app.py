@@ -6559,6 +6559,34 @@ def _whats_new_for(user, is_chief=False, forced=False):
 templates.env.globals["whats_new_for"] = _whats_new_for
 
 
+@app.post("/tour/rating")
+async def tour_rating(request: Request):
+    """ "Was this tour helpful?" at a tour's last step. A "no" with a note also goes to
+    Spot Feedback, the inbox the team already works from, so it can be acted on."""
+    posted = await _posted(request)
+    key = str(posted.get("key") or "")
+    if key not in tours.TOURS and key not in ("welcome", "whats_new"):
+        return JSONResponse({"ok": False}, status_code=400)
+    helpful = str(posted.get("helpful") or "") == "1"
+    note = (posted.get("note", "") or "").strip()[:_SPOT_MSG_MAX - 80]
+    user = request.state.user
+    conn = get_conn()
+    try:
+        st.rate_tour(conn, user["id"], key, helpful)
+        if not helpful and note and st.get_setting(conn, "spot_feedback_enabled", "1") != "0":
+            label = {"welcome": "Welcome", "whats_new": "What's new"}.get(key) or next(
+                (g["label"] for g in help_catalog_for(user, request.state.is_chief) if g["key"] == key), key)
+            fid = st.create_spot_feedback(
+                conn, user_id=user["id"], submitter=user["username"],
+                page_url=str(posted.get("page_url", ""))[:500], element_selector=".tour-card",
+                region_json="", message=f"The {label} tour was not helpful: {note}")
+            _audit(request, conn, "spot_feedback_add", target_type="spot_feedback",
+                   target_id=fid, summary=f"Tour feedback on {key}")
+    finally:
+        conn.close()
+    return JSONResponse({"ok": True})
+
+
 @app.post("/tour/whats-new/seen")
 async def whats_new_seen(request: Request):
     """Finishing, skipping or leaving "What's new" by "Show me" records the newest entry shown."""
@@ -6663,8 +6691,15 @@ def help_page(request: Request):
     each links back to its page with ?tour=1 to replay the tour in context."""
     sections = [{"key": s["key"], "label": s["label"], "url": s["replay_url"], "steps": s["steps"]}
                 for s in help_catalog_for(request.state.user, request.state.is_chief)]
+    ratings = None
+    if _cap_ok(request.state.user, "triage_feedback", request.state.is_chief):
+        conn = get_conn()               # whoever triages feedback sees how each tour is received
+        try:
+            ratings = st.tour_ratings(conn)
+        finally:
+            conn.close()
     return templates.TemplateResponse(request, "help.html", {
-        "nav_active": "", "show_scope": False, "sections": sections,
+        "nav_active": "", "show_scope": False, "sections": sections, "ratings": ratings,
     })
 
 
