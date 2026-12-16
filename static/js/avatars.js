@@ -480,7 +480,13 @@
     var art = w.querySelector(selector);
     if (!art || event.detail === 0 && event.type === "click") return;
     var face = art.getBoundingClientRect();
-    var onLeft = event.clientX < face.left + face.width / 2;
+    var centre = face.left + face.width / 2;
+    // The mature rabbit's portrait is a window onto a strip of painted views that slides with the
+    // current view, and its box covers the whole strip: judge the side from the window itself.
+    var view = art.classList.contains("rabbit-portrait") && art.viewBox && art.viewBox.baseVal;
+    var ctm = view && view.width && art.getScreenCTM();
+    if (ctm) centre = new DOMPoint(view.x + view.width / 2, view.y + view.height / 2).matrixTransform(ctm).x;
+    var onLeft = event.clientX < centre;
     var matrix = matureDolphin(w) ? null : art.getScreenCTM();
     if (matrix && matrix.a < 0) onLeft = !onLeft;
     if (matureDolphin(w)) faceDolphin(w, onLeft ? -1 : 1);

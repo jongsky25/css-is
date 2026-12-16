@@ -82,6 +82,9 @@ def test_rabbit_owner_and_interactions(baseline_server, app_mod):
         expect(rabbit).to_have_class(re.compile("av-rabbit-listen"))
         button.press("Enter")
         expect(rabbit).to_have_class(re.compile("av-rabbit-binky"))
+        # Held while it looks the other way: the side comes from the face, not from the view it shows.
+        rabbit.evaluate("w => w.style.setProperty('--rabbit-look', '1')")
+        expect(frames).to_have_css("--rabbit-frame", "12")
         box = button.bounding_box()
         page.mouse.move(box["x"] + box["width"] * .35, box["y"] + box["height"] * .55)
         page.mouse.down()
