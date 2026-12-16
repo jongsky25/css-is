@@ -6755,6 +6755,18 @@ def _ai_parse_history(raw):
 _RULE_FEATURE = {"navigate": "nl_router", "answer": "nl_answer", "help": "nl_help"}
 
 
+def _help_answer(section, query):
+    """A help answer's text and link: the step of the page's tour that best fits
+    the question, and the tour opened at that step ("Show me"). With no step to
+    point at, the tour's first two steps and the tour from its start."""
+    steps = section["steps"]
+    i = tours.best_step(steps, tours.content_terms((query or "").split()))
+    if i is None:
+        return {"text": " ".join(s["body"] for s in steps[:2]), "url": section["replay_url"]}
+    return {"text": f"{steps[i]['title']}: {steps[i]['body']}",
+            "url": tours.step_url(section["replay_url"], i)}
+
+
 def _ai_try_rules(conn, user, query, ip=None, is_chief=False):
     """The deterministic FAQ layer that runs BEFORE the model in /api/ai/route.
 
@@ -6796,9 +6808,7 @@ def _ai_try_rules(conn, user, query, ip=None, is_chief=False):
     elif kind == "help":
         section = {s["key"]: s for s in help_catalog_for(user, is_chief)}.get(key)
         if section:
-            payload = {"kind": "help", "label": section["label"],
-                       "text": " ".join(s["body"] for s in section["steps"][:2]),
-                       "url": section["replay_url"]}
+            payload = {"kind": "help", "label": section["label"], **_help_answer(section, query)}
     if payload is None:
         return None                                   # key not in this user's catalog → fall through
 
@@ -7020,9 +7030,8 @@ async def api_ai_route(request: Request):
                 if conn.in_transaction:
                     conn.rollback()
             return JSONResponse({
-                "kind": "help", "label": section["label"],
-                "text": " ".join(s["body"] for s in section["steps"][:2]),
-                "url": section["replay_url"], "confidence": confidence,
+                "kind": "help", "label": section["label"], **_help_answer(section, query),
+                "confidence": confidence,
                 "interaction_id": interaction_id,
             })
 

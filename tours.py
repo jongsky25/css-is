@@ -289,7 +289,7 @@ TOURS = {
          "body": "These links open each part of Supplies. Staff see Home, Request supplies and My requests. "
                  "Approvers, custodians and administrators also see the screens for their job."},
         {"target": "[data-tour='supplies-request']",
-         "title": "Ask for supplies",
+         "title": "Request supplies",
          "body": "Tap Request supplies, pick the items and how many you need, add a purpose, then send. "
                  "Your request goes to your approver."},
         {"target": "[data-tour='supplies-needs']",
@@ -526,3 +526,52 @@ TOURS = {
 def tour_for(key):
     """The ordered steps for a page key, or [] when the page has no tour."""
     return TOURS.get(key or "", [])
+
+
+# Words that say nothing about which step is meant ("how do I …"), so a question
+# matches on its content words. Shared with search and the assistant's help answers.
+_FILLER = frozenset((
+    "a", "an", "the", "is", "are", "am", "do", "does", "did", "to", "of", "for", "in", "on",
+    "at", "and", "or", "my", "our", "me", "we", "i", "you", "it", "this", "that", "with",
+    "how", "what", "where", "which", "who", "can", "could", "would", "should", "please",
+    "show", "see", "get", "find", "give", "tell", "want", "need", "there", "here", "any",
+    "some", "when", "why", "where's", "how's", "i'm", "use", "using", "make",
+))
+
+
+def content_terms(terms):
+    """The words of a search that can pick a step: lowercased, filler dropped.
+    Falls back to every word when the search is only filler."""
+    words = [t.lower().strip("?.,!:;\"'") for t in terms]
+    words = [w for w in words if w]
+    kept = [w for w in words if w not in _FILLER]
+    return kept or words
+
+
+def match_step(steps, terms):
+    """(index, score) of the step that best answers these content terms: most terms
+    in its title and body, title hits counting double, the whole phrase counting
+    extra. (None, 0) when no step has any. Ties go to the earlier step."""
+    phrase = " ".join(terms)
+    best, best_score = None, 0
+    for i, s in enumerate(steps):
+        title, body = (s.get("title") or "").lower(), (s.get("body") or "").lower()
+        score = sum(2 if t in title else 1 if t in body else 0 for t in terms)
+        if score and len(terms) > 1:          # the words together, as asked
+            score += 3 if phrase in title else 1 if phrase in body else 0
+        if score > best_score:
+            best, best_score = i, score
+    return best, best_score
+
+
+def best_step(steps, terms):
+    """Index of the best-matching step (see match_step), or None."""
+    return match_step(steps, terms)[0]
+
+
+def step_url(replay_url, index):
+    """The tour link that opens at one step (tour.js reads `step`, counted from 1).
+    The first step needs no `step`: the tour starts there anyway."""
+    if not index:
+        return replay_url
+    return f"{replay_url}&step={index + 1}" if "?" in replay_url else f"{replay_url}?step={index + 1}"

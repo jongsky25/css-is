@@ -4,7 +4,8 @@
    - Auto-shows ONCE per page per device (localStorage "css_tour_<key>"), unless
      the user has opted out of all tours ("css_tour_optout"), another modal is
      open, or there are no steps whose target exists on this page.
-   - Replayable: the nav "?" button ([data-tour-replay]) or ?tour=1 force-starts.
+   - Replayable: the nav "?" button ([data-tour-replay]) or ?tour=1 force-starts;
+     ?tour=1&step=N opens at step N (search's "Show me" links).
    - Spotlights each target (dim everything else via a big box-shadow), shows a
      card with Back / Next / Skip, traps focus, Esc skips. No dependencies. */
 (function () {
@@ -136,18 +137,23 @@
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
 
-  function start() {
+  // `from` is a step number counted from 1 in PAGE_TOUR (search's "Show me" links
+  // pass it as ?step=N): the tour opens at that step, or the next one this person
+  // can see, and Back still reaches the steps before it.
+  function start(from) {
     if (live) return;                               // already running
-    var resolved = [];
-    steps.forEach(function (s) {
+    var resolved = [], first = 0;
+    steps.forEach(function (s, i) {
       var el = visible(s.target);
-      if (el) resolved.push({ title: s.title, body: s.body, _el: el });
+      if (!el) return;
+      if (from && i < from - 1) first = resolved.length + 1;
+      resolved.push({ title: s.title, body: s.body, _el: el });
     });
     if (!resolved.length) return;                   // nothing to show for this role
     live = resolved;
     lastFocus = document.activeElement;
     build();
-    go(0);
+    go(Math.min(first, live.length - 1));
   }
 
   // ---- wiring -------------------------------------------------------------
@@ -158,8 +164,9 @@
   });
 
   var forced = /[?&]tour=1(&|$)/.test(window.location.search);
+  var at = /[?&]step=(\d+)(&|$)/.exec(window.location.search);
   if (!steps.length) return;
-  if (forced) { start(); return; }
+  if (forced) { start(at ? parseInt(at[1], 10) : 0); return; }
   if (lsGet(OPTOUT_KEY)) return;
   if (lsGet(SEEN_KEY)) return;
   if (modalOpen()) return;          // defer to a later visit; don't stack on a modal

@@ -11,6 +11,7 @@ what keeps a tour from quietly going stale when a page is redesigned.
 from urllib.parse import urlsplit
 
 import pytest
+from playwright.sync_api import expect
 
 import storage as st
 import tours
@@ -149,3 +150,14 @@ def test_each_tour_shows_on_its_page(admin_page, width):
             missing = [s["target"] for s in steps if s["target"] not in shown]
             problems.append(f"{key}: {len(shown)} of {len(steps)} steps visible at {width}px; missing {missing}")
     assert not problems, "\n".join(problems)
+
+
+def test_show_me_opens_the_tour_at_its_step(admin_page):
+    page = admin_page
+    page.set_viewport_size({'width': 390, 'height': 900})
+    page.goto('/work-arrangement/schedule?tour=1&step=3')
+    card = page.locator('.tour-card')
+    expect(card.locator('.tour-h')).to_have_text('Download ANNEX C')
+    expect(card.locator('.tour-back')).to_be_visible()        # the earlier steps are still there
+    card.locator('.tour-back').click()
+    expect(card.locator('.tour-h')).not_to_have_text('Download ANNEX C')
