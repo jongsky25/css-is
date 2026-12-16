@@ -365,6 +365,12 @@ def init_db(conn):
         awarded_at TEXT,
         UNIQUE(user_id, badge)
     );
+
+    CREATE TABLE IF NOT EXISTS avatar_care_day (  -- one row per day a care counted (growth points, 2027)
+        user_id INTEGER NOT NULL REFERENCES admin_user(id),
+        day     TEXT NOT NULL,                    -- 'YYYY-MM-DD', local
+        PRIMARY KEY (user_id, day)
+    );
     """)
     # --- Work arrangement module (ANNEX C: the semi-monthly internal work
     # arrangement schedule — who is on-site, compressed, or working from home) ---
@@ -5308,6 +5314,9 @@ def record_avatar_care(conn, user_id, now=None):
     stamp = now_dt.isoformat(timespec="seconds")
     conn.execute("UPDATE admin_user SET avatar_last_care_at=?, avatar_care_streak=? "
                  "WHERE id=?", (stamp, streak, user_id))
+    # One row a day for growth points (growth_points.py: a point a day from 2027).
+    conn.execute("INSERT OR IGNORE INTO avatar_care_day(user_id, day) VALUES (?,?)",
+                 (user_id, now_dt.date().isoformat()))
     badge = _award_badge(conn, user_id, "avatar_care_7",
                          when=stamp) if streak >= 7 else None
     conn.commit()
@@ -9366,8 +9375,8 @@ def wellness_stats(conn, user_id, kind=None):
     badges, and progress toward the next stage."""
     completed, reflections, full_weeks = _wellness_counts(conn, user_id)
     streak = wellness_streak(conn, user_id)
-    points = (completed * WELLNESS_PTS_BREAK + reflections * WELLNESS_PTS_REFLECTION
-              + full_weeks * WELLNESS_PTS_FULL_WEEK + streak * WELLNESS_PTS_STREAK_WEEK)
+    import growth_points               # wellness and, from 2027, other features (docs/COMPANION_GROWTH_POINTS_PLAN.md)
+    points = growth_points.total(conn, user_id)
     level = sum(1 for t in WELLNESS_LEVELS if points >= t)          # 1..6
     account = conn.execute("SELECT role, avatar_kind, dog_coat, owl_coat, bird_coat, fish_coat, dolphin_coat, mushroom_coat, cat_coat, succulent_coat, turtle_coat, bonsai_coat, cactus_coat, plant_coat, fern_coat, sunflower_coat FROM admin_user WHERE id=?", (user_id,)).fetchone()
     role = account[0] if account else None
@@ -9418,25 +9427,19 @@ def avatar_growth_ladder(kind, stats, coat=None):
             for i, pts in enumerate(avatar_thresholds(kind))]
 
 
-def avatar_growth_actions(kind):
-    """How the companion grows, read straight off the scoring constants so the
-    explanation can never disagree with the arithmetic. `care` is the cosmetic
-    day-streak, which earns a badge rather than points — said plainly rather than
-    left to look like a fifth way to level up."""
+def avatar_growth_actions(kind, today=None):
+    """How the companion grows, read straight off growth_points so the explanation can never disagree with the
+    arithmetic. `now` are the ways that earn today; before 2027 `coming` lists the rates that start then
+    (docs/COMPANION_GROWTH_POINTS_PLAN.md). `care` is the day-streak badge; from 2027 a day's care also earns a point."""
+    import growth_points
+    ways = growth_points.ways_to_earn(today)
     return {
-        "points": [
-            # `href` — each line reads like a to-do, and people clicked it like
-            # one (the home growth card's single biggest dead-click spot), so
-            # each goes where you'd actually do it.
-            {"label": "Take a wellness break", "points": WELLNESS_PTS_BREAK,
-             "href": "/wellness/apply"},
-            {"label": "Write a reflection afterwards", "points": WELLNESS_PTS_REFLECTION,
-             "href": "/wellness"},
-            {"label": f"Use your full {WELLNESS_WEEKLY_HOURS} hours in a week",
-             "points": WELLNESS_PTS_FULL_WEEK, "href": "/wellness/apply"},
-            {"label": "Each week of an unbroken streak", "points": WELLNESS_PTS_STREAK_WEEK,
-             "href": "/wellness"},
-        ],
+        # `href` — each line reads like a to-do, and people clicked it like one (the home growth card's single
+        # biggest dead-click spot), so each goes where you'd actually do it.
+        "points": ways["now"],
+        "coming": ways["coming"],
+        "start": ways["start"],
+        "care_points": any(w["key"] == "care_day" for w in ways["now"]),
         "care": {"verb": avatar_care_verb(kind),
                  "badge": WELLNESS_BADGES["avatar_care_7"][0],
                  "blurb": WELLNESS_BADGES["avatar_care_7"][1]},

@@ -1,3 +1,13 @@
+## Companion growth from more features (from spot feedback #238) — December 16, 2026
+
+#238 said late AWA filing cost wellness points; the code has no such rule (a broken streak drops its streak points).
+Owner then asked to link growth to other features. Plan and decisions: [COMPANION_GROWTH_POINTS_PLAN.md](COMPANION_GROWTH_POINTS_PLAN.md).
+From 2027-01-01: AWA on time 10/period, whereabouts by Monday 2/week, travel on time 10, care 1/day, feedback Done 5,
+birthday cards 2 (10/month), CSS 5 at 10 and 5 at 30 responses (to the activity's creator and calendar staff);
+wellness lowered to 5/3/3/1. Points before 2027 keep old values. New `growth_points.py` (added to `deploy_hf.py`),
+table `avatar_care_day`; `wellness_stats` and the leaderboard read it. Verification: new `tests/test_growth_points.py`
+(13) and related suites (769 passed, 22 skipped). Next: CI on the PR; merge on owner instruction; reply to #238.
+
 ## Rooms grid on phones (spot feedback #241) — December 16, 2026
 
 On a phone the Rooms availability grid collapsed to a ~145px block (app.css makes tables scroll under 640px), so the
