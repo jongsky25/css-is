@@ -237,6 +237,22 @@ def version(file_id: str, *, call=None) -> Outcome:
     return Outcome(True, value=str(r.data["version"]))
 
 
+def last_edit(file_id: str, *, call=None) -> Outcome:
+    """When the file's content was last edited (Drive modifiedTime).
+
+    Drive's version number also rises when sharing changes or a comment is added, and Office
+    Connect changes sharing at every review step, so the version alone cannot tell an edit."""
+    call = call or gdocs_relay.call
+    if not _FILE_ID.match(file_id or ""):
+        raise ValueError("Not a Drive file id.")
+    r = call("advisory_version", file_id=file_id)
+    if not r.ok:
+        return Outcome(False, error=r.error)
+    if r.data.get("id") != file_id or not str(r.data.get("modified_time") or ""):
+        return Outcome(False, error="unconfirmed")
+    return Outcome(True, value=str(r.data["modified_time"]))
+
+
 _MESSAGES = {
     "not_configured": "Making advisories in Google Slides is not switched on yet. Ask the system administrator.",
     "advisory_not_installed": "The Google Slides part of the office relay is not installed yet. Ask the system administrator.",
