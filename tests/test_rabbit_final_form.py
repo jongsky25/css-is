@@ -77,6 +77,16 @@ def test_rabbit_owner_and_interactions(baseline_server, app_mod):
         button.focus()
         button.press("Enter")
         expect(frames).to_have_css("--rabbit-frame", "8")
+        # Hold the left side while the head still faces right. The side is judged
+        # from the visible view, not the strip of views that slides as it turns.
+        box = button.bounding_box()
+        page.mouse.move(box["x"] + box["width"] * .35, box["y"] + box["height"] * .55)
+        page.mouse.down()
+        expect(rabbit).to_have_attribute("data-reaction-side", "left")
+        expect(frames).to_have_css("--rabbit-frame", "-12")
+        page.mouse.up()
+        # The release is not a tap until a zero-delay timer clears the flag.
+        page.wait_for_function("w => !w._avPetted", arg=rabbit.element_handle())
         expect(rabbit).not_to_have_class(re.compile("av-rabbit-listen"))
         button.press("Enter")
         expect(rabbit).to_have_class(re.compile("av-rabbit-listen"))

@@ -1,3 +1,11 @@
+## Intermittent companion browser tests — December 16, 2026
+
+Three Playwright tests failed intermittently in CI on December 16 and blocked unrelated pull requests. Branch `claude/happy-goldberg-qvkewb`.
+1. Rabbit (`tests/test_rabbit_final_form.py`): an app bug. `reactionSide` measured the side from `.rabbit-portrait`, whose box covers the whole strip of 25 painted views and slides as the head turns. Main fixed the app side the same day (`4102f3e`, the side is judged from the whole rabbit). This branch keeps a check that holds the left side while the head still faces right; it fails on the old code.
+2. Bonsai (`tests/test_bonsai_forms.py`): the idle loop bends the tree in a breeze at random. One starting just after the release kept the bend filter past the 5-second assertion. The test stops the idle timer before the touch checks.
+3. Office walk (`tests/test_office_floor_browser.py`): all four reference accounts have lunch at 12:20, and only two companions may walk at once. Ana sometimes waited behind two trips for 15–17 s locally, against an 18 s timeout. The test now deactivates the two extra accounts. A new `tap()` helper picks a new point when a companion sits down behind furniture after the point was chosen; every companion tap in that file now uses it, after the same race failed `test_a_bubble_and_a_poke_reach_the_other_person` in CI.
+Verification: the three tests passed in 8 repeated local runs, half with 4× CPU throttling; PR #817 CI passed twice on the same head (run 49754285757, attempts 1 and 2). Merged on owner instruction (December 16).
+
 ## Growth shortcut lands on its heading (spot feedback #243) — December 16, 2026
 
 Home's "How <companion> grows" shortcut opened /me with the heading under the sticky top bar, so people landed

@@ -75,7 +75,7 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         a.locator("#of-open-map").click()
         a.click('#of-destinations [data-scene="office"]')
         a.locator("#of-tools").click()
-        ben_mate = a.locator(f'.of-mate[data-id="{ben}"]'); ben_mate.click(position=head(ben_mate))                                    # a tap only opens the card
+        ben_mate = a.locator(f'.of-mate[data-id="{ben}"]'); tap(ben_mate)                                    # a tap only opens the card
         expect(a.locator("#of-card")).to_be_visible()
         expect(a.locator("#of-card-name")).to_have_text("Ben")
         expect(b.locator("#of-status")).to_have_text("")
@@ -87,14 +87,14 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         b.locator("#of-tools").click()
         expect(b.locator(f'.of-scene-leave .of-mate[data-id="{ana}"]')).to_be_visible()
         expect(b.locator(f'.of-scene-office .of-mate[data-id="{ben}"]')).to_be_hidden()
-        ana_mate = b.locator(f'.of-scene-leave .of-mate[data-id="{ana}"]'); ana_mate.click(position=head(ana_mate))                     # someone at the beach
+        ana_mate = b.locator(f'.of-scene-leave .of-mate[data-id="{ana}"]'); tap(ana_mate)                     # someone at the beach
         expect(b.locator("#of-card-meta")).to_contain_text("On leave")
         b.click('#of-card [data-kind="wave"]')
         expect(a.locator("#of-status")).to_have_text("Ben waved at you!", timeout=10000)
         b.locator("#of-open-map").click()
         b.click('#of-destinations [data-scene="office"]')
         b.locator("#of-tools").click()
-        ben_self = b.locator(f'.of-scene-office .of-mate[data-id="{ben}"]'); ben_self.click(position=head(ben_self))   # tap yourself: walk somewhere
+        ben_self = b.locator(f'.of-scene-office .of-mate[data-id="{ben}"]'); tap(ben_self)   # tap yourself: walk somewhere
         expect(b.locator("#of-card-actions")).to_be_hidden()
         b.click('#of-card [data-go="pantry"]')
         expect(a.locator(f'[data-spot="pantry"] .of-mate[data-id="{ben}"]')).to_have_count(1, timeout=10000)
@@ -102,7 +102,7 @@ def test_a_bubble_and_a_poke_reach_the_other_person(office_server):
         a.locator("#of-open-map").click()
         a.click('#of-destinations [data-scene="leave"]')
         a.locator("#of-tools").click()
-        ana_self = a.locator(f'.of-scene-leave .of-mate[data-id="{ana}"]'); ana_self.click(position=head(ana_self))    # on leave: no office room picker
+        ana_self = a.locator(f'.of-scene-leave .of-mate[data-id="{ana}"]'); tap(ana_self)    # on leave: no office room picker
         expect(a.locator("#of-card-go")).to_be_hidden()
         browser.close()
 
@@ -197,12 +197,32 @@ def head(locator):
     return point
 
 
-def test_companion_walks_to_greet_a_neighbour(office_server, monkeypatch):
+def tap(locator, attempts=6):
+    """Tap a companion that may still be on its way somewhere.
+
+    A walker can pause long enough to look still, then sit down behind a counter that
+    covers the chosen point. Choose a new point when the tap is blocked."""
+    from playwright.sync_api import TimeoutError as PlaywrightTimeout
+    for attempt in range(attempts):
+        try:
+            return locator.click(position=head(locator), timeout=5000)
+        except PlaywrightTimeout:
+            if attempt == attempts - 1:
+                raise
+
+
+def test_companion_walks_to_greet_a_neighbour(office_server, app_mod, monkeypatch):
     from playwright.sync_api import sync_playwright, expect
     import storage as st
 
     origin, cookies, (ana, ben) = office_server
     monkeypatch.setattr(st, "colleague_status_for", lambda *args: {})
+    # The reference data has two more active accounts, and all four companions have
+    # lunch at 12:20. Two may walk at once, so Ana could queue behind two other trips
+    # past the timeout below. With only Ana and Ben on the floor, both walk at once.
+    conn = st.connect(app_mod.DB)
+    conn.execute("UPDATE admin_user SET active=0 WHERE id NOT IN (?,?)", (ana, ben))
+    conn.commit(); conn.close()
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         ctx = browser.new_context(viewport={"width": 1000, "height": 850})
@@ -226,7 +246,7 @@ def test_companion_walks_to_greet_a_neighbour(office_server, monkeypatch):
         expect(stride).to_have_css("animation-name", "of-cat-stride")
         expect(sender.locator(".cat-rest")).to_be_hidden()
         # Tap the head: a parol lantern on Ben's lunch spot may sit over his middle.
-        receiver.click(position=head(receiver))
+        tap(receiver)
         page.locator('#of-card [data-kind="high5"]').click()
         expect(receiver.locator(".of-bubble")).to_contain_text("🙌 Ana")
         page.wait_for_function("""([a,b]) => {
