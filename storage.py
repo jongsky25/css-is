@@ -4177,7 +4177,7 @@ def create_ai_interaction(conn, *, user_id=None, role=None, feature, mode, model
 
 
 def update_ai_interaction_outcome(conn, interaction_id, outcome, *, destination=None,
-                                  confidence=None, feature=None, commit=True):
+                                  confidence=None, feature=None, error=None, commit=True):
     """Let a feature backfill router-only columns (destination/confidence) and/or
     override the outcome ai_core.ask() already logged — used by the NL router
     (docs/AI_INTEGRATION_PLAN.md Phase 1) when its own server-side validation
@@ -4193,8 +4193,8 @@ def update_ai_interaction_outcome(conn, interaction_id, outcome, *, destination=
     apart from a plain navigation."""
     conn.execute(
         "UPDATE ai_interaction SET outcome=?, destination=COALESCE(?, destination), "
-        "confidence=COALESCE(?, confidence), feature=COALESCE(?, feature) WHERE id=?",
-        (outcome, destination, confidence, feature, interaction_id))
+        "confidence=COALESCE(?, confidence), feature=COALESCE(?, feature), error=COALESCE(?, error) WHERE id=?",
+        (outcome, destination, confidence, feature, error, interaction_id))
     if commit:
         conn.commit()
 

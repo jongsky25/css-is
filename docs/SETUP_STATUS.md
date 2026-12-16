@@ -1,10 +1,19 @@
+## Ticket reader explains a failed reading (spot feedback #234/#235) — December 16, 2026
+
+#235 (TF-2612-0016 Appendix A and B failed) was fixed Dec 7 (relay Version 25); its status now shows all forms made.
+#234 ("why is the reading document not available?"): the live AI log showed Gemini answering but the receipt checks
+rejecting most readings that afternoon, and every rejection showed "not available right now". Now a refused reading says
+the file could not be read reliably, a document with no price is "no amount found", and the log's error names the check.
+Verification: AI and travel suites 1290 passed, 23 skipped. Next: CI on the PR; merge on owner instruction; then
+read `/admin/ai?feature=travel_scan` for which check refuses real tickets and mark #234/#235 Done.
+
 ## Change companion button (spot feedback #242) — December 16, 2026
 
 Open Spot Feedback pulled Dec 14: 10 open, all New (#234–#243). Owner asked to fix #242. On a computer the
 Me greeting's "Change companion" did nothing (the companion's drag captured the click); the button was also
 a full-width white bar. PR #811 on `claude/cool-sagan-4eaa34`: links skip the drag; banner style applies.
 Verification: related suites 83 passed, 30 audio browser tests skipped (Chromium build missing here).
-Next: CI on PR #811; merge only on owner instruction; then mark #242 Done on the board.
+Owner said "merge when ready": PR #811 merged as f90f9bb after all checks passed. Next: mark #242 Done.
 
 ## Sunflower forms — December 13, 2026
 
