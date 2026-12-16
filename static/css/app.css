@@ -1132,3 +1132,10 @@ body.a11y-modal-open { overflow:hidden; }
 
 .palette-close { flex:0 0 44px; width:44px; height:44px; border:1px solid var(--line);
   border-radius:var(--r1); background:var(--surface); color:var(--ink); cursor:pointer; }
+
+/* Year-end companion promotion notice (dash_layout.html). */
+.companion-promo { margin:0 0 1rem; padding:1rem 1.1rem; border-radius:14px;
+  border:1px solid var(--accent, #2563eb); background:var(--accent-bg); }
+.companion-promo p { margin:0 0 .5rem; line-height:1.5; }
+.companion-promo-title { font-weight:700; }
+.companion-promo-actions { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.6rem; }

@@ -242,6 +242,17 @@
 
 <main id="maincontent" class="wrap" tabindex="-1">
 {% include "_seasonal_scene.html" %}
+{% if u and companion_promo_due(u) %}
+<section class="companion-promo" id="companion-promo" role="status" aria-label="Companion promotion">
+  <p class="companion-promo-title">🎁 Your companion is fully grown, for a limited time</p>
+  <p>Until December 31, 2026, every companion shows its final stage and every mature form is open to choose. This is temporary: on January 1, 2027 your companion returns to the stage your points have earned. Your points are not changed.</p>
+  <div class="companion-promo-actions">
+    <a class="btn" href="/me" data-promo-close>See your companion</a>
+    <button type="button" class="btn ghost" data-promo-close>Got it</button>
+  </div>
+</section>
+<script src="/static/js/companion-promo.js?v=1" defer></script>
+{% endif %}
 {% block crumbs %}{% endblock %}
 {% block content %}{% endblock %}
 </main>

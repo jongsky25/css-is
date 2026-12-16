@@ -17,6 +17,8 @@ from datetime import datetime, timedelta
 import tzutil as tz
 import pytest
 
+# The year-end companion promotion (storage.COMPANION_PROMO_END) is off unless a test turns it on.
+os.environ["COMPANION_PROMO_END"] = "2000-01-01"
 # Set before collection so module-level date constants use the same clock.
 _TEST_NOW = datetime.fromisoformat(os.environ.get("CSS_TEST_NOW", "2026-10-20T06:00:00"))
 _REAL_TIME = time.time

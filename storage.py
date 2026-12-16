@@ -25,6 +25,7 @@ import hashlib
 import recurrence
 import short_links
 import json
+import os
 import companion_wardrobe as wardrobe
 import sqlite3
 import uuid
@@ -1107,6 +1108,9 @@ def _add_missing_columns(conn):
     # so each person sees at most one celebration card per phase per year. NULL = never.
     if au0 and "bday_greeted" not in au0:
         conn.execute("ALTER TABLE admin_user ADD COLUMN bday_greeted INTEGER")
+    # companion_promo_seen: when the account closed the year-end companion promotion notice. NULL = not yet.
+    if au0 and "companion_promo_seen" not in au0:
+        conn.execute("ALTER TABLE admin_user ADD COLUMN companion_promo_seen TEXT")
     for col in ("cal_feed_token", "cal_feed_scope"):
         if au0 and col not in au0:
             conn.execute(f"ALTER TABLE admin_user ADD COLUMN {col} TEXT")
@@ -9364,8 +9368,32 @@ def avatar_thresholds(kind):
     return [*WELLNESS_LEVELS, 700] if kind in ("cat", "rabbit", "bat", "dog", "owl", "bird", "fish", "dolphin", "mushroom", "succulent", "turtle", "bonsai", "cactus", "plant", "fern", "sunflower") else WELLNESS_LEVELS
 
 
-def avatar_stage_at(kind, points, role=None):
-    if role == "admin":  # Super Administrator can review the mature artwork.
+# Year-end promotion (owner request, December 2026): every companion shows its top stage, and every mature
+# form can be chosen, until local midnight on COMPANION_PROMO_END. Points are untouched, so on that day each
+# companion returns to the stage its points have earned. Each account sees a one-time notice (companion_promo_due).
+# The test suite sets the environment value to a past date so growth tests keep their point-based stages.
+COMPANION_PROMO_END = date.fromisoformat(os.environ.get("COMPANION_PROMO_END") or "2027-01-01")
+
+
+def companion_promo_active(today=None):
+    return (today or tz.today_local()) < COMPANION_PROMO_END
+
+
+def companion_promo_due(conn, user_id, today=None):
+    """True while the promotion runs and this account has not yet closed its notice."""
+    if not user_id or not companion_promo_active(today):
+        return False
+    r = conn.execute("SELECT companion_promo_seen FROM admin_user WHERE id=?", (user_id,)).fetchone()
+    return bool(r) and not r[0]
+
+
+def mark_companion_promo_seen(conn, user_id):
+    conn.execute("UPDATE admin_user SET companion_promo_seen=? WHERE id=?", (tz.now_iso(), user_id))
+    conn.commit()
+
+
+def avatar_stage_at(kind, points, role=None, today=None):
+    if role == "admin" or companion_promo_active(today):  # admins review the mature artwork; see the promotion above
         return len(avatar_thresholds(kind))
     return sum(points >= threshold for threshold in avatar_thresholds(kind))
 
