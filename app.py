@@ -6755,6 +6755,18 @@ def _ai_parse_history(raw):
 _RULE_FEATURE = {"navigate": "nl_router", "answer": "nl_answer", "help": "nl_help"}
 
 
+def _help_answer(section, query):
+    """A help answer's text and link: the step of the page's tour that best fits
+    the question, and the tour opened at that step ("Show me"). With no step to
+    point at, the tour's first two steps and the tour from its start."""
+    steps = section["steps"]
+    i = tours.best_step(steps, tours.content_terms((query or "").split()))
+    if i is None:
+        return {"text": " ".join(s["body"] for s in steps[:2]), "url": section["replay_url"]}
+    return {"text": f"{steps[i]['title']}: {steps[i]['body']}",
+            "url": tours.step_url(section["replay_url"], i)}
+
+
 def _ai_try_rules(conn, user, query, ip=None, is_chief=False):
     """The deterministic FAQ layer that runs BEFORE the model in /api/ai/route.
 
@@ -6796,9 +6808,7 @@ def _ai_try_rules(conn, user, query, ip=None, is_chief=False):
     elif kind == "help":
         section = {s["key"]: s for s in help_catalog_for(user, is_chief)}.get(key)
         if section:
-            payload = {"kind": "help", "label": section["label"],
-                       "text": " ".join(s["body"] for s in section["steps"][:2]),
-                       "url": section["replay_url"]}
+            payload = {"kind": "help", "label": section["label"], **_help_answer(section, query)}
     if payload is None:
         return None                                   # key not in this user's catalog → fall through
 
@@ -7020,9 +7030,8 @@ async def api_ai_route(request: Request):
                 if conn.in_transaction:
                     conn.rollback()
             return JSONResponse({
-                "kind": "help", "label": section["label"],
-                "text": " ".join(s["body"] for s in section["steps"][:2]),
-                "url": section["replay_url"], "confidence": confidence,
+                "kind": "help", "label": section["label"], **_help_answer(section, query),
+                "confidence": confidence,
                 "interaction_id": interaction_id,
             })
 
@@ -12112,7 +12121,7 @@ def shared_index(request: Request):
         conn.close()
     return templates.TemplateResponse(request, "shared.html", {
         "events": events, "sharing_on": sharing_on,
-        "nav_active": "home", "show_scope": False,
+        "nav_active": "shared", "show_scope": False,
     })
 
 
@@ -16947,7 +16956,7 @@ def _wellness_apply_page(request, err="", form=None):
         return JSONResponse({"activities": st.WELLNESS_ACTIVITIES, "slots": slots_by_date},
                             headers={"Cache-Control": "no-store"})
     return templates.TemplateResponse(request, "wellness_apply.html", {
-        "nav_active": "wellness", "show_scope": False,
+        "nav_active": "wellness_apply", "show_scope": False,
         "activities": st.WELLNESS_ACTIVITIES, "approver_title": approver_title,
         "approver_name": approver_name,
         "left": max(0, st.WELLNESS_WEEKLY_HOURS - used),
@@ -16973,7 +16982,7 @@ def wellness_leaderboard(request: Request, period: str = "", scope: str = ""):
     finally:
         conn.close()
     return templates.TemplateResponse(request, "wellness_leaderboard.html", {
-        "nav_active": "wellness", "b": b, "periods": companion_leaderboard.PERIODS})
+        "nav_active": "wellness_leaderboard", "b": b, "periods": companion_leaderboard.PERIODS})
 
 
 @app.get("/wellness/apply", response_class=HTMLResponse)
@@ -17076,7 +17085,7 @@ async def wellness_cancel(request: Request, claim_id: int):
 
 def _wellness_late_page(request, staff, err="", form=None, ok=""):
     return templates.TemplateResponse(request, "wellness_late.html", {
-        "nav_active": "wellness", "show_scope": False,
+        "nav_active": "wellness_late", "show_scope": False,
         "staff": staff, "activities": st.WELLNESS_ACTIVITIES,
         "weekly_hours": st.WELLNESS_WEEKLY_HOURS,
         "earliest": st.wellness_late_earliest_date().isoformat(),
@@ -17197,7 +17206,7 @@ def approvals_inbox(request: Request, ok: str = "", err: str = "", period: str =
         except ValueError:
             pass
     return templates.TemplateResponse(request, "approvals.html", {
-        "nav_active": "approvals", "show_scope": False,
+        "nav_active": "wellness_approvals", "show_scope": False,
         "consolidation_reviews": consolidation_reviews, "document_queue": document_queue, "wellness": wellness, "awa": awa, "ok": ok, "err": err,
         "room_queue": room_queue, "show_rooms": room_admin, "show_chief": chief,
         "decided_period": decided, "decided_period_label": decided_label,
@@ -17425,7 +17434,7 @@ def wellness_dashboard(request: Request, week: str = ""):
         conn.close()
     monday = date.fromisoformat(ws)
     return templates.TemplateResponse(request, "wellness_dashboard.html", {
-        "nav_active": "wellness", "show_scope": False,
+        "nav_active": "wellness_team", "show_scope": False,
         "data": data, "week_start": ws,
         "week_end": (monday + timedelta(days=6)).isoformat(),
         "prev_week": (monday - timedelta(days=7)).isoformat(),
@@ -17721,7 +17730,7 @@ def _wa_file_page(request, period_start="", change_of=None, err="", form=None):
         open_periods = [p for p in open_periods
                         if p["period_start"] == change_of["period_start"]]
     return templates.TemplateResponse(request, "work_arrangement_file.html", {
-        "nav_active": "work_arrangement", "show_scope": False,
+        "nav_active": "work_arrangement_file", "show_scope": False,
         "types": st.WORK_ARRANGEMENT_TYPES,
         "weekdays": st.WORK_ARRANGEMENT_WEEKDAYS,
         "day_types": list(st._WA_DAY_TYPES),
@@ -18099,7 +18108,7 @@ def work_arrangement_schedule(request: Request, period: str = ""):
     finally:
         conn.close()
     return templates.TemplateResponse(request, "work_arrangement_schedule.html", {
-        "nav_active": "work_arrangement", "show_scope": False,
+        "nav_active": "work_arrangement_schedule", "show_scope": False,
         "d": data, "legend": st.WORK_ARRANGEMENT_LEGEND, "upcoming": upcoming,
         "prev_period": st.work_arrangement_prev_period(ps),
         "next_period": st.work_arrangement_next_period(ps),
@@ -18317,7 +18326,7 @@ def work_arrangement_day(request: Request, day: str = ""):
     finally:
         conn.close()
     return templates.TemplateResponse(request, "work_arrangement_day.html", {
-        "nav_active": "work_arrangement", "show_scope": False,
+        "nav_active": "work_arrangement_day", "show_scope": False,
         "d": data, "groups": st.WORK_ARRANGEMENT_DAY_GROUPS,
         "legend": st.WORK_ARRANGEMENT_LEGEND,
         "prev_day": st.work_arrangement_day_step(d, -1).isoformat(),

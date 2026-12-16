@@ -1,5 +1,7 @@
 """Actual server, native fallback and live spelling suggestions in Chromium."""
 import json
+
+import pytest
 from urllib.parse import urlsplit,parse_qs
 
 import auth
@@ -110,6 +112,7 @@ def test_old_response_cannot_restore_results_after_clear_or_query_reuse(grid_bro
     conn.close()
 
 
+@pytest.mark.tour_autostart
 def test_delayed_tour_does_not_take_search_focus(grid_browser,app_mod,monkeypatch):
     conn=st.connect(app_mod.DB)
     with live_app(app_mod.app) as base:

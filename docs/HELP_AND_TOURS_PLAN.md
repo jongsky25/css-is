@@ -1,0 +1,63 @@
+# Help, tours and tutorials plan
+
+Owner request, December 16, 2026: make the click tutorials match the current features, find them from
+search, add a video per feature, and make the system easier for everyone. One phase per pull request.
+
+## Phases
+
+1. **Tours for every main page** (this phase). `tours.py` holds the tours; `tests/test_tours_browser.py`
+   opens each one on its page at 390px and 1280px and fails when a tour has no page listed, the page
+   reports another key, or fewer than two steps show. Search already lists a matching tour under Help
+   (`search_sources._help`), so new tours are searchable without other changes.
+2. **Search answers "how do I…"**: phrases per tour step, open the tour at the matching step, and let the
+   assistant point to it. Join the separate `*_guidance` panels (rooms, travel, calendar, documents) to the
+   same help source.
+3. **Short video per feature**: recorded from the app on synthetic data only, so it can be re-recorded
+   when a screen changes; captions; shown in /help and the page's "?" menu.
+4. **Easier for everyone**: a first-login tour by role, a "what's new" tour after a release, a Help Center
+   page, "Was this helpful?" on tours, and phone layout of the tour card.
+
+## Decisions in phase 1
+
+1. Pages that only had the family key now have their own, so they get their own tour and menu highlight:
+   `/work-arrangement/file`, `/work-arrangement/schedule`, `/wellness/apply` and `/approvals`.
+2. `/documents/actions?view=work` stays keyed `documents`; the documents tour has a step for that view.
+   The `work` tour lives on the `/work/*` pages.
+3. The /help guide lists everyday office pages first, then the survey pages (the order of `TOURS`).
+
+## Owner answers (December 16, 2026)
+
+1. Usage: find out. Who can see each page comes from the menu's capabilities in `app.py` (`NAV_GROUPS`).
+   How often each page is used comes from the live UX insights (`/admin/ux-insights`, masked handoff
+   file); the owner downloads it, since sessions do not sign in to the live app or read production data.
+2. Videos: with voiceover, in English and Filipino, kept on Google Drive and linked from the app (not
+   stored in it). Voice generation spends ElevenLabs credits: confirm before generating.
+3. Search: show the matching steps as a short answer with a "Show me" button that starts the tour at that
+   step. A tour that starts by itself surprises people and cannot be skimmed; text also works for screen
+   readers and slow phones.
+4. All phase 4 items approved. Order left to us.
+
+## Order
+
+1. Phase 1, tours for every main page (PR #832).
+2. Phase 2, search answers with "Show me", and tours for the pages listed below.
+3. Welcome tour by role on first sign-in.
+4. "What's new" tour after each release.
+5. "Was this helpful?" at the end of each tour, to the feedback inbox.
+6. Phone layout of the tour card.
+7. Videos per feature (English and Filipino voiceover, on Google Drive).
+8. Help Center page gathering tours, videos and one-page printable guides.
+9. Simpler wording on hard screens, and Filipino text, guided by the usage data and tour feedback.
+
+## Phase 2, done on the same branch (PR #832)
+
+1. `tours.content_terms` drops filler ("how do I"); `tours.match_step` picks the step that answers; search's
+   Help rows show that step as the hint and link to `?tour=1&step=N`; `tour.js` opens there, with Back to
+   the earlier steps. The assistant's help answers (`app._help_answer`) do the same and say "Show me".
+2. Tours added for the leaderboard, Who's in the office, shared materials, walk-in QR, wellness team and
+   late breaks, travel verify, receive and pre-audit, and steps for My room reservations in the rooms tour.
+   Those pages now pass their own menu key.
+3. Browser tests start with tours turned off (`tests/conftest.py`), as a person who dismissed them would;
+   a test about the first-visit tour is marked `tour_autostart`.
+4. Still without a tour: the room door display and the survey Activities and Resource Persons reports,
+   which share the Reports page's tour.
