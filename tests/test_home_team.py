@@ -157,7 +157,7 @@ def test_this_week_is_one_line_per_module_with_a_link_the_viewer_can_open():
 def test_team_page_folds_the_charts_under_this_week(app_mod):
     with in_the_directory(app_mod, "viewer@test.local", "manager@test.local"):
         html = _auth_client(app_mod, "viewer").get("/").text
-    week, trends = html.index('id="tm-week-h"'), html.index('<details class="tm-trends">')
+    week, trends = html.index('id="tm-week-h"'), html.index('<details class="tm-trends"')
     assert week < trends < html.index('class="oc-panels"') < html.index("</details>", trends)
     assert html.count('data-week="') == 3 and "<details class=\"tm-trends\" open" not in html
     assert 'href="/wellness/dashboard"' not in html[week:trends]            # staff cannot open the dashboard

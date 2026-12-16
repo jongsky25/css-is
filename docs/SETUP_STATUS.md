@@ -11,6 +11,15 @@ Verification: new `test_companions_keep_their_size_when_seated_and_zoomed` (fail
 café and companion form suites 71 passed, 0 skipped. Known limit: zoomed in, desk-pose companions still look larger
 than standing ones. Owner said "merge"; merged as PR #833 once CI passed (merging deploys).
 
+## Guided tours and "Show me" search answers (help plan phases 1–2) — December 16, 2026
+
+Plan, decisions and owner answers: [HELP_AND_TOURS_PLAN.md](HELP_AND_TOURS_PLAN.md). Branch
+`claude/inspiring-meitner-o1r8mh`, PR #832. Tours went from 13 pages (mostly survey) to 40. Search and the
+assistant answer "how do I…" with the matching step and open the tour there. Templates gained `data-tour`
+attributes only. `tests/test_tours_browser.py` checks every tour on its real page. CI's first run showed the
+new tours covering older browser tests' pages; browser tests now start with tours turned off. Next: CI
+green on PR #832; merge on owner instruction; then the welcome tour by role (plan order item 3).
+
 ## Beach sea, dolphins and nightly fireworks — December 16, 2026
 
 Branch `claude/focused-archimedes-m8n4o1`. The owner reviewed an animated mock-up, then asked for fireworks on

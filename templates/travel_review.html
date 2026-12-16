@@ -12,7 +12,7 @@
   <p class="tv-hint">Open each generated form and uploaded document and check that it is complete and correct. Note what is missing or wrong; the traveller fixes it and asks again. Approve only when everything is in order. This does not approve or pay the claim.</p>
 </div>
 
-<div class="tv-card">
+<div class="tv-card" data-tour="travel-review-docs">
   <h2>Documents</h2>
   <ul class="tv-items">
   {% for it in items %}
@@ -41,7 +41,7 @@
       <form method="post" action="/travel/review/{{ f.ref_code }}/note/{{ n.id }}/delete" style="display:inline"><button class="btn ghost small" type="submit">Remove</button></form></li>
   {% endfor %}
   </ul>
-  <form method="post" action="/travel/review/{{ f.ref_code }}/note" class="tv-form">
+  <form method="post" action="/travel/review/{{ f.ref_code }}/note" class="tv-form" data-tour="travel-review-note">
     <label for="rn-item">Document</label>
     <select id="rn-item" name="item_code">
       <option value="">The claim in general</option>
@@ -55,7 +55,7 @@
     <textarea id="rn-note" name="note" rows="3" maxlength="600" required>{{ draft.get('note', '') }}</textarea>
     <button class="btn ghost" type="submit">Add the note</button>
   </form>
-  <div class="tv-actions">
+  <div class="tv-actions" data-tour="travel-review-actions">
     <form method="post" action="/travel/review/{{ f.ref_code }}/feedback"><button class="btn" type="submit" {{ 'disabled' if not drafts }}>Send notes to the traveller</button></form>
     <form method="post" action="/travel/review/{{ f.ref_code }}/approve"><button class="btn" type="submit" {{ 'disabled' if drafts }}>Approve the papers</button></form>
   </div>

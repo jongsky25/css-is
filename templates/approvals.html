@@ -14,7 +14,7 @@
                 (total ~ " request" ~ ("" if total == 1 else "s") ~ " waiting on your decision."))) }}
 
 {% if document_queue %}<section class="panel"><h2>Documents for review</h2><ul>{% for doc in document_queue %}<li><a href="/documents/{{ doc.id }}">{{ doc.number }} · {{ doc.subject }}</a>{% set context=consolidation_reviews.get(doc.id) if consolidation_reviews is defined else none %}{% if context %}<p><a href="/work/{{ context.case.id }}/consolidation">{{ context.case.title }} — consolidate and review</a><br>Exact version #{{ context.version.id }} · {{ context.version.fingerprint }}<br>{{ context.accepted }} accepted inputs · {{ context.missing }} required inputs outstanding at request.</p>{% endif %}</li>{% endfor %}</ul></section>{% endif %}
-<nav class="inbox-jump" aria-label="Jump to a queue">
+<nav class="inbox-jump" aria-label="Jump to a queue" data-tour="appr-jump">
   {% if show_chief %}
   <a href="#wellness" class="{{ 'has' if wellness }}">Wellness breaks <span class="n">{{ wellness|length }}</span></a>
   <a href="#awa" class="{{ 'has' if awa }}">Work arrangements <span class="n">{{ awa|length }}</span></a>
@@ -37,7 +37,7 @@
 {% if show_rooms %}{% set _ = all.append(("rooms", room_queue)) %}{% endif %}
 {% set sections = (all | selectattr(1) | list) + (all | rejectattr(1) | list) %}
 {% for key, queue in sections %}
-<section class="panel" id="{{ key }}" aria-labelledby="{{ key }}-h">
+<section class="panel" id="{{ key }}" aria-labelledby="{{ key }}-h" data-tour="appr-{{ key }}">
   {% if key == "wellness" %}
   <div class="qhead">
     <h2 id="wellness-h">Wellness breaks</h2>

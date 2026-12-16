@@ -11,10 +11,10 @@
 {% include "_travel_tabs.html" %}
 {{ flash(msg=msg, err=err) }}
 {% for w in warnings %}
-<div class="tv-warn" role="alert">⚠ {{ w.text }} <a href="/travel/new?kind=liquidation">File the liquidation</a>.</div>
+<div class="tv-warn" role="alert" data-tour="travel-warn">⚠ {{ w.text }} <a href="/travel/new?kind=liquidation">File the liquidation</a>.</div>
 {% endfor %}
 
-<div class="tv-card">
+<div class="tv-card" data-tour="travel-todo">
   <h2>Activities that may need a travel claim</h2>
   <p class="tv-hint">Online activities are not eligible for travel claims.</p>
   {% if todo %}
@@ -39,10 +39,10 @@
     <form method="post" action="/travel/not-needed" style="display:inline"><input type="hidden" name="key" value="{{ c.key }}"><input type="hidden" name="on" value="0"><button class="btn ghost small" type="submit">Put back</button></form></li>{% endfor %}</ul>
   </details>
   {% endif %}
-  <p><a class="btn ghost small" href="/travel/new?blank=1">File for something not on the calendar</a></p>
+  <p data-tour="travel-blank"><a class="btn ghost small" href="/travel/new?blank=1">File for something not on the calendar</a></p>
 </div>
 
-<div class="tv-card">
+<div class="tv-card" data-tour="travel-filings">
   <h2>My filings</h2>
   <p class="tv-hint">Open a filing for its current checklist, form progress, flag reviews and next step.</p>
   {% if filings %}

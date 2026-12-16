@@ -50,3 +50,27 @@ def test_help_manual_renders(admin):
     assert "/css?tour=1" in r.text
     # the searchable section markers the filter JS keys on
     assert "data-help-sec" in r.text
+
+
+def test_a_question_picks_its_step():
+    steps = tours.tour_for("supplies")
+    words = tours.content_terms("How do I request supplies?".split())
+    assert words == ["request", "supplies"]
+    assert steps[tours.best_step(steps, words)]["title"] == "Request supplies"
+    assert tours.content_terms(["how", "do", "i"]) == ["how", "do", "i"]   # only filler: keep it
+    assert tours.best_step(steps, ["zzqx"]) is None
+
+
+def test_a_step_link_opens_the_tour_there():
+    assert tours.step_url("/supplies?tour=1", 0) == "/supplies?tour=1"
+    assert tours.step_url("/supplies?tour=1", 1) == "/supplies?tour=1&step=2"
+    assert tours.step_url("/help", 2) == "/help?step=3"
+
+
+def test_the_assistant_answers_help_with_the_step(admin, monkeypatch):
+    import app
+    section = {"label": "Supplies", "replay_url": "/supplies?tour=1", "steps": tours.tour_for("supplies")}
+    answer = app._help_answer(section, "how do I request supplies")
+    assert answer["url"] == "/supplies?tour=1&step=2" and answer["text"].startswith("Request supplies: ")
+    vague = app._help_answer(section, "zzqx")
+    assert vague["url"] == "/supplies?tour=1"
