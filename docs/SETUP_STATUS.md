@@ -8,6 +8,15 @@ game; no growth points. Plan: [OFFICE_GYM_PLAN.md](OFFICE_GYM_PLAN.md). New `off
 three-browser live match and solo/workout), office floor suites. Next: CI on the PR; merge on owner instruction;
 reply to #239.
 
+## Welcome tour by role (help plan item 3) — December 16, 2026
+
+PR #832 (tours for 40 pages, "Show me" search answers) merged on the owner's instruction and deployed by the
+main workflow. Branch `claude/inspiring-meitner-o1r8mh` restarted from main for the welcome tour: once per
+account on Home, role steps for approvers, chiefs, Administrative Section and administrators; replay from "?"
+or the phone menu. Details: [HELP_AND_TOURS_PLAN.md](HELP_AND_TOURS_PLAN.md). Verification: new
+`tests/test_welcome_tour.py` (per-account, per-role, browser walk at 390px and 1280px), tour and home suites.
+Next: CI on the PR; merge on owner instruction; then the "what's new" tour (plan item 4).
+
 ## Seated companions drawn at standing size (owner phone report) — December 16, 2026
 
 Owner's phone screenshots showed their companion reading on the Office sofa at about twice the size of everyone

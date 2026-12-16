@@ -12,6 +12,8 @@
   "use strict";
   var steps = (window.PAGE_TOUR || []).filter(function (s) { return s && s.target; });
   var pageKey = window.PAGE_KEY || "";
+  // The welcome tour (Home, once per account): the server decides when it is due.
+  var welcome = !!window.TOUR_WELCOME;
 
   // ---- per-device seen / opt-out flags (mirrors the snapshot popup pattern) ----
   function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
@@ -30,11 +32,15 @@
 
   var backdrop, spot, card, idx = 0, live = null, lastFocus = null, releaseFocus = null;
 
+  // A target may list several selectors ("menu bar, ☰ button"): the first match
+  // that is on screen wins, so one step fits both a computer and a phone.
   function visible(sel) {
-    var el = document.querySelector(sel);
-    if (!el) return null;
-    var r = el.getBoundingClientRect();
-    return (r.width > 0 && r.height > 0) ? el : null;  // skip hidden/role-absent
+    var all = document.querySelectorAll(sel);
+    for (var i = 0; i < all.length; i++) {
+      var r = all[i].getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) return all[i];
+    }
+    return null;                                    // skip hidden/role-absent
   }
 
   function build() {
@@ -75,6 +81,12 @@
 
   function teardown(markSeen) {
     if (markSeen) lsSet(SEEN_KEY, "1");
+    if (markSeen && welcome) {
+      // Recorded on the account, so no other device shows it again. Home's own
+      // tour covers the same ground, so it does not follow on the next visit.
+      lsSet("css_tour_home_page", "1");
+      try { fetch("/tour/welcome/seen", { method: "POST", credentials: "same-origin", keepalive: true }); } catch (_) {}
+    }
     window.removeEventListener("resize", place);
     window.removeEventListener("scroll", place, true);
     document.removeEventListener("keydown", onKey, true);
@@ -163,12 +175,12 @@
     if (t) { e.preventDefault(); start(); }
   });
 
-  var forced = /[?&]tour=1(&|$)/.test(window.location.search);
+  var forced = /[?&](tour|welcome)=1(&|$)/.test(window.location.search);
   var at = /[?&]step=(\d+)(&|$)/.exec(window.location.search);
   if (!steps.length) return;
   if (forced) { start(at ? parseInt(at[1], 10) : 0); return; }
   if (lsGet(OPTOUT_KEY)) return;
-  if (lsGet(SEEN_KEY)) return;
+  if (lsGet(SEEN_KEY) && !welcome) return;
   if (modalOpen()) return;          // defer to a later visit; don't stack on a modal
   // small delay so the page (and any deferred enhancements) settle first
   setTimeout(function () {
