@@ -749,8 +749,14 @@ def unchanged_since_approval(conn, user, aid, *, check=None):
     if not record.get('kind') or not record['current_revision']:
         return ''
     payload = json.loads(rows(conn, 'SELECT payload_json FROM advisory_revision WHERE id=?', (record['current_revision'],))[0]['payload_json'])
-    approved = (payload.get('slides') or {}).get('version')
-    found = (check or slides.version)(record['slides_file_id'])
+    taken = payload.get('slides') or {}
+    # Compare the last edit time, not Drive's version: sharing changes at each review step raise
+    # the version without any edit. Copies saved before modified_time was kept fall back to it.
+    if taken.get('modified_time'):
+        approved, look = taken['modified_time'], slides.last_edit
+    else:
+        approved, look = taken.get('version'), slides.version
+    found = (check or look)(record['slides_file_id'])
     if not found.ok:
         return 'Could not check the Google Slides file before issuing. ' + slides.describe(found.error)
     if found.value != approved:
