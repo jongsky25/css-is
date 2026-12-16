@@ -1,3 +1,11 @@
+## Change companion button (spot feedback #242) — December 16, 2026
+
+Open Spot Feedback pulled Dec 14: 10 open, all New (#234–#243). Owner asked to fix #242. On a computer the
+Me greeting's "Change companion" did nothing (the companion's drag captured the click); the button was also
+a full-width white bar. PR #811 on `claude/cool-sagan-4eaa34`: links skip the drag; banner style applies.
+Verification: related suites 83 passed, 30 audio browser tests skipped (Chromium build missing here).
+Next: CI on PR #811; merge only on owner instruction; then mark #242 Done on the board.
+
 ## Sunflower forms — December 13, 2026
 
 Golden Mantle and Copper Chorus unlock at 700 current wellness points. Each has painted front and three-quarter blooms, pot eyes and root feet. Owners choose a form in their profile and can turn it toward either side, hold, water it or play its walk in wellness. [Artwork and motion study](https://sunflower-field-studies-805.social-mesa-9100.chatgpt.site)
