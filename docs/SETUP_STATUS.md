@@ -5,8 +5,18 @@ Plan, decisions and open questions: [HELP_AND_TOURS_PLAN.md](HELP_AND_TOURS_PLAN
 team schedule), wellness (hub, apply, approvals), rooms, meals, travel (claims, review), documents, shared
 work, supplies, advisories, office floor, logbook and a rewritten home tour. Templates gained `data-tour`
 attributes only. New `tests/test_tours_browser.py` checks every tour on its real page; search tests find
-six feature tours. Next: CI on the PR; merge on owner instruction; then phase 2 once the owner answers the
-plan's questions.
+six feature tours. Owner answered the plan's questions (recorded there) and approved the recommended order.
+Next: CI on PR #832; merge on owner instruction; then phase 2 (search answers with "Show me").
+
+## Year-end companion promotion — December 16, 2026
+
+Owner asked that everyone use the top-stage companion until the end of December, expiring January 1, 2027, and that
+everyone opening the app after the update be told it is temporary. `storage.avatar_stage_at` returns the top stage for
+every account while `COMPANION_PROMO_END` (2027-01-01, Manila date) is in the future; points are not touched, so stages
+revert by themselves on that date and mature forms (coats) stop showing. A notice in `dash_layout.html` shows on any
+page until the account closes it (`admin_user.companion_promo_seen`, `POST /companion-promo/seen`). The test suite sets
+`COMPANION_PROMO_END=2000-01-01` in `tests/conftest.py`; `tests/test_companion_promo.py` turns it on. Next: CI on the
+PR; merge only on owner instruction (merging deploys). Nothing to remove after January 1; the code can be cleaned up later.
 
 ## Wellness exact time from phone pickers (spot feedback #244) — December 16, 2026
 
