@@ -1,0 +1,4 @@
+The ticket reader says why it could not read a file.
+
+- When a ticket or receipt cannot be read reliably, the forms page says so and asks for a clearer photo, instead of saying reading is not available.
+- A ticket or boarding pass that shows no price now says no amount was found.
