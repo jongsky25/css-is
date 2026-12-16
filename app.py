@@ -1324,6 +1324,7 @@ def _ai_describe_action(action_key, args, archive_candidates):
 
 # Guided page tours — tour_for(cur) feeds the live coach-marks; TOURS feeds /help.
 templates.env.globals["tour_for"] = tours.tour_for
+templates.env.globals["videos_for"] = tours.videos_for
 templates.env.globals["TOURS"] = tours.TOURS
 
 
@@ -6700,6 +6701,20 @@ def help_page(request: Request):
             conn.close()
     return templates.TemplateResponse(request, "help.html", {
         "nav_active": "", "show_scope": False, "sections": sections, "ratings": ratings,
+    })
+
+
+@app.get("/help/videos", response_class=HTMLResponse)
+def help_videos(request: Request):
+    """Tutorial videos (tours.VIDEOS), played here inside Office Connect, for the
+    pages this person can open, each beside a link to that page's tour."""
+    guides = {g["key"]: g for g in help_catalog_for(request.state.user, request.state.is_chief)}
+    videos = [{"key": key, "label": guides[key]["label"], "tour": guides[key]["replay_url"],
+               "langs": [{"code": lang, "name": tours.VIDEO_LANGUAGES[lang], "player": tours.video_player(url)}
+                         for lang, url in links.items()]}
+              for key, links in tours.VIDEOS.items() if key in guides]
+    return templates.TemplateResponse(request, "help_videos.html", {
+        "nav_active": "", "show_scope": False, "videos": videos,
     })
 
 

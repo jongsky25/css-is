@@ -1,3 +1,12 @@
+## Tutorial videos (help plan item 7) — December 16, 2026
+
+PR #837 (What's new, "Was this helpful?", phone tour card) merged on the owner's instruction. Owner approved
+ElevenLabs voiceovers and a Google Drive folder. Six videos (calendar, AWA filing, wellness break; English and
+Filipino) made from synthetic data and uploaded to "Office Connect tutorials" on Drive. Owner asked for the
+links on a sub-page: `/help/videos` plays them (embedded Drive players), linked from "?", the phone menu, the
+Guide and What's new. Re-make: `scripts/tour_videos/README.md`. The Drive files are still private, so the players
+need sharing before staff can watch. Next: CI; merge (owner said yes); sharing decision; Help Center (item 8).
+
 ## Office gym room (spot feedback #239) — December 16, 2026
 
 Owner chose: a gym room anyone can enter from the Office floor, with an invite during an approved wellness break; a

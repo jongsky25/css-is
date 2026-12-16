@@ -160,7 +160,9 @@
           <div class="mm-chips">
             <a href="/me">My profile</a>
             {% if tour_for(cur) %}<button type="button" class="mm-btn" data-tour-replay data-mm-close>Page tour</button>{% endif %}
+            {% for lang, url in videos_for(cur) %}<a href="{{ url }}">Video ({{ lang }})</a>{% endfor %}
             <a href="/help">Full guide</a>
+            <a href="/help/videos">Tutorial videos</a>
             <a href="/?welcome=1">Welcome tour</a>
             <a href="/?whatsnew=1">What's new</a>
             <details class="mm-disp">
@@ -187,7 +189,9 @@
         <summary aria-label="Help and tours" title="Help and tours">?</summary>
         <div class="settings-menu help-menu">
           {% if tour_for(cur) %}<button type="button" class="help-item" data-tour-replay>Take a tour of this page</button>{% endif %}
+          {% for lang, url in videos_for(cur) %}<a class="help-item" href="{{ url }}">Watch the video ({{ lang }})</a>{% endfor %}
           <a class="help-item" href="/help">Open the full guide</a>
+          <a class="help-item" href="/help/videos">Tutorial videos</a>
           <a class="help-item" href="/?welcome=1">Welcome tour</a>
           <a class="help-item" href="/?whatsnew=1">What's new</a>
         </div>
