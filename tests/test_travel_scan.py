@@ -156,3 +156,28 @@ def test_scan_is_owner_only_and_same_origin(viewer, encoder, conn, relay, monkey
     assert scan(encoder, ref).status_code == 404
     assert scan(viewer, ref, headers={"Origin": "https://evil.example"}).status_code == 403
     assert scan(viewer, "nope").status_code == 404
+
+
+# ------------------------------------------- spot feedback #234: why a reading failed ---
+
+def test_a_document_with_no_price_is_unreadable_not_rejected():
+    got = ts.validated_receipt({**GOOD, "kind": "boarding_pass", "amount": 0})
+    assert got["readable"] is False and got["amount"] == 0 and "No amount" in got["note"]
+
+
+def test_a_rejected_reading_says_the_file_not_the_service(viewer, conn, relay, monkeypatch):
+    ref = mk(viewer)
+    ai_on(conn, monkeypatch, {**GOOD, "depart_time": "7:05"})
+    j = scan(viewer, ref).json()
+    assert j["ok"] is False and j["ai"] is True
+    assert "could not be read reliably" in j["error"] and "not available" not in j["error"]
+    outcome, error = conn.execute("SELECT outcome, error FROM ai_interaction ORDER BY id DESC LIMIT 1").fetchone()
+    assert outcome == "rejected_validation" and error == "travel_scan_rejected: Invalid document time"
+    assert "7:05" not in error                                     # the check's own words, never the model's text
+
+
+def test_a_document_with_no_price_reaches_the_page_as_no_amount(viewer, conn, relay, monkeypatch):
+    ref = mk(viewer)
+    ai_on(conn, monkeypatch, {**GOOD, "amount": 0})
+    j = scan(viewer, ref).json()
+    assert j["ok"] is True and j["readable"] is False

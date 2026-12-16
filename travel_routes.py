@@ -1049,6 +1049,12 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
             ip = request.client.host if request.client else None
             try:
                 found = await travel_scan.read(conn, user, ip, raw, mime)
+            except ai_core.AIBadResponse:
+                # The reader answered but its reading did not pass the checks: the service is up, the file was the
+                # problem (spot feedback #234 was told "not available right now" for this).
+                return JSONResponse({"ok": False, "ai": True,
+                                     "error": "That file could not be read reliably. Try a clearer photo or the original "
+                                              "PDF, or type the amount in."})
             except ai_core.AIError:
                 return JSONResponse({"ok": False, "ai": False,
                                      "error": "Reading documents is not available right now. Type the amount in."})
