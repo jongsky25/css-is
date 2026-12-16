@@ -69,8 +69,12 @@ def test_bonsai_owner_artwork_and_motion(baseline_server, app_mod):
             page.wait_for_function("document.querySelector('.bonsai-held')")
             touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [point(.75)]})
             expect(pet).to_have_attribute("data-reaction-side", "right")
+            # Idle breezes bend the tree again once it is still, so watch for the hold letting go
+            # rather than for the filter being absent when the check happens to look.
+            tree.evaluate("""t => { t._avSettled = false; new MutationObserver(() => {
+                if (!t.hasAttribute('filter')) t._avSettled = true; }).observe(t, {attributeFilter: ['filter']}); }""")
             touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-            expect(tree).not_to_have_attribute("filter", re.compile("bend"))
+            page.wait_for_function("document.querySelector('.avwrap[data-interactive][data-kind=bonsai] .bonsai-tree')._avSettled")
             touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [point(.25)]})
             touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [point(.75)]})
             expect(page.locator(".av-dragging")).to_have_count(1)
