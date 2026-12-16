@@ -1,3 +1,13 @@
+## Guided tours for every main page (help plan phase 1) — December 16, 2026
+
+Plan, decisions and open questions: [HELP_AND_TOURS_PLAN.md](HELP_AND_TOURS_PLAN.md). Branch
+`claude/inspiring-meitner-o1r8mh`. Tours went from 13 pages (mostly survey) to 31: calendar, AWA (hub, filing,
+team schedule), wellness (hub, apply, approvals), rooms, meals, travel (claims, review), documents, shared
+work, supplies, advisories, office floor, logbook and a rewritten home tour. Templates gained `data-tour`
+attributes only. New `tests/test_tours_browser.py` checks every tour on its real page; search tests find
+six feature tours. Next: CI on the PR; merge on owner instruction; then phase 2 once the owner answers the
+plan's questions.
+
 ## Wellness exact time from phone pickers (spot feedback #244) — December 16, 2026
 
 Choosing "an exact time" on /wellness/apply with a picker that fires only "change" (phones, the desktop clock pop-up)
