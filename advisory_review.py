@@ -212,8 +212,12 @@ def sending_allowed(conn):
 # them (owner decision, Dec 16, 2026): their own turn (sent as an action email), a return, the final approval,
 # a withdrawal or cancellation, and the issue.
 FYI_STEPS={'advisory_created','advisory_submitted','advisory_rerouted','advisory_endorsed','advisory_returned',
-           'advisory_approved','advisory_issued','advisory_withdrawn','advisory_cancelled'}
-REVIEWER_FYI_STEPS={'advisory_returned','advisory_approved','advisory_withdrawn','advisory_cancelled','advisory_issued'}
+           'advisory_approved','advisory_issued','advisory_withdrawn','advisory_cancelled','advisory_issue_cancelled'}
+REVIEWER_FYI_STEPS={'advisory_returned','advisory_approved','advisory_withdrawn','advisory_cancelled','advisory_issued',
+                    'advisory_issue_cancelled'}
+# A withdrawal or cancellation tells the Division Chief or Director only once the advisory had reached them
+# (owner decision, Dec 16, 2026).
+REACHED_ONLY={'advisory_withdrawn','advisory_cancelled'}
 
 
 def reviewers(conn,record):
@@ -258,6 +262,17 @@ def _active(conn,uid):
     return bool(found and found.get('active'))
 
 
+def reached(conn,record):
+    """Account ids of the reviewers the current submission reached: the Chief once sent, the Director once endorsed."""
+    review=packet(conn,record)
+    if not review:return set()
+    out={review['chief_id']}
+    if conn.execute('''SELECT 1 FROM advisory_decision a JOIN document_review r ON r.id=a.review_id
+            WHERE a.packet_id=? AND a.stage='chief' AND r.decision='endorsed' ''',(review['id'],)).fetchone():
+        out.add(review['director_id'])
+    return out
+
+
 def notify(conn,doc,eid,kind):
     record=aw.for_document(conn,doc['id'])
     targets=[]
@@ -279,9 +294,10 @@ def notify(conn,doc,eid,kind):
     if kind in FYI_STEPS and record.get('kind'):
         actor=conn.execute('SELECT actor_id FROM document_event WHERE id=?',(eid,)).fetchone()
         people=involved(conn,record)
-        if kind not in REVIEWER_FYI_STEPS:
+        if kind not in REVIEWER_FYI_STEPS or kind in REACHED_ONLY:
             names=reviewers(conn,record)
-            people-={names[k]['id'] for k in ('chief','director') if names[k]}
+            skip={names[k]['id'] for k in ('chief','director') if names[k]}
+            people-=skip-(reached(conn,record) if kind in REACHED_ONLY else set())
         for uid in people-set(targets)-{actor[0] if actor else None}:
             conn.execute('''INSERT OR IGNORE INTO document_notice(document_id,event_id,user_id,kind,dedup_key,due_at)
                 VALUES (?,?,?,?,?,?)''',(doc['id'],eid,uid,'advisory_fyi:'+kind[len('advisory_'):],f'advisory:{eid}:{uid}',tz.now_iso()))
@@ -292,7 +308,8 @@ _STEP_WORDS={'created':'started a new advisory','submitted':'sent it to the Divi
              'rerouted':'restarted the review with the current Division Chief and Director',
              'endorsed':'endorsed it to the Director for final approval','returned':'sent it back for revision',
              'approved':'gave final approval','issued':'issued it',
-             'withdrawn':'took it back to edit','cancelled':'cancelled it'}
+             'withdrawn':'took this advisory back to edit','cancelled':'cancelled this advisory; it will not be issued',
+             'issue_cancelled':'cancelled this issued advisory'}
 _STEP_TO_YOU={'submitted':'sent this advisory to you for review','rerouted':'restarted the review and sent this advisory to you',
               'endorsed':'endorsed this advisory to you for final approval','returned':'sent this advisory back for revision'}
 # Steps that ask the Division Chief or Director to decide (owner decision, Dec 16, 2026): these say so in the subject.
@@ -344,6 +361,23 @@ def notice_email(conn,doc,notice,link):
     elif step=='issued':
         heading='An advisory was issued'
         action=''
+    elif step in ('withdrawn','cancelled','issue_cancelled'):
+        heading={'withdrawn':'An advisory was withdrawn from review','cancelled':'An advisory was cancelled',
+                 'issue_cancelled':'An issued advisory was cancelled'}[step]
+        action=''
+        if step=='withdrawn' and reader in {(chief or {}).get('id'),(director or {}).get('id')}:
+            action=('You do not need to review it now. It will come back to '
+                    +(f"{chief['name']}, the Division Chief," if chief and chief['name'] else 'the Division Chief')
+                    +' once it is sent again.')
+        elif step=='cancelled' and reader in {(chief or {}).get('id'),(director or {}).get('id')}:
+            action='No action is needed from you.'
+        if step=='issue_cancelled' and notice.get('event_id'):
+            found=conn.execute('SELECT detail_json FROM document_event WHERE id=?',(notice['event_id'],)).fetchone()
+            issue_id=json.loads(found[0] or '{}').get('issue_id') if found else None
+            told=conn.execute('SELECT COUNT(*) FROM advisory_cancel_notice WHERE issue_id=?',(issue_id,)).fetchone()[0] if issue_id else 0
+            if told:
+                happened+=(' Everyone it was sent to is being emailed that it is cancelled ('
+                           +f"{told} address{'' if told==1 else 'es'}).")
     else:
         heading='Advisory update'
         action=''
@@ -351,11 +385,13 @@ def notice_email(conn,doc,notice,link):
     subject=(f"For your approval: Advisory {number} – {title}" if decide else
              f"Returned for revision: Advisory {number} – {title}" if step=='returned' and not fyi else
              f"Approved – ready to issue: Advisory {number} – {title}" if step=='approved' and not fyi else
+             f"Withdrawn from review: Advisory {number} – {title}" if step=='withdrawn' else
+             f"Cancelled: Advisory {number} – {title}" if step in ('cancelled','issue_cancelled') else
              f"Advisory {number}: {title}")[:150]
     # The reviewer's note travels with a return or the final approval (owner decision, Dec 16, 2026), in the action
     # email and the FYI.
     note=''
-    if step in ('returned','approved') and notice.get('event_id'):
+    if step in ('returned','approved','withdrawn','cancelled','issue_cancelled') and notice.get('event_id'):
         found=conn.execute('SELECT detail_json FROM document_event WHERE id=?',(notice['event_id'],)).fetchone()
         note=(json.loads(found[0] or '{}').get('reason') or '').strip() if found else ''
 
@@ -370,10 +406,10 @@ def notice_email(conn,doc,notice,link):
     summary=[(k,v) for k,v in summary if v]
     # Dates, venue and the rest are read from the PDF of the copy this step concerned, not from the saved form, which
     # can differ when the Slides file was edited directly (owner decision, Dec 16, 2026).
-    words=revision_text(conn,record,notice.get('event_id'))
+    words='' if step in ('withdrawn','cancelled','issue_cancelled') else revision_text(conn,record,notice.get('event_id'))
 
     greeting=f"Good day, {reader_name}," if reader_name else 'Good day,'
-    note_label=f"{'Comments' if step=='returned' else 'Note'} from {actor}"
+    note_label=f"{'Comments' if step=='returned' else 'Note' if step=='approved' else 'Reason'} from {actor}"
     # The person who issues goes straight to the issue page, which lists everyone before anything is sent.
     issue=step=='approved' and not fyi
     button,target=('Issue the advisory',link.rstrip('/')+'/issue') if issue else ('Open the advisory',link)
