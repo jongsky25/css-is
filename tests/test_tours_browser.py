@@ -141,11 +141,12 @@ def serve_as(browser):
 def admin_page(serve_as, admin, app_mod):
     # In the Administrative Section, the administrator also handles room
     # requests (so /approvals opens) and reviews travel papers. The welcome tour
-    # is behind them, so Home shows its own tour.
+    # and the news are behind them, so Home shows its own tour.
     conn = st.connect(app_mod.DB)
     user_id = st.get_admin_user(conn, ROLE_USERS["admin"])["id"]
     join_admin_section(conn, user_id)
     st.mark_welcome_tour_seen(conn, user_id)
+    st.mark_whats_new_seen(conn, user_id, tours.WHATS_NEW[0]["id"])
     conn.close()
     return serve_as(admin)
 
