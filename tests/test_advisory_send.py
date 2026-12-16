@@ -124,7 +124,8 @@ def test_approval_then_readers_only_and_edits_after_approval_block_issue(ready):
     assert new_flow.unchanged_since_approval(c, u["author"], aid, check=same) == ""
     assert "changed after it was approved" in new_flow.unchanged_since_approval(c, u["author"], aid, check=edited)
     assert "Could not check" in new_flow.unchanged_since_approval(c, u["author"], aid, check=down)
-    assert new_flow.home(c, u["author"], aid)["headline"] == "Approved by the Director."
+    page = new_flow.home(c, u["author"], aid)
+    assert page["headline"] == "Approved by the Director." and page["step"] == 3      # Director ticked, Issued next
 
 
 def test_failed_snapshot_or_missing_chief_change_nothing(ready):
@@ -204,7 +205,7 @@ def test_issue_freezes_the_reviewed_copy_and_offers_a_share_message(ready):
     new_flow.sync_access(c, u["author"], aid, setter=access)
     assert access.calls[-1]["editors"] == [] and access.calls[-1]["commenters"] == []
     page = new_flow.home(c, u["author"], aid)
-    assert page["step"] == 3 and page["headline"] == "Issued."
+    assert page["step"] == 4 and page["headline"] == "Issued."
     assert "group chats" in page["next_line"]
     assert c.execute("SELECT COUNT(*) FROM document_job WHERE kind='dispatch'").fetchone()[0] == len(planned["recipients"])
 
