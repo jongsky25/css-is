@@ -390,7 +390,7 @@
 </svg>
 <script src="/static/js/avatar-audio.js?v={{ APP_VERSION|default("0") }}" defer></script>
 <link rel="stylesheet" href="/static/css/mushroom-forms.css?v=1">
-<script src="/static/js/avatars.js?v=companion-turns-1" defer></script>
+<script src="/static/js/avatars.js?v=animal-orbits-1" defer></script>
 {% endmacro %}
 
 
@@ -494,14 +494,10 @@
     {{ '💧 Water' if verb == 'water' else '🍽️ Feed' }}</button>
   {% if kind == 'turtle' and stage|int == 7 %}
   <button type="button" class="av-hide-btn">Hide and peek</button>
-  {% elif kind == 'owl' %}
-  <button type="button" class="av-turn-btn"{% if stage|int == 7 %} disabled{% endif %}>Turn around</button>
   {% elif kind in ('bonsai','succulent','cactus','plant','fern', 'sunflower') and stage|int == 7 %}
   <button type="button" class="{{ kind }}-walk-btn" aria-label="Walk with {{ name or ('your ' ~ kind) }}">Walk</button>
   {% endif %}
-  {% if fam == 'fam-plant' %}
-  <button type="button" class="av-turn-btn" disabled>Turn around</button>
-  {% endif %}
+  <button type="button" class="av-turn-btn"{% if kind != 'owl' or stage|int == 7 %} disabled{% endif %}>Turn around</button>
   {% if avatar_is_swimmer(kind) %}
   <button type="button" class="av-explore-btn" aria-pressed="false"
           aria-label="Let {{ name or 'your companion' }} swim around the whole page"

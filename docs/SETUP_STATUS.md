@@ -7,6 +7,19 @@ or the phone menu. Details: [HELP_AND_TOURS_PLAN.md](HELP_AND_TOURS_PLAN.md). Ve
 `tests/test_welcome_tour.py` (per-account, per-role, browser walk at 390px and 1280px), tour and home suites.
 Next: CI on the PR; merge on owner instruction; then the "what's new" tour (plan item 4).
 
+## Seated companions drawn at standing size (owner phone report) — December 16, 2026
+
+Owner's phone screenshots showed their companion reading on the Office sofa at about twice the size of everyone
+else. Cause: a companion using generic furniture (sofa, shelf, TV, coffee, pantry/beach/field seats) was drawn at
+13% of the floor's width, against 7.5% (crowded) or 10% for standing companions, capped at 4.4/5.2rem; zoomed in, the
+gap reached 2.5×. Measured in all four settings (office, café, field, beach) at iPhone 13 size. That rule is removed, so
+these companions keep their standing size; poses painted to a desk, meeting seat, café laptop, booth or field chair
+keep their own widths. Making standing companions scale with zoom was tried and dropped: a companion standing below
+the window desk then had its head under the empty chair's tap area (`test_a_person_and_a_parol_on_the_same_spot_both_stay_tappable`).
+Verification: new `test_companions_keep_their_size_when_seated_and_zoomed` (fails before, passes after); office floor,
+café and companion form suites 71 passed, 0 skipped. Known limit: zoomed in, desk-pose companions still look larger
+than standing ones. Owner said "merge"; merged as PR #833 once CI passed (merging deploys).
+
 ## Guided tours and "Show me" search answers (help plan phases 1–2) — December 16, 2026
 
 Plan, decisions and owner answers: [HELP_AND_TOURS_PLAN.md](HELP_AND_TOURS_PLAN.md). Branch
@@ -83,19 +96,39 @@ midway through the reversal. Both adult cat forms use a seated pivot in
 interactive walks and chases. The Office map retains its separate adult cat
 walking artwork.
 
-The owl is the only animal with a complete rear view and full circle.
-Adult fish, dolphins, dogs, turtles and cats reverse through front views.
-Rabbits turn their face, ears and shoulders. Birds turn their head with a
-body shift. The mature bat hovers and banks. Full rear views for these eight
-animals would require additional poses.
+The owl already had a complete rear view and full circle. The remaining
+animals get their full rotations in the follow-up described below.
 
 Verification covered 112 species and stage combinations in Chromium.
 The 111 moving cases kept the full width of the travel container. The adult
 bat stayed in place. The animal motion checks passed all 432 stage, mood and
 theme cases. All 72 form and care checks, 42 related appearance, animal
 and turn checks, and 61 Office tests passed. Both Blossom forms also passed
-a mobile tap and interruption check on the Wellness page. Next, review the
-motion and the GitHub checks before an owner-authorized release.
+a mobile tap and interruption check on the Wellness page. PR #830 merged
+at `20fb9b70` after CI and Avatar release acceptance passed.
+
+## Full animal turns in Wellness — December 16, 2026
+
+[PR #834](https://github.com/jongsky25/css-is/pull/834) on `feat/animal-full-turns`
+builds on [PR #830](https://github.com/jongsky25/css-is/pull/830). Both include the
+Office template fixes and the feature tours from main `f5f8846a`.
+**Turn around** now works for the cat, dog, rabbit, bird, turtle, bat, fish and
+dolphin. The owl keeps its existing turn and the dolphin keeps its swimming
+motion. Each new turn uses 60 projected angles and a matching closing pose.
+Regenerate the 64 strips for stages 1–6 and both adult forms with
+`.venv/bin/python scripts/avatar_release/animal_orbits.py`. The renderer uses
+the original art with depth and shading for parts that turn out of view.
+Only a visible care card with motion enabled loads its selected strip.
+Accessories fade while the companion faces away.
+
+Local checks covered all 64 silhouettes and seams, controls for alternate
+coats, reduced motion, the turtle's Hide and peek, and a 390 × 844 Wellness
+test of turning, exploring and returning with both adult swimmers.
+All 137 functional tests and 432 motion cases passed locally, followed by
+16 local turn, Blossom and tour checks after the feature tours landed.
+The owner authorized merging both PRs when ready. #834 now targets main
+with one new release note. Verify CI and Avatar release acceptance before
+merging, then check the automatic deployment, live version and health.
 
 ## Owl rotation and fish direction changes — December 16, 2026
 
