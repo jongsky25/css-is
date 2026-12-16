@@ -209,11 +209,11 @@ def sending_allowed(conn):
 
 # Steps that also tell everyone involved (owner decision, Dec 2, 2026): the preparer and their section get an
 # email at every step, naming who acted. The Division Chief and Director are told only of the steps that concern
-# them (owner decision, Dec 16, 2026): their own turn (sent as an action email), a return, a withdrawal or
-# cancellation, and the issue.
+# them (owner decision, Dec 16, 2026): their own turn (sent as an action email), a return, the final approval,
+# a withdrawal or cancellation, and the issue.
 FYI_STEPS={'advisory_created','advisory_submitted','advisory_rerouted','advisory_endorsed','advisory_returned',
            'advisory_approved','advisory_issued','advisory_withdrawn','advisory_cancelled'}
-REVIEWER_FYI_STEPS={'advisory_returned','advisory_withdrawn','advisory_cancelled','advisory_issued'}
+REVIEWER_FYI_STEPS={'advisory_returned','advisory_approved','advisory_withdrawn','advisory_cancelled','advisory_issued'}
 
 
 def reviewers(conn,record):
@@ -288,7 +288,7 @@ def notify(conn,doc,eid,kind):
 _STEP_WORDS={'created':'started a new advisory','submitted':'sent it to the Division Chief for review',
              'rerouted':'restarted the review with the current Division Chief and Director',
              'endorsed':'endorsed it to the Director for final approval','returned':'sent it back for revision',
-             'approved':'gave final approval; it is ready to issue','issued':'issued it',
+             'approved':'gave final approval','issued':'issued it',
              'withdrawn':'took it back to edit','cancelled':'cancelled it'}
 _STEP_TO_YOU={'submitted':'sent this advisory to you for review','rerouted':'restarted the review and sent this advisory to you',
               'endorsed':'endorsed this advisory to you for final approval','returned':'sent this advisory back for revision'}
@@ -317,6 +317,9 @@ def notice_email(conn,doc,notice,link):
     elif director and actor_id==director['id']:role=' (Director)'
     words=_STEP_TO_YOU.get(step) if not fyi and (step in _DECIDE or step=='returned') else None
     happened=f"{actor}{role} {words or _STEP_WORDS.get(step,step.replace('_',' '))}."
+    preparer={'id':record['initiator_id'],'name':st._account_display_name(conn,record['initiator_id']) or ''}
+    if step=='approved' and fyi:
+        happened+=f" {preparer['name'] or 'The preparer'} can now issue it."
     decide=not fyi and step in _DECIDE
     final=decide and director and reader==director['id']
     if decide:
@@ -328,23 +331,27 @@ def notice_email(conn,doc,notice,link):
         heading='An advisory was sent back for revision'
         action=('Please make the changes and send it again. It will go back to '
                 +(f"{chief['name']}, the Division Chief," if chief and chief['name'] else 'the Division Chief')+' for review.')
+    elif step=='approved' and not fyi:
+        heading='An advisory is approved and ready to issue'
+        action='Please issue it. You will see exactly who gets it before anything is sent.'
     else:
         heading='Advisory update'
-        action='' if fyi else {'approved':'It is ready to issue.'}.get(step,'')
+        action=''
     number=record['number']
     subject=(f"For your approval: Advisory {number} – {title}" if decide else
              f"Returned for revision: Advisory {number} – {title}" if step=='returned' and not fyi else
+             f"Approved – ready to issue: Advisory {number} – {title}" if step=='approved' and not fyi else
              f"Advisory {number}: {title}")[:150]
-    # The reviewer's note travels with a return (owner decision, Dec 16, 2026), in the action email and the FYI.
+    # The reviewer's note travels with a return or the final approval (owner decision, Dec 16, 2026), in the action
+    # email and the FYI.
     note=''
-    if step=='returned' and notice.get('event_id'):
+    if step in ('returned','approved') and notice.get('event_id'):
         found=conn.execute('SELECT detail_json FROM document_event WHERE id=?',(notice['event_id'],)).fetchone()
         note=(json.loads(found[0] or '{}').get('reason') or '').strip() if found else ''
 
     def person(who):
         if not who:return ''
         return (who['name'] or '')+(' (you)' if who['id']==reader else '')
-    preparer={'id':record['initiator_id'],'name':st._account_display_name(conn,record['initiator_id']) or ''}
     import advisory_new
     section=advisory_new._unit(conn,record.get('section_id')) if record.get('section_id') else None
     office=', '.join(x for x in ((section or {}).get('name'),names['division']) if x)
@@ -354,9 +361,13 @@ def notice_email(conn,doc,notice,link):
     summary=[(k,v) for k,v in summary if v]
 
     greeting=f"Good day, {reader_name}," if reader_name else 'Good day,'
-    comments=[f"Comments from {actor}:",*('  '+x for x in note.splitlines()),''] if note else []
+    note_label=f"{'Comments' if step=='returned' else 'Note'} from {actor}"
+    # The person who issues goes straight to the issue page, which lists everyone before anything is sent.
+    issue=step=='approved' and not fyi
+    button,target=('Issue the advisory',link.rstrip('/')+'/issue') if issue else ('Open the advisory',link)
+    comments=[f"{note_label}:",*('  '+x for x in note.splitlines()),''] if note else []
     lines=([greeting,'',happened]+([action] if action else [])+['']+comments+[f"{k}: {v}" for k,v in summary]
-           +['',f"Open the advisory: {link}"])
+           +['',f"{button}: {target}"])
     cells=''.join(
         f'<tr><td style="padding:6px 12px 6px 0; font-family:Arial,Helvetica,sans-serif; font-size:13px; color:{mailer._SOFT}; '
         f'vertical-align:top; white-space:nowrap;">{_e(k)}</td><td style="padding:6px 0; font-family:Arial,Helvetica,sans-serif; '
@@ -366,9 +377,9 @@ def notice_email(conn,doc,notice,link):
     intro=_e(happened)+(f'<br><br><strong>{_e(action)}</strong>' if action else '')
     box=(f'<div style="margin:18px 0 0; padding:12px 14px; background:{mailer._BG}; border-left:3px solid {mailer._ACCENT}; '
          f'border-radius:4px;"><p style="margin:0 0 6px; font-family:Arial,Helvetica,sans-serif; font-size:13px; '
-         f'color:{mailer._SOFT};">Comments from {_e(actor)}</p><p style="margin:0; font-family:Arial,Helvetica,sans-serif; '
+         f'color:{mailer._SOFT};">{_e(note_label)}</p><p style="margin:0; font-family:Arial,Helvetica,sans-serif; '
          f'font-size:15px; line-height:1.5; color:{mailer._INK}; white-space:pre-line;">{_e(note)}</p></div>') if note else ''
-    html=mailer._email_html(greeting=greeting,heading=heading,intro=intro,cta_label='Open the advisory',link=link,
+    html=mailer._email_html(greeting=greeting,heading=heading,intro=intro,cta_label=button,link=target,
                             extra_html=box+table)
     return subject,'\n'.join(lines),html
 

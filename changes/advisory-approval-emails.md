@@ -2,5 +2,6 @@ Advisory emails are clearer and arrive only when they matter.
 
 - The Division Chief and Director get an email marked "For your approval" when it is their turn, with a summary of the advisory and an Open button.
 - The Director's email says the Division Chief endorsed the advisory, so it is not mistaken for final approval. The Division Chief's button now reads "Endorse to the Director".
-- The Division Chief and Director are no longer emailed about every step, only when the advisory is their turn, sent back, withdrawn, cancelled or issued.
+- The Division Chief and Director are no longer emailed about every step, only when the advisory is their turn, sent back, approved, withdrawn, cancelled or issued.
 - When an advisory is sent back, the preparer and their section get a "Returned for revision" email that quotes the reviewer's comments and says it goes back to the Division Chief once sent again.
+- When the Director approves, the preparer gets an "Approved – ready to issue" email with a button straight to Issue the advisory, and any note the Director added.

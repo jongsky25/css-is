@@ -245,3 +245,29 @@ def test_a_return_asks_the_preparer_and_section_to_revise_and_quotes_the_note(re
     fyi_subject, fyi_body, _ = review.notice_email(c, doc, fyi, "l")
     assert fyi_subject == f"Advisory {record['number']}: Office notice" and "Please make the changes" not in fyi_body
     assert "Please correct the date to Dec 9." in fyi_body
+
+
+def test_the_approval_sends_the_preparer_to_issue_it_and_tells_the_chief(ready):
+    """Dec 16, 2026: the preparer goes straight to the issue page, the Director's note is quoted, the Chief is told."""
+    c, u, aid = ready
+    uid = {k: v["id"] for k, v in u.items()}
+    send(c, u["author"], aid)
+    act(c, u["chief"], aid, "endorse")
+    act(c, u["director"], aid, "approve", reason="Please issue before Friday.")
+    approved = [x for x in notices(c, aid) if x[0].endswith("approved")]
+    assert sorted(approved) == sorted([("advisory_approved", uid["author"]), ("advisory_fyi:approved", uid["mate"]),
+                                       ("advisory_fyi:approved", uid["chief"])])
+    record = new_flow._record(c, aid)
+    doc = d.raw(c, record["document_id"])
+    notice = rows(c, "SELECT * FROM document_notice WHERE kind='advisory_approved'")[0]
+    subject, body, html = review.notice_email(c, doc, notice, "https://office.example/advisories/1")
+    assert subject == f"Approved – ready to issue: Advisory {record['number']} – Office notice"
+    assert "Director (Director) gave final approval." in body and "Please issue it." in body
+    assert "Note from Director:\n  Please issue before Friday." in body
+    assert "Issue the advisory: https://office.example/advisories/1/issue" in body
+    assert 'href="https://office.example/advisories/1/issue"' in html and "ready to issue" in html
+    fyi = rows(c, "SELECT * FROM document_notice WHERE kind='advisory_fyi:approved' AND user_id=?", (uid["chief"],))[0]
+    fyi_subject, fyi_body, _ = review.notice_email(c, doc, fyi, "https://office.example/advisories/1")
+    assert fyi_subject == f"Advisory {record['number']}: Office notice"
+    assert "Author can now issue it." in fyi_body and "Please issue it" not in fyi_body
+    assert "Open the advisory: https://office.example/advisories/1" in fyi_body
