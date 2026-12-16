@@ -85,3 +85,9 @@ The last step of every tour asks Yes / No (`POST /tour/rating`, table `tour_rati
 per tour, the latest kept). "No" may add a note, which becomes a Spot Feedback item ("The <page> tour was not
 helpful: …"). People who triage feedback see each tour's Yes / No counts in the Guide (/help).
 
+## Phone layout of the tour card (plan order item 6)
+
+At 640px and below, `tour.js` docks the card full width to the edge away from the target (top or bottom),
+and `app.css` enlarges text and makes the buttons at least 44px tall. `tests/test_tours_browser.py` checks
+at 390px that the card spans the screen and does not cover a target that fits beside it.
+

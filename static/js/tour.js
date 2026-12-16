@@ -35,6 +35,7 @@
   }
 
   var backdrop, spot, card, idx = 0, live = null, lastFocus = null, releaseFocus = null;
+  var PHONE = 640;                                  // px: at or below, the card docks to an edge (app.css)
 
   // A target may list several selectors ("menu bar, ☰ button"): the first match
   // that is on screen wins, so one step fits both a computer and a phone.
@@ -181,7 +182,7 @@
       spot.style.top = (vh / 2) + "px"; spot.style.left = (vw / 2) + "px";
       spot.style.width = "0px"; spot.style.height = "0px";
       card.style.top = Math.max(gap, (vh - ch) / 2) + "px";
-      card.style.left = Math.max(gap, (vw - cw) / 2) + "px";
+      card.style.left = Math.max(vw <= PHONE ? gap / 1.5 : gap, (vw - cw) / 2) + "px";
       return;
     }
     var r = el.getBoundingClientRect();
@@ -191,6 +192,13 @@
     spot.style.width = (r.width + pad * 2) + "px";
     spot.style.height = (r.height + pad * 2) + "px";
 
+    if (vw <= PHONE) {
+      // Phone: a full-width card on the edge away from the highlighted area.
+      var middle = (Math.max(r.top, 0) + Math.min(r.bottom, vh)) / 2;
+      card.style.left = gap / 1.5 + "px";
+      card.style.top = (middle < vh / 2 ? vh - ch - gap / 1.5 : gap / 1.5) + "px";
+      return;
+    }
     var top = r.bottom + gap;                       // prefer below the target
     if (top + ch > vh - gap) top = r.top - ch - gap; // else above
     if (top < gap) top = Math.max(gap, (vh - ch) / 2);

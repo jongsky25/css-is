@@ -941,6 +941,13 @@ body.sf-picking, body.sf-picking * { cursor:crosshair !important; }
 .tour-why .btn { align-self:flex-end; }
 .tour-thanks { margin:0; flex:1 1 100%; }
 .tour-thanks:empty { display:none; }
+/* Phones: tour.js docks the card full width to the top or bottom edge, away from the target. */
+@media (max-width:640px) {
+  .tour-card { width:calc(100vw - 16px); max-height:60vh; overflow:auto; padding:1rem; }
+  .tour-h { font-size:1.08rem; }
+  .tour-body { font-size:.95rem; }
+  .tour-card .btn, .tour-skip { min-height:44px; padding-left:1rem; padding-right:1rem; }
+}
 .tour-skip { border:none; background:none; cursor:pointer; color:var(--soft); font-size:.8rem;
   padding:.35rem .4rem; border-radius:var(--r1); }
 .tour-skip:hover { color:var(--ink); text-decoration:underline; }
