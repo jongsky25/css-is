@@ -540,8 +540,10 @@ def home(conn, user, aid):
     status = visible['status']
     stage = rows(conn, 'SELECT review_class FROM document WHERE id=?', (record['document_id'],))[0]['review_class']
     issued = conn.execute('SELECT 1 FROM advisory_issue WHERE advisory_id=?', (aid,)).fetchone()
-    step = 3 if issued else 2 if status == 'approved' or (status == 'in_review' and stage == 'director') \
-        else 1 if status == 'in_review' else 0
+    # The step being worked on; earlier ones show a tick. Approved means the Director's step is done,
+    # and once issued every step is done (4 is past the last).
+    step = 4 if issued and status == 'issued' else 3 if issued or status == 'approved' \
+        else 2 if status == 'in_review' and stage == 'director' else 1 if status == 'in_review' else 0
     slides_info = json.loads(record['slides_json']) if record['slides_json'] else None
     editable = can_edit(conn, user, record) and status in ('draft', 'changes_requested')
     initiator = st._account_display_name(conn, record['initiator_id']) or 'the preparer'
@@ -572,7 +574,7 @@ def home(conn, user, aid):
     elif status == 'cancelled':
         headline, next_line = 'Cancelled.', ''
     else:
-        headline, next_line = STEPS[step], ''
+        headline, next_line = STEPS[min(step, len(STEPS) - 1)], ''
     revision = rows(conn, 'SELECT id,payload_json,created_at FROM advisory_revision WHERE id=?',
                     (record['current_revision'],)) if record['current_revision'] else []
     reviewed = None
