@@ -12121,7 +12121,7 @@ def shared_index(request: Request):
         conn.close()
     return templates.TemplateResponse(request, "shared.html", {
         "events": events, "sharing_on": sharing_on,
-        "nav_active": "home", "show_scope": False,
+        "nav_active": "shared", "show_scope": False,
     })
 
 
@@ -16982,7 +16982,7 @@ def wellness_leaderboard(request: Request, period: str = "", scope: str = ""):
     finally:
         conn.close()
     return templates.TemplateResponse(request, "wellness_leaderboard.html", {
-        "nav_active": "wellness", "b": b, "periods": companion_leaderboard.PERIODS})
+        "nav_active": "wellness_leaderboard", "b": b, "periods": companion_leaderboard.PERIODS})
 
 
 @app.get("/wellness/apply", response_class=HTMLResponse)
@@ -17085,7 +17085,7 @@ async def wellness_cancel(request: Request, claim_id: int):
 
 def _wellness_late_page(request, staff, err="", form=None, ok=""):
     return templates.TemplateResponse(request, "wellness_late.html", {
-        "nav_active": "wellness", "show_scope": False,
+        "nav_active": "wellness_late", "show_scope": False,
         "staff": staff, "activities": st.WELLNESS_ACTIVITIES,
         "weekly_hours": st.WELLNESS_WEEKLY_HOURS,
         "earliest": st.wellness_late_earliest_date().isoformat(),
@@ -17434,7 +17434,7 @@ def wellness_dashboard(request: Request, week: str = ""):
         conn.close()
     monday = date.fromisoformat(ws)
     return templates.TemplateResponse(request, "wellness_dashboard.html", {
-        "nav_active": "wellness", "show_scope": False,
+        "nav_active": "wellness_team", "show_scope": False,
         "data": data, "week_start": ws,
         "week_end": (monday + timedelta(days=6)).isoformat(),
         "prev_week": (monday - timedelta(days=7)).isoformat(),
@@ -18326,7 +18326,7 @@ def work_arrangement_day(request: Request, day: str = ""):
     finally:
         conn.close()
     return templates.TemplateResponse(request, "work_arrangement_day.html", {
-        "nav_active": "work_arrangement", "show_scope": False,
+        "nav_active": "work_arrangement_day", "show_scope": False,
         "d": data, "groups": st.WORK_ARRANGEMENT_DAY_GROUPS,
         "legend": st.WORK_ARRANGEMENT_LEGEND,
         "prev_day": st.work_arrangement_day_step(d, -1).isoformat(),

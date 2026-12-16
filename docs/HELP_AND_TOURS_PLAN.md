@@ -49,8 +49,15 @@ search, add a video per feature, and make the system easier for everyone. One ph
 8. Help Center page gathering tours, videos and one-page printable guides.
 9. Simpler wording on hard screens, and Filipino text, guided by the usage data and tour feedback.
 
-## Pages everyone can open that still have no tour
+## Phase 2, done on the same branch (PR #832)
 
-Companion leaderboard, Who's in the office (`/work-arrangement/day`), My room reservations, the room door
-display, survey Activities and Resource Persons reports, Shared materials, and Walk-in QR. Manager pages
-without a tour: wellness team monitoring and late breaks, and the travel verify, receive and pre-audit queues.
+1. `tours.content_terms` drops filler ("how do I"); `tours.match_step` picks the step that answers; search's
+   Help rows show that step as the hint and link to `?tour=1&step=N`; `tour.js` opens there, with Back to
+   the earlier steps. The assistant's help answers (`app._help_answer`) do the same and say "Show me".
+2. Tours added for the leaderboard, Who's in the office, shared materials, walk-in QR, wellness team and
+   late breaks, travel verify, receive and pre-audit, and steps for My room reservations in the rooms tour.
+   Those pages now pass their own menu key.
+3. Browser tests start with tours turned off (`tests/conftest.py`), as a person who dismissed them would;
+   a test about the first-visit tour is marked `tour_autostart`.
+4. Still without a tour: the room door display and the survey Activities and Resource Persons reports,
+   which share the Reports page's tour.

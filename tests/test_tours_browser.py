@@ -52,7 +52,19 @@ TOUR_PAGES = {
     "work": "/work/mine",
     "supplies": "/supplies",
     "advisories": "/advisories",
+    "wellness_leaderboard": "/wellness/leaderboard",
+    "work_arrangement_day": "/work-arrangement/day",
+    "shared": "/shared",
+    "arta": "/arta",
+    "wellness_team": "/wellness/dashboard",
+    "wellness_late": "/wellness/late",
+    "travel_verify": "/travel/verify",
+    "travel_receive": "/travel/receive",
+    "travel_preaudit": "/travel/preaudit",
 }
+
+# Pages that share another page's tour: its steps for that page must show there too.
+SHARED_TOUR_PAGES = {"/rooms/mine": "rooms"}
 
 # Tours whose later targets are cards that exist only once activities are
 # running: the reference database shows just their heading. Every other tour
@@ -135,7 +147,7 @@ def test_each_tour_shows_on_its_page(admin_page, width):
     page.set_viewport_size({'width': width, 'height': 900})
     page.set_default_timeout(20000)
     problems = []
-    for key, url in TOUR_PAGES.items():
+    for url, key in [(u, k) for k, u in TOUR_PAGES.items()] + list(SHARED_TOUR_PAGES.items()):
         response = page.goto(url)
         if response.status != 200:
             problems.append(f"{key}: {url} answered {response.status}")
