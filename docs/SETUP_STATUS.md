@@ -1,3 +1,13 @@
+## Year-end companion promotion — December 16, 2026
+
+Owner asked that everyone use the top-stage companion until the end of December, expiring January 1, 2027, and that
+everyone opening the app after the update be told it is temporary. `storage.avatar_stage_at` returns the top stage for
+every account while `COMPANION_PROMO_END` (2027-01-01, Manila date) is in the future; points are not touched, so stages
+revert by themselves on that date and mature forms (coats) stop showing. A notice in `dash_layout.html` shows on any
+page until the account closes it (`admin_user.companion_promo_seen`, `POST /companion-promo/seen`). The test suite sets
+`COMPANION_PROMO_END=2000-01-01` in `tests/conftest.py`; `tests/test_companion_promo.py` turns it on. Next: CI on the
+PR; merge only on owner instruction (merging deploys). Nothing to remove after January 1; the code can be cleaned up later.
+
 ## Wellness exact time from phone pickers (spot feedback #244) — December 16, 2026
 
 Choosing "an exact time" on /wellness/apply with a picker that fires only "change" (phones, the desktop clock pop-up)
