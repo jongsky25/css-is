@@ -1125,3 +1125,8 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-mate.left .of-seat .avwrap:is([data-kind="owl"],[data-kind="fish"][data-stage="7"]) {
   --owl-watch:-.55; --fish-facing:-1;
 }
+
+/* Use the same head, tail and body poses as Home when a walk reverses. */
+.of-walker svg[data-local-turn] { transform:none; --travel-side:var(--facing,1); }
+.of-mate .of-seat .avwrap:has([data-local-turn]) { scale:1; --travel-side:1; }
+.of-mate.left:not([data-using="jeep"]) .of-seat .avwrap:has([data-local-turn]) { --travel-side:-1; }
