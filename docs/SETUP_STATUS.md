@@ -1,6 +1,6 @@
 ## Owl rotation and fish direction changes — December 16, 2026
 
-Draft [PR #822](https://github.com/jongsky25/css-is/pull/822) on
+[PR #822](https://github.com/jongsky25/css-is/pull/822) on
 `feat/owl-fish-turns` adds a full perched rotation to all seven owl stages.
 Use **Turn around** in Wellness to replay the idle motion. The younger owls
 move their vector features independently. Honeyruff and Pearlwing use 72
@@ -18,8 +18,12 @@ Chromium checks covered all stages, both Office headings, mobile touch,
 interrupted turns, reduced motion and flight. At their narrowest, the painted
 heads kept over 91% of their front width and the bodies over 84%. All 14
 form checks and 47 related companion and care checks passed after correcting
-the profile sampling times in the new test. Next steps are phone review
-and CI. Production release requires owner instruction.
+the profile sampling times in the new test. The initial avatar acceptance
+run expected the old head tilt. The updated check follows the whole owl
+through both profiles and the rear and verifies its width. All 432 local
+animal cases passed across three themes. The owner authorized deployment
+after verification. Require CI and avatar acceptance on the final commit,
+then verify the automatic deployment and live version.
 
 ## Rooms grid on phones (spot feedback #241) — December 16, 2026
 
