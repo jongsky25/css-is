@@ -487,7 +487,7 @@ def make_router(templates, get_conn, base_url, db_path=None):
             user=actor(request,conn)
             record=workflow.get_visible(conn,user,advisory_id)
             if record.get('kind'):
-                changed=new_flow.unchanged_since_approval(conn,user,advisory_id)
+                changed=new_flow.ready_to_issue(conn,user,advisory_id)
                 if changed:
                     return templates.TemplateResponse(request,'advisory_action_error.html',{'record':record,'error':changed,'reason':''},status_code=409)
             return templates.TemplateResponse(request,'advisory_issue.html',{
@@ -513,7 +513,7 @@ def make_router(templates, get_conn, base_url, db_path=None):
             if record.get('current_revision') is None:
                 return refuse('Send the advisory for review first.')
             if slides_kind and data.get('action')=='issue':
-                changed=new_flow.unchanged_since_approval(conn,user,advisory_id)
+                changed=new_flow.ready_to_issue(conn,user,advisory_id)
                 if changed: return refuse(changed)
             try:
                 documents.mutate(conn,user,record['document_id'],data.get('expected_revision'),
