@@ -52,7 +52,7 @@ def test_default_blossom_owner(baseline_server, app_mod):
             expect(plant.locator('[data-equipment="plant_label"]')).to_have_count(1)
             expect(plant.locator(".blossom-eyes")).to_be_visible()
             plant.get_by_role("button", name="Turn around").tap()
-            turn = plant.locator(".plant-orbit")
+            turn = plant.locator(".companion-orbit")
             expect(turn.locator("image")).to_have_attribute("href", f"/static/avatars/turns/plant-{form}.webp")
             expect(turn).to_be_visible()
             expect(plant.locator(".blossom-eyes")).to_be_hidden()

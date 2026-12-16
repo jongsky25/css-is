@@ -556,31 +556,32 @@
     w.classList.remove.apply(w.classList, ALL_DO.concat(GAITS));
     if (w._avAway) returnHome(w);
   }
-  function preparePlantTurn(w) {
+  function prepareCompanionTurn(w) {
+    if (w.dataset.kind === "owl" || still() || w._avOffscreen || document.hidden || !w.isConnected) return;
     var button = w.querySelector(".av-turn-btn");
-    if (!button || w.querySelector(".plant-orbit")) return;
+    if (!button || w.querySelector(".companion-orbit")) return;
     var stage = w.querySelector(".avstage");
-    var coat = stage.querySelector("[data-form]");
-    var name = coat ? coat.dataset.form : w.dataset.stage;
+    if (!stage) return; // The swimmer can be exploring outside its card.
+    var coat = stage.querySelector("[data-form],[data-coat]");
+    var name = coat ? coat.dataset.form || coat.dataset.coat : w.dataset.stage;
+    var folder = w.classList.contains("fam-plant") ? "turns" : "orbits";
     var ns = "http://www.w3.org/2000/svg";
     var viewport = document.createElementNS(ns, "svg");
-    viewport.classList.add("plant-orbit");
+    viewport.classList.add("companion-orbit");
     viewport.setAttribute("viewBox", "0 0 120 140");
     viewport.setAttribute("width", "120");
     viewport.setAttribute("height", "140");
     var frames = document.createElementNS(ns, "image");
-    frames.setAttribute("width", "7320");
+    frames.setAttribute("width", String(61 * 120));
     frames.setAttribute("height", "140");
     viewport.appendChild(frames);
     stage.before(viewport);
     frames.addEventListener("load", function () { button.disabled = false; }, {once:true});
     frames.addEventListener("error", function () { button.remove(); viewport.remove(); }, {once:true});
-    frames.setAttribute("href", "/static/avatars/turns/" + w.dataset.kind + "-" + name + ".webp");
+    frames.setAttribute("href", "/static/avatars/" + folder + "/" + w.dataset.kind + "-" + name + ".webp");
   }
   function syncMotion(w) {
-    if (w.classList.contains("fam-plant") && !still() && !w._avOffscreen && !document.hidden && w.isConnected) {
-      preparePlantTurn(w);
-    }
+    prepareCompanionTurn(w);
     // Load the views for a visible owl even if asleep, so Turn around can wake it.
     if (w.dataset.kind === "owl" && w.dataset.stage === "7" &&
         !still() && !w._avOffscreen && !document.hidden && w.isConnected) {
@@ -1039,6 +1040,7 @@
 
   function launchExplore(w) {
     if (w._avAway || !motionAllowed(w)) return;
+    if (w.classList.contains("av-do-turn")) priorityAction(w, 0);
     var svg = w.querySelector("svg");
     var span = svg && svg.parentElement;
     if (!svg || !span) return;
@@ -1116,6 +1118,7 @@
       holder.remove();
       if (overlay && overlay.classList.contains("av-explore-layer")) overlay.remove();
       w.classList.remove("av-away");
+      prepareCompanionTurn(w);
     }
     if (still() || document.hidden || w._avOffscreen || !w.isConnected || !w._avHomeSpan) { restore(); return; }
     var r = w._avHomeSpan.getBoundingClientRect();
@@ -1350,6 +1353,20 @@
     if (e.target.closest(".av-turn-btn")) {
       if (motionAllowed(w)) {
         if (w._bonsaiMotion) w._bonsaiMotion.reset();
+        if (w._catMotion) w._catMotion.reset();
+        if (w._turtleMotion) w._turtleMotion.reset();
+        if (matureRabbit(w)) { clearRabbitReaction(w); releaseRabbitGaze(w); }
+        // Side-on artwork must finish on the same heading it started on.
+        var orbit = w.querySelector(".companion-orbit");
+        if (orbit) {
+          var fish = w.querySelector(".fish-turn"), dolphin = w.querySelector(".dolphin-heading");
+          var left = w.dataset.dogFacing === "left" ||
+            (w.dataset.travelFacing === "left" && (w.dataset.gait === "av-do-swim" || w.dataset.kind === "turtle")) ||
+            (fish && fish.style.getPropertyValue("--fish-facing") === "-1") ||
+            (dolphin && dolphin._turn && dolphin._turn.goal === 180);
+          if (left) orbit.setAttribute("transform", "translate(120 0) scale(-1 1)");
+          else orbit.removeAttribute("transform");
+        }
         var replay = w.classList.contains("av-do-turn");
         priorityAction(w, 2600);
         if (replay) void w.offsetWidth;
