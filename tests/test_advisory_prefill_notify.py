@@ -248,15 +248,15 @@ def test_a_return_asks_the_preparer_and_section_to_revise_and_quotes_the_note(re
 
 
 def test_the_approval_sends_the_preparer_to_issue_it_and_tells_the_chief(ready):
-    """Dec 16, 2026: the preparer goes straight to the issue page, the Director's note is quoted, the Chief is told."""
+    """Dec 16, 2026: the preparer and section go straight to the issue page, the Director's note is quoted, the Chief is told."""
     c, u, aid = ready
     uid = {k: v["id"] for k, v in u.items()}
     send(c, u["author"], aid)
     act(c, u["chief"], aid, "endorse")
     act(c, u["director"], aid, "approve", reason="Please issue before Friday.")
     approved = [x for x in notices(c, aid) if x[0].endswith("approved")]
-    assert sorted(approved) == sorted([("advisory_approved", uid["author"]), ("advisory_fyi:approved", uid["mate"]),
-                                       ("advisory_fyi:approved", uid["chief"])])
+    assert sorted(approved) == sorted([("advisory_approved", uid["author"]), ("advisory_approved", uid["mate"]),
+                                       ("advisory_fyi:approved", uid["chief"])])        # the section can issue it too
     record = new_flow._record(c, aid)
     doc = d.raw(c, record["document_id"])
     notice = rows(c, "SELECT * FROM document_notice WHERE kind='advisory_approved'")[0]
@@ -269,7 +269,7 @@ def test_the_approval_sends_the_preparer_to_issue_it_and_tells_the_chief(ready):
     fyi = rows(c, "SELECT * FROM document_notice WHERE kind='advisory_fyi:approved' AND user_id=?", (uid["chief"],))[0]
     fyi_subject, fyi_body, _ = review.notice_email(c, doc, fyi, "https://office.example/advisories/1")
     assert fyi_subject == f"Advisory {record['number']}: Office notice"
-    assert "Author can now issue it." in fyi_body and "Please issue it" not in fyi_body
+    assert "The preparing section can now issue it." in fyi_body and "Please issue it" not in fyi_body
     assert "Open the advisory: https://office.example/advisories/1" in fyi_body
 
 

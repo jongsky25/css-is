@@ -266,6 +266,9 @@ def notify(conn,doc,eid,kind):
         targets=[record['initiator_id']]
         if kind=='advisory_returned':     # everyone who can make the changes is asked to (owner decision, Dec 16, 2026)
             targets+=sorted(preparers(conn,record))
+        if kind=='advisory_approved':     # and everyone who can issue it, its section included (Dec 16, 2026)
+            import advisory_distribution
+            targets+=sorted(uid for uid in preparers(conn,record) if advisory_distribution.can_issue(conn,{'id':uid},record))
         if kind=='advisory_approved':
             targets += [r[0] for r in conn.execute("SELECT user_id FROM document_access WHERE document_id=? AND source='advisory_release'",(doc['id'],)) if p.has_role(conn,{'id':r[0]},'records',record['unit_id'])]
     elif kind not in FYI_STEPS:return
@@ -319,7 +322,7 @@ def notice_email(conn,doc,notice,link):
     happened=f"{actor}{role} {words or _STEP_WORDS.get(step,step.replace('_',' '))}."
     preparer={'id':record['initiator_id'],'name':st._account_display_name(conn,record['initiator_id']) or ''}
     if step=='approved' and fyi:
-        happened+=f" {preparer['name'] or 'The preparer'} can now issue it."
+        happened+=" The preparing section can now issue it."
     if step=='issued' and notice.get('event_id'):        # who it reached (owner decision, Dec 16, 2026)
         found=conn.execute('SELECT detail_json FROM document_event WHERE id=?',(notice['event_id'],)).fetchone()
         count=json.loads(found[0] or '{}').get('recipient_count') if found else None
