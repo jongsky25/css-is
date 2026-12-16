@@ -1,3 +1,11 @@
+## Rooms grid on phones (spot feedback #241) — December 16, 2026
+
+On a phone the Rooms availability grid collapsed to a ~145px block (app.css makes tables scroll under 640px), so the
+week caption wrapped beside narrow cells. The single-day grid now stays a full-width table. Verification: new browser
+test (fails before, passes after) and rooms suites. The same PR makes `tests/test_turtle_forms.py` wait for the
+touch release to hide the frames (an idle plod could show them again first; it failed this PR's CI once), the
+pattern #817 used for bonsai. Owner said "merge when ready". Next: merge when green; mark #241 Done.
+
 ## Intermittent companion browser tests — December 16, 2026
 
 Three Playwright tests failed intermittently in CI on December 16 and blocked unrelated pull requests. Branch `claude/happy-goldberg-qvkewb`.
@@ -13,7 +21,7 @@ Verification for 4 and 5: the full-screen test passed 4 repeated runs of all thr
 
 Home's "How <companion> grows" shortcut opened /me with the heading under the sticky top bar, so people landed
 mid-section. The heading now has a scroll margin for the bar. Verification: browser test at 390px plus Home/profile
-suites. Next: CI on the PR; merge on owner instruction; mark #243 Done.
+suites. Owner said "merge when ready": PR #816 merged as 51f4dc4, deployed. #234/#235/#242/#243 marked Done on the live board.
 
 ## Ticket reader explains a failed reading (spot feedback #234/#235) — December 16, 2026
 
