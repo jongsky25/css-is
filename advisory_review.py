@@ -234,16 +234,23 @@ def reviewers(conn,record):
     return out
 
 
-def involved(conn,record):
-    """Account ids of everyone working on the advisory: preparer, their section, Division Chief, Director."""
+def preparers(conn,record):
+    """Account ids of the people who prepare the advisory: the preparer and their section, not its reviewers."""
     import advisory_new
     people={record['initiator_id']}
     if record.get('section_id'):
         section=advisory_new._unit(conn,record['section_id'])
         people|={x['account_id'] for x in advisory_new.section_people(conn,section) if x['account_id']}
     names=reviewers(conn,record)
-    people|={names[k]['id'] for k in ('chief','director') if names[k]}
+    people-={names[k]['id'] for k in ('chief','director') if names[k]}
     return {uid for uid in people-{None} if _active(conn,uid)}
+
+
+def involved(conn,record):
+    """Account ids of everyone working on the advisory: preparer, their section, Division Chief, Director."""
+    names=reviewers(conn,record)
+    people={names[k]['id'] for k in ('chief','director') if names[k]}
+    return preparers(conn,record)|{uid for uid in people if _active(conn,uid)}
 
 
 def _active(conn,uid):
@@ -257,6 +264,8 @@ def notify(conn,doc,eid,kind):
     if kind in ('advisory_submitted','advisory_rerouted','advisory_endorsed'):targets=[doc['reviewer_id']]
     elif kind in ('advisory_returned','advisory_approved'):
         targets=[record['initiator_id']]
+        if kind=='advisory_returned':     # everyone who can make the changes is asked to (owner decision, Dec 16, 2026)
+            targets+=sorted(preparers(conn,record))
         if kind=='advisory_approved':
             targets += [r[0] for r in conn.execute("SELECT user_id FROM document_access WHERE document_id=? AND source='advisory_release'",(doc['id'],)) if p.has_role(conn,{'id':r[0]},'records',record['unit_id'])]
     elif kind not in FYI_STEPS:return
@@ -278,11 +287,11 @@ def notify(conn,doc,eid,kind):
 # What happened, in the words the email uses. `you` is the reader's own role when the step was sent to them.
 _STEP_WORDS={'created':'started a new advisory','submitted':'sent it to the Division Chief for review',
              'rerouted':'restarted the review with the current Division Chief and Director',
-             'endorsed':'endorsed it to the Director for final approval','returned':'sent it back with comments',
+             'endorsed':'endorsed it to the Director for final approval','returned':'sent it back for revision',
              'approved':'gave final approval; it is ready to issue','issued':'issued it',
              'withdrawn':'took it back to edit','cancelled':'cancelled it'}
 _STEP_TO_YOU={'submitted':'sent this advisory to you for review','rerouted':'restarted the review and sent this advisory to you',
-              'endorsed':'endorsed this advisory to you for final approval'}
+              'endorsed':'endorsed this advisory to you for final approval','returned':'sent this advisory back for revision'}
 # Steps that ask the Division Chief or Director to decide (owner decision, Dec 16, 2026): these say so in the subject.
 _DECIDE={'submitted','rerouted','endorsed'}
 
@@ -306,7 +315,7 @@ def notice_email(conn,doc,notice,link):
     role=''
     if chief and actor_id==chief['id']:role=f" ({chief['title']})"
     elif director and actor_id==director['id']:role=' (Director)'
-    words=_STEP_TO_YOU.get(step) if not fyi and step in _DECIDE else None
+    words=_STEP_TO_YOU.get(step) if not fyi and (step in _DECIDE or step=='returned') else None
     happened=f"{actor}{role} {words or _STEP_WORDS.get(step,step.replace('_',' '))}."
     decide=not fyi and step in _DECIDE
     final=decide and director and reader==director['id']
@@ -315,12 +324,22 @@ def notice_email(conn,doc,notice,link):
         action=('Please review it and give final approval. Once you approve it, it is ready to issue.' if final else
                 'Please review it and endorse it or send it back with comments. Once you endorse it, it goes to '
                 +((director['name'] or 'the Director') if director else 'the Director')+' for final approval.')
+    elif step=='returned' and not fyi:
+        heading='An advisory was sent back for revision'
+        action=('Please make the changes and send it again. It will go back to '
+                +(f"{chief['name']}, the Division Chief," if chief and chief['name'] else 'the Division Chief')+' for review.')
     else:
         heading='Advisory update'
-        action='' if fyi else {'returned':'Please read the comments, make the changes and send it again.',
-                               'approved':'It is ready to issue.'}.get(step,'')
+        action='' if fyi else {'approved':'It is ready to issue.'}.get(step,'')
     number=record['number']
-    subject=(f"For your approval: Advisory {number} – {title}" if decide else f"Advisory {number}: {title}")[:150]
+    subject=(f"For your approval: Advisory {number} – {title}" if decide else
+             f"Returned for revision: Advisory {number} – {title}" if step=='returned' and not fyi else
+             f"Advisory {number}: {title}")[:150]
+    # The reviewer's note travels with a return (owner decision, Dec 16, 2026), in the action email and the FYI.
+    note=''
+    if step=='returned' and notice.get('event_id'):
+        found=conn.execute('SELECT detail_json FROM document_event WHERE id=?',(notice['event_id'],)).fetchone()
+        note=(json.loads(found[0] or '{}').get('reason') or '').strip() if found else ''
 
     def person(who):
         if not who:return ''
@@ -335,7 +354,9 @@ def notice_email(conn,doc,notice,link):
     summary=[(k,v) for k,v in summary if v]
 
     greeting=f"Good day, {reader_name}," if reader_name else 'Good day,'
-    lines=[greeting,'',happened]+([action] if action else [])+['']+[f"{k}: {v}" for k,v in summary]+['',f"Open the advisory: {link}"]
+    comments=[f"Comments from {actor}:",*('  '+x for x in note.splitlines()),''] if note else []
+    lines=([greeting,'',happened]+([action] if action else [])+['']+comments+[f"{k}: {v}" for k,v in summary]
+           +['',f"Open the advisory: {link}"])
     cells=''.join(
         f'<tr><td style="padding:6px 12px 6px 0; font-family:Arial,Helvetica,sans-serif; font-size:13px; color:{mailer._SOFT}; '
         f'vertical-align:top; white-space:nowrap;">{_e(k)}</td><td style="padding:6px 0; font-family:Arial,Helvetica,sans-serif; '
@@ -343,7 +364,12 @@ def notice_email(conn,doc,notice,link):
     table=(f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:18px 0 4px; '
            f'border-top:1px solid {mailer._BORDER}; border-bottom:1px solid {mailer._BORDER};">{cells}</table>')
     intro=_e(happened)+(f'<br><br><strong>{_e(action)}</strong>' if action else '')
-    html=mailer._email_html(greeting=greeting,heading=heading,intro=intro,cta_label='Open the advisory',link=link,extra_html=table)
+    box=(f'<div style="margin:18px 0 0; padding:12px 14px; background:{mailer._BG}; border-left:3px solid {mailer._ACCENT}; '
+         f'border-radius:4px;"><p style="margin:0 0 6px; font-family:Arial,Helvetica,sans-serif; font-size:13px; '
+         f'color:{mailer._SOFT};">Comments from {_e(actor)}</p><p style="margin:0; font-family:Arial,Helvetica,sans-serif; '
+         f'font-size:15px; line-height:1.5; color:{mailer._INK}; white-space:pre-line;">{_e(note)}</p></div>') if note else ''
+    html=mailer._email_html(greeting=greeting,heading=heading,intro=intro,cta_label='Open the advisory',link=link,
+                            extra_html=box+table)
     return subject,'\n'.join(lines),html
 
 
@@ -375,7 +401,7 @@ def screen(conn,user,record,comments_before=0,actions_before=0):
             chief,director=routing(conn,record)
             if review and (chief!=review['chief_id'] or director!=review['director_id']):problem='The Division Chief or Director changed since this was sent. The person who started it should press "Restart review with the current Chief and Director".'
             if not problem and user['id']==doc['reviewer_id']:
-                actions += [('endorse','Approve and send to the Director')] if doc['review_class']=='chief' else [('approve','Approve')]
+                actions += [('endorse','Endorse to the Director')] if doc['review_class']=='chief' else [('approve','Approve')]
                 actions.append(('return','Send back with comments'))
         except ValueError as error:problem=str(error)
     discussion=[]

@@ -220,3 +220,28 @@ def test_details_are_locked_once_sent_for_review(ready):
         new_flow.update_details(c, u["author"], aid, {"title": "Too late"}, variants=[])
     with pytest.raises(d.Conflict):
         new_flow.remake_file(c, u["author"], aid, create=lambda **k: pytest.fail("no relay call"))
+
+
+def test_a_return_asks_the_preparer_and_section_to_revise_and_quotes_the_note(ready):
+    """Dec 16, 2026: the preparer and their section are asked to make the changes; the note travels with it."""
+    c, u, aid = ready
+    uid = {k: v["id"] for k, v in u.items()}
+    send(c, u["author"], aid)
+    act(c, u["chief"], aid, "return", reason="Please correct the date to Dec 9.")
+    returned = [x for x in notices(c, aid) if x[0].endswith("returned")]
+    assert sorted(returned) == sorted([("advisory_returned", uid["author"]), ("advisory_returned", uid["mate"]),
+                                       ("advisory_fyi:returned", uid["director"])])
+    record = new_flow._record(c, aid)
+    doc = d.raw(c, record["document_id"])
+    notice = rows(c, "SELECT * FROM document_notice WHERE kind='advisory_returned' AND user_id=?", (uid["mate"],))[0]
+    subject, body, html = review.notice_email(c, doc, notice, "https://office.example/advisories/1")
+    assert subject == f"Returned for revision: Advisory {record['number']} – Office notice"
+    assert "Chief (Division Chief, Send division) sent this advisory back for revision." in body
+    assert "It will go back to Chief, the Division Chief, for review." in body
+    assert "Comments from Chief:\n  Please correct the date to Dec 9." in body
+    assert "Please correct the date to Dec 9." in html and "An advisory was sent back for revision" in html
+    assert review.notice_current(c, doc, notice)
+    fyi = rows(c, "SELECT * FROM document_notice WHERE kind='advisory_fyi:returned'")[0]
+    fyi_subject, fyi_body, _ = review.notice_email(c, doc, fyi, "l")
+    assert fyi_subject == f"Advisory {record['number']}: Office notice" and "Please make the changes" not in fyi_body
+    assert "Please correct the date to Dec 9." in fyi_body

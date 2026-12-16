@@ -29,13 +29,13 @@ def test_phone_review_return_and_resubmission(browser,cycle,app_mod,scripts):
             assert page.get_by_role('heading',name='Review and approval').is_visible(),page.locator('body').inner_text()
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         action(author,'Send to Division Chief','Initial submission')
-        action(chief,'Approve and send to the Director','Reviewed exact PDF')
+        action(chief,'Endorse to the Director','Reviewed exact PDF')
         action(director,'Send back with comments','Please clarify the headline')
         author.goto(url);author.locator('[name=headline]').fill('Revised on phone')
         author.locator('[name=summary]').fill('Clarified headline')
         author.get_by_role('button',name='Save private draft',exact=True).click()
         action(author,'Send to Division Chief','Addressed Director feedback')
-        action(chief,'Approve and send to the Director','Revised PDF reviewed')
+        action(chief,'Endorse to the Director','Revised PDF reviewed')
         action(director,'Approve','Approved exact revision')
         assert d.raw(c,r['document_id'])['status']=='approved'
         assert len(aw.history(c,users[0],r['id']))==2
