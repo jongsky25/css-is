@@ -207,10 +207,13 @@ def sending_allowed(conn):
     return st.get_setting(conn,'documents.sending_enabled','0')=='1' or emails_on(conn)
 
 
-# Steps that also tell everyone involved (owner decision, Dec 2, 2026): the preparer, their section, the
-# Division Chief and the Director each get an email at every step, naming who acted.
+# Steps that also tell everyone involved (owner decision, Dec 2, 2026): the preparer and their section get an
+# email at every step, naming who acted. The Division Chief and Director are told only of the steps that concern
+# them (owner decision, Dec 16, 2026): their own turn (sent as an action email), a return, a withdrawal or
+# cancellation, and the issue.
 FYI_STEPS={'advisory_created','advisory_submitted','advisory_rerouted','advisory_endorsed','advisory_returned',
            'advisory_approved','advisory_issued','advisory_withdrawn','advisory_cancelled'}
+REVIEWER_FYI_STEPS={'advisory_returned','advisory_withdrawn','advisory_cancelled','advisory_issued'}
 
 
 def reviewers(conn,record):
@@ -263,44 +266,84 @@ def notify(conn,doc,eid,kind):
                 VALUES (?,?,?,?,?,?)''',(doc['id'],eid,uid,kind,f'advisory:{eid}:{uid}',tz.now_iso()))
     if kind in FYI_STEPS and record.get('kind'):
         actor=conn.execute('SELECT actor_id FROM document_event WHERE id=?',(eid,)).fetchone()
-        for uid in involved(conn,record)-set(targets)-{actor[0] if actor else None}:
+        people=involved(conn,record)
+        if kind not in REVIEWER_FYI_STEPS:
+            names=reviewers(conn,record)
+            people-={names[k]['id'] for k in ('chief','director') if names[k]}
+        for uid in people-set(targets)-{actor[0] if actor else None}:
             conn.execute('''INSERT OR IGNORE INTO document_notice(document_id,event_id,user_id,kind,dedup_key,due_at)
                 VALUES (?,?,?,?,?,?)''',(doc['id'],eid,uid,'advisory_fyi:'+kind[len('advisory_'):],f'advisory:{eid}:{uid}',tz.now_iso()))
 
 
+# What happened, in the words the email uses. `you` is the reader's own role when the step was sent to them.
 _STEP_WORDS={'created':'started a new advisory','submitted':'sent it to the Division Chief for review',
              'rerouted':'restarted the review with the current Division Chief and Director',
-             'endorsed':'approved it and sent it to the Director','returned':'sent it back with comments',
+             'endorsed':'endorsed it to the Director for final approval','returned':'sent it back with comments',
              'approved':'gave final approval; it is ready to issue','issued':'issued it',
              'withdrawn':'took it back to edit','cancelled':'cancelled it'}
+_STEP_TO_YOU={'submitted':'sent this advisory to you for review','rerouted':'restarted the review and sent this advisory to you',
+              'endorsed':'endorsed this advisory to you for final approval'}
+# Steps that ask the Division Chief or Director to decide (owner decision, Dec 16, 2026): these say so in the subject.
+_DECIDE={'submitted','rerouted','endorsed'}
 
 
 def notice_email(conn,doc,notice,link):
-    """Subject, text and HTML for an advisory email: its number and title, who did what, and who acts next."""
-    from html import escape
+    """Subject, text and HTML for an advisory email: a greeting, what happened and what the reader does next,
+    a short summary of the advisory (owner decision, Dec 16, 2026) and the button to open it."""
+    import mailer
+    from mailer import _e
     record=aw.for_document(conn,doc['id'])
     details=json.loads(record.get('details_json') or '{}')
     title=details.get('title') or doc.get('subject') or 'Advisory'
-    kind=notice['kind']; step=kind.split(':',1)[1] if kind.startswith('advisory_fyi:') else kind[len('advisory_'):]
+    kind=notice['kind']; fyi=kind.startswith('advisory_fyi:')
+    step=kind.split(':',1)[1] if fyi else kind[len('advisory_'):]
     event_row=rows(conn,'SELECT actor_id FROM document_event WHERE id=?',(notice['event_id'],)) if notice.get('event_id') else []
-    actor=st._account_display_name(conn,event_row[0]['actor_id']) if event_row and event_row[0]['actor_id'] else 'Office Connect'
+    actor_id=event_row[0]['actor_id'] if event_row else None
+    actor=(st._account_display_name(conn,actor_id) if actor_id else '') or 'Office Connect'
+    reader=notice.get('user_id'); reader_name=st._account_display_name(conn,reader) if reader else ''
     names=reviewers(conn,record)
+    chief=names['chief']; director=names['director']
     role=''
-    if event_row and names['chief'] and event_row[0]['actor_id']==names['chief']['id']:role=f" ({names['chief']['title']})"
-    elif event_row and names['director'] and event_row[0]['actor_id']==names['director']['id']:role=' (Director)'
-    happened=f"{actor}{role} {_STEP_WORDS.get(step,step.replace('_',' '))}."
-    action={'submitted':'Please review it and decide.','rerouted':'Please review it and decide.',
-            'endorsed':'Please review it and give final approval.','returned':'Please read the comments, make the changes and send it again.',
-            'approved':'It is ready to issue.'}.get(step) if not kind.startswith('advisory_fyi:') else ''
-    who=[]
-    if names['chief']:who.append(f"Division Chief: {names['chief']['name']} ({names['chief']['title'].split(', ',1)[-1]})")
-    if names['director']:who.append(f"Director: {names['director']['name']}")
-    subject=f"Advisory {record['number']}: {title}"[:150]
-    lines=[f"Advisory {record['number']}: {title}",happened]+([action] if action else [])+who+[f"Open it: {link}"]
-    html=(f"<p><strong>Advisory {escape(record['number'])}: {escape(title)}</strong></p><p>{escape(happened)}"
-          +(f" <strong>{escape(action)}</strong>" if action else '')+'</p>'
-          +(''.join(f'<p style="margin:0">{escape(w)}</p>' for w in who))
-          +f'<p><a href="{escape(link,quote=True)}">Open the advisory</a></p>')
+    if chief and actor_id==chief['id']:role=f" ({chief['title']})"
+    elif director and actor_id==director['id']:role=' (Director)'
+    words=_STEP_TO_YOU.get(step) if not fyi and step in _DECIDE else None
+    happened=f"{actor}{role} {words or _STEP_WORDS.get(step,step.replace('_',' '))}."
+    decide=not fyi and step in _DECIDE
+    final=decide and director and reader==director['id']
+    if decide:
+        heading='An advisory needs your final approval' if final else 'An advisory needs your review'
+        action=('Please review it and give final approval. Once you approve it, it is ready to issue.' if final else
+                'Please review it and endorse it or send it back with comments. Once you endorse it, it goes to '
+                +((director['name'] or 'the Director') if director else 'the Director')+' for final approval.')
+    else:
+        heading='Advisory update'
+        action='' if fyi else {'returned':'Please read the comments, make the changes and send it again.',
+                               'approved':'It is ready to issue.'}.get(step,'')
+    number=record['number']
+    subject=(f"For your approval: Advisory {number} – {title}" if decide else f"Advisory {number}: {title}")[:150]
+
+    def person(who):
+        if not who:return ''
+        return (who['name'] or '')+(' (you)' if who['id']==reader else '')
+    preparer={'id':record['initiator_id'],'name':st._account_display_name(conn,record['initiator_id']) or ''}
+    import advisory_new
+    section=advisory_new._unit(conn,record.get('section_id')) if record.get('section_id') else None
+    office=', '.join(x for x in ((section or {}).get('name'),names['division']) if x)
+    summary=[('Advisory no.',number),('Title',title),('Dates',details.get('dates')),('Venue',details.get('venue')),
+             ('Attention',details.get('attention')),('Prepared by',person(preparer)+(f' – {office}' if office else '')),
+             ('Division Chief',person(chief)),('Director',person(director))]
+    summary=[(k,v) for k,v in summary if v]
+
+    greeting=f"Good day, {reader_name}," if reader_name else 'Good day,'
+    lines=[greeting,'',happened]+([action] if action else [])+['']+[f"{k}: {v}" for k,v in summary]+['',f"Open the advisory: {link}"]
+    cells=''.join(
+        f'<tr><td style="padding:6px 12px 6px 0; font-family:Arial,Helvetica,sans-serif; font-size:13px; color:{mailer._SOFT}; '
+        f'vertical-align:top; white-space:nowrap;">{_e(k)}</td><td style="padding:6px 0; font-family:Arial,Helvetica,sans-serif; '
+        f'font-size:14px; color:{mailer._INK}; vertical-align:top;">{_e(v)}</td></tr>' for k,v in summary)
+    table=(f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:18px 0 4px; '
+           f'border-top:1px solid {mailer._BORDER}; border-bottom:1px solid {mailer._BORDER};">{cells}</table>')
+    intro=_e(happened)+(f'<br><br><strong>{_e(action)}</strong>' if action else '')
+    html=mailer._email_html(greeting=greeting,heading=heading,intro=intro,cta_label='Open the advisory',link=link,extra_html=table)
     return subject,'\n'.join(lines),html
 
 

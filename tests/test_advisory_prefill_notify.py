@@ -97,15 +97,14 @@ def test_chief_and_director_are_named_and_can_comment_from_the_start(ready):
 def test_everyone_involved_is_told_at_each_step(ready):
     c, u, aid = ready
     uid = {k: v["id"] for k, v in u.items()}
-    assert sorted(notices(c, aid)) == sorted([("advisory_fyi:created", uid["mate"]), ("advisory_fyi:created", uid["chief"]),
-                                              ("advisory_fyi:created", uid["director"])])
+    # The Chief and Director hear only of the steps that concern them (Dec 16, 2026).
+    assert notices(c, aid) == [("advisory_fyi:created", uid["mate"])]
     send(c, u["author"], aid)
-    after_send = notices(c, aid)[3:]
+    after_send = notices(c, aid)[1:]
     assert ("advisory_submitted", uid["chief"]) in after_send                    # the Chief must act
-    assert sorted(x for x in after_send if x[0] == "advisory_fyi:submitted") == sorted(
-        [("advisory_fyi:submitted", uid["mate"]), ("advisory_fyi:submitted", uid["director"])])
+    assert [x for x in after_send if x[0] == "advisory_fyi:submitted"] == [("advisory_fyi:submitted", uid["mate"])]
     act(c, u["chief"], aid, "endorse")
-    after_endorse = notices(c, aid)[3 + len(after_send):]
+    after_endorse = notices(c, aid)[1 + len(after_send):]
     assert ("advisory_endorsed", uid["director"]) in after_endorse
     assert {x[1] for x in after_endorse if x[0] == "advisory_fyi:endorsed"} == {uid["author"], uid["mate"]}
     page = new_flow.home(c, u["mate"], aid)
@@ -119,13 +118,31 @@ def test_the_email_names_the_advisory_who_acted_and_who_is_next(ready):
     doc = d.raw(c, record["document_id"])
     notice = rows(c, "SELECT * FROM document_notice WHERE kind='advisory_submitted'")[0]
     subject, body, html = review.notice_email(c, doc, notice, "https://office.example/advisories/1")
-    assert subject == f"Advisory {record['number']}: Office notice"
-    assert "Author sent it to the Division Chief for review." in body and "Please review it and decide." in body
-    assert "Division Chief: Chief (Send division)" in body and "Director: Director" in body
-    assert "https://office.example/advisories/1" in html
+    assert subject == f"For your approval: Advisory {record['number']} – Office notice"
+    assert body.startswith("Good day, Chief,") and "Author sent this advisory to you for review." in body
+    assert "Once you endorse it, it goes to Director for final approval." in body
+    assert "Prepared by: Author – Send section, Send division" in body
+    assert "Division Chief: Chief (you)" in body and "Director: Director" in body
+    assert "An advisory needs your review" in html and "https://office.example/advisories/1" in html
     fyi = rows(c, "SELECT * FROM document_notice WHERE kind='advisory_fyi:submitted'")[0]
-    assert "Please review" not in review.notice_email(c, doc, fyi, "l")[1]
+    fyi_subject, fyi_body, _ = review.notice_email(c, doc, fyi, "l")
+    assert "Please review" not in fyi_body and not fyi_subject.startswith("For your approval")
+    assert "Author sent it to the Division Chief for review." in fyi_body
     assert review.notice_current(c, doc, fyi)
+
+
+def test_the_director_is_asked_for_final_approval_after_the_endorsement(ready):
+    c, u, aid = ready
+    send(c, u["author"], aid)
+    act(c, u["chief"], aid, "endorse")
+    record = new_flow._record(c, aid)
+    doc = d.raw(c, record["document_id"])
+    notice = rows(c, "SELECT * FROM document_notice WHERE kind='advisory_endorsed'")[0]
+    subject, body, html = review.notice_email(c, doc, notice, "https://office.example/advisories/1")
+    assert subject.startswith("For your approval: ")
+    assert "Chief (Division Chief, Send division) endorsed this advisory to you for final approval." in body
+    assert "approved it" not in body and "Once you approve it, it is ready to issue." in body
+    assert "Director: Director (you)" in body and "An advisory needs your final approval" in html
 
 
 def test_delivery_sends_advisory_emails_to_everyone_involved(ready, monkeypatch):
@@ -136,10 +153,14 @@ def test_delivery_sends_advisory_emails_to_everyone_involved(ready, monkeypatch)
     monkeypatch.setattr(mailer, "email_configured", lambda: True)
     sent = []
     monkeypatch.setattr(send_reminders, "_send", lambda conn, feature, to, subject, body, html=None: sent.append((to, subject)) or {"sent": True})
-    assert documents_notify.deliver(c, "https://office.example") == 3
+    assert documents_notify.deliver(c, "https://office.example") == 1        # a new advisory: the section only
     number = new_flow._record(c, aid)["number"]
-    assert sorted(to for to, _ in sent) == ["chief@doh.gov.ph", "director@doh.gov.ph", "mate@doh.gov.ph"]
-    assert all(subject == f"Advisory {number}: Office notice" for _, subject in sent)
+    assert sent == [("mate@doh.gov.ph", f"Advisory {number}: Office notice")]
+    send(c, u["author"], aid)
+    sent.clear()
+    assert documents_notify.deliver(c, "https://office.example") == 2
+    assert sorted(sent) == [("chief@doh.gov.ph", f"For your approval: Advisory {number} – Office notice"),
+                            ("mate@doh.gov.ph", f"Advisory {number}: Office notice")]
 
 
 def test_advisory_emails_go_out_under_their_own_switch(ready, monkeypatch):
@@ -157,8 +178,8 @@ def test_advisory_emails_go_out_under_their_own_switch(ready, monkeypatch):
     c.commit()
     assert documents_notify.deliver(c, "https://office.example", advisory_only=True) == 0      # switch off: nothing
     st.set_setting(c, review.EMAIL_SETTING, "1"); c.commit()
-    assert documents_notify.deliver(c, "https://office.example", advisory_only=True) == 3
-    assert sorted(sent) == ["chief@doh.gov.ph", "director@doh.gov.ph", "mate@doh.gov.ph"]
+    assert documents_notify.deliver(c, "https://office.example", advisory_only=True) == 1
+    assert sent == ["mate@doh.gov.ph"]
     assert c.execute("SELECT state FROM document_notice WHERE dedup_key='plain-doc-notice'").fetchone()[0] == "pending"
     assert documents_notify.deliver(c, "https://office.example") == 0                          # Documents sending still off
     assert c.execute("SELECT state FROM document_notice WHERE dedup_key='plain-doc-notice'").fetchone()[0] == "pending"
