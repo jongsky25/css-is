@@ -158,6 +158,11 @@ def mutate_in_transaction(conn,user,record,doc,action,data,reason):
         return review._finish(conn,user,doc,'replacement_started',reason,{'status':'draft','approved_version':None,'signed_version':None,'reviewer_id':None},record,issue_id=issued['id'])[1]
     if action=='cancel_issued':
         _stop(conn,user,issued,'cancelled',reason)
+        # Everyone the issued copy was (or may have been) sent to is told it is cancelled; copies never sent are not.
+        for (recipient,) in conn.execute('''SELECT DISTINCT a.recipient FROM advisory_delivery a JOIN document_job j ON j.id=a.job_id
+                WHERE a.issue_id=? AND j.state NOT IN ('pending','cancelled') ORDER BY a.recipient''',(issued['id'],)).fetchall():
+            conn.execute('INSERT OR IGNORE INTO advisory_cancel_notice(issue_id,recipient,reason,created_at) VALUES (?,?,?,?)',
+                         (issued['id'],recipient,reason or '',tz.now_iso()))
         conn.execute('''INSERT INTO advisory_publication VALUES (?,NULL,?,?) ON CONFLICT(advisory_id)
             DO UPDATE SET issue_id=NULL,actor_id=excluded.actor_id,updated_at=excluded.updated_at''',(record['id'],user['id'],tz.now_iso()))
         return review._finish(conn,user,doc,'issue_cancelled',reason,{'status':'cancelled','approved_version':None},record,issue_id=issued['id'])[1]
@@ -217,6 +222,57 @@ def issued_message(conn,record,issue,pdf,image=True):
          f'white-space:pre-line;">{_e(words)}</div>') if words else ''
     html=mailer._email_html(greeting='Good day,',heading=heading,intro=_e(intro),extra_html=box)
     return heading[:150],'\n'.join(text),html
+
+
+def cancellation_message(conn,record,issue,reason):
+    """Subject, text and HTML telling a recipient that an advisory they were sent is cancelled. No sign-in link."""
+    import mailer
+    from mailer import _e
+    details=json.loads(record.get('details_json') or '{}')
+    subject_row=conn.execute('SELECT subject FROM document WHERE id=?',(record['document_id'],)).fetchone()
+    title=details.get('title') or (subject_row[0] if subject_row else '') or ''
+    number=record['number']
+    heading=f"Cancelled: Advisory {number}"+(f" – {title}" if title else '')
+    intro=(f"The Bureau of Local Health Systems Development has cancelled Advisory {number}"
+           +(f", “{title}”," if title else '')+f" issued on {issued_on(issue['issued_at'])}. Please disregard it.")
+    text=['Good day,','',heading,'',intro]+(['','Reason:','  '+reason] if reason else [])
+    box=(f'<div style="margin:18px 0 0; padding:12px 14px; background:{mailer._BG}; border-left:3px solid {mailer._ACCENT}; '
+         f'border-radius:4px;"><p style="margin:0 0 6px; font-family:Arial,Helvetica,sans-serif; font-size:13px; '
+         f'color:{mailer._SOFT};">Reason</p><p style="margin:0; font-family:Arial,Helvetica,sans-serif; font-size:15px; '
+         f'line-height:1.5; color:{mailer._INK}; white-space:pre-line;">{_e(reason)}</p></div>') if reason else ''
+    html=mailer._email_html(greeting='Good day,',heading=heading,intro=_e(intro),extra_html=box)
+    return heading[:150],'\n'.join(text),html
+
+
+def deliver_cancellations(conn,dry_run=False):
+    """Send pending cancellation emails under the advisory email switch. Each address once; an uncertain send is
+    left 'unknown' for a person to check, never resent automatically."""
+    import mailer
+    from send_reminders import _send
+    if not review.sending_allowed(conn) or not st.email_feature_enabled(conn,'document_dispatch'):
+        return 0
+    pending=rows(conn,"SELECT * FROM advisory_cancel_notice WHERE state='pending' ORDER BY id")
+    if dry_run or not pending:
+        return len(pending) if dry_run else 0
+    if not mailer.email_configured():
+        return 0                          # stays pending until mail is set up
+    sent=0
+    for notice in pending:
+        with transaction(conn):
+            if not conn.execute("UPDATE advisory_cancel_notice SET state='sending' WHERE id=? AND state='pending'",(notice['id'],)).rowcount:
+                continue
+        issue=rows(conn,'SELECT * FROM advisory_issue WHERE id=?',(notice['issue_id'],))[0]
+        record=rows(conn,'SELECT * FROM advisory_record WHERE id=?',(issue['advisory_id'],))[0]
+        try:
+            subject,body,html=cancellation_message(conn,record,issue,notice['reason'])
+            state='sent' if _send(conn,'document_dispatch',notice['recipient'],subject,body,html=html).get('sent') else 'unknown'
+        except Exception:
+            state='unknown'
+        conn.execute('UPDATE advisory_cancel_notice SET state=?,sent_at=?,error=? WHERE id=?',
+                     (state,tz.now_iso() if state=='sent' else None,'' if state=='sent' else 'Delivery needs review.',notice['id']))
+        conn.commit()
+        sent+=state=='sent'
+    return sent
 
 
 def execute(conn,operation,*,token,reconcile=False):
