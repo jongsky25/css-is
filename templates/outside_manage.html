@@ -189,6 +189,20 @@
     </form>
   </div>
 
+  <!-- venue (editable any time, e.g. to fix a typo) -->
+  <div class="mcard" id="venue">
+    <h2>{{ {'online': 'Platform / link', 'hybrid': 'Venue / link'}.get(ev.modality, 'Venue') }}</h2>
+    <p class="hint">Shown to participants on the activity page and in their links. Fix it here if it was entered wrong.</p>
+    {% if venue_ok %}<div class="flash ok">Venue updated.</div>{% endif %}
+    <form method="post" action="/activities/{{ ev.event_token }}/venue" class="win-row">
+      <div style="flex:1 1 16rem;">
+        <label for="ev_venue">{{ {'online': 'Platform / link', 'hybrid': 'Venue / link'}.get(ev.modality, 'Venue') }}</label>
+        <input type="text" id="ev_venue" name="venue" class="win-field" maxlength="300" value="{{ ev.venue or '' }}">
+      </div>
+      <div><button class="btn" type="submit">Save venue</button></div>
+    </form>
+  </div>
+
   <!-- Entry window -->
   <div class="mcard" id="dates">
     <h2>Activity dates</h2>

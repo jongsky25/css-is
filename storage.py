@@ -4751,6 +4751,7 @@ _AUDIT_ACTIONS = {
     "event_certificate_set": ("Set an activity's certificate", "Activities"),
     "event_window_set":    ("Set an activity's response window", "Activities"),
     "event_dates_set":     ("Changed an activity's dates", "Activities"),
+    "event_venue_set":     ("Changed an activity's venue", "Activities"),
     "raffle_settings":     ("Changed raffle settings", "Activities"),
     "raffle_draw":         ("Drew a raffle winner", "Activities"),
     "raffle_reset":        ("Reset a raffle", "Activities"),
@@ -6873,6 +6874,22 @@ def set_event_dates(conn, event_id, event_date, end_date, *, commit=True):
     """, (event_date, end_date, event_id))
     if commit:
         conn.commit()
+    return cur.rowcount
+
+
+def set_event_venue(conn, event_id, venue):
+    """Correct an activity's venue (or platform link) after creation, on the
+    event row AND every non-archived form of it, so the participant page, the
+    link tree and the reports show the same place. Blank clears it. Returns the
+    number of forms updated."""
+    venue = (venue or "").strip()[:300] or None
+    conn.execute("UPDATE event SET venue=? WHERE id=?", (venue, event_id))
+    cur = conn.execute("""
+        UPDATE form_instance SET venue=?
+        WHERE COALESCE(archived, 0) = 0
+          AND id IN (SELECT form_instance_id FROM event_form WHERE event_id = ?)
+    """, (venue, event_id))
+    conn.commit()
     return cur.rowcount
 
 
