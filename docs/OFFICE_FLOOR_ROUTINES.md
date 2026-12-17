@@ -167,3 +167,28 @@ the updated assets with lighting enabled. Each row shows three alternating
 The fallback activated in all three throttled runs and stayed off in
 all three normal runs. Under throttling, the median fell from about 36
 to 34 frames per second. Actual phone speed and battery use remain untested.
+
+### Conversations and passing greetings
+
+[Watch a conversation about pickleball](evidence/floor/conversation.webp)
+or [two companions waving in the aisle](evidence/floor/passing.webp).
+Both clips use synthetic accounts and a cropped 390 × 844 Chromium view.
+
+When a group gathers, one companion starts a short exchange. The others
+face the speaker. The next speaker nods or chuckles before responding.
+Each turn lasts about three seconds, with extra time for longer lines.
+The routine updates the poses when the speaker changes. Reduced motion
+keeps one line visible. A real message or a manual move ends the sender’s
+ambient conversation immediately.
+
+In the Office, the routine checks for passing companions every 600 ms
+while someone is walking. A walker can greet another approaching walker
+or someone standing nearby on open ground. The second wave follows about
+half a second later. Names stagger during close horizontal crossings.
+Paths and tap targets stay in place. A new trip, arrival or incoming
+message clears the gesture for both companions.
+
+Only one pair waves at a time. The floor waits at least 5.5 seconds between
+exchanges and each participant waits 25 seconds before waving again.
+Reduced motion and the automatic performance fallback skip passing waves.
+These local routines never send chat messages, pokes or notifications.

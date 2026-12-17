@@ -27,6 +27,23 @@ Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
 
+## Office conversations and passing greetings — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [conversations and passing waves](OFFICE_FLOOR_ROUTINES.md#conversations-and-passing-greetings)
+in 6f524490. The two phone recordings use synthetic accounts. Dialogues
+and acknowledgments stay local. Live messages and manual moves take priority.
+
+Forty selected floor checks passed. Two expanded Chromium and WebKit checks
+passed again with coverage for repeat encounters and name placement.
+Both JUnit reports had zero skips and each run emitted a Starlette client
+deprecation warning. Local WebKit used workspace Linux libraries. JavaScript
+syntax, release note, link and diff checks passed.
+
+Next, review CI and check the gestures, labels and camera on a physical
+phone. The owner requested no merge. No shared preview or production
+deployment.
+
 ## Office floor lighting — December 18, 2026
 
 [Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
