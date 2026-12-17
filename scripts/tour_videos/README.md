@@ -17,7 +17,8 @@ band below the screen.
    `narration.json`), the lines joined by blank lines, one take. This spends ElevenLabs credits.
    Save it as `<video>_<lang>.mp3` in a folder, say `/tmp/videos`.
 3. Put the start time of each line (its first word, from ElevenLabs' word timings) in
-   `timings.json`.
+   `timings.json`. If a voiceover comes back without word timings, take each line's start from
+   the end of the pause before it (`ffmpeg -af silencedetect`); lines end on the longest pauses.
 4. Record the screen, then build the video:
 
    ```bash

@@ -16,11 +16,22 @@ error contents or credentials are displayed or logged.
 
 153 focused provider/core/admin/Groq tests passed, with no failures or skips;
 release-note, evaluation-contract and diff checks passed. No live key was read
-or used and no production settings changed. Next: review and CI, then release
-only on owner instruction; rerun the two live JSON tests after deployment.
+or used and no production settings changed. The owner authorized merging
+[PR #851](https://github.com/jongsky25/css-is/pull/851). Main advanced with #849
+at `43b10a1a`; only this status document conflicted, and both entries were
+preserved. Next: require fresh complete CI and current reviews/protection,
+merge normally against the verified head, and verify the guarded deployment.
+Leave AI mode off; rerun the two live JSON tests after deployment.
 If Cloudflare's retired model was explicitly configured in hosting, remove the
 model override or update it to the replacement. Existing successful #848 release
 and the user's confirmed Workers Free subscription are not undone by this fix.
+
+## Home, Documents, Advisories and meals videos — December 17, 2026
+
+PR #847 (manager videos) merged on the owner's instruction. Owner then asked to trash the three unlinked Filipino
+files in Drive (done) and make more videos: Home (as the administrator), Documents, Advisories and Request meals,
+English and Filipino (3,053 ElevenLabs credits), shared "anyone with the link", linked in `tours.VIDEOS`, with a
+What's new entry. Supplies skipped (too few steps on a phone). Next: CI; merge on owner instruction.
 
 ## Pickleball audio follow-up, December 17, 2026
 
