@@ -115,6 +115,34 @@ function pickleOpponent(level, random = Math.random, style = "balanced") {
   return {serve, chase, reply};
 }
 
+// The two arcade games keep independent bests per account in this browser.
+function pickleArcadeRecord(key, label) {
+  let temporary = 0;
+  function record() {
+    try {
+      const n = Number(localStorage.getItem(key));
+      if (Number.isSafeInteger(n) && n > 0) return Math.max(n, temporary);
+    } catch { /* Keep playing in this tab. */ }
+    return temporary;
+  }
+  function refresh() {
+    label.textContent = "Best " + record() + (temporary ? " · tab only" : "");
+  }
+  refresh();
+  window.addEventListener("storage", e => { if (!e.key || e.key === key) refresh(); });
+  return score => {
+    const improved = score > record();
+    if (improved) {
+      try {
+        localStorage.setItem(key, String(score));
+        temporary = 0;
+      } catch { temporary = score; }
+      refresh();
+    }
+    return {improved, best:record(), temporary};
+  };
+}
+
 // Each drill feeds independent balls. The objective applies only to that ball.
 function pickleDrill(kind) {
   const total = 8, lanes = [0, -1, 1, 0, 1, -1, -1, 1];

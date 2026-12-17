@@ -1,3 +1,33 @@
+## Pickleball Survival — December 18, 2026
+
+[PR #867](https://github.com/jongsky25/css-is/pull/867) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50176604548)
+at f7439917. It merged as 889bb283 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50183697892)
+verified a fresh backup and live version 12.44. Post-deployment diagnostics
+passed. Target Rush is live.
+
+Branch `review/pickleball-survival` adds [Survival and phone captures](OFFICE_GYM_PLAN.md#survival-phase-18)
+in 721e3b12. Start with three lives and earn a heart every five consecutive
+Perfect shots, up to four lives. A miss costs one life while the pace and
+return count carry over. The fastest incoming ball takes 660 ms. Practice
+shows a personal best for each game per account in this browser. Shot Coach
+and Practice Perfect combos work in Survival. XP and daily goals are
+unchanged. English and Filipino Home announcements link to the gym.
+
+In a real-time automated game, 28 returns earned three extra lives and
+reached 2.09× speed. Two misses at 18 returns preserved the pace and the
+player regained both hearts. A 500-return simulation checked the speed cap.
+Other checks covered six phone sizes in Chromium, blocked and damaged
+storage, account isolation, two-tab updates, stopping early and retries.
+The isolated gym, Office floor, tours and What's new suite passed 105
+tests with zero skips and one Starlette test client deprecation warning.
+JUnit, release note, JavaScript syntax, capture links and diff checks passed.
+
+Next, review CI at the branch head and try the faster rallies on a physical
+phone. No shared preview or production deployment for Survival. Release
+awaits authorization.
+
 ## Target Rush — December 18, 2026
 
 [PR #866](https://github.com/jongsky25/css-is/pull/866) passed all ten

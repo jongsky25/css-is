@@ -40,8 +40,8 @@ function pickleCombos(account, sound) {
     best = 0;
   }
   function contact(input) {
-    if (!input?.perfect) { breakRun(); return; }
-    if (++run < 2) return;
+    if (!input?.perfect) { breakRun(); return 0; }
+    if (++run < 2) return run;
     best = Math.max(best, run);
     const tier = run >= 8 ? 4 : run >= 5 ? 3 : run >= 3 ? 2 : 1;
     panel.dataset.combo = tier;
@@ -52,6 +52,7 @@ function pickleCombos(account, sound) {
         {transform:"scale(1)"}], {duration:240, easing:"ease-out"});
     }
     sound.combo(tier);
+    return run;
   }
   function finish(mode) {
     breakRun();
