@@ -343,3 +343,15 @@ def test_an_invited_activity_cannot_publish(admin, client, db_path):
 def test_the_manage_page_links_to_the_advisory(manager, db_path):
     tok = _create_event(manager, db_path)
     assert f"/activities/{tok}/advisory" in manager.get(f"/activities/{tok}/manage").text
+
+
+def test_screen_preview_is_small_and_falls_back_on_unreadable_bytes():
+    """UX telemetry (December 2026): advisory pages show a screen-sized WebP of the saved
+    PNG. Bytes that are not an image give None, and the route serves them unchanged."""
+    import io
+    from PIL import Image
+    png = advisory.render_png(FIELDS)
+    preview = advisory.screen_preview(png)
+    assert Image.open(io.BytesIO(preview)).format == "WEBP"
+    assert Image.open(io.BytesIO(preview)).size[0] == 1000 and len(preview) * 4 < len(png)
+    assert advisory.screen_preview(b"not an image") is None

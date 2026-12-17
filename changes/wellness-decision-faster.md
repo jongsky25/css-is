@@ -12,3 +12,4 @@ Approving, denying, requesting and withdrawing breaks and work arrangements no l
 - Pages load faster, especially on phones: pages, styles and scripts are compressed, pictures you already have are not downloaded again after an update, and the Office floor downloads about a third less.
 - The Participation page opens without its first-visit wait.
 - In the Office and Travel menus, Room closures and the three travel office tools sit under a "More tools" heading; it opens by itself when you are on one of them, and search still finds them.
+- Advisory pages show a lighter on-screen picture of the advisory (about a tenth of the download); the full image and PDF are a tap away.

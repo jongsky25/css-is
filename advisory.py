@@ -380,6 +380,37 @@ def render_png(fields: dict, scale: float = 2.0) -> bytes:
     return buf.getvalue()
 
 
+_PREVIEWS = {}
+_PREVIEW_KEEP = 32
+
+
+def screen_preview(png: bytes) -> bytes:
+    """A saved advisory PNG (2544 x 3600) as a 1000-pixel-wide WebP for showing on screen:
+    about a tenth of the bytes (UX telemetry, December 2026: advisory pages took up to
+    15 s to load on phones, and the saved image is never cached because advisories can be
+    sensitive). The saved PNG and PDF stay the record; this is only for display. Kept for
+    the last few images seen, keyed by content, since each is rebuilt from the PNG.
+    Returns None when the saved bytes are not a readable image (the caller then serves
+    them as they are)."""
+    import hashlib
+    key = hashlib.sha256(png).hexdigest()
+    got = _PREVIEWS.get(key)
+    if got is None:
+        try:
+            img = Image.open(io.BytesIO(png))
+            img.load()
+        except (OSError, ValueError, Image.DecompressionBombError):
+            return None
+        img.thumbnail((1000, 1415))
+        buf = io.BytesIO()
+        img.convert("RGB").save(buf, format="WEBP", quality=82, method=4)
+        got = buf.getvalue()
+        if len(_PREVIEWS) >= _PREVIEW_KEEP:
+            _PREVIEWS.pop(next(iter(_PREVIEWS)))
+        _PREVIEWS[key] = got
+    return got
+
+
 def render_pdf(fields: dict) -> bytes:
     """The same poster as a one-page A4 PDF (the image is within 0.1% of A4 proportions)."""
     from reportlab.lib.pagesizes import A4
