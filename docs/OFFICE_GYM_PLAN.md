@@ -22,8 +22,8 @@ From spot feedback #239 ("have a different card games, pickleball game and gym")
   gives the point to the other player; first to 5 wins. Leaving the room forfeits the match.
 - **Pickleball (solo):** against your companion, entirely in the browser. Your companion misses more as the rally
   gets faster.
-- **Workout:** choose stretch, treadmill or weights; tap on the beat for 30 seconds while your companion moves with
-  you. Others in the room see what you are doing.
+- **Workout** rounds last 30 seconds. Others in the room can see which exercise you chose. Only you
+  see your results.
 - Shown by companion name and species, like the leaderboard. Motion follows the reduced-motion setting.
 
 ## Entry points
@@ -37,7 +37,7 @@ From spot feedback #239 ("have a different card games, pickleball game and gym")
 The Office equipment panel links to the gym and still offers the wellness request form. The gym uses a
 dedicated portrait game view with its own way back to the Office. The room count and Challenge link open
 the roster below the scene on phones. Up to two available companions sit on the bleachers and can be
-challenged there. The workout stations show one active visitor each and open the existing workout.
+challenged there. The workout stations show one active visitor each and open the corresponding game.
 
 The map and court use separate painted backgrounds under real controls. The two original game character
 sheets contain ready and forehand poses. In solo play, the near-side tabby represents the player and the
@@ -55,8 +55,7 @@ existing avatar art with a paddle. The locally bundled Fredoka Latin variable fo
   `office_gym.py` validates the lane, turn and rally. Each hit and snapshot carries the shot's origin
   and destination. The next hitter faces the opposite direction, so their origin is the previous lane
   with its sign reversed. The court mirrors the pair when the hitter is at the far baseline.
-- The live play changes are described below. New exercise mechanics are a separate follow-up. No new data is
-  persisted and gym play still awards no growth points.
+- The live play changes are described below. Gym play still awards no growth points.
 
 ### Phone captures
 
@@ -81,3 +80,30 @@ Chromium at 390 × 844 CSS pixels with a synthetic rabbit companion.
   with a new ID, 0–0 scores and reset match statistics. No match history is stored.
 - Browser captures with three synthetic sessions show the [spectator court](evidence/gym/live.webp),
   [player results](evidence/gym/victory.webp) and [rematch invitation](evidence/gym/rematch.webp).
+
+## Workout games (phase 4)
+
+Each station opens its own illustrated scene. Play as the tabby while your companion cheers.
+The timing cue, character pose and score follow the same clock in `static/js/office_workouts.js`.
+
+- [Treadmill](evidence/gym/treadmill.webp) gives 40 steps, one every 750 ms. Tap as the blue step
+  reaches the gold ring. A second tap on the same step cannot add to the score.
+- [Weights](evidence/gym/weights.webp) alternates lifting and lowering at the gold diamond. Time both
+  movements to earn one of 15 reps. Timing on the weaker movement determines the rating.
+- [Stretch](evidence/gym/stretch.webp) switches sides every five seconds. Hold and release in the
+  gold zone. Each pair of holds gets longer, from 1.7 to 2.1 to 2.4 seconds. The two-tap option
+  lets players tap once to start and again to release.
+
+Results show successful actions, perfect timing, longest streak and the best score for this exercise
+since the page loaded. Players can retry or switch games. Scores stay in browser memory.
+
+## Controls and phone checks (phase 5)
+
+Touch, mouse, Space and Enter control the workouts. A hidden tab or a new challenge pauses the clock.
+Resuming a stretch interrupted mid-hold restarts that interval. Reduced motion replaces the moving
+timing markers with text and a highlighted target. Workouts share the court's opt-in sound and vibration.
+Each scene loads its own background and pose sheet when selected.
+
+The gym tests cover scoring, missed actions, pause, replay, keyboard input and the two-tap option.
+The shared phone test checks portrait and landscape controls, artwork decoding and a return to solo
+pickleball. It runs in Chromium and in the existing WebKit job. The captures above use synthetic accounts.

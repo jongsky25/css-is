@@ -1,6 +1,11 @@
-"""Run the shared mobile beach journey in the WebKit release job."""
+"""Run shared Office floor mobile journeys in the WebKit release job."""
 from test_office_floor_browser import check_beach_landmarks_in_mobile_fullscreen, office_server
+from test_office_gym import check_gym_phone, gym_server
 
 
 def test_kayak_remains_visible_offshore(office_server):
     check_beach_landmarks_in_mobile_fullscreen(office_server, "webkit")
+
+
+def test_gym_stations_on_phone(gym_server):
+    check_gym_phone(gym_server, "webkit")

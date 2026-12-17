@@ -1,3 +1,19 @@
+## Illustrated gym games and phone checks, phases 4 and 5
+
+All five phases are implemented on `review/gym-play` in draft [PR #840](https://github.com/jongsky25/css-is/pull/840).
+See the [game rules and phone captures](OFFICE_GYM_PLAN.md). The three workout stations now have separate
+artwork, poses, timing and scoring. Each supports pause, replay and session bests. No growth points
+or persistent scores were added. The existing WebKit job now exercises the gym on a phone viewport.
+
+The isolated run passed 71 repository tests covering the gym, floor, selected Office furniture and wellness
+browser journeys and browser security. The same phone journey passed separately in Firefox and WebKit
+(73 total, no skips). Local WebKit used Playwright's headless WPE browser with its missing libraries
+supplied in a temporary directory. JavaScript syntax, JUnit, local links, release note and diff checks
+passed. Browser tests used synthetic accounts and emulated phone sizes.
+
+Next, check CI for the latest push and review on a physical phone, including sound and vibration.
+No hosted preview was published. The PR remains unmerged and no production release is authorized.
+
 ## Gym live multiplayer, phase 3
 
 Draft [PR #840](https://github.com/jongsky25/css-is/pull/840) on `review/gym-play` now includes

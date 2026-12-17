@@ -8,7 +8,7 @@
   const activityNames = {rest:"Resting", watching:"Watching pickleball", court:"On the court", "workout:stretch":"Stretching",
     "workout:treadmill":"On the treadmill", "workout:weights":"Lifting weights"};
   const nameOf = id => id === ME ? "You" : people.get(id)?.pet || "Companion";
-  let match = null, solo = null, workout = null, invite = null;
+  let match = null, solo = null, invite = null;
   let serveTimer, statusTimer, inviteTimer, sessionBest = 0;
   const playing = () => match && [match.a, match.b].includes(ME);
   const court = officeCourt(returnBall, arrival, say);
@@ -20,7 +20,7 @@
   }
   async function post(action, body = {}) {
     try {
-      const res = await fetch("/office/gym/" + action, {method:"POST", credentials:"same-origin",
+      const res = await fetch("/office/gym/" + action, {method:"POST", credentials:"same-origin", keepalive:action === "activity",
         headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
       const reply = await res.json();
       if (!res.ok) { say(reply.error, 2600); return false; }
@@ -31,6 +31,7 @@
     }
   }
   const activity = value => post("activity", {activity:value, match:match?.id});
+  const workouts = officeWorkouts(activity, court.tone, myArt);
   function artFor(p) {
     if (p.id === ME) return Promise.resolve(myArt);
     const key = p.kind + "/" + p.stage;
@@ -61,7 +62,7 @@
         const btn = document.createElement("button");
         btn.textContent = "Challenge";
         btn.setAttribute("aria-label", "Challenge " + p.pet);
-        btn.disabled = !!(solo || match || workout);
+        btn.disabled = !!(solo || match || workouts.active());
         btn.onclick = async () => {
           $("gy-frame").scrollIntoView();
           if (await post("challenge", {to:p.id})) say("Waiting for " + p.pet + " to accept…", 4500);
@@ -95,6 +96,8 @@
     $("gy-map").hidden = which !== "map";
     $("gy-court-panel").hidden = which !== "court";
     $("gy-workout-panel").hidden = which !== "workout";
+    $("gy-guide").hidden = which === "workout";
+    $("gy-exercise-guide").hidden = which !== "workout";
     $("gy-result").hidden = true;
     $("gy-solo").hidden = which !== "map" && !solo;
     $("gy-solo").className = solo ? "gy-pill" : "gy-gold";
@@ -119,7 +122,7 @@
   }
   function home() {
     if (solo || !$("gy-sideline").hidden) { solo = null; activity("rest"); }
-    if (workout) endWorkout();
+    workouts.stop();
     endFlight();
     view("map");
   }
@@ -136,7 +139,7 @@
   }
   function play() {
     if (solo) { home(); return; }
-    if (match) { showMatch(); return; }
+    if (match && $("gy-result").hidden) { showMatch(); return; }
     solo = {me:0, pet:0, best:0, rally:0};
     view("court");
     court.player("top", root.dataset.kind, myArt);
@@ -223,7 +226,7 @@
   function showMatch() {
     endFlight();
     solo = null;
-    if (workout) endWorkout(false);
+    workouts.stop(false);
     const m = match;
     view("court");
     $("gy-live").hidden = false;
@@ -332,7 +335,7 @@
       const stayedOnMap = match && root.dataset.view === "map";
       receive(ev.match);
       best(ev.best);
-      if (match && (playing() || (!workout && !solo && !stayedOnMap))) showMatch();
+      if (match && (playing() || wasLive || (root.dataset.view === "map" && !stayedOnMap))) showMatch();
       else if (wasLive) home();
       else drawPeople();
     },
@@ -352,6 +355,7 @@
     },
     challenge(ev) {
       if (ev.to !== ME || match) return;
+      workouts.pause();
       invite = ev.from;
       $("gy-invite-text").textContent = nameOf(invite) + (invite === rematchId ?
         " wants a rematch." : " challenges you to pickleball.");
@@ -372,7 +376,8 @@
       closeInvite();
       receive(ev.match);
       for (const id of [match.a,match.b]) if (people.has(id)) people.get(id).activity = "court";
-      if (!playing() && (workout || solo)) drawPeople();
+      const soloResult = !$("gy-result").hidden && !$("gy-again").hidden;
+      if (!playing() && (root.dataset.view === "workout" || solo || soloResult)) drawPeople();
       else showMatch();
     },
     cheer(ev) {
@@ -421,60 +426,12 @@
     source.onerror = () => say("Reconnecting to the gym…", 2500);
   }
   reconnect();
-  window.addEventListener("pagehide", () => { source.close(); endFlight(); });
+  window.addEventListener("pagehide", () => { source.close(); endFlight(); workouts.stop(false); });
   window.addEventListener("pageshow", e => { if (e.persisted) { home(); reconnect(); } });
 
-  // The map selects one of the existing 30-second workouts.
-  const beats = {stretch:1000, treadmill:600, weights:900};
-  const stage = $("gy-stage"), pet = $("gy-pet"), ring = $("gy-beat"), tally = $("gy-tally");
-  const choices = [...document.querySelectorAll('input[name="gy-workout"]')];
-  pet.innerHTML = myArt;
   document.querySelectorAll("[data-station]").forEach(btn => btn.onclick = () => {
     view("workout");
-    stage.dataset.workout = btn.dataset.station;
-    choices.forEach(r => { r.checked = r.value === btn.dataset.station; });
-    tally.textContent = "30 seconds. Tap when the ring fills.";
+    workouts.select(btn.dataset.station);
   });
-  choices.forEach(r => r.onchange = () => { stage.dataset.workout = r.value; });
   $("gy-back").onclick = home;
-  function tap() {
-    if (!workout) return;
-    const elapsed = performance.now() - workout.start;
-    const n = Math.round(elapsed / workout.beat);
-    if (n > 0 && n <= workout.total && Math.abs(elapsed - n * workout.beat) <= 160 && !workout.hits.has(n)) {
-      workout.hits.add(n);
-      pet.classList.remove("gy-move"); void pet.offsetWidth; pet.classList.add("gy-move");
-    }
-    tally.textContent = workout.hits.size + " on the beat";
-  }
-  function endWorkout(rest = true) {
-    clearInterval(workout.clock);
-    clearTimeout(workout.timer);
-    tally.textContent = "Done! " + workout.hits.size + " of " + workout.total + " on the beat.";
-    stage.classList.remove("gy-going"); ring.classList.remove("gy-pulse");
-    $("gy-tap").hidden = true;
-    $("gy-start").hidden = false;
-    choices.forEach(r => { r.disabled = false; });
-    workout = null;
-    if (rest) activity("rest");
-  }
-  $("gy-tap").onclick = tap;
-  $("gy-start").onclick = () => {
-    if (workout) return;
-    const kind = stage.dataset.workout, beat = beats[kind];
-    workout = {beat, start:performance.now(), total:Math.floor(30000/beat), hits:new Set()};
-    stage.classList.add("gy-going");
-    ring.style.animationDuration = beat + "ms";
-    $("gy-tap").hidden = false;
-    $("gy-tap").focus({preventScroll:true});
-    $("gy-start").hidden = true;
-    choices.forEach(r => { r.disabled = true; });
-    tally.textContent = "Go! Tap when the ring fills.";
-    activity("workout:" + kind);
-    workout.clock = setInterval(() => {
-      const elapsed = performance.now() - workout.start;
-      ring.classList.toggle("gy-pulse", elapsed > beat - 160 && Math.abs(elapsed - Math.round(elapsed/beat)*beat) <= 160);
-    }, 50);
-    workout.timer = setTimeout(endWorkout, 30000);
-  };
 })();

@@ -246,7 +246,7 @@ def test_solo_against_your_companion_and_a_workout(gym_server):
         page.click("#gy-start")
         expect(page.locator("#gy-tap")).to_be_enabled()
         page.click("#gy-tap")
-        expect(page.locator("#gy-tally")).to_contain_text("on the beat")
+        expect(page.locator("#gy-call")).to_have_text("Too soon")
         assert not errors
         browser.close()
 
@@ -419,3 +419,124 @@ def test_spectator_joins_mid_flight_and_returns_from_the_map(gym_server, monkeyp
         expect(page.locator("#gy-rally")).to_have_text("1")
         assert gym.match_state()["id"] == mid
         browser.close()
+
+
+def test_workout_clock_scoring_pause_and_replay(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        ctx.add_cookies([cookies[0]])
+        page = ctx.new_page()
+        now = datetime(2026, 10, 20, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        advance = page.clock.run_for
+        score = page.locator("#gy-count-good")
+        page.tap(".gy-treadmill")
+        page.tap("#gy-start")
+        advance(570)
+        page.tap("#gy-tap")
+        page.tap("#gy-tap")
+        expect(score).to_have_text("1 / 40")
+        expect(page.locator("#gy-call")).to_have_text("Perfect!")
+        page.tap("#gy-pause")
+        page.clock.fast_forward(33000)
+        expect(page.locator("#gy-clock")).to_have_text("0:30")
+        page.tap("#gy-pause")
+        advance(750)
+        page.keyboard.press("Space")
+        expect(score).to_have_text("2 / 40")
+        page.clock.fast_forward(29000)
+        expect(page.locator("#gy-total")).to_contain_text("2 of 40 steps")
+        expect(page.locator("#gy-best-run")).to_contain_text("Best streak 2")
+        page.tap("#gy-start")
+        expect(score).to_have_text("0 / 40")
+        page.tap("#gy-back")
+
+        page.tap(".gy-weights")
+        page.tap("#gy-start")
+        advance(760)
+        page.tap("#gy-tap")
+        expect(page.locator("#gy-tap")).to_have_text("Lower")
+        expect(score).to_have_text("0 / 15")
+        advance(1000)
+        page.tap("#gy-tap")
+        expect(score).to_have_text("1 / 15")
+        advance(2000)
+        page.tap("#gy-tap")  # lowering without lifting cannot score
+        expect(score).to_have_text("1 / 15")
+        page.clock.fast_forward(27000)
+        expect(page.locator("#gy-total")).to_contain_text("1 of 15 reps")
+        page.tap("#gy-change")
+        page.locator('[value="stretch"]').check()
+        page.tap("#gy-start")
+        page.keyboard.down("Space")
+        advance(1700)
+        expect(page.locator("#gy-call")).to_have_text("Release now!")
+        page.keyboard.up("Space")
+        expect(score).to_have_text("1 / 6")
+        advance(3500)
+        page.keyboard.down("Space")
+        advance(2100)
+        page.keyboard.up("Space")
+        expect(score).to_have_text("1 / 6")
+        page.clock.fast_forward(23000)
+        expect(page.locator("#gy-total")).to_contain_text("1 of 6 holds")
+        expect(page.locator("#gy-people")).to_contain_text("Resting")
+        assert not errors
+        browser.close()
+
+
+def check_gym_phone(gym_server, engine):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 360, "height": 740}, has_touch=True,
+                                  is_mobile=engine != "firefox", reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.tap(".gy-stretch")
+        page.check("#gy-two-taps")
+        page.tap("#gy-start")
+        page.tap("#gy-tap")
+        page.wait_for_function("() => document.getElementById('gy-running').dataset.cue === 'now'")
+        page.tap("#gy-tap")
+        expect(page.locator("#gy-count-good")).to_have_text("1 / 6")
+        page.tap("#gy-back")
+        for kind in ("treadmill", "weights", "stretch"):
+            page.tap(".gy-" + kind)
+            for width, height in ((320, 568), (390, 844), (844, 390)):
+                page.set_viewport_size({"width": width, "height": height})
+                expect(page.locator("#gy-start")).to_be_in_viewport(ratio=.99)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                assert page.locator("#gy-athlete").evaluate("""async el => {
+                  const image = new Image();
+                  image.src = getComputedStyle(el).backgroundImage.split('"')[1];
+                  await image.decode();
+                  return image.naturalWidth > 0;
+                }""")
+            page.set_viewport_size({"width": 360, "height": 740})
+            page.tap("#gy-start")
+            expect(page.locator("#gy-tap")).to_be_in_viewport(ratio=1)
+            page.tap("#gy-back")
+        page.tap("#gy-solo")
+        expect(page.locator("#gy-shots")).to_be_in_viewport()
+        page.tap("#gy-solo")
+        assert not errors
+        browser.close()
+
+
+def test_workout_phone_layout_and_two_tap_stretch(gym_server):
+    check_gym_phone(gym_server, "chromium")

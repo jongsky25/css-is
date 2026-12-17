@@ -10,17 +10,20 @@ function officeCourt(onReturn, onArrival, say) {
   const clamp = n => Math.max(0, Math.min(n, 1));
   const position = (el, x, y) => { el.style.left = x + "%"; el.style.top = y + "%"; };
   let flight, frame, deadline, audio, sound = false;
-  const audioButton = $("gy-audio");
-  audioButton.onclick = () => {
+  const audioButtons = [$("gy-audio"), $("gy-music")];
+  function toggleSound() {
     sound = !sound;
     if (sound && window.AudioContext) {
       audio ??= new AudioContext();
       audio.resume();
     }
-    audioButton.textContent = sound ? "Sound on" : "Sound off";
-    audioButton.setAttribute("aria-pressed", String(sound));
+    for (const button of audioButtons) {
+      button.textContent = sound ? "Sound on" : "Sound off";
+      button.setAttribute("aria-pressed", String(sound));
+    }
     tone(510);
-  };
+  }
+  audioButtons.forEach(btn => { btn.onclick = toggleSound; });
   function tone(hz, vibrate = false) {
     if (!sound) return;
     if (vibrate && navigator.vibrate) navigator.vibrate(16);
