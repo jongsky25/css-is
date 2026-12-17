@@ -70,7 +70,7 @@ from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse,
                                RedirectResponse, Response, StreamingResponse)
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
-from starlette.background import BackgroundTask
+from starlette.background import BackgroundTask, BackgroundTasks
 from starlette.requests import ClientDisconnect
 from starlette._utils import get_route_path
 
@@ -2487,6 +2487,12 @@ def _record_http_error(request, user, status, exc=None):
         meta = {"status": status, "method": request.method}
         if exc is not None:
             meta["error"] = _crash_label(exc)
+        # A form the app turned back: which rule, in the app's own words (dates and
+        # period labels only; runs of 3+ digits masked), so the report can say what
+        # to make clearer. Set by the filing forms' error paths.
+        reason = ui_tel.sanitize_text(getattr(request.state, "reject_reason", None), max_len=100)
+        if reason and status < 500:
+            meta["reason"] = reason
         conn = get_conn()
         try:
             st.create_ui_events(conn, [{
@@ -2588,6 +2594,25 @@ def _send_and_log(feature, email, subject, body, html=None):
     finally:
         conn.close()
     return result
+
+
+def _account_mail_later(conn, tasks, account_id, subject, body, html=None, feature=None):
+    """Queue _notify_account's email to run after the response (append to `tasks`,
+    a starlette BackgroundTasks the handler attaches to its response). For the
+    busy staff forms: an inline send waits up to 30 s on the mail relay inside an
+    async handler, holding the page and every other request (UX telemetry,
+    December 2026). Never raises; a missing address or a switched-off feature
+    queues nothing (the latter is logged as skipped, as before)."""
+    try:
+        u = st.get_admin_user_by_id(conn, account_id)
+        to = u["username"] if u and u.get("username") else None
+        if not to:
+            return
+        task = _mail_after_response(conn, to, subject, body, html=html, feature=feature)
+        if task is not None:
+            tasks.add_task(task.func, *task.args, **task.kwargs)
+    except Exception:                                 # noqa: BLE001 - notify, don't crash
+        traceback.print_exc()
 
 
 def _mail_after_response(conn, email, subject, body, html=None, feature=None):
@@ -17120,6 +17145,8 @@ def _wellness_error_field(message):
 
 
 def _wellness_apply_page(request, err="", form=None):
+    if err:
+        request.state.reject_reason = err          # for UX telemetry (_record_http_error)
     user = request.state.user
     conn = get_conn()
     try:
@@ -17209,6 +17236,7 @@ async def wellness_apply_validate(request: Request):
 async def wellness_apply_submit(request: Request):
     user = request.state.user
     p = await _posted(request)
+    mails = BackgroundTasks()
     conn = get_conn()
     try:
         try:
@@ -17218,6 +17246,7 @@ async def wellness_apply_submit(request: Request):
                 activity_other=p.get("activity_other"))
         except ValueError as e:
             if request.headers.get("accept") == "application/json":
+                request.state.reject_reason = str(e)
                 return JSONResponse({"error": str(e)}, status_code=400)
             return _wellness_apply_page(request, err=str(e), form=p)
         _audit(request, conn, "wellness_apply", target_type="wellness_claim",
@@ -17234,14 +17263,14 @@ async def wellness_apply_submit(request: Request):
             subj, body, html = mailer.wellness_pending_message(
                 approver_name, claimant_name, claim["break_date"], claim["start_time"],
                 claim["hours"], approvals_link, approve_link=approve_link, deny_link=deny_link)
-            _notify_account(conn, approver_id, subj, body, html=html,
-                           feature="wellness_approval")
+            _account_mail_later(conn, mails, approver_id, subj, body, html=html, feature="wellness_approval")
     finally:
         conn.close()
     if request.headers.get("accept") == "application/json":
-        return JSONResponse({"message": f"Break requested. Awaiting approval from {approver}."})
+        return JSONResponse({"message": f"Break requested. Awaiting approval from {approver}."},
+                            background=mails)
     cheer = quote(f"Break requested — {approver} will see it.")
-    return RedirectResponse(f"/wellness?cheer={cheer}", status_code=303)
+    return RedirectResponse(f"/wellness?cheer={cheer}", status_code=303, background=mails)
 
 
 @app.post("/wellness/claims/{claim_id}/cancel")
@@ -17249,6 +17278,7 @@ async def wellness_cancel(request: Request, claim_id: int):
     p = await _posted(request)
     reason = (p.get("reason") or "").strip()
     user = request.state.user
+    mails = BackgroundTasks()
     conn = get_conn()
     try:
         try:
@@ -17273,12 +17303,11 @@ async def wellness_cancel(request: Request, claim_id: int):
             subj, body, html = mailer.wellness_cancelled_message(
                 approver_name, claimant_name, claim["break_date"], claim["start_time"],
                 claim["hours"], reason, f"{_base_url(request)}/wellness/dashboard")
-            _notify_account(conn, approver_id, subj, body, html=html,
-                           feature="wellness_cancelled")
+            _account_mail_later(conn, mails, approver_id, subj, body, html=html, feature="wellness_cancelled")
     finally:
         conn.close()
     return RedirectResponse("/wellness?cheer=Request+withdrawn+—+those+hours+are+back+in+your+week.",
-                            status_code=303)
+                            status_code=303, background=mails)
 
 
 def _wellness_late_page(request, staff, err="", form=None, ok=""):
@@ -17501,12 +17530,36 @@ def wellness_decide_link_form(request: Request, claim_id: int, token: str = "", 
         claim = st.get_wellness_claim(conn, claim_id) if approver else None
         decidable = bool(claim and claim["status"] == "pending"
                          and st.is_approver_for(conn, approver, claim["user_id"]))
+        settled = _wellness_link_settled(conn, claim) if approver else ""
     finally:
         conn.close()
+    if settled:
+        return _wellness_link_settled_page(request, claim, settled)
     return templates.TemplateResponse(request, "wellness_decide_link.html", {
         "valid": decidable, "claim": claim, "token": token, "action": action,
         "show_scope": False,
     }, status_code=200 if decidable else 400)
+
+
+def _wellness_link_settled(conn, claim):
+    """What an approver opening an emailed decide link should be told when the
+    request no longer needs them: already decided (by whom) or withdrawn. "" while
+    it is still pending or does not exist. UX telemetry, December 2026: 23 visits
+    in 30 days hit "This link isn't valid", mostly links opened after the request
+    was settled in the app."""
+    if not claim or claim["status"] == "pending":
+        return ""
+    if claim["status"] == "cancelled":
+        return f"{claim['person_name']} withdrew this request, so there is nothing to decide."
+    verb = "denied" if claim["status"] == "denied" else "approved"
+    who = _person_name(conn, claim["decided_by"]) if claim.get("decided_by") else None
+    return f"This request was already {verb}" + (f" by {who}." if who else ".")
+
+
+def _wellness_link_settled_page(request, claim, message):
+    """An already-settled request is information, not an error: 200, with the claim shown."""
+    return templates.TemplateResponse(request, "wellness_decide_link.html", {
+        "valid": False, "settled": True, "claim": claim, "err": message, "show_scope": False})
 
 
 @app.post("/wellness/decide/{claim_id}")
@@ -17523,6 +17576,10 @@ async def wellness_decide_link_submit(request: Request, claim_id: int):
         try:
             claim, verb, mail = _decide_wellness_and_notify(conn, request, claim_id, approver, action, p.get("note"))
         except (PermissionError, ValueError):
+            current = st.get_wellness_claim(conn, claim_id)
+            settled = _wellness_link_settled(conn, current)
+            if settled:
+                return _wellness_link_settled_page(request, current, settled)
             return templates.TemplateResponse(request, "wellness_decide_link.html", {
                 "valid": False, "show_scope": False,
                 "err": "That request has already been decided, or isn't yours to decide.",
@@ -17900,6 +17957,8 @@ def _wa_file_page(request, period_start="", change_of=None, err="", form=None):
     """The filing form, which doubles as the change form: `change_of` is the
     approved arrangement being replaced, so one template and one validation path
     serve both."""
+    if err:
+        request.state.reject_reason = err          # for UX telemetry (_record_http_error)
     user = request.state.user
     conn = get_conn()
     try:
@@ -17962,6 +18021,7 @@ def work_arrangement_file_form(request: Request, period: str = ""):
 async def work_arrangement_file_submit(request: Request):
     user = request.state.user
     p = await _posted(request)
+    mails = BackgroundTasks()
     conn = get_conn()
     try:
         try:
@@ -17986,8 +18046,7 @@ async def work_arrangement_file_submit(request: Request):
             subj, body, html = mailer.awa_pending_message(
                 approver_name, requester_name, row["period_label"],
                 row["arrangement_label"], approvals_link)
-            _notify_account(conn, approver_id, subj, body, html=html,
-                           feature="awa_approval")
+            _account_mail_later(conn, mails, approver_id, subj, body, html=html, feature="awa_approval")
     finally:
         conn.close()
     url = f"/work-arrangement?ok={quote(f'Work arrangement filed — {approver} will see it.')}"
@@ -17996,7 +18055,7 @@ async def work_arrangement_file_submit(request: Request):
     # discover it later on the schedule.
     if row.get("week_override_note"):
         url += f"&info={quote(row['week_override_note'])}"
-    return RedirectResponse(url, status_code=303)
+    return RedirectResponse(url, status_code=303, background=mails)
 
 
 @app.get("/work-arrangement/{wa_id}/change", response_class=HTMLResponse)
@@ -18023,6 +18082,7 @@ def work_arrangement_change_form(request: Request, wa_id: int):
 async def work_arrangement_change_submit(request: Request, wa_id: int):
     user = request.state.user
     p = await _posted(request)
+    mails = BackgroundTasks()
     conn = get_conn()
     try:
         current = st.get_work_arrangement(conn, wa_id)
@@ -18051,8 +18111,7 @@ async def work_arrangement_change_submit(request: Request, wa_id: int):
             subj, body, html = mailer.awa_pending_message(
                 approver_name, requester_name, row["period_label"],
                 row["arrangement_label"], approvals_link)
-            _notify_account(conn, approver_id, subj, body, html=html,
-                           feature="awa_approval")
+            _account_mail_later(conn, mails, approver_id, subj, body, html=html, feature="awa_approval")
     finally:
         conn.close()
     url = "/work-arrangement?ok=" + quote(
@@ -18060,7 +18119,7 @@ async def work_arrangement_change_submit(request: Request, wa_id: int):
         f"arrangement stays in force until it's approved.")
     if row.get("week_override_note"):
         url += f"&info={quote(row['week_override_note'])}"
-    return RedirectResponse(url, status_code=303)
+    return RedirectResponse(url, status_code=303, background=mails)
 
 
 @app.post("/work-arrangement/{wa_id}/cancel")
@@ -18103,6 +18162,7 @@ async def work_arrangement_decide(request: Request, wa_id: int):
     user = request.state.user
     p = await _posted(request)
     action = p.get("action", "")
+    mails = BackgroundTasks()
     conn = get_conn()
     try:
         try:
@@ -18121,12 +18181,11 @@ async def work_arrangement_decide(request: Request, wa_id: int):
         subj, body, html = mailer.awa_decided_message(
             row["person_name"], row["status"], row["period_label"],
             row["decide_note"], f"{_base_url(request)}/work-arrangement")
-        _notify_account(conn, row["user_id"], subj, body, html=html,
-                       feature="awa_decided")
+        _account_mail_later(conn, mails, row["user_id"], subj, body, html=html, feature="awa_decided")
     finally:
         conn.close()
     return RedirectResponse(_inbox_url("awa", ok=msg, period=row["period_start"]),
-                            status_code=303)
+                            status_code=303, background=mails)
 
 
 @app.get("/admin/holidays", response_class=HTMLResponse)

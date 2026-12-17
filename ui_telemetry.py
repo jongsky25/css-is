@@ -352,6 +352,21 @@ def server_errors(rows, limit=15):
     return out[:limit]
 
 
+def rejection_reasons(rows, limit=15):
+    """Forms the app turned back (http_error below 500 carrying meta.reason, the
+    message the person saw), grouped by route and reason. Most frequent first."""
+    by = {}
+    for r in rows:
+        meta = r.get("meta") or {}
+        if r["event_type"] != "http_error" or not meta.get("reason"):
+            continue
+        key = (r["route"], str(meta["reason"])[:120])
+        by[key] = by.get(key, 0) + 1
+    out = [{"route": k[0], "reason": k[1], "count": n} for k, n in by.items()]
+    out.sort(key=lambda e: (-e["count"], e["route"], e["reason"]))
+    return out[:limit]
+
+
 def search_stats(rows, limit=10):
     """Every search (search events) against the empty ones, overall and per
     screen. Rows recorded before v3.26 only have search_empty, so a screen's
@@ -727,6 +742,7 @@ def build_digest(rows, feedback, *, window_days=None, now=None, limit=15):
         "errors": errors_by_route(rows),
         "outcomes": task_outcomes(rows),
         "server_errors": server_errors(rows),
+        "rejections": rejection_reasons(rows),
         "search": search_stats(rows),
         "search_sections": search_sections(rows),
         "ask": ask_stats(rows),

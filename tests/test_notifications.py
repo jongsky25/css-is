@@ -593,3 +593,31 @@ def test_notify_writes_skipped_off_row_when_feature_disabled(app_mod, notif_org,
     finally:
         st.set_email_feature(conn, "wellness_approval", True)
         conn.commit()
+
+
+def test_wellness_link_for_a_settled_request_says_what_happened(app_mod, notif_org, sent, future_weekday):
+    """UX telemetry (December 2026): 23 visits in 30 days hit "This link isn't
+    valid", mostly decide links opened after the request was settled in the app.
+    The page now says who decided it, or that it was withdrawn, as a normal page."""
+    from starlette.testclient import TestClient
+    conn = notif_org["conn"]
+    web = TestClient(app_mod.app)
+    decided = st.create_wellness_claim(conn, notif_org["staff"], future_weekday, "10:00", "exercise")
+    chief = _client_for(app_mod, notif_org["chief"])
+    chief.post(f"/wellness/claims/{decided}/decide", data={"action": "approve"})
+    token = auth.make_wellness_decide_token(decided, notif_org["chief"])
+    page = web.get(f"/wellness/decide/{decided}?token={token}")
+    assert page.status_code == 200
+    assert "Nothing left to decide" in page.text and "already approved by" in page.text
+    again = web.post(f"/wellness/decide/{decided}", data={"token": token, "action": "deny"})
+    assert again.status_code == 200 and "already approved" in again.text
+    assert st.get_wellness_claim(conn, decided)["status"] == "approved"
+
+    withdrawn = st.create_wellness_claim(conn, notif_org["staff"], future_weekday, "14:00", "exercise")
+    st.cancel_wellness_claim(conn, withdrawn, notif_org["staff"])
+    page = web.get(f"/wellness/decide/{withdrawn}?token="
+                   f"{auth.make_wellness_decide_token(withdrawn, notif_org['chief'])}")
+    assert page.status_code == 200 and "withdrew this request" in page.text
+
+    forged = web.get(f"/wellness/decide/{decided}?token=not-a-token")
+    assert forged.status_code == 400 and "This link isn't valid" in forged.text

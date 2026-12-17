@@ -291,6 +291,7 @@ def build_handoff(rows, feedback, *, window_days, now, app_version, generated_at
         "errors": digest["errors"],
         "outcomes": digest["outcomes"],
         "server_errors": digest["server_errors"],
+        "rejections": digest["rejections"],
         "search": digest["search"],
         "speed": digest["speed"],
         "devices": digest["devices"],
@@ -538,6 +539,13 @@ def render_handoff_markdown(payload):
         add(_table(["route", "method", "error", "count"],
                    [[e["route"], e["method"], e["error"], e["count"]]
                     for e in p["server_errors"]]))
+    if p.get("rejections"):
+        add("\n### Why forms were turned back\n")
+        add("The message the person saw when the app refused a form, most frequent "
+            "first. A rule that trips many people may need clearer wording on the "
+            "form, or a check before they submit.\n")
+        add(_table(["route", "message shown", "count"],
+                   [[e["route"], e["reason"], e["count"]] for e in p["rejections"]]))
 
     add("\n## 11. Search\n")
     sr = p["search"]

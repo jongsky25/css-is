@@ -293,3 +293,13 @@ def test_server_errors_are_grouped_by_recorded_cause():
 def test_no_server_errors_section_without_crashes():
     md = uxh.render_handoff_markdown(_handoff([_ev("pageview", route="/")]))
     assert "Server errors (500)" not in md
+
+
+def test_turned_back_forms_are_grouped_by_the_message_shown():
+    why = "Pick a valid start time."
+    rows = [_ev("http_error", route="/wellness/apply", meta={"status": 400, "method": "POST", "reason": why}),
+            _ev("http_error", route="/wellness/apply", meta={"status": 400, "method": "POST", "reason": why}),
+            _ev("http_error", route="/wellness/apply", meta={"status": 400, "method": "POST"})]
+    md = uxh.render_handoff_markdown(_handoff(rows))
+    assert "### Why forms were turned back" in md
+    assert "| /wellness/apply | Pick a valid start time. | 2 |" in md

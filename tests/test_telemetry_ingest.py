@@ -8,6 +8,7 @@ oversized batches capped, and server-side re-sanitization of a client that sends
 raw (unmasked) text — the defense-in-depth the doc calls out as the single most
 important thing a naive port could get wrong.
 """
+import html
 import storage as st
 import version as ver
 
@@ -272,6 +273,23 @@ def test_a_browser_leaving_mid_request_is_not_a_server_error(app_mod, viewer, db
     try:
         _quiet_client(app_mod, viewer).post("/me", data={"avatar_kind": "cat"})
         assert st.list_ui_events(conn) == []
+    finally:
+        _reset(conn); conn.close()
+
+
+def test_a_turned_back_filing_records_the_message_shown(viewer, db_path):
+    """UX telemetry (December 2026): AWA filing came back 400 21 times in 30 days
+    with nothing saying which rule. The message the person saw now rides along."""
+    conn = st.connect(db_path); st.init_db(conn); _reset(conn)
+    try:
+        r = viewer.post("/work-arrangement/file", data={"arrangement": "nonsense"})
+        assert r.status_code == 400
+        rows = st.list_ui_events(conn)
+        assert [(x["event_type"], x["route"]) for x in rows] == [("http_error", "/work-arrangement/file")]
+        meta = _meta(rows[0])
+        assert meta["status"] == 400 and meta["method"] == "POST"
+        assert isinstance(meta["reason"], str) and 0 < len(meta["reason"]) <= 101
+        assert meta["reason"][:40] in html.unescape(r.text)          # the same words the page showed
     finally:
         _reset(conn); conn.close()
 
