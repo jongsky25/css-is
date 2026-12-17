@@ -667,6 +667,12 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-17-travel-processing-videos", "cap": "room_admin",
+     "title": "Videos for travel processing",
+     "body": "One-minute videos, in English and Filipino, on reviewing travel papers, verifying flags, "
+             "receiving papers and the pre-audit before FMS. Find them under ? on those pages, or in "
+             "Help → Tutorial videos.",
+     "url": "/help/videos#travel_review"},
     {"id": "2026-12-17-supplies-video", "title": "Video: requesting supplies",
      "body": "A one-minute video, in English and Filipino, on requesting office supplies and following your "
              "requests. Find it under ? on the Supplies page, or in Help → Tutorial videos.",
@@ -744,6 +750,15 @@ VIDEOS = {
     # Recorded as the administrator with sample requests, so every step shows.
     "supplies": {"en": "https://drive.google.com/file/d/1X1s38CS6JQFRGCC0x95lZjS2TKNngRRE/view",
                  "fil": "https://drive.google.com/file/d/16OkHSGasWh1j429kxilAGnOmXH5l04Oe/view"},
+    # Travel processing (Administrative Section), recorded with sample claims at each stage.
+    "travel_review": {"en": "https://drive.google.com/file/d/17tMVJ128EcrS8YU0T8DaUdUffq8B0Hhc/view",
+                      "fil": "https://drive.google.com/file/d/10e8lCo1Jtg9KpbTVYPS1hm7lw4MWbDv5/view"},
+    "travel_verify": {"en": "https://drive.google.com/file/d/1CjgG9PdbLH3krGo-HRtXSchOIbB7ni1F/view",
+                      "fil": "https://drive.google.com/file/d/1zUwOZi0JN6xZkQjWjJT0DLOp7tC8vxc6/view"},
+    "travel_receive": {"en": "https://drive.google.com/file/d/1KIdqPL-KRe-pTGc-JaAOEDk8TIcfh6oQ/view",
+                       "fil": "https://drive.google.com/file/d/1JsxV90OOU0NAegWCofikF9Ejk5eaNrRy/view"},
+    "travel_preaudit": {"en": "https://drive.google.com/file/d/1m5HnmQVCRw3jyMzDAripJdnRDbiSjPiJ/view",
+                        "fil": "https://drive.google.com/file/d/1ZeWvkivb5-MSN4mURcxSXNG9Vwsfx653/view"},
 }
 VIDEO_LANGUAGES = {"en": "English", "fil": "Filipino"}
 
