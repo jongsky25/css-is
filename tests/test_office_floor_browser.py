@@ -256,6 +256,125 @@ def test_companion_walks_to_greet_a_neighbour(office_server, app_mod, monkeypatc
         browser.close()
 
 
+# Deliver accepted floor events without depending on network timing.
+FLOOR_MOVES = """localStorage.setItem('css_tour_optout','1');
+    window.EventSource = class {
+        constructor(url) {
+            if (url === '/office/stream') window.receive = data => this.onmessage({data:JSON.stringify(data)});
+        }
+        close() {}
+    };
+    window.move = (id,x,y,item) => receive({type:'move',id,spot:'desks',point:{x,y},item});"""
+
+
+def test_character_motion(office_server, monkeypatch):
+    check_character_motion(office_server, monkeypatch, "chromium")
+
+
+def check_character_motion(office_server, monkeypatch, engine):
+    from playwright.sync_api import sync_playwright, expect
+    import storage as st
+
+    origin, cookies, (ana, ben) = office_server
+    roster = of.floor
+    monkeypatch.setattr(of, "floor", lambda conn: [p for p in roster(conn) if p["id"] in (ana, ben)])
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {})
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script(FLOOR_MOVES)
+        page = ctx.new_page()
+        page.goto(origin + "/office")
+        open_room_tools(page)
+        actor = page.locator(f'.of-mate[data-id="{ana}"]')
+        buddy = page.locator(f'.of-mate[data-id="{ben}"]')
+        page.evaluate("""([a,b]) => {
+            window.beats = [];
+            document.addEventListener('animationstart', e => {
+                if (e.target.classList.contains('of-seat')) beats.push(e.animationName);
+            });
+            move(a,45,60); move(b,52.5,60);
+            window.greet = kind => receive({type:'poke',from:a,to:b,kind});
+            greet('wave');
+        }""", [ana, ben])
+        expect(buddy.locator(".of-bubble")).to_contain_text("👋")
+        assert page.locator("[data-motion]").count() == 0
+        page.emulate_media(reduced_motion="no-preference")
+        page.wait_for_function("beats.includes('of-stretch')", timeout=12000)
+        assert page.locator('[data-motion="stretch"]').count() <= 1
+
+        page.evaluate("a => move(a,35,60,'computer')", ana)
+        expect(actor).to_have_attribute("data-using", "computer", timeout=10000)
+        page.wait_for_function("beats.includes('of-turn') && beats.includes('of-sit')")
+        for kind in ("wave", "poke"):
+            page.evaluate("kind => greet(kind)", kind)
+            page.wait_for_function("kind => beats.includes('of-' + kind)", arg=kind)
+            expect(actor).to_have_attribute("data-using", "computer")
+
+        page.evaluate("a => move(a,45,60)", ana)
+        page.wait_for_function("beats.includes('of-rise') && beats.includes('of-stop')")
+        page.evaluate("greet('high5')")
+        page.wait_for_function("beats.filter(n => n === 'of-high5').length === 2")
+        left = actor.locator(".of-name").bounding_box()
+        right = buddy.locator(".of-name").bounding_box()
+        assert left["x"] + left["width"] <= right["x"]
+        assert buddy.locator(".of-gesture,.of-bubble").count() == 1
+        # Redirect before the scheduled walk home. The new trip must win.
+        page.evaluate("a => move(a,44,60)", ana)
+        page.wait_for_function("el => el.style.getPropertyValue('--x') === '44%'", arg=actor.element_handle())
+        expect(buddy).not_to_have_attribute("data-greeting", "right")
+        # Wait through the 1.1–1.8 second return window and its first step.
+        page.wait_for_timeout(2000)
+        expect(actor).not_to_have_class(re.compile("of-walking"))
+        assert actor.evaluate("el => el.style.getPropertyValue('--x')") == "44%"
+        browser.close()
+
+
+def test_redirect_one_walker_while_another_continues(office_server, monkeypatch):
+    check_walker_redirect(office_server, monkeypatch, "chromium")
+
+
+def check_walker_redirect(office_server, monkeypatch, engine):
+    from playwright.sync_api import sync_playwright
+    import storage as st
+
+    origin, cookies, (ana, ben) = office_server
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {})
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script(FLOOR_MOVES)
+        page = ctx.new_page()
+        page.clock.install(time="2026-12-07T08:14:00")
+        page.goto(origin + "/office")
+        open_room_tools(page)
+        page.evaluate("([a,b]) => { move(a,45,60); move(b,53,60); }", [ana, ben])
+        page.emulate_media(reduced_motion="no-preference")
+        page.evaluate("([a,b]) => { move(a,45,20); move(b,53,20); }", [ana, ben])
+        page.clock.run_for(900)
+        walkers = page.locator(f'.of-walking:is([data-id="{ana}"],[data-id="{ben}"])')
+        assert walkers.count() == 2
+        # The moving button and its tap target must stay on the same painted
+        # point as its feet, including when CSS uses a map-relative translation.
+        assert walkers.evaluate_all("""els => els.every(el => {
+            const map = el.closest('.of-map').getBoundingClientRect();
+            const r = el.getBoundingClientRect();
+            const x = parseFloat(el.style.getPropertyValue('--x')) / 100;
+            const y = parseFloat(el.style.getPropertyValue('--y')) / 100;
+            return Math.abs(r.left + r.width * .5 - map.left - map.width * x) < 1 &&
+                Math.abs(r.top + r.height * .88 - map.top - map.height * y) < 1;
+        })""")
+        page.evaluate("a => move(a,45,48)", ana)
+        page.clock.run_for(12000)
+        assert walkers.count() == 0
+        for uid, goal in ((ana, 48), (ben, 20)):
+            actor = page.locator(f'.of-mate[data-id="{uid}"]')
+            assert actor.evaluate("el => parseFloat(el.style.getPropertyValue('--y'))") == goal
+        browser.close()
+
+
 def test_daily_routines_return_to_desk_and_respect_manual_moves(office_server, monkeypatch):
     from playwright.sync_api import sync_playwright, expect
     import storage as st
@@ -390,7 +509,9 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
                                    arg=[floor.element_handle(), actor.element_handle()], polling=500, timeout=20000)
         box = floor.bounding_box()
         page.touchscreen.tap(box["x"] + box["width"] * x, box["y"] + box["height"] * y)
-        expect(floor.locator(".of-destination")).to_be_visible()
+        marker = floor.locator(".of-destination")
+        expect(marker).to_be_visible()
+        assert marker.evaluate("el => getComputedStyle(el, '::before').animationName") == "none"
         page.wait_for_function("""([el, x, y]) => Math.abs(parseFloat(el.style.getPropertyValue('--x'))-x)<0.5
             && Math.abs(parseFloat(el.style.getPropertyValue('--y'))-y)<0.5""", arg=[actor.element_handle(), x*100, y*100])
         moves = []

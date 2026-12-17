@@ -53,3 +53,78 @@ schedule over ambient movement. Presence continues to reflect actual connections
 Open floors check the viewer's current assignments every 15 seconds and when
 returning to a visible tab. Times come from the office clock. The map and people
 list share the same companions, assignments, and actions.
+
+### Floor movement and visual feedback
+
+[Watch a walk across the office](evidence/floor/walk.webp) in this cropped
+390 × 844 Chromium phone capture with synthetic accounts. A green ring marks
+your companion on foot. Tapping open ground sends a ripple from the
+destination. Like the ball shadow on the pickleball court, a companion's
+shadow shrinks and fades as it leaves the ground. Reduced motion keeps
+the marker still and skips the trip.
+
+Walks and kayak trips share one animation callback. Each frame advances
+the current trip for each moving companion using the same timestamp.
+A new trip replaces only that companion's pending step. The floor knows
+which scene is visible, so it can skip measuring each button between
+position updates. The map stays 4:3. The motion loop converts percentages
+to lengths in container width units. WebKit 26.5 applied percentage division
+to the button size when we did the conversion in CSS, displacing the tap
+target. Browsers without container units continue to use percentage positions. Both use the same foot coordinates,
+depth order and arrival logic.
+
+#### Chromium check against 0bd71487
+
+A local synthetic office had 20 companions and four simultaneous walks.
+The test started each walker at y=22% and sent it toward y=76% at x=47%,
+49%, 51% or 53%, with the routine timer disabled. On a 390 × 844 viewport
+at device scale 2, the test counted animation frames and sampled Chromium
+DevTools Performance metrics over 2.5 seconds. Medians of three alternating
+runs per build were as follows.
+
+| Metric | Previous floor | Shared motion loop |
+| --- | ---: | ---: |
+| Layout passes | 723 | 151 |
+| Time spent recalculating styles | 941 ms | 255 ms |
+| Animation frames | 145 | 152 |
+
+Both builds ran near 60 fps here. These measurements show how much browser
+work the update saves in this scene. Physical phone performance will vary.
+
+A second series used the same setup with Chromium CPU throttling set to 4×
+before starting the walks. The previous floor produced 43, 36 and 44 frames
+in the 2.5-second samples. The updated floor produced 110, 122 and 117.
+That works out to roughly 17 versus 47 frames per second at the median.
+
+### Character animation
+
+[Watch two companions greet each other](evidence/floor/companions.webp) in
+a cropped 390 × 844 Chromium recording. Two synthetic accounts receive
+scripted floor events. The rabbit sits at a computer, the cat waves, then
+the rabbit gets up, walks over for a high-five and turns back.
+
+The shared clock eases each trip into and out of cruising speed while
+keeping the same route and travel time. When a companion changes direction,
+it shifts its weight and switches sides 90 milliseconds into the turn. The seat
+layer handles the movement so the tap target stays anchored to the map.
+The SVG underneath keeps the companion’s own stride, wings, ears and tail.
+
+A resting companion can stretch after six seconds. At most one stretch starts
+every nine seconds across the visible roster, with at least 55 seconds
+between stretches for the same companion. A new walk interrupts the stretch.
+These visual changes have no effect on recorded activity or presence.
+
+A live greeting shows its bubble immediately. Where space permits, the
+companions approach side by side and shift their names apart. A wave gets
+a sway, a poke gets a startled blink and a high-five brings both companions
+up together. A new destination cancels the sender’s pending return. A
+companion with a manually selected seat keeps it. Reduced motion skips the
+approach and body animations while keeping the message visible.
+
+#### Performance check against Phase 1
+
+Using the same four-walker test above against 60632672, the median frame
+count in 2.5 seconds was 147 before and 149 with character animation.
+At 4× CPU throttling it was 93 before and 89 with character animation.
+These alternating runs measure walking on a shared cloud computer.
+They do not establish a frame rate for a particular phone.

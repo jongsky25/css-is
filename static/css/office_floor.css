@@ -110,6 +110,33 @@
 .map-mode .of-zone h3,.map-mode .of-screen,.map-mode .of-meeting-now,.of-world:not(.map-mode) .of-call-pin { display:none; }
 .map-mode .of-call-pin { display:block; position:absolute; left:77%; top:22%; transform:translate(-50%,-50%); z-index:40; white-space:nowrap; font-size:clamp(.7rem,2cqw,.85rem); border:1px solid #d9e9dd; color:white; background:#123c32; padding:.28em .6em; border-radius:.45rem; box-shadow:0 2px 5px #17282250; }
 .map-mode .of-mate { position:absolute; left:var(--x); top:var(--y); transform:translate(-50%,-88%); width:clamp(2.7rem,10cqw,5.2rem); min-height:0; padding:0; border:0; display:block; z-index:var(--depth); background:transparent; }
+/* Keep position updates on the button, outside the detailed SVG subtree. */
+@property --x { syntax:"<percentage>"; inherits:false; initial-value:0%; }
+@property --y { syntax:"<percentage>"; inherits:false; initial-value:0%; }
+@property --depth { syntax:"<integer>"; inherits:false; initial-value:0; }
+@property --of-shift { syntax:"<length>+"; inherits:false; initial-value:0px 0px; }
+@supports (translate:1cqw 1cqw) {
+  .map-mode .of-mate:is(.of-walking,[data-paddling]) {
+    left:0; top:0; translate:var(--of-shift); will-change:translate;
+  }
+}
+.map-mode .of-mate.me:not(.tile,[data-using],[data-afloat])::before {
+  content:""; position:absolute; pointer-events:none; z-index:-1;
+  left:15%; width:70%; top:77%; height:18%; border-radius:50%;
+  background:radial-gradient(ellipse,#10543b80 12%,#1ebb8e70 66%,#f8ffcf 70%);
+  box-shadow:0 0 0 1.5px #12674e,0 2px 4px #41271555;
+}
+.map-mode .of-mate :is(.av-rest-shadow,.av-ground-shadow) { fill:#40251938; }
+@media (prefers-reduced-motion:no-preference) {
+  .map-mode .of-travelling:is(.av-do-bound,.av-do-fly) .av-ground-shadow {
+    transform-box:fill-box; transform-origin:center;
+    animation:of-lift-shadow var(--of-step) ease-in-out infinite;
+  }
+  @keyframes of-lift-shadow {
+    40%,50% { transform:scale(.72); opacity:.48; }
+    80% { transform:scale(1.06); }
+  }
+}
 .map-mode .crowded .of-mate { width:clamp(2rem,7.5cqw,4.4rem); }
 .map-mode .of-gesture { position:absolute; left:50%; bottom:85%; transform:translateX(-50%); font-size:1.5rem; padding:.1rem .35rem; border-radius:50%; background:#fffdf2; box-shadow:0 1px 5px #3b462f66; }
 .map-mode .of-mate .of-seat .avwrap svg[data-avatar-kind] { opacity:1; filter:drop-shadow(0 1px 1px #3b382e99); }
@@ -157,10 +184,93 @@
   .of-bubble.r { left:auto; right:0; transform:translate(12px,-100%); } .of-bubble.r::after { left:auto; right:18px; }
   .of-bubble.poke { top:52px; font-size:.72rem; padding:.2rem .45rem; background:#fff7d6; border-color:#f0d78a; }
   .of-bubble.poke::after { border-top-color:#fff7d6; }
-    .of-mate.poked .of-seat { animation:of-shake .5s; }
   @keyframes of-pop { from { scale:.85; opacity:0; } }
-  @keyframes of-shake { 20%,60% { transform:rotate(-8deg); } 40%,80% { transform:rotate(8deg); } }
-  @media (prefers-reduced-motion: reduce) { .of-mate.poked .of-seat, .of-bubble { animation:none; } }
+  @media (prefers-reduced-motion: reduce) { .of-bubble { animation:none; } }
+
+.map-mode [data-greeting="left"] .of-name { transform:translateX(-92%); }
+.map-mode [data-greeting="right"] .of-name { transform:translateX(-8%); }
+
+/* Keep the foot point, labels, furniture and hit area fixed. The seat carries
+   weight shifts. The SVG inside it keeps its own gait and species details. */
+@media (prefers-reduced-motion:no-preference) {
+  .map-mode .of-mate .of-name { transition:transform .2s ease-out .62s; }
+  .map-mode .of-mate[data-greeting] .of-name { transition-delay:0s; }
+  .map-mode .of-mate[data-motion] .of-seat {
+    transform-origin:50% 87%; --lean:1;
+    animation-timing-function:ease-in-out;
+  }
+  .map-mode .of-mate.left[data-motion] .of-seat { --lean:-1; }
+  .map-mode [data-motion="push"] .of-seat { animation:of-push .38s; }
+  .map-mode [data-motion="rise"] .of-seat { animation:of-rise .42s; }
+  .map-mode [data-motion="turn"] .of-seat { animation:of-turn .30s; }
+  .map-mode [data-motion="stop"] .of-seat { animation:of-stop .32s; }
+  .map-mode [data-motion="sit"] .of-seat { animation:of-sit .52s; }
+  @keyframes of-push {
+    24% { scale:1.04 .93; }
+    52% { rotate:calc(6deg * var(--lean)); scale:.98 1.03; }
+  }
+  @keyframes of-rise {
+    0% { scale:1.04 .88; }
+    50% { scale:.98 1.05; rotate:calc(4deg * var(--lean)); }
+  }
+  @keyframes of-turn {
+    30% { scale:.72 .94; }
+    65% { scale:1.03 .99; rotate:calc(7deg * var(--lean)); }
+  }
+  @keyframes of-stop {
+    30% { scale:1.06 .91; rotate:calc(-4deg * var(--lean)); }
+    67% { scale:.99 1.025; }
+  }
+  @keyframes of-sit {
+    0% { translate:0 -5%; scale:.99 1.07; }
+    45% { translate:0 2%; scale:1.05 .88; }
+    72% { translate:0 -1%; scale:.99 1.025; }
+  }
+
+  .map-mode [data-motion="stretch"] .of-seat { animation:of-stretch 1.8s; }
+  .map-mode [data-motion="stretch"] .av-head { animation:of-chin-lift 1.8s ease-in-out; }
+  .map-mode [data-motion="stretch"] .av-lid { animation:av-blink 1.25s .18s; }
+  .map-mode [data-motion="stretch"] .av-wing-l { animation:av-flap-l 1.6s; }
+  .map-mode [data-motion="stretch"] .av-wing-r { animation:av-flap-r 1.6s; }
+  @keyframes of-stretch {
+    18% { scale:1.06 .90; }
+    46%,65% { scale:.96 1.12; rotate:calc(-5deg * var(--lean)); }
+    87% { scale:1.02 .97; }
+  }
+  @keyframes of-chin-lift {
+    18% { translate:0 4%; }
+    45%,66% { translate:0 -5%; rotate:-7deg; }
+  }
+
+  .map-mode [data-motion="wave"] .of-seat { animation:of-wave .96s; }
+  .map-mode [data-motion="high5"] .of-seat { animation:of-high5 .72s; }
+  .map-mode [data-motion="prod"] .of-seat { animation:of-prod .50s; }
+  .map-mode [data-motion="poke"] .of-seat { animation:of-poke .58s; }
+  .map-mode [data-motion="wave"] .av-head { animation:av-tilt .91s; }
+  .map-mode [data-motion="wave"] .av-tail { animation:av-wag .9s; }
+  .map-mode [data-motion="wave"] .av-wing-r { animation:av-flap-r .42s 2; }
+  .map-mode [data-motion="poke"] .av-ear-l { animation:av-earflick .48s .06s; }
+  .map-mode [data-motion="poke"] .av-lid { animation:av-blink .23s .12s; }
+  .map-mode [data-motion="high5"] .av-spark { animation:av-spark .48s .12s; }
+  .map-mode [data-motion="high5"] :is(.av-paws,.av-wing-r) { animation:of-lift .65s; }
+  @keyframes of-wave {
+    18%,58% { rotate:7deg; }
+    38%,78% { rotate:-7deg; }
+  }
+  @keyframes of-high5 {
+    16% { scale:1.08 .87; }
+    42% { translate:0 -13%; rotate:calc(10deg * var(--lean)); }
+    70% { translate:0 0; scale:1.07 .90; }
+    86% { scale:.98 1.025; }
+  }
+  @keyframes of-lift { 42%,55% { translate:0 -10px; rotate:-14deg; } }
+  @keyframes of-prod { 40% { rotate:calc(12deg * var(--lean)); } }
+  @keyframes of-poke {
+    25% { translate:0 -6%; rotate:calc(-10deg * var(--lean)); }
+    54% { scale:1.05 .91; }
+    76% { rotate:calc(4deg * var(--lean)); }
+  }
+}
 
   /* the tap card */
   .of-card { border:0; border-radius:16px; padding:1rem 1.1rem 1.1rem; width:min(320px, 92vw);
@@ -234,7 +344,14 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 #of-stage .of-map { flex:none; margin:auto; width:var(--map-width); align-self:flex-start; overflow:hidden; }
 #of-viewer-status { position:absolute; bottom:8%; align-self:center; padding:.4rem .8rem; border-radius:.5rem; background:#123c32; pointer-events:none; }
 #of-viewer-status:empty { display:none; }
-.of-destination { position:absolute; width:14px; height:14px; transform:translate(-50%,-50%); border:3px solid white; border-radius:50%; background:#19795b; box-shadow:0 0 0 2px #134837; pointer-events:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .of-destination::before {
+    content:""; position:absolute; inset:-5px; border:2px solid #fffed1; border-radius:50%;
+    box-shadow:0 0 0 1px #12674e; animation:of-tap-ring .55s ease-out 2;
+  }
+  @keyframes of-tap-ring { to { transform:scale(2.1); opacity:0; } }
+}
+.of-destination { position:absolute; z-index:202; width:14px; height:14px; transform:translate(-50%,-50%); border:3px solid white; border-radius:50%; background:#19795b; box-shadow:0 0 0 2px #134837; pointer-events:none; }
 
 .of-world.tabbed[data-scene="cafe"] .of-scene-cafe { display:block; }
 .of-scene-cafe { --terrain:url('/static/img/map-cafe.webp?v=painted-1'); }

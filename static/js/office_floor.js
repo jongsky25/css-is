@@ -45,7 +45,7 @@ loadFieldArtWhenShown();
   const input = document.getElementById("of-text");
   const mate = (id) => room.querySelector('.of-mate[data-id="' + Number(id) + '"]');
   const nameOf = (id) => { const d = mate(id); return d ? d.dataset.name : "Someone"; };
-  const still = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let statusTimer = null;
 
   function note(text) {
@@ -103,7 +103,9 @@ loadFieldArtWhenShown();
   let collecting = false;
   const actors = new Map();
   let floorCamera;
-  const visible = el => el.offsetParent !== null;
+  // Companions change spots within a scene. Reading offsetParent between
+  // position writes forces the browser to lay out the floor for each walker.
+  const visible = el => actors.get(el)?.scene === room.dataset.scene;
   const onMap = el => room.classList.contains("map-mode") && visible(el);
   const walks = el => actors.has(el);
 
@@ -148,6 +150,9 @@ loadFieldArtWhenShown();
     if (selectedParol && el.dataset.id === String(me)) updateInteraction();
     el.style.setProperty("--x", point.x + "%");
     el.style.setProperty("--y", point.y + "%");
+    // Maps are 4:3. Supply lengths directly since WebKit can resolve CSS
+    // percentage division against the button instead of the painted map.
+    el.style.setProperty("--of-shift", point.x + "cqw " + point.y * .75 + "cqw");
     el.style.setProperty("--depth", String(Math.round(point.y)));
   }
 
@@ -166,9 +171,9 @@ loadFieldArtWhenShown();
     for (const el of sprites) {
       const area = el.parentElement.dataset.spot;
       const goal = world.place(area, [...approaches, ...occupied(world)], Number(el.dataset.id) * 79);
-      actors.set(el, {world, goal, area, position:goal, journey:0, nextAt:Date.now() + Math.random()*3500,
+      actors.set(el, {world, scene:scene.dataset.scene, goal, area, position:goal, journey:0, nextAt:Date.now() + Math.random()*3500,
                       gait:gait(el), pace:.9 + Math.random()*.2,
-                      manualUntil:0});
+                      idleSince:Date.now(), stretchAfter:0, manualUntil:0});
       draw(el,goal);
       if (el.classList.contains("christmas-outfit")) beachLight(el,true);
     }
@@ -364,6 +369,23 @@ loadFieldArtWhenShown();
     return {name:"av-do-trot", speed:8.3, step:.57, push:.12};
   }
 
+  // The button stays anchored at the feet. Only its artwork acts out a beat.
+  // Let the seat finish its own animation, ignoring events from the gait inside.
+  function endMotion(event) {
+    if (!event.target.classList.contains("of-seat")) return;
+    const el = event.target.closest(".of-mate");
+    if (el && event.animationName === "of-" + el.dataset.motion) delete el.dataset.motion;
+  }
+  room.addEventListener("animationend", endMotion);
+  room.addEventListener("animationcancel", endMotion);
+
+  // Integral of smoothstep velocity. Each ramp covers half the distance
+  // of cruising for the same time, preserving trip duration and seat timing.
+  function rampDistance(time, ramp) {
+    const u = time / ramp;
+    return time * u * u * (1 - u/2);
+  }
+
   // Contact points are inside the furniture footprint. Only the final step from its
   // walkable approach may cross the terrain boundary. Reverse that step on exit.
   const contacts = {
@@ -376,11 +398,29 @@ loadFieldArtWhenShown();
 
   const settingPoses = {cafe:{booth:"chair","booth-inner":"chair"}, office:{chair:"meeting-near","chair-window":"meeting-window"}, field:{computer:"survey"}, leave:{chair:"lookout"}};
 
+  // One clock for all trips. A new destination replaces the previous step,
+  // even if an arrival handler redirects another walker in the same frame.
+  const motions = new Map();
+  let pendingFrame = null;
+  function schedule(actor, step) {
+    motions.set(actor, step);
+    if (pendingFrame === null) pendingFrame = requestAnimationFrame(advance);
+  }
+  function advance(now) {
+    pendingFrame = null;
+    const animate = !document.hidden && !still() && room.classList.contains("map-mode");
+    for (const [actor, step] of [...motions]) {
+      if (motions.get(actor) !== step) continue;
+      motions.delete(actor);
+      step(now, animate && actor.scene === room.dataset.scene);
+    }
+  }
+
   // Water is outside the walking mesh. Keep the shore approach so the next
   // ordinary walk disembarks via the launch point, even mid-paddle.
   function paddle(el, target) {
     const actor = actors.get(el);
-    cancelAnimationFrame(actor.frame);
+    motions.delete(actor);
     const start = actor.position;
     el.toggleAttribute("data-paddle-left", target.x < start.x);
     const heading = Math.atan2((target.y-start.y)*.75, target.x-start.x);
@@ -388,13 +428,13 @@ loadFieldArtWhenShown();
     const duration = still() ? 0 : distance(start,target) * 140;
     el.toggleAttribute("data-paddling", duration > 0);
     const began = performance.now();
-    const step = now => {
-      const t = duration ? Math.min(1,(now-began)/duration) : 1;
+    const step = (now, animate) => {
+      const t = animate && duration ? Math.max(0,Math.min(1,(now-began)/duration)) : 1;
       draw(el, {x:start.x+(target.x-start.x)*t, y:start.y+(target.y-start.y)*t});
-      if (t < 1) actor.frame = requestAnimationFrame(step);
+      if (t < 1) schedule(actor, step);
       else el.removeAttribute("data-paddling");
     };
-    step(began);
+    step(began, true);
   }
 
   // Tire contact follows the dirt loop and entrance traced on the 480 × 360 painting.
@@ -408,8 +448,11 @@ loadFieldArtWhenShown();
     el.removeAttribute("data-paddling");
     el.removeAttribute("data-driving");
     el.removeAttribute("data-on-dirt");
-    const ticket = ++a.journey;
-    if (a.frame) cancelAnimationFrame(a.frame);
+    delete el.dataset.motion;
+    endGreeting(el);
+    a.journey++;
+    motions.delete(a);
+    el.classList.remove("of-walking");
     const sprite = el.querySelector(".avwrap");
     const gait = a.gait;
     sprite.classList.remove(gait.name, "of-travelling");
@@ -421,25 +464,33 @@ loadFieldArtWhenShown();
     if (exit) path.unshift(a.position);
     if (contact) path.push(contact);
     a.goal = goal;
-    function finish() {
+    function finish(animate = false) {
       el.removeAttribute("data-driving");
       el.removeAttribute("data-on-dirt");
       el.toggleAttribute("data-afloat", el.dataset.item === "kayak");
+      el.classList.remove("of-walking");
       a.approach = contact ? goal : null;
       draw(el,contact || goal);
       a.walking = false;
       sprite.classList.remove(gait.name, "of-travelling");
       const rest = 1800 + Math.random()**2 * (a.area === "beach" ? 16000 : 10500);
       a.nextAt = Math.max(a.nextAt, Date.now() + rest);
+      delete el.dataset.motion;
+      a.idleSince = Date.now();
       if (arrived) arrived();
+      // An arrival can start another trip (boarding a kayak, for example).
+      if (!animate || el.dataset.motion || a.walking || el.hasAttribute("data-afloat") || driving) return;
+      if (/^(chair|meeting-|type|sofa|survey|lookout)/.test(el.dataset.pose || "")) {
+        el.dataset.motion = "sit";
+      } else if (!el.dataset.using && !a.chat) el.dataset.motion = "stop";
     }
     const lengths = [0];
     for (let i = 1; i < path.length; i++) lengths.push(lengths[i-1] + distance(path[i-1],path[i]));
     const length = lengths[lengths.length-1];
+    const driving = el.dataset.using === "jeep";
     if (a.entering || length < .01 || !walks(el) || still() || !onMap(el) || document.hidden) { finish(); return; }
 
     const pace = a.pace * (.94 + Math.random()*.12) * (wandering ? .87 : 1);
-    const driving = el.dataset.using === "jeep";
     const speed = gait.speed * pace * (driving ? 2 : 1);
     const ramp = Math.min(.45, length/speed);
     const duration = length/speed + ramp;
@@ -449,21 +500,28 @@ loadFieldArtWhenShown();
     const step = duration/strides;
     sprite.style.setProperty("--of-step", step/playback + "s");
     el.toggleAttribute("data-driving", driving);
+    const onFoot = !driving && !el.hasAttribute("data-afloat");
     if (!driving) sprite.classList.add(gait.name, "of-travelling");
+    if (onFoot) el.dataset.motion = exit ? "rise" : "push";
+    el.classList.add("of-walking");
     a.walking = true;
-    let index = 1;
+    let index = 1, headingIndex = 0, pivotAt = 0;
+    let faceLeft = el.classList.contains("left");
     const start = performance.now();
-    function frame(now) {
-      if (ticket !== a.journey) return;
-      const elapsed = (now-start)*playback/1000;
-      if (elapsed >= duration || !walks(el) || still() || !onMap(el) || document.hidden) { finish(); return; }
+    function frame(now, animate) {
+      const elapsed = Math.max(0,now-start)*playback/1000;
+      if (elapsed >= duration || !animate) {
+        if (pivotAt) el.classList.toggle("left",faceLeft);
+        finish(animate);
+        return;
+      }
       // Accelerate over the first few steps and brake before reaching the destination.
       // Bounders cover more ground in the air and settle briefly on landing.
       const phase = elapsed/step * 2*Math.PI;
       const time = elapsed - gait.push * step/(2*Math.PI) * Math.sin(phase);
       let along = speed*(time-ramp/2);
-      if (time < ramp) along = speed*time**2/(2*ramp);
-      else if (time > duration-ramp) along = length-speed*(duration-time)**2/(2*ramp);
+      if (time < ramp) along = speed * rampDistance(time,ramp);
+      else if (time > duration-ramp) along = length - speed * rampDistance(duration-time,ramp);
       while (index < path.length-1 && lengths[index] <= along) index++;
       a.approach = contact && index === path.length-1 ? goal : (exit && index === 1 ? exit : null);
       if (el.dataset.item === "kayak" && contact && index === path.length-1) el.setAttribute("data-afloat","");
@@ -471,16 +529,29 @@ loadFieldArtWhenShown();
       const p = path[index-1], q = path[index];
       const span = lengths[index]-lengths[index-1];
       const t = span ? (along-lengths[index-1])/span : 1;
-      if (span > 0) {
+      // Keep the previous facing through near-vertical sections. Change
+      // sides at the narrowest part of the pivot, on the shared clock.
+      if (index !== headingIndex && span > 0) {
+        headingIndex = index;
         a.heading = {x:(q.x-p.x)/span, y:.75*(q.y-p.y)/span};
-        if (Math.abs(a.heading.x) > .22) el.classList.toggle("left",a.heading.x < 0);
+        if (Math.abs(a.heading.x) > .22 && faceLeft !== (a.heading.x < 0)) {
+          faceLeft = a.heading.x < 0;
+          if (onFoot) {
+            el.dataset.motion = "turn";
+            pivotAt = now + 90;
+          } else el.classList.toggle("left",faceLeft);
+        }
+      }
+      if (pivotAt && now >= pivotAt) {
+        el.classList.toggle("left",faceLeft);
+        pivotAt = 0;
       }
       const position = {x:p.x+(q.x-p.x)*t, y:p.y+(q.y-p.y)*t};
       if (driving) el.toggleAttribute("data-on-dirt", roadSurface.isPointInStroke(fieldRoad, position.x*4.8, position.y*3.6));
       draw(el,position);
-      a.frame = requestAnimationFrame(frame);
+      schedule(a, frame);
     }
-    a.frame = requestAnimationFrame(frame);
+    schedule(a, frame);
   }
 
   function wanderGoal(el,a) {
@@ -578,6 +649,22 @@ loadFieldArtWhenShown();
     return moves.length;
   }
 
+  // Give one resting companion at a time a stretch. Never delay a walk,
+  // take a seat away, or send an activity to the live room.
+  let nextStretch = 0;
+  function stretch(roster, now) {
+    if (now < nextStretch || neighborhood.open || still()) return;
+    for (const [el,a] of roster) {
+      if (a.walking || a.chat || el.dataset.greeting || el.dataset.using || el.dataset.item || el.dataset.motion ||
+          el.hasAttribute("data-assigned") || el.dataset.carrying || now - a.idleSince < 6000 ||
+          now < a.stretchAfter) continue;
+      el.dataset.motion = "stretch";
+      a.stretchAfter = now + 55000;
+      nextStretch = now + 9000;
+      break;
+    }
+  }
+
   function tick() {
     if (document.hidden || !room.classList.contains("map-mode")) return;
     const now = Date.now();
@@ -671,6 +758,7 @@ loadFieldArtWhenShown();
       a.nextAt = now + (settled ? Math.random()*pause : pause);
       moving++;
     }
+    stretch(roster,now);
   }
   setInterval(tick, 600);
 
@@ -1056,12 +1144,28 @@ loadFieldArtWhenShown();
     if (spot === "gym") openWellness();
   });
 
+  // A new trip by either participant releases both nameplates.
+  function endGreeting(el) {
+    const partner = actors.get(el).greeting;
+    if (!partner) return;
+    for (const member of [el,partner]) {
+      actors.get(member).greeting = null;
+      delete member.dataset.greeting;
+    }
+  }
+
   // Approach a neighbouring walkable tile, greet, then walk back. Video callers and
   // people in a different scene receive the live reaction directly.
-  function visit(fromId,toId,icon,done) {
+  function visit(fromId,toId,kind) {
     const el = mate(fromId), receiver = mate(toId);
     const a = actors.get(el), b = actors.get(receiver);
-    if (!a || !b || !walks(el) || still() || !onMap(el) || a.world !== b.world || el.dataset.item || receiver.dataset.item || el.hasAttribute("data-assigned") || receiver.hasAttribute("data-assigned")) { done(); return; }
+
+    if (!b || still() || !onMap(receiver) || document.hidden) return;
+    if (!a || a.world !== b.world || el.dataset.item || receiver.dataset.item ||
+        el.hasAttribute("data-assigned") || receiver.hasAttribute("data-assigned")) {
+      if (!b.walking && !receiver.dataset.using) receiver.dataset.motion = kind;
+      return;
+    }
     endChat(el);
     endChat(receiver);
     for (const member of [el,receiver]) {
@@ -1070,30 +1174,46 @@ loadFieldArtWhenShown();
     }
     b.socialAfter = a.socialAfter = Date.now() + 20000;
     const home = a.world.nearest(a.position);
-    const target = b.world.nearest(b.position);
-    const beside = b.world.nearest(a.position,target.neighbours);
-    travel(receiver,target);
+    const cell = b.world.nearest(b.position);
+    if (b.walking || b.approach) travel(receiver,cell);
+    const target = b.goal;
+    // Leave room for both faces. Prefer an open spot beside the receiver,
+    // falling back to a connected neighbour in a narrow aisle.
+    const side = a.position.x < target.x ? -1 : 1;
+    const reserved = occupied(a.world,a);
+    const beside = [side,-side].map(sign => ({x:target.x + sign*4.6,y:target.y}))
+      .find(p => a.world.clear(target,p) && reserved.every(q => distance(q,p) > 2)) ||
+      a.world.nearest(a.position,cell.neighbours);
     b.nextAt = a.nextAt = Date.now() + 20000;
-    // The live greeting is visible even if a room move interrupts the approach.
-    done();
+    endGreeting(receiver);
     travel(el,beside,() => {
+      const visitId = a.journey;
+      setTimeout(() => {
+        if (a.journey === visitId) travel(el,home);
+      },1100 + Math.random()*700);
+      if (document.hidden || still() || !onMap(el) || b.walking || receiver.dataset.using ||
+          distance(a.position,b.position) > 5) return;
       const facing = b.position.x-a.position.x;
       if (Math.abs(facing) > .2) {
         el.classList.toggle("left",facing < 0);
         receiver.classList.toggle("left",facing > 0);
       }
-      receiver.classList.remove("poked");
-      void receiver.offsetWidth;
-      receiver.classList.add("poked");
+      el.dataset.motion = kind === "poke" ? "prod" : kind;
+      receiver.dataset.motion = kind;
+      if (receiver.querySelector(".of-bubble.poke")) return;
       const gesture = document.createElement("span");
       gesture.className = "of-gesture";
       gesture.setAttribute("aria-hidden","true");
-      gesture.textContent = icon;
+      gesture.textContent = NUDGE[kind].icon;
       receiver.appendChild(gesture);
       setTimeout(() => gesture.remove(),1200);
-      const visitId = a.journey;
-      setTimeout(() => { if (a.journey === visitId) travel(el,home); },1100 + Math.random()*700);
     });
+    if (a.goal === beside) {
+      a.greeting = receiver;
+      b.greeting = el;
+      el.dataset.greeting = beside.x <= target.x ? "left" : "right";
+      receiver.dataset.greeting = beside.x <= target.x ? "right" : "left";
+    }
   }
 
   function setState(id, state) {
@@ -1172,11 +1292,9 @@ loadFieldArtWhenShown();
       if (ev.point && !mate(ev.id)?.hasAttribute("data-assigned")) goTo(ev.id,ev.spot,true,ev.point);
     } else if (ev.type === "poke") {
       const kind = NUDGE[ev.kind] ? ev.kind : "poke";
-      visit(ev.from, ev.to, NUDGE[kind].icon, () => {
-        const d = mate(ev.to);
-        if (d) { d.classList.remove("poked"); void d.offsetWidth; d.classList.add("poked"); }
-        bubble(ev.to, NUDGE[kind].icon + " " + nameOf(ev.from), 3500, "poke");
-      });
+      // The bubble arrives immediately, even if a walk interrupts the visit.
+      bubble(ev.to, NUDGE[kind].icon + " " + nameOf(ev.from), 3500, "poke");
+      visit(ev.from, ev.to, kind);
       if (ev.to === me) {
         note(nameOf(ev.from) + " " + NUDGE[kind].verb + "!");
         if (navigator.vibrate) navigator.vibrate(120);
