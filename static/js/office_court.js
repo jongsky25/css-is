@@ -1,18 +1,30 @@
 // A recovery choice takes effect after contact. Mirror the live rules in office_gym.hit
 // for solo play and immediate feedback while a live shot is travelling to the server.
-function pickleReturn(incoming, choice, perfect, net) {
+function pickleReturn(incoming, choice, quality, net) {
   const {style, target, receiver_net, rally} = incoming;
   const stretched = (style === "lob" && receiver_net) || (style === "dink" && !receiver_net);
   const outgoing = choice !== "auto" ? choice : target === "high" ? "smash" :
-    perfect && !stretched ? "drive" : "normal";
+    quality === "perfect" && !stretched ? "drive" : "normal";
   const forward = incoming.net;
   let landing = "deep";
   if (outgoing === "dink") landing = "short";
   else if (rally >= 1) {
-    if (outgoing === "lob" && !forward) landing = "high";
+    if ((outgoing === "lob" && !forward) || (outgoing === "normal" && quality === "weak")) landing = "high";
     else if (forward && outgoing !== "lob") landing = "volley";
   }
-  return {style:outgoing, source:target, target:landing, net, receiver_net:forward};
+  return {style:outgoing, quality, source:target, target:landing, net, receiver_net:forward};
+}
+
+// Grade the accepted press, even when it was queued before the ball arrived.
+function pickleQuality(delta, perfect, lead, late) {
+  if (Math.abs(delta) <= perfect) return "perfect";
+  if (Math.abs(delta) <= perfect + 40) return "great";
+  return delta < -lead || delta > late - 30 ? "weak" : "good";
+}
+
+function pickleHeat(rally) {
+  return rally >= 30 ? "electric" : rally >= 20 ? "blue" : rally >= 15 ? "fire" :
+    rally >= 10 ? "orange" : rally >= 5 ? "gold" : "";
 }
 
 /* One flight at a time. Lanes are screen-relative, in [-1,0,1]. The room owns scoring and network events. */
@@ -84,8 +96,10 @@ function officeCourt(onReturn, onArrival, say, sound) {
     flight = drag = null;
     $("gy-flight-label").hidden = true;
     delete root.dataset.flight;
+    delete root.dataset.heat;
+    delete root.dataset.quality;
     controls();
-    root.classList.remove("gy-ready");
+    root.classList.remove("gy-ready", "gy-perfect");
     ball.hidden = shadow.hidden = trail.hidden = zone.hidden = true;
     shots.forEach(btn => { btn.disabled = true; btn.classList.remove("gy-aim"); });
   }
@@ -120,22 +134,27 @@ function officeCourt(onReturn, onArrival, say, sound) {
   function face(el, lane) {
     el.style.transform = "translate(-50%,-50%) scaleX(" + (lane < 0 ? -1 : 1) + ")";
   }
-  function contact(side, lane, source, style, local) {
+  function contact(side, lane, source, style, local, quality) {
     animate(players[side], style === "smash" ? "gy-smashing" : "gy-swing");
     position(spark, contactX(side, lane, source), contactY(side, source));
+    spark.dataset.quality = quality;
     animate(spark, "gy-flash");
-    sound.impact(style, side === "top", local, lane);
+    sound.impact(style, side === "top", local, lane, quality);
   }
   function launch({from, origin = 0, lane, rally, mine, style = "serve", source = "deep", target = "deep",
                    net:forward = false, receiver_net = false, elapsed = 0, alreadyHit = false,
-                   chase = null, cover = 0, pace = 1, extra = 0}) {
+                   chase = null, cover = 0, pace = 1, extra = 0, quality = "good"}) {
     stop();
     const to = from === "top" ? "bottom" : "top";
     const wide = Math.abs(lane - origin);
     const speed = {serve:0, normal:0, drive:-170, smash:-450, lob:365, dink:60}[style];
     const volley = target === "volley", airborne = volley || target === "high";
-    const dur = Math.round(pace * (Math.max(style === "smash" ? 640 : 740, 1580 - rally * 51 + Math.min(0, speed)
-      - (volley ? 180 : 0)) + Math.max(0, speed) + (rally ? wide * 32 : 0)));
+    // Keep the original minimum reaction time for perfect shots. Other grades
+    // still give the receiver more time even at the fastest rally pace.
+    const timing = {perfect:0, great:40, good:85, weak:245}[quality];
+    const fastest = Math.max(style === "smash" ? 640 : 740,
+      1495 - rally * 51 + Math.min(0, speed) - (volley ? 180 : 0));
+    const dur = Math.round(pace * (fastest + timing + Math.max(0, speed) + (rally ? wide * 32 : 0)));
     const bounce = airborne ? 1 : ({smash:.74, drive:.735, lob:.76, dink:.79}[style] ?? .69) + wide*.008;
     const arc = ({smash:25, drive:44, lob:102, dink:40}[style] ?? 58) + wide * 2;
     // Keep the cue readable on fast volleys and close to contact on slow lobs.
@@ -147,17 +166,22 @@ function officeCourt(onReturn, onArrival, say, sound) {
       x0:contactX(from, origin, source), x1:contactX(to, lane, target), previous:parseFloat(players[to].style.left)};
     const label = $("gy-flight-label");
     root.dataset.flight = style;
-    label.textContent = labels[style] || (volley ? "Volley" : "");
+    root.dataset.quality = quality;
+    const heat = pickleHeat(rally);
+    if (heat) root.dataset.heat = heat;
+    label.textContent = target === "high" && style === "normal" ? "Pop-up" :
+      labels[style] || (volley ? "Volley" : "");
     label.hidden = !label.textContent;
     move(from, stance(from, origin, source), Number(close(source)));
     face(players[from], origin);
-    if (elapsed < 100 && !alreadyHit) contact(from, origin, source, style, false);
+    if (elapsed < 100 && !alreadyHit) contact(from, origin, source, style, false, quality);
     flight.bounced = airborne || elapsed >= bounce * dur;
     flight.squeak = elapsed < .48 * dur && (close(target) !== receiver_net ||
       Math.abs(stance(to, lane, target) - flight.previous) > 20);
     controls();
     if (rally && rally % 6 === 0 && elapsed < 100) sound.crowd();
     $("gy-rally").textContent = rally;
+    trail.style.width = "0";
     ball.hidden = shadow.hidden = trail.hidden = false;
     zone.hidden = !mine;
     position(zone, flight.x1, contactY(to, target));
@@ -236,9 +260,13 @@ function officeCourt(onReturn, onArrival, say, sound) {
       root.classList.add("gy-ready");
       say(root.classList.contains("gy-overhead") ? "Smash!" : "Hit now!", f.lead + late + f.extra, true);
     }
-    if (t < 1) frame = requestAnimationFrame(step);
+    if (f.mine && !f.input) {
+      root.classList.toggle("gy-perfect", Math.abs(remaining) <= perfect + f.extra/2);
+    }
+    // Keep the ring in sync during the late grace period, when the ball has stopped.
+    if (t < 1 || (f.mine && !f.input)) frame = requestAnimationFrame(step);
     else if (f.input) finish(f.input);
-    else if (!f.mine) onArrival(f.unreachable);
+    else if (!f.mine) onArrival(f.unreachable, f.chase && f.dur - f.chase.required < 80);
   }
   function miss() {
     const f = flight;
@@ -251,7 +279,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     const f = flight;
     stop();
     // Give local feedback at contact even if a live echo takes a round trip.
-    contact("bottom", f.lane, f.target, input.play.style, true);
+    contact("bottom", f.lane, f.target, input.play.style, true, input.play.quality);
     onReturn(input, f.rally, f.lane);
   }
   function swing(lane) {
@@ -268,8 +296,8 @@ function officeCourt(onReturn, onArrival, say, sound) {
       say("Early", 300, true);
       return;
     }
-    const timed = Math.abs(delta) <= perfect + f.extra/2;
-    f.input = {lane, choice, delta, perfect:timed, play:pickleReturn(f, choice, timed, net)};
+    const quality = pickleQuality(delta, perfect + f.extra/2, f.lead, late + f.extra);
+    f.input = {lane, choice, delta, perfect:quality === "perfect", play:pickleReturn(f, choice, quality, net)};
     choice = "auto";
     shots[lane + 1].classList.add("gy-aim");
     if (delta >= 0) finish(f.input);
@@ -309,7 +337,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
       flight.start = Math.max(flight.start, performance.now() + 550 - flight.dur);
       flight.last = null;
       flight.ready = false;
-      root.classList.remove("gy-ready");
+      root.classList.remove("gy-ready", "gy-perfect");
       say("");
     }
     if (flight.mine) {

@@ -30,7 +30,7 @@ function pickleOpponent(level, random = Math.random) {
     last = ball;
     return {reaction, required};
   }
-  function reply() {
+  function reply(scrambling = false) {
     const open = last.origin > 0 ? -1 : 1;
     const aim = random(), roll = random();
     const attackOpen = expert ? .87 : profile.read ? .73 : .5;
@@ -54,7 +54,9 @@ function pickleOpponent(level, random = Math.random) {
     const cover = repeat ? last.lane * profile.read : 0;
     waiting = last.lane * .45 + cover * .55;
     const drive = !easy && (expert || (profile.read ? aim < .74 : last.lane !== 0));
-    return {...pickleReturn(last, choice, drive, forward), origin:last.lane, lane, cover, ...pace};
+    // A last-second reach can keep the point alive but sit up for a smash.
+    const quality = scrambling ? "weak" : drive ? "perfect" : "good";
+    return {...pickleReturn(last, scrambling ? "auto" : choice, quality, forward), origin:last.lane, lane, cover, ...pace};
   }
   return {serve, chase, reply};
 }

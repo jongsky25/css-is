@@ -251,3 +251,33 @@ matches and the room record. Solo level and practice settings never affect live 
 - The gym closes a disconnected event stream even if cancellation interrupts a send.
   Active players get an idle keepalive every second. The six-second reconnect window
   begins when the server detects the last stream closing.
+
+## Shot timing and rally glow (phase 7)
+
+Tap an aim button when the [ring turns gold](evidence/gym/goldcue.webp). The press
+time determines the grade even if the ball takes a few more frames to arrive.
+The gold window lasts from 88 ms before contact to 88 ms after on standard settings.
+Beginner adds 45 ms on either side and practice adds 30 ms.
+
+| Feedback | What changes |
+| --- | --- |
+| Perfect | Gold impact, higher pitch and fastest flight. A balanced automatic return can become a drive. |
+| Great | The next 40 ms on either side. The same shot takes 40 ms longer than Perfect at normal pace. |
+| Good | An ordinary return takes 85 ms longer than Perfect at normal pace. |
+| Early or Late | A playable tap before the ready cue or in the last 30 ms of the late window can leave a high ball. |
+
+The serve and first return still bounce. After that, a weak ordinary return
+becomes a [pop-up](evidence/gym/setupsmash.webp). Press any aim button to smash it,
+or queue a lob or dink. A solo companion with less than 80 ms to spare on the chase
+makes a weak automatic return. Hitting to open space can force this situation.
+During live play the server checks that the grade agrees with the original perfect
+flag, derives the shot and includes the grade in the snapshot for spectators and reconnects.
+
+The ball keeps its yellow center. Its glow changes after [5](evidence/gym/heat5.webp),
+[10](evidence/gym/heat10.webp), [15](evidence/gym/heat15.webp), [20](evidence/gym/heat20.webp)
+and [30](evidence/gym/heat30.webp) returns. Reduced motion keeps the glow and hides
+the trail. The next point starts with the ordinary ball.
+
+| Perfect window | Smash opportunity | Rally 30 |
+| --- | --- | --- |
+| ![Ring at contact](evidence/gym/goldcue.webp) | ![Pop-up on court](evidence/gym/setupsmash.webp) | ![Purple lightning](evidence/gym/heat30.webp) |

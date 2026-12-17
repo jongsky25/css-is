@@ -13,7 +13,7 @@ import time
 QUEUE_LIMIT = 100                 # a stalled browser drops events instead of growing memory
 WIN_POINTS = 5                    # first to 5 wins a match
 # Contact depth belongs to the shot, so a reconnect can draw the same flight.
-_SERVE = dict(origin=0, lane=0, fast=False, style="serve", source="deep", target="deep",
+_SERVE = dict(origin=0, lane=0, fast=False, quality="good", style="serve", source="deep", target="deep",
               net=False, receiver_net=False)
 WORKOUTS = ("stretch", "treadmill", "weights")
 ACTIVITIES = ("rest", "court", "watching") + tuple(f"workout:{w}" for w in WORKOUTS)
@@ -251,12 +251,18 @@ def _check_turn(user_id, match_id, rally, shot):
 
 
 def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
-        lane: int = 0, fast: bool = False, choice: str = "auto", net: bool = False) -> str | None:
+        lane: int = 0, fast: bool = False, choice: str = "auto", net: bool = False,
+        quality: str | None = None) -> str | None:
     """The player whose turn it is returned the ball (judged on their own device)."""
     if choice not in ("auto", "lob", "dink") or type(net) is not bool:
         return "tactic"
     if type(fast) is not bool:
         return "fast"
+    # Older clients report only the perfect-contact flag.
+    if quality is None:
+        quality = "perfect" if fast else "good"
+    if quality not in ("perfect", "great", "good", "weak") or (quality == "perfect") != fast:
+        return "quality"
     if type(lane) is not int or lane not in (-1, 0, 1):
         return "lane"
     err = _check_turn(user_id, match_id, rally, shot)
@@ -282,12 +288,12 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     if style == "dink":
         target = "short"
     elif _match["rally"] >= 1:  # the serve and first return always bounce
-        if style == "lob" and not receiver_net:
+        if (style == "lob" and not receiver_net) or (style == "normal" and quality == "weak"):
             target = "high"
         elif receiver_net and style != "lob":
             target = "volley"
     _match.update(origin=-_match["lane"], lane=lane, fast=style in ("drive", "smash"),
-                  style=style, source=_match["target"], target=target, net=net, receiver_net=receiver_net)
+                  style=style, quality=quality, source=_match["target"], target=target, net=net, receiver_net=receiver_net)
     _match["stats"][user_id][style] += 1
     _match["rally"] += 1
     _match["turn"] = other

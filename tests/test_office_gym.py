@@ -202,6 +202,9 @@ def test_a_live_match_with_someone_watching(gym_server):
         expect(ben.locator("#gy-hit")).to_have_text("Smash")
         expect(watcher.locator("#gy-flight-label")).to_have_text("Lob")
         assert gym.snapshot()["match"]["target"] == "high"
+        quality = gym.snapshot()["match"]["quality"]
+        for viewer in (ana, ben, watcher):
+            expect(viewer.locator("#gy-court-panel")).to_have_attribute("data-quality", quality)
         # Ben lets the next one go: the point is Ana's, on every screen.
         expect(watcher.locator("#gy-top-score, #gy-bottom-score").filter(has_text="1")).to_have_count(1, timeout=8000)
         expect(ana.locator("#gy-status")).to_contain_text("Point to You", timeout=5000)
@@ -733,7 +736,8 @@ def test_pickleball_press_timing_recovery_and_sound(gym_server):
         advance(1400 + 1350)
         page.tap("#gy-right")  # just before the ring opens
         advance(260)
-        expect(page.locator("#gy-status")).to_have_text("Right!")
+        expect(page.locator("#gy-status")).to_have_text("Early")
+        expect(page.locator("#gy-court-panel")).to_have_attribute("data-quality", "weak")
         assert page.evaluate("pulses") == [24, 12]
         assert page.evaluate("sounds.length") == count
 
@@ -789,7 +793,8 @@ def test_tactics_are_derived_from_the_previous_shot_and_reset_on_serve(monkeypat
     assert not serve["net"] and not serve["receiver_net"]
 
 
-def test_tactical_shots_and_swipes_on_phone(gym_server):
+@pytest.mark.parametrize("serve", ["left", "right"])
+def test_tactical_shots_and_swipes_on_phone(gym_server, serve):
     from datetime import datetime, timedelta, timezone
     from playwright.sync_api import sync_playwright, expect
     origin, cookies = gym_server
@@ -804,10 +809,10 @@ def test_tactical_shots_and_swipes_on_phone(gym_server):
         expect(page.locator("#gy-people li")).to_have_count(1)
         page.clock.pause_at(now + timedelta(minutes=1))
         # Fix only the opponent's choices so the second ball is a high lob.
-        page.evaluate("""() => {
-            const rolls = [.8, .99, .77, .1, .99, .1, .47, .99, .9, .67, .99, .2, .7, .01];
+        page.evaluate("""first => {
+            const rolls = [first, .99, .77, .1, .99, .1, .47, .99, .9, .67, .99, .2, .7, .01];
             Math.random = () => rolls.shift() ?? .01;
-        }""")
+        }""", .2 if serve == "left" else .8)
         panel = page.locator("#gy-court-panel")
         advance = page.clock.run_for
         touch = ctx.new_cdp_session(page)
@@ -842,6 +847,18 @@ def test_tactical_shots_and_swipes_on_phone(gym_server):
         expect(page.locator('[data-position="net"]')).to_have_attribute("aria-pressed", "true")
         aim("right")
         wait_for_style("smash")
+        # A same-lane smash leaves the companion only 24 ms to spare. The
+        # cross-court smash gives it another 64 ms to set up a tactical dink.
+        if serve == "right":
+            wait_for_style("normal")
+            expect(page.locator("#gy-flight-label")).to_have_text("Pop-up")
+            expect(page.locator("#gy-hit")).to_have_text("Smash")
+            expect(panel).to_have_attribute("data-quality", "weak")
+            advance(580)
+            aim("left")
+            wait_for_style("smash")
+            browser.close()
+            return
         wait_for_style("dink")
         assert page.locator("#gy-player-bottom").evaluate("el => parseFloat(el.style.top)") < 65
         swipe(-90)
@@ -1170,4 +1187,81 @@ def test_practice_pause_timing_and_stereo(gym_server):
         p.clock.fast_forward(8000)
         expect(p.locator("#gy-map")).to_be_visible()
         expect(p.locator("#gy-ball")).to_be_hidden()
+        browser.close()
+
+
+def test_live_weak_contact_sets_up_a_smash_after_the_first_return(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(gym, "_now", lambda: clock[0])
+    enter(1); enter(2)
+    gym.challenge(1, 2); gym.accept(2, 1)
+    mid = gym.match_state()["id"]
+    for invalid in ("smash", "perfect", [], False):
+        assert gym.hit(2, mid, 0, shot=1, quality=invalid) == "quality"
+    assert gym.hit(2, mid, 0, shot=1, quality="weak", fast=True) == "quality"
+    assert gym.hit(2, mid, 0, shot=1, quality="weak") is None
+    assert gym.match_state()["target"] == "deep"
+    assert gym.hit(1, mid, 1, shot=2, quality="weak") is None
+    pop = gym.snapshot()["match"]
+    assert (pop["style"], pop["target"], pop["quality"]) == ("normal", "high", "weak")
+    clock[0] += 2
+    assert gym.hit(2, mid, 2, shot=3, quality="great") is None
+    smash = gym.snapshot()["match"]
+    assert (smash["style"], smash["source"], smash["quality"]) == ("smash", "high", "great")
+    assert gym.miss(1, mid, 3, shot=4) is None
+    assert gym.match_state()["quality"] == "good"
+
+
+def test_pickleball_rally_glow_and_timing_on_phone(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        page.evaluate("Math.random = () => .99")
+        assert page.evaluate("""[-222,-221,-129,-128,-88,0,88,89,128,129,150,151].map(
+            d => pickleQuality(d, 88, 221, 180))""") == [
+            "weak", "good", "good", "great", "perfect", "perfect",
+            "perfect", "great", "great", "good", "good", "weak"]
+        panel = page.locator("#gy-court-panel")
+        ball = page.locator("#gy-ball")
+        page.tap("#gy-solo")
+        advance = page.clock.run_for
+        advance(1400 + 1470)
+        page.tap("#gy-hit")
+        advance(150)
+        expect(page.locator("#gy-status")).to_have_text("Great!")
+        assert panel.get_attribute("data-quality") == "great"
+        # Hold the middle against a predictable opponent. Keep dinks short
+        # once it advances, so even at the speed cap it can reach the ball.
+        colors = set()
+        for count, heat in [(4, None), (5, "gold"), (10, "orange"), (15, "fire"),
+                            (20, "blue"), (30, "electric")]:
+            for _ in range(180):
+                current, perfect = page.evaluate("""() => [
+                    +document.querySelector('#gy-rally').textContent, !!document.querySelector('.gy-perfect')]""")
+                if current == count:
+                    break
+                if perfect:
+                    page.keyboard.press("ArrowDown")
+                    page.keyboard.press("Space")
+                advance(90)
+            assert current == count
+            assert panel.get_attribute("data-heat") == heat
+            colors.add(ball.evaluate("el => getComputedStyle(el).boxShadow"))
+            advance(340)
+        assert len(colors) == 6
+        page.emulate_media(reduced_motion="reduce")
+        expect(page.locator("#gy-trail")).to_be_hidden()
+        assert panel.get_attribute("data-heat") == "electric"
+        advance(2100)
+        assert panel.get_attribute("data-heat") is None
         browser.close()

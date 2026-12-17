@@ -79,8 +79,10 @@ h1,h2,p { margin:0 }
 #gy-player-top { top:29%; width:27% }
 #gy-player-top[data-art=cat] { background-position-y:100% }
 #gy-player-bottom { top:77%; width:42% }
-.gy-player.gy-swing { animation:gy-swing .29s ease-out }
-@keyframes gy-swing { 0%,65% { background-position-x:100% } 40% { translate:0 -5%; rotate:-7deg } 66%,100% { background-position-x:0 } }
+/* Step between whole sprite frames while the body moves continuously. */
+.gy-player.gy-swing { animation:gy-swing .29s ease-out, gy-paddle .29s step-end }
+@keyframes gy-paddle { from { background-position-x:100% } 65%,to { background-position-x:0% } }
+@keyframes gy-swing { 40% { translate:0 -5%; rotate:-7deg } }
 .gy-player svg { height:95%; width:90%; margin-left:-10% }
 .gy-player[data-art=other]::before { content:""; position:absolute; width:26%; height:35%; top:29%; right:10%; border-radius:45%;
   background:linear-gradient(120deg,#628ffa,#0345ae); border:2px solid white; box-shadow:0 3px #0a2156,0 6cqw 0 -3.5cqw #252938; transform:rotate(35deg) }
@@ -236,13 +238,34 @@ h1,h2,p { margin:0 }
 [data-flight=dink] { --shot:#8effc5 }
 [data-flight=drive] { --shot:#ffe149 }
 [data-flight=smash] { --shot:#ff9563 }
-#gy-court-panel[data-flight] #gy-trail { background:linear-gradient(90deg,var(--shot,#efff66),transparent) }
+#gy-court-panel[data-flight] #gy-trail { background:linear-gradient(90deg,var(--heat,var(--shot,#efff66)),transparent) }
 #gy-court-panel[data-flight=smash] #gy-ball { box-shadow:0 0 5px 3px #fff384,0 0 15px 5px #ff661c }
 #gy-court-panel.gy-overhead #gy-hit { background:linear-gradient(#ffed93,#ff8951); font-size:5.6cqw }
 #gy-court-panel.gy-overhead #gy-window { border-color:#ffb567; box-shadow:0 0 9px 3px #ff8c33 }
 #gy-court-panel.gy-overhead.gy-ready #gy-window { border-color:white; background:#ffb73d80 }
-.gy-player.gy-smashing { animation:gy-smashing .35s ease-out }
-@keyframes gy-smashing { 0%,60% { background-position-x:100% } 25% { translate:0 -26%; rotate:-13deg } 78% { rotate:6deg } }
+/* Keep the yellow ball and its holes legible through every rally tier. */
+[data-heat=gold] { --heat:#ffcc21; --halo:2px }
+[data-heat=orange] { --heat:#ff8b16; --halo:3px }
+[data-heat=fire] { --heat:#ff4c1b; --halo:4px }
+[data-heat=blue] { --heat:#139cff; --halo:5px }
+[data-heat=electric] { --heat:#833bff; --halo:6px }
+#gy-court-panel[data-heat] #gy-ball {
+  box-shadow:inset 0 0 0 1px white,0 0 3px 1px white,0 0 7px var(--halo) var(--heat),
+    0 0 16px var(--halo) var(--heat) }
+#gy-court-panel[data-heat] #gy-trail {
+  height:calc(2.5% + var(--halo)); background:linear-gradient(90deg,white,var(--heat) 28%,transparent) }
+#gy-court-panel[data-heat=electric] #gy-trail {
+  clip-path:polygon(0 8%,45% 37%,36% 12%,100% 50%,56% 49%,72% 81%,0 92%) }
+#gy-court-panel.gy-perfect #gy-window {
+  border-color:white; background:#ffcf3080; box-shadow:0 0 0 3px #ffae00,0 0 15px 5px #ffdf37 }
+#gy-spark[data-quality=perfect] {
+  border-color:white; box-shadow:0 0 7px 3px #ffc226,inset 0 0 6px #ffdf27 }
+#gy-spark[data-quality=perfect]::before {
+  content:""; position:absolute; inset:-85%; background:repeating-conic-gradient(#ffea73 0 7deg,transparent 7deg 45deg);
+  mask:radial-gradient(transparent 35%,black 38% 53%,transparent 56%) }
+#gy-spark[data-quality=weak] { border-color:#fff9; width:5% }
+.gy-player.gy-smashing { animation:gy-smashing .35s ease-out, gy-paddle .35s step-end }
+@keyframes gy-smashing { 25% { translate:0 -26%; rotate:-13deg } 78% { rotate:6deg } }
 @container (height < 620px) {
   #gy-court-panel:has(#gy-shots:not([hidden])) #gy-court { bottom:10% }
   #gy-tactics { bottom:calc(3% + 54px) }

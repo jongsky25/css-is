@@ -281,8 +281,7 @@
   $("gy-done").onclick = home;
   function returnBall(input, rally, origin) {
     if (input) {
-      const cue = input.play.style === "smash" ? "Smash!" : input.perfect ? "Perfect!" :
-        ["Left!", "Nice!", "Right!"][input.lane + 1];
+      const cue = {perfect:"Perfect!", great:"Great!", good:"Good!", weak:input.delta < 0 ? "Early" : "Late"}[input.play.quality];
       say(cue, 480, true);
     }
     if (solo) {
@@ -307,14 +306,14 @@
         court.launch({...ball, from:"bottom", alreadyHit:true});
       }
       post(input ? "hit" : "miss", {match:match.id, shot:match.shot, rally,
-        lane:input?.lane ?? 0, fast:!!input?.perfect, choice:input?.choice, net:input?.play.net});
+        lane:input?.lane ?? 0, fast:!!input?.perfect, quality:input?.play.quality, choice:input?.choice, net:input?.play.net});
     }
   }
-  function arrival(unreachable) {
+  function arrival(unreachable, scrambling) {
     if (!solo) return; // live returns are driven by the room stream
     if (solo.drill) { drillFeedback(); return; }
     if (unreachable) { sound.swish(); soloPoint(true); return; }
-    court.launch({...solo.opponent.reply(), from:"top", rally:++solo.rally, mine:true});
+    court.launch({...solo.opponent.reply(scrambling), from:"top", rally:++solo.rally, mine:true});
   }
   function soloPoint(won) {
     endFlight();
@@ -392,7 +391,7 @@
       $("gy-countdown").hidden = true;
       // The receiving device always gets a full local timing window.
       court.launch({from:bottom ? "bottom" : "top", origin:origin * sign, lane:lane * sign,
-        rally, style, source, target, net, receiver_net, mine:turn === ME,
+        rally, style, quality:match.quality, source, target, net, receiver_net, mine:turn === ME,
         elapsed:turn === ME ? 0 : Math.max(0, elapsed), alreadyHit:own});
     }
     launch();
