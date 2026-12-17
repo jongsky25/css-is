@@ -1,3 +1,33 @@
+## Perfect shot combos — December 18, 2026
+
+[PR #864](https://github.com/jongsky25/css-is/pull/864) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50098541143)
+at 560b892f. It merged as a456116f on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50166298598)
+verified a fresh backup and live version 12.42. Post-deployment diagnostics
+passed. Clutch mode is live.
+
+Branch `review/pickleball-combos` adds [Perfect shot combos and phone captures](OFFICE_GYM_PLAN.md#perfect-shot-combos-phase-16)
+in 810f278f. Each player's consecutive Perfect returns build a badge,
+paddle effects and chimes at 2, 3, 5 and 8. Completed games save personal
+bests per browser and account for Solo & Cup, Live, Practice and Clutch.
+Scoring and XP are unchanged. English and Filipino Home announcements
+link to the gym.
+
+The isolated gym, Office floor, tours and What's new suite passed 101
+tests with zero skips and one Starlette test client deprecation warning.
+Chromium phone emulation covered all tiers, muting, reduced motion,
+account isolation and a live game with two players and a spectator.
+A two-tab check covered damaged records, blocked storage and recovery.
+After the suite, the landscape results layout was adjusted and both
+rounds of a shortened Cup fit without scrolling at 568 × 320 and 320 × 568.
+Four focused browser tests passed again after the layout change. JUnit,
+release note, JavaScript syntax, capture links and diff checks passed.
+
+Next, review CI at the branch head and try a combo on a physical phone.
+No shared preview or production deployment for combos. Release awaits
+authorization.
+
 ## Pickleball Clutch mode — December 17, 2026
 
 [PR #863](https://github.com/jongsky25/css-is/pull/863) passed all ten

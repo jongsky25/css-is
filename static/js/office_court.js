@@ -145,6 +145,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     animate(player, quality === "save" ? "gy-saving" : style === "smash" ? "gy-smashing" : "gy-swing");
     position(spark, contactX(side, lane, source), contactY(side, source));
     spark.dataset.quality = quality;
+    spark.toggleAttribute("data-local", local);
     animate(spark, "gy-flash");
     sound.impact(style, side === "top", local, lane, quality);
   }
