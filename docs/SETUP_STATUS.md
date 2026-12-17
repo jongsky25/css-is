@@ -1,3 +1,31 @@
+## Solo Gym Cup — December 17, 2026
+
+[PR #860](https://github.com/jongsky25/css-is/pull/860) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50077727454)
+at 3663e948. It merged as 29b1855c on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50081002291)
+verified a fresh backup and the live version 12.38. Post-deployment diagnostics
+passed. Daily pickleball challenges and streaks are live.
+
+Branch `review/pickleball-cup` adds a three-round knockout tournament in
+0946089b. Each of the four difficulties keeps its own draw, scores and
+trophy count in browser storage per account. Regular XP, opponent tour and
+daily goals apply. See the [rules and captures](OFFICE_GYM_PLAN.md#solo-gym-cup-phase-12).
+English and Filipino Home announcements point to the gym.
+
+The first phone run found a clipped play button at 740 × 320. After adjusting
+the landscape layout, the map controls and play button fit seven emulated
+sizes, including 568 × 320. A full first-to-five test played three rounds,
+reloaded at the semifinal, replayed the final and checked that a new loss
+kept the trophy. Separate module checks covered four trophies, stale results
+from a second tab, account isolation and blocked storage.
+
+The isolated gym, Office floor, tours and What's new tests passed 94 cases
+with zero skips and one Starlette test client deprecation warning. JUnit,
+JavaScript syntax, screenshot links, diff and release note checks passed.
+Next, review CI and try Cup on a physical phone. No shared preview or
+production deployment for the Gym Cup. Release awaits authorization.
+
 ## Daily pickleball challenges — December 17, 2026
 
 [PR #859](https://github.com/jongsky25/css-is/pull/859) passed all ten
