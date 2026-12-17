@@ -72,6 +72,9 @@ from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask, BackgroundTasks
 from starlette.requests import ClientDisconnect
+from starlette.middleware.gzip import GZipMiddleware
+from starlette.datastructures import Headers
+from starlette.staticfiles import NotModifiedResponse
 from starlette._utils import get_route_path
 
 import css_is_engine as eng
@@ -495,7 +498,31 @@ templates = Jinja2Templates(
     directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates"))
 # Shared stylesheet/JS for every screen (UX redesign 2026-06). Same dir-resolution
 # pattern as the templates above so non-CWD launches keep working (BUG-2).
-app.mount("/static", StaticFiles(
+class _ContentTaggedStatic(StaticFiles):
+    """Static files whose ETag is a hash of their CONTENT, not their timestamp. Every
+    deploy rewrites the files, so the timestamp tag told phones that all the art had
+    changed and they downloaded it again, several times a day (UX telemetry, December
+    2026: Office floor loads up to 12 s, about 3 MB of art). Unchanged files now
+    answer a revalidation with 304 across deploys."""
+    _tags = {}
+
+    def file_response(self, full_path, stat_result, scope, status_code=200):
+        key = (str(full_path), stat_result.st_size, stat_result.st_mtime)
+        tag = self._tags.get(key)
+        if tag is None:
+            digest = hashlib.md5(usedforsecurity=False)
+            with open(full_path, "rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 16), b""):
+                    digest.update(chunk)
+            tag = self._tags[key] = f'"{digest.hexdigest()}"'
+        response = FileResponse(full_path, status_code=status_code, stat_result=stat_result,
+                                headers={"etag": tag})
+        if self.is_not_modified(response.headers, Headers(scope=scope)):
+            return NotModifiedResponse(response.headers)
+        return response
+
+
+app.mount("/static", _ContentTaggedStatic(
     directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")), name="static")
 
 # Display labels for the staff employment types.
@@ -2452,6 +2479,45 @@ async def _metrics_gate(request: Request, call_next):
 
 # Wrap authentication and metrics too, so early denials receive the same policy.
 app.add_middleware(BrowserSecurityMiddleware, secure_cookies=lambda: SECURE_COOKIES)
+
+
+class _CompressMostResponses:
+    """gzip pages, stylesheets and scripts (UX telemetry, December 2026: nothing was
+    compressed, so phones fetched the 80 KB stylesheet and a 240 KB Office page in
+    full; slow loads on the Office floor and advisories). Event streams are excluded
+    by GZipMiddleware itself. Supplies pages are left uncompressed: they carry a
+    form token, and compressing a secret next to text a visitor controls is what
+    the BREACH attack measures."""
+    _SKIP = ("/supplies",)
+
+    def __init__(self, app):
+        self.plain = app
+        self.zipped = GZipMiddleware(_DebugPassthrough(app), minimum_size=1024, compresslevel=6)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and not scope.get("path", "").startswith(self._SKIP):
+            return await self.zipped({**scope, "css.outer_send": send}, receive, send)
+        return await self.plain(scope, receive, send)
+
+
+class _DebugPassthrough:
+    """GZipMiddleware drops the "http.response.debug" message the test client reads a
+    template's context from; hand that one message straight to the outer send."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        outer = scope.get("css.outer_send")
+        if outer is None:
+            return await self.app(scope, receive, send)
+
+        async def relay(message):
+            await (outer if message["type"] == "http.response.debug" else send)(message)
+        return await self.app(scope, receive, relay)
+
+
+# Outermost, so every response (security headers included) is compressed once.
+app.add_middleware(_CompressMostResponses)
 
 
 # Paths whose failures say nothing about a staff task: assets, the telemetry
@@ -15104,8 +15170,9 @@ def _prewarm_dashboard(df, conn):
     and admin/include-hidden variants) + the events list. The heavy builders were
     vectorized in Phase 2c (people-grid ~5×, pulse ~2.5× faster), so this whole set is a
     bounded background pass (~25 s) rather than the ~70 s it would have cost before.
-    Other scopes (sections) + teams/trends/participation are covered by serve-stale
-    during the warm window plus a one-time first-visit build."""
+    Participation's whole-bureau default is built too. Other scopes (sections) +
+    teams/trends are covered by serve-stale during the warm window plus a one-time
+    first-visit build."""
     def _try(fn):
         try:
             fn()
@@ -15126,6 +15193,12 @@ def _prewarm_dashboard(df, conn):
                 rebuild=True))
     except Exception:
         traceback.print_exc()
+    # Participation's default view: about 8 s to build, and every deploy restarts the
+    # server, so its first visitor after each one waited for it (UX telemetry, December
+    # 2026: median first byte 7.4 s). The grain and full flags match the page's defaults.
+    _try(lambda: view_memo("participation", ("", "all", _grain("monthly"), False),
+                           lambda: _participation_build(conn, df, "", "all", _grain("monthly"), False),
+                           rebuild=True))
 
 
 @app.get("/dashboard", response_class=HTMLResponse)
@@ -16377,6 +16450,24 @@ def dashboard_trends(request: Request, survey_type: int = 1, grain: str = "quart
     })
 
 
+def _participation_build(conn, atoms, org, period, grain, show_full):
+    """Everything the Participation page shows for one scope (memoized by view_memo;
+    the whole-bureau default is pre-built by _prewarm_dashboard)."""
+    insts = st.list_activity_instances(conn)
+    staff = st.list_resource_persons(conn, include_archived=True)
+    org_struct = _scoped_org_struct(st.org_structure(conn), org)  # tree within scope
+    s_insts, s_staff = _scope_lists(insts, staff, org, period)
+    scoped = _scoped(atoms, org, period)                          # org + period
+    volumes = [di.volume_view(scoped, t, grain, show_full=show_full) for t in (1, 2, 3)]
+    by_unit = di.volume_by_unit2(scoped, org_struct, grain)
+    cover = di.coverage(scoped, s_insts, s_staff)
+    return (volumes, by_unit, cover,
+            di.coverage_trend(scoped, s_insts, grain, show_full=show_full),
+            di.engagement_trend(scoped, s_insts, grain, show_full=show_full),
+            di.blind_spots(scoped, s_insts, s_staff, org_struct),
+            di.participation_read(volumes, by_unit, cover, grain))
+
+
 @app.get("/dashboard/participation", response_class=HTMLResponse)
 def dashboard_participation(request: Request, org: str = "", period: str = "all",
                             grain: str = "monthly", full: int = 0):
@@ -16390,23 +16481,9 @@ def dashboard_participation(request: Request, org: str = "", period: str = "all"
     conn = get_conn()
     try:
         atoms = get_atoms(conn)
-
-        def _build_participation():
-            insts = st.list_activity_instances(conn)
-            staff = st.list_resource_persons(conn, include_archived=True)
-            org_struct = _scoped_org_struct(st.org_structure(conn), org)  # tree within scope
-            s_insts, s_staff = _scope_lists(insts, staff, org, period)
-            scoped = _scoped(atoms, org, period)                          # org + period
-            volumes = [di.volume_view(scoped, t, grain, show_full=show_full) for t in (1, 2, 3)]
-            by_unit = di.volume_by_unit2(scoped, org_struct, grain)
-            cover = di.coverage(scoped, s_insts, s_staff)
-            return (volumes, by_unit, cover,
-                    di.coverage_trend(scoped, s_insts, grain, show_full=show_full),
-                    di.engagement_trend(scoped, s_insts, grain, show_full=show_full),
-                    di.blind_spots(scoped, s_insts, s_staff, org_struct),
-                    di.participation_read(volumes, by_unit, cover, grain))
         volumes, by_unit, cover, cov_trend, eng_trend, spots, read = view_memo(
-            "participation", (org, period, grain, show_full), _build_participation)
+            "participation", (org, period, grain, show_full),
+            lambda: _participation_build(conn, atoms, org, period, grain, show_full))
         sctx = _scope_ctx(conn, atoms, org, period,
                           extra={"grain": grain, "full": int(show_full)})
     finally:

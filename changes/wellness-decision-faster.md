@@ -9,3 +9,5 @@ Approving, denying, requesting and withdrawing breaks and work arrangements no l
 - On the Office map, tapping a building goes there, not only its label.
 - Tapping beside the Office floor's wellness gym panel closes it, like the other cards; tapping a card's own blank space no longer closes it by mistake.
 - Tapping anywhere around your companion on Home reaches it.
+- Pages load faster, especially on phones: pages, styles and scripts are compressed, pictures you already have are not downloaded again after an update, and the Office floor downloads about a third less.
+- The Participation page opens without its first-visit wait.

@@ -2,6 +2,36 @@ function tappedOutside(dialog, e) {
   const r = dialog.getBoundingClientRect();
   return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
 }
+// The neighborhood map's ferry is cut from the landscape or the portrait artwork, and
+// only one is on screen. An SVG <image> downloads even when hidden, so each gets its
+// address only once its map is shown (UX telemetry, December 2026: about 0.5 MB saved).
+function loadVisibleHarborArt() {
+  document.querySelectorAll(".of-harbor image[data-href]").forEach((img) => {
+    const svg = img.closest("svg");
+    if (svg && getComputedStyle(svg).display !== "none") {
+      img.setAttribute("href", img.dataset.href);
+      img.removeAttribute("data-href");
+    }
+  });
+}
+loadVisibleHarborArt();
+window.matchMedia("(orientation: portrait)").addEventListener("change", loadVisibleHarborArt);
+
+// The Field's flowing-water texture (0.65 MB) loads once someone opens the Field, not
+// with every visit to the Office floor.
+function loadFieldArtWhenShown() {
+  const room = document.getElementById("of-room");
+  const texture = document.querySelector(".field-flow-texture[data-href]");
+  if (!room || !texture) return;
+  const load = () => {
+    if (room.dataset.scene !== "field" || !texture.dataset.href) return;
+    texture.setAttribute("href", texture.dataset.href);
+    texture.removeAttribute("data-href");
+  };
+  load();
+  new MutationObserver(load).observe(room, {attributes: true, attributeFilter: ["data-scene"]});
+}
+loadFieldArtWhenShown();
 // Virtual office (/office): work settings, live presence, walking companions, pokes and
 // chat bubbles. Nothing here is stored: bubbles and walks exist only in open pages.
 // Each page walks the companions itself, so the server never streams positions.
