@@ -1,19 +1,34 @@
-## UX Insights review and server-error fixes — December 17, 2026
+## UX Insights review and fixes — December 17, 2026
 
-The owner asked to assess what to improve from UX Insights (`/admin/ux-insights`). The 30- and 90-day handoff exports were
-read from the live app (read only; kept out of the repository because they hold staff names). Findings, in order: server
-500s on `/me` and wellness claim decisions (still seen on 11.91; the AWA filing 500s stopped after 10.57); 400s on
-wellness/room decisions and AWA filing; 11–15% form abandonment on the break and AWA forms; inert elements people click
-on the Office floor, the break form's "Choose an exact time" label, Home and Calendar; slow p90 loads on advisories,
-Office floor and Participation; 12 menu items unused in 30 days. The live container log starts at each restart and the
-report kept only the status, so the old crashes could not be traced. Branch `claude/gracious-cannon-l4zfwp`:
-wellness decisions (in-app and email link) send the claimant email after the response instead of waiting up to 30 s on
-the relay inside an async handler; a 500 now records `meta.error` (exception class and app file:line, never the
-message), shown in the handoff under "Server errors (500) by cause"; a browser disconnect (`ClientDisconnect`) is
-logged as 499 and no longer reported as a server error. Verification: new tests in `tests/test_telemetry_ingest.py`,
-`tests/test_ux_handoff.py`, `tests/test_notifications.py`; wellness, telemetry, UX Insights and notification suites 180
-passed, 0 skipped. Next: CI on the PR; merge on owner instruction; after a few days, read the 500 causes in UX Insights
-and fix them; then the 400s and the inert elements above.
+The owner asked to assess what to improve from UX Insights (`/admin/ux-insights`), then to fix the list before merging
+(PR #841, branch `claude/gracious-cannon-l4zfwp`). The 30- and 90-day handoff exports were read from the live app (read
+only; kept out of the repository because they hold staff names). The live container log starts at each restart, so old
+crashes could not be traced. Changes:
+
+1. Server errors: a 500 records `meta.error` (exception class and app file:line, never the message); a browser
+   disconnect is a 499 and not reported. `/me` and wellness-decision 500 causes are still unknown (a local search of
+   about 7,700 `/me` inputs found none); read "Server errors (500) by cause" after deploy.
+2. Emails on wellness decide/apply/cancel and AWA file/change/decide go out after the response (inline sends waited
+   up to 30 s inside async handlers).
+3. Wellness decide links for a settled request say who decided it (200); room links the same.
+4. Forms turned back record the message shown (`meta.reason`, digits masked); an abandoned form records whether an
+   error was showing (`meta.blocked`). Handoff sections: "Why forms were turned back", "Left while the form showed an
+   error". AWA/break 400s and drop-off need this data before rule or wording changes.
+5. Home shows "Open the team schedule" only to those who can open it (12 refusals).
+6. Dead clicks: Office map taps go to the nearest place; gym panel closes on a tap outside; dialogs close only beyond
+   their edges; whole Home companion stage is a tap area; exact-time row opens the picker. Telemetry no longer counts
+   backdrop taps (pop-ups, phone menu, tour) as dead. Calendar gap taps and the wellness hub stats were left alone.
+7. Speed: gzip except `/supplies` (form tokens); content-hash ETags for static files; service worker media cache
+   (`css-media-v1`) that deploys do not clear; Office floor loads only on-screen harbor art and the Field texture on
+   demand (3.0 to 2.0 MB on a phone before compression); logo mask 92 to 16 KB; Participation default view prebuilt;
+   advisory revision images lazy.
+
+Verification: new tests in `tests/test_telemetry_ingest.py`, `test_ux_handoff.py`, `test_notifications.py`,
+`test_rooms_notify_pages.py`, `test_landing_insights.py`, `test_routes.py`, `test_pwa.py`, `test_avatar_care.py`,
+`test_office_floor_browser.py`; affected suites pass locally (browser suites need the Chromium link in
+`docs/CLOUD_WORKSPACE.md`). Open decision for the owner: 12 menu items unused in 30 days. Next: CI on PR #841; merge on
+owner instruction; a week after deploy, read the new UX Insights sections and fix the 500 causes, the rules that turn
+forms back, and consider a smaller preview image for advisories.
 
 ## Help Center (help plan item 8) — December 16, 2026
 
