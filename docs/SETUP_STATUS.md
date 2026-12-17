@@ -8,8 +8,9 @@ Headless Chromium reproduced the original overflow. All 36 combinations of
 passed containment, right alignment, and Back/Next/Done navigation checks.
 The single-step news popup, JavaScript syntax, and diff checks also passed.
 Checks used actual static assets and synthetic tour content; full application
-and release suites were not run. Next action: review before release.
-This request does not authorize a merge or production deployment.
+and release suites were not run locally. The owner subsequently authorized merge.
+Next: require passing release CI and resolved reviews, merge the verified head,
+and verify the automatic guarded deployment. A release note is included.
 
 ## Free AI live-error repair — December 17, 2026
 
