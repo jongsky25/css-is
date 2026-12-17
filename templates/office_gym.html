@@ -1,80 +1,157 @@
-{% extends "dash_layout.html" %}
 {% from "_avatars.html" import avatar_defs, avatar_svg %}
-{% block title %}Gym room{% endblock %}
-{#-- The gym room (office_gym.py, docs/OFFICE_GYM_PLAN.md, spot feedback #239): a tap-along workout and pickleball,
-     two players live while the rest of the room watches. Nothing here is stored and nothing earns growth points. --#}
-{% block head %}<link rel="stylesheet" href="/static/css/office_gym.css?v=2"><script src="/static/js/office_gym.js?v=2" defer></script>{% endblock %}
-{% block content %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gym room — Office Connect</title>
+  <link rel="stylesheet" href="/static/css/office_gym.css?v=5">
+  <link rel="preload" as="image" href="/static/img/gym/court.webp">
+  <script src="/static/js/office_court.js?v=3" defer></script>
+  <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
+  <script src="/static/js/office_workouts.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=5" defer></script>
+</head>
+<body>
 {{ avatar_defs() }}
-<div class="gy" id="gym" data-me="{{ me }}" data-win="{{ win_points }}" data-today="{{ today }}">
-  <header class="gy-head">
-    <a href="/office" class="gy-back">← Office floor</a>
-    <h1>Gym room</h1>
-  </header>
-  <p class="gy-lead">Work out with {{ mine.pet }} or play pickleball. Two people play at a time; everyone in the room can watch. Just for fun: no points.</p>
-
-  <section class="gy-room" aria-labelledby="gy-room-h">
-    <h2 id="gy-room-h">In the room <small id="gy-count"></small></h2>
-    <ul class="gy-people" id="gy-people" aria-live="polite"></ul>
-    <template id="gy-me-art">{{ avatar_svg(mine.kind, mine.stage) }}</template>
-  </section>
-
-  <p id="gy-status" class="gy-status" role="status" aria-live="polite"></p>
-  <div id="gy-invite" class="gy-invite" hidden>
-    <span id="gy-invite-text"></span>
-    <button type="button" class="btn" id="gy-accept">Play</button>
-    <button type="button" class="btn ghost" id="gy-decline">Not now</button>
-  </div>
-
-  <div class="gy-tabs" role="tablist" aria-label="Activities">
-    <button type="button" role="tab" id="gy-tab-court" aria-controls="gy-court-panel" aria-selected="true">🏓 Pickleball</button>
-    <button type="button" role="tab" id="gy-tab-workout" aria-controls="gy-workout-panel" aria-selected="false">💪 Workout</button>
-  </div>
-
-  <section id="gy-court-panel" role="tabpanel" aria-labelledby="gy-tab-court" class="gy-panel">
-    <div class="gy-score" aria-live="polite">
-      <span id="gy-top-name">Opponent</span> <strong id="gy-top-score">0</strong>
-      <span class="gy-vs">·</span>
-      <strong id="gy-bottom-score">0</strong> <span id="gy-bottom-name">You</span>
-      <span class="gy-rally">Rally <strong id="gy-rally">0</strong></span>
-    </div>
-    <div class="gy-court" id="gy-court" aria-label="Pickleball court">
-      <div class="gy-net" aria-hidden="true"></div>
-      <div class="gy-kitchen gy-kitchen-top" aria-hidden="true"></div>
-      <div class="gy-kitchen gy-kitchen-bottom" aria-hidden="true"></div>
-      <div class="gy-player gy-player-top" id="gy-player-top" aria-hidden="true"></div>
-      <div class="gy-player gy-player-bottom" id="gy-player-bottom" aria-hidden="true"></div>
-      <div class="gy-ball" id="gy-ball" hidden aria-hidden="true"></div>
-      <div class="gy-window" id="gy-window" hidden aria-hidden="true"></div>
-    </div>
-    <button type="button" class="gy-hit" id="gy-hit" disabled>Hit</button>
-    <p class="help">Tap <strong>Hit</strong> (or the space bar) as the ball reaches the glowing zone. First to {{ win_points }} wins.</p>
-    <div class="gy-actions">
-      <button type="button" class="btn" id="gy-solo">Play {{ mine.pet }}</button>
-      <button type="button" class="btn ghost" id="gy-forfeit" hidden>Leave the match</button>
-    </div>
-    <div class="gy-challenge">
-      <h3>Play someone in the room</h3>
-      <ul id="gy-opponents"></ul>
-      <p class="help" id="gy-nobody">Nobody else is here yet. Play {{ mine.pet }}, or wait for a coworker.</p>
-    </div>
-    <p class="gy-best" id="gy-best" hidden></p>
-  </section>
-
-  <section id="gy-workout-panel" role="tabpanel" aria-labelledby="gy-tab-workout" class="gy-panel" hidden>
-    <div class="gy-workouts" role="radiogroup" aria-label="Workout">
-      {% for w in workouts %}
-      <label><input type="radio" name="gy-workout" value="{{ w }}" {{ 'checked' if loop.first }}>
-        {{ {"stretch": "🧘 Stretch", "treadmill": "🏃 Treadmill", "weights": "🏋️ Weights"}[w] }}</label>
+<main class="gy" id="gym" data-me="{{ me }}" data-win="{{ win_points }}" data-today="{{ today }}"
+      data-kind="{{ mine.kind }}" data-pet="{{ mine.pet }}" data-view="map">
+  <template id="gy-me-art">{{ avatar_svg(mine.kind, mine.stage) }}</template>
+  <div id="gy-frame" tabindex="-1">
+    <section id="gy-map" aria-label="Gym map">
+      <header class="gy-bar">
+        <a href="/office" aria-label="Back to Office floor" title="Office floor">‹</a>
+        <h1><svg aria-hidden="true" viewBox="0 0 36 24" fill="currentColor"><rect y="10" width="36" height="4" rx="2"/>{% for x in [4,10,22,28] %}<rect x="{{ x }}" y="{{ 2 if x in [10,22] else 5 }}" width="5" height="{{ 20 if x in [10,22] else 14 }}" rx="2"/>{% endfor %}</svg>Gym room</h1>
+        <a href="#gy-room" id="gy-count" aria-label="People in the room">Room</a>
+      </header>
+      <div id="gy-bleachers"></div>
+      <button type="button" id="gy-pickle" class="gy-spot">
+        <span class="gy-label" id="gy-court-label">Pickleball</span>
+        <span class="gy-demo gy-far" aria-hidden="true"></span>
+        <span class="gy-demo gy-near" aria-hidden="true"></span>
+        <span class="gy-demo-ball" aria-hidden="true"></span>
+      </button>
+      {% for w, label in [('treadmill','Run'),('stretch','Stretch'),('weights','Lift')] %}
+      <button type="button" {% if w == "stretch" %}id="gy-tab-workout"{% endif %} class="gy-spot gy-{{ w }}" data-station="{{ w }}" aria-label="{{ label }} · {{ w }}">
+        <span class="gy-label">{{ label }}</span><span class="gy-guest" aria-hidden="true"></span>
+      </button>
       {% endfor %}
+      <a class="gy-gold" id="gy-challenge" href="#gy-room">
+        <svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M9 3a5 5 0 0 1 5 5v3H4V8a5 5 0 0 1 5-5m14 0a5 5 0 0 1 5 5v3H18V8a5 5 0 0 1 5-5M1 22v-3q0-6 8-6t8 6v3zm18 0v-3a9 9 0 0 0-2-5q2-1 6-1 8 0 8 6v3z"/></svg>
+        <span id="gy-challenge-label">Challenge</span>
+      </a>
+    </section>
+
+    <section id="gy-court-panel" aria-label="Pickleball" hidden>
+      <div id="gy-court" aria-label="Pickleball court">
+        <div class="gy-player" id="gy-player-top" aria-hidden="true"></div>
+        <div class="gy-player" id="gy-player-bottom" aria-hidden="true"></div>
+        <div id="gy-shadow" hidden></div>
+        <div id="gy-window" hidden></div>
+        <div id="gy-trail" hidden></div>
+        <div id="gy-ball" hidden></div>
+        <div id="gy-spark" aria-hidden="true"></div>
+      </div>
+      <div class="gy-bar gy-score" aria-live="polite">
+        <span id="gy-top-name"></span><strong id="gy-top-score">0</strong> –
+        <strong id="gy-bottom-score">0</strong><span id="gy-bottom-name">You</span>
+      </div>
+      <div class="gy-rally">Rally <strong id="gy-rally">0</strong></div>
+      <button type="button" class="gy-pill" id="gy-forfeit" hidden>Leave</button>
+      <button type="button" class="gy-pill" id="gy-audio" aria-pressed="false" title="Sound and vibration">Sound off</button>
+      <div id="gy-live" hidden>
+        <span class="gy-on-air">LIVE</span>
+        <span id="gy-watchers"></span>
+        <span class="gy-hearts"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22 3 13C-5 4 6-2 12 5 18-2 29 4 21 13Z"/></svg><span id="gy-cheers">0</span></span>
+      </div>
+      <div id="gy-applause" hidden aria-hidden="true"></div>
+      <div id="gy-sideline" hidden>
+        <div><strong id="gy-turn"></strong><small id="gy-high"></small></div>
+        <button id="gy-cheer" type="button" class="gy-gold">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22 3 13C-5 4 6-2 12 5 18-2 29 4 21 13Z"/></svg>Cheer
+        </button>
+      </div>
+      <div id="gy-shots" role="group" aria-label="Aim your return">
+        <button type="button" class="gy-gold" id="gy-left" data-shot="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 20 4 4m0 13V4h13"/></svg> Left</button>
+        <button type="button" class="gy-gold" id="gy-hit" data-shot="0">Hit</button>
+        <button type="button" class="gy-gold" id="gy-right" data-shot="1">Right <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20 20 4m0 13V4H7"/></svg></button>
+      </div>
+      <div class="gy-sheet" id="gy-result" role="status" hidden>
+        <div id="gy-stars" aria-hidden="true">★ ★ ★</div>
+        <h2 id="gy-winner"></h2>
+        <div id="gy-finals" hidden><span></span><strong></strong><span></span></div>
+        <p id="gy-summary"></p>
+        <button type="button" class="gy-gold" id="gy-again">Play again</button>
+        <button type="button" class="gy-gold" id="gy-rematch" hidden>Rematch</button>
+        <button type="button" class="gy-pill" id="gy-done">Gym map</button>
+      </div>
+    </section>
+
+    <section id="gy-workout-panel" aria-label="Workout" hidden>
+      <div id="gy-stage">
+        <div id="gy-athlete" aria-hidden="true"></div>
+        <header class="gy-bar">
+          <button type="button" id="gy-back" aria-label="Back to gym map">‹</button>
+          <h2 id="gy-exercise"></h2>
+          <button type="button" class="gy-sound" id="gy-music" aria-pressed="false" title="Sound and vibration">Sound off</button>
+          <time id="gy-clock" role="timer">0:30</time>
+        </header>
+        <div id="gy-buddy" title="{{ mine.pet }}"><span id="gy-pet" aria-hidden="true"></span><span id="gy-count-good"></span></div>
+        <button type="button" class="gy-pill" id="gy-pause" hidden>Pause</button>
+      </div>
+      <div id="gy-console">
+        <div id="gy-ready">
+          <div class="gy-workouts" role="radiogroup" aria-label="Workout">
+            {% for w in workouts %}
+            <label><input type="radio" name="gy-workout" value="{{ w }}">{{ w|title }}</label>
+            {% endfor %}
+          </div>
+          <p id="gy-instructions"></p>
+          <label id="gy-alternate"><input type="checkbox" id="gy-two-taps"> Use two taps instead of holding</label>
+        </div>
+        <div id="gy-running" hidden>
+          <h3 id="gy-call" role="status"></h3>
+          <p id="gy-tally"></p>
+          <div id="gy-track" aria-hidden="true">
+            <div id="gy-band"></div>
+            <div id="gy-fill"></div>
+            {% for i in range(7) %}<i></i>{% endfor %}
+          </div>
+        </div>
+        <div id="gy-recap" role="status" hidden>
+          <h3>Workout complete!</h3>
+          <p id="gy-total"></p>
+          <p id="gy-best-run"></p>
+          <button type="button" id="gy-change">Switch workout</button>
+        </div>
+        <button type="button" class="gy-gold" id="gy-start">Start workout</button>
+        <button type="button" class="gy-gold" id="gy-tap" hidden></button>
+      </div>
+    </section>
+    <button type="button" class="gy-gold" id="gy-solo">Play solo</button>
+    <div id="gy-status" role="status"></div>
+    <div class="gy-sheet" id="gy-invite" hidden>
+      <p id="gy-invite-text"></p>
+      <button type="button" class="gy-gold" id="gy-accept">Play</button>
+      <button type="button" class="gy-pill" id="gy-decline">Not now</button>
     </div>
-    <div class="gy-stage" id="gy-stage" data-workout="stretch">
-      <div class="gy-pet" id="gy-pet" aria-hidden="true"></div>
-      <div class="gy-beat" id="gy-beat" aria-hidden="true"></div>
+  </div>
+
+  <aside id="gy-room" tabindex="-1" aria-label="Gym room information">
+    <a href="/office" class="gy-office">‹ Office floor</a>
+    <a href="#gy-frame" class="gy-return">Back to game ↑</a>
+    <h2>In the room</h2>
+    <ul id="gy-people" aria-live="polite"></ul>
+    <p id="gy-nobody">Here on your own? Play {{ mine.pet }} or invite a coworker when they arrive.</p>
+    <p id="gy-best" hidden></p>
+    <div id="gy-guide">
+    <h2>How to play</h2>
+    <p>Return the ball when the ring lights up. Aim for the open side or tap Hit for a safe shot. First to {{ win_points }} wins.</p>
+    <p>Use the arrow keys and Space on a keyboard. Early swings need time to recover.</p>
     </div>
-    <button type="button" class="gy-hit" id="gy-tap" disabled>Tap on the beat</button>
-    <p class="gy-tally" id="gy-tally" aria-live="polite">30 seconds. Tap when the ring fills.</p>
-    <button type="button" class="btn" id="gy-start">Start workout</button>
-  </section>
-</div>
-{% endblock %}
+    <div id="gy-exercise-guide" hidden><h2>How to play</h2><p id="gy-keys"></p><p>Use the gold button or the space bar. Pause at any time.</p></div>
+    <p>Gym games are just for fun. They don’t earn growth points.</p>
+  </aside>
+</main>
+</body>
+</html>
