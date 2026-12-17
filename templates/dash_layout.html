@@ -162,7 +162,7 @@
             {% if tour_for(cur) %}<button type="button" class="mm-btn" data-tour-replay data-mm-close>Page tour</button>{% endif %}
             {% for lang, url in videos_for(cur) %}<a href="{{ url }}">Video ({{ lang }})</a>{% endfor %}
             <a href="/help">Help Center</a>
-            {% if help_lang(request) == 'fil' %}<a href="/help/language?to=en&amp;next={{ (request.url.path ~ ('?' ~ request.url.query if request.url.query else '')) | urlencode }}">Tours in English</a>{% else %}<a href="/help/language?to=fil&amp;next={{ (request.url.path ~ ('?' ~ request.url.query if request.url.query else '')) | urlencode }}" lang="fil">Mga tour sa Filipino</a>{% endif %}
+            {% if help_lang(request) == 'fil' %}<a href="/help/language?to=en&amp;next={{ request.url.path | urlencode }}">Tours in English</a>{% else %}<a href="/help/language?to=fil&amp;next={{ request.url.path | urlencode }}" lang="fil">Mga tour sa Filipino</a>{% endif %}
             <a href="/help/videos">Tutorial videos</a>
             <a href="/?welcome=1">Welcome tour</a>
             <a href="/?whatsnew=1">What's new</a>
@@ -192,7 +192,8 @@
           {% if tour_for(cur) %}<button type="button" class="help-item" data-tour-replay>Take a tour of this page</button>{% endif %}
           {% for lang, url in videos_for(cur) %}<a class="help-item" href="{{ url }}">Watch the video ({{ lang }})</a>{% endfor %}
           <a class="help-item" href="/help">Help Center</a>
-          {% set here = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
+          {# The path only: a query string is outside input and is never echoed into the page. #}
+          {% set here = request.url.path %}
           {% if help_lang(request) == 'fil' %}<a class="help-item" href="/help/language?to=en&amp;next={{ here | urlencode }}">Tours in English</a>{% else %}<a class="help-item" href="/help/language?to=fil&amp;next={{ here | urlencode }}" lang="fil">Mga tour sa Filipino</a>{% endif %}
           <a class="help-item" href="/help/videos">Tutorial videos</a>
           <a class="help-item" href="/?welcome=1">Welcome tour</a>
