@@ -1,3 +1,15 @@
+## Gym live multiplayer, phase 3
+
+Draft [PR #840](https://github.com/jongsky25/css-is/pull/840) on `review/gym-play` now includes
+live spectator controls and cheers, late joining, numbered shots, a fallback for an unresponsive
+receiver, match results and mutually accepted rematches. See the [gym plan](OFFICE_GYM_PLAN.md)
+for the rules and three-browser captures. The isolated gym, floor, selected Office furniture
+and wellness browser cases and browser security checks passed (69 tests, no skips). JS syntax,
+release note and diff checks passed. The browser checks used synthetic accounts and emulated phones.
+Check CI on the latest push. Phase 4 is the workout overhaul, followed by Phase 5 polish and device
+testing. The owner requires that the PR remain unmerged until all five phases are complete.
+No production deployment is authorized.
+
 ## Gym map and pickleball, phases 1 and 2
 
 Review branch `review/gym-play` from `b2ae9b12`. The [gym plan and phone captures](OFFICE_GYM_PLAN.md)

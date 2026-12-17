@@ -18,7 +18,7 @@ From spot feedback #239 ("have a different card games, pickleball game and gym")
   day's longest rally.
 - **Pickleball (live):** one person challenges another in the room; the other accepts. Each return is judged on the
   returning player's own device (tap while the ball is in the hit window), which keeps the timing fair on slow
-  connections; the server only checks it is that player's turn and the rally number, then relays the hit. A miss
+  connections. The server checks the match, turn, shot number, rally and lane before relaying the hit. A miss
   gives the point to the other player; first to 5 wins. Leaving the room forfeits the match.
 - **Pickleball (solo):** against your companion, entirely in the browser. Your companion misses more as the rally
   gets faster.
@@ -55,10 +55,29 @@ existing avatar art with a paddle. The locally bundled Fredoka Latin variable fo
   `office_gym.py` validates the lane, turn and rally. Each hit and snapshot carries the shot's origin
   and destination. The next hitter faces the opposite direction, so their origin is the previous lane
   with its sign reversed. The court mirrors the pair when the hitter is at the far baseline.
-- Expanded multiplayer features and new exercise mechanics remain separate follow-ups. No new data is
+- The live play changes are described below. New exercise mechanics are a separate follow-up. No new data is
   persisted and gym play still awards no growth points.
 
 ### Phone captures
 
 The [gym map](evidence/gym/gym-map.webp) and [solo court](evidence/gym/gym-play.webp) were captured in
 Chromium at 390 × 844 CSS pixels with a synthetic rabbit companion.
+
+## Live multiplayer (phase 3)
+
+- A live match now numbers every shot, including each new serve. This prevents a duplicate miss from
+  scoring twice when the next point also starts with the same receiver and a rally count of zero.
+  Forfeits must identify the current match. Each snapshot carries the elapsed time since launch in
+  milliseconds, negative while a serve is pending. Spectators joining late or returning from the map
+  catch up to the ball. Receivers keep their full local timing window.
+- Each turn has an eight-second server fallback after launch if the receiving browser stops responding.
+  An expired turn counts as a miss. Disconnecting the last stream for a player still ends the match.
+  New shots and match completion cancel the previous timer. The callback checks the match and shot.
+- The spectator controls show the receiver, longest rally, watching count and cheers. The count uses
+  companion identities, so multiple tabs do not count as extra people. A spectator can send one fixed
+  heart reaction per three seconds. Reactions cannot affect the score.
+- Players and spectators see results, including the reason for an early finish. A rematch uses the
+  existing challenge and acceptance flow. Only the two players get the shortcut. A rematch starts
+  with a new ID, 0–0 scores and reset match statistics. No match history is stored.
+- Browser captures with three synthetic sessions show the [spectator court](evidence/gym/live.webp),
+  [player results](evidence/gym/victory.webp) and [rematch invitation](evidence/gym/rematch.webp).

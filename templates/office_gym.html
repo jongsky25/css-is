@@ -5,10 +5,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gym room — Office Connect</title>
-  <link rel="stylesheet" href="/static/css/office_gym.css?v=3">
+  <link rel="stylesheet" href="/static/css/office_gym.css?v=4">
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
-  <script src="/static/js/office_court.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=3" defer></script>
+  <script src="/static/js/office_court.js?v=2" defer></script>
+  <script src="/static/js/office_gym.js?v=4" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -57,6 +57,18 @@
       <div class="gy-rally">Rally <strong id="gy-rally">0</strong></div>
       <button type="button" class="gy-pill" id="gy-forfeit" hidden>Leave</button>
       <button type="button" class="gy-pill" id="gy-audio" aria-pressed="false" title="Sound and vibration">Sound off</button>
+      <div id="gy-live" hidden>
+        <span class="gy-on-air">LIVE</span>
+        <span id="gy-watchers"></span>
+        <span class="gy-hearts"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22 3 13C-5 4 6-2 12 5 18-2 29 4 21 13Z"/></svg><span id="gy-cheers">0</span></span>
+      </div>
+      <div id="gy-applause" hidden aria-hidden="true"></div>
+      <div id="gy-sideline" hidden>
+        <div><strong id="gy-turn"></strong><small id="gy-high"></small></div>
+        <button id="gy-cheer" type="button" class="gy-gold">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22 3 13C-5 4 6-2 12 5 18-2 29 4 21 13Z"/></svg>Cheer
+        </button>
+      </div>
       <div id="gy-shots" role="group" aria-label="Aim your return">
         <button type="button" class="gy-gold" id="gy-left" data-shot="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 20 4 4m0 13V4h13"/></svg> Left</button>
         <button type="button" class="gy-gold" id="gy-hit" data-shot="0">Hit</button>
@@ -64,8 +76,11 @@
       </div>
       <div class="gy-sheet" id="gy-result" role="status" hidden>
         <div id="gy-stars" aria-hidden="true">★ ★ ★</div>
-        <h2 id="gy-winner"></h2><p id="gy-summary"></p>
+        <h2 id="gy-winner"></h2>
+        <div id="gy-finals" hidden><span></span><strong></strong><span></span></div>
+        <p id="gy-summary"></p>
         <button type="button" class="gy-gold" id="gy-again">Play again</button>
+        <button type="button" class="gy-gold" id="gy-rematch" hidden>Rematch</button>
         <button type="button" class="gy-pill" id="gy-done">Gym map</button>
       </div>
     </section>

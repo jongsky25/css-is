@@ -5,7 +5,7 @@
   const root = $("gym"), ME = Number(root.dataset.me), WIN = Number(root.dataset.win);
   const people = new Map(), art = new Map();
   const myArt = $("gy-me-art").innerHTML;
-  const activityNames = {rest:"Resting", court:"On the court", "workout:stretch":"Stretching",
+  const activityNames = {rest:"Resting", watching:"Watching pickleball", court:"On the court", "workout:stretch":"Stretching",
     "workout:treadmill":"On the treadmill", "workout:weights":"Lifting weights"};
   const nameOf = id => id === ME ? "You" : people.get(id)?.pet || "Companion";
   let match = null, solo = null, workout = null, invite = null;
@@ -30,7 +30,7 @@
       return false;
     }
   }
-  const activity = value => post("activity", {activity:value});
+  const activity = value => post("activity", {activity:value, match:match?.id});
   function artFor(p) {
     if (p.id === ME) return Promise.resolve(myArt);
     const key = p.kind + "/" + p.stage;
@@ -78,6 +78,9 @@
       }
       list.append(li);
     });
+    const count = [...people.values()].filter(p => p.activity === "watching").length;
+    $("gy-watchers").textContent = count + " watching";
+    $("gy-cheer").disabled = !!cheerTimer || people.get(ME)?.activity !== "watching";
     $("gy-count").textContent = people.size + " here";
     $("gy-nobody").hidden = people.size > 1;
     if (root.dataset.view === "map") {
@@ -87,6 +90,7 @@
     $("gy-court-label").textContent = match ? "Watch live" : "Pickleball";
   }
   function view(which) {
+    clearLive();
     root.dataset.view = which;
     $("gy-map").hidden = which !== "map";
     $("gy-court-panel").hidden = which !== "court";
@@ -114,7 +118,7 @@
     court.stop();
   }
   function home() {
-    if (solo) { solo = null; activity("rest"); }
+    if (solo || !$("gy-sideline").hidden) { solo = null; activity("rest"); }
     if (workout) endWorkout();
     endFlight();
     view("map");
@@ -132,7 +136,7 @@
   }
   function play() {
     if (solo) { home(); return; }
-    if (match) { showMatch(match, 300); return; }
+    if (match) { showMatch(); return; }
     solo = {me:0, pet:0, best:0, rally:0};
     view("court");
     court.player("top", root.dataset.kind, myArt);
@@ -154,10 +158,7 @@
       solo.rally = rally + 1;
       court.launch({from:"bottom", origin, lane:input.lane, rally:solo.rally, fast:input.perfect, unreachable:solo.missed});
     } else if (playing()) {
-      const id = match.id;
-      post(input ? "hit" : "miss", {match:id, rally, lane:input?.lane ?? 0}).then(ok => {
-        if (!ok && match?.id === id && match.rally === rally && match.turn === ME) reconnect();
-      });
+      post(input ? "hit" : "miss", {match:match.id, shot:match.shot, rally, lane:input?.lane ?? 0});
     }
   }
   function arrival() {
@@ -190,30 +191,44 @@
     serveTimer = setTimeout(soloServe, 1100);
   }
 
-  // The hitter sends a lane relative to their own baseline. The far side faces us.
+  // A shot number never resets between points. Keep a local reference clock for
+  // spectators returning from the map without asking the server to replay a shot.
   const bottomId = () => playing() ? ME : match.b;
+  let receivedAt = 0, rematchId = null, rematchTimer, applauseTimer, cheerTimer;
+  function receive(m) {
+    match = m;
+    receivedAt = performance.now();
+  }
   function liveScore() {
     const b = bottomId(), a = b === match.a ? match.b : match.a;
     score(nameOf(a), nameOf(b), match.score[a], match.score[b]);
+    $("gy-cheers").textContent = match.cheers;
+    $("gy-turn").textContent = nameOf(match.turn) + " to return";
+    $("gy-high").textContent = "Best rally · " + match.longest;
   }
-  function liveShot(by, origin, lane) {
-    const bottom = by === bottomId(), sign = bottom ? 1 : -1;
-    court.launch({from:bottom ? "bottom" : "top", origin:origin * sign, lane:lane * sign,
-      rally:match.rally, mine:match.turn === ME});
-  }
-  function serveLive(delay) {
-    court.reset();
+  function liveShot() {
+    const {id, shot, rally, turn, origin, lane} = match;
+    const bottom = turn !== bottomId(), sign = bottom ? 1 : -1;
+    const elapsed = match.elapsed + performance.now() - receivedAt;
+    $("gy-rally").textContent = rally;
+    clearTimeout(serveTimer);
     serveTimer = setTimeout(() => {
-      const by = match.turn === match.a ? match.b : match.a;
-      liveShot(by, match.origin, match.lane);
-    }, delay);
+      if (match?.id !== id || match.shot !== shot || $("gy-live").hidden) return;
+      // The receiving device always gets a full local timing window.
+      const offset = turn === ME ? 0 : Math.max(0, match.elapsed + performance.now() - receivedAt);
+      court.launch({from:bottom ? "bottom" : "top", origin:origin * sign, lane:lane * sign,
+        rally, mine:turn === ME, elapsed:offset});
+    }, Math.max(0, -elapsed));
   }
-  function showMatch(m, delay) {
+  function showMatch() {
     endFlight();
     solo = null;
     if (workout) endWorkout(false);
-    match = m;
+    const m = match;
     view("court");
+    $("gy-live").hidden = false;
+    $("gy-sideline").hidden = !!playing();
+    if (!playing()) activity("watching");
     liveScore();
     for (const id of [m.a,m.b]) {
       const p = people.get(id);
@@ -222,10 +237,74 @@
       court.player(side, p.kind, "");
       artFor(p).then(svg => { if (match?.id === m.id) court.player(side, p.kind, svg); });
     }
-    say(playing() ? "First to " + WIN + " · watch the ring" : nameOf(m.a) + " and " + nameOf(m.b) + " are playing.", 1600);
-    serveLive(delay);
+    if (m.shot === 1 && m.elapsed + performance.now() - receivedAt < 0) {
+      say(playing() ? "First to " + WIN + " · watch the ring" : nameOf(m.a) + " and " + nameOf(m.b) + " are playing.", 1400);
+    }
+    court.reset();
+    liveShot();
   }
-  $("gy-forfeit").onclick = () => playing() ? post("forfeit") : home();
+  $("gy-forfeit").onclick = () => playing() ? post("forfeit", {match:match.id}) : home();
+  $("gy-cheer").onclick = () => {
+    if (!match || playing()) return;
+    $("gy-cheer").disabled = true;
+    post("cheer", {match:match.id});
+    cheerTimer = setTimeout(() => { cheerTimer = null; $("gy-cheer").disabled = false; }, 3200);
+  };
+  function clearLive() {
+    clearTimeout(cheerTimer);
+    clearTimeout(applauseTimer);
+    clearTimeout(rematchTimer);
+    cheerTimer = null;
+    $("gy-live").hidden = $("gy-sideline").hidden = $("gy-applause").hidden = true;
+    $("gy-rematch").hidden = $("gy-finals").hidden = true;
+    $("gy-again").hidden = false;
+    rematchId = null;
+  }
+  function offerRematch() {
+    const btn = $("gy-rematch");
+    btn.hidden = !rematchId || !people.has(rematchId) || !!match;
+    btn.disabled = false;
+    btn.textContent = "Rematch";
+  }
+  $("gy-rematch").onclick = async () => {
+    const id = rematchId;
+    if (!id || match) return;
+    $("gy-rematch").disabled = true;
+    $("gy-rematch").textContent = "Waiting for reply…";
+    const sent = await post("challenge", {to:id});
+    if (rematchId !== id) return;
+    if (!sent) { offerRematch(); return; }
+    rematchTimer = setTimeout(() => {
+      offerRematch();
+      say("Rematch invitation expired.", 2200);
+    }, 60000);
+  };
+  function showResults(ev) {
+    endFlight();
+    clearLive();
+    const m = ev.match;
+    const other = ev.winner === m.a ? m.b : m.a;
+    const bottom = m.a === ME ? ME : m.b, top = bottom === m.a ? m.b : m.a;
+    score(nameOf(top), nameOf(bottom), m.score[top], m.score[bottom]);
+    $("gy-shots").hidden = $("gy-forfeit").hidden = $("gy-again").hidden = true;
+    $("gy-stars").hidden = ev.reason !== "points" || ME === other;
+    const title = nameOf(ev.winner) + (ev.winner === ME ? " won!" : " wins!");
+    $("gy-winner").textContent = title;
+    const finals = $("gy-finals");
+    finals.hidden = false;
+    finals.firstElementChild.textContent = nameOf(top);
+    finals.querySelector("strong").textContent = m.score[top] + " – " + m.score[bottom];
+    finals.lastElementChild.textContent = nameOf(bottom);
+    const reason = ev.reason === "points" ? "" : ev.reason === "left" ? "Player disconnected · " : "Forfeit · ";
+    $("gy-summary").textContent = reason + "Best rally " + m.longest + " · " +
+      m.cheers + (m.cheers === 1 ? " cheer" : " cheers");
+    $("gy-result").hidden = false;
+    say("");
+    if (ev.reason !== "left" && [m.a,m.b].includes(ME)) rematchId = ME === m.a ? m.b : m.a;
+    offerRematch();
+    ($("gy-rematch").hidden ? $("gy-done") : $("gy-rematch")).focus({preventScroll:true});
+    court.tone(ev.winner === ME ? 970 : 480);
+  }
   function closeInvite() {
     clearTimeout(inviteTimer);
     $("gy-invite").hidden = true;
@@ -248,15 +327,25 @@
     snapshot(ev) {
       people.clear();
       ev.people.forEach(p => people.set(p.id, p));
-      const wasLive = match && root.dataset.view === "court";
-      match = ev.match;
+      const wasLive = !$("gy-live").hidden;
+      if (ev.match) closeInvite();
+      const stayedOnMap = match && root.dataset.view === "map";
+      receive(ev.match);
       best(ev.best);
-      if (match && (playing() || (!workout && !solo))) showMatch(match, 300);
+      if (match && (playing() || (!workout && !solo && !stayedOnMap))) showMatch();
       else if (wasLive) home();
       else drawPeople();
     },
     enter(ev) { people.set(ev.person.id, ev.person); drawPeople(); },
-    exit(ev) { people.delete(ev.id); if (invite === ev.id) closeInvite(); drawPeople(); },
+    exit(ev) {
+      people.delete(ev.id);
+      if (invite === ev.id) closeInvite();
+      if (rematchId === ev.id) {
+        clearTimeout(rematchTimer);
+        offerRematch();
+      }
+      drawPeople();
+    },
     activity(ev) {
       const p = people.get(ev.id);
       if (p) { p.activity = ev.activity; drawPeople(); }
@@ -264,54 +353,62 @@
     challenge(ev) {
       if (ev.to !== ME || match) return;
       invite = ev.from;
-      $("gy-invite-text").textContent = nameOf(invite) + " challenges you to pickleball.";
+      $("gy-invite-text").textContent = nameOf(invite) + (invite === rematchId ?
+        " wants a rematch." : " challenges you to pickleball.");
       $("gy-invite").hidden = false;
       $("gy-accept").focus();
       clearTimeout(inviteTimer);
       inviteTimer = setTimeout(closeInvite, 60000);
     },
-    declined(ev) { if (ev.from === ME) say(nameOf(ev.to) + " can't play right now.", 2500); },
+    declined(ev) {
+      if (ev.from !== ME) return;
+      if (rematchId === ev.to) {
+        clearTimeout(rematchTimer);
+        offerRematch();
+      }
+      say(nameOf(ev.to) + " can't play right now.", 2500);
+    },
     match(ev) {
       closeInvite();
-      match = ev.match;
+      receive(ev.match);
       for (const id of [match.a,match.b]) if (people.has(id)) people.get(id).activity = "court";
       if (!playing() && (workout || solo)) drawPeople();
-      else showMatch(match, 1050);
+      else showMatch();
     },
-    hit(ev) {
+    cheer(ev) {
       if (ev.match !== match?.id) return;
-      Object.assign(match, {rally:ev.rally, turn:ev.turn, lane:ev.lane, origin:ev.origin});
-      best(ev.best);
-      if (solo || root.dataset.view !== "court") return;
-      clearTimeout(serveTimer);
-      liveShot(ev.by, ev.origin, ev.lane);
+      match.cheers = ev.cheers;
+      if ($("gy-live").hidden) return;
+      $("gy-cheers").textContent = ev.cheers;
+      const toast = $("gy-applause");
+      toast.textContent = nameOf(ev.by);
+      toast.hidden = false;
+      clearTimeout(applauseTimer);
+      applauseTimer = setTimeout(() => { toast.hidden = true; }, 1300);
     },
-    point(ev) {
-      match = ev.match;
-      if (solo || root.dataset.view !== "court") return;
-      endFlight(); liveScore();
-      say("Point to " + nameOf(ev.to) + ".", 1000);
-      serveLive(1150);
-    },
+    hit(ev) { best(ev.best); updateShot(ev.match); },
+    point(ev) { updateShot(ev.match, ev.to); },
     match_end(ev) {
-      const m = ev.match;
+      if (ev.match.id !== match?.id) return;
       match = null;
-      for (const id of [m.a,m.b]) if (people.has(id)) people.get(id).activity = "rest";
-      drawPeople();
-      if (solo || root.dataset.view !== "court") {
-        if (root.dataset.view === "map") $("gy-solo").textContent = "Play solo";
-        return;
+      for (const p of people.values()) {
+        if (p.activity === "watching" || [ev.match.a,ev.match.b].includes(p.id)) p.activity = "rest";
       }
-      endFlight();
-      const other = ev.winner === m.a ? m.b : m.a;
-      const bottom = m.a === ME ? ME : m.b, top = bottom === m.a ? m.b : m.a;
-      score(nameOf(top), nameOf(bottom), m.score[top], m.score[bottom]);
-      $("gy-shots").hidden = true;
-      $("gy-forfeit").textContent = "‹ Map";
-      say(nameOf(ev.winner) + (ev.winner === ME ? " won" : " wins") + " " +
-        m.score[ev.winner] + "–" + m.score[other] + (ev.reason === "points" ? "!" : " · Match ended"));
+      drawPeople();
+      if (!$("gy-live").hidden) showResults(ev);
     },
   };
+  function updateShot(m, scorer) {
+    if (m.id !== match?.id || m.shot <= match.shot) return;
+    receive(m);
+    if ($("gy-live").hidden) return;
+    liveScore();
+    if (scorer !== undefined) {
+      court.reset();
+      say("Point to " + nameOf(scorer) + ".", 1000);
+    }
+    liveShot();
+  }
   let source;
   function reconnect() {
     source?.close();

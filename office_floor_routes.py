@@ -18,6 +18,7 @@ _ERRORS = {"empty": "Type something first.", "too_fast": "A moment, please.",
            "occupied": "Someone is already using that item.", "spot": "Choose a place in your reported setting.",
            "not_here": "That person is not in the gym room.", "activity": "Choose a workout or the court.",
            "in_match": "Finish or leave your match first.", "court_busy": "The court is in use. Watch, or wait for the match to end.",
+           "not_watching": "Watch the match to cheer.",
            "lane": "Choose left, center or right.",
            "no_invite": "That challenge has ended.", "no_match": "That match has ended.",
            "not_your_turn": "It is the other player's turn.", "stale": "The rally moved on."}
@@ -144,7 +145,13 @@ def make_router(templates, get_conn):
     @router.post("/office/gym/activity")
     async def gym_activity(request: Request):
         data = await _json(request)
-        return _gym_reply(gym.set_activity(request.state.user["id"], str(data.get("activity") or "")))
+        return _gym_reply(gym.set_activity(request.state.user["id"], str(data.get("activity") or ""),
+                                           _int(data.get("match"))))
+
+    @router.post("/office/gym/cheer")
+    async def gym_cheer(request: Request):
+        data = await _json(request)
+        return _gym_reply(gym.cheer(request.state.user["id"], _int(data.get("match"))))
 
     @router.post("/office/gym/challenge")
     async def gym_challenge(request: Request):
@@ -165,16 +172,18 @@ def make_router(templates, get_conn):
     async def gym_hit(request: Request):
         data = await _json(request)
         return _gym_reply(gym.hit(request.state.user["id"], _int(data.get("match")), _int(data.get("rally")),
-                                  day=tz.today_local().isoformat(), lane=data.get("lane", 0)))
+                                  shot=_int(data.get("shot")), day=tz.today_local().isoformat(), lane=data.get("lane", 0)))
 
     @router.post("/office/gym/miss")
     async def gym_miss(request: Request):
         data = await _json(request)
-        return _gym_reply(gym.miss(request.state.user["id"], _int(data.get("match")), _int(data.get("rally"))))
+        return _gym_reply(gym.miss(request.state.user["id"], _int(data.get("match")), _int(data.get("rally")),
+                                   shot=_int(data.get("shot"))))
 
     @router.post("/office/gym/forfeit")
     async def gym_forfeit(request: Request):
-        return _gym_reply(gym.forfeit(request.state.user["id"]))
+        data = await _json(request)
+        return _gym_reply(gym.forfeit(request.state.user["id"], _int(data.get("match"))))
 
     @router.get("/office", response_class=HTMLResponse)
     def office_page(request: Request):

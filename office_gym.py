@@ -13,7 +13,9 @@ import time
 QUEUE_LIMIT = 100                 # a stalled browser drops events instead of growing memory
 WIN_POINTS = 5                    # first to 5 wins a match
 WORKOUTS = ("stretch", "treadmill", "weights")
-ACTIVITIES = ("rest", "court") + tuple(f"workout:{w}" for w in WORKOUTS)
+ACTIVITIES = ("rest", "court", "watching") + tuple(f"workout:{w}" for w in WORKOUTS)
+CHEER_SECONDS = 3
+TURN_TIMEOUT = 8  # safety limit for a suspended browser, well beyond the local timing window
 INVITE_SECONDS = 60               # an unanswered challenge lapses
 ACTION_GAP_SECONDS = 0.25         # one hit or miss per person per this long
 
@@ -24,6 +26,8 @@ _match: dict | None = None
 _best_rally = {"day": "", "rally": 0, "by": []}
 _match_ids = itertools.count(1)
 _last_action: dict[int, float] = {}
+_last_cheer: dict[int, float] = {}
+_deadline: asyncio.TimerHandle | None = None
 
 
 def _now() -> float:
@@ -46,7 +50,36 @@ def snapshot() -> dict:
 
 
 def match_state() -> dict | None:
-    return dict(_match, score={str(k): v for k, v in _match["score"].items()}) if _match else None
+    if not _match:
+        return None
+    state = dict(_match, score={str(k): v for k, v in _match["score"].items()})
+    state["elapsed"] = round((_now() - state.pop("launch_at")) * 1000)
+    return state
+
+
+def _cancel_deadline():
+    global _deadline
+    if _deadline:
+        _deadline.cancel()
+        _deadline = None
+
+
+def _arm_shot(delay: float = 0):
+    """A negative elapsed time in the snapshot means the serve is still pending."""
+    global _deadline
+    _cancel_deadline()
+    _match["shot"] += 1
+    _match["launch_at"] = _now() + delay
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:  # synchronous rules tests advance the match explicitly
+        return
+    _deadline = loop.call_later(delay + TURN_TIMEOUT, _expire_shot, _match["id"], _match["shot"])
+
+
+def _expire_shot(match_id, shot):
+    if _match and _match["id"] == match_id and _match["shot"] == shot:
+        miss(_match["turn"], match_id, _match["rally"], shot=shot)
 
 
 def join(user_id: int, info: dict) -> asyncio.Queue:
@@ -72,6 +105,8 @@ def leave(user_id: int, q: asyncio.Queue) -> None:
     if person["streams"] > 0:
         return
     _people.pop(user_id, None)
+    _last_cheer.pop(user_id, None)
+    _last_action.pop(user_id, None)
     _invites.pop(user_id, None)
     for frm, (to, _when) in list(_invites.items()):
         if to == user_id:
@@ -85,15 +120,33 @@ def here(user_id: int) -> bool:
     return user_id in _people
 
 
-def set_activity(user_id: int, activity: str) -> str | None:
+def set_activity(user_id: int, activity: str, match_id: int | None = None) -> str | None:
     if user_id not in _people:
         return "not_here"
     if activity not in ACTIVITIES:
         return "activity"
     if _match and user_id in (_match["a"], _match["b"]) and activity != "court":
         return "in_match"
+    if activity == "watching" and (not _match or match_id != _match["id"]):
+        return "no_match"
+    if _people[user_id]["activity"] == activity:
+        return None
     _people[user_id]["activity"] = activity
     _publish({"type": "activity", "id": user_id, "activity": activity})
+    return None
+
+
+def cheer(user_id: int, match_id: int) -> str | None:
+    if not _match or match_id != _match["id"]:
+        return "no_match"
+    if _people.get(user_id, {}).get("activity") != "watching":
+        return "not_watching"
+    now = _now()
+    if now - _last_cheer.get(user_id, -1e9) < CHEER_SECONDS:
+        return "too_fast"
+    _last_cheer[user_id] = now
+    _match["cheers"] += 1
+    _publish({"type": "cheer", "match": match_id, "by": user_id, "cheers": _match["cheers"]})
     return None
 
 
@@ -122,9 +175,13 @@ def accept(user_id: int, from_id: int) -> str | None:
     if _match:
         return "court_busy"
     _invites.pop(from_id, None)
+    _invites.pop(user_id, None)  # simultaneous rematch invitations
     _match = {"id": next(_match_ids), "a": from_id, "b": user_id, "score": {from_id: 0, user_id: 0},
-              "turn": user_id, "rally": 0, "server": from_id, "lane": 0, "origin": 0}
+              "turn": user_id, "rally": 0, "server": from_id, "lane": 0, "origin": 0,
+              "shot": 0, "longest": 0, "cheers": 0}
+    _arm_shot(1.05)
     for uid in (from_id, user_id):
+        _last_action.pop(uid, None)
         _people[uid]["activity"] = "court"
     _publish({"type": "match", "match": match_state()})
     return None
@@ -139,12 +196,12 @@ def decline(user_id: int, from_id: int) -> str | None:
     return None
 
 
-def _check_turn(user_id, match_id, rally):
+def _check_turn(user_id, match_id, rally, shot):
     if not _match or _match["id"] != match_id:
         return "no_match"
     if _match["turn"] != user_id:
         return "not_your_turn"
-    if _match["rally"] != rally:
+    if _match["rally"] != rally or _match["shot"] != shot:
         return "stale"
     now = _now()
     if now - _last_action.get(user_id, -1e9) < ACTION_GAP_SECONDS:
@@ -153,11 +210,11 @@ def _check_turn(user_id, match_id, rally):
     return None
 
 
-def hit(user_id: int, match_id: int, rally: int, day: str = "", lane: int = 0) -> str | None:
+def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "", lane: int = 0) -> str | None:
     """The player whose turn it is returned the ball (judged on their own device)."""
     if type(lane) is not int or lane not in (-1, 0, 1):
         return "lane"
-    err = _check_turn(user_id, match_id, rally)
+    err = _check_turn(user_id, match_id, rally, shot)
     if err:
         return err
     other = _match["b"] if user_id == _match["a"] else _match["a"]
@@ -165,16 +222,17 @@ def hit(user_id: int, match_id: int, rally: int, day: str = "", lane: int = 0) -
     _match.update(origin=-_match["lane"], lane=lane)
     _match["rally"] += 1
     _match["turn"] = other
+    _match["longest"] = max(_match["longest"], _match["rally"])
+    _arm_shot()
     if day and (_best_rally["day"] != day or _match["rally"] > _best_rally["rally"]):   # the day's longest rally
         _best_rally.update(day=day, rally=_match["rally"], by=sorted((_match["a"], _match["b"])))
-    _publish({"type": "hit", "match": _match["id"], "by": user_id, "rally": _match["rally"], "turn": other,
-              "origin": _match["origin"], "lane": lane, "best": dict(_best_rally)})
+    _publish({"type": "hit", "match": match_state(), "best": dict(_best_rally)})
     return None
 
 
-def miss(user_id: int, match_id: int, rally: int) -> str | None:
+def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
     """The player whose turn it is missed: the point goes to the other player, who serves next."""
-    err = _check_turn(user_id, match_id, rally)
+    err = _check_turn(user_id, match_id, rally, shot)
     if err:
         return err
     other = _match["b"] if user_id == _match["a"] else _match["a"]
@@ -183,12 +241,13 @@ def miss(user_id: int, match_id: int, rally: int) -> str | None:
         _end(winner=other, reason="points")
         return None
     _match.update(rally=0, server=other, turn=user_id, origin=0, lane=0)      # the scorer serves to the one who missed
+    _arm_shot(1.15)
     _publish({"type": "point", "match": match_state(), "to": other})
     return None
 
 
-def forfeit(user_id: int) -> str | None:
-    if not _match or user_id not in (_match["a"], _match["b"]):
+def forfeit(user_id: int, match_id: int) -> str | None:
+    if not _match or match_id != _match["id"] or user_id not in (_match["a"], _match["b"]):
         return "no_match"
     _end(winner=_match["b"] if user_id == _match["a"] else _match["a"], reason="forfeit")
     return None
@@ -196,10 +255,12 @@ def forfeit(user_id: int) -> str | None:
 
 def _end(winner: int, reason: str) -> None:
     global _match
+    _cancel_deadline()
     done = match_state()
-    for uid in (_match["a"], _match["b"]):
-        if uid in _people:
-            _people[uid]["activity"] = "rest"
+    for uid, p in _people.items():
+        if uid in (_match["a"], _match["b"]) or p["activity"] == "watching":
+            p["activity"] = "rest"
+    _last_cheer.clear()
     _match = None
     _publish({"type": "match_end", "match": done, "winner": winner, "reason": reason})
 
@@ -207,6 +268,8 @@ def _end(winner: int, reason: str) -> None:
 def reset() -> None:
     """Tests only."""
     global _match
+    _cancel_deadline()
+    _last_cheer.clear()
     _subs.clear(); _people.clear(); _invites.clear(); _last_action.clear()
     _match = None
     _best_rally.update(day="", rally=0, by=[])

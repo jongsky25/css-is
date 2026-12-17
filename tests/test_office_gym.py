@@ -38,9 +38,9 @@ def test_a_challenge_must_be_accepted_by_the_person_challenged():
 def test_only_the_player_whose_turn_it_is_can_hit_or_miss():
     enter(1); enter(2); gym.challenge(1, 2); gym.accept(2, 1)
     mid = gym.match_state()["id"]
-    assert gym.hit(1, mid, 0) == "not_your_turn"
-    assert gym.hit(2, mid, 5) == "stale"                         # an old rally number is refused
-    assert gym.hit(2, mid, 0) is None
+    assert gym.hit(1, mid, 0, shot=1) == "not_your_turn"
+    assert gym.hit(2, mid, 5, shot=1) == "stale"                         # an old rally number is refused
+    assert gym.hit(2, mid, 0, shot=1) is None
     assert gym.match_state()["turn"] == 1 and gym.match_state()["rally"] == 1
 
 
@@ -50,7 +50,7 @@ def test_a_miss_scores_for_the_other_player_and_five_wins():
     mid = gym.match_state()["id"]
     for i in range(gym.WIN_POINTS):
         gym._last_action.clear()
-        assert gym.miss(2, mid, 0) is None
+        assert gym.miss(2, mid, 0, shot=i + 1) is None
         if i < gym.WIN_POINTS - 1:
             assert gym.match_state()["score"] == {"1": i + 1, "2": 0}
     assert gym.match_state() is None
@@ -75,7 +75,7 @@ def test_the_longest_rally_of_the_day_is_kept():
     mid = gym.match_state()["id"]
     for rally, who in enumerate((2, 1, 2)):
         gym._last_action.clear()
-        assert gym.hit(who, mid, rally, day="2027-01-05") is None
+        assert gym.hit(who, mid, rally, shot=rally + 1, day="2027-01-05") is None
     assert gym.snapshot()["best"] == {"day": "2027-01-05", "rally": 3, "by": [1, 2]}
 
 
@@ -182,6 +182,13 @@ def test_a_live_match_with_someone_watching(gym_server):
         expect(watcher.locator("#gy-status")).to_contain_text("are playing", timeout=5000)
         expect(watcher.locator("#gy-invite")).to_be_hidden()          # a challenge shows only to the one challenged
         expect(watcher.locator("#gy-people")).to_contain_text("On the court")
+        expect(ben.locator("#gy-watchers")).to_have_text("1 watching")
+        expect(watcher.locator("#gy-shots")).to_be_hidden()
+        expect(ana.locator("#gy-sideline")).to_be_hidden()
+        watcher.click("#gy-cheer")
+        expect(watcher.locator("#gy-cheer")).to_be_disabled()
+        expect(ben.locator("#gy-cheers")).to_have_text("1")
+        expect(ana.locator("#gy-applause")).to_contain_text("Sprig")
         ben.wait_for_function("() => document.querySelector('.gy-ready') !== null", timeout=4500)
         assert sum(gym.snapshot()["match"]["score"].values()) == 0
         ben.click("#gy-left")
@@ -194,7 +201,28 @@ def test_a_live_match_with_someone_watching(gym_server):
         expect(watcher.locator("#gy-top-score, #gy-bottom-score").filter(has_text="1")).to_have_count(1, timeout=8000)
         expect(ana.locator("#gy-status")).to_contain_text("Point to You", timeout=5000)
         ana.click("#gy-forfeit")
-        expect(watcher.locator("#gy-status")).to_contain_text("Clover wins", timeout=5000)
+        expect(watcher.locator("#gy-winner")).to_contain_text("Clover wins", timeout=5000)
+        expect(watcher.locator("#gy-rematch")).to_be_hidden()
+        expect(watcher.locator("#gy-summary")).to_contain_text("Forfeit · Best rally 2 · 1 cheer")
+        for player in (ana, ben):
+            expect(player.locator("#gy-rematch")).to_be_visible()
+        ana.click("#gy-rematch")
+        expect(ben.locator("#gy-invite")).to_contain_text("wants a rematch")
+        expect(ben.locator("#gy-result")).to_be_hidden()
+        ben.click("#gy-decline")
+        expect(ana.locator("#gy-rematch")).to_be_enabled()
+        assert gym.match_state() is None
+        ana.click("#gy-rematch")
+        ben.click("#gy-accept")
+        for page in pages:
+            expect(page.locator("#gy-live")).to_be_visible()
+            expect(page.locator("#gy-cheers")).to_have_text("0")
+            expect(page.locator("#gy-top-score")).to_have_text("0")
+            expect(page.locator("#gy-bottom-score")).to_have_text("0")
+        ben.close()
+        expect(ana.locator("#gy-summary")).to_contain_text("disconnected")
+        expect(ana.locator("#gy-rematch")).to_be_hidden()
+        expect(watcher.locator("#gy-rematch")).to_be_hidden()
         assert not errors
         browser.close()
 
@@ -228,13 +256,13 @@ def test_lanes_are_validated_and_survive_late_join():
     gym.challenge(1, 2); gym.accept(2, 1)
     mid = gym.match_state()["id"]
     for invalid in (-2, 2, 0.5, False, None, "left"):
-        assert gym.hit(2, mid, 0, lane=invalid) == "lane"
-    assert gym.hit(2, mid, 0, lane=-1) is None
-    assert gym.hit(1, mid, 1, lane=0) is None
+        assert gym.hit(2, mid, 0, shot=1, lane=invalid) == "lane"
+    assert gym.hit(2, mid, 0, shot=1, lane=-1) is None
+    assert gym.hit(1, mid, 1, shot=2, lane=0) is None
     state = gym.snapshot()["match"]
     assert (state["origin"], state["lane"], state["turn"]) == (1, 0, 2)
     gym._last_action.clear()
-    assert gym.miss(2, mid, 2) is None
+    assert gym.miss(2, mid, 2, shot=3) is None
     assert gym.match_state()["origin"] == gym.match_state()["lane"] == 0
 
 
@@ -308,4 +336,86 @@ def test_solo_final_score_replay_and_stopping_the_serve(gym_server):
         expect(page.locator("#gy-map")).to_be_visible()
         expect(page.locator("#gy-status")).to_have_text("")
         expect(page.locator("#gy-ball")).to_be_hidden()
+        browser.close()
+
+
+def test_snapshot_timing_and_delayed_shots_cannot_cross_points(monkeypatch):
+    now = [100.0]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    enter(1); enter(2)
+    gym.challenge(1, 2); gym.accept(2, 1)
+    m = gym.match_state()
+    assert m["shot"] == 1 and m["elapsed"] == -1050
+    now[0] += 1.8
+    assert gym.snapshot()["match"]["elapsed"] == 750
+    assert gym.miss(2, m["id"], 0, shot=1) is None
+    now[0] += 2
+    # The turn and rally are identical, but the new serve is a different shot.
+    assert gym.miss(2, m["id"], 0, shot=1) == "stale"
+    assert gym.hit(2, m["id"], 0, shot=1) == "stale"
+    gym._expire_shot(m["id"], 1)
+    assert gym.match_state()["score"] == {"1": 1, "2": 0}
+    assert gym.hit(2, m["id"], 0, shot=2, lane=1) is None
+    now[0] += .45
+    late = gym.snapshot()["match"]
+    assert (late["elapsed"], late["shot"], late["lane"], late["longest"]) == (450, 3, 1, 1)
+    gym._expire_shot(m["id"], 3)
+    assert gym.match_state()["score"] == {"1": 1, "2": 1}
+    assert gym.forfeit(1, m["id"]) is None
+    gym.challenge(2, 1); gym.accept(1, 2)
+    gym._expire_shot(m["id"], 1)
+    assert gym.forfeit(1, m["id"]) == "no_match"
+    assert gym.match_state()["score"] == {"1": 0, "2": 0}
+
+
+def test_cheers_only_from_current_spectators_and_never_change_score(monkeypatch):
+    now = [100.0]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    enter(1); enter(2); enter(3)
+    gym.challenge(1, 2); gym.accept(2, 1)
+    mid = gym.match_state()["id"]
+    assert gym.cheer(1, mid) == gym.cheer(3, mid) == "not_watching"
+    assert gym.set_activity(1, "watching", mid) == "in_match"
+    assert gym.set_activity(3, "watching", mid + 1) == "no_match"
+    assert gym.set_activity(3, "watching", mid) is None
+    assert gym.cheer(3, mid) is None
+    assert gym.cheer(3, mid) == "too_fast"
+    now[0] += gym.CHEER_SECONDS
+    assert gym.cheer(3, mid) is None
+    assert gym.match_state()["cheers"] == 2
+    assert gym.match_state()["score"] == {"1": 0, "2": 0}
+    assert gym.forfeit(3, mid) == "no_match"
+    assert gym.forfeit(2, mid) is None
+    assert all(p["activity"] == "rest" for p in gym.snapshot()["people"])
+    assert gym.cheer(3, mid) == "no_match"
+
+
+def test_spectator_joins_mid_flight_and_returns_from_the_map(gym_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    now = [100.0]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    enter(101, "Mint"); enter(102, "Pip")
+    gym.challenge(101, 102)
+    gym.accept(102, 101)
+    mid = gym.match_state()["id"]
+    gym.hit(102, mid, 0, shot=1, lane=1)
+    now[0] += .95
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 360, "height": 740})
+        ctx.add_cookies([cookies[2]])
+        page = ctx.new_page()
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-rally")).to_have_text("1")
+        expect(page.locator("#gy-cheer")).to_be_enabled()
+        page.wait_for_function("() => !!document.getElementById('gy-ball').style.left")
+        # The target is at 74%, the shot is already over halfway across the court.
+        assert page.locator("#gy-ball").evaluate("el => parseFloat(el.style.left)") > 62
+        page.click("#gy-forfeit")
+        expect(page.locator("#gy-pickle")).to_have_text("Watch live")
+        page.click("#gy-pickle")
+        expect(page.locator("#gy-cheer")).to_be_enabled()
+        expect(page.locator("#gy-rally")).to_have_text("1")
+        assert gym.match_state()["id"] == mid
         browser.close()

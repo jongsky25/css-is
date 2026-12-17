@@ -71,26 +71,29 @@ function officeCourt(onReturn, onArrival, say) {
   function face(el, lane) {
     el.style.transform = "translate(-50%,-50%) scaleX(" + (lane < 0 ? -1 : 1) + ")";
   }
-  function launch({from, origin = 0, lane, rally, mine, fast = false, unreachable = false}) {
+  function launch({from, origin = 0, lane, rally, mine, fast = false, unreachable = false, elapsed = 0}) {
     stop();
     const to = from === "top" ? "bottom" : "top";
     const dur = Math.max(740, 1580 - rally * 51 - (fast ? 170 : 0));
-    const start = performance.now();
+    const start = performance.now() - elapsed;
     flight = {from, to, start, dur, mine, rally, lane, unreachable, recover: 0,
       x0:contactX(from, origin), x1:contactX(to, lane), previous:parseFloat(players[to].style.left)};
     const hitter = players[from];
     hitter.style.left = stance(from, origin) + "%";
     face(hitter, origin);
-    animate(hitter, "gy-swing");
-    position(spark, flight.x0, contactY(from));
-    animate(spark, "gy-flash");
-    tone(fast ? 820 : 575, from === "bottom");
+    if (elapsed < 100) {
+      animate(hitter, "gy-swing");
+      position(spark, flight.x0, contactY(from));
+      animate(spark, "gy-flash");
+      tone(fast ? 820 : 575, from === "bottom");
+    }
+    flight.bounced = elapsed >= .69 * dur;
     $("gy-rally").textContent = rally;
     ball.hidden = shadow.hidden = trail.hidden = false;
     zone.hidden = !mine;
     position(zone, flight.x1, contactY(to));
     shots.forEach(btn => { btn.disabled = !mine; });
-    if (mine) deadline = setTimeout(miss, dur + 180);
+    if (mine) deadline = setTimeout(miss, dur + 180 - elapsed);
     frame = requestAnimationFrame(step);
   }
   // A parabola to the bounce, then the shorter rise to the receiver's paddle.
