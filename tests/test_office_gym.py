@@ -541,6 +541,17 @@ def check_gym_phone(gym_server, engine):
             page.tap("#gy-start")
             expect(page.locator("#gy-tap")).to_be_in_viewport(ratio=1)
             page.tap("#gy-back")
+        for width, height in ((320, 568), (740, 320), (844, 390)):
+            page.set_viewport_size({"width": width, "height": height})
+            page.tap("#gy-level")
+            expect(page.locator("#gy-begin")).to_be_in_viewport(ratio=.99)
+            page.tap("#gy-setup header button")
+            page.tap("#gy-practice")
+            page.tap('[name=drill][value=smash]')
+            expect(page.locator("#gy-begin")).to_be_in_viewport(ratio=.99)
+            page.tap("#gy-begin")
+            expect(page.locator("#gy-goal")).to_have_text("Smash")
+            page.tap("#gy-solo")
         page.tap("#gy-solo")
         for width, height in ((320, 568), (844, 390)):
             page.set_viewport_size({"width": width, "height": height})
@@ -763,4 +774,110 @@ def test_tactical_shots_and_swipes_on_phone(gym_server):
         page.tap("#gy-solo")
         expect(page.locator('[data-position="back"]')).to_have_attribute("aria-pressed", "true")
         expect(page.locator('[data-choice="dink"]')).to_have_attribute("aria-pressed", "false")
+        browser.close()
+
+
+def test_solo_opponent_reads_and_practice_goals(gym_server):
+    from playwright.sync_api import sync_playwright
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context()
+        ctx.add_cookies([cookies[0]])
+        page = ctx.new_page()
+        page.goto(origin + "/office/gym")
+        # Give each companion identical reaction jitter, position and shot history.
+        levels = page.evaluate("""() => ["beginner","intermediate","advanced","champion"].map(level => {
+          const ai = pickleOpponent(level, () => .1);
+          const shot = {origin:1, lane:-1, rally:1, style:"drive", target:"deep", net:false, receiver_net:false};
+          const serve = ai.serve();
+          const first = ai.chase(shot);
+          const result = ai.reply();
+          ai.chase({...shot, net:true});
+          const counter = ai.reply();
+          const same = ai.chase(shot).required;
+          const switched = ai.chase({...shot, lane:1}).required;
+          return {serve, first:first.required, result, counter, same, switched};
+        })""")
+        beginner, intermediate, advanced, champion = levels
+        assert beginner["serve"]["lane"] == 0
+        assert beginner["result"]["style"] == "normal"
+        assert intermediate["result"]["lane"] == -1
+        assert intermediate["counter"]["cover"] == 0
+        for easier, harder in zip(levels, levels[1:]):
+            assert easier["serve"]["pace"] > harder["serve"]["pace"]
+            assert easier["first"] > harder["first"]
+        for ai in (advanced, champion):
+            assert ai["result"]["style"] == "dink"
+            assert ai["counter"]["style"] == "lob"
+            assert ai["counter"]["cover"] < 0
+            assert ai["same"] < ai["switched"]
+        assert champion["counter"]["cover"] < advanced["counter"]["cover"]
+        assert page.evaluate("""() => {
+          const timing = pickleDrill("timing"), touch = pickleDrill("touch"), smash = pickleDrill("smash");
+          return [timing.judge(null).ok, timing.judge({perfect:true}).ok,
+            touch.judge({play:{style:"lob"}}).ok, touch.judge({play:{style:"dink"}}).ok,
+            smash.judge({play:{style:"lob"}}).ok, smash.judge({play:{style:"smash"}}).ok];
+        }""") == [False, True, True, True, False, True]
+        browser.close()
+
+
+def test_solo_difficulty_and_corner_drill_on_phone(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-level")).to_contain_text("Intermediate")
+        for level in ("advanced", "champion", "beginner"):
+            page.tap("#gy-level")
+            page.tap(f'[name=level][value={level}]')
+            page.tap("#gy-begin")
+            expect(page.locator("#gy-status")).to_contain_text(level.title())
+            page.tap("#gy-solo")
+        page.reload()
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        expect(page.locator("#gy-level")).to_contain_text("Beginner")
+        page.clock.pause_at(now + timedelta(minutes=1))
+        advance = page.clock.run_for
+        page.tap("#gy-solo")
+        advance(1400 + 1959 + 220)  # Beyond the usual late window, still playable on Beginner.
+        page.tap("#gy-left")
+        expect(page.locator("#gy-rally")).to_have_text("1")
+        page.tap("#gy-solo")
+        page.tap("#gy-practice")
+        page.tap('[name=drill][value=aim]')
+        page.tap("#gy-begin")
+        expect(page.locator(".gy-score")).to_be_hidden()
+        advance(1200)
+        for i in range(8):
+            lane = "right" if i % 2 else "left"
+            expect(page.locator("#gy-ball-count")).to_have_text(f"Ball {i+1}/8")
+            expect(page.locator("#gy-goal")).to_have_text("Aim " + lane)
+            expect(page.locator("#gy-target")).to_be_visible()
+            advance(1722)
+            page.tap("#gy-" + ("hit" if i == 2 else lane))
+            advance(1100)
+            expect(page.locator("#gy-status")).to_have_text("Target was left" if i == 2 else "On target!")
+            page.clock.fast_forward(1050)  # Fire feedback once, without accumulating flight-time drift.
+            advance(420)
+        expect(page.locator("#gy-summary")).to_contain_text("7 of 8 on target · Best streak 5")
+        page.tap("#gy-again")
+        expect(page.locator("#gy-hits")).to_have_text("0 hits")
+        advance(3600)  # Miss the feed and stop during feedback.
+        expect(page.locator("#gy-status")).to_contain_text("Tap when")
+        page.tap("#gy-solo")
+        advance(4000)
+        expect(page.locator("#gy-target")).to_be_hidden()
+        expect(page.locator("#gy-map")).to_be_visible()
+        expect(page.locator("#gy-level")).to_contain_text("Beginner")
+        assert not errors
         browser.close()

@@ -269,3 +269,59 @@ h1,h2,p { margin:0 }
   #gy-tactics button { font-size:3.1cqw; flex-direction:column; border-radius:16px 16px 4px 4px }
   #gy-tactics button:last-child { border-radius:4px 4px 16px 16px }
 }
+
+/* One-tap match and training options stay on the gym map. */
+#gy-modes { position:absolute; left:2.5%; right:2.5%; display:flex; justify-content:space-between; bottom:max(13.4%,calc(54px + 3%)) }
+#gy-modes button { width:48.4%; display:flex; justify-content:center; align-items:center; gap:1.3cqw; font-size:4.2cqw; padding:.3em .2em }
+#gy-modes button:hover { border-color:var(--lime) }
+#gy-modes svg,#gy-drills svg { width:5cqw; fill:none; stroke:var(--lime); stroke-width:2.3; stroke-linecap:round; stroke-linejoin:round }
+#gy-practice svg { stroke:#77ffff }
+#gy-setup { color:white; background:linear-gradient(155deg,#21365c,#0a1430 65%); border:var(--border); border-radius:26px;
+  width:min(94vw,416px); max-height:94dvh; padding:16px 18px 24px; box-shadow:0 18px 60px #051020a6 }
+#gy-setup::backdrop { background:#071731bf; backdrop-filter:blur(4px) }
+#gy-setup header { display:flex; justify-content:space-between; align-items:center }
+#gy-setup h2 { font-size:27px; color:var(--lime) }
+#gy-setup header button { width:44px; height:44px; font-size:30px }
+#gy-mode-help { color:#d5e6ff; font-size:16px; font-weight:450; margin:0 0 15px }
+#gy-setup label { display:flex; align-items:center; gap:12px; position:relative; padding:12px 10px;
+  background:#ffffff0a; border:2px solid #475878; border-radius:16px; margin:8px 0 }
+#gy-setup label:has(:checked) { border-color:#70fff2; background:#114056 }
+#gy-setup input { position:absolute; margin:0; inset:0; width:100%; height:100%; cursor:pointer; opacity:0 }
+#gy-setup label:has(:focus-visible) { outline:3px solid white; outline-offset:2px }
+#gy-setup label::after { content:""; flex:none; margin-left:auto; width:14px; height:14px; border-radius:50%; border:2px solid #96afd0 }
+#gy-setup label:has(:checked)::after { border-color:#6ffff6; background:#6ffff6; box-shadow:inset 0 0 0 3px #114056 }
+#gy-setup strong { font-size:19px }
+#gy-setup small { display:block; color:#d9edff; font-size:14px; font-weight:450 }
+#gy-drills svg,.gy-bars { flex:none; width:28px; height:28px }
+.gy-bars { display:flex; align-items:flex-end; justify-content:space-between }
+.gy-bars i { width:5px; height:30%; border-radius:2px; background:#506080 }
+.gy-bars i:nth-child(2) { height:52% }
+.gy-bars i:nth-child(3) { height:76% }
+.gy-bars i:nth-child(4) { height:100% }
+.gy-bars .active { background:var(--lime) }
+#gy-begin { width:100%; min-height:52px; margin-top:16px; font-size:22px; border-radius:18px }
+#gy-drill-bar { justify-content:space-between; font-size:4.3cqw; white-space:nowrap }
+#gy-drill-bar strong { color:var(--lime); font-size:5cqw }
+#gy-hits { color:#8afff7 }
+#gy-frame:has(#gy-drill-bar:not([hidden])) .gy-rally { display:none }
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-drill-bar { left:21%; right:21%; padding:0 1%; font-size:2.5cqw }
+  #gy-drill-bar strong { font-size:3cqw }
+  #gy-modes button { min-height:35px }
+}
+@media(max-height:660px) {
+  #gy-setup { padding:10px 12px 17px }
+  #gy-setup label { padding:7px 8px; margin:5px 0; gap:8px }
+  #gy-mode-help { margin-bottom:8px }
+}
+#gy-target { position:absolute; top:35%; width:17%; aspect-ratio:1.65; translate:-50% -50%; border-radius:50%;
+  background:radial-gradient(ellipse,#ffff42 24%,#102958 26% 42%,#ffff42 44% 54%,#102958 56% 64%,white 66%);
+  box-shadow:0 0 12px #fcff47 }
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-setup { width:min(94vw,710px); padding:4px 12px 12px }
+  #gy-drills,#gy-levels { display:grid; grid-template-columns:1fr 1fr; gap:6px }
+  #gy-setup label { margin:0; padding:5px 8px }
+  #gy-setup strong { font-size:17px }
+  #gy-setup small,#gy-mode-help { font-size:13px }
+  #gy-begin { margin-top:8px; min-height:44px }
+}

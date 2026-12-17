@@ -5,13 +5,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gym room — Office Connect</title>
-  <link rel="stylesheet" href="/static/css/office_gym.css?v=7">
+  <link rel="stylesheet" href="/static/css/office_gym.css?v=8">
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
   <script src="/static/js/office_gym_audio.js?v=2" defer></script>
-  <script src="/static/js/office_court.js?v=5" defer></script>
+  <script src="/static/js/office_court.js?v=6" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=7" defer></script>
+  <script src="/static/js/office_pickleball.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=8" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -42,6 +43,16 @@
         <span class="gy-label">{{ label }}</span><span class="gy-guest" aria-hidden="true"></span>
       </button>
       {% endfor %}
+      <div id="gy-modes">
+        <button id="gy-level" type="button" aria-haspopup="dialog" class="gy-pill">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-4m6 4v-8m6 8V8m6 12V4"/></svg>
+          <span>Intermediate</span><span aria-hidden="true">⌄</span>
+        </button>
+        <button id="gy-practice" type="button" aria-haspopup="dialog" class="gy-pill">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><path d="M12 12 22 2"/></svg>
+          Practice
+        </button>
+      </div>
       <a class="gy-gold" id="gy-challenge" href="#gy-room">
         <svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M9 3a5 5 0 0 1 5 5v3H4V8a5 5 0 0 1 5-5m14 0a5 5 0 0 1 5 5v3H18V8a5 5 0 0 1 5-5M1 22v-3q0-6 8-6t8 6v3zm18 0v-3a9 9 0 0 0-2-5q2-1 6-1 8 0 8 6v3z"/></svg>
         <span id="gy-challenge-label">Challenge</span>
@@ -50,6 +61,7 @@
 
     <section id="gy-court-panel" aria-label="Pickleball" hidden>
       <div id="gy-court" aria-label="Pickleball court">
+        <div id="gy-target" aria-hidden="true" hidden></div>
         <div class="gy-player" id="gy-player-top" aria-hidden="true"></div>
         <div class="gy-player" id="gy-player-bottom" aria-hidden="true"></div>
         <div id="gy-bounce" aria-hidden="true"></div>
@@ -62,6 +74,9 @@
       <div class="gy-bar gy-score" aria-live="polite">
         <span id="gy-top-name"></span><strong id="gy-top-score">0</strong> –
         <strong id="gy-bottom-score">0</strong><span id="gy-bottom-name">You</span>
+      </div>
+      <div id="gy-drill-bar" class="gy-bar" aria-live="polite" hidden>
+        <span id="gy-ball-count"></span><strong id="gy-goal"></strong><span id="gy-hits"></span>
       </div>
       <div class="gy-rally">Rally <strong id="gy-rally">0</strong></div>
       <button type="button" class="gy-pill" id="gy-forfeit" hidden>Leave</button>
@@ -109,6 +124,7 @@
         <p id="gy-summary"></p>
         <button type="button" class="gy-gold" id="gy-again">Play again</button>
         <button type="button" class="gy-gold" id="gy-rematch" hidden>Rematch</button>
+        <button type="button" class="gy-pill" id="gy-reselect" hidden>Change level</button>
         <button type="button" class="gy-pill" id="gy-done">Gym map</button>
       </div>
     </section>
@@ -163,6 +179,42 @@
     </div>
   </div>
 
+  <dialog id="gy-setup" aria-labelledby="gy-mode-title">
+    <form method="dialog">
+      <header><h2 id="gy-mode-title">Solo match</h2>
+        <button type="submit" value="cancel" aria-label="Close">×</button>
+      </header>
+      <p id="gy-mode-help"></p>
+      <div id="gy-levels">
+        {% for value, title, hint in [
+          ("beginner","Beginner","Slower balls and predictable returns"),
+          ("intermediate","Intermediate","Mixes shots and aims for open space"),
+          ("advanced","Advanced","Anticipates your favorite corners"),
+          ("champion","Champion","Attacks patterns and rushes the net")
+        ] %}
+        <label><input type="radio" name="level" value="{{ value }}">
+          {% set rank = loop.index %}<span class="gy-bars" aria-hidden="true">{% for i in range(4) %}<i{% if i < rank %} class="active"{% endif %}></i>{% endfor %}</span>
+          <span><strong>{{ title }}</strong><small>{{ hint }}</small></span>
+        </label>
+        {% endfor %}
+      </div>
+      <div id="gy-drills" hidden>
+        {% for value, title, hint, curve in [
+          ("timing","Perfect timing","Hit just as the ball reaches the paddle","M4 12h16M12 4v16"),
+          ("aim","Corner targets","Alternate left and right returns","M3 12h18m-5-5 5 5-5 5M8 7l-5 5 5 5"),
+          ("touch","Lobs & dinks","Switch between high and short shots","M2 17Q10-9 21 15m-6-2 6 2 1-6"),
+          ("smash","Smash practice","Finish high balls with an overhead","M14 2 4 14h7l-1 8 10-12h-7Z")
+        ] %}
+        <label><input type="radio" name="drill" value="{{ value }}">
+          <svg viewBox="0 0 24 24" aria-hidden="true">{% if value == "timing" %}<circle cx="12" cy="12" r="7"/>{% endif %}<path d="{{ curve }}"/></svg>
+          <span><strong>{{ title }}</strong><small>{{ hint }}</small></span>
+        </label>
+        {% endfor %}
+      </div>
+      <button class="gy-gold" id="gy-begin" type="submit" value="play">Play solo</button>
+    </form>
+  </dialog>
+
   <dialog id="gy-mixer" aria-labelledby="gy-mix-title">
     <form method="dialog">
       <h2 id="gy-mix-title">Sound settings</h2>
@@ -188,6 +240,7 @@
     <p id="gy-best" hidden></p>
     <div id="gy-guide">
       <h2>How to play</h2>
+      <p>Choose your solo level on the map or try an eight-ball practice drill. Match results stay separate from practice.</p>
       <p>Press Left, Hit or Right when the ring lights up. Aim for the open side or send the ball down the center. First to {{ win_points }} wins.</p>
       <p>Time a perfect hit for a drive. Tap Lob or Dink before aiming, or swipe up or down on the court. Tap the same option again to clear it.</p>
       <p>Choose Net or Back before you hit to move there after your shot. Cover dinks at the net. Stay back to smash a high lob when prompted.</p>

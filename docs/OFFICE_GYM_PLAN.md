@@ -172,3 +172,28 @@ accepts only auto, lob or dink as the requested style and a boolean recovery pos
 derives the outgoing shot, source and receiving depth from the previous shot and positions. Timing
 remains local. The snapshot carries those values for both players and spectators. No match history
 or new points are stored.
+
+## Pickleball opponents and practice (phase 4)
+
+Tap the [level on the gym map](evidence/gym/pickleball-levels.webp) to choose a companion.
+**Play solo** and the court shortcut use the last level started in this browser. Intermediate
+is the default. Each level keeps its own best rally for this visit.
+
+- Beginner serves down the middle, follows a predictable pattern and gives an extra 90 ms
+  for late contact. Incoming shots take 24% longer.
+- Intermediate aims for open space and mixes drives, lobs and dinks at the usual pace.
+- Advanced takes 6% off incoming flight time. It shades toward a corner after two returns
+  there and counters a player at the net with lobs or a deep player with dinks.
+- Champion takes 13% off incoming flight time, commits further to likely corners and
+  moves up more often. Repeating a stance invites a counter. Switch corners to wrong-foot it.
+
+For each return, the companion needs time to react, cover the distance from its recovery
+position and prepare for contact. It slows as a rally gets longer. If the ball arrives first,
+the player wins the point. The companion remembers patterns for one match.
+
+[Practice](evidence/gym/pickleball-practice.webp) gives eight independent feeds per drill.
+Time contact, aim for [alternating corners](evidence/gym/pickleball-target.webp), alternate
+lobs and dinks, or smash high balls. Each attempt gets immediate feedback. The summary shows
+hits and longest streak, with options to repeat or choose a different drill. Practice uses
+the usual controls with slower feeds and a wider timing window. Results stay separate from
+matches and the room record. Solo level and practice settings never affect live play.

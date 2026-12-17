@@ -9,7 +9,9 @@
     "workout:treadmill":"On the treadmill", "workout:weights":"Lifting weights"};
   const nameOf = id => id === ME ? "You" : people.get(id)?.pet || "Companion";
   let match = null, solo = null, invite = null;
-  let serveTimer, statusTimer, inviteTimer, sessionBest = 0;
+  let serveTimer, statusTimer, inviteTimer, replayDrill = false;
+  const sessionBest = new Map();
+  const menu = pickleSoloMenu(startSolo);
   const playing = () => match && [match.a, match.b].includes(ME);
   const sound = officeGymAudio();
   const court = officeCourt(returnBall, arrival, say, sound);
@@ -88,6 +90,7 @@
     $("gy-count").textContent = people.size + " here";
     $("gy-nobody").hidden = people.size > 1;
     if (root.dataset.view === "map") {
+      $("gy-modes").hidden = !!match;
       $("gy-solo").textContent = match ? "Watch" : "Play solo";
       $("gy-challenge-label").textContent = match ? "Room" : "Challenge";
     }
@@ -99,7 +102,14 @@
     $("gy-map").hidden = which !== "map";
     $("gy-court-panel").hidden = which !== "court";
     $("gy-workout-panel").hidden = which !== "workout";
-    if (which !== "map") $("gy-mixer").close();
+    if (which !== "map") {
+      $("gy-mixer").close();
+      $("gy-setup").close();
+    }
+    $("gy-target").hidden = true;
+    $("gy-drill-bar").hidden = !solo?.drill;
+    document.querySelector(".gy-score").hidden = !!solo?.drill;
+    $("gy-reselect").hidden = true;
     sound.view(which);
     $("gy-guide").hidden = which === "workout";
     $("gy-exercise-guide").hidden = which !== "workout";
@@ -107,7 +117,7 @@
     $("gy-solo").hidden = which !== "map" && !solo;
     $("gy-solo").className = solo ? "gy-pill" : "gy-gold";
     $("gy-solo").textContent = solo ? "‹ Stop" : match ? "Watch" : "Play solo";
-    $("gy-forfeit").hidden = !match;
+    $("gy-forfeit").hidden = !match || !!solo;
     $("gy-forfeit").textContent = playing() ? "Leave" : "‹ Map";
     $("gy-tactics").hidden = $("gy-shots").hidden = !(playing() || solo);
     say("");
@@ -132,30 +142,81 @@
     view("map");
   }
 
-  // Solo play. Wide shots force a longer run, especially after the opposite corner.
-  function soloServe() {
+  // Match and practice share the same input, flight and cancellation paths.
+  function drillHits(hits) {
+    $("gy-hits").textContent = hits + (hits === 1 ? " hit" : " hits");
+  }
+  function serveDrill() {
     court.reset();
-    solo.lastLane = solo.rally = 0;
-    const tips = ["Swipe up for a lob", "Swipe down for a dink", "Net covers dinks", "Stay back to smash lobs"];
-    const points = solo.me + solo.pet;
-    say(points ? tips[(points-1) % tips.length] : "First to " + WIN + " · watch the ring", 1250);
+    const {ball, goal, number, total, hits, target} = solo.drill.feed();
+    $("gy-ball-count").textContent = "Ball " + number + "/" + total;
+    $("gy-goal").textContent = goal;
+    drillHits(hits);
+    $("gy-target").hidden = !target;
+    $("gy-target").style.left = (50 + target * 24) + "%";
+    say(number === 1 ? solo.title : "");
     serveTimer = setTimeout(() => {
       say("");
-      court.launch({from:"top", lane:Math.random() < .5 ? -1 : 1, rally:0, mine:true});
+      court.launch({...ball, from:"top", rally:0, mine:true});
+    }, number === 1 ? 1200 : 420);
+  }
+  function drillFeedback() {
+    court.stop();
+    const result = solo.attempt;
+    $("gy-target").hidden = true;
+    drillHits(result.hits);
+    say(result.message);
+    if (result.ok) sound.point(true);
+    serveTimer = setTimeout(() => {
+      if (!result.complete) { serveDrill(); return; }
+      $("gy-winner").textContent = result.hits === result.total ? "Clean sweep!" : "Drill complete";
+      $("gy-summary").textContent = solo.title + " · " + result.hits + " of " + result.total +
+        " on target · Best streak " + result.best;
+      soloResults(result.hits === result.total);
+    }, 1050);
+  }
+  function soloResults(stars) {
+    say("");
+    replayDrill = !!solo.drill;
+    $("gy-stars").hidden = !stars;
+    $("gy-again").textContent = replayDrill ? "Repeat drill" : "Play again";
+    $("gy-reselect").textContent = replayDrill ? "Choose drill" : "Change level";
+    $("gy-reselect").hidden = false;
+    $("gy-result").hidden = false;
+    $("gy-again").focus({preventScroll:true});
+    $("gy-solo").hidden = $("gy-tactics").hidden = $("gy-shots").hidden = true;
+    solo = null;
+    activity("rest");
+  }
+  function soloServe() {
+    court.reset();
+    solo.rally = 0;
+    const tips = ["Swipe up for a lob", "Swipe down for a dink", "Net covers dinks", "Stay back to smash lobs"];
+    const points = solo.me + solo.pet;
+    say(points ? tips[(points-1) % tips.length] : solo.title + " · first to " + WIN, 1250);
+    serveTimer = setTimeout(() => {
+      say("");
+      court.launch({...solo.opponent.serve(), from:"top", rally:0, mine:true});
     }, points ? 850 : 1400);
   }
   function play() {
     if (solo) { home(); return; }
     if (match && $("gy-result").hidden) { showMatch(); return; }
-    solo = {me:0, pet:0, best:0, rally:0};
+    startSolo(false);
+  }
+  function startSolo(practice) {
+    solo = practice ? menu.practice() : {...menu.match(), me:0, pet:0, best:0, rally:0};
     view("court");
     court.player("top", root.dataset.kind, myArt);
     court.player("bottom", "cat", "");
     score(root.dataset.pet, "You", 0, 0);
     activity("court");
-    soloServe();
+    if (practice) serveDrill();
+    else soloServe();
   }
-  $("gy-solo").onclick = $("gy-pickle").onclick = $("gy-again").onclick = play;
+  $("gy-solo").onclick = $("gy-pickle").onclick = play;
+  $("gy-again").onclick = () => startSolo(replayDrill);
+  $("gy-reselect").onclick = () => menu.open(replayDrill);
   $("gy-done").onclick = home;
   function returnBall(input, rally, origin) {
     if (input) {
@@ -164,56 +225,40 @@
       say(cue, 480, true);
     }
     if (solo) {
-      if (!input) { soloPoint(false); return; }
-      const distance = Math.abs(input.lane - solo.lastLane);
-      const {style, receiver_net} = input.play;
-      // A short ball punishes a deep defender. A lob over a net player forces a retreat.
-      const pressure = style === "smash" ? .47 : style === "drive" ? .17 :
-        style === "dink" && !receiver_net ? .2 : style === "lob" && receiver_net ? .27 : 0;
-      const missChance = Math.min(.8, .055 + distance * .13 + pressure + rally * .021);
-      solo.missed = Math.random() < missChance;
-      solo.lastLane = input.lane;
+      if (solo.drill) {
+        solo.attempt = solo.drill.judge(input);
+        if (!input) { drillFeedback(); return; }
+      } else if (!input) { soloPoint(false); return; }
       solo.rally = rally + 1;
-      solo.outgoing = {...input.play, rally:solo.rally};
-      court.launch({...solo.outgoing, from:"bottom", origin, lane:input.lane, alreadyHit:true,
-        unreachable:solo.missed});
+      const outgoing = {...input.play, origin, lane:input.lane, rally:solo.rally};
+      const chase = solo.opponent?.chase(outgoing);
+      court.launch({...outgoing, from:"bottom", alreadyHit:true, chase,
+        pace:solo.drill ? .65 : 1});
     } else if (playing()) {
       if (input) localHit = {id:match.id, shot:match.shot + 1};
       post(input ? "hit" : "miss", {match:match.id, shot:match.shot, rally,
         lane:input?.lane ?? 0, fast:!!input?.perfect, choice:input?.choice, net:input?.play.net});
     }
   }
-  function arrival() {
+  function arrival(unreachable) {
     if (!solo) return; // live returns are driven by the room stream
-    if (solo.missed) { sound.swish(); soloPoint(true); return; }
-    const lane = Math.floor(Math.random() * 3) - 1;
-    const incoming = solo.outgoing;
-    const roll = Math.random();
-    const choice = incoming.target === "high" ? "auto" :
-      roll < (incoming.net ? .42 : .18) ? "lob" : roll < .58 ? "dink" : "auto";
-    const moveUp = choice === "dink" || (choice === "auto" && roll > .82);
-    const response = pickleReturn(incoming, choice, solo.lastLane !== 0, moveUp);
-    court.launch({...response, from:"top", origin:solo.lastLane, lane, rally:++solo.rally, mine:true});
+    if (solo.drill) { drillFeedback(); return; }
+    if (unreachable) { sound.swish(); soloPoint(true); return; }
+    court.launch({...solo.opponent.reply(), from:"top", rally:++solo.rally, mine:true});
   }
   function soloPoint(won) {
     endFlight();
     solo[won ? "me" : "pet"]++;
     solo.best = Math.max(solo.best, solo.rally);
-    sessionBest = Math.max(sessionBest, solo.best);
+    sessionBest.set(solo.title, Math.max(sessionBest.get(solo.title) || 0, solo.best));
     score(root.dataset.pet, "You", solo.pet, solo.me);
     const final = Math.max(solo.me, solo.pet) >= WIN;
     sound.point(won, final);
     if (final) {
-      say("");
-      $("gy-stars").hidden = !won;
       $("gy-winner").textContent = won ? "You win!" : root.dataset.pet + " wins!";
-      $("gy-summary").textContent = solo.me + "–" + solo.pet + " · Best rally " + solo.best + " · Session best " + sessionBest;
-      $("gy-result").hidden = false;
-      $("gy-again").focus({preventScroll:true});
-      $("gy-solo").hidden = true;
-      $("gy-tactics").hidden = $("gy-shots").hidden = true;
-      solo = null;
-      activity("rest");
+      $("gy-summary").textContent = solo.title + " · " + solo.me + "–" + solo.pet + " · Best rally " +
+        solo.best + " · Session best " + sessionBest.get(solo.title);
+      soloResults(won);
       return;
     }
     say(won ? "Point to you!" : "Late · point to " + root.dataset.pet);
@@ -384,6 +429,7 @@
     challenge(ev) {
       if (ev.to !== ME || match) return;
       $("gy-mixer").close();
+      $("gy-setup").close();
       workouts.pause();
       invite = ev.from;
       $("gy-invite-text").textContent = nameOf(invite) + (invite === rematchId ?

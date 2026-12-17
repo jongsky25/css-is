@@ -127,19 +127,21 @@ function officeCourt(onReturn, onArrival, say, sound) {
     sound.impact(style, side === "top", local);
   }
   function launch({from, origin = 0, lane, rally, mine, style = "serve", source = "deep", target = "deep",
-                   net:forward = false, receiver_net = false, unreachable = false, elapsed = 0, alreadyHit = false}) {
+                   net:forward = false, receiver_net = false, elapsed = 0, alreadyHit = false,
+                   chase = null, cover = 0, pace = 1, extra = 0}) {
     stop();
     const to = from === "top" ? "bottom" : "top";
     const wide = Math.abs(lane - origin);
-    const pace = {serve:0, normal:0, drive:-170, smash:-450, lob:365, dink:60}[style];
+    const speed = {serve:0, normal:0, drive:-170, smash:-450, lob:365, dink:60}[style];
     const volley = target === "volley", airborne = volley || target === "high";
-    const dur = Math.max(style === "smash" ? 640 : 740, 1580 - rally * 51 + Math.min(0, pace)
-      - (volley ? 180 : 0)) + Math.max(0, pace) + (rally ? wide * 32 : 0);
+    const dur = Math.round(pace * (Math.max(style === "smash" ? 640 : 740, 1580 - rally * 51 + Math.min(0, speed)
+      - (volley ? 180 : 0)) + Math.max(0, speed) + (rally ? wide * 32 : 0)));
     const bounce = airborne ? 1 : ({smash:.74, drive:.735, lob:.76, dink:.79}[style] ?? .69) + wide*.008;
     const arc = ({smash:25, drive:44, lob:102, dink:40}[style] ?? 58) + wide * 2;
     const start = performance.now() - elapsed;
+    const unreachable = !!chase && chase.required > dur;
     flight = {from, to, start, dur, mine, rally, lane, unreachable, recover:0, bounce, arc, airborne,
-      style, source, target, net:forward, receiver_net, origin,
+      style, source, target, net:forward, receiver_net, origin, chase, cover, extra,
       x0:contactX(from, origin, source), x1:contactX(to, lane, target), previous:parseFloat(players[to].style.left)};
     const label = $("gy-flight-label");
     root.dataset.flight = style;
@@ -158,7 +160,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     zone.hidden = !mine;
     position(zone, flight.x1, contactY(to, target));
     shots.forEach(btn => { btn.disabled = !mine; });
-    if (mine) deadline = setTimeout(miss, dur + late - elapsed);
+    if (mine) deadline = setTimeout(miss, dur + late + extra - elapsed);
     frame = requestAnimationFrame(step);
   }
   // A parabola to the bounce, then the shorter rise to the receiver's paddle.
@@ -205,11 +207,13 @@ function officeCourt(onReturn, onArrival, say, sound) {
         sound.bounce(to === "top");
       }
     }
-    const run = clamp((t - .13) / .72);
+    const run = f.chase ? clamp((t*f.dur - f.chase.reaction) / (f.chase.required - f.chase.reaction)) :
+      clamp((t - .13) / .72);
     const progress = reduced.matches ? Number(run > .55) : run * run * (3 - 2 * run);
-    const end = stance(to, lane, f.target) - (f.unreachable ? (lane < 0 ? -12 : 12) : 0);
+    // Leave a visible gap between the paddle and a ball the companion misses.
+    const end = stance(to, lane, f.target) - (f.unreachable ? (lane < 0 ? -9 : 9) : 0);
     if (run > .3) face(players[to], lane);
-    const jump = f.target === "high" && !reduced.matches ? 6*clamp((t-.85)/.15) : 0;
+    const jump = !f.unreachable && f.target === "high" && !reduced.matches ? 6*clamp((t-.85)/.15) : 0;
     move(to, f.previous + (end - f.previous)*progress,
       Number(f.receiver_net)*(1-progress) + Number(close(f.target))*progress, jump);
     // Recover toward center after the follow-through. The receiver has to cover
@@ -217,7 +221,8 @@ function officeCourt(onReturn, onArrival, say, sound) {
     const recover = reduced.matches ? Number(t > .5) : clamp((t-.22)/.55);
     const startX = stance(from, f.origin, f.source);
     const rest = f.net ? "volley" : "deep";
-    move(from, startX + (stance(from, 0, rest) - startX)*recover*.55,
+    const recoveryX = stance(from, 0, rest) + f.cover * (from === "top" ? 24 : 31);
+    move(from, startX + (recoveryX - startX)*recover*.55,
       Number(close(f.source))*(1-recover) + Number(f.net)*recover);
     if (f.mine && !f.input && t >= .86 && now >= f.recover && !f.ready) {
       f.ready = true;
@@ -226,7 +231,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     }
     if (t < 1) frame = requestAnimationFrame(step);
     else if (f.input) finish(f.input);
-    else if (!f.mine) onArrival();
+    else if (!f.mine) onArrival(f.unreachable);
   }
   function miss() {
     const f = flight;
@@ -246,7 +251,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     const f = flight, now = performance.now();
     if (!f || !f.mine || f.input) return;
     const delta = now - f.start - f.dur;
-    if (delta > late) { miss(); return; }
+    if (delta > late + f.extra) { miss(); return; }
     if (now < f.recover) return;
     if (delta < -.14 * f.dur - grace) {
       // A second early tap cannot extend the lock past the perfect window.
@@ -256,8 +261,8 @@ function officeCourt(onReturn, onArrival, say, sound) {
       say("Early", 300, true);
       return;
     }
-    const timed = Math.abs(delta) <= perfect;
-    f.input = {lane, choice, perfect:timed, play:pickleReturn(f, choice, timed, net)};
+    const timed = Math.abs(delta) <= perfect + f.extra/2;
+    f.input = {lane, choice, delta, perfect:timed, play:pickleReturn(f, choice, timed, net)};
     choice = "auto";
     shots[lane + 1].classList.add("gy-aim");
     if (delta >= 0) finish(f.input);

@@ -1,3 +1,20 @@
+## Pickleball opponents and practice, phase 4, December 17, 2026
+
+Draft [PR #846](https://github.com/jongsky25/css-is/pull/846) on `review/pickleball-feel` adds
+four solo difficulties, remembered in this browser, and four eight-ball practice drills. The
+[gym plan](OFFICE_GYM_PLAN.md) describes reaction times, positional counters and practice scoring
+with phone captures. Intermediate is the default. Live play keeps its existing timing and rules.
+
+The isolated run passed 79 tests without skips, including a two-player game with a spectator,
+the eight-ball corner drill, Office floor, selected furniture and wellness journeys, security
+and phone checks in Chromium, Firefox and WebKit. A separate Chromium run finished the other
+three drills, switched drills and checked results at three phone sizes. The short recording
+uses browser audio, simulated touch and normal opponent choices. Node syntax, JUnit, local links,
+release note and diff checks passed.
+
+Next, check CI and continue with multiplayer polish. Physical phone latency, speakers and
+vibration still need hardware checks. Keep the PR in draft. No merge or deployment requested.
+
 ## Pickleball shots and court movement, phase 3, December 17, 2026
 
 Draft [PR #846](https://github.com/jongsky25/css-is/pull/846) on `review/pickleball-feel` now includes
