@@ -532,6 +532,10 @@ def render_handoff_markdown(payload):
                     for o in p["outcomes"]]))
     else:
         add("None recorded in this window.")
+    blocked = [o for o in p["outcomes"] if o.get("abandons_blocked")]
+    if blocked:
+        add("\nLeft while the form showed an error: " + "; ".join(
+            f"{o['route']} {o['abandons_blocked']} of {o['abandons']}" for o in blocked) + ".\n")
     if p.get("server_errors"):
         add("\n### Server errors (500) by cause\n")
         add("The exception class and the app file:line it was raised from, as the "

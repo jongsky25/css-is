@@ -475,7 +475,13 @@
     window.addEventListener("pagehide", function () {
       if (dirtyForms.size === 0) return;
       dirtyForms.forEach(function (fields, form) {
-        record("form_abandon", { el: form, meta: { fields: fields.size } });
+        // Was the form showing a problem when it was left? Only yes/no, never the text:
+        // it separates "gave up after an error" from "left for another reason".
+        var blocked = !!(form.querySelector('[aria-invalid="true"]') ||
+          (form.querySelector('[role="status"], [role="alert"]') || {}).textContent);
+        var meta = { fields: fields.size };
+        if (blocked) meta.blocked = true;
+        record("form_abandon", { el: form, meta: meta });
       });
       dirtyForms.clear();
       flush();

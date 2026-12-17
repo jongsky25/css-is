@@ -294,6 +294,21 @@ def test_a_turned_back_filing_records_the_message_shown(viewer, db_path):
         _reset(conn); conn.close()
 
 
+def test_an_abandoned_form_keeps_only_whether_an_error_showed(viewer, db_path):
+    conn = st.connect(db_path); st.init_db(conn); _reset(conn)
+    try:
+        r = viewer.post("/telemetry", json={"events": [
+            {"event_type": "form_abandon", "route": "/wellness/apply", "session_id": "s1",
+             "meta": {"fields": 3, "blocked": True, "text": "should not be kept"}},
+            {"event_type": "form_abandon", "route": "/wellness/apply", "session_id": "s1",
+             "meta": {"fields": 1, "blocked": "yes"}}]})
+        assert r.status_code == 204
+        rows = st.list_ui_events(conn)[::-1]
+        assert [_meta(x) for x in rows] == [{"fields": 3, "blocked": True}, {"fields": 1}]
+    finally:
+        _reset(conn); conn.close()
+
+
 def test_telemetry_ignores_malformed_body(viewer, db_path):
     conn = st.connect(db_path); st.init_db(conn); _reset(conn)
     try:

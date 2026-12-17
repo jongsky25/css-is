@@ -4424,6 +4424,8 @@ def _clean_telemetry_meta(meta):
     if isinstance(meta.get("fields"), int) and not isinstance(meta.get("fields"), bool):
         # form_abandon: how many fields were touched — a count, never contents.
         out["fields"] = max(1, min(meta["fields"], 500))
+    if meta.get("blocked") is True:
+        out["blocked"] = True          # form_abandon: an error was showing when it was left
     # client_error: where it happened (ui_telemetry.clean_error_* re-validate
     # the shape; a line number is code position, never user data).
     src = ui_tel.clean_error_source(meta.get("source"))

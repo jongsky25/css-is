@@ -311,11 +311,13 @@ def task_outcomes(rows, limit=15):
         if et not in ("form_submit", "form_abandon", "form_error", "http_error"):
             continue
         e = by.setdefault(r["route"], {"route": r["route"], "submits": 0, "abandons": 0,
-                                       "form_errors": 0, "http_errors": {}})
+                                       "abandons_blocked": 0, "form_errors": 0, "http_errors": {}})
         if et == "form_submit":
             e["submits"] += 1
         elif et == "form_abandon":
             e["abandons"] += 1
+            if (r.get("meta") or {}).get("blocked"):
+                e["abandons_blocked"] += 1
         elif et == "form_error":
             e["form_errors"] += 1
         else:

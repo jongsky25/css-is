@@ -303,3 +303,11 @@ def test_turned_back_forms_are_grouped_by_the_message_shown():
     md = uxh.render_handoff_markdown(_handoff(rows))
     assert "### Why forms were turned back" in md
     assert "| /wellness/apply | Pick a valid start time. | 2 |" in md
+
+
+def test_abandons_left_while_an_error_showed_are_counted():
+    rows = [_ev("form_abandon", route="/wellness/apply", meta={"fields": 2, "blocked": True}),
+            _ev("form_abandon", route="/wellness/apply", meta={"fields": 1}),
+            _ev("form_submit", route="/wellness/apply")]
+    md = uxh.render_handoff_markdown(_handoff(rows))
+    assert "Left while the form showed an error: /wellness/apply 1 of 2." in md
