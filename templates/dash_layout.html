@@ -181,6 +181,7 @@
             {% if tour_for(cur) %}<button type="button" class="mm-btn" data-tour-replay data-mm-close>Page tour</button>{% endif %}
             {% for lang, url in videos_for(cur) %}<a href="{{ url }}">Video ({{ lang }})</a>{% endfor %}
             <a href="/help">Help Center</a>
+            {% if help_lang(request) == 'fil' %}<a href="/help/language?to=en&amp;next={{ request.url.path | urlencode }}">Tours in English</a>{% else %}<a href="/help/language?to=fil&amp;next={{ request.url.path | urlencode }}" lang="fil">Mga tour sa Filipino</a>{% endif %}
             <a href="/help/videos">Tutorial videos</a>
             <a href="/?welcome=1">Welcome tour</a>
             <a href="/?whatsnew=1">What's new</a>
@@ -210,6 +211,9 @@
           {% if tour_for(cur) %}<button type="button" class="help-item" data-tour-replay>Take a tour of this page</button>{% endif %}
           {% for lang, url in videos_for(cur) %}<a class="help-item" href="{{ url }}">Watch the video ({{ lang }})</a>{% endfor %}
           <a class="help-item" href="/help">Help Center</a>
+          {# The path only: a query string is outside input and is never echoed into the page. #}
+          {% set here = request.url.path %}
+          {% if help_lang(request) == 'fil' %}<a class="help-item" href="/help/language?to=en&amp;next={{ here | urlencode }}">Tours in English</a>{% else %}<a class="help-item" href="/help/language?to=fil&amp;next={{ here | urlencode }}" lang="fil">Mga tour sa Filipino</a>{% endif %}
           <a class="help-item" href="/help/videos">Tutorial videos</a>
           <a class="help-item" href="/?welcome=1">Welcome tour</a>
           <a class="help-item" href="/?whatsnew=1">What's new</a>
@@ -310,10 +314,11 @@
 {% if u %}
 {# Per-page guided tour — only this page's steps are shipped; tours.py is the source. #}
 {# Home shows the welcome tour once per account (and from "?" → Welcome tour) in place of its own tour. #}
-{% set welcome = welcome_tour_for(u, request.state.is_chief, request.query_params.get('welcome') == '1') if cur == 'home_page' and not (seasonal and seasonal.preview) else [] %}
+{% set hl = help_lang(request) %}
+{% set welcome = welcome_tour_for(u, request.state.is_chief, request.query_params.get('welcome') == '1', hl) if cur == 'home_page' and not (seasonal and seasonal.preview) else [] %}
 {# After the welcome tour, Home shows "What's new" once per announcement (and from "?" → What's new). #}
-{% set news = whats_new_for(u, request.state.is_chief, request.query_params.get('whatsnew') == '1') if cur == 'home_page' and not welcome and not (seasonal and seasonal.preview) else {"steps": [], "mark": ""} %}
-<script>window.PAGE_KEY="{{ cur }}";window.PAGE_TOUR={{ (welcome or news.steps or ([] if seasonal and seasonal.preview else (tour_for(cur) or [])))|tojson }};{% if welcome %}window.TOUR_KIND="welcome";{% elif news.steps %}window.TOUR_KIND="whats_new";window.TOUR_MARK={{ news.mark|tojson }};{% endif %}</script>
+{% set news = whats_new_for(u, request.state.is_chief, request.query_params.get('whatsnew') == '1', hl) if cur == 'home_page' and not welcome and not (seasonal and seasonal.preview) else {"steps": [], "mark": ""} %}
+<script>window.PAGE_KEY="{{ cur }}";window.TOUR_LANG="{{ hl }}";window.PAGE_TOUR={{ (welcome or news.steps or ([] if seasonal and seasonal.preview else (tour_for(cur, hl) or [])))|tojson }};{% if welcome %}window.TOUR_KIND="welcome";{% elif news.steps %}window.TOUR_KIND="whats_new";window.TOUR_MARK={{ news.mark|tojson }};{% endif %}</script>
 <script src="/static/js/tour.js?v={{ APP_VERSION }}" defer></script>
 {# Passive UX-behavior telemetry (docs/UX_TELEMETRY_HANDOFF_PLAN.md) — signed-in shell only. #}
 <script src="/static/js/telemetry.js?v=20261217b" defer></script>

@@ -81,6 +81,7 @@
       '</div>' +
       '<div class="tour-nav">' +
         '<button type="button" class="tour-skip">Skip</button>' +
+        '<a class="tour-lang"></a>' +
         '<span class="tour-spacer"></span>' +
         '<a class="tour-show btn ghost" hidden>Show me</a>' +
         '<button type="button" class="tour-back btn ghost">Back</button>' +
@@ -163,6 +164,16 @@
     card.querySelector(".tour-back").style.visibility = idx === 0 ? "hidden" : "visible";
     card.querySelector(".tour-next").textContent = idx === live.length - 1 ? "Done" : "Next";
     card.querySelector(".tour-rate").hidden = rated || idx !== live.length - 1;
+    // English ⇄ Filipino: the same tour, reopened at this step, in the other language.
+    var other = window.TOUR_LANG === "fil" ? "en" : "fil";
+    var q = location.search.replace(/^\?/, "").split("&").filter(function (p) {
+      return p && !/^(tour|step|welcome|whatsnew)=/.test(p);
+    });
+    q.push(kind === "welcome" ? "welcome=1" : kind === "whats_new" ? "whatsnew=1" : "tour=1&step=" + step.at);
+    var lang = card.querySelector(".tour-lang");
+    lang.textContent = other === "fil" ? "Filipino" : "English";
+    lang.setAttribute("lang", other);
+    lang.href = "/help/language?to=" + other + "&next=" + encodeURIComponent(location.pathname + "?" + q.join("&"));
     var show = card.querySelector(".tour-show");
     if (step.url) { show.href = step.url; show.hidden = false; } else { show.removeAttribute("href"); show.hidden = true; }
     // Instant (not smooth) scroll so the target's rect is final synchronously —
@@ -230,7 +241,7 @@
       var el = s.target ? visible(s.target) : null;
       if (s.target && !el) return;
       if (from && i < from - 1) first = resolved.length + 1;
-      resolved.push({ title: s.title, body: s.body, url: s.url || "", _el: el });
+      resolved.push({ title: s.title, body: s.body, url: s.url || "", at: i + 1, _el: el });
     });
     if (!resolved.length) return;                   // nothing to show for this role
     live = resolved;

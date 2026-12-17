@@ -1030,7 +1030,7 @@ def ai_route_catalog(user, is_chief=False):
     return out
 
 
-def help_catalog_for(user, is_chief=False):
+def help_catalog_for(user, is_chief=False, lang="en"):
     """Cap-filtered guide sections — tours.TOURS content paired with each page's
     label/cap/url off NAV_GROUPS, the same shape /help itself renders. Shared with
     the answers-mode NL router (docs/AI_INTEGRATION_PLAN.md Phase 2): a `help_key`
@@ -1041,7 +1041,8 @@ def help_catalog_for(user, is_chief=False):
         for it in g["items"]:
             meta[it["key"]] = (it["label"], it["cap"], it["url"], g["name"])
     out = []
-    for key, steps in tours.TOURS.items():
+    for key in tours.TOURS:
+        steps = tours.tour_for(key, lang)
         label, cap, url, group = meta.get(key, (key.replace("_", " ").title(), None, "/", HELP_START_GROUP))
         if not _cap_ok(user, cap, is_chief):
             continue
@@ -1051,14 +1052,23 @@ def help_catalog_for(user, is_chief=False):
     return out
 
 
+def help_lang(request):
+    """The language this person reads tours and guides in: "fil" once they chose
+    Filipino ("?" → Filipino, the `help_lang` cookie), otherwise "en"."""
+    return "fil" if request.cookies.get(HELP_LANG_COOKIE) == "fil" else "en"
+
+
+HELP_LANG_COOKIE = "help_lang"
+
+
 # The Help Center (/help) shows guides under the menu's own groups, after this one.
 HELP_START_GROUP = "Getting started"
 
 
-def help_groups_for(user, is_chief=False):
+def help_groups_for(user, is_chief=False, lang="en"):
     """[(group name, [guide, ...])] for the Help Center: the menu's groups, in menu
     order, holding only the guides this person can open; empty groups left out."""
-    guides = help_catalog_for(user, is_chief)
+    guides = help_catalog_for(user, is_chief, lang)
     order = [HELP_START_GROUP] + [g["name"] for g in NAV_GROUPS]
     return [(name, [g for g in guides if g["group"] == name]) for name in order
             if any(g["group"] == name for g in guides)]
@@ -1381,6 +1391,7 @@ def _ai_describe_action(action_key, args, archive_candidates):
 # Guided page tours — tour_for(cur) feeds the live coach-marks; TOURS feeds /help.
 templates.env.globals["tour_for"] = tours.tour_for
 templates.env.globals["videos_for"] = tours.videos_for
+templates.env.globals["help_lang"] = help_lang
 templates.env.globals["TOURS"] = tours.TOURS
 
 
@@ -6643,7 +6654,7 @@ def _companion_promo_due(user):
 templates.env.globals["companion_promo_due"] = _companion_promo_due
 
 
-def _welcome_tour_for(user, is_chief=False, forced=False):
+def _welcome_tour_for(user, is_chief=False, forced=False, lang="en"):
     """The welcome tour's steps for this person (tours.WELCOME, cap-filtered like the
     menu), or [] once the account has finished or skipped it. `forced` is "?" →
     Welcome tour, which replays it any time."""
@@ -6660,7 +6671,7 @@ def _welcome_tour_for(user, is_chief=False, forced=False):
         finally:
             conn.close()
     return [{k: v for k, v in s.items() if k != "cap"}
-            for s in tours.WELCOME if _cap_ok(user, s.get("cap"), is_chief)]
+            for s in tours.welcome_steps(lang) if _cap_ok(user, s.get("cap"), is_chief)]
 
 
 templates.env.globals["welcome_tour_for"] = _welcome_tour_for
@@ -6680,7 +6691,7 @@ def welcome_tour_seen(request: Request):
     return JSONResponse({"ok": True})
 
 
-def _whats_new_for(user, is_chief=False, forced=False):
+def _whats_new_for(user, is_chief=False, forced=False, lang="en"):
     """Home's "What's new" tour: {"steps": [...], "mark": newest id} with the
     announcements (tours.WHATS_NEW, cap-filtered) newer than the newest one this
     account has seen, at most WHATS_NEW_MAX; no steps while the welcome tour is
@@ -6703,7 +6714,7 @@ def _whats_new_for(user, is_chief=False, forced=False):
             conn.close()
         if seen in ids:
             newer = tours.WHATS_NEW[:ids.index(seen)]
-    steps = [{"title": e["title"], "body": e["body"], "url": e.get("url", "")}
+    steps = [dict(zip(("title", "body"), tours.whats_new_text(e, lang)), url=e.get("url", ""))
              for e in newer if _cap_ok(user, e.get("cap"), is_chief)][:tours.WHATS_NEW_MAX]
     return {"steps": steps, "mark": ids[0]} if steps else empty
 
@@ -6843,7 +6854,7 @@ def help_page(request: Request):
     each links back to its page with ?tour=1 to replay the tour in context."""
     groups = [(name, [{"key": s["key"], "label": s["label"], "url": s["replay_url"], "steps": s["steps"]}
                       for s in guides])
-              for name, guides in help_groups_for(request.state.user, request.state.is_chief)]
+              for name, guides in help_groups_for(request.state.user, request.state.is_chief, help_lang(request))]
     sections = [s for _name, guides in groups for s in guides]
     ratings = None
     if _cap_ok(request.state.user, "triage_feedback", request.state.is_chief):
@@ -6854,7 +6865,20 @@ def help_page(request: Request):
             conn.close()
     return templates.TemplateResponse(request, "help.html", {
         "nav_active": "", "show_scope": False, "sections": sections, "groups": groups, "ratings": ratings,
+        "glossary": tours.GLOSSARY, "lang": help_lang(request),
     })
+
+
+@app.get("/help/language")
+def help_language(request: Request, to: str = "en", next: str = "/help"):
+    """Switch the tours, guides and Help Center between English and Filipino, then
+    go back where the person was (only to a page of this site)."""
+    lang = "fil" if to == "fil" else "en"
+    back = next if next.startswith("/") and not next.startswith("//") and "\\" not in next else "/help"
+    resp = RedirectResponse(back, status_code=303)
+    resp.set_cookie(HELP_LANG_COOKIE, lang, max_age=365 * 24 * 3600, samesite="lax",
+                    secure=SECURE_COOKIES, httponly=True)
+    return resp
 
 
 @app.get("/help/print", response_class=HTMLResponse)
@@ -6863,7 +6887,7 @@ def help_print(request: Request, key: str = ""):
     """One-page printable guides: a page's tour as numbered steps, with the page's
     address and its video, for a desk or a notice board. Without a key, every guide
     this person can open, one per printed page."""
-    guides = help_catalog_for(request.state.user, request.state.is_chief)
+    guides = help_catalog_for(request.state.user, request.state.is_chief, help_lang(request))
     if key:
         guides = [g for g in guides if g["key"] == key]
         if not guides:
@@ -6873,7 +6897,7 @@ def help_print(request: Request, key: str = ""):
         "guides": [dict(g, address=base + g["url"],
                         videos=[(lang, base + link) for lang, link in tours.videos_for(g["key"])])
                    for g in guides],
-        "printed": _today_local(),
+        "printed": _today_local(), "lang": help_lang(request),
     })
 
 
@@ -7064,8 +7088,13 @@ def _help_answer(section, query):
     """A help answer's text and link: the step of the page's tour that best fits
     the question, and the tour opened at that step ("Show me"). With no step to
     point at, the tour's first two steps and the tour from its start."""
-    steps = section["steps"]
-    i = tours.best_step(steps, tours.content_terms((query or "").split()))
+    words = tours.content_terms((query or "").split())
+    steps, i = section["steps"], None
+    best = 0
+    for candidate in (section["steps"], tours.tour_for(section.get("key"), "fil")):   # asked in Filipino?
+        at, score = tours.match_step(candidate, words)
+        if score > best:
+            steps, i, best = candidate, at, score
     if i is None:
         return {"text": " ".join(s["body"] for s in steps[:2]), "url": section["replay_url"]}
     return {"text": f"{steps[i]['title']}: {steps[i]['body']}",
