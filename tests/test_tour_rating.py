@@ -38,7 +38,7 @@ def test_a_no_with_a_note_goes_to_spot_feedback(app_mod, viewer):
 
 
 @pytest.mark.parametrize("width", [390, 1280])
-def test_the_last_step_asks_and_a_no_can_say_why(serve_as, app_mod, viewer, width):
+def test_the_last_step_asks_and_a_no_can_say_why(app_mod, viewer, serve_as, width):
     conn = st.connect(app_mod.DB)
     user_id = st.get_admin_user(conn, ROLE_USERS["viewer"])["id"]
     conn.close()

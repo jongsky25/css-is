@@ -52,7 +52,7 @@ def test_each_role_sees_its_own_steps(app_mod, viewer, admin):
 
 @pytest.mark.tour_autostart
 @pytest.mark.parametrize("width,menu", [(390, ".nav-toggle"), (1280, ".navgroups")])
-def test_a_first_visit_walks_through_and_is_remembered(serve_as, app_mod, viewer, width, menu):
+def test_a_first_visit_walks_through_and_is_remembered(app_mod, viewer, serve_as, width, menu):
     user_id = _reset(app_mod, "viewer")
     page = serve_as(viewer, tours_off=False)
     page.set_viewport_size({"width": width, "height": 900})

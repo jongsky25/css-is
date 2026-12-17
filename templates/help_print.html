@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -27,12 +27,12 @@
 {% for g in guides %}
 <article class="guide">
   <p class="kicker">Office Connect · {{ g.group }}</p>
-  <h1>How to use {{ g.label }}</h1>
-  <p class="where">Open it at <b>{{ g.address }}</b>. On the page, tap “?” at the top (☰ on a phone) for a guided tour.</p>
+  <h1>{% if lang == "fil" %}Paano gamitin ang {{ g.label }}{% else %}How to use {{ g.label }}{% endif %}</h1>
+  <p class="where">{% if lang == "fil" %}Buksan ito sa <b>{{ g.address }}</b>. Sa page, pindutin ang “?” sa itaas (☰ sa phone) para sa guided tour.{% else %}Open it at <b>{{ g.address }}</b>. On the page, tap “?” at the top (☰ on a phone) for a guided tour.{% endif %}</p>
   <ol>
     {% for st in g.steps %}<li><b>{{ st.title }}</b>{{ st.body }}</li>{% endfor %}
   </ol>
-  <p class="more">{% if g.videos %}Video:{% for lang, link in g.videos %} {{ lang }}: {{ link }}{% if not loop.last %} ·{% endif %}{% endfor %}<br>{% endif %}Printed {{ printed.strftime('%B %-d, %Y') }}. The guide on screen is always the current one: Help Center, {{ g.address.split('/')[0] }}//{{ g.address.split('/')[2] }}/help</p>
+  <p class="more">{% if g.videos %}Video:{% for lang, link in g.videos %} {{ lang }}: {{ link }}{% if not loop.last %} ·{% endif %}{% endfor %}<br>{% endif %}{% if lang == "fil" %}Na-print noong{% else %}Printed{% endif %} {{ printed.strftime('%B %-d, %Y') }}. {% if lang == "fil" %}Laging bago ang guide sa screen{% else %}The guide on screen is always the current one{% endif %}: Help Center, {{ g.address.split('/')[0] }}//{{ g.address.split('/')[2] }}/help</p>
 </article>
 {% endfor %}
 <script src="/static/js/help_print.js" defer></script>

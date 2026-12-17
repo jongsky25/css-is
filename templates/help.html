@@ -28,6 +28,10 @@
   .help-q b { font-size:.95rem; }
   .help-q span { font-size:.8rem; color:var(--soft); }
   .help-videos { margin:.1rem 0 .5rem; font-size:.85rem; font-weight:600; }
+  .help-lang { margin:0 0 1rem; font-size:.88rem; display:flex; flex-wrap:wrap; gap:.3rem .9rem; }
+  .help-gloss { margin-top:1.4rem; }
+  .help-gloss h2 { font-size:1.1rem; margin:0 0 .6rem; }
+  .help-fil { display:block; color:var(--soft); font-style:italic; margin-top:.15rem; }
   .help-rating { margin:.1rem 0 .5rem; font-size:.8rem; color:var(--soft); }
   .help-sec-hd a { font-size:.82rem; font-weight:600; color:var(--accent); text-decoration:none; white-space:nowrap; }
   .help-sec-hd a:hover { text-decoration:underline; }
@@ -42,6 +46,8 @@
 {% block content %}
 <div class="help-wrap">
   {{ page_header("Help Center", "Tours, videos and printable guides for every page you can open. On any page, “?” at the top (☰ on a phone) shows that page's tour.") }}
+
+  <p class="help-lang">{% if lang == 'fil' %}Nasa Filipino ang mga tour at guide. <a href="/help/language?to=en&amp;next=/help">Read in English</a>{% else %}<a href="/help/language?to=fil&amp;next=/help" lang="fil">Basahin sa Filipino</a>: the tours and guides in Filipino.{% endif %} <a href="#glossary">Words used in Office Connect</a></p>
 
   <nav class="help-quick" aria-label="Get help">
     <a class="help-q" href="/?welcome=1"><b>Welcome tour</b><span>Where everything is, in five steps</span></a>
@@ -87,6 +93,17 @@
   {% else %}
   {{ empty_state("No guide topics are available for your account yet.") }}
   {% endif %}
+
+  <section class="card help-gloss" id="glossary" data-help-sec
+           data-text="{{ (glossary | map(attribute='term') | join(' ') ~ ' ' ~ glossary | map(attribute='en') | join(' ') ~ ' ' ~ glossary | map(attribute='fil') | join(' ')) | lower }}">
+    <h2>Words used in Office Connect</h2>
+    <dl class="help-dl">
+      {% for w in glossary %}
+      <dt>{{ w.term }}</dt>
+      <dd>{% if lang == 'fil' %}<span lang="fil">{{ w.fil }}</span>{% else %}{{ w.en }} <span class="help-fil" lang="fil">{{ w.fil }}</span>{% endif %}</dd>
+      {% endfor %}
+    </dl>
+  </section>
 </div>
 
 <script>

@@ -19,6 +19,8 @@ TOURS dict is rendered, cap-filtered, by the /help manual.
 
 from __future__ import annotations
 
+import tours_fil
+
 # Keyed by the dash_layout `cur` page key. Public/survey pages get no tours.
 # The order is the /help guide's order: everyday office features first, then
 # the Customer Satisfaction Survey pages. tests/test_tours_browser.py opens every
@@ -665,6 +667,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-17-filipino-tours", "title": "Tours in Filipino, and a word list",
+     "body": "Every tour and guide can now be read in Filipino: tap ? and choose Mga tour sa Filipino, or "
+             "Filipino on the tour card. The Help Center also explains office words like ANNEX C and CWW.",
+     "url": "/help#glossary"},
     {"id": "2026-12-16-tutorial-videos", "title": "Short videos, in English and Filipino",
      "body": "Watch a one-minute video on filing your work arrangement, requesting a wellness break or "
              "using the calendar. Find them under ? on those pages, or in Help → Tutorial videos.",
@@ -713,9 +719,87 @@ def video_player(url):
     return url.replace("/view", "/preview")
 
 
-def tour_for(key):
-    """The ordered steps for a page key, or [] when the page has no tour."""
-    return TOURS.get(key or "", [])
+
+# Words used in Office Connect, in plain English and Filipino, at the end of the
+# Help Center. Keep each to one short sentence a new staff member understands.
+GLOSSARY = [
+    {"term": "AWA (work arrangement)",
+     "en": "Where you work each half-month: regular on-site, compressed workweek, or a work-from-home day.",
+     "fil": "Kung saan ka magtatrabaho bawat kalahating buwan: regular on-site, compressed workweek, o isang work-from-home day."},
+    {"term": "Period",
+     "en": "Half a month (the 1st to the 15th, or the 16th to the end). Filing closes on the Friday before it starts.",
+     "fil": "Kalahating buwan (1 hanggang 15, o 16 hanggang katapusan). Sarado na ang filing sa Biyernes bago ito magsimula."},
+    {"term": "REG",
+     "en": "Regular schedule: on-site five days a week.",
+     "fil": "Regular na schedule: nasa opisina limang araw bawat linggo."},
+    {"term": "CWW",
+     "en": "Compressed workweek: longer workdays so that one weekday is off.",
+     "fil": "Compressed workweek: mas mahabang oras bawat araw para may isang weekday na day off."},
+    {"term": "WFH",
+     "en": "Work from home on one chosen weekday.",
+     "fil": "Magtrabaho sa bahay sa isang napiling weekday."},
+    {"term": "ANNEX C",
+     "en": "The official list of everyone's work arrangement for a period, printed for signing. Only approved arrangements appear on it.",
+     "fil": "Ang opisyal na listahan ng work arrangement ng lahat para sa isang period, na ipini-print para pirmahan. Ang mga approved lang ang lumalabas dito."},
+    {"term": "Approver",
+     "en": "The person who decides your requests, usually your section chief.",
+     "fil": "Ang taong nagdedesisyon sa mga request mo, kadalasan ang section chief mo."},
+    {"term": "Wellness break",
+     "en": "Up to 2 hours a week for a healthy activity, approved by your approver.",
+     "fil": "Hanggang 2 oras bawat linggo para sa isang malusog na gawain, na inaaprubahan ng approver mo."},
+    {"term": "Check in (wellness)",
+     "en": "After an approved break, recording that you took it. It earns your companion points.",
+     "fil": "Pagkatapos ng approved na break, ang pag-record na ginawa mo ito. May points ito para sa companion mo."},
+    {"term": "Cash advance",
+     "en": "Money given to you before an official trip.",
+     "fil": "Perang ibinibigay sa iyo bago ang isang official na biyahe."},
+    {"term": "Liquidation",
+     "en": "Accounting for a cash advance after the trip, with your receipts and forms.",
+     "fil": "Ang pag-account sa cash advance pagkatapos ng biyahe, kasama ang mga resibo at form mo."},
+    {"term": "Pre-audit",
+     "en": "The Administrative Section's check of a travel claim before the papers go to FMS.",
+     "fil": "Ang pagsusuri ng Administrative Section sa isang travel claim bago ipadala ang mga papel sa FMS."},
+    {"term": "CSS",
+     "en": "Client Satisfaction Survey: the feedback forms people answer after an activity or a visit.",
+     "fil": "Client Satisfaction Survey: ang mga feedback form na sinasagutan pagkatapos ng isang activity o pagbisita."},
+    {"term": "ARTA walk-in form",
+     "en": "The feedback form for clients who visit the office, which stays open all year with one QR code.",
+     "fil": "Ang feedback form para sa mga client na bumibisita sa opisina; bukas ito buong taon gamit ang iisang QR code."},
+    {"term": "Spot Feedback",
+     "en": "What you send with the Send feedback button. The team reads it and replies under My feedback.",
+     "fil": "Ang ipinapadala mo gamit ang Send feedback button. Binabasa ito ng team at sinasagot sa My feedback."},
+]
+
+# Tours are written in English here; tours_fil.py holds the same steps in Filipino,
+# step for step. A person chooses the language with "?" → Filipino / English (the
+# `help_lang` cookie); a step without a Filipino text keeps its English one.
+LANGUAGES = ("en", "fil")
+
+
+def _localize(steps, texts):
+    """The steps with each title and body replaced by `texts` [(title, body)], when
+    it has exactly one text per step; otherwise the steps unchanged."""
+    if not texts or len(texts) != len(steps):
+        return steps
+    return [dict(step, title=title, body=body) for step, (title, body) in zip(steps, texts)]
+
+
+def tour_for(key, lang="en"):
+    """The ordered steps for a page key in `lang`, or [] when the page has no tour."""
+    steps = TOURS.get(key or "", [])
+    return _localize(steps, tours_fil.TOURS.get(key)) if lang == "fil" else steps
+
+
+def welcome_steps(lang="en"):
+    """The welcome tour's steps (with their `cap`) in `lang`."""
+    return _localize(WELCOME, tours_fil.WELCOME) if lang == "fil" else WELCOME
+
+
+def whats_new_text(entry, lang="en"):
+    """(title, body) of a "What's new" entry in `lang`."""
+    if lang == "fil" and entry["id"] in tours_fil.WHATS_NEW:
+        return tours_fil.WHATS_NEW[entry["id"]]
+    return entry["title"], entry["body"]
 
 
 # Words that say nothing about which step is meant ("how do I …"), so a question
@@ -726,6 +810,10 @@ _FILLER = frozenset((
     "how", "what", "where", "which", "who", "can", "could", "would", "should", "please",
     "show", "see", "get", "find", "give", "tell", "want", "need", "there", "here", "any",
     "some", "when", "why", "where's", "how's", "i'm", "use", "using", "make",
+    # Filipino: "paano ko i-file ang AWA?" matches on "i-file" and "awa"
+    "paano", "ano", "saan", "sino", "kailan", "bakit", "ang", "ng", "nang", "sa", "si", "ni", "na", "ko",
+    "ako", "mo", "ba", "po", "ho", "yung", "iyong", "ito", "dito", "mga", "at", "o", "para", "puwede",
+    "pwede", "gusto", "kailangan", "magagawa", "gagawin", "gawin",
 ))
 
 
