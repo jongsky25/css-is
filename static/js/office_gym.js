@@ -117,6 +117,10 @@
       $("gy-mixer").close();
       $("gy-setup").close();
     }
+    $("gy-resume").close();
+    $("gy-hold").hidden = !solo;
+    $("gy-progress").hidden = !solo?.drill;
+    $("gy-rally-label").hidden = !!solo?.drill;
     $("gy-target").hidden = true;
     $("gy-drill-bar").hidden = !solo?.drill;
     document.querySelector(".gy-score").hidden = !!solo?.drill;
@@ -153,6 +157,47 @@
     view("map");
   }
 
+  // Only local play can wait for this tab. A live game follows the room clock.
+  function soloDelay(callback, ms) {
+    solo.next = {callback, due:performance.now() + ms};
+    serveTimer = setTimeout(() => {
+      solo.next = null;
+      callback();
+    }, ms);
+  }
+  function pauseSolo() {
+    if (!solo) return;
+    if (!solo.paused) {
+      solo.paused = true;
+      court.pause();
+      clearTimeout(serveTimer);
+      if (solo.next) solo.next.remaining = Math.max(0, solo.next.due - performance.now());
+      $("gy-paused-title").textContent = solo.drill ? "Practice paused" : "Match paused";
+      $("gy-paused-note").textContent = solo.title + " · " + (solo.drill ?
+        $("gy-ball-count").textContent : "You " + solo.me + " – " + solo.pet + " " + root.dataset.pet);
+    }
+    if (invite === null && !$("gy-resume").open) $("gy-resume").showModal();
+  }
+  function resumeSolo() {
+    if (!solo?.paused || invite !== null || document.hidden) return;
+    $("gy-resume").close();
+    solo.paused = false;
+    if (solo.next) soloDelay(solo.next.callback, solo.next.remaining);
+    court.resume();
+    $("gy-frame").focus({preventScroll:true});
+  }
+  $("gy-hold").onclick = pauseSolo;
+  $("gy-continue").onclick = resumeSolo;
+  $("gy-end-solo").onclick = home;
+  $("gy-resume").oncancel = e => { e.preventDefault(); resumeSolo(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pauseSolo(); });
+  document.addEventListener("keydown", e => {
+    if (e.code === "KeyP" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (solo?.paused) resumeSolo();
+      else pauseSolo();
+    }
+  });
+
   // Match and practice share the same input, flight and cancellation paths.
   function drillHits(hits) {
     $("gy-hits").textContent = hits + (hits === 1 ? " hit" : " hits");
@@ -160,13 +205,16 @@
   function serveDrill() {
     court.reset();
     const {ball, goal, number, total, hits, target} = solo.drill.feed();
+    const progress = $("gy-progress");
+    if (number === 1) progress.replaceChildren(...Array.from({length:total}, () => document.createElement("i")));
+    progress.children[number-1].className = "gy-current";
     $("gy-ball-count").textContent = "Ball " + number + "/" + total;
     $("gy-goal").textContent = goal;
     drillHits(hits);
     $("gy-target").hidden = !target;
     $("gy-target").style.left = (50 + target * 24) + "%";
     say(number === 1 ? solo.title : "");
-    serveTimer = setTimeout(() => {
+    soloDelay(() => {
       say("");
       court.launch({...ball, from:"top", rally:0, mine:true});
     }, number === 1 ? 1200 : 420);
@@ -175,10 +223,11 @@
     court.stop();
     const result = solo.attempt;
     $("gy-target").hidden = true;
+    $("gy-progress").querySelector(".gy-current").className = result.ok ? "gy-good" : "gy-missed";
     drillHits(result.hits);
     say(result.message);
-    if (result.ok) sound.point(true);
-    serveTimer = setTimeout(() => {
+    sound.point(result.ok);
+    soloDelay(() => {
       if (!result.complete) { serveDrill(); return; }
       $("gy-winner").textContent = result.hits === result.total ? "Clean sweep!" : "Drill complete";
       $("gy-summary").textContent = solo.title + " · " + result.hits + " of " + result.total +
@@ -188,6 +237,7 @@
   }
   function soloResults(stars) {
     say("");
+    $("gy-hold").hidden = true;
     replayDrill = !!solo.drill;
     $("gy-stars").hidden = !stars;
     $("gy-again").textContent = replayDrill ? "Repeat drill" : "Play again";
@@ -202,10 +252,10 @@
   function soloServe() {
     court.reset();
     solo.rally = 0;
-    const tips = ["Swipe up for a lob", "Swipe down for a dink", "Net covers dinks", "Stay back to smash lobs"];
+    const tips = ["Time it at the paddle", "Swipe up for a lob", "Swipe down for a dink", "Net covers dinks", "Stay back to smash lobs"];
     const points = solo.me + solo.pet;
     say(points ? tips[(points-1) % tips.length] : solo.title + " · first to " + WIN, 1250);
-    serveTimer = setTimeout(() => {
+    soloDelay(() => {
       say("");
       court.launch({...solo.opponent.serve(), from:"top", rally:0, mine:true});
     }, points ? 850 : 1400);
@@ -216,7 +266,7 @@
     startSolo(false);
   }
   function startSolo(practice) {
-    solo = practice ? menu.practice() : {...menu.match(), me:0, pet:0, best:0, rally:0};
+    solo = practice ? menu.practice() : {...menu.match(), me:0, pet:0, best:0, rally:0, returns:0, perfect:0};
     view("court");
     court.player("top", root.dataset.kind, myArt);
     court.player("bottom", "cat", "");
@@ -239,7 +289,11 @@
       if (solo.drill) {
         solo.attempt = solo.drill.judge(input);
         if (!input) { drillFeedback(); return; }
-      } else if (!input) { soloPoint(false); return; }
+      } else {
+        if (!input) { soloPoint(false); return; }
+        solo.returns++;
+        if (input.perfect) solo.perfect++;
+      }
       solo.rally = rally + 1;
       const outgoing = {...input.play, origin, lane:input.lane, rally:solo.rally};
       const chase = solo.opponent?.chase(outgoing);
@@ -273,12 +327,13 @@
     if (final) {
       $("gy-winner").textContent = won ? "You win!" : root.dataset.pet + " wins!";
       $("gy-summary").textContent = solo.title + " · " + solo.me + "–" + solo.pet + " · Best rally " +
-        solo.best + " · Session best " + sessionBest.get(solo.title);
+        solo.best + " · Session best " + sessionBest.get(solo.title) +
+        (solo.returns ? " · Perfect hits " + solo.perfect + "/" + solo.returns : "");
       soloResults(won);
       return;
     }
     say(won ? "Point to you!" : "Late · point to " + root.dataset.pet);
-    serveTimer = setTimeout(soloServe, 1100);
+    soloDelay(soloServe, 1100);
   }
 
   // A shot number never resets between points. Keep a local reference clock for
@@ -444,6 +499,7 @@
     clearTimeout(inviteTimer);
     $("gy-invite").hidden = true;
     invite = null;
+    if (solo?.paused) pauseSolo();
   }
   $("gy-accept").onclick = () => {
     if (invite !== null) post("accept", {from:invite});
@@ -491,6 +547,8 @@
       $("gy-setup").close();
       workouts.pause();
       invite = ev.from;
+      $("gy-resume").close();
+      pauseSolo();
       $("gy-invite-text").textContent = nameOf(invite) + (invite === rematchId ?
         " wants a rematch." : " challenges you to pickleball.");
       $("gy-invite").hidden = false;

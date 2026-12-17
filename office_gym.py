@@ -127,7 +127,7 @@ def leave(user_id: int, q: asyncio.Queue, *, reconnect: bool = False) -> None:
     person["streams"] -= 1
     if person["streams"] > 0:
         return
-    if _match and user_id in (_match["a"], _match["b"]):
+    if playing(user_id):
         if reconnect:
             _cancel_deadline()
             _away[user_id] = asyncio.get_running_loop().call_later(
@@ -149,6 +149,10 @@ def _depart(user_id: int) -> None:
     _publish({"type": "exit", "id": user_id})
 
 
+def playing(user_id: int) -> bool:
+    return _match is not None and user_id in (_match["a"], _match["b"])
+
+
 def here(user_id: int) -> bool:
     return user_id in _people
 
@@ -158,7 +162,7 @@ def set_activity(user_id: int, activity: str, match_id: int | None = None) -> st
         return "not_here"
     if activity not in ACTIVITIES:
         return "activity"
-    if _match and user_id in (_match["a"], _match["b"]) and activity != "court":
+    if playing(user_id) and activity != "court":
         return "in_match"
     if activity == "watching" and (not _match or match_id != _match["id"]):
         return "no_match"

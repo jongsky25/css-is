@@ -1,3 +1,25 @@
+## Pickleball final tuning, phase 6, December 17, 2026
+
+The last planned gameplay phase is on `review/pickleball-feel` in draft
+[PR #846](https://github.com/jongsky25/css-is/pull/846). It adds a contracting timing ring,
+shot-specific stereo cues, visible drill progress, timing feedback, pause and resume for local
+play and a balance adjustment for Beginner. The [gym plan](OFFICE_GYM_PLAN.md) includes the
+simulation results and phone captures. Main through #847 is included on this branch.
+
+[Phase 5 CI](https://github.com/jongsky25/css-is/actions/runs/49972101970) timed out waiting for
+a closed tab to end a rematch. The gym now closes the event generator explicitly on interrupted
+sends and checks idle player connections every second. The browser test verifies both the pause
+and timeout. A new regression test cancels a send while the generator is suspended.
+
+The isolated run passed 83 tests with no skips, including Chromium, Firefox and WebKit phone
+checks. Separate checks covered seven screen sizes, all four complete drills and a six-return
+mixed-browser match. The timing simulation ran 60,000 points per version. The stereo preview
+uses synthetic users, fixed solo opponent choices and real browser audio. JUnit, JavaScript syntax,
+links, release note and diff checks passed.
+
+Next, check CI for the latest commit. Review on physical phones for real touch latency, speakers,
+vibration and network interruptions. Keep the draft unmerged pending the owner's release instruction.
+
 ## Live pickleball, phase 5, December 17, 2026
 
 Draft [PR #846](https://github.com/jongsky25/css-is/pull/846) on `review/pickleball-feel` now

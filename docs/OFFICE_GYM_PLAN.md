@@ -117,7 +117,7 @@ The following changes build on that release.
 
 - Primary pointer presses register immediately. The click handler accepts keyboard and assistive
   clicks without replaying a pointer release. Left, Space and Right remain keyboard shortcuts.
-- The ring lights up at 86% of flight time. The player can queue a normal return up to 55 ms
+- The ring lights up 14% of a flight before contact, bounded to 150–245 ms. Players can tap up to 55 ms
   before that cue or hit up to 180 ms after contact. A perfect return is within 88 ms of contact.
   Earlier presses trigger a swing with at most 155 ms of recovery. Repeated presses during
   recovery cannot extend it. The player can always retry at the start of the perfect window.
@@ -219,3 +219,28 @@ matches and the room record. Solo level and practice settings never affect live 
   smashes for both players. Returns include ordinary hits. Unused shot types stay hidden.
   Spectators see the same comparison. A rematch starts with empty counts. The room keeps no
   match history or personal leaderboard.
+
+## Pickleball tuning and checks (phase 6)
+
+- The [outer ring](evidence/gym/contact-ring.webp) closes on the paddle during the last
+  550 ms. Its motion is disabled with reduced motion. The inner ring and buttons still light
+  up. A queued aim turns cyan until the shot leaves the paddle.
+- Tap the pause icon by the rally or [drill progress](evidence/gym/drill-progress.webp),
+  or press P. Solo matches and practice also pause on a hidden tab or incoming challenge.
+  Resume keeps the score, queued hits and the time left before the next feed. An incoming
+  ball without a queued hit gives at least 550 ms to react on return. Live games continue
+  on the room clock.
+- Drill markers show hits as lime dots, misses as pink squares and the current ball as a
+  white dot with a blue outline. In Perfect timing, a playable shot outside the perfect
+  window reports how many milliseconds early or late it was. Solo summaries include the
+  player's perfect hits out of all returns.
+- Paddle and bounce sounds follow their position across the court on stereo devices. The
+  sound works without stereo panning support. Dinks are softer and lower, smashes sharper.
+- The Beginner opponent steps forward sooner on a first short return. A local simulation
+  used 2,500 seeded points for each of six strategies at each level. With a corner dink
+  on every first return, Beginner missed 90.72% before tuning and 18.4% after. The other
+  strategies and levels gave the same results as before. These are simulated first-shot
+  outcomes, not estimates of player win rates.
+- The gym closes a disconnected event stream even if cancellation interrupts a send.
+  Active players get an idle keepalive every second. The six-second reconnect window
+  begins when the server detects the last stream closing.

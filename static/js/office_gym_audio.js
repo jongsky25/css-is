@@ -29,19 +29,24 @@ function officeGymAudio() {
     }
     return samples.get(id);
   }
-  function play(buffer, level, pitch = 1, delay = 0, repeat = false) {
+  function play(buffer, level, pitch = 1, delay = 0, repeat = false, pan = 0) {
     const source = ctx.createBufferSource(), gain = ctx.createGain();
     source.buffer = buffer;
     source.playbackRate.value = pitch;
     source.loop = repeat;
     gain.gain.value = level;
-    source.connect(gain).connect(repeat ? music : effects);
+    source.connect(gain);
+    if (pan && ctx.createStereoPanner) {
+      const panner = ctx.createStereoPanner();
+      panner.pan.value = pan;
+      gain.connect(panner).connect(effects);
+    } else gain.connect(repeat ? music : effects);
     source.start(ctx.currentTime + delay);
     return source;
   }
   // Short attack, decaying resonances and softer gym reflections. The ball
   // hitting the floor has a lower, duller sound than a paddle strike.
-  function strike(kind, level) {
+  function strike(kind, level, lane = 0, pitch = 1) {
     if (!ctx || !prefs.effects || document.hidden) return;
     const floor = kind === "floor", crisp = kind === "clean";
     const buffer = sample(kind, .32, data => {
@@ -61,7 +66,7 @@ function officeGymAudio() {
         for (let i = data.length - 1; i >= shift; --i) data[i] += gain * data[i-shift];
       }
     });
-    play(buffer, level, (crisp ? 1.09 : 1) + noise()*.029);
+    play(buffer, level, pitch + noise()*.029, 0, false, .44 * lane);
   }
   function movement(kind) {
     if (!ctx || !prefs.effects || document.hidden) return;
@@ -164,14 +169,15 @@ function officeGymAudio() {
   document.addEventListener("visibilitychange", mix);
   return {
     view(which) { view = which; mix(); },
-    impact(style, far, local) {
+    impact(style, far, local, lane) {
       const smash = style === "smash", fast = style === "drive" || smash;
       const strength = smash ? 1.2 : style === "dink" ? .58 : style === "lob" ? .81 : 1;
       if (smash) movement("wind");
-      strike(fast ? "clean" : "paddle", (far ? .37 : .52) * strength);
+      const pitch = {smash:1.16, drive:1.09, lob:1.04, dink:.89}[style] || 1;
+      strike(fast ? "clean" : "paddle", (far ? .37 : .52) * strength, lane, pitch);
       if (local) buzz(smash ? 32 : fast ? 24 : 12);
     },
-    bounce:far => strike("floor", far ? .22 : .28),
+    bounce:(far, lane) => strike("floor", far ? .22 : .28, lane),
     swish:() => movement("wind"),
     squeak:() => movement("shoe"),
     crowd:() => movement("claps"),

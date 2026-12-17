@@ -124,7 +124,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     animate(players[side], style === "smash" ? "gy-smashing" : "gy-swing");
     position(spark, contactX(side, lane, source), contactY(side, source));
     animate(spark, "gy-flash");
-    sound.impact(style, side === "top", local);
+    sound.impact(style, side === "top", local, lane);
   }
   function launch({from, origin = 0, lane, rally, mine, style = "serve", source = "deep", target = "deep",
                    net:forward = false, receiver_net = false, elapsed = 0, alreadyHit = false,
@@ -138,9 +138,11 @@ function officeCourt(onReturn, onArrival, say, sound) {
       - (volley ? 180 : 0)) + Math.max(0, speed) + (rally ? wide * 32 : 0)));
     const bounce = airborne ? 1 : ({smash:.74, drive:.735, lob:.76, dink:.79}[style] ?? .69) + wide*.008;
     const arc = ({smash:25, drive:44, lob:102, dink:40}[style] ?? 58) + wide * 2;
+    // Keep the cue readable on fast volleys and close to contact on slow lobs.
+    const lead = Math.max(150, Math.min(245, dur * .14));
     const start = performance.now() - elapsed;
     const unreachable = !!chase && chase.required > dur;
-    flight = {from, to, start, dur, mine, rally, lane, unreachable, recover:0, bounce, arc, airborne,
+    flight = {from, to, start, dur, lead, mine, rally, lane, unreachable, recover:0, bounce, arc, airborne,
       style, source, target, net:forward, receiver_net, origin, chase, cover, extra,
       x0:contactX(from, origin, source), x1:contactX(to, lane, target), previous:parseFloat(players[to].style.left)};
     const label = $("gy-flight-label");
@@ -159,6 +161,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     ball.hidden = shadow.hidden = trail.hidden = false;
     zone.hidden = !mine;
     position(zone, flight.x1, contactY(to, target));
+    zone.style.removeProperty("--approach");
     shots.forEach(btn => { btn.disabled = !mine; });
     if (mine) deadline = setTimeout(miss, dur + late + extra - elapsed);
     frame = requestAnimationFrame(step);
@@ -204,7 +207,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
       if (t < .9) {
         position(splash, x, ground);
         animate(splash, "gy-ripple");
-        sound.bounce(to === "top");
+        sound.bounce(to === "top", (x - 50) / 31);
       }
     }
     const run = f.chase ? clamp((t*f.dur - f.chase.reaction) / (f.chase.required - f.chase.reaction)) :
@@ -224,10 +227,14 @@ function officeCourt(onReturn, onArrival, say, sound) {
     const recoveryX = stance(from, 0, rest) + f.cover * (from === "top" ? 24 : 31);
     move(from, startX + (recoveryX - startX)*recover*.55,
       Number(close(f.source))*(1-recover) + Number(f.net)*recover);
-    if (f.mine && !f.input && t >= .86 && now >= f.recover && !f.ready) {
+    const remaining = f.start + f.dur - now;
+    if (f.mine && !reduced.matches && remaining < 550) {
+      zone.style.setProperty("--approach", clamp(remaining / 550));
+    }
+    if (f.mine && !f.input && remaining <= f.lead && now >= f.recover && !f.ready) {
       f.ready = true;
       root.classList.add("gy-ready");
-      say(root.classList.contains("gy-overhead") ? "Smash!" : "Hit now!", 430, true);
+      say(root.classList.contains("gy-overhead") ? "Smash!" : "Hit now!", f.lead + late + f.extra, true);
     }
     if (t < 1) frame = requestAnimationFrame(step);
     else if (f.input) finish(f.input);
@@ -249,13 +256,13 @@ function officeCourt(onReturn, onArrival, say, sound) {
   }
   function swing(lane) {
     const f = flight, now = performance.now();
-    if (!f || !f.mine || f.input) return;
+    if (!f || !f.mine || f.input || f.pausedAt !== undefined) return;
     const delta = now - f.start - f.dur;
     if (delta > late + f.extra) { miss(); return; }
     if (now < f.recover) return;
-    if (delta < -.14 * f.dur - grace) {
+    if (delta < -f.lead - grace) {
       // A second early tap cannot extend the lock past the perfect window.
-      f.recover = Math.min(now + 155, f.start + f.dur - perfect);
+      f.recover = Math.min(now + 155, f.start + f.dur - perfect - f.extra/2);
       animate(players.bottom, "gy-swing");
       sound.swish();
       say("Early", 300, true);
@@ -276,7 +283,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     btn.onclick = e => { if (e.detail === 0) fire(); };
   }
   document.addEventListener("keydown", e => {
-    if (root.hidden || $("gy-tactics").hidden || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (root.hidden || $("gy-resume").open || !$("gy-invite").hidden || $("gy-tactics").hidden || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
     const tactic = {ArrowUp:"lob", ArrowDown:"dink", KeyW:"net", KeyS:"back"}[e.code];
     if (tactic) { e.preventDefault(); select(tactic); return; }
     if (!flight?.mine) return;
@@ -284,5 +291,31 @@ function officeCourt(onReturn, onArrival, say, sound) {
     const lane = {ArrowLeft:-1, Space:0, ArrowRight:1}[e.code];
     if (lane !== undefined) { e.preventDefault(); swing(lane); }
   });
-  return {player, launch, stop, reset};
+  function pause() {
+    if (!flight || flight.pausedAt !== undefined) return;
+    flight.pausedAt = performance.now();
+    cancelAnimationFrame(frame);
+    clearTimeout(deadline);
+    drag = null;
+  }
+  function resume() {
+    if (flight?.pausedAt === undefined) return;
+    const gap = performance.now() - flight.pausedAt;
+    delete flight.pausedAt;
+    flight.start += gap;
+    flight.recover = 0;
+    if (flight.mine && !flight.input) {
+      // Give a returning player time to find the ball again, even mid-swing.
+      flight.start = Math.max(flight.start, performance.now() + 550 - flight.dur);
+      flight.last = null;
+      flight.ready = false;
+      root.classList.remove("gy-ready");
+      say("");
+    }
+    if (flight.mine) {
+      deadline = setTimeout(miss, flight.start + flight.dur + late + flight.extra - performance.now());
+    }
+    frame = requestAnimationFrame(step);
+  }
+  return {player, launch, stop, reset, pause, resume};
 }

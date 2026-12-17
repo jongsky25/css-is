@@ -5,14 +5,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gym room — Office Connect</title>
-  <link rel="stylesheet" href="/static/css/office_gym.css?v=9">
+  <link rel="stylesheet" href="/static/css/office_gym.css?v=10">
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
-  <script src="/static/js/office_gym_audio.js?v=3" defer></script>
-  <script src="/static/js/office_court.js?v=6" defer></script>
+  <script src="/static/js/office_gym_audio.js?v=4" defer></script>
+  <script src="/static/js/office_court.js?v=7" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
-  <script src="/static/js/office_pickleball.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=9" defer></script>
+  <script src="/static/js/office_pickleball.js?v=2" defer></script>
+  <script src="/static/js/office_gym.js?v=10" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -78,7 +78,13 @@
       <div id="gy-drill-bar" class="gy-bar" aria-live="polite" hidden>
         <span id="gy-ball-count"></span><strong id="gy-goal"></strong><span id="gy-hits"></span>
       </div>
-      <div class="gy-rally">Rally <strong id="gy-rally">0</strong></div>
+      <div class="gy-rally">
+        <span id="gy-progress" aria-hidden="true" hidden></span>
+        <span id="gy-rally-label">Rally <strong id="gy-rally">0</strong></span>
+        <button type="button" id="gy-hold" aria-label="Pause solo play" aria-keyshortcuts="P" hidden>
+          <svg aria-hidden="true" viewBox="0 0 16 16"><path fill="currentColor" d="M2 1h4v14H2zm8 0h4v14h-4z"/></svg>
+        </button>
+      </div>
       <button type="button" class="gy-pill" id="gy-forfeit" hidden>Leave</button>
       <button type="button" class="gy-pill" id="gy-audio" aria-pressed="false" title="Toggle sound effects">Sound off</button>
       <div id="gy-countdown" hidden>
@@ -188,6 +194,13 @@
     </div>
   </div>
 
+  <dialog id="gy-resume" aria-labelledby="gy-paused-title">
+    <h2 id="gy-paused-title">Game paused</h2>
+    <p id="gy-paused-note"></p>
+    <button type="button" class="gy-gold" id="gy-continue">Resume</button>
+    <button type="button" class="gy-pill" id="gy-end-solo">Gym map</button>
+  </dialog>
+
   <dialog id="gy-setup" aria-labelledby="gy-mode-title">
     <form method="dialog">
       <header><h2 id="gy-mode-title">Solo match</h2>
@@ -250,10 +263,10 @@
     <div id="gy-guide">
       <h2>How to play</h2>
       <p>Choose your solo level on the map or try an eight-ball practice drill. Match results stay separate from practice.</p>
-      <p>Press Left, Hit or Right when the ring lights up. Aim for the open side or send the ball down the center. First to {{ win_points }} wins.</p>
+      <p>Press Left, Hit or Right when the ring lights up. For a perfect hit, tap as the ball reaches your paddle. Aim for the open side or send the ball down the center. First to {{ win_points }} wins.</p>
       <p>Time a perfect hit for a drive. Tap Lob or Dink before aiming, or swipe up or down on the court. Tap the same option again to clear it.</p>
       <p>Choose Net or Back before you hit to move there after your shot. Cover dinks at the net. Stay back to smash a high lob when prompted.</p>
-      <p>Use Left, Space and Right to aim, Up or Down to choose a shot, and W or S to move in or back.</p>
+      <p>Use Left, Space and Right to aim, Up or Down to choose a shot, and W or S to move in or back. Tap the pause icon or press P to pause solo play.</p>
     </div>
     <div id="gy-exercise-guide" hidden><h2>How to play</h2><p id="gy-keys"></p><p>Use the gold button or the space bar. Pause at any time.</p></div>
     <p>Gym games are just for fun. They don’t earn growth points.</p>

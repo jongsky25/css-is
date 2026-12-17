@@ -225,7 +225,9 @@ def test_a_live_match_with_someone_watching(gym_server):
             expect(page.locator("#gy-top-score")).to_have_text("0")
             expect(page.locator("#gy-bottom-score")).to_have_text("0")
         ben.close()
-        expect(ana.locator("#gy-summary")).to_contain_text("disconnected", timeout=9000)
+        expect(ana.locator("#gy-on-air")).to_have_text("PAUSED", timeout=3000)
+        expect(watcher.locator("#gy-on-air")).to_have_text("PAUSED")
+        expect(ana.locator("#gy-summary")).to_contain_text("disconnected", timeout=7500)
         expect(ana.locator("#gy-rematch")).to_be_hidden()
         expect(watcher.locator("#gy-rematch")).to_be_hidden()
         assert not errors
@@ -992,4 +994,96 @@ def test_live_delayed_hit_and_reconnect(gym_server):
         expect(b.locator('[data-stat="lob"] b')).to_have_text(["0", "1"])
         expect(a.locator('[data-stat="lob"] b')).to_have_text(["1", "0"])
         assert not errors
+        browser.close()
+
+
+def test_disconnect_during_stream_send_starts_reconnect_window():
+    import asyncio
+    from office_floor_routes import _GymStream
+
+    async def play():
+        enter(1)
+        q = enter(2)
+        gym.challenge(1, 2)
+        gym.accept(2, 1)
+
+        async def events():
+            try:
+                yield "data: match\n\n"
+            finally:
+                gym.leave(2, q, reconnect=True)
+
+        async def send(message):
+            if message["type"] == "http.response.body":
+                raise asyncio.CancelledError
+
+        stream = _GymStream(events())
+        with pytest.raises(asyncio.CancelledError):
+            await stream.stream_response(send)
+        assert gym.match_state()["away"] == [2]
+        gym._disconnect_timeout(2, gym.match_state()["id"])
+        assert gym.match_state() is None and not gym.here(2)
+
+    asyncio.run(play())
+
+
+def test_practice_pause_timing_and_stereo(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[1]])
+        p = ctx.new_page()
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        p.clock.install(time=now)
+        p.add_init_script("""window.pans = [];
+            const connect = StereoPannerNode.prototype.connect;
+            StereoPannerNode.prototype.connect = function(...args) {
+                pans.push(this.pan.value);
+                return connect.apply(this, args);
+            };""")
+        p.goto(origin + "/office/gym")
+        expect(p.locator("#gy-people li")).to_have_count(1)
+        p.clock.pause_at(now + timedelta(minutes=1))
+        p.tap("#gy-practice")
+        p.tap("#gy-begin")
+        p.tap("#gy-audio")
+        advance = p.clock.run_for
+        advance(500)
+        p.tap("#gy-hold")
+        p.clock.fast_forward(30000)
+        expect(p.locator("#gy-resume")).to_be_visible()
+        expect(p.locator("#gy-ball")).to_be_hidden()
+        p.tap("#gy-continue")
+        advance(700 + 1550)
+        expect(p.locator(".gy-ready")).to_be_visible()
+        assert 0 < p.locator("#gy-window").evaluate("el => +el.style.getPropertyValue('--approach')") < 1
+        p.evaluate("""() => {
+            Object.defineProperty(document,'hidden',{value:true,configurable:true});
+            document.dispatchEvent(new Event('visibilitychange'));
+        }""")
+        p.clock.fast_forward(30000)
+        expect(p.locator("#gy-paused-note")).to_contain_text("Ball 1/8")
+        p.evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+        p.tap("#gy-continue")
+        advance(390)  # The returning player gets 550 ms to find the incoming ball.
+        p.tap("#gy-left")
+        expect(p.locator("#gy-left")).to_have_class("gy-gold gy-aim")
+        advance(1300)
+        expect(p.locator("#gy-status")).to_have_text("160 ms early")
+        expect(p.locator("#gy-progress .gy-missed")).to_have_count(1)
+        p.clock.fast_forward(1050)
+        advance(420 + 1722)
+        p.tap("#gy-right")
+        advance(1100)
+        expect(p.locator("#gy-status")).to_have_text("Perfect")
+        expect(p.locator("#gy-progress .gy-good")).to_have_count(1)
+        assert p.evaluate("pans.some(x => x < 0) && pans.some(x => x > 0)")
+        p.keyboard.press("KeyP")
+        p.tap("#gy-end-solo")
+        p.clock.fast_forward(8000)
+        expect(p.locator("#gy-map")).to_be_visible()
+        expect(p.locator("#gy-ball")).to_be_hidden()
         browser.close()

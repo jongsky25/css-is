@@ -26,6 +26,16 @@ _ERRORS = {"empty": "Type something first.", "too_fast": "A moment, please.",
            "not_your_turn": "It is the other player's turn.", "stale": "The rally moved on."}
 
 
+class _GymStream(StreamingResponse):
+    async def stream_response(self, send):
+        # A disconnect can cancel send() while the generator is suspended at
+        # yield. Close it now so the reconnect timer never waits for collection.
+        try:
+            await super().stream_response(send)
+        finally:
+            await self.body_iterator.aclose()
+
+
 def make_router(templates, get_conn):
     router = APIRouter()
 
@@ -122,16 +132,19 @@ def make_router(templates, get_conn):
                     if await request.is_disconnected():
                         break
                     try:
-                        ev = await asyncio.wait_for(q.get(), timeout=25)
-                        yield f"data: {json.dumps(ev)}\n\n"
-                    except asyncio.TimeoutError:
+                        # Keep active player connections responsive even between serves.
+                        async with asyncio.timeout(1 if gym.playing(uid) else 25):
+                            ev = await q.get()
+                    except TimeoutError:
                         of.touch(uid)
                         yield ": keepalive\n\n"
+                    else:
+                        yield f"data: {json.dumps(ev)}\n\n"
             finally:
                 gym.leave(uid, q, reconnect=True)
 
-        return StreamingResponse(stream(), media_type="text/event-stream",
-                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+        return _GymStream(stream(), media_type="text/event-stream",
+                          headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     def _gym_reply(err):
         if err:

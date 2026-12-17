@@ -20,7 +20,9 @@ function pickleOpponent(level, random = Math.random) {
     // direction costs time. A repeated shot can be anticipated on the next turn.
     const lateral = Math.abs(ball.lane - waiting);
     const depth = ball.receiver_net !== (ball.target === "short" || ball.target === "volley");
-    const travel = Math.hypot(lateral, depth ? 1.45 : 0) * profile.run;
+    // A beginner can take a step in on the predictable first short return.
+    const depthRun = easy && ball.rally === 1 ? 1.08 : 1.45;
+    const travel = Math.hypot(lateral, depth ? depthRun : 0) * profile.run;
     const reaction = profile.reaction + (1 - random()) * 250;
     const setup = ball.style === "smash" ? 105 : ball.style === "drive" ? 85 : 55;
     const required = reaction + travel + setup + ball.rally * 12;
@@ -79,10 +81,12 @@ function pickleDrill(kind) {
     if (ok) { hits++; streak++; } else streak = 0;
     best = Math.max(best, streak);
     const hint = !input ? "Tap when the ring lights up" :
-      kind === "timing" ? (input.delta < 0 ? "A little early" : "A little late") :
       kind === "aim" ? target === 1 ? "Target was right" : "Target was left" :
       kind === "smash" ? "Leave Lob and Dink off" : "Select " + goal + " before aiming";
-    return {ok, hits, total, best, complete:attempts === total, message:ok ? "On target!" : hint};
+    const message = kind === "timing" && input ?
+      (ok ? "Perfect" : Math.round(Math.abs(input.delta)) + " ms " + (input.delta < 0 ? "early" : "late")) :
+      ok ? "On target!" : hint;
+    return {ok, hits, total, best, complete:attempts === total, message};
   }
   return {feed, judge};
 }
