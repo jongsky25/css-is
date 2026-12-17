@@ -1,3 +1,30 @@
+## Daily pickleball challenges — December 17, 2026
+
+[PR #859](https://github.com/jongsky25/css-is/pull/859) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50072688538)
+at a355ac7e. It merged as aa597466 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50075938962)
+verified a fresh backup and the live version 12.37. Post-deployment diagnostics
+passed. Levels, records and court unlocks are live.
+
+Branch `review/pickleball-daily` adds a daily drill, match goal and featured
+opponent in 724b03e6. See [scoring and phone captures](OFFICE_GYM_PLAN.md#daily-pickleball-challenges-phase-11).
+Completing any goal extends the streak. All three together award 45 bonus XP.
+The server supplies the office clock. The browser keeps daily progress and
+streaks in the existing account-specific pickleball record. English and Filipino
+Home announcements link to the gym.
+
+The separate Chromium simulation covered 60 different daily combinations,
+a 60-day streak and repeated wins and drills. Each day paid 45 bonus XP.
+The clock test used a New York browser to check rollover at office midnight.
+Phone checks used synthetic accounts in portrait and landscape emulation.
+
+The isolated gym, floor, tours and What's new suite passed 92 tests with no
+skips and one Starlette test client deprecation warning. JUnit, JavaScript
+syntax, diff, screenshot links and release note checks passed. Next, review CI
+and try Daily on a physical phone. No hosted preview or production deployment
+for the daily challenges. Release awaits authorization.
+
 ## Pickleball progression — December 17, 2026
 
 [PR #857](https://github.com/jongsky25/css-is/pull/857) passed the required

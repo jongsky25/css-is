@@ -931,9 +931,11 @@ def test_solo_opponent_reads_and_practice_goals(gym_server):
         browser.close()
 
 
-def test_solo_difficulty_and_corner_drill_on_phone(gym_server):
+def test_solo_difficulty_and_corner_drill_on_phone(gym_server, monkeypatch):
     from datetime import datetime, timedelta, timezone
     from playwright.sync_api import sync_playwright, expect
+    import tzutil as tz
+    monkeypatch.setattr(tz, "now_local", lambda: datetime(2026, 10, 19, 10))
     origin, cookies = gym_server
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
@@ -962,8 +964,10 @@ def test_solo_difficulty_and_corner_drill_on_phone(gym_server):
         page.tap("#gy-left")
         expect(page.locator("#gy-rally")).to_have_text("1")
         page.tap("#gy-solo")
-        page.tap("#gy-practice")
-        page.tap('[name=drill][value=aim]')
+        page.tap("#gy-daily-open")
+        expect(page.locator("#gy-daily-drill")).to_contain_text("Corner targets")
+        page.tap("#gy-daily-drill")
+        expect(page.locator("[name=drill][value=aim]")).to_be_checked()
         page.tap("#gy-begin")
         expect(page.locator(".gy-score")).to_be_hidden()
         advance(1200)
@@ -979,7 +983,8 @@ def test_solo_difficulty_and_corner_drill_on_phone(gym_server):
             page.clock.fast_forward(1050)  # Fire feedback once, without accumulating flight-time drift.
             advance(420)
         expect(page.locator("#gy-summary")).to_contain_text("7 of 8 on target · Best streak 5")
-        expect(page.locator("#gy-earned")).to_have_text("+21 XP")
+        expect(page.locator("#gy-earned")).to_have_text("+31 XP")
+        expect(page.locator("#gy-earned-bonus")).to_have_text("Includes +10 daily XP")
         page.tap("#gy-award")
         expect(page.locator("[data-record=drillBest]")).to_have_text("7")
         expect(page.locator("[data-record=matches]")).to_have_text("0")
@@ -993,6 +998,9 @@ def test_solo_difficulty_and_corner_drill_on_phone(gym_server):
         expect(page.locator("#gy-target")).to_be_hidden()
         expect(page.locator("#gy-map")).to_be_visible()
         expect(page.locator("#gy-level")).to_contain_text("Beginner")
+        expect(page.locator("#gy-daily-count")).to_have_text("1/3")
+        page.tap("#gy-daily-open")
+        expect(page.locator("#gy-streak")).to_have_text("1-day streak")
         assert not errors
         browser.close()
 
@@ -1618,8 +1626,12 @@ def test_pickleball_progress_tour_and_storage(gym_server, monkeypatch):
         browser.close()
 
 
-def test_pickleball_progress_caps_and_duplicate_live_results(gym_server):
+def test_pickleball_progress_caps_and_duplicate_live_results(gym_server, monkeypatch):
+    from datetime import datetime
     from playwright.sync_api import sync_playwright, expect
+    import tzutil as tz
+    # Two wins are needed for this day's match bonus.
+    monkeypatch.setattr(tz, "now_local", lambda: datetime(2026, 10, 20, 9))
     origin, cookies = gym_server
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
@@ -1642,4 +1654,100 @@ def test_pickleball_progress_caps_and_duplicate_live_results(gym_server):
         first.evaluate("records.finish({liveId:'next', won:true, returns:1, perfect:0, best:1})")
         expect(other.locator("#gy-rank-total")).to_have_text("86 XP")
         expect(other.locator("[data-record=best]")).to_have_text("32")
+        browser.close()
+
+
+def test_daily_goal_picker_and_phone_layout(gym_server, monkeypatch):
+    from datetime import datetime
+    from playwright.sync_api import sync_playwright, expect
+    import tzutil as tz
+    monkeypatch.setattr(tz, "now_local", lambda: datetime(2026, 10, 20, 9))
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        page.goto(origin + "/office/gym")
+        for width, height in [(320, 568), (740, 320), (390, 844)]:
+            page.set_viewport_size({"width": width, "height": height})
+            button = page.locator("#gy-daily-open").bounding_box()
+            rank = page.locator("#gy-rank-open").bounding_box()
+            assert button["height"] >= 44
+            assert (rank["x"] + rank["width"] < button["x"] or
+                    rank["y"] + rank["height"] < button["y"])
+            assert button["y"] + button["height"] < page.locator("#gy-court-label").bounding_box()["y"]
+            page.tap("#gy-daily-open")
+            expect(page.locator("#gy-daily")).to_be_visible()
+            assert page.locator("#gy-records").evaluate("el => el.scrollWidth <= el.clientWidth")
+            page.locator("#gy-daily-rival").scroll_into_view_if_needed()
+            expect(page.locator("#gy-record-close")).to_be_in_viewport(ratio=.99)
+            page.tap("#gy-daily-rival")
+            expect(page.locator("#gy-style")).to_have_value("sniper")
+            page.tap("#gy-setup header button")
+        page.tap("#gy-rank-open")
+        expect(page.locator("#gy-lifetime")).to_be_visible()
+        page.tap("#gy-show-daily")
+        expect(page.locator("#gy-daily-match")).to_contain_text("Win 2 matches")
+        page.tap("#gy-daily-match")
+        expect(page.locator("#gy-style")).to_have_value("balanced")
+        page.tap("#gy-setup header button")
+        browser.close()
+
+
+def test_daily_goals_reward_once_and_reset_at_office_midnight(gym_server, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    import tzutil as tz
+    monkeypatch.setattr(tz, "now_local", lambda: datetime(2026, 10, 20, 23, 55))
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(timezone_id="America/New_York")
+        ctx.add_cookies([cookies[1]])
+        # Supply completed matches directly while advancing the phone clock by days.
+        ctx.route("**/office_gym.js?*", lambda route: route.fulfill(body="", content_type="application/javascript"))
+        page = ctx.new_page()
+        now = datetime(2026, 10, 20, 12, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        page.clock.pause_at(now + timedelta(seconds=30))
+        page.evaluate("window.records = pickleProgress(document.querySelector('#gym').dataset.me, {})")
+        page.click("#gy-daily-open")
+
+        def finish(**result):
+            page.evaluate("result => records.finish(result)", result)
+
+        expect(page.locator("#gy-daily-reset")).to_contain_text("Oct 20")
+        finish(hits=7, exercise="aim")
+        finish(hits=3, exercise="touch")
+        expect(page.locator("#gy-daily-drill")).to_contain_text("3/5")
+        finish(hits=2, exercise="touch")
+        expect(page.locator("#gy-earned")).to_have_text("+16 XP")
+        finish(hits=5, exercise="touch")
+        expect(page.locator("#gy-earned")).to_have_text("+15 XP")
+        finish(returns=3, perfect=1, best=4, won=True, liveId="match-1")
+        finish(returns=3, perfect=1, best=4, won=True, liveId="match-1")
+        expect(page.locator("#gy-daily-match")).to_contain_text("1/2")
+        page.reload()
+        page.evaluate("window.records = pickleProgress(document.querySelector('#gym').dataset.me, {})")
+        page.click("#gy-daily-open")
+        finish(returns=1, perfect=0, best=1, won=True, style="sniper")
+        expect(page.locator("#gy-earned")).to_have_text("+66 XP")
+        expect(page.locator("#gy-earned-bonus")).to_have_text("Includes +35 daily XP")
+        expect(page.locator("#gy-daily-score")).to_have_text("3/3")
+        expect(page.locator("#gy-streak")).to_have_text("1-day streak")
+        page.clock.fast_forward(301000)
+        expect(page.locator("#gy-daily-reset")).to_contain_text("Oct 21")
+        expect(page.locator("#gy-daily-score")).to_have_text("0/3")
+        for i in range(2):
+            finish(returns=3, perfect=0, best=5, won=False)
+        expect(page.locator("#gy-daily-match")).to_contain_text("5/8")
+        finish(returns=5, perfect=1, best=9, won=False)
+        expect(page.locator("#gy-streak")).to_have_text("2-day streak")
+        page.clock.fast_forward(2 * 86400000)
+        expect(page.locator("#gy-streak")).to_have_text("Start a streak")
+        expect(page.locator("#gy-best-streak")).to_have_text("Best 2")
+        finish(returns=4, perfect=2, best=4, won=False)
+        expect(page.locator("#gy-daily-match")).to_contain_text("1/3")
         browser.close()

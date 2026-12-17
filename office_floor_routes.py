@@ -111,9 +111,11 @@ def make_router(templates, get_conn):
             me = _own_companion(conn, request.state.user["id"])
         finally:
             conn.close()
+        now = tz.now_local()
         return templates.TemplateResponse(request, "office_gym.html", {
             "nav_active": "office", "me": request.state.user["id"], "mine": me,
-            "workouts": gym.WORKOUTS, "win_points": gym.WIN_POINTS, "today": tz.today_local().isoformat()})
+            "workouts": gym.WORKOUTS, "win_points": gym.WIN_POINTS,
+            "today": now.date().isoformat(), "office_now": now.isoformat(timespec="milliseconds")})
 
     @router.get("/office/gym/stream")
     async def gym_stream(request: Request):

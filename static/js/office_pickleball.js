@@ -184,7 +184,7 @@ function pickleSoloMenu(start) {
     $("gy-level").querySelector("span").textContent = style === "balanced" ? levelName : styleName;
     $("gy-level").setAttribute("aria-label", "Solo level, " + levelName + ". Opponent style, " + styleName);
   }
-  function open(practice, opponent = style) {
+  function open(practice, opponent = style, exercise = drill) {
     training = practice;
     $("gy-mode-title").textContent = training ? "Practice" : "Solo match";
     $("gy-mode-help").textContent = training ? "Eight balls per drill. Follow the prompt above the court." :
@@ -195,7 +195,7 @@ function pickleSoloMenu(start) {
     $("gy-begin").textContent = training ? "Start drill" : "Play solo";
     $("gy-levels").hidden = training;
     $("gy-drills").hidden = !training;
-    const input = training ? selection("drill", drill) : selection("level", level);
+    const input = training ? selection("drill", exercise) : selection("level", level);
     input.checked = true;
     setup.showModal();
     input.focus({preventScroll:true});
@@ -228,7 +228,7 @@ function pickleSoloMenu(start) {
       return {style, title:name + title("level", level), tip:option.dataset.tip,
         opponent:pickleOpponent(level, Math.random, style)};
     },
-    practice:() => ({title:title("drill", drill), drill:pickleDrill(drill)}),
+    practice:() => ({exercise:drill, title:title("drill", drill), drill:pickleDrill(drill)}),
   };
 }
 
