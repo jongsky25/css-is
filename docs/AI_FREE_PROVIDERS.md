@@ -43,7 +43,7 @@ are sent only to the intended provider and redirects are disabled.
 | OpenRouter | `CSS_OPENROUTER_API_KEY`, `CSS_OPENROUTER_MODEL` | Explicit `vendor/model:free` ID and zero prompt/completion maximum prices |
 | Groq | `CSS_GROQ_API_KEY`, `CSS_GROQ_MODEL`, `CSS_GROQ_FREE_PLAN=1` | Explicit model and confirmed free account; no inherited model default |
 
-Cloudflare defaults to `@cf/meta/llama-3.1-8b-instruct`; it is currently the only
+Cloudflare defaults to `@cf/meta/llama-3.3-70b-instruct-fp8-fast`; it is currently the only
 allowed model in this increment. `CSS_CLOUDFLARE_MODEL` can explicitly select it.
 OpenRouter has no default: choose a current free model with JSON-object support
 from its catalogue. Dynamic routers and paid model IDs are rejected. No credit
@@ -115,3 +115,43 @@ run passed 50 tests, including malformed token metadata and exact boolean checki
 for the JSON diagnostic. JUnit gates reported no failures or skips. Release-note,
 evaluation-contract, lock-input, Python compilation and diff checks passed.
 Full application/browser CI and live-provider quality checks remain required.
+
+## December 17 live-error follow-up
+
+The first live Cloudflare test returned HTTP 410. Its original unquantized
+Llama 3.1 8B default is no longer available in Cloudflare's catalogue; the FP8
+8B and Llama 3.2 small alternatives are also marked deprecated November 20.
+The replacement default is `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, currently
+listed with `response_format` support and not among billing-required models.
+It uses the same Workers Free daily neuron allowance; as a larger model it
+consumes more of that allowance per token. No plan upgrade is needed.
+
+If the host explicitly set the retired `CSS_CLOUDFLARE_MODEL`, remove that
+variable to use the new default, or set it to the new ID after this fix deploys.
+Retired IDs are rejected by the allowlist. Synthetic admin connection tests now
+have a 20-second scheduling window; normal feature request timeouts remain
+unchanged. HTTP 410 diagnostics explicitly identify retirement. No live success
+is claimed until the owner reruns the synthetic test with the saved host key.
+
+OpenRouter documents separate dollar budgets and request quotas. A zero remaining
+budget can block requests (normally 402 or 403); HTTP 429 instead reports request
+limits. The screenshot alone does not establish which free quota was reached.
+A key's dollar cap is not the same as the account credit balance. To avoid a zero
+key budget blocking testing, leave the optional key dollar cap unset while keeping
+account credits at zero and top-ups disabled; the app still requires an explicit
+`:free` model and zero maximum prompt/completion prices. Do not buy credits to
+resolve this setup. Inspect key/workspace limits and OpenRouter activity if 429
+persists after the cooldown; model-specific capacity can differ from daily quota.
+
+References: [current Cloudflare model](https://developers.cloudflare.com/workers-ai/models/llama-3.3-70b-instruct-fp8-fast/),
+[Cloudflare pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/),
+[OpenRouter limits and status codes](https://openrouter.ai/docs/api-reference/limits).
+
+For OpenRouter 429s, the adapter now maps bounded provider error metadata/messages
+to fixed categories: daily request limit, per-minute request limit or upstream
+model-provider limit. It never displays raw provider prose, names or payloads.
+If the body is missing, malformed or unrecognized, the message says the quota
+source is not identified rather than implying the daily free allowance is used.
+These are provider-reported categories, not an independent account-quota audit.
+No activity/log rows in the dashboard do not establish invalid credentials or
+remaining quota; rejected requests may be absent from generation records.

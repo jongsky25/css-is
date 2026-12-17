@@ -1,3 +1,31 @@
+## Free AI live-error repair — December 17, 2026
+
+Branch `fix/free-ai-provider-diagnostics` replaces the unavailable Cloudflare
+Llama 3.1 8B default with the currently listed
+`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, retains the free-plan/model guards,
+and adds a retirement hint for HTTP 410. Only synthetic admin JSON tests get a
+20-second timeout window; normal feature timeouts remain unchanged. The owner
+reported Cloudflare timeout/410 and OpenRouter cooldown/429 after saving keys.
+OpenRouter's zero-dollar key cap can independently block requests, but its 429
+cannot establish a budget cause. The [migration guide](AI_FREE_PROVIDERS.md)
+records provider references and distinguishes dollar budgets from request quotas.
+The owner then confirmed empty generation logs. OpenRouter 429 responses now
+map provider-reported evidence to fixed daily, per-minute or upstream-limit hints;
+unrecognized responses explicitly leave the source unidentified. No raw provider
+error contents or credentials are displayed or logged.
+
+153 focused provider/core/admin/Groq tests passed, with no failures or skips;
+release-note, evaluation-contract and diff checks passed. No live key was read
+or used and no production settings changed. The owner authorized merging
+[PR #851](https://github.com/jongsky25/css-is/pull/851). Main advanced with #849
+at `43b10a1a`; only this status document conflicted, and both entries were
+preserved. Next: require fresh complete CI and current reviews/protection,
+merge normally against the verified head, and verify the guarded deployment.
+Leave AI mode off; rerun the two live JSON tests after deployment.
+If Cloudflare's retired model was explicitly configured in hosting, remove the
+model override or update it to the replacement. Existing successful #848 release
+and the user's confirmed Workers Free subscription are not undone by this fix.
+
 ## Home, Documents, Advisories and meals videos — December 17, 2026
 
 PR #847 (manager videos) merged on the owner's instruction. Owner then asked to trash the three unlinked Filipino
