@@ -667,6 +667,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-17-pickleball-rivals", "title": "Challenge your pickleball rivals",
+     "body": "Tap Rivals after a solo match or under your level. See your last five scores and "
+             "try a revenge match against the same opponent on the same difficulty.",
+     "url": "/office/gym"},
     {"id": "2026-12-17-pickleball-coach", "title": "Check your pickleball timing",
      "body": "Tap Coach after a match or drill. See where you aimed, inspect your last six returns "
              "and try a practice drill picked for you.",
