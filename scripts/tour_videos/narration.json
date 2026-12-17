@@ -1,10 +1,16 @@
 {
   "_about": "Narration for the per-feature tutorial videos (docs/HELP_AND_TOURS_PLAN.md, item 7). Each video opens its page as a staff member on a phone (390x844, synthetic data), says `intro` over the plain page, then one line per tour step (the steps a staff member sees, in order), then `outro`. A line's length sets how long its step stays on screen. Re-record with scripts/tour_videos/README.md when a page or its tour changes.",
-  "voices": {"en": "XrExE9yKIg1WjnnlVkGX", "fil": "lFCOuzIb9hJoQutHWXC0"},
+  "voices": {
+    "en": "XrExE9yKIg1WjnnlVkGX",
+    "fil": "lFCOuzIb9hJoQutHWXC0"
+  },
   "videos": {
     "calendar": {
       "url": "/calendar",
-      "title": {"en": "Office calendar", "fil": "Office calendar"},
+      "title": {
+        "en": "Office calendar",
+        "fil": "Office calendar"
+      },
       "en": [
         "This is the office calendar. Here is how to find your way around.",
         "List shows what is coming up. People shows who is where each day. Timeline, Week and Month lay the same items out by date.",
@@ -26,7 +32,10 @@
     },
     "work_arrangement_file": {
       "url": "/work-arrangement/file",
-      "title": {"en": "Filing your work arrangement", "fil": "Pag-file ng work arrangement"},
+      "title": {
+        "en": "Filing your work arrangement",
+        "fil": "Pag-file ng work arrangement"
+      },
       "en": [
         "This is where you file your work arrangement for each half-month.",
         "You file one arrangement per period. It goes to your approver, and your current arrangement stays in place until they decide.",
@@ -48,7 +57,10 @@
     },
     "wellness_apply": {
       "url": "/wellness/apply",
-      "title": {"en": "Requesting a wellness break", "fil": "Pag-request ng wellness break"},
+      "title": {
+        "en": "Requesting a wellness break",
+        "fil": "Pag-request ng wellness break"
+      },
       "en": [
         "Here is how to request your weekly wellness break.",
         "First, see how many of this week's two hours you can still request.",
@@ -67,6 +79,54 @@
         "Pumili ng oras ng simula. Ang mga oras lang na puwede pang i-book ang makikita.",
         "Pumili ng malusog na gawain, gaya ng ehersisyo o pahinga, o isulat ang sarili mong gawain.",
         "Ipadala ito sa iyong approver. Aabisuhan ka kapag may desisyon na.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "rooms": {
+      "url": "/rooms",
+      "title": {
+        "en": "Reserving the conference room",
+        "fil": "Pag-reserve ng conference room"
+      },
+      "en": [
+        "Here is how to reserve the conference room.",
+        "These tabs show the room's availability, your reservations, and your meal requests.",
+        "Use the arrows to see other weeks, or tap Today to come back to this week.",
+        "The board shows the earliest date you can request, and what each mark means: free, requested, booked, yours, or unavailable.",
+        "Tap a free hour, then another on the same day, to choose a range. Then fill in the meeting details and send your request.",
+        "On a phone, tap Request to type the date, hours and meeting details yourself. The Administrative Section approves the request, and you can track it under your reservations.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito mag-reserve ng conference room.",
+        "Makikita sa mga tab na ito ang availability ng room, ang mga reservation mo, at ang mga meal request mo.",
+        "Gamitin ang mga arrow para makita ang ibang linggo, o pindutin ang Today para bumalik sa linggong ito.",
+        "Makikita sa board ang pinakamaagang petsang puwede kang mag-request, at ang ibig sabihin ng bawat marka: free, requested, booked, yours, o unavailable.",
+        "Pindutin ang isang bakanteng oras, tapos isa pa sa parehong araw, para pumili ng range. Pagkatapos, ilagay ang detalye ng meeting at ipadala ang request mo.",
+        "Sa phone, pindutin ang Request para i-type mismo ang petsa, oras at detalye ng meeting. Ang Administrative Section ang mag-aapruba, at masusundan mo ito sa mga reservation mo.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "travel_mine": {
+      "url": "/travel",
+      "title": {
+        "en": "Filing a travel claim",
+        "fil": "Pag-file ng travel claim"
+      },
+      "en": [
+        "This is where you file and follow your travel claims.",
+        "These tabs open your claims, the claims table, a new claim, and the policy rates used on the forms.",
+        "In-person and hybrid activities you are part of appear here. Choose File a claim to start one, or No claim needed to hide it.",
+        "Travel that is not on the calendar? Use this to file for it.",
+        "Every claim you started is listed here, with its status and due date. Open one to see its checklist, its forms, and what to do next.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Dito mo ipa-file at susundan ang mga travel claim mo.",
+        "Binubuksan ng mga tab na ito ang mga claim mo, ang claims table, ang bagong claim, at ang mga policy rate na ginagamit sa mga form.",
+        "Lumalabas dito ang mga in-person at hybrid na activity na kasama ka. Piliin ang File a claim para magsimula, o No claim needed para itago ito.",
+        "May biyaheng wala sa calendar? Gamitin ito para i-file iyon.",
+        "Nakalista rito ang bawat claim na sinimulan mo, kasama ang status at due date. Buksan ang isa para makita ang checklist, ang mga form, at ang susunod na gagawin.",
         "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
       ]
     }

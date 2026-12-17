@@ -1,3 +1,10 @@
+## Conference room and travel claim videos — December 17, 2026
+
+PR #844 (plain wording) merged on the owner's instruction. Owner then asked for room and travel videos: made in
+English and Filipino (1,417 ElevenLabs credits), uploaded to the shared Drive folder as "anyone with the link can
+view", linked in `tours.VIDEOS`. Filipino videos are now recorded with the Filipino tour; the three earlier ones
+were re-recorded and relinked (old files left in Drive). Next: CI; merge on owner instruction.
+
 ## Illustrated gym games and phone checks, phases 4 and 5
 
 All five phases are implemented on `review/gym-play` in [PR #840](https://github.com/jongsky25/css-is/pull/840).
