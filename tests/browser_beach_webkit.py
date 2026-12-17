@@ -1,5 +1,5 @@
 """Run shared Office floor mobile journeys in the WebKit release job."""
-from test_office_floor_browser import check_beach_landmarks_in_mobile_fullscreen, office_server
+from test_office_floor_browser import check_beach_landmarks_in_mobile_fullscreen, check_walker_redirect, office_server
 from test_office_gym import check_gym_phone, gym_server
 
 
@@ -9,3 +9,7 @@ def test_kayak_remains_visible_offshore(office_server):
 
 def test_gym_stations_on_phone(gym_server):
     check_gym_phone(gym_server, "webkit")
+
+
+def test_walking_positions_and_redirect(office_server, monkeypatch):
+    check_walker_redirect(office_server, monkeypatch, "webkit")

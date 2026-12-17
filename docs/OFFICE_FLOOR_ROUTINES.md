@@ -53,3 +53,45 @@ schedule over ambient movement. Presence continues to reflect actual connections
 Open floors check the viewer's current assignments every 15 seconds and when
 returning to a visible tab. Times come from the office clock. The map and people
 list share the same companions, assignments, and actions.
+
+### Floor movement and visual feedback
+
+[Watch a walk across the office](evidence/floor/walk.webp) in this cropped
+390 × 844 Chromium phone capture with synthetic accounts. A green ring marks
+your companion on foot. Tapping open ground sends a ripple from the
+destination. Like the ball shadow on the pickleball court, a companion's
+shadow shrinks and fades as it leaves the ground. Reduced motion keeps
+the marker still and skips the trip.
+
+Walks and kayak trips share one animation callback. Each frame advances
+the current trip for each moving companion using the same timestamp.
+A new trip replaces only that companion's pending step. The floor knows
+which scene is visible, so it can skip measuring each button between
+position updates. The map stays 4:3. The motion loop converts percentages
+to lengths in container width units. WebKit 26.5 applied percentage division
+to the button size when we did the conversion in CSS, displacing the tap
+target. Browsers without container units continue to use percentage positions. Both use the same foot coordinates,
+depth order and arrival logic.
+
+#### Chromium check against 0bd71487
+
+A local synthetic office had 20 companions and four simultaneous walks.
+The test started each walker at y=22% and sent it toward y=76% at x=47%,
+49%, 51% or 53%, with the routine timer disabled. On a 390 × 844 viewport
+at device scale 2, the test counted animation frames and sampled Chromium
+DevTools Performance metrics over 2.5 seconds. Medians of three alternating
+runs per build were as follows.
+
+| Metric | Previous floor | Shared motion loop |
+| --- | ---: | ---: |
+| Layout passes | 723 | 151 |
+| Time spent recalculating styles | 941 ms | 255 ms |
+| Animation frames | 145 | 152 |
+
+Both builds ran near 60 fps here. These measurements show how much browser
+work the update saves in this scene. Physical phone performance will vary.
+
+A second series used the same setup with Chromium CPU throttling set to 4×
+before starting the walks. The previous floor produced 43, 36 and 44 frames
+in the 2.5-second samples. The updated floor produced 110, 122 and 117.
+That works out to roughly 17 versus 47 frames per second at the median.

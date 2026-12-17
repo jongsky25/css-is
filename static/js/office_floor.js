@@ -45,8 +45,7 @@ loadFieldArtWhenShown();
   const input = document.getElementById("of-text");
   const mate = (id) => room.querySelector('.of-mate[data-id="' + Number(id) + '"]');
   const nameOf = (id) => { const d = mate(id); return d ? d.dataset.name : "Someone"; };
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const still = () => reducedMotion.matches;
+  const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let statusTimer = null;
 
   function note(text) {
@@ -151,6 +150,9 @@ loadFieldArtWhenShown();
     if (selectedParol && el.dataset.id === String(me)) updateInteraction();
     el.style.setProperty("--x", point.x + "%");
     el.style.setProperty("--y", point.y + "%");
+    // Maps are 4:3. Supply lengths directly since WebKit can resolve CSS
+    // percentage division against the button instead of the painted map.
+    el.style.setProperty("--of-shift", point.x + "cqw " + point.y * .75 + "cqw");
     el.style.setProperty("--depth", String(Math.round(point.y)));
   }
 

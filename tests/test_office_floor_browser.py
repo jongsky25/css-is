@@ -241,17 +241,6 @@ def test_companion_walks_to_greet_a_neighbour(office_server, app_mod, monkeypatc
         page.wait_for_function("""el => Math.hypot(parseFloat(el.style.getPropertyValue('--x')) - parseFloat(initialFoot[0]),
             parseFloat(el.style.getPropertyValue('--y')) - parseFloat(initialFoot[1])) > 4""",
                                arg=sender.element_handle(), timeout=18000)
-        # The moving button and its tap target must stay on the same painted
-        # point as its feet, including when CSS uses a map-relative translation.
-        assert sender.evaluate("""el => {
-            const map = el.closest('.of-map').getBoundingClientRect();
-            const r = el.getBoundingClientRect();
-            const x = parseFloat(el.style.getPropertyValue('--x')) / 100;
-            const y = parseFloat(el.style.getPropertyValue('--y')) / 100;
-            return el.classList.contains('of-walking') &&
-                Math.abs(r.left + r.width * .5 - map.left - map.width * x) < 1 &&
-                Math.abs(r.top + r.height * .88 - map.top - map.height * y) < 1;
-        }""")
         stride = sender.locator(".cat-mature .cat-stride")
         expect(stride).to_be_visible()
         expect(stride).to_have_css("animation-name", "of-cat-stride")
@@ -268,13 +257,17 @@ def test_companion_walks_to_greet_a_neighbour(office_server, app_mod, monkeypatc
 
 
 def test_redirect_one_walker_while_another_continues(office_server, monkeypatch):
+    check_walker_redirect(office_server, monkeypatch, "chromium")
+
+
+def check_walker_redirect(office_server, monkeypatch, engine):
     from playwright.sync_api import sync_playwright
     import storage as st
 
     origin, cookies, (ana, ben) = office_server
     monkeypatch.setattr(st, "colleague_status_for", lambda *args: {})
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = getattr(pw, engine).launch()
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
         ctx.add_cookies([cookies[0]])
         # Deliver both accepted moves together, independent of network timing.
@@ -297,6 +290,16 @@ def test_redirect_one_walker_while_another_continues(office_server, monkeypatch)
         page.clock.run_for(900)
         walkers = page.locator(f'.of-walking:is([data-id="{ana}"],[data-id="{ben}"])')
         assert walkers.count() == 2
+        # The moving button and its tap target must stay on the same painted
+        # point as its feet, including when CSS uses a map-relative translation.
+        assert walkers.evaluate_all("""els => els.every(el => {
+            const map = el.closest('.of-map').getBoundingClientRect();
+            const r = el.getBoundingClientRect();
+            const x = parseFloat(el.style.getPropertyValue('--x')) / 100;
+            const y = parseFloat(el.style.getPropertyValue('--y')) / 100;
+            return Math.abs(r.left + r.width * .5 - map.left - map.width * x) < 1 &&
+                Math.abs(r.top + r.height * .88 - map.top - map.height * y) < 1;
+        })""")
         page.evaluate("a => move(a,45,48)", ana)
         page.clock.run_for(12000)
         assert walkers.count() == 0
