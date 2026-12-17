@@ -1038,7 +1038,8 @@ body.sf-picking, body.sf-picking * { cursor:crosshair !important; }
 .fb-btn.fb-sent { opacity:.55; }
 .palette-ask-answer { padding:.3rem .3rem .5rem; border-bottom:1px solid var(--line); margin-bottom:.3rem; }
 .palette-ask-answer:empty { display:none; }
-.palette-ask .pi-title { color:var(--accent); }
+.palette-ask .pi-title { color:var(--accent); white-space:normal; overflow-wrap:anywhere; min-width:0; flex:1; }
+.palette-fallback { margin:.5rem; color:var(--soft); }
 
 /* While the home box's dropdown is open, tuck the floating "Send feedback" button away so it never
    covers the last result (the list is z-index 50, the button 900). Browsers without :has() keep it. */

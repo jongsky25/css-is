@@ -311,3 +311,30 @@ def test_login_honors_explicit_next(client, db_path, monkeypatch):
         assert r.headers["location"] == "/dashboard"
     finally:
         conn = st.connect(db_path); _reset(conn); conn.close()
+
+
+@pytest.mark.parametrize('policy,expected', [('free', 20), ('legacy', 8)])
+def test_router_provider_wait_window(admin, db_path, monkeypatch, policy, expected):
+    conn = st.connect(db_path); st.init_db(conn); _reset(conn)
+    try:
+        _configure_router(conn, monkeypatch)
+        st.set_setting(conn, 'ai_provider_policy', policy)
+        st.set_setting(conn, 'ai_provider_order', 'cloudflare')
+        monkeypatch.setenv('CSS_CLOUDFLARE_API_KEY', 'synthetic')
+        monkeypatch.setenv('CSS_CLOUDFLARE_ACCOUNT_ID', 'a' * 32)
+        monkeypatch.setenv('CSS_CLOUDFLARE_FREE_PLAN', '1')
+        monkeypatch.delenv('CSS_CLOUDFLARE_MODEL', raising=False)
+        monkeypatch.setattr(ai.rl, 'allow', lambda *a: True)
+        ai._FREE_COOLDOWNS.clear()
+        seen = []
+        def generate(*a, **kw):
+            seen.append(kw['timeout'])
+            return {'parsed': {'kind': 'navigate', 'destination': 'pulse', 'confidence': 0.9},
+                    'text': '{}', 'model': 'synthetic'}
+        monkeypatch.setattr(ai, '_http_generate_free' if policy == 'free' else '_http_generate', generate)
+        response = admin.post('/api/ai/route', data={'q': 'how are we doing'})
+        assert response.json()['kind'] == 'navigate'
+        assert len(seen) == 1 and expected - 1 <= seen[0] <= expected
+    finally:
+        _reset(conn); conn.close()
+        ai._FREE_COOLDOWNS.clear()

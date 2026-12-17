@@ -917,11 +917,20 @@ def _ask_free(conn, user, feature, prompt, *, ip=None, system=None, response_sch
     order = free_provider_order(conn)
     if diagnostic_provider is not None:
         order = (diagnostic_provider,) if diagnostic_provider in order else ()
-    if (provider_policy(conn) != "free" or not free_feature_supported(feature, images)
-            or not order or (diagnostic_provider is None and
-                            (mode == "off" or not feature_enabled(conn, feature)))):
-        log("no_config", error="Free routing is disabled or this feature/provider is not eligible")
-        raise AIUnavailable("Free routing is disabled or this feature/provider is not eligible")
+    blocked = None
+    if provider_policy(conn) != "free":
+        blocked = "Free-only provider policy is not selected"
+    elif not free_feature_supported(feature, images):
+        blocked = "This feature or attachment type is not supported by free providers"
+    elif not order:
+        blocked = "No eligible provider is selected in free provider priority"
+    elif diagnostic_provider is None and mode == "off":
+        blocked = "AI mode is Off; save Router mode or higher to enable requests"
+    elif diagnostic_provider is None and not feature_enabled(conn, feature):
+        blocked = "This AI feature is disabled; enable it in Admin > AI and save settings"
+    if blocked:
+        log("no_config", error=blocked)
+        raise AIUnavailable(blocked)
     if not rl.allow("ai", ip or "unknown"):
         log("fallback_error", error="AI burst rate limit exceeded")
         raise AIUnavailable("AI burst rate limit exceeded")
