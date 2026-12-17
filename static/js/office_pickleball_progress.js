@@ -1,0 +1,154 @@
+"use strict";
+
+// Local pickleball records only. No companion growth, server profile or gameplay bonuses.
+function pickleProgress(account, menu) {
+  const $ = id => document.getElementById(id);
+  const key = "office.gym.progress.v1." + account;
+  const ranks = [
+    [0, "Rookie"], [40, "Rising star"], [100, "Rally regular"], [180, "Challenger"],
+    [300, "Contender"], [460, "All-star"], [660, "Ace"], [900, "Pro"],
+    [1200, "Champion"], [1560, "Legend"],
+  ];
+  const styles = [...$("gy-style").options].filter(option => option.value !== "balanced");
+  const courts = [...$("gy-courts").querySelectorAll("button")];
+  const dialog = $("gy-records"), award = $("gy-award");
+  let temporary = false, state;
+  const level = () => ranks.filter(([xp]) => state.xp >= xp).length;
+  const unlocked = btn => btn.dataset.level ? level() >= Number(btn.dataset.level) :
+    state.beaten.length === styles.length;
+
+  function load() {
+    if (temporary) return;
+    let data;
+    try {
+      data = JSON.parse(localStorage.getItem(key));
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) {
+        temporary = true;
+        if (state) return;
+      }
+    }
+    const count = name => Number.isSafeInteger(data?.[name]) && data[name] >= 0 ? data[name] : 0;
+    state = {
+      xp:count("xp"), matches:count("matches"), wins:count("wins"), best:count("best"),
+      perfect:count("perfect"), drills:count("drills"), drillBest:count("drillBest"),
+      beaten:styles.map(option => option.value).filter(style => Array.isArray(data?.beaten) && data.beaten.includes(style)),
+      lastLive:typeof data?.lastLive === "string" ? data.lastLive : "",
+      court:"classic",
+    };
+    if (courts.some(btn => btn.dataset.court === data?.court && unlocked(btn))) state.court = data.court;
+  }
+  function save() {
+    if (!temporary) {
+      try { localStorage.setItem(key, JSON.stringify(state)); }
+      catch { temporary = true; }
+    }
+    draw();
+  }
+
+  // Keep buttons stable so keyboard focus survives an equip or another tab's update.
+  const tour = styles.map(option => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.style = option.value;
+    btn.textContent = option.textContent;
+    btn.onclick = () => {
+      dialog.close();
+      menu.open(false, option.value);
+    };
+    $("gy-tour").append(btn);
+    return btn;
+  });
+  for (const btn of courts) {
+    btn.onclick = () => {
+      load();
+      if (!unlocked(btn)) return;
+      state.court = btn.dataset.court;
+      save();
+    };
+  }
+
+  function draw() {
+    const rank = level(), [floor, title] = ranks[rank - 1], next = ranks[rank]?.[0];
+    $("gy-court").dataset.court = state.court;
+    $("gy-rank").textContent = "Level " + rank;
+    $("gy-rank-title").textContent = "Level " + rank + " · " + title;
+    $("gy-rank-total").textContent = state.xp + " XP";
+    $("gy-rank-goal").textContent = next ? (next - state.xp) + " XP to level " + (rank + 1) : "Top level reached";
+    for (const meter of [$("gy-map-xp"), $("gy-rank-xp"), $("gy-earned-xp")]) {
+      meter.max = next ? next - floor : 1;
+      meter.value = next ? state.xp - floor : 1;
+    }
+    for (const el of dialog.querySelectorAll("[data-record]")) el.textContent = state[el.dataset.record];
+    $("gy-tour-count").textContent = state.beaten.length + "/" + styles.length;
+    for (const btn of tour) {
+      const won = state.beaten.includes(btn.dataset.style);
+      btn.classList.toggle("gy-beaten", won);
+      btn.setAttribute("aria-label", "Play " + btn.textContent + (won ? ", beaten" : ""));
+    }
+    for (const btn of courts) {
+      const selected = btn.dataset.court === state.court;
+      btn.disabled = !unlocked(btn);
+      btn.setAttribute("aria-pressed", String(selected));
+      btn.querySelector("small").textContent = selected ? "Equipped" : !btn.disabled ? "Equip" :
+        btn.dataset.level ? "Level " + btn.dataset.level : "Beat all six";
+    }
+    $("gy-record-storage").textContent = temporary ? "Storage unavailable. Progress resets when you reload." :
+      "Saved for your account in this browser only.";
+  }
+
+  function finish({hits, returns, perfect, best, won, style, liveId}) {
+    load();
+    const practice = hits !== undefined;
+    if (liveId && state.lastLive === liveId) return;
+    const old = level();
+    let earned, milestone = "", gold = false;
+    if (practice) {
+      if (!hits) return;
+      earned = hits * 3;
+      state.drills++;
+      if (hits > state.drillBest) milestone = "Drill best " + hits + "/8";
+      state.drillBest = Math.max(state.drillBest, hits);
+    } else {
+      if (!returns) return;
+      if (liveId) state.lastLive = liveId;
+      earned = 15 + (won ? 15 : 0) + Math.min(returns, 20) + 2 * Math.min(perfect, 10);
+      state.matches++;
+      if (won) state.wins++;
+      state.perfect += perfect;
+      if (best > state.best) milestone = "Best rally " + best;
+      state.best = Math.max(state.best, best);
+      if (won && styles.some(option => option.value === style) && !state.beaten.includes(style)) {
+        state.beaten.push(style);
+        gold = state.beaten.length === styles.length;
+        milestone = "Opponent tour " + state.beaten.length + "/" + styles.length;
+      }
+    }
+    state.xp += earned;
+    save();
+    const rank = level();
+    const rewards = courts.filter(btn => btn.dataset.level ?
+      Number(btn.dataset.level) > old && Number(btn.dataset.level) <= rank : gold);
+    const names = rewards.map(btn => btn.querySelector("span").textContent);
+    $("gy-earned").textContent = "+" + earned + " XP";
+    $("gy-earned-level").textContent = (rank > old ? "Reached level " : "Level ") + rank;
+    $("gy-earned-note").textContent = names.length ? names.join(" & ") +
+      (names.length > 1 ? " unlocked" : " court unlocked") : milestone || $("gy-rank-goal").textContent;
+    award.hidden = false;
+  }
+
+  function open() {
+    load();
+    draw();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+  $("gy-rank-open").onclick = award.onclick = open;
+  $("gy-record-close").onclick = () => dialog.close();
+  window.addEventListener("storage", event => {
+    if (event.key === key || event.key === null) { load(); draw(); }
+  });
+  load();
+  draw();
+  return {finish};
+}

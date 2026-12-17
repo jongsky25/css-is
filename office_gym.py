@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import itertools
 import time
+import uuid
 
 QUEUE_LIMIT = 100                 # a stalled browser drops events instead of growing memory
 WIN_POINTS = 5                    # first to 5 wins a match
@@ -59,6 +60,7 @@ def match_state() -> dict | None:
     if not _match:
         return None
     state = dict(_match, score={str(k): v for k, v in _match["score"].items()})
+    state["perfect"] = {str(uid): n for uid, n in _match["perfect"].items()}
     state["away"] = list(_away)
     state["stats"] = {str(uid): dict(counts) for uid, counts in _match["stats"].items()}
     state["elapsed"] = round((_now() - state.pop("launch_at")) * 1000)
@@ -215,6 +217,7 @@ def accept(user_id: int, from_id: int) -> str | None:
     _invites.pop(user_id, None)  # simultaneous rematch invitations
     _match = {"id": next(_match_ids), "a": from_id, "b": user_id, "score": {from_id: 0, user_id: 0},
               "turn": user_id, "rally": 0, "server": from_id, **_SERVE,
+              "perfect": {from_id: 0, user_id: 0},
               "stats": {uid: dict(normal=0, drive=0, smash=0, dink=0, lob=0) for uid in (from_id, user_id)},
               "shot": 0, "longest": 0, "cheers": 0}
     _arm_shot(READY_SECONDS)
@@ -300,6 +303,8 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     _match.update(origin=-_match["lane"], lane=lane, fast=style in ("drive", "smash"),
                   style=style, quality=quality, source=_match["target"], target=target, net=net, receiver_net=receiver_net)
     _match["stats"][user_id][style] += 1
+    if quality == "perfect":
+        _match["perfect"][user_id] += 1
     _match["rally"] += 1
     _match["turn"] = other
     _match["longest"] = max(_match["longest"], _match["rally"])
@@ -342,7 +347,9 @@ def _end(winner: int, reason: str) -> None:
             p["activity"] = "rest"
     _last_cheer.clear()
     _match = None
-    _publish({"type": "match_end", "match": done, "winner": winner, "reason": reason})
+    # One result across tabs, even when the process restarts and match numbers repeat.
+    _publish({"type": "match_end", "match": done, "winner": winner, "reason": reason,
+              "result_id": uuid.uuid4().hex})
     for uid, handle in _away.items():
         handle.cancel()
         _depart(uid)

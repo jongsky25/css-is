@@ -11,8 +11,10 @@
   <script src="/static/js/office_court.js?v=9" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
-  <script src="/static/js/office_pickleball.js?v=5" defer></script>
-  <script src="/static/js/office_gym.js?v=13" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_progress.css?v=1">
+  <script src="/static/js/office_pickleball_progress.js?v=1" defer></script>
+  <script src="/static/js/office_pickleball.js?v=6" defer></script>
+  <script src="/static/js/office_gym.js?v=14" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -31,6 +33,14 @@
         </button>
         <a href="#gy-room" id="gy-count" aria-label="People in the room">Room</a>
       </header>
+      <button type="button" id="gy-rank-open" aria-haspopup="dialog" aria-labelledby="gy-record-title gy-rank">
+        <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor">
+          <path d="M7 3h14v6q0 8-6 9v4h4l2 3H7l2-3h4v-4q-6-1-6-9Z"/>
+          <path d="M8 6H2q0 8 8 8m10-8h6q0 8-8 8" stroke="currentColor" fill="none" stroke-width="2.5"/>
+          <path d="m14 5 1.3 3 3.3.3-2.5 2.2.8 3.3-2.9-1.7-2.9 1.7.8-3.3-2.5-2.2 3.3-.3Z" fill="#ab5214"/>
+        </svg>
+        <span id="gy-rank"></span><progress id="gy-map-xp" aria-hidden="true"></progress>
+      </button>
       <div id="gy-bleachers"></div>
       <button type="button" id="gy-pickle" class="gy-spot">
         <span class="gy-label" id="gy-court-label">Pickleball</span>
@@ -122,7 +132,7 @@
           </button>
         </div>
       </div>
-      <div id="gy-shots" role="group" aria-label="Aim your return">
+      <div id="gy-shots" hidden role="group" aria-label="Aim your return">
         <button type="button" class="gy-gold" id="gy-left" data-shot="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 20 4 4m0 13V4h13"/></svg> Left</button>
         <button type="button" class="gy-gold" id="gy-hit" data-shot="0">Hit</button>
         <button type="button" class="gy-gold" id="gy-right" data-shot="1">Right <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20 20 4m0 13V4H7"/></svg></button>
@@ -143,6 +153,11 @@
           {% endfor %}
         </div>
         <p id="gy-summary"></p>
+        <button type="button" id="gy-award" aria-haspopup="dialog" hidden>
+          <strong id="gy-earned"></strong><span id="gy-earned-level"></span>
+          <progress id="gy-earned-xp" aria-hidden="true"></progress>
+          <span id="gy-earned-note"></span>
+        </button>
         <div id="gy-highlights">
           <button type="button" id="gy-replay-best" hidden>↻ Best rally</button>
           <button type="button" id="gy-replay-last" hidden>↻ Winning shot</button>
@@ -203,6 +218,42 @@
       <button type="button" class="gy-pill" id="gy-decline">Not now</button>
     </div>
   </div>
+
+  <dialog id="gy-records" aria-labelledby="gy-record-title">
+    <header>
+      <h2 id="gy-record-title">Pickleball progress</h2>
+      <button type="button" id="gy-record-close" aria-label="Close progress">×</button>
+    </header>
+    <div class="gy-profile">
+      <strong id="gy-rank-title"></strong><span id="gy-rank-total"></span>
+      <progress id="gy-rank-xp" aria-label="Level progress"></progress>
+      <span id="gy-rank-goal"></span>
+    </div>
+    <div class="gy-record-grid">
+      {% for key, label in [('wins','Wins'),('matches','Matches'),('best','Best rally'),
+                            ('perfect','Perfect hits'),('drills','Drills'),('drillBest','Best drill')] %}
+      <div><strong><span data-record="{{ key }}"></span>{{ '/8' if key == 'drillBest' }}</strong>{{ label }}</div>
+      {% endfor %}
+    </div>
+    <h3>Court themes</h3>
+    <div id="gy-courts">
+      {% for slug, name, level in [('classic','Classic',1),('lagoon','Lagoon',2),('sunset','Sunset',4),
+                                    ('orchid','Orchid',7),('midnight','Midnight',10),('gold','Gold',0)] %}
+      <button type="button" data-court="{{ slug }}" {% if level %}data-level="{{ level }}"{% endif %}>
+        <i aria-hidden="true"></i><span>{{ name }}</span><small></small>
+      </button>
+      {% endfor %}
+    </div>
+    <h3>Opponent tour <span id="gy-tour-count"></span></h3>
+    <p>Pick an opponent to play. Beat all six on any difficulty to unlock the Gold court.</p>
+    <div id="gy-tour"></div>
+    <details>
+      <summary>How to earn XP</summary>
+      <p>Return at least one ball and finish a solo or live match for 15 XP. Win for 15 more. Earn 1 XP per return and 2 extra per perfect hit, up to 20 XP each.</p>
+      <p>Finish all eight balls in a drill for 3 XP per target hit. Pickleball XP doesn’t affect companion growth.</p>
+    </details>
+    <p id="gy-record-storage"></p>
+  </dialog>
 
   <dialog id="gy-resume" aria-labelledby="gy-paused-title">
     <h2 id="gy-paused-title">Game paused</h2>
@@ -299,6 +350,7 @@
     <div id="gy-guide">
       <h2>How to play</h2>
       <p>Tap the level or style on the gym map to choose how your companion plays. Pick a difficulty or try an eight-ball practice drill. Match results stay separate from practice.</p>
+      <p>Finish matches and drills to earn XP. Tap your level on the map to see records, equip courts and play the opponent tour.</p>
       <p>Press Left, Hit or Right when the ring lights up. For a perfect hit, tap when the ring turns gold at your paddle. Aim for the open side or send the ball down the center. First to {{ win_points }} wins.</p>
       <p>Great shots travel faster. Perfect timing can turn a return into a drive. Tap Lob or Dink before aiming, or swipe up or down on the court. Tap the same option again to clear it.</p>
       <p>Choose Net or Back before you hit to move there after your shot. Cover dinks at the net. Stay back to smash a high lob.</p>
