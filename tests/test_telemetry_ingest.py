@@ -303,3 +303,18 @@ def test_telemetry_ignores_malformed_body(viewer, db_path):
         assert st.list_ui_events(conn) == []
     finally:
         conn.close()
+
+
+def test_dismissing_taps_are_not_dead_clicks(app_mod):
+    """UX telemetry (December 2026): taps that close the phone menu (its backdrop),
+    skip a tour (its backdrop), go somewhere on the Office map, or land beside an
+    open pop-up were counted as dead clicks."""
+    import os
+    root = os.path.dirname(app_mod.__file__)
+    tel = open(os.path.join(root, "static", "js", "telemetry.js")).read()
+    assert "[data-tap-area],[data-mm-close]" in tel
+    assert "isDialogBackdrop(el, e)" in tel
+    tour = open(os.path.join(root, "static", "js", "tour.js")).read()
+    assert 'backdrop.setAttribute("data-tap-area", "")' in tour
+    floor = open(os.path.join(root, "templates", "office_floor.html")).read()
+    assert 'id="of-destinations" role="group" aria-label="Choose a destination" data-tap-area' in floor

@@ -6,3 +6,6 @@ Approving, denying, requesting and withdrawing breaks and work arrangements no l
 - UX Insights shows why a page failed and which message turned a form back, so these can be fixed faster.
 - A page someone left before it finished loading no longer counts as a server error in UX Insights.
 - Home shows "Open the team schedule" only to people who can open it (approving chiefs and those given bureau-wide access).
+- On the Office map, tapping a building goes there, not only its label.
+- Tapping beside the Office floor's wellness gym panel closes it, like the other cards; tapping a card's own blank space no longer closes it by mistake.
+- Tapping anywhere around your companion on Home reaches it.

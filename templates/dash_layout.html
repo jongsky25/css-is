@@ -297,7 +297,7 @@
 <script>window.PAGE_KEY="{{ cur }}";window.PAGE_TOUR={{ (welcome or news.steps or ([] if seasonal and seasonal.preview else (tour_for(cur) or [])))|tojson }};{% if welcome %}window.TOUR_KIND="welcome";{% elif news.steps %}window.TOUR_KIND="whats_new";window.TOUR_MARK={{ news.mark|tojson }};{% endif %}</script>
 <script src="/static/js/tour.js?v={{ APP_VERSION }}" defer></script>
 {# Passive UX-behavior telemetry (docs/UX_TELEMETRY_HANDOFF_PLAN.md) — signed-in shell only. #}
-<script src="/static/js/telemetry.js?v=20260925a" defer></script>
+<script src="/static/js/telemetry.js?v=20261217a" defer></script>
 {% endif %}
 <script src="/static/js/app.js?v=10.63" defer></script>
 <script src="/static/js/short_links.js?v=20261016c" defer></script>

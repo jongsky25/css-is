@@ -51,6 +51,7 @@
   function build() {
     backdrop = document.createElement("div");
     backdrop.className = "tour-backdrop";
+    backdrop.setAttribute("data-tap-area", "");   // a tap here skips the tour: an action, not a dead click (telemetry.js)
     backdrop.addEventListener("click", skip);   // click-off = skip
 
     spot = document.createElement("div");

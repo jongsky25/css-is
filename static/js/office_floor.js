@@ -1,3 +1,7 @@
+function tappedOutside(dialog, e) {
+  const r = dialog.getBoundingClientRect();
+  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+}
 // Virtual office (/office): work settings, live presence, walking companions, pokes and
 // chat bubbles. Nothing here is stored: bubbles and walks exist only in open pages.
 // Each page walks the companions itself, so the server never streams positions.
@@ -187,6 +191,22 @@
     setList(false);
     floorCamera.open();
   }));
+  // People tap the buildings, not only their small labels (UX telemetry, December 2026:
+  // 96 taps on the map itself did nothing). A tap on the artwork goes to the nearest
+  // place if it is reasonably close to its label; a tap in open water does nothing.
+  const destinationMap = document.getElementById("of-destinations");
+  if (destinationMap) destinationMap.addEventListener("click", (e) => {
+    if (e.target.closest("button, a")) return;
+    let best = null, bestDist = Infinity;
+    destinations.forEach(pin => {
+      const r = pin.getBoundingClientRect();
+      if (!r.width) return;
+      const d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+      if (d < bestDist) { best = pin; bestDist = d; }
+    });
+    const reach = Math.min(window.innerWidth, window.innerHeight) * 0.22;
+    if (best && bestDist <= reach) best.click();
+  });
   openMap();
   function lanternPoint(button) {
     return {x:Number(button.dataset.x), y:Number(button.dataset.y)};
@@ -1326,7 +1346,9 @@
         await post("/office/move", spot === "pantry" ? {item:"coffee"} : {spot});
       });
     });
-    card.addEventListener("click", (e) => { if (e.target === card) card.close(); });   // tap outside closes
+    // Tap outside closes. The card's own blank padding is the dialog too, so only a tap
+    // beyond its edges counts (UX telemetry, December 2026).
+    card.addEventListener("click", (e) => { if (e.target === card && tappedOutside(card, e)) card.close(); });
   }
 
   // Light the scenes for the viewer's time of day; the clock shows the hour.
