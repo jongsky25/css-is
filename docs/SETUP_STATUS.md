@@ -1,3 +1,17 @@
+## Pickleball timing, pop-ups and rally glow — December 17, 2026
+
+Branch `review/pickleball-rally-timing` at `9bdc8071` from `69e62c7d` adds contact grades, distinct
+impact feedback, smashable weak returns and five glow stages. See the
+[gym plan and phone captures](OFFICE_GYM_PLAN.md#shot-timing-and-rally-glow-phase-7).
+The live server still derives shot types and accepts earlier clients.
+
+The isolated gym and floor run passed 60 tests with no skips, including live play,
+reconnects, a 30-return solo rally, reduced motion and two smash recovery scenarios.
+Chromium checks sampled 1,000 times per swing and smash after fixing sprite frame
+interpolation. JavaScript syntax, release note, screenshot links and diff checks passed.
+Next, review phone timing and sound on a physical device and check PR CI before
+any separately authorized release. No hosted preview or deployment.
+
 ## Home AI search visibility and routing timeout — December 17, 2026
 
 PR #851 deployed successfully in run 50000763446; its monitor is disabled.
