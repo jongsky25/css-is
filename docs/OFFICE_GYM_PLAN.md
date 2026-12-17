@@ -606,3 +606,46 @@ at 568 × 320. The [live rally](evidence/gym/combos-live.webp) uses a
 one-point game with two players and a spectator.
 The [Cup result](evidence/gym/combos-cup.webp) shows a tied personal best
 after two shortened rounds on a 568 × 320 screen.
+
+## Target Rush (phase 17)
+
+Open **Practice** and tap **Target Rush · 60s**. A target slides to a new
+lane on each feed and stays there for the return. Aim **Left**, **Hit**
+(center) or **Right** when the ring lights up. The points beside the target
+show what that shot is worth. With reduced motion, the target changes
+lanes instantly.
+
+Each hit raises the multiplier for the next ball. A miss or a return to
+another lane resets it. Every fifth ball has a gold star and pays double,
+even if the last shot missed.
+
+| Consecutive targets hit | 1 | 2 | 3 | 4 | 5 or more |
+| --- | --- | --- | --- | --- | --- |
+| Regular target | 100 | 200 | 300 | 400 | 500 |
+| Gold target | 200 | 400 | 600 | 800 | 1,000 |
+
+The pace picks up for the last 20 seconds. The clock turns red at 10
+seconds and plays a countdown for the final three if sound is enabled.
+The game scores a return at paddle contact, so a shot in flight at zero
+still counts. Pausing or leaving the tab freezes the clock. Resume to
+finish the minute. Stopping early discards the attempt.
+
+**Play again** starts a fresh minute. **Practice** returns to the drill
+picker, where the Target Rush button shows your high score. Scores stay
+with the account in this browser. When storage is blocked, new scores last
+until reload. Shot Coach and Practice Perfect combos track timing as usual.
+A perfectly timed return to the wrong lane can extend a Perfect combo but
+resets the target multiplier. Rush scores are separate from XP, daily goals
+and eight-ball drill records.
+
+| [Practice menu](evidence/gym/rush-practice.webp) | [First target](evidence/gym/rush-serve.webp) |
+| --- | --- |
+| ![Target Rush with a saved score above the drills](evidence/gym/rush-practice.webp) | ![Aim right for 100 points](evidence/gym/rush-serve.webp) |
+| [Gold target](evidence/gym/rush-gold.webp) | [Last ten seconds](evidence/gym/rush-countdown.webp) |
+| ![The fifth target pays 1,000 points at ×5](evidence/gym/rush-gold.webp) | ![The red clock, target multiplier and Perfect combo](evidence/gym/rush-countdown.webp) |
+
+The [landscape court](evidence/gym/rush-landscape.webp) shows the controls at
+568 × 320. All captures use synthetic accounts in Chromium phone emulation.
+The menu uses a seeded five-digit record to check spacing. In a separate
+[full-minute run](evidence/gym/rush-score.webp), automated input hit all
+25 targets for 14,000 points including five gold bonuses.
