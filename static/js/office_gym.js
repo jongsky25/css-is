@@ -19,6 +19,7 @@
   const playing = () => match && [match.a, match.b].includes(ME);
   const sound = officeGymAudio();
   const combo = pickleCombos(ME, sound);
+  const rush = pickleRush(ME, sound, finishRush);
   const court = officeCourt(returnBall, arrival, say, sound);
   const highlights = pickleHighlights(court, sound);
   let localHit = null;
@@ -124,6 +125,7 @@
     $("gy-records").close();
     $("gy-cup").close();
     clutch.reset();
+    rush.reset();
     $("gy-award").hidden = $("gy-rival-result").hidden = true;
     $("gy-map").hidden = which !== "map";
     $("gy-court-panel").hidden = which !== "court";
@@ -134,10 +136,10 @@
     }
     $("gy-resume").close();
     $("gy-hold").hidden = !solo;
-    $("gy-progress").hidden = !solo?.drill;
+    $("gy-progress").hidden = !solo?.drill || solo.drill === rush;
     $("gy-rally-label").hidden = !!solo?.drill;
     $("gy-target").hidden = true;
-    $("gy-drill-bar").hidden = !solo?.drill;
+    $("gy-drill-bar").hidden = $("gy-progress").hidden;
     document.querySelector(".gy-score").hidden = !!solo?.drill;
     $("gy-reselect").hidden = true;
     sound.view(which);
@@ -185,10 +187,12 @@
     if (!solo.paused) {
       solo.paused = true;
       court.pause();
+      if (solo.drill === rush) rush.pause();
       clearTimeout(serveTimer);
       if (solo.next) solo.next.remaining = Math.max(0, solo.next.due - performance.now());
       $("gy-paused-title").textContent = solo.drill ? "Practice paused" : "Match paused";
-      $("gy-paused-note").textContent = solo.title + " · " + (solo.drill ?
+      $("gy-paused-note").textContent = solo.title + " · " + (solo.drill === rush ?
+        $("gy-rush-time").textContent + " · " + $("gy-rush-score").textContent : solo.drill ?
         $("gy-ball-count").textContent : "You " + solo.me + " – " + solo.pet + " " + root.dataset.pet);
     }
     if (invite === null && !$("gy-resume").open) $("gy-resume").showModal();
@@ -199,6 +203,7 @@
     solo.paused = false;
     if (solo.next) soloDelay(solo.next.callback, solo.next.remaining);
     court.resume();
+    if (solo.drill === rush) rush.resume();
     $("gy-frame").focus({preventScroll:true});
   }
   $("gy-hold").onclick = pauseSolo;
@@ -217,8 +222,19 @@
   function drillHits(hits) {
     $("gy-hits").textContent = hits + (hits === 1 ? " hit" : " hits");
   }
+  function finishRush() {
+    endFlight();
+    const {attempts, improved} = rush.finish();
+    coach.report({attempts});
+    soloResults(improved);
+  }
   function serveDrill() {
     court.reset();
+    if (solo.drill === rush) {
+      say("");
+      court.launch({...rush.feed(), from:"top", rally:0, mine:true});
+      return;
+    }
     const {ball, goal, number, total, hits, target} = solo.drill.feed();
     const progress = $("gy-progress");
     if (number === 1) progress.replaceChildren(...Array.from({length:total}, () => document.createElement("i")));
@@ -237,6 +253,12 @@
   function drillFeedback() {
     court.stop();
     const result = solo.attempt;
+    if (solo.drill === rush) {
+      say(result.message);
+      sound.point(result.ok);
+      soloDelay(serveDrill, 420);
+      return;
+    }
     $("gy-target").hidden = true;
     $("gy-progress").querySelector(".gy-current").className = result.ok ? "gy-good" : "gy-missed";
     drillHits(result.hits);
@@ -258,7 +280,12 @@
     replayDrill = !!solo.drill;
     $("gy-stars").hidden = !stars;
     $("gy-reselect").hidden = !!solo.cup;
-    if (solo.clutch) {
+    if (solo.drill === rush) {
+      $("gy-again").textContent = "Play again";
+      $("gy-again").onclick = startRush;
+      $("gy-reselect").textContent = "Practice";
+      $("gy-reselect").onclick = () => menu.open(true);
+    } else if (solo.clutch) {
       clutch.finish(solo, stars);
     } else {
       const round = solo.cup;
@@ -301,15 +328,23 @@
     if (match && $("gy-result").hidden) { showMatch(); return; }
     startSolo(false);
   }
+  function startRush() {
+    beginSolo({title:"Target Rush", drill:rush});
+  }
+  $("gy-rush-play").onclick = startRush;
   function startSolo(practice, round, challenge) {
-    solo = practice ? menu.practice() : {...menu.match(round || challenge), cup:round, clutch:challenge,
-      me:challenge?.me ?? 0, pet:challenge?.pet ?? 0, best:0, rally:0, returns:0, perfect:0};
+    beginSolo(practice ? menu.practice() : {...menu.match(round || challenge), cup:round, clutch:challenge,
+      me:challenge?.me ?? 0, pet:challenge?.pet ?? 0, best:0, rally:0, returns:0, perfect:0});
+  }
+  function beginSolo(game) {
+    solo = game;
     view("court");
     court.player("top", root.dataset.kind, myArt);
     court.player("bottom", "cat", "");
     score(root.dataset.pet, "You", solo.pet ?? 0, solo.me ?? 0);
     activity("court");
-    if (practice) serveDrill();
+    if (solo.drill === rush) rush.begin();
+    if (solo.drill) serveDrill();
     else soloServe();
   }
   $("gy-solo").onclick = $("gy-pickle").onclick = play;
@@ -325,6 +360,7 @@
       say(cue, 480, true);
     }
     if (solo) {
+      if (solo.drill === rush && !rush.inTime()) { finishRush(); return; }
       combo.contact(input);
       if (input) coach.record(input);
       if (solo.drill) {
@@ -339,7 +375,7 @@
       const outgoing = {...input.play, origin, lane:input.lane, rally:solo.rally};
       const chase = solo.opponent?.chase(outgoing);
       soloFlight({...outgoing, from:"bottom", alreadyHit:true, chase,
-        pace:solo.drill ? .65 : 1});
+        pace:solo.drill === rush ? .48 : solo.drill ? .65 : 1});
     } else if (playing()) {
       // Start the return at contact. The room still decides whether the hit counts.
       if (input) {
@@ -714,7 +750,7 @@
     };
   }
   reconnect();
-  window.addEventListener("pagehide", () => { source.close(); highlights.reset(); endFlight(); workouts.stop(false); });
+  window.addEventListener("pagehide", () => { source.close(); highlights.reset(); rush.reset(); endFlight(); workouts.stop(false); });
   window.addEventListener("pageshow", e => { if (e.persisted) { home(); reconnect(); } });
 
   document.querySelectorAll("[data-station]").forEach(btn => btn.onclick = () => {

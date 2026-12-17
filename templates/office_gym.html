@@ -25,7 +25,9 @@
   <script src="/static/js/office_pickleball_clutch.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_combos.css?v=1">
   <script src="/static/js/office_pickleball_combos.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=20" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_rush.css?v=1">
+  <script src="/static/js/office_pickleball_rush.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=21" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -117,7 +119,13 @@
       <div id="gy-drill-bar" class="gy-bar" aria-live="polite" hidden>
         <span id="gy-ball-count"></span><strong id="gy-goal"></strong><span id="gy-hits"></span>
       </div>
+      <div id="gy-rush-bar" class="gy-bar" hidden>
+        <time id="gy-rush-time" role="timer" aria-label="Time left"></time>
+        <strong id="gy-rush-aim" role="status"></strong>
+        <span id="gy-rush-score"></span>
+      </div>
       <div class="gy-rally">
+        <strong id="gy-rush-boost" aria-label="Target multiplier" hidden></strong>
         <span id="gy-progress" aria-hidden="true" hidden></span>
         <span id="gy-rally-label">Rally <strong id="gy-rally">0</strong></span>
         <button type="button" id="gy-hold" aria-label="Pause solo play" aria-keyshortcuts="P" hidden>
@@ -535,6 +543,14 @@
         </label>
         {% endfor %}
       </div>
+      <button id="gy-rush-play" type="button">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <circle cx="18" cy="18" r="16"/><circle cx="18" cy="18" r="10"/>
+          <path d="m18 10 2.5 5.5 6 .8-4.5 4 1 6-5-3-5 3 1-6-4.5-4 6-.8Z"/>
+        </svg>
+        <span><strong>Target Rush · 60s</strong><small>Chain hits up to ×5. Gold doubles points.</small></span>
+        <span id="gy-rush-record"></span>
+      </button>
       <div id="gy-drills" hidden>
         {% for value, title, hint, curve in [
           ("timing","Perfect timing","Hit just as the ball reaches the paddle","M4 12h16M12 4v16"),
@@ -581,6 +597,7 @@
       <h2>How to play</h2>
       <p>Tap the level or style on the gym map to choose how your companion plays. Pick a difficulty or try an eight-ball practice drill. Match results stay separate from practice.</p>
       <p>Finish matches and drills to earn XP. Tap your level on the map to see records, equip courts and play the opponent tour.</p>
+      <p>In Practice, tap Target Rush for a 60-second game. Aim Left, Hit or Right at the moving target. Each hit earns 100 points times your multiplier, up to ×5. Every fifth target is gold and pays double. A miss resets the multiplier. Finish the minute to save your score in this browser.</p>
       <p>Tap Clutch for a deciding point or a comeback. Your score is first on each challenge card. Win every remaining point for a star. These short games have their own records and give no XP.</p>
       <p>Tap Cup to face three opponents in a knockout tournament. Each difficulty has its own trophy and saves completed rounds in this browser.</p>
       <p>Tap Daily to see today’s drill, match goal and featured opponent. Each goal awards bonus XP once. Finish any one each day to extend your streak.</p>
