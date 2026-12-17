@@ -528,3 +528,39 @@ per account. If storage is blocked, a reload clears the records.
 [the landscape layout](evidence/gym/rivals-landscape.webp). Chromium phone
 emulation used synthetic players. The Banger captures follow a full 0–5 loss,
 reload and 5–0 win. The Wall example uses six simulated match results.
+
+## Clutch mode (phase 15)
+
+Tap **Clutch** on the gym map and pick a difficulty. Each challenge starts
+one point away from defeat. The menu shows your score first. The scoreboard
+on court keeps your score beside **You**.
+
+| Challenge | Start | Opponent style | Goal |
+| --- | --- | --- | --- |
+| Decider | 4–4 | Balanced | Win the deciding point |
+| Fight back | 3–4 | The Banger | Win twice in a row |
+| Full comeback | 0–4 | Counterpuncher | Win five straight |
+
+The marks under the score fill as you save match points. At 4–4 the board
+turns gold and a higher note plays if sound is on. A win earns a winged star.
+Reduced motion keeps the medal, skips the confetti and leaves replays optional.
+Replay the winning shot, review your timing with **Coach** or move on to the
+next challenge at the same difficulty. After a loss you can retry immediately.
+
+Each of the four difficulties has three stars. Repeat wins keep the same
+star. The browser saves these 12 stars per account. When storage is blocked,
+stars last until you reload. Stopping a challenge leaves earned stars intact.
+
+Starting scores do not count as missed shots. Clutch games leave the usual
+solo settings, session best, XP, daily goals, opponent tour, rivalries and
+Cup progress unchanged.
+
+| [Four points left](evidence/gym/clutch-chase.webp) | [Deciding point](evidence/gym/clutch-decider.webp) |
+| --- | --- |
+| ![One match point saved, four to go](evidence/gym/clutch-chase.webp) | ![Gold scoreboard at 4–4](evidence/gym/clutch-decider.webp) |
+| [Winning celebration](evidence/gym/clutch-medal.webp) | [Challenge menu](evidence/gym/clutch-stars.webp) |
+| ![A full comeback earns a star](evidence/gym/clutch-medal.webp) | ![All three Beginner challenges won](evidence/gym/clutch-stars.webp) |
+
+Captures use a synthetic player and deterministic Beginner play in Chromium
+phone emulation. The [landscape menu](evidence/gym/clutch-landscape.webp)
+shows the controls at 568 × 320.
