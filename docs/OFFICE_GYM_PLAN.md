@@ -47,7 +47,7 @@ existing avatar art with a paddle. The locally bundled Fredoka Latin variable fo
 
 - `static/js/office_court.js` renders the flight and judges input on the receiving device. Left and Right
   aim at corners. Hit or Space returns to the center. A dashed ring marks the target before it lights up.
-  An early swing needs recovery. Sound and vibration are opt-in and depend on browser support.
+  An early swing needs recovery. Court sounds start enabled. Vibration is opt-in.
 - `static/js/office_gym.js` switches activities, manages the room stream and runs solo matches. A well-timed
   shot speeds up the outgoing ball in solo play. Corners invite faster countershots. Placing a shot farther from the companion increases its
   chance of missing. The best solo rally lasts until the page closes or reloads.
@@ -101,7 +101,7 @@ since the page loaded. Players can retry or switch games. Scores stay in browser
 
 Touch, mouse, Space and Enter control the workouts. A hidden tab or a new challenge pauses the clock.
 Resuming a stretch interrupted mid-hold restarts that interval. Reduced motion replaces the moving
-timing markers with text and a highlighted target. Workouts share the court's opt-in sound and vibration.
+timing markers with text and a highlighted target. Workout cues have their own switch. Vibration is shared across activities.
 Each scene loads its own background and pose sheet when selected.
 
 The gym tests cover scoring, missed actions, pause, replay, keyboard input and the two-tap option.
@@ -133,15 +133,22 @@ The following changes build on that release.
 ### Sound and vibration
 
 Use the sliders icon on the map for [Sound settings](evidence/gym/sound-settings.webp).
-The three switches are independent. All start off. The in-game Sound
-button toggles effects. The browser stores only these preferences under `office.gym.audio.v1`.
-If storage is blocked, settings last for this page. Audio needs a user gesture. Vibration depends
-on device support. Music plays softly on court and stops during workouts. Playback is muted while
-the tab is hidden.
+On a fresh visit only pickleball sounds start enabled. Workout cues, music and vibration
+are opt-in. The in-game Sound button controls just the current activity. The four preferences
+live in `office.gym.audio.v1` in this browser. A saved value for the previous shared effects
+switch applies to both pickleball and workouts until the player sets them separately.
+If storage is blocked, settings last for this page.
+
+A click, key press or court swipe can unlock Web Audio. Playback follows the browser's audio
+state. While suspended, [Retry sound](evidence/gym/retry-sound.webp) replaces Sound on.
+Another game gesture can resume playback too. Missed hits do not queue while suspended.
+The browser cannot tell whether the phone's physical output is muted. Music plays softly on
+court and stops during workouts. Playback is muted while the tab is hidden.
 
 `static/js/office_gym_audio.js` synthesizes the sounds locally. It reuses short audio buffers
 and its own noise generator, so enabling sound does not change the opponent's random choices.
-The paddle, perfect contact and bounce use different resonances. Shoe squeaks accompany longer
+Dinks have less high-frequency attack, lobs ring longer, drives add higher frequencies and
+smashes include a lower knock. The floor bounce has its own lower resonance. Shoe squeaks accompany longer
 runs. Applause accompanies cheers, rally milestones and wins. Short cooldowns limit overlapping
 sounds. Only the returning player gets a haptic pulse at contact.
 

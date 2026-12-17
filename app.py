@@ -4801,7 +4801,7 @@ async def ux_insights_analyze(request: Request, days: int = UI_INSIGHTS_WINDOW_D
 # ---------------------------------------------------------------------
 
 AI_SETTING_KEYS = (["ai_daily_cap", "ai_log_prompts", "ai_log_retention_days",
-                    "ai_landing_default", "ai_fallback_enabled",
+                    "ai_landing_default", "ai_fallback_enabled", "ai_provider_policy", "ai_provider_order",
                     "ai_answer_engine", "ai_answer_people"]
                    + [f"ai_cap_{f}" for f in ai.FEATURES]
                    + [f"ai_feature_{f}" for f in ai.FEATURES])
@@ -4814,6 +4814,8 @@ def admin_ai(request: Request, feature: str = "", outcome: str = "", thumbs: str
     try:
         mode = ai.ai_mode(conn)
         available = ai.ai_available(conn)
+        policy = ai.provider_policy(conn)
+        provider_order = ai.free_provider_order(conn)
         settings = st.get_settings(conn, AI_SETTING_KEYS)
         day = _today_local().isoformat()
         usage = dict(conn.execute(
@@ -4828,6 +4830,8 @@ def admin_ai(request: Request, feature: str = "", outcome: str = "", thumbs: str
     finally:
         conn.close()
     return templates.TemplateResponse(request, "admin_ai.html", {
+        "provider_policy": policy, "provider_order": provider_order,
+        "free_providers": [ai.free_provider_status(p) for p in ai.FREE_PROVIDERS],
         "configured": ai.ai_configured(), "ai_available": available,
         "model": ai.ai_model(), "mode": mode,
         "modes": ai.AI_MODES, "features": ai.FEATURES, "feature_defaults": ai.FEATURE_DEFAULTS,
@@ -4869,8 +4873,23 @@ async def admin_ai_settings(request: Request):
         answer_engine = "catalog"
     answer_people = "1" if posted.get("ai_answer_people") == "on" else "0"
 
+    # Reject malformed configuration before changing any settings. Omitted fields
+    # from an older form preserve the existing policy instead of enabling Gemini.
+    policy = posted.get("ai_provider_policy")
+    order = posted.get("ai_provider_order")
+    if policy is not None and policy not in ("legacy", "free"):
+        return RedirectResponse("/admin/ai?err=Invalid+provider+policy", status_code=303)
+    if order is not None:
+        names = [p.strip() for p in order.split(",")]
+        if not names or len(set(names)) != len(names) or any(p not in ai.FREE_PROVIDERS for p in names):
+            return RedirectResponse("/admin/ai?err=Invalid+provider+order", status_code=303)
+        order = ",".join(names)
     conn = get_conn()
     try:
+        if policy is not None:
+            st.set_setting(conn, "ai_provider_policy", policy)
+        if order is not None:
+            st.set_setting(conn, "ai_provider_order", order)
         st.set_setting(conn, "ai_mode", mode)
         st.set_setting(conn, "ai_daily_cap", str(daily_cap))
         st.set_setting(conn, "ai_log_prompts", log_prompts)
@@ -4906,6 +4925,25 @@ async def admin_ai_test(request: Request):
                        f"model {result['model']}).")
         msg = f"Connected — {result['latency_ms']} ms, model {result['model']}."
         return RedirectResponse("/admin/ai?msg=" + quote(msg), status_code=303)
+    finally:
+        conn.close()
+
+
+@app.post("/admin/ai/test-free/{provider}")
+async def admin_ai_test_free(request: Request, provider: str):
+    if provider not in ai.FREE_PROVIDERS:
+        raise HTTPException(status_code=404)
+    conn = get_conn()
+    try:
+        try:
+            result = await ai.test_free_connection_async(conn, provider, user=request.state.user)
+        except ai.AIError as exc:
+            _audit(request, conn, "ai_test_free_connection", target_type="ai",
+                   summary=f"{provider} connection test failed: {exc}")
+            return RedirectResponse("/admin/ai?err=" + quote(f"{provider}: {exc}"), status_code=303)
+        _audit(request, conn, "ai_test_free_connection", target_type="ai",
+               summary=f"{provider} JSON connection test succeeded ({result['model']}).")
+        return RedirectResponse("/admin/ai?msg=" + quote(f"{provider}: JSON connection test passed."), status_code=303)
     finally:
         conn.close()
 
