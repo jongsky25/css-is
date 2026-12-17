@@ -667,6 +667,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-17-supplies-video", "title": "Video: requesting supplies",
+     "body": "A one-minute video, in English and Filipino, on requesting office supplies and following your "
+             "requests. Find it under ? on the Supplies page, or in Help → Tutorial videos.",
+     "url": "/help/videos#supplies"},
     {"id": "2026-12-17-more-videos", "title": "Videos: Home, Documents, Advisories and meals",
      "body": "Four more one-minute videos, in English and Filipino: finding your way around Home, "
              "Documents, office advisories and requesting meals. Find them under ? on those pages, or in "
@@ -737,6 +741,9 @@ VIDEOS = {
                    "fil": "https://drive.google.com/file/d/1V4j0u05Mk2sA2OiBHhgX6afFfC2c-cVT/view"},
     "rooms_meals_mine": {"en": "https://drive.google.com/file/d/1AhCOBMelJkH8KobBb6h0_FKFeqWgz2h3/view",
                          "fil": "https://drive.google.com/file/d/1M8PivVXmydX_Y_G9JDgsQYXjLp9Jwdga/view"},
+    # Recorded as the administrator with sample requests, so every step shows.
+    "supplies": {"en": "https://drive.google.com/file/d/1X1s38CS6JQFRGCC0x95lZjS2TKNngRRE/view",
+                 "fil": "https://drive.google.com/file/d/16OkHSGasWh1j429kxilAGnOmXH5l04Oe/view"},
 }
 VIDEO_LANGUAGES = {"en": "English", "fil": "Filipino"}
 

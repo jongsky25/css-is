@@ -86,7 +86,7 @@ def test_a_page_with_a_video_links_it_from_help(viewer):
     page = viewer.get("/calendar").text
     assert page.count("Watch the video (English)") == 1 and "Watch the video (Filipino)" in page
     assert 'href="/help/videos#calendar-fil"' in page and 'href="/help/videos"' in page
-    assert "Watch the video" not in viewer.get("/supplies").text
+    assert "Watch the video" not in viewer.get("/wellness/leaderboard").text   # a page with no video
     guide = viewer.get("/help").text
     assert 'id="help-work_arrangement_file"' in guide and 'href="/help/videos#wellness_apply-en"' in guide
 

@@ -304,6 +304,33 @@
         "Walang approval na kailangan. Ang Administrative Section ang mag-oorder ng meals, at masusundan mo ito sa My meal requests.",
         "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
       ]
+    },
+    "supplies": {
+      "url": "/supplies",
+      "as": "admin",
+      "with": "supplies",
+      "title": {
+        "en": "Requesting supplies",
+        "fil": "Pag-request ng supplies"
+      },
+      "en": [
+        "Here is how to request office supplies and follow your requests.",
+        "These links open each part of Supplies. Staff see Home, Request supplies and My requests. Approvers and custodians also see the screens for their job.",
+        "Tap Request supplies, pick the items and how many you need, add a purpose, then send. Your request goes to your approver.",
+        "Requests waiting on you show here, such as a draft to finish or a request sent back for correction. Tap the button on the card to continue.",
+        "Your latest requests show where each one is, from approval to release. When you receive the items, confirm it on the release.",
+        "Each box counts records you can act on, such as approvals, items ready to issue, or stock warnings. Tap a box to open the list.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito mag-request ng office supplies at subaybayan ang mga request mo.",
+        "Binubuksan ng mga link na ito ang bawat bahagi ng Supplies. Nakikita ng staff ang Home, Request supplies at My requests. Nakikita rin ng mga approver at custodian ang mga screen para sa trabaho nila.",
+        "Pindutin ang Request supplies, piliin ang mga item at ilan ang kailangan mo, ilagay ang purpose, saka ipadala. Mapupunta ang request mo sa approver mo.",
+        "Lumalabas dito ang mga request na naghihintay sa iyo, gaya ng draft na tatapusin o request na ibinalik para itama. Pindutin ang button sa card para ituloy.",
+        "Ipinapakita ng mga pinakabagong request mo kung nasaan na ang bawat isa, mula approval hanggang release. Kapag natanggap mo na ang mga item, kumpirmahin ito sa release.",
+        "Binibilang ng bawat box ang mga record na puwede mong aksyunan, gaya ng approvals, items na handa nang i-issue, o stock warnings. Pindutin ang box para buksan ang listahan.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
     }
   }
 }
