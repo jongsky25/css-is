@@ -5,6 +5,46 @@ English and Filipino (1,417 ElevenLabs credits), uploaded to the shared Drive fo
 view", linked in `tours.VIDEOS`. Filipino videos are now recorded with the Filipino tour; the three earlier ones
 were re-recorded and relinked (old files left in Drive). Next: CI; merge on owner instruction.
 
+## Illustrated gym games and phone checks, phases 4 and 5
+
+All five phases are implemented on `review/gym-play` in [PR #840](https://github.com/jongsky25/css-is/pull/840).
+See the [game rules and phone captures](OFFICE_GYM_PLAN.md). The three workout stations now have separate
+artwork, poses, timing and scoring. Each supports pause, replay and session bests. No growth points
+or persistent scores were added. The existing WebKit job now exercises the gym on a phone viewport.
+
+The isolated run passed 71 repository tests covering the gym, floor, selected Office furniture and wellness
+browser journeys and browser security. The same phone journey passed separately in Firefox and WebKit
+(73 total, no skips). Local WebKit used Playwright's headless WPE browser with its missing libraries
+supplied in a temporary directory. JavaScript syntax, JUnit, local links, release note and diff checks
+passed. Browser tests used synthetic accounts and emulated phone sizes.
+
+The owner requested the merge on December 17. [CI passed on the gym branch](https://github.com/jongsky25/css-is/actions/runs/49952303823)
+before integration with PRs #842 and #844. The only conflict was in this status file. Check CI on the
+combined branch before merging, then verify the automatic deployment. No hosted preview was published.
+Physical phone sound and vibration remain unverified.
+
+## Gym live multiplayer, phase 3
+
+Draft [PR #840](https://github.com/jongsky25/css-is/pull/840) on `review/gym-play` now includes
+live spectator controls and cheers, late joining, numbered shots, a fallback for an unresponsive
+receiver, match results and mutually accepted rematches. See the [gym plan](OFFICE_GYM_PLAN.md)
+for the rules and three-browser captures. The isolated gym, floor, selected Office furniture
+and wellness browser cases and browser security checks passed (69 tests, no skips). JS syntax,
+release note and diff checks passed. The browser checks used synthetic accounts and emulated phones.
+Check CI on the latest push. Phase 4 is the workout overhaul, followed by Phase 5 polish and device
+testing. The owner requires that the PR remain unmerged until all five phases are complete.
+No production deployment is authorized.
+
+## Gym map and pickleball, phases 1 and 2
+
+Review branch `review/gym-play` from `b2ae9b12`. The [gym plan and phone captures](OFFICE_GYM_PLAN.md)
+cover the illustrated map, equipment panel link, court animation, aimed returns, solo replay and
+live lane handling. The existing 30-second workouts and no-growth-points rule remain in place.
+The isolated run passed 66 checks with no skips (gym, floor, three furniture and wellness browser
+cases, browser security). Node syntax, diff and release note checks passed. Phone views were checked
+with Chromium emulation. Next, review on an actual phone and check PR CI. No production release
+requested. Expanded multiplayer and dedicated workout games remain outside this change.
+
 ## Plain wording on two forms (help plan item 9, second pass) — December 17, 2026
 
 PR #842 (Filipino tours, glossary) merged on the owner's instruction. With no usage data reachable, the 40 toured
