@@ -80,12 +80,15 @@
         '<p class="tour-thanks" role="status"></p>' +
       '</div>' +
       '<div class="tour-nav">' +
+        '<div class="tour-options">' +
         '<button type="button" class="tour-skip">Skip</button>' +
         '<a class="tour-lang"></a>' +
-        '<span class="tour-spacer"></span>' +
         '<a class="tour-show btn ghost" hidden>Show me</a>' +
+        '</div>' +
+        '<div class="tour-actions">' +
         '<button type="button" class="tour-back btn ghost">Back</button>' +
         '<button type="button" class="tour-next btn">Next</button>' +
+        '</div>' +
       '</div>';
     card.querySelector(".tour-skip").addEventListener("click", skip);
     card.querySelector(".tour-back").addEventListener("click", function () { go(idx - 1); });
