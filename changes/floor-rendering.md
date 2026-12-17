@@ -5,3 +5,4 @@ The Office floor follows the light of day, and companions move more smoothly tog
 - Companions lean into turns, slow down as they arrive and settle into seats. They stretch during quiet moments and respond to waves, pokes and high-fives with different gestures.
 - Sunlight and shadows move with your local time. Lamps light the room at dusk, occupied monitors glow and the coffee machine steams while in use.
 - Clouds, leaves and steam stay still with reduced motion or when the floor detects slow animation.
+- Companions take turns chatting, nod along and wave as they pass in the Office. These greetings stay on your screen and send no messages or notifications.

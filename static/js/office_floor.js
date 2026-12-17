@@ -58,6 +58,7 @@ loadFieldArtWhenShown();
   function bubble(id, text, ms, kind) {
     const d = mate(id);
     if (!d) return;
+    actors.get(d)?.endPass?.();
     const old = d.querySelector(".of-bubble");
     if (old) old.remove();
     const b = document.createElement("span");
@@ -467,6 +468,7 @@ loadFieldArtWhenShown();
     el.removeAttribute("data-on-dirt");
     delete el.dataset.motion;
     endGreeting(el);
+    a.endPass?.();
     a.journey++;
     motions.delete(a);
     el.classList.remove("of-walking");
@@ -482,6 +484,7 @@ loadFieldArtWhenShown();
     if (contact) path.push(contact);
     a.goal = goal;
     function finish(animate = false) {
+      a.endPass?.();
       el.removeAttribute("data-driving");
       el.removeAttribute("data-on-dirt");
       el.toggleAttribute("data-afloat", el.dataset.item === "kayak");
@@ -608,6 +611,7 @@ loadFieldArtWhenShown();
       actor.socialAfter = Date.now() + 35000;
       actor.nextAt = Date.now() + 2000 + Math.random()*6000;
       delete member.dataset.speaking;
+      delete member.dataset.response;
       delete member.dataset.chatFacing;
       delete member.dataset.activity;
     }
@@ -615,20 +619,98 @@ loadFieldArtWhenShown();
 
   function available(el,a,now) {
     return !el.hasAttribute("data-assigned") && !el.dataset.item && !a.walking &&
-      !a.chat && now >= a.manualUntil && !el.matches(":hover,:focus-visible");
+      !a.chat && now >= a.manualUntil && !el.matches(":hover,:focus-visible,:has(.of-bubble,.of-gesture)");
   }
 
   const smallTalk = [
-    ["Hi there!", "Hey!", "Good to see you!", "You too!", "Coffee later?"],
-    ["Coffee break?", "Sounds good!", "Count me in!", "Me too!", "See you there!"],
+    ["Hear that?", "A bird?", "Two of them!", "One’s singing.", "One’s trying.", "Ha, like me!", "Encore!"],
+    ["Quick question…", "Go on!", "Tea or coffee?", "Depends.", "On what?", "Got cookies?", "Of course!"],
+    ["Nice breeze!", "Feels good.", "Look up there!", "That cloud?", "Looks like a cat.", "With wings!", "I see it now!"],
+    ["One more game?", "Pickleball?", "Just a quick one.", "Best of three?", "You’re on!", "I’ll keep score.", "Let’s play!"],
   ];
+
+  // Change poses on a handoff, not on every routine tick. One listener
+  // reacts a little later and picks up the next line.
+  function chatTurn(chat,now) {
+    const {members,lines,turn} = chat;
+    if (turn >= lines.length || (turn > 0 && (now < chat.nextTurn || still()))) return;
+    chat.turn++;
+    const speaker = members[turn % members.length];
+    const listener = members[(turn+1) % members.length];
+    const line = lines[turn];
+    chat.nextTurn = now + (line.length > 10 ? 3600 : 3000);
+    for (const member of members) {
+      const here = actors.get(member).position;
+      const there = actors.get(member === speaker ? listener : speaker).position;
+      member.classList.toggle("left",there.x < here.x);
+      member.dataset.chatFacing = here.y - there.y > Math.abs(here.x - there.x)*1.5 ? "away" : "across";
+      member.toggleAttribute("data-speaking",member === speaker);
+      delete member.dataset.response;
+    }
+    const x = actors.get(speaker).position.x;
+    const bubble = speaker.querySelector(".of-small-talk");
+    bubble.style.setProperty("--bubble-shift", x < 14 ? "0%" : x > 86 ? "-100%" : "-50%");
+    bubble.textContent = line;
+    if (!still()) listener.dataset.response = turn === lines.length-2 ? "laugh" : "nod";
+  }
+
+  // A passing hello never borrows the live greeting's walk or sends a poke.
+  let nextPass = 0;
+  function waveInPassing(el,other,now) {
+    const pair = [el,other];
+    const a = actors.get(el), b = actors.get(other);
+    const dy = b.position.y-a.position.y;
+    if (Math.abs(dy) < 4 && Math.abs(a.heading.x) > .7) {
+      (dy < 0 ? el : other).setAttribute("data-lower-name","");
+    }
+    function finish() {
+      clearTimeout(timer);
+      for (const member of pair) {
+        delete member.dataset.passing;
+        delete member.dataset.lowerName;
+        delete actors.get(member).endPass;
+      }
+    }
+    const timer = setTimeout(finish,1500);
+    nextPass = now + 5500;
+    for (const member of pair) {
+      const actor = actors.get(member);
+      actor.waveAfter = now + 25000;
+      actor.endPass = finish;
+      member.dataset.passing = member === el ? "wave" : "reply";
+      member.querySelector(".of-small-talk").textContent = "👋";
+    }
+  }
+
+  // Check positions on the routine clock. At most one pair waves at a time.
+  function passingHello(roster,now) {
+    if (now < nextPass || neighborhood.open || still() || quiet || room.dataset.scene !== "office") return;
+    const free = (el,a) => !a.chat && !a.greeting && !a.approach && !(a.waveAfter > now) &&
+      !el.matches("[data-assigned],[data-using],[data-item],[data-carrying],:has(.of-bubble,.of-gesture)");
+    for (const [el,a] of roster) {
+      if (!a.walking || !a.heading || !free(el,a)) continue;
+      for (const [other,b] of roster) {
+        if (a === b) continue;
+        const gap = distance(a.position,b.position);
+        if (gap < 3 || gap > 13) continue;
+        const dx = b.position.x-a.position.x, dy = (b.position.y-a.position.y)*.75;
+        // Look ahead, ignoring parallel walkers, arrivals and people across a desk.
+        const ahead = dx*a.heading.x + dy*a.heading.y;
+        if (ahead < 2 || distance(a.position,a.goal) < ahead ||
+            (b.walking && (!b.heading || dx*b.heading.x + dy*b.heading.y >= 0)) ||
+            !free(other,b) || !a.world.clear(a.position,b.position)) continue;
+        waveInPassing(el,other,now);
+        return;
+      }
+    }
+  }
 
   function startChat(el,a,now,budget) {
     const partners = Array.from(actors).filter(([other,b]) =>
       other !== el && b.world === a.world && b.area === a.area && !other.dataset.ambient &&
       available(other,b,now) && !(b.socialAfter > now) && distance(a.position,b.position) <= 32);
     partners.sort(([,b],[,c]) => distance(a.position,b.position)-distance(a.position,c.position));
-    const chat = {members:[el], lines:smallTalk[Math.floor(Math.random()*smallTalk.length)], until:now + 30000};
+    const chat = {members:[el], turn:0, lines:smallTalk[Math.floor(Math.random()*smallTalk.length)], until:now + 30000};
     const destinations = [a.position];
     const moves = [];
     const nearby = a.world.areas[a.area].filter(p => distance(a.position,p) <= 10 &&
@@ -652,12 +734,18 @@ loadFieldArtWhenShown();
       if (chat.members.length === 5) break;
     }
     if (chat.members.length < 2) return null;
-    for (const member of chat.members) actors.get(member).chat = chat;
+    for (const member of chat.members) {
+      const actor = actors.get(member);
+      actor.endPass?.();
+      if (member.dataset.motion === "stretch") delete member.dataset.motion;
+      actor.chat = chat;
+    }
     let pending = moves.length;
     function begin() {
       chat.started = Date.now();
       chat.until = chat.started + 24000;
       for (const participant of chat.members) participant.dataset.activity = "Chatting";
+      chatTurn(chat,chat.started);
     }
     if (!pending) begin();
     for (const [member,goal] of moves) travel(member,goal,() => {
@@ -672,7 +760,7 @@ loadFieldArtWhenShown();
   function stretch(roster, now) {
     if (now < nextStretch || neighborhood.open || still()) return;
     for (const [el,a] of roster) {
-      if (a.walking || a.chat || el.dataset.greeting || el.dataset.using || el.dataset.item || el.dataset.motion ||
+      if (a.walking || a.chat || a.endPass || el.dataset.greeting || el.dataset.using || el.dataset.item || el.dataset.motion ||
           el.hasAttribute("data-assigned") || el.dataset.carrying || now - a.idleSince < 6000 ||
           now < a.stretchAfter) continue;
       el.dataset.motion = "stretch";
@@ -691,25 +779,9 @@ loadFieldArtWhenShown();
     const chats = new Set(roster.map(([,a]) => a.chat).filter(Boolean));
     for (const chat of chats) {
       if (now >= chat.until) endChat(chat.members[0]);
-      else if (chat.started) {
-        const beat = still() ? 0 : Math.floor((now-chat.started)/3200);
-        const turn = beat % chat.members.length;
-        chat.members.forEach((el,i) => {
-          const target = chat.members[i === turn ? (i+1) % chat.members.length : turn];
-          const here = actors.get(el).position, there = actors.get(target).position;
-          const left = there.x < here.x;
-          el.classList.toggle("left",left);
-          el.dataset.chatFacing = here.y - there.y > Math.abs(here.x - there.x) * 1.5 ? "away" : "across";
-          if (i === turn) {
-            const bubble = el.querySelector(".of-small-talk");
-            bubble.style.setProperty("--bubble-shift", here.x < 14 ? "0%" : here.x > 86 ? "-100%" : "-50%");
-            const line = chat.lines[beat % chat.lines.length];
-            if (bubble.textContent !== line) bubble.textContent = line;
-          }
-          el.toggleAttribute("data-speaking", i === turn);
-        });
-      }
+      else if (chat.started) chatTurn(chat,now);
     }
+    if (moving) passingHello(roster,now);
     let groups = chats.size;
     for (const [el,a] of roster) {
       if (moving >= limit || !available(el,a,now)) continue;

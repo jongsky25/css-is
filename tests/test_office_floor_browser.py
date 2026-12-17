@@ -267,6 +267,91 @@ FLOOR_MOVES = """localStorage.setItem('css_tour_optout','1');
     window.move = (id,x,y,item) => receive({type:'move',id,spot:'desks',point:{x,y},item});"""
 
 
+def test_companion_conversation_and_passing_wave(office_server, monkeypatch):
+    check_companion_conversation(office_server, monkeypatch, "chromium")
+
+
+def check_companion_conversation(office_server, monkeypatch, engine):
+    from playwright.sync_api import sync_playwright, expect
+    import storage as st
+
+    origin, cookies, ids = office_server
+    roster = of.floor
+    monkeypatch.setattr(of, "floor", lambda conn: [p for p in roster(conn) if p["id"] in ids])
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {})
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script(FLOOR_MOVES + """
+            Object.defineProperty(navigator,'hardwareConcurrency',{value:8});
+            Object.defineProperty(navigator,'deviceMemory',{value:8});
+        """)
+        page = ctx.new_page()
+        page.clock.install(time="2026-12-07T08:00:00")
+        page.clock.pause_at("2026-12-07T08:01:00")
+        page.goto(origin + "/office")
+        enter_home_scene(page)
+        page.mouse.move(0, 0)
+        page.evaluate("([a,b]) => { move(a,45,60); move(b,54,60); }", ids)
+        # Once the manual holds expire, the pair can start chatting in place.
+        page.clock.set_system_time("2026-12-07T08:12:00")
+        page.clock.run_for(650)
+        speaker = page.locator("[data-speaking]")
+        first = speaker.get_attribute("data-id")
+        line = speaker.locator(".of-small-talk").inner_text()
+        assert line and line != "•••"
+        page.clock.run_for(4200)
+        assert speaker.get_attribute("data-id") == first
+        assert page.locator("[data-response]").count() == 0
+        page.emulate_media(reduced_motion="no-preference")
+        page.clock.run_for(600)
+        assert speaker.get_attribute("data-id") != first
+        assert speaker.locator(".of-small-talk").inner_text() != line
+        assert page.locator('[data-response="nod"]').get_attribute("data-id") == first
+        assert page.locator("[data-chat-facing].left").count() == 1
+        assert page.locator(".of-bubble").count() == 0
+        page.evaluate("id => receive({type:'say',from:id,text:'Real message'})", int(first))
+        expect(page.locator(".of-bubble")).to_have_text("Real message")
+        assert page.locator("[data-chat-facing],[data-response],[data-speaking]").count() == 0
+
+        page.emulate_media(reduced_motion="reduce")
+        page.evaluate("([a,b]) => { move(a,45,40); move(b,52,59); }", ids)
+        page.clock.run_for(7800)
+        assert page.locator("[data-passing]").count() == 0
+        page.emulate_media(reduced_motion="no-preference")
+        page.evaluate("([a,b]) => { move(a,45,60); move(b,52,22); }", ids)
+        page.clock.run_for(650)
+        assert page.locator('.of-walking[data-passing="wave"]').count() == 1
+        assert page.locator('.of-walking[data-passing="reply"]').count() == 1
+        assert page.locator(".of-bubble,.of-gesture,[data-greeting]").count() == 0
+        page.evaluate("a => move(a,45,48)", ids[0])
+        assert page.locator("[data-passing]").count() == 0
+        page.clock.run_for(6000)
+        for uid, y in zip(ids, (48, 22)):
+            actor = page.locator(f'.of-mate[data-id="{uid}"]')
+            assert actor.evaluate("el => el.style.getPropertyValue('--y')") == f"{y}%"
+
+        def cross_aisle():
+            page.emulate_media(reduced_motion="reduce")
+            page.evaluate("([a,b]) => { move(a,42,60); move(b,56,61); }", ids)
+            page.emulate_media(reduced_motion="no-preference")
+            page.evaluate("([a,b]) => { move(a,62,60); move(b,36,61); }", ids)
+            page.clock.run_for(600)
+
+        # Another encounter during the cooldown stays quiet. On a later
+        # crossing the lower name moves down until both waves finish.
+        cross_aisle()
+        assert page.locator("[data-passing]").count() == 0
+        page.clock.set_system_time("2026-12-07T08:13:00")
+        cross_aisle()
+        assert page.locator("[data-passing]").count() == 2
+        assert page.locator("[data-lower-name]").get_attribute("data-id") == str(ids[1])
+        page.clock.run_for(1600)
+        assert page.locator("[data-passing],[data-lower-name]").count() == 0
+        browser.close()
+
+
 def test_office_light(office_server, monkeypatch):
     check_office_light(office_server, monkeypatch, "chromium")
 

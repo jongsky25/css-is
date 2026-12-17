@@ -1,6 +1,6 @@
 """Run shared Office floor mobile journeys in the WebKit release job."""
 from test_office_floor_browser import (check_beach_landmarks_in_mobile_fullscreen, check_character_motion,
-                                       check_office_light, check_walker_redirect, office_server)
+                                       check_companion_conversation, check_office_light, check_walker_redirect, office_server)
 from test_office_gym import check_gym_phone, gym_server
 
 
@@ -22,3 +22,7 @@ def test_character_motion(office_server, monkeypatch):
 
 def test_office_light(office_server, monkeypatch):
     check_office_light(office_server, monkeypatch, "webkit")
+
+
+def test_companion_conversation_and_passing_wave(office_server, monkeypatch):
+    check_companion_conversation(office_server, monkeypatch, "webkit")
