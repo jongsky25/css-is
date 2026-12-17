@@ -123,3 +123,10 @@ Without the owner's usage export, the first pass covers the help layer, not the 
 4. Not done yet: rewording the screens themselves and Filipino screen text. Pick the screens from the UX insights
    export and the tours' "Not helpful" notes, then change them one at a time.
 
+## More videos (December 17, 2026)
+
+On the owner's instruction: conference room (`rooms`) and travel claims (`travel_mine`), English and Filipino.
+The recorder now switches the tour to the video's language, so Filipino videos show Filipino tour cards; the
+three earlier Filipino videos were recorded again that way (no new voiceover) and `tours.VIDEOS` links the new
+files. The earlier Filipino files stay in the Drive folder, unlinked. Four voiceovers: 1,417 ElevenLabs credits.
+
