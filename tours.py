@@ -667,6 +667,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-17-room-travel-videos", "title": "Videos: conference room and travel claims",
+     "body": "Two more one-minute videos, in English and Filipino: reserving the conference room and filing "
+             "a travel claim. Find them under ? on those pages, or in Help → Tutorial videos.",
+     "url": "/help/videos#rooms"},
     {"id": "2026-12-17-filipino-tours", "title": "Tours in Filipino, and a word list",
      "body": "Every tour and guide can now be read in Filipino: tap ? and choose Mga tour sa Filipino, or "
              "Filipino on the tour card. The Help Center also explains office words like ANNEX C and CWW.",
@@ -699,11 +703,15 @@ WHATS_NEW_MAX = 4
 # Keyed like TOURS; one Drive link per language.
 VIDEOS = {
     "calendar": {"en": "https://drive.google.com/file/d/1OrTYk53gHuEiinzrpr9_hrVzftmaKDZq/view",
-                 "fil": "https://drive.google.com/file/d/12wmQqntqNaDR9Uwbs2UWLFuWPeaUg2pW/view"},
+                 "fil": "https://drive.google.com/file/d/1GvGtrNramUrQqliJodFKU0f3VS0nB8Qz/view"},
     "work_arrangement_file": {"en": "https://drive.google.com/file/d/1ORnnJeOlUoX98GzasUTtAqT6vLz7RnOt/view",
-                              "fil": "https://drive.google.com/file/d/1rDNi8uAsC7muk8KLgKWge8GZjSHWkJPk/view"},
+                              "fil": "https://drive.google.com/file/d/15ewaPht2pw-7nqDeZaJNRHRgbsOvK_99/view"},
     "wellness_apply": {"en": "https://drive.google.com/file/d/1UHSP-BfKpBif5_SpoWp-7o0LvOFgk2aa/view",
-                       "fil": "https://drive.google.com/file/d/1SdN5eEFCbJtP7BYI5-nx9Hsg2XT2nP6F/view"},
+                       "fil": "https://drive.google.com/file/d/1f-4lM7s_vv6sZ7PgNbH2tWlvgXmcyv6P/view"},
+    "rooms": {"en": "https://drive.google.com/file/d/1QmYUMe7AeEnB9CDSdr7dsFBpvoWN3zRD/view",
+              "fil": "https://drive.google.com/file/d/1B2u5QZLI8dRVp0tTWeR2NSR57PTWHRHa/view"},
+    "travel_mine": {"en": "https://drive.google.com/file/d/1bbqe9xL6ZkcPoay6GlznBsulsZNrKuC3/view",
+                    "fil": "https://drive.google.com/file/d/15ijcyaEcVgvJERRxpM6Ho8e3gj91E9ZI/view"},
 }
 VIDEO_LANGUAGES = {"en": "English", "fil": "Filipino"}
 

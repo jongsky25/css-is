@@ -39,6 +39,8 @@ def test_record(browser, viewer, video, lang, tmp_path):  # noqa: F811
     lines = narration[lang]
     assert len(starts) == len(lines)
     import subprocess
+    # The tour card speaks the video's language (Help Center: "Mga tour sa Filipino").
+    viewer.get("/help/language", params={"to": lang, "next": "/"})
     audio = Path(OUT) / f"{video}_{lang}.mp3"
     total = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                                            "-of", "csv=p=0", str(audio)]).decode())

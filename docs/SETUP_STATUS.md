@@ -1,3 +1,21 @@
+## Pickleball shots and court movement, phase 3, December 17, 2026
+
+Draft [PR #846](https://github.com/jongsky25/css-is/pull/846) on `review/pickleball-feel` now includes
+drives, lobs, dinks, smashes, volleys and a choice of recovery position in solo and live games.
+See the [gym plan](OFFICE_GYM_PLAN.md) for controls and phone captures. The live server derives
+shot type and contact depth. The receiver still judges timing locally. The update from main
+through #845 affected only these notes in common with the pickleball work.
+
+The isolated run passed 78 checks with no skips, including gym rules, Office floor, selected
+furniture and wellness journeys, browser security, phone journeys in Chromium, Firefox and WebKit
+and a separate six-size layout check. A separate three-session test verified six returns including
+a lob, overhead smash and volley. The recorded solo point used fixed opponent choices and real
+browser controls and audio. Node syntax, JUnit, links, release note and diff checks passed.
+
+Next, check CI and try touch, audio and vibration on hardware. The next planned phase covers
+opponent behavior and difficulty. No hosted preview or production release requested. Keep the PR
+in draft and unmerged.
+
 ## Pickleball timing and audio, phases 1 and 2, December 17, 2026
 
 [PR #840](https://github.com/jongsky25/css-is/pull/840) shipped the original gym redesign in 12.22.
@@ -15,6 +33,13 @@ JavaScript syntax, local links, JUnit, release note and diff checks passed.
 Next, check CI and review timing, sound and vibration on a physical phone. No hosted preview,
 merge or production release requested for this follow-up. Phase 3 covers new shots and movement,
 followed by opponents, multiplayer refinements and final device testing.
+
+## Conference room and travel claim videos — December 17, 2026
+
+PR #844 (plain wording) merged on the owner's instruction. Owner then asked for room and travel videos: made in
+English and Filipino (1,417 ElevenLabs credits), uploaded to the shared Drive folder as "anyone with the link can
+view", linked in `tours.VIDEOS`. Filipino videos are now recorded with the Filipino tour; the three earlier ones
+were re-recorded and relinked (old files left in Drive). Next: CI; merge on owner instruction.
 
 ## Illustrated gym games and phone checks, phases 4 and 5
 
