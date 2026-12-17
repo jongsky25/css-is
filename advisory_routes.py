@@ -553,7 +553,12 @@ def make_router(templates, get_conn, base_url, db_path=None):
         conn=get_conn()
         try:
             user=actor(request,conn); record=workflow.get_readable(conn,user,advisory_id)
-            if fmt not in ('pdf','png'): return Response('Not found.',status_code=404)
+            if fmt not in ('pdf','png','webp'): return Response('Not found.',status_code=404)
+            if fmt=='webp':                 # a screen-sized preview of the saved PNG (advisory.screen_preview)
+                png=workflow.artifact(conn,user,advisory_id,revision_id,'png')
+                preview=advisory.screen_preview(png)
+                return Response(preview or png,media_type='image/webp' if preview else 'image/png',
+                                headers={'Cache-Control':'private, no-store'})
             data=workflow.artifact(conn,user,advisory_id,revision_id,fmt)
             return Response(data,media_type='application/pdf' if fmt=='pdf' else 'image/png',headers={
                 'Cache-Control':'private, no-store','Content-Disposition':f'inline; filename="{advisory.filename(record["number"],fmt)}"'})

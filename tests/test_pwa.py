@@ -186,3 +186,15 @@ def test_service_worker_has_edge_retry_shield(client):
     # Non-GETs bypass the shield; executable regression coverage is in
     # test_service_worker_retry.py.
     assert 'req.method !== "GET"' in sw
+
+
+def test_images_and_sounds_survive_a_deploy(app_mod):
+    """UX telemetry (December 2026): each deploy cleared every cached image, so phones
+    fetched about 3 MB of Office floor art again. Media gets a cache that the activate
+    step (which deletes old "css-is-" caches) leaves alone."""
+    import os, re
+    sw = open(os.path.join(os.path.dirname(app_mod.__file__), "static", "js", "sw.js")).read()
+    name = re.search(r'const MEDIA_CACHE = "([^"]+)"', sw).group(1)
+    assert not name.startswith("css-is-")
+    assert 'k.startsWith("css-is-") && k !== CACHE_NAME' in sw
+    assert "MEDIA_PATH.test(url.pathname) ? MEDIA_CACHE : CACHE_NAME" in sw

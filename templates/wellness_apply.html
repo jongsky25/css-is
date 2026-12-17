@@ -58,6 +58,10 @@
   .customtime label { font-weight:400; font-size:.85rem; color:var(--soft); margin:0; }
   .customtime input[type="radio"] { width:auto; accent-color:var(--accent); }
   .customtime input[type="time"] { width:auto; }
+  /* UX telemetry (December 2026): people tapped the space around "Choose an exact time"
+     expecting the time picker; the whole row now opens it. */
+  .customtime { cursor:pointer; padding:.35rem .5rem; border:1px dashed var(--line, #d0d7de); border-radius:.6rem; }
+  .customtime label { cursor:pointer; }
 </style>
 
 {{ page_header("Request a wellness break",
@@ -265,10 +269,21 @@
   var customInput = document.getElementById("customTimeInput");
   var customRadio = document.getElementById("customTimeRadio");
   if (customInput && customRadio) {
+    function openPicker() {
+      customInput.focus();
+      try { if (customInput.showPicker) customInput.showPicker(); } catch (err) { /* not allowed here: focus is enough */ }
+    }
     customRadio.addEventListener("change", function () {
       customRadio.value = customInput.value;
       customInput.required = true;
-      customInput.focus();
+      openPicker();
+    });
+    // A tap on the row's empty space chooses the exact time and opens the picker, the
+    // same as tapping its label (UX telemetry: 58 such taps from 26 people in 30 days).
+    var customRow = customInput.closest(".customtime");
+    if (customRow) customRow.addEventListener("click", function (e) {
+      if (e.target !== customRow) return;
+      if (!customRadio.checked) customRadio.click(); else openPicker();
     });
     // Phone time pickers (and the desktop clock pop-up) often fire only "change", not "input": without it the box
     // showed a time while the form sent none, and the check said "Pick a valid start time" (spot feedback #244).

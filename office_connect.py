@@ -752,8 +752,12 @@ def _awa_panel_build(conn, *, me, user, today, kind):
         day["faces"] = [_face(r, me_id=me["user_id"])
                         for r in day["groups"]["onsite"]]
 
+    # The team schedule is for approving chiefs and bureau-wide AWA grant holders;
+    # everyone else on a team saw its link and got "No access" (UX telemetry,
+    # December 2026: 12 refusals in 30 days).
+    can_schedule = st.user_can_view_work_arrangement_schedule(conn, user)
     if not ps_file:
-        return {"now": now, "day": day, "team": None,
+        return {"now": now, "day": day, "team": None, "can_schedule": can_schedule,
                 "personal": {"state": "none_open", "in_force": in_force,
                              "period_label": None}}
 
@@ -784,7 +788,8 @@ def _awa_panel_build(conn, *, me, user, today, kind):
                                   summary=summary),
                 "state": state, "deadline_label": summary["deadline_label"],
                 "days_left": days_left}
-    return {"now": now, "day": day, "team": team, "personal": personal}
+    return {"now": now, "day": day, "team": team, "personal": personal,
+            "can_schedule": can_schedule}
 
 
 def _awa_insights(summary, *, settled=False):

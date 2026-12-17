@@ -85,7 +85,8 @@ def test_conference_room_lives_under_office_not_awa(app_mod):
     mgr = {it["url"] for it in group(R(), "Office")["items"]}
     assert {"/meals", "/rooms/blocks", "/approvals"} <= mgr
     sec = [s["name"] for s in group(R(), "Office")["sections"]]
-    assert sec == ["Supplies", "Documents", "Reserve", "Manage the room"]
+    # Room closures, unused for 30 days, moved under "More tools" (UX Insights, December 2026)
+    assert sec == ["Supplies", "Documents", "Reserve", "Manage the room", "More tools"]
     assert "/supplies" in staff
 
     class A(U):

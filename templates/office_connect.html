@@ -429,7 +429,9 @@
   {#-- The stage is the empty stretch between the greeting and the tabs: the
        companion roams it on its own and can be dragged anywhere inside. --#}
   {% macro pet_stage(extra="", size=150, edit=true) %}
-    <div class="oc-pet-stage av-play{{ extra }}">
+    {#-- The whole stage taps the companion: people aimed at it from the frame's
+         edges too (UX telemetry, December 2026: 37 taps on the stage did nothing). --#}
+    <div class="oc-pet-stage av-play{{ extra }}" data-pet-area>
     <div class="oc-pet" data-pet-area>
       {#-- Bumped again from 108: the per-stage artwork carries real detail
            (a leaf count, a shell pattern) that was still hard to make out. --#}
@@ -1039,7 +1041,7 @@
         {% endif %}
 
         {% endcall %}
-        <p class="foot"><a href="/work-arrangement/schedule">Open the team schedule →</a></p>
+        {% if a.can_schedule %}<p class="foot"><a href="/work-arrangement/schedule">Open the team schedule →</a></p>{% endif %}
       {% endif %}
     </section>
 

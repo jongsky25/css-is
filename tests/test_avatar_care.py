@@ -453,6 +453,8 @@ def test_the_space_around_the_companion_taps_it(app_mod):
     root = os.path.dirname(app_mod.__file__)
     home = open(os.path.join(root, "templates", "office_connect.html")).read()
     assert '<div class="oc-pet" data-pet-area>' in home
+    # UX telemetry (December 2026): taps on the stage's frame around the pet did nothing
+    assert '<div class="oc-pet-stage av-play{{ extra }}" data-pet-area>' in home
     js = open(os.path.join(root, "static", "js", "avatars.js")).read()
     assert 'closest("[data-pet-area]")' in js
     tel = open(os.path.join(root, "static", "js", "telemetry.js")).read()
