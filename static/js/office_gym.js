@@ -243,7 +243,7 @@
     replayDrill = !!solo.drill;
     $("gy-stars").hidden = !stars;
     $("gy-again").textContent = replayDrill ? "Repeat drill" : "Play again";
-    $("gy-reselect").textContent = replayDrill ? "Choose drill" : "Change level";
+    $("gy-reselect").textContent = replayDrill ? "Choose drill" : "Match setup";
     $("gy-reselect").hidden = false;
     $("gy-result").hidden = false;
     $("gy-again").focus({preventScroll:true});
@@ -256,6 +256,7 @@
     solo.rally = 0;
     const tips = ["Time it at the paddle", "Swipe up for a lob", "Swipe down for a dink", "Net covers dinks", "Stay back to smash lobs"];
     const points = solo.me + solo.pet;
+    if (solo.tip) tips.unshift(solo.tip);
     say(points ? tips[(points-1) % tips.length] : solo.title + " · first to " + WIN, 1250);
     soloDelay(() => {
       say("");

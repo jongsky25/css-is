@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-17-pickleball-opponents": ("Anim na bagong kalaban sa pickleball",
+        "Sa gym, pindutin ang level sa itaas ng Play solo. Saluhin ang malalakas na tira ng Banger, "
+        "patagalin ang rally laban sa Wall o mag-lob laban sa Dink Master. Ikaw ang pipili ng hirap ng laro."),
     "2026-12-17-supplies-video": ("Video: pag-request ng supplies",
         "Isang-minutong video, sa English at Filipino, tungkol sa pag-request ng office supplies at pagsubaybay sa mga request mo. Hanapin sa ? sa Supplies page, o sa Help → Tutorial videos."),
     "2026-12-17-more-videos": ("Mga video: Home, Documents, Advisories at meals",

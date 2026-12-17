@@ -308,3 +308,32 @@ rally may show just the final shots. Starting another game or returning to the
 map clears the clips. Playback uses the recorded lanes, shot types, positions
 and chase times. It never posts a hit or miss. Switching tabs or receiving a
 challenge ends playback so the tab can respond immediately.
+
+## Solo opponent styles (phase 9)
+
+On the [gym map](evidence/gym/opponent-counter-map.webp), tap the level or style
+above **Play solo**. Use the arrows to browse styles or tap the current name to
+open the full list. Pick any of the four difficulties and start a match.
+Your companion keeps its usual appearance. A style changes the choices it makes
+on court. The default, Balanced, keeps the tactics from version 12.35.
+
+| Style | What to watch for | What to try |
+| --- | --- | --- |
+| The Banger | Drives from deep in the court | Draw it forward with a dink. |
+| The Wall | Recovers quickly and favors safe returns down the middle | Switch corners to make it cover more ground. |
+| The Trickster | Switches between short and deep shots, sometimes driving instead | Watch the shot label before choosing your next position. |
+| Dink Master | Comes to the net and plays soft shots | Lob over it as it moves in. |
+| The Sniper | Aims for the corners, often away from your paddle | Redirect the ball to the opposite corner. |
+| Counterpuncher | Anticipates a repeated lane and attacks drives | Repeat a lane, then switch when it leans that way. |
+
+The selection takes effect when you start a match. The browser remembers the
+last style and difficulty. **Play again** keeps them and **Match setup** lets
+you switch. Each pairing has its own best rally until the page reloads. Every
+style still has to reach the ball, can give up a pop-up and can smash high balls.
+Practice drills and live matches keep their own rules.
+
+| Style picker | Small phone |
+| --- | --- |
+| ![Dink Master on a 390 px screen](evidence/gym/opponent-dinker.webp) | ![Counterpuncher at 320 px](evidence/gym/opponent-styles320.webp) |
+
+[Landscape controls at 740 × 320](evidence/gym/opponent-styles740.webp)

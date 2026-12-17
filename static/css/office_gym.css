@@ -452,3 +452,53 @@ h1,h2,p { margin:0 }
   #gy-result:has(#gy-highlights button:not([hidden])) :is(h2,#gy-summary,#gy-again) { grid-column:1/-1 }
   #gy-result:has(#gy-highlights button:not([hidden])) #gy-stars { display:none }
 }
+
+/* A native picker lists every style. The arrows let players browse the tips. */
+#gy-opponent { --accent:#7bfaff; display:grid; grid-template-columns:44px minmax(0,1fr) 44px;
+  align-items:center; gap:6px; padding:10px 4px; border-radius:18px; background:#091831;
+  border:1px solid #556e98; margin-bottom:12px; text-align:center }
+#gy-modes #gy-level { font-size:4cqw; gap:1cqw }
+#gy-opponent[data-style=banger] { --accent:#ffa660 }
+#gy-opponent[data-style=wall] { --accent:#86baff }
+#gy-opponent[data-style=trickster] { --accent:#d6a6ff }
+#gy-opponent[data-style=dinker] { --accent:#77ffbb }
+#gy-opponent[data-style=sniper] { --accent:#ff99ad }
+#gy-opponent[data-style=counter] { --accent:#ffe36c }
+#gy-opponent button { display:grid; place-items:center; width:44px; height:44px;
+  border-radius:50%; font:500 32px/1 system-ui; color:var(--accent); background:#213659 }
+#gy-opponent button:active { background:#345486 }
+.gy-style-pick { display:flex; align-items:center; gap:8px; text-align:left; justify-content:center }
+.gy-style-pick svg { width:32px; flex:none; fill:none; stroke:var(--accent); stroke-width:2;
+  stroke-linejoin:round; stroke-linecap:round }
+.gy-style-pick > div { min-width:0; position:relative }
+#gy-style-label { color:var(--accent); font-size:14px }
+#gy-style { display:block; font:650 19px/1.2 Fredoka,system-ui,sans-serif; appearance:none; color:white;
+  width:100%; border:none; background:transparent; cursor:pointer; padding-right:18px }
+#gy-style option { background:#0c1a39 }
+.gy-style-pick > div::after { content:""; position:absolute; right:3px; bottom:9px; border:solid var(--accent);
+  border-width:0 2px 2px 0; width:6px; height:6px; transform:rotate(45deg); pointer-events:none }
+#gy-style-hint { grid-column:1/-1; min-height:2.65em; padding-inline:8px; text-wrap:balance }
+@media (max-width:380px) {
+  .gy-style-pick svg { width:24px }
+  #gy-style { font-size:17px }
+  #gy-opponent { gap:2px }
+}
+@media (max-width:345px) { .gy-style-pick svg { display:none } }
+@media (max-height:660px) {
+  #gy-setup:has(#gy-levels:not([hidden])) { max-width:96vw }
+  #gy-levels label { padding-block:5px; line-height:1.18 }
+  #gy-setup #gy-levels small { line-height:1.2 }
+  #gy-opponent { padding:4px; margin-bottom:6px; gap:3px }
+  #gy-setup:has(#gy-levels:not([hidden])) #gy-mode-help { display:none }
+  #gy-setup:has(#gy-levels:not([hidden])) #gy-begin { margin-top:8px; min-height:44px }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #gy-setup form:has(#gy-levels:not([hidden])) { display:grid; grid-template-columns:1fr 1.14fr; gap:0 12px }
+  #gy-setup header { grid-column:1/-1 }
+  #gy-opponent { align-content:center; margin:0 }
+  #gy-levels { grid-template-columns:1fr; grid-row:2/4; grid-column:2; gap:4px }
+  #gy-levels label { min-height:44px }
+  #gy-setup:has(#gy-levels:not([hidden])) #gy-begin { align-self:end }
+  #gy-style { font-size:17px }
+  .gy-style-pick svg { width:23px }
+}
