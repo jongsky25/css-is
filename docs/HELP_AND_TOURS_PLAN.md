@@ -146,3 +146,10 @@ Documents on in its temporary database, so the page shows no "not enabled" notic
 ElevenLabs credits. Home's voiceovers came back without word timings; its line starts were taken from the longest
 pauses in the audio. Supplies was left out: on a phone its tour shows only two or three steps. The three superseded
 Filipino files from the earlier batch were moved to the Drive trash.
+
+## Supplies video (December 17, 2026)
+
+On the owner's instruction. Recorded as the administrator with sample data the recorder adds to its temporary
+database (`narration.json` `"with": "supplies"`: Supplies on, two catalog items in stock, one sent request and one
+draft), so all five tour steps show on a phone. Two voiceovers: 940 ElevenLabs credits; they came back without word
+timings, so line starts were taken from the pauses.

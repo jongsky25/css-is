@@ -19,6 +19,8 @@ band below the screen.
 3. Put the start time of each line (its first word, from ElevenLabs' word timings) in
    `timings.json`. If a voiceover comes back without word timings, take each line's start from
    the end of the pause before it (`ffmpeg -af silencedetect`); lines end on the longest pauses.
+   A video may name who records it (`"as"`: admin, chief or staff) and sample data its page
+   needs (`"with": "supplies"`), both added to the recorder's temporary database.
 4. Record the screen, then build the video:
 
    ```bash
