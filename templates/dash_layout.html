@@ -119,11 +119,21 @@
              empty one can never leave a stray heading behind. A single unnamed
              section (the common case) renders as a plain list, exactly as before. #}
           {% for sec in g['sections'] %}
+          {% if sec.more %}
+          <details class="msec-more" {{ 'open' if sec['items'] | selectattr('key', 'equalto', nav_cur) | list }}>
+            <summary class="msec">More tools</summary>
+            {% for it in sec['items'] %}
+            <a href="{{ it.url }}" {% if nav_cur == it.key %}aria-current="page"{% endif %}>{{ it.label }}
+              <span class="mhint">{{ it.hint }}</span></a>
+            {% endfor %}
+          </details>
+          {% else %}
           {% if sec.name %}<div class="msec">{{ sec.name }}</div>{% endif %}
           {% for it in sec['items'] %}
           <a href="{{ it.url }}" {% if nav_cur == it.key %}aria-current="page"{% endif %}>{{ it.label }}
             <span class="mhint">{{ it.hint }}</span></a>
           {% endfor %}
+          {% endif %}
           {% endfor %}
         </div>
       </details>
@@ -146,10 +156,19 @@
           <details class="mm-grp" {{ 'open' if group_cur }}>
             <summary>{{ g.name }}</summary>
             {% for sec in g['sections'] %}
+            {% if sec.more %}
+            <details class="msec-more" {{ 'open' if sec['items'] | selectattr('key', 'equalto', nav_cur) | list }}>
+              <summary class="msec">More tools</summary>
+              {% for it in sec['items'] %}
+              <a href="{{ it.url }}" {% if nav_cur == it.key %}aria-current="page"{% endif %}>{{ it.label }}</a>
+              {% endfor %}
+            </details>
+            {% else %}
             {% if sec.name %}<div class="msec">{{ sec.name }}</div>{% endif %}
             {% for it in sec['items'] %}
             <a href="{{ it.url }}" {% if nav_cur == it.key %}aria-current="page"{% endif %}>{{ it.label }}</a>
             {% endfor %}
+            {% endif %}
             {% endfor %}
           </details>
           {% endfor %}
@@ -302,7 +321,7 @@
 <script>window.PAGE_KEY="{{ cur }}";window.TOUR_LANG="{{ hl }}";window.PAGE_TOUR={{ (welcome or news.steps or ([] if seasonal and seasonal.preview else (tour_for(cur, hl) or [])))|tojson }};{% if welcome %}window.TOUR_KIND="welcome";{% elif news.steps %}window.TOUR_KIND="whats_new";window.TOUR_MARK={{ news.mark|tojson }};{% endif %}</script>
 <script src="/static/js/tour.js?v={{ APP_VERSION }}" defer></script>
 {# Passive UX-behavior telemetry (docs/UX_TELEMETRY_HANDOFF_PLAN.md) — signed-in shell only. #}
-<script src="/static/js/telemetry.js?v=20260925a" defer></script>
+<script src="/static/js/telemetry.js?v=20261217b" defer></script>
 {% endif %}
 <script src="/static/js/app.js?v=10.63" defer></script>
 <script src="/static/js/short_links.js?v=20261016c" defer></script>

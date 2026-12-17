@@ -1,3 +1,7 @@
+function tappedOutside(dialog, e) {
+  var r = dialog.getBoundingClientRect();
+  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+}
 /* Calendar toolbar (Phase 1 of docs/CALENDAR_UX_PLAN.md). Progressive enhancement: the form works
    without it (an Apply button submits it); with it, choosing a scope or a filter applies at once and
    the two menus close when you click elsewhere, press Escape, or pick something. */
@@ -127,7 +131,7 @@
       finishClose(false);
     };
     closeBtn.addEventListener("click", closeSheet);
-    sheet.addEventListener("click", function (ev) { if (ev.target === sheet) closeSheet(); });   // the backdrop
+    sheet.addEventListener("click", function (ev) { if (ev.target === sheet && tappedOutside(sheet, ev)) closeSheet(); });   // the backdrop, not the sheet's own padding
     // Clean up synchronously: a queued native close event can arrive AFTER history
     // navigation has reopened this same dialog. It must not clear the new preview.
     var finishClose = function (fromHistory) {
@@ -292,7 +296,7 @@
       open(cell.dataset.date, row && row.dataset.uid, row && row.dataset.person);
       return;
     }
-    if (t === dlg) dlg.close();                                      // a click on the backdrop
+    if (t === dlg && tappedOutside(dlg, ev)) dlg.close();             // a click on the backdrop
     if (t.closest && t.closest("[data-quick-close]")) dlg.close();
   });
 

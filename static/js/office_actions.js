@@ -131,6 +131,13 @@
   document.addEventListener("office-wellness", () => open("wellness"));
   panel.addEventListener("close", () => reading?.abort());
   panel.addEventListener("cancel", event => { if (saving) event.preventDefault(); });
+  // Tap outside closes, like the Office floor's other cards (UX telemetry, December 2026:
+  // 34 taps beside this panel did nothing). Not while a request is saving.
+  panel.addEventListener("click", event => {
+    const r = panel.getBoundingClientRect();
+    const outside = event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
+    if (event.target === panel && outside && !saving) panel.close();
+  });
   room.day.onchange = load;
   room.from_slot.onchange = endTimes;
   gym.hours.onchange = gym.break_date.onchange = gymTimes;

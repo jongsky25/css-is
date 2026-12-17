@@ -340,6 +340,11 @@ details.disclosure[open] > summary::before { transform:rotate(90deg); }
 .navgroup .menu .msec { font-size:.68rem; text-transform:uppercase; letter-spacing:.05em;
         color:var(--grey); font-weight:800; padding:.5rem .7rem .2rem; }
 .navgroup .menu .msec:first-child { padding-top:.2rem; }
+/* "More tools": rarely used destinations, collapsed at the end of a group. */
+.msec-more > summary { cursor:pointer; list-style:none; }
+.msec-more > summary::-webkit-details-marker { display:none; }
+.msec-more > summary::after { content:" ▸"; display:inline-block; transition:transform .15s; }
+.msec-more[open] > summary::after { transform:rotate(90deg); }
 /* Placed after the base rules above so it wins on equal specificity.
    Short screens (small laptops, landscape tablets): drop the hint lines and
    tighten rows so the whole list usually fits without scrolling. */
@@ -470,6 +475,7 @@ a.whoami:hover { border-color:var(--accent); }
   .mm-grp[open] { padding-bottom:.4rem; }
   .mobile-menu .msec { font-size:.68rem; letter-spacing:.03em; color:var(--grey);
         margin:.45rem 0 .1rem .6rem; font-weight:700; }
+  .mobile-menu .msec-more > summary { display:flex; align-items:center; min-height:44px; margin:0; padding:0 .6rem; }
   .mobile-menu a, .mobile-menu .mm-btn { display:flex; align-items:center; min-height:44px; padding:.4rem .6rem;
         border-radius:var(--r1); text-decoration:none; color:var(--ink); font-weight:550; }
   .mobile-menu a:hover, .mobile-menu .mm-btn:hover { background:var(--bg); }

@@ -41,8 +41,10 @@
   var INTERACTIVE = 'a,button,input,select,textarea,label,summary,option,' +
     '[role="button"],[role="link"],[role="tab"],[role="menuitem"],[role="switch"],' +
     '[role="checkbox"],[onclick],[tabindex]:not([tabindex="-1"]),[contenteditable="true"],' +
-    // a companion's surrounding area taps the companion (static/js/avatars.js)
-    '[data-pet-area]';
+    // a companion's surrounding area taps the companion (static/js/avatars.js); a
+    // data-tap-area acts on any tap itself (the Office map goes to the nearest place),
+    // and a [data-mm-close] backdrop closes the phone menu
+    '[data-pet-area],[data-tap-area],[data-mm-close]';
 
   // Clicks that are never evidence of a broken control, so they record neither
   // a dead nor a rage click: drawing on a <canvas> (the /me signature pad, the
@@ -54,9 +56,17 @@
   // A click whose target IS the page background (not something inside it) —
   // clicking empty space to deselect, dismiss or refocus. These arrived as
   // "html > body" / "#maincontent" dead clicks carrying the whole page's text.
-  function isBackground(el) {
+  function isBackground(el, e) {
     return el === document.documentElement || el === document.body ||
-      el.id === "maincontent" || el.tagName === "MAIN";
+      el.id === "maincontent" || el.tagName === "MAIN" || isDialogBackdrop(el, e);
+  }
+
+  // A tap beside an open pop-up lands on the <dialog> itself (its backdrop): dismissing
+  // it, not a dead control. Taps on the dialog's own blank padding still count.
+  function isDialogBackdrop(el, e) {
+    if (el.tagName !== "DIALOG" || !el.open || !e || !el.getBoundingClientRect) return false;
+    var r = el.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
   }
 
   // The mouseup that ends a drag-to-select fires a click on whatever text was
@@ -304,7 +314,7 @@
   document.addEventListener("click", function (e) {
     var target = e.target;
     if (!target || target.nodeType !== 1 || isOwnUi(target)) return;
-    if (isBackground(target) || (target.closest && target.closest(NON_ACTIONABLE)) ||
+    if (isBackground(target, e) || (target.closest && target.closest(NON_ACTIONABLE)) ||
         endsTextSelection()) return;
     var interactive = !!(target.closest && target.closest(INTERACTIVE));
 
@@ -465,7 +475,13 @@
     window.addEventListener("pagehide", function () {
       if (dirtyForms.size === 0) return;
       dirtyForms.forEach(function (fields, form) {
-        record("form_abandon", { el: form, meta: { fields: fields.size } });
+        // Was the form showing a problem when it was left? Only yes/no, never the text:
+        // it separates "gave up after an error" from "left for another reason".
+        var blocked = !!(form.querySelector('[aria-invalid="true"]') ||
+          (form.querySelector('[role="status"], [role="alert"]') || {}).textContent);
+        var meta = { fields: fields.size };
+        if (blocked) meta.blocked = true;
+        record("form_abandon", { el: form, meta: meta });
       });
       dirtyForms.clear();
       flush();

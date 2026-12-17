@@ -42,6 +42,12 @@ def test_form_save_replay_history_and_public_boundaries(draft_route,manager,view
     assert location in manager.get('/advisories').text
     pdf=f"{location}/revisions/{record['current_revision']}/file.pdf"
     assert manager.get(pdf).content.startswith(b'%PDF-')
+    # UX telemetry (December 2026): pages show a screen-sized WebP of the saved PNG, about a tenth the size
+    full=manager.get(pdf.replace('file.pdf','file.png'));preview=manager.get(pdf.replace('file.pdf','file.webp'))
+    assert preview.status_code==200 and preview.headers['content-type']=='image/webp'
+    assert preview.headers['cache-control']=='private, no-store' and len(preview.content)*4<len(full.content)
+    assert client.get(pdf.replace('file.pdf','file.webp'),follow_redirects=False).status_code in (302,303,401)
+    assert f"revisions/{record['current_revision']}/file.webp" in page.text
     assert manager.get(f"/documents/{record['document_id']}",follow_redirects=False).headers['location']==location
     assert manager.get(f"/activities/{ev['event_token']}/advisory/file.png",follow_redirects=True).status_code==200
     assert client.get(f"/e/{ev['event_token']}/advisory.png").status_code==404

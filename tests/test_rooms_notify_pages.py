@@ -131,10 +131,12 @@ def test_a_link_for_something_already_decided_says_who_decided(client, admin, co
     r = ask(conn)
     admin.post(f"/rooms/{r['id']}/decide", data={"action": "approve"})
     page = client.get(link(r["id"], uid(conn, "admin@test.local")))
-    assert page.status_code == 400 and "already approved" in page.text and "LF-admin" in page.text
+    # Already decided is information, not an error (UX telemetry, December 2026).
+    assert page.status_code == 200 and "already approved" in page.text and "LF-admin" in page.text
     resp = client.post(f"/rooms/decide/{r['id']}", data={"token": auth.make_room_decide_token(r["id"], uid(conn, "admin@test.local")),
                                                        "action": "decline", "note": "x"})
-    assert resp.status_code == 400
+    assert resp.status_code == 200 and "Already approved" in resp.text
+    assert rooms.get_reservation(conn, r["id"])["status"] == "approved"
 
 
 def test_a_hand_made_action_is_ignored(client, conn):

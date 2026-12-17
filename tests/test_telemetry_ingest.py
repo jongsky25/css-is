@@ -8,6 +8,7 @@ oversized batches capped, and server-side re-sanitization of a client that sends
 raw (unmasked) text — the defense-in-depth the doc calls out as the single most
 important thing a naive port could get wrong.
 """
+import html
 import storage as st
 import version as ver
 
@@ -236,6 +237,78 @@ def test_server_records_http_errors_signed_in_people_hit(viewer, db_path):
         _reset(conn); conn.close()
 
 
+def _quiet_client(app_mod, signed_in):
+    """A client for the same account that gets the 500 page instead of a raised error."""
+    from starlette.testclient import TestClient
+    c = TestClient(app_mod.app, raise_server_exceptions=False)
+    c.cookies.update(signed_in.cookies)
+    return c
+
+
+def test_a_server_crash_records_its_cause_without_the_message(app_mod, viewer, db_path, monkeypatch):
+    conn = st.connect(db_path); st.init_db(conn); _reset(conn)
+
+    def boom(*_a, **_k):
+        raise RuntimeError("private detail: someone@example.com")
+    monkeypatch.setattr(app_mod.st, "get_user_photo", boom)
+    try:
+        assert _quiet_client(app_mod, viewer).get("/me/photo").status_code == 500
+        rows = st.list_ui_events(conn)
+        assert [(x["event_type"], x["route"]) for x in rows] == [("http_error", "/me/photo")]
+        meta = _meta(rows[0])
+        assert meta["status"] == 500 and meta["method"] == "GET"
+        assert meta["error"].startswith("RuntimeError at test_telemetry_ingest.py:")
+        assert "someone" not in meta["error"] and "private" not in meta["error"]
+    finally:
+        _reset(conn); conn.close()
+
+
+def test_a_browser_leaving_mid_request_is_not_a_server_error(app_mod, viewer, db_path, monkeypatch):
+    from starlette.requests import ClientDisconnect
+    conn = st.connect(db_path); st.init_db(conn); _reset(conn)
+
+    async def gone(_request):
+        raise ClientDisconnect()
+    monkeypatch.setattr(app_mod, "_posted", gone)
+    try:
+        _quiet_client(app_mod, viewer).post("/me", data={"avatar_kind": "cat"})
+        assert st.list_ui_events(conn) == []
+    finally:
+        _reset(conn); conn.close()
+
+
+def test_a_turned_back_filing_records_the_message_shown(viewer, db_path):
+    """UX telemetry (December 2026): AWA filing came back 400 21 times in 30 days
+    with nothing saying which rule. The message the person saw now rides along."""
+    conn = st.connect(db_path); st.init_db(conn); _reset(conn)
+    try:
+        r = viewer.post("/work-arrangement/file", data={"arrangement": "nonsense"})
+        assert r.status_code == 400
+        rows = st.list_ui_events(conn)
+        assert [(x["event_type"], x["route"]) for x in rows] == [("http_error", "/work-arrangement/file")]
+        meta = _meta(rows[0])
+        assert meta["status"] == 400 and meta["method"] == "POST"
+        assert isinstance(meta["reason"], str) and 0 < len(meta["reason"]) <= 101
+        assert meta["reason"][:40] in html.unescape(r.text)          # the same words the page showed
+    finally:
+        _reset(conn); conn.close()
+
+
+def test_an_abandoned_form_keeps_only_whether_an_error_showed(viewer, db_path):
+    conn = st.connect(db_path); st.init_db(conn); _reset(conn)
+    try:
+        r = viewer.post("/telemetry", json={"events": [
+            {"event_type": "form_abandon", "route": "/wellness/apply", "session_id": "s1",
+             "meta": {"fields": 3, "blocked": True, "text": "should not be kept"}},
+            {"event_type": "form_abandon", "route": "/wellness/apply", "session_id": "s1",
+             "meta": {"fields": 1, "blocked": "yes"}}]})
+        assert r.status_code == 204
+        rows = st.list_ui_events(conn)[::-1]
+        assert [_meta(x) for x in rows] == [{"fields": 3, "blocked": True}, {"fields": 1}]
+    finally:
+        _reset(conn); conn.close()
+
+
 def test_telemetry_ignores_malformed_body(viewer, db_path):
     conn = st.connect(db_path); st.init_db(conn); _reset(conn)
     try:
@@ -245,3 +318,18 @@ def test_telemetry_ignores_malformed_body(viewer, db_path):
         assert st.list_ui_events(conn) == []
     finally:
         conn.close()
+
+
+def test_dismissing_taps_are_not_dead_clicks(app_mod):
+    """UX telemetry (December 2026): taps that close the phone menu (its backdrop),
+    skip a tour (its backdrop), go somewhere on the Office map, or land beside an
+    open pop-up were counted as dead clicks."""
+    import os
+    root = os.path.dirname(app_mod.__file__)
+    tel = open(os.path.join(root, "static", "js", "telemetry.js")).read()
+    assert "[data-tap-area],[data-mm-close]" in tel
+    assert "isDialogBackdrop(el, e)" in tel
+    tour = open(os.path.join(root, "static", "js", "tour.js")).read()
+    assert 'backdrop.setAttribute("data-tap-area", "")' in tour
+    floor = open(os.path.join(root, "templates", "office_floor.html")).read()
+    assert 'id="of-destinations" role="group" aria-label="Choose a destination" data-tap-area' in floor
