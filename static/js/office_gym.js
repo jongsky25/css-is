@@ -237,7 +237,7 @@
       $("gy-winner").textContent = result.hits === result.total ? "Clean sweep!" : "Drill complete";
       $("gy-summary").textContent = solo.title + " · " + result.hits + " of " + result.total +
         " on target · Best streak " + result.best;
-      career.finish({hits:result.hits});
+      career.finish({hits:result.hits, exercise:solo.exercise});
       soloResults(result.hits === result.total);
     }, 1050);
   }

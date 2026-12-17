@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-17-pickleball-daily": ("Mga hamon sa pickleball araw-araw",
+        "Pindutin ang Daily sa gym. Tapusin ang kahit isang hamon para magpatuloy ang streak mo "
+        "o kumpletuhin ang tatlo para sa 45 bonus XP. May mga bagong hamon tuwing hatinggabi, ayon sa oras ng opisina."),
     "2026-12-17-pickleball-progress": ("Mag-level up sa pickleball",
         "Pindutin ang tropeo sa gym para makita ang mga rekord mo at magpalit ng court. "
         "Talunin ang anim na kalaban para makuha ang Gold court. Sa browser na ito lang mase-save ang progreso mo."),

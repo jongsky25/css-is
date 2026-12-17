@@ -390,3 +390,35 @@ ID at the end so a second tab can recognize the same finish.
 
 Phone captures use synthetic accounts. The completed tour example starts with
 five seeded victories and uses a one-point test match for the sixth.
+
+## Daily pickleball challenges (phase 11)
+
+Tap **Daily** on the gym map or in **Pickleball progress**. The counter shows
+how many of today's three goals you have completed. Select a card to open
+the matching setup. You can change the difficulty or cancel without changing
+your saved selection. Regular games and drills count too.
+
+| Daily goal | How to earn the bonus | XP |
+| --- | --- | ---: |
+| Practice | Finish the featured eight-ball drill. Accumulate 4 perfect hits, 6 corner targets, 5 lobs and dinks or 6 smashes, depending on the drill. | 10 |
+| Match | Play solo or live. The goal rotates between 12 returns, 2 wins, a single rally of 8 returns, 6 perfect shots and 3 completed matches. | 15 |
+| Opponent | Win a solo match against today's featured opponent on any difficulty. | 20 |
+
+Each card pays once per day. A win can finish both match and opponent cards.
+The result shows the total XP and how much came from the daily bonus. The
+usual [progression rules](#pickleball-progression-phase-10) apply, including
+at least one return in a completed match. A rally goal uses the longest rally
+in one match. Other counts add up across completed games or drills.
+
+Complete any one goal each day to extend your streak. Missing a full day resets
+the current streak and preserves your best. The four drills, five match goals
+and six styles rotate independently through 60 combinations. Goals refresh at
+midnight by the office clock, which defaults to Philippine time. A game
+counts on the day its result arrives. Progress is saved per account in this
+browser along with your level. No server records or companion points are added.
+
+| [Gym map](evidence/gym/daily-map.webp) | [Landscape map](evidence/gym/daily-landscape.webp) |
+| --- | --- |
+| ![Daily progress after a drill](evidence/gym/daily-goals.webp) | ![21 drill XP plus 10 daily XP](evidence/gym/daily-reward.webp) |
+
+These Chromium phone captures use a synthetic player and a fixed office date.

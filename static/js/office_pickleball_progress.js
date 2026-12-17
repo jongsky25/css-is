@@ -13,19 +13,26 @@ function pickleProgress(account, menu) {
   const courts = [...$("gy-courts").querySelectorAll("button")];
   const dialog = $("gy-records"), award = $("gy-award");
   let temporary = false, state;
+  const daily = pickleDaily(menu, styles, refresh);
   const level = () => ranks.filter(([xp]) => state.xp >= xp).length;
   const unlocked = btn => btn.dataset.level ? level() >= Number(btn.dataset.level) :
     state.beaten.length === styles.length;
 
   function load() {
-    if (temporary) return;
+    if (temporary) {
+      state.daily = daily.restore(state.daily);
+      return;
+    }
     let data;
     try {
       data = JSON.parse(localStorage.getItem(key));
     } catch (error) {
       if (!(error instanceof SyntaxError)) {
         temporary = true;
-        if (state) return;
+        if (state) {
+          state.daily = daily.restore(state.daily);
+          return;
+        }
       }
     }
     const count = name => Number.isSafeInteger(data?.[name]) && data[name] >= 0 ? data[name] : 0;
@@ -34,7 +41,7 @@ function pickleProgress(account, menu) {
       perfect:count("perfect"), drills:count("drills"), drillBest:count("drillBest"),
       beaten:styles.map(option => option.value).filter(style => Array.isArray(data?.beaten) && data.beaten.includes(style)),
       lastLive:typeof data?.lastLive === "string" ? data.lastLive : "",
-      court:"classic",
+      court:"classic", daily:daily.restore(data?.daily),
     };
     if (courts.some(btn => btn.dataset.court === data?.court && unlocked(btn))) state.court = data.court;
   }
@@ -69,6 +76,7 @@ function pickleProgress(account, menu) {
   }
 
   function draw() {
+    daily.draw(state.daily);
     const rank = level(), [floor, title] = ranks[rank - 1], next = ranks[rank]?.[0];
     $("gy-court").dataset.court = state.court;
     $("gy-rank").textContent = "Level " + rank;
@@ -97,7 +105,8 @@ function pickleProgress(account, menu) {
       "Saved for your account in this browser only.";
   }
 
-  function finish({hits, returns, perfect, best, won, style, liveId}) {
+  function finish(result) {
+    const {hits, returns, perfect, best, won, style, liveId} = result;
     load();
     const practice = hits !== undefined;
     if (liveId && state.lastLive === liveId) return;
@@ -124,6 +133,8 @@ function pickleProgress(account, menu) {
         milestone = "Opponent tour " + state.beaten.length + "/" + styles.length;
       }
     }
+    const bonus = daily.credit(state.daily, result);
+    earned += bonus;
     state.xp += earned;
     save();
     const rank = level();
@@ -134,21 +145,35 @@ function pickleProgress(account, menu) {
     $("gy-earned-level").textContent = (rank > old ? "Reached level " : "Level ") + rank;
     $("gy-earned-note").textContent = names.length ? names.join(" & ") +
       (names.length > 1 ? " unlocked" : " court unlocked") : milestone || $("gy-rank-goal").textContent;
+    $("gy-earned-bonus").hidden = !bonus;
+    $("gy-earned-bonus").textContent = bonus ? "Includes +" + bonus + " daily XP" : "";
     award.hidden = false;
   }
 
-  function open() {
+  function refresh() {
     load();
     draw();
-    dialog.showModal();
+  }
+  function showDaily(show) {
+    $("gy-lifetime").hidden = show;
+    $("gy-daily").hidden = !show;
+    $("gy-show-records").setAttribute("aria-pressed", String(!show));
+    $("gy-show-daily").setAttribute("aria-pressed", String(show));
     dialog.scrollTop = 0;
   }
-  $("gy-rank-open").onclick = award.onclick = open;
+  function open(show) {
+    refresh();
+    showDaily(show);
+    dialog.showModal();
+  }
+  $("gy-show-records").onclick = () => showDaily(false);
+  $("gy-show-daily").onclick = () => showDaily(true);
+  $("gy-daily-open").onclick = () => open(true);
+  $("gy-rank-open").onclick = award.onclick = () => open(false);
   $("gy-record-close").onclick = () => dialog.close();
   window.addEventListener("storage", event => {
-    if (event.key === key || event.key === null) { load(); draw(); }
+    if (event.key === key || event.key === null) refresh();
   });
-  load();
-  draw();
+  refresh();
   return {finish};
 }
