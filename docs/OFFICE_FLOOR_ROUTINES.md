@@ -128,3 +128,42 @@ count in 2.5 seconds was 147 before and 149 with character animation.
 At 4× CPU throttling it was 93 before and 89 with character animation.
 These alternating runs measure walking on a shared cloud computer.
 They do not establish a frame rate for a particular phone.
+
+### Office lighting
+
+[Watch the office from dawn to dusk](evidence/floor/office-light.webp).
+This eight-second Chromium recording advances the local clock from 5 am
+to 7 pm in 15-minute steps. Two synthetic companions stay at the computer
+and coffee machine so their activity is visible throughout.
+
+On the live floor the light updates once a minute and when you return to
+the tab. Sunbeams enter through the three windows, and shadows shorten
+toward noon. The wall lights and reading lamp come on gradually from
+4 pm. The evening shade leaves the desks, meeting table and pantry lit.
+The lighting sits behind companions and controls. The computer glow
+and coffee steam follow actual equipment use, including local routines.
+
+Reduced motion keeps the clouds, vines, typing indicator and steam still.
+The same simplification applies when the browser reports data saver, at
+most two logical processors or at most 2 GB of device memory. On other
+devices, the existing walk loop checks groups of 18 frame intervals in
+the Office. If the mean exceeds 25 ms, optional movement stops for the
+rest of the page visit. Intervals above 250 ms reset the sample and
+each remaining interval contributes at most 50 ms. The time of day,
+equipment indicators and companion controls keep working.
+
+#### Performance check against Phase 2
+
+The four-walker Chromium test above ran at 8 am local time. The comparison
+used the JavaScript and CSS from 869e23af with the new layer hidden, then
+the updated assets with lighting enabled. Each row shows three alternating
+2.5-second runs on a shared cloud machine.
+
+| CPU setting | Previous frame counts | With lighting | Median change |
+| --- | --- | --- | --- |
+| Normal | 156, 155, 157 | 155, 156, 155 | 156 to 155 |
+| 4× throttling | 89, 90, 96 | 87, 85, 84 | 90 to 85 |
+
+The fallback activated in all three throttled runs and stayed off in
+all three normal runs. Under throttling, the median fell from about 36
+to 34 frames per second. Actual phone speed and battery use remain untested.

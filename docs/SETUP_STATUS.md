@@ -1,27 +1,3 @@
-## Office floor character animation — December 17, 2026
-
-Branch `review/floor-character-motion` starts at a456116f. Commit 868fc991
-includes the Phase 1 work from `review/floor-rendering` at 60632672 and
-adds weighted turns, smoother acceleration and braking, seat transitions,
-idle stretches and distinct greetings. The original review branch remains
-intact. See the [phone recording and measurements](OFFICE_FLOOR_ROUTINES.md#character-animation).
-
-On the Phase 1 base, all 67 existing Office floor tests passed during
-development. Six focused checks then passed across Chromium and WebKit,
-including movement, redirection, seat transitions, live greetings and reduced
-motion. The final label timing was also captured with synthetic accounts.
-Local WebKit used workspace copies of its Linux libraries.
-
-On a456116f with the floor changes, all three follow-up checks passed.
-They covered character animation in Chromium and WebKit plus redirection
-in WebKit. JUnit reported no skips. The Starlette client emitted one
-deprecation warning per run. JavaScript syntax, diff, link and release
-note checks passed.
-
-Next, review CI and test the animation on a physical phone. Check a second
-tap mid-walk, leaving a chair and receiving a high-five near another person.
-The owner requested no merge. No shared preview or production deployment.
-
 ## Pickleball Clutch mode — December 17, 2026
 
 [PR #863](https://github.com/jongsky25/css-is/pull/863) passed all ten
@@ -50,6 +26,50 @@ link and diff checks passed.
 Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
+
+## Office floor lighting — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds time-of-day lighting in 522d4b3a.
+The [time-lapse and measurements](OFFICE_FLOOR_ROUTINES.md#office-lighting)
+cover the window light, shadows and evening lamps. The monitor and brewer
+respond to equipment use. Optional animation scales back during slow walks.
+
+Forty selected floor tests passed with no skips during development.
+After tuning the fallback, three checks passed with no skips. These
+covered Chromium and WebKit at 390 × 844 plus a local Chromium check
+simulating a 1 GB device. WebKit used local Linux libraries. Each run
+had one Starlette test client deprecation warning. JUnit, JavaScript,
+link, release note and diff checks passed. The four-walker median went
+from 90 to 85 frames in 2.5 seconds at 4× CPU throttling.
+
+Next, check CI and try walking, typing and using the coffee machine on a
+physical phone. The owner requested no merge. No shared preview or production
+deployment.
+
+## Office floor character animation — December 17, 2026
+
+Branch `review/floor-character-motion` starts at a456116f. Commit 868fc991
+includes the Phase 1 work from `review/floor-rendering` at 60632672 and
+adds weighted turns, smoother acceleration and braking, seat transitions,
+idle stretches and distinct greetings. The original review branch remains
+intact. See the [phone recording and measurements](OFFICE_FLOOR_ROUTINES.md#character-animation).
+
+On the Phase 1 base, all 67 existing Office floor tests passed during
+development. Six focused checks then passed across Chromium and WebKit,
+including movement, redirection, seat transitions, live greetings and reduced
+motion. The final label timing was also captured with synthetic accounts.
+Local WebKit used workspace copies of its Linux libraries.
+
+On a456116f with the floor changes, all three follow-up checks passed.
+They covered character animation in Chromium and WebKit plus redirection
+in WebKit. JUnit reported no skips. The Starlette client emitted one
+deprecation warning per run. JavaScript syntax, diff, link and release
+note checks passed.
+
+Next, review CI and test the animation on a physical phone. Check a second
+tap mid-walk, leaving a chair and receiving a high-five near another person.
+The owner requested no merge. No shared preview or production deployment.
 
 ## Solo pickleball rivalries — December 17, 2026
 
