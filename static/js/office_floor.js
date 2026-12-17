@@ -45,7 +45,8 @@ loadFieldArtWhenShown();
   const input = document.getElementById("of-text");
   const mate = (id) => room.querySelector('.of-mate[data-id="' + Number(id) + '"]');
   const nameOf = (id) => { const d = mate(id); return d ? d.dataset.name : "Someone"; };
-  const still = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const still = () => reducedMotion.matches;
   let statusTimer = null;
 
   function note(text) {
@@ -103,7 +104,9 @@ loadFieldArtWhenShown();
   let collecting = false;
   const actors = new Map();
   let floorCamera;
-  const visible = el => el.offsetParent !== null;
+  // Companions change spots within a scene. Reading offsetParent between
+  // position writes forces the browser to lay out the floor for each walker.
+  const visible = el => actors.get(el)?.scene === room.dataset.scene;
   const onMap = el => room.classList.contains("map-mode") && visible(el);
   const walks = el => actors.has(el);
 
@@ -166,7 +169,7 @@ loadFieldArtWhenShown();
     for (const el of sprites) {
       const area = el.parentElement.dataset.spot;
       const goal = world.place(area, [...approaches, ...occupied(world)], Number(el.dataset.id) * 79);
-      actors.set(el, {world, goal, area, position:goal, journey:0, nextAt:Date.now() + Math.random()*3500,
+      actors.set(el, {world, scene:scene.dataset.scene, goal, area, position:goal, journey:0, nextAt:Date.now() + Math.random()*3500,
                       gait:gait(el), pace:.9 + Math.random()*.2,
                       manualUntil:0});
       draw(el,goal);
@@ -376,11 +379,29 @@ loadFieldArtWhenShown();
 
   const settingPoses = {cafe:{booth:"chair","booth-inner":"chair"}, office:{chair:"meeting-near","chair-window":"meeting-window"}, field:{computer:"survey"}, leave:{chair:"lookout"}};
 
+  // One clock for all trips. A new destination replaces the previous step,
+  // even if an arrival handler redirects another walker in the same frame.
+  const motions = new Map();
+  let pendingFrame = null;
+  function schedule(actor, step) {
+    motions.set(actor, step);
+    if (pendingFrame === null) pendingFrame = requestAnimationFrame(advance);
+  }
+  function advance(now) {
+    pendingFrame = null;
+    const animate = !document.hidden && !still() && room.classList.contains("map-mode");
+    for (const [actor, step] of [...motions]) {
+      if (motions.get(actor) !== step) continue;
+      motions.delete(actor);
+      step(now, animate && actor.scene === room.dataset.scene);
+    }
+  }
+
   // Water is outside the walking mesh. Keep the shore approach so the next
   // ordinary walk disembarks via the launch point, even mid-paddle.
   function paddle(el, target) {
     const actor = actors.get(el);
-    cancelAnimationFrame(actor.frame);
+    motions.delete(actor);
     const start = actor.position;
     el.toggleAttribute("data-paddle-left", target.x < start.x);
     const heading = Math.atan2((target.y-start.y)*.75, target.x-start.x);
@@ -388,13 +409,13 @@ loadFieldArtWhenShown();
     const duration = still() ? 0 : distance(start,target) * 140;
     el.toggleAttribute("data-paddling", duration > 0);
     const began = performance.now();
-    const step = now => {
-      const t = duration ? Math.min(1,(now-began)/duration) : 1;
+    const step = (now, animate) => {
+      const t = animate && duration ? Math.max(0,Math.min(1,(now-began)/duration)) : 1;
       draw(el, {x:start.x+(target.x-start.x)*t, y:start.y+(target.y-start.y)*t});
-      if (t < 1) actor.frame = requestAnimationFrame(step);
+      if (t < 1) schedule(actor, step);
       else el.removeAttribute("data-paddling");
     };
-    step(began);
+    step(began, true);
   }
 
   // Tire contact follows the dirt loop and entrance traced on the 480 × 360 painting.
@@ -408,8 +429,9 @@ loadFieldArtWhenShown();
     el.removeAttribute("data-paddling");
     el.removeAttribute("data-driving");
     el.removeAttribute("data-on-dirt");
-    const ticket = ++a.journey;
-    if (a.frame) cancelAnimationFrame(a.frame);
+    a.journey++;
+    motions.delete(a);
+    el.classList.remove("of-walking");
     const sprite = el.querySelector(".avwrap");
     const gait = a.gait;
     sprite.classList.remove(gait.name, "of-travelling");
@@ -425,6 +447,7 @@ loadFieldArtWhenShown();
       el.removeAttribute("data-driving");
       el.removeAttribute("data-on-dirt");
       el.toggleAttribute("data-afloat", el.dataset.item === "kayak");
+      el.classList.remove("of-walking");
       a.approach = contact ? goal : null;
       draw(el,contact || goal);
       a.walking = false;
@@ -450,13 +473,13 @@ loadFieldArtWhenShown();
     sprite.style.setProperty("--of-step", step/playback + "s");
     el.toggleAttribute("data-driving", driving);
     if (!driving) sprite.classList.add(gait.name, "of-travelling");
+    el.classList.add("of-walking");
     a.walking = true;
     let index = 1;
     const start = performance.now();
-    function frame(now) {
-      if (ticket !== a.journey) return;
-      const elapsed = (now-start)*playback/1000;
-      if (elapsed >= duration || !walks(el) || still() || !onMap(el) || document.hidden) { finish(); return; }
+    function frame(now, animate) {
+      const elapsed = Math.max(0,now-start)*playback/1000;
+      if (elapsed >= duration || !animate) { finish(); return; }
       // Accelerate over the first few steps and brake before reaching the destination.
       // Bounders cover more ground in the air and settle briefly on landing.
       const phase = elapsed/step * 2*Math.PI;
@@ -478,9 +501,9 @@ loadFieldArtWhenShown();
       const position = {x:p.x+(q.x-p.x)*t, y:p.y+(q.y-p.y)*t};
       if (driving) el.toggleAttribute("data-on-dirt", roadSurface.isPointInStroke(fieldRoad, position.x*4.8, position.y*3.6));
       draw(el,position);
-      a.frame = requestAnimationFrame(frame);
+      schedule(a, frame);
     }
-    a.frame = requestAnimationFrame(frame);
+    schedule(a, frame);
   }
 
   function wanderGoal(el,a) {

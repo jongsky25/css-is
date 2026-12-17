@@ -241,6 +241,17 @@ def test_companion_walks_to_greet_a_neighbour(office_server, app_mod, monkeypatc
         page.wait_for_function("""el => Math.hypot(parseFloat(el.style.getPropertyValue('--x')) - parseFloat(initialFoot[0]),
             parseFloat(el.style.getPropertyValue('--y')) - parseFloat(initialFoot[1])) > 4""",
                                arg=sender.element_handle(), timeout=18000)
+        # The moving button and its tap target must stay on the same painted
+        # point as its feet, including when CSS uses a map-relative translation.
+        assert sender.evaluate("""el => {
+            const map = el.closest('.of-map').getBoundingClientRect();
+            const r = el.getBoundingClientRect();
+            const x = parseFloat(el.style.getPropertyValue('--x')) / 100;
+            const y = parseFloat(el.style.getPropertyValue('--y')) / 100;
+            return el.classList.contains('of-walking') &&
+                Math.abs(r.left + r.width * .5 - map.left - map.width * x) < 1 &&
+                Math.abs(r.top + r.height * .88 - map.top - map.height * y) < 1;
+        }""")
         stride = sender.locator(".cat-mature .cat-stride")
         expect(stride).to_be_visible()
         expect(stride).to_have_css("animation-name", "of-cat-stride")
@@ -253,6 +264,45 @@ def test_companion_walks_to_greet_a_neighbour(office_server, app_mod, monkeypatc
             const coord = (e,k) => parseFloat(e.style.getPropertyValue(k));
             return Math.hypot(coord(a,'--x') - coord(b,'--x'), coord(a,'--y') - coord(b,'--y')) < 5;
         }""", arg=[sender.element_handle(),receiver.element_handle()], timeout=20000)
+        browser.close()
+
+
+def test_redirect_one_walker_while_another_continues(office_server, monkeypatch):
+    from playwright.sync_api import sync_playwright
+    import storage as st
+
+    origin, cookies, (ana, ben) = office_server
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {})
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        # Deliver both accepted moves together, independent of network timing.
+        ctx.add_init_script("""localStorage.setItem('css_tour_optout','1');
+            window.EventSource = class {
+                constructor(url) {
+                    if (url === '/office/stream') window.move = (id,x,y) => this.onmessage({
+                        data:JSON.stringify({type:'move',id,spot:'desks',point:{x,y}})
+                    });
+                }
+                close() {}
+            };""")
+        page = ctx.new_page()
+        page.clock.install(time="2026-12-07T08:14:00")
+        page.goto(origin + "/office")
+        open_room_tools(page)
+        page.evaluate("([a,b]) => { move(a,45,60); move(b,53,60); }", [ana, ben])
+        page.emulate_media(reduced_motion="no-preference")
+        page.evaluate("([a,b]) => { move(a,45,20); move(b,53,20); }", [ana, ben])
+        page.clock.run_for(900)
+        walkers = page.locator(f'.of-walking:is([data-id="{ana}"],[data-id="{ben}"])')
+        assert walkers.count() == 2
+        page.evaluate("a => move(a,45,48)", ana)
+        page.clock.run_for(12000)
+        assert walkers.count() == 0
+        for uid, goal in ((ana, 48), (ben, 20)):
+            actor = page.locator(f'.of-mate[data-id="{uid}"]')
+            assert actor.evaluate("el => parseFloat(el.style.getPropertyValue('--y'))") == goal
         browser.close()
 
 
@@ -390,7 +440,9 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
                                    arg=[floor.element_handle(), actor.element_handle()], polling=500, timeout=20000)
         box = floor.bounding_box()
         page.touchscreen.tap(box["x"] + box["width"] * x, box["y"] + box["height"] * y)
-        expect(floor.locator(".of-destination")).to_be_visible()
+        marker = floor.locator(".of-destination")
+        expect(marker).to_be_visible()
+        assert marker.evaluate("el => getComputedStyle(el, '::before').animationName") == "none"
         page.wait_for_function("""([el, x, y]) => Math.abs(parseFloat(el.style.getPropertyValue('--x'))-x)<0.5
             && Math.abs(parseFloat(el.style.getPropertyValue('--y'))-y)<0.5""", arg=[actor.element_handle(), x*100, y*100])
         moves = []

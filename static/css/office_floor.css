@@ -110,6 +110,35 @@
 .map-mode .of-zone h3,.map-mode .of-screen,.map-mode .of-meeting-now,.of-world:not(.map-mode) .of-call-pin { display:none; }
 .map-mode .of-call-pin { display:block; position:absolute; left:77%; top:22%; transform:translate(-50%,-50%); z-index:40; white-space:nowrap; font-size:clamp(.7rem,2cqw,.85rem); border:1px solid #d9e9dd; color:white; background:#123c32; padding:.28em .6em; border-radius:.45rem; box-shadow:0 2px 5px #17282250; }
 .map-mode .of-mate { position:absolute; left:var(--x); top:var(--y); transform:translate(-50%,-88%); width:clamp(2.7rem,10cqw,5.2rem); min-height:0; padding:0; border:0; display:block; z-index:var(--depth); background:transparent; }
+/* Keep position updates on the button, outside the detailed SVG subtree. */
+@property --x { syntax:"<percentage>"; inherits:false; initial-value:0%; }
+@property --y { syntax:"<percentage>"; inherits:false; initial-value:0%; }
+@property --depth { syntax:"<integer>"; inherits:false; initial-value:0; }
+/* Painted maps are 4:3. Browsers without typed division keep left/top above. */
+@supports (translate:calc(1% / 1% * 1cqw) 0) {
+  .map-mode .of-mate:is(.of-walking,[data-paddling]) {
+    left:0; top:0;
+    translate:calc(var(--x) / 1% * 1cqw) calc(var(--y) / 1% * .75cqw);
+    will-change:translate;
+  }
+}
+.map-mode .of-mate.me:not(.tile,[data-using],[data-afloat])::before {
+  content:""; position:absolute; pointer-events:none; z-index:-1;
+  left:15%; width:70%; top:77%; height:18%; border-radius:50%;
+  background:radial-gradient(ellipse,#10543b80 12%,#1ebb8e70 66%,#f8ffcf 70%);
+  box-shadow:0 0 0 1.5px #12674e,0 2px 4px #41271555;
+}
+.map-mode .of-mate :is(.av-rest-shadow,.av-ground-shadow) { fill:#40251938; }
+@media (prefers-reduced-motion:no-preference) {
+  .map-mode .of-travelling:is(.av-do-bound,.av-do-fly) .av-ground-shadow {
+    transform-box:fill-box; transform-origin:center;
+    animation:of-lift-shadow var(--of-step) ease-in-out infinite;
+  }
+  @keyframes of-lift-shadow {
+    40%,50% { transform:scale(.72); opacity:.48; }
+    80% { transform:scale(1.06); }
+  }
+}
 .map-mode .crowded .of-mate { width:clamp(2rem,7.5cqw,4.4rem); }
 .map-mode .of-gesture { position:absolute; left:50%; bottom:85%; transform:translateX(-50%); font-size:1.5rem; padding:.1rem .35rem; border-radius:50%; background:#fffdf2; box-shadow:0 1px 5px #3b462f66; }
 .map-mode .of-mate .of-seat .avwrap svg[data-avatar-kind] { opacity:1; filter:drop-shadow(0 1px 1px #3b382e99); }
@@ -234,7 +263,14 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 #of-stage .of-map { flex:none; margin:auto; width:var(--map-width); align-self:flex-start; overflow:hidden; }
 #of-viewer-status { position:absolute; bottom:8%; align-self:center; padding:.4rem .8rem; border-radius:.5rem; background:#123c32; pointer-events:none; }
 #of-viewer-status:empty { display:none; }
-.of-destination { position:absolute; width:14px; height:14px; transform:translate(-50%,-50%); border:3px solid white; border-radius:50%; background:#19795b; box-shadow:0 0 0 2px #134837; pointer-events:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .of-destination::before {
+    content:""; position:absolute; inset:-5px; border:2px solid #fffed1; border-radius:50%;
+    box-shadow:0 0 0 1px #12674e; animation:of-tap-ring .55s ease-out 2;
+  }
+  @keyframes of-tap-ring { to { transform:scale(2.1); opacity:0; } }
+}
+.of-destination { position:absolute; z-index:202; width:14px; height:14px; transform:translate(-50%,-50%); border:3px solid white; border-radius:50%; background:#19795b; box-shadow:0 0 0 2px #134837; pointer-events:none; }
 
 .of-world.tabbed[data-scene="cafe"] .of-scene-cafe { display:block; }
 .of-scene-cafe { --terrain:url('/static/img/map-cafe.webp?v=painted-1'); }
