@@ -1,3 +1,98 @@
+## Pickleball final tuning, phase 6, December 17, 2026
+
+The last planned gameplay phase is on `review/pickleball-feel` in draft
+[PR #846](https://github.com/jongsky25/css-is/pull/846). It adds a contracting timing ring,
+shot-specific stereo cues, visible drill progress, timing feedback, pause and resume for local
+play and a balance adjustment for Beginner. The [gym plan](OFFICE_GYM_PLAN.md) includes the
+simulation results and phone captures. Main through #847 is included on this branch.
+
+[Phase 5 CI](https://github.com/jongsky25/css-is/actions/runs/49972101970) timed out waiting for
+a closed tab to end a rematch. The gym now closes the event generator explicitly on interrupted
+sends and checks idle player connections every second. The browser test verifies both the pause
+and timeout. A new regression test cancels a send while the generator is suspended.
+
+The isolated run passed 83 tests with no skips, including Chromium, Firefox and WebKit phone
+checks. Separate checks covered seven screen sizes, all four complete drills and a six-return
+mixed-browser match. The timing simulation ran 60,000 points per version. The stereo preview
+uses synthetic users, fixed solo opponent choices and real browser audio. JUnit, JavaScript syntax,
+links, release note and diff checks passed.
+
+Next, check CI for the latest commit. Review on physical phones for real touch latency, speakers,
+vibration and network interruptions. Keep the draft unmerged pending the owner's release instruction.
+
+## Live pickleball, phase 5, December 17, 2026
+
+Draft [PR #846](https://github.com/jongsky25/css-is/pull/846) on `review/pickleball-feel` now
+includes instant local returns, a three-beat countdown, a match-point cue, a six-second reconnect
+window, one retry for a dropped hit or miss and a shot comparison. The [gym plan](OFFICE_GYM_PLAN.md)
+includes player captures. Main through #841 is incorporated in this review branch. Both sets
+of project notes are preserved.
+
+The isolated run passed 81 tests with no skips. It covered the gym, Office floor, selected
+furniture and wellness journeys and browser security, including delayed and dropped requests,
+disconnect expiry, resuming a rally, rematches and spectators. Separate mixed-browser sessions
+completed six returns using touch and keyboard with Chromium and WebKit players and a Firefox
+spectator. A landscape check uncovered a Sound button covering Leave. After the fix, all three
+phone layout checks passed again. Node syntax, JUnit, local links, release note and diff checks
+passed. The recording uses synthetic accounts, browser audio and a simulated disconnect.
+
+Next, review CI and proceed with phase 6 testing and polish. Phone hardware and real-world
+mobile connections remain unverified. Keep the PR in draft pending final review. No production
+release requested.
+
+## Pickleball opponents and practice, phase 4, December 17, 2026
+
+Draft [PR #846](https://github.com/jongsky25/css-is/pull/846) on `review/pickleball-feel` adds
+four solo difficulties, remembered in this browser, and four eight-ball practice drills. The
+[gym plan](OFFICE_GYM_PLAN.md) describes reaction times, positional counters and practice scoring
+with phone captures. Intermediate is the default. Live play keeps its existing timing and rules.
+
+The isolated run passed 79 tests without skips, including a two-player game with a spectator,
+the eight-ball corner drill, Office floor, selected furniture and wellness journeys, security
+and phone checks in Chromium, Firefox and WebKit. A separate Chromium run finished the other
+three drills, switched drills and checked results at three phone sizes. The short recording
+uses browser audio, simulated touch and normal opponent choices. Node syntax, JUnit, local links,
+release note and diff checks passed.
+
+Next, check CI and continue with multiplayer polish. Physical phone latency, speakers and
+vibration still need hardware checks. Keep the PR in draft. No merge or deployment requested.
+
+## Pickleball shots and court movement, phase 3, December 17, 2026
+
+Draft [PR #846](https://github.com/jongsky25/css-is/pull/846) on `review/pickleball-feel` now includes
+drives, lobs, dinks, smashes, volleys and a choice of recovery position in solo and live games.
+See the [gym plan](OFFICE_GYM_PLAN.md) for controls and phone captures. The live server derives
+shot type and contact depth. The receiver still judges timing locally. The update from main
+through #845 affected only these notes in common with the pickleball work.
+
+The isolated run passed 78 checks with no skips, including gym rules, Office floor, selected
+furniture and wellness journeys, browser security, phone journeys in Chromium, Firefox and WebKit
+and a separate six-size layout check. A separate three-session test verified six returns including
+a lob, overhead smash and volley. The recorded solo point used fixed opponent choices and real
+browser controls and audio. Node syntax, JUnit, links, release note and diff checks passed.
+
+Next, check CI and try touch, audio and vibration on hardware. The next planned phase covers
+opponent behavior and difficulty. No hosted preview or production release requested. Keep the PR
+in draft and unmerged.
+
+## Pickleball timing and audio, phases 1 and 2, December 17, 2026
+
+[PR #840](https://github.com/jongsky25/css-is/pull/840) shipped the original gym redesign in 12.22.
+The next review branch, `review/pickleball-feel` from `fc9fecf6`, improves touch timing, recovery,
+flight, bounce and perfect returns in solo and live play. See the [gym plan](OFFICE_GYM_PLAN.md)
+for the new sound settings and behavior. Effects, music and vibration are opt-in.
+
+75 isolated checks passed with no skips. These covered the gym, the Office floor, selected furniture
+and wellness journeys, browser security and two additional runs of the phone journey in Firefox
+and WebKit. Local WebKit used the headless WPE browser with temporary libraries. A separate live
+check with three synthetic sessions confirmed a single return sound per browser and a vibration
+request on the hitter only. A Chromium recording captured a seven-return point with Web Audio.
+JavaScript syntax, local links, JUnit, release note and diff checks passed.
+
+Next, check CI and review timing, sound and vibration on a physical phone. No hosted preview,
+merge or production release requested for this follow-up. Phase 3 covers new shots and movement,
+followed by opponents, multiplayer refinements and final device testing.
+
 ## Manager videos — December 17, 2026
 
 PR #845 (room and travel videos) merged on the owner's instruction. Owner then asked for manager page videos:

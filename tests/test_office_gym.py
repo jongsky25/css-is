@@ -184,6 +184,8 @@ def test_a_live_match_with_someone_watching(gym_server):
         expect(watcher.locator("#gy-people")).to_contain_text("On the court")
         expect(ben.locator("#gy-watchers")).to_have_text("1 watching")
         expect(watcher.locator("#gy-shots")).to_be_hidden()
+        expect(watcher.locator("#gy-tactics")).to_be_hidden()
+        ana.click('[data-choice="lob"]')
         expect(ana.locator("#gy-sideline")).to_be_hidden()
         watcher.click("#gy-cheer")
         expect(watcher.locator("#gy-cheer")).to_be_disabled()
@@ -197,6 +199,9 @@ def test_a_live_match_with_someone_watching(gym_server):
         assert gym.snapshot()["match"]["lane"] == -1
         _return_when_ready(ana)
         expect(watcher.locator("#gy-rally")).to_have_text("2", timeout=5000)
+        expect(ben.locator("#gy-hit")).to_have_text("Smash")
+        expect(watcher.locator("#gy-flight-label")).to_have_text("Lob")
+        assert gym.snapshot()["match"]["target"] == "high"
         # Ben lets the next one go: the point is Ana's, on every screen.
         expect(watcher.locator("#gy-top-score, #gy-bottom-score").filter(has_text="1")).to_have_count(1, timeout=8000)
         expect(ana.locator("#gy-status")).to_contain_text("Point to You", timeout=5000)
@@ -220,7 +225,9 @@ def test_a_live_match_with_someone_watching(gym_server):
             expect(page.locator("#gy-top-score")).to_have_text("0")
             expect(page.locator("#gy-bottom-score")).to_have_text("0")
         ben.close()
-        expect(ana.locator("#gy-summary")).to_contain_text("disconnected")
+        expect(ana.locator("#gy-on-air")).to_have_text("PAUSED", timeout=3000)
+        expect(watcher.locator("#gy-on-air")).to_have_text("PAUSED")
+        expect(ana.locator("#gy-summary")).to_contain_text("disconnected", timeout=7500)
         expect(ana.locator("#gy-rematch")).to_be_hidden()
         expect(watcher.locator("#gy-rematch")).to_be_hidden()
         assert not errors
@@ -345,8 +352,8 @@ def test_snapshot_timing_and_delayed_shots_cannot_cross_points(monkeypatch):
     enter(1); enter(2)
     gym.challenge(1, 2); gym.accept(2, 1)
     m = gym.match_state()
-    assert m["shot"] == 1 and m["elapsed"] == -1050
-    now[0] += 1.8
+    assert m["shot"] == 1 and m["elapsed"] == -1800
+    now[0] += 2.55
     assert gym.snapshot()["match"]["elapsed"] == 750
     assert gym.miss(2, m["id"], 0, shot=1) is None
     now[0] += 2
@@ -507,7 +514,12 @@ def check_gym_phone(gym_server, engine):
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(origin + "/office/gym")
         expect(page.locator("#gy-people li")).to_have_count(1)
+        page.tap("#gy-mix-open")
+        page.tap("#gy-effects-switch")
+        expect(page.locator("#gy-effects-switch")).to_be_checked()
+        page.tap("#gy-mixer button")
         page.tap(".gy-stretch")
+        expect(page.locator("#gy-music")).to_have_attribute("aria-pressed", "true")
         page.check("#gy-two-taps")
         page.tap("#gy-start")
         page.tap("#gy-tap")
@@ -531,8 +543,27 @@ def check_gym_phone(gym_server, engine):
             page.tap("#gy-start")
             expect(page.locator("#gy-tap")).to_be_in_viewport(ratio=1)
             page.tap("#gy-back")
+        for width, height in ((320, 568), (740, 320), (844, 390)):
+            page.set_viewport_size({"width": width, "height": height})
+            page.tap("#gy-level")
+            expect(page.locator("#gy-begin")).to_be_in_viewport(ratio=.99)
+            page.tap("#gy-setup header button")
+            page.tap("#gy-practice")
+            page.tap('[name=drill][value=smash]')
+            expect(page.locator("#gy-begin")).to_be_in_viewport(ratio=.99)
+            page.tap("#gy-begin")
+            expect(page.locator("#gy-goal")).to_have_text("Smash")
+            page.tap("#gy-solo")
         page.tap("#gy-solo")
-        expect(page.locator("#gy-shots")).to_be_in_viewport()
+        for width, height in ((320, 568), (844, 390)):
+            page.set_viewport_size({"width": width, "height": height})
+            expect(page.locator("#gy-shots")).to_be_in_viewport(ratio=.99)
+            for button in page.locator("#gy-tactics button, #gy-audio, #gy-solo").all():
+                expect(button).to_be_in_viewport(ratio=.99)
+                assert button.evaluate("""el => {
+                    const r = el.getBoundingClientRect();
+                    return r.height >= 39 && el.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
+                }""")
         page.tap("#gy-solo")
         assert not errors
         browser.close()
@@ -540,3 +571,519 @@ def check_gym_phone(gym_server, engine):
 
 def test_workout_phone_layout_and_two_tap_stretch(gym_server):
     check_gym_phone(gym_server, "chromium")
+
+
+def test_live_speed_is_boolean_and_resets_on_serve():
+    enter(1); enter(2)
+    gym.challenge(1, 2); gym.accept(2, 1)
+    mid = gym.match_state()["id"]
+    assert gym.match_state()["fast"] is False
+    for invalid in (1, None, "false", 0.3):
+        assert gym.hit(2, mid, 0, shot=1, fast=invalid) == "fast"
+    assert gym.hit(2, mid, 0, shot=1, lane=1, fast=True) is None
+    assert gym.snapshot()["match"]["fast"] is True
+    assert gym.miss(1, mid, 1, shot=2) is None
+    assert gym.match_state()["fast"] is False
+
+
+def test_pickleball_press_timing_recovery_and_sound(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        now = datetime(2026, 10, 20, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.add_init_script("""
+            window.pulses = [];
+            window.sounds = [];
+            navigator.vibrate = ms => pulses.push(ms);
+            const start = AudioBufferSourceNode.prototype.start;
+            AudioBufferSourceNode.prototype.start = function(...args) {
+                sounds.push([this.loop, this.buffer.duration, this.buffer.getChannelData(0).some(v => v !== 0)]);
+                return start.call(this, ...args);
+            };
+        """)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.tap("#gy-mix-open")
+        page.tap("#gy-effects-switch")
+        page.tap("#gy-music-switch")
+        page.tap("#gy-vibration-switch")
+        expect(page.locator("#gy-audio")).to_have_attribute("aria-pressed", "true")
+        assert page.evaluate("sounds.some(s => s[0] && s[2]) && pulses.length === 1")
+        page.reload()
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.tap("#gy-mix-open")
+        for name in ("music", "effects", "vibration"):
+            expect(page.locator(f"#gy-{name}-switch")).to_be_checked()
+        page.tap("#gy-music-switch")
+        page.tap("#gy-mixer button")
+        page.clock.pause_at(now + timedelta(minutes=1))
+        advance = page.clock.run_for
+        page.tap("#gy-solo")
+        advance(1400 + 1540)
+        # Hold across contact. The initial press is perfect. Waiting for click
+        # would judge this 120 ms late and award only an ordinary return.
+        box = page.locator("#gy-hit").bounding_box()
+        cdp = ctx.new_cdp_session(page)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [
+            {"x": box["x"] + 24, "y": box["y"] + 20}]})
+        advance(160)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        expect(page.locator("#gy-status")).to_have_text("Perfect!")
+        expect(page.locator("#gy-rally")).to_have_text("1")
+        assert page.evaluate("pulses") == [24]
+        # Serve, floor contact and return. No extra impact from launching the return.
+        assert page.evaluate("sounds.filter(s => s[1] === .32 && s[2]).length") == 3
+
+        page.tap("#gy-audio")
+        count = page.evaluate("sounds.length")
+        page.tap("#gy-solo")
+        page.tap("#gy-solo")
+        advance(1400 + 1350)
+        page.tap("#gy-right")  # just before the ring opens
+        advance(260)
+        expect(page.locator("#gy-status")).to_have_text("Right!")
+        assert page.evaluate("pulses") == [24, 12]
+        assert page.evaluate("sounds.length") == count
+
+        page.tap("#gy-solo")
+        page.tap("#gy-solo")
+        advance(1400 + 1290)
+        page.tap("#gy-left")
+        expect(page.locator("#gy-status")).to_contain_text("Early")
+        advance(110)
+        page.tap("#gy-left")  # still recovering
+        advance(160)
+        page.keyboard.press("ArrowRight")
+        advance(60)
+        expect(page.locator("#gy-status")).to_have_text("Perfect!")
+        assert page.evaluate("pulses") == [24, 12, 24]
+        assert not errors
+        browser.close()
+
+
+def test_tactics_are_derived_from_the_previous_shot_and_reset_on_serve(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(gym, "_now", lambda: clock[0])
+    enter(1); enter(2)
+    gym.challenge(1, 2); gym.accept(2, 1)
+    mid = gym.match_state()["id"]
+    for invalid in ("smash", "drive", None, [], {"lob": True}):
+        assert gym.hit(2, mid, 0, shot=1, choice=invalid) == "tactic"
+    assert gym.hit(2, mid, 0, shot=1, net=1) == "tactic"
+
+    def play(choice="auto", net=False, fast=False):
+        clock[0] += 2
+        m = gym.match_state()
+        assert gym.hit(m["turn"], mid, m["rally"], shot=m["shot"], choice=choice, net=net, fast=fast) is None
+        after = gym.snapshot()["match"]
+        assert after["source"] == m["target"]
+        assert after["receiver_net"] == m["net"]
+        assert after["fast"] == (after["style"] in ("smash", "drive"))
+        return after["style"], after["target"]
+
+    assert play("lob") == ("lob", "deep")  # the first return must bounce
+    assert play("lob", net=True) == ("lob", "high")
+    assert play(net=True) == ("smash", "volley")
+    assert play("lob") == ("lob", "deep")  # catches a net player
+    assert play(fast=True) == ("normal", "deep")  # stretched, no drive
+    assert play("dink") == ("dink", "short")
+    assert play(net=True, fast=True) == ("normal", "deep")
+    assert play("dink", net=True) == ("dink", "short")
+    assert play(fast=True) == ("drive", "volley")  # in position this time
+    m = gym.match_state()
+    assert gym.miss(m["turn"], mid, m["rally"], shot=m["shot"]) is None
+    serve = gym.match_state()
+    assert serve["style"] == "serve" and serve["source"] == serve["target"] == "deep"
+    assert not serve["net"] and not serve["receiver_net"]
+
+
+def test_tactical_shots_and_swipes_on_phone(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        now = datetime(2026, 10, 20, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        # Fix only the opponent's choices so the second ball is a high lob.
+        page.evaluate("""() => {
+            const rolls = [.8, .99, .77, .1, .99, .1, .47, .99, .9, .67, .99, .2, .7, .01];
+            Math.random = () => rolls.shift() ?? .01;
+        }""")
+        panel = page.locator("#gy-court-panel")
+        advance = page.clock.run_for
+        touch = ctx.new_cdp_session(page)
+
+        def swipe(dy):
+            for kind, points in (("touchStart", [{"x": 170, "y": 410}]),
+                                 ("touchMove", [{"x": 170, "y": 410 + dy}]), ("touchEnd", [])):
+                touch.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+
+        def wait_for_style(style):
+            for _ in range(55):
+                if panel.get_attribute("data-flight") == style:
+                    return
+                advance(50)
+            pytest.fail(f"Expected {style}, got {panel.get_attribute('data-flight')}")
+
+        def aim(button):
+            for _ in range(55):
+                if page.locator(".gy-ready").count():
+                    break
+                advance(40)
+            assert page.locator(".gy-ready").count()
+            page.tap("#gy-" + button)
+
+        page.tap("#gy-solo")
+        advance(1400 + 1580)
+        page.tap("#gy-left")
+        wait_for_style("drive")
+        wait_for_style("lob")
+        expect(page.locator("#gy-hit")).to_have_text("Smash")
+        page.keyboard.press("KeyW")
+        expect(page.locator('[data-position="net"]')).to_have_attribute("aria-pressed", "true")
+        aim("right")
+        wait_for_style("smash")
+        wait_for_style("dink")
+        assert page.locator("#gy-player-bottom").evaluate("el => parseFloat(el.style.top)") < 65
+        swipe(-90)
+        expect(page.locator('[data-choice="lob"]')).to_have_attribute("aria-pressed", "true")
+        page.tap('[data-position="back"]')
+        aim("left")
+        wait_for_style("lob")
+        expect(page.locator('[data-choice="lob"]')).to_have_attribute("aria-pressed", "false")
+        wait_for_style("normal")
+        swipe(90)
+        expect(page.locator('[data-choice="dink"]')).to_have_attribute("aria-pressed", "true")
+        aim("hit")
+        wait_for_style("dink")
+        page.tap("#gy-solo")
+        expect(page.locator("#gy-tactics")).to_be_hidden()
+        page.tap("#gy-solo")
+        expect(page.locator('[data-position="back"]')).to_have_attribute("aria-pressed", "true")
+        expect(page.locator('[data-choice="dink"]')).to_have_attribute("aria-pressed", "false")
+        browser.close()
+
+
+def test_solo_opponent_reads_and_practice_goals(gym_server):
+    from playwright.sync_api import sync_playwright
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context()
+        ctx.add_cookies([cookies[0]])
+        page = ctx.new_page()
+        page.goto(origin + "/office/gym")
+        # Give each companion identical reaction jitter, position and shot history.
+        levels = page.evaluate("""() => ["beginner","intermediate","advanced","champion"].map(level => {
+          const ai = pickleOpponent(level, () => .1);
+          const shot = {origin:1, lane:-1, rally:1, style:"drive", target:"deep", net:false, receiver_net:false};
+          const serve = ai.serve();
+          const first = ai.chase(shot);
+          const result = ai.reply();
+          ai.chase({...shot, net:true});
+          const counter = ai.reply();
+          const same = ai.chase(shot).required;
+          const switched = ai.chase({...shot, lane:1}).required;
+          return {serve, first:first.required, result, counter, same, switched};
+        })""")
+        beginner, intermediate, advanced, champion = levels
+        assert beginner["serve"]["lane"] == 0
+        assert beginner["result"]["style"] == "normal"
+        assert intermediate["result"]["lane"] == -1
+        assert intermediate["counter"]["cover"] == 0
+        for easier, harder in zip(levels, levels[1:]):
+            assert easier["serve"]["pace"] > harder["serve"]["pace"]
+            assert easier["first"] > harder["first"]
+        for ai in (advanced, champion):
+            assert ai["result"]["style"] == "dink"
+            assert ai["counter"]["style"] == "lob"
+            assert ai["counter"]["cover"] < 0
+            assert ai["same"] < ai["switched"]
+        assert champion["counter"]["cover"] < advanced["counter"]["cover"]
+        assert page.evaluate("""() => {
+          const timing = pickleDrill("timing"), touch = pickleDrill("touch"), smash = pickleDrill("smash");
+          return [timing.judge(null).ok, timing.judge({perfect:true}).ok,
+            touch.judge({play:{style:"lob"}}).ok, touch.judge({play:{style:"dink"}}).ok,
+            smash.judge({play:{style:"lob"}}).ok, smash.judge({play:{style:"smash"}}).ok];
+        }""") == [False, True, True, True, False, True]
+        browser.close()
+
+
+def test_solo_difficulty_and_corner_drill_on_phone(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-level")).to_contain_text("Intermediate")
+        for level in ("advanced", "champion", "beginner"):
+            page.tap("#gy-level")
+            page.tap(f'[name=level][value={level}]')
+            page.tap("#gy-begin")
+            expect(page.locator("#gy-status")).to_contain_text(level.title())
+            page.tap("#gy-solo")
+        page.reload()
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        expect(page.locator("#gy-level")).to_contain_text("Beginner")
+        page.clock.pause_at(now + timedelta(minutes=1))
+        advance = page.clock.run_for
+        page.tap("#gy-solo")
+        advance(1400 + 1959 + 220)  # Beyond the usual late window, still playable on Beginner.
+        page.tap("#gy-left")
+        expect(page.locator("#gy-rally")).to_have_text("1")
+        page.tap("#gy-solo")
+        page.tap("#gy-practice")
+        page.tap('[name=drill][value=aim]')
+        page.tap("#gy-begin")
+        expect(page.locator(".gy-score")).to_be_hidden()
+        advance(1200)
+        for i in range(8):
+            lane = "right" if i % 2 else "left"
+            expect(page.locator("#gy-ball-count")).to_have_text(f"Ball {i+1}/8")
+            expect(page.locator("#gy-goal")).to_have_text("Aim " + lane)
+            expect(page.locator("#gy-target")).to_be_visible()
+            advance(1722)
+            page.tap("#gy-" + ("hit" if i == 2 else lane))
+            advance(1100)
+            expect(page.locator("#gy-status")).to_have_text("Target was left" if i == 2 else "On target!")
+            page.clock.fast_forward(1050)  # Fire feedback once, without accumulating flight-time drift.
+            advance(420)
+        expect(page.locator("#gy-summary")).to_contain_text("7 of 8 on target · Best streak 5")
+        page.tap("#gy-again")
+        expect(page.locator("#gy-hits")).to_have_text("0 hits")
+        advance(3600)  # Miss the feed and stop during feedback.
+        expect(page.locator("#gy-status")).to_contain_text("Tap when")
+        page.tap("#gy-solo")
+        advance(4000)
+        expect(page.locator("#gy-target")).to_be_hidden()
+        expect(page.locator("#gy-map")).to_be_visible()
+        expect(page.locator("#gy-level")).to_contain_text("Beginner")
+        assert not errors
+        browser.close()
+
+
+def test_interrupted_rally_resumes_once_and_keeps_stats():
+    import asyncio
+
+    async def play():
+        a, b, tab = enter(1), enter(2), enter(2)
+        gym.challenge(1, 2)
+        gym.accept(2, 1)
+        start = gym.match_state()
+        mid = start["id"]
+        gym.leave(2, tab, reconnect=True)
+        assert gym.match_state()["away"] == []
+        assert gym.hit(2, mid, 0, shot=1, choice="lob", net=True) is None
+        assert start["stats"]["2"]["lob"] == 0  # Published snapshots are independent.
+        gym.leave(1, a, reconnect=True)
+        assert gym.match_state()["away"] == [1]
+        gym._expire_shot(mid, 2)
+        assert gym.miss(1, mid, 1, shot=2) == "paused"
+        assert gym.hit(1, mid, 1, shot=2) == "paused"
+        gym.leave(2, b, reconnect=True)
+        a = enter(1)
+        assert gym.match_state()["away"] == [2]
+        b = enter(2)
+        gym._disconnect_timeout(2, mid)
+        resumed = gym.match_state()
+        assert resumed["away"] == [] and resumed["shot"] == 3 and resumed["elapsed"] < 0
+        assert resumed["rally"] == 1 and resumed["style"] == "lob" and resumed["net"]
+        assert resumed["score"] == {"1": 0, "2": 0}
+        assert resumed["stats"]["2"]["lob"] == 1
+        assert gym.hit(1, mid, 1, shot=2) == "stale"
+        gym.leave(1, a, reconnect=True)
+        assert gym.forfeit(2, mid) is None
+        assert not gym.here(1) and not gym._away
+        enter(1)
+        gym.challenge(1, 2)
+        gym.accept(2, 1)
+        gym._disconnect_timeout(1, mid)
+        assert gym.match_state()["stats"]["2"]["lob"] == 0
+        gym.leave(2, b)
+
+    asyncio.run(play())
+
+
+def test_live_delayed_hit_and_reconnect(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages = []
+        errors = []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+            ctx.add_cookies([cookie])
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        a, b, watcher = pages
+        # Hold the first hit in the browser. The hitter should see an uninterrupted flight.
+        b.evaluate("""() => {
+          const send = window.fetch;
+          window.fetch = async (url, options) => {
+            if (url === '/office/gym/hit') await new Promise(resolve => window.sendHit = resolve);
+            return send(url, options);
+          };
+        }""")
+        a.get_by_role("button", name="Challenge Clover").tap()
+        b.tap("#gy-accept")
+        expect(a.locator("#gy-serve")).to_have_text("You serve")
+        expect(watcher.locator("#gy-serve")).to_have_text("Mingming serves")
+        b.tap('[data-choice="lob"]')
+        b.wait_for_function("() => !!document.querySelector('.gy-ready')", timeout=5500)
+        b.tap("#gy-left")
+        b.wait_for_function("() => window.sendHit && parseFloat(document.querySelector('#gy-ball').style.top) < 56", timeout=2400)
+        assert gym.match_state()["rally"] == 0
+        expect(b.locator("#gy-flight-label")).to_have_text("Lob")
+        b.evaluate("window.sendHit()")
+        expect(watcher.locator("#gy-rally")).to_have_text("1")
+        b.wait_for_timeout(120)
+        assert b.locator("#gy-ball").evaluate("el => !el.hidden && parseFloat(el.style.top) < 56", timeout=2400)
+        first = gym.match_state()
+        a.goto("about:blank")
+        expect(b.locator("#gy-on-air")).to_have_text("PAUSED")
+        expect(watcher.locator("#gy-status")).to_contain_text("Mingming to reconnect")
+        expect(b.locator("#gy-ball")).to_be_hidden()
+        a.goto(origin + "/office/gym")
+        for page in pages:
+            expect(page.locator("#gy-serve")).to_have_text("Resume rally")
+            expect(page.locator("#gy-on-air")).to_have_text("LIVE")
+        resumed = gym.match_state()
+        assert resumed["id"] == first["id"] and resumed["shot"] == first["shot"] + 1
+        assert resumed["stats"] == first["stats"] and resumed["score"] == first["score"]
+        a.evaluate("""() => {
+          const send = window.fetch;
+          window.hitAttempts = 0;
+          window.fetch = async (url, options) => {
+            if (url === '/office/gym/hit' && ++hitAttempts === 1) throw new TypeError("Dropped request");
+            return send(url, options);
+          };
+        }""")
+        a.wait_for_function("() => !!document.querySelector('.gy-ready')", timeout=5500)
+        a.tap("#gy-right")
+        expect(watcher.locator("#gy-rally")).to_have_text("2")
+        assert a.evaluate("hitAttempts") == 2
+        b.tap("#gy-forfeit")
+        for page in pages:
+            expect(page.locator('[data-stat="total"] b')).to_have_text(["1", "1"])
+        expect(b.locator('[data-stat="lob"] b')).to_have_text(["0", "1"])
+        expect(a.locator('[data-stat="lob"] b')).to_have_text(["1", "0"])
+        assert not errors
+        browser.close()
+
+
+def test_disconnect_during_stream_send_starts_reconnect_window():
+    import asyncio
+    from office_floor_routes import _GymStream
+
+    async def play():
+        enter(1)
+        q = enter(2)
+        gym.challenge(1, 2)
+        gym.accept(2, 1)
+
+        async def events():
+            try:
+                yield "data: match\n\n"
+            finally:
+                gym.leave(2, q, reconnect=True)
+
+        async def send(message):
+            if message["type"] == "http.response.body":
+                raise asyncio.CancelledError
+
+        stream = _GymStream(events())
+        with pytest.raises(asyncio.CancelledError):
+            await stream.stream_response(send)
+        assert gym.match_state()["away"] == [2]
+        gym._disconnect_timeout(2, gym.match_state()["id"])
+        assert gym.match_state() is None and not gym.here(2)
+
+    asyncio.run(play())
+
+
+def test_practice_pause_timing_and_stereo(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[1]])
+        p = ctx.new_page()
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        p.clock.install(time=now)
+        p.add_init_script("""window.pans = [];
+            const connect = StereoPannerNode.prototype.connect;
+            StereoPannerNode.prototype.connect = function(...args) {
+                pans.push(this.pan.value);
+                return connect.apply(this, args);
+            };""")
+        p.goto(origin + "/office/gym")
+        expect(p.locator("#gy-people li")).to_have_count(1)
+        p.clock.pause_at(now + timedelta(minutes=1))
+        p.tap("#gy-practice")
+        p.tap("#gy-begin")
+        p.tap("#gy-audio")
+        advance = p.clock.run_for
+        advance(500)
+        p.tap("#gy-hold")
+        p.clock.fast_forward(30000)
+        expect(p.locator("#gy-resume")).to_be_visible()
+        expect(p.locator("#gy-ball")).to_be_hidden()
+        p.tap("#gy-continue")
+        advance(700 + 1550)
+        expect(p.locator(".gy-ready")).to_be_visible()
+        assert 0 < p.locator("#gy-window").evaluate("el => +el.style.getPropertyValue('--approach')") < 1
+        p.evaluate("""() => {
+            Object.defineProperty(document,'hidden',{value:true,configurable:true});
+            document.dispatchEvent(new Event('visibilitychange'));
+        }""")
+        p.clock.fast_forward(30000)
+        expect(p.locator("#gy-paused-note")).to_contain_text("Ball 1/8")
+        p.evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+        p.tap("#gy-continue")
+        advance(390)  # The returning player gets 550 ms to find the incoming ball.
+        p.tap("#gy-left")
+        expect(p.locator("#gy-left")).to_have_class("gy-gold gy-aim")
+        advance(1300)
+        expect(p.locator("#gy-status")).to_have_text("160 ms early")
+        expect(p.locator("#gy-progress .gy-missed")).to_have_count(1)
+        p.clock.fast_forward(1050)
+        advance(420 + 1722)
+        p.tap("#gy-right")
+        advance(1100)
+        expect(p.locator("#gy-status")).to_have_text("Perfect")
+        expect(p.locator("#gy-progress .gy-good")).to_have_count(1)
+        assert p.evaluate("pans.some(x => x < 0) && pans.some(x => x > 0)")
+        p.keyboard.press("KeyP")
+        p.tap("#gy-end-solo")
+        p.clock.fast_forward(8000)
+        expect(p.locator("#gy-map")).to_be_visible()
+        expect(p.locator("#gy-ball")).to_be_hidden()
+        browser.close()
