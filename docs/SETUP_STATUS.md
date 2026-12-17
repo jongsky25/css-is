@@ -1,3 +1,29 @@
+## Pickleball Shot Coach — December 17, 2026
+
+[PR #861](https://github.com/jongsky25/css-is/pull/861) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50082883502)
+at 8150814d. It merged as c02586a1 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50086140551)
+verified a fresh backup and live version 12.39. Post-deployment diagnostics
+passed. Gym Cup is live.
+
+Branch `review/pickleball-coach` adds [Shot Coach and phone captures](OFFICE_GYM_PLAN.md#shot-coach-phase-13)
+in e329cc83. Completed games and drills show timing, aim and a suggested
+practice drill. Players can inspect their last six returns. The report stays
+in the current tab. Live reports use server-confirmed returns and flag partial
+records. English and Filipino Home announcements point to the gym.
+
+The isolated gym, Office floor, tours and What's new suite passed 95 tests
+with zero skips and one Starlette test client deprecation warning. JUnit,
+JavaScript syntax, screenshot links, diff and release note checks passed.
+Two additional Chromium checks covered six coaching scenarios at seven
+emulated phone sizes and a second drill started from the report. After
+eight misses the new report had zero contacts and suggested Perfect timing.
+
+Next, review CI for the branch head and try the report on a physical phone.
+Shot Coach has no shared preview or production deployment. Release awaits
+authorization.
+
 ## Solo Gym Cup — December 17, 2026
 
 [PR #860](https://github.com/jongsky25/css-is/pull/860) passed all ten

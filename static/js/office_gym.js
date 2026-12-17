@@ -14,6 +14,7 @@
   const menu = pickleSoloMenu(startSolo);
   const career = pickleProgress(ME, menu);
   const cup = pickleCup(ME, startSolo);
+  const coach = pickleCoach(menu);
   const playing = () => match && [match.a, match.b].includes(ME);
   const sound = officeGymAudio();
   const court = officeCourt(returnBall, arrival, say, sound);
@@ -111,7 +112,10 @@
     $("gy-court-label").textContent = match ? "Watch live" : "Pickleball";
   }
   function view(which, keepRally = false) {
-    if (!keepRally) highlights.reset();
+    if (!keepRally) {
+      highlights.reset();
+      coach.reset();
+    }
     clearLive();
     root.dataset.view = which;
     $("gy-records").close();
@@ -239,6 +243,7 @@
       $("gy-winner").textContent = result.hits === result.total ? "Clean sweep!" : "Drill complete";
       $("gy-summary").textContent = solo.title + " · " + result.hits + " of " + result.total +
         " on target · Best streak " + result.best;
+      coach.report({attempts:result.total, exercise:solo.exercise, hits:result.hits});
       career.finish({hits:result.hits, exercise:solo.exercise});
       soloResults(result.hits === result.total);
     }, 1050);
@@ -301,6 +306,7 @@
       say(cue, 480, true);
     }
     if (solo) {
+      if (input) coach.record(input);
       if (solo.drill) {
         solo.attempt = solo.drill.judge(input);
         if (!input) { drillFeedback(); return; }
@@ -318,7 +324,7 @@
       // Start the return at contact. The room still decides whether the hit counts.
       if (input) {
         const ball = {...input.play, origin, lane:input.lane, rally:rally + 1};
-        localHit = {id:match.id, shot:match.shot + 1, ...ball};
+        localHit = {input, ball:{id:match.id, shot:match.shot + 1, ...ball}};
         court.launch({...ball, from:"bottom", alreadyHit:true});
       }
       post(input ? "hit" : "miss", {match:match.id, shot:match.shot, rally,
@@ -344,6 +350,7 @@
       $("gy-summary").textContent = solo.title + " · " + solo.me + "–" + solo.pet + " · Best rally " +
         solo.best + " · Session best " + sessionBest.get(solo.title) +
         (solo.returns ? " · Perfect hits " + solo.perfect + "/" + solo.returns : "");
+      coach.report({attempts:solo.returns + solo.pet});
       career.finish({won, style:solo.style, returns:solo.returns, perfect:solo.perfect, best:solo.best});
       soloResults(won);
       highlights.finish(won, $("gy-again"));
@@ -390,7 +397,7 @@
     const bottom = turn !== bottomId(), sign = bottom ? 1 : -1;
     $("gy-rally").textContent = rally;
     clearTimeout(serveTimer);
-    const predicted = localHit;
+    const predicted = localHit?.ball, input = localHit?.input;
     localHit = null;
     // A matching echo must not restart the animation, bounce or contact sound.
     const own = bottom && predicted?.id === id && predicted.shot === shot;
@@ -398,7 +405,10 @@
       rally, style, quality:match.quality, source, target, net, receiver_net};
     // Record confirmed shots, including a local return whose animation already started.
     highlights.record(ball);
-    if (own && Object.keys(predicted).every(key => predicted[key] === match[key])) return;
+    if (own && Object.keys(predicted).every(key => predicted[key] === match[key])) {
+      coach.record(input);
+      return;
+    }
     function launch() {
       if (match?.id !== id || match.shot !== shot || $("gy-live").hidden) return;
       const elapsed = match.elapsed + performance.now() - receivedAt;
@@ -518,7 +528,9 @@
     focus.focus({preventScroll:true});
     if (ev.reason === "points") {
       if ([m.a,m.b].includes(ME)) {
-        career.finish({liveId:ev.result_id, won:ME === ev.winner, returns:count(ME, "total"),
+        const returns = count(ME, "total");
+        coach.report({attempts:returns + m.score[ME === m.a ? m.b : m.a], returns});
+        career.finish({liveId:ev.result_id, won:ME === ev.winner, returns,
           perfect:m.perfect?.[ME] ?? 0, best:m.longest});
       }
       highlights.finish(ME !== other, focus);
@@ -577,6 +589,7 @@
       $("gy-setup").close();
       $("gy-records").close();
       $("gy-cup").close();
+      $("gy-coach").close();
       highlights.stop();
       workouts.pause();
       invite = ev.from;

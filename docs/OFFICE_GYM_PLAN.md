@@ -460,3 +460,38 @@ result from another tab changing an already completed round.
 
 Phone captures use Chromium emulation, a synthetic player and a deterministic
 draw with three full first-to-five matches.
+
+## Shot coach (phase 13)
+
+Tap **Coach** on the results screen after a solo match, Gym Cup round, drill
+or completed live match. Pick a numbered return to see its direction, shot
+type, grade and how many milliseconds before or after contact you tapped.
+The report keeps the last six returns and counts timing and direction across
+the whole game.
+
+The coach uses the same gold window as the court, including the extra time
+on Beginner and in practice. Early and late describe which side of that
+window a tap fell on. A tap can be early and still earn a Great shot.
+Clutch saves have their own count. A return to the wrong corner counts as
+a return even when it misses the drill target.
+
+The coach suggests one adjustment and opens practice with a drill selected.
+For example, five perfect dinks to the right earn a suggestion to switch
+corners. In a timing drill, consistently late contact gets a cue to aim
+before the bounce. You can change the drill or close setup to keep reviewing.
+
+In live play only the player sees their own report. The coach counts local
+taps after the room confirms them. If the tab has fewer contacts than the
+final scorecard, the report shows how many it recorded. Spectators, forfeits
+and disconnect finishes have no report. Replays add no contacts. The report
+stays in memory in this tab until you leave results or start a new game.
+
+| [Solo results](evidence/gym/coach-result.webp) | [Where you aimed](evidence/gym/coach-solo.webp) |
+| --- | --- |
+| ![The Coach button beside the match score](evidence/gym/coach-result.webp) | ![Five perfect dinks to the right and a suggestion to switch corners](evidence/gym/coach-solo.webp) |
+| [Corner targets](evidence/gym/coach-drill-result.webp) | [Timing breakdown](evidence/gym/coach-drill.webp) |
+| ![Seven of eight returns on target](evidence/gym/coach-drill-result.webp) | ![Return three went to the center 150 milliseconds before contact](evidence/gym/coach-drill.webp) |
+
+Captures use a synthetic player and Chromium phone emulation at 390 × 844.
+The [landscape example](evidence/gym/coach-landscape.webp) uses a simulated
+timing drill with six perfect taps and two late ones at 915 × 412.
