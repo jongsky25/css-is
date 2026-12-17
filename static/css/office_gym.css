@@ -211,3 +211,61 @@ h1,h2,p { margin:0 }
 #gy-mixer label:has(:disabled) small { display:none }
 #gy-mixer label:has(:disabled) span::after { content:"Unavailable on this device"; display:block; font:450 15px Fredoka,sans-serif }
 #gy-mixer button { width:100%; border-radius:18px; margin:10px 0 6px; font-size:21px; min-height:50px }
+
+/* Reserve space below the baseline for the two thumb controls. */
+#gy-court-panel:has(#gy-shots:not([hidden])) #gy-court { bottom:7% }
+#gy-court { touch-action:none }
+#gy-court-panel:has(#gy-shots:not([hidden])) #gy-player-bottom { width:min(42%,18cqh) }
+#gy-court-panel:has(#gy-shots:not([hidden])) #gy-player-top { width:min(27%,12cqh) }
+#gy-ball { z-index:1 }
+#gy-result { z-index:2 }
+#gy-tactics { position:absolute; display:flex; gap:2.5%; left:2.5%; right:2.5%; bottom:13%; height:max(6.3%,44px) }
+#gy-tactics [role=group] { flex:1; display:flex; gap:2px; border-radius:18px; background:#071531f5;
+  box-shadow:0 3px 5px #07112373, inset 0 0 0 2px #d7fffd; padding:2px }
+#gy-tactics button { flex:1; display:flex; justify-content:center; align-items:center; gap:1cqw;
+  color:white; font-size:4.4cqw; border-radius:16px 4px 4px 16px }
+#gy-tactics button:last-child { border-radius:4px 16px 16px 4px }
+#gy-tactics button[aria-pressed=true] { color:#071531; background:linear-gradient(#9affff,#40d7e5) }
+#gy-tactics [data-choice][aria-pressed=true] { background:linear-gradient(#f3ffad,#bff230) }
+#gy-tactics svg { width:5.2cqw; stroke:currentColor; fill:none; stroke-width:2.6; stroke-linejoin:round; stroke-linecap:round }
+#gy-flight-label { position:absolute; left:2.5%; top:37%; pointer-events:none; padding:.2em .65em; color:#061935;
+  font-size:4cqw; font-weight:700; border:2px solid white; border-radius:40px; background:var(--shot,#dfff48);
+  box-shadow:0 3px 5px #06193566 }
+[data-flight=lob] { --shot:#7fefff }
+[data-flight=dink] { --shot:#8effc5 }
+[data-flight=drive] { --shot:#ffe149 }
+[data-flight=smash] { --shot:#ff9563 }
+#gy-court-panel[data-flight] #gy-trail { background:linear-gradient(90deg,var(--shot,#efff66),transparent) }
+#gy-court-panel[data-flight=smash] #gy-ball { box-shadow:0 0 5px 3px #fff384,0 0 15px 5px #ff661c }
+#gy-court-panel.gy-overhead #gy-hit { background:linear-gradient(#ffed93,#ff8951); font-size:5.6cqw }
+#gy-court-panel.gy-overhead #gy-window { border-color:#ffb567; box-shadow:0 0 9px 3px #ff8c33 }
+#gy-court-panel.gy-overhead.gy-ready #gy-window { border-color:white; background:#ffb73d80 }
+.gy-player.gy-smashing { animation:gy-smashing .35s ease-out }
+@keyframes gy-smashing { 0%,60% { background-position-x:100% } 25% { translate:0 -26%; rotate:-13deg } 78% { rotate:6deg } }
+@container (height < 620px) {
+  #gy-court-panel:has(#gy-shots:not([hidden])) #gy-court { bottom:10% }
+  #gy-tactics { bottom:calc(3% + 54px) }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gym[data-view=court] #gy-room { display:none }
+  #gy-frame:has(#gy-shots:not([hidden])) { width:min(98vw,142dvh); background:linear-gradient(#17274b,#08152b) }
+  #gy-court-panel:has(#gy-shots:not([hidden])) #gy-court { inset:0 21% 6% }
+  #gy-frame:has(#gy-shots:not([hidden])) :is(#gy-solo,#gy-audio,#gy-forfeit,.gy-rally,#gy-status.gy-cue) {
+    top:2%; left:1%; right:auto; transform:none; width:18%; text-align:center; font-size:3cqw; padding:1cqw 0; min-height:40px }
+  #gy-frame:has(#gy-shots:not([hidden])) #gy-audio { left:auto; right:1% }
+  #gy-frame:has(#gy-shots:not([hidden])) :is(.gy-rally,#gy-status.gy-cue) { top:18%; min-height:0 }
+  #gy-shots { left:19%; right:19%; height:12%; bottom:3% }
+  #gy-shots button { font-size:3.5cqw; border-radius:3cqw }
+  #gy-shots svg { width:3cqw }
+  #gy-court-panel.gy-overhead #gy-hit { font-size:3.6cqw }
+  #gy-court-panel:has(#gy-shots:not([hidden])) .gy-score { left:21%; right:21%; font-size:3cqw }
+  #gy-court-panel:has(#gy-shots:not([hidden])) .gy-score strong { font-size:3.8cqw }
+  #gy-court-panel:has(#gy-shots:not([hidden])) #gy-live { right:1%; top:18%; font-size:2.45cqw }
+  #gy-court-panel:has(#gy-shots:not([hidden])) #gy-flight-label { left:2%; top:32%; font-size:3cqw }
+  #gy-court-panel:has(#gy-shots:not([hidden])) #gy-player-bottom { width:23cqh }
+  #gy-court-panel:has(#gy-shots:not([hidden])) #gy-player-top { width:15cqh }
+  #gy-tactics { inset:46% 1% 6%; height:auto; justify-content:space-between; pointer-events:none }
+  #gy-tactics [role=group] { flex:0 0 18%; flex-direction:column; pointer-events:auto }
+  #gy-tactics button { font-size:3.1cqw; flex-direction:column; border-radius:16px 16px 4px 4px }
+  #gy-tactics button:last-child { border-radius:4px 4px 16px 16px }
+}

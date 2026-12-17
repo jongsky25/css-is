@@ -144,3 +144,31 @@ and its own noise generator, so enabling sound does not change the opponent's ra
 The paddle, perfect contact and bounce use different resonances. Shoe squeaks accompany longer
 runs. Applause accompanies cheers, rally milestones and wins. Short cooldowns limit overlapping
 sounds. Only the returning player gets a haptic pulse at contact.
+
+## Pickleball shots and movement (phase 3)
+
+The three gold buttons still aim a return. A player can leave both shot options off throughout
+a game. In [portrait](evidence/gym/pickleball-tactics.webp) the two pairs of selectors sit above
+the aim buttons. On [short landscape screens](evidence/gym/pickleball-landscape.webp) they flank the court.
+
+- **Lob** or **Dink** queues one shot. Select the same button again to cancel. Swiping up or down
+  at least 30 pixels on the court also queues a lob or dink. The up and down arrow keys work too.
+  Press Left, Hit or Right to time and direct the shot as usual.
+- **Net** (W) and **Back** (S) choose where to recover after the next contact. The choice stays
+  selected until changed or the point ends. Lateral movement is assisted. Players move toward
+  center after a hit. Each point starts at the baseline.
+- A well-timed ordinary return becomes a **drive**. A **dink** bounces short and draws a player
+  forward. A **lob** over a net player forces a retreat. A player scrambling to cover either shot
+  can still return it but cannot power a drive.
+- The serve and first return must bounce. After that, a player at the net can intercept a
+  regular return, drive or smash as a volley. A player covering the baseline can take a high
+  lob overhead. The center button changes to **Smash**. Time any aim button during the normal
+  hit window to smash, or queue a different shot. An overhead produces a steeper, faster flight,
+  a jump, an orange trail and a louder hit with a short swish.
+
+The same choices work in solo and live games. The companion sometimes plays short or high balls,
+moves up after a dink and is more likely to miss when caught out of position. The live endpoint
+accepts only auto, lob or dink as the requested style and a boolean recovery position. The server
+derives the outgoing shot, source and receiving depth from the previous shot and positions. Timing
+remains local. The snapshot carries those values for both players and spectators. No match history
+or new points are stored.

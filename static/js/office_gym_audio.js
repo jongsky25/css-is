@@ -164,9 +164,12 @@ function officeGymAudio() {
   document.addEventListener("visibilitychange", mix);
   return {
     view(which) { view = which; mix(); },
-    impact(fast, far, local) {
-      strike(fast ? "clean" : "paddle", far ? .37 : .52);
-      if (local) buzz(fast ? 24 : 12);
+    impact(style, far, local) {
+      const smash = style === "smash", fast = style === "drive" || smash;
+      const strength = smash ? 1.2 : style === "dink" ? .58 : style === "lob" ? .81 : 1;
+      if (smash) movement("wind");
+      strike(fast ? "clean" : "paddle", (far ? .37 : .52) * strength);
+      if (local) buzz(smash ? 32 : fast ? 24 : 12);
     },
     bounce:far => strike("floor", far ? .22 : .28),
     swish:() => movement("wind"),

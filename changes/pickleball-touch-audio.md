@@ -1,5 +1,6 @@
-Time your pickleball returns and hear each paddle hit and bounce.
+Mix lobs, dinks, drives and smashes in pickleball and hear each paddle hit and bounce.
 
-- Press Left, Hit or Right as the ball reaches your paddle. Perfect returns fly faster in solo and live matches.
+- Press Left, Hit or Right as the ball reaches your paddle. Time a perfect drive when in position.
+- Choose Lob or Dink before you aim. Move to the net to cover short shots or stay back to smash a high lob.
 - Open Sound settings from the gym map to choose effects, music and vibration separately. Your browser remembers your choices.
 - Switch sound effects on or off during play. Vibration works on supported devices.

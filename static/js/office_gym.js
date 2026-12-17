@@ -109,7 +109,7 @@
     $("gy-solo").textContent = solo ? "‹ Stop" : match ? "Watch" : "Play solo";
     $("gy-forfeit").hidden = !match;
     $("gy-forfeit").textContent = playing() ? "Leave" : "‹ Map";
-    $("gy-shots").hidden = !(playing() || solo);
+    $("gy-tactics").hidden = $("gy-shots").hidden = !(playing() || solo);
     say("");
     drawPeople();
     $("gy-frame").focus({preventScroll:true});
@@ -136,11 +136,13 @@
   function soloServe() {
     court.reset();
     solo.lastLane = solo.rally = 0;
-    say(solo.me + solo.pet ? "Get ready!" : "First to " + WIN + " · watch the ring", 1250);
+    const tips = ["Swipe up for a lob", "Swipe down for a dink", "Net covers dinks", "Stay back to smash lobs"];
+    const points = solo.me + solo.pet;
+    say(points ? tips[(points-1) % tips.length] : "First to " + WIN + " · watch the ring", 1250);
     serveTimer = setTimeout(() => {
       say("");
       court.launch({from:"top", lane:Math.random() < .5 ? -1 : 1, rally:0, mine:true});
-    }, solo.me + solo.pet ? 650 : 1400);
+    }, points ? 850 : 1400);
   }
   function play() {
     if (solo) { home(); return; }
@@ -156,27 +158,42 @@
   $("gy-solo").onclick = $("gy-pickle").onclick = $("gy-again").onclick = play;
   $("gy-done").onclick = home;
   function returnBall(input, rally, origin) {
-    if (input) say(input.perfect ? "Perfect!" : ["Left!", "Nice!", "Right!"][input.lane + 1], 480, true);
+    if (input) {
+      const cue = input.play.style === "smash" ? "Smash!" : input.perfect ? "Perfect!" :
+        ["Left!", "Nice!", "Right!"][input.lane + 1];
+      say(cue, 480, true);
+    }
     if (solo) {
       if (!input) { soloPoint(false); return; }
       const distance = Math.abs(input.lane - solo.lastLane);
-      const missChance = Math.min(.8, .055 + distance * .13 + (input.perfect ? .17 : 0) + rally * .021);
+      const {style, receiver_net} = input.play;
+      // A short ball punishes a deep defender. A lob over a net player forces a retreat.
+      const pressure = style === "smash" ? .47 : style === "drive" ? .17 :
+        style === "dink" && !receiver_net ? .2 : style === "lob" && receiver_net ? .27 : 0;
+      const missChance = Math.min(.8, .055 + distance * .13 + pressure + rally * .021);
       solo.missed = Math.random() < missChance;
       solo.lastLane = input.lane;
       solo.rally = rally + 1;
-      court.launch({from:"bottom", origin, lane:input.lane, rally:solo.rally,
-        fast:input.perfect, alreadyHit:true, unreachable:solo.missed});
+      solo.outgoing = {...input.play, rally:solo.rally};
+      court.launch({...solo.outgoing, from:"bottom", origin, lane:input.lane, alreadyHit:true,
+        unreachable:solo.missed});
     } else if (playing()) {
       if (input) localHit = {id:match.id, shot:match.shot + 1};
       post(input ? "hit" : "miss", {match:match.id, shot:match.shot, rally,
-        lane:input?.lane ?? 0, fast:!!input?.perfect});
+        lane:input?.lane ?? 0, fast:!!input?.perfect, choice:input?.choice, net:input?.play.net});
     }
   }
   function arrival() {
     if (!solo) return; // live returns are driven by the room stream
     if (solo.missed) { sound.swish(); soloPoint(true); return; }
     const lane = Math.floor(Math.random() * 3) - 1;
-    court.launch({from:"top", origin:solo.lastLane, lane, rally:++solo.rally, mine:true, fast:solo.lastLane !== 0});
+    const incoming = solo.outgoing;
+    const roll = Math.random();
+    const choice = incoming.target === "high" ? "auto" :
+      roll < (incoming.net ? .42 : .18) ? "lob" : roll < .58 ? "dink" : "auto";
+    const moveUp = choice === "dink" || (choice === "auto" && roll > .82);
+    const response = pickleReturn(incoming, choice, solo.lastLane !== 0, moveUp);
+    court.launch({...response, from:"top", origin:solo.lastLane, lane, rally:++solo.rally, mine:true});
   }
   function soloPoint(won) {
     endFlight();
@@ -194,7 +211,7 @@
       $("gy-result").hidden = false;
       $("gy-again").focus({preventScroll:true});
       $("gy-solo").hidden = true;
-      $("gy-shots").hidden = true;
+      $("gy-tactics").hidden = $("gy-shots").hidden = true;
       solo = null;
       activity("rest");
       return;
@@ -219,7 +236,7 @@
     $("gy-high").textContent = "Best rally · " + match.longest;
   }
   function liveShot() {
-    const {id, shot, rally, turn, origin, lane, fast} = match;
+    const {id, shot, rally, turn, origin, lane, style, source, target, net, receiver_net} = match;
     const bottom = turn !== bottomId(), sign = bottom ? 1 : -1;
     const elapsed = match.elapsed + performance.now() - receivedAt;
     $("gy-rally").textContent = rally;
@@ -229,7 +246,7 @@
       // The receiving device always gets a full local timing window.
       const offset = turn === ME ? 0 : Math.max(0, match.elapsed + performance.now() - receivedAt);
       court.launch({from:bottom ? "bottom" : "top", origin:origin * sign, lane:lane * sign,
-        rally, fast, mine:turn === ME, elapsed:offset,
+        rally, style, source, target, net, receiver_net, mine:turn === ME, elapsed:offset,
         alreadyHit:localHit?.id === id && localHit.shot === shot});
       localHit = null;
     }, Math.max(0, -elapsed));
@@ -254,7 +271,7 @@
     if (m.shot === 1 && m.elapsed + performance.now() - receivedAt < 0) {
       say(playing() ? "First to " + WIN + " · watch the ring" : nameOf(m.a) + " and " + nameOf(m.b) + " are playing.", 1400);
     }
-    court.reset();
+    court.reset(playing() && (m.turn === ME ? m.receiver_net : m.net));
     liveShot();
   }
   $("gy-forfeit").onclick = () => playing() ? post("forfeit", {match:match.id}) : home();
@@ -300,7 +317,7 @@
     const other = ev.winner === m.a ? m.b : m.a;
     const bottom = m.a === ME ? ME : m.b, top = bottom === m.a ? m.b : m.a;
     score(nameOf(top), nameOf(bottom), m.score[top], m.score[bottom]);
-    $("gy-shots").hidden = $("gy-forfeit").hidden = $("gy-again").hidden = true;
+    $("gy-tactics").hidden = $("gy-shots").hidden = $("gy-forfeit").hidden = $("gy-again").hidden = true;
     $("gy-stars").hidden = ev.reason !== "points" || ME === other;
     const title = nameOf(ev.winner) + (ev.winner === ME ? " won!" : " wins!");
     $("gy-winner").textContent = title;

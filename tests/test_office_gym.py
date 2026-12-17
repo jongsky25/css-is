@@ -184,6 +184,8 @@ def test_a_live_match_with_someone_watching(gym_server):
         expect(watcher.locator("#gy-people")).to_contain_text("On the court")
         expect(ben.locator("#gy-watchers")).to_have_text("1 watching")
         expect(watcher.locator("#gy-shots")).to_be_hidden()
+        expect(watcher.locator("#gy-tactics")).to_be_hidden()
+        ana.click('[data-choice="lob"]')
         expect(ana.locator("#gy-sideline")).to_be_hidden()
         watcher.click("#gy-cheer")
         expect(watcher.locator("#gy-cheer")).to_be_disabled()
@@ -197,6 +199,9 @@ def test_a_live_match_with_someone_watching(gym_server):
         assert gym.snapshot()["match"]["lane"] == -1
         _return_when_ready(ana)
         expect(watcher.locator("#gy-rally")).to_have_text("2", timeout=5000)
+        expect(ben.locator("#gy-hit")).to_have_text("Smash")
+        expect(watcher.locator("#gy-flight-label")).to_have_text("Lob")
+        assert gym.snapshot()["match"]["target"] == "high"
         # Ben lets the next one go: the point is Ana's, on every screen.
         expect(watcher.locator("#gy-top-score, #gy-bottom-score").filter(has_text="1")).to_have_count(1, timeout=8000)
         expect(ana.locator("#gy-status")).to_contain_text("Point to You", timeout=5000)
@@ -537,7 +542,15 @@ def check_gym_phone(gym_server, engine):
             expect(page.locator("#gy-tap")).to_be_in_viewport(ratio=1)
             page.tap("#gy-back")
         page.tap("#gy-solo")
-        expect(page.locator("#gy-shots")).to_be_in_viewport()
+        for width, height in ((320, 568), (844, 390)):
+            page.set_viewport_size({"width": width, "height": height})
+            expect(page.locator("#gy-shots")).to_be_in_viewport(ratio=.99)
+            for button in page.locator("#gy-tactics button").all():
+                expect(button).to_be_in_viewport(ratio=.99)
+                assert button.evaluate("""el => {
+                    const r = el.getBoundingClientRect();
+                    return r.height >= 39 && el.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
+                }""")
         page.tap("#gy-solo")
         assert not errors
         browser.close()
@@ -640,4 +653,114 @@ def test_pickleball_press_timing_recovery_and_sound(gym_server):
         expect(page.locator("#gy-status")).to_have_text("Perfect!")
         assert page.evaluate("pulses") == [24, 12, 24]
         assert not errors
+        browser.close()
+
+
+def test_tactics_are_derived_from_the_previous_shot_and_reset_on_serve(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(gym, "_now", lambda: clock[0])
+    enter(1); enter(2)
+    gym.challenge(1, 2); gym.accept(2, 1)
+    mid = gym.match_state()["id"]
+    for invalid in ("smash", "drive", None, [], {"lob": True}):
+        assert gym.hit(2, mid, 0, shot=1, choice=invalid) == "tactic"
+    assert gym.hit(2, mid, 0, shot=1, net=1) == "tactic"
+
+    def play(choice="auto", net=False, fast=False):
+        clock[0] += 2
+        m = gym.match_state()
+        assert gym.hit(m["turn"], mid, m["rally"], shot=m["shot"], choice=choice, net=net, fast=fast) is None
+        after = gym.snapshot()["match"]
+        assert after["source"] == m["target"]
+        assert after["receiver_net"] == m["net"]
+        assert after["fast"] == (after["style"] in ("smash", "drive"))
+        return after["style"], after["target"]
+
+    assert play("lob") == ("lob", "deep")  # the first return must bounce
+    assert play("lob", net=True) == ("lob", "high")
+    assert play(net=True) == ("smash", "volley")
+    assert play("lob") == ("lob", "deep")  # catches a net player
+    assert play(fast=True) == ("normal", "deep")  # stretched, no drive
+    assert play("dink") == ("dink", "short")
+    assert play(net=True, fast=True) == ("normal", "deep")
+    assert play("dink", net=True) == ("dink", "short")
+    assert play(fast=True) == ("drive", "volley")  # in position this time
+    m = gym.match_state()
+    assert gym.miss(m["turn"], mid, m["rally"], shot=m["shot"]) is None
+    serve = gym.match_state()
+    assert serve["style"] == "serve" and serve["source"] == serve["target"] == "deep"
+    assert not serve["net"] and not serve["receiver_net"]
+
+
+def test_tactical_shots_and_swipes_on_phone(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        now = datetime(2026, 10, 20, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        # Fix only the opponent's choices so the second ball is a high lob.
+        page.evaluate("""() => {
+            const rolls = [.8, .99, .77, .1, .99, .1, .47, .99, .9, .67, .99, .2, .7, .01];
+            Math.random = () => rolls.shift() ?? .01;
+        }""")
+        panel = page.locator("#gy-court-panel")
+        advance = page.clock.run_for
+        touch = ctx.new_cdp_session(page)
+
+        def swipe(dy):
+            for kind, points in (("touchStart", [{"x": 170, "y": 410}]),
+                                 ("touchMove", [{"x": 170, "y": 410 + dy}]), ("touchEnd", [])):
+                touch.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+
+        def wait_for_style(style):
+            for _ in range(55):
+                if panel.get_attribute("data-flight") == style:
+                    return
+                advance(50)
+            pytest.fail(f"Expected {style}, got {panel.get_attribute('data-flight')}")
+
+        def aim(button):
+            for _ in range(55):
+                if page.locator(".gy-ready").count():
+                    break
+                advance(40)
+            assert page.locator(".gy-ready").count()
+            page.tap("#gy-" + button)
+
+        page.tap("#gy-solo")
+        advance(1400 + 1580)
+        page.tap("#gy-left")
+        wait_for_style("drive")
+        wait_for_style("lob")
+        expect(page.locator("#gy-hit")).to_have_text("Smash")
+        page.keyboard.press("KeyW")
+        expect(page.locator('[data-position="net"]')).to_have_attribute("aria-pressed", "true")
+        aim("right")
+        wait_for_style("smash")
+        wait_for_style("dink")
+        assert page.locator("#gy-player-bottom").evaluate("el => parseFloat(el.style.top)") < 65
+        swipe(-90)
+        expect(page.locator('[data-choice="lob"]')).to_have_attribute("aria-pressed", "true")
+        page.tap('[data-position="back"]')
+        aim("left")
+        wait_for_style("lob")
+        expect(page.locator('[data-choice="lob"]')).to_have_attribute("aria-pressed", "false")
+        wait_for_style("normal")
+        swipe(90)
+        expect(page.locator('[data-choice="dink"]')).to_have_attribute("aria-pressed", "true")
+        aim("hit")
+        wait_for_style("dink")
+        page.tap("#gy-solo")
+        expect(page.locator("#gy-tactics")).to_be_hidden()
+        page.tap("#gy-solo")
+        expect(page.locator('[data-position="back"]')).to_have_attribute("aria-pressed", "true")
+        expect(page.locator('[data-choice="dink"]')).to_have_attribute("aria-pressed", "false")
         browser.close()

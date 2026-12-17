@@ -5,13 +5,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gym room — Office Connect</title>
-  <link rel="stylesheet" href="/static/css/office_gym.css?v=6">
+  <link rel="stylesheet" href="/static/css/office_gym.css?v=7">
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
-  <script src="/static/js/office_gym_audio.js?v=1" defer></script>
-  <script src="/static/js/office_court.js?v=4" defer></script>
+  <script src="/static/js/office_gym_audio.js?v=2" defer></script>
+  <script src="/static/js/office_court.js?v=5" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=6" defer></script>
+  <script src="/static/js/office_gym.js?v=7" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -77,6 +77,25 @@
         <button id="gy-cheer" type="button" class="gy-gold">
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22 3 13C-5 4 6-2 12 5 18-2 29 4 21 13Z"/></svg>Cheer
         </button>
+      </div>
+      <span id="gy-flight-label" hidden></span>
+      <div id="gy-tactics" hidden>
+        <div role="group" aria-label="Next shot, then aim">
+          <button type="button" data-choice="lob" aria-pressed="false" aria-keyshortcuts="ArrowUp">
+            <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 20Q14 -12 29 16m-8-3 8 3 1-8"/></svg>Lob
+          </button>
+          <button type="button" data-choice="dink" aria-pressed="false" aria-keyshortcuts="ArrowDown">
+            <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 14Q16 0 22 20m-7-3 7 3 3-7M29 12v8"/></svg>Dink
+          </button>
+        </div>
+        <div role="group" aria-label="Recover after your shot">
+          <button type="button" data-position="net" aria-pressed="false" aria-keyshortcuts="W">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M5 16l7-7 7 7m-7-7v12"/></svg>Net
+          </button>
+          <button type="button" data-position="back" aria-pressed="true" aria-keyshortcuts="S">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 8l7 7 7-7m-7 7V3"/></svg>Back
+          </button>
+        </div>
       </div>
       <div id="gy-shots" role="group" aria-label="Aim your return">
         <button type="button" class="gy-gold" id="gy-left" data-shot="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 20 4 4m0 13V4h13"/></svg> Left</button>
@@ -170,7 +189,9 @@
     <div id="gy-guide">
       <h2>How to play</h2>
       <p>Press Left, Hit or Right when the ring lights up. Aim for the open side or send the ball down the center. First to {{ win_points }} wins.</p>
-      <p>Press just as the ball reaches the paddle for a faster return. On a keyboard, use the arrow keys and Space.</p>
+      <p>Time a perfect hit for a drive. Tap Lob or Dink before aiming, or swipe up or down on the court. Tap the same option again to clear it.</p>
+      <p>Choose Net or Back before you hit to move there after your shot. Cover dinks at the net. Stay back to smash a high lob when prompted.</p>
+      <p>Use Left, Space and Right to aim, Up or Down to choose a shot, and W or S to move in or back.</p>
     </div>
     <div id="gy-exercise-guide" hidden><h2>How to play</h2><p id="gy-keys"></p><p>Use the gold button or the space bar. Pause at any time.</p></div>
     <p>Gym games are just for fun. They don’t earn growth points.</p>

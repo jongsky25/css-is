@@ -12,6 +12,9 @@ import time
 
 QUEUE_LIMIT = 100                 # a stalled browser drops events instead of growing memory
 WIN_POINTS = 5                    # first to 5 wins a match
+# Contact depth belongs to the shot, so a reconnect can draw the same flight.
+_SERVE = dict(origin=0, lane=0, fast=False, style="serve", source="deep", target="deep",
+              net=False, receiver_net=False)
 WORKOUTS = ("stretch", "treadmill", "weights")
 ACTIVITIES = ("rest", "court", "watching") + tuple(f"workout:{w}" for w in WORKOUTS)
 CHEER_SECONDS = 3
@@ -177,7 +180,7 @@ def accept(user_id: int, from_id: int) -> str | None:
     _invites.pop(from_id, None)
     _invites.pop(user_id, None)  # simultaneous rematch invitations
     _match = {"id": next(_match_ids), "a": from_id, "b": user_id, "score": {from_id: 0, user_id: 0},
-              "turn": user_id, "rally": 0, "server": from_id, "lane": 0, "origin": 0, "fast": False,
+              "turn": user_id, "rally": 0, "server": from_id, **_SERVE,
               "shot": 0, "longest": 0, "cheers": 0}
     _arm_shot(1.05)
     for uid in (from_id, user_id):
@@ -211,8 +214,10 @@ def _check_turn(user_id, match_id, rally, shot):
 
 
 def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
-        lane: int = 0, fast: bool = False) -> str | None:
+        lane: int = 0, fast: bool = False, choice: str = "auto", net: bool = False) -> str | None:
     """The player whose turn it is returned the ball (judged on their own device)."""
+    if choice not in ("auto", "lob", "dink") or type(net) is not bool:
+        return "tactic"
     if type(fast) is not bool:
         return "fast"
     if type(lane) is not int or lane not in (-1, 0, 1):
@@ -222,7 +227,30 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
         return err
     other = _match["b"] if user_id == _match["a"] else _match["a"]
     # Lanes are relative to the hitter. Reverse the preceding target for the new hitter.
-    _match.update(origin=-_match["lane"], lane=lane, fast=fast)
+    # The browser reports timing and intent. Derive special hits here so clients
+    # cannot call a smash on a low ball or change the other player's position.
+    incoming = _match["style"]
+    stretched = (incoming == "dink" and not _match["receiver_net"]) or (
+        incoming == "lob" and _match["receiver_net"])
+    style = choice
+    if choice == "auto":
+        if _match["target"] == "high":
+            style = "smash"
+        elif fast and not stretched:
+            style = "drive"
+        else:
+            style = "normal"
+    receiver_net = _match["net"]
+    target = "deep"
+    if style == "dink":
+        target = "short"
+    elif _match["rally"] >= 1:  # the serve and first return always bounce
+        if style == "lob" and not receiver_net:
+            target = "high"
+        elif receiver_net and style != "lob":
+            target = "volley"
+    _match.update(origin=-_match["lane"], lane=lane, fast=style in ("drive", "smash"),
+                  style=style, source=_match["target"], target=target, net=net, receiver_net=receiver_net)
     _match["rally"] += 1
     _match["turn"] = other
     _match["longest"] = max(_match["longest"], _match["rally"])
@@ -243,7 +271,7 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
     if _match["score"][other] >= WIN_POINTS:
         _end(winner=other, reason="points")
         return None
-    _match.update(rally=0, server=other, turn=user_id, origin=0, lane=0, fast=False)      # the scorer serves to the one who missed
+    _match.update(rally=0, server=other, turn=user_id, **_SERVE)
     _arm_shot(1.15)
     _publish({"type": "point", "match": match_state(), "to": other})
     return None
