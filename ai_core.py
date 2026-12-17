@@ -21,7 +21,10 @@ Model output is never trusted with side effects: callers validate
 destinations/params/slots/action ids against their own server-side
 allow-lists. This module's job stops at "here is what the model said."
 
-Configure with:
+Free-only routing is selected with ai_provider_policy=free. See
+docs/AI_FREE_PROVIDERS.md. Legacy routing below remains available during migration.
+
+Configure legacy routing with:
     CSS_GEMINI_API_KEY   (required to enable any AI feature)
     CSS_GEMINI_MODEL     (default gemini-3.5-flash)
     CSS_AI_TIMEOUT       (default 8.0 seconds, total request timeout)
@@ -183,6 +186,58 @@ def fallback_enabled(conn):
     return st.get_setting(conn, "ai_fallback_enabled", "0") != "0"
 
 
+# Free-only routing is explicitly activated during migration. Unknown policies
+# fail closed; they must never re-enable legacy paid credentials.
+FREE_PROVIDERS = ("cloudflare", "openrouter", "groq")
+FREE_PROVIDER_ORDER = ",".join(FREE_PROVIDERS)
+CLOUDFLARE_FREE_MODELS = ("@cf/meta/llama-3.1-8b-instruct",)
+_FREE_COOLDOWNS = {}
+
+
+def provider_policy(conn):
+    return st.get_setting(conn, "ai_provider_policy", "legacy")
+
+
+def free_provider_order(conn):
+    raw = st.get_setting(conn, "ai_provider_order", FREE_PROVIDER_ORDER)
+    names = tuple(part.strip() for part in raw.split(","))
+    if not names or len(set(names)) != len(names) or any(p not in FREE_PROVIDERS for p in names):
+        return ()
+    return names
+
+
+def free_provider_status(provider):
+    """Host configuration only; readiness does not prove live credentials/plan."""
+    prefix = "CSS_" + provider.upper()
+    model = _env(prefix + "_MODEL")
+    reason = ""
+    if provider == "cloudflare":
+        model = model or CLOUDFLARE_FREE_MODELS[0]
+        if not re.fullmatch(r"[a-fA-F0-9]{32}", _env("CSS_CLOUDFLARE_ACCOUNT_ID")):
+            reason = "Set a valid Cloudflare account ID"
+        elif model not in CLOUDFLARE_FREE_MODELS:
+            reason = "Cloudflare model is not on the free-model allowlist"
+    elif provider == "openrouter":
+        if not re.fullmatch(r"[A-Za-z0-9_.~-]+/[A-Za-z0-9_.~-]+:free", model):
+            reason = "Select an explicit OpenRouter :free model"
+    elif provider == "groq":
+        if not re.fullmatch(r"[A-Za-z0-9_./-]+", model):
+            reason = "Select a Groq model verified for this free account"
+    else:
+        return {"provider": provider, "model": "", "ready": False, "reason": "Unknown provider", "cooldown": 0}
+    if not _env(prefix + "_API_KEY"):
+        reason = "API key not configured"
+    elif provider in ("cloudflare", "groq") and _env(prefix + "_FREE_PLAN") != "1":
+        reason = "Host must confirm a free account plan before use"
+    return {"provider": provider, "model": model, "ready": not reason, "reason": reason,
+            "cooldown": max(0, int(_FREE_COOLDOWNS.get(provider, 0) - time.monotonic()))}
+
+
+def free_feature_supported(feature, images=None):
+    # Retain vendor-specific consent and multimodal exclusions during migration.
+    return not images and feature not in (*GEMINI_ONLY, "harmonize", "travel_scan")
+
+
 def ai_available(conn, feature=None):
     """True if ask() could actually reach a provider for `feature`, ignoring
     the mode/feature-flag/rate/budget gates checked separately. Gemini being
@@ -190,9 +245,12 @@ def ai_available(conn, feature=None):
     own — same admin opt-in (`ai_fallback_enabled`) and `harmonize` exclusion
     as the Gemini-quota-exhausted fallback path, since those constraints are
     about Groq itself, not about why Gemini wasn't reached."""
+    if provider_policy(conn) != "legacy":
+        return (provider_policy(conn) == "free" and free_feature_supported(feature)
+                and any(free_provider_status(p)["ready"] for p in free_provider_order(conn)))
     if ai_configured():
         return True
-    if feature == "harmonize":
+    if feature in (*GEMINI_ONLY, "harmonize"):
         return False
     return groq_configured() and fallback_enabled(conn)
 
@@ -615,6 +673,11 @@ def ask(conn, user, feature, prompt, *, ip=None, system=None, response_schema=No
     """
     mode = ai_mode(conn)
     log_prompts = st.get_setting(conn, "ai_log_prompts", "masked") != "off"
+    if provider_policy(conn) != "legacy":
+        return _ask_free(conn, user, feature, prompt, ip=ip, system=system,
+                         response_schema=response_schema, temperature=temperature,
+                         max_output_tokens=max_output_tokens, timeout=timeout,
+                         question=question, images=images)
     if feature in GEMINI_ONLY:
         return _ask_gemini_only(conn, user, feature, prompt, mode=mode, log_prompts=log_prompts, ip=ip, system=system,
                          response_schema=response_schema, temperature=temperature,
@@ -723,6 +786,157 @@ def ask(conn, user, feature, prompt, *, ip=None, system=None, response_schema=No
                                       result=result, prompt=prompt, log_prompts=log_prompts,
                                       question=question)
     return result, interaction_id
+
+
+def _http_generate_free(provider, prompt, *, system=None, response_schema=None,
+                        temperature=0.2, max_output_tokens=1024, timeout=8.0):
+    """One attempt, fixed HTTPS host, no redirects or paid model fallback."""
+    status = free_provider_status(provider)
+    if not status["ready"]:
+        raise AIUnavailable(status["reason"])
+    if _FREE_COOLDOWNS.get(provider, 0) > time.monotonic():
+        raise AIUnavailable("Provider cooling down after rate limit")
+    prefix = "CSS_" + provider.upper()
+    if provider == "cloudflare":
+        url = ("https://api.cloudflare.com/client/v4/accounts/"
+               + _env("CSS_CLOUDFLARE_ACCOUNT_ID") + "/ai/v1/chat/completions")
+    elif provider == "openrouter":
+        url = "https://openrouter.ai/api/v1/chat/completions"
+    else:
+        url = GROQ_API_BASE + "/chat/completions"
+    sys_text = system or ""
+    if response_schema is not None:
+        sys_text += "\nRespond with ONLY a JSON object matching: " + json.dumps(response_schema)
+    messages = ([{"role": "system", "content": sys_text}] if sys_text else [])
+    messages.append({"role": "user", "content": prompt})
+    body = {"model": status["model"], "messages": messages, "temperature": temperature,
+            "max_tokens": max_output_tokens}
+    if response_schema is not None:
+        body["response_format"] = {"type": "json_object"}
+    if provider == "openrouter":
+        body["provider"] = {"max_price": {"prompt": 0, "completion": 0},
+                            "require_parameters": True}
+    start = time.monotonic()
+    try:
+        resp = httpx.post(url, json=body,
+                          headers={"Authorization": "Bearer " + _env(prefix + "_API_KEY"),
+                                   "Content-Type": "application/json"},
+                          timeout=httpx.Timeout(timeout, connect=min(3.0, timeout)),
+                          follow_redirects=False)
+    except httpx.TimeoutException:
+        raise AITimeout("Provider request timed out") from None
+    except (httpx.TransportError, httpx.InvalidURL):
+        raise AIUnavailable("Provider connection failed; check host and credentials") from None
+    if resp.status_code == 429:
+        try:
+            delay = max(60, min(86400, int(resp.headers.get("Retry-After", "60"))))
+        except ValueError:
+            delay = 60
+        _FREE_COOLDOWNS[provider] = time.monotonic() + delay
+        raise AIUnavailable("HTTP 429: free allowance or rate limit reached")
+    if resp.status_code != 200:
+        hints = {401: "check API key", 403: "check account/model access", 402: "free access unavailable",
+                 404: "check model availability", 400: "check model/request compatibility"}
+        hint = hints.get(resp.status_code, "provider unavailable")
+        # Never include provider bodies: they may echo credentials or source data.
+        raise AIBadResponse(f"HTTP {resp.status_code}: {hint}")
+    try:
+        data = resp.json()
+        choice = data["choices"][0]
+        if choice.get("finish_reason") in ("length", "content_filter"):
+            raise ValueError("incomplete response")
+        text = choice["message"]["content"]
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("empty response")
+        parsed = json.loads(text) if response_schema is not None else None
+        if response_schema is not None and not isinstance(parsed, dict):
+            raise ValueError("expected object")
+        usage = data.get("usage") or {}
+        if not isinstance(usage, dict) or any(
+                usage.get(key) is not None and (type(usage[key]) is not int or usage[key] < 0)
+                for key in ("prompt_tokens", "completion_tokens")):
+            raise ValueError("invalid usage")
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+        raise AIBadResponse("Provider returned an invalid or incomplete response") from None
+    return {"text": text, "parsed": parsed, "model": status["model"],
+            "tokens_in": usage.get("prompt_tokens"), "tokens_out": usage.get("completion_tokens"),
+            "latency_ms": int((time.monotonic() - start) * 1000)}
+
+
+def _ask_free(conn, user, feature, prompt, *, ip=None, system=None, response_schema=None,
+              temperature=0.2, max_output_tokens=1024, timeout=8.0, question=None,
+              images=None, diagnostic_provider=None):
+    """Each attempted provider consumes the shared daily budget; never bypass it.
+
+    At most three attempts, no per-provider retries. Stop scheduling attempts
+    after the caller's timeout window. HTTP timeouts bound individual I/O phases.
+    Diagnostics bypass mode/feature gates, but retain policy, budget and rate gates.
+    """
+    mode = ai_mode(conn)
+    def log(outcome, provider="none", result=None, error=None):
+        # New vendors start with metadata-only logs, including diagnostics.
+        return _log_interaction(conn, user=user, feature=feature, mode=mode, outcome=outcome,
+                                provider=provider, result=result or {"model": "none"},
+                                error=error, log_prompts=False)
+    order = free_provider_order(conn)
+    if diagnostic_provider is not None:
+        order = (diagnostic_provider,) if diagnostic_provider in order else ()
+    if (provider_policy(conn) != "free" or not free_feature_supported(feature, images)
+            or not order or (diagnostic_provider is None and
+                            (mode == "off" or not feature_enabled(conn, feature)))):
+        log("no_config", error="Free routing is disabled or this feature/provider is not eligible")
+        raise AIUnavailable("Free routing is disabled or this feature/provider is not eligible")
+    if not rl.allow("ai", ip or "unknown"):
+        log("fallback_error", error="AI burst rate limit exceeded")
+        raise AIUnavailable("AI burst rate limit exceeded")
+    deadline = time.monotonic() + max(0.1, min(float(timeout), 30.0))
+    last_error = AIUnavailable("No eligible free provider is configured")
+    for provider in order:
+        status = free_provider_status(provider)
+        meta = {"model": status["model"] or "none"}
+        if not status["ready"]:
+            last_error = AIUnavailable(status["reason"])
+            log("no_config", provider, meta, str(last_error))
+            continue
+        if _FREE_COOLDOWNS.get(provider, 0) > time.monotonic():
+            last_error = AIUnavailable("Provider cooling down after rate limit")
+            log("fallback_error", provider, meta, str(last_error))
+            continue
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            last_error = AITimeout("Provider failover time window exhausted")
+            log("fallback_timeout", provider, meta, str(last_error))
+            break
+        try:
+            budget_check_and_consume(conn, feature)
+        except AIBudgetExceeded as exc:
+            log("fallback_budget", provider, meta, str(exc))
+            raise
+        try:
+            result = _http_generate_free(provider, prompt, system=system, response_schema=response_schema,
+                                         temperature=temperature, max_output_tokens=max_output_tokens,
+                                         timeout=remaining)
+            if diagnostic_provider is not None and (set(result["parsed"]) != {"ok"} or result["parsed"]["ok"] is not True):
+                raise AIBadResponse("Provider JSON test did not return the expected object")
+        except AIError as exc:
+            last_error = exc
+            log("fallback_timeout" if isinstance(exc, AITimeout) else "fallback_error",
+                provider, meta, str(exc))
+            continue
+        interaction_id = log("ok", provider, result)
+        return result, interaction_id
+    raise last_error
+
+
+def test_free_connection(conn, provider, user=None):
+    result, _ = _ask_free(conn, user, "test", 'Return {"ok": true}.', ip="admin-test",
+                          response_schema={"type": "object", "properties": {"ok": {"type": "boolean"}}},
+                          max_output_tokens=128, diagnostic_provider=provider)
+    return result
+
+
+async def test_free_connection_async(conn, provider, user=None):
+    return await _run_off_loop(conn, test_free_connection, provider, user=user)
 
 
 def _ask_gemini_only(conn, user, feature, prompt, *, mode, log_prompts, ip, system, response_schema,
@@ -836,6 +1050,8 @@ def test_connection(conn, user=None):
     this button must still prove connectivity/config before any of them
     ship. Still budget- and rate-limited, and logged, like every other call.
     """
+    if provider_policy(conn) != "legacy":
+        raise AIUnavailable("Use the free-provider connection tests in free-only mode")
     mode = ai_mode(conn)
     if not ai_configured():
         _log_interaction(conn, user=user, feature="test", mode=mode, outcome="no_config",
@@ -875,6 +1091,8 @@ def test_groq_connection(conn, user=None):
     Groq call. Bypasses `ai_fallback_enabled` exactly like test_connection
     bypasses the mode/feature gates — it must prove egress/config before
     anything depends on it. Still budget- and rate-limited, and logged."""
+    if provider_policy(conn) != "legacy":
+        raise AIUnavailable("Use the free-provider connection tests in free-only mode")
     mode = ai_mode(conn)
     if not groq_configured():
         _log_interaction(conn, user=user, feature="test", mode=mode, outcome="no_config",

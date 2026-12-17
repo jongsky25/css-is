@@ -10,8 +10,47 @@ checks measured nonzero effects with music initially silent, then confirmed musi
 after suspension. Firefox used a virtual audio output. The controls were checked at 320 × 568,
 390 × 844 and 844 × 390. Node syntax, JUnit, local links, release notes and diff checks passed.
 
-Next, review the draft and CI results. Check a physical phone speaker and app switching before
-release. No hosted preview or deployment has been requested for this change.
+The owner authorized [PR #850](https://github.com/jongsky25/css-is/pull/850) for release
+when ready. [CI on 9adf3427](https://github.com/jongsky25/css-is/actions/runs/49981810989)
+passed. Main advanced with #848 at `88948444`. The only conflict was in this status file.
+Both entries are preserved. Next, verify fresh CI on the combined branch, merge and verify
+the automatic deployment. Physical phone speakers and app switching remain untested.
+
+## Free-only AI provider migration — December 17, 2026
+
+Review [PR #848](https://github.com/jongsky25/css-is/pull/848), branch
+`feat/free-ai-provider-routing`, reconciled with main `7a49ed5a`. The owner
+asked to start replacing the retired paid Gemini setup, check Groq and add free
+providers. [The migration guide](AI_FREE_PROVIDERS.md) records configuration,
+activation, diagnosis and deferred capabilities. This increment adds an explicit
+free-only policy with Cloudflare/OpenRouter/Groq priority, free-model/account
+configuration guards, per-attempt budgets, bounded failover, metadata-only logs
+and admin JSON diagnostics. Existing installations retain legacy routing until
+an administrator activates free-only mode; activation excludes the old Gemini
+key and blocks both legacy connection-test endpoints.
+
+Validation: 782 non-browser AI and intake regression tests passed; the final
+provider-specific run passed 50 tests after tightening malformed token metadata
+and diagnostic boolean validation. No failures/skips in either report. Release
+note, evaluation-contract, dependency-lock input, Python compilation and diff
+checks passed. These local results do not replace complete CI or live inference.
+The owner subsequently authorized merging when ready. All checks on `27621eed`
+passed (CI 49973261173 and avatar acceptance 49973261419). Main then advanced
+with #847; the only merge conflict was this status document, resolved by
+preserving both entries. All checks on the reconciled `e9057054` also passed
+(CI 49975717973 and avatar acceptance 49975718129). Main subsequently advanced
+with #846; again only this status document conflicted. Preserve both entries
+and require fresh complete CI on the latest reconciled head.
+No API keys were available and no production settings/data changed.
+
+Next: check fresh CI, reviews and current main, merge normally with the verified
+head SHA, then verify the guarded deployment. The existing hourly automation
+continues this authorized release. Provider activation remains separate: configure
+verified free accounts/models in hosting secrets and run each provider's synthetic
+JSON diagnostic before activation.
+Cloudflare/Groq free-plan flags are operator attestations, not billing controls.
+Image/PDF reading, harmonization and advanced intake remain on non-AI fallback
+in free mode until separately validated. See the guide for exact boundaries.
 
 ## Pickleball final tuning, phase 6, December 17, 2026
 
