@@ -1,3 +1,31 @@
+## Solo pickleball rivalries — December 17, 2026
+
+[PR #862](https://github.com/jongsky25/css-is/pull/862) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50088107921)
+at a7603f2e. It merged as 0bd71487 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50091222341)
+verified a fresh backup and live version 12.40. Post-deployment diagnostics
+passed. Shot Coach is live.
+
+Branch `review/pickleball-rivals` adds [solo rivalries and phone captures](OFFICE_GYM_PLAN.md#solo-rivalries-phase-14)
+in 63b3b155. Solo and Cup results track wins, losses, streaks and the last
+five scores per opponent and difficulty in the existing browser record.
+A win after a loss in that series earns a revenge win. Earlier tour badges
+have no scores to import. English and Filipino Home announcements link to
+the gym.
+
+The first landscape check found the rematch button clipped at 568 × 320.
+After layout changes, a Chromium check covered all seven opponents at seven
+emulated sizes, a full 0–5 loss, a reload and a 5–0 revenge win. A separate
+simulation covered all 28 series and invalid data. The isolated gym, Office
+floor, tours and What's new tests passed 97 cases with zero skips and one
+Starlette test client deprecation warning. JUnit, release note, JavaScript
+syntax, screenshot link and diff checks passed.
+
+Next, review CI for the branch head and try the rematch flow on a physical
+phone. No shared preview or production deployment for Rivalries. Release
+awaits authorization.
+
 ## Pickleball Shot Coach — December 17, 2026
 
 [PR #861](https://github.com/jongsky25/css-is/pull/861) passed all ten
