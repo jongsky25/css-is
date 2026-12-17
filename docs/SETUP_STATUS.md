@@ -1,3 +1,11 @@
+## Plain wording on two forms (help plan item 9, second pass) — December 17, 2026
+
+PR #842 (Filipino tours, glossary) merged on the owner's instruction. With no usage data reachable, the 40 toured
+pages were scored for wording ([SCREEN_WORDING_AUDIT.md](SCREEN_WORDING_AUDIT.md)); the wellness break and
+conference room forms got plainer text, and the glossary explains DM and standby request. Verification: wellness,
+rooms (approval, pages, guidance), tours suites; `test_rooms_approval` now checks the new standby label. Next: CI;
+merge on owner instruction; further screens once the UX insights export or "Not helpful" notes show where.
+
 ## Filipino tours and a word list (help plan item 9, first pass) — December 17, 2026
 
 PR #839 (Help Center) merged on the owner's instruction. Owner asked to do the last item without the usage

@@ -61,7 +61,7 @@
 </style>
 
 {{ page_header("Request a wellness break",
-               "Up to " ~ weekly_hours ~ " hours a week, in one or two sittings — filed within the current work week so plans don't go stale.") }}
+               "Up to " ~ weekly_hours ~ " hours a week, taken at once or in two parts, on a day this week.") }}
 
 <div class="panel">
   {% if err %}{{ flash(err=err) }}{% endif %}
@@ -96,7 +96,7 @@
         </label>
         {% endfor %}
       </div>
-      <div class="help">Any remaining workday this week, through Friday — breaks can't be filed backdated, and next week opens once it's the current week.</div>
+      <div class="help">Any workday left this week, up to Friday. Past days can't be chosen; next week's days open on Monday.</div>
     </div>
 
     <div class="field">
@@ -158,8 +158,8 @@
     <button class="btn" type="submit" data-tour="wapply-send">{% if approver_name %}Send for approval of {{ approver_name }}{% else %}Send to {{ approver_title or "my section chief" }}{% endif %}</button>
     <a href="/wellness" style="margin-left:.8rem;">Cancel</a>
 
-    <p class="notallowed">Per DM 2025-0135, wellness breaks are for healthy activities —
-    smoking, vaping, alcohol and similar are not covered.</p>
+    <p class="notallowed">Under Department Memorandum (DM) 2025-0135, wellness breaks are for healthy activities.
+    Smoking, vaping, alcohol and the like are not covered.</p>
   </form>
 </div>
 
