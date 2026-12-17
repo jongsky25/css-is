@@ -1,3 +1,22 @@
+## Office floor rendering — December 17, 2026
+
+Branch `review/floor-rendering` builds on main 0bd71487. Commits 72962066
+and 934187c1 add a shared motion loop, ground shadows, a personal ring and
+tap feedback. See [phone capture and benchmark](OFFICE_FLOOR_ROUTINES.md#floor-movement-and-visual-feedback).
+In Chromium with 4× CPU throttling, median animation throughput rose from
+about 17 to 47 fps in a synthetic 20-person scene.
+
+The isolated floor suite passed 66 tests, then a new redirect test passed.
+WebKit testing revealed a coordinate conversion issue and a stale motion
+preference. After both fixes, eight focused Chromium tests and three WebKit
+checks passed. The final shared position and redirect test passed on both
+engines. Local WebKit used a launcher pointing at workspace copies of its
+Linux libraries. JUnit reported no skips. The Starlette test client emitted
+a deprecation warning. JavaScript syntax, diff and release note checks passed.
+
+Next, check CI and try walking, tapping again mid-trip and zooming on a
+physical phone. No shared preview or production release was requested.
+
 ## Pickleball Shot Coach — December 17, 2026
 
 [PR #861](https://github.com/jongsky25/css-is/pull/861) passed all ten
