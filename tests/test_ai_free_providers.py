@@ -74,7 +74,7 @@ def test_provider_request_contract(free_world, provider):
     assert row[2] is None and row[3] is None
 
 
-@pytest.mark.parametrize('code', [400, 401, 402, 403, 404, 429, 500, 503])
+@pytest.mark.parametrize('code', [400, 401, 402, 403, 404, 410, 429, 500, 503])
 def test_failover_logs_safe_cause_and_counts_each_attempt(free_world, code):
     conn, mp = free_world
     calls = []
@@ -130,6 +130,7 @@ def test_restricted_features_remain_local(free_world, feature, images):
     ('openrouter', 'CSS_OPENROUTER_MODEL', 'example/paid'),
     ('openrouter', 'CSS_OPENROUTER_MODEL', 'openrouter/free'),
     ('cloudflare', 'CSS_CLOUDFLARE_MODEL', '@cf/paid/model'),
+    ('cloudflare', 'CSS_CLOUDFLARE_MODEL', '@cf/meta/llama-3.1-8b-instruct'),
     ('cloudflare', 'CSS_CLOUDFLARE_ACCOUNT_ID', '../other-account'),
     ('cloudflare', 'CSS_CLOUDFLARE_FREE_PLAN', '0'),
     ('groq', 'CSS_GROQ_FREE_PLAN', '0'), ('groq', 'CSS_GROQ_MODEL', ''),
@@ -268,3 +269,59 @@ def test_invalid_token_metadata_is_provider_failure(free_world):
     mp.setattr(httpx, 'post', lambda *a, **k: response(usage={'prompt_tokens': ['private']}))
     with pytest.raises(ai.AIBadResponse):
         ask(conn)
+
+
+def test_default_cloudflare_model_and_diagnostic_timeout(free_world):
+    conn, mp = free_world
+    mp.delenv('CSS_CLOUDFLARE_MODEL')
+    seen = []
+    def post(url, **kwargs):
+        seen.append(kwargs)
+        return response()
+    mp.setattr(httpx, 'post', post)
+    ai.test_free_connection(conn, 'cloudflare')
+    assert seen[0]['json']['model'] == '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+    assert 19 <= seen[0]['timeout'].read <= 20
+    assert seen[0]['timeout'].connect <= 3
+    ask(conn)
+    assert seen[1]['timeout'].read <= 8
+
+
+def test_retired_model_error_explains_next_step_without_echoing_body(free_world):
+    conn, mp = free_world
+    st.set_setting(conn, 'ai_provider_order', 'cloudflare')
+    mp.setattr(httpx, 'post', lambda *a, **k: httpx.Response(410, text='private source'))
+    with pytest.raises(ai.AIBadResponse, match='model or endpoint retired'):
+        ai.test_free_connection(conn, 'cloudflare')
+    row = conn.execute('SELECT error FROM ai_interaction ORDER BY id DESC').fetchone()
+    assert 'update provider configuration' in row[0]
+    assert 'private source' not in row[0]
+
+
+@pytest.mark.parametrize('error,expected', [
+    ({'message': 'Rate limit exceeded: free-models-per-day', 'code': 429}, 'daily request limit'),
+    ({'message': 'Daily request quota exceeded'}, 'daily request limit'),
+    ({'message': 'Rate limit exceeded: free-models-per-min'}, 'per-minute request limit'),
+    ({'message': 'This model is temporarily rate-limited upstream'}, 'upstream model-provider limit'),
+    ({'message': 'Provider returned error', 'metadata': {'provider_name': 'private name', 'raw': 'secret'}}, 'upstream model-provider limit'),
+    ({'message': 'Unknown failure'}, 'quota source not identified'),
+    ({'message': ['daily'], 'metadata': []}, 'quota source not identified'),
+    (None, 'quota source not identified'),
+])
+def test_openrouter_rate_limit_reports_only_safe_categories(free_world, error, expected):
+    conn, mp = free_world
+    st.set_setting(conn, 'ai_provider_order', 'openrouter')
+    payload = {'error': error, 'secret': 'never echo this'}
+    mp.setattr(httpx, 'post', lambda *a, **k: httpx.Response(429, json=payload))
+    with pytest.raises(ai.AIUnavailable, match=expected):
+        ai.test_free_connection(conn, 'openrouter')
+    logged = conn.execute('SELECT error FROM ai_interaction ORDER BY id DESC').fetchone()[0]
+    assert expected in logged
+    assert 'private name' not in logged and 'secret' not in logged and 'never echo' not in logged
+    assert ai.free_provider_status('openrouter')['cooldown'] > 0
+
+
+@pytest.mark.parametrize('body', [b'not JSON', b'[]', b'x' * 65537])
+def test_unclassified_openrouter_limit_does_not_invent_cause(body):
+    hint = ai._free_rate_limit_hint('openrouter', httpx.Response(429, content=body))
+    assert hint == 'HTTP 429: OpenRouter request limit; quota source not identified'
