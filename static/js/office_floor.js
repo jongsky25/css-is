@@ -73,21 +73,13 @@ loadFieldArtWhenShown();
   // Map and directory use the same companion buttons, including their live state.
   const destinations = document.querySelectorAll("#of-destinations [data-scene]");
   const mapLight = document.querySelector(".of-map-light");
-  function updateMapLight() {
-    const now = new Date();
-    const hour = now.getHours() + now.getMinutes() / 60;
-    const distanceFromNoon = Math.abs(hour - 12);
+  function updateMapLight(distanceFromNoon) {
     const night = Math.max(0, Math.min(1, distanceFromNoon - 6));
     const warmth = Math.max(0, 1 - Math.abs(distanceFromNoon - 6) / 2);
     const alpha = night * 0.34 + warmth * 0.20 * (1 - night);
     const tint = [255, 163, 67].map((day, i) =>
       Math.round(day + ([27, 44, 90][i] - day) * night));
     mapLight.style.backgroundColor = `rgba(${tint.join(",")}, ${alpha})`;
-  }
-  if (mapLight) {
-    updateMapLight();
-    window.setInterval(updateMapLight, 60000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) updateMapLight(); });
   }
   const list = document.getElementById("of-list");
   const zoom = document.getElementById("of-zoom");
@@ -398,6 +390,30 @@ loadFieldArtWhenShown();
 
   const settingPoses = {cafe:{booth:"chair","booth-inner":"chair"}, office:{chair:"meeting-near","chair-window":"meeting-window"}, field:{computer:"survey"}, leave:{chair:"lookout"}};
 
+  // Sample only frames the motion loop is already drawing. Drop optional
+  // movement for this visit below 40 fps. Ignore idle gaps and cap the
+  // weight of a single stall so it cannot trigger the fallback on its own.
+  const light = room.querySelector(".of-light");
+  let quiet = navigator.connection?.saveData || navigator.deviceMemory <= 2 ||
+              navigator.hardwareConcurrency <= 2;
+  light.classList.toggle("of-quiet", quiet);
+  let lastFrame = 0, samples = 0, frameTime = 0;
+  function sampleMotion(now) {
+    const gap = now - lastFrame;
+    lastFrame = now;
+    if (gap > 250) {
+      samples = frameTime = 0;
+      return;
+    }
+    frameTime += Math.min(gap, 50);
+    if (++samples < 18) return;
+    if (frameTime / samples > 25) {
+      quiet = true;
+      light.classList.add("of-quiet");
+    }
+    samples = frameTime = 0;
+  }
+
   // One clock for all trips. A new destination replaces the previous step,
   // even if an arrival handler redirects another walker in the same frame.
   const motions = new Map();
@@ -409,6 +425,7 @@ loadFieldArtWhenShown();
   function advance(now) {
     pendingFrame = null;
     const animate = !document.hidden && !still() && room.classList.contains("map-mode");
+    if (!quiet && animate && room.dataset.scene === "office") sampleMotion(now);
     for (const [actor, step] of [...motions]) {
       if (motions.get(actor) !== step) continue;
       motions.delete(actor);
@@ -1499,12 +1516,33 @@ loadFieldArtWhenShown();
     card.addEventListener("click", (e) => { if (e.target === card && tappedOutside(card, e)) card.close(); });
   }
 
-  // Light the scenes for the viewer's time of day; the clock shows the hour.
+  // Local light changes on the existing minute tick. Restrict inherited
+  // variables to the painted layer, outside the companion SVGs.
   function daylight() {
-    const h = new Date().getHours();
+    const now = new Date();
+    const h = now.getHours() + now.getMinutes()/60;
     room.dataset.time = h >= 18 || h < 5 ? "night" : (h < 8 ? "morning" : (h >= 16 ? "evening" : "day"));
-
+    const clamp = n => Math.min(1,Math.max(0,n));
+    const fromNoon = Math.abs(h-12);
+    if (mapLight) updateMapLight(fromNoon);
+    const night = clamp((fromNoon-5)/2);
+    const warmth = clamp(1-Math.abs(fromNoon-5.5)/2);
+    // Fade directional shadows as the lamps take over.
+    const lowSun = clamp(fromNoon/6) * (1-night);
+    const slant = Math.sign(h-12) * lowSun * 32;
+    const levels = {
+      night, lamps:clamp((fromNoon-4)/2), amber:warmth*(h < 12 ? .08 : .14),
+      glass:night*.67, reflection:(1-night)*.28,
+      sun:(1-night)*(.29 + .30*lowSun),
+      shade:.48 + .29*lowSun, reach:.72 + .94*lowSun,
+    };
+    for (const [name,value] of Object.entries(levels)) {
+      light.style.setProperty("--" + name, value.toFixed(3));
+    }
+    light.classList.toggle("of-dark", night === 1);
+    light.style.setProperty("--slant", slant.toFixed(2) + "deg");
   }
   daylight();
-  setInterval(daylight, 60000);
+  setInterval(() => { if (!document.hidden) daylight(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) daylight(); });
 })();

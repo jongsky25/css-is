@@ -556,10 +556,14 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-live-screen { display:none; position:absolute; left:32%; top:46%; width:36%; height:12%;
   border-radius:8%; background:linear-gradient(115deg,#bce5db,#63a4b3); pointer-events:none; }
 /* Paint the lower monitor beneath its tap target. */
-.of-scene-office .of-live-screen { top:112%; height:36%; }
+.of-scene-office .of-live-screen {
+  top:112%; height:36%; background:linear-gradient(115deg,#deffff,#7ed4e0);
+  box-shadow:0 0 .48cqw #acfaff,0 .6cqw 1.9cqw .65cqw #92eaff87;
+}
 .of-live-screen::before,.of-live-screen::after { content:""; position:absolute; left:11%; height:14%; background:#38647c; }
 .of-live-screen::before { top:22%; width:65%; }
 .of-live-screen::after { top:56%; width:48%; animation:of-input-line 2.8s steps(5,end) infinite; transform-origin:left; }
+.of-quiet ~ .of-item .of-live-screen::after { animation:none; }
 @keyframes of-input-line { 0% { transform:scaleX(.18); } 65%,100% { transform:scaleX(1); } }
 .of-map:has([data-using="computer"]) [data-item="computer"] > .of-live-screen,
 .of-map:has([data-using="computer-west"]) [data-item="computer-west"] > .of-live-screen,
@@ -1255,3 +1259,38 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   border:1px solid #9cc8a6; font-weight:600; }
 .of-gym-invite a { color:#17523e; }
 .of-map-gym { left:auto; right:calc(env(safe-area-inset-right) + 8px); }
+
+/* Only the painted Office has this lighting. Keep it below people, furniture
+   controls and seasonal decorations, including at full-screen zoom. */
+.of-light { display:none; }
+.map-mode .of-scene-office .of-map::before { display:none; }
+.map-mode .of-light {
+  display:block; position:absolute; inset:0; overflow:hidden; pointer-events:none; contain:strict;
+  --night:0; --lamps:0; --sun:.38; --shade:.55; --amber:0; --glass:0;
+  --reflection:.26; --slant:0deg; --reach:1;
+}
+.of-light svg { position:absolute; display:block; inset:0; width:100%; height:100%; }
+.of-light .of-sunbeams { transform-origin:0 73px; transform:skewX(var(--slant)) scaleY(var(--reach)); }
+.of-light .of-cast { transform:skewX(var(--slant)) scaleY(var(--reach)); }
+.of-light .of-windows { height:10%; }
+.of-light .of-vine {
+  width:3.125%; height:7.222%; top:5.6%; margin-left:-1.5625%; transform-origin:50% 0;
+  opacity:calc(1 - .54 * var(--night));
+}
+.of-light .of-brewer { display:none; left:89.375%; top:61.39%; width:5.42%; height:13.06%; }
+.of-scene-office .of-map:has(.of-mate[data-using="coffee"]) .of-brewer { display:block; }
+.of-brewer path { opacity:.8; }
+@media (prefers-reduced-motion:no-preference) {
+  .of-light:not(.of-quiet,.of-dark) .of-clouds { animation:of-drift 50s steps(522) infinite alternate; }
+  .of-light:not(.of-quiet) .of-vine { animation:of-air 6s ease-in-out infinite alternate; }
+  .of-light:not(.of-quiet) .of-vine + .of-vine { animation-duration:7.5s; animation-delay:-4s; }
+  .of-light:not(.of-quiet) .of-brewer g path { animation:of-steam 2.3s ease-out infinite both; }
+  .of-light:not(.of-quiet) .of-brewer g path + path { animation-delay:-1.25s; }
+}
+@keyframes of-drift { from { transform:translateX(-138px); } to { transform:translateX(123px); } }
+@keyframes of-air { from { transform:rotate(-6deg); } to { transform:rotate(7deg); } }
+@keyframes of-steam {
+  0% { transform:translateY(4px); opacity:0; }
+  30% { opacity:.92; }
+  100% { transform:translate(5px,-20px); opacity:0; }
+}

@@ -267,6 +267,94 @@ FLOOR_MOVES = """localStorage.setItem('css_tour_optout','1');
     window.move = (id,x,y,item) => receive({type:'move',id,spot:'desks',point:{x,y},item});"""
 
 
+def test_office_light(office_server, monkeypatch):
+    check_office_light(office_server, monkeypatch, "chromium")
+
+
+def check_office_light(office_server, monkeypatch, engine):
+    from playwright.sync_api import sync_playwright, expect
+    import storage as st
+
+    origin, cookies, (ana, ben) = office_server
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {})
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script(FLOOR_MOVES + """
+            Object.defineProperty(navigator, 'hardwareConcurrency', {value:8});
+            Object.defineProperty(navigator, 'deviceMemory', {value:8});
+        """)
+        page = ctx.new_page()
+        page.clock.set_fixed_time("2026-12-18T07:00:00")
+        page.goto(origin + "/office")
+        enter_home_scene(page)
+        floor = page.locator("#of-scene-office .of-map")
+        light = page.locator(".of-light")
+        expect(light).to_be_visible()
+        expect(light).to_have_css("pointer-events", "none")
+        assert light.bounding_box() == floor.bounding_box()
+
+        def at(hour):
+            page.clock.set_fixed_time(f"2026-12-18T{hour}:00:00")
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            return light.evaluate("""el => ['--slant','--reach','--sun','--night','--lamps']
+                .map(k => parseFloat(getComputedStyle(el).getPropertyValue(k)))""")
+
+        morning, noon, evening, night = [at(h) for h in ("07", "12", "17", "20")]
+        assert morning[0] < noon[0] == 0 < evening[0]
+        assert morning[1] > noon[1] < evening[1]
+        assert noon[2] > 0 and noon[3:] == [0, 0] and night[2:] == [0, 1, 1]
+        assert evening[4] > 0
+
+        brewer = light.locator(".of-brewer")
+        screen = floor.locator('[data-item="computer"] > .of-live-screen')
+        page.evaluate("""([a,b]) => {
+            move(a,35,60,'computer');
+            receive({type:'move',id:b,spot:'pantry',point:{x:88,y:83.3},item:'coffee'});
+        }""", [ana, ben])
+        expect(brewer).to_be_visible()
+        expect(screen).to_be_visible()
+        steam = brewer.locator("g path").first
+        expect(steam).to_have_css("animation-name", "none")
+        page.emulate_media(reduced_motion="no-preference")
+        expect(steam).to_have_css("animation-name", "of-steam")
+        clouds = light.locator(".of-clouds")
+        expect(clouds).to_have_css("animation-name", "none")
+        at("12")
+        expect(clouds).to_have_css("animation-name", "of-drift")
+        page.emulate_media(reduced_motion="reduce")
+        expect(clouds).to_have_css("animation-name", "none")
+        page.evaluate("([a,b]) => { move(a,45,60); move(b,53,60); }", [ana, ben])
+        expect(brewer).to_be_hidden()
+        expect(screen).to_be_hidden()
+
+        # Feed one walk smooth frames followed by 25 fps without slowing the test runner.
+        page.emulate_media(reduced_motion="no-preference")
+        quiet_after_fast_start = page.evaluate("""a => {
+            const original = window.requestAnimationFrame, queue = [];
+            window.requestAnimationFrame = callback => queue.push(callback);
+            move(a,45,20);
+            let now = performance.now();
+            function step(ms) {
+                now += ms;
+                for (const callback of queue.splice(0)) callback(now);
+            }
+            for (let i=0; i<20; i++) step(16);
+            const quiet = document.querySelector('.of-light').classList.contains('of-quiet');
+            for (let i=0; i<36; i++) step(40);
+            window.requestAnimationFrame = original;
+            queue.forEach(callback => original(callback));
+            return quiet;
+        }""", ana)
+        assert not quiet_after_fast_start
+        expect(light).to_have_class(re.compile("of-quiet"))
+        expect(clouds).to_have_css("animation-name", "none")
+        expect(light.locator(".of-vine").first).to_have_css("animation-name", "none")
+        assert at("20")[4] == 1
+        browser.close()
+
+
 def test_character_motion(office_server, monkeypatch):
     check_character_motion(office_server, monkeypatch, "chromium")
 
