@@ -32,10 +32,62 @@ def _jobs():
             if (Path(OUT) / f"{video}_{lang}.mp3").exists()]
 
 
+def _as_admin(app_mod, admin):
+    """The administrator, in the Administrative Section, past the welcome tour and the news."""
+    import storage as st
+    import tours
+    from conftest import ROLE_USERS, join_admin_section
+    conn = st.connect(app_mod.DB)
+    user_id = st.get_admin_user(conn, ROLE_USERS["admin"])["id"]
+    join_admin_section(conn, user_id)
+    st.mark_welcome_tour_seen(conn, user_id)
+    st.mark_whats_new_seen(conn, user_id, tours.WHATS_NEW[0]["id"])
+    conn.close()
+    return admin
+
+
+def _as_chief(app_mod):
+    """A section chief (synthetic section, chief and employee) whose employee has one
+    wellness break and one work arrangement waiting, signed in."""
+    import auth
+    import storage as st
+    import tzutil as tz
+    from datetime import timedelta
+    from starlette.testclient import TestClient
+    from conftest import session_token
+    conn = st.connect(app_mod.DB)
+    unit = conn.execute("INSERT INTO org_unit(name, short_name, level, path) "
+                        "VALUES ('Planning Section','PLAN','section','VIDEO/PLAN')").lastrowid
+    chief_rp = conn.execute("INSERT INTO resource_person(name, is_internal, org_unit_id, designation) "
+                            "VALUES ('Dela Cruz, Ana', 1, ?, 'Section Head')", (unit,)).lastrowid
+    emp_rp = conn.execute("INSERT INTO resource_person(name, is_internal, org_unit_id) "
+                          "VALUES ('Santos, Ben', 1, ?)", (unit,)).lastrowid
+    chief = st.create_admin_user(conn, "video-chief@test.local", "x", "y", "section_manager", rp_id=chief_rp)
+    emp = st.create_admin_user(conn, "video-staff@test.local", "x", "y", "viewer", rp_id=emp_rp)
+    for user_id in (chief, emp):
+        st.mark_welcome_tour_seen(conn, user_id)
+    conn.commit()
+    day = tz.today_local() + timedelta(days=1)
+    while day.weekday() > 4:
+        day += timedelta(days=1)
+    st.create_wellness_claim(conn, emp, day.isoformat(), "15:00", st.WELLNESS_ACTIVITIES[0][0])
+    st.create_work_arrangement(conn, emp, st.work_arrangement_open_periods()[0], "WFH", weekday=4)
+    conn.commit()
+    user = dict(st.get_admin_user(conn, "video-chief@test.local"))
+    conn.close()
+    client = TestClient(app_mod.app)
+    client.cookies.set(auth.COOKIE_NAME, session_token({"id": user["id"], "username": user["username"],
+                                                        "role": user["role"]}))
+    return client
+
+
 @pytest.mark.parametrize("video,lang", _jobs())
-def test_record(browser, viewer, video, lang, tmp_path):  # noqa: F811
+def test_record(browser, viewer, admin, app_mod, video, lang, tmp_path):  # noqa: F811
     narration = json.loads((HERE / "narration.json").read_text())["videos"][video]
     starts = json.loads((HERE / "timings.json").read_text())[video][lang]
+    # Who the video is recorded as: staff (default), the administrator, or a section chief.
+    viewer = {"admin": lambda: _as_admin(app_mod, admin), "chief": lambda: _as_chief(app_mod)}.get(
+        narration.get("as"), lambda: viewer)()
     lines = narration[lang]
     assert len(starts) == len(lines)
     import subprocess

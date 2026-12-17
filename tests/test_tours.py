@@ -91,8 +91,8 @@ def test_a_page_with_a_video_links_it_from_help(viewer):
     assert 'id="help-work_arrangement_file"' in guide and 'href="/help/videos#wellness_apply-en"' in guide
 
 
-def test_the_videos_play_on_a_page_inside_office_connect(viewer):
-    page = viewer.get("/help/videos")
+def test_the_videos_play_on_a_page_inside_office_connect(admin):
+    page = admin.get("/help/videos")                                   # an administrator opens every page
     assert page.status_code == 200
     for key, links in tours.VIDEOS.items():
         for lang, url in links.items():
@@ -169,3 +169,10 @@ def test_the_glossary_explains_office_words_in_both_languages(viewer):
     assert 'id="glossary"' in guide
     for word in tours.GLOSSARY:
         assert word["term"] in guide and word["fil"] in guide
+
+
+def test_manager_videos_show_only_to_whoever_opens_those_pages(viewer, admin):
+    staff = viewer.get("/help/videos").text
+    assert 'id="wellness_approvals-en"' not in staff and 'id="work_arrangement_schedule-en"' not in staff
+    boss = admin.get("/help/videos").text
+    assert 'id="work_arrangement_schedule-fil"' in boss and 'id="wellness_team-en"' in boss

@@ -71,6 +71,13 @@ Next, check CI and review timing, sound and vibration on a physical phone. No ho
 merge or production release requested for this follow-up. Phase 3 covers new shots and movement,
 followed by opponents, multiplayer refinements and final device testing.
 
+## Manager videos — December 17, 2026
+
+PR #845 (room and travel videos) merged on the owner's instruction. Owner then asked for manager page videos:
+Approvals (as a synthetic chief), team schedule / ANNEX C and wellness team monitoring, English and Filipino
+(2,062 ElevenLabs credits), shared "anyone with the link" in the Drive folder, linked in `tours.VIDEOS`; What's new
+tells chiefs. Next: CI; merge on owner instruction.
+
 ## UX Insights review and fixes — December 17, 2026
 
 The owner asked to assess what to improve from UX Insights (`/admin/ux-insights`), then to fix the list before merging
