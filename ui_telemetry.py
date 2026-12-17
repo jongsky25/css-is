@@ -332,6 +332,26 @@ def task_outcomes(rows, limit=15):
     return out[:limit]
 
 
+def server_errors(rows, limit=15):
+    """Server crashes (http_error with status 500) grouped by route, method and
+    the exception the server recorded: its class name and the app file and line
+    it was raised from (meta.error, written by app._record_http_error). Never a
+    message, which could carry personal data. Rows recorded before meta.error
+    existed group under "not recorded". Most frequent first."""
+    by = {}
+    for r in rows:
+        meta = r.get("meta") or {}
+        if r["event_type"] != "http_error" or str(meta.get("status")) != "500":
+            continue
+        key = (r["route"], str(meta.get("method") or "?"),
+               str(meta.get("error") or "not recorded")[:120])
+        by[key] = by.get(key, 0) + 1
+    out = [{"route": k[0], "method": k[1], "error": k[2], "count": n}
+           for k, n in by.items()]
+    out.sort(key=lambda e: (-e["count"], e["route"], e["error"]))
+    return out[:limit]
+
+
 def search_stats(rows, limit=10):
     """Every search (search events) against the empty ones, overall and per
     screen. Rows recorded before v3.26 only have search_empty, so a screen's
@@ -706,6 +726,7 @@ def build_digest(rows, feedback, *, window_days=None, now=None, limit=15):
         "failed_searches": empty_search_terms(rows),
         "errors": errors_by_route(rows),
         "outcomes": task_outcomes(rows),
+        "server_errors": server_errors(rows),
         "search": search_stats(rows),
         "search_sections": search_sections(rows),
         "ask": ask_stats(rows),

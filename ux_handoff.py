@@ -290,6 +290,7 @@ def build_handoff(rows, feedback, *, window_days, now, app_version, generated_at
         "failed_searches": digest["failed_searches"],
         "errors": digest["errors"],
         "outcomes": digest["outcomes"],
+        "server_errors": digest["server_errors"],
         "search": digest["search"],
         "speed": digest["speed"],
         "devices": digest["devices"],
@@ -530,6 +531,13 @@ def render_handoff_markdown(payload):
                     for o in p["outcomes"]]))
     else:
         add("None recorded in this window.")
+    if p.get("server_errors"):
+        add("\n### Server errors (500) by cause\n")
+        add("The exception class and the app file:line it was raised from, as the "
+            "server recorded it. \"not recorded\" rows predate this detail.\n")
+        add(_table(["route", "method", "error", "count"],
+                   [[e["route"], e["method"], e["error"], e["count"]]
+                    for e in p["server_errors"]]))
 
     add("\n## 11. Search\n")
     sr = p["search"]

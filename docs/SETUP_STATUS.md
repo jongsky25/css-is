@@ -1,3 +1,20 @@
+## UX Insights review and server-error fixes — December 17, 2026
+
+The owner asked to assess what to improve from UX Insights (`/admin/ux-insights`). The 30- and 90-day handoff exports were
+read from the live app (read only; kept out of the repository because they hold staff names). Findings, in order: server
+500s on `/me` and wellness claim decisions (still seen on 11.91; the AWA filing 500s stopped after 10.57); 400s on
+wellness/room decisions and AWA filing; 11–15% form abandonment on the break and AWA forms; inert elements people click
+on the Office floor, the break form's "Choose an exact time" label, Home and Calendar; slow p90 loads on advisories,
+Office floor and Participation; 12 menu items unused in 30 days. The live container log starts at each restart and the
+report kept only the status, so the old crashes could not be traced. Branch `claude/gracious-cannon-l4zfwp`:
+wellness decisions (in-app and email link) send the claimant email after the response instead of waiting up to 30 s on
+the relay inside an async handler; a 500 now records `meta.error` (exception class and app file:line, never the
+message), shown in the handoff under "Server errors (500) by cause"; a browser disconnect (`ClientDisconnect`) is
+logged as 499 and no longer reported as a server error. Verification: new tests in `tests/test_telemetry_ingest.py`,
+`tests/test_ux_handoff.py`, `tests/test_notifications.py`; wellness, telemetry, UX Insights and notification suites 180
+passed, 0 skipped. Next: CI on the PR; merge on owner instruction; after a few days, read the 500 causes in UX Insights
+and fix them; then the 400s and the inert elements above.
+
 ## Help Center (help plan item 8) — December 16, 2026
 
 PR #838 (tutorial videos, played on `/help/videos`) merged on the owner's instruction; the owner then had the

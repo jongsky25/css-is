@@ -71,6 +71,7 @@ from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse,
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
+from starlette.requests import ClientDisconnect
 from starlette._utils import get_route_path
 
 import css_is_engine as eng
@@ -2421,11 +2422,22 @@ async def _metrics_gate(request: Request, call_next):
     start = time.perf_counter()
     mon.inc_inflight()
     status = 500
+    crash = None
     try:
         resp = await call_next(request)
         status = resp.status_code
         resp.headers["X-CSS-App"] = "1"
         return resp
+    except ClientDisconnect:
+        # The browser left before its request finished arriving (a phone that
+        # lost signal mid-upload, a closed tab): nothing on the server failed.
+        # 499 is the conventional "client closed request" code; it is logged
+        # but not reported to UX telemetry as a server error.
+        status = 499
+        raise
+    except Exception as exc:
+        crash = exc
+        raise
     finally:
         dur_ms = (time.perf_counter() - start) * 1000.0
         mon.dec_inflight()
@@ -2434,8 +2446,8 @@ async def _metrics_gate(request: Request, call_next):
                    ip=request.client.host if request.client else None,
                    route_template=mon.route_template(request.scope),
                    user=('integration:' + request.state.integration['id']) if getattr(request.state,'integration',None) else user["username"] if user else None)
-        if user and status >= 400 and status != 401 and not getattr(request.state,'integration',None):
-            _record_http_error(request, user, status)
+        if user and status >= 400 and status not in (401, 499) and not getattr(request.state,'integration',None):
+            _record_http_error(request, user, status, exc=crash)
 
 
 # Wrap authentication and metrics too, so early denials receive the same policy.
@@ -2449,21 +2461,39 @@ _HTTP_ERROR_SKIP = ("/static/", "/telemetry", "/favicon", "/sw.js", "/manifest",
                     "/api/monitor/", "/api/v1", "/office/")
 
 
-def _record_http_error(request, user, status):
+def _crash_label(exc):
+    """'ExceptionClass at file.py:line' for a server crash: the deepest frame in
+    this app's own code (not a library), so a 500 in the UX report points at the
+    line to fix. Never the exception message, which could carry personal data."""
+    frames = traceback.extract_tb(exc.__traceback__) if exc.__traceback__ else []
+    here = os.path.dirname(os.path.abspath(__file__))
+    own = [f for f in frames if os.path.abspath(f.filename).startswith(here + os.sep)
+           and os.sep + ".venv" + os.sep not in f.filename
+           and os.sep + "site-packages" + os.sep not in f.filename]
+    frame = (own or frames or [None])[-1]
+    where = f" at {os.path.basename(frame.filename)}:{frame.lineno}" if frame else ""
+    return f"{type(exc).__name__}{where}"[:120]
+
+
+def _record_http_error(request, user, status, exc=None):
     """A 403 / 404 / 5xx a signed-in person actually hit, as a ui_event
     (http_error) — the page-level failures the browser-side telemetry can't
-    see, because they ARE the page. Best-effort: never alters the response."""
+    see, because they ARE the page. A crash also records _crash_label(exc).
+    Best-effort: never alters the response."""
     path = request.url.path
     if path.startswith(_HTTP_ERROR_SKIP):
         return
     try:
+        meta = {"status": status, "method": request.method}
+        if exc is not None:
+            meta["error"] = _crash_label(exc)
         conn = get_conn()
         try:
             st.create_ui_events(conn, [{
                 "user_id": user.get("id"), "role": user.get("role"),
                 "session_id": "server", "event_type": "http_error",
                 "route": ui_tel.mask_route(path),
-                "meta": _stamp_version({"status": status, "method": request.method}),
+                "meta": _stamp_version(meta),
             }])
         finally:
             conn.close()
@@ -17398,16 +17428,28 @@ def wellness_approvals(request: Request, err: str = "", ok: str = ""):
 
 def _decide_wellness_and_notify(conn, request, claim_id, user, action, note):
     """Decide a claim (raises PermissionError/ValueError exactly like
-    storage.decide_wellness_claim) and email the claimant. Returns (claim, verb).
-    Shared by the in-app approvals queue and the decide-by-email link below."""
+    storage.decide_wellness_claim) and prepare the claimant's email. Returns
+    (claim, verb, mail): attach `mail` as the response's background task.
+    Shared by the in-app approvals queue and the decide-by-email link below.
+
+    The email goes out after the response (UX telemetry, December 2026: decide
+    requests failing for approvers). An inline send waits up to 30 s on the mail
+    relay inside an async handler, which holds the approver's page and stalls
+    every other request on the server meanwhile. The decision itself is already
+    committed, and the claimant is not the person waiting."""
     claim = st.decide_wellness_claim(conn, claim_id, user, action, note)
     verb = "approved" if action == "approve" else "denied"
-    subj, body, html = mailer.wellness_decided_message(
-        claim["person_name"], verb, claim["break_date"], claim["decide_note"],
-        f"{_base_url(request)}/wellness")
-    _notify_account(conn, claim["user_id"], subj, body, html=html,
-                   feature="wellness_decided")
-    return claim, verb
+    mail = None
+    try:
+        subj, body, html = mailer.wellness_decided_message(
+            claim["person_name"], verb, claim["break_date"], claim["decide_note"],
+            f"{_base_url(request)}/wellness")
+        if claim.get("username"):
+            mail = _mail_after_response(conn, claim["username"], subj, body, html=html,
+                                        feature="wellness_decided")
+    except Exception:                                 # noqa: BLE001 - notify, don't crash
+        traceback.print_exc()
+    return claim, verb, mail
 
 
 @app.post("/wellness/claims/{claim_id}/decide")
@@ -17418,7 +17460,7 @@ async def wellness_decide(request: Request, claim_id: int):
     conn = get_conn()
     try:
         try:
-            claim, verb = _decide_wellness_and_notify(conn, request, claim_id, user, action, p.get("note"))
+            claim, verb, mail = _decide_wellness_and_notify(conn, request, claim_id, user, action, p.get("note"))
         except PermissionError:
             return _wellness_forbid(request)
         except ValueError as e:
@@ -17430,7 +17472,7 @@ async def wellness_decide(request: Request, claim_id: int):
     finally:
         conn.close()
     return RedirectResponse(_inbox_url("wellness", ok=verb.capitalize() + " — done."),
-                            status_code=303)
+                            status_code=303, background=mail)
 
 
 def _wellness_link_approver(conn, claim_id, token):
@@ -17479,7 +17521,7 @@ async def wellness_decide_link_submit(request: Request, claim_id: int):
             return templates.TemplateResponse(request, "wellness_decide_link.html",
                 {"valid": False, "show_scope": False}, status_code=400)
         try:
-            claim, verb = _decide_wellness_and_notify(conn, request, claim_id, approver, action, p.get("note"))
+            claim, verb, mail = _decide_wellness_and_notify(conn, request, claim_id, approver, action, p.get("note"))
         except (PermissionError, ValueError):
             return templates.TemplateResponse(request, "wellness_decide_link.html", {
                 "valid": False, "show_scope": False,
@@ -17494,7 +17536,7 @@ async def wellness_decide_link_submit(request: Request, claim_id: int):
         conn.close()
     return templates.TemplateResponse(request, "wellness_decide_link.html", {
         "valid": True, "done": True, "verb": verb, "claim": claim, "show_scope": False,
-    })
+    }, background=mail)
 
 
 @app.get("/wellness/claims/{claim_id}/complete", response_class=HTMLResponse)

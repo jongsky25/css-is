@@ -236,6 +236,46 @@ def test_server_records_http_errors_signed_in_people_hit(viewer, db_path):
         _reset(conn); conn.close()
 
 
+def _quiet_client(app_mod, signed_in):
+    """A client for the same account that gets the 500 page instead of a raised error."""
+    from starlette.testclient import TestClient
+    c = TestClient(app_mod.app, raise_server_exceptions=False)
+    c.cookies.update(signed_in.cookies)
+    return c
+
+
+def test_a_server_crash_records_its_cause_without_the_message(app_mod, viewer, db_path, monkeypatch):
+    conn = st.connect(db_path); st.init_db(conn); _reset(conn)
+
+    def boom(*_a, **_k):
+        raise RuntimeError("private detail: someone@example.com")
+    monkeypatch.setattr(app_mod.st, "get_user_photo", boom)
+    try:
+        assert _quiet_client(app_mod, viewer).get("/me/photo").status_code == 500
+        rows = st.list_ui_events(conn)
+        assert [(x["event_type"], x["route"]) for x in rows] == [("http_error", "/me/photo")]
+        meta = _meta(rows[0])
+        assert meta["status"] == 500 and meta["method"] == "GET"
+        assert meta["error"].startswith("RuntimeError at test_telemetry_ingest.py:")
+        assert "someone" not in meta["error"] and "private" not in meta["error"]
+    finally:
+        _reset(conn); conn.close()
+
+
+def test_a_browser_leaving_mid_request_is_not_a_server_error(app_mod, viewer, db_path, monkeypatch):
+    from starlette.requests import ClientDisconnect
+    conn = st.connect(db_path); st.init_db(conn); _reset(conn)
+
+    async def gone(_request):
+        raise ClientDisconnect()
+    monkeypatch.setattr(app_mod, "_posted", gone)
+    try:
+        _quiet_client(app_mod, viewer).post("/me", data={"avatar_kind": "cat"})
+        assert st.list_ui_events(conn) == []
+    finally:
+        _reset(conn); conn.close()
+
+
 def test_telemetry_ignores_malformed_body(viewer, db_path):
     conn = st.connect(db_path); st.init_db(conn); _reset(conn)
     try:
