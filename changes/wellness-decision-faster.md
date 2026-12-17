@@ -5,3 +5,4 @@ Approving, denying, requesting and withdrawing breaks and work arrangements no l
 - On "Request a wellness break", tapping anywhere on the "Choose an exact time" row opens the time picker.
 - UX Insights shows why a page failed and which message turned a form back, so these can be fixed faster.
 - A page someone left before it finished loading no longer counts as a server error in UX Insights.
+- Home shows "Open the team schedule" only to people who can open it (approving chiefs and those given bureau-wide access).

@@ -1039,7 +1039,7 @@
         {% endif %}
 
         {% endcall %}
-        <p class="foot"><a href="/work-arrangement/schedule">Open the team schedule →</a></p>
+        {% if a.can_schedule %}<p class="foot"><a href="/work-arrangement/schedule">Open the team schedule →</a></p>{% endif %}
       {% endif %}
     </section>
 
