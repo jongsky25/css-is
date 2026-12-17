@@ -1,3 +1,27 @@
+## Home AI search visibility and routing timeout — December 17, 2026
+
+PR #851 deployed successfully in run 50000763446; its monitor is disabled.
+The owner confirmed a successful live Cloudflare JSON test. OpenRouter still
+reports an upstream model-provider rate limit; it is excluded from the owner's
+Cloudflare-only priority. The later nl_router log moved from no_config to
+Cloudflare fallback_timeout, so live routing was attempted but did not succeed.
+
+Branch `fix/ai-search-visibility` fixes the empty home dropdown left when the
+assistant hid its Ask row after a fallback. Pending requests now show Thinking,
+and fallback leaves a message and a full-search link. Long Ask labels wrap on
+phones; /start gains a visible Ask button. Free-policy routing gets a 20-second
+window instead of 8, with both browser clients allowing 35 seconds (including
+room for an optional subsequent 8-second fact lookup). Provider HTTP timeouts
+remain per-phase, not a strict total deadline. No retry or paid fallback is added.
+Admin no_config logs distinguish mode, feature, policy and provider selection.
+
+Initial isolated verification passed 89 tests including mobile/desktop browser
+journeys, provider gates and routing. A final 36-test run passed timeout-contract, mobile/desktop browser and search
+regressions, with no failures or skips. The mobile fallback screenshot was
+visually inspected; JS syntax, diff and release-note checks passed. No production settings or credentials changed;
+no successful live nl_router result is claimed. Next: complete CI, obtain owner
+merge instruction, deploy through normal gates, then rerun the same live query.
+
 ## Free AI live-error repair — December 17, 2026
 
 Branch `fix/free-ai-provider-diagnostics` replaces the unavailable Cloudflare

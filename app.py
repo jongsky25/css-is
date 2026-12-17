@@ -7299,7 +7299,8 @@ async def api_ai_route(request: Request):
                 system=_ai_router_system_prompt(include_answer, include_help, include_action,
                                                 maximize=maximize),
                 response_schema=_ai_router_schema(include_answer, include_help, include_action),
-                temperature=0.1, max_output_tokens=256, timeout=8.0, question=query)
+                temperature=0.1, max_output_tokens=256,
+                timeout=20.0 if ai.provider_policy(conn) == "free" else 8.0, question=query)
         except ai.AIError:
             return JSONResponse({"kind": "fallback"})
 

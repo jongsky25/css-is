@@ -285,8 +285,8 @@
     }
 
     // Choosing the Ask row: the answer card goes in a box at the TOP of the list, the normal
-    // results stay underneath. On a fallback (AI off and no rule matched, or an error) the row
-    // and the box disappear and the page/record results are all that is left.
+    // results stay underneath. A fallback retires the Ask row and leaves a visible
+    // message and search link, even when there are no page or record matches.
     function askAssistant(item) {
       var raw = input.value.trim();
       if (!raw || !window.CSSAssistant) return;
@@ -298,6 +298,7 @@
         box.setAttribute("aria-live", "polite");
         listEl.insertBefore(box, listEl.firstChild);
       }
+      box.textContent = "Thinking…";
       var row = listEl.querySelector(".palette-ask");
       if (row) row.classList.add("asking");
       // The Ask row has done its job (answered, or nothing to say): retire it so Enter and the
@@ -313,10 +314,11 @@
       };
       window.CSSAssistant.ask(raw, box, {
         contextEl: input,
-        autoNavigate: false, timeoutMs: 9000,
+        autoNavigate: false, timeoutMs: 35000,
         onFallback: function () {
           window.CSSAssistant.clear(box);
-          if (box.parentNode) box.parentNode.removeChild(box);
+          box.innerHTML = '<p class="palette-fallback">No assistant answer is available. Try a page name, or ' +
+            '<a href="/search?q=' + encodeURIComponent(raw) + '">see the full search</a>.</p>';
           retire();
         },
         onSettled: retire
