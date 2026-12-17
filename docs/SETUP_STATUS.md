@@ -1,3 +1,23 @@
+## Solo pickleball opponents — December 17, 2026
+
+[PR #855](https://github.com/jongsky25/css-is/pull/855) passed
+[CI](https://github.com/jongsky25/css-is/actions/runs/50060556010) on 1fa50a85
+and merged on the owner's instruction as 834ebba7. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50063492097)
+verified a fresh backup and live version 12.35. Post-deployment diagnostics passed.
+
+The next review branch, `review/pickleball-opponents`, adds six solo opponent
+styles alongside Balanced in 99bb4ff6. See [rules and phone captures](OFFICE_GYM_PLAN.md#solo-opponent-styles-phase-9).
+The browser remembers the style and level after starting a match. English and
+Filipino Home announcements point to the gym. Live play and practice are unchanged.
+
+The isolated gym, floor, tours and What's new run passed 88 tests with no skips.
+The picker fits five emulated phone sizes including 320 × 568 and 740 × 320.
+A seeded comparison of 336,000 decisions across 28 style and level combinations
+included 48,000 Balanced chases and replies identical to 12.35. JavaScript syntax,
+diff, screenshot links, JUnit and release note checks passed. Next, review PR CI
+and try the matchups on a phone. The new opponents have no production release authorization.
+
 The owner authorized merging PR #855. Main advanced to 0167a343 with the Supplies video.
 Both status entries are preserved. Check the new CI run before merging and verify the guarded deployment.
 
