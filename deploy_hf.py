@@ -225,7 +225,7 @@ RUNTIME_PY = [
     "activity_messages.py", "reg_questions.py", "certificate.py", "advisory.py", "activity_advisory.py", "activity_advisory_routes.py", "advisory_workflow.py", "advisory_storage.py", "advisory_routes.py", "advisory_new.py", "advisory_purge.py", "advisory_review.py", "advisory_distribution.py", "ratelimit.py", "i18n.py",
     "realtime.py", "short_links.py",
     "appearance.py", "appearance_storage.py", "appearance_routes.py", "companion_wardrobe.py", "companion_leaderboard.py",
-    "tours.py", "ui_telemetry.py", "ux_handoff.py", "ai_core.py", "ai_facts.py", "ai_report_drafts.py", "qa_rules.py",
+    "tours.py", "tours_fil.py", "ui_telemetry.py", "ux_handoff.py", "ai_core.py", "ai_facts.py", "ai_report_drafts.py", "qa_rules.py",
     "wellness_register.py", "work_arrangement_annex.py",
     "work_arrangement_backfill.py", "office_connect.py",
     "calendar_schedule.py",

@@ -1,6 +1,6 @@
 ## Illustrated gym games and phone checks, phases 4 and 5
 
-All five phases are implemented on `review/gym-play` in draft [PR #840](https://github.com/jongsky25/css-is/pull/840).
+All five phases are implemented on `review/gym-play` in [PR #840](https://github.com/jongsky25/css-is/pull/840).
 See the [game rules and phone captures](OFFICE_GYM_PLAN.md). The three workout stations now have separate
 artwork, poses, timing and scoring. Each supports pause, replay and session bests. No growth points
 or persistent scores were added. The existing WebKit job now exercises the gym on a phone viewport.
@@ -11,8 +11,10 @@ browser journeys and browser security. The same phone journey passed separately 
 supplied in a temporary directory. JavaScript syntax, JUnit, local links, release note and diff checks
 passed. Browser tests used synthetic accounts and emulated phone sizes.
 
-Next, check CI for the latest push and review on a physical phone, including sound and vibration.
-No hosted preview was published. The PR remains unmerged and no production release is authorized.
+The owner requested the merge on December 17. [CI passed on the gym branch](https://github.com/jongsky25/css-is/actions/runs/49952303823)
+before integration with PRs #842 and #844. The only conflict was in this status file. Check CI on the
+combined branch before merging, then verify the automatic deployment. No hosted preview was published.
+Physical phone sound and vibration remain unverified.
 
 ## Gym live multiplayer, phase 3
 
@@ -35,6 +37,24 @@ The isolated run passed 66 checks with no skips (gym, floor, three furniture and
 cases, browser security). Node syntax, diff and release note checks passed. Phone views were checked
 with Chromium emulation. Next, review on an actual phone and check PR CI. No production release
 requested. Expanded multiplayer and dedicated workout games remain outside this change.
+
+## Plain wording on two forms (help plan item 9, second pass) — December 17, 2026
+
+PR #842 (Filipino tours, glossary) merged on the owner's instruction. With no usage data reachable, the 40 toured
+pages were scored for wording ([SCREEN_WORDING_AUDIT.md](SCREEN_WORDING_AUDIT.md)); the wellness break and
+conference room forms got plainer text, and the glossary explains DM and standby request. Verification: wellness,
+rooms (approval, pages, guidance), tours suites; `test_rooms_approval` now checks the new standby label. Next: CI;
+merge on owner instruction; further screens once the UX insights export or "Not helpful" notes show where.
+
+## Filipino tours and a word list (help plan item 9, first pass) — December 17, 2026
+
+PR #839 (Help Center) merged on the owner's instruction. Owner asked to do the last item without the usage
+export: every tour, the welcome tour and What's new in Filipino (`tours_fil.py`, in `deploy_hf.py`), switched with
+"?" → Mga tour sa Filipino or on the tour card; Filipino search questions; a plain-words glossary in the Help
+Center. Screen wording itself is unchanged: next pass, chosen from usage data and "Not helpful" notes. Details:
+[HELP_AND_TOURS_PLAN.md](HELP_AND_TOURS_PLAN.md). Verification: new tests in `tests/test_tours.py` and
+`tests/test_tours_browser.py`; tour, search, welcome, What's new, rating, accessibility, AI help, deploy and
+security suites. Next: CI; merge on owner instruction.
 
 ## Help Center (help plan item 8) — December 16, 2026
 

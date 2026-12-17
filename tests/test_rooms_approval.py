@@ -201,7 +201,8 @@ def test_standby_is_refused_when_the_hours_are_closed_and_a_plain_request_still_
 def test_the_request_form_and_route_accept_a_standby_tick(admin, encoder, conn):
     held = ask(conn, "viewer@test.local", 10, title="Holder")
     admin.post(f"/rooms/{held['id']}/decide", data={"action": "approve"})
-    assert "provisional (standby)" in encoder.get("/rooms").text
+    page = encoder.get("/rooms").text
+    assert "Send it as a standby request" in page and 'name="standby"' in page
     form = {"day": held["day"], "from_slot": sid(conn, 10), "to_slot": sid(conn, 11), "title": "Urgent", "modality": "f2f"}
     assert encoder.post("/rooms/request", data=form).status_code in (200, 400, 409) and \
         not any(r["title"] == "Urgent" for r in rooms.list_pending(conn))      # without the tick it's refused
