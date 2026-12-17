@@ -495,3 +495,36 @@ stays in memory in this tab until you leave results or start a new game.
 Captures use a synthetic player and Chromium phone emulation at 390 × 844.
 The [landscape example](evidence/gym/coach-landscape.webp) uses a simulated
 timing drill with six perfect taps and two late ones at 915 × 412.
+
+## Solo rivalries (phase 14)
+
+Tap **Rivals** after a solo match or Gym Cup round to see the series against
+that opponent. From the gym map, tap your level and choose **Rivals**. Use
+the difficulty picker and seven opponent cards to find a matchup. The card
+shows your wins on the left, the opponent’s wins on the right, the current
+streak and up to five recent scores. Each score lists your points first.
+
+After a loss, tap **Revenge match** on solo results for an immediate rematch.
+You can also choose **Set up revenge match** from Rivals later. Match setup
+opens with that opponent and difficulty selected. Winning your next meeting
+earns a **Revenge win!** A win on another difficulty leaves that challenge
+open. A Cup round can settle a rivalry too. The Cup result keeps its round
+title and **View cup** action. Rematches from Rivals are regular solo matches.
+
+All completed solo matches count, including shutouts. As before, earning XP
+and adding a match to the progression totals requires at least one return.
+Replays, stopped games, drills and live games leave these series alone.
+There are no extra XP or stat bonuses for revenge wins.
+
+Records start with the first game played after the feature arrives. Earlier
+opponent tour badges do not contain scores. Progress stays in this browser
+per account. If storage is blocked, a reload clears the records.
+
+| [Tied series](evidence/gym/rivals-series.webp) | [Revenge win](evidence/gym/rivals-revenge.webp) |
+| --- | --- |
+| ![The Wall leads the latest streak after two close losses](evidence/gym/rivals-series.webp) | ![A 5–0 rematch win levels the series](evidence/gym/rivals-revenge.webp) |
+
+[See the rematch history](evidence/gym/rivals-record.webp) or
+[the landscape layout](evidence/gym/rivals-landscape.webp). Chromium phone
+emulation used synthetic players. The Banger captures follow a full 0–5 loss,
+reload and 5–0 win. The Wall example uses six simulated match results.

@@ -13,6 +13,7 @@ function pickleProgress(account, menu) {
   const courts = [...$("gy-courts").querySelectorAll("button")];
   const dialog = $("gy-records"), award = $("gy-award");
   let temporary = false, state;
+  const rivals = pickleRivals(menu);
   const daily = pickleDaily(menu, styles, refresh);
   const level = () => ranks.filter(([xp]) => state.xp >= xp).length;
   const unlocked = btn => btn.dataset.level ? level() >= Number(btn.dataset.level) :
@@ -41,7 +42,7 @@ function pickleProgress(account, menu) {
       perfect:count("perfect"), drills:count("drills"), drillBest:count("drillBest"),
       beaten:styles.map(option => option.value).filter(style => Array.isArray(data?.beaten) && data.beaten.includes(style)),
       lastLive:typeof data?.lastLive === "string" ? data.lastLive : "",
-      court:"classic", daily:daily.restore(data?.daily),
+      court:"classic", daily:daily.restore(data?.daily), rivals:rivals.restore(data?.rivals),
     };
     if (courts.some(btn => btn.dataset.court === data?.court && unlocked(btn))) state.court = data.court;
   }
@@ -77,6 +78,7 @@ function pickleProgress(account, menu) {
 
   function draw() {
     daily.draw(state.daily);
+    rivals.show(state.rivals);
     const rank = level(), [floor, title] = ranks[rank - 1], next = ranks[rank]?.[0];
     $("gy-court").dataset.court = state.court;
     $("gy-rank").textContent = "Level " + rank;
@@ -110,6 +112,8 @@ function pickleProgress(account, menu) {
     load();
     const practice = hits !== undefined;
     if (liveId && state.lastLive === liveId) return;
+    // A shutout still counts in the series. XP and daily goals require a return.
+    const revenge = result.score && rivals.finish(state.rivals, result);
     const old = level();
     let earned, milestone = "", gold = false;
     if (practice) {
@@ -119,7 +123,10 @@ function pickleProgress(account, menu) {
       if (hits > state.drillBest) milestone = "Drill best " + hits + "/8";
       state.drillBest = Math.max(state.drillBest, hits);
     } else {
-      if (!returns) return;
+      if (!returns) {
+        if (result.score) save();
+        return;
+      }
       if (liveId) state.lastLive = liveId;
       earned = 15 + (won ? 15 : 0) + Math.min(returns, 20) + 2 * Math.min(perfect, 10);
       state.matches++;
@@ -148,32 +155,36 @@ function pickleProgress(account, menu) {
     $("gy-earned-bonus").hidden = !bonus;
     $("gy-earned-bonus").textContent = bonus ? "Includes +" + bonus + " daily XP" : "";
     award.hidden = false;
+    return revenge;
   }
 
   function refresh() {
     load();
     draw();
   }
-  function showDaily(show) {
-    $("gy-lifetime").hidden = show;
-    $("gy-daily").hidden = !show;
-    $("gy-show-records").setAttribute("aria-pressed", String(!show));
-    $("gy-show-daily").setAttribute("aria-pressed", String(show));
+  const views = [...dialog.querySelectorAll(".gy-progress-views button")];
+  function select(view) {
+    for (const button of views) {
+      const active = button === view;
+      $(button.getAttribute("aria-controls")).hidden = !active;
+      button.setAttribute("aria-pressed", String(active));
+    }
+    if (view === $("gy-show-rivals")) rivals.show(state.rivals, true);
     dialog.scrollTop = 0;
   }
-  function open(show) {
+  function open(view) {
     refresh();
-    showDaily(show);
+    select(view);
     dialog.showModal();
   }
-  $("gy-show-records").onclick = () => showDaily(false);
-  $("gy-show-daily").onclick = () => showDaily(true);
-  $("gy-daily-open").onclick = () => open(true);
-  $("gy-rank-open").onclick = award.onclick = () => open(false);
+  for (const view of views) view.onclick = () => select(view);
+  $("gy-daily-open").onclick = () => open($("gy-show-daily"));
+  $("gy-rival-result").onclick = () => open($("gy-show-rivals"));
+  $("gy-rank-open").onclick = award.onclick = () => open($("gy-show-records"));
   $("gy-record-close").onclick = () => dialog.close();
   window.addEventListener("storage", event => {
     if (event.key === key || event.key === null) refresh();
   });
   refresh();
-  return {finish};
+  return {finish, isRevenge:rivals.isRevenge};
 }

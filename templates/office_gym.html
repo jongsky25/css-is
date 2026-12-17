@@ -13,13 +13,15 @@
   <script src="/static/js/office_workouts.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_progress.css?v=2">
   <script src="/static/js/office_pickleball_daily.js?v=1" defer></script>
-  <script src="/static/js/office_pickleball_progress.js?v=2" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_rivals.css?v=1">
+  <script src="/static/js/office_pickleball_rivals.js?v=1" defer></script>
+  <script src="/static/js/office_pickleball_progress.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
   <script src="/static/js/office_pickleball_cup.js?v=1" defer></script>
-  <script src="/static/js/office_pickleball.js?v=8" defer></script>
+  <script src="/static/js/office_pickleball.js?v=9" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=1">
   <script src="/static/js/office_pickleball_coach.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=17" defer></script>
+  <script src="/static/js/office_gym.js?v=18" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -169,6 +171,7 @@
         </div>
         <div class="gy-recap">
           <p id="gy-summary"></p>
+          <button type="button" id="gy-rival-result" aria-haspopup="dialog" hidden><b></b>Rivals</button>
           <button type="button" id="gy-coach-open" aria-label="Shot coach" aria-haspopup="dialog" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="3" stroke-linecap="round">
               <path d="M4 20v-7M12 20V4M20 20V9"/>
@@ -338,6 +341,7 @@
     </div>
     <div class="gy-progress-views" role="group" aria-label="Progress views">
       <button type="button" id="gy-show-records" aria-controls="gy-lifetime" aria-pressed="true">Records</button>
+      <button type="button" id="gy-show-rivals" aria-controls="gy-rivals" aria-pressed="false">Rivals</button>
       <button type="button" id="gy-show-daily" aria-controls="gy-daily" aria-pressed="false">Daily <span id="gy-daily-score"></span></button>
     </div>
     <section id="gy-lifetime" aria-label="All-time records">
@@ -364,6 +368,31 @@
         <p>Return at least one ball and finish a solo or live match for 15 XP. Win for 15 more. Earn 1 XP per return and 2 extra per perfect hit, up to 20 XP each.</p>
         <p>Finish all eight balls in a drill for 3 XP per target hit. Pickleball XP doesn’t affect companion growth.</p>
       </details>
+    </section>
+    <section id="gy-rivals" aria-label="Solo rivalries" hidden>
+      <label class="gy-rival-filter">Head to head <select id="gy-rival-level" aria-label="Rival difficulty"></select></label>
+      <div class="gy-rival-card">
+        <div aria-live="polite" aria-atomic="true">
+          <div class="gy-series">
+            <span>You<b id="gy-rival-wins"></b></span>
+            <span id="gy-rival-run"></span>
+            <span><span id="gy-rival-name"></span><b id="gy-rival-losses"></b></span>
+          </div>
+          <small id="gy-rival-caption">Recent scores · newest on the right</small>
+          <div id="gy-rival-history"></div>
+          <p id="gy-rival-tip"></p>
+        </div>
+        <button type="button" id="gy-rival-play" aria-haspopup="dialog"></button>
+      </div>
+      <h3>Choose a rival</h3>
+      <template id="gy-rival-choice">
+        <button type="button">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path/></svg>
+          <span></span><small></small>
+        </button>
+      </template>
+      <div id="gy-rival-roster" role="group" aria-label="Solo opponents"></div>
+      <p>Each difficulty has its own record. Solo matches and Cup rounds count, even if you miss every serve.</p>
     </section>
     <section id="gy-daily" aria-labelledby="gy-daily-title" hidden>
       <h3 id="gy-daily-title">Daily challenges</h3>
@@ -491,6 +520,7 @@
       <p>Finish matches and drills to earn XP. Tap your level on the map to see records, equip courts and play the opponent tour.</p>
       <p>Tap Cup to face three opponents in a knockout tournament. Each difficulty has its own trophy and saves completed rounds in this browser.</p>
       <p>Tap Daily to see today’s drill, match goal and featured opponent. Each goal awards bonus XP once. Finish any one each day to extend your streak.</p>
+      <p>Tap Rivals on solo results or under your level to see each opponent’s record. Win the next match against the same style on the same difficulty after a loss to earn a revenge win.</p>
       <p>After playing, tap Coach on the results screen. Inspect your last six returns, compare timing and aim, or try the suggested drill. The report stays in this tab until you leave the results or start another game.</p>
       <p>Press Left, Hit or Right when the ring lights up. For a perfect hit, tap when the ring turns gold at your paddle. Aim for the open side or send the ball down the center. First to {{ win_points }} wins.</p>
       <p>Great shots travel faster. Perfect timing can turn a return into a drive. Tap Lob or Dink before aiming, or swipe up or down on the court. Tap the same option again to clear it.</p>

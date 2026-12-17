@@ -184,7 +184,7 @@ function pickleSoloMenu(start) {
     $("gy-level").querySelector("span").textContent = style === "balanced" ? levelName : styleName;
     $("gy-level").setAttribute("aria-label", "Solo level, " + levelName + ". Opponent style, " + styleName);
   }
-  function open(practice, opponent = style, exercise = drill) {
+  function open(practice, opponent = style, exercise = drill, difficulty = level) {
     training = practice;
     $("gy-mode-title").textContent = training ? "Practice" : "Solo match";
     $("gy-mode-help").textContent = training ? "Eight balls per drill. Follow the prompt above the court." :
@@ -195,7 +195,7 @@ function pickleSoloMenu(start) {
     $("gy-begin").textContent = training ? "Start drill" : "Play solo";
     $("gy-levels").hidden = training;
     $("gy-drills").hidden = !training;
-    const input = training ? selection("drill", exercise) : selection("level", level);
+    const input = training ? selection("drill", exercise) : selection("level", difficulty);
     input.checked = true;
     setup.showModal();
     input.focus({preventScroll:true});
@@ -225,7 +225,7 @@ function pickleSoloMenu(start) {
       // A cup can use its own matchup without changing the regular solo picker.
       const option = [...picker.options].find(item => item.value === opponentStyle);
       const name = opponentStyle === "balanced" ? "" : option.textContent + " · ";
-      return {style:opponentStyle, title:name + title("level", difficulty), tip:option.dataset.tip,
+      return {style:opponentStyle, level:difficulty, title:name + title("level", difficulty), tip:option.dataset.tip,
         opponent:pickleOpponent(difficulty, Math.random, opponentStyle)};
     },
     practice:() => ({exercise:drill, title:title("drill", drill), drill:pickleDrill(drill)}),

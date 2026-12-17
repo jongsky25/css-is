@@ -120,7 +120,7 @@
     root.dataset.view = which;
     $("gy-records").close();
     $("gy-cup").close();
-    $("gy-award").hidden = true;
+    $("gy-award").hidden = $("gy-rival-result").hidden = true;
     $("gy-map").hidden = which !== "map";
     $("gy-court-panel").hidden = which !== "court";
     $("gy-workout-panel").hidden = which !== "workout";
@@ -254,7 +254,7 @@
     replayDrill = !!solo.drill;
     $("gy-stars").hidden = !stars;
     const round = solo.cup;
-    $("gy-again").textContent = round ? "View cup" : replayDrill ? "Repeat drill" : "Play again";
+    $("gy-again").textContent = round ? "View cup" : replayDrill ? "Repeat drill" : stars ? "Play again" : "Revenge match";
     $("gy-again").onclick = round ? () => cup.open(round.level) : () => startSolo(replayDrill);
     $("gy-reselect").textContent = replayDrill ? "Choose drill" : "Match setup";
     $("gy-reselect").hidden = !!round;
@@ -270,7 +270,8 @@
     const tips = ["Time it at the paddle", "Swipe up for a lob", "Swipe down for a dink", "Net covers dinks", "Stay back to smash lobs"];
     const points = solo.me + solo.pet;
     if (solo.tip) tips.unshift(solo.tip);
-    const intro = solo.cup ? solo.cup.stage + " · " + solo.title : solo.title + " · first to " + WIN;
+    const intro = solo.cup ? solo.cup.stage + " · " + solo.title :
+      career.isRevenge(solo) ? "Revenge match · " + solo.title : solo.title + " · first to " + WIN;
     say(points ? tips[(points-1) % tips.length] : intro, 1250);
     soloDelay(() => {
       say("");
@@ -351,7 +352,9 @@
         solo.best + " · Session best " + sessionBest.get(solo.title) +
         (solo.returns ? " · Perfect hits " + solo.perfect + "/" + solo.returns : "");
       coach.report({attempts:solo.returns + solo.pet});
-      career.finish({won, style:solo.style, returns:solo.returns, perfect:solo.perfect, best:solo.best});
+      const revenge = career.finish({won, style:solo.style, level:solo.level, score:[solo.me, solo.pet],
+        returns:solo.returns, perfect:solo.perfect, best:solo.best});
+      if (revenge && !solo.cup) $("gy-winner").textContent = "Revenge win!";
       soloResults(won);
       highlights.finish(won, $("gy-again"));
       return;

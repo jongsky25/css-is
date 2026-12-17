@@ -1861,6 +1861,10 @@ def test_solo_cup_on_phone(gym_server, monkeypatch):
         page.tap("#gy-rank-open")
         expect(page.locator("[data-record=wins]")).to_have_text("3")
         expect(page.locator("#gy-tour-count")).to_have_text("3/6")
+        page.tap("#gy-show-rivals")
+        expect(page.locator("#gy-rival-level")).to_have_value("beginner")
+        expect(page.locator("#gy-rival-run")).to_have_text("Lost last time")
+        expect(page.locator("#gy-rival-roster [data-style=sniper] small")).to_have_text("1W · 0L")
         assert not errors
         browser.close()
 
@@ -1944,4 +1948,125 @@ def test_coach_recommendations_and_partial_live_sample(gym_server):
         page.evaluate("contact(14, 'perfect'); coach.report({attempts:10, returns:6})")
         expect(page.locator("#gy-coach-sample")).to_have_text("6 returns · 4 misses · 1 return recorded in this tab")
         expect(page.locator(".gy-coach-counts b")).to_have_text(["0", "1", "0", "0"])
+        browser.close()
+
+
+def test_rival_revenge_on_phone(gym_server, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        page.clock.pause_at(now + timedelta(minutes=1))
+        page.tap("#gy-rank-open")
+        page.tap("#gy-show-rivals")
+        expect(page.locator("#gy-rival-run")).to_have_text("First meeting")
+        page.select_option("#gy-rival-level", "beginner")
+        page.tap('#gy-rival-roster [data-style="banger"]')
+        page.tap("#gy-rival-play")
+        expect(page.locator("#gy-style")).to_have_value("banger")
+        expect(page.locator('[name=level][value=beginner]')).to_be_checked()
+        page.tap("#gy-begin")
+        page.clock.run_for(6000)
+        expect(page.locator("#gy-again")).to_have_text("Revenge match")
+        expect(page.locator("#gy-award")).to_be_hidden()
+        expect(page.locator("#gy-rival-result b")).to_have_text("0–1")
+        page.reload()
+        page.tap("#gy-rank-open")
+        page.tap("#gy-show-rivals")
+        expect(page.locator("#gy-rival-name")).to_have_text("The Banger")
+        expect(page.locator("#gy-rival-run")).to_have_text("Lost last time")
+        expect(page.locator("#gy-rival-play")).to_contain_text("revenge match")
+        page.select_option("#gy-rival-level", "champion")
+        expect(page.locator("#gy-rival-run")).to_have_text("First meeting")
+        page.select_option("#gy-rival-level", "beginner")
+        page.tap("#gy-rival-play")
+        page.evaluate("Math.random = () => .01")
+        page.tap("#gy-begin")
+        expect(page.locator("#gy-status")).to_contain_text("Revenge match")
+        page.clock.run_for(1400 + 1959)
+        page.tap('[data-choice="dink"]')
+        page.tap("#gy-right")
+        page.clock.run_for(5000)
+        expect(page.locator("#gy-winner")).to_have_text("Revenge win!")
+        expect(page.locator("#gy-rival-result b")).to_have_text("1–1")
+        page.tap("#gy-rival-result")
+        expect(page.locator("#gy-rival-history span")).to_have_text(["L 0–1", "W 1–0"])
+        expect(page.locator("#gy-rival-run")).to_have_text("Revenge win!")
+        for w, h in [(320, 568), (568, 320), (740, 320), (390, 844)]:
+            page.set_viewport_size({"width": w, "height": h})
+            assert page.locator("#gy-records").evaluate("e => e.scrollWidth <= e.clientWidth")
+            expect(page.locator("#gy-rival-play")).to_be_in_viewport(ratio=.99)
+        page.tap("#gy-record-close")
+        page.tap("#gy-again")
+        page.tap("#gy-solo")
+        page.tap("#gy-rank-open")
+        page.tap("#gy-show-rivals")
+        expect(page.locator("#gy-rival-history span")).to_have_count(2)
+        assert not errors
+        browser.close()
+
+
+def test_rival_series_history_and_storage(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[1]])
+        ctx.route("**/office_gym.js?*", lambda route: route.fulfill(body="", content_type="application/javascript"))
+        page = ctx.new_page()
+
+        def load():
+            page.goto(origin + "/office/gym")
+            page.evaluate("""() => {
+              window.progress = pickleProgress(document.querySelector('#gym').dataset.me, {});
+              window.finish = (style, me, other) => progress.finish({
+                style, level:"intermediate", score:[me,other], won:me > other, returns:9, perfect:3, best:4
+              });
+            }""")
+
+        load()
+        page.evaluate("""() => {
+          finish("balanced",5,2);
+          finish("banger",2,5);
+          finish("dinker",5,4);
+          for (const [me,other] of [[5,2],[5,3],[4,5],[5,0],[3,5],[4,5]]) finish("wall",me,other);
+          progress.finish({liveId:"live",won:true,returns:3,perfect:2,best:2});
+          progress.finish({exercise:"aim",hits:6});
+        }""")
+        load()
+        page.tap("#gy-rank-open")
+        page.tap("#gy-show-rivals")
+        expect(page.locator("#gy-rival-name")).to_have_text("The Wall")
+        expect(page.locator("#gy-rival-run")).to_have_text("Lost 2 straight")
+        expect(page.locator("#gy-rival-wins")).to_have_text("3")
+        expect(page.locator("#gy-rival-losses")).to_have_text("3")
+        expect(page.locator("#gy-rival-history span")).to_have_text(["W 5–3", "L 4–5", "W 5–0", "L 3–5", "L 4–5"])
+        for w, h in [(390, 844), (320, 568), (568, 320), (740, 320), (915, 412)]:
+            page.set_viewport_size({"width": w, "height": h})
+            assert page.locator("#gy-records").evaluate("e => e.scrollWidth <= e.clientWidth")
+            expect(page.locator("#gy-rival-play")).to_be_in_viewport(ratio=.99)
+        ctx.add_cookies([cookies[0]])
+        load()
+        page.tap("#gy-rank-open")
+        page.tap("#gy-show-rivals")
+        expect(page.locator("#gy-rival-roster small")).to_have_text(["Unplayed"] * 7)
+        page.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})")
+        load()
+        page.evaluate("finish('wall', 3, 5)")
+        assert page.evaluate("finish('wall', 5, 4)")
+        page.tap("#gy-rank-open")
+        page.tap("#gy-show-rivals")
+        expect(page.locator("#gy-rival-history span")).to_have_text(["L 3–5", "W 5–4"])
+        expect(page.locator("#gy-record-storage")).to_contain_text("resets when you reload")
         browser.close()
