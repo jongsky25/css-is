@@ -212,12 +212,20 @@ def _help(conn, user, terms, ctx):
     words = tours.content_terms(terms)
     rows = []
     for g in ctx["help_catalog"]():
-        steps = g["steps"]
-        hay = (g["label"] + " " + " ".join((s.get("title") or "") + " " + (s.get("body") or "")
-                                           for s in steps)).lower()
-        if not all(t in hay for t in words):
+        # A question in Filipino matches the Filipino text of the same tour, and is
+        # answered in Filipino; the link opens the same step either way.
+        best = None
+        for steps in (g["steps"], tours.tour_for(g["key"], "fil")):
+            hay = (g["label"] + " " + " ".join((s.get("title") or "") + " " + (s.get("body") or "")
+                                               for s in steps)).lower()
+            if not all(t in hay for t in words):
+                continue
+            i, score = tours.match_step(steps, words)
+            if best is None or score > best[2]:
+                best = (steps, i, score)
+        if best is None:
             continue
-        i, score = tours.match_step(steps, words)
+        steps, i, score = best
         score += 2 * sum(t in g["label"].lower() for t in words)     # the page itself is named
         if i is None:
             hint, url = "Page guide", g["replay_url"]

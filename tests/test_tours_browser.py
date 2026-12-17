@@ -138,7 +138,7 @@ def serve_as(browser):
 
 
 @pytest.fixture
-def admin_page(serve_as, admin, app_mod):
+def admin_page(admin, app_mod, serve_as):     # serve_as last: its browser closes before the client
     # In the Administrative Section, the administrator also handles room
     # requests (so /approvals opens) and reviews travel papers. The welcome tour
     # and the news are behind them, so Home shows its own tour.
@@ -213,3 +213,16 @@ def test_on_a_phone_the_card_spans_the_screen_and_leaves_the_target_in_view(admi
         if card.locator('.tour-next').text_content() == 'Done':
             break
         card.locator('.tour-next').click()
+
+
+def test_the_tour_card_switches_language_on_the_same_step(admin_page):
+    page = admin_page
+    page.set_viewport_size({'width': 390, 'height': 900})
+    page.goto('/work-arrangement/schedule?tour=1&step=3')
+    card = page.locator('.tour-card')
+    expect(card.locator('.tour-h')).to_have_text('Download ANNEX C')
+    card.locator('.tour-lang').click()                         # "Filipino"
+    expect(card.locator('.tour-h')).to_have_text(tours.tour_for('work_arrangement_schedule', 'fil')[2]['title'])
+    expect(card.locator('.tour-lang')).to_have_text('English')
+    card.locator('.tour-lang').click()
+    expect(card.locator('.tour-h')).to_have_text('Download ANNEX C')

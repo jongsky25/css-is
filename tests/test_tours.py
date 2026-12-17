@@ -122,3 +122,50 @@ def test_each_guide_prints_on_one_page(viewer):
     every = viewer.get("/help/print").text
     assert every.count('class="guide"') == every.count("How to use ") > 10
     assert viewer.get("/help/print/users").status_code == 404           # an admin page: not this person's
+
+
+def test_every_tour_has_its_filipino_text_step_for_step():
+    import tours_fil
+    assert set(tours_fil.TOURS) == set(tours.TOURS)
+    for key, steps in tours.TOURS.items():
+        assert len(tours_fil.TOURS[key]) == len(steps), key
+        assert all(title and body for title, body in tours_fil.TOURS[key]), key
+    assert len(tours_fil.WELCOME) == len(tours.WELCOME)
+    assert set(tours_fil.WHATS_NEW) == {e["id"] for e in tours.WHATS_NEW}
+    fil = tours.tour_for("supplies", "fil")
+    assert [s["target"] for s in fil] == [s["target"] for s in tours.tour_for("supplies")]
+    assert fil[1]["title"] != tours.tour_for("supplies")[1]["title"]
+
+
+def test_choosing_filipino_switches_tours_and_guides(viewer):
+    r = viewer.get("/help/language", params={"to": "fil", "next": "/calendar"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/calendar"
+    assert "help_lang=fil" in r.headers["set-cookie"]
+    page = viewer.get("/calendar").text
+    assert 'window.TOUR_LANG="fil"' in page and tours.tour_for("calendar", "fil")[0]["title"] in page
+    assert "Tours in English" in page
+    guide = viewer.get("/help").text
+    assert "Read in English" in guide and tours.tour_for("rooms", "fil")[0]["body"] in guide
+    assert "Paano gamitin ang" in viewer.get("/help/print/rooms").text
+    viewer.get("/help/language", params={"to": "en", "next": "/help"})
+    assert 'window.TOUR_LANG="en"' in viewer.get("/calendar").text
+
+
+def test_switching_language_only_returns_to_this_site(viewer):
+    for bad in ("//evil.example", "https://evil.example", "/\\evil.example"):
+        r = viewer.get("/help/language", params={"to": "fil", "next": bad}, follow_redirects=False)
+        assert r.headers["location"] == "/help", bad
+
+
+def test_a_question_in_filipino_finds_the_step_and_answers_in_filipino(viewer):
+    rows = [r for r in viewer.get("/api/search", params={"q": "paano mag-request ng supplies"}).json()
+            if r["section"] == "Help"]
+    hit = next(r for r in rows if r["url"].startswith("/supplies?tour=1"))
+    assert hit["hint"].startswith(tours.tour_for("supplies", "fil")[1]["title"])
+
+
+def test_the_glossary_explains_office_words_in_both_languages(viewer):
+    guide = viewer.get("/help").text
+    assert 'id="glossary"' in guide
+    for word in tours.GLOSSARY:
+        assert word["term"] in guide and word["fil"] in guide

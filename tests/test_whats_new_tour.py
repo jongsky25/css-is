@@ -77,7 +77,7 @@ def test_an_unknown_announcement_is_refused(app_mod, viewer):
 
 
 @pytest.mark.tour_autostart
-def test_show_me_records_it_and_opens_that_tour(serve_as, app_mod, viewer):
+def test_show_me_records_it_and_opens_that_tour(app_mod, viewer, serve_as):
     user_id = _account(app_mod, "viewer")
     page = serve_as(viewer, tours_off=False)
     page.set_viewport_size({"width": 390, "height": 800})

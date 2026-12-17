@@ -110,3 +110,16 @@ guides, and "Still stuck?", which opens Send feedback), then the guides grouped 
 (`app.help_groups_for`, cap-filtered), each with its tour, video and print links. `/help/print/<key>` prints one
 guide on one page with the page's address and video; `/help/print` prints every guide the person can open.
 
+## Simpler wording and Filipino (plan order item 9)
+
+Without the owner's usage export, the first pass covers the help layer, not the screens:
+1. `tours_fil.py` holds every tour, the welcome tour and What's new in Filipino, step for step (button and page
+   names stay in English, as on screen); `tests/test_tours.py` checks the step counts. `tours.tour_for(key, lang)`
+   picks the language; the `help_lang` cookie set by `/help/language` holds the choice ("?" → Mga tour sa Filipino,
+   or Filipino on the tour card, which reopens the same step).
+2. Search and the assistant match Filipino questions too ("paano mag-request ng supplies") and answer in Filipino.
+3. `tours.GLOSSARY` explains office words (AWA, ANNEX C, CWW, liquidation, pre-audit and more) in plain English and
+   Filipino at the end of the Help Center (`/help#glossary`).
+4. Not done yet: rewording the screens themselves and Filipino screen text. Pick the screens from the UX insights
+   export and the tours' "Not helpful" notes, then change them one at a time.
+
