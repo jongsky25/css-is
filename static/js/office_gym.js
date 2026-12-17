@@ -23,15 +23,26 @@
     $("gy-status").textContent = text;
     if (ms) statusTimer = setTimeout(() => say(""), ms);
   }
-  async function post(action, body = {}) {
+  async function post(action, body = {}, retry = true) {
+    const shot = action === "hit" || action === "miss";
+    const current = () => match?.id === body.match && match.shot === body.shot && !match.away.length;
     try {
       const res = await fetch("/office/gym/" + action, {method:"POST", credentials:"same-origin", keepalive:action === "activity",
         headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
       const reply = await res.json();
-      if (!res.ok) { say(reply.error, 2600); return false; }
+      if (!res.ok) {
+        if (!shot || current()) say(reply.error, 2600);
+        return false;
+      }
       return true;
     } catch {
-      say("Connection lost. Try again.", 2600);
+      // The server can consume each numbered shot only once, even if just its reply was lost.
+      if (shot) {
+        if (retry) await new Promise(resolve => setTimeout(resolve, 150));
+        if (!current()) return false;
+        if (retry) return post(action, body, false);
+      }
+      say(shot ? "Connection lost. Waiting for the court…" : "Connection lost. Try again.", 2600);
       return false;
     }
   }
@@ -235,7 +246,12 @@
       court.launch({...outgoing, from:"bottom", alreadyHit:true, chase,
         pace:solo.drill ? .65 : 1});
     } else if (playing()) {
-      if (input) localHit = {id:match.id, shot:match.shot + 1};
+      // Start the return at contact. The room still decides whether the hit counts.
+      if (input) {
+        const ball = {...input.play, origin, lane:input.lane, rally:rally + 1};
+        localHit = {id:match.id, shot:match.shot + 1, ...ball};
+        court.launch({...ball, from:"bottom", alreadyHit:true});
+      }
       post(input ? "hit" : "miss", {match:match.id, shot:match.shot, rally,
         lane:input?.lane ?? 0, fast:!!input?.perfect, choice:input?.choice, net:input?.play.net});
     }
@@ -273,28 +289,58 @@
     match = m;
     receivedAt = performance.now();
   }
+  const matchPoint = () => Math.max(match.score[match.a], match.score[match.b]) === WIN - 1;
   function liveScore() {
     const b = bottomId(), a = b === match.a ? match.b : match.a;
     score(nameOf(a), nameOf(b), match.score[a], match.score[b]);
+    $("gy-on-air").textContent = matchPoint() ? "MATCH POINT" : "LIVE";
+    $("gy-live").classList.toggle("gy-decider", matchPoint());
     $("gy-cheers").textContent = match.cheers;
     $("gy-turn").textContent = nameOf(match.turn) + " to return";
     $("gy-high").textContent = "Best rally · " + match.longest;
   }
+  function pauseLive(message) {
+    endFlight();
+    localHit = null;
+    $("gy-countdown").hidden = true;
+    $("gy-on-air").textContent = "PAUSED";
+    $("gy-turn").textContent = "Match paused";
+    say(message);
+  }
   function liveShot() {
+    if (match.away.length) {
+      pauseLive("Waiting for " + match.away.map(nameOf).join(" and ") + " to reconnect…");
+      return;
+    }
     const {id, shot, rally, turn, origin, lane, style, source, target, net, receiver_net} = match;
     const bottom = turn !== bottomId(), sign = bottom ? 1 : -1;
-    const elapsed = match.elapsed + performance.now() - receivedAt;
     $("gy-rally").textContent = rally;
     clearTimeout(serveTimer);
-    serveTimer = setTimeout(() => {
+    const predicted = localHit;
+    localHit = null;
+    // A matching echo must not restart the animation, bounce or contact sound.
+    const own = bottom && predicted?.id === id && predicted.shot === shot;
+    if (own && Object.keys(predicted).every(key => predicted[key] === match[key])) return;
+    function launch() {
       if (match?.id !== id || match.shot !== shot || $("gy-live").hidden) return;
+      const elapsed = match.elapsed + performance.now() - receivedAt;
+      if (elapsed < -5) {
+        const step = Math.min(3, Math.ceil(-elapsed / 600));
+        $("gy-countdown").hidden = false;
+        $("gy-tick").textContent = step;
+        $("gy-serve").textContent = rally ? "Resume rally" :
+          match.server === ME ? "You serve" : nameOf(match.server) + " serves";
+        sound.countdown(step, matchPoint());
+        serveTimer = setTimeout(launch, Math.ceil(-elapsed - (step - 1)*600));
+        return;
+      }
+      $("gy-countdown").hidden = true;
       // The receiving device always gets a full local timing window.
-      const offset = turn === ME ? 0 : Math.max(0, match.elapsed + performance.now() - receivedAt);
       court.launch({from:bottom ? "bottom" : "top", origin:origin * sign, lane:lane * sign,
-        rally, style, source, target, net, receiver_net, mine:turn === ME, elapsed:offset,
-        alreadyHit:localHit?.id === id && localHit.shot === shot});
-      localHit = null;
-    }, Math.max(0, -elapsed));
+        rally, style, source, target, net, receiver_net, mine:turn === ME,
+        elapsed:turn === ME ? 0 : Math.max(0, elapsed), alreadyHit:own});
+    }
+    launch();
   }
   function showMatch() {
     endFlight();
@@ -327,6 +373,8 @@
     cheerTimer = setTimeout(() => { cheerTimer = null; $("gy-cheer").disabled = false; }, 3200);
   };
   function clearLive() {
+    localHit = null;
+    $("gy-stats").hidden = $("gy-countdown").hidden = true;
     clearTimeout(cheerTimer);
     clearTimeout(applauseTimer);
     clearTimeout(rematchTimer);
@@ -371,6 +419,17 @@
     finals.firstElementChild.textContent = nameOf(top);
     finals.querySelector("strong").textContent = m.score[top] + " – " + m.score[bottom];
     finals.lastElementChild.textContent = nameOf(bottom);
+    const stats = $("gy-stats");
+    const count = (id, key) => key === "total" ? Object.values(m.stats[id]).reduce((a,b) => a+b, 0) : m.stats[id][key];
+    for (const row of stats.children) {
+      const left = count(top, row.dataset.stat), right = count(bottom, row.dataset.stat);
+      row.firstElementChild.textContent = left;
+      row.lastElementChild.textContent = right;
+      row.firstElementChild.classList.toggle("gy-lead", left > right);
+      row.lastElementChild.classList.toggle("gy-lead", right > left);
+      row.hidden = row.dataset.stat !== "total" && !(left || right);
+    }
+    stats.hidden = !m.longest;
     const reason = ev.reason === "points" ? "" : ev.reason === "left" ? "Player disconnected · " : "Forfeit · ";
     $("gy-summary").textContent = reason + "Best rally " + m.longest + " · " +
       m.cheers + (m.cheers === 1 ? " cheer" : " cheers");
@@ -455,6 +514,15 @@
       if (!playing() && (root.dataset.view === "workout" || solo || soloResult)) drawPeople();
       else showMatch();
     },
+    connection(ev) {
+      if (ev.match.id !== match?.id) return;
+      receive(ev.match);
+      if ($("gy-live").hidden) return;
+      say("");
+      liveScore();
+      court.reset(playing() && (match.turn === ME ? match.receiver_net : match.net));
+      liveShot();
+    },
     cheer(ev) {
       if (ev.match !== match?.id) return;
       match.cheers = ev.cheers;
@@ -500,7 +568,10 @@
       try { ev = JSON.parse(e.data); } catch { return; }
       if (Object.hasOwn(handlers, ev.type)) handlers[ev.type](ev);
     };
-    source.onerror = () => say("Reconnecting to the gym…", 2500);
+    source.onerror = () => {
+      if (!$("gy-live").hidden) pauseLive("Reconnecting to the gym…");
+      else say("Reconnecting to the gym…", 2500);
+    };
   }
   reconnect();
   window.addEventListener("pagehide", () => { source.close(); endFlight(); workouts.stop(false); });

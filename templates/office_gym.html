@@ -5,14 +5,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gym room — Office Connect</title>
-  <link rel="stylesheet" href="/static/css/office_gym.css?v=8">
+  <link rel="stylesheet" href="/static/css/office_gym.css?v=9">
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
-  <script src="/static/js/office_gym_audio.js?v=2" defer></script>
+  <script src="/static/js/office_gym_audio.js?v=3" defer></script>
   <script src="/static/js/office_court.js?v=6" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
   <script src="/static/js/office_pickleball.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=8" defer></script>
+  <script src="/static/js/office_gym.js?v=9" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -81,8 +81,12 @@
       <div class="gy-rally">Rally <strong id="gy-rally">0</strong></div>
       <button type="button" class="gy-pill" id="gy-forfeit" hidden>Leave</button>
       <button type="button" class="gy-pill" id="gy-audio" aria-pressed="false" title="Toggle sound effects">Sound off</button>
+      <div id="gy-countdown" hidden>
+        <strong id="gy-tick" aria-hidden="true"></strong>
+        <span id="gy-serve" role="status"></span>
+      </div>
       <div id="gy-live" hidden>
-        <span class="gy-on-air">LIVE</span>
+        <span class="gy-on-air" id="gy-on-air">LIVE</span>
         <span id="gy-watchers"></span>
         <span class="gy-hearts"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22 3 13C-5 4 6-2 12 5 18-2 29 4 21 13Z"/></svg><span id="gy-cheers">0</span></span>
       </div>
@@ -121,6 +125,11 @@
         <div id="gy-stars" aria-hidden="true">★ ★ ★</div>
         <h2 id="gy-winner"></h2>
         <div id="gy-finals" hidden><span></span><strong></strong><span></span></div>
+        <div id="gy-stats" hidden>
+          {% for key, label in [("total","Returns"), ("drive","Drives"), ("lob","Lobs"), ("dink","Dinks"), ("smash","Smashes")] %}
+          <div data-stat="{{ key }}"><b></b><span>{{ label }}</span><b></b></div>
+          {% endfor %}
+        </div>
         <p id="gy-summary"></p>
         <button type="button" class="gy-gold" id="gy-again">Play again</button>
         <button type="button" class="gy-gold" id="gy-rematch" hidden>Rematch</button>

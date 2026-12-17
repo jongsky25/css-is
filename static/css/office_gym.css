@@ -250,10 +250,10 @@ h1,h2,p { margin:0 }
   #gym[data-view=court] #gy-room { display:none }
   #gy-frame:has(#gy-shots:not([hidden])) { width:min(98vw,142dvh); background:linear-gradient(#17274b,#08152b) }
   #gy-court-panel:has(#gy-shots:not([hidden])) #gy-court { inset:0 21% 6% }
-  #gy-frame:has(#gy-shots:not([hidden])) :is(#gy-solo,#gy-audio,#gy-forfeit,.gy-rally,#gy-status.gy-cue) {
+  #gy-frame:has(#gy-shots:not([hidden])) :is(#gy-solo,#gy-audio,#gy-forfeit,.gy-rally,#gy-status:where(.gy-cue)) {
     top:2%; left:1%; right:auto; transform:none; width:18%; text-align:center; font-size:3cqw; padding:1cqw 0; min-height:40px }
   #gy-frame:has(#gy-shots:not([hidden])) #gy-audio { left:auto; right:1% }
-  #gy-frame:has(#gy-shots:not([hidden])) :is(.gy-rally,#gy-status.gy-cue) { top:18%; min-height:0 }
+  #gy-frame:has(#gy-shots:not([hidden])) :is(.gy-rally,#gy-status:where(.gy-cue)) { top:18%; min-height:0 }
   #gy-shots { left:19%; right:19%; height:12%; bottom:3% }
   #gy-shots button { font-size:3.5cqw; border-radius:3cqw }
   #gy-shots svg { width:3cqw }
@@ -324,4 +324,39 @@ h1,h2,p { margin:0 }
   #gy-setup strong { font-size:17px }
   #gy-setup small,#gy-mode-help { font-size:13px }
   #gy-begin { margin-top:8px; min-height:44px }
+}
+
+/* Live countdown sits over the net and clears before the ball enters play. */
+#gy-countdown { position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); display:flex;
+  align-items:center; gap:3cqw; width:max-content; max-width:86%; background:linear-gradient(#213660,#081431);
+  border:2px solid #83fff8; box-shadow:inset 0 2px #ffffff29,0 4px 0 #06142c80,0 6px 22px #00152b55;
+  border-radius:20cqw; color:white; padding:1.5cqw 5cqw 1.5cqw 1.5cqw; font-size:min(5.5cqw,6cqh); font-weight:650 }
+#gy-tick { display:grid; place-items:center; flex:none; width:min(13cqw,12cqh); aspect-ratio:1; border-radius:50%;
+  background:linear-gradient(#ffff80,#cbfa25); color:#121e3c; font-size:min(9cqw,9cqh); line-height:1 }
+#gy-serve { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#gy-frame:has(#gy-countdown:not([hidden])) #gy-status { top:56%; font-size:min(4.1cqw,4.5cqh) }
+#gy-live.gy-decider { border-color:#fff186; background:linear-gradient(#97300e,#6c1628) }
+.gy-decider .gy-on-air { color:#fff583 }
+.gy-decider .gy-on-air::before { background:#ffff5c; box-shadow:0 0 8px #ffff5c }
+#gy-stats { display:grid; gap:1cqh }
+#gy-stats > div { display:grid; grid-template-columns:1fr 1fr 1fr; align-items:center;
+  border-radius:1em; background:#ffffff0b; color:#dbeaff; font-size:4.1cqw; padding:.16em 0 }
+#gy-stats b { color:white; font-size:1.12em }
+#gy-stats b.gy-lead { color:var(--lime) }
+#gy-result:has(#gy-stats:not([hidden])) { gap:1.4cqh; padding:4cqw }
+@container (height < 630px) {
+  #gy-result:has(#gy-stats:not([hidden])) { gap:1cqh; padding:2cqw }
+  #gy-stats { gap:.4cqh }
+  #gy-stats > div { padding:0 }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-court-panel:has(#gy-shots:not([hidden])) #gy-live { transform:none; left:auto; max-width:19%; flex-direction:column; gap:.4cqh }
+  #gy-court-panel:has(#gy-shots:not([hidden])) #gy-watchers { display:none }
+  #gy-live.gy-decider .gy-on-air { white-space:normal; text-align:center }
+  #gy-frame:has(#gy-countdown:not([hidden])) #gy-status { top:60% }
+  #gy-result:has(#gy-stats:not([hidden])) { font-size:4cqw; grid-template-columns:1fr 1fr; gap:1cqh 2cqw }
+  #gy-result:has(#gy-stats:not([hidden])) :is(#gy-stars,h2,#gy-finals,#gy-stats,#gy-summary) { grid-column:1/-1 }
+  #gy-result:has(#gy-stats:not([hidden])) #gy-stars { display:none }
+  #gy-result:has(#gy-rematch[hidden]) #gy-done { grid-column:1/-1 }
+  #gy-stats > div { font-size:3.7cqw }
 }

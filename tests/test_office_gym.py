@@ -225,7 +225,7 @@ def test_a_live_match_with_someone_watching(gym_server):
             expect(page.locator("#gy-top-score")).to_have_text("0")
             expect(page.locator("#gy-bottom-score")).to_have_text("0")
         ben.close()
-        expect(ana.locator("#gy-summary")).to_contain_text("disconnected")
+        expect(ana.locator("#gy-summary")).to_contain_text("disconnected", timeout=9000)
         expect(ana.locator("#gy-rematch")).to_be_hidden()
         expect(watcher.locator("#gy-rematch")).to_be_hidden()
         assert not errors
@@ -350,8 +350,8 @@ def test_snapshot_timing_and_delayed_shots_cannot_cross_points(monkeypatch):
     enter(1); enter(2)
     gym.challenge(1, 2); gym.accept(2, 1)
     m = gym.match_state()
-    assert m["shot"] == 1 and m["elapsed"] == -1050
-    now[0] += 1.8
+    assert m["shot"] == 1 and m["elapsed"] == -1800
+    now[0] += 2.55
     assert gym.snapshot()["match"]["elapsed"] == 750
     assert gym.miss(2, m["id"], 0, shot=1) is None
     now[0] += 2
@@ -556,7 +556,7 @@ def check_gym_phone(gym_server, engine):
         for width, height in ((320, 568), (844, 390)):
             page.set_viewport_size({"width": width, "height": height})
             expect(page.locator("#gy-shots")).to_be_in_viewport(ratio=.99)
-            for button in page.locator("#gy-tactics button").all():
+            for button in page.locator("#gy-tactics button, #gy-audio, #gy-solo").all():
                 expect(button).to_be_in_viewport(ratio=.99)
                 assert button.evaluate("""el => {
                     const r = el.getBoundingClientRect();
@@ -879,5 +879,117 @@ def test_solo_difficulty_and_corner_drill_on_phone(gym_server):
         expect(page.locator("#gy-target")).to_be_hidden()
         expect(page.locator("#gy-map")).to_be_visible()
         expect(page.locator("#gy-level")).to_contain_text("Beginner")
+        assert not errors
+        browser.close()
+
+
+def test_interrupted_rally_resumes_once_and_keeps_stats():
+    import asyncio
+
+    async def play():
+        a, b, tab = enter(1), enter(2), enter(2)
+        gym.challenge(1, 2)
+        gym.accept(2, 1)
+        start = gym.match_state()
+        mid = start["id"]
+        gym.leave(2, tab, reconnect=True)
+        assert gym.match_state()["away"] == []
+        assert gym.hit(2, mid, 0, shot=1, choice="lob", net=True) is None
+        assert start["stats"]["2"]["lob"] == 0  # Published snapshots are independent.
+        gym.leave(1, a, reconnect=True)
+        assert gym.match_state()["away"] == [1]
+        gym._expire_shot(mid, 2)
+        assert gym.miss(1, mid, 1, shot=2) == "paused"
+        assert gym.hit(1, mid, 1, shot=2) == "paused"
+        gym.leave(2, b, reconnect=True)
+        a = enter(1)
+        assert gym.match_state()["away"] == [2]
+        b = enter(2)
+        gym._disconnect_timeout(2, mid)
+        resumed = gym.match_state()
+        assert resumed["away"] == [] and resumed["shot"] == 3 and resumed["elapsed"] < 0
+        assert resumed["rally"] == 1 and resumed["style"] == "lob" and resumed["net"]
+        assert resumed["score"] == {"1": 0, "2": 0}
+        assert resumed["stats"]["2"]["lob"] == 1
+        assert gym.hit(1, mid, 1, shot=2) == "stale"
+        gym.leave(1, a, reconnect=True)
+        assert gym.forfeit(2, mid) is None
+        assert not gym.here(1) and not gym._away
+        enter(1)
+        gym.challenge(1, 2)
+        gym.accept(2, 1)
+        gym._disconnect_timeout(1, mid)
+        assert gym.match_state()["stats"]["2"]["lob"] == 0
+        gym.leave(2, b)
+
+    asyncio.run(play())
+
+
+def test_live_delayed_hit_and_reconnect(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages = []
+        errors = []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+            ctx.add_cookies([cookie])
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        a, b, watcher = pages
+        # Hold the first hit in the browser. The hitter should see an uninterrupted flight.
+        b.evaluate("""() => {
+          const send = window.fetch;
+          window.fetch = async (url, options) => {
+            if (url === '/office/gym/hit') await new Promise(resolve => window.sendHit = resolve);
+            return send(url, options);
+          };
+        }""")
+        a.get_by_role("button", name="Challenge Clover").tap()
+        b.tap("#gy-accept")
+        expect(a.locator("#gy-serve")).to_have_text("You serve")
+        expect(watcher.locator("#gy-serve")).to_have_text("Mingming serves")
+        b.tap('[data-choice="lob"]')
+        b.wait_for_function("() => !!document.querySelector('.gy-ready')", timeout=5500)
+        b.tap("#gy-left")
+        b.wait_for_function("() => window.sendHit && parseFloat(document.querySelector('#gy-ball').style.top) < 56", timeout=2400)
+        assert gym.match_state()["rally"] == 0
+        expect(b.locator("#gy-flight-label")).to_have_text("Lob")
+        b.evaluate("window.sendHit()")
+        expect(watcher.locator("#gy-rally")).to_have_text("1")
+        b.wait_for_timeout(120)
+        assert b.locator("#gy-ball").evaluate("el => !el.hidden && parseFloat(el.style.top) < 56", timeout=2400)
+        first = gym.match_state()
+        a.goto("about:blank")
+        expect(b.locator("#gy-on-air")).to_have_text("PAUSED")
+        expect(watcher.locator("#gy-status")).to_contain_text("Mingming to reconnect")
+        expect(b.locator("#gy-ball")).to_be_hidden()
+        a.goto(origin + "/office/gym")
+        for page in pages:
+            expect(page.locator("#gy-serve")).to_have_text("Resume rally")
+            expect(page.locator("#gy-on-air")).to_have_text("LIVE")
+        resumed = gym.match_state()
+        assert resumed["id"] == first["id"] and resumed["shot"] == first["shot"] + 1
+        assert resumed["stats"] == first["stats"] and resumed["score"] == first["score"]
+        a.evaluate("""() => {
+          const send = window.fetch;
+          window.hitAttempts = 0;
+          window.fetch = async (url, options) => {
+            if (url === '/office/gym/hit' && ++hitAttempts === 1) throw new TypeError("Dropped request");
+            return send(url, options);
+          };
+        }""")
+        a.wait_for_function("() => !!document.querySelector('.gy-ready')", timeout=5500)
+        a.tap("#gy-right")
+        expect(watcher.locator("#gy-rally")).to_have_text("2")
+        assert a.evaluate("hitAttempts") == 2
+        b.tap("#gy-forfeit")
+        for page in pages:
+            expect(page.locator('[data-stat="total"] b')).to_have_text(["1", "1"])
+        expect(b.locator('[data-stat="lob"] b')).to_have_text(["0", "1"])
+        expect(a.locator('[data-stat="lob"] b')).to_have_text(["1", "0"])
         assert not errors
         browser.close()

@@ -175,6 +175,7 @@ function officeGymAudio() {
     swish:() => movement("wind"),
     squeak:() => movement("shoe"),
     crowd:() => movement("claps"),
+    countdown:(step, matchPoint) => notes([(matchPoint ? 1.5 : 1) * [660, 554, 440][step-1]], .055),
     point(won, final = false) {
       if (won && final) {
         notes([523,659,784,1047,1319]);

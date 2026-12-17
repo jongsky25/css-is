@@ -1,3 +1,23 @@
+## Live pickleball, phase 5, December 17, 2026
+
+Draft [PR #846](https://github.com/jongsky25/css-is/pull/846) on `review/pickleball-feel` now
+includes instant local returns, a three-beat countdown, a match-point cue, a six-second reconnect
+window, one retry for a dropped hit or miss and a shot comparison. The [gym plan](OFFICE_GYM_PLAN.md)
+includes player captures. Main through #841 is incorporated in this review branch. Both sets
+of project notes are preserved.
+
+The isolated run passed 81 tests with no skips. It covered the gym, Office floor, selected
+furniture and wellness journeys and browser security, including delayed and dropped requests,
+disconnect expiry, resuming a rally, rematches and spectators. Separate mixed-browser sessions
+completed six returns using touch and keyboard with Chromium and WebKit players and a Firefox
+spectator. A landscape check uncovered a Sound button covering Leave. After the fix, all three
+phone layout checks passed again. Node syntax, JUnit, local links, release note and diff checks
+passed. The recording uses synthetic accounts, browser audio and a simulated disconnect.
+
+Next, review CI and proceed with phase 6 testing and polish. Phone hardware and real-world
+mobile connections remain unverified. Keep the PR in draft pending final review. No production
+release requested.
+
 ## Pickleball opponents and practice, phase 4, December 17, 2026
 
 Draft [PR #846](https://github.com/jongsky25/css-is/pull/846) on `review/pickleball-feel` adds

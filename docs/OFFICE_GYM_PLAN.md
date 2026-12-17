@@ -70,7 +70,7 @@ Chromium at 390 × 844 CSS pixels with a synthetic rabbit companion.
   milliseconds, negative while a serve is pending. Spectators joining late or returning from the map
   catch up to the ball. Receivers keep their full local timing window.
 - Each turn has an eight-second server fallback after launch if the receiving browser stops responding.
-  An expired turn counts as a miss. Disconnecting the last stream for a player still ends the match.
+  An expired turn counts as a miss. The multiplayer follow-up below adds a reconnect window.
   New shots and match completion cancel the previous timer. The callback checks the match and shot.
 - The spectator controls show the receiver, longest rally, watching count and cheers. The count uses
   companion identities, so multiple tabs do not count as extra people. A spectator can send one fixed
@@ -197,3 +197,25 @@ lobs and dinks, or smash high balls. Each attempt gets immediate feedback. The s
 hits and longest streak, with options to repeat or choose a different drill. Practice uses
 the usual controls with slower feeds and a wider timing window. Results stay separate from
 matches and the room record. Solo level and practice settings never affect live play.
+
+## Live pickleball follow-up (phase 5)
+
+- The [serve countdown](evidence/gym/live-start.webp) names the server. It follows the launch
+  time in the room snapshot, with three beats over 1.8 seconds. With effects on, the beats
+  rise in pitch. [Match point](evidence/gym/live-decider.webp) gets a gold label and higher
+  tones when either player is one point from winning.
+- The hitter sees the ball leave the paddle on contact using the same shot rules as solo.
+  When the room confirms that flight, it continues uninterrupted. A different shot from the
+  server takes precedence. Scoring still comes from the room. A network failure on a hit or
+  miss triggers one retry after 150 ms if the same turn is still active. The match and shot
+  numbers prevent duplicate scoring.
+- If a player's last stream closes, the room [pauses play](evidence/gym/live-pause.webp)
+  for up to six seconds. No hits or misses count during the pause. When both players are
+  connected again, the room repeats the interrupted flight after a countdown, keeping the
+  score, rally, positions and shot totals. A new shot number invalidates the interrupted turn.
+  An expired reconnect window awards the match to the other player. Choosing Leave still
+  forfeits immediately. Closing a spectator tab never pauses play.
+- The [result screen](evidence/gym/live-finish.webp) compares returns, drives, lobs, dinks and
+  smashes for both players. Returns include ordinary hits. Unused shot types stay hidden.
+  Spectators see the same comparison. A rematch starts with empty counts. The room keeps no
+  match history or personal leaderboard.

@@ -18,6 +18,7 @@ _ERRORS = {"empty": "Type something first.", "too_fast": "A moment, please.",
            "occupied": "Someone is already using that item.", "spot": "Choose a place in your reported setting.",
            "not_here": "That person is not in the gym room.", "activity": "Choose a workout or the court.",
            "in_match": "Finish or leave your match first.", "court_busy": "The court is in use. Watch, or wait for the match to end.",
+           "paused": "Play is paused while a player reconnects.",
            "not_watching": "Watch the match to cheer.",
            "tactic": "Choose a shot and position.",
            "lane": "Choose left, center or right.", "fast": "Invalid shot speed.",
@@ -127,7 +128,7 @@ def make_router(templates, get_conn):
                         of.touch(uid)
                         yield ": keepalive\n\n"
             finally:
-                gym.leave(uid, q)
+                gym.leave(uid, q, reconnect=True)
 
         return StreamingResponse(stream(), media_type="text/event-stream",
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
