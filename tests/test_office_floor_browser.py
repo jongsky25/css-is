@@ -1633,3 +1633,73 @@ def test_wellness_panel_fields_are_readable_in_dark_mode(office_server):
             hi, lo = sorted((luminance(fg), luminance(bg)), reverse=True)
             assert (hi + .05) / (lo + .05) >= 4.5, (i, fg, bg)
         browser.close()
+
+
+def test_tapping_beside_a_card_closes_it_but_its_own_padding_does_not(office_server):
+    """UX telemetry (December 2026): 116 taps landed on the person card's dialog and 34
+    beside the gym panel, which had no tap-outside close. A tap beyond a card's edges
+    closes it; a tap on its own blank padding keeps it open."""
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies, (ana, ben) = office_server
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        pages = []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.goto(origin + "/office")
+            pages.append(page)
+        a = pages[0]
+        a.click('#of-destinations [data-scene="office"]')
+        a.locator("#of-tools").click()
+        tap(a.locator(f'.of-mate[data-id="{ben}"]'))
+        card = a.locator("#of-card")
+        expect(card).to_be_visible()
+        box = card.bounding_box()
+        a.mouse.click(box["x"] + 3, box["y"] + box["height"] - 3)          # the card's own corner padding
+        expect(card).to_be_visible()
+        a.mouse.click(5, 5)                                                  # beyond its edges
+        expect(card).to_be_hidden()
+
+        a.evaluate("document.dispatchEvent(new Event('office-wellness'))")
+        panel = a.locator("#of-wellness")
+        expect(panel).to_be_visible()
+        a.mouse.click(5, 5)
+        expect(panel).to_be_hidden()
+        browser.close()
+
+
+def test_tapping_a_building_on_the_map_goes_there(office_server):
+    """UX telemetry (December 2026): 96 taps on the neighborhood map's artwork did
+    nothing; only the small labels went anywhere. A tap near a place now goes there."""
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies, _ = office_server
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page()
+        page.goto(origin + "/office")
+        label = page.locator('#of-destinations [data-scene="office"]')
+        expect(label).to_be_visible()
+        # the nearest point to the label that is plain artwork, no button or link
+        x, y = page.evaluate("""() => {
+            const pins = [...document.querySelectorAll('#of-destinations [data-scene]')];
+            const r = document.querySelector('#of-destinations [data-scene="office"]').getBoundingClientRect();
+            const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+            for (let d = 20; d < 80; d += 4) for (let a = 0; a < 360; a += 15) {
+                const x = cx + d * Math.cos(a * Math.PI / 180), y = cy + d * Math.sin(a * Math.PI / 180);
+                const el = document.elementFromPoint(x, y);
+                const nearest = pins.map(p => { const b = p.getBoundingClientRect();
+                    return [Math.hypot(x - b.left - b.width / 2, y - b.top - b.height / 2), p.dataset.scene]; })
+                    .sort((m, n) => m[0] - n[0])[0][1];
+                if (el && el.closest('#of-destinations') && !el.closest('button, a') && nearest === 'office') return [x, y];
+            }
+            return null; }""")
+        page.mouse.click(x, y)
+        expect(page.locator("#of-destinations")).to_be_hidden()
+        expect(page.locator("#of-room")).to_have_attribute("data-scene", "office")
+        browser.close()

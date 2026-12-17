@@ -5,7 +5,15 @@
 <div class="pub-card" style="max-width:440px; margin:8vh auto 0;">
   <div style="font-weight:800; font-size:1.1rem;">CSS<span style="color:var(--accent);">·</span>IS</div>
 
-  {% if not valid %}
+  {% if settled %}
+    <h1 style="font-size:1.25rem; margin:.8rem 0 .2rem;">Nothing left to decide</h1>
+    <p class="muted small" style="margin:0 0 1.2rem;">
+      {{ claim.person_name }}'s wellness break on {{ claim.break_date }} at {{ claim.start_time }}.<br>
+      {{ err }}
+    </p>
+    <div class="small" style="text-align:center;"><a href="/approvals">Open your approvals</a></div>
+
+  {% elif not valid %}
     <h1 style="font-size:1.25rem; margin:.8rem 0 .2rem;">This link isn't valid</h1>
     <p class="muted small" style="margin:0 0 1.2rem;">
       {{ err or "It may have expired, already been used, or the request may have already been decided by someone else." }}

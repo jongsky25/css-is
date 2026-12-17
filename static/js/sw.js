@@ -10,6 +10,12 @@
  */
 const CACHE_VERSION = "v11.05-a";
 const CACHE_NAME = "css-is-" + CACHE_VERSION;
+/* Images and sounds live in their own cache that a deploy does not clear: they rarely
+ * change, stale-while-revalidate still refreshes each one behind the scenes, and
+ * clearing them made every phone fetch about 3 MB of Office floor art again after each
+ * deploy (UX telemetry, December 2026). Its name does not start with "css-is-". */
+const MEDIA_CACHE = "css-media-v1";
+const MEDIA_PATH = /^\/static\/(?:img|avatars|audio)\//;
 
 /* ── Edge-retry shield ─────────────────────────────────────────────────────────
  * Retry GETs after an unmarked proxy 5xx or a network error. A missing
@@ -100,7 +106,7 @@ self.addEventListener("fetch", (event) => {
   // Static assets: stale-while-revalidate — instant from cache, refresh behind.
   if (isStaticAsset(url)) {
     event.respondWith(
-      caches.open(CACHE_NAME).then((cache) =>
+      caches.open(MEDIA_PATH.test(url.pathname) ? MEDIA_CACHE : CACHE_NAME).then((cache) =>
         cache.match(req).then((hit) => {
           const network = fetchRetrying(req, true).then((res) => {
             if (cacheableStatic(res)) cache.put(req, res.clone()).catch(() => null);
