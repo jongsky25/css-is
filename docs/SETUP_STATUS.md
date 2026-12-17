@@ -1,3 +1,32 @@
+## Pickleball Clutch mode — December 17, 2026
+
+[PR #863](https://github.com/jongsky25/css-is/pull/863) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50093143810)
+at 3cf18a40. It merged as b5029ddf on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50096272153)
+verified a fresh backup and live version 12.41. Post-deployment diagnostics
+passed. Solo rivalries are live.
+
+Branch `review/pickleball-clutch` adds [Clutch mode and phone captures](OFFICE_GYM_PLAN.md#clutch-mode-phase-15)
+in 5e5008c4. Three starting scores and four difficulties offer 12 stars
+per account in the current browser. These short games leave XP, daily
+goals, Cup and rivalry records unchanged. English and Filipino Home
+announcements link to the gym.
+
+Chromium play covered all three Beginner scenarios including a comeback
+from 0–4, a paused loss, retries, replays, Shot Coach and reduced motion.
+Retry keeps the original difficulty after browsing another one. A separate
+phone check covered seven emulated sizes. A simulation verified all 12
+awards. Tests also covered repeat wins, account isolation, damaged records
+and blocked storage. The isolated gym, Office floor, tours and What's new
+suite passed 99 cases with zero skips and one Starlette test client
+deprecation warning. JUnit, release note, JavaScript syntax, screenshot
+link and diff checks passed.
+
+Next, review CI for the branch head and try a comeback on a physical
+phone. No shared preview or production deployment for Clutch mode.
+Release awaits authorization.
+
 ## Solo pickleball rivalries — December 17, 2026
 
 [PR #862](https://github.com/jongsky25/css-is/pull/862) passed all ten

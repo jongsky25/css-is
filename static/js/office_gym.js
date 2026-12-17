@@ -15,6 +15,7 @@
   const career = pickleProgress(ME, menu);
   const cup = pickleCup(ME, startSolo);
   const coach = pickleCoach(menu);
+  const clutch = pickleClutch(ME, challenge => startSolo(false, null, challenge));
   const playing = () => match && [match.a, match.b].includes(ME);
   const sound = officeGymAudio();
   const court = officeCourt(returnBall, arrival, say, sound);
@@ -120,6 +121,7 @@
     root.dataset.view = which;
     $("gy-records").close();
     $("gy-cup").close();
+    clutch.reset();
     $("gy-award").hidden = $("gy-rival-result").hidden = true;
     $("gy-map").hidden = which !== "map";
     $("gy-court-panel").hidden = which !== "court";
@@ -253,11 +255,16 @@
     $("gy-hold").hidden = true;
     replayDrill = !!solo.drill;
     $("gy-stars").hidden = !stars;
-    const round = solo.cup;
-    $("gy-again").textContent = round ? "View cup" : replayDrill ? "Repeat drill" : stars ? "Play again" : "Revenge match";
-    $("gy-again").onclick = round ? () => cup.open(round.level) : () => startSolo(replayDrill);
-    $("gy-reselect").textContent = replayDrill ? "Choose drill" : "Match setup";
-    $("gy-reselect").hidden = !!round;
+    $("gy-reselect").hidden = !!solo.cup;
+    if (solo.clutch) {
+      clutch.finish(solo, stars);
+    } else {
+      const round = solo.cup;
+      $("gy-again").textContent = round ? "View cup" : replayDrill ? "Repeat drill" : stars ? "Play again" : "Revenge match";
+      $("gy-again").onclick = round ? () => cup.open(round.level) : () => startSolo(replayDrill);
+      $("gy-reselect").textContent = replayDrill ? "Choose drill" : "Match setup";
+      $("gy-reselect").onclick = () => menu.open(replayDrill);
+    }
     $("gy-result").hidden = false;
     $("gy-again").focus({preventScroll:true});
     $("gy-solo").hidden = $("gy-tactics").hidden = $("gy-shots").hidden = true;
@@ -267,34 +274,42 @@
   function soloServe() {
     court.reset();
     solo.rally = 0;
-    const tips = ["Time it at the paddle", "Swipe up for a lob", "Swipe down for a dink", "Net covers dinks", "Stay back to smash lobs"];
     const points = solo.me + solo.pet;
-    if (solo.tip) tips.unshift(solo.tip);
-    const intro = solo.cup ? solo.cup.stage + " · " + solo.title :
-      career.isRevenge(solo) ? "Revenge match · " + solo.title : solo.title + " · first to " + WIN;
-    say(points ? tips[(points-1) % tips.length] : intro, 1250);
+    const first = solo.clutch ? solo.me === solo.clutch.me : points === 0;
+    if (solo.clutch) {
+      say(clutch.serve(solo), first ? 1250 : 800);
+      sound.countdown(solo.me === WIN - 1 ? 1 : 2, true);
+    } else if (first) {
+      const intro = solo.cup ? solo.cup.stage + " · " + solo.title :
+        career.isRevenge(solo) ? "Revenge match · " + solo.title : solo.title + " · first to " + WIN;
+      say(intro, 1250);
+    } else {
+      const tips = ["Time it at the paddle", "Swipe up for a lob", "Swipe down for a dink", "Net covers dinks", "Stay back to smash lobs"];
+      if (solo.tip) tips.unshift(solo.tip);
+      say(tips[(points-1) % tips.length], 1250);
+    }
     soloDelay(() => {
       say("");
       soloFlight({...solo.opponent.serve(), from:"top", rally:0, mine:true});
-    }, points ? 850 : 1400);
+    }, first ? 1400 : 850);
   }
   function play() {
     if (solo) { home(); return; }
     if (match && $("gy-result").hidden) { showMatch(); return; }
     startSolo(false);
   }
-  function startSolo(practice, round) {
-    solo = practice ? menu.practice() : {...menu.match(round), cup:round, me:0, pet:0, best:0, rally:0, returns:0, perfect:0};
+  function startSolo(practice, round, challenge) {
+    solo = practice ? menu.practice() : {...menu.match(round || challenge), cup:round, clutch:challenge,
+      me:challenge?.me ?? 0, pet:challenge?.pet ?? 0, best:0, rally:0, returns:0, perfect:0};
     view("court");
     court.player("top", root.dataset.kind, myArt);
     court.player("bottom", "cat", "");
-    score(root.dataset.pet, "You", 0, 0);
+    score(root.dataset.pet, "You", solo.pet ?? 0, solo.me ?? 0);
     activity("court");
     if (practice) serveDrill();
     else soloServe();
   }
   $("gy-solo").onclick = $("gy-pickle").onclick = play;
-  $("gy-reselect").onclick = () => menu.open(replayDrill);
   $("gy-done").onclick = home;
   function soloFlight(ball) {
     if (!solo.drill) highlights.record(ball);
@@ -342,19 +357,24 @@
     endFlight();
     solo[won ? "me" : "pet"]++;
     solo.best = Math.max(solo.best, solo.rally);
-    sessionBest.set(solo.title, Math.max(sessionBest.get(solo.title) || 0, solo.best));
+    if (!solo.clutch) sessionBest.set(solo.title, Math.max(sessionBest.get(solo.title) || 0, solo.best));
     score(root.dataset.pet, "You", solo.pet, solo.me);
     const final = Math.max(solo.me, solo.pet) >= WIN;
     if (final) {
-      $("gy-winner").textContent = solo.cup ? cup.finish(solo.cup, solo.me, solo.pet) :
-        won ? "You win!" : root.dataset.pet + " wins!";
-      $("gy-summary").textContent = solo.title + " · " + solo.me + "–" + solo.pet + " · Best rally " +
-        solo.best + " · Session best " + sessionBest.get(solo.title) +
-        (solo.returns ? " · Perfect hits " + solo.perfect + "/" + solo.returns : "");
-      coach.report({attempts:solo.returns + solo.pet});
-      const revenge = career.finish({won, style:solo.style, level:solo.level, score:[solo.me, solo.pet],
-        returns:solo.returns, perfect:solo.perfect, best:solo.best});
-      if (revenge && !solo.cup) $("gy-winner").textContent = "Revenge win!";
+      const scoreline = solo.title + " · " + solo.me + "–" + solo.pet;
+      coach.report({attempts:solo.returns + solo.pet - (solo.clutch?.pet ?? 0)});
+      if (solo.clutch) {
+        $("gy-summary").textContent = solo.clutch.name + " · " + scoreline;
+      } else {
+        $("gy-winner").textContent = solo.cup ? cup.finish(solo.cup, solo.me, solo.pet) :
+          won ? "You win!" : root.dataset.pet + " wins!";
+        $("gy-summary").textContent = scoreline + " · Best rally " + solo.best +
+          " · Session best " + sessionBest.get(solo.title) +
+          (solo.returns ? " · Perfect hits " + solo.perfect + "/" + solo.returns : "");
+        const revenge = career.finish({won, style:solo.style, level:solo.level, score:[solo.me, solo.pet],
+          returns:solo.returns, perfect:solo.perfect, best:solo.best});
+        if (revenge && !solo.cup) $("gy-winner").textContent = "Revenge win!";
+      }
       soloResults(won);
       highlights.finish(won, $("gy-again"));
       return;
@@ -592,6 +612,7 @@
       $("gy-setup").close();
       $("gy-records").close();
       $("gy-cup").close();
+      $("gy-clutch").close();
       $("gy-coach").close();
       highlights.stop();
       workouts.pause();

@@ -21,7 +21,9 @@
   <script src="/static/js/office_pickleball.js?v=9" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=1">
   <script src="/static/js/office_pickleball_coach.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=18" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_clutch.css?v=1">
+  <script src="/static/js/office_pickleball_clutch.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=19" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -75,6 +77,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3q0 6 5 6m9-6h4q0 6-5 6m-4 3v7m-5 0h10"/></svg>
           Cup
         </button>
+        <button id="gy-clutch-open" type="button" aria-haspopup="dialog" aria-label="Clutch mode" class="gy-pill">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 1 3 14h7l-1 9 12-14h-8Z"/></svg>
+          Clutch
+        </button>
         <button id="gy-practice" type="button" aria-haspopup="dialog" class="gy-pill">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><path d="M12 12 22 2"/></svg>
           Practice
@@ -99,7 +105,7 @@
         <div id="gy-spark" aria-hidden="true"></div>
       </div>
       <div class="gy-bar gy-score" aria-live="polite">
-        <span id="gy-top-name"></span><strong id="gy-top-score">0</strong> –
+        <span id="gy-top-name"></span><div id="gy-clutch-run" hidden></div><strong id="gy-top-score">0</strong> –
         <strong id="gy-bottom-score">0</strong><span id="gy-bottom-name">You</span>
       </div>
       <div id="gy-drill-bar" class="gy-bar" aria-live="polite" hidden>
@@ -161,7 +167,25 @@
       </div>
       <div id="gy-finish" hidden></div>
       <div class="gy-sheet" id="gy-result" role="status" hidden>
-        <div id="gy-stars" aria-hidden="true">★ ★ ★</div>
+        <div id="gy-clutch-sparks" aria-hidden="true" hidden>
+          {% for i in range(12) %}<i></i>{% endfor %}
+        </div>
+        <div id="gy-stars" aria-hidden="true">
+          <span>★ ★ ★</span>
+          <svg id="gy-clutch-medal" viewBox="0 0 168 64">
+            <defs>
+              <linearGradient id="gy-clutch-gold" x2="0" y2="1">
+                <stop stop-color="#fffbd3"/><stop offset=".52" stop-color="#ffdb52"/><stop offset="1" stop-color="#ff8d28"/>
+              </linearGradient>
+              <path id="gy-clutch-wing" d="M4 14h53l9 11H19ZM19 30h45l2 9H33ZM35 44h30l5 8H47Z"/>
+            </defs>
+            <g fill="url(#gy-clutch-gold)">
+              <use href="#gy-clutch-wing"/><use href="#gy-clutch-wing" transform="translate(168 0) scale(-1 1)"/>
+              <path d="m84 3 10 18 21 4-15 15 3 20-19-9-19 9 3-20-15-15 21-4Z" stroke="#fff5b6" stroke-width="3" stroke-linejoin="round"/>
+            </g>
+            <path fill="#b24c13" d="M89 17 74 35h9l-3 12 15-19h-9Z"/>
+          </svg>
+        </div>
         <h2 id="gy-winner"></h2>
         <div id="gy-finals" hidden><span></span><strong></strong><span></span></div>
         <div id="gy-stats" hidden>
@@ -282,6 +306,31 @@
       <div id="gy-coach-shots" role="group" aria-label="Inspect a return"></div>
       <p id="gy-coach-detail" aria-live="polite"></p>
     </section>
+  </dialog>
+
+  <dialog id="gy-clutch" aria-labelledby="gy-clutch-title">
+    <header>
+      <h2 id="gy-clutch-title">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 1 3 14h7l-1 9 12-14h-8Z"/></svg>
+        Clutch mode
+      </h2>
+      <button type="button" id="gy-clutch-close" aria-label="Close Clutch mode">×</button>
+    </header>
+    <div class="gy-clutch-intro">
+      <p>Your score comes first below. Win every point from here.</p>
+      <label>Difficulty <select id="gy-clutch-level"></select></label>
+      <strong id="gy-clutch-stars" aria-live="polite"></strong>
+    </div>
+    <div id="gy-clutch-rounds" role="group" aria-label="Starting scores, yours first">
+      {% for title, opponent, deficit in [('Decider','balanced',0),('Fight back','banger',1),('Full comeback','counter',4)] %}
+      <button type="button" data-style="{{ opponent }}" data-deficit="{{ deficit }}">
+        <b></b><span><strong>{{ title }}</strong><small></small></span><i aria-hidden="true">★</i>
+      </button>
+      {% endfor %}
+    </div>
+    <p id="gy-clutch-goal" aria-live="polite"></p>
+    <button type="button" class="gy-gold" id="gy-clutch-play"></button>
+    <small id="gy-clutch-save"></small>
   </dialog>
 
   <dialog id="gy-cup" aria-labelledby="gy-cup-title">
@@ -518,6 +567,7 @@
       <h2>How to play</h2>
       <p>Tap the level or style on the gym map to choose how your companion plays. Pick a difficulty or try an eight-ball practice drill. Match results stay separate from practice.</p>
       <p>Finish matches and drills to earn XP. Tap your level on the map to see records, equip courts and play the opponent tour.</p>
+      <p>Tap Clutch for a deciding point or a comeback. Your score is first on each challenge card. Win every remaining point for a star. These short games have their own records and give no XP.</p>
       <p>Tap Cup to face three opponents in a knockout tournament. Each difficulty has its own trophy and saves completed rounds in this browser.</p>
       <p>Tap Daily to see today’s drill, match goal and featured opponent. Each goal awards bonus XP once. Finish any one each day to extend your streak.</p>
       <p>Tap Rivals on solo results or under your level to see each opponent’s record. Win the next match against the same style on the same difficulty after a loss to earn a revenge win.</p>

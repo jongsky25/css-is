@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-17-pickleball-clutch": ("Kaya mo bang bumawi mula sa 0–4?",
+        "Pindutin ang Clutch sa gym. Laruin ang huling puntos o bumawi sa limang sunod na puntos. "
+        "Makakakuha ka ng bituin sa bawat hamon at antas ng hirap na mapapanalo mo."),
     "2026-12-17-pickleball-rivals": ("Makipagrematch sa pickleball",
         "Pindutin ang Rivals pagkatapos ng solo match o sa ilalim ng level mo. Tingnan ang huli mong "
         "limang iskor at bumawi sa parehong kalaban sa parehong antas ng hirap."),

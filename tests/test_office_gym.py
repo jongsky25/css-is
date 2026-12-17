@@ -2070,3 +2070,147 @@ def test_rival_series_history_and_storage(gym_server):
         expect(page.locator("#gy-rival-history span")).to_have_text(["L 3–5", "W 5–4"])
         expect(page.locator("#gy-record-storage")).to_contain_text("resets when you reload")
         browser.close()
+
+
+def test_clutch_comeback_and_retry_on_phone(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        advance = page.clock.run_for
+        page.evaluate("Math.random = () => .01")
+        for w, h in [(320, 568), (568, 320), (740, 320), (390, 844)]:
+            page.set_viewport_size({"width": w, "height": h})
+            for button in page.locator("#gy-modes button").all():
+                assert button.evaluate("""el => {
+                  const r = el.getBoundingClientRect();
+                  return el.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2)) &&
+                    el.scrollWidth <= el.clientWidth;
+                }""")
+            page.tap("#gy-clutch-open")
+            expect(page.locator("#gy-clutch-play")).to_be_in_viewport(ratio=.99)
+            assert page.locator("#gy-clutch").evaluate("e => e.scrollWidth <= e.clientWidth")
+            page.tap("#gy-clutch-close")
+        page.tap("#gy-clutch-open")
+        expect(page.locator("#gy-clutch-rounds b")).to_have_text(["4–4", "3–4", "0–4"])
+        page.tap("#gy-clutch-play")
+        expect(page.locator("#gy-top-score")).to_have_text("4")
+        expect(page.locator("#gy-bottom-score")).to_have_text("4")
+        expect(page.locator("#gy-status")).to_have_text("Deciding point!")
+        page.tap("#gy-hold")
+        advance(6000)
+        page.tap("#gy-continue")
+        advance(5000)
+        expect(page.locator("#gy-winner")).to_have_text("Try again")
+        page.tap("#gy-coach-open")
+        expect(page.locator("#gy-coach-sample")).to_have_text("0 returns · 1 miss")
+        page.tap("#gy-coach-close")
+        page.tap("#gy-reselect")
+        page.select_option("#gy-clutch-level", "champion")
+        page.tap("#gy-clutch-close")
+        page.tap("#gy-again")
+        for points in [1, 2, 5]:
+            for i in range(points):
+                expect(page.locator("#gy-bottom-score")).to_have_text(str(5 - points + i))
+                if i:
+                    advance(1100)
+                deciding = i == points - 1
+                expect(page.locator("#gy-court-panel")).to_have_attribute("data-clutch", "decider" if deciding else "chase")
+                expect(page.locator("#gy-clutch-run .gy-saved")).to_have_count(i)
+                advance((1400 if not i else 850) + 1959)
+                page.tap('[data-choice="dink"]')
+                page.tap("#gy-right")
+                advance(1555)
+                expect(page.locator("#gy-bottom-score")).to_have_text(str(6 - points + i))
+            page.tap("#gy-skip")
+            expect(page.locator("#gy-winner")).to_have_text("Comeback complete!" if points == 5 else "Clutch win!")
+            expect(page.locator("#gy-summary")).to_contain_text("Star earned!")
+            expect(page.locator("#gy-award")).to_be_hidden()
+            expect(page.locator("#gy-rival-result")).to_be_hidden()
+            if points == 5:
+                expect(page.locator("#gy-clutch-medal")).to_be_visible()
+                page.tap("#gy-coach-open")
+                expect(page.locator("#gy-coach-sample")).to_have_text("5 returns · 0 misses")
+                page.tap("#gy-coach-close")
+                page.tap("#gy-replay-last")
+                page.tap("#gy-skip")
+                page.tap("#gy-reselect")
+            else:
+                page.tap("#gy-again")
+        expect(page.locator("#gy-clutch-stars")).to_have_text("★ 3 / 12 stars")
+        page.select_option("#gy-clutch-level", "champion")
+        expect(page.locator("#gy-clutch-rounds .gy-cleared")).to_have_count(0)
+        page.reload()
+        page.tap("#gy-clutch-open")
+        expect(page.locator("#gy-clutch-rounds .gy-cleared")).to_have_count(3)
+        page.tap("#gy-clutch-play")
+        page.tap("#gy-solo")
+        page.tap("#gy-rank-open")
+        expect(page.locator("#gy-rank-total")).to_have_text("0 XP")
+        expect(page.locator("[data-record=matches]")).to_have_text("0")
+        page.tap("#gy-record-close")
+        page.tap("#gy-solo")
+        expect(page.locator("#gy-top-score")).to_have_text("0")
+        expect(page.locator("#gy-clutch-run")).to_be_hidden()
+        advance(22000)
+        page.tap("#gy-reselect")
+        expect(page.locator("#gy-setup")).to_be_visible()
+        assert not errors
+        browser.close()
+
+
+def test_clutch_stars_and_reduced_motion(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        page.clock.pause_at(now + timedelta(minutes=1))
+        key = "office.gym.clutch.v1." + page.locator("#gym").get_attribute("data-me")
+        page.evaluate("key => localStorage.setItem(key, 'broken')", key)
+
+        def win_decider():
+            page.evaluate("Math.random = () => .01")
+            page.click("#gy-clutch-play")
+            page.clock.run_for(1400 + 1959)
+            page.click('[data-choice="dink"]')
+            page.click("#gy-right")
+            page.clock.run_for(1555)
+            expect(page.locator("#gy-playback")).to_be_hidden()
+            expect(page.locator("#gy-clutch-medal")).to_be_visible()
+            assert page.locator("#gy-clutch-sparks i").first.evaluate("el => !el.getAnimations().length")
+            page.click("#gy-reselect")
+
+        page.click("#gy-clutch-open")
+        win_decider()
+        win_decider()
+        expect(page.locator("#gy-clutch-stars")).to_have_text("★ 1 / 12 stars")
+        assert page.evaluate("key => JSON.parse(localStorage.getItem(key))", key) == ["beginner/balanced"]
+        ctx.add_cookies([cookies[0]])
+        page.reload()
+        page.click("#gy-clutch-open")
+        expect(page.locator("#gy-clutch-stars")).to_have_text("★ 0 / 12 stars")
+        page.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})")
+        page.reload()
+        page.click("#gy-clutch-open")
+        expect(page.locator("#gy-clutch-save")).to_contain_text("reset on reload")
+        win_decider()
+        expect(page.locator("#gy-clutch-stars")).to_have_text("★ 1 / 12 stars")
+        browser.close()
