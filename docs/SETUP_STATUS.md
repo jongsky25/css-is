@@ -1,3 +1,6 @@
+The owner authorized merging PR #855. Main advanced to 0167a343 with the Supplies video.
+Both status entries are preserved. Check the new CI run before merging and verify the guarded deployment.
+
 ## Pickleball saves and highlights — December 17, 2026
 
 Implementation `3d439980` continues [PR #855](https://github.com/jongsky25/css-is/pull/855)
@@ -29,6 +32,13 @@ Chromium checks sampled 1,000 times per swing and smash after fixing sprite fram
 interpolation. JavaScript syntax, release note, screenshot links and diff checks passed.
 Next, review phone timing and sound on a physical device and check PR CI before
 any separately authorized release. No hosted preview or deployment.
+
+## Supplies video — December 17, 2026
+
+PR #849 (Home, Documents, Advisories and meals videos) merged on the owner's instruction and deployed. Owner then
+asked for the Supplies video: recorded as the administrator with sample requests so all five steps show, English and
+Filipino (940 ElevenLabs credits), shared "anyone with the link", linked in `tours.VIDEOS`, with a What's new entry.
+Next: CI; merge on owner instruction.
 
 ## Home AI search visibility and routing timeout — December 17, 2026
 

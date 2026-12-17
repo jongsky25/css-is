@@ -82,6 +82,41 @@ def _as_chief(app_mod, who="chief"):
     return client
 
 
+def _with_supplies(app_mod):
+    """Supplies on, with two catalog items in stock and the administrator's own
+    requests: one sent and one draft, so every step of the Supplies tour shows."""
+    from uuid import uuid4
+    import storage as st
+    import supplies as s
+    import supplies_requests as rq
+    import supplies_stock as stock
+    from conftest import ROLE_USERS
+    conn = st.connect(app_mod.DB)
+    me = st.get_admin_user(conn, ROLE_USERS["admin"])["id"]
+    user = st.get_admin_user_by_id(conn, me)
+    s.grant_role(conn, user, me, "custodian", operation_key=str(uuid4()))
+    s.set_enabled(conn, user, "1", expected_revision=0, operation_key=str(uuid4()))
+    user = st.get_admin_user_by_id(conn, me)
+    items = []
+    for code, description, unit in (("BOND-A4", "Bond paper, A4", "Ream"), ("PEN-BLK", "Ballpen, black", "Box")):
+        item = s.create_item(conn, user, {"code": code, "description": description, "unit": unit,
+                                          "critical_level": "5", "target_level": "20"},
+                             operation_key=str(uuid4()))["id"]
+        stock.post_opening(conn, user, item, {"quantity": "30", "effective_date": "2026-10-19",
+                                              "reason": "Opening count"},
+                           expected_revision=1, operation_key=str(uuid4()))
+        items.append(item)
+    fields = {"purpose": "Training workshop materials", "date_needed": "2026-10-28",
+              "lines": [{"item_id": items[0], "requested_quantity": "2"}]}
+    sent = rq.save_draft(conn, user, fields, operation_key=str(uuid4()))["id"]
+    rq.submit(conn, user, sent, expected_revision=rq.get_request(conn, user, sent)["revision"],
+              operation_key=str(uuid4()))
+    rq.save_draft(conn, user, fields | {"purpose": "Office supplies for the new quarter",
+                                        "lines": [{"item_id": items[1], "requested_quantity": "1"}]},
+                  operation_key=str(uuid4()))
+    conn.close()
+
+
 @pytest.mark.parametrize("video,lang", _jobs())
 def test_record(browser, viewer, admin, app_mod, video, lang, tmp_path):  # noqa: F811
     narration = json.loads((HERE / "narration.json").read_text())["videos"][video]
@@ -91,6 +126,8 @@ def test_record(browser, viewer, admin, app_mod, video, lang, tmp_path):  # noqa
               # a staff member of that section (past the welcome tour), with requests of their own
               "staff": lambda: _as_chief(app_mod, "staff")}.get(
         narration.get("as"), lambda: viewer)()
+    if narration.get("with") == "supplies":                 # sample data the page needs
+        _with_supplies(app_mod)
     lines = narration[lang]
     assert len(starts) == len(lines)
     # Documents on, as in the office, so its page shows no "not enabled" notice

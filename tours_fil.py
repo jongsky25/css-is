@@ -464,6 +464,8 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-17-supplies-video": ("Video: pag-request ng supplies",
+        "Isang-minutong video, sa English at Filipino, tungkol sa pag-request ng office supplies at pagsubaybay sa mga request mo. Hanapin sa ? sa Supplies page, o sa Help → Tutorial videos."),
     "2026-12-17-more-videos": ("Mga video: Home, Documents, Advisories at meals",
         "Apat pang isang-minutong video, sa English at Filipino: paglibot sa Home, Documents, mga office advisory at pag-request ng meals. Hanapin sa ? sa mga page na iyon, o sa Help → Tutorial videos."),
     "2026-12-17-manager-videos": ("Mga video para sa mga chief",
