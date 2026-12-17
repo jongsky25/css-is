@@ -1,3 +1,29 @@
+## Free-only AI provider migration — December 17, 2026
+
+Review branch `feat/free-ai-provider-routing`, based on `98e4794b`. The owner
+asked to start replacing the retired paid Gemini setup, check Groq and add free
+providers. [The migration guide](AI_FREE_PROVIDERS.md) records configuration,
+activation, diagnosis and deferred capabilities. This increment adds an explicit
+free-only policy with Cloudflare/OpenRouter/Groq priority, free-model/account
+configuration guards, per-attempt budgets, bounded failover, metadata-only logs
+and admin JSON diagnostics. Existing installations retain legacy routing until
+an administrator activates free-only mode; activation excludes the old Gemini
+key and blocks both legacy connection-test endpoints.
+
+Validation: 782 non-browser AI and intake regression tests passed; the final
+provider-specific run passed 50 tests after tightening malformed token metadata
+and diagnostic boolean validation. No failures/skips in either report. Release
+note, evaluation-contract, dependency-lock input, Python compilation and diff
+checks passed. These local results do not replace complete CI or live inference.
+No API keys were available, no production settings/data changed, and no merge
+or deployment is authorized by this implementation request.
+
+Next: review the draft and CI, configure verified free accounts/models in hosting
+secrets, and run each provider's synthetic JSON diagnostic before activation.
+Cloudflare/Groq free-plan flags are operator attestations, not billing controls.
+Image/PDF reading, harmonization and advanced intake remain on non-AI fallback
+in free mode until separately validated. See the guide for exact boundaries.
+
 ## UX Insights review and fixes — December 17, 2026
 
 The owner asked to assess what to improve from UX Insights (`/admin/ux-insights`), then to fix the list before merging
