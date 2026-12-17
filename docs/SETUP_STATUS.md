@@ -1,3 +1,21 @@
+## Pickleball audio follow-up, December 17, 2026
+
+PR #846 merged into main at `7a49ed5a` and shipped as 12.27. The follow-up is on
+`review/pickleball-audio`. New players hear court effects on the first rally. Saved mute
+choices carry over. Workout cues now have a separate switch. [Sound settings and recovery](OFFICE_GYM_PLAN.md#sound-and-vibration)
+cover the retry control and distinct shot sounds.
+
+The isolated run passed 85 checks with no skips. Separate Chromium, WebKit and Firefox
+checks measured nonzero effects with music initially silent, then confirmed music and recovery
+after suspension. Firefox used a virtual audio output. The controls were checked at 320 × 568,
+390 × 844 and 844 × 390. Node syntax, JUnit, local links, release notes and diff checks passed.
+
+The owner authorized [PR #850](https://github.com/jongsky25/css-is/pull/850) for release
+when ready. [CI on 9adf3427](https://github.com/jongsky25/css-is/actions/runs/49981810989)
+passed. Main advanced with #848 at `88948444`. The only conflict was in this status file.
+Both entries are preserved. Next, verify fresh CI on the combined branch, merge and verify
+the automatic deployment. Physical phone speakers and app switching remain untested.
+
 ## Free-only AI provider migration — December 17, 2026
 
 Review [PR #848](https://github.com/jongsky25/css-is/pull/848), branch

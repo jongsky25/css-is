@@ -1,18 +1,27 @@
-/* Original Web Audio sounds. Build each short sample once, only after opt-in.
+/* Original Web Audio sounds. Build each short sample once, on first use.
    Playback and music never drive the game clock or consume its random numbers. */
 function officeGymAudio() {
   "use strict";
   const $ = id => document.getElementById(id);
   const key = "office.gym.audio.v1";
-  const prefs = {effects:false, music:false, vibration:false};
+  const prefs = {effects:true, workout:false, music:false, vibration:false};
   try {
     const saved = JSON.parse(localStorage.getItem(key));
-    for (const name of Object.keys(prefs)) prefs[name] = saved?.[name] === true;
+    // Older versions shared one switch for the court and workouts.
+    if (typeof saved?.effects === "boolean") prefs.workout = saved.effects;
+    for (const name of Object.keys(prefs)) {
+      if (typeof saved?.[name] === "boolean") prefs[name] = saved[name];
+    }
   } catch { /* Private browsing may disallow storage. */ }
   const panel = $("gy-mixer");
-  const quick = [$("gy-audio"), $("gy-music")];
+  const quick = {effects:$("gy-audio"), workout:$("gy-music")};
+  const retry = $("gy-retry");
   const Audio = window.AudioContext || window.webkitAudioContext;
   let ctx, effects, music, loop, view = "map", seed = 91;
+  let confirmUntil = 0;
+  const running = () => ctx?.state === "running";
+  const enabled = () => view === "workout" ? prefs.workout : prefs.effects;
+  const audible = () => running() && enabled() && !document.hidden;
   const nextSound = {shoe:0, claps:0, wind:0};
   const samples = new Map();
   function noise() {
@@ -47,15 +56,22 @@ function officeGymAudio() {
   // Short attack, decaying resonances and softer gym reflections. The ball
   // hitting the floor has a lower, duller sound than a paddle strike.
   function strike(kind, level, lane = 0, pitch = 1) {
-    if (!ctx || !prefs.effects || document.hidden) return;
-    const floor = kind === "floor", crisp = kind === "clean";
+    if (!audible()) return;
     const buffer = sample(kind, .32, data => {
-      const modes = floor ? [[327,.021,.36],[681,.016,.42],[1070,.011,.19],[1800,.005,.18]]
-        : [[482,.018,.17],[853,.025,.42],[1133,.013,.33],[1702,.019,.23],[2610,.009,.23],[3395,.007,.12]];
-      if (crisp) modes.push([2030,.030,.14],[3010,.024,.08]);
+      const floor = kind === "floor", soft = kind === "dink" || kind === "lob";
+      const hard = kind === "drive" || kind === "smash";
+      // Hollow plastic ring over a short, lower paddle knock. A dink loses
+      // the sharp rim frequencies, while a smash adds a deeper body hit.
+      const modes = floor ? [[310,.027,.48],[648,.021,.45],[1070,.014,.23],[1800,.006,.18]]
+        : [[415,.021,.32],[853,.028,.45],[1133,.017,.33],[1702,.019,.23]];
+      if (!floor && !soft) modes.push([2610,.009,.23],[3395,.007,.12]);
+      if (hard) modes.push([2030,.030,.19],[3010,.024,.12]);
+      if (kind === "smash") modes.push([284,.034,.43]);
+      if (kind === "lob") modes.push([1220,.033,.24]);
+      const attack = floor || soft ? .24 : hard ? .64 : .45;
       for (let i = 0; i < .18 * rate; i++) {
         const t = i / rate;
-        let v = noise() * (crisp ? .58 : .4) * Math.exp(-t/.003);
+        let v = noise() * attack * Math.exp(-t/.003);
         for (const [hz, decay, gain] of modes) {
           v += gain * Math.sin(tau * (hz*t + .68*(1-Math.exp(-t/.008)))) * Math.exp(-t/decay);
         }
@@ -69,7 +85,7 @@ function officeGymAudio() {
     play(buffer, level, pitch + noise()*.029, 0, false, .44 * lane);
   }
   function movement(kind) {
-    if (!ctx || !prefs.effects || document.hidden) return;
+    if (!audible()) return;
     const shoe = kind === "shoe", claps = kind === "claps";
     if (ctx.currentTime < nextSound[kind]) return;
     nextSound[kind] = ctx.currentTime + (shoe ? 2.6 : claps ? 1.5 : .25);
@@ -97,7 +113,7 @@ function officeGymAudio() {
     }
   }
   function notes(frequencies, level = .078) {
-    if (!ctx || !prefs.effects || document.hidden) return;
+    if (!audible()) return;
     const bell = sample("bell", .55, data => pluck(data, 0, 660, 1));
     frequencies.forEach((hz, i) => play(bell, level, hz/660, i*.094));
   }
@@ -106,9 +122,9 @@ function officeGymAudio() {
   }
   function mix() {
     if (!ctx) return;
-    effects.gain.setTargetAtTime(prefs.effects && !document.hidden ? 1 : 0, ctx.currentTime, .008);
+    effects.gain.setTargetAtTime(enabled() && !document.hidden ? 1 : 0, ctx.currentTime, .008);
     music.gain.setTargetAtTime(view === "court" ? .018 : .044, ctx.currentTime, .18);
-    if (prefs.music && !document.hidden && view !== "workout") {
+    if (running() && prefs.music && !document.hidden && view !== "workout") {
       if (loop) return;
       const score = sample("theme", 8, data => {
         const tune = [659,0,784,880,0,784,0,587, 523,0,659,0,0,587,0,0,
@@ -124,60 +140,99 @@ function officeGymAudio() {
       loop = null;
     }
   }
-  function unlock() {
-    if (!Audio || !(prefs.effects || prefs.music)) return;
-    try {
-      if (!ctx) {
-        ctx = new Audio({latencyHint:"interactive"});
-        effects = ctx.createGain();
-        music = ctx.createGain();
-        music.gain.value = .044;
-        effects.connect(ctx.destination);
-        music.connect(ctx.destination);
-        mix();
-      }
-      if (ctx.state !== "running") ctx.resume().catch(() => {});
-    } catch { /* Gameplay remains available with audio blocked. */ }
-  }
   function render() {
-    for (const btn of quick) {
-      btn.textContent = prefs.effects ? "Sound on" : "Sound off";
-      btn.setAttribute("aria-pressed", String(prefs.effects));
+    for (const [name, btn] of Object.entries(quick)) {
+      const blocked = Audio && prefs[name] && !running();
+      btn.textContent = !Audio ? "No audio" : blocked ? "Retry sound" : prefs[name] ? "Sound on" : "Sound off";
+      btn.title = blocked ? "Audio paused. Tap to retry" : "Toggle sound effects";
+      btn.classList.toggle("gy-blocked", !!blocked);
+      btn.setAttribute("aria-pressed", String(prefs[name] && running()));
       btn.disabled = !Audio;
     }
-    for (const name of Object.keys(prefs)) {
-      const field = $("gy-" + name + "-switch");
-      field.disabled = name === "vibration" ? !navigator.vibrate : !Audio;
-      field.checked = !field.disabled && prefs[name];
-      field.onchange = () => set(name, field.checked);
+    retry.hidden = !Audio || running() || !(prefs.effects || prefs.music || prefs.workout);
+  }
+  function sync() {
+    render();
+    if (ctx && ctx.state !== "closed") mix();
+    if (running() && confirmUntil) {
+      const timely = performance.now() < confirmUntil;
+      confirmUntil = 0;
+      if (timely && view === "workout") notes([660]);
+      else if (timely) strike("normal", .45);
     }
   }
-  function set(name, enabled) {
-    prefs[name] = enabled;
-    try { localStorage.setItem(key, JSON.stringify(prefs)); } catch { /* Tab only. */ }
-    render();
-    unlock();
-    mix();
-    if (enabled && name === "effects") strike("paddle", .45);
-    if (enabled && name === "vibration") buzz(18);
+  // A browser can leave resume() pending indefinitely. Trust the actual state
+  // and skip missed shots rather than playing a backlog after an interruption.
+  function unlock() {
+    if (!Audio || document.hidden || running() || !(prefs.effects || prefs.music || prefs.workout)) return;
+    try {
+      if (!ctx || ctx.state === "closed") {
+        const audio = new Audio({latencyHint:"interactive"});
+        effects = audio.createGain();
+        music = audio.createGain();
+        music.gain.value = .044;
+        effects.connect(audio.destination);
+        music.connect(audio.destination);
+        loop = null;
+        ctx = audio;
+        ctx.onstatechange = sync;
+      }
+      if (!running()) ctx.resume().catch(render);
+    } catch { /* The retry control stays available if initialization fails. */ }
+    sync();
   }
-  for (const btn of quick) btn.onclick = () => set("effects", !prefs.effects);
+  function set(name, value) {
+    prefs[name] = value;
+    $("gy-" + name + "-switch").checked = value;
+    try { localStorage.setItem(key, JSON.stringify(prefs)); } catch { /* Tab only. */ }
+    if (value && (name === "effects" || (name === "workout" && view === "workout"))) {
+      confirmUntil = performance.now() + 900;
+    }
+    unlock();
+    sync();
+    if (value && name === "vibration") buzz(18);
+  }
+  for (const name of Object.keys(prefs)) {
+    const field = $("gy-" + name + "-switch");
+    field.disabled = name === "vibration" ? !navigator.vibrate : !Audio;
+    field.checked = !field.disabled && prefs[name];
+    field.onchange = () => set(name, field.checked);
+  }
+  for (const [name, btn] of Object.entries(quick)) {
+    btn.onclick = () => {
+      // Honor the displayed action even if audio resumed just before click.
+      if (btn.classList.contains("gy-blocked")) {
+        confirmUntil = performance.now() + 900;
+        unlock();
+        sync();
+      } else set(name, !prefs[name]);
+    };
+  }
+  retry.onclick = unlock;
   $("gy-mix-open").onclick = () => panel.showModal();
   render();
-  document.addEventListener("click", unlock, true);
-  document.addEventListener("keydown", unlock, true);
-  document.addEventListener("visibilitychange", mix);
+  function gesture(event) {
+    // A successful automatic resume must not turn a retry tap into a mute.
+    const activating = event.type === "click" || event.key === " " || event.key === "Enter";
+    if (activating && (event.target === retry || Object.values(quick).includes(event.target))) return;
+    unlock();
+  }
+  document.addEventListener("click", gesture, true);
+  document.addEventListener("keydown", gesture, true);
+  // Swipes can finish without a click.
+  $("gy-court").addEventListener("pointerup", gesture, true);
+  document.addEventListener("visibilitychange", sync);
   return {
-    view(which) { view = which; mix(); },
+    view(which) { view = which; sync(); },
     impact(style, far, local, lane) {
       const smash = style === "smash", fast = style === "drive" || smash;
-      const strength = smash ? 1.2 : style === "dink" ? .58 : style === "lob" ? .81 : 1;
+      const strength = smash ? 1.10 : style === "dink" ? .58 : style === "lob" ? .81 : 1;
       if (smash) movement("wind");
       const pitch = {smash:1.16, drive:1.09, lob:1.04, dink:.89}[style] || 1;
-      strike(fast ? "clean" : "paddle", (far ? .37 : .52) * strength, lane, pitch);
+      strike(style, (far ? .41 : .56) * strength, lane, pitch);
       if (local) buzz(smash ? 32 : fast ? 24 : 12);
     },
-    bounce:(far, lane) => strike("floor", far ? .22 : .28, lane),
+    bounce:(far, lane) => strike("floor", far ? .26 : .34, lane),
     swish:() => movement("wind"),
     squeak:() => movement("shoe"),
     crowd:() => movement("claps"),

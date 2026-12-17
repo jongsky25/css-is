@@ -70,6 +70,7 @@ h1,h2,p { margin:0 }
 .gy-rally { left:50%; transform:translateX(-50%); min-height:auto; font-size:4.6cqw; padding:.22em .8em }
 .gy-rally strong { color:var(--lime) }
 #gy-audio { left:auto; right:2.5% }
+#gym .gy-blocked { background:#ffdc70; color:#192340; text-shadow:none }
 #gy-shots { left:2.5%; right:2.5%; display:grid; grid-template-columns:1fr 1fr 1fr; gap:2% }
 #gy-hit { font-size:7cqw }
 #gy-shots button:disabled { filter:saturate(.67) brightness(.82) }
