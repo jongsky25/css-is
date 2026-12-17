@@ -1,3 +1,21 @@
+## Plain wording on two forms (help plan item 9, second pass) — December 17, 2026
+
+PR #842 (Filipino tours, glossary) merged on the owner's instruction. With no usage data reachable, the 40 toured
+pages were scored for wording ([SCREEN_WORDING_AUDIT.md](SCREEN_WORDING_AUDIT.md)); the wellness break and
+conference room forms got plainer text, and the glossary explains DM and standby request. Verification: wellness,
+rooms (approval, pages, guidance), tours suites; `test_rooms_approval` now checks the new standby label. Next: CI;
+merge on owner instruction; further screens once the UX insights export or "Not helpful" notes show where.
+
+## Filipino tours and a word list (help plan item 9, first pass) — December 17, 2026
+
+PR #839 (Help Center) merged on the owner's instruction. Owner asked to do the last item without the usage
+export: every tour, the welcome tour and What's new in Filipino (`tours_fil.py`, in `deploy_hf.py`), switched with
+"?" → Mga tour sa Filipino or on the tour card; Filipino search questions; a plain-words glossary in the Help
+Center. Screen wording itself is unchanged: next pass, chosen from usage data and "Not helpful" notes. Details:
+[HELP_AND_TOURS_PLAN.md](HELP_AND_TOURS_PLAN.md). Verification: new tests in `tests/test_tours.py` and
+`tests/test_tours_browser.py`; tour, search, welcome, What's new, rating, accessibility, AI help, deploy and
+security suites. Next: CI; merge on owner instruction.
+
 ## Help Center (help plan item 8) — December 16, 2026
 
 PR #838 (tutorial videos, played on `/help/videos`) merged on the owner's instruction; the owner then had the
