@@ -46,9 +46,10 @@ def _as_admin(app_mod, admin):
     return admin
 
 
-def _as_chief(app_mod):
+def _as_chief(app_mod, who="chief"):
     """A section chief (synthetic section, chief and employee) whose employee has one
-    wellness break and one work arrangement waiting, signed in."""
+    wellness break and one work arrangement waiting, signed in; or, with who="staff",
+    that employee."""
     import auth
     import storage as st
     import tzutil as tz
@@ -73,7 +74,7 @@ def _as_chief(app_mod):
     st.create_wellness_claim(conn, emp, day.isoformat(), "15:00", st.WELLNESS_ACTIVITIES[0][0])
     st.create_work_arrangement(conn, emp, st.work_arrangement_open_periods()[0], "WFH", weekday=4)
     conn.commit()
-    user = dict(st.get_admin_user(conn, "video-chief@test.local"))
+    user = dict(st.get_admin_user(conn, "video-chief@test.local" if who == "chief" else "video-staff@test.local"))
     conn.close()
     client = TestClient(app_mod.app)
     client.cookies.set(auth.COOKIE_NAME, session_token({"id": user["id"], "username": user["username"],
@@ -86,10 +87,19 @@ def test_record(browser, viewer, admin, app_mod, video, lang, tmp_path):  # noqa
     narration = json.loads((HERE / "narration.json").read_text())["videos"][video]
     starts = json.loads((HERE / "timings.json").read_text())[video][lang]
     # Who the video is recorded as: staff (default), the administrator, or a section chief.
-    viewer = {"admin": lambda: _as_admin(app_mod, admin), "chief": lambda: _as_chief(app_mod)}.get(
+    viewer = {"admin": lambda: _as_admin(app_mod, admin), "chief": lambda: _as_chief(app_mod),
+              # a staff member of that section (past the welcome tour), with requests of their own
+              "staff": lambda: _as_chief(app_mod, "staff")}.get(
         narration.get("as"), lambda: viewer)()
     lines = narration[lang]
     assert len(starts) == len(lines)
+    # Documents on, as in the office, so its page shows no "not enabled" notice
+    # (this is the test's own temporary database).
+    import storage as st
+    conn = st.connect(app_mod.DB)
+    st.set_setting(conn, "documents.enabled", "1")
+    conn.commit()
+    conn.close()
     import subprocess
     # The tour card speaks the video's language (Help Center: "Mga tour sa Filipino").
     viewer.get("/help/language", params={"to": lang, "next": "/"})

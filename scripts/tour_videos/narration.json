@@ -205,6 +205,105 @@
         "Nakalista rito ang bawat request na hindi pa napagdedesisyunan, mula sa kahit anong linggo. Namarkahan ang mga naghihintay nang dalawang araw o higit pa.",
         "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
       ]
+    },
+    "home_page": {
+      "url": "/",
+      "as": "admin",
+      "title": {
+        "en": "Your Home page",
+        "fil": "Ang Home page mo"
+      },
+      "en": [
+        "This is Home, the first page you see in Office Connect.",
+        "Search or ask in one box: a colleague, a meeting, a page, or a question like who is in the office today.",
+        "Team shows your unit today. Me shows only your own breaks, filings and requests. Calendar opens the office calendar right here.",
+        "See how many of your team are in the office, working from home, in the field, or on leave. Tap a group for the names.",
+        "Needs you lists what is waiting on you: a break to check in, an arrangement to file, a request to approve. Tap a line to do it.",
+        "Your week shows the next seven days from the office calendar: meetings, trips, holidays, and who is away.",
+        "Open this for your team's charts: wellness hours, work arrangements filed, and activities. Each chart links to its full page.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ito ang Home, ang unang page na makikita mo sa Office Connect.",
+        "Maghanap o magtanong sa iisang box: isang kasamahan, meeting, page, o tanong gaya ng sino ang nasa opisina ngayon.",
+        "Ipinapakita ng Team ang unit mo ngayong araw. Ang Me ay para lang sa sarili mong break, filing at request. Binubuksan ng Calendar ang office calendar dito mismo.",
+        "Makikita kung ilan sa team mo ang nasa opisina, naka-work from home, nasa field, o naka-leave. Pindutin ang isang grupo para makita ang mga pangalan.",
+        "Nakalista sa Needs you ang mga naghihintay sa iyo: break na iche-check in, arrangement na ipa-file, request na aaprubahan. Pindutin ang isang linya para gawin ito.",
+        "Ipinapakita ng Your week ang susunod na pitong araw mula sa office calendar: meeting, biyahe, holiday, at kung sino ang wala.",
+        "Buksan ito para sa mga chart ng team mo: wellness hours, mga na-file na work arrangement, at mga activity. Bawat chart ay may link sa buong page nito.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "documents": {
+      "url": "/documents/actions",
+      "title": {
+        "en": "Documents",
+        "fil": "Documents"
+      },
+      "en": [
+        "Here is how Documents works.",
+        "Letters, memos and requests are tracked here from the day they arrive until they are answered or sent out.",
+        "On a phone, the main screens sit at the bottom: For me, Inbox if you handle records, Search, and New.",
+        "Choose what to see. My next steps shows the documents waiting for you. Mentions shows where you were tagged. Shared work lists your work tasks.",
+        "Narrow the list to steps that are ready for you, waiting on someone else, or need attention. Tick Overdue only to see what is late.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito gumagana ang Documents.",
+        "Dito sinusubaybayan ang mga sulat, memo at request mula sa araw na dumating ang mga ito hanggang masagot o maipadala.",
+        "Sa phone, nasa ibaba ang mga pangunahing screen: For me, Inbox kung ikaw ang humahawak ng records, Search, at New.",
+        "Piliin ang gustong makita. Ipinapakita ng My next steps ang mga dokumentong naghihintay sa iyo. Ipinapakita ng Mentions kung saan ka na-tag. Nakalista sa Shared work ang mga work task mo.",
+        "Paliitin ang listahan sa mga hakbang na handa na para sa iyo, naghihintay sa iba, o kailangang tingnan. I-tick ang Overdue only para makita ang mga late.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "advisories": {
+      "url": "/advisories",
+      "title": {
+        "en": "Advisories",
+        "fil": "Advisories"
+      },
+      "en": [
+        "This is where office advisories are prepared, approved and sent. Everyone signed in can read the advisories listed here.",
+        "Here is the list of advisories, each with its status.",
+        "Tap New advisory and say what it is for: an activity, a new activity, or a general notice.",
+        "Open this for the four steps: write it in Google Slides, the Division Chief and then the Director approve it, and it is emailed to the people you chose.",
+        "Filter by division, status, month or audience, then tap Filter.",
+        "These counts show how many advisories are drafts, waiting for approval, issued, or need attention. Tap one to list them.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Dito inihahanda, inaaprubahan at ipinapadala ang mga office advisory. Puwedeng basahin ng lahat ng naka-sign in ang mga advisory na nakalista rito.",
+        "Narito ang listahan ng mga advisory, kasama ang status ng bawat isa.",
+        "Pindutin ang New advisory at sabihin kung para saan ito: isang activity, bagong activity, o pangkalahatang abiso.",
+        "Buksan ito para sa apat na hakbang: isulat ito sa Google Slides, aaprubahan ng Division Chief at saka ng Director, at ie-email ito sa mga taong pinili mo.",
+        "I-filter ayon sa division, status, buwan o audience, saka pindutin ang Filter.",
+        "Ipinapakita ng mga bilang na ito kung ilang advisory ang draft, naghihintay ng approval, na-issue na, o kailangang tingnan. Pindutin ang isa para makita ang listahan.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "rooms_meals_mine": {
+      "url": "/meals/new",
+      "title": {
+        "en": "Requesting meals",
+        "fil": "Pag-request ng meals"
+      },
+      "en": [
+        "Here is how to request meals for an activity.",
+        "You can request meals for any activity or venue, even without a room booking. My meal requests shows how each one is going.",
+        "Give the title, date, venue and number of people. Send it at least two calendar days before the activity.",
+        "Tick each meal you need and set its delivery time. Add dietary needs in the box above.",
+        "There is no approval step. The Administrative Section orders the meals, and you follow progress under My meal requests.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito mag-request ng meals para sa isang activity.",
+        "Puwede kang mag-request ng meals para sa kahit anong activity o lugar, kahit walang room booking. Makikita sa My meal requests kung nasaan na ang bawat isa.",
+        "Ilagay ang pamagat, petsa, lugar at bilang ng tao. Ipadala ito nang hindi bababa sa dalawang araw bago ang activity.",
+        "I-tick ang bawat meal na kailangan mo at itakda ang oras ng delivery. Ilagay ang dietary needs sa box sa itaas.",
+        "Walang approval na kailangan. Ang Administrative Section ang mag-oorder ng meals, at masusundan mo ito sa My meal requests.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
     }
   }
 }
