@@ -507,7 +507,12 @@ def check_gym_phone(gym_server, engine):
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(origin + "/office/gym")
         expect(page.locator("#gy-people li")).to_have_count(1)
+        page.tap("#gy-mix-open")
+        page.tap("#gy-effects-switch")
+        expect(page.locator("#gy-effects-switch")).to_be_checked()
+        page.tap("#gy-mixer button")
         page.tap(".gy-stretch")
+        expect(page.locator("#gy-music")).to_have_attribute("aria-pressed", "true")
         page.check("#gy-two-taps")
         page.tap("#gy-start")
         page.tap("#gy-tap")
@@ -540,3 +545,99 @@ def check_gym_phone(gym_server, engine):
 
 def test_workout_phone_layout_and_two_tap_stretch(gym_server):
     check_gym_phone(gym_server, "chromium")
+
+
+def test_live_speed_is_boolean_and_resets_on_serve():
+    enter(1); enter(2)
+    gym.challenge(1, 2); gym.accept(2, 1)
+    mid = gym.match_state()["id"]
+    assert gym.match_state()["fast"] is False
+    for invalid in (1, None, "false", 0.3):
+        assert gym.hit(2, mid, 0, shot=1, fast=invalid) == "fast"
+    assert gym.hit(2, mid, 0, shot=1, lane=1, fast=True) is None
+    assert gym.snapshot()["match"]["fast"] is True
+    assert gym.miss(1, mid, 1, shot=2) is None
+    assert gym.match_state()["fast"] is False
+
+
+def test_pickleball_press_timing_recovery_and_sound(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        now = datetime(2026, 10, 20, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.add_init_script("""
+            window.pulses = [];
+            window.sounds = [];
+            navigator.vibrate = ms => pulses.push(ms);
+            const start = AudioBufferSourceNode.prototype.start;
+            AudioBufferSourceNode.prototype.start = function(...args) {
+                sounds.push([this.loop, this.buffer.duration, this.buffer.getChannelData(0).some(v => v !== 0)]);
+                return start.call(this, ...args);
+            };
+        """)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.tap("#gy-mix-open")
+        page.tap("#gy-effects-switch")
+        page.tap("#gy-music-switch")
+        page.tap("#gy-vibration-switch")
+        expect(page.locator("#gy-audio")).to_have_attribute("aria-pressed", "true")
+        assert page.evaluate("sounds.some(s => s[0] && s[2]) && pulses.length === 1")
+        page.reload()
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.tap("#gy-mix-open")
+        for name in ("music", "effects", "vibration"):
+            expect(page.locator(f"#gy-{name}-switch")).to_be_checked()
+        page.tap("#gy-music-switch")
+        page.tap("#gy-mixer button")
+        page.clock.pause_at(now + timedelta(minutes=1))
+        advance = page.clock.run_for
+        page.tap("#gy-solo")
+        advance(1400 + 1540)
+        # Hold across contact. The initial press is perfect. Waiting for click
+        # would judge this 120 ms late and award only an ordinary return.
+        box = page.locator("#gy-hit").bounding_box()
+        cdp = ctx.new_cdp_session(page)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [
+            {"x": box["x"] + 24, "y": box["y"] + 20}]})
+        advance(160)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        expect(page.locator("#gy-status")).to_have_text("Perfect!")
+        expect(page.locator("#gy-rally")).to_have_text("1")
+        assert page.evaluate("pulses") == [24]
+        # Serve, floor contact and return. No extra impact from launching the return.
+        assert page.evaluate("sounds.filter(s => s[1] === .32 && s[2]).length") == 3
+
+        page.tap("#gy-audio")
+        count = page.evaluate("sounds.length")
+        page.tap("#gy-solo")
+        page.tap("#gy-solo")
+        advance(1400 + 1350)
+        page.tap("#gy-right")  # just before the ring opens
+        advance(260)
+        expect(page.locator("#gy-status")).to_have_text("Right!")
+        assert page.evaluate("pulses") == [24, 12]
+        assert page.evaluate("sounds.length") == count
+
+        page.tap("#gy-solo")
+        page.tap("#gy-solo")
+        advance(1400 + 1290)
+        page.tap("#gy-left")
+        expect(page.locator("#gy-status")).to_contain_text("Early")
+        advance(110)
+        page.tap("#gy-left")  # still recovering
+        advance(160)
+        page.keyboard.press("ArrowRight")
+        advance(60)
+        expect(page.locator("#gy-status")).to_have_text("Perfect!")
+        assert page.evaluate("pulses") == [24, 12, 24]
+        assert not errors
+        browser.close()

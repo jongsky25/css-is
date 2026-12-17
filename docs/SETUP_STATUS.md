@@ -1,3 +1,21 @@
+## Pickleball timing and audio, phases 1 and 2, December 17, 2026
+
+[PR #840](https://github.com/jongsky25/css-is/pull/840) shipped the original gym redesign in 12.22.
+The next review branch, `review/pickleball-feel` from `fc9fecf6`, improves touch timing, recovery,
+flight, bounce and perfect returns in solo and live play. See the [gym plan](OFFICE_GYM_PLAN.md)
+for the new sound settings and behavior. Effects, music and vibration are opt-in.
+
+75 isolated checks passed with no skips. These covered the gym, the Office floor, selected furniture
+and wellness journeys, browser security and two additional runs of the phone journey in Firefox
+and WebKit. Local WebKit used the headless WPE browser with temporary libraries. A separate live
+check with three synthetic sessions confirmed a single return sound per browser and a vibration
+request on the hitter only. A Chromium recording captured a seven-return point with Web Audio.
+JavaScript syntax, local links, JUnit, release note and diff checks passed.
+
+Next, check CI and review timing, sound and vibration on a physical phone. No hosted preview,
+merge or production release requested for this follow-up. Phase 3 covers new shots and movement,
+followed by opponents, multiplayer refinements and final device testing.
+
 ## Illustrated gym games and phone checks, phases 4 and 5
 
 All five phases are implemented on `review/gym-play` in [PR #840](https://github.com/jongsky25/css-is/pull/840).

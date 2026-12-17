@@ -107,3 +107,40 @@ Each scene loads its own background and pose sheet when selected.
 The gym tests cover scoring, missed actions, pause, replay, keyboard input and the two-tap option.
 The shared phone test checks portrait and landscape controls, artwork decoding and a return to solo
 pickleball. It runs in Chromium and in the existing WebKit job. The captures above use synthetic accounts.
+
+## Pickleball follow-up, phases 1 and 2
+
+The gym redesign shipped in [PR #840](https://github.com/jongsky25/css-is/pull/840).
+The following changes build on that release.
+
+### Timing and flight
+
+- Primary pointer presses register immediately. The click handler accepts keyboard and assistive
+  clicks without replaying a pointer release. Left, Space and Right remain keyboard shortcuts.
+- The ring lights up at 86% of flight time. The player can queue a normal return up to 55 ms
+  before that cue or hit up to 180 ms after contact. A perfect return is within 88 ms of contact.
+  Earlier presses trigger a swing with at most 155 ms of recovery. Repeated presses during
+  recovery cannot extend it. The player can always retry at the start of the perfect window.
+- The floor projection, ball, shadow and bounce share the same flight clock. Wide returns take
+  slightly longer. Faster shots use a lower arc and bounce later. The short timing prompts
+  temporarily replace the rally count to keep the net clear.
+- In live play the receiver judges contact locally, as before. The server checks the turn, shot,
+  rally and lane and accepts only a boolean speed flag. Omission means ordinary speed. The server
+  includes speed in the shot and snapshot, then resets it on each serve. It does not independently
+  measure the player's timing. The hitter sees and hears contact locally, once, before the room
+  echoes the shot. Spectators and the next player receive the same speed and mirrored aim.
+
+### Sound and vibration
+
+Use the sliders icon on the map for [Sound settings](evidence/gym/sound-settings.webp).
+The three switches are independent. All start off. The in-game Sound
+button toggles effects. The browser stores only these preferences under `office.gym.audio.v1`.
+If storage is blocked, settings last for this page. Audio needs a user gesture. Vibration depends
+on device support. Music plays softly on court and stops during workouts. Playback is muted while
+the tab is hidden.
+
+`static/js/office_gym_audio.js` synthesizes the sounds locally. It reuses short audio buffers
+and its own noise generator, so enabling sound does not change the opponent's random choices.
+The paddle, perfect contact and bounce use different resonances. Shoe squeaks accompany longer
+runs. Applause accompanies cheers, rally milestones and wins. Short cooldowns limit overlapping
+sounds. Only the returning player gets a haptic pulse at contact.

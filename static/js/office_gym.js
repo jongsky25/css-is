@@ -11,10 +11,13 @@
   let match = null, solo = null, invite = null;
   let serveTimer, statusTimer, inviteTimer, sessionBest = 0;
   const playing = () => match && [match.a, match.b].includes(ME);
-  const court = officeCourt(returnBall, arrival, say);
+  const sound = officeGymAudio();
+  const court = officeCourt(returnBall, arrival, say, sound);
+  let localHit = null;
 
-  function say(text, ms = 0) {
+  function say(text, ms = 0, cue = false) {
     clearTimeout(statusTimer);
+    $("gy-status").classList.toggle("gy-cue", cue);
     $("gy-status").textContent = text;
     if (ms) statusTimer = setTimeout(() => say(""), ms);
   }
@@ -31,7 +34,7 @@
     }
   }
   const activity = value => post("activity", {activity:value, match:match?.id});
-  const workouts = officeWorkouts(activity, court.tone, myArt);
+  const workouts = officeWorkouts(activity, sound.workout, myArt);
   function artFor(p) {
     if (p.id === ME) return Promise.resolve(myArt);
     const key = p.kind + "/" + p.stage;
@@ -96,6 +99,8 @@
     $("gy-map").hidden = which !== "map";
     $("gy-court-panel").hidden = which !== "court";
     $("gy-workout-panel").hidden = which !== "workout";
+    if (which !== "map") $("gy-mixer").close();
+    sound.view(which);
     $("gy-guide").hidden = which === "workout";
     $("gy-exercise-guide").hidden = which !== "workout";
     $("gy-result").hidden = true;
@@ -130,7 +135,7 @@
   // Solo play. Wide shots force a longer run, especially after the opposite corner.
   function soloServe() {
     court.reset();
-    solo.lastLane = 0;
+    solo.lastLane = solo.rally = 0;
     say(solo.me + solo.pet ? "Get ready!" : "First to " + WIN + " · watch the ring", 1250);
     serveTimer = setTimeout(() => {
       say("");
@@ -151,7 +156,7 @@
   $("gy-solo").onclick = $("gy-pickle").onclick = $("gy-again").onclick = play;
   $("gy-done").onclick = home;
   function returnBall(input, rally, origin) {
-    if (input) say(input.perfect ? "Perfect!" : ["Left!", "Nice!", "Right!"][input.lane + 1], 480);
+    if (input) say(input.perfect ? "Perfect!" : ["Left!", "Nice!", "Right!"][input.lane + 1], 480, true);
     if (solo) {
       if (!input) { soloPoint(false); return; }
       const distance = Math.abs(input.lane - solo.lastLane);
@@ -159,14 +164,17 @@
       solo.missed = Math.random() < missChance;
       solo.lastLane = input.lane;
       solo.rally = rally + 1;
-      court.launch({from:"bottom", origin, lane:input.lane, rally:solo.rally, fast:input.perfect, unreachable:solo.missed});
+      court.launch({from:"bottom", origin, lane:input.lane, rally:solo.rally,
+        fast:input.perfect, alreadyHit:true, unreachable:solo.missed});
     } else if (playing()) {
-      post(input ? "hit" : "miss", {match:match.id, shot:match.shot, rally, lane:input?.lane ?? 0});
+      if (input) localHit = {id:match.id, shot:match.shot + 1};
+      post(input ? "hit" : "miss", {match:match.id, shot:match.shot, rally,
+        lane:input?.lane ?? 0, fast:!!input?.perfect});
     }
   }
   function arrival() {
     if (!solo) return; // live returns are driven by the room stream
-    if (solo.missed) { soloPoint(true); return; }
+    if (solo.missed) { sound.swish(); soloPoint(true); return; }
     const lane = Math.floor(Math.random() * 3) - 1;
     court.launch({from:"top", origin:solo.lastLane, lane, rally:++solo.rally, mine:true, fast:solo.lastLane !== 0});
   }
@@ -176,8 +184,9 @@
     solo.best = Math.max(solo.best, solo.rally);
     sessionBest = Math.max(sessionBest, solo.best);
     score(root.dataset.pet, "You", solo.pet, solo.me);
-    court.tone(won ? 970 : 230);
-    if (Math.max(solo.me, solo.pet) >= WIN) {
+    const final = Math.max(solo.me, solo.pet) >= WIN;
+    sound.point(won, final);
+    if (final) {
       say("");
       $("gy-stars").hidden = !won;
       $("gy-winner").textContent = won ? "You win!" : root.dataset.pet + " wins!";
@@ -210,7 +219,7 @@
     $("gy-high").textContent = "Best rally · " + match.longest;
   }
   function liveShot() {
-    const {id, shot, rally, turn, origin, lane} = match;
+    const {id, shot, rally, turn, origin, lane, fast} = match;
     const bottom = turn !== bottomId(), sign = bottom ? 1 : -1;
     const elapsed = match.elapsed + performance.now() - receivedAt;
     $("gy-rally").textContent = rally;
@@ -220,7 +229,9 @@
       // The receiving device always gets a full local timing window.
       const offset = turn === ME ? 0 : Math.max(0, match.elapsed + performance.now() - receivedAt);
       court.launch({from:bottom ? "bottom" : "top", origin:origin * sign, lane:lane * sign,
-        rally, mine:turn === ME, elapsed:offset});
+        rally, fast, mine:turn === ME, elapsed:offset,
+        alreadyHit:localHit?.id === id && localHit.shot === shot});
+      localHit = null;
     }, Math.max(0, -elapsed));
   }
   function showMatch() {
@@ -306,7 +317,7 @@
     if (ev.reason !== "left" && [m.a,m.b].includes(ME)) rematchId = ME === m.a ? m.b : m.a;
     offerRematch();
     ($("gy-rematch").hidden ? $("gy-done") : $("gy-rematch")).focus({preventScroll:true});
-    court.tone(ev.winner === ME ? 970 : 480);
+    if (ev.reason === "points") sound.point(ME !== other, true);
   }
   function closeInvite() {
     clearTimeout(inviteTimer);
@@ -355,6 +366,7 @@
     },
     challenge(ev) {
       if (ev.to !== ME || match) return;
+      $("gy-mixer").close();
       workouts.pause();
       invite = ev.from;
       $("gy-invite-text").textContent = nameOf(invite) + (invite === rematchId ?
@@ -388,6 +400,7 @@
       const toast = $("gy-applause");
       toast.textContent = nameOf(ev.by);
       toast.hidden = false;
+      sound.crowd();
       clearTimeout(applauseTimer);
       applauseTimer = setTimeout(() => { toast.hidden = true; }, 1300);
     },
@@ -410,6 +423,7 @@
     liveScore();
     if (scorer !== undefined) {
       court.reset();
+      sound.point(!playing() || scorer === ME);
       say("Point to " + nameOf(scorer) + ".", 1000);
     }
     liveShot();

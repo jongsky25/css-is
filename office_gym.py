@@ -177,7 +177,7 @@ def accept(user_id: int, from_id: int) -> str | None:
     _invites.pop(from_id, None)
     _invites.pop(user_id, None)  # simultaneous rematch invitations
     _match = {"id": next(_match_ids), "a": from_id, "b": user_id, "score": {from_id: 0, user_id: 0},
-              "turn": user_id, "rally": 0, "server": from_id, "lane": 0, "origin": 0,
+              "turn": user_id, "rally": 0, "server": from_id, "lane": 0, "origin": 0, "fast": False,
               "shot": 0, "longest": 0, "cheers": 0}
     _arm_shot(1.05)
     for uid in (from_id, user_id):
@@ -210,8 +210,11 @@ def _check_turn(user_id, match_id, rally, shot):
     return None
 
 
-def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "", lane: int = 0) -> str | None:
+def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
+        lane: int = 0, fast: bool = False) -> str | None:
     """The player whose turn it is returned the ball (judged on their own device)."""
+    if type(fast) is not bool:
+        return "fast"
     if type(lane) is not int or lane not in (-1, 0, 1):
         return "lane"
     err = _check_turn(user_id, match_id, rally, shot)
@@ -219,7 +222,7 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "", la
         return err
     other = _match["b"] if user_id == _match["a"] else _match["a"]
     # Lanes are relative to the hitter. Reverse the preceding target for the new hitter.
-    _match.update(origin=-_match["lane"], lane=lane)
+    _match.update(origin=-_match["lane"], lane=lane, fast=fast)
     _match["rally"] += 1
     _match["turn"] = other
     _match["longest"] = max(_match["longest"], _match["rally"])
@@ -240,7 +243,7 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
     if _match["score"][other] >= WIN_POINTS:
         _end(winner=other, reason="points")
         return None
-    _match.update(rally=0, server=other, turn=user_id, origin=0, lane=0)      # the scorer serves to the one who missed
+    _match.update(rally=0, server=other, turn=user_id, origin=0, lane=0, fast=False)      # the scorer serves to the one who missed
     _arm_shot(1.15)
     _publish({"type": "point", "match": match_state(), "to": other})
     return None

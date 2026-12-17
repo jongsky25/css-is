@@ -19,7 +19,7 @@ _ERRORS = {"empty": "Type something first.", "too_fast": "A moment, please.",
            "not_here": "That person is not in the gym room.", "activity": "Choose a workout or the court.",
            "in_match": "Finish or leave your match first.", "court_busy": "The court is in use. Watch, or wait for the match to end.",
            "not_watching": "Watch the match to cheer.",
-           "lane": "Choose left, center or right.",
+           "lane": "Choose left, center or right.", "fast": "Invalid shot speed.",
            "no_invite": "That challenge has ended.", "no_match": "That match has ended.",
            "not_your_turn": "It is the other player's turn.", "stale": "The rally moved on."}
 
@@ -172,7 +172,8 @@ def make_router(templates, get_conn):
     async def gym_hit(request: Request):
         data = await _json(request)
         return _gym_reply(gym.hit(request.state.user["id"], _int(data.get("match")), _int(data.get("rally")),
-                                  shot=_int(data.get("shot")), day=tz.today_local().isoformat(), lane=data.get("lane", 0)))
+                                  shot=_int(data.get("shot")), day=tz.today_local().isoformat(), lane=data.get("lane", 0),
+                                  fast=data.get("fast", False)))
 
     @router.post("/office/gym/miss")
     async def gym_miss(request: Request):

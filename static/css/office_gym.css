@@ -23,7 +23,7 @@ h1,h2,p { margin:0 }
 .gy-bar a:first-child { font:700 35px/1 Arial; margin-left:-2% }
 .gy-bar h1 { display:flex; align-items:center; gap:1.5cqw; font-size:6.3cqw; white-space:nowrap }
 .gy-bar svg { width:7.8cqw; color:var(--lime) }
-#gy-count { margin-left:auto; font-size:4.5cqw; gap:1.5cqw; padding-right:1% }
+#gy-count { font-size:4.5cqw; gap:1.5cqw; padding-right:1% }
 #gy-count::before { content:""; width:2.4cqw; height:2.4cqw; background:var(--lime); border-radius:50%; box-shadow:0 0 8px #ddff3077 }
 .gy-spot { position:absolute; width:33.33%; top:59%; height:25%; border-radius:16px }
 .gy-treadmill { left:1% }
@@ -66,7 +66,7 @@ h1,h2,p { margin:0 }
 .gy-score span { width:32%; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .gy-score strong { background:linear-gradient(#edff57,#a7e924); padding:0 .3em; border-radius:.27em; font-size:6.3cqw; color:#101637; text-shadow:none }
 .gy-rally,.gy-pill { font-size:4cqw; padding:.35em .8em; min-height:44px }
-.gy-rally,#gy-solo.gy-pill,#gy-forfeit,#gy-audio { position:absolute; top:max(10%,54px); left:2.5% }
+.gy-rally,#gy-solo.gy-pill,#gy-forfeit,#gy-audio,#gy-status.gy-cue { position:absolute; top:max(10%,54px); left:2.5% }
 .gy-rally { left:50%; transform:translateX(-50%); min-height:auto; font-size:4.6cqw; padding:.22em .8em }
 .gy-rally strong { color:var(--lime) }
 #gy-audio { left:auto; right:2.5% }
@@ -100,6 +100,8 @@ h1,h2,p { margin:0 }
 #gy-status { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); pointer-events:none; width:max-content; max-width:92%;
   padding:.35em .9em; text-align:center; font-size:4.6cqw; color:var(--lime); overflow-wrap:anywhere }
 #gy-status:empty { display:none }
+#gy-status.gy-cue { left:50%; transform:translateX(-50%); padding:.25em .65em; border-color:var(--lime) }
+#gy-frame:has(.gy-cue) .gy-rally { visibility:hidden }
 .gy-sheet { position:absolute; left:5%; right:5%; top:50%; transform:translateY(-50%); padding:5cqw; border-radius:6cqw;
   display:grid; gap:2.4cqh; text-align:center; font-size:4.6cqw; max-height:96%; overflow:auto; overflow-wrap:anywhere }
 .gy-sheet h2 { color:var(--lime) }
@@ -127,7 +129,7 @@ h1,h2,p { margin:0 }
 @media(max-height:540px) and (orientation:landscape) {
   #gy-frame { width:min(90vw,86dvh); min-height:320px }
   .gy-bar { min-height:40px }
-  .gy-rally,#gy-solo.gy-pill,#gy-forfeit,#gy-audio { top:14%; min-height:34px }
+  .gy-rally,#gy-solo.gy-pill,#gy-forfeit,#gy-audio,#gy-status.gy-cue { top:14%; min-height:34px }
   #gy-player-top { width:19%; top:31% }
   #gy-player-bottom { width:29%; top:74% }
 }
@@ -181,3 +183,31 @@ h1,h2,p { margin:0 }
 #gy-finals span { min-width:0; overflow-wrap:anywhere }
 #gy-frame:has(#gy-invite:not([hidden])) :is(#gy-result,#gy-status) { visibility:hidden }
 #gy-invite { box-shadow:0 0 0 100vmax #05102470,0 6px 16px #0006 }
+
+/* Court feedback stays clear of the target and the player's thumb. */
+#gy-shots button { touch-action:none; -webkit-touch-callout:none }
+#gy-shots button.gy-aim { background:linear-gradient(#f3ffad,#bcfd40); border-color:white; box-shadow:0 0 14px #dcff6a }
+#gy-bounce { position:absolute; pointer-events:none; opacity:0; translate:-50% -50%; border:2px solid #ffffb2;
+  border-radius:50%; width:12%; height:2.3%; box-shadow:0 0 7px #eaff4b }
+.gy-ripple { animation:gy-ripple .26s ease-out }
+@keyframes gy-ripple { from { opacity:.95; scale:.4 } to { opacity:0; scale:1.7 } }
+
+/* Separate opt-ins on the map. The in-game button remains a one-tap effects switch. */
+#gy-mix-open { margin-left:auto; display:grid; place-items:center; min-width:44px; min-height:44px }
+#gy-mix-open svg { width:6.4cqw; color:#afffff }
+#gy-mixer { width:min(91vw,390px); color:white; background:var(--night); border:var(--border);
+  border-radius:26px; padding:22px; box-shadow:0 16px 56px #020f24a6 }
+#gy-mixer::backdrop { background:#04132abb; backdrop-filter:blur(4px) }
+#gy-mixer h2 { color:var(--lime); text-align:center; font-size:26px; margin-bottom:14px }
+#gy-mixer label { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer;
+  border-top:1px solid #b1c9ff3d; padding:14px 0; font-size:19px; font-weight:650 }
+#gy-mixer small { display:block; font-size:15px; font-weight:450; color:#dceaff }
+#gy-mixer input { appearance:none; flex:none; margin:0; border:2px solid #adbcdd; border-radius:24px;
+  background:#354568; width:48px; height:28px; cursor:pointer }
+#gy-mixer input::before { content:""; display:block; background:white; width:18px; height:18px; border-radius:50%; margin:3px }
+#gy-mixer input:checked { background:#0a7970; border-color:#70fff2 }
+#gy-mixer input:checked::before { transform:translateX(20px); background:#94fff4 }
+#gy-mixer label:has(:disabled) { opacity:.72; cursor:default }
+#gy-mixer label:has(:disabled) small { display:none }
+#gy-mixer label:has(:disabled) span::after { content:"Unavailable on this device"; display:block; font:450 15px Fredoka,sans-serif }
+#gy-mixer button { width:100%; border-radius:18px; margin:10px 0 6px; font-size:21px; min-height:50px }

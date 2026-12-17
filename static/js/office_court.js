@@ -1,5 +1,5 @@
 /* One flight at a time. Lanes are screen-relative, in [-1,0,1]. The room owns scoring and network events. */
-function officeCourt(onReturn, onArrival, say) {
+function officeCourt(onReturn, onArrival, say, sound) {
   "use strict";
   const $ = id => document.getElementById(id);
   const root = $("gy-court-panel"), court = $("gy-court"), ball = $("gy-ball"), zone = $("gy-window");
@@ -9,33 +9,9 @@ function officeCourt(onReturn, onArrival, say) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const clamp = n => Math.max(0, Math.min(n, 1));
   const position = (el, x, y) => { el.style.left = x + "%"; el.style.top = y + "%"; };
-  let flight, frame, deadline, audio, sound = false;
-  const audioButtons = [$("gy-audio"), $("gy-music")];
-  function toggleSound() {
-    sound = !sound;
-    if (sound && window.AudioContext) {
-      audio ??= new AudioContext();
-      audio.resume();
-    }
-    for (const button of audioButtons) {
-      button.textContent = sound ? "Sound on" : "Sound off";
-      button.setAttribute("aria-pressed", String(sound));
-    }
-    tone(510);
-  }
-  audioButtons.forEach(btn => { btn.onclick = toggleSound; });
-  function tone(hz, vibrate = false) {
-    if (!sound) return;
-    if (vibrate && navigator.vibrate) navigator.vibrate(16);
-    if (!audio) return;
-    const osc = audio.createOscillator(), volume = audio.createGain(), t = audio.currentTime;
-    osc.frequency.setValueAtTime(hz, t);
-    osc.frequency.exponentialRampToValueAtTime(hz * .5, t + .075);
-    volume.gain.setValueAtTime(.095, t);
-    volume.gain.exponentialRampToValueAtTime(.001, t + .09);
-    osc.connect(volume).connect(audio.destination);
-    osc.start(t); osc.stop(t + .1);
-  }
+  const splash = $("gy-bounce");
+  const grace = 55, late = 180, perfect = 88;
+  let flight, frame, deadline;
 
   function player(side, kind, art) {
     const node = players[side];
@@ -55,7 +31,7 @@ function officeCourt(onReturn, onArrival, say) {
     flight = null;
     root.classList.remove("gy-ready");
     ball.hidden = shadow.hidden = trail.hidden = zone.hidden = true;
-    shots.forEach(btn => { btn.disabled = true; });
+    shots.forEach(btn => { btn.disabled = true; btn.classList.remove("gy-aim"); });
   }
   function reset() {
     stop();
@@ -74,42 +50,58 @@ function officeCourt(onReturn, onArrival, say) {
   function face(el, lane) {
     el.style.transform = "translate(-50%,-50%) scaleX(" + (lane < 0 ? -1 : 1) + ")";
   }
-  function launch({from, origin = 0, lane, rally, mine, fast = false, unreachable = false, elapsed = 0}) {
+  function contact(side, lane, fast, local) {
+    animate(players[side], "gy-swing");
+    position(spark, contactX(side, lane), contactY(side));
+    animate(spark, "gy-flash");
+    sound.impact(fast, side === "top", local);
+  }
+  function launch({from, origin = 0, lane, rally, mine, fast = false, unreachable = false, elapsed = 0,
+                   alreadyHit = false}) {
     stop();
     const to = from === "top" ? "bottom" : "top";
-    const dur = Math.max(740, 1580 - rally * 51 - (fast ? 170 : 0));
+    // Cross-court shots travel farther. Use the same clock from either player's perspective.
+    const wide = Math.abs(lane - origin);
+    const dur = Math.max(740, 1580 - rally * 51 - (fast ? 170 : 0)) + (rally ? wide * 32 : 0);
+    const bounce = (fast ? .735 : .69) + wide * .008;
+    const arc = (fast ? 44 : 58) + wide * 2;
     const start = performance.now() - elapsed;
-    flight = {from, to, start, dur, mine, rally, lane, unreachable, recover: 0,
+    flight = {from, to, start, dur, mine, rally, lane, unreachable, recover: 0, bounce, arc,
       x0:contactX(from, origin), x1:contactX(to, lane), previous:parseFloat(players[to].style.left)};
     const hitter = players[from];
     hitter.style.left = stance(from, origin) + "%";
     face(hitter, origin);
-    if (elapsed < 100) {
-      animate(hitter, "gy-swing");
-      position(spark, flight.x0, contactY(from));
-      animate(spark, "gy-flash");
-      tone(fast ? 820 : 575, from === "bottom");
-    }
-    flight.bounced = elapsed >= .69 * dur;
+    if (elapsed < 100 && !alreadyHit) contact(from, origin, fast, false);
+    flight.bounced = elapsed >= bounce * dur;
+    flight.squeak = elapsed < .48 * dur && Math.abs(stance(to, lane) - flight.previous) > 20;
+    if (rally && rally % 6 === 0 && elapsed < 100) sound.crowd();
     $("gy-rally").textContent = rally;
     ball.hidden = shadow.hidden = trail.hidden = false;
     zone.hidden = !mine;
     position(zone, flight.x1, contactY(to));
     shots.forEach(btn => { btn.disabled = !mine; });
-    if (mine) deadline = setTimeout(miss, dur + 180 - elapsed);
+    if (mine) deadline = setTimeout(miss, dur + late - elapsed);
     frame = requestAnimationFrame(step);
   }
   // A parabola to the bounce, then the shorter rise to the receiver's paddle.
   function step(now) {
     const f = flight;
     const t = clamp((now - f.start) / f.dur);
-    const {from, to, lane, x0, x1} = f;
-    const x = x0 + (x1 - x0) * t;
-    const near = from === "top" ? t : 1 - t;
+    const {from, to, lane, x0, x1, bounce} = f;
+    // The floor takes some forward speed out of the ball. Keep both segments
+    // continuous at the bounce, and keep the shadow on the court throughout.
+    const distance = (Math.min(t, bounce) + .76 * Math.max(0, t - bounce)) / (bounce + .76 * (1 - bounce));
+    // The far baseline is narrower. Project depth before interpolating both axes
+    // so the first bounce stays clear of the receiving paddle's target.
+    const depth = from === "top" ? distance : 1 - distance;
+    const near = depth / (1.55 - .55 * depth);
+    const x = x0 + (x1 - x0) * (from === "top" ? near : 1 - near);
     const ground = 35 + 50 * near;
-    const bounce = .69, u = t < bounce ? t / bounce : (t - bounce) / (1 - bounce);
-    const height = t < bounce ? (from === "top" ? 6 : 9) * (1-u) + 37*u*(1-u)
+    const u = t < bounce ? t / bounce : (t - bounce) / (1 - bounce);
+    const height = t < bounce ? (from === "top" ? 6 : 9) * (1-u) + f.arc*u*(1-u)
                               : (to === "top" ? 6 : 9)*u*(2-u);
+    shadow.style.opacity = 1 - height / 26;
+    shadow.style.scale = 1 - height / 55;
     const y = ground - height;
     position(ball, x, y);
     position(shadow, x, ground);
@@ -121,7 +113,18 @@ function officeCourt(onReturn, onArrival, say) {
       trail.style.width = (t < 1 ? Math.min(24, t * 90) : 0) + "%";
     }
     f.last = {x,y};
-    if (!f.bounced && t >= bounce) { f.bounced = true; tone(320); }
+    if (f.squeak && t >= .48) {
+      f.squeak = false;
+      if (t < bounce) sound.squeak();
+    }
+    if (!f.bounced && t >= bounce) {
+      f.bounced = true;
+      if (t < .9) {
+        position(splash, x, ground);
+        animate(splash, "gy-ripple");
+        sound.bounce(to === "top");
+      }
+    }
     const run = clamp((t - .13) / .72);
     const progress = reduced.matches ? Number(run > .55) : run * run * (3 - 2 * run);
     const end = stance(to, lane) - (f.unreachable ? (lane < 0 ? -12 : 12) : 0);
@@ -130,7 +133,7 @@ function officeCourt(onReturn, onArrival, say) {
     if (f.mine && !f.input && t >= .86 && now >= f.recover && !f.ready) {
       f.ready = true;
       root.classList.add("gy-ready");
-      say("Hit now!", 430);
+      say("Hit now!", 430, true);
     }
     if (t < 1) frame = requestAnimationFrame(step);
     else if (f.input) finish(f.input);
@@ -139,37 +142,48 @@ function officeCourt(onReturn, onArrival, say) {
   function miss() {
     const f = flight;
     if (f.input) { finish(f.input); return; }
+    sound.swish();
     stop();
     onReturn(null, f.rally, f.lane);
   }
   function finish(input) {
     const f = flight;
     stop();
+    // Give local feedback at contact even if a live echo takes a round trip.
+    contact("bottom", f.lane, input.perfect, true);
     onReturn(input, f.rally, f.lane);
   }
   function swing(lane) {
     const f = flight, now = performance.now();
     if (!f || !f.mine || f.input) return;
-    if (now < f.recover) {
-      f.recover = now + 300;
-      return;
-    }
     const delta = now - f.start - f.dur;
-    if (delta > 180) { miss(); return; }
-    if (delta < -.14 * f.dur) {
-      f.recover = now + 400;
+    if (delta > late) { miss(); return; }
+    if (now < f.recover) return;
+    if (delta < -.14 * f.dur - grace) {
+      // A second early tap cannot extend the lock past the perfect window.
+      f.recover = Math.min(now + 155, f.start + f.dur - perfect);
       animate(players.bottom, "gy-swing");
-      say("Early · wait for the ring", 380);
+      sound.swish();
+      say("Early", 300, true);
       return;
     }
-    f.input = {lane, perfect:Math.abs(delta) <= 88};
+    f.input = {lane, perfect:Math.abs(delta) <= perfect};
+    shots[lane + 1].classList.add("gy-aim");
     if (delta >= 0) finish(f.input);
   }
-  shots.forEach(btn => { btn.onclick = () => swing(Number(btn.dataset.shot)); });
+  for (const btn of shots) {
+    const fire = () => swing(Number(btn.dataset.shot));
+    btn.onpointerdown = e => {
+      if (e.isPrimary && e.button === 0) fire();
+    };
+    // Preserve keyboard and assistive clicks without replaying a pointer release.
+    btn.onclick = e => { if (e.detail === 0) fire(); };
+  }
   document.addEventListener("keydown", e => {
     if (root.hidden || !flight?.mine || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.code === "Space" && e.target.matches("button:not([data-shot])")) return;
     const lane = {ArrowLeft:-1, Space:0, ArrowRight:1}[e.code];
     if (lane !== undefined) { e.preventDefault(); swing(lane); }
   });
-  return {player, launch, stop, reset, tone};
+  return {player, launch, stop, reset};
 }
