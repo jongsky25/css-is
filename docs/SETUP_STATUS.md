@@ -1,3 +1,10 @@
+## Manager videos — December 17, 2026
+
+PR #845 (room and travel videos) merged on the owner's instruction. Owner then asked for manager page videos:
+Approvals (as a synthetic chief), team schedule / ANNEX C and wellness team monitoring, English and Filipino
+(2,062 ElevenLabs credits), shared "anyone with the link" in the Drive folder, linked in `tours.VIDEOS`; What's new
+tells chiefs. Next: CI; merge on owner instruction.
+
 ## Conference room and travel claim videos — December 17, 2026
 
 PR #844 (plain wording) merged on the owner's instruction. Owner then asked for room and travel videos: made in

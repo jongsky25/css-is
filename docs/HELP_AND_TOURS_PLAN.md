@@ -130,3 +130,11 @@ The recorder now switches the tour to the video's language, so Filipino videos s
 three earlier Filipino videos were recorded again that way (no new voiceover) and `tours.VIDEOS` links the new
 files. The earlier Filipino files stay in the Drive folder, unlinked. Four voiceovers: 1,417 ElevenLabs credits.
 
+## Manager videos (December 17, 2026)
+
+On the owner's instruction: Approvals (`wellness_approvals`, recorded as a synthetic section chief with one
+pending break and one pending work arrangement), team schedule and ANNEX C (`work_arrangement_schedule`) and
+wellness team monitoring (`wellness_team`), both recorded as the administrator. `narration.json` names who records
+each video (`"as"`: chief or admin; staff by default). Six voiceovers: 2,062 ElevenLabs credits. The travel
+processing pages (review, verify, receive, pre-audit) show only two steps on empty data, so they were left out.
+

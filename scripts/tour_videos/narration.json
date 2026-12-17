@@ -129,6 +129,82 @@
         "Nakalista rito ang bawat claim na sinimulan mo, kasama ang status at due date. Buksan ang isa para makita ang checklist, ang mga form, at ang susunod na gagawin.",
         "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
       ]
+    },
+    "wellness_approvals": {
+      "url": "/approvals",
+      "as": "chief",
+      "title": {
+        "en": "Approvals, for chiefs",
+        "fil": "Approvals, para sa mga chief"
+      },
+      "en": [
+        "As a section chief, this is where you decide your staff's requests.",
+        "The heading tells you how many requests are waiting on you.",
+        "Jump straight to a queue: wellness breaks, work arrangements, and for the Administrative Section, room requests.",
+        "Wellness break requests show the day, the time and the activity.",
+        "Work arrangements show the period and the weekday. A flag warns you when approving would leave a day with few people on-site; the decision is still yours.",
+        "Add a remark if you like, then tap Approve or Deny. The person is told of your decision.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Bilang section chief, dito ka nagdedesisyon sa mga request ng staff mo.",
+        "Sinasabi ng heading kung ilang request ang naghihintay sa iyo.",
+        "Pumunta agad sa isang queue: wellness break, work arrangement, at para sa Administrative Section, mga room request.",
+        "Makikita sa wellness break request ang araw, oras at gawain.",
+        "Makikita sa work arrangement ang period at ang araw. May babala kapag kaunti na lang ang maiiwan sa opisina sa araw na iyon kung aaprubahan mo; ikaw pa rin ang magdedesisyon.",
+        "Maglagay ng remark kung gusto mo, saka pindutin ang Approve o Deny. Malalaman ng tao ang desisyon mo.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "work_arrangement_schedule": {
+      "url": "/work-arrangement/schedule",
+      "as": "admin",
+      "title": {
+        "en": "Team schedule and ANNEX C",
+        "fil": "Team schedule at ANNEX C"
+      },
+      "en": [
+        "This is the team schedule, for chiefs and the Admin Officer.",
+        "Move between periods with earlier and later. The tiles show who has filed, what is approved or waiting, and the day with the fewest people on-site.",
+        "Download the period's ANNEX C as Excel or PDF. Only approved arrangements are printed.",
+        "Check each weekday for thin coverage. People who have not filed yet are listed below, so you can remind them before the deadline.",
+        "The full roster shows everyone with their arrangement and status.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ito ang team schedule, para sa mga chief at sa Admin Officer.",
+        "Lumipat sa ibang period gamit ang earlier at later. Makikita sa mga tile kung sino na ang nag-file, alin ang approved o naghihintay, at ang araw na pinakakaunti ang nasa opisina.",
+        "I-download ang ANNEX C ng period bilang Excel o PDF. Ang mga approved lang ang naipi-print.",
+        "Tingnan ang bawat araw kung kulang ang nasa opisina. Nakalista sa ibaba ang mga hindi pa nag-file, para mapaalalahanan mo sila bago ang deadline.",
+        "Makikita sa full roster ang lahat, kasama ang arrangement at status nila.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "wellness_team": {
+      "url": "/wellness/dashboard",
+      "as": "admin",
+      "title": {
+        "en": "Wellness team monitoring",
+        "fil": "Pagsubaybay sa wellness ng team"
+      },
+      "en": [
+        "Chiefs use this page to follow their team's wellness breaks.",
+        "Use the arrows to see other weeks. File a late break is here too, for a break your staff took but could not file in time.",
+        "Pick the dates and download the Annex A register in Excel.",
+        "The tiles show how much of the weekly hours were used, how many requests are waiting, and how many breaks had a reflection.",
+        "See hours used against hours allowed for each section, then each person's breaks.",
+        "Every request not yet decided is listed here, from any week. Ones waiting two days or more are marked.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ginagamit ng mga chief ang page na ito para subaybayan ang mga wellness break ng team nila.",
+        "Gamitin ang mga arrow para makita ang ibang linggo. Nandito rin ang File a late break, para sa break na nagawa ng staff mo pero hindi naipa-file sa oras.",
+        "Piliin ang mga petsa at i-download ang Annex A register sa Excel.",
+        "Makikita sa mga tile kung gaano karami sa lingguhang oras ang nagamit, ilang request ang naghihintay, at ilang break ang may reflection.",
+        "Tingnan ang nagamit na oras laban sa pinapayagang oras ng bawat section, saka ang mga break ng bawat tao.",
+        "Nakalista rito ang bawat request na hindi pa napagdedesisyunan, mula sa kahit anong linggo. Namarkahan ang mga naghihintay nang dalawang araw o higit pa.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
     }
   }
 }

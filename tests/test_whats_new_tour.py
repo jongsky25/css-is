@@ -42,7 +42,8 @@ def test_news_shows_once_after_the_welcome_tour(app_mod, viewer):
     assert 'window.TOUR_KIND="whats_new"' in home
     assert f'window.TOUR_MARK="{tours.WHATS_NEW[0]["id"]}"' in home
     steps = _page_tour(home)
-    assert [s["title"] for s in steps] == [e["title"] for e in tours.WHATS_NEW][:tours.WHATS_NEW_MAX]
+    news_for_staff = [e for e in tours.WHATS_NEW if not e.get("cap")]     # chiefs' news is not theirs
+    assert [s["title"] for s in steps] == [e["title"] for e in news_for_staff][:tours.WHATS_NEW_MAX]
     assert all("target" not in s and s["url"] for s in steps)          # centred cards with "Show me"
     assert viewer.post("/tour/whats-new/seen", data={"id": tours.WHATS_NEW[0]["id"]}).json() == {"ok": True}
     assert _seen(app_mod, user_id) == tours.WHATS_NEW[0]["id"]
