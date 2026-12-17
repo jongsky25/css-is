@@ -1,3 +1,34 @@
+## Target Rush — December 18, 2026
+
+[PR #866](https://github.com/jongsky25/css-is/pull/866) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50168914332)
+at 020bc6ca. It merged as afbc29e4 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50174978005)
+verified a fresh backup and live version 12.43. Post-deployment diagnostics
+passed. Perfect shot combos are live.
+
+Branch `review/pickleball-target-rush` adds [Target Rush and phone captures](OFFICE_GYM_PLAN.md#target-rush-phase-17)
+in 59fba081. Practice offers a 60-second game with moving targets, a
+multiplier up to ×5 and a double-value gold target every fifth feed.
+Completed runs save a high score per account in the current browser.
+Shot Coach and Practice Perfect combos work here. XP, daily goals and
+eight-ball drill records are unchanged. English and Filipino Home
+announcements link to the gym.
+
+An automated full minute in Chromium phone emulation hit 25 targets for
+14,000 points. The check compared every displayed target position and
+reward to the score. Additional checks covered six phone sizes, two-tab
+updates, damaged and blocked storage, hidden-tab pauses, retries, account
+isolation, reduced motion and a shot in flight at the buzzer.
+The isolated gym, Office floor, tours and What's new suite passed 103
+tests with zero skips and one Starlette test client deprecation warning.
+Three focused checks passed after the final high-score layout adjustment.
+JUnit, release note, JavaScript syntax, capture links and diff checks passed.
+
+Next, review CI at the branch head and try the faster feeds on a physical
+phone. No shared preview or production deployment for Target Rush.
+Release awaits authorization.
+
 ## Perfect shot combos — December 18, 2026
 
 [PR #864](https://github.com/jongsky25/css-is/pull/864) passed all ten
