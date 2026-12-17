@@ -1,3 +1,23 @@
+## Free AI live-error repair — December 17, 2026
+
+Branch `fix/free-ai-provider-diagnostics` replaces the unavailable Cloudflare
+Llama 3.1 8B default with the currently listed
+`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, retains the free-plan/model guards,
+and adds a retirement hint for HTTP 410. Only synthetic admin JSON tests get a
+20-second timeout window; normal feature timeouts remain unchanged. The owner
+reported Cloudflare timeout/410 and OpenRouter cooldown/429 after saving keys.
+OpenRouter's zero-dollar key cap can independently block requests, but its 429
+cannot establish a budget cause. The [migration guide](AI_FREE_PROVIDERS.md)
+records provider references and distinguishes dollar budgets from request quotas.
+
+142 focused provider/core/admin/Groq tests passed, with no failures or skips;
+release-note, evaluation-contract and diff checks passed. No live key was read
+or used and no production settings changed. Next: review and CI, then release
+only on owner instruction; rerun the two live JSON tests after deployment.
+If Cloudflare's retired model was explicitly configured in hosting, remove the
+model override or update it to the replacement. Existing successful #848 release
+and the user's confirmed Workers Free subscription are not undone by this fix.
+
 ## Pickleball audio follow-up, December 17, 2026
 
 PR #846 merged into main at `7a49ed5a` and shipped as 12.27. The follow-up is on

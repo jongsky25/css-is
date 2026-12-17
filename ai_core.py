@@ -190,7 +190,7 @@ def fallback_enabled(conn):
 # fail closed; they must never re-enable legacy paid credentials.
 FREE_PROVIDERS = ("cloudflare", "openrouter", "groq")
 FREE_PROVIDER_ORDER = ",".join(FREE_PROVIDERS)
-CLOUDFLARE_FREE_MODELS = ("@cf/meta/llama-3.1-8b-instruct",)
+CLOUDFLARE_FREE_MODELS = ("@cf/meta/llama-3.3-70b-instruct-fp8-fast",)
 _FREE_COOLDOWNS = {}
 
 
@@ -836,7 +836,7 @@ def _http_generate_free(provider, prompt, *, system=None, response_schema=None,
         raise AIUnavailable("HTTP 429: free allowance or rate limit reached")
     if resp.status_code != 200:
         hints = {401: "check API key", 403: "check account/model access", 402: "free access unavailable",
-                 404: "check model availability", 400: "check model/request compatibility"}
+                 404: "check model availability", 410: "model or endpoint retired; update provider configuration", 400: "check model/request compatibility"}
         hint = hints.get(resp.status_code, "provider unavailable")
         # Never include provider bodies: they may echo credentials or source data.
         raise AIBadResponse(f"HTTP {resp.status_code}: {hint}")
@@ -931,7 +931,7 @@ def _ask_free(conn, user, feature, prompt, *, ip=None, system=None, response_sch
 def test_free_connection(conn, provider, user=None):
     result, _ = _ask_free(conn, user, "test", 'Return {"ok": true}.', ip="admin-test",
                           response_schema={"type": "object", "properties": {"ok": {"type": "boolean"}}},
-                          max_output_tokens=128, diagnostic_provider=provider)
+                          max_output_tokens=128, timeout=20.0, diagnostic_provider=provider)
     return result
 
 
