@@ -146,3 +146,22 @@ def test_reporting_period_keys_off_start_date(manager, db_path):
     tagged = eng.assign_periods(atoms)
     assert tagged["year"].iloc[0] == "2026"
     assert tagged["quarter"].iloc[0] == "2026-Q4"
+
+
+# --- venue editing ----------------------------------------------------------
+
+def test_manage_venue_edit_fixes_event_and_forms(manager, db_path):
+    tok = _event_token(_create(manager, db_path, start="2026-06-11"))
+    r = manager.post(f"/activities/{tok}/venue",
+                     data={"venue": "  Department of Health  "}, follow_redirects=False)
+    assert r.status_code == 303 and "venueok=1" in r.headers["location"]
+    conn = st.connect(db_path)
+    ev = conn.execute("SELECT id, venue FROM event WHERE event_token=?", (tok,)).fetchone()
+    forms = [v for (v,) in conn.execute(
+        "SELECT fi.venue FROM form_instance fi JOIN event_form ef ON ef.form_instance_id=fi.id "
+        "WHERE ef.event_id=?", (ev[0],))]
+    conn.close()
+    assert ev[1] == "Department of Health"
+    assert forms and all(v == "Department of Health" for v in forms)
+    page = manager.get(f"/activities/{tok}/manage?venueok=1")
+    assert "Venue updated." in page.text

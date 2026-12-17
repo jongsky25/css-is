@@ -10395,7 +10395,7 @@ def _room_link_ctx(conn, request, ev):
 
 @app.get("/activities/{event_token}/manage", response_class=HTMLResponse)
 def activity_manage(request: Request, event_token: str, err: str = "", edit: int = 0,
-                    slugok: int = 0, slugerr: str = "", dateok: int = 0,
+                    slugok: int = 0, slugerr: str = "", dateok: int = 0, venueok: int = 0,
                     qok: int = 0, qerr: str = "", ann: str = "", annn: int = 0,
                     annm: int = 0):
     conn = get_conn()
@@ -10415,11 +10415,13 @@ def activity_manage(request: Request, event_token: str, err: str = "", edit: int
             ctx["room_link"] = _room_link_ctx(conn, request, ev)
             ctx["err"] = err
             ctx["date_ok"] = bool(dateok)
+            ctx["venue_ok"] = bool(venueok)
             return templates.TemplateResponse(request, "outside_manage.html", ctx)
         ctx = _manage_ctx(request, conn, ev)
         ctx["room_link"] = _room_link_ctx(conn, request, ev)
         ctx["err"] = err
         ctx["date_ok"] = bool(dateok)
+        ctx["venue_ok"] = bool(venueok)
         ctx["edit_id"] = edit or None
         ctx["slug_ok"] = bool(slugok)
         ctx["slug_err"] = slugerr
@@ -11133,6 +11135,31 @@ async def activity_dates_save(request: Request, event_token: str):
     # dashboard/reports re-bucket this activity.
     invalidate_atoms()
     return RedirectResponse(f"/activities/{event_token}/manage?dateok=1#dates",
+                            status_code=303)
+
+
+@app.post("/activities/{event_token}/venue")
+async def activity_venue_save(request: Request, event_token: str):
+    """Correct a managed activity's venue (or online platform link) after
+    creation — e.g. a typo — on the event and every form of it."""
+    posted = await _posted(request)
+    conn = get_conn()
+    try:
+        ev = st.get_event(conn, event_token)
+        if not ev:
+            return RedirectResponse("/", status_code=303)
+        if not _can_manage_event(request.state.user, ev, conn):
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)
+        old = ev.get("venue") or ""
+        new = posted.get("venue", "").strip()[:300]
+        if new != old:
+            st.set_event_venue(conn, ev["id"], new)
+            _audit(request, conn, "event_venue_set", target_type="event",
+                   target_id=ev["id"],
+                   summary=f"Changed venue from '{old or '—'}' to '{new or '—'}'.")
+    finally:
+        conn.close()
+    return RedirectResponse(f"/activities/{event_token}/manage?venueok=1#venue",
                             status_code=303)
 
 
