@@ -18,10 +18,22 @@ _ERRORS = {"empty": "Type something first.", "too_fast": "A moment, please.",
            "occupied": "Someone is already using that item.", "spot": "Choose a place in your reported setting.",
            "not_here": "That person is not in the gym room.", "activity": "Choose a workout or the court.",
            "in_match": "Finish or leave your match first.", "court_busy": "The court is in use. Watch, or wait for the match to end.",
+           "paused": "Play is paused while a player reconnects.",
            "not_watching": "Watch the match to cheer.",
-           "lane": "Choose left, center or right.",
+           "tactic": "Choose a shot and position.",
+           "lane": "Choose left, center or right.", "fast": "Invalid shot speed.",
            "no_invite": "That challenge has ended.", "no_match": "That match has ended.",
            "not_your_turn": "It is the other player's turn.", "stale": "The rally moved on."}
+
+
+class _GymStream(StreamingResponse):
+    async def stream_response(self, send):
+        # A disconnect can cancel send() while the generator is suspended at
+        # yield. Close it now so the reconnect timer never waits for collection.
+        try:
+            await super().stream_response(send)
+        finally:
+            await self.body_iterator.aclose()
 
 
 def make_router(templates, get_conn):
@@ -120,16 +132,19 @@ def make_router(templates, get_conn):
                     if await request.is_disconnected():
                         break
                     try:
-                        ev = await asyncio.wait_for(q.get(), timeout=25)
-                        yield f"data: {json.dumps(ev)}\n\n"
-                    except asyncio.TimeoutError:
+                        # Keep active player connections responsive even between serves.
+                        async with asyncio.timeout(1 if gym.playing(uid) else 25):
+                            ev = await q.get()
+                    except TimeoutError:
                         of.touch(uid)
                         yield ": keepalive\n\n"
+                    else:
+                        yield f"data: {json.dumps(ev)}\n\n"
             finally:
-                gym.leave(uid, q)
+                gym.leave(uid, q, reconnect=True)
 
-        return StreamingResponse(stream(), media_type="text/event-stream",
-                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+        return _GymStream(stream(), media_type="text/event-stream",
+                          headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     def _gym_reply(err):
         if err:
@@ -172,7 +187,9 @@ def make_router(templates, get_conn):
     async def gym_hit(request: Request):
         data = await _json(request)
         return _gym_reply(gym.hit(request.state.user["id"], _int(data.get("match")), _int(data.get("rally")),
-                                  shot=_int(data.get("shot")), day=tz.today_local().isoformat(), lane=data.get("lane", 0)))
+                                  shot=_int(data.get("shot")), day=tz.today_local().isoformat(), lane=data.get("lane", 0),
+                                  fast=data.get("fast", False), choice=data.get("choice", "auto"),
+                                  net=data.get("net", False)))
 
     @router.post("/office/gym/miss")
     async def gym_miss(request: Request):

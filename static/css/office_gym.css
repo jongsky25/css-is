@@ -23,7 +23,7 @@ h1,h2,p { margin:0 }
 .gy-bar a:first-child { font:700 35px/1 Arial; margin-left:-2% }
 .gy-bar h1 { display:flex; align-items:center; gap:1.5cqw; font-size:6.3cqw; white-space:nowrap }
 .gy-bar svg { width:7.8cqw; color:var(--lime) }
-#gy-count { margin-left:auto; font-size:4.5cqw; gap:1.5cqw; padding-right:1% }
+#gy-count { font-size:4.5cqw; gap:1.5cqw; padding-right:1% }
 #gy-count::before { content:""; width:2.4cqw; height:2.4cqw; background:var(--lime); border-radius:50%; box-shadow:0 0 8px #ddff3077 }
 .gy-spot { position:absolute; width:33.33%; top:59%; height:25%; border-radius:16px }
 .gy-treadmill { left:1% }
@@ -66,7 +66,7 @@ h1,h2,p { margin:0 }
 .gy-score span { width:32%; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .gy-score strong { background:linear-gradient(#edff57,#a7e924); padding:0 .3em; border-radius:.27em; font-size:6.3cqw; color:#101637; text-shadow:none }
 .gy-rally,.gy-pill { font-size:4cqw; padding:.35em .8em; min-height:44px }
-.gy-rally,#gy-solo.gy-pill,#gy-forfeit,#gy-audio { position:absolute; top:max(10%,54px); left:2.5% }
+.gy-rally,#gy-solo.gy-pill,#gy-forfeit,#gy-audio,#gy-status.gy-cue { position:absolute; top:max(10%,54px); left:2.5% }
 .gy-rally { left:50%; transform:translateX(-50%); min-height:auto; font-size:4.6cqw; padding:.22em .8em }
 .gy-rally strong { color:var(--lime) }
 #gy-audio { left:auto; right:2.5% }
@@ -100,6 +100,8 @@ h1,h2,p { margin:0 }
 #gy-status { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); pointer-events:none; width:max-content; max-width:92%;
   padding:.35em .9em; text-align:center; font-size:4.6cqw; color:var(--lime); overflow-wrap:anywhere }
 #gy-status:empty { display:none }
+#gy-status.gy-cue { left:50%; transform:translateX(-50%); padding:.25em .65em; border-color:var(--lime) }
+#gy-frame:has(.gy-cue) .gy-rally { visibility:hidden }
 .gy-sheet { position:absolute; left:5%; right:5%; top:50%; transform:translateY(-50%); padding:5cqw; border-radius:6cqw;
   display:grid; gap:2.4cqh; text-align:center; font-size:4.6cqw; max-height:96%; overflow:auto; overflow-wrap:anywhere }
 .gy-sheet h2 { color:var(--lime) }
@@ -127,7 +129,7 @@ h1,h2,p { margin:0 }
 @media(max-height:540px) and (orientation:landscape) {
   #gy-frame { width:min(90vw,86dvh); min-height:320px }
   .gy-bar { min-height:40px }
-  .gy-rally,#gy-solo.gy-pill,#gy-forfeit,#gy-audio { top:14%; min-height:34px }
+  .gy-rally,#gy-solo.gy-pill,#gy-forfeit,#gy-audio,#gy-status.gy-cue { top:14%; min-height:34px }
   #gy-player-top { width:19%; top:31% }
   #gy-player-bottom { width:29%; top:74% }
 }
@@ -181,3 +183,208 @@ h1,h2,p { margin:0 }
 #gy-finals span { min-width:0; overflow-wrap:anywhere }
 #gy-frame:has(#gy-invite:not([hidden])) :is(#gy-result,#gy-status) { visibility:hidden }
 #gy-invite { box-shadow:0 0 0 100vmax #05102470,0 6px 16px #0006 }
+
+/* Court feedback stays clear of the target and the player's thumb. */
+#gy-shots button { touch-action:none; -webkit-touch-callout:none }
+#gy-shots button.gy-aim { background:linear-gradient(#f3ffad,#bcfd40); border-color:white; box-shadow:0 0 14px #dcff6a }
+#gy-bounce { position:absolute; pointer-events:none; opacity:0; translate:-50% -50%; border:2px solid #ffffb2;
+  border-radius:50%; width:12%; height:2.3%; box-shadow:0 0 7px #eaff4b }
+.gy-ripple { animation:gy-ripple .26s ease-out }
+@keyframes gy-ripple { from { opacity:.95; scale:.4 } to { opacity:0; scale:1.7 } }
+
+/* Separate opt-ins on the map. The in-game button remains a one-tap effects switch. */
+#gy-mix-open { margin-left:auto; display:grid; place-items:center; min-width:44px; min-height:44px }
+#gy-mix-open svg { width:6.4cqw; color:#afffff }
+#gy-mixer { width:min(91vw,390px); color:white; background:var(--night); border:var(--border);
+  border-radius:26px; padding:22px; box-shadow:0 16px 56px #020f24a6 }
+#gy-mixer::backdrop { background:#04132abb; backdrop-filter:blur(4px) }
+#gy-mixer h2 { color:var(--lime); text-align:center; font-size:26px; margin-bottom:14px }
+#gy-mixer label { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer;
+  border-top:1px solid #b1c9ff3d; padding:14px 0; font-size:19px; font-weight:650 }
+#gy-mixer small { display:block; font-size:15px; font-weight:450; color:#dceaff }
+#gy-mixer input { appearance:none; flex:none; margin:0; border:2px solid #adbcdd; border-radius:24px;
+  background:#354568; width:48px; height:28px; cursor:pointer }
+#gy-mixer input::before { content:""; display:block; background:white; width:18px; height:18px; border-radius:50%; margin:3px }
+#gy-mixer input:checked { background:#0a7970; border-color:#70fff2 }
+#gy-mixer input:checked::before { transform:translateX(20px); background:#94fff4 }
+#gy-mixer label:has(:disabled) { opacity:.72; cursor:default }
+#gy-mixer label:has(:disabled) small { display:none }
+#gy-mixer label:has(:disabled) span::after { content:"Unavailable on this device"; display:block; font:450 15px Fredoka,sans-serif }
+#gy-mixer button { width:100%; border-radius:18px; margin:10px 0 6px; font-size:21px; min-height:50px }
+
+/* Reserve space below the baseline for the two thumb controls. */
+#gy-court-panel:has(#gy-shots:not([hidden])) #gy-court { bottom:7% }
+#gy-court { touch-action:none }
+#gy-court-panel:has(#gy-shots:not([hidden])) #gy-player-bottom { width:min(42%,18cqh) }
+#gy-court-panel:has(#gy-shots:not([hidden])) #gy-player-top { width:min(27%,12cqh) }
+#gy-ball { z-index:1 }
+#gy-result { z-index:2 }
+#gy-tactics { position:absolute; display:flex; gap:2.5%; left:2.5%; right:2.5%; bottom:13%; height:max(6.3%,44px) }
+#gy-tactics [role=group] { flex:1; display:flex; gap:2px; border-radius:18px; background:#071531f5;
+  box-shadow:0 3px 5px #07112373, inset 0 0 0 2px #d7fffd; padding:2px }
+#gy-tactics button { flex:1; display:flex; justify-content:center; align-items:center; gap:1cqw;
+  color:white; font-size:4.4cqw; border-radius:16px 4px 4px 16px }
+#gy-tactics button:last-child { border-radius:4px 16px 16px 4px }
+#gy-tactics button[aria-pressed=true] { color:#071531; background:linear-gradient(#9affff,#40d7e5) }
+#gy-tactics [data-choice][aria-pressed=true] { background:linear-gradient(#f3ffad,#bff230) }
+#gy-tactics svg { width:5.2cqw; stroke:currentColor; fill:none; stroke-width:2.6; stroke-linejoin:round; stroke-linecap:round }
+#gy-flight-label { position:absolute; left:2.5%; top:37%; pointer-events:none; padding:.2em .65em; color:#061935;
+  font-size:4cqw; font-weight:700; border:2px solid white; border-radius:40px; background:var(--shot,#dfff48);
+  box-shadow:0 3px 5px #06193566 }
+[data-flight=lob] { --shot:#7fefff }
+[data-flight=dink] { --shot:#8effc5 }
+[data-flight=drive] { --shot:#ffe149 }
+[data-flight=smash] { --shot:#ff9563 }
+#gy-court-panel[data-flight] #gy-trail { background:linear-gradient(90deg,var(--shot,#efff66),transparent) }
+#gy-court-panel[data-flight=smash] #gy-ball { box-shadow:0 0 5px 3px #fff384,0 0 15px 5px #ff661c }
+#gy-court-panel.gy-overhead #gy-hit { background:linear-gradient(#ffed93,#ff8951); font-size:5.6cqw }
+#gy-court-panel.gy-overhead #gy-window { border-color:#ffb567; box-shadow:0 0 9px 3px #ff8c33 }
+#gy-court-panel.gy-overhead.gy-ready #gy-window { border-color:white; background:#ffb73d80 }
+.gy-player.gy-smashing { animation:gy-smashing .35s ease-out }
+@keyframes gy-smashing { 0%,60% { background-position-x:100% } 25% { translate:0 -26%; rotate:-13deg } 78% { rotate:6deg } }
+@container (height < 620px) {
+  #gy-court-panel:has(#gy-shots:not([hidden])) #gy-court { bottom:10% }
+  #gy-tactics { bottom:calc(3% + 54px) }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gym[data-view=court] #gy-room { display:none }
+  #gy-frame:has(#gy-shots:not([hidden])) { width:min(98vw,142dvh); background:linear-gradient(#17274b,#08152b) }
+  #gy-court-panel:has(#gy-shots:not([hidden])) #gy-court { inset:0 21% 6% }
+  #gy-frame:has(#gy-shots:not([hidden])) :is(#gy-solo,#gy-audio,#gy-forfeit,.gy-rally,#gy-status:where(.gy-cue)) {
+    top:2%; left:1%; right:auto; transform:none; width:18%; text-align:center; font-size:3cqw; padding:1cqw 0; min-height:40px }
+  #gy-frame:has(#gy-shots:not([hidden])) #gy-audio { left:auto; right:1% }
+  #gy-frame:has(#gy-shots:not([hidden])) :is(.gy-rally,#gy-status:where(.gy-cue)) { top:18%; min-height:0 }
+  #gy-shots { left:19%; right:19%; height:12%; bottom:3% }
+  #gy-shots button { font-size:3.5cqw; border-radius:3cqw }
+  #gy-shots svg { width:3cqw }
+  #gy-court-panel.gy-overhead #gy-hit { font-size:3.6cqw }
+  #gy-court-panel:has(#gy-shots:not([hidden])) .gy-score { left:21%; right:21%; font-size:3cqw }
+  #gy-court-panel:has(#gy-shots:not([hidden])) .gy-score strong { font-size:3.8cqw }
+  #gy-court-panel:has(#gy-shots:not([hidden])) #gy-live { right:1%; top:18%; font-size:2.45cqw }
+  #gy-court-panel:has(#gy-shots:not([hidden])) #gy-flight-label { left:2%; top:32%; font-size:3cqw }
+  #gy-court-panel:has(#gy-shots:not([hidden])) #gy-player-bottom { width:23cqh }
+  #gy-court-panel:has(#gy-shots:not([hidden])) #gy-player-top { width:15cqh }
+  #gy-tactics { inset:46% 1% 6%; height:auto; justify-content:space-between; pointer-events:none }
+  #gy-tactics [role=group] { flex:0 0 18%; flex-direction:column; pointer-events:auto }
+  #gy-tactics button { font-size:3.1cqw; flex-direction:column; border-radius:16px 16px 4px 4px }
+  #gy-tactics button:last-child { border-radius:4px 4px 16px 16px }
+}
+
+/* One-tap match and training options stay on the gym map. */
+#gy-modes { position:absolute; left:2.5%; right:2.5%; display:flex; justify-content:space-between; bottom:max(13.4%,calc(54px + 3%)) }
+#gy-modes button { width:48.4%; display:flex; justify-content:center; align-items:center; gap:1.3cqw; font-size:4.2cqw; padding:.3em .2em }
+#gy-modes button:hover { border-color:var(--lime) }
+#gy-modes svg,#gy-drills svg { width:5cqw; fill:none; stroke:var(--lime); stroke-width:2.3; stroke-linecap:round; stroke-linejoin:round }
+#gy-practice svg { stroke:#77ffff }
+#gy-resume,#gy-setup { color:white; background:linear-gradient(155deg,#21365c,#0a1430 65%); border:var(--border); border-radius:26px;
+  width:min(94vw,416px); max-height:94dvh; padding:16px 18px 24px; box-shadow:0 18px 60px #051020a6 }
+#gy-resume::backdrop,#gy-setup::backdrop { background:#071731bf; backdrop-filter:blur(4px) }
+#gy-setup header { display:flex; justify-content:space-between; align-items:center }
+#gy-resume h2,#gy-setup h2 { font-size:27px; color:var(--lime) }
+#gy-setup header button { width:44px; height:44px; font-size:30px }
+#gy-mode-help { color:#d5e6ff; font-size:16px; font-weight:450; margin:0 0 15px }
+#gy-setup label { display:flex; align-items:center; gap:12px; position:relative; padding:12px 10px;
+  background:#ffffff0a; border:2px solid #475878; border-radius:16px; margin:8px 0 }
+#gy-setup label:has(:checked) { border-color:#70fff2; background:#114056 }
+#gy-setup input { position:absolute; margin:0; inset:0; width:100%; height:100%; cursor:pointer; opacity:0 }
+#gy-setup label:has(:focus-visible) { outline:3px solid white; outline-offset:2px }
+#gy-setup label::after { content:""; flex:none; margin-left:auto; width:14px; height:14px; border-radius:50%; border:2px solid #96afd0 }
+#gy-setup label:has(:checked)::after { border-color:#6ffff6; background:#6ffff6; box-shadow:inset 0 0 0 3px #114056 }
+#gy-setup strong { font-size:19px }
+#gy-setup small { display:block; color:#d9edff; font-size:14px; font-weight:450 }
+#gy-drills svg,.gy-bars { flex:none; width:28px; height:28px }
+.gy-bars { display:flex; align-items:flex-end; justify-content:space-between }
+.gy-bars i { width:5px; height:30%; border-radius:2px; background:#506080 }
+.gy-bars i:nth-child(2) { height:52% }
+.gy-bars i:nth-child(3) { height:76% }
+.gy-bars i:nth-child(4) { height:100% }
+.gy-bars .active { background:var(--lime) }
+#gy-begin { width:100%; min-height:52px; margin-top:16px; font-size:22px; border-radius:18px }
+#gy-drill-bar { justify-content:space-between; font-size:4.3cqw; white-space:nowrap }
+#gy-drill-bar strong { color:var(--lime); font-size:5cqw }
+#gy-hits { color:#8afff7 }
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-drill-bar { left:21%; right:21%; padding:0 1%; font-size:2.5cqw }
+  #gy-drill-bar strong { font-size:3cqw }
+  #gy-modes button { min-height:35px }
+}
+@media(max-height:660px) {
+  #gy-setup { padding:10px 12px 17px }
+  #gy-setup label { padding:7px 8px; margin:5px 0; gap:8px }
+  #gy-mode-help { margin-bottom:8px }
+}
+#gy-target { position:absolute; top:35%; width:17%; aspect-ratio:1.65; translate:-50% -50%; border-radius:50%;
+  background:radial-gradient(ellipse,#ffff42 24%,#102958 26% 42%,#ffff42 44% 54%,#102958 56% 64%,white 66%);
+  box-shadow:0 0 12px #fcff47 }
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-setup { width:min(94vw,710px); padding:4px 12px 12px }
+  #gy-drills,#gy-levels { display:grid; grid-template-columns:1fr 1fr; gap:6px }
+  #gy-setup label { margin:0; padding:5px 8px }
+  #gy-setup strong { font-size:17px }
+  #gy-setup small,#gy-mode-help { font-size:13px }
+  #gy-begin { margin-top:8px; min-height:44px }
+}
+
+/* Live countdown sits over the net and clears before the ball enters play. */
+#gy-countdown { position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); display:flex;
+  align-items:center; gap:3cqw; width:max-content; max-width:86%; background:linear-gradient(#213660,#081431);
+  border:2px solid #83fff8; box-shadow:inset 0 2px #ffffff29,0 4px 0 #06142c80,0 6px 22px #00152b55;
+  border-radius:20cqw; color:white; padding:1.5cqw 5cqw 1.5cqw 1.5cqw; font-size:min(5.5cqw,6cqh); font-weight:650 }
+#gy-tick { display:grid; place-items:center; flex:none; width:min(13cqw,12cqh); aspect-ratio:1; border-radius:50%;
+  background:linear-gradient(#ffff80,#cbfa25); color:#121e3c; font-size:min(9cqw,9cqh); line-height:1 }
+#gy-serve { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#gy-frame:has(#gy-countdown:not([hidden])) #gy-status { top:56%; font-size:min(4.1cqw,4.5cqh) }
+#gy-live.gy-decider { border-color:#fff186; background:linear-gradient(#97300e,#6c1628) }
+.gy-decider .gy-on-air { color:#fff583 }
+.gy-decider .gy-on-air::before { background:#ffff5c; box-shadow:0 0 8px #ffff5c }
+#gy-stats { display:grid; gap:1cqh }
+#gy-stats > div { display:grid; grid-template-columns:1fr 1fr 1fr; align-items:center;
+  border-radius:1em; background:#ffffff0b; color:#dbeaff; font-size:4.1cqw; padding:.16em 0 }
+#gy-stats b { color:white; font-size:1.12em }
+#gy-stats b.gy-lead { color:var(--lime) }
+#gy-result:has(#gy-stats:not([hidden])) { gap:1.4cqh; padding:4cqw }
+@container (height < 630px) {
+  #gy-result:has(#gy-stats:not([hidden])) { gap:1cqh; padding:2cqw }
+  #gy-stats { gap:.4cqh }
+  #gy-stats > div { padding:0 }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-court-panel:has(#gy-shots:not([hidden])) #gy-live { transform:none; left:auto; max-width:19%; flex-direction:column; gap:.4cqh }
+  #gy-court-panel:has(#gy-shots:not([hidden])) #gy-watchers { display:none }
+  #gy-live.gy-decider .gy-on-air { white-space:normal; text-align:center }
+  #gy-frame:has(#gy-countdown:not([hidden])) #gy-status { top:60% }
+  #gy-result:has(#gy-stats:not([hidden])) { font-size:4cqw; grid-template-columns:1fr 1fr; gap:1cqh 2cqw }
+  #gy-result:has(#gy-stats:not([hidden])) :is(#gy-stars,h2,#gy-finals,#gy-stats,#gy-summary) { grid-column:1/-1 }
+  #gy-result:has(#gy-stats:not([hidden])) #gy-stars { display:none }
+  #gy-result:has(#gy-rematch[hidden]) #gy-done { grid-column:1/-1 }
+  #gy-stats > div { font-size:3.7cqw }
+}
+
+/* The outer ring meets the fixed contact zone at the paddle. */
+@media(prefers-reduced-motion:no-preference) {
+  #gy-window::after { content:""; position:absolute; inset:-4px; border-radius:50%; pointer-events:none;
+    border:2px solid #89ffff; box-shadow:0 0 5px #07162c91; opacity:calc(1 - var(--approach,1));
+    transform:scale(calc(1 + 1.1 * var(--approach,1))) }
+}
+#gy-shots button.gy-aim { color:#061e38; background:linear-gradient(#e3fffe,#49f1ed);
+  box-shadow:inset 0 0 0 3px #c4ffff,0 0 16px #35ffff; border-color:white }
+.gy-rally { display:flex; align-items:center; justify-content:center; gap:2cqw }
+.gy-rally:has(#gy-hold:not([hidden])) { padding:0 2.65cqw; min-height:44px }
+#gy-hold { display:flex; align-items:center; color:#8cffff }
+#gy-hold svg { width:4.1cqw }
+#gy-hold::after { content:""; position:absolute; inset:0; border-radius:30px }
+#gy-progress { display:flex; align-items:center; justify-content:center; gap:1cqw }
+#gy-progress i { flex:none; width:2.35cqw; aspect-ratio:1; border:1px solid #97acce; border-radius:50%; background:#354666 }
+#gy-progress .gy-current { background:white; outline:2px solid #41ecff; outline-offset:1px }
+#gy-progress .gy-good { background:var(--lime); border-color:var(--lime) }
+#gy-progress .gy-missed { background:#ff8195; border-color:#ff8195; border-radius:1px }
+#gy-resume { text-align:center; padding:24px; width:min(90vw,348px) }
+#gy-resume p { margin:8px auto; color:#cdecff; font-size:17px; overflow-wrap:anywhere }
+#gy-resume button { width:100%; margin-top:12px; min-height:46px; font-size:19px }
+@media(max-height:540px) and (orientation:landscape) {
+  .gy-rally { gap:.85cqw }
+  #gy-hold svg { width:2.7cqw }
+  #gy-progress { gap:.45cqw }
+  #gy-progress i { width:1.15cqw }
+  #gy-progress .gy-current { outline-width:1px; outline-offset:0 }
+}

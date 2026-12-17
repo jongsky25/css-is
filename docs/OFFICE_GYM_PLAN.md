@@ -70,7 +70,7 @@ Chromium at 390 × 844 CSS pixels with a synthetic rabbit companion.
   milliseconds, negative while a serve is pending. Spectators joining late or returning from the map
   catch up to the ball. Receivers keep their full local timing window.
 - Each turn has an eight-second server fallback after launch if the receiving browser stops responding.
-  An expired turn counts as a miss. Disconnecting the last stream for a player still ends the match.
+  An expired turn counts as a miss. The multiplayer follow-up below adds a reconnect window.
   New shots and match completion cancel the previous timer. The callback checks the match and shot.
 - The spectator controls show the receiver, longest rally, watching count and cheers. The count uses
   companion identities, so multiple tabs do not count as extra people. A spectator can send one fixed
@@ -107,3 +107,140 @@ Each scene loads its own background and pose sheet when selected.
 The gym tests cover scoring, missed actions, pause, replay, keyboard input and the two-tap option.
 The shared phone test checks portrait and landscape controls, artwork decoding and a return to solo
 pickleball. It runs in Chromium and in the existing WebKit job. The captures above use synthetic accounts.
+
+## Pickleball follow-up, phases 1 and 2
+
+The gym redesign shipped in [PR #840](https://github.com/jongsky25/css-is/pull/840).
+The following changes build on that release.
+
+### Timing and flight
+
+- Primary pointer presses register immediately. The click handler accepts keyboard and assistive
+  clicks without replaying a pointer release. Left, Space and Right remain keyboard shortcuts.
+- The ring lights up 14% of a flight before contact, bounded to 150–245 ms. Players can tap up to 55 ms
+  before that cue or hit up to 180 ms after contact. A perfect return is within 88 ms of contact.
+  Earlier presses trigger a swing with at most 155 ms of recovery. Repeated presses during
+  recovery cannot extend it. The player can always retry at the start of the perfect window.
+- The floor projection, ball, shadow and bounce share the same flight clock. Wide returns take
+  slightly longer. Faster shots use a lower arc and bounce later. The short timing prompts
+  temporarily replace the rally count to keep the net clear.
+- In live play the receiver judges contact locally, as before. The server checks the turn, shot,
+  rally and lane and accepts only a boolean speed flag. Omission means ordinary speed. The server
+  includes speed in the shot and snapshot, then resets it on each serve. It does not independently
+  measure the player's timing. The hitter sees and hears contact locally, once, before the room
+  echoes the shot. Spectators and the next player receive the same speed and mirrored aim.
+
+### Sound and vibration
+
+Use the sliders icon on the map for [Sound settings](evidence/gym/sound-settings.webp).
+The three switches are independent. All start off. The in-game Sound
+button toggles effects. The browser stores only these preferences under `office.gym.audio.v1`.
+If storage is blocked, settings last for this page. Audio needs a user gesture. Vibration depends
+on device support. Music plays softly on court and stops during workouts. Playback is muted while
+the tab is hidden.
+
+`static/js/office_gym_audio.js` synthesizes the sounds locally. It reuses short audio buffers
+and its own noise generator, so enabling sound does not change the opponent's random choices.
+The paddle, perfect contact and bounce use different resonances. Shoe squeaks accompany longer
+runs. Applause accompanies cheers, rally milestones and wins. Short cooldowns limit overlapping
+sounds. Only the returning player gets a haptic pulse at contact.
+
+## Pickleball shots and movement (phase 3)
+
+The three gold buttons still aim a return. A player can leave both shot options off throughout
+a game. In [portrait](evidence/gym/pickleball-tactics.webp) the two pairs of selectors sit above
+the aim buttons. On [short landscape screens](evidence/gym/pickleball-landscape.webp) they flank the court.
+
+- **Lob** or **Dink** queues one shot. Select the same button again to cancel. Swiping up or down
+  at least 30 pixels on the court also queues a lob or dink. The up and down arrow keys work too.
+  Press Left, Hit or Right to time and direct the shot as usual.
+- **Net** (W) and **Back** (S) choose where to recover after the next contact. The choice stays
+  selected until changed or the point ends. Lateral movement is assisted. Players move toward
+  center after a hit. Each point starts at the baseline.
+- A well-timed ordinary return becomes a **drive**. A **dink** bounces short and draws a player
+  forward. A **lob** over a net player forces a retreat. A player scrambling to cover either shot
+  can still return it but cannot power a drive.
+- The serve and first return must bounce. After that, a player at the net can intercept a
+  regular return, drive or smash as a volley. A player covering the baseline can take a high
+  lob overhead. The center button changes to **Smash**. Time any aim button during the normal
+  hit window to smash, or queue a different shot. An overhead produces a steeper, faster flight,
+  a jump, an orange trail and a louder hit with a short swish.
+
+The same choices work in solo and live games. The companion sometimes plays short or high balls,
+moves up after a dink and is more likely to miss when caught out of position. The live endpoint
+accepts only auto, lob or dink as the requested style and a boolean recovery position. The server
+derives the outgoing shot, source and receiving depth from the previous shot and positions. Timing
+remains local. The snapshot carries those values for both players and spectators. No match history
+or new points are stored.
+
+## Pickleball opponents and practice (phase 4)
+
+Tap the [level on the gym map](evidence/gym/pickleball-levels.webp) to choose a companion.
+**Play solo** and the court shortcut use the last level started in this browser. Intermediate
+is the default. Each level keeps its own best rally for this visit.
+
+- Beginner serves down the middle, follows a predictable pattern and gives an extra 90 ms
+  for late contact. Incoming shots take 24% longer.
+- Intermediate aims for open space and mixes drives, lobs and dinks at the usual pace.
+- Advanced takes 6% off incoming flight time. It shades toward a corner after two returns
+  there and counters a player at the net with lobs or a deep player with dinks.
+- Champion takes 13% off incoming flight time, commits further to likely corners and
+  moves up more often. Repeating a stance invites a counter. Switch corners to wrong-foot it.
+
+For each return, the companion needs time to react, cover the distance from its recovery
+position and prepare for contact. It slows as a rally gets longer. If the ball arrives first,
+the player wins the point. The companion remembers patterns for one match.
+
+[Practice](evidence/gym/pickleball-practice.webp) gives eight independent feeds per drill.
+Time contact, aim for [alternating corners](evidence/gym/pickleball-target.webp), alternate
+lobs and dinks, or smash high balls. Each attempt gets immediate feedback. The summary shows
+hits and longest streak, with options to repeat or choose a different drill. Practice uses
+the usual controls with slower feeds and a wider timing window. Results stay separate from
+matches and the room record. Solo level and practice settings never affect live play.
+
+## Live pickleball follow-up (phase 5)
+
+- The [serve countdown](evidence/gym/live-start.webp) names the server. It follows the launch
+  time in the room snapshot, with three beats over 1.8 seconds. With effects on, the beats
+  rise in pitch. [Match point](evidence/gym/live-decider.webp) gets a gold label and higher
+  tones when either player is one point from winning.
+- The hitter sees the ball leave the paddle on contact using the same shot rules as solo.
+  When the room confirms that flight, it continues uninterrupted. A different shot from the
+  server takes precedence. Scoring still comes from the room. A network failure on a hit or
+  miss triggers one retry after 150 ms if the same turn is still active. The match and shot
+  numbers prevent duplicate scoring.
+- If a player's last stream closes, the room [pauses play](evidence/gym/live-pause.webp)
+  for up to six seconds. No hits or misses count during the pause. When both players are
+  connected again, the room repeats the interrupted flight after a countdown, keeping the
+  score, rally, positions and shot totals. A new shot number invalidates the interrupted turn.
+  An expired reconnect window awards the match to the other player. Choosing Leave still
+  forfeits immediately. Closing a spectator tab never pauses play.
+- The [result screen](evidence/gym/live-finish.webp) compares returns, drives, lobs, dinks and
+  smashes for both players. Returns include ordinary hits. Unused shot types stay hidden.
+  Spectators see the same comparison. A rematch starts with empty counts. The room keeps no
+  match history or personal leaderboard.
+
+## Pickleball tuning and checks (phase 6)
+
+- The [outer ring](evidence/gym/contact-ring.webp) closes on the paddle during the last
+  550 ms. Its motion is disabled with reduced motion. The inner ring and buttons still light
+  up. A queued aim turns cyan until the shot leaves the paddle.
+- Tap the pause icon by the rally or [drill progress](evidence/gym/drill-progress.webp),
+  or press P. Solo matches and practice also pause on a hidden tab or incoming challenge.
+  Resume keeps the score, queued hits and the time left before the next feed. An incoming
+  ball without a queued hit gives at least 550 ms to react on return. Live games continue
+  on the room clock.
+- Drill markers show hits as lime dots, misses as pink squares and the current ball as a
+  white dot with a blue outline. In Perfect timing, a playable shot outside the perfect
+  window reports how many milliseconds early or late it was. Solo summaries include the
+  player's perfect hits out of all returns.
+- Paddle and bounce sounds follow their position across the court on stereo devices. The
+  sound works without stereo panning support. Dinks are softer and lower, smashes sharper.
+- The Beginner opponent steps forward sooner on a first short return. A local simulation
+  used 2,500 seeded points for each of six strategies at each level. With a corner dink
+  on every first return, Beginner missed 90.72% before tuning and 18.4% after. The other
+  strategies and levels gave the same results as before. These are simulated first-shot
+  outcomes, not estimates of player win rates.
+- The gym closes a disconnected event stream even if cancellation interrupts a send.
+  Active players get an idle keepalive every second. The six-second reconnect window
+  begins when the server detects the last stream closing.
