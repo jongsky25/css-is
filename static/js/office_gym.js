@@ -18,6 +18,7 @@
   const clutch = pickleClutch(ME, challenge => startSolo(false, null, challenge));
   const playing = () => match && [match.a, match.b].includes(ME);
   const sound = officeGymAudio();
+  const combo = pickleCombos(ME, sound);
   const court = officeCourt(returnBall, arrival, say, sound);
   const highlights = pickleHighlights(court, sound);
   let localHit = null;
@@ -116,7 +117,8 @@
     if (!keepRally) {
       highlights.reset();
       coach.reset();
-    }
+      combo.reset();
+    } else combo.breakRun();
     clearLive();
     root.dataset.view = which;
     $("gy-records").close();
@@ -265,6 +267,7 @@
       $("gy-reselect").textContent = replayDrill ? "Choose drill" : "Match setup";
       $("gy-reselect").onclick = () => menu.open(replayDrill);
     }
+    combo.finish(solo.drill ? "drill" : solo.clutch ? "clutch" : "solo");
     $("gy-result").hidden = false;
     $("gy-again").focus({preventScroll:true});
     $("gy-solo").hidden = $("gy-tactics").hidden = $("gy-shots").hidden = true;
@@ -322,6 +325,7 @@
       say(cue, 480, true);
     }
     if (solo) {
+      combo.contact(input);
       if (input) coach.record(input);
       if (solo.drill) {
         solo.attempt = solo.drill.judge(input);
@@ -404,6 +408,7 @@
     $("gy-high").textContent = "Best rally · " + match.longest;
   }
   function pauseLive(message) {
+    combo.breakRun();
     endFlight();
     localHit = null;
     $("gy-countdown").hidden = true;
@@ -430,8 +435,11 @@
     highlights.record(ball);
     if (own && Object.keys(predicted).every(key => predicted[key] === match[key])) {
       coach.record(input);
+      combo.contact(input);
       return;
     }
+    // A return from a different tab cannot extend this tab's run.
+    if (playing() && bottom && rally) combo.breakRun();
     function launch() {
       if (match?.id !== id || match.shot !== shot || $("gy-live").hidden) return;
       const elapsed = match.elapsed + performance.now() - receivedAt;
@@ -516,6 +524,7 @@
   function showResults(ev) {
     endFlight();
     clearLive();
+    combo.breakRun();
     const m = ev.match;
     const other = ev.winner === m.a ? m.b : m.a;
     const bottom = m.a === ME ? ME : m.b, top = bottom === m.a ? m.b : m.a;
@@ -551,6 +560,7 @@
     focus.focus({preventScroll:true});
     if (ev.reason === "points") {
       if ([m.a,m.b].includes(ME)) {
+        combo.finish("live");
         const returns = count(ME, "total");
         coach.report({attempts:returns + m.score[ME === m.a ? m.b : m.a], returns});
         career.finish({liveId:ev.result_id, won:ME === ev.winner, returns,
@@ -681,6 +691,7 @@
     if ($("gy-live").hidden) return;
     liveScore();
     if (scorer !== undefined) {
+      if (scorer !== ME) combo.breakRun();
       highlights.point();
       court.reset();
       sound.point(!playing() || scorer === ME);

@@ -238,6 +238,10 @@ function officeGymAudio() {
     squeak:() => movement("shoe"),
     crowd:() => movement("claps"),
     countdown:(step, matchPoint) => notes([(matchPoint ? 1.5 : 1) * [660, 554, 440][step-1]], .055),
+    combo(tier) {
+      const chimes = [[784], [880,1109], [988,1245,1480], [1175,1480,1760,2349]];
+      notes(chimes[tier - 1], .047);
+    },
     point(won, final = false) {
       if (won && final) {
         notes([523,659,784,1047,1319]);

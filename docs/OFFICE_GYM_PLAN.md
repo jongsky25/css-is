@@ -564,3 +564,45 @@ Cup progress unchanged.
 Captures use a synthetic player and deterministic Beginner play in Chromium
 phone emulation. The [landscape menu](evidence/gym/clutch-landscape.webp)
 shows the controls at 568 × 320.
+
+## Perfect shot combos (phase 16)
+
+Time two returns in a row perfectly to start a combo. Your next Perfect
+return adds one, even across a point you win. A miss or lower timing grade
+ends the run. Opponent shots do not count. In practice, timing and target
+accuracy are scored separately.
+
+| Consecutive Perfect returns | Badge and paddle flash | Chime |
+| --- | --- | --- |
+| 2 | Cyan | One note |
+| 3–4 | Gold | Two notes |
+| 5–7 | Coral | Three notes |
+| 8 and up | Violet | Four notes |
+
+The count keeps climbing past eight. Sound follows the gym mute switch.
+Reduced motion keeps the badge still. Combos leave scoring, XP, shot speed
+and the ball's rally glow unchanged.
+
+A solo pause preserves your run. Live play counts only returns confirmed
+by the room for this player in this tab. A connection pause breaks the run
+but keeps the best combo so far. Spectating and replays cannot earn combos.
+
+Finish a drill or play a game to the winning score to save a personal best.
+Leaving early or ending a live game by forfeit skips the save. Tap your
+level and open **Records** to see your best in Solo & Cup, Live, Practice
+and Clutch. Each Cup round counts as one solo match. Records stay with
+your account in this browser. When storage is blocked, new records last
+until you reload.
+
+| [Two Perfect returns](evidence/gym/combos-two.webp) | [Eight in a row](evidence/gym/combos-eight.webp) |
+| --- | --- |
+| ![Cyan badge and paddle flash](evidence/gym/combos-two.webp) | ![Violet badge with all four bars lit](evidence/gym/combos-eight.webp) |
+| [Drill results](evidence/gym/combos-result.webp) | [Personal bests](evidence/gym/combos-records.webp) |
+| ![Clean sweep and new combo record](evidence/gym/combos-result.webp) | ![Practice record under the level meter](evidence/gym/combos-records.webp) |
+
+These Chromium phone captures use synthetic accounts. The
+[landscape drill](evidence/gym/combos-landscape.webp) shows the controls
+at 568 × 320. The [live rally](evidence/gym/combos-live.webp) uses a
+one-point game with two players and a spectator.
+The [Cup result](evidence/gym/combos-cup.webp) shows a tied personal best
+after two shortened rounds on a 568 × 320 screen.

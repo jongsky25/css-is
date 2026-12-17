@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-18-pickleball-combos": ("Gaano katagal ang Perfect combo mo?",
+        "Magsisimula ang combo sa dalawang sunod na Perfect na tira. Nagbabago ang badge habang humahaba "
+        "ang combo mo. Tapusin ang laro at pindutin ang level mo para makita ang rekord mo."),
     "2026-12-17-pickleball-clutch": ("Kaya mo bang bumawi mula sa 0–4?",
         "Pindutin ang Clutch sa gym. Laruin ang huling puntos o bumawi sa limang sunod na puntos. "
         "Makakakuha ka ng bituin sa bawat hamon at antas ng hirap na mapapanalo mo."),

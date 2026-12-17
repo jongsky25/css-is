@@ -991,6 +991,7 @@ def test_solo_difficulty_and_corner_drill_on_phone(gym_server, monkeypatch):
             page.clock.fast_forward(1050)  # Fire feedback once, without accumulating flight-time drift.
             advance(420)
         expect(page.locator("#gy-summary")).to_contain_text("7 of 8 on target · Best streak 5")
+        expect(page.locator(".gy-combo-best")).to_have_text("New combo record ×2")
         expect(page.locator("#gy-earned")).to_have_text("+31 XP")
         expect(page.locator("#gy-earned-bonus")).to_have_text("Includes +10 daily XP")
         page.tap("#gy-coach-open")
@@ -1409,6 +1410,8 @@ def test_solo_save_and_match_replays(gym_server):
         expect(page.locator("#gy-replay-last")).to_be_focused()
         advance(4000)
         expect(page.locator("#gy-summary")).to_contain_text("Perfect hits 5/5")
+        expect(page.locator(".gy-combo-best")).to_have_text("New combo record ×5")
+        expect(page.locator("#gy-combo-records b")).to_have_text(["×5", "—", "—", "—"])
         page.tap("#gy-coach-open")
         expect(page.locator("#gy-coach-focus")).to_have_text("Switch corners")
         expect(page.locator("#gy-coach-sample")).to_have_text("5 returns · 0 misses")
@@ -2140,6 +2143,7 @@ def test_clutch_comeback_and_retry_on_phone(gym_server):
             expect(page.locator("#gy-rival-result")).to_be_hidden()
             if points == 5:
                 expect(page.locator("#gy-clutch-medal")).to_be_visible()
+                expect(page.locator("#gy-combo-records b")).to_have_text(["—", "—", "—", "×5"])
                 page.tap("#gy-coach-open")
                 expect(page.locator("#gy-coach-sample")).to_have_text("5 returns · 0 misses")
                 page.tap("#gy-coach-close")
@@ -2213,4 +2217,132 @@ def test_clutch_stars_and_reduced_motion(gym_server):
         expect(page.locator("#gy-clutch-save")).to_contain_text("reset on reload")
         win_decider()
         expect(page.locator("#gy-clutch-stars")).to_have_text("★ 1 / 12 stars")
+        browser.close()
+
+
+def test_perfect_combo_tiers_sound_and_records(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.add_init_script("""window.pitches = [];
+          const start = AudioBufferSourceNode.prototype.start;
+          AudioBufferSourceNode.prototype.start = function(...args) {
+            if (this.buffer.duration === .55) pitches.push(Math.round(this.playbackRate.value * 660));
+            return start.call(this, ...args);
+          };""")
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        advance = page.clock.run_for
+        page.tap("#gy-practice")
+        page.tap("#gy-begin")
+        advance(1200)
+        badge = page.locator("#gy-combo")
+        panel = page.locator("#gy-court-panel")
+        tones = [[], [784], [880, 1109], [880, 1109], [988, 1245, 1480],
+                 [988, 1245, 1480], [988, 1245, 1480], [1175, 1480, 1760, 2349]]
+        for count, tier in enumerate([0, 1, 2, 2, 3, 3, 3, 4], 1):
+            advance(1722)
+            page.evaluate("pitches.length = 0")
+            page.tap("#gy-hit")
+            advance(110)
+            assert page.evaluate("pitches") == tones[count-1]
+            if tier:
+                expect(page.locator("#gy-combo-count")).to_have_text(f"×{count}")
+                expect(panel).to_have_attribute("data-combo", str(tier))
+            else:
+                expect(badge).to_be_hidden()
+            if count == 3:
+                page.keyboard.press("KeyP")
+                page.clock.fast_forward(5000)
+                page.tap("#gy-continue")
+                expect(badge).to_be_visible()
+            if count == 8:
+                for w, h in [(320, 568), (568, 320), (740, 320), (390, 844)]:
+                    page.set_viewport_size({"width": w, "height": h})
+                    expect(badge).to_be_in_viewport(ratio=.99)
+                    assert badge.evaluate("""el => {
+                      const r = el.getBoundingClientRect();
+                      return ['gy-audio','gy-hold','gy-drill-bar'].every(id => {
+                        const b = document.getElementById(id).getBoundingClientRect();
+                        return r.left >= b.right || r.right <= b.left || r.top >= b.bottom || r.bottom <= b.top;
+                      });
+                    }""")
+            advance(1000)
+            page.clock.fast_forward(1050)
+            advance(420)
+        expect(badge).to_be_hidden()
+        expect(page.locator(".gy-combo-best")).to_have_text("New combo record ×8")
+        page.tap("#gy-award")
+        expect(page.locator("#gy-combo-records b")).to_have_text(["—", "—", "×8", "—"])
+        page.tap("#gy-record-close")
+        page.tap("#gy-again")
+        page.tap("#gy-audio")
+        page.emulate_media(reduced_motion="reduce")
+        advance(1200)
+        for i in range(2):
+            advance(1722)
+            page.evaluate("pitches.length = 0")
+            page.tap("#gy-hit")
+            advance(1100)
+            assert page.evaluate("pitches") == []
+            page.clock.fast_forward(1050)
+            advance(420)
+        expect(page.locator("#gy-combo-count")).to_have_text("×2")
+        assert badge.evaluate("el => !el.getAnimations().length")
+        advance(2200)
+        expect(badge).to_be_hidden()
+        page.tap("#gy-solo")
+        page.reload()
+        page.tap("#gy-rank-open")
+        expect(page.locator("#gy-combo-records b")).to_have_text(["—", "—", "×8", "—"])
+        ctx.add_cookies([cookies[0]])
+        page.reload()
+        page.tap("#gy-rank-open")
+        expect(page.locator("#gy-combo-records b")).to_have_text(["—"] * 4)
+        assert not errors
+        browser.close()
+
+
+def test_live_combo_only_credits_confirmed_local_returns(gym_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages = []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+            ctx.add_cookies([cookie])
+            page = ctx.new_page()
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        a, b, watcher = pages
+        expect(a.locator("#gy-people li")).to_have_count(3)
+        a.get_by_role("button", name="Challenge Clover").click()
+        b.click("#gy-accept")
+        for player in (b, a, b):
+            player.wait_for_function("""() => {
+              if (!document.querySelector(".gy-perfect")) return false;
+              document.querySelector("#gy-hit").click();
+              return true;
+            }""", timeout=6000)
+        expect(b.locator("#gy-combo-count")).to_have_text("×2")
+        expect(a.locator("#gy-combo")).to_be_hidden()
+        expect(watcher.locator("#gy-combo")).to_be_hidden()
+        expect(b.locator(".gy-combo-best")).to_have_text("New combo record ×2")
+        expect(b.locator("#gy-combo")).to_be_hidden()
+        expect(b.locator("#gy-combo-records b")).to_have_text(["—", "×2", "—", "—"])
+        for other in (a, watcher):
+            expect(other.locator(".gy-combo-best")).to_have_count(0)
+            expect(other.locator("#gy-combo-records b")).to_have_text(["—"] * 4)
         browser.close()
