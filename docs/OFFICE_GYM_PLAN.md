@@ -281,3 +281,30 @@ the trail. The next point starts with the ordinary ball.
 | Perfect window | Smash opportunity | Rally 30 |
 | --- | --- | --- |
 | ![Ring at contact](evidence/gym/goldcue.webp) | ![Pop-up on court](evidence/gym/setupsmash.webp) | ![Purple lightning](evidence/gym/heat30.webp) |
+
+## Clutch saves and match replays (phase 8)
+
+A smash, a dink when you stayed back, or a lob when you moved forward gives you
+one last chance. Tap an aim button during **Save!** to reach for the ball.
+The extra 100 ms starts after the ordinary late window, including the Beginner
+allowance. A save clears any queued tactic. It floats high and gives the opponent
+a chance to smash. The live server checks the incoming shot and position before
+accepting a save. It counts as a regular return.
+
+| Clutch save | Winning shot | Finish |
+| --- | --- | --- |
+| ![Defensive reach](evidence/gym/replay-reach.webp) | ![Slow motion](evidence/gym/replay-winning.webp) | ![Game](evidence/gym/replay-game.webp) |
+
+The winning return plays again after scoring. The last part runs at half speed.
+Tap **Skip** or press Escape for the [results](evidence/gym/replay-result.webp).
+Choose **Best rally** for the longest completed exchange this tab saw or
+**Winning shot** to see the final return again. Both controls also work in
+[landscape](evidence/gym/replay-landresult.webp). An unreturned serve has no
+winning return to replay. Practice, forfeits and disconnects skip highlights.
+Reduced motion leaves replays optional and uses normal speed.
+
+Each tab keeps up to 64 flights per clip in memory. A late join or a longer
+rally may show just the final shots. Starting another game or returning to the
+map clears the clips. Playback uses the recorded lanes, shot types, positions
+and chase times. It never posts a hit or miss. Switching tabs or receiving a
+challenge ends playback so the tab can respond immediately.

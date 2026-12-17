@@ -1,15 +1,19 @@
 // A recovery choice takes effect after contact. Mirror the live rules in office_gym.hit
 // for solo play and immediate feedback while a live shot is travelling to the server.
+function pickleStretched({style, receiver_net}) {
+  return (style === "lob" && receiver_net) || (style === "dink" && !receiver_net);
+}
+
 function pickleReturn(incoming, choice, quality, net) {
-  const {style, target, receiver_net, rally} = incoming;
-  const stretched = (style === "lob" && receiver_net) || (style === "dink" && !receiver_net);
+  const {target, rally} = incoming;
   const outgoing = choice !== "auto" ? choice : target === "high" ? "smash" :
-    quality === "perfect" && !stretched ? "drive" : "normal";
+    quality === "perfect" && !pickleStretched(incoming) ? "drive" : "normal";
   const forward = incoming.net;
   let landing = "deep";
   if (outgoing === "dink") landing = "short";
   else if (rally >= 1) {
-    if ((outgoing === "lob" && !forward) || (outgoing === "normal" && quality === "weak")) landing = "high";
+    const popUp = outgoing === "normal" && (quality === "weak" || quality === "save");
+    if ((outgoing === "lob" && !forward) || popUp) landing = "high";
     else if (forward && outgoing !== "lob") landing = "volley";
   }
   return {style:outgoing, quality, source:target, target:landing, net, receiver_net:forward};
@@ -89,7 +93,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     el.classList.add(cls);
   }
   for (const el of Object.values(players)) {
-    el.onanimationend = () => el.classList.remove("gy-swing", "gy-smashing");
+    el.onanimationend = () => el.classList.remove("gy-swing", "gy-smashing", "gy-saving");
   }
   function stop() {
     cancelAnimationFrame(frame); clearTimeout(deadline);
@@ -99,7 +103,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     delete root.dataset.heat;
     delete root.dataset.quality;
     controls();
-    root.classList.remove("gy-ready", "gy-perfect");
+    root.classList.remove("gy-ready", "gy-perfect", "gy-rescue");
     ball.hidden = shadow.hidden = trail.hidden = zone.hidden = true;
     shots.forEach(btn => { btn.disabled = true; btn.classList.remove("gy-aim"); });
   }
@@ -113,7 +117,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
       el.style.transform = "";
       el.style.top = "";
       el.style.scale = "";
-      el.classList.remove("gy-swing", "gy-smashing");
+      el.classList.remove("gy-swing", "gy-smashing", "gy-saving");
     }
     $("gy-rally").textContent = "0";
   }
@@ -135,7 +139,10 @@ function officeCourt(onReturn, onArrival, say, sound) {
     el.style.transform = "translate(-50%,-50%) scaleX(" + (lane < 0 ? -1 : 1) + ")";
   }
   function contact(side, lane, source, style, local, quality) {
-    animate(players[side], style === "smash" ? "gy-smashing" : "gy-swing");
+    const player = players[side];
+    player.style.setProperty("--reach", lane < 0 ? "-1" : "1");
+    player.classList.remove("gy-swing", "gy-smashing", "gy-saving");
+    animate(player, quality === "save" ? "gy-saving" : style === "smash" ? "gy-smashing" : "gy-swing");
     position(spark, contactX(side, lane, source), contactY(side, source));
     spark.dataset.quality = quality;
     animate(spark, "gy-flash");
@@ -143,7 +150,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
   }
   function launch({from, origin = 0, lane, rally, mine, style = "serve", source = "deep", target = "deep",
                    net:forward = false, receiver_net = false, elapsed = 0, alreadyHit = false,
-                   chase = null, cover = 0, pace = 1, extra = 0, quality = "good"}) {
+                   chase = null, cover = 0, pace = 1, extra = 0, quality = "good", playback = null}) {
     stop();
     const to = from === "top" ? "bottom" : "top";
     const wide = Math.abs(lane - origin);
@@ -151,7 +158,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     const volley = target === "volley", airborne = volley || target === "high";
     // Keep the original minimum reaction time for perfect shots. Other grades
     // still give the receiver more time even at the fastest rally pace.
-    const timing = {perfect:0, great:40, good:85, weak:245}[quality];
+    const timing = {perfect:0, great:40, good:85, weak:245, save:315}[quality];
     const fastest = Math.max(style === "smash" ? 640 : 740,
       1495 - rally * 51 + Math.min(0, speed) - (volley ? 180 : 0));
     const dur = Math.round(pace * (fastest + timing + Math.max(0, speed) + (rally ? wide * 32 : 0)));
@@ -160,16 +167,18 @@ function officeCourt(onReturn, onArrival, say, sound) {
     // Keep the cue readable on fast volleys and close to contact on slow lobs.
     const lead = Math.max(150, Math.min(245, dur * .14));
     const start = performance.now() - elapsed;
-    const unreachable = !!chase && chase.required > dur;
+    const unreachable = playback?.last || (!!chase && chase.required > dur);
+    // A final, defensive reach only on smashes and wrong-footed returns.
+    const rescue = style === "smash" || pickleStretched({style, receiver_net}) ? 100 : 0;
     flight = {from, to, start, dur, lead, mine, rally, lane, unreachable, recover:0, bounce, arc, airborne,
-      style, source, target, net:forward, receiver_net, origin, chase, cover, extra,
-      x0:contactX(from, origin, source), x1:contactX(to, lane, target), previous:parseFloat(players[to].style.left)};
+      style, source, target, net:forward, receiver_net, origin, chase, cover, extra, rescue, playback,
+      x0:contactX(from, origin, source), x1:contactX(to, lane, target), previous:playback?.previous ?? parseFloat(players[to].style.left)};
     const label = $("gy-flight-label");
     root.dataset.flight = style;
     root.dataset.quality = quality;
     const heat = pickleHeat(rally);
     if (heat) root.dataset.heat = heat;
-    label.textContent = target === "high" && style === "normal" ? "Pop-up" :
+    label.textContent = quality === "save" && !alreadyHit ? "Clutch save" : target === "high" && style === "normal" ? "Pop-up" :
       labels[style] || (volley ? "Volley" : "");
     label.hidden = !label.textContent;
     move(from, stance(from, origin, source), Number(close(source)));
@@ -179,7 +188,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     flight.squeak = elapsed < .48 * dur && (close(target) !== receiver_net ||
       Math.abs(stance(to, lane, target) - flight.previous) > 20);
     controls();
-    if (rally && rally % 6 === 0 && elapsed < 100) sound.crowd();
+    if (!playback && rally && rally % 6 === 0 && elapsed < 100) sound.crowd();
     $("gy-rally").textContent = rally;
     trail.style.width = "0";
     ball.hidden = shadow.hidden = trail.hidden = false;
@@ -187,13 +196,19 @@ function officeCourt(onReturn, onArrival, say, sound) {
     position(zone, flight.x1, contactY(to, target));
     zone.style.removeProperty("--approach");
     shots.forEach(btn => { btn.disabled = !mine; });
-    if (mine) deadline = setTimeout(miss, dur + late + extra - elapsed);
+    if (mine) deadline = setTimeout(miss, dur + late + extra + rescue - elapsed);
     frame = requestAnimationFrame(step);
   }
   // A parabola to the bounce, then the shorter rise to the receiver's paddle.
   function step(now) {
     const f = flight;
-    const t = clamp((now - f.start) / f.dur);
+    // Scale the playback clock only. Preserve chase timing, bounces and trajectory.
+    const elapsed = (now - f.start) / f.dur;
+    let t = clamp(elapsed);
+    if (f.playback && !reduced.matches) {
+      t = f.playback.last ? clamp(elapsed - .5 * Math.max(0, elapsed - .56)) : clamp(elapsed * 1.45);
+    }
+    if (f.playback) f.playback.update(t);
     const {from, to, lane, x0, x1, bounce} = f;
     // The floor takes some forward speed out of the ball. Keep both segments
     // continuous at the bounce, and keep the shadow on the court throughout.
@@ -261,10 +276,15 @@ function officeCourt(onReturn, onArrival, say, sound) {
       say(root.classList.contains("gy-overhead") ? "Smash!" : "Hit now!", f.lead + late + f.extra, true);
     }
     if (f.mine && !f.input) {
+      if (f.rescue && remaining < -late - f.extra && !root.classList.contains("gy-rescue")) {
+        root.classList.add("gy-rescue");
+        say("Save!", f.rescue, true);
+      }
       root.classList.toggle("gy-perfect", Math.abs(remaining) <= perfect + f.extra/2);
     }
     // Keep the ring in sync during the late grace period, when the ball has stopped.
     if (t < 1 || (f.mine && !f.input)) frame = requestAnimationFrame(step);
+    else if (f.playback) f.playback.next();
     else if (f.input) finish(f.input);
     else if (!f.mine) onArrival(f.unreachable, f.chase && f.dur - f.chase.required < 80);
   }
@@ -286,7 +306,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     const f = flight, now = performance.now();
     if (!f || !f.mine || f.input || f.pausedAt !== undefined) return;
     const delta = now - f.start - f.dur;
-    if (delta > late + f.extra) { miss(); return; }
+    if (delta > late + f.extra + f.rescue) { miss(); return; }
     if (now < f.recover) return;
     if (delta < -f.lead - grace) {
       // A second early tap cannot extend the lock past the perfect window.
@@ -296,8 +316,10 @@ function officeCourt(onReturn, onArrival, say, sound) {
       say("Early", 300, true);
       return;
     }
-    const quality = pickleQuality(delta, perfect + f.extra/2, f.lead, late + f.extra);
-    f.input = {lane, choice, delta, perfect:quality === "perfect", play:pickleReturn(f, choice, quality, net)};
+    const saving = delta > late + f.extra;
+    const quality = saving ? "save" : pickleQuality(delta, perfect + f.extra/2, f.lead, late + f.extra);
+    const shot = saving ? "auto" : choice;
+    f.input = {lane, choice:shot, delta, perfect:quality === "perfect", play:pickleReturn(f, shot, quality, net)};
     choice = "auto";
     shots[lane + 1].classList.add("gy-aim");
     if (delta >= 0) finish(f.input);
@@ -337,11 +359,11 @@ function officeCourt(onReturn, onArrival, say, sound) {
       flight.start = Math.max(flight.start, performance.now() + 550 - flight.dur);
       flight.last = null;
       flight.ready = false;
-      root.classList.remove("gy-ready", "gy-perfect");
+      root.classList.remove("gy-ready", "gy-perfect", "gy-rescue");
       say("");
     }
     if (flight.mine) {
-      deadline = setTimeout(miss, flight.start + flight.dur + late + flight.extra - performance.now());
+      deadline = setTimeout(miss, flight.start + flight.dur + late + flight.extra + flight.rescue - performance.now());
     }
     frame = requestAnimationFrame(step);
   }

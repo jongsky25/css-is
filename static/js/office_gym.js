@@ -15,6 +15,7 @@
   const playing = () => match && [match.a, match.b].includes(ME);
   const sound = officeGymAudio();
   const court = officeCourt(returnBall, arrival, say, sound);
+  const highlights = pickleHighlights(court, sound);
   let localHit = null;
 
   function say(text, ms = 0, cue = false) {
@@ -107,7 +108,8 @@
     }
     $("gy-court-label").textContent = match ? "Watch live" : "Pickleball";
   }
-  function view(which) {
+  function view(which, keepRally = false) {
+    if (!keepRally) highlights.reset();
     clearLive();
     root.dataset.view = which;
     $("gy-map").hidden = which !== "map";
@@ -257,7 +259,7 @@
     say(points ? tips[(points-1) % tips.length] : solo.title + " · first to " + WIN, 1250);
     soloDelay(() => {
       say("");
-      court.launch({...solo.opponent.serve(), from:"top", rally:0, mine:true});
+      soloFlight({...solo.opponent.serve(), from:"top", rally:0, mine:true});
     }, points ? 850 : 1400);
   }
   function play() {
@@ -279,9 +281,14 @@
   $("gy-again").onclick = () => startSolo(replayDrill);
   $("gy-reselect").onclick = () => menu.open(replayDrill);
   $("gy-done").onclick = home;
+  function soloFlight(ball) {
+    if (!solo.drill) highlights.record(ball);
+    court.launch(ball);
+  }
   function returnBall(input, rally, origin) {
     if (input) {
-      const cue = {perfect:"Perfect!", great:"Great!", good:"Good!", weak:input.delta < 0 ? "Early" : "Late"}[input.play.quality];
+      const cue = {save:"Clutch save!", perfect:"Perfect!", great:"Great!", good:"Good!",
+        weak:input.delta < 0 ? "Early" : "Late"}[input.play.quality];
       say(cue, 480, true);
     }
     if (solo) {
@@ -296,7 +303,7 @@
       solo.rally = rally + 1;
       const outgoing = {...input.play, origin, lane:input.lane, rally:solo.rally};
       const chase = solo.opponent?.chase(outgoing);
-      court.launch({...outgoing, from:"bottom", alreadyHit:true, chase,
+      soloFlight({...outgoing, from:"bottom", alreadyHit:true, chase,
         pace:solo.drill ? .65 : 1});
     } else if (playing()) {
       // Start the return at contact. The room still decides whether the hit counts.
@@ -313,7 +320,7 @@
     if (!solo) return; // live returns are driven by the room stream
     if (solo.drill) { drillFeedback(); return; }
     if (unreachable) { sound.swish(); soloPoint(true); return; }
-    court.launch({...solo.opponent.reply(scrambling), from:"top", rally:++solo.rally, mine:true});
+    soloFlight({...solo.opponent.reply(scrambling), from:"top", rally:++solo.rally, mine:true});
   }
   function soloPoint(won) {
     endFlight();
@@ -322,15 +329,17 @@
     sessionBest.set(solo.title, Math.max(sessionBest.get(solo.title) || 0, solo.best));
     score(root.dataset.pet, "You", solo.pet, solo.me);
     const final = Math.max(solo.me, solo.pet) >= WIN;
-    sound.point(won, final);
     if (final) {
       $("gy-winner").textContent = won ? "You win!" : root.dataset.pet + " wins!";
       $("gy-summary").textContent = solo.title + " · " + solo.me + "–" + solo.pet + " · Best rally " +
         solo.best + " · Session best " + sessionBest.get(solo.title) +
         (solo.returns ? " · Perfect hits " + solo.perfect + "/" + solo.returns : "");
       soloResults(won);
+      highlights.finish(won, $("gy-again"));
       return;
     }
+    highlights.point();
+    sound.point(won);
     say(won ? "Point to you!" : "Late · point to " + root.dataset.pet);
     soloDelay(soloServe, 1100);
   }
@@ -374,6 +383,10 @@
     localHit = null;
     // A matching echo must not restart the animation, bounce or contact sound.
     const own = bottom && predicted?.id === id && predicted.shot === shot;
+    const ball = {from:bottom ? "bottom" : "top", origin:origin * sign, lane:lane * sign,
+      rally, style, quality:match.quality, source, target, net, receiver_net};
+    // Record confirmed shots, including a local return whose animation already started.
+    highlights.record(ball);
     if (own && Object.keys(predicted).every(key => predicted[key] === match[key])) return;
     function launch() {
       if (match?.id !== id || match.shot !== shot || $("gy-live").hidden) return;
@@ -390,18 +403,17 @@
       }
       $("gy-countdown").hidden = true;
       // The receiving device always gets a full local timing window.
-      court.launch({from:bottom ? "bottom" : "top", origin:origin * sign, lane:lane * sign,
-        rally, style, quality:match.quality, source, target, net, receiver_net, mine:turn === ME,
+      court.launch({...ball, mine:turn === ME,
         elapsed:turn === ME ? 0 : Math.max(0, elapsed), alreadyHit:own});
     }
     launch();
   }
-  function showMatch() {
+  function showMatch(keepRally = false) {
     endFlight();
     solo = null;
     workouts.stop(false);
     const m = match;
-    view("court");
+    view("court", keepRally);
     $("gy-live").hidden = false;
     $("gy-sideline").hidden = !!playing();
     if (!playing()) activity("watching");
@@ -491,8 +503,9 @@
     say("");
     if (ev.reason !== "left" && [m.a,m.b].includes(ME)) rematchId = ME === m.a ? m.b : m.a;
     offerRematch();
-    ($("gy-rematch").hidden ? $("gy-done") : $("gy-rematch")).focus({preventScroll:true});
-    if (ev.reason === "points") sound.point(ME !== other, true);
+    const focus = $("gy-rematch").hidden ? $("gy-done") : $("gy-rematch");
+    focus.focus({preventScroll:true});
+    if (ev.reason === "points") highlights.finish(ME !== other, focus);
   }
   function closeInvite() {
     clearTimeout(inviteTimer);
@@ -520,9 +533,10 @@
       const wasLive = !$("gy-live").hidden;
       if (ev.match) closeInvite();
       const stayedOnMap = match && root.dataset.view === "map";
+      const sameMatch = wasLive && match?.id === ev.match?.id;
       receive(ev.match);
       best(ev.best);
-      if (match && (playing() || wasLive || (root.dataset.view === "map" && !stayedOnMap))) showMatch();
+      if (match && (playing() || wasLive || (root.dataset.view === "map" && !stayedOnMap))) showMatch(sameMatch);
       else if (wasLive) home();
       else drawPeople();
     },
@@ -544,6 +558,7 @@
       if (ev.to !== ME || match) return;
       $("gy-mixer").close();
       $("gy-setup").close();
+      highlights.stop();
       workouts.pause();
       invite = ev.from;
       $("gy-resume").close();
@@ -567,7 +582,7 @@
       closeInvite();
       receive(ev.match);
       for (const id of [match.a,match.b]) if (people.has(id)) people.get(id).activity = "court";
-      const soloResult = !$("gy-result").hidden && !$("gy-again").hidden;
+      const soloResult = (!$("gy-result").hidden || highlights.active()) && !$("gy-again").hidden;
       if (!playing() && (root.dataset.view === "workout" || solo || soloResult)) drawPeople();
       else showMatch();
     },
@@ -610,6 +625,7 @@
     if ($("gy-live").hidden) return;
     liveScore();
     if (scorer !== undefined) {
+      highlights.point();
       court.reset();
       sound.point(!playing() || scorer === ME);
       say("Point to " + nameOf(scorer) + ".", 1000);
@@ -631,7 +647,7 @@
     };
   }
   reconnect();
-  window.addEventListener("pagehide", () => { source.close(); endFlight(); workouts.stop(false); });
+  window.addEventListener("pagehide", () => { source.close(); highlights.reset(); endFlight(); workouts.stop(false); });
   window.addEventListener("pageshow", e => { if (e.persisted) { home(); reconnect(); } });
 
   document.querySelectorAll("[data-station]").forEach(btn => btn.onclick = () => {

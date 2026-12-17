@@ -380,7 +380,7 @@ h1,h2,p { margin:0 }
   #gy-result:has(#gy-stats:not([hidden])) { font-size:4cqw; grid-template-columns:1fr 1fr; gap:1cqh 2cqw }
   #gy-result:has(#gy-stats:not([hidden])) :is(#gy-stars,h2,#gy-finals,#gy-stats,#gy-summary) { grid-column:1/-1 }
   #gy-result:has(#gy-stats:not([hidden])) #gy-stars { display:none }
-  #gy-result:has(#gy-rematch[hidden]) #gy-done { grid-column:1/-1 }
+  #gy-result:has(#gy-rematch[hidden]):has(#gy-reselect[hidden]) #gy-done { grid-column:1/-1 }
   #gy-stats > div { font-size:3.7cqw }
 }
 
@@ -411,4 +411,44 @@ h1,h2,p { margin:0 }
   #gy-progress { gap:.45cqw }
   #gy-progress i { width:1.15cqw }
   #gy-progress .gy-current { outline-width:1px; outline-offset:0 }
+}
+
+/* Emergency reach and the read-only post-match replay. */
+#gy-court-panel.gy-rescue #gy-window { border-color:white; background:#36e5df80; box-shadow:0 0 12px 4px #36e5df }
+#gy-court-panel[data-quality=save] { --shot:#69ffff }
+#gy-spark[data-quality=save] { border-color:white; box-shadow:0 0 10px 4px #36e5df }
+.gy-player.gy-saving { animation:gy-save .42s ease-out, gy-paddle .42s step-end }
+@keyframes gy-save {
+  25% { translate:calc(6% * var(--reach)) 9%; rotate:calc(19deg * var(--reach)) }
+  70% { translate:calc(3% * var(--reach)) 4%; rotate:calc(8deg * var(--reach)) }
+}
+#gy-highlights { display:flex; gap:2cqw; grid-column:1/-1 }
+#gy-highlights:not(:has(button:not([hidden]))) { display:none }
+#gy-highlights button { flex:1; min-height:44px; border:2px solid #50d6ee; border-radius:14px;
+  background:#143457; color:#a1faff; font-size:4.1cqw }
+#gy-playback { border-color:#90fcff; gap:2.5cqw; font-size:4.6cqw; padding-right:1% }
+#gy-replay-title { color:#95fbff; white-space:nowrap; font-size:min(4.6cqw,4.4cqh) }
+#gy-replay-progress { flex:1; min-width:0; height:1.6cqw; border:0; appearance:none; background:#415173; border-radius:1em; overflow:hidden }
+#gy-replay-progress::-webkit-progress-bar { background:#415173 }
+#gy-replay-progress::-webkit-progress-value { background:var(--lime) }
+#gy-replay-progress::-moz-progress-bar { background:var(--lime) }
+#gy-skip { min-height:44px; padding-inline:3cqw; color:var(--lime); border-radius:3em; outline-offset:-2px }
+#gy-court-panel:has(#gy-playback:not([hidden])) .gy-score { visibility:hidden }
+#gy-finish { position:absolute; top:46%; left:50%; transform:translate(-50%,-50%) rotate(-5deg);
+  font-weight:700; font-size:min(16cqw,16cqh); color:#fff366; text-shadow:0 .05em #ce5500,0 .09em #572e39;
+  -webkit-text-stroke:.04em #512749; paint-order:stroke fill; filter:drop-shadow(0 .06em .15em #091b3c);
+  animation:gy-finish .42s ease-out; pointer-events:none }
+#gy-finish::before { content:""; position:absolute; inset:-45% -26%; z-index:-1;
+  background:repeating-conic-gradient(#fff784 0 3deg,transparent 3deg 12deg,#ffb834 12deg 14deg,transparent 14deg 24deg);
+  mask:radial-gradient(ellipse closest-side,transparent 57%,#000 67%,transparent 100%);
+  animation:gy-rays .58s ease-out }
+@keyframes gy-rays { from { transform:scale(.55) rotate(-16deg) } to { transform:scale(1.25); opacity:.2 } }
+@keyframes gy-finish { from { transform:translate(-50%,-50%) scale(.65) rotate(-10deg) }
+  55% { transform:translate(-50%,-50%) scale(1.1) rotate(-4deg) } }
+@media(prefers-reduced-motion:reduce) { #gy-finish::before { display:none } }
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-court-panel:has(#gy-result:not([hidden])) :is(.gy-rally,#gy-audio) { visibility:hidden }
+  #gy-result:has(#gy-highlights button:not([hidden])) { gap:1cqh 2cqw; padding:2cqw; grid-template-columns:1fr 1fr }
+  #gy-result:has(#gy-highlights button:not([hidden])) :is(h2,#gy-summary,#gy-again) { grid-column:1/-1 }
+  #gy-result:has(#gy-highlights button:not([hidden])) #gy-stars { display:none }
 }

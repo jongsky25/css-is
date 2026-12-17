@@ -229,7 +229,7 @@ function officeGymAudio() {
       const strength = smash ? 1.10 : style === "dink" ? .58 : style === "lob" ? .81 : 1;
       if (smash) movement("wind");
       const pitch = {smash:1.16, drive:1.09, lob:1.04, dink:.89}[style] || 1;
-      const tone = {perfect:1.08, great:1.04, weak:.89}[quality] || 1;
+      const tone = {perfect:1.08, great:1.04, weak:.89, save:.8}[quality] || 1;
       strike(style, (far ? .41 : .56) * strength, lane, pitch * tone);
       if (local) buzz(smash ? 32 : fast ? 24 : 12);
     },

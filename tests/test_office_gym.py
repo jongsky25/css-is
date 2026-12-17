@@ -212,6 +212,8 @@ def test_a_live_match_with_someone_watching(gym_server):
         expect(watcher.locator("#gy-winner")).to_contain_text("Clover wins", timeout=5000)
         expect(watcher.locator("#gy-rematch")).to_be_hidden()
         expect(watcher.locator("#gy-summary")).to_contain_text("Forfeit · Best rally 2 · 1 cheer")
+        expect(watcher.locator("#gy-playback")).to_be_hidden()
+        expect(watcher.locator("#gy-highlights")).to_be_hidden()
         for player in (ana, ben):
             expect(player.locator("#gy-rematch")).to_be_visible()
         ana.click("#gy-rematch")
@@ -337,6 +339,7 @@ def test_solo_final_score_replay_and_stopping_the_serve(gym_server):
         page.clock.run_for(21000)
         expect(page.locator("#gy-result")).to_be_visible()
         expect(page.locator("#gy-summary")).to_contain_text("0–5")
+        expect(page.locator("#gy-highlights")).to_be_hidden()
         expect(page.locator("#gy-top-score")).to_have_text("5")
         page.click("#gy-again")
         expect(page.locator("#gy-top-score")).to_have_text("0")
@@ -1264,4 +1267,150 @@ def test_pickleball_rally_glow_and_timing_on_phone(gym_server):
         assert panel.get_attribute("data-heat") == "electric"
         advance(2100)
         assert panel.get_attribute("data-heat") is None
+        browser.close()
+
+
+def test_save_needs_pressure_and_floats_high(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(gym, "_now", lambda: clock[0])
+    enter(1); enter(2)
+    gym.challenge(1, 2); gym.accept(2, 1)
+    mid = gym.match_state()["id"]
+    assert gym.hit(2, mid, 0, shot=1, quality="save") == "quality"
+    assert gym.hit(2, mid, 0, shot=1, choice="dink") is None
+    for choice in ("lob", "dink"):
+        assert gym.hit(1, mid, 1, shot=2, quality="save", choice=choice) == "quality"
+    assert gym.hit(1, mid, 1, shot=2, quality="save") is None
+    assert gym.match_state()["target"] == "high"
+    clock[0] += 2
+    assert gym.hit(2, mid, 2, shot=3) is None
+    assert gym.match_state()["style"] == "smash"
+    assert gym.hit(1, mid, 3, shot=4, quality="save") is None
+    state = gym.match_state()
+    assert (state["style"], state["target"], state["quality"]) == ("normal", "high", "save")
+    assert state["stats"]["1"]["normal"] == 2
+
+
+def test_solo_save_and_match_replays(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        advance = page.clock.run_for
+        # Force a dink to the baseline player. Save after the ordinary late window.
+        page.evaluate("Math.random = () => .4")
+        page.tap("#gy-solo")
+        advance(1400 + 1580)
+        page.tap("#gy-hit")
+        advance(1380)
+        expect(page.locator("#gy-flight-label")).to_have_text("Dink")
+        page.tap('[data-choice="lob"]')
+        for _ in range(40):
+            if page.locator(".gy-rescue").count():
+                break
+            advance(50)
+        expect(page.locator("#gy-status")).to_have_text("Save!")
+        page.tap("#gy-right")
+        expect(page.locator("#gy-court-panel")).to_have_attribute("data-quality", "save")
+        expect(page.locator("#gy-status")).to_have_text("Clutch save!")
+        expect(page.locator("#gy-flight-label")).to_have_text("Pop-up")
+        advance(1730)
+        expect(page.locator("#gy-flight-label")).to_have_text("Smash")
+        # Start a fresh match and win five quick points on Beginner.
+        page.tap("#gy-solo")
+        page.tap("#gy-level")
+        page.tap("[name=level][value=beginner]")
+        page.evaluate("Math.random = () => .01")
+        page.tap("#gy-begin")
+        for point in range(5):
+            advance((1400 if point == 0 else 1950) + 1959)
+            page.tap('[data-choice="dink"]')
+            page.tap("#gy-right")
+            advance(1555)
+            expect(page.locator("#gy-bottom-score")).to_have_text(str(point + 1))
+        expect(page.locator("#gy-replay-title")).to_have_text("Winning shot")
+        expect(page.locator("#gy-shots")).to_be_hidden()
+        expect(page.locator("#gy-result")).to_be_hidden()
+        page.keyboard.press("ArrowLeft")
+        advance(1850)
+        expect(page.locator("#gy-ball")).to_be_visible()
+        assert .8 < page.locator("#gy-replay-progress").evaluate("el => el.position") < 1
+        advance(520)
+        expect(page.locator("#gy-finish")).to_have_text("Game!")
+        advance(650)
+        expect(page.locator("#gy-summary")).to_contain_text("5–0")
+        page.set_viewport_size({"width": 844, "height": 390})
+        change = page.locator("#gy-reselect").bounding_box()
+        done = page.locator("#gy-done").bounding_box()
+        assert change["y"] == done["y"] and done["x"] > change["x"]
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.tap("#gy-replay-best")
+        expect(page.locator("#gy-replay-title")).to_have_text("Best rally")
+        expect(page.locator("#gy-rally")).to_have_text("0")
+        advance(1500)
+        expect(page.locator("#gy-rally")).to_have_text("1")
+        page.tap("#gy-skip")
+        expect(page.locator("#gy-ball")).to_be_hidden()
+        page.tap("#gy-replay-last")
+        page.keyboard.press("Escape")
+        expect(page.locator("#gy-replay-last")).to_be_focused()
+        advance(4000)
+        expect(page.locator("#gy-summary")).to_contain_text("Perfect hits 5/5")
+        page.tap("#gy-again")
+        expect(page.locator("#gy-bottom-score")).to_have_text("0")
+        expect(page.locator("#gy-playback")).to_be_hidden()
+        assert not errors
+        browser.close()
+
+
+def test_live_finish_replay_is_local_and_optional(gym_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages, actions = [], []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844})
+            ctx.add_cookies([cookie])
+            page = ctx.new_page()
+            page.on("request", lambda req: actions.append(req.url) if req.method == "POST" else None)
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        a, b, watcher = pages
+        watcher.emulate_media(reduced_motion="reduce")
+        expect(a.locator("#gy-people li")).to_have_count(3)
+        a.get_by_role("button", name="Challenge Clover").click()
+        b.click("#gy-accept")
+        b.wait_for_function("() => !!document.querySelector('.gy-ready')", timeout=5500)
+        b.click("#gy-right")
+        expect(a.locator("#gy-replay-title")).to_have_text("Winning shot")
+        expect(watcher.locator("#gy-winner")).to_contain_text("Clover wins")
+        expect(watcher.locator("#gy-playback")).to_be_hidden()
+        expect(b.locator("#gy-skip")).to_be_visible()
+        assert gym.match_state() is None
+        a.click("#gy-skip")
+        b.keyboard.press("Escape")
+        watcher.click("#gy-replay-best")
+        expect(watcher.locator("#gy-rally")).to_have_text("0")
+        watcher.click("#gy-skip")
+        for page in pages:
+            expect(page.locator("#gy-summary")).to_contain_text("Best rally 1")
+        b.click("#gy-replay-last")
+        a.click("#gy-rematch")
+        expect(b.locator("#gy-invite")).to_be_visible()
+        expect(b.locator("#gy-playback")).to_be_hidden()
+        b.click("#gy-decline")
+        assert len([url for url in actions if url.endswith(("/hit", "/miss"))]) == 2
         browser.close()
