@@ -123,7 +123,7 @@ def accept(user_id: int, from_id: int) -> str | None:
         return "court_busy"
     _invites.pop(from_id, None)
     _match = {"id": next(_match_ids), "a": from_id, "b": user_id, "score": {from_id: 0, user_id: 0},
-              "turn": user_id, "rally": 0, "server": from_id}
+              "turn": user_id, "rally": 0, "server": from_id, "lane": 0, "origin": 0}
     for uid in (from_id, user_id):
         _people[uid]["activity"] = "court"
     _publish({"type": "match", "match": match_state()})
@@ -153,18 +153,22 @@ def _check_turn(user_id, match_id, rally):
     return None
 
 
-def hit(user_id: int, match_id: int, rally: int, day: str = "") -> str | None:
+def hit(user_id: int, match_id: int, rally: int, day: str = "", lane: int = 0) -> str | None:
     """The player whose turn it is returned the ball (judged on their own device)."""
+    if type(lane) is not int or lane not in (-1, 0, 1):
+        return "lane"
     err = _check_turn(user_id, match_id, rally)
     if err:
         return err
     other = _match["b"] if user_id == _match["a"] else _match["a"]
+    # Lanes are relative to the hitter. Reverse the preceding target for the new hitter.
+    _match.update(origin=-_match["lane"], lane=lane)
     _match["rally"] += 1
     _match["turn"] = other
     if day and (_best_rally["day"] != day or _match["rally"] > _best_rally["rally"]):   # the day's longest rally
         _best_rally.update(day=day, rally=_match["rally"], by=sorted((_match["a"], _match["b"])))
     _publish({"type": "hit", "match": _match["id"], "by": user_id, "rally": _match["rally"], "turn": other,
-              "best": dict(_best_rally)})
+              "origin": _match["origin"], "lane": lane, "best": dict(_best_rally)})
     return None
 
 
@@ -178,7 +182,7 @@ def miss(user_id: int, match_id: int, rally: int) -> str | None:
     if _match["score"][other] >= WIN_POINTS:
         _end(winner=other, reason="points")
         return None
-    _match.update(rally=0, server=other, turn=user_id)      # the scorer serves to the one who missed
+    _match.update(rally=0, server=other, turn=user_id, origin=0, lane=0)      # the scorer serves to the one who missed
     _publish({"type": "point", "match": match_state(), "to": other})
     return None
 

@@ -31,3 +31,34 @@ From spot feedback #239 ("have a different card games, pickleball game and gym")
 - "Gym room" button on the Office floor.
 - During an approved wellness break that is in progress: a "You're on your wellness break — go to the gym" invite on
   the floor.
+
+## Illustrated gym and pickleball controls (phases 1 and 2)
+
+The Office equipment panel links to the gym and still offers the wellness request form. The gym uses a
+dedicated portrait game view with its own way back to the Office. The room count and Challenge link open
+the roster below the scene on phones. Up to two available companions sit on the bleachers and can be
+challenged there. The workout stations show one active visitor each and open the existing workout.
+
+The map and court use separate painted backgrounds under real controls. The two original game character
+sheets contain ready and forehand poses. In solo play, the near-side tabby represents the player and the
+far side uses their companion. Cats and rabbits have illustrated sports poses. Other species keep their
+existing avatar art with a paddle. The locally bundled Fredoka Latin variable font comes from
+`@fontsource-variable/fredoka` 5.3.1 under the SIL Open Font License in `static/fonts/fredoka/LICENSE.txt`.
+
+- `static/js/office_court.js` renders the flight and judges input on the receiving device. Left and Right
+  aim at corners. Hit or Space returns to the center. A dashed ring marks the target before it lights up.
+  An early swing needs recovery. Sound and vibration are opt-in and depend on browser support.
+- `static/js/office_gym.js` switches activities, manages the room stream and runs solo matches. A well-timed
+  shot speeds up the outgoing ball in solo play. Corners invite faster countershots. Placing a shot farther from the companion increases its
+  chance of missing. The best solo rally lasts until the page closes or reloads.
+- A live return sends a lane of -1, 0 or 1 relative to the hitter. A missing lane defaults to center.
+  `office_gym.py` validates the lane, turn and rally. Each hit and snapshot carries the shot's origin
+  and destination. The next hitter faces the opposite direction, so their origin is the previous lane
+  with its sign reversed. The court mirrors the pair when the hitter is at the far baseline.
+- Expanded multiplayer features and new exercise mechanics remain separate follow-ups. No new data is
+  persisted and gym play still awards no growth points.
+
+### Phone captures
+
+The [gym map](evidence/gym/gym-map.webp) and [solo court](evidence/gym/gym-play.webp) were captured in
+Chromium at 390 × 844 CSS pixels with a synthetic rabbit companion.

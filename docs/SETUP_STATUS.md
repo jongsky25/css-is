@@ -1,3 +1,13 @@
+## Gym map and pickleball, phases 1 and 2
+
+Review branch `review/gym-play` from `b2ae9b12`. The [gym plan and phone captures](OFFICE_GYM_PLAN.md)
+cover the illustrated map, equipment panel link, court animation, aimed returns, solo replay and
+live lane handling. The existing 30-second workouts and no-growth-points rule remain in place.
+The isolated run passed 66 checks with no skips (gym, floor, three furniture and wellness browser
+cases, browser security). Node syntax, diff and release note checks passed. Phone views were checked
+with Chromium emulation. Next, review on an actual phone and check PR CI. No production release
+requested. Expanded multiplayer and dedicated workout games remain outside this change.
+
 ## Help Center (help plan item 8) — December 16, 2026
 
 PR #838 (tutorial videos, played on `/help/videos`) merged on the owner's instruction; the owner then had the

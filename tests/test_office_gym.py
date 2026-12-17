@@ -108,6 +108,7 @@ def test_the_floor_links_to_the_gym_and_invites_during_a_break(app_mod, monkeypa
     c = _auth_client(app_mod, "viewer")
     html = c.get("/office").text
     assert 'href="/office/gym"' in html and "of-gym-invite" not in html
+    assert 'href="/office/gym">Enter gym' in html
     real = of.today_extras
     import storage as st
     conn = st.connect(app_mod.DB)
@@ -174,13 +175,19 @@ def test_a_live_match_with_someone_watching(gym_server):
         for page in pages:
             expect(page.locator("#gy-people li")).to_have_count(3, timeout=10000)
         expect(watcher.locator("#gy-people")).to_contain_text("Clover")
+        expect(ana.locator("#gy-bleachers button")).to_have_count(2)
         ana.get_by_role("button", name="Challenge Clover").click()
         expect(ben.locator("#gy-invite")).to_contain_text("Mingming challenges you")
         ben.click("#gy-accept")
         expect(watcher.locator("#gy-status")).to_contain_text("are playing", timeout=5000)
         expect(watcher.locator("#gy-invite")).to_be_hidden()          # a challenge shows only to the one challenged
         expect(watcher.locator("#gy-people")).to_contain_text("On the court")
-        _return_when_ready(ben)                                    # Ben receives the serve
+        ben.wait_for_function("() => document.querySelector('.gy-ready') !== null", timeout=4500)
+        assert sum(gym.snapshot()["match"]["score"].values()) == 0
+        ben.click("#gy-left")
+        expect(ana.locator("#gy-window")).to_be_visible()
+        assert ana.locator("#gy-window").evaluate("el => parseFloat(el.style.left)") > 50
+        assert gym.snapshot()["match"]["lane"] == -1
         _return_when_ready(ana)
         expect(watcher.locator("#gy-rally")).to_have_text("2", timeout=5000)
         # Ben lets the next one go: the point is Ana's, on every screen.
@@ -213,4 +220,92 @@ def test_solo_against_your_companion_and_a_workout(gym_server):
         page.click("#gy-tap")
         expect(page.locator("#gy-tally")).to_contain_text("on the beat")
         assert not errors
+        browser.close()
+
+
+def test_lanes_are_validated_and_survive_late_join():
+    enter(1); enter(2)
+    gym.challenge(1, 2); gym.accept(2, 1)
+    mid = gym.match_state()["id"]
+    for invalid in (-2, 2, 0.5, False, None, "left"):
+        assert gym.hit(2, mid, 0, lane=invalid) == "lane"
+    assert gym.hit(2, mid, 0, lane=-1) is None
+    assert gym.hit(1, mid, 1, lane=0) is None
+    state = gym.snapshot()["match"]
+    assert (state["origin"], state["lane"], state["turn"]) == (1, 0, 2)
+    gym._last_action.clear()
+    assert gym.miss(2, mid, 2) is None
+    assert gym.match_state()["origin"] == gym.match_state()["lane"] == 0
+
+
+def test_phone_map_shots_and_activity_changes(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 360, "height": 740}, is_mobile=True, has_touch=True,
+                                  reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        for element in ("#gy-solo", "#gy-challenge", "#gy-pickle", ".gy-treadmill", ".gy-weights", ".gy-stretch"):
+            expect(page.locator(element)).to_be_in_viewport(ratio=1)
+        for kind in ("treadmill", "weights", "stretch"):
+            page.tap(".gy-" + kind)
+            expect(page.locator("#gy-stage")).to_have_attribute("data-workout", kind)
+            expect(page.locator('input[value="' + kind + '"]')).to_be_checked()
+            page.tap("#gy-start")
+            page.tap("#gy-back")
+        page.tap("#gy-pickle")
+        for element in (".gy-score", "#gy-left", "#gy-hit", "#gy-right", "#gy-player-top", "#gy-player-bottom"):
+            expect(page.locator(element)).to_be_in_viewport(ratio=1)
+        expect(page.locator("#gy-player-top")).to_have_attribute("data-art", "rabbit")
+        page.tap("#gy-audio")
+        expect(page.locator("#gy-audio")).to_have_attribute("aria-pressed", "true")
+        expect(page.locator("#gy-hit")).to_be_enabled()
+        page.keyboard.press("ArrowRight")
+        expect(page.locator("#gy-status")).to_contain_text("Early")
+        page.wait_for_function("() => document.querySelector('.gy-ready') !== null", timeout=3000)
+        page.keyboard.press("ArrowLeft")
+        expect(page.locator("#gy-rally")).to_have_text("1")
+        page.tap("#gy-solo")
+        page.tap(".gy-treadmill")
+        expect(page.locator("#gy-status")).to_have_text("")
+        page.tap("#gy-back")
+        page.tap("#gy-solo")
+        expect(page.locator("#gy-rally")).to_have_text("0")
+        expect(page.locator("#gy-window")).to_be_visible()
+        expect(page.locator("#gy-rally")).to_have_text("0")
+        assert not errors
+        browser.close()
+
+
+def test_solo_final_score_replay_and_stopping_the_serve(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844})
+        ctx.add_cookies([cookies[2]])
+        page = ctx.new_page()
+        page.clock.install()
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.click("#gy-solo")
+        expect(page.locator("#gy-player-top svg")).to_be_visible()
+        # Skip through the five unreturned serves with real DOM timers.
+        page.clock.run_for(21000)
+        expect(page.locator("#gy-result")).to_be_visible()
+        expect(page.locator("#gy-summary")).to_contain_text("0–5")
+        expect(page.locator("#gy-top-score")).to_have_text("5")
+        page.click("#gy-again")
+        expect(page.locator("#gy-top-score")).to_have_text("0")
+        page.click("#gy-solo")
+        page.clock.run_for(4000)
+        expect(page.locator("#gy-map")).to_be_visible()
+        expect(page.locator("#gy-status")).to_have_text("")
+        expect(page.locator("#gy-ball")).to_be_hidden()
         browser.close()
