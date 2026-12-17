@@ -667,6 +667,11 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-17-more-videos", "title": "Videos: Home, Documents, Advisories and meals",
+     "body": "Four more one-minute videos, in English and Filipino: finding your way around Home, "
+             "Documents, office advisories and requesting meals. Find them under ? on those pages, or in "
+             "Help → Tutorial videos.",
+     "url": "/help/videos#home_page"},
     {"id": "2026-12-17-manager-videos", "cap": "chief", "title": "Videos for chiefs",
      "body": "One-minute videos, in English and Filipino, on Approvals, the team schedule and ANNEX C, and "
              "wellness team monitoring. Find them under ? on those pages, or in Help → Tutorial videos.",
@@ -723,6 +728,15 @@ VIDEOS = {
                                   "fil": "https://drive.google.com/file/d/1vRvtqKQlYZRh5AxEn21DW9hT7jF66gMs/view"},
     "wellness_team": {"en": "https://drive.google.com/file/d/12EIjafEAbHlqXd7b1DmzsE1LRq7tCY4Z/view",
                       "fil": "https://drive.google.com/file/d/1cVxjRcIGAOBfMRZfejATMnw062osqyF6/view"},
+    # Home is recorded as the administrator, so its Team view and charts show.
+    "home_page": {"en": "https://drive.google.com/file/d/1dPpIhmB1uwMz2TaErQ6dLussQcCvd9ee/view",
+                  "fil": "https://drive.google.com/file/d/1kWDY-VZHhUD51av-FH57U4KQNhxC29f8/view"},
+    "documents": {"en": "https://drive.google.com/file/d/1b6IvG8uuQTycaaQSU2sLK5MCB5QLUuSc/view",
+                  "fil": "https://drive.google.com/file/d/1-6ebSWip27Mc8Cvtc87ATETPs72MpUNA/view"},
+    "advisories": {"en": "https://drive.google.com/file/d/1NoHKz3QBwbzL4hkDvwbk0cYB8S437SG8/view",
+                   "fil": "https://drive.google.com/file/d/1V4j0u05Mk2sA2OiBHhgX6afFfC2c-cVT/view"},
+    "rooms_meals_mine": {"en": "https://drive.google.com/file/d/1AhCOBMelJkH8KobBb6h0_FKFeqWgz2h3/view",
+                         "fil": "https://drive.google.com/file/d/1M8PivVXmydX_Y_G9JDgsQYXjLp9Jwdga/view"},
 }
 VIDEO_LANGUAGES = {"en": "English", "fil": "Filipino"}
 

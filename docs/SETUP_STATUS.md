@@ -1,3 +1,10 @@
+## Home, Documents, Advisories and meals videos — December 17, 2026
+
+PR #847 (manager videos) merged on the owner's instruction. Owner then asked to trash the three unlinked Filipino
+files in Drive (done) and make more videos: Home (as the administrator), Documents, Advisories and Request meals,
+English and Filipino (3,053 ElevenLabs credits), shared "anyone with the link", linked in `tours.VIDEOS`, with a
+What's new entry. Supplies skipped (too few steps on a phone). Next: CI; merge on owner instruction.
+
 ## Manager videos — December 17, 2026
 
 PR #845 (room and travel videos) merged on the owner's instruction. Owner then asked for manager page videos:

@@ -138,3 +138,11 @@ wellness team monitoring (`wellness_team`), both recorded as the administrator. 
 each video (`"as"`: chief or admin; staff by default). Six voiceovers: 2,062 ElevenLabs credits. The travel
 processing pages (review, verify, receive, pre-audit) show only two steps on empty data, so they were left out.
 
+## Home, Documents, Advisories and meals videos (December 17, 2026)
+
+On the owner's instruction ("more videos"): Home (`home_page`, recorded as the administrator so the Team view and
+charts show), Documents, Advisories and Request meals (`rooms_meals_mine`), English and Filipino. The recorder turns
+Documents on in its temporary database, so the page shows no "not enabled" notice. Eight voiceovers: 3,053
+ElevenLabs credits. Home's voiceovers came back without word timings; its line starts were taken from the longest
+pauses in the audio. Supplies was left out: on a phone its tour shows only two or three steps. The three superseded
+Filipino files from the earlier batch were moved to the Drive trash.
