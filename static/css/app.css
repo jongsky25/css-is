@@ -937,8 +937,10 @@ body.sf-picking, body.sf-picking * { cursor:crosshair !important; }
   color:var(--soft); }
 .tour-h { font-size:1.02rem; font-weight:600; margin:0; color:var(--ink); }
 .tour-body { margin:0; font-size:.875rem; line-height:1.5; color:var(--ink-soft); }
-.tour-nav { display:flex; align-items:center; gap:.5rem; padding-top:.3rem; }
-.tour-spacer { flex:1 1 auto; }
+.tour-nav { display:flex; flex-direction:column; gap:.5rem; padding-top:.3rem; }
+.tour-options, .tour-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.tour-options > *, .tour-actions > * { flex-shrink:0; white-space:nowrap; }
+.tour-show, .tour-next { margin-left:auto; }
 .tour-show[hidden] { display:none; }
 .tour-rate { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; padding-top:.35rem;
   border-top:1px solid var(--line); font-size:.82rem; color:var(--ink-soft); }
@@ -1036,7 +1038,8 @@ body.sf-picking, body.sf-picking * { cursor:crosshair !important; }
 .fb-btn.fb-sent { opacity:.55; }
 .palette-ask-answer { padding:.3rem .3rem .5rem; border-bottom:1px solid var(--line); margin-bottom:.3rem; }
 .palette-ask-answer:empty { display:none; }
-.palette-ask .pi-title { color:var(--accent); }
+.palette-ask .pi-title { color:var(--accent); white-space:normal; overflow-wrap:anywhere; min-width:0; flex:1; }
+.palette-fallback { margin:.5rem; color:var(--soft); }
 
 /* While the home box's dropdown is open, tuck the floating "Send feedback" button away so it never
    covers the last result (the list is z-index 50, the button 900). Browsers without :has() keep it. */

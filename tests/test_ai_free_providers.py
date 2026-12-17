@@ -325,3 +325,18 @@ def test_openrouter_rate_limit_reports_only_safe_categories(free_world, error, e
 def test_unclassified_openrouter_limit_does_not_invent_cause(body):
     hint = ai._free_rate_limit_hint('openrouter', httpx.Response(429, content=body))
     assert hint == 'HTTP 429: OpenRouter request limit; quota source not identified'
+
+
+@pytest.mark.parametrize('setting,value,hint', [
+    ('ai_mode', 'off', 'AI mode is Off'),
+    ('ai_feature_nl_router', '0', 'This AI feature is disabled'),
+    ('ai_provider_order', '', 'No eligible provider'),
+])
+def test_disabled_free_routing_logs_specific_gate_without_calling_provider(free_world, setting, value, hint):
+    conn, mp = free_world
+    st.set_setting(conn, setting, value)
+    with pytest.raises(ai.AIUnavailable, match=hint):
+        ask(conn)
+    row = conn.execute('SELECT provider, outcome, error FROM ai_interaction ORDER BY id DESC').fetchone()
+    assert row[0:2] == ('none', 'no_config')
+    assert hint in row[2]

@@ -15,7 +15,7 @@
  * what the user clicks Confirm on. On anything else — {"kind":"fallback"}, a
  * non-2xx response, or the client-side timeout — it calls opts.onFallback(raw)
  * and shows nothing itself, so the caller decides what "no answer" looks like
- * (/start shows the keyword palette; the search box just drops its Ask row).
+ * (/start shows the keyword palette; the search box shows a fallback message).
  *
  * Assistant mode is also conversational: a short in-memory history of the last
  * few exchanges is replayed to the server on every request so a follow-up like
