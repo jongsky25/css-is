@@ -1,3 +1,10 @@
+## Conference room and travel claim videos — December 17, 2026
+
+PR #844 (plain wording) merged on the owner's instruction. Owner then asked for room and travel videos: made in
+English and Filipino (1,417 ElevenLabs credits), uploaded to the shared Drive folder as "anyone with the link can
+view", linked in `tours.VIDEOS`. Filipino videos are now recorded with the Filipino tour; the three earlier ones
+were re-recorded and relinked (old files left in Drive). Next: CI; merge on owner instruction.
+
 ## Plain wording on two forms (help plan item 9, second pass) — December 17, 2026
 
 PR #842 (Filipino tours, glossary) merged on the owner's instruction. With no usage data reachable, the 40 toured
