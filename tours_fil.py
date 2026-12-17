@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-18-pickleball-survival": ("Hanggang saan ang kaya mo sa Survival?",
+        "Buksan ang Practice sa gym at pindutin ang Survival. May tatlo kang buhay. Bumibilis ang kalaban "
+        "sa bawat balik mo ng bola. Makakakuha ka ng dagdag na buhay sa limang sunod na Perfect na tira."),
     "2026-12-18-target-rush": ("Ilang target ang matatamaan mo sa loob ng 60 segundo?",
         "Buksan ang Practice sa gym at pindutin ang Target Rush. Sunod-sunurin ang tama para umabot sa limang "
         "beses ang puntos. Doble ang puntos sa gintong target. Tapusin ang isang minuto para maitala ang rekord mo."),

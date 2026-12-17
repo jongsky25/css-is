@@ -151,7 +151,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
   }
   function launch({from, origin = 0, lane, rally, mine, style = "serve", source = "deep", target = "deep",
                    net:forward = false, receiver_net = false, elapsed = 0, alreadyHit = false,
-                   chase = null, cover = 0, pace = 1, extra = 0, quality = "good", playback = null}) {
+                   chase = null, cover = 0, pace = 1, extra = 0, quality = "good", flightMs, playback = null}) {
     stop();
     const to = from === "top" ? "bottom" : "top";
     const wide = Math.abs(lane - origin);
@@ -162,7 +162,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     const timing = {perfect:0, great:40, good:85, weak:245, save:315}[quality];
     const fastest = Math.max(style === "smash" ? 640 : 740,
       1495 - rally * 51 + Math.min(0, speed) - (volley ? 180 : 0));
-    const dur = Math.round(pace * (fastest + timing + Math.max(0, speed) + (rally ? wide * 32 : 0)));
+    const dur = flightMs ?? Math.round(pace * (fastest + timing + Math.max(0, speed) + (rally ? wide * 32 : 0)));
     const bounce = airborne ? 1 : ({smash:.74, drive:.735, lob:.76, dink:.79}[style] ?? .69) + wide*.008;
     const arc = ({smash:25, drive:44, lob:102, dink:40}[style] ?? 58) + wide * 2;
     // Keep the cue readable on fast volleys and close to contact on slow lobs.

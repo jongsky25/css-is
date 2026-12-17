@@ -6,22 +6,9 @@ function pickleRush(account, sound, timeUp) {
   const $ = id => document.getElementById(id);
   const panel = $("gy-court-panel"), bar = $("gy-rush-bar"), clock = $("gy-rush-time");
   const target = $("gy-target"), boost = $("gy-rush-boost");
-  const key = "office.gym.rush.v1." + account;
-  let temporary = 0, timer, deadline, remaining;
+  const save = pickleArcadeRecord("office.gym.rush.v1." + account, $("gy-rush-record"));
+  let timer, deadline, remaining;
   let attempts, hits, streak, best, score, lane, gold, points;
-
-  function record() {
-    try {
-      const n = Number(localStorage.getItem(key));
-      if (Number.isSafeInteger(n) && n > 0) return Math.max(n, temporary);
-    } catch { /* Keep playing in this tab. */ }
-    return temporary;
-  }
-  function refresh() {
-    $("gy-rush-record").textContent = "Best " + record() + (temporary ? " · tab only" : "");
-  }
-  refresh();
-  window.addEventListener("storage", e => { if (!e.key || e.key === key) refresh(); });
 
   function reset() {
     clearTimeout(timer);
@@ -88,24 +75,18 @@ function pickleRush(account, sound, timeUp) {
   function finish() {
     reset();
     target.hidden = true;
-    const improved = score > record();
-    if (improved) {
-      try {
-        localStorage.setItem(key, String(score));
-        temporary = 0;
-      } catch { temporary = score; }
-      refresh();
-    }
+    const {improved, best:high, temporary} = save(score);
     $("gy-winner").textContent = score + " pts";
     $("gy-summary").textContent = "Target Rush · " + hits + "/" + attempts +
       " on target · Best streak " + best;
     const note = document.createElement("strong");
     note.className = "gy-rush-best";
-    note.textContent = (improved ? "New best!" : "Best " + record() + " pts") +
+    note.textContent = (improved ? "New best!" : "Best " + high + " pts") +
       (temporary ? " · This tab only" : "");
     $("gy-summary").append(note);
     sound.point(hits > 0, true);
     return {attempts, improved};
   }
-  return {begin, feed, judge, inTime, pause, resume, finish, reset};
+  const status = () => clock.textContent + " · " + $("gy-rush-score").textContent;
+  return {begin, feed, judge, inTime, pause, resume, finish, reset, status};
 }

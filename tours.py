@@ -667,6 +667,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-18-pickleball-survival", "title": "How long can you last in Survival?",
+     "body": "Open Practice in the gym and tap Survival. Start with three lives. Your opponent gets faster "
+             "with each return. Land five Perfect shots in a row to earn another life.",
+     "url": "/office/gym"},
     {"id": "2026-12-18-target-rush", "title": "How many targets can you hit in 60 seconds?",
      "body": "Open Practice in the gym and tap Target Rush. Chain hits for up to five times the points. "
              "Gold targets pay double. Finish the minute to save your best score.",

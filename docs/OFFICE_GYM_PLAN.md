@@ -649,3 +649,42 @@ The [landscape court](evidence/gym/rush-landscape.webp) shows the controls at
 The menu uses a seeded five-digit record to check spacing. In a separate
 [full-minute run](evidence/gym/rush-score.webp), automated input hit all
 25 targets for 14,000 points including five gold bonuses.
+
+## Survival (phase 18)
+
+Open **Practice** and tap **Survival**. You start with three lives. The
+companion always returns the ball, so keep the rally going for as long
+as you can. Aim with Left, Hit or Right. Lobs, dinks and changes of court
+position work during the rally.
+
+- Each return adds one to your score and speeds up the next incoming ball.
+  The opening flight takes 1.65 seconds. At ten returns the pace is 1.45×.
+  It tops out at 2.50×, giving you at least 660 ms of incoming flight time.
+- Each Perfect shot fills one segment beside the pause button. Every five
+  consecutive Perfect shots earn one heart, up to four. The Perfect combo
+  can keep growing while all four hearts are full.
+- A lower timing grade still counts as a return but breaks the combo.
+  A miss costs one heart and restarts the rally. Your score and the
+  companion's pace carry over. The scoreboard turns red on your last life.
+
+After the last miss, check the number of returns, lives used and lives
+earned. **Coach** shows your timing and shot history. **Play again**
+starts a fresh run. **Practice** shows your most returns in a completed
+run alongside your separate Target Rush score. Stopping early leaves
+records unchanged.
+
+Records stay with your account in this browser. If storage is blocked,
+new records last until reload. The best Perfect combo counts toward
+Practice. Survival leaves XP, daily goals, match and drill totals unchanged.
+
+| [Practice](evidence/gym/survival-practice.webp) | [One away from a heart](evidence/gym/survival-charge.webp) |
+| --- | --- |
+| ![The two quick games and four drills](evidence/gym/survival-practice.webp) | ![Four of five segments filled](evidence/gym/survival-charge.webp) |
+| [Extra life](evidence/gym/survival-heart.webp) | [Final heart](evidence/gym/survival-last.webp) |
+| ![A fifth Perfect hit earns a fourth heart](evidence/gym/survival-heart.webp) | ![One life left at 1.45× speed](evidence/gym/survival-last.webp) |
+
+Chromium phone emulation used synthetic accounts and seeded menu scores.
+See the [landscape court](evidence/gym/survival-landscape.webp) at 568 × 320.
+In a separate real-time automated run, the player reached a
+[17-shot combo](evidence/gym/survival-rally.webp) and finished with
+[28 returns and three extra lives](evidence/gym/survival-result.webp).

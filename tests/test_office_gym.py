@@ -2486,3 +2486,141 @@ def test_rush_buzzer_and_blocked_storage(gym_server):
         page.click("#gy-reselect")
         expect(page.locator("#gy-rush-record")).to_have_text("Best 100 · tab only")
         browser.close()
+
+
+def test_survival_rally_hearts_and_record_on_phone(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+        page.tap("#gy-practice")
+        sizes = [(320, 568), (568, 320), (740, 320), (390, 844)]
+        for w, h in sizes:
+            page.set_viewport_size({"width": w, "height": h})
+            for button in ("#gy-survival-play", "#gy-rush-play", "#gy-begin"):
+                expect(page.locator(button)).to_be_in_viewport(ratio=.99)
+            assert page.locator("#gy-setup").evaluate("el => el.scrollWidth <= el.clientWidth")
+        page.tap("#gy-survival-play")
+        hearts = page.locator("#gy-survival-hearts .gy-full")
+        meter = page.locator("#gy-survival-charge .gy-full")
+        speed = page.locator("#gy-survival-pace")
+        expect(hearts).to_have_count(3)
+        expect(speed).to_have_text("1.00×")
+        skip(1150)
+        page.tap("#gy-hold")
+        skip(30000)
+        expect(page.locator("#gy-paused-note")).to_have_text("Survival · 0 returns · 3 lives")
+        page.tap("#gy-continue")
+        for i in range(10):
+            skip(round(660 + 990 * .93 ** i) + 10)
+            if i == 3:
+                for w, h in sizes:
+                    page.set_viewport_size({"width": w, "height": h})
+                    assert page.locator("#gy-survival-bar").evaluate("el => el.scrollWidth <= el.clientWidth")
+            page.tap("#gy-right")
+            expect(page.locator("#gy-survival-score")).to_have_text(f"{i+1} return" + ("s" if i else ""))
+            expect(hearts).to_have_count(3 if i < 4 else 4)
+            expect(meter).to_have_count(min(i + 1, 5))
+            if i == 4:
+                expect(page.locator("#gy-status")).to_have_text("+1 life!")
+            skip(1100)
+        expect(page.locator("#gy-combo-count")).to_have_text("×10")
+        pace = speed.inner_text()
+        assert pace == "1.45×"
+        for left in [3, 2, 1, 0]:
+            skip(2000)
+            expect(hearts).to_have_count(left)
+            expect(meter).to_have_count(0)
+            expect(page.locator("#gy-combo")).to_be_hidden()
+            if left:
+                expect(speed).to_have_text(pace)
+                if left == 1:
+                    expect(page.locator("#gy-status")).to_have_text("Last life")
+                skip(1150)
+        expect(page.locator("#gy-winner")).to_have_text("10 returns")
+        expect(page.locator("#gy-summary")).to_contain_text("4 lives used · 1 earned")
+        expect(page.locator(".gy-survival-best")).to_have_text("New best!")
+        expect(page.locator("#gy-award")).to_be_hidden()
+        page.tap("#gy-coach-open")
+        expect(page.locator("#gy-coach-sample")).to_have_text("10 returns · 4 misses")
+        page.tap("#gy-coach-close")
+        page.tap("#gy-again")
+        expect(hearts).to_have_count(3)
+        expect(speed).to_have_text("1.00×")
+        page.tap("#gy-solo")
+        skip(5000)
+        expect(page.locator("#gy-map")).to_be_visible()
+        page.reload()
+        page.tap("#gy-practice")
+        expect(page.locator("#gy-survival-record")).to_have_text("Best 10")
+        expect(page.locator("#gy-rush-record")).to_have_text("Best 0")
+        page.tap("#gy-rush-play")
+        expect(page.locator("#gy-survival-bar")).to_be_hidden()
+        expect(page.locator("#gy-rush-time")).to_have_text("1:00")
+        page.tap("#gy-solo")
+        page.tap("#gy-rank-open")
+        expect(page.locator("#gy-rank-total")).to_have_text("0 XP")
+        expect(page.locator("[data-record=drills]")).to_have_text("0")
+        ctx.add_cookies([cookies[0]])
+        page.reload()
+        page.tap("#gy-practice")
+        expect(page.locator("#gy-survival-record")).to_have_text("Best 0")
+        assert not errors
+        browser.close()
+
+
+def test_survival_combo_reset_and_blocked_storage(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.add_init_script("""Object.defineProperty(window, 'localStorage', {
+            get() { throw new Error('Storage blocked'); }
+        })""")
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+        page.click("#gy-practice")
+        page.click("#gy-survival-play")
+        skip(1150)
+        for i in range(6):
+            # A late, playable contact resets the heart meter without costing a life.
+            skip(round(660 + 990 * .93 ** i) + (120 if i == 2 else 10))
+            page.keyboard.press("ArrowLeft")
+            skip(1150)
+        expect(page.locator("#gy-combo-count")).to_have_text("×3")
+        expect(page.locator("#gy-survival-charge .gy-full")).to_have_count(3)
+        expect(page.locator("#gy-survival-hearts .gy-full")).to_have_count(3)
+        for _ in range(3):
+            skip(2000)
+            skip(1150)
+        expect(page.locator("#gy-winner")).to_have_text("6 returns")
+        expect(page.locator(".gy-survival-best")).to_have_text("New best! · This tab only")
+        page.click("#gy-again")
+        for _ in range(3):
+            skip(1150)
+            skip(2000)
+        expect(page.locator("#gy-winner")).to_have_text("0 returns")
+        expect(page.locator(".gy-survival-best")).to_have_text("Best 6 · This tab only")
+        page.click("#gy-reselect")
+        expect(page.locator("#gy-survival-record")).to_have_text("Best 6 · tab only")
+        browser.close()
