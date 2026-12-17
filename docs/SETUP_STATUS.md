@@ -9,8 +9,12 @@ reported Cloudflare timeout/410 and OpenRouter cooldown/429 after saving keys.
 OpenRouter's zero-dollar key cap can independently block requests, but its 429
 cannot establish a budget cause. The [migration guide](AI_FREE_PROVIDERS.md)
 records provider references and distinguishes dollar budgets from request quotas.
+The owner then confirmed empty generation logs. OpenRouter 429 responses now
+map provider-reported evidence to fixed daily, per-minute or upstream-limit hints;
+unrecognized responses explicitly leave the source unidentified. No raw provider
+error contents or credentials are displayed or logged.
 
-142 focused provider/core/admin/Groq tests passed, with no failures or skips;
+153 focused provider/core/admin/Groq tests passed, with no failures or skips;
 release-note, evaluation-contract and diff checks passed. No live key was read
 or used and no production settings changed. Next: review and CI, then release
 only on owner instruction; rerun the two live JSON tests after deployment.

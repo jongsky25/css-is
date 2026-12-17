@@ -146,3 +146,12 @@ persists after the cooldown; model-specific capacity can differ from daily quota
 References: [current Cloudflare model](https://developers.cloudflare.com/workers-ai/models/llama-3.3-70b-instruct-fp8-fast/),
 [Cloudflare pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/),
 [OpenRouter limits and status codes](https://openrouter.ai/docs/api-reference/limits).
+
+For OpenRouter 429s, the adapter now maps bounded provider error metadata/messages
+to fixed categories: daily request limit, per-minute request limit or upstream
+model-provider limit. It never displays raw provider prose, names or payloads.
+If the body is missing, malformed or unrecognized, the message says the quota
+source is not identified rather than implying the daily free allowance is used.
+These are provider-reported categories, not an independent account-quota audit.
+No activity/log rows in the dashboard do not establish invalid credentials or
+remaining quota; rejected requests may be absent from generation records.

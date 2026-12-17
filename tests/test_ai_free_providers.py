@@ -296,3 +296,32 @@ def test_retired_model_error_explains_next_step_without_echoing_body(free_world)
     row = conn.execute('SELECT error FROM ai_interaction ORDER BY id DESC').fetchone()
     assert 'update provider configuration' in row[0]
     assert 'private source' not in row[0]
+
+
+@pytest.mark.parametrize('error,expected', [
+    ({'message': 'Rate limit exceeded: free-models-per-day', 'code': 429}, 'daily request limit'),
+    ({'message': 'Daily request quota exceeded'}, 'daily request limit'),
+    ({'message': 'Rate limit exceeded: free-models-per-min'}, 'per-minute request limit'),
+    ({'message': 'This model is temporarily rate-limited upstream'}, 'upstream model-provider limit'),
+    ({'message': 'Provider returned error', 'metadata': {'provider_name': 'private name', 'raw': 'secret'}}, 'upstream model-provider limit'),
+    ({'message': 'Unknown failure'}, 'quota source not identified'),
+    ({'message': ['daily'], 'metadata': []}, 'quota source not identified'),
+    (None, 'quota source not identified'),
+])
+def test_openrouter_rate_limit_reports_only_safe_categories(free_world, error, expected):
+    conn, mp = free_world
+    st.set_setting(conn, 'ai_provider_order', 'openrouter')
+    payload = {'error': error, 'secret': 'never echo this'}
+    mp.setattr(httpx, 'post', lambda *a, **k: httpx.Response(429, json=payload))
+    with pytest.raises(ai.AIUnavailable, match=expected):
+        ai.test_free_connection(conn, 'openrouter')
+    logged = conn.execute('SELECT error FROM ai_interaction ORDER BY id DESC').fetchone()[0]
+    assert expected in logged
+    assert 'private name' not in logged and 'secret' not in logged and 'never echo' not in logged
+    assert ai.free_provider_status('openrouter')['cooldown'] > 0
+
+
+@pytest.mark.parametrize('body', [b'not JSON', b'[]', b'x' * 65537])
+def test_unclassified_openrouter_limit_does_not_invent_cause(body):
+    hint = ai._free_rate_limit_hint('openrouter', httpx.Response(429, content=body))
+    assert hint == 'HTTP 429: OpenRouter request limit; quota source not identified'

@@ -788,6 +788,42 @@ def ask(conn, user, feature, prompt, *, ip=None, system=None, response_schema=No
     return result, interaction_id
 
 
+def _free_rate_limit_hint(provider, response):
+    """Classify provider-reported limits into fixed text; never echo their body.
+
+    A 429 alone does not establish exhausted daily quota or a billing problem.
+    Unknown/non-JSON responses deliberately retain that uncertainty.
+    """
+    if provider != "openrouter":
+        return "HTTP 429: free allowance or rate limit reached"
+    unknown = "HTTP 429: OpenRouter request limit; quota source not identified"
+    try:
+        if len(response.content) > 65536:
+            return unknown
+        data = response.json()
+    except (ValueError, TypeError):
+        return unknown
+    error = data.get("error") if isinstance(data, dict) else None
+    if not isinstance(error, dict):
+        return unknown
+    metadata = error.get("metadata")
+    if isinstance(metadata, dict) and isinstance(metadata.get("provider_name"), str) and metadata["provider_name"]:
+        return ("HTTP 429: OpenRouter reports an upstream model-provider limit; "
+                "retry after cooldown or select another approved :free model")
+    message = error.get("message")
+    code = error.get("code")
+    text = ((message[:2048] if isinstance(message, str) else "") + " "
+            + (code[:128] if isinstance(code, str) else "")).lower()
+    if any(marker in text for marker in ("free-models-per-day", "daily", "per day", "per-day", "requests/day")):
+        return "HTTP 429: OpenRouter reports a daily request limit; wait for the quota reset"
+    if any(marker in text for marker in ("free-models-per-min", "per minute", "per-minute", "requests/min")):
+        return "HTTP 429: OpenRouter reports a per-minute request limit; retry after cooldown"
+    if any(marker in text for marker in ("temporarily rate-limited upstream", "upstream rate limit", "upstream rate-limit")):
+        return ("HTTP 429: OpenRouter reports an upstream model-provider limit; "
+                "retry after cooldown or select another approved :free model")
+    return unknown
+
+
 def _http_generate_free(provider, prompt, *, system=None, response_schema=None,
                         temperature=0.2, max_output_tokens=1024, timeout=8.0):
     """One attempt, fixed HTTPS host, no redirects or paid model fallback."""
@@ -833,9 +869,9 @@ def _http_generate_free(provider, prompt, *, system=None, response_schema=None,
         except ValueError:
             delay = 60
         _FREE_COOLDOWNS[provider] = time.monotonic() + delay
-        raise AIUnavailable("HTTP 429: free allowance or rate limit reached")
+        raise AIUnavailable(_free_rate_limit_hint(provider, resp))
     if resp.status_code != 200:
-        hints = {401: "check API key", 403: "check account/model access", 402: "free access unavailable",
+        hints = {401: "check API key", 403: "check account/model access or spending budget", 402: "free access unavailable",
                  404: "check model availability", 410: "model or endpoint retired; update provider configuration", 400: "check model/request compatibility"}
         hint = hints.get(resp.status_code, "provider unavailable")
         # Never include provider bodies: they may echo credentials or source data.
