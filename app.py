@@ -943,6 +943,14 @@ def _cap_ok(user, cap, is_chief=False):
     return cap is None or auth.can(_user_role(user), cap)
 
 
+# Menu items nobody opened in 30 days (UX Insights, December 2026). The owner chose to keep
+# them, under a collapsed "More tools" heading at the end of their group, so the everyday
+# destinations stand out. Search still finds every one of them.
+NAV_MORE_TOOLS = frozenset({
+    "trends", "rooms_blocks", "rooms_display", "rooms_poster", "ops", "rules", "cleanup",
+    "sharing", "calendar_import", "travel_verify", "travel_receive", "travel_admin"})
+
+
 def nav_groups_for(user, is_chief=False):
     """Visible top-nav groups for this user — in_nav items they're allowed to open.
     Groups with no visible items are dropped. Drives the menus in dash_layout.
@@ -966,12 +974,18 @@ def nav_groups_for(user, is_chief=False):
                 labelled.append((current, it))
         if not labelled:
             continue
+        everyday = [(n, it) for n, it in labelled if it["key"] not in NAV_MORE_TOOLS]
+        more = [it for _n, it in labelled if it["key"] in NAV_MORE_TOOLS]
+        if not everyday:                      # a group of only these stays as it is
+            everyday, more = labelled, []
         sections, by_name = [], {}
-        for name, it in labelled:
+        for name, it in everyday:
             if name not in by_name:
                 by_name[name] = {"name": name, "items": []}
                 sections.append(by_name[name])
             by_name[name]["items"].append(it)
+        if more:
+            sections.append({"name": "More tools", "items": more, "more": True})
         out.append({"name": g["name"], "items": [it for _n, it in labelled],
                     "sections": sections})
     return out

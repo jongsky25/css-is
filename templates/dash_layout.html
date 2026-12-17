@@ -119,11 +119,21 @@
              empty one can never leave a stray heading behind. A single unnamed
              section (the common case) renders as a plain list, exactly as before. #}
           {% for sec in g['sections'] %}
+          {% if sec.more %}
+          <details class="msec-more" {{ 'open' if sec['items'] | selectattr('key', 'equalto', nav_cur) | list }}>
+            <summary class="msec">More tools</summary>
+            {% for it in sec['items'] %}
+            <a href="{{ it.url }}" {% if nav_cur == it.key %}aria-current="page"{% endif %}>{{ it.label }}
+              <span class="mhint">{{ it.hint }}</span></a>
+            {% endfor %}
+          </details>
+          {% else %}
           {% if sec.name %}<div class="msec">{{ sec.name }}</div>{% endif %}
           {% for it in sec['items'] %}
           <a href="{{ it.url }}" {% if nav_cur == it.key %}aria-current="page"{% endif %}>{{ it.label }}
             <span class="mhint">{{ it.hint }}</span></a>
           {% endfor %}
+          {% endif %}
           {% endfor %}
         </div>
       </details>
@@ -146,10 +156,19 @@
           <details class="mm-grp" {{ 'open' if group_cur }}>
             <summary>{{ g.name }}</summary>
             {% for sec in g['sections'] %}
+            {% if sec.more %}
+            <details class="msec-more" {{ 'open' if sec['items'] | selectattr('key', 'equalto', nav_cur) | list }}>
+              <summary class="msec">More tools</summary>
+              {% for it in sec['items'] %}
+              <a href="{{ it.url }}" {% if nav_cur == it.key %}aria-current="page"{% endif %}>{{ it.label }}</a>
+              {% endfor %}
+            </details>
+            {% else %}
             {% if sec.name %}<div class="msec">{{ sec.name }}</div>{% endif %}
             {% for it in sec['items'] %}
             <a href="{{ it.url }}" {% if nav_cur == it.key %}aria-current="page"{% endif %}>{{ it.label }}</a>
             {% endfor %}
+            {% endif %}
             {% endfor %}
           </details>
           {% endfor %}

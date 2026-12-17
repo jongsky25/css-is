@@ -26,7 +26,9 @@ crashes could not be traced. Changes:
 Verification: new tests in `tests/test_telemetry_ingest.py`, `test_ux_handoff.py`, `test_notifications.py`,
 `test_rooms_notify_pages.py`, `test_landing_insights.py`, `test_routes.py`, `test_pwa.py`, `test_avatar_care.py`,
 `test_office_floor_browser.py`; affected suites pass locally (browser suites need the Chromium link in
-`docs/CLOUD_WORKSPACE.md`). Open decision for the owner: 12 menu items unused in 30 days. Next: CI on PR #841; merge on
+`docs/CLOUD_WORKSPACE.md`). Owner decision on the 12 destinations unused in 30 days: keep them under a collapsed "More
+tools" heading (`NAV_MORE_TOOLS` in `app.py`). Only four are menu items (Room closures and three travel office tools);
+the other eight were already search/tab-only. Next: CI on PR #841; merge on
 owner instruction; a week after deploy, read the new UX Insights sections and fix the 500 causes, the rules that turn
 forms back, and consider a smaller preview image for advisories.
 
