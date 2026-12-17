@@ -1,6 +1,7 @@
 ## Free-only AI provider migration — December 17, 2026
 
-Review branch `feat/free-ai-provider-routing`, based on `98e4794b`. The owner
+Review [PR #848](https://github.com/jongsky25/css-is/pull/848), branch
+`feat/free-ai-provider-routing`, reconciled with main `19803b7f`. The owner
 asked to start replacing the retired paid Gemini setup, check Groq and add free
 providers. [The migration guide](AI_FREE_PROVIDERS.md) records configuration,
 activation, diagnosis and deferred capabilities. This increment adds an explicit
@@ -15,14 +16,27 @@ provider-specific run passed 50 tests after tightening malformed token metadata
 and diagnostic boolean validation. No failures/skips in either report. Release
 note, evaluation-contract, dependency-lock input, Python compilation and diff
 checks passed. These local results do not replace complete CI or live inference.
-No API keys were available, no production settings/data changed, and no merge
-or deployment is authorized by this implementation request.
+The owner subsequently authorized merging when ready. All checks on `27621eed`
+passed (CI 49973261173 and avatar acceptance 49973261419). Main then advanced
+with #847; the only merge conflict was this status document, resolved by
+preserving both entries. Require fresh complete CI on the reconciled head.
+No API keys were available and no production settings/data changed.
 
-Next: review the draft and CI, configure verified free accounts/models in hosting
-secrets, and run each provider's synthetic JSON diagnostic before activation.
+Next: check fresh CI, reviews and current main, merge normally with the verified
+head SHA, then verify the guarded deployment. The existing hourly automation
+continues this authorized release. Provider activation remains separate: configure
+verified free accounts/models in hosting secrets and run each provider's synthetic
+JSON diagnostic before activation.
 Cloudflare/Groq free-plan flags are operator attestations, not billing controls.
 Image/PDF reading, harmonization and advanced intake remain on non-AI fallback
 in free mode until separately validated. See the guide for exact boundaries.
+
+## Manager videos — December 17, 2026
+
+PR #845 (room and travel videos) merged on the owner's instruction. Owner then asked for manager page videos:
+Approvals (as a synthetic chief), team schedule / ANNEX C and wellness team monitoring, English and Filipino
+(2,062 ElevenLabs credits), shared "anyone with the link" in the Drive folder, linked in `tours.VIDEOS`; What's new
+tells chiefs. Next: CI; merge on owner instruction.
 
 ## UX Insights review and fixes — December 17, 2026
 

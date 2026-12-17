@@ -667,6 +667,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-17-manager-videos", "cap": "chief", "title": "Videos for chiefs",
+     "body": "One-minute videos, in English and Filipino, on Approvals, the team schedule and ANNEX C, and "
+             "wellness team monitoring. Find them under ? on those pages, or in Help → Tutorial videos.",
+     "url": "/help/videos#wellness_approvals"},
     {"id": "2026-12-17-room-travel-videos", "title": "Videos: conference room and travel claims",
      "body": "Two more one-minute videos, in English and Filipino: reserving the conference room and filing "
              "a travel claim. Find them under ? on those pages, or in Help → Tutorial videos.",
@@ -712,6 +716,13 @@ VIDEOS = {
               "fil": "https://drive.google.com/file/d/1B2u5QZLI8dRVp0tTWeR2NSR57PTWHRHa/view"},
     "travel_mine": {"en": "https://drive.google.com/file/d/1bbqe9xL6ZkcPoay6GlznBsulsZNrKuC3/view",
                     "fil": "https://drive.google.com/file/d/15ijcyaEcVgvJERRxpM6Ho8e3gj91E9ZI/view"},
+    # Manager pages: recorded as a section chief (approvals) or the administrator.
+    "wellness_approvals": {"en": "https://drive.google.com/file/d/1xsz3iE_hJHj43NAWN5l5YWa9wNtKGodv/view",
+                           "fil": "https://drive.google.com/file/d/1L7wvgBfINO1y9CGjSa3QxOOTev_BcJDx/view"},
+    "work_arrangement_schedule": {"en": "https://drive.google.com/file/d/14yKy6f_f-qr7dtCRTNc_0RGFJJJbSK1G/view",
+                                  "fil": "https://drive.google.com/file/d/1vRvtqKQlYZRh5AxEn21DW9hT7jF66gMs/view"},
+    "wellness_team": {"en": "https://drive.google.com/file/d/12EIjafEAbHlqXd7b1DmzsE1LRq7tCY4Z/view",
+                      "fil": "https://drive.google.com/file/d/1cVxjRcIGAOBfMRZfejATMnw062osqyF6/view"},
 }
 VIDEO_LANGUAGES = {"en": "English", "fil": "Filipino"}
 
