@@ -422,3 +422,41 @@ browser along with your level. No server records or companion points are added.
 | ![Daily progress after a drill](evidence/gym/daily-goals.webp) | ![21 drill XP plus 10 daily XP](evidence/gym/daily-reward.webp) |
 
 These Chromium phone captures use a synthetic player and a fixed office date.
+
+## Solo Gym Cup (phase 12)
+
+Tap **Cup** on the [gym map](evidence/gym/cup-map.webp). Choose a difficulty
+to see the three opponents, the next round and a tip for that matchup. Each
+draw uses three different styles from the six on the opponent tour. Your
+companion keeps its appearance. Regular solo settings stay as you left them.
+
+| Difficulty | Trophy |
+| --- | --- |
+| Beginner | Bronze |
+| Intermediate | Silver |
+| Advanced | Gold |
+| Champion | Diamond |
+
+Each round is first to five. Win the quarterfinal, semifinal and final in
+a row to earn a title. Tap **View cup** after a match to see the scores and
+continue. A completed loss ends the run. After a win in the final or a loss
+in any round, **New draw** sets up a different opening opponent. Stars mark
+difficulties you have won. Winning again adds a title to that difficulty.
+
+Each difficulty keeps a separate draw, scores and title count for this account
+in this browser. You can switch between cups or reload between rounds. Pausing
+keeps a match in memory. Stopping a match before it finishes leaves the same
+round available to play again from 0–0. If browser storage is blocked,
+reloading resets the cup. Clearing site data removes saved cups.
+
+The existing [XP rules](#pickleball-progression-phase-10), opponent tour and
+[daily challenges](#daily-pickleball-challenges-phase-11) apply. Watching a
+replay cannot advance a round. The draw ID and round number prevent a late
+result from another tab changing an already completed round.
+
+| [Opening draw](evidence/gym/cup-draw.webp) | [Landscape draw](evidence/gym/cup-landscape.webp) |
+| --- | --- |
+| ![Semifinal after reloading](evidence/gym/cup-semifinal.webp) | ![Bronze Cup champion](evidence/gym/cup-winner.webp) |
+
+Phone captures use Chromium emulation, a synthetic player and a deterministic
+draw with three full first-to-five matches.

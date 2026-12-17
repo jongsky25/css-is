@@ -13,6 +13,7 @@
   const sessionBest = new Map();
   const menu = pickleSoloMenu(startSolo);
   const career = pickleProgress(ME, menu);
+  const cup = pickleCup(ME, startSolo);
   const playing = () => match && [match.a, match.b].includes(ME);
   const sound = officeGymAudio();
   const court = officeCourt(returnBall, arrival, say, sound);
@@ -114,6 +115,7 @@
     clearLive();
     root.dataset.view = which;
     $("gy-records").close();
+    $("gy-cup").close();
     $("gy-award").hidden = true;
     $("gy-map").hidden = which !== "map";
     $("gy-court-panel").hidden = which !== "court";
@@ -246,9 +248,11 @@
     $("gy-hold").hidden = true;
     replayDrill = !!solo.drill;
     $("gy-stars").hidden = !stars;
-    $("gy-again").textContent = replayDrill ? "Repeat drill" : "Play again";
+    const round = solo.cup;
+    $("gy-again").textContent = round ? "View cup" : replayDrill ? "Repeat drill" : "Play again";
+    $("gy-again").onclick = round ? () => cup.open(round.level) : () => startSolo(replayDrill);
     $("gy-reselect").textContent = replayDrill ? "Choose drill" : "Match setup";
-    $("gy-reselect").hidden = false;
+    $("gy-reselect").hidden = !!round;
     $("gy-result").hidden = false;
     $("gy-again").focus({preventScroll:true});
     $("gy-solo").hidden = $("gy-tactics").hidden = $("gy-shots").hidden = true;
@@ -261,7 +265,8 @@
     const tips = ["Time it at the paddle", "Swipe up for a lob", "Swipe down for a dink", "Net covers dinks", "Stay back to smash lobs"];
     const points = solo.me + solo.pet;
     if (solo.tip) tips.unshift(solo.tip);
-    say(points ? tips[(points-1) % tips.length] : solo.title + " · first to " + WIN, 1250);
+    const intro = solo.cup ? solo.cup.stage + " · " + solo.title : solo.title + " · first to " + WIN;
+    say(points ? tips[(points-1) % tips.length] : intro, 1250);
     soloDelay(() => {
       say("");
       soloFlight({...solo.opponent.serve(), from:"top", rally:0, mine:true});
@@ -272,8 +277,8 @@
     if (match && $("gy-result").hidden) { showMatch(); return; }
     startSolo(false);
   }
-  function startSolo(practice) {
-    solo = practice ? menu.practice() : {...menu.match(), me:0, pet:0, best:0, rally:0, returns:0, perfect:0};
+  function startSolo(practice, round) {
+    solo = practice ? menu.practice() : {...menu.match(round), cup:round, me:0, pet:0, best:0, rally:0, returns:0, perfect:0};
     view("court");
     court.player("top", root.dataset.kind, myArt);
     court.player("bottom", "cat", "");
@@ -283,7 +288,6 @@
     else soloServe();
   }
   $("gy-solo").onclick = $("gy-pickle").onclick = play;
-  $("gy-again").onclick = () => startSolo(replayDrill);
   $("gy-reselect").onclick = () => menu.open(replayDrill);
   $("gy-done").onclick = home;
   function soloFlight(ball) {
@@ -335,7 +339,8 @@
     score(root.dataset.pet, "You", solo.pet, solo.me);
     const final = Math.max(solo.me, solo.pet) >= WIN;
     if (final) {
-      $("gy-winner").textContent = won ? "You win!" : root.dataset.pet + " wins!";
+      $("gy-winner").textContent = solo.cup ? cup.finish(solo.cup, solo.me, solo.pet) :
+        won ? "You win!" : root.dataset.pet + " wins!";
       $("gy-summary").textContent = solo.title + " · " + solo.me + "–" + solo.pet + " · Best rally " +
         solo.best + " · Session best " + sessionBest.get(solo.title) +
         (solo.returns ? " · Perfect hits " + solo.perfect + "/" + solo.returns : "");
@@ -571,6 +576,7 @@
       $("gy-mixer").close();
       $("gy-setup").close();
       $("gy-records").close();
+      $("gy-cup").close();
       highlights.stop();
       workouts.pause();
       invite = ev.from;

@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-17-pickleball-cup": ("Sumali sa Gym Cup",
+        "Pindutin ang Cup sa gym. Talunin ang tatlong magkasunod na kalaban para manalo ng tropeo. "
+        "Subukan ang apat na antas ng hirap. Puwede mong ituloy ang susunod na laban sa browser na ito."),
     "2026-12-17-pickleball-daily": ("Mga hamon sa pickleball araw-araw",
         "Pindutin ang Daily sa gym. Tapusin ang kahit isang hamon para magpatuloy ang streak mo "
         "o kumpletuhin ang tatlo para sa 45 bonus XP. May mga bagong hamon tuwing hatinggabi, ayon sa oras ng opisina."),

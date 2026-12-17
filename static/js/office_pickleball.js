@@ -221,12 +221,12 @@ function pickleSoloMenu(start) {
   display();
   return {
     open,
-    match() {
-      // A cancelled menu may still hold a different draft selection.
-      const option = [...picker.options].find(item => item.value === style);
-      const name = style === "balanced" ? "" : option.textContent + " · ";
-      return {style, title:name + title("level", level), tip:option.dataset.tip,
-        opponent:pickleOpponent(level, Math.random, style)};
+    match({style:opponentStyle = style, level:difficulty = level} = {}) {
+      // A cup can use its own matchup without changing the regular solo picker.
+      const option = [...picker.options].find(item => item.value === opponentStyle);
+      const name = opponentStyle === "balanced" ? "" : option.textContent + " · ";
+      return {style:opponentStyle, title:name + title("level", difficulty), tip:option.dataset.tip,
+        opponent:pickleOpponent(difficulty, Math.random, opponentStyle)};
     },
     practice:() => ({exercise:drill, title:title("drill", drill), drill:pickleDrill(drill)}),
   };

@@ -667,6 +667,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-17-pickleball-cup", "title": "Play for the Gym Cup",
+     "body": "Tap Cup in the gym. Beat three opponents in a row to win a trophy. "
+             "Try all four difficulties and come back between rounds in this browser.",
+     "url": "/office/gym"},
     {"id": "2026-12-17-pickleball-daily", "title": "Daily pickleball challenges",
      "body": "Tap Daily on the gym map. Complete any goal to keep your streak or finish all three "
              "for 45 bonus XP. New goals arrive at midnight, office time.",

@@ -14,8 +14,10 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_progress.css?v=2">
   <script src="/static/js/office_pickleball_daily.js?v=1" defer></script>
   <script src="/static/js/office_pickleball_progress.js?v=2" defer></script>
-  <script src="/static/js/office_pickleball.js?v=7" defer></script>
-  <script src="/static/js/office_gym.js?v=15" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
+  <script src="/static/js/office_pickleball_cup.js?v=1" defer></script>
+  <script src="/static/js/office_pickleball.js?v=8" defer></script>
+  <script src="/static/js/office_gym.js?v=16" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -64,6 +66,10 @@
         <button id="gy-level" type="button" aria-haspopup="dialog" class="gy-pill">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-4m6 4v-8m6 8V8m6 12V4"/></svg>
           <span>Intermediate</span><span aria-hidden="true">⌄</span>
+        </button>
+        <button id="gy-cup-open" type="button" aria-haspopup="dialog" aria-label="Gym Cup" class="gy-pill">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3q0 6 5 6m9-6h4q0 6-5 6m-4 3v7m-5 0h10"/></svg>
+          Cup
         </button>
         <button id="gy-practice" type="button" aria-haspopup="dialog" class="gy-pill">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><path d="M12 12 22 2"/></svg>
@@ -226,6 +232,51 @@
       <button type="button" class="gy-pill" id="gy-decline">Not now</button>
     </div>
   </div>
+
+  <dialog id="gy-cup" aria-labelledby="gy-cup-title">
+    <header>
+      <h2 id="gy-cup-title">Gym Cup</h2>
+      <button type="button" id="gy-cup-close" aria-label="Close cup">×</button>
+    </header>
+    <div class="gy-cup-levels" role="group" aria-label="Cup difficulty">
+      {% for level, name in [('beginner','Beginner'),('intermediate','Intermediate'),('advanced','Advanced'),('champion','Champion')] %}
+      <button type="button" data-division="{{ level }}">{{ name }}</button>
+      {% endfor %}
+    </div>
+    <div class="gy-cup-hero">
+      <svg aria-hidden="true" viewBox="0 0 100 100">
+        <defs>
+          <linearGradient id="gy-metal">
+            <stop stop-color="var(--metal)"/><stop offset=".34" stop-color="#fffde1"/>
+            <stop offset=".58" stop-color="var(--metal)"/><stop offset="1" stop-color="var(--shade)"/>
+          </linearGradient>
+        </defs>
+        <path fill="none" stroke="var(--metal)" stroke-width="6" d="M29 19H10q1 31 27 31m34-31h19Q89 50 63 50"/>
+        <path fill="url(#gy-metal)" d="M24 12h52q-1 43-22 49v6q0 9 13 9v6H33v-6q13 0 13-9v-6Q25 55 24 12"/>
+        <rect x="21" y="9" width="58" height="7" rx="3" fill="url(#gy-metal)"/>
+        <path fill="var(--shade)" d="m50 21 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z"/>
+        <rect x="27" y="81" width="46" height="11" rx="3" fill="#111933" stroke="var(--metal)" stroke-width="2"/>
+        <path stroke="#fff6b6" stroke-width="3" stroke-linecap="round" d="M14 59v10m-5-5h10m65-56v8m-4-4h8m-5 43v14m-7-7h14"/>
+      </svg>
+      <div aria-live="polite">
+        <strong id="gy-cup-name"></strong>
+        <span id="gy-cup-record"></span>
+        <small id="gy-cup-state"></small>
+      </div>
+    </div>
+    <p>First to {{ win_points }} each round. Win three in a row to lift the cup. One loss ends the run.</p>
+    <ol id="gy-cup-rounds">
+      {% for stage in ['Quarterfinal','Semifinal','Final'] %}
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg>
+        <div><small>{{ stage }}</small><strong></strong></div><b></b>
+      </li>
+      {% endfor %}
+    </ol>
+    <p id="gy-cup-tip"></p>
+    <button type="button" id="gy-cup-play" class="gy-gold"></button>
+    <small id="gy-cup-save"></small>
+  </dialog>
 
   <dialog id="gy-records" aria-labelledby="gy-record-title">
     <header>
@@ -390,6 +441,7 @@
       <h2>How to play</h2>
       <p>Tap the level or style on the gym map to choose how your companion plays. Pick a difficulty or try an eight-ball practice drill. Match results stay separate from practice.</p>
       <p>Finish matches and drills to earn XP. Tap your level on the map to see records, equip courts and play the opponent tour.</p>
+      <p>Tap Cup to face three opponents in a knockout tournament. Each difficulty has its own trophy and saves completed rounds in this browser.</p>
       <p>Tap Daily to see today’s drill, match goal and featured opponent. Each goal awards bonus XP once. Finish any one each day to extend your streak.</p>
       <p>Press Left, Hit or Right when the ring lights up. For a perfect hit, tap when the ring turns gold at your paddle. Aim for the open side or send the ball down the center. First to {{ win_points }} wins.</p>
       <p>Great shots travel faster. Perfect timing can turn a return into a drive. Tap Lob or Dink before aiming, or swipe up or down on the court. Tap the same option again to clear it.</p>
