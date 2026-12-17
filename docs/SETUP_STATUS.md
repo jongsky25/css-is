@@ -1,3 +1,38 @@
+The owner authorized merging PR #855. Main advanced to 0167a343 with the Supplies video.
+Both status entries are preserved. Check the new CI run before merging and verify the guarded deployment.
+
+## Pickleball saves and highlights — December 17, 2026
+
+Implementation `3d439980` continues [PR #855](https://github.com/jongsky25/css-is/pull/855)
+on `review/pickleball-rally-timing`. A defensive reach gives 100 ms extra against
+smashes and shots that catch the player out of position. Match results include
+a skippable slow-motion finish and replay buttons. Replay data stays in the
+tab and is limited to the last 64 flights per clip. See the
+[gym rules and phone captures](OFFICE_GYM_PLAN.md#clutch-saves-and-match-replays-phase-8).
+
+The first combined test run caught a serve-only match offering a Best rally
+button. Reset now creates separate buffers for each clip. The isolated rerun
+passed 63 gym and floor tests with zero skips, including a live match with a
+spectator, a reduced-motion client, a rematch interrupting playback, and phone
+portrait and landscape. A separate simulation verified the clip limit, duplicate
+flight handling and playback isolation. JavaScript syntax, diff, release-note
+and screenshot link checks passed. No hosted preview or deployment. Next, check
+review CI and try the save window and replay pacing on a physical phone.
+
+## Pickleball timing, pop-ups and rally glow — December 17, 2026
+
+Branch `review/pickleball-rally-timing` at `9bdc8071` from `69e62c7d` adds contact grades, distinct
+impact feedback, smashable weak returns and five glow stages. See the
+[gym plan and phone captures](OFFICE_GYM_PLAN.md#shot-timing-and-rally-glow-phase-7).
+The live server still derives shot types and accepts earlier clients.
+
+The isolated gym and floor run passed 60 tests with no skips, including live play,
+reconnects, a 30-return solo rally, reduced motion and two smash recovery scenarios.
+Chromium checks sampled 1,000 times per swing and smash after fixing sprite frame
+interpolation. JavaScript syntax, release note, screenshot links and diff checks passed.
+Next, review phone timing and sound on a physical device and check PR CI before
+any separately authorized release. No hosted preview or deployment.
+
 ## Supplies video — December 17, 2026
 
 PR #849 (Home, Documents, Advisories and meals videos) merged on the owner's instruction and deployed. Owner then

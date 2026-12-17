@@ -13,7 +13,7 @@ import time
 QUEUE_LIMIT = 100                 # a stalled browser drops events instead of growing memory
 WIN_POINTS = 5                    # first to 5 wins a match
 # Contact depth belongs to the shot, so a reconnect can draw the same flight.
-_SERVE = dict(origin=0, lane=0, fast=False, style="serve", source="deep", target="deep",
+_SERVE = dict(origin=0, lane=0, fast=False, quality="good", style="serve", source="deep", target="deep",
               net=False, receiver_net=False)
 WORKOUTS = ("stretch", "treadmill", "weights")
 ACTIVITIES = ("rest", "court", "watching") + tuple(f"workout:{w}" for w in WORKOUTS)
@@ -250,15 +250,29 @@ def _check_turn(user_id, match_id, rally, shot):
     return None
 
 
+def _stretched() -> bool:
+    return (_match["style"] == "dink" and not _match["receiver_net"]) or (
+        _match["style"] == "lob" and _match["receiver_net"])
+
+
 def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
-        lane: int = 0, fast: bool = False, choice: str = "auto", net: bool = False) -> str | None:
+        lane: int = 0, fast: bool = False, choice: str = "auto", net: bool = False,
+        quality: str | None = None) -> str | None:
     """The player whose turn it is returned the ball (judged on their own device)."""
     if choice not in ("auto", "lob", "dink") or type(net) is not bool:
         return "tactic"
     if type(fast) is not bool:
         return "fast"
+    # Older clients report only the perfect-contact flag.
+    if quality is None:
+        quality = "perfect" if fast else "good"
+    if quality not in ("perfect", "great", "good", "weak", "save") or (quality == "perfect") != fast:
+        return "quality"
     if type(lane) is not int or lane not in (-1, 0, 1):
         return "lane"
+    if quality == "save" and (choice != "auto" or not _match or not (
+            _match["style"] == "smash" or _stretched())):
+        return "quality"
     err = _check_turn(user_id, match_id, rally, shot)
     if err:
         return err
@@ -266,14 +280,11 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     # Lanes are relative to the hitter. Reverse the preceding target for the new hitter.
     # The browser reports timing and intent. Derive special hits here so clients
     # cannot call a smash on a low ball or change the other player's position.
-    incoming = _match["style"]
-    stretched = (incoming == "dink" and not _match["receiver_net"]) or (
-        incoming == "lob" and _match["receiver_net"])
     style = choice
     if choice == "auto":
         if _match["target"] == "high":
             style = "smash"
-        elif fast and not stretched:
+        elif fast and not _stretched():
             style = "drive"
         else:
             style = "normal"
@@ -282,12 +293,12 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     if style == "dink":
         target = "short"
     elif _match["rally"] >= 1:  # the serve and first return always bounce
-        if style == "lob" and not receiver_net:
+        if (style == "lob" and not receiver_net) or (style == "normal" and quality in ("weak", "save")):
             target = "high"
         elif receiver_net and style != "lob":
             target = "volley"
     _match.update(origin=-_match["lane"], lane=lane, fast=style in ("drive", "smash"),
-                  style=style, source=_match["target"], target=target, net=net, receiver_net=receiver_net)
+                  style=style, quality=quality, source=_match["target"], target=target, net=net, receiver_net=receiver_net)
     _match["stats"][user_id][style] += 1
     _match["rally"] += 1
     _match["turn"] = other

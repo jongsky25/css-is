@@ -251,3 +251,60 @@ matches and the room record. Solo level and practice settings never affect live 
 - The gym closes a disconnected event stream even if cancellation interrupts a send.
   Active players get an idle keepalive every second. The six-second reconnect window
   begins when the server detects the last stream closing.
+
+## Shot timing and rally glow (phase 7)
+
+Tap an aim button when the [ring turns gold](evidence/gym/goldcue.webp). The press
+time determines the grade even if the ball takes a few more frames to arrive.
+The gold window lasts from 88 ms before contact to 88 ms after on standard settings.
+Beginner adds 45 ms on either side and practice adds 30 ms.
+
+| Feedback | What changes |
+| --- | --- |
+| Perfect | Gold impact, higher pitch and fastest flight. A balanced automatic return can become a drive. |
+| Great | The next 40 ms on either side. The same shot takes 40 ms longer than Perfect at normal pace. |
+| Good | An ordinary return takes 85 ms longer than Perfect at normal pace. |
+| Early or Late | A playable tap before the ready cue or in the last 30 ms of the late window can leave a high ball. |
+
+The serve and first return still bounce. After that, a weak ordinary return
+becomes a [pop-up](evidence/gym/setupsmash.webp). Press any aim button to smash it,
+or queue a lob or dink. A solo companion with less than 80 ms to spare on the chase
+makes a weak automatic return. Hitting to open space can force this situation.
+During live play the server checks that the grade agrees with the original perfect
+flag, derives the shot and includes the grade in the snapshot for spectators and reconnects.
+
+The ball keeps its yellow center. Its glow changes after [5](evidence/gym/heat5.webp),
+[10](evidence/gym/heat10.webp), [15](evidence/gym/heat15.webp), [20](evidence/gym/heat20.webp)
+and [30](evidence/gym/heat30.webp) returns. Reduced motion keeps the glow and hides
+the trail. The next point starts with the ordinary ball.
+
+| Perfect window | Smash opportunity | Rally 30 |
+| --- | --- | --- |
+| ![Ring at contact](evidence/gym/goldcue.webp) | ![Pop-up on court](evidence/gym/setupsmash.webp) | ![Purple lightning](evidence/gym/heat30.webp) |
+
+## Clutch saves and match replays (phase 8)
+
+A smash, a dink when you stayed back, or a lob when you moved forward gives you
+one last chance. Tap an aim button during **Save!** to reach for the ball.
+The extra 100 ms starts after the ordinary late window, including the Beginner
+allowance. A save clears any queued tactic. It floats high and gives the opponent
+a chance to smash. The live server checks the incoming shot and position before
+accepting a save. It counts as a regular return.
+
+| Clutch save | Winning shot | Finish |
+| --- | --- | --- |
+| ![Defensive reach](evidence/gym/replay-reach.webp) | ![Slow motion](evidence/gym/replay-winning.webp) | ![Game](evidence/gym/replay-game.webp) |
+
+The winning return plays again after scoring. The last part runs at half speed.
+Tap **Skip** or press Escape for the [results](evidence/gym/replay-result.webp).
+Choose **Best rally** for the longest completed exchange this tab saw or
+**Winning shot** to see the final return again. Both controls also work in
+[landscape](evidence/gym/replay-landresult.webp). An unreturned serve has no
+winning return to replay. Practice, forfeits and disconnects skip highlights.
+Reduced motion leaves replays optional and uses normal speed.
+
+Each tab keeps up to 64 flights per clip in memory. A late join or a longer
+rally may show just the final shots. Starting another game or returning to the
+map clears the clips. Playback uses the recorded lanes, shot types, positions
+and chase times. It never posts a hit or miss. Switching tabs or receiving a
+challenge ends playback so the tab can respond immediately.

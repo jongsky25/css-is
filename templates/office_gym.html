@@ -5,14 +5,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gym room — Office Connect</title>
-  <link rel="stylesheet" href="/static/css/office_gym.css?v=11">
+  <link rel="stylesheet" href="/static/css/office_gym.css?v=13">
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
-  <script src="/static/js/office_gym_audio.js?v=5" defer></script>
-  <script src="/static/js/office_court.js?v=7" defer></script>
+  <script src="/static/js/office_gym_audio.js?v=7" defer></script>
+  <script src="/static/js/office_court.js?v=9" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
-  <script src="/static/js/office_pickleball.js?v=2" defer></script>
-  <script src="/static/js/office_gym.js?v=10" defer></script>
+  <script src="/static/js/office_pickleball.js?v=4" defer></script>
+  <script src="/static/js/office_gym.js?v=12" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -127,6 +127,12 @@
         <button type="button" class="gy-gold" id="gy-hit" data-shot="0">Hit</button>
         <button type="button" class="gy-gold" id="gy-right" data-shot="1">Right <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20 20 4m0 13V4H7"/></svg></button>
       </div>
+      <div class="gy-bar" id="gy-playback" hidden>
+        <strong id="gy-replay-title"></strong>
+        <progress id="gy-replay-progress" aria-label="Replay progress"></progress>
+        <button type="button" id="gy-skip" aria-keyshortcuts="Escape">Skip »</button>
+      </div>
+      <div id="gy-finish" hidden></div>
       <div class="gy-sheet" id="gy-result" role="status" hidden>
         <div id="gy-stars" aria-hidden="true">★ ★ ★</div>
         <h2 id="gy-winner"></h2>
@@ -137,6 +143,10 @@
           {% endfor %}
         </div>
         <p id="gy-summary"></p>
+        <div id="gy-highlights">
+          <button type="button" id="gy-replay-best" hidden>↻ Best rally</button>
+          <button type="button" id="gy-replay-last" hidden>↻ Winning shot</button>
+        </div>
         <button type="button" class="gy-gold" id="gy-again">Play again</button>
         <button type="button" class="gy-gold" id="gy-rematch" hidden>Rematch</button>
         <button type="button" class="gy-pill" id="gy-reselect" hidden>Change level</button>
@@ -265,9 +275,11 @@
     <div id="gy-guide">
       <h2>How to play</h2>
       <p>Choose your solo level on the map or try an eight-ball practice drill. Match results stay separate from practice.</p>
-      <p>Press Left, Hit or Right when the ring lights up. For a perfect hit, tap as the ball reaches your paddle. Aim for the open side or send the ball down the center. First to {{ win_points }} wins.</p>
-      <p>Time a perfect hit for a drive. Tap Lob or Dink before aiming, or swipe up or down on the court. Tap the same option again to clear it.</p>
-      <p>Choose Net or Back before you hit to move there after your shot. Cover dinks at the net. Stay back to smash a high lob when prompted.</p>
+      <p>Press Left, Hit or Right when the ring lights up. For a perfect hit, tap when the ring turns gold at your paddle. Aim for the open side or send the ball down the center. First to {{ win_points }} wins.</p>
+      <p>Great shots travel faster. Perfect timing can turn a return into a drive. Tap Lob or Dink before aiming, or swipe up or down on the court. Tap the same option again to clear it.</p>
+      <p>Choose Net or Back before you hit to move there after your shot. Cover dinks at the net. Stay back to smash a high lob.</p>
+      <p>Early or late hits can pop up. When you see Smash, press any aim button to hit overhead. The ball glows after five returns and changes color as the rally grows.</p>
+      <p>Against a smash or when caught out of position, tap as Save appears for a last-second reach. Your return will float high. Watch the winning shot or best rally after the match. Tap Skip or press Escape to return to results.</p>
       <p>Use Left, Space and Right to aim, Up or Down to choose a shot, and W or S to move in or back. Tap the pause icon or press P to pause solo play.</p>
     </div>
     <div id="gy-exercise-guide" hidden><h2>How to play</h2><p id="gy-keys"></p><p>Use the gold button or the space bar. Pause at any time.</p></div>
