@@ -5,9 +5,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gym room — Office Connect</title>
-  <link rel="stylesheet" href="/static/css/office_gym.css?v=10">
+  <link rel="stylesheet" href="/static/css/office_gym.css?v=11">
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
-  <script src="/static/js/office_gym_audio.js?v=4" defer></script>
+  <script src="/static/js/office_gym_audio.js?v=5" defer></script>
   <script src="/static/js/office_court.js?v=7" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
@@ -241,7 +241,8 @@
     <form method="dialog">
       <h2 id="gy-mix-title">Sound settings</h2>
       {% for option, name, hint in [
-        ("effects", "Sound effects", "Paddle hits, bounces and workout cues"),
+        ("effects", "Pickleball sounds", "Paddle hits, bounces and scoring"),
+        ("workout", "Workout cues", "Timing tones for exercises"),
         ("music", "Music", "Softer on court, silent during workouts"),
         ("vibration", "Vibration", "A short pulse on a good hit or rep")
       ] %}
@@ -250,6 +251,7 @@
       </label>
       {% endfor %}
       <button class="gy-gold">Done</button>
+      <button type="button" class="gy-pill gy-blocked" id="gy-retry" hidden>Retry sound</button>
     </form>
   </dialog>
 

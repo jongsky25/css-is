@@ -298,7 +298,6 @@ def test_phone_map_shots_and_activity_changes(gym_server):
         for element in (".gy-score", "#gy-left", "#gy-hit", "#gy-right", "#gy-player-top", "#gy-player-bottom"):
             expect(page.locator(element)).to_be_in_viewport(ratio=1)
         expect(page.locator("#gy-player-top")).to_have_attribute("data-art", "rabbit")
-        page.tap("#gy-audio")
         expect(page.locator("#gy-audio")).to_have_attribute("aria-pressed", "true")
         expect(page.locator("#gy-hit")).to_be_enabled()
         page.keyboard.press("ArrowRight")
@@ -515,9 +514,10 @@ def check_gym_phone(gym_server, engine):
         page.goto(origin + "/office/gym")
         expect(page.locator("#gy-people li")).to_have_count(1)
         page.tap("#gy-mix-open")
-        page.tap("#gy-effects-switch")
         expect(page.locator("#gy-effects-switch")).to_be_checked()
-        page.tap("#gy-mixer button")
+        page.tap("#gy-workout-switch")
+        expect(page.locator("#gy-workout-switch")).to_be_checked()
+        page.tap("#gy-mixer .gy-gold")
         page.tap(".gy-stretch")
         expect(page.locator("#gy-music")).to_have_attribute("aria-pressed", "true")
         page.check("#gy-two-taps")
@@ -586,6 +586,91 @@ def test_live_speed_is_boolean_and_resets_on_serve():
     assert gym.match_state()["fast"] is False
 
 
+def test_court_audio_default_mute_and_legacy_settings(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        page.add_init_script("""
+            window.hits = [];
+            const start = AudioBufferSourceNode.prototype.start;
+            AudioBufferSourceNode.prototype.start = function(...args) {
+                hits.push([this.loop, this.buffer.getChannelData(0).some(v => v !== 0)]);
+                return start.apply(this, args);
+            };
+        """)
+        page.goto(origin + "/office/gym")
+        sound = page.locator("#gy-audio")
+        expect(page.locator("#gy-effects-switch")).to_be_checked()
+        for option in ("music", "workout", "vibration"):
+            expect(page.locator(f"#gy-{option}-switch")).not_to_be_checked()
+        assert page.evaluate("hits") == []
+        page.tap("#gy-solo")
+        expect(sound).to_have_text("Sound on")
+        page.wait_for_function("hits.length >= 2")
+        assert page.evaluate("hits.every(([loop, signal]) => !loop && signal)")
+        sound.tap()
+        page.reload()
+        page.tap("#gy-solo")
+        expect(sound).to_have_text("Sound off")
+        expect(page.locator("#gy-window")).to_be_visible()
+        assert page.evaluate("hits") == []
+        # Old shared preferences apply to both activities, even after reload.
+        for saved in (True, False):
+            page.evaluate("""effects => localStorage.setItem('office.gym.audio.v1',
+                JSON.stringify({effects, music:false, vibration:true}))""", saved)
+            page.reload()
+            for name in ("effects", "workout"):
+                expect(page.locator(f"#gy-{name}-switch")).to_be_checked(checked=saved)
+            expect(page.locator("#gy-vibration-switch")).to_be_checked()
+        browser.close()
+
+
+def test_court_audio_retries_blocked_and_interrupted_playback(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 320, "height": 568}, has_touch=True, is_mobile=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        page.add_init_script("""
+            window.block = true;
+            window.audio = null;
+            window.AudioContext = class extends AudioContext {
+                constructor(options) {
+                    super(options);
+                    window.audio = this;
+                }
+                get state() { return block ? "suspended" : super.state; }
+                resume() { return block ? new Promise(() => {}) : super.resume(); }
+            };
+        """)
+        page.goto(origin + "/office/gym")
+        assert page.evaluate("audio === null")
+        page.tap("#gy-solo")
+        sound = page.locator("#gy-audio")
+        expect(sound).to_have_text("Retry sound")
+        expect(sound).to_have_attribute("aria-pressed", "false")
+        expect(page.locator("#gy-window")).to_be_visible()
+        page.evaluate("block = false")
+        sound.tap()
+        expect(sound).to_have_text("Sound on")
+        # A real interruption can also recover on an ordinary game gesture.
+        page.evaluate("audio.suspend()")
+        expect(sound).to_have_text("Retry sound")
+        page.keyboard.press("ArrowLeft")
+        expect(sound).to_have_text("Sound on")
+        page.evaluate("audio.close()")
+        expect(sound).to_have_text("Retry sound")
+        sound.tap()
+        expect(sound).to_have_text("Sound on")
+        browser.close()
+
+
 def test_pickleball_press_timing_recovery_and_sound(gym_server):
     from datetime import datetime, timedelta, timezone
     from playwright.sync_api import sync_playwright, expect
@@ -612,7 +697,6 @@ def test_pickleball_press_timing_recovery_and_sound(gym_server):
         page.goto(origin + "/office/gym")
         expect(page.locator("#gy-people li")).to_have_count(1)
         page.tap("#gy-mix-open")
-        page.tap("#gy-effects-switch")
         page.tap("#gy-music-switch")
         page.tap("#gy-vibration-switch")
         expect(page.locator("#gy-audio")).to_have_attribute("aria-pressed", "true")
@@ -623,7 +707,7 @@ def test_pickleball_press_timing_recovery_and_sound(gym_server):
         for name in ("music", "effects", "vibration"):
             expect(page.locator(f"#gy-{name}-switch")).to_be_checked()
         page.tap("#gy-music-switch")
-        page.tap("#gy-mixer button")
+        page.tap("#gy-mixer .gy-gold")
         page.clock.pause_at(now + timedelta(minutes=1))
         advance = page.clock.run_for
         page.tap("#gy-solo")
@@ -1049,7 +1133,7 @@ def test_practice_pause_timing_and_stereo(gym_server):
         p.clock.pause_at(now + timedelta(minutes=1))
         p.tap("#gy-practice")
         p.tap("#gy-begin")
-        p.tap("#gy-audio")
+        expect(p.locator("#gy-audio")).to_have_text("Sound on")
         advance = p.clock.run_for
         advance(500)
         p.tap("#gy-hold")

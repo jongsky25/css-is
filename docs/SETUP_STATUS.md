@@ -1,3 +1,18 @@
+## Pickleball audio follow-up, December 17, 2026
+
+PR #846 merged into main at `7a49ed5a` and shipped as 12.27. The follow-up is on
+`review/pickleball-audio`. New players hear court effects on the first rally. Saved mute
+choices carry over. Workout cues now have a separate switch. [Sound settings and recovery](OFFICE_GYM_PLAN.md#sound-and-vibration)
+cover the retry control and distinct shot sounds.
+
+The isolated run passed 85 checks with no skips. Separate Chromium, WebKit and Firefox
+checks measured nonzero effects with music initially silent, then confirmed music and recovery
+after suspension. Firefox used a virtual audio output. The controls were checked at 320 × 568,
+390 × 844 and 844 × 390. Node syntax, JUnit, local links, release notes and diff checks passed.
+
+Next, review the draft and CI results. Check a physical phone speaker and app switching before
+release. No hosted preview or deployment has been requested for this change.
+
 ## Pickleball final tuning, phase 6, December 17, 2026
 
 The last planned gameplay phase is on `review/pickleball-feel` in draft
