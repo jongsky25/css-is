@@ -1751,3 +1751,122 @@ def test_daily_goals_reward_once_and_reset_at_office_midnight(gym_server, monkey
         finish(returns=4, perfect=2, best=4, won=False)
         expect(page.locator("#gy-daily-match")).to_contain_text("1/3")
         browser.close()
+
+
+def test_solo_cup_on_phone(gym_server, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        # Pick a deterministic draw for three short, winnable rounds.
+        page.evaluate("Math.random = () => .78")
+        page.tap("#gy-cup-open")
+        expect(page.locator("#gy-cup-rounds strong")).to_have_text(["The Sniper", "Dink Master", "Counterpuncher"])
+        for width, height in [(320, 568), (740, 320), (390, 844)]:
+            page.set_viewport_size({"width": width, "height": height})
+            assert page.locator("#gy-cup").evaluate("el => el.scrollWidth <= el.clientWidth")
+            expect(page.locator("#gy-cup-play")).to_be_in_viewport(ratio=.99)
+        # Stop before the first return, then play the same round again.
+        page.tap("#gy-cup-play")
+        page.tap("#gy-solo")
+        page.tap("#gy-cup-open")
+        expect(page.locator("#gy-cup-play")).to_have_text("Play quarterfinal")
+        for i, stage in enumerate(["Quarterfinal", "Semifinal", "Final"]):
+            page.evaluate("Math.random = () => .01")
+            page.tap("#gy-cup-play")
+            expect(page.locator("#gy-status")).to_contain_text(stage)
+            page.clock.run_for(1400 + 1959)
+            page.tap('[data-choice="dink"]')
+            page.tap("#gy-right")
+            page.clock.run_for(5000)
+            expect(page.locator("#gy-winner")).to_have_text(stage + " won!" if i < 2 else "Bronze Cup champion!")
+            if i == 2:
+                page.tap("#gy-replay-last")
+                page.tap("#gy-skip")
+            page.tap("#gy-again")
+            expect(page.locator('#gy-cup-rounds [data-state=won]')).to_have_count(i + 1)
+            if i == 0:
+                page.tap("[data-division=champion]")
+                expect(page.locator("#gy-cup-play")).to_have_text("Play quarterfinal")
+                page.tap("[data-division=beginner]")
+                page.reload()
+                page.tap("#gy-cup-open")
+                expect(page.locator("#gy-cup-play")).to_have_text("Play semifinal")
+        expect(page.locator("#gy-cup-record")).to_have_text("1 title · 1/4 trophies")
+        page.tap("#gy-cup-play")
+        expect(page.locator("#gy-cup-play")).to_have_text("Play quarterfinal")
+        expect(page.locator("#gy-cup-rounds strong").first).not_to_have_text("The Sniper")
+        page.tap("#gy-cup-play")
+        page.clock.run_for(6000)  # Lose without returning the serve.
+        expect(page.locator("#gy-winner")).to_have_text("Out in the quarterfinal")
+        page.tap("#gy-again")
+        expect(page.locator("#gy-cup-record")).to_have_text("1 title · 1/4 trophies")
+        expect(page.locator("#gy-cup-play")).to_have_text("New draw")
+        page.tap("#gy-cup-close")
+        page.tap("#gy-done")
+        expect(page.locator("#gy-level")).to_contain_text("Intermediate")
+        page.tap("#gy-rank-open")
+        expect(page.locator("[data-record=wins]")).to_have_text("3")
+        expect(page.locator("#gy-tour-count")).to_have_text("3/6")
+        assert not errors
+        browser.close()
+
+
+def test_cup_trophies_and_stale_rounds(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context()
+        ctx.add_cookies([cookies[1]])
+        ctx.route("**/office_gym.js?*", lambda route: route.fulfill(body="", content_type="application/javascript"))
+        first, other = ctx.new_page(), ctx.new_page()
+
+        def enter_cup(page):
+            page.goto(origin + "/office/gym")
+            page.evaluate("""window.cup = pickleCup(document.querySelector('#gym').dataset.me,
+                            (practice, round) => window.round = round)""")
+            page.click("#gy-cup-open")
+
+        enter_cup(first)
+        enter_cup(other)
+        other.click("#gy-cup-play")
+        for level in ["beginner", "intermediate", "advanced", "champion"]:
+            first.click(f"[data-division={level}]")
+            opponents = first.locator("#gy-cup-rounds strong").all_text_contents()
+            assert len(set(opponents)) == 3 and "Balanced" not in opponents
+            for index in range(3):
+                first.click("#gy-cup-play")
+                assert first.evaluate("round.index") == index
+                assert first.evaluate("round.level") == level
+                first.evaluate("cup.finish(round, 5, 3)")
+                first.click("#gy-cup-open")
+            expect(first.locator("#gy-cup-state")).to_have_text("Cup champion!")
+        expect(first.locator("#gy-cup-record")).to_have_text("1 title · 4/4 trophies")
+        assert other.evaluate("cup.finish(round, 0, 5)") == "Cup already updated"
+        other.click("#gy-cup-open")
+        other.click("[data-division=beginner]")
+        expect(other.locator("#gy-cup-state")).to_have_text("Cup champion!")
+        ctx.add_cookies([cookies[0]])
+        enter_cup(other)
+        expect(other.locator("#gy-cup-record")).to_have_text("0 titles · 0/4 trophies")
+        other.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})")
+        enter_cup(other)
+        expect(other.locator("#gy-cup-save")).to_contain_text("Storage blocked")
+        other.click("#gy-cup-play")
+        other.evaluate("cup.finish(round, 5, 1)")
+        other.click("#gy-cup-open")
+        expect(other.locator("#gy-cup-play")).to_have_text("Play semifinal")
+        browser.close()
