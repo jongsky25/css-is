@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-17-pickleball-progress": ("Mag-level up sa pickleball",
+        "Pindutin ang tropeo sa gym para makita ang mga rekord mo at magpalit ng court. "
+        "Talunin ang anim na kalaban para makuha ang Gold court. Sa browser na ito lang mase-save ang progreso mo."),
     "2026-12-17-pickleball-opponents": ("Anim na bagong kalaban sa pickleball",
         "Sa gym, pindutin ang level sa itaas ng Play solo. Saluhin ang malalakas na tira ng Banger, "
         "patagalin ang rally laban sa Wall o mag-lob laban sa Dink Master. Ikaw ang pipili ng hirap ng laro."),

@@ -12,6 +12,7 @@
   let serveTimer, statusTimer, inviteTimer, replayDrill = false;
   const sessionBest = new Map();
   const menu = pickleSoloMenu(startSolo);
+  const career = pickleProgress(ME, menu);
   const playing = () => match && [match.a, match.b].includes(ME);
   const sound = officeGymAudio();
   const court = officeCourt(returnBall, arrival, say, sound);
@@ -112,6 +113,8 @@
     if (!keepRally) highlights.reset();
     clearLive();
     root.dataset.view = which;
+    $("gy-records").close();
+    $("gy-award").hidden = true;
     $("gy-map").hidden = which !== "map";
     $("gy-court-panel").hidden = which !== "court";
     $("gy-workout-panel").hidden = which !== "workout";
@@ -234,6 +237,7 @@
       $("gy-winner").textContent = result.hits === result.total ? "Clean sweep!" : "Drill complete";
       $("gy-summary").textContent = solo.title + " · " + result.hits + " of " + result.total +
         " on target · Best streak " + result.best;
+      career.finish({hits:result.hits});
       soloResults(result.hits === result.total);
     }, 1050);
   }
@@ -335,6 +339,7 @@
       $("gy-summary").textContent = solo.title + " · " + solo.me + "–" + solo.pet + " · Best rally " +
         solo.best + " · Session best " + sessionBest.get(solo.title) +
         (solo.returns ? " · Perfect hits " + solo.perfect + "/" + solo.returns : "");
+      career.finish({won, style:solo.style, returns:solo.returns, perfect:solo.perfect, best:solo.best});
       soloResults(won);
       highlights.finish(won, $("gy-again"));
       return;
@@ -506,7 +511,13 @@
     offerRematch();
     const focus = $("gy-rematch").hidden ? $("gy-done") : $("gy-rematch");
     focus.focus({preventScroll:true});
-    if (ev.reason === "points") highlights.finish(ME !== other, focus);
+    if (ev.reason === "points") {
+      if ([m.a,m.b].includes(ME)) {
+        career.finish({liveId:ev.result_id, won:ME === ev.winner, returns:count(ME, "total"),
+          perfect:m.perfect?.[ME] ?? 0, best:m.longest});
+      }
+      highlights.finish(ME !== other, focus);
+    }
   }
   function closeInvite() {
     clearTimeout(inviteTimer);
@@ -559,6 +570,7 @@
       if (ev.to !== ME || match) return;
       $("gy-mixer").close();
       $("gy-setup").close();
+      $("gy-records").close();
       highlights.stop();
       workouts.pause();
       invite = ev.from;

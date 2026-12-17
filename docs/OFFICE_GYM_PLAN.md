@@ -12,8 +12,8 @@ From spot feedback #239 ("have a different card games, pickleball game and gym")
 ## How it works
 
 - `/office/gym` is its own page with its own live channel (`/office/gym/stream`), so gym events reach only the people
-  in the gym and the floor script is unchanged. Like the floor, the room lives in this process's memory: nothing is
-  stored, logged or audited, and a restart empties it (one uvicorn worker, as `realtime.py` requires).
+  in the gym and the floor script is unchanged. Like the floor, the room lives in this process's memory. A restart
+  empties it (one uvicorn worker, as `realtime.py` requires). Personal pickleball progress stays in the browser.
 - `office_gym.py` keeps who is in the room, what each person is doing, open challenges, the one live match and the
   day's longest rally.
 - **Pickleball (live):** one person challenges another in the room; the other accepts. Each return is judged on the
@@ -337,3 +337,56 @@ Practice drills and live matches keep their own rules.
 | ![Dink Master on a 390 px screen](evidence/gym/opponent-dinker.webp) | ![Counterpuncher at 320 px](evidence/gym/opponent-styles320.webp) |
 
 [Landscape controls at 740 × 320](evidence/gym/opponent-styles740.webp)
+
+## Pickleball progression (phase 10)
+
+Tap the [trophy on the gym map](evidence/gym/progression-map740.webp) or your
+XP on the result sheet to see your records. You start at Rookie. The progress
+bar shows how close you are to the next level. Equip an unlocked court to use
+it in solo, practice and live play. Court colors only change your own view.
+Everyone plays with the same timing windows and movement rules at every rank.
+
+| Activity | Pickleball XP |
+| --- | --- |
+| Finish a solo or live match with at least one return | 15, plus 15 for winning |
+| Return the ball in that match | 1 per return, up to 20 |
+| Hit with perfect timing in that match | 2 extra per perfect hit, up to 20 |
+| Complete an eight-ball drill | 3 per successful ball |
+
+For example, a 5–0 win with five perfect returns earns 45 XP and unlocks
+Lagoon. Match records include all qualifying returns for the best rally and
+all perfect hits, even beyond the XP caps. Drills with at least one success
+count toward drills played and best score out of eight. Watching, replays,
+abandoned games, forfeits and disconnections earn no XP.
+
+| Level | Title | Total XP | Court unlocked |
+| --- | --- | ---: | --- |
+| 1 | Rookie | 0 | Classic |
+| 2 | Rising star | 40 | Lagoon |
+| 3 | Rally regular | 100 | |
+| 4 | Challenger | 180 | Sunset |
+| 5 | Contender | 300 | |
+| 6 | All-star | 460 | |
+| 7 | Ace | 660 | Orchid |
+| 8 | Pro | 900 | |
+| 9 | Champion | 1,200 | |
+| 10 | Legend | 1,560 | Midnight |
+
+Pick a name under **Opponent tour** to open its solo setup. Beat each of
+the six styles once on any difficulty to unlock Gold. You can switch difficulty
+between matches. Balanced still earns XP and counts toward records.
+
+The browser stores totals, beaten styles, court choice and the most recent live
+result ID under `office.gym.progress.v1.<account ID>`. Clearing site data
+resets progress. With storage blocked, progress lasts until the page reloads.
+There is no device sync, shared ranking or companion growth reward. The room
+tracks perfect hits per player during the live match and sends a unique result
+ID at the end so a second tab can recognize the same finish.
+
+| Level up | Records and court selection |
+| --- | --- |
+| ![Results with 45 XP](evidence/gym/progression-result.webp) | ![Level 2 with Lagoon equipped](evidence/gym/progression-records.webp) |
+| ![Playing on Lagoon](evidence/gym/progression-lagoon.webp) | ![Example completed tour with Gold equipped](evidence/gym/progression-gold.webp) |
+
+Phone captures use synthetic accounts. The completed tour example starts with
+five seeded victories and uses a one-point test match for the sixth.

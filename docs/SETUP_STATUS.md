@@ -1,3 +1,30 @@
+## Pickleball progression — December 17, 2026
+
+[PR #857](https://github.com/jongsky25/css-is/pull/857) passed the required
+checks at 5401c78c and merged on the owner's instruction as 3f25eb0b. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50070078258)
+verified a fresh snapshot and the live version 12.36. Post-deployment
+diagnostics passed. The six solo opponents are live.
+
+Branch `review/pickleball-progression` adds ten levels, personal match and drill
+records, a six-opponent tour and five unlockable court themes in 3447cdf3.
+See [XP rules and phone captures](OFFICE_GYM_PLAN.md#pickleball-progression-phase-10).
+Progress stays in local browser storage per account. It resets when site data
+is cleared, or on reload if storage is blocked. It never awards growth points.
+The English and Filipino Home announcements link to the gym.
+
+The landscape check caught Play solo covering the header when the map first
+loaded at 740 × 320. Hiding the shot controls until play starts fixed it.
+Phone checks used Chromium emulation with synthetic data. A separate browser
+check covered XP totals from 0 through 1,600, all court locks, a double
+unlock and a storage write failure.
+
+The isolated gym, floor, tours and What's new run passed 90 tests with no
+skips and one Starlette test client deprecation warning. The JUnit gate,
+JavaScript syntax, diff, release note and screenshot links passed. Next,
+review branch CI and try the trophy, XP and court selection on a physical phone.
+No shared preview was published. Progression awaits release authorization.
+
 ## Solo pickleball opponents — December 17, 2026
 
 [PR #855](https://github.com/jongsky25/css-is/pull/855) passed
