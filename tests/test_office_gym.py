@@ -1414,3 +1414,112 @@ def test_live_finish_replay_is_local_and_optional(gym_server, monkeypatch):
         b.click("#gy-decline")
         assert len([url for url in actions if url.endswith(("/hit", "/miss"))]) == 2
         browser.close()
+
+
+def test_opponent_styles_respond_to_shot_history(gym_server):
+    from playwright.sync_api import sync_playwright
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context()
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        page.goto(origin + "/office/gym")
+        styles = page.evaluate("""() => {
+            const ball = {origin:1, lane:-1, rally:1, style:"normal", target:"deep",
+                          net:false, receiver_net:false};
+            const results = {};
+            for (const option of document.querySelectorAll("#gy-style option")) {
+              const ai = pickleOpponent("intermediate", () => .5, option.value);
+              const serve = ai.serve();
+              const first = ai.chase(ball);
+              const opener = ai.reply();
+              ai.chase({...ball, rally:3});
+              const repeat = ai.reply();
+              const switchSide = ai.chase({...ball, lane:1, rally:5});
+              const scramble = ai.reply(true);
+              ai.chase({...ball, target:"high", style:"lob", rally:7});
+              const overhead = ai.reply();
+              results[option.value] = {serve, first, opener, repeat, switchSide, scramble, overhead};
+            }
+            return results;
+        }""")
+        assert len(styles) == 7
+        baseline = styles["balanced"]
+        for item in styles.values():
+            assert item["serve"] == baseline["serve"]
+            assert item["scramble"]["quality"] == "weak"
+            assert item["scramble"]["target"] == "high"
+            assert item["overhead"]["style"] == "smash"
+        assert styles["banger"]["opener"]["style"] == "drive"
+        assert styles["wall"]["first"]["required"] < baseline["first"]["required"]
+        assert styles["wall"]["opener"]["lane"] == 0
+        assert styles["trickster"]["opener"]["style"] == "dink"
+        assert styles["trickster"]["repeat"]["style"] == "lob"
+        assert styles["dinker"]["repeat"]["style"] == "dink"
+        assert styles["dinker"]["repeat"]["net"] is True
+        assert styles["sniper"]["opener"]["lane"] == -1
+        assert styles["counter"]["opener"]["style"] == "normal"
+        assert styles["counter"]["repeat"]["style"] == "drive"
+        assert styles["counter"]["switchSide"]["required"] > baseline["switchSide"]["required"]
+        browser.close()
+
+
+def test_opponent_picker_and_solo_style_on_phone(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.tap("#gy-level")
+        picker = page.locator("#gy-style")
+        expect(picker).to_have_value("balanced")
+        page.tap("#gy-style-prev")
+        expect(picker).to_have_value("counter")
+        for width, height in [(320, 568), (360, 640), (740, 320), (844, 390), (390, 844)]:
+            page.set_viewport_size({"width": width, "height": height})
+            expect(page.locator("#gy-begin")).to_be_in_viewport(ratio=.99)
+            assert page.locator("#gy-setup").evaluate("e => e.scrollWidth <= e.clientWidth")
+        page.tap("#gy-begin")
+        page.tap("#gy-solo")
+        page.tap("#gy-level")
+        page.tap("#gy-style-next")
+        expect(picker).to_have_value("balanced")
+        picker.select_option("dinker")
+        expect(page.locator("#gy-style-hint")).to_contain_text("soft shots")
+        page.tap('[name=level][value=advanced]')
+        page.tap("#gy-begin")
+        expect(page.locator("#gy-status")).to_contain_text("Dink Master · Advanced")
+        page.tap("#gy-solo")
+        page.reload()
+        expect(page.locator("#gy-level")).to_contain_text("Dink Master")
+        page.tap("#gy-level")
+        expect(picker).to_have_value("dinker")
+        expect(page.locator('[name=level][value=advanced]')).to_be_checked()
+        picker.select_option("wall")
+        page.tap("#gy-setup header button")
+        page.tap("#gy-practice")
+        expect(page.locator("#gy-opponent")).to_be_hidden()
+        page.tap("#gy-setup header button")
+        page.clock.pause_at(now + timedelta(minutes=1))
+        page.evaluate("Math.random = () => .6")
+        page.tap("#gy-solo")
+        expect(page.locator("#gy-status")).to_contain_text("Dink Master · Advanced")
+        page.clock.run_for(1400 + 1485)
+        page.tap("#gy-hit")
+        page.clock.run_for(1380)
+        expect(page.locator("#gy-flight-label")).to_have_text("Dink")
+        page.tap("#gy-hold")
+        expect(page.locator("#gy-paused-note")).to_contain_text("Dink Master · Advanced")
+        page.tap("#gy-end-solo")
+        assert not errors
+        browser.close()

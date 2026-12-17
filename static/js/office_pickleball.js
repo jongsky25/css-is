@@ -1,6 +1,6 @@
 "use strict";
 /* Local match decisions. History belongs to one match and survives between points. */
-function pickleOpponent(level, random = Math.random) {
+function pickleOpponent(level, random = Math.random, style = "balanced") {
   // Reaction and running times in milliseconds. Only incoming balls get a pace adjustment.
   const profile = {
     beginner:     {reaction:420, run:630, pace:1.24, extra:90, read:0},
@@ -8,7 +8,7 @@ function pickleOpponent(level, random = Math.random) {
     advanced:     {reaction:190, run:385, pace:.94,  extra:0,  read:.48},
     champion:     {reaction:130, run:345, pace:.87,  extra:0,  read:.78},
   }[level];
-  let previous, last, waiting = 0, feeds = 0;
+  let previous, last, waiting = 0, feeds = 0, lastTouch;
   const easy = level === "beginner", expert = level === "champion";
   const pace = {pace:profile.pace, extra:profile.extra};
   function serve() {
@@ -25,7 +25,9 @@ function pickleOpponent(level, random = Math.random) {
     const travel = Math.hypot(lateral, depth ? depthRun : 0) * profile.run;
     const reaction = profile.reaction + (1 - random()) * 250;
     const setup = ball.style === "smash" ? 105 : ball.style === "drive" ? 85 : 55;
-    const required = reaction + travel + setup + ball.rally * 12;
+    // The Wall trades attacking power for a quicker recovery. Reaction time
+    // and the player's timing window still come from the selected level.
+    const required = reaction + travel * (style === "wall" ? .84 : 1) + setup + ball.rally * 12;
     previous = last;
     last = ball;
     return {reaction, required};
@@ -34,10 +36,10 @@ function pickleOpponent(level, random = Math.random) {
     const open = last.origin > 0 ? -1 : 1;
     const aim = random(), roll = random();
     const attackOpen = expert ? .87 : profile.read ? .73 : .5;
-    const lane = easy ? [0,-1,0,1][feeds++ % 4] : !last.origin ? Math.floor(aim * 3)-1 :
+    let lane = easy ? [0,-1,0,1][feeds++ % 4] : !last.origin ? Math.floor(aim * 3)-1 :
       aim < attackOpen ? open : aim < (1 + attackOpen)/2 ? 0 : last.origin;
     let choice = "auto", forward = false;
-    if (!easy && last.target !== "high") {
+    if (style === "balanced" && !easy && last.target !== "high") {
       if (profile.read) {
         // Vary the counter. A short ball tests a deep defender, and a lob
         // makes a net player retreat. Champion also attacks a repeated stance.
@@ -51,9 +53,61 @@ function pickleOpponent(level, random = Math.random) {
       }
     }
     const repeat = previous && previous.lane === last.lane;
-    const cover = repeat ? last.lane * profile.read : 0;
+    let cover = repeat ? last.lane * profile.read : 0;
+    let drive = !easy && (expert || (profile.read ? aim < .74 : last.lane !== 0));
+    // Preserve the default random sequence. A style may change a tactical
+    // return, but never override a scramble or a high ball put-away.
+    if (!scrambling && last.target !== "high" && style !== "balanced") {
+      const corner = aim < .5 ? -1 : 1;
+      switch (style) {
+        case "banger":
+          choice = roll < .12 ? "dink" : "auto";
+          drive = true;
+          forward = aim < .24;
+          break;
+        case "wall":
+          choice = last.net && roll < .57 ? "lob" : "auto";
+          lane = aim < .65 ? 0 : aim < .825 ? -1 : 1;
+          forward = last.style === "dink";
+          drive = false;
+          break;
+        case "trickster":
+          // Switch depth most of the time. An occasional drive breaks the rhythm.
+          choice = roll < .18 ? "auto" : lastTouch && roll < .8 ?
+            (lastTouch === "dink" ? "lob" : "dink") : last.net ? "lob" : "dink";
+          if (choice !== "auto") lastTouch = choice;
+          forward = choice === "dink";
+          drive = true;
+          break;
+        case "dinker":
+          choice = roll < .8 ? "dink" : last.net ? "lob" : "auto";
+          forward = true;
+          drive = false;
+          break;
+        case "sniper":
+          lane = !last.origin ? corner : aim < (easy ? .65 : expert ? .95 : .83) ? open : last.origin;
+          choice = roll < .25 ? (last.net ? "lob" : "dink") : "auto";
+          forward = choice === "dink";
+          drive = roll > .55;
+          break;
+        case "counter":
+          // Commit to a repeated lane before the next ball is struck. Switching
+          // sides then costs the companion more travel, just as it should.
+          cover = repeat ? last.lane * (easy ? .45 : .9) : 0;
+          if (repeat || last.style === "drive" || last.style === "smash") {
+            lane = last.origin ? open : corner;
+            choice = last.net ? "lob" : roll < .4 ? "dink" : "auto";
+            drive = true;
+          } else {
+            lane = 0;
+            choice = "auto";
+            drive = false;
+          }
+          forward = choice === "dink";
+          break;
+      }
+    }
     waiting = last.lane * .45 + cover * .55;
-    const drive = !easy && (expert || (profile.read ? aim < .74 : last.lane !== 0));
     // A last-second reach can keep the point alive but sit up for a smash.
     const quality = scrambling ? "weak" : drive ? "perfect" : "good";
     return {...pickleReturn(last, scrambling ? "auto" : choice, quality, forward), origin:last.lane, lane, cover, ...pace};
@@ -97,23 +151,47 @@ function pickleSoloMenu(start) {
   "use strict";
   const $ = id => document.getElementById(id);
   const setup = $("gy-setup"), form = setup.querySelector("form");
-  let level = "intermediate", drill = "timing", training = false;
+  const picker = $("gy-style");
+  let level = "intermediate", style = "balanced", drill = "timing", training = false;
   const selection = (name, value) => [...form.elements[name]].find(el => el.value === value);
   const title = (name, value) => selection(name, value).parentElement.querySelector("strong").textContent;
-  const key = "office.gym.level.v1";
+  const key = "office.gym.level.v1", styleKey = "office.gym.style.v1";
   try {
     const saved = localStorage.getItem(key);
     if (selection("level", saved)) level = saved;
+    const savedStyle = localStorage.getItem(styleKey);
+    if ([...picker.options].some(option => option.value === savedStyle)) style = savedStyle;
   } catch { /* This tab still remembers the selection. */ }
+  function describe() {
+    const option = picker.selectedOptions[0];
+    $("gy-style-hint").textContent = option.dataset.hint;
+    $("gy-style-icon").setAttribute("d", option.dataset.icon);
+    $("gy-opponent").dataset.style = option.value;
+  }
+  picker.onchange = describe;
+  function cycle(direction) {
+    const size = picker.options.length;
+    picker.selectedIndex = (picker.selectedIndex + direction + size) % size;
+    describe();
+  }
+  $("gy-style-prev").onclick = () => cycle(-1);
+  $("gy-style-next").onclick = () => cycle(1);
   function display() {
-    $("gy-level").querySelector("span").textContent = title("level", level);
-    $("gy-level").setAttribute("aria-label", "Solo level, " + title("level", level));
+    picker.value = style;
+    describe();
+    const levelName = title("level", level);
+    const styleName = picker.selectedOptions[0].textContent;
+    $("gy-level").querySelector("span").textContent = style === "balanced" ? levelName : styleName;
+    $("gy-level").setAttribute("aria-label", "Solo level, " + levelName + ". Opponent style, " + styleName);
   }
   function open(practice) {
     training = practice;
     $("gy-mode-title").textContent = training ? "Practice" : "Solo match";
     $("gy-mode-help").textContent = training ? "Eight balls per drill. Follow the prompt above the court." :
-      "Choose how your companion plays. First to " + $("gym").dataset.win + " wins.";
+      "First to " + $("gym").dataset.win + " wins. Pick your matchup.";
+    $("gy-opponent").hidden = training;
+    picker.value = style;
+    describe();
     $("gy-begin").textContent = training ? "Start drill" : "Play solo";
     $("gy-levels").hidden = training;
     $("gy-drills").hidden = !training;
@@ -129,7 +207,11 @@ function pickleSoloMenu(start) {
     if (training) drill = form.elements.drill.value;
     else {
       level = form.elements.level.value;
-      try { localStorage.setItem(key, level); } catch { /* Tab only. */ }
+      style = picker.value;
+      try {
+        localStorage.setItem(key, level);
+        localStorage.setItem(styleKey, style);
+      } catch { /* Tab only. */ }
       display();
     }
     start(training);
@@ -139,7 +221,13 @@ function pickleSoloMenu(start) {
   display();
   return {
     open,
-    match:() => ({title:title("level", level), opponent:pickleOpponent(level)}),
+    match() {
+      // A cancelled menu may still hold a different draft selection.
+      const option = [...picker.options].find(item => item.value === style);
+      const name = style === "balanced" ? "" : option.textContent + " · ";
+      return {title:name + title("level", level), tip:option.dataset.tip,
+        opponent:pickleOpponent(level, Math.random, style)};
+    },
     practice:() => ({title:title("drill", drill), drill:pickleDrill(drill)}),
   };
 }
