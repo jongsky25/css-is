@@ -2132,7 +2132,11 @@ loadFieldArtWhenShown();
     try { localStorage.setItem(studioKey, JSON.stringify(view)); } catch { /* Private session */ }
   }
   settings.addEventListener("change", applyStudio);
-  settings.addEventListener("reset", () => queueMicrotask(applyStudio));
+  settings.querySelector('[type="reset"]').addEventListener("click", event => {
+    event.preventDefault();
+    settings.reset();
+    applyStudio();
+  });
   try {
     const saved = JSON.parse(localStorage.getItem(studioKey));
     if (saved) {
