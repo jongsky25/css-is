@@ -416,3 +416,38 @@ six seconds. No TV animations remained when the two viewers left.
 The slow-frame fallback stayed off throughout these short cloud samples.
 A separate browser test checked the static frame with the fallback enabled.
 A physical phone check is still needed.
+
+### Exercise mats
+
+[Watch a jump-rope set and dumbbell curls](evidence/floor/exercise.webp).
+The recording shows a cropped, zoomed view of two synthetic companions
+in a 390 × 844 Chromium viewport with scripted moves.
+
+Tap the teal mat to jump rope or the purple mat to lift weights. Each mat
+has room for one companion. The six-second set starts on arrival. A checkmark
+appears when the set ends. Walking away frees the mat immediately. Otherwise
+the companion steps aside 15 seconds after claiming it. A scheduled break
+takes priority over the manual visit and does not start an exercise.
+
+The floor shares the furniture choice with other viewers. The animation
+runs locally and does not file a wellness request, save workout history
+or change game progress. Tap the gym equipment above the mats for wellness
+requests. Reduced motion and the slow-frame fallback show a still pose
+followed by the same checkmark.
+
+Only occupied mats need animated equipment. The existing floor routine
+checks for completed sets. Each companion leaves the equipment behind
+when the set ends or another activity takes over.
+
+For the timing check, the camera faced the mats in a 390 × 844 Chromium
+viewport at 2× pixel density. Two companions exercised, two worked at desks
+and two walked. Each run counted animation frame callbacks for six seconds.
+
+| CPU setting | Three callback counts | Median per second |
+| --- | --- | ---: |
+| Normal | 356, 355, 359 | 59.3 |
+| 4× slowdown | 318, 343, 324 | 54.0 |
+
+The slow-frame fallback stayed off. A separate test exercised the fallback
+and reduced-motion settings. These cloud samples measure callback frequency.
+A physical phone check is still needed to assess how smooth the motion looks.

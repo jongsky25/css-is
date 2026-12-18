@@ -27,6 +27,28 @@ Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
 
+## Office exercise mats — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [exercise mats and a phone recording](OFFICE_FLOOR_ROUTINES.md#exercise-mats)
+in 94a2a298. Tap a mat to start a short set on arrival. Each mat serves one
+companion at a time. Opening the wellness form from the gym keeps the current
+mat in 6f5a6d45. Approved breaks remain separate from the animations.
+
+The [previous ten GitHub checks](https://github.com/jongsky25/css-is/actions/runs/50216098261/attempts/2)
+passed at aab28116. All 46 selected Office checks passed locally. The
+four focused checks after the wellness form change covered the mat routine
+in Chromium and WebKit, furniture taps and scheduled breaks. Both engines
+passed additional touch checks at 320 × 568, 390 × 844, 430 × 932, 844 × 390
+and 1366 × 768. Each size covered both mats and opening and closing the
+wellness form. WebKit used workspace Linux libraries. JUnit reports had no
+failures or skips. The Starlette test client issued a deprecation warning.
+JavaScript syntax, route, routine, evidence link, release note and diff
+checks passed.
+
+Next, review CI on the new head and check the mats, gym entrance and TV on
+a physical phone. No merge, shared preview or deployment.
+
 ## Office TV rally — December 18, 2026
 
 [Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
