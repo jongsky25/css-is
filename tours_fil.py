@@ -467,6 +467,10 @@ WHATS_NEW = {
     "2026-12-18-garden-office": ("Libutin ang bagong Office",
         "Buksan ang Places at piliin ang Water para makita ang dispenser sa tabi ng refrigerator sa pantry. "
         "Sa Places → Studio, puwede mong baguhin ang ilaw, mga dekorasyon at gamit sa mesa mo."),
+    "2026-12-18-pickleball-weekly": ("Sumali sa Weekly Championships",
+        "Sa gym, buksan ang Daily → Weekly Championships. Ang pinakamataas mong iskor sa Daily Boss bawat "
+        "araw ang bibilangin. Makakuha ng 20, 60 o 100 puntos sa isang linggo para sa Dusk, Polar o Sunburst. "
+        "Tuwing Lunes magsisimula ang bagong linggo. Sa iyo pa rin ang mga court na nakuha mo."),
     "2026-12-18-pickleball-daily-boss": ("Harapin ang boss ng araw sa pickleball",
         "Sa gym, buksan ang Daily → Daily Boss Challenge. Pareho ang boss at walong tira para sa lahat. "
         "Tamaan ang mga target sa tamang oras para makakuha ng medalya. Makikita ang pinakamataas mong iskor "

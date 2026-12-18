@@ -60,6 +60,49 @@ physical Safari review remain open. The follow-up to 456e8963 only records
 this handoff. Check CI at the latest PR head and review scrolling, furniture
 taps and companion movement on the phone. Production remains unchanged.
 A release needs the owner's instruction.
+## Weekly Championships — December 18, 2026
+
+[Daily Boss Challenge #893](https://github.com/jongsky25/css-is/pull/893)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50311120067)
+at 675894ad. It merged as d9596e72 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50314550499)
+verified a fresh backup and live version 12.71. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-weekly-championships` adds
+[Weekly Championships and phone captures](OFFICE_GYM_PLAN.md#weekly-championships-phase-40)
+in 76abbd17. Open Daily → Weekly Championships. Sum each
+day's best Daily Boss score from Monday through Sunday. Earn Dusk,
+Polar and Sunburst at 20, 60 and 100 points. The board shows the
+five leaders and your rank. Weekly unlocks follow the account.
+The selected court stays local. Home has English and Filipino
+announcements.
+
+The additive SQLite table `office_gym_week` keeps one row per
+account with seven bests for the last week played and the all-time
+weekly peak. Only validated Daily Boss finishes can add points.
+The separate daily board remains in memory. The deployment package
+includes the new server module.
+
+All 176 isolated tests passed on the rebased commit, with no skips
+and one Starlette test client deprecation warning. The first run
+overlapped the rebase and one browser request could not find the
+new template during checkout. The test passed alone, in the
+26-test shuffled run (seed 893) and in the full rerun. Six focused
+championship tests passed. JUnit, release metadata, dependency locks,
+vendor assets, the AI evaluation contract, four JavaScript files,
+12 screenshot links and the diff passed.
+
+Synthetic Chromium play covered all three courts and nine phone
+sizes. A player went from 80 to 104 points, took first place and
+unlocked Sunburst. A new week cleared standings and retained rewards
+in a fresh browser. A shorter explanation in landscape keeps the
+buttons visible on 320-pixel-high screens.
+
+Next, check draft CI and verify the weekly flow on physical phones.
+The shared preview is unchanged. Weekly Championships awaits
+separate release authorization.
+
 ## Daily Boss Challenge — December 18, 2026
 
 [Co-op Boss Rush #891](https://github.com/jongsky25/css-is/pull/891)

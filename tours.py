@@ -671,6 +671,11 @@ WHATS_NEW = [
      "body": "Take a look around the garden office. Open Places and choose Water to find the dispenser "
              "beside the pantry fridge. Try Places → Studio to change the light, decorations and your desk.",
      "url": "/office"},
+    {"id": "2026-12-18-pickleball-weekly", "title": "Join the Weekly Championships",
+     "body": "Open Daily → Weekly Championships in the gym. Each day’s best Daily Boss score counts. "
+             "Earn 20, 60 or 100 points in one week to unlock Dusk, Polar or Sunburst. Standings reset "
+             "on Monday and earned courts stay on your account.",
+     "url": "/office/gym"},
     {"id": "2026-12-18-pickleball-daily-boss", "title": "Face the daily pickleball boss",
      "body": "Open Daily → Daily Boss Challenge in the gym. You get eight shots against the same boss as "
              "everyone else. Aim for the targets and time your returns to earn a medal. Your best score "

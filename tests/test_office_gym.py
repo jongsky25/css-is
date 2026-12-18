@@ -5719,3 +5719,111 @@ def test_daily_boss_live_phone_medal_leaderboard_and_rollover(gym_server, monkey
         expect(b.locator("#gy-map")).to_be_visible()
         assert not errors
         browser.close()
+
+
+def test_weekly_only_counts_validated_daily_finishes(app_mod, monkeypatch):
+    from datetime import datetime
+    from tests.conftest import _auth_client
+    import storage as st
+    import tzutil as tz
+    now = [0.0]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    monkeypatch.setattr(tz, "now_local", lambda: datetime(2026, 12, 18, 9))
+    viewer = _auth_client(app_mod, "viewer")
+    other = _auth_client(app_mod, "encoder")
+    conn = st.connect(app_mod.DB)
+    uid = st.get_admin_user(conn, "viewer@test.local")["id"]
+    st.set_user_avatar(conn, uid, "rabbit", "Clover")
+    conn.commit()
+    conn.close()
+    enter(uid, "Clover")
+    url = "/office/gym/daily-boss"
+    weekly = "/office/gym/weekly"
+    assert viewer.get(weekly).headers["Cache-Control"] == "no-store"
+    assert viewer.post(weekly, json={"score": 168}).status_code == 405
+    for hits, gained in [(4, 12), (8, 12), (1, 0)]:
+        start = viewer.post(url, json=dict(action="start", day="2026-12-18")).json()
+        now[0] += 20
+        shots = [dict(lane=x, offset=0) if i < hits else None for i, x in enumerate(start["targets"])]
+        data = dict(action="finish", shots=shots, token=start["token"], weekly=168, score=24)
+        assert other.post(url, json=data).status_code == 409
+        response = viewer.post(url, json=data).json()
+        assert response["weekly"]["gained"] == gained
+        assert viewer.post(url, json=data).status_code == 409
+    gym.reset()
+    board = viewer.get(weekly).json()
+    assert board["bests"] == [None] * 4 + [24, None, None]
+    assert board["total"] == board["peak"] == 24
+    assert board["today"] == 4
+    assert viewer.get(url).json()["leaders"] == []
+    board = other.get(weekly).json()
+    assert board["peak"] == 0 and board["total"] == 0
+    assert board["leaders"] == [dict(pet="Clover", score=24, rank=1, me=False)]
+
+
+def test_weekly_phone_championship_rewards_across_devices(gym_server, app_mod, monkeypatch):
+    from datetime import datetime, timedelta
+    from playwright.sync_api import sync_playwright, expect
+    import office_championship as championship
+    import storage as st
+    import tzutil as tz
+    now = [datetime(2026, 12, 18, 12)]
+    monkeypatch.setattr(tz, "now_local", lambda: now[0])
+    origin, cookies = gym_server
+    conn = st.connect(app_mod.DB)
+    uid = st.get_admin_user(conn, "admin@test.local")["id"]
+    for days in range(1, 5):
+        championship.record(conn, uid, now[0].date() - timedelta(days=days), 20)
+    conn.close()
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        errors = []
+
+        def device():
+            ctx = browser.new_context(viewport={"width": 320, "height": 568}, is_mobile=True, has_touch=True)
+            ctx.add_cookies([cookies[0]])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            expect(page.locator("#gy-people li")).to_have_count(1)
+            page.tap("#gy-daily-open")
+            page.tap("#gy-week-open")
+            expect(page.locator("#gy-week-play")).to_be_visible()
+            return page
+
+        page = device()
+        expect(page.locator("#gy-week-total")).to_have_text("80 / 168 pts")
+        expect(page.locator("#gy-week [data-court=sunburst]")).to_be_disabled()
+        expect(page.locator("#gy-week [data-court=polar]")).to_be_enabled()
+        page.tap("#gy-week-play")
+        page.tap("#gy-dboss-play")
+        page.evaluate("""() => {
+            function play() {
+                if (!document.querySelector('#gy-result').hidden) return;
+                const lane = document.querySelector('#gy-target').dataset.lane;
+                const hit = document.querySelector(lane === "-1" ? "#gy-left" : "#gy-right");
+                if (!hit.disabled && document.querySelector('.gy-perfect')) hit.click();
+                requestAnimationFrame(play);
+            }
+            play();
+        }""")
+        expect(page.locator("#gy-reselect")).to_have_text("Sunburst unlocked!", timeout=40000)
+        page.tap("#gy-reselect")
+        expect(page.locator("#gy-week-next")).to_have_text("Gold this week!")
+        page.tap("#gy-week [data-court=sunburst]")
+        expect(page.locator("#gy-court")).to_have_attribute("data-court", "sunburst")
+        page.reload()
+        expect(page.locator("#gy-court")).to_have_attribute("data-court", "sunburst")
+        now[0] += timedelta(days=3)
+        fresh = device()
+        expect(fresh.locator("#gy-week-total")).to_have_text("0 / 168 pts")
+        expect(fresh.locator("#gy-week-rank")).to_have_text("Unranked")
+        expect(fresh.locator("#gy-week [data-court=sunburst]")).to_be_enabled()
+        expect(fresh.locator("#gy-court")).to_have_attribute("data-court", "classic")
+        fresh.set_viewport_size({"width": 568, "height": 320})
+        assert fresh.locator("#gy-week").evaluate("el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1")
+        fresh.tap("#gy-week [data-court=sunburst]")
+        expect(fresh.locator("#gy-court")).to_have_attribute("data-court", "sunburst")
+        assert not errors
+        browser.close()

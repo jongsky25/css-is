@@ -7,6 +7,9 @@ import json
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 
+from starlette.concurrency import run_in_threadpool
+
+import office_championship as championship
 import office_floor as of
 import office_gym as gym
 import storage as st
@@ -98,7 +101,7 @@ def make_router(templates, get_conn):
         finally:
             conn.close()
 
-    # ---- the gym room (office_gym.py, docs/OFFICE_GYM_PLAN.md): kept in memory only, like the floor ----
+    # ---- the gym room (office_gym.py, docs/OFFICE_GYM_PLAN.md): live room in memory, weekly bests in SQLite ----
     def _own_companion(conn, uid):
         me = next((p for p in of.floor(conn) if p["id"] == uid), None)
         if not me:
@@ -111,11 +114,13 @@ def make_router(templates, get_conn):
         conn = get_conn()
         try:
             me = _own_companion(conn, request.state.user["id"])
+            weekly_peak = championship.peak(conn, request.state.user["id"])
         finally:
             conn.close()
         now = tz.now_local()
         return templates.TemplateResponse(request, "office_gym.html", {
             "nav_active": "office", "me": request.state.user["id"], "mine": me,
+            "weekly_peak": weekly_peak, "weekly_rewards": championship.REWARDS,
             "workouts": gym.WORKOUTS, "win_points": gym.WIN_POINTS, "coop_lives": gym.COOP_LIVES,
             "team_sync": gym.TEAM_SYNC, "boss_hp": gym.BOSS_HP, "boss_rush_hp": gym.BOSS_RUSH_HP,
             "today": now.date().isoformat(), "office_now": now.isoformat(timespec="milliseconds")})
@@ -168,6 +173,24 @@ def make_router(templates, get_conn):
         return _gym_reply(gym.set_activity(request.state.user["id"], str(data.get("activity") or ""),
                                            _int(data.get("match"))))
 
+    @router.get("/office/gym/weekly")
+    def weekly_standings(request: Request):
+        conn = get_conn()
+        try:
+            now = tz.now_local()
+            board = championship.standings(conn, request.state.user["id"], now.date())
+            board["reset_seconds"] = 86400 - (now.hour * 3600 + now.minute * 60 + now.second)
+            return JSONResponse(board, headers={"Cache-Control": "no-store"})
+        finally:
+            conn.close()
+
+    def _credit_week(uid, day, score):
+        conn = get_conn()
+        try:
+            return championship.record(conn, uid, day, score)
+        finally:
+            conn.close()
+
     @router.get("/office/gym/daily-boss")
     async def daily_boss_board(request: Request):
         now = tz.now_local()
@@ -183,6 +206,8 @@ def make_router(templates, get_conn):
             result = gym.daily_boss.start(uid, day, data.get("day"))
         elif data.get("action") == "finish":
             result = gym.daily_boss.finish(uid, day, data.get("token"), data.get("shots"))
+            if result is not None:
+                result["weekly"] = await run_in_threadpool(_credit_week, uid, day, result["score"])
         else:
             result = None
         if result is None:

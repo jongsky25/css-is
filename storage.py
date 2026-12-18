@@ -306,6 +306,12 @@ def init_db(conn):
         bureau_access TEXT NOT NULL DEFAULT ''   -- '' / 'awa' / 'all' (BUREAU_ACCESS_LEVELS)
     );
 
+    CREATE TABLE IF NOT EXISTS office_gym_week (
+        user_id INTEGER PRIMARY KEY REFERENCES admin_user(id) ON DELETE CASCADE,
+        week_start TEXT NOT NULL,
+        bests TEXT NOT NULL,  -- seven daily scores (Mon-Sun), null for unplayed
+        peak INTEGER NOT NULL CHECK (peak BETWEEN 0 AND 168)
+    );
     CREATE TABLE IF NOT EXISTS office_parol (
         user_id INTEGER NOT NULL REFERENCES admin_user(id) ON DELETE CASCADE,
         parol TEXT NOT NULL,
