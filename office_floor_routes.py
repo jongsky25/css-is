@@ -276,7 +276,7 @@ def make_router(templates, get_conn):
             collected = of.collected_parols(conn, uid)
             equipped = of.equipped_players(conn)
             context, extras = of.floor_context(conn, request.state.user, statuses, tz.now_local())
-            of.place(people, statuses, extras, of.moved())
+            of.place(people, statuses, extras, of.moved(), viewer_id=uid)
         finally:
             conn.close()
         return templates.TemplateResponse(request, "office_floor.html", {
@@ -284,7 +284,7 @@ def make_router(templates, get_conn):
             "nav_active": "office", "people": people, "scenes": of.scenes(people),
             "gym_invite": uid in (extras.get("breaks") or ()),
             "office_furniture": of.OFFICE_FURNITURE, "items": of.ITEMS, "item_labels": of.ITEM_LABELS,
-            "home_scene": of.assigned_scene(statuses.get(uid)), "room": extras["room"], "spot_labels": of.SPOT_LABELS, "move_spots": of.MOVE_SPOTS,
+            "office_crowd": of.OFFICE_CROWD, "home_scene": of.assigned_scene(statuses.get(uid)), "room": extras["room"], "spot_labels": of.SPOT_LABELS, "move_spots": of.MOVE_SPOTS,
             "me": uid, "presence": of.presence(), "presets": of.PRESETS, "max_text": of.MAX_TEXT},
             headers={"Cache-Control": "no-store"})
 

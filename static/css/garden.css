@@ -28,6 +28,13 @@
 }
 .map-mode .of-scene-office .of-mate[data-pose^="meeting-"]:not([data-at-table]) { width:10.2cqw; }
 
+/* Scale free companions around their feet, leaving the button, name and
+   furniture poses at their original sizes. */
+.map-mode .of-scene-office .of-mate:not(.tile,[data-using],[data-workout],[data-at-table="seated"]) > .of-seat {
+  /* Motion keyframes animate the separate scale property. */
+  transform:scale(.8) skewX(var(--chat-skew,0deg)); transform-origin:50% 88%;
+}
+
 /* The toolbar keeps its own row to leave every corner of the scene tappable. */
 .garden-icon, #of-viewer .of-controls[hidden], #garden-restore[hidden] { display:none; }
 #of-viewer:has(#of-room[data-scene="office"]) {
