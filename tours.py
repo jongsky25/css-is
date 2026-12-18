@@ -667,6 +667,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-18-pickleball-king-of-the-court", "title": "How long can you hold the court?",
+     "body": "Open Challenge in the gym and choose King of the Court, or tap Queue while watching. "
+             "Tap Ready within 20 seconds when called. First to five stays on to face the next challenger.",
+     "url": "/office/gym"},
     {"id": "2026-12-18-pickleball-boss-rush", "title": "Three bosses, three lives",
      "body": "In the gym, open Cup, then Bosses and Boss Rush. Score three points each against Ember, Pip "
              "and Astra in one run to unlock the Eclipse court.",

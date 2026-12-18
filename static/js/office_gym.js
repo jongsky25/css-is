@@ -64,6 +64,13 @@
   }
   const activity = value => post("activity", {activity:value, match:match?.id});
   const workouts = officeWorkouts(activity, sound.workout, myArt);
+  const king = pickleKing(ME, nameOf, post);
+  $("gy-challenge").onclick = event => {
+    if (king.queued(ME)) {
+      event.preventDefault();
+      king.open();
+    }
+  };
   function artFor(p) {
     if (p.id === ME) return Promise.resolve(myArt);
     const key = p.kind + "/" + p.stage;
@@ -73,6 +80,7 @@
     return art.get(key);
   }
   function drawPeople() {
+    king.view(match, !!(solo || playing() || root.dataset.view === "workout"));
     const list = $("gy-people");
     list.replaceChildren();
     document.querySelectorAll(".gy-guest").forEach(el => el.replaceChildren());
@@ -82,7 +90,7 @@
       const li = document.createElement("li");
       li.innerHTML = '<span class="gy-pic"></span><span class="gy-who"><strong></strong><small></small></span>';
       li.querySelector("strong").textContent = p.pet + (p.id === ME ? " (you)" : "");
-      li.querySelector("small").textContent = activityNames[p.activity];
+      li.querySelector("small").textContent = king.queued(p.id) ? "In the queue" : activityNames[p.activity];
       artFor(p).then(svg => { li.firstChild.innerHTML = svg; });
       if (p.activity.startsWith("workout:") && !stations.has(p.activity)) {
         stations.add(p.activity);
@@ -94,7 +102,7 @@
         const btn = document.createElement("button");
         btn.textContent = "Challenge";
         btn.setAttribute("aria-label", "Challenge " + p.pet);
-        btn.disabled = !!(solo || match || workouts.active());
+        btn.disabled = !!(solo || match || workouts.active() || king.blocked(p.id));
         btn.onclick = async () => {
           $("gy-frame").scrollIntoView();
           if (await post("challenge", {to:p.id})) say("Waiting for " + p.pet + " to accept…", 4500);
@@ -119,7 +127,7 @@
     if (root.dataset.view === "map") {
       $("gy-modes").hidden = !!match;
       $("gy-solo").textContent = match ? "Watch" : "Play solo";
-      $("gy-challenge-label").textContent = match ? "Room" : "Challenge";
+      $("gy-challenge-label").textContent = king.queued(ME) ? "My queue" : match ? "Room" : "Challenge";
     }
     $("gy-court-label").textContent = match ? "Watch live" : "Pickleball";
   }
@@ -595,8 +603,9 @@
   const matchPoint = () => Math.max(match.score[match.a], match.score[match.b]) === WIN - 1;
   function liveScore() {
     const b = bottomId(), a = b === match.a ? match.b : match.a;
-    score(nameOf(a), nameOf(b), match.score[a], match.score[b]);
-    $("gy-on-air").textContent = matchPoint() ? "MATCH POINT" : "LIVE";
+    const label = id => match.king && id === king.holder ? "♛ " + nameOf(id) : nameOf(id);
+    score(label(a), label(b), match.score[a], match.score[b]);
+    $("gy-on-air").textContent = matchPoint() ? "MATCH POINT" : match.king ? "KING · " + king.streak : "LIVE";
     $("gy-live").classList.toggle("gy-decider", matchPoint());
     $("gy-cheers").textContent = match.cheers;
     $("gy-turn").textContent = nameOf(match.turn) + " to return";
@@ -694,13 +703,13 @@
     clearTimeout(rematchTimer);
     cheerTimer = null;
     $("gy-live").hidden = $("gy-sideline").hidden = $("gy-applause").hidden = true;
-    $("gy-rematch").hidden = $("gy-finals").hidden = true;
+    $("gy-king-next").hidden = $("gy-rematch").hidden = $("gy-finals").hidden = true;
     $("gy-again").hidden = false;
     rematchId = null;
   }
   function offerRematch() {
     const btn = $("gy-rematch");
-    btn.hidden = !rematchId || !people.has(rematchId) || !!match;
+    btn.hidden = !rematchId || !people.has(rematchId) || !!match || king.blocked(rematchId);
     btn.disabled = false;
     btn.textContent = "Rematch";
   }
@@ -750,9 +759,14 @@
       m.cheers + (m.cheers === 1 ? " cheer" : " cheers");
     $("gy-result").hidden = false;
     say("");
-    if (ev.reason !== "left" && [m.a,m.b].includes(ME)) rematchId = ME === m.a ? m.b : m.a;
+    if (m.king) {
+      $("gy-king-next").hidden = false;
+      const n = ev.king.streak;
+      $("gy-summary").textContent = reason + "King of the Court · " + n + (n === 1 ? " win" : " wins");
+    }
+    if (!m.king && ev.reason !== "left" && [m.a,m.b].includes(ME)) rematchId = ME === m.a ? m.b : m.a;
     offerRematch();
-    const focus = $("gy-rematch").hidden ? $("gy-done") : $("gy-rematch");
+    const focus = m.king ? $("gy-king-next") : $("gy-rematch").hidden ? $("gy-done") : $("gy-rematch");
     focus.focus({preventScroll:true});
     if (ev.reason === "points") {
       if ([m.a,m.b].includes(ME)) {
@@ -794,10 +808,21 @@
       const stayedOnMap = match && root.dataset.view === "map";
       const sameMatch = wasLive && match?.id === ev.match?.id;
       receive(ev.match);
+      king.sync(ev.king);
       best(ev.best);
       if (match && (playing() || wasLive || (root.dataset.view === "map" && !stayedOnMap))) showMatch(sameMatch);
       else if (wasLive) home();
       else drawPeople();
+    },
+    king(ev) {
+      if (invite !== null && (ev.king.call || ev.king.line.includes(ME) || ev.king.line.includes(invite))) closeInvite();
+      if (ev.king.call && ev.king.line.slice(0, 2).includes(ME)) highlights.stop();
+      king.sync(ev.king, ev.expired);
+      if (rematchId && !$("gy-result").hidden && (king.blocked(rematchId) || $("gy-rematch").hidden)) {
+        clearTimeout(rematchTimer);
+        offerRematch();
+      }
+      drawPeople();
     },
     enter(ev) { people.set(ev.person.id, ev.person); drawPeople(); },
     exit(ev) {
@@ -815,6 +840,7 @@
     },
     challenge(ev) {
       if (ev.to !== ME || match) return;
+      king.close();
       $("gy-mixer").close();
       $("gy-setup").close();
       $("gy-records").close();
@@ -849,6 +875,7 @@
       say(nameOf(ev.to) + " can't play right now.", 2500);
     },
     match(ev) {
+      king.close();
       closeInvite();
       receive(ev.match);
       for (const id of [match.a,match.b]) if (people.has(id)) people.get(id).activity = "court";
@@ -882,6 +909,7 @@
     match_end(ev) {
       if (ev.match.id !== match?.id) return;
       match = null;
+      king.sync(ev.king);
       for (const p of people.values()) {
         if (p.activity === "watching" || [ev.match.a,ev.match.b].includes(p.id)) p.activity = "rest";
       }
@@ -922,6 +950,7 @@
   window.addEventListener("pageshow", e => { if (e.persisted) { home(); reconnect(); } });
 
   document.querySelectorAll("[data-station]").forEach(btn => btn.onclick = () => {
+    if (king.queued(ME)) post("king", {action:"leave"});
     view("workout");
     workouts.select(btn.dataset.station);
   });

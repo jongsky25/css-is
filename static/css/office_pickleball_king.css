@@ -1,0 +1,90 @@
+#gy-king-open {
+  display:flex; width:100%; align-items:center; gap:12px; padding:10px 13px; margin-top:12px;
+  background:linear-gradient(110deg,#593172,#292048); border:1px solid #feb959; border-radius:17px;
+  color:#ffdf7c; font-size:18px; text-align:left
+}
+#gy-king-open svg { flex:none; width:32px }
+#gy-king-open span { min-width:0 }
+#gy-king-preview { display:block; font-size:14px; color:#fff4da; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#gy-king-open:disabled { opacity:.55 }
+#gy-king-watch {
+  flex:none; color:#ffe788; border:2px solid #ffbf68; background:#46265f;
+  min-width:46px; min-height:44px; padding:0 2cqw; border-radius:3.7cqw; font-size:max(13px,4cqw)
+}
+#gy-sideline #gy-cheer { flex:none; min-height:44px; padding:0 2.5cqw }
+#gy-king {
+  color:white; background:radial-gradient(ellipse at top left,#593172,transparent 62%),var(--night);
+  border:2px solid #ffcf70; border-radius:25px; padding:10px 16px 18px; width:min(94vw,420px);
+  max-height:96dvh; overscroll-behavior:contain; box-shadow:0 16px 55px #060e29a8
+}
+#gy-king::backdrop { background:#04112ab8; backdrop-filter:blur(5px) }
+#gy-king header,#gy-king-actions div,#gy-king-leader,#gy-king-list li {
+  display:flex; align-items:center; gap:9px
+}
+#gy-king header,#gy-king-actions div { justify-content:space-between }
+#gy-king h2 { color:#ffdf80; font-size:clamp(21px,6vw,27px) }
+#gy-king-close { flex:none; width:44px; height:44px; font-size:28px; margin-right:-8px }
+#gy-king-leader {
+  background:linear-gradient(115deg,#6b3439,#2e214f); border:1px solid #ffb950;
+  border-radius:16px; padding:12px; margin:8px 0 12px
+}
+#gy-king-leader svg { flex:none; width:16% }
+#gy-king-leader div { min-width:0 }
+#gy-king-holder,#gy-king-record { display:block; text-overflow:ellipsis; white-space:nowrap; overflow:hidden }
+#gy-king-holder { font-size:20px; color:#ffdc72 }
+#gy-king-record { font-size:14px }
+#gy-king-rules { color:#e0ebff; font-size:15px }
+#gy-king h3 { font-size:17px; margin:14px 0 6px }
+#gy-king-count { color:var(--lime); margin-left:4px }
+#gy-king-list {
+  margin:0; padding:0 8px; background:#040f2999; border-radius:14px;
+  max-height:23dvh; overflow:auto; counter-reset:place
+}
+#gy-king-list li { min-height:40px; padding:5px 2px; color:#cbdcff; counter-increment:place }
+#gy-king-list li + li { border-top:1px solid #a5c6fa42 }
+#gy-king-list li:has(span)::before { content:counter(place); font-weight:700; color:#ffdf80 }
+#gy-king-list span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#gy-king-list b { margin-left:auto; font-size:14px; white-space:nowrap }
+#gy-king-list .gy-mine { color:#78fff7 }
+#gy-king-actions { display:grid; gap:8px; margin-top:14px }
+#gy-king-note { overflow-wrap:anywhere; color:#a5ffed }
+#gy-king-time { font-size:20px; color:#ffda73; font-variant-numeric:tabular-nums }
+#gy-king-actions button { border-radius:15px; font-size:19px; min-height:46px }
+#gy-king-ready:disabled { background:#7beed7; box-shadow:none; color:#06243a }
+#gy-king-leave { border:1px solid #94b7e3; color:white }
+@media(max-width:360px),(max-height:620px) {
+  #gy-king { padding:4px 11px 12px; font-size:15px }
+  #gy-king-leader { padding:8px; margin:4px 0 9px }
+  #gy-king-holder { font-size:18px }
+  #gy-king-rules { font-size:14px }
+  #gy-king h3,#gy-king-actions { margin-top:8px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-king[open] { display:grid; width:min(96vw,700px); grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:14px }
+  #gy-king header { grid-column:1/-1 }
+  #gy-king-actions { grid-column:2; grid-row:2/5; align-content:center; margin:0 }
+  #gy-king h2 { font-size:22px }
+  #gy-king-list { max-height:19dvh }
+  #gy-king-list li { min-height:30px }
+}
+#gy-king-next { min-height:44px }
+@media(max-height:540px) and (orientation:landscape) {
+  /* Keep the queue and map in reach when a rally adds stats and replays. */
+  #gy-frame:has(#gy-result:not([hidden]) #gy-king-next:not([hidden])):has(#gy-stats:not([hidden])) {
+    width:min(96vw,520px)
+  }
+  #gy-court-panel:has(#gy-result:not([hidden]) #gy-king-next:not([hidden])) .gy-score { visibility:hidden }
+  #gy-result:has(#gy-king-next:not([hidden])):has(#gy-stats:not([hidden])) {
+    left:2%; right:2%; padding:7px; gap:5px 10px; font-size:15px; line-height:1.15;
+    grid-template-columns:repeat(2,minmax(0,1fr))
+  }
+  #gy-result:has(#gy-king-next:not([hidden])):has(#gy-stats:not([hidden])) :is(h2,#gy-finals,#gy-done) {
+    grid-column:auto; align-self:center
+  }
+  #gy-result:has(#gy-king-next:not([hidden])) #gy-finals strong { font-size:22px }
+  #gy-result:has(#gy-king-next:not([hidden])) #gy-stats { grid-column:1; grid-row:2/4; align-content:center }
+  #gy-result:has(#gy-king-next:not([hidden])) #gy-stats > div { font-size:14px }
+  #gy-result:has(#gy-king-next:not([hidden])):has(#gy-stats:not([hidden])) :is(.gy-recap,#gy-award) { grid-column:2 }
+  #gy-result:has(#gy-king-next:not([hidden])) :is(#gy-summary,#gy-coach-open,#gy-award,#gy-earned-note) { font-size:14px }
+  #gy-result:has(#gy-king-next:not([hidden])) :is(#gy-highlights button,#gy-king-next,#gy-done) { font-size:16px }
+}

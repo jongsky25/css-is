@@ -1307,3 +1307,48 @@ showed Ember and the [menu](evidence/gym/boss-rush-record.webp) showed
 life warning, and 568 × 320 [setup](evidence/gym/boss-rush-landscape.webp),
 [controls](evidence/gym/boss-rush-controls.webp) and
 [loss with storage blocked](evidence/gym/boss-rush-loss.webp).
+
+## King of the Court (phase 33)
+
+Choose **Challenge → King of the Court** on the gym map, or tap
+**Queue** beside Cheer during a live match. You can close the queue
+and watch. **My queue** on the map or your number beside Cheer opens it
+again. Each account has one place across tabs.
+
+When the court is free, the first two players have 20 seconds to tap
+**Ready to play**. Both must confirm the same pairing. If time runs out,
+only the players who missed the call lose their places. A new opponent
+always needs a fresh confirmation. A direct challenge can use the court
+while one person waits. It cannot interrupt a game or a ready check.
+
+The first player to five stays at the front. The other player can rejoin
+at the back. A crown marks the defender on the scoreboard. A forfeit or
+disconnect gives the remaining player the court without adding a win.
+The usual reconnect grace period still applies during play. Stepping
+down, starting a solo game or workout, or leaving the room ends a defense.
+The room keeps the longest streak and companion name in memory until
+everyone leaves or the server restarts. Completed games use the existing
+live match progress rules.
+
+| [Room](evidence/gym/king-room.webp) | [Ready check](evidence/gym/king-ready.webp) |
+| --- | --- |
+| ![The queue above the list of companions](evidence/gym/king-room.webp) | ![Sprig has confirmed and Clover has 20 seconds to respond](evidence/gym/king-ready.webp) |
+| [Spectator](evidence/gym/king-spectator.webp) | [Waiting](evidence/gym/king-waiting.webp) |
+| ![Queue and Cheer below the live court](evidence/gym/king-spectator.webp) | ![First in line while the opening game is in progress](evidence/gym/king-waiting.webp) |
+| [Next challenger](evidence/gym/king-next.webp) | [Defending](evidence/gym/king-defender.webp) |
+| ![Clover faces Mingming after the first win](evidence/gym/king-next.webp) | ![A crown beside the defending player on court](evidence/gym/king-defender.webp) |
+| [Rejoin](evidence/gym/king-rejoin.webp) | [Room record](evidence/gym/king-record.webp) |
+| ![The losing player can rejoin the line](evidence/gym/king-rejoin.webp) | ![Clover holds the room record with two wins](evidence/gym/king-record.webp) |
+
+Three synthetic accounts played two first-to-five games in real time
+with automated input in Chromium. The challengers let the serves pass
+to check the handoff and [second win](evidence/gym/king-won.webp).
+Layout checks covered nine emulated phone sizes, including the
+[landscape ready check](evidence/gym/king-landscape.webp) at 568 × 320.
+
+In a separate run, one player [missed the call](evidence/gym/king-timeout.webp).
+The next challenger returned the serve, won the game and opened Best
+rally from the [results](evidence/gym/king-rally.webp). The next call
+stopped the replay. The opponent forfeited and the record stayed at one.
+The [landscape results](evidence/gym/king-result-landscape.webp) keep
+the queue and map buttons below the replay controls.
