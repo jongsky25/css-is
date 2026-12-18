@@ -9,14 +9,14 @@
   <link rel="stylesheet" href="/static/css/office_gym.css?v=14">
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
   <script src="/static/js/office_gym_audio.js?v=8" defer></script>
-  <script src="/static/js/office_court.js?v=12" defer></script>
+  <script src="/static/js/office_court.js?v=13" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_progress.css?v=2">
   <script src="/static/js/office_pickleball_daily.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_rivals.css?v=1">
   <script src="/static/js/office_pickleball_rivals.js?v=1" defer></script>
-  <script src="/static/js/office_pickleball_progress.js?v=4" defer></script>
+  <script src="/static/js/office_pickleball_progress.js?v=5" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
   <script src="/static/js/office_pickleball_cup.js?v=1" defer></script>
   <script src="/static/js/office_pickleball.js?v=10" defer></script>
@@ -25,14 +25,16 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_clutch.css?v=1">
   <script src="/static/js/office_pickleball_clutch.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_combos.css?v=1">
-  <script src="/static/js/office_pickleball_combos.js?v=2" defer></script>
+  <script src="/static/js/office_pickleball_combos.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_rush.css?v=2">
   <script src="/static/js/office_pickleball_rush.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_survival.css?v=1">
   <script src="/static/js/office_pickleball_survival.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_bosses.css?v=1">
   <script src="/static/js/office_pickleball_bosses.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=23" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_workshop.css?v=1">
+  <script src="/static/js/office_pickleball_workshop.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=24" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -419,6 +421,7 @@
     <small id="gy-cup-save"></small>
   </dialog>
 
+  {% include "_gym_workshop.html" %}
   <dialog id="gy-records" aria-labelledby="gy-record-title">
     <header>
       <h2 id="gy-record-title">Pickleball progress</h2>
@@ -435,6 +438,10 @@
       <button type="button" id="gy-show-daily" aria-controls="gy-daily" aria-pressed="false">Daily <span id="gy-daily-score"></span></button>
     </div>
     <section id="gy-lifetime" aria-label="All-time records">
+      <button type="button" id="gy-shop-open" aria-haspopup="dialog">
+        <span class="gy-bat" aria-hidden="true"></span>Paddle Workshop
+        <span id="gy-shop-count"></span>›
+      </button>
       <div class="gy-record-grid">
         {% for key, label in [('wins','Wins'),('matches','Matches'),('best','Best rally'),
                               ('perfect','Perfect hits'),('drills','Drills'),('drillBest','Best drill')] %}
@@ -642,6 +649,7 @@
       <p>In Practice, tap Target Rush for a 60-second game. Aim Left, Hit or Right at the moving target. Each hit earns 100 points times your multiplier, up to ×5. Every fifth target is gold and pays double. A miss resets the multiplier. Finish the minute to save your score in this browser.</p>
       <p>Tap Survival in Practice to start with three lives. Each return speeds up your opponent. Miss and you lose a life. Five Perfect hits in a row earn a life, up to four. When you run out of lives, your best return count is saved in this browser.</p>
       <p>Tap Clutch for a deciding point or a comeback. Your score is first on each challenge card. Win every remaining point for a star. These short games have their own records and give no XP.</p>
+      <p>Tap your level and open Paddle Workshop. Preview paddles, trails and hit effects, then equip one of each. Finish matches and drills to unlock more. Your choices only change how your shots look on this device.</p>
       <p>Open Cup and tap Bosses. Each boss has a signature shot and three phases. Win to unlock an exclusive court. Tap your level to equip it again later.</p>
       <p>Tap Cup to face three opponents in a knockout tournament. Each difficulty has its own trophy and saves completed rounds in this browser.</p>
       <p>Tap Daily to see today’s drill, match goal and featured opponent. Each goal awards bonus XP once. Finish any one each day to extend your streak.</p>

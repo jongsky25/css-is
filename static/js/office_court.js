@@ -145,6 +145,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     animate(player, quality === "save" ? "gy-saving" : style === "smash" ? "gy-smashing" : "gy-swing");
     position(spark, contactX(side, lane, source), contactY(side, source));
     spark.dataset.quality = quality;
+    spark.toggleAttribute("data-bottom", side === "bottom");
     spark.toggleAttribute("data-local", local);
     animate(spark, "gy-flash");
     sound.impact(style, side === "top", local, lane, quality);
@@ -191,6 +192,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     controls();
     if (!playback && rally && rally % 6 === 0 && elapsed < 100) sound.crowd();
     $("gy-rally").textContent = rally;
+    trail.toggleAttribute("data-bottom", from === "bottom");
     trail.style.width = "0";
     ball.hidden = shadow.hidden = trail.hidden = false;
     zone.hidden = !mine;

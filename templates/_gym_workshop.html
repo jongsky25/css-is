@@ -1,0 +1,52 @@
+{# Challenges use completed-game records so returning players get credit too. #}
+{% set gear = [
+  ('paddle', 'Paddles', [
+    ('classic','Classic','','',0), ('volt','Volt','','',0),
+    ('blaze','Blaze','Win a solo, Cup or live match','wins',1),
+    ('royal','Royal','Defeat all three bosses','bosses',3)]),
+  ('trail', 'Trails', [
+    ('classic','Classic','','',0), ('tide','Tide','Score 4 or more in one drill','drillBest',4),
+    ('prism','Prism','Reach a 10-shot match rally','best',10),
+    ('pulse','Pulse','Chain 5 Perfect hits in any mode','combo',5)]),
+  ('burst', 'Hit effects', [
+    ('classic','Classic','','',0), ('bloom','Bloom','Chain 2 Perfect hits in any mode','combo',2),
+    ('frost','Frost','Land 10 Perfect hits across matches','perfect',10),
+    ('nova','Nova','Score 8 out of 8 in one drill','drillBest',8)])
+] %}
+<dialog id="gy-workshop" aria-labelledby="gy-shop-title">
+  <header>
+    <h2 id="gy-shop-title">Paddle Workshop</h2>
+    <button type="button" id="gy-shop-close" aria-label="Close workshop">×</button>
+  </header>
+  <button type="button" id="gy-sample" aria-label="Replay shot preview">
+    <span class="gy-bat"></span>
+    <span class="gy-burst"></span>
+    <span class="gy-flight"><i class="gy-demo-ball"></i></span>
+    <span class="gy-retry">↻ Replay</span>
+  </button>
+  <div id="gy-shop-tabs" role="group" aria-label="Customize">
+    {% for part, title, items in gear %}
+    <button type="button" data-part="{{ part }}" aria-controls="gy-list-{{ part }}">{{ title }}</button>
+    {% endfor %}
+  </div>
+  {% for part, title, items in gear %}
+  <div id="gy-list-{{ part }}" class="gy-collection" role="group" aria-label="{{ title }}" hidden>
+    {% for slug, name, tip, stat, goal in items %}
+    <button type="button" data-{{ part }}="{{ slug }}" data-goal="{{ goal }}" data-stat="{{ stat }}" data-tip="{{ tip }}">
+      <span aria-hidden="true" class="{{ {'paddle':'gy-bat','trail':'gy-flight','burst':'gy-burst'}[part] }}">
+        {% if part == 'trail' %}<i class="gy-demo-ball"></i>{% endif %}
+      </span>
+      <strong>{{ name }}</strong>
+      <small></small>
+    </button>
+    {% endfor %}
+  </div>
+  {% endfor %}
+  <div id="gy-shop-detail" aria-live="polite">
+    <div><strong id="gy-item-title"></strong><span id="gy-item-count"></span></div>
+    <p id="gy-item-tip"></p>
+    <progress id="gy-item-progress" aria-label="Unlock progress"></progress>
+  </div>
+  <button type="button" id="gy-equip" class="gy-gold"></button>
+  <small id="gy-shop-storage"></small>
+</dialog>

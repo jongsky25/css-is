@@ -2722,9 +2722,144 @@ def test_boss_battles_and_court_rewards_on_phone(gym_server):
         expect(page.locator("#gy-tour-count")).to_have_text("0/6")
         expect(page.locator("#gy-courts [data-court=gold]")).to_be_disabled()
         expect(page.locator("#gy-courts [data-boss-name]:enabled")).to_have_count(3)
+        page.tap("#gy-shop-open")
+        page.tap("button[data-paddle=royal]")
+        expect(page.locator("#gy-equip")).to_have_text("Equip Royal")
+        page.tap("#gy-equip")
+        expect(page.locator("#gy-court-panel")).to_have_attribute("data-paddle", "royal")
         ctx.add_cookies([cookies[0]])
         page.reload()
         expect(page.locator("#gy-court")).to_have_attribute("data-court", "classic")
         expect(page.locator("#gy-courts [data-boss-name]:enabled")).to_have_count(0)
         assert not errors
+        browser.close()
+
+
+def test_paddle_workshop_on_phone(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+        panel = page.locator("#gy-court-panel")
+        page.tap("#gy-rank-open")
+        expect(page.locator("#gy-shop-count")).to_have_text("4 / 12")
+        page.tap("#gy-shop-open")
+        page.tap("button[data-paddle=royal]")
+        expect(page.locator("#gy-sample")).to_have_attribute("data-paddle", "royal")
+        expect(panel).to_have_attribute("data-paddle", "classic")
+        expect(page.locator("#gy-equip")).to_be_disabled()
+        for w, h in [(320, 568), (568, 320), (740, 360), (390, 844)]:
+            page.set_viewport_size({"width": w, "height": h})
+            expect(page.locator("#gy-equip")).to_be_in_viewport(ratio=.99)
+            assert page.locator("#gy-workshop").evaluate("el => el.scrollWidth <= el.clientWidth")
+        page.tap("button[data-paddle=volt]")
+        page.tap("#gy-equip")
+        page.tap("#gy-shop-close")
+        page.tap("#gy-record-close")
+        page.tap("#gy-practice")
+        page.tap("#gy-begin")
+        expect(panel).to_have_attribute("data-paddle", "volt")
+        for i in range(8):
+            skip(420 if i else 1200)
+            skip(1730)
+            page.tap("#gy-right")
+            skip(1150)
+            skip(1050)
+        expect(page.locator("#gy-winner")).to_have_text("Clean sweep!")
+        page.tap("#gy-done")
+        expect(page.locator("#gy-rank-open.gy-new-gear")).to_have_count(1)
+        page.tap("#gy-rank-open")
+        expect(page.locator("#gy-shop-count")).to_have_text("4 new")
+        page.tap("#gy-shop-open")
+        for part, item in [("trail", "tide"), ("burst", "nova")]:
+            page.tap(f"[data-part={part}]")
+            page.tap(f"button[data-{part}={item}]")
+            page.tap("#gy-equip")
+            expect(panel).to_have_attribute("data-" + part, item)
+        page.reload()
+        page.tap("#gy-solo")
+        expect(panel).to_have_attribute("data-paddle", "volt")
+        expect(panel).to_have_attribute("data-trail", "tide")
+        expect(panel).to_have_attribute("data-burst", "nova")
+        assert "volt.svg" in page.locator("#gy-player-bottom").evaluate(
+            'el => getComputedStyle(el, "::before").backgroundImage')
+        skip(1400)
+        expect(page.locator("#gy-trail[data-bottom], #gy-spark[data-bottom]")).to_have_count(0)
+        skip(1590)
+        page.tap("#gy-right")
+        expect(page.locator("#gy-trail[data-bottom], #gy-spark[data-bottom]")).to_have_count(2)
+        assert "nova.svg" in page.locator("#gy-spark").evaluate(
+            'el => getComputedStyle(el, "::after").backgroundImage')
+        page.tap("#gy-solo")
+        ctx.add_cookies([cookies[0]])
+        page.reload()
+        expect(page.locator("#gy-shop-count")).to_have_text("4 / 12")
+        for part in ("paddle", "trail", "burst"):
+            expect(panel).to_have_attribute("data-" + part, "classic")
+        assert not errors
+        browser.close()
+
+
+def test_workshop_uses_existing_records_and_validates_saved_gear(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        page.goto(origin + "/office/gym")
+        account = page.locator("#gym").get_attribute("data-me")
+        key = "office.gym.workshop.v1." + account
+        page.evaluate("""([account, key]) => {
+          localStorage.setItem(key, JSON.stringify({paddle:"royal", trail:"pulse", burst:"fake"}));
+          localStorage.setItem("office.gym.progress.v1." + account, JSON.stringify({
+            wins:1, best:10, perfect:10, bosses:["volcano","reef","reef","fake"]
+          }));
+          localStorage.setItem("office.gym.combo.v1." + account + ".solo", 4);
+        }""", [account, key])
+        page.reload()
+        panel = page.locator("#gy-court-panel")
+        for part in ("paddle", "trail", "burst"):
+            expect(panel).to_have_attribute("data-" + part, "classic")
+        page.click("#gy-rank-open")
+        page.click("#gy-shop-open")
+        expect(page.locator("#gy-shop-count")).to_have_text("8 / 12")
+        expect(page.locator("#gy-sample")).to_be_disabled()
+        page.click("button[data-paddle=royal]")
+        expect(page.locator("#gy-item-count")).to_have_text("2 / 3")
+        expect(page.locator("#gy-equip")).to_be_disabled()
+        page.click("button[data-paddle=blaze]")
+        page.click("#gy-equip")
+        for part, item in [("trail", "prism"), ("burst", "frost")]:
+            page.click(f"[data-part={part}]")
+            page.click(f"button[data-{part}={item}]")
+            page.click("#gy-equip")
+        assert page.evaluate("key => JSON.parse(localStorage.getItem(key))", key) == {
+            "paddle": "blaze", "trail": "prism", "burst": "frost"}
+        page.evaluate("key => localStorage.setItem(key, 'broken')", key)
+        page.reload()
+        expect(panel).to_have_attribute("data-paddle", "classic")
+        page.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw Error('blocked')}})")
+        page.reload()
+        page.click("#gy-rank-open")
+        page.click("#gy-shop-open")
+        page.click("button[data-paddle=volt]")
+        page.click("#gy-equip")
+        expect(page.locator("#gy-shop-storage")).to_contain_text("until reload")
+        expect(panel).to_have_attribute("data-paddle", "volt")
+        page.reload()
+        expect(panel).to_have_attribute("data-paddle", "classic")
         browser.close()

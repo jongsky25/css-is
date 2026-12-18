@@ -727,3 +727,51 @@ Captures use synthetic accounts in Chromium phone emulation. See the
 [results](evidence/gym/boss-finish.webp) at 568 × 320. A real-time
 automated game ended 5–0 against Ember, followed by a
 [rematch on Volcano](evidence/gym/boss-rematch.webp).
+
+## Paddle Workshop (phase 20)
+
+In the gym, tap **your level → Records → Paddle Workshop**. Select
+**Paddles**, **Trails** or **Hit effects**. Tap any item, including a
+locked one, to see a sample shot with your other two equipped choices.
+Tap **Replay** to watch again. With reduced motion, the preview stays
+still. Tap **Equip** to save the selected item. Choose Classic in a
+category to restore its original look.
+
+The workshop starts with four choices and has eight rewards. Completed
+games from before the workshop count. A **New** badge on your level
+points to gear earned during this session.
+
+| Category | Item | How to unlock |
+| --- | --- | --- |
+| Paddles | Classic and Volt | Available immediately |
+| Paddles | Blaze | Win a solo, Cup or live match |
+| Paddles | Royal | Beat Ember, Pip and Astra |
+| Trails | Classic | Available immediately |
+| Trails | Tide | Score at least 4 out of 8 in a drill |
+| Trails | Prism | Reach 10 shots in a solo, Cup or live rally |
+| Trails | Pulse | Chain 5 Perfect hits in any mode |
+| Hit effects | Classic | Available immediately |
+| Hit effects | Bloom | Chain 2 Perfect hits in any mode |
+| Hit effects | Frost | Collect 10 Perfect hits in solo, Cup or live matches |
+| Hit effects | Nova | Score 8 out of 8 in one drill |
+
+Only your own paddle and shots change on your screen. Timing, power,
+rally glow, XP and match rules stay the same. The spectator view uses
+the original art. Equipment stays with your account in this browser.
+If storage is unavailable, new choices last until reload.
+
+| [Progress](evidence/gym/workshop-records.webp) | [Preview a locked paddle](evidence/gym/workshop-royal.webp) |
+| --- | --- |
+| ![Four new items after an eight-shot drill](evidence/gym/workshop-records.webp) | ![Royal requires all three bosses](evidence/gym/workshop-royal.webp) |
+| [Tide trail](evidence/gym/workshop-tide.webp) | [Nova hit effect](evidence/gym/workshop-nova.webp) |
+| ![Equip the newly earned Tide trail](evidence/gym/workshop-tide.webp) | ![Preview with Volt, Tide and Nova equipped](evidence/gym/workshop-nova.webp) |
+| [Contact](evidence/gym/workshop-contact.webp) | [Ball flight](evidence/gym/workshop-flight.webp) |
+| ![Nova stars at contact](evidence/gym/workshop-contact.webp) | ![Tide trail on an outgoing drive](evidence/gym/workshop-flight.webp) |
+
+Chromium phone captures use synthetic accounts. The drill ran in real time
+with automated input. See the [landscape picker](evidence/gym/workshop-landscape.webp)
+at 568 × 320 and the [live match](evidence/gym/workshop-live.webp) with Volt equipped.
+
+A separate [31-shot rally](evidence/gym/workshop-heat.webp) used seeded
+records to equip Blaze, Prism and Frost. The electric glow around the ball
+stays visible above the custom trail and the Perfect combo reached ×15.
