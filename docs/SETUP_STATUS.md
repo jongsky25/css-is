@@ -1,3 +1,27 @@
+## Garden office — December 18, 2026
+
+Branch `review/office-garden-studio` starts at 8803f8f3 after #890.
+Commit 3998aebc adds the [garden office and browser captures](OFFICE_FLOOR_ROUTINES.md#garden-office).
+The day and night views share one layout. Places, desk breaks and walking routes
+use the print cabinet by the left desks and the water dispenser inside the pantry.
+The design notes cover future furniture placement, lighting and scale.
+
+The initial 92-test selection had four failures. All four passed on focused
+reruns after fixing the doorway test point, delayed movement and overlapping
+taps. The final focused groups passed 32 floor and seasonal tests, 29 Chromium
+and tour tests and 18 selected WebKit tests with no skips. The test client
+emitted a Starlette deprecation warning. The phone captures use Chromium
+with synthetic companions. WebKit ran with local browser libraries.
+Commit 073d5a99 aligns the Christmas textiles. Three follow-up checks passed,
+including a local capture with 18 scripted companions, the seasonal hunt and
+the compact tap test at 320, 390 and 430 pixels. The release note, JavaScript
+syntax, four screenshot links and diff checks passed.
+
+Next, check the draft's CI and review Places → Printer, Water and Gym on
+a physical phone, including scrolling and tapping with companions nearby.
+The shared preview and production are unchanged. A release needs the
+owner's instruction.
+
 ## Co-op Boss Battle — December 18, 2026
 
 [Co-op Target Rush #889](https://github.com/jongsky25/css-is/pull/889)
