@@ -192,3 +192,30 @@ Only one pair waves at a time. The floor waits at least 5.5 seconds between
 exchanges and each participant waits 25 seconds before waving again.
 Reduced motion and the automatic performance fallback skip passing waves.
 These local routines never send chat messages, pokes or notifications.
+
+### Group meetings
+
+[Watch six companions arrive, present and leave](evidence/floor/meeting.webp)
+in a cropped 390 × 844 Chromium recording. The [wide view](evidence/floor/meeting-tv.webp)
+shows eight companions, the presentation screen and its calendar button.
+Both captures use synthetic accounts and a simulated booking.
+
+The room uses the conference assignments already visible to the viewer.
+Scheduled participants and people who join the booking manually use the
+same six chair approaches as a tap on the furniture. A participant keeps
+their seat through roster updates when possible. An individual chair
+claim takes priority, and extra companions stand in open space nearby.
+The people list and participant cards retain the full activity label.
+
+Once two people arrive, the highlighted companion takes a six-second
+presenting turn. Others face the presenter, nod, take notes or raise
+a hand. The TV cycles through three sample charts and still opens the
+calendar. A break or the end of the assignment releases the seat and
+the companion walks to its next destination. The last departure clears
+the screen.
+
+The animation runs locally on the existing routine timer. It uses no
+meeting audio, real slides or speaker information. It sends no messages
+or seat claims. Reduced motion and the automatic performance fallback
+keep a static presentation. Remote participants keep their existing
+work settings.

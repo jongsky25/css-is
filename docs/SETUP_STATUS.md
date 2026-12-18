@@ -27,6 +27,25 @@ Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
 
+## Office group meetings — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [group meetings and captures](OFFICE_FLOOR_ROUTINES.md#group-meetings)
+in 044e126e. Companions use six conference chairs and open standing
+space. The illustrated turns, notes, hand raises and TV slides run locally.
+
+Forty-one selected floor checks passed during development. Four focused
+checks passed after moving the work setting check ahead of seat placement.
+They covered group meetings in Chromium and WebKit, hybrid assignments
+with a wellness break, and a participant returning from the café.
+Local WebKit used workspace Linux libraries. JUnit reported no failures
+or skips. Each run emitted a Starlette client deprecation warning.
+JavaScript syntax, evidence links, release note and diff checks passed.
+
+Next, review CI and check seating, name labels and participant cards
+on a physical phone. The owner requested no merge. No shared preview
+or production deployment.
+
 ## Office conversations and passing greetings — December 18, 2026
 
 [Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
