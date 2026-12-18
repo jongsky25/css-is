@@ -1532,3 +1532,47 @@ covered nine emulated phone sizes, including 568 × 320
 run, a [reconnect](evidence/gym/coop-boss-resume.webp) preserved the
 score. The pair used a smash and a [Comet](evidence/gym/coop-boss-star.webp)
 to win in [eight returns](evidence/gym/coop-boss-eight.webp).
+
+## Co-op Boss Rush (phase 38)
+
+Open **Challenge → Co-op Boss Rush** and invite a partner. The pair
+takes turns against Ember (10 HP), Pip (12 HP) and Astra (14 HP).
+Each miss costs one of three shared lives. Each hit deals 1 damage,
+plus 1 for Perfect timing and 1 for a smash or star shot. Aim at
+opposite corners to set up a smash for your partner. The server
+speeds up each boss as its health falls.
+
+- Ember opens with drives and mixes in drops and curves.
+- Pip draws the receiver forward with short shots. Watch for a
+  Tide Lob behind a player who came to the net.
+- Astra alternates Moon Lobs and Orbit Drives. Stay back for a smash
+  chance on the lob and watch for sidespin down the middle.
+
+A knockout starts a new rally with the next partner receiving.
+Lives, star energy and damage totals carry over. A rematch starts
+at Ember with three lives. Only the two players who clear Astra
+unlock Trinity. Each browser saves the court in that player's local
+records. If storage is blocked the reward lasts for the tab session.
+Watching, quitting and losing grant no reward. The run leaves singles
+XP, solo Boss Rush, room records and King streaks unchanged.
+
+| [Choose a partner](evidence/gym/coop-series-guide.webp) | [Ember](evidence/gym/coop-series-ember.webp) |
+| --- | --- |
+| ![Three opponents, HP and the reward](evidence/gym/coop-series-guide.webp) | ![Ember hits a topspin Flare Drive](evidence/gym/coop-series-ember.webp) |
+| [Pip](evidence/gym/coop-series-pip.webp) | [Astra](evidence/gym/coop-series-astra.webp) |
+| ![Pip draws the receiver forward with a Ripple Dink](evidence/gym/coop-series-pip.webp) | ![Astra sends a Moon Lob into smash range](evidence/gym/coop-series-astra.webp) |
+| [Victory](evidence/gym/coop-series-win.webp) | [Trinity](evidence/gym/coop-series-trinity.webp) |
+| ![Both partners contributed to the win](evidence/gym/coop-series-win.webp) | ![A rematch on the unlocked court](evidence/gym/coop-series-trinity.webp) |
+
+With three synthetic accounts and automated Chromium input, the team
+cleared all three in 17 returns. The [stage change](evidence/gym/coop-series-change.webp)
+kept all three lives. The [best rally](evidence/gym/coop-series-replay.webp)
+replayed Pip and returned to Astra. The [spectator](evidence/gym/coop-series-watch.webp)
+saw both damage totals. Trinity stayed equipped after a reload.
+Layout checks covered nine emulated phone sizes, including 568 × 320
+[setup](evidence/gym/coop-series-guide-wide.webp) and
+[results](evidence/gym/coop-series-win-wide.webp).
+In a reduced-motion run, the match [paused](evidence/gym/coop-series-pause.webp)
+and [resumed](evidence/gym/coop-series-resume.webp) at Pip with the
+returning player's energy intact. [Three misses](evidence/gym/coop-series-loss.webp)
+ended the run with Trinity locked.

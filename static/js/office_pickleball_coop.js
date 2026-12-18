@@ -1,11 +1,12 @@
 "use strict";
 
 // The room counts accepted returns. A record belongs to both partners.
-function pickleCoop(me, nameOf, invite) {
+function pickleCoop(me, nameOf, invite, court, bosses) {
   const $ = id => document.getElementById(id);
   const dialog = $("gy-coop"), open = $("gy-coop-open"), partners = $("gy-coop-partners");
   const timed = $("gy-team-rush-open");
-  const battle = $("gy-team-boss-open");
+  const battle = $("gy-team-boss-open"), series = $("gy-team-series-open");
+  const opponent = m => bosses.roster[(m.boss.stage || 1) - 1];
   let mode;
   const bar = $("gy-coop-bar"), result = $("gy-coop-result"), lives = $("gy-coop-lives");
   const meter = $("gy-sync"), cells = $("gy-sync-cells").children;
@@ -14,16 +15,19 @@ function pickleCoop(me, nameOf, invite) {
   function pick(game) {
     mode = game;
     const rush = game === "rush", boss = game === "boss";
+    $("gy-team-series-guide").hidden = game !== "boss_rush";
     $("gy-team-boss-guide").hidden = !boss;
-    $("gy-coop-title").textContent = boss ? "Co-op Boss Battle" : rush ? "Co-op Target Rush" : "Co-op Rally Challenge";
+    $("gy-coop-title").textContent = game === "boss_rush" ? "Co-op Boss Rush" :
+      boss ? "Co-op Boss Battle" : rush ? "Co-op Target Rush" : "Co-op Rally Challenge";
     $("gy-team-rush-guide").hidden = !rush;
-    for (const id of ["gy-coop-board", "gy-coop-rules", "gy-coop-levels", "gy-sync-guide"]) $(id).hidden = rush || boss;
+    for (const id of ["gy-coop-board", "gy-coop-rules", "gy-coop-levels", "gy-sync-guide"]) $(id).hidden = game !== "rally";
     dialog.showModal();
     dialog.scrollTop = 0;
   }
   open.onclick = () => pick("rally");
   timed.onclick = () => pick("rush");
   battle.onclick = () => pick("boss");
+  series.onclick = () => pick("boss_rush");
   $("gy-coop-close").onclick = () => dialog.close();
 
   function record(best) {
@@ -32,7 +36,7 @@ function pickleCoop(me, nameOf, invite) {
     $("gy-coop-preview").textContent = best.rally ? "Room best · " + returns(best.rally) : "Team up for a room record";
   }
   function room(people, busy, blocked) {
-    battle.disabled = timed.disabled = open.disabled = busy;
+    series.disabled = battle.disabled = timed.disabled = open.disabled = busy;
     if (busy) dialog.close();
     const buttons = [];
     for (const p of people.values()) {
@@ -48,16 +52,17 @@ function pickleCoop(me, nameOf, invite) {
     partners.replaceChildren(...buttons);
     $("gy-coop-hint").textContent = buttons.length ? "" : "Waiting for a partner to join the room or leave the queue.";
   }
-  function mountBoss(court, side) {
-    court.doubles(side, true);
-    $("gy-court-panel").dataset.boss = "fox";
-    court.player("top", "boss", battle.querySelector("svg").outerHTML);
-  }
   function bossLive(m) {
+    const rival = opponent(m), panel = $("gy-court-panel");
+    if (panel.dataset.boss !== rival.kind) {
+      panel.dataset.boss = rival.kind;
+      court.player("top", "boss", rival.art);
+    }
     $("gy-boss-bar").hidden = $("gy-boss-phase").hidden = false;
     $("gy-rally-label").hidden = true;
-    $("gy-boss-name").textContent = "Ember";
-    $("gy-boss-phase").textContent = "Phase " + m.boss.phase;
+    $("gy-boss-name").textContent = rival.name;
+    $("gy-boss-phase").textContent = m.boss.stage ? "Boss " + m.boss.stage + "/" + bosses.roster.length :
+      "Phase " + m.boss.phase;
     const hp = $("gy-boss-points");
     hp.textContent = m.boss.hp + " / " + m.boss.maximum + " HP";
     hp.style.setProperty("--hp", m.boss.hp / m.boss.maximum * 100 + "%");
@@ -115,25 +120,28 @@ function pickleCoop(me, nameOf, invite) {
     }));
   }
   function finishBoss(m, reason) {
-    const won = reason === "defeated";
+    const won = reason === "defeated", stage = m.boss.stage;
     $("gy-boss-bar").hidden = $("gy-boss-phase").hidden = $("gy-sync-total").hidden = true;
     $("gy-rally-label").hidden = false;
     result.hidden = false;
     $("gy-court-panel").setAttribute("data-coop", "");
-    $("gy-winner").textContent = won ? "Ember defeated!" : reason === "out_of_lives" ? "Out of lives" : "Battle ended";
-    $("gy-coop-category").textContent = "CO-OP BOSS BATTLE";
+    $("gy-winner").textContent = won ? (stage ? "Boss Rush cleared!" : "Ember defeated!") :
+      reason === "out_of_lives" ? "Out of lives" : "Battle ended";
+    $("gy-coop-category").textContent = stage ? "CO-OP BOSS RUSH" : "CO-OP BOSS BATTLE";
     $("gy-coop-total").textContent = won ? returns(Object.values(m.stats).flatMap(Object.values).reduce((a,b) => a+b, 0)) :
       m.boss.hp + " HP left";
     $("gy-coop-caption").textContent = "Damage dealt";
     contributions(m, id => m.boss.damage[id]);
     const note = reason === "left" ? "Disconnected" : reason === "forfeit" ? "Left early" :
       m.lives + (m.lives === 1 ? " life left" : " lives left");
-    $("gy-summary").textContent = "Phase " + m.boss.phase + " · " + note;
+    const progress = stage ? (won ? "3 bosses beaten" : opponent(m).name + " · " + stage + "/3") : "Phase " + m.boss.phase;
+    $("gy-summary").textContent = progress + " · " + note;
+    if (won && stage === bosses.roster.length && [m.a, m.b].includes(me)) bosses.offerTeamCourt();
     return won;
   }
   function clear() {
     bar.hidden = meter.hidden = result.hidden = true;
     $("gy-court-panel").removeAttribute("data-coop");
   }
-  return {record, room, mountBoss, live, charged, finish, clear, close:() => dialog.close()};
+  return {record, room, opponent, live, charged, finish, clear, close:() => dialog.close()};
 }

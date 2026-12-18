@@ -20,6 +20,15 @@
     <p>Take turns. Each return deals 1 damage. Perfect timing adds 1. A smash or star shot adds 1 more.</p>
     <b>Aim at opposite corners to set up a smash.</b>
   </div>
+  <div id="gy-team-series-guide" hidden>
+    <div>
+      {% for kind, name, shot, hint, reward in bosses %}
+      <span data-boss="{{ kind }}">{{ portrait(kind) }}<strong>{{ name }}</strong>{{ boss_rush_hp[loop.index0] }} HP</span>
+      {% endfor %}
+    </div>
+    <p>Share {{ coop_lives }} lives across all three fights. Take turns and keep your star energy between bosses.</p>
+    <b data-court="trinity">Win the Trinity court</b>
+  </div>
   <p id="gy-coop-rules">You share {{ coop_lives }} lives. Each miss costs a life unless Team Sync saves it. Your longest rally counts.</p>
   <div id="gy-coop-levels" aria-label="Ball glow milestones">
     <span>5 · Mint</span><span>10 · Sky</span><span>20 · Prism</span>
