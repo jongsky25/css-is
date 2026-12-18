@@ -6,7 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gym room — Office Connect</title>
-  <link rel="stylesheet" href="/static/css/office_gym.css?v=14">
+  <link rel="stylesheet" href="/static/css/office_gym.css?v=15">
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
   <script src="/static/js/office_gym_audio.js?v=8" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_spin.css?v=1">
@@ -18,12 +18,12 @@
   <script src="/static/js/office_pickleball_daily.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_rivals.css?v=1">
   <script src="/static/js/office_pickleball_rivals.js?v=1" defer></script>
-  <script src="/static/js/office_pickleball_progress.js?v=5" defer></script>
+  <script src="/static/js/office_pickleball_progress.js?v=6" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
-  <script src="/static/js/office_pickleball_cup.js?v=1" defer></script>
-  <script src="/static/js/office_pickleball.js?v=12" defer></script>
+  <script src="/static/js/office_pickleball_cup.js?v=2" defer></script>
+  <script src="/static/js/office_pickleball.js?v=13" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=1">
-  <script src="/static/js/office_pickleball_coach.js?v=3" defer></script>
+  <script src="/static/js/office_pickleball_coach.js?v=4" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_clutch.css?v=1">
   <script src="/static/js/office_pickleball_clutch.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_combos.css?v=1">
@@ -42,7 +42,7 @@
   <script src="/static/js/office_pickleball_frenzy.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_lab.css?v=1">
   <script src="/static/js/office_pickleball_lab.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=28" defer></script>
+  <script src="/static/js/office_gym.js?v=29" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -596,9 +596,10 @@
                 ("trickster","The Trickster","Switches between short dinks and deep lobs.","Watch for a change of depth","M3 18c2-12 9-16 17-11m-2-4 3 5-5 1M5 21q8-11 15-3m-5 1 6 1-1-5"),
                 ("dinker","Dink Master","Crowds the net and pulls you forward with soft shots.","Lob over the Dink Master","M2 16Q9 2 17 15m-5-1 5 2 1-5M2 20h20M9 12v8"),
                 ("sniper","The Sniper","Picks out corners and aims away from your paddle.","Target the opposite corner","M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 1v5m0 12v5M1 12h5m12 0h5"),
-                ("counter","Counterpuncher","Reads repeated lanes and attacks hard shots.","Change lanes to beat the read","M4 7h11a6 6 0 0 1 0 12H8M9 2 4 7l5 5")
+                ("counter","Counterpuncher","Reads repeated lanes and attacks hard shots.","Change lanes to beat the read","M4 7h11a6 6 0 0 1 0 12H8M9 2 4 7l5 5"),
+                ("spin","Spin Master","Changes spin and pace when you repeat a shot.","Vary your spin and switch corners","M20 7a9 9 0 1 0 1 8M20 2v5h-5M8 13a4 4 0 1 1 8 0 4 4 0 1 1-8 0M12 11h.1")
               ] %}
-              <option value="{{ value }}" data-hint="{{ hint }}" data-tip="{{ tip }}" data-icon="{{ icon }}">{{ name }}</option>
+              <option value="{{ value }}" data-hint="{{ hint }}" data-tip="{{ tip }}" data-icon="{{ icon }}"{% if value not in ("balanced", "spin") %} data-tour{% endif %}>{{ name }}</option>
               {% endfor %}
             </select>
           </div>
@@ -693,6 +694,7 @@
       <p>Finish matches and drills to earn XP. Tap your level on the map to see records, equip courts and play the opponent tour.</p>
       <p>In Practice, tap Target Rush for a 60-second game. Aim Left, Hit or Right at the moving target. Each hit earns 100 points times your multiplier, up to ×5. Every fifth target is gold and pays double. A miss resets the multiplier. Finish the minute to save your score in this browser.</p>
       <p>In Practice, try Rally Frenzy. Aim at the marked lane for 12 shots. Any return scores in wave one. You need Great or Perfect in wave two and Perfect in wave three. Watch for fast balls. The last shot in each wave pays double.</p>
+      <p>For a match against Spin Master, tap the level above Play solo and choose Spin Master. Watch for fast topspin, floating backspin and curving sidespin. Switch corners when your companion starts leaning toward your favorite side.</p>
       <p>Choose Spin Lab in Practice. Answer topspin with backspin, backspin with topspin and sidespin with a flat return. Aim at the marked corner with Good timing or better. Finish all eight balls to earn 3 XP per correct counter.</p>
       <p>Tap Survival in Practice to start with three lives. Each return speeds up your opponent. Miss and you lose a life. Five Perfect hits in a row earn a life, up to four. When you run out of lives, your best return count is saved in this browser.</p>
       <p>Tap Clutch for a deciding point or a comeback. Your score is first on each challenge card. Win every remaining point for a star. These short games have their own records and give no XP.</p>

@@ -364,7 +364,7 @@
     } else {
       const tips = ["Time it at the paddle", "Swipe up for a lob", "Swipe down for a dink", "Net covers dinks", "Stay back to smash lobs"];
       if (solo.tip) tips.unshift(solo.tip);
-      say(tips[(points-1) % tips.length], 1250);
+      say(solo.opponent.tip || tips[(points-1) % tips.length], 1250);
     }
     soloDelay(() => {
       say("");
@@ -485,7 +485,8 @@
     const final = Math.max(solo.me, solo.pet) >= WIN;
     if (final) {
       const scoreline = solo.title + " · " + solo.me + "–" + solo.pet;
-      coach.report({attempts:solo.returns + (solo.team?.totals.misses ?? solo.pet - (solo.clutch?.pet ?? 0))});
+      coach.report({attempts:solo.returns + (solo.team?.totals.misses ?? solo.pet - (solo.clutch?.pet ?? 0)),
+        lostToSpinMaster:!won && solo.style === "spin"});
       if (solo.clutch) {
         $("gy-summary").textContent = solo.clutch.name + " · " + scoreline;
       } else if (!solo.boss && !solo.team) {

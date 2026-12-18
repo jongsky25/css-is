@@ -90,7 +90,7 @@ function pickleCoach(menu) {
     }
   }
 
-  function report({attempts, returns = count, exercise, hits}) {
+  function report({attempts, returns = count, exercise, hits, lostToSpinMaster}) {
     const misses = attempts - returns;
     const partial = count !== returns;
     $("gy-coach-sample").textContent = returns + (returns === 1 ? " return" : " returns") +
@@ -108,7 +108,9 @@ function pickleCoach(menu) {
       cell.classList.toggle("gy-favorite", aim[i] > count / 2);
     });
     history();
-    const [focus, advice, drill] = recommend(misses, hits < attempts ? exercise : null, partial);
+    const [focus, advice, drill] = lostToSpinMaster ?
+      ["Read the bounce", "Topspin kicks forward. Wait a beat for backspin and follow the curve on sidespin. Try the three counters in Spin Lab.", "lab"] :
+      recommend(misses, hits < attempts ? exercise : null, partial);
     $("gy-coach-focus").textContent = focus;
     $("gy-coach-advice").textContent = advice;
     const label = document.querySelector('#gy-drills input[value="' + drill + '"]').parentElement.querySelector("strong");

@@ -464,6 +464,10 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-18-pickleball-spin-master": ("Kaya mo bang talunin si Spin Master?",
+        "Sa gym, pindutin ang antas sa itaas ng Play solo at piliin si Spin Master. "
+        "Pagpalit-palitin ang puntirya at ikot ng bola para hindi niya mahulaan ang tira mo. "
+        "Kapag natalo ka, puwede kang pumunta sa Spin Lab mula sa Shot Coach."),
     "2026-12-18-pickleball-spin-lab": ("Matutong sumagot sa bolang may ikot",
         "Sa Practice sa gym, piliin ang Spin Lab. May gabay sa unang tatlong tira, tapos halo-halo ang susunod na lima. "
         "Piliin ang tamang sagot at itutok sa may markang sulok. Makakakuha ka ng hanggang 24 XP kung Good o mas mahusay ang tiyempo."),
