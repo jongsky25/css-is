@@ -17,3 +17,4 @@ The Office floor follows the light of day, and companions move more smoothly tog
 - Tap the feeder at the center window to watch a bird hop over for seeds by day or fireflies drift past after dark. The Office controls now sit above the map to keep the windows clear.
 - Open Places on the Office floor to see where your companion is, look around without leaving your seat or follow your companion as it walks.
 - Open Places → People to search by name or team. Tap a result to zoom in and highlight that companion for five seconds.
+- Choose Here now to see companions whose owners have the Office page open. Search results fit above the phone keyboard. Press Search to zoom to a single match.

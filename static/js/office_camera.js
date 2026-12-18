@@ -140,6 +140,18 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   const placeHelp = help.textContent;
   const search = people.querySelector("input");
   const count = document.getElementById("of-people-count");
+  const here = document.getElementById("of-here");
+  const viewport = window.visualViewport;
+  // A phone keyboard can cover the layout viewport without changing 100dvh.
+  // Only track the visible area while the directory is on screen.
+  function fitDirectory() {
+    const height = viewport.height;
+    places.style.setProperty("--guide-height", height + "px");
+    places.style.setProperty("--guide-center", viewport.offsetTop + height / 2 + "px");
+    places.classList.toggle("of-short", height < 380);
+    places.classList.toggle("of-tight", height < 265);
+  }
+
   const results = document.getElementById("of-results");
   const rows = new Map();
   const searchable = text => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -159,16 +171,18 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     companion.focus({preventScroll:true});
     highlightTimer = setTimeout(clearHighlight, 5000);
   }
-  function filterPeople() {
+  function filterPeople(resetScroll = true) {
+    const hereOnly = here.getAttribute("aria-pressed") === "true";
     const query = searchable(search.value.trim());
     let matches = 0;
     for (const {row, key} of rows.values()) {
-      row.hidden = !key.includes(query);
+      const hide = (hereOnly && row.dataset.state !== "here") || !key.includes(query);
+      if (row.hidden !== hide) row.hidden = hide;
       if (!row.hidden) matches++;
     }
-    results.scrollTop = 0;
+    if (resetScroll) results.scrollTop = 0;
     count.textContent = !rows.size ? "No companions on this floor." :
-      !matches ? "No matches. Try another name or team." :
+      !matches ? (query ? "No matches" : "No one here yet") :
       matches + (matches === 1 ? " companion" : " companions");
   }
   function updatePerson(companion) {
@@ -184,10 +198,14 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   // Only presence changes and transfers between rooms affect a result.
   // Walking frames and gestures never rebuild the list or change its order.
   const changes = new MutationObserver(records => {
+    let presenceChanged = false;
     for (const record of records) {
-      if (record.type === "attributes") updatePerson(record.target);
-      else record.addedNodes.forEach(updatePerson);
+      if (record.type === "attributes") {
+        updatePerson(record.target);
+        presenceChanged = true;
+      } else record.addedNodes.forEach(updatePerson);
     }
+    if (presenceChanged && here.getAttribute("aria-pressed") === "true") filterPeople(false);
   });
   // Only instantiate the detailed SVG artwork near the visible rows.
   const portraits = new IntersectionObserver(entries => {
@@ -230,8 +248,20 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     showPeople.setAttribute("aria-pressed", String(directory));
     showPlaces.setAttribute("aria-pressed", String(!directory));
     help.textContent = directory ? "Choose a companion to see where they are." : placeHelp;
-    if (directory) buildPeople();
-    else {
+    if (directory) {
+      if (viewport) {
+        fitDirectory();
+        viewport.addEventListener("resize", fitDirectory);
+        viewport.addEventListener("scroll", fitDirectory);
+      }
+      buildPeople();
+    } else {
+      viewport?.removeEventListener("resize", fitDirectory);
+      viewport?.removeEventListener("scroll", fitDirectory);
+      places.classList.remove("of-short", "of-tight");
+      places.style.removeProperty("--guide-height");
+      places.style.removeProperty("--guide-center");
+      here.setAttribute("aria-pressed", "false");
       changes.disconnect();
       portraits.disconnect();
       results.replaceChildren();
@@ -241,7 +271,18 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   }
   showPeople.addEventListener("click", () => switchGuide(true));
   showPlaces.addEventListener("click", () => switchGuide(false));
-  search.addEventListener("input", filterPeople);
+  here.addEventListener("click", () => {
+    here.setAttribute("aria-pressed", String(here.getAttribute("aria-pressed") !== "true"));
+    filterPeople();
+  });
+  search.addEventListener("input", () => filterPeople());
+  search.addEventListener("keydown", event => {
+    if (event.isComposing || event.key !== "Enter") return;
+    event.preventDefault();
+    const matches = results.querySelectorAll(".of-person:not([hidden])");
+    if (matches.length === 1) matches[0].click();
+    else matches[0]?.focus();
+  });
   places.addEventListener("close", () => switchGuide(false));
   room.addEventListener("click", clearHighlight);
 

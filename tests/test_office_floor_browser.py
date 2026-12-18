@@ -1195,6 +1195,77 @@ def check_office_people(office_server, monkeypatch, engine):
         assert not posts
 
 
+def test_office_people_keyboard(office_server, monkeypatch):
+    check_office_people_keyboard(office_server, monkeypatch, "chromium")
+
+
+def check_office_people_keyboard(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect
+
+    with office_furniture_page(office_server, monkeypatch, engine) as (page, (ana, ben)):
+        page.evaluate("""([a,b]) => {
+            receive({type:'presence',id:a,here:true});
+            receive({type:'presence',id:b,online:true});
+        }""", [ana, ben])
+        guide = page.locator("#of-places")
+        search = guide.get_by_role("searchbox")
+        here = guide.get_by_role("button", name="Here now", exact=True)
+        results = guide.locator(".of-person:visible")
+        count = guide.locator("#of-people-count")
+        page.locator("#of-places-open").click()
+        page.locator("#of-show-people").click()
+        here.click()
+        expect(here).to_have_attribute("aria-pressed", "true")
+        expect(results.locator("strong")).to_have_text("Ana (you)")
+        search.fill("ben")
+        expect(count).to_have_text("No matches")
+        search.press("Enter")
+        expect(search).to_be_focused()
+        page.evaluate("id => receive({type:'presence',id,here:true})", ben)
+        expect(results.locator("strong")).to_have_text("Ben")
+        search.fill("")
+        search.press("Enter")
+        expect(results.first).to_be_focused()
+        page.evaluate("id => receive({type:'presence',id,online:true})", ana)
+        expect(count).to_have_text("1 companion")
+        page.evaluate("id => receive({type:'presence',id,online:false})", ben)
+        expect(count).to_have_text("No one here yet")
+        here.click()
+        expect(results).to_have_count(2)
+
+        here.click()
+        page.evaluate("id => receive({type:'presence',id,here:true})", ben)
+        expect(results.locator("strong")).to_have_text("Ben")
+
+        # Model a keyboard that changes only the visual viewport, including
+        # a viewport that scrolls to keep the input above the keyboard.
+        search.fill("ben")
+        for width, height, available in [(320, 568, 250), (844, 390, 154), (390, 844, 435)]:
+            page.set_viewport_size({"width": width, "height": height})
+            page.evaluate("""h => {
+                Object.defineProperty(visualViewport, 'height', {value:h, configurable:true});
+                visualViewport.dispatchEvent(new Event('resize'));
+                Object.defineProperty(visualViewport, 'offsetTop', {value:25, configurable:true});
+                visualViewport.dispatchEvent(new Event('scroll'));
+            }""", available)
+            box = guide.bounding_box()
+            assert box["y"] >= 25 and box["y"] + box["height"] <= 25 + available
+            for control in (search, here, results, guide.locator("#of-places-close")):
+                expect(control).to_be_in_viewport(ratio=0.99)
+            expect(search).to_have_value("ben")
+        search.dispatch_event("keydown", {"key": "Enter", "isComposing": True})
+        expect(search).to_be_focused()
+        search.press("Enter")
+        expect(page.locator(".of-located")).to_have_attribute("data-id", str(ben))
+        expect(guide).to_be_hidden()
+        expect(results).to_have_count(0)
+        page.locator("#of-places-open").click()
+        expect(page.locator("#of-plan")).to_be_visible()
+        page.locator("#of-show-people").click()
+        expect(here).to_have_attribute("aria-pressed", "false")
+        expect(search).to_have_value("")
+
+
 def test_office_window(office_server, monkeypatch):
     check_office_window(office_server, monkeypatch, "chromium")
 
