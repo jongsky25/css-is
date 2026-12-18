@@ -64,6 +64,19 @@
   }
   const activity = value => post("activity", {activity:value, match:match?.id});
   const workouts = officeWorkouts(activity, sound.workout, myArt);
+  const king = pickleKing(ME, nameOf, post);
+  const coop = pickleCoop(ME, nameOf, id => challenge(id, true));
+  let inviteCoop = false, rematchCoop = false;
+  async function challenge(id, team = false) {
+    $("gy-frame").scrollIntoView();
+    if (await post("challenge", {to:id, coop:team})) say("Waiting for " + nameOf(id) + " to accept…", 4500);
+  }
+  $("gy-challenge").onclick = event => {
+    if (king.queued(ME)) {
+      event.preventDefault();
+      king.open();
+    }
+  };
   function artFor(p) {
     if (p.id === ME) return Promise.resolve(myArt);
     const key = p.kind + "/" + p.stage;
@@ -73,6 +86,9 @@
     return art.get(key);
   }
   function drawPeople() {
+    const busy = !!(solo || playing() || root.dataset.view === "workout");
+    king.view(match, busy);
+    coop.room(people, busy || !!match || king.blocked(ME), king.blocked);
     const list = $("gy-people");
     list.replaceChildren();
     document.querySelectorAll(".gy-guest").forEach(el => el.replaceChildren());
@@ -82,7 +98,7 @@
       const li = document.createElement("li");
       li.innerHTML = '<span class="gy-pic"></span><span class="gy-who"><strong></strong><small></small></span>';
       li.querySelector("strong").textContent = p.pet + (p.id === ME ? " (you)" : "");
-      li.querySelector("small").textContent = activityNames[p.activity];
+      li.querySelector("small").textContent = king.queued(p.id) ? "In the queue" : activityNames[p.activity];
       artFor(p).then(svg => { li.firstChild.innerHTML = svg; });
       if (p.activity.startsWith("workout:") && !stations.has(p.activity)) {
         stations.add(p.activity);
@@ -94,11 +110,8 @@
         const btn = document.createElement("button");
         btn.textContent = "Challenge";
         btn.setAttribute("aria-label", "Challenge " + p.pet);
-        btn.disabled = !!(solo || match || workouts.active());
-        btn.onclick = async () => {
-          $("gy-frame").scrollIntoView();
-          if (await post("challenge", {to:p.id})) say("Waiting for " + p.pet + " to accept…", 4500);
-        };
+        btn.disabled = !!(solo || match || workouts.active() || king.blocked(p.id));
+        btn.onclick = () => challenge(p.id);
         li.append(btn);
         if (!btn.disabled && p.activity === "rest" && bench.childElementCount < 2) {
           const seat = document.createElement("button");
@@ -119,7 +132,7 @@
     if (root.dataset.view === "map") {
       $("gy-modes").hidden = !!match;
       $("gy-solo").textContent = match ? "Watch" : "Play solo";
-      $("gy-challenge-label").textContent = match ? "Room" : "Challenge";
+      $("gy-challenge-label").textContent = king.queued(ME) ? "My queue" : match ? "Room" : "Challenge";
     }
     $("gy-court-label").textContent = match ? "Watch live" : "Pickleball";
   }
@@ -592,11 +605,13 @@
     match = m;
     receivedAt = performance.now();
   }
-  const matchPoint = () => Math.max(match.score[match.a], match.score[match.b]) === WIN - 1;
+  const matchPoint = () => !match.coop && Math.max(match.score[match.a], match.score[match.b]) === WIN - 1;
   function liveScore() {
     const b = bottomId(), a = b === match.a ? match.b : match.a;
-    score(nameOf(a), nameOf(b), match.score[a], match.score[b]);
-    $("gy-on-air").textContent = matchPoint() ? "MATCH POINT" : "LIVE";
+    const label = id => match.king && id === king.holder ? "♛ " + nameOf(id) : nameOf(id);
+    if (match.coop) coop.live(match, a, b);
+    else score(label(a), label(b), match.score[a], match.score[b]);
+    $("gy-on-air").textContent = match.coop ? "CO-OP" : matchPoint() ? "MATCH POINT" : match.king ? "KING · " + king.streak : "LIVE";
     $("gy-live").classList.toggle("gy-decider", matchPoint());
     $("gy-cheers").textContent = match.cheers;
     $("gy-turn").textContent = nameOf(match.turn) + " to return";
@@ -613,13 +628,13 @@
   }
   function liveShot() {
     court.star.sync(match.energy?.[ME] ?? null);
+    $("gy-rally").textContent = match.rally;
     if (match.away.length) {
       pauseLive("Waiting for " + match.away.map(nameOf).join(" and ") + " to reconnect…");
       return;
     }
     const {id, shot, rally, turn, origin, lane, style, source, target, net, receiver_net} = match;
     const bottom = turn !== bottomId(), sign = bottom ? 1 : -1;
-    $("gy-rally").textContent = rally;
     clearTimeout(serveTimer);
     const predicted = localHit?.ball, input = localHit?.input;
     localHit = null;
@@ -662,6 +677,7 @@
     workouts.stop(false);
     const m = match;
     view("court", keepRally);
+    if (m.coop) document.querySelector(".gy-score").hidden = true;
     $("gy-live").hidden = false;
     $("gy-sideline").hidden = !!playing();
     if (!playing()) activity("watching");
@@ -674,7 +690,8 @@
       artFor(p).then(svg => { if (match?.id === m.id) court.player(side, p.kind, svg); });
     }
     if (m.shot === 1 && m.elapsed + performance.now() - receivedAt < 0) {
-      say(playing() ? "First to " + WIN + " · watch the ring" : nameOf(m.a) + " and " + nameOf(m.b) + " are playing.", 1400);
+      if (m.coop) say("Keep the rally going together!", 1400);
+      else say(playing() ? "First to " + WIN + " · watch the ring" : nameOf(m.a) + " and " + nameOf(m.b) + " are playing.", 1400);
     }
     court.reset(playing() && (m.turn === ME ? m.receiver_net : m.net));
     liveShot();
@@ -694,22 +711,24 @@
     clearTimeout(rematchTimer);
     cheerTimer = null;
     $("gy-live").hidden = $("gy-sideline").hidden = $("gy-applause").hidden = true;
-    $("gy-rematch").hidden = $("gy-finals").hidden = true;
+    $("gy-king-next").hidden = $("gy-rematch").hidden = $("gy-finals").hidden = true;
     $("gy-again").hidden = false;
     rematchId = null;
+    rematchCoop = false;
+    coop.clear();
   }
   function offerRematch() {
     const btn = $("gy-rematch");
-    btn.hidden = !rematchId || !people.has(rematchId) || !!match;
+    btn.hidden = !rematchId || !people.has(rematchId) || !!match || king.blocked(rematchId);
     btn.disabled = false;
-    btn.textContent = "Rematch";
+    btn.textContent = rematchCoop ? "Team up again" : "Rematch";
   }
   $("gy-rematch").onclick = async () => {
     const id = rematchId;
     if (!id || match) return;
     $("gy-rematch").disabled = true;
     $("gy-rematch").textContent = "Waiting for reply…";
-    const sent = await post("challenge", {to:id});
+    const sent = await post("challenge", {to:id, coop:rematchCoop});
     if (rematchId !== id) return;
     if (!sent) { offerRematch(); return; }
     rematchTimer = setTimeout(() => {
@@ -723,10 +742,22 @@
     combo.breakRun();
     const m = ev.match;
     const other = ev.winner === m.a ? m.b : m.a;
-    const bottom = m.a === ME ? ME : m.b, top = bottom === m.a ? m.b : m.a;
-    score(nameOf(top), nameOf(bottom), m.score[top], m.score[bottom]);
     $("gy-tactics").hidden = $("gy-shots").hidden = $("gy-forfeit").hidden = $("gy-again").hidden = true;
     $("gy-stars").hidden = ev.reason !== "points" || ME === other;
+    $("gy-result").hidden = false;
+    say("");
+    if (!m.king && ev.reason !== "left" && [m.a,m.b].includes(ME)) rematchId = ME === m.a ? m.b : m.a;
+    rematchCoop = m.coop;
+    offerRematch();
+    if (m.coop) {
+      coop.finish(m, ev.reason);
+      ($("gy-rematch").hidden ? $("gy-done") : $("gy-rematch")).focus({preventScroll:true});
+      highlights.team();
+      sound.point(m.longest > m.previous_best);
+      return;
+    }
+    const bottom = m.a === ME ? ME : m.b, top = bottom === m.a ? m.b : m.a;
+    score(nameOf(top), nameOf(bottom), m.score[top], m.score[bottom]);
     const title = nameOf(ev.winner) + (ev.winner === ME ? " won!" : " wins!");
     $("gy-winner").textContent = title;
     const finals = $("gy-finals");
@@ -748,11 +779,13 @@
     const reason = ev.reason === "points" ? "" : ev.reason === "left" ? "Player disconnected · " : "Forfeit · ";
     $("gy-summary").textContent = reason + "Best rally " + m.longest + " · " +
       m.cheers + (m.cheers === 1 ? " cheer" : " cheers");
-    $("gy-result").hidden = false;
-    say("");
-    if (ev.reason !== "left" && [m.a,m.b].includes(ME)) rematchId = ME === m.a ? m.b : m.a;
-    offerRematch();
-    const focus = $("gy-rematch").hidden ? $("gy-done") : $("gy-rematch");
+    if (m.king) {
+      $("gy-king-next").hidden = false;
+      const n = ev.king.streak;
+      $("gy-summary").textContent = reason + "King of the Court · " + n + (n === 1 ? " win" : " wins");
+    }
+
+    const focus = m.king ? $("gy-king-next") : $("gy-rematch").hidden ? $("gy-done") : $("gy-rematch");
     focus.focus({preventScroll:true});
     if (ev.reason === "points") {
       if ([m.a,m.b].includes(ME)) {
@@ -773,7 +806,7 @@
     if (solo?.paused) pauseSolo();
   }
   $("gy-accept").onclick = () => {
-    if (invite !== null) post("accept", {from:invite});
+    if (invite !== null) post("accept", {from:invite, coop:inviteCoop});
     closeInvite();
   };
   $("gy-decline").onclick = () => {
@@ -794,10 +827,22 @@
       const stayedOnMap = match && root.dataset.view === "map";
       const sameMatch = wasLive && match?.id === ev.match?.id;
       receive(ev.match);
+      king.sync(ev.king);
+      coop.record(ev.coop_best);
       best(ev.best);
       if (match && (playing() || wasLive || (root.dataset.view === "map" && !stayedOnMap))) showMatch(sameMatch);
       else if (wasLive) home();
       else drawPeople();
+    },
+    king(ev) {
+      if (invite !== null && (ev.king.call || ev.king.line.includes(ME) || ev.king.line.includes(invite))) closeInvite();
+      if (ev.king.call && ev.king.line.slice(0, 2).includes(ME)) highlights.stop();
+      king.sync(ev.king, ev.expired);
+      if (rematchId && !$("gy-result").hidden && (king.blocked(rematchId) || $("gy-rematch").hidden)) {
+        clearTimeout(rematchTimer);
+        offerRematch();
+      }
+      drawPeople();
     },
     enter(ev) { people.set(ev.person.id, ev.person); drawPeople(); },
     exit(ev) {
@@ -815,6 +860,8 @@
     },
     challenge(ev) {
       if (ev.to !== ME || match) return;
+      king.close();
+      coop.close();
       $("gy-mixer").close();
       $("gy-setup").close();
       $("gy-records").close();
@@ -831,10 +878,13 @@
       highlights.stop();
       workouts.pause();
       invite = ev.from;
+      inviteCoop = !!ev.coop;
       $("gy-resume").close();
       pauseSolo();
-      $("gy-invite-text").textContent = nameOf(invite) + (invite === rematchId ?
-        " wants a rematch." : " challenges you to pickleball.");
+      $("gy-accept").textContent = inviteCoop ? "Team up" : "Play";
+      $("gy-invite-text").textContent = nameOf(invite) + (inviteCoop ?
+        " invites you to Co-op Rally Challenge. Share three lives and beat the room record together!" :
+        invite === rematchId && !rematchCoop ? " wants a rematch." : " challenges you to pickleball.");
       $("gy-invite").hidden = false;
       $("gy-accept").focus();
       clearTimeout(inviteTimer);
@@ -849,6 +899,8 @@
       say(nameOf(ev.to) + " can't play right now.", 2500);
     },
     match(ev) {
+      king.close();
+      coop.close();
       closeInvite();
       receive(ev.match);
       for (const id of [match.a,match.b]) if (people.has(id)) people.get(id).activity = "court";
@@ -877,11 +929,16 @@
       clearTimeout(applauseTimer);
       applauseTimer = setTimeout(() => { toast.hidden = true; }, 1300);
     },
-    hit(ev) { best(ev.best); updateShot(ev.match); },
+    hit(ev) {
+      if (ev.match.coop) coop.record(ev.coop_best);
+      best(ev.best);
+      updateShot(ev.match);
+    },
     point(ev) { updateShot(ev.match, ev.to); },
     match_end(ev) {
       if (ev.match.id !== match?.id) return;
       match = null;
+      king.sync(ev.king);
       for (const p of people.values()) {
         if (p.activity === "watching" || [ev.match.a,ev.match.b].includes(p.id)) p.activity = "rest";
       }
@@ -898,8 +955,9 @@
       if (scorer !== ME) combo.breakRun();
       highlights.point();
       court.reset();
-      sound.point(!playing() || scorer === ME);
-      say("Point to " + nameOf(scorer) + ".", 1000);
+      sound.point(!m.coop && (!playing() || scorer === ME));
+      if (m.coop) say(m.lives === 1 ? "Last life · keep it going!" : m.lives + " lives left", 1100);
+      else say("Point to " + nameOf(scorer) + ".", 1000);
     }
     liveShot();
   }
@@ -922,6 +980,7 @@
   window.addEventListener("pageshow", e => { if (e.persisted) { home(); reconnect(); } });
 
   document.querySelectorAll("[data-station]").forEach(btn => btn.onclick = () => {
+    if (king.queued(ME)) post("king", {action:"leave"});
     view("workout");
     workouts.select(btn.dataset.station);
   });

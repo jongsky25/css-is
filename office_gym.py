@@ -20,8 +20,10 @@ _SPECIALS = {"auto": ("comet", "drive", "top"), "dink": ("frost", "dink", "back"
 _FULL_ENERGY = 6
 WORKOUTS = ("stretch", "treadmill", "weights")
 ACTIVITIES = ("rest", "court", "watching") + tuple(f"workout:{w}" for w in WORKOUTS)
+COOP_LIVES = 3
 CHEER_SECONDS = 3
 READY_SECONDS = 1.8
+KING_READY_SECONDS = 20
 RECONNECT_SECONDS = 6
 TURN_TIMEOUT = 8  # safety limit for a suspended browser, well beyond the local timing window
 INVITE_SECONDS = 60               # an unanswered challenge lapses
@@ -29,8 +31,9 @@ ACTION_GAP_SECONDS = 0.25         # one hit or miss per person per this long
 
 _subs: set[asyncio.Queue] = set()
 _people: dict[int, dict] = {}     # user id -> {"id", "pet", "kind", "stage", "activity", "streams"}
-_invites: dict[int, tuple[int, float]] = {}   # challenger -> (challenged, when)
+_invites: dict[int, tuple[int, float, bool]] = {}  # challenger -> (challenged, when, co-op)
 _match: dict | None = None
+_coop_best = {"rally": 0, "pair": ""}
 _best_rally = {"day": "", "rally": 0, "by": []}
 _match_ids = itertools.count(1)
 _last_action: dict[int, float] = {}
@@ -53,9 +56,127 @@ def _public(person: dict) -> dict:
     return {k: person[k] for k in ("id", "pet", "kind", "stage", "activity")}
 
 
+class _KingCourt:
+    """One place per account. Only a confirmed pair can take the shared court."""
+
+    def __init__(self):
+        self.line: list[int] = []
+        self.holder: int | None = None
+        self.streak = 0
+        self.best = {"pet": "", "wins": 0}
+        self.call: str | None = None
+        self.ready: set[int] = set()
+        self.until = 0.0
+        self.timer: asyncio.TimerHandle | None = None
+
+    def state(self):
+        return {"line": self.line.copy(), "holder": self.holder, "streak": self.streak,
+                "best": self.best.copy(), "call": self.call, "ready": sorted(self.ready),
+                "remaining": max(0, round((self.until - _now()) * 1000)) if self.call else 0}
+
+    def cancel(self):
+        if self.timer:
+            self.timer.cancel()
+        self.timer = None
+        self.call = None
+        self.ready.clear()
+
+    def refresh(self, expired=False):
+        if not _match and not self.call and len(self.line) >= 2:
+            _invites.clear()  # the pair now has exclusive use of the court
+            self.call = uuid.uuid4().hex
+            self.until = _now() + KING_READY_SECONDS
+            try:
+                loop = asyncio.get_running_loop()
+            except RuntimeError:  # synchronous rules tests advance time explicitly
+                pass
+            else:
+                self.timer = loop.call_later(KING_READY_SECONDS, self.expire, self.call)
+        _publish({"type": "king", "king": self.state(), "expired": expired})
+
+    def remove(self, uid):
+        if uid == self.holder:
+            self.holder = None
+            self.streak = 0
+        self.line.remove(uid)
+
+    def withdraw(self, uid):
+        if uid in self.line:
+            if uid in self.line[:2]:
+                self.cancel()
+            self.remove(uid)
+            self.refresh()
+
+    def expire(self, call):
+        if call != self.call or not call:
+            return
+        for uid in self.line[:2]:
+            if uid not in self.ready:
+                self.remove(uid)
+        self.cancel()
+        self.refresh(expired=True)
+
+    def action(self, uid, action, call):
+        if uid not in _people:
+            return "not_here"
+        if playing(uid):
+            return "in_match"
+        if action == "leave":
+            self.withdraw(uid)
+        elif action == "join":
+            if _people[uid]["activity"] not in ("rest", "watching"):
+                return "king_busy"
+            if uid not in self.line:
+                for frm, (to, _, _) in list(_invites.items()):
+                    if uid in (frm, to):
+                        del _invites[frm]
+                self.line.append(uid)
+                self.refresh()
+        elif action == "ready":
+            if not self.call or call != self.call or uid not in self.line[:2]:
+                return "king_stale"
+            if _now() >= self.until:
+                self.expire(call)
+                return "king_stale"
+            if uid in self.ready:
+                return None
+            self.ready.add(uid)
+            if len(self.ready) == 2:
+                a, b = self.line[:2]
+                del self.line[:2]
+                self.cancel()
+                _start(a, b, king=True)
+            self.refresh()
+        else:
+            return "kind"
+        return None
+
+    def finish(self, winner, reason):
+        # A walkover keeps the court but never adds a win to the record.
+        if winner != self.holder:
+            self.streak = 0
+        self.holder = None
+        if winner in _away:
+            self.streak = 0
+            return
+        self.holder = winner
+        self.line.insert(0, winner)
+        if reason == "points":
+            self.streak += 1
+            if self.streak > self.best["wins"]:
+                self.best = {"pet": _people[winner]["pet"], "wins": self.streak}
+
+
+_king = _KingCourt()
+
+
+def king_action(user_id: int, action: str, call: str = "") -> str | None:
+    return _king.action(user_id, action, call)
+
+
 def snapshot() -> dict:
     return {"type": "snapshot", "people": [_public(p) for p in _people.values()], "match": match_state(),
-            "best": dict(_best_rally)}
+            "king": _king.state(), "best": dict(_best_rally), "coop_best": dict(_coop_best)}
 
 
 def match_state() -> dict | None:
@@ -145,10 +266,14 @@ def leave(user_id: int, q: asyncio.Queue, *, reconnect: bool = False) -> None:
 
 def _depart(user_id: int) -> None:
     _people.pop(user_id, None)
+    if not _people:
+        _king.best = {"pet": "", "wins": 0}
+        _coop_best.update(rally=0, pair="")
+    _king.withdraw(user_id)
     _last_cheer.pop(user_id, None)
     _last_action.pop(user_id, None)
     _invites.pop(user_id, None)
-    for frm, (to, _when) in list(_invites.items()):
+    for frm, (to, _, _) in list(_invites.items()):
         if to == user_id:
             _invites.pop(frm, None)
     _publish({"type": "exit", "id": user_id})
@@ -171,6 +296,8 @@ def set_activity(user_id: int, activity: str, match_id: int | None = None) -> st
         return "in_match"
     if activity == "watching" and (not _match or match_id != _match["id"]):
         return "no_match"
+    if activity not in ("rest", "watching"):
+        _king.withdraw(user_id)
     if _people[user_id]["activity"] == activity:
         return None
     _people[user_id]["activity"] = activity
@@ -192,43 +319,56 @@ def cheer(user_id: int, match_id: int) -> str | None:
     return None
 
 
-def challenge(from_id: int, to_id: int) -> str | None:
+def challenge(from_id: int, to_id: int, *, coop: bool = False) -> str | None:
+    if type(coop) is not bool:
+        return "kind"
     if from_id not in _people or to_id not in _people:
         return "not_here"
     if from_id == to_id:
         return "self"
     if _match:
         return "court_busy"
-    _invites[from_id] = (to_id, _now())
-    _publish({"type": "challenge", "from": from_id, "to": to_id})
+    if _king.call or from_id in _king.line or to_id in _king.line:
+        return "king_busy"
+    _invites[from_id] = (to_id, _now(), coop)
+    _publish({"type": "challenge", "from": from_id, "to": to_id, "coop": coop})
     return None
 
 
-def accept(user_id: int, from_id: int) -> str | None:
-    global _match
+def accept(user_id: int, from_id: int, *, coop: bool = False) -> str | None:
     invite = _invites.get(from_id)
     if invite and _now() - invite[1] > INVITE_SECONDS:
         _invites.pop(from_id, None)                       # lapsed
         return "no_invite"
-    if not invite or invite[0] != user_id:                # not theirs to accept; the real one still stands
+    # A newer invitation may have switched between singles and co-op.
+    if not invite or invite[0] != user_id or invite[2] is not coop:
         return "no_invite"
     if from_id not in _people or user_id not in _people:
         return "not_here"
     if _match:
         return "court_busy"
+    if _king.call or user_id in _king.line or from_id in _king.line:
+        return "king_busy"
+    _start(from_id, user_id, coop=coop)
+    return None
+
+
+def _start(from_id: int, user_id: int, *, king: bool = False, coop: bool = False) -> None:
+    global _match
     _invites.pop(from_id, None)
     _invites.pop(user_id, None)  # simultaneous rematch invitations
-    _match = {"id": next(_match_ids), "a": from_id, "b": user_id, "score": {from_id: 0, user_id: 0},
+    _match = {"id": next(_match_ids), "king": king, "coop": coop, "a": from_id, "b": user_id, "score": {from_id: 0, user_id: 0},
               "turn": user_id, "rally": 0, "server": from_id, **_SERVE,
               "perfect": {from_id: 0, user_id: 0}, "energy": {from_id: 0, user_id: 0},
               "stats": {uid: dict(normal=0, drive=0, smash=0, dink=0, lob=0) for uid in (from_id, user_id)},
               "shot": 0, "longest": 0, "cheers": 0}
+    if coop:
+        _match.update(lives=COOP_LIVES, previous_best=_coop_best["rally"])
     _arm_shot(READY_SECONDS)
     for uid in (from_id, user_id):
         _last_action.pop(uid, None)
         _people[uid]["activity"] = "court"
     _publish({"type": "match", "match": match_state()})
-    return None
 
 
 def decline(user_id: int, from_id: int) -> str | None:
@@ -325,18 +465,33 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     _match["turn"] = other
     _match["longest"] = max(_match["longest"], _match["rally"])
     _arm_shot()
-    if day and (_best_rally["day"] != day or _match["rally"] > _best_rally["rally"]):   # the day's longest rally
+    if _match["coop"]:
+        if _match["rally"] > _coop_best["rally"]:
+            pair = " & ".join(_people[_match[k]]["pet"] or "Companion" for k in ("a", "b"))
+            _coop_best.update(rally=_match["rally"], pair=pair)
+    elif day and (_best_rally["day"] != day or _match["rally"] > _best_rally["rally"]):   # the day's longest rally
         _best_rally.update(day=day, rally=_match["rally"], by=sorted((_match["a"], _match["b"])))
-    _publish({"type": "hit", "match": match_state(), "best": dict(_best_rally)})
+    _publish({"type": "hit", "match": match_state(), "best": dict(_best_rally), "coop_best": dict(_coop_best)})
     return None
 
 
 def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
-    """The player whose turn it is missed: the point goes to the other player, who serves next."""
+    """Alternate serves after a shared miss. In singles the scorer serves next."""
     err = _check_turn(user_id, match_id, rally, shot)
     if err:
         return err
     other = _match["b"] if user_id == _match["a"] else _match["a"]
+    if _match["coop"]:
+        _match["lives"] -= 1
+        if not _match["lives"]:
+            _end(winner=None, reason="rallies")
+            return None
+        a, b = _match["a"], _match["b"]
+        server = b if _match["server"] == a else a
+        _match.update(rally=0, server=server, turn=a if server == b else b, **_SERVE)
+        _arm_shot(READY_SECONDS)
+        _publish({"type": "point", "match": match_state(), "to": None})
+        return None
     _match["score"][other] += 1
     if _match["score"][other] >= WIN_POINTS:
         _end(winner=other, reason="points")
@@ -354,7 +509,7 @@ def forfeit(user_id: int, match_id: int) -> str | None:
     return None
 
 
-def _end(winner: int, reason: str) -> None:
+def _end(winner: int | None, reason: str) -> None:
     global _match
     _cancel_deadline()
     done = match_state()
@@ -363,18 +518,26 @@ def _end(winner: int, reason: str) -> None:
             p["activity"] = "rest"
     _last_cheer.clear()
     _match = None
+    if done["coop"]:
+        winner = None  # a departing partner never gives the other player a win
+    if done["king"]:
+        _king.finish(winner, reason)
     # One result across tabs, even when the process restarts and match numbers repeat.
     _publish({"type": "match_end", "match": done, "winner": winner, "reason": reason,
-              "result_id": uuid.uuid4().hex})
+              "king": _king.state(), "result_id": uuid.uuid4().hex})
     for uid, handle in _away.items():
         handle.cancel()
         _depart(uid)
     _away.clear()
+    if done["king"] or _king.line:
+        _king.refresh()
 
 
 def reset() -> None:
     """Tests only."""
-    global _match
+    global _match, _king
+    _king.cancel()
+    _king = _KingCourt()
     _cancel_deadline()
     _last_cheer.clear()
     for handle in _away.values():
@@ -383,3 +546,4 @@ def reset() -> None:
     _subs.clear(); _people.clear(); _invites.clear(); _last_action.clear()
     _match = None
     _best_rally.update(day="", rally=0, by=[])
+    _coop_best.update(rally=0, pair="")

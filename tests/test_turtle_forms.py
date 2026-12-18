@@ -49,11 +49,26 @@ def test_painted_turtle_owner(baseline_server, app_mod):
                 assert profile["avatar_wardrobe"] == dict(mode="personal", items=["scarf", "small_cap"], coat=form)
                 assert companion_leaderboard.board(conn, {"id": uid})["me"]["stage_name"] == form.title()
             page.goto(origin + "/office")
-            floor_pet = page.locator(f'.of-seat .avwrap:has(.turtle-mature[data-form="{form}"])').first
+            page.locator('#of-destinations [data-scene="office"]').click()
+            floor_pet = page.locator(f'.of-scene-office .of-seat .avwrap:has(.turtle-mature[data-form="{form}"])').first
             gait = floor_pet.locator(".turtle-floor-gait")
-            floor_pet.evaluate("w => w.classList.add('of-travelling')")
+            floor_pet.evaluate("w => w.classList.add('of-travelling', w.dataset.gait)")
             expect(gait).to_have_css("display", "block")
             expect(gait.locator("image")).to_have_css("animation-name", "of-turtle-stride")
+            # A full stride, including its wrap, should keep the feet on the same ground line.
+            heights = floor_pet.evaluate("""w => {
+                const stage = w.querySelector('.avstage');
+                w.style.setProperty('--of-step', '1s');
+                const animations = stage.getAnimations({subtree:true});
+                return Array.from({length:17}, (_, i) => {
+                    for (const a of animations) {
+                        a.pause();
+                        a.currentTime = i * 1000 / 16 + 1;
+                    }
+                    return new DOMPoint(60, 120).matrixTransform(stage.getCTM()).y;
+                });
+            }""")
+            assert max(heights) - min(heights) < 1
             page.emulate_media(reduced_motion="reduce")
             expect(gait).to_have_css("display", "none")
             expect(floor_pet.locator(".turtle-rest")).not_to_have_css("display", "none")

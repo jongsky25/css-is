@@ -18,6 +18,8 @@ _ERRORS = {"empty": "Type something first.", "too_fast": "A moment, please.",
            "occupied": "Someone is already using that item.", "spot": "Choose a place in your reported setting.",
            "not_here": "That person is not in the gym room.", "activity": "Choose a workout or the court.",
            "in_match": "Finish or leave your match first.", "court_busy": "The court is in use. Watch, or wait for the match to end.",
+           "king_busy": "Finish your activity or leave the King of the Court queue first.",
+           "king_stale": "That pairing has changed. Check your place in line.",
            "paused": "Play is paused while a player reconnects.",
            "not_watching": "Watch the match to cheer.",
            "tactic": "Choose a shot and position.", "quality": "Invalid shot timing.",
@@ -114,7 +116,7 @@ def make_router(templates, get_conn):
         now = tz.now_local()
         return templates.TemplateResponse(request, "office_gym.html", {
             "nav_active": "office", "me": request.state.user["id"], "mine": me,
-            "workouts": gym.WORKOUTS, "win_points": gym.WIN_POINTS,
+            "workouts": gym.WORKOUTS, "win_points": gym.WIN_POINTS, "coop_lives": gym.COOP_LIVES,
             "today": now.date().isoformat(), "office_now": now.isoformat(timespec="milliseconds")})
 
     @router.get("/office/gym/stream")
@@ -170,15 +172,22 @@ def make_router(templates, get_conn):
         data = await _json(request)
         return _gym_reply(gym.cheer(request.state.user["id"], _int(data.get("match"))))
 
+    @router.post("/office/gym/king")
+    async def gym_king(request: Request):
+        data = await _json(request)
+        return _gym_reply(gym.king_action(request.state.user["id"], data.get("action"), data.get("call")))
+
     @router.post("/office/gym/challenge")
     async def gym_challenge(request: Request):
         data = await _json(request)
-        return _gym_reply(gym.challenge(request.state.user["id"], _int(data.get("to"))))
+        return _gym_reply(gym.challenge(request.state.user["id"], _int(data.get("to")),
+                                        coop=data.get("coop", False)))
 
     @router.post("/office/gym/accept")
     async def gym_accept(request: Request):
         data = await _json(request)
-        return _gym_reply(gym.accept(request.state.user["id"], _int(data.get("from"))))
+        return _gym_reply(gym.accept(request.state.user["id"], _int(data.get("from")),
+                                     coop=data.get("coop", False)))
 
     @router.post("/office/gym/decline")
     async def gym_decline(request: Request):

@@ -325,7 +325,7 @@ function pickleHighlights(court, sound) {
   const progress = $("gy-replay-progress");
   const bestButton = $("gy-replay-best"), lastButton = $("gy-replay-last");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let current = [], best = [], last = [], hold, returnFocus, celebrate;
+  let current = [], best = [], last = [], hold, returnFocus, celebrate, shared = false;
 
   function record(ball) {
     // A reconnect can reissue the same flight. A gap starts a new visible clip.
@@ -367,6 +367,7 @@ function pickleHighlights(court, sound) {
     current = [];
     best = [];
     last = [];
+    shared = false;
     bestButton.hidden = lastButton.hidden = true;
   }
   function play(clip, title, focus) {
@@ -382,7 +383,7 @@ function pickleHighlights(court, sound) {
     function next() {
       if (index === clip.length) {
         const finish = $("gy-finish");
-        finish.textContent = clip === best && best !== last ? "Point!" : "Game!";
+        finish.textContent = shared ? "Team rally!" : clip === best && best !== last ? "Point!" : "Game!";
         finish.hidden = false;
         hold = setTimeout(stop, 620);
         return;
@@ -411,5 +412,11 @@ function pickleHighlights(court, sound) {
   skip.onclick = stop;
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !bar.hidden) stop(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
-  return {record, point, reset, finish, stop, active:() => !bar.hidden};
+  function team() {
+    point();
+    shared = true;
+    bestButton.hidden = !best.length;
+    lastButton.hidden = true;
+  }
+  return {record, point, reset, finish, team, stop, active:() => !bar.hidden};
 }

@@ -1116,6 +1116,7 @@ def test_live_delayed_hit_and_reconnect(gym_server):
         a.goto("about:blank")
         expect(b.locator("#gy-on-air")).to_have_text("PAUSED")
         expect(watcher.locator("#gy-status")).to_contain_text("Mingming to reconnect")
+        expect(watcher.locator("#gy-rally")).to_have_text("1")
         expect(b.locator("#gy-ball")).to_be_hidden()
         a.goto(origin + "/office/gym")
         for page in pages:
@@ -4581,5 +4582,333 @@ def test_boss_rush_shared_lives_replays_and_exclusive_court(gym_server):
         page.reload()
         expect(page.locator("#gy-court")).to_have_attribute("data-court", "classic")
         expect(reward).to_be_disabled()
+        assert not errors
+        browser.close()
+
+
+def test_king_queue_ready_order_streak_and_walkovers(monkeypatch):
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    streams = {i: enter(i, "Pet" + str(i)) for i in range(1, 6)}
+    assert gym.king_action(6, "join") == "not_here"
+    assert gym.king_action(1, "play") == "kind"
+    for i in (1, 1, 2, 3, 4):
+        assert gym.king_action(i, "join") is None
+    first = gym.snapshot()["king"]
+    assert first["line"] == [1, 2, 3, 4]
+    assert gym.challenge(4, 5) == "king_busy"
+    assert gym.king_action(3, "ready", first["call"]) == "king_stale"
+    assert gym.king_action(1, "ready", first["call"]) is None
+    assert gym.king_action(1, "ready", first["call"]) is None
+    assert gym.match_state() is None
+    assert gym.king_action(2, "leave") is None
+    assert gym.king_action(1, "ready", first["call"]) == "king_stale"
+    assert not gym.snapshot()["king"]["ready"]
+
+    def pair(a, b):
+        call = gym.snapshot()["king"]["call"]
+        assert gym.king_action(b, "ready", call) is None
+        assert gym.king_action(a, "ready", call) is None
+        match = gym.match_state()
+        assert match["king"] and (match["a"], match["b"]) == (a, b)
+        assert gym.king_action(a, "join") == "in_match"
+        return match["id"]
+
+    mid = pair(1, 3)
+    assert gym.king_action(2, "join") is None
+    assert gym.miss(3, mid, 0, shot=1) is None
+    assert gym.snapshot()["king"]["line"] == [1, 4, 2]
+    assert gym.snapshot()["king"]["streak"] == 1
+    mid = pair(1, 4)
+    assert gym.miss(4, mid, 0, shot=1) is None
+    assert gym.snapshot()["king"]["best"] == {"pet": "Pet1", "wins": 2}
+    mid = pair(1, 2)
+    assert gym.hit(2, mid, 0, shot=1) is None
+    assert gym.miss(1, mid, 1, shot=2) is None
+    assert gym.snapshot()["king"]["holder"] == 2
+    assert gym.snapshot()["king"]["streak"] == 1
+    gym.king_action(5, "join")
+    mid = pair(2, 5)
+    assert gym.forfeit(5, mid) is None
+    assert gym.snapshot()["king"]["streak"] == 1
+    assert gym.king_action(2, "leave") is None
+    assert gym.snapshot()["king"]["holder"] is None
+    assert gym.snapshot()["king"]["streak"] == 0
+    assert gym.snapshot()["king"]["best"]["wins"] == 2
+    for i, stream in streams.items():
+        gym.leave(i, stream)
+    assert gym.snapshot()["king"]["best"]["wins"] == 0
+
+
+def test_king_queue_timeout_tabs_and_direct_matches(monkeypatch):
+    now = [30]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    a = enter(1)
+    a2 = enter(1)
+    for i in (2, 3, 4):
+        enter(i)
+    gym.challenge(3, 4)
+    gym.accept(4, 3)
+    assert not gym.match_state()["king"]
+    gym.king_action(1, "join")
+    gym.king_action(2, "join")
+    assert gym.snapshot()["king"]["call"] is None
+    gym.leave(1, a)
+    gym.forfeit(4, gym.match_state()["id"])
+    first = gym.snapshot()["king"]
+    assert first["call"] and first["line"] == [1, 2]
+    gym.king_action(3, "join")
+    gym.king_action(1, "ready", first["call"])
+    now[0] += gym.KING_READY_SECONDS
+    assert gym.king_action(2, "ready", first["call"]) == "king_stale"
+    second = gym.snapshot()["king"]
+    assert second["line"] == [1, 3] and second["call"] != first["call"]
+    gym._king.expire(first["call"])
+    assert gym.snapshot()["king"] == second
+    gym.leave(1, a2)
+    assert gym.snapshot()["king"]["line"] == [3]
+    assert gym.snapshot()["king"]["call"] is None
+    gym.set_activity(3, "court")
+    assert gym.snapshot()["king"]["line"] == []
+    assert gym.king_action(3, "join") == "king_busy"
+    assert gym.challenge(2, 4) is None
+    assert gym.king_action(4, "join") is None
+    assert gym.accept(4, 2) == "no_invite"
+    assert gym.challenge(2, 4) == "king_busy"
+
+
+def test_king_queue_clock_skips_an_absent_challenger(monkeypatch):
+    import asyncio
+    monkeypatch.setattr(gym, "KING_READY_SECONDS", .05)
+
+    async def wait_for_call():
+        events = enter(1)
+        for uid in (2, 3, 4, 5):
+            enter(uid)
+        assert gym.challenge(4, 5) is None
+        for uid in (1, 2, 3):
+            gym.king_action(uid, "join")
+        assert gym.accept(5, 4) == "no_invite"
+        gym.king_action(1, "ready", gym.snapshot()["king"]["call"])
+        while True:
+            event = await events.get()
+            if event.get("expired"):
+                assert event["king"]["line"] == [1, 3]
+                assert not event["king"]["ready"]
+                return
+
+    asyncio.run(asyncio.wait_for(wait_for_call(), timeout=2))
+
+
+def test_king_queue_spectator_plays_next_on_phone(gym_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages, errors = [], []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 320, "height": 568}, is_mobile=True, has_touch=True)
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        watcher, first, second = pages
+        for player in (first, second):
+            expect(player.locator("#gy-people li")).to_have_count(3)
+            player.tap("#gy-challenge")
+            player.tap("#gy-king-open")
+            player.tap("#gy-king-join")
+            expect(player.locator("#gy-king-leave")).to_be_visible()
+        first.tap("#gy-king-ready")
+        expect(second.locator("#gy-king-list li").first).to_contain_text("Ready")
+        expect(watcher.locator("#gy-king-ready")).to_be_hidden()
+        second.tap("#gy-king-ready")
+        watcher.tap("#gy-king-watch")
+        watcher.tap("#gy-king-join")
+        expect(watcher.locator("#gy-king-watch")).to_have_text("#1")
+        watcher.tap("#gy-king-close")
+
+        # The first challenger misses the serve. The spectator takes the next game.
+        expect(first.locator("#gy-king-ready")).to_be_visible(timeout=10000)
+        expect(first.locator("#gy-king-holder")).to_have_text("You · 1 win")
+        expect(watcher.locator("#gy-king-note")).to_have_text("Play against Clover")
+        expect(second.locator("#gy-rematch")).to_be_hidden()
+        expect(second.locator("#gy-king-next")).to_have_text("Join queue")
+        watcher.set_viewport_size({"width": 568, "height": 320})
+        watcher.tap("#gy-king-ready")
+        first.tap("#gy-king-ready")
+        expect(second.locator("#gy-king-watch")).to_be_visible()
+        watcher.wait_for_function("""() => {
+            if (!document.querySelector('.gy-perfect')) return false;
+            document.querySelector('#gy-hit').click();
+            return true;
+        }""", timeout=8000)
+        expect(watcher.locator("#gy-king-next")).to_be_visible(timeout=10000)
+        expect(watcher.locator("#gy-winner")).to_have_text("You won!")
+        expect(watcher.locator("#gy-replay-best")).to_be_visible()
+        assert watcher.locator("#gy-result").evaluate("el => el.scrollHeight <= el.clientHeight + 1")
+        watcher.tap("#gy-king-next")
+        expect(watcher.locator("#gy-king-holder")).to_have_text("You · 1 win")
+        expect(watcher.locator("#gy-king-record")).to_have_text("Room best · Clover · 1 win")
+        watcher.tap("#gy-king-leave")
+        expect(watcher.locator("#gy-king-next")).to_have_text("Join queue")
+        assert not errors
+        browser.close()
+
+
+def test_coop_invitation_matches_mode_and_respects_queue():
+    enter(1)
+    partner = enter(2)
+    enter(3)
+    assert gym.challenge(1, 2, coop="true") == "kind"
+    assert gym.challenge(1, 2, coop=True) is None
+    events = [partner.get_nowait() for _ in range(partner.qsize())]
+    assert events[-1] == {"type": "challenge", "from": 1, "to": 2, "coop": True}
+    assert gym.accept(3, 1, coop=True) == "no_invite"
+    assert gym.accept(2, 1) == "no_invite"
+    assert gym.challenge(1, 2) is None
+    assert gym.accept(2, 1, coop=True) == "no_invite"
+    assert gym.king_action(2, "join") is None
+    assert gym.challenge(1, 2, coop=True) == "king_busy"
+    assert gym.accept(2, 1) == "no_invite"
+    assert gym.match_state() is None
+
+
+def test_coop_shared_lives_record_and_return_to_king_queue(monkeypatch):
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    streams = {i: enter(i, "Pet" + str(i)) for i in range(1, 5)}
+    assert gym.challenge(1, 2, coop=True) is None
+    assert gym.accept(2, 1, coop=True) is None
+    m = gym.match_state()
+    mid = m["id"]
+    assert m["coop"] and not m["king"] and m["lives"] == 3
+    assert gym.challenge(3, 4) == "court_busy"
+    assert gym.king_action(3, "join") is None
+    assert gym.king_action(4, "join") is None
+    assert gym.snapshot()["king"]["call"] is None
+    for rally in range(20):
+        assert gym.hit(2 - rally % 2, mid, rally, shot=rally + 1, day="2026-12-18") is None
+    snapshot = gym.snapshot()
+    assert snapshot["coop_best"] == {"rally": 20, "pair": "Pet1 & Pet2"}
+    assert snapshot["best"]["rally"] == 0
+    assert gym.miss(3, mid, 20, shot=21) == "not_your_turn"
+    assert gym.miss(2, mid, 20, shot=21) is None
+    m = gym.match_state()
+    assert (m["server"], m["turn"], m["rally"], m["lives"], m["longest"]) == (2, 1, 0, 2, 20)
+    assert gym.miss(1, mid, 0, shot=21) == "stale"
+    gym._expire_shot(mid, 22)
+    m = gym.match_state()
+    assert (m["server"], m["turn"], m["lives"]) == (1, 2, 1)
+    assert gym.miss(2, mid, 0, shot=23) is None
+    assert gym.match_state() is None
+    events = [streams[3].get_nowait() for _ in range(streams[3].qsize())]
+    end = next(e for e in events if e["type"] == "match_end")
+    assert end["reason"] == "rallies" and end["winner"] is None
+    assert end["match"]["score"] == {"1": 0, "2": 0}
+    assert gym.snapshot()["king"]["call"] and gym.snapshot()["king"]["holder"] is None
+    for uid, stream in streams.items():
+        gym.leave(uid, stream)
+    assert gym.snapshot()["coop_best"] == {"rally": 0, "pair": ""}
+
+
+def test_coop_reconnect_preserves_lives_and_ties_keep_original_pair():
+    import asyncio
+
+    async def play():
+        a = enter(1, "Clover")
+        enter(2, "Sprig")
+        observer = enter(3, "Mingming")
+        gym.challenge(1, 2, coop=True)
+        gym.accept(2, 1, coop=True)
+        mid = gym.match_state()["id"]
+        assert gym.hit(2, mid, 0, shot=1) is None
+        gym.leave(1, a, reconnect=True)
+        assert gym.miss(1, mid, 1, shot=2) == "paused"
+        enter(1, "Clover")
+        assert gym.match_state()["lives"] == 3
+        assert gym.miss(1, mid, 1, shot=2) == "stale"
+        assert gym.forfeit(1, mid) is None
+        gym.challenge(2, 3, coop=True)
+        gym.accept(3, 2, coop=True)
+        m = gym.match_state()
+        assert m["previous_best"] == 1
+        assert gym.hit(3, m["id"], 0, shot=1) is None
+        assert gym.snapshot()["coop_best"]["pair"] == "Clover & Sprig"
+        gym.leave(3, observer)
+        assert gym.match_state() is None
+        events = [observer.get_nowait() for _ in range(observer.qsize())]
+        assert [e["winner"] for e in events if e["type"] == "match_end"] == [None]
+
+    asyncio.run(play())
+
+
+def test_coop_live_on_phone_with_spectator_and_rematch(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        errors, pages = [], []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 320, "height": 568}, is_mobile=True, has_touch=True)
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        a, b, spectator = pages
+        expect(a.locator("#gy-people li")).to_have_count(3)
+        a.tap("#gy-challenge")
+        a.tap("#gy-coop-open")
+        a.get_by_role("button", name="Invite Clover to co-op").tap()
+        expect(b.locator("#gy-invite-text")).to_contain_text("Co-op Rally Challenge")
+        expect(spectator.locator("#gy-invite")).to_be_hidden()
+        b.tap("#gy-accept")
+        expect(spectator.locator("#gy-on-air")).to_have_text("CO-OP")
+        spectator.tap("#gy-cheer")
+        expect(spectator.locator("#gy-shots")).to_be_hidden()
+        for player in (b, a, b, a, b):
+            player.wait_for_function("""() => {
+                const hit = document.querySelector("#gy-hit");
+                if (hit.disabled || !document.querySelector(".gy-perfect")) return false;
+                hit.click();
+                return true;
+            }""", timeout=8000)
+        expect(spectator.locator("#gy-coop-target")).to_have_text("Record · 5")
+        expect(spectator.locator("#gy-court-panel")).to_have_attribute("data-heat", "gold")
+        expect(a.locator("#gy-coop-lives")).to_have_attribute("aria-label", "2 lives left")
+        expect(b.locator("#gy-coop-lives")).to_have_attribute("aria-label", "1 life left", timeout=8000)
+        expect(a.locator("#gy-coop-result")).to_be_visible(timeout=8000)
+        for player in pages:
+            expect(player.locator("#gy-winner")).to_have_text("New room record!")
+            expect(player.locator("#gy-coop-total")).to_have_text("5 returns")
+            expect(player.locator("#gy-summary")).to_contain_text("1 cheer")
+            expect(player.locator("#gy-award")).to_be_hidden()
+            expect(player.locator("#gy-replay-last")).to_be_hidden()
+        expect(spectator.locator("#gy-rematch")).to_be_hidden()
+        a.set_viewport_size({"width": 568, "height": 320})
+        assert a.locator("#gy-result").evaluate("el => el.scrollHeight <= el.clientHeight + 1")
+        a.tap("#gy-replay-best")
+        expect(a.locator("#gy-playback")).to_be_visible()
+        a.tap("#gy-skip")
+        a.tap("#gy-rematch")
+        expect(b.locator("#gy-accept")).to_have_text("Team up")
+        b.tap("#gy-accept")
+        expect(a.locator("#gy-coop-target")).to_have_text("Beat 5")
+        expect(b.locator("#gy-coop-lives .spent")).to_have_count(0)
+        a.tap("#gy-forfeit")
+        expect(b.locator("#gy-winner")).to_have_text("Team rally ended")
+        b.tap("#gy-done")
+        b.tap("#gy-coop-open")
+        expect(b.locator("#gy-coop-pair")).to_have_text("Mingming & Clover")
+        b.tap("#gy-coop-close")
+        b.get_by_role("button", name="Challenge Mingming").tap()
+        expect(a.locator("#gy-accept")).to_have_text("Play")
+        a.tap("#gy-accept")
+        expect(a.locator("#gy-on-air")).to_have_text("LIVE")
+        expect(a.locator("#gy-coop-bar")).to_be_hidden()
+        expect(a.locator(".gy-score")).to_be_visible()
         assert not errors
         browser.close()

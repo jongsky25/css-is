@@ -1,3 +1,86 @@
+## Co-op Rally Challenge — December 18, 2026
+
+[King of the Court #885](https://github.com/jongsky25/css-is/pull/885)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50264148638)
+at 37dfd1e1 after the status document was reconciled with the Office
+floor release. It merged as 670c5ca7 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50266846289)
+verified a fresh backup and live version 12.63. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-coop-rally` adds
+[Co-op Rally Challenge and phone captures](OFFICE_GYM_PLAN.md#co-op-rally-challenge-phase-34)
+in bd1b8028. Open Challenge → Co-op Rally Challenge to invite a partner.
+Share three lives, take turns serving after a miss and try to beat the
+room record. Mint, sky and rainbow effects start at 5, 10 and 20 returns.
+The pair's record lasts until the room empties or the server restarts.
+XP, singles and King of the Court records stay separate. Home has
+English and Filipino announcements.
+
+All 147 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning. Six
+focused tests passed after the reconnect counter fix. The tested
+branch tree matched the rebased implementation. All 22 shuffled live,
+co-op and King queue tests passed on the rebased commit with seed 885.
+JUnit, release metadata, dependency locks, vendor assets, the AI
+evaluation contract, three JavaScript files, 15 screenshot links and
+the diff passed.
+
+Real-time Chromium runs used three synthetic accounts and nine emulated
+phone sizes. A 21-return rally reached all three effects. A separate
+reduced-motion run covered pausing, reconnecting, timeout and the
+spectator moving into King of the Court.
+
+Next, check CI at the draft head and try a shared rally on physical phones.
+The shared preview is unchanged. Co-op Rally Challenge awaits release
+authorization.
+
+## King of the Court — December 18, 2026
+
+[Boss Rush #884](https://github.com/jongsky25/css-is/pull/884) passed
+all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50248932392)
+at 7f76d918 and merged as d0973c55 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50254649351)
+verified a fresh backup and live version 12.61. Post-deployment diagnostics
+passed.
+
+Branch `review/pickleball-king-of-the-court` adds
+[King of the Court and phone captures](OFFICE_GYM_PLAN.md#king-of-the-court-phase-33)
+in 2c2a266b. Open Challenge → King of the Court or tap Queue
+while watching. Players have 20 seconds to confirm. First to five
+defends against the next challenger. Only wins on points extend the
+streak. The room record resets when everyone leaves. English and
+Filipino Home announcements link to the gym.
+
+The isolated gym, Office floor, tours and What's new suite passed
+138 tests with no skips and one Starlette test client deprecation
+warning. Five focused tests passed with the final landscape layout
+and the new check for a spectator taking the crown. Real-time Chromium
+runs used three synthetic accounts and nine emulated phone sizes.
+They covered two wins, a missed call, a new defender, interruption of
+a replay and a forfeit. JUnit, release metadata, dependency locks,
+vendor checks, the AI evaluation contract, two JavaScript files,
+13 screenshot links and the diff passed.
+
+Next, check CI at the draft head and try a handoff on physical phones.
+The shared preview is unchanged. King of the Court awaits release
+authorization.
+## Office floor turtle stride
+
+Branch `fix/office-floor-turtle` follows the merge of #865 on 4d094f9b.
+The painted turtle's extra body rotation used the moving strip of 16 frames
+as its pivot. At 390 × 844 the ground line jumped 27.46 CSS pixels per loop.
+The floor and neighborhood now use the painted stride alone for fully grown
+turtles. The browser regression failed before the fix and passed for both
+forms afterward. All 35 targeted turtle, floor and movement checks passed
+with no skips. A synthetic Chromium walk played all 16 frames with no
+vertical shift of the stride layer.
+All ten [initial checks](https://github.com/jongsky25/css-is/actions/runs/50264732872)
+passed on f9ce9b11. The owner authorized merge and deployment of
+[the turtle fix](https://github.com/jongsky25/css-is/pull/886) after all
+checks pass. Recheck after integrating #885 at 670c5ca7, then verify the
+guarded deployment. Physical phone review remains open.
+
 ## Office floor next after Boss Rush — December 18, 2026
 
 [Boss Rush #884](https://github.com/jongsky25/css-is/pull/884) merged
