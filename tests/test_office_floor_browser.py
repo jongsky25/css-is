@@ -947,6 +947,81 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
         browser.close()
 
 
+def test_office_companion_interests(office_server, monkeypatch):
+    check_companion_interests(office_server, monkeypatch, "chromium")
+
+
+def check_companion_interests(office_server, monkeypatch, engine):
+    from playwright.sync_api import sync_playwright, expect
+    import storage as st
+
+    origin, cookies, _ = office_server
+    floor = of.floor
+
+    # Same species, four different interests, no dependency on the roster order.
+    def roster(conn):
+        base = floor(conn)[0]
+        return [dict(base, id=i, name=f"Pet {i}", kind="cat", stage=5) for i in range(100, 104)]
+
+    monkeypatch.setattr(of, "floor", roster)
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {})
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script(FLOOR_MOVES + """
+            Object.defineProperty(navigator,'hardwareConcurrency',{value:8});
+            Object.defineProperty(navigator,'deviceMemory',{value:8});
+        """)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.clock.install(time="2026-12-07T08:00:00")
+        page.clock.pause_at("2026-12-07T11:00:00")
+        page.goto(origin + "/office")
+        enter_home_scene(page)
+        page.evaluate("() => [100,101,102,103].forEach((id,i) => move(id,38+i*8,64))")
+        hobby = page.locator('[data-motion="pastime"]')
+        page.clock.run_for(5200)
+        assert hobby.count() == 0
+        card = page.locator("#of-card-interest")
+        for key, label in (("reader", "Bookworm"), ("music", "Music lover"),
+                           ("social", "Social butterfly"), ("player", "Pickleball fan")):
+            actor = page.locator(f'.of-mate[data-interest="{key}"]')
+            actor.evaluate("el => el.click()")
+            expect(card.locator("strong")).to_have_text(label)
+            expect(card.locator(".of-pastime")).to_be_visible()
+            assert card.evaluate("el => el.scrollWidth <= el.clientWidth")
+            page.locator("#of-card").evaluate("el => el.close()")
+
+        page.emulate_media(reduced_motion="no-preference")
+        page.clock.run_for(600)
+        expect(hobby).to_have_attribute("data-interest", "reader")
+        expect(hobby.locator(".of-book")).to_be_visible()
+        page.evaluate("receive({type:'say',from:100,text:'A real message'})")
+        assert hobby.count() == 0
+        expect(page.locator(".of-bubble")).to_have_text("A real message")
+
+        # Each new arrival gets an idle turn before the six-second stretch.
+        # The simulated clock advances independently of CSS animation time.
+        for uid, key, animation in ((101, "music", "of-melody"), (102, "social", "of-heart"),
+                                    (103, "player", "of-dribble")):
+            page.emulate_media(reduced_motion="reduce")
+            page.evaluate("id => move(id,50,60)", uid)
+            page.emulate_media(reduced_motion="no-preference")
+            page.clock.run_for(4800)
+            expect(hobby).to_have_attribute("data-interest", key)
+            expect(hobby.locator(".of-pastime")).to_have_css("animation-name", animation)
+            page.emulate_media(reduced_motion="reduce")
+            page.evaluate("id => move(id,45,60)", uid)
+            assert hobby.count() == 0
+            page.emulate_media(reduced_motion="no-preference")
+        page.clock.run_for(5000)
+        assert hobby.count() == 0
+        assert not errors
+        browser.close()
+
+
 def test_office_desk_work(office_server, monkeypatch):
     check_office_desk_work(office_server, monkeypatch, "chromium")
 

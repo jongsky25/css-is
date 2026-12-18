@@ -59,6 +59,7 @@ loadFieldArtWhenShown();
     const d = mate(id);
     if (!d) return;
     actors.get(d)?.endPass?.();
+    stopPastime(d);
     const old = d.querySelector(".of-bubble");
     if (old) old.remove();
     const b = document.createElement("span");
@@ -164,7 +165,9 @@ loadFieldArtWhenShown();
     for (const el of sprites) {
       const area = el.parentElement.dataset.spot;
       const goal = world.place(area, [...approaches, ...occupied(world)], Number(el.dataset.id) * 79);
-      actors.set(el, {world, scene:scene.dataset.scene, goal, area, position:goal, journey:0, nextAt:Date.now() + Math.random()*3500,
+      const profile = scene.dataset.scene === "office" && window.OfficeRoutines.interest(el.dataset.id);
+      if (profile) el.dataset.interest = profile.key;
+      actors.set(el, {world, profile, scene:scene.dataset.scene, goal, area, position:goal, journey:0, nextAt:Date.now() + Math.random()*3500,
                       gait:gait(el), pace:.9 + Math.random()*.2,
                       idleSince:Date.now(), stretchAfter:0, manualUntil:0});
       draw(el,goal);
@@ -411,6 +414,7 @@ loadFieldArtWhenShown();
     if (frameTime / samples > 25) {
       quiet = true;
       light.classList.add("of-quiet");
+      room.querySelectorAll('[data-motion="pastime"]').forEach(stopPastime);
     }
     samples = frameTime = 0;
   }
@@ -583,7 +587,7 @@ loadFieldArtWhenShown();
     if (!choices.length) return null;
     // Mix small adjustments with longer strolls. Prefer an onward, open stretch
     // over doubling back or cutting straight through someone else's resting place.
-    const reach = 5 + Math.random()**1.4 * 19;
+    const reach = 5 + Math.random()**(a.profile?.reach ?? 1.4) * 19;
     let best, high = -Infinity;
     for (let i = 0; i < 8; i++) {
       const p = choices[Math.floor(Math.random()*choices.length)];
@@ -621,13 +625,6 @@ loadFieldArtWhenShown();
     return !el.hasAttribute("data-assigned") && !el.dataset.item && !a.walking &&
       !a.chat && now >= a.manualUntil && !el.matches(":hover,:focus-visible,:has(.of-bubble,.of-gesture)");
   }
-
-  const smallTalk = [
-    ["Hear that?", "A bird?", "Two of them!", "One’s singing.", "One’s trying.", "Ha, like me!", "Encore!"],
-    ["Quick question…", "Go on!", "Tea or coffee?", "Depends.", "On what?", "Got cookies?", "Of course!"],
-    ["Nice breeze!", "Feels good.", "Look up there!", "That cloud?", "Looks like a cat.", "With wings!", "I see it now!"],
-    ["One more game?", "Pickleball?", "Just a quick one.", "Best of three?", "You’re on!", "I’ll keep score.", "Let’s play!"],
-  ];
 
   // Change poses on a handoff, not on every routine tick. One listener
   // reacts a little later and picks up the next line.
@@ -675,7 +672,8 @@ loadFieldArtWhenShown();
     nextPass = now + 5500;
     for (const member of pair) {
       const actor = actors.get(member);
-      actor.waveAfter = now + 25000;
+      stopPastime(member);
+      actor.waveAfter = now + actor.profile.waveDelay*1000;
       actor.endPass = finish;
       member.dataset.passing = member === el ? "wave" : "reply";
       member.querySelector(".of-small-talk").textContent = "👋";
@@ -708,9 +706,9 @@ loadFieldArtWhenShown();
   function startChat(el,a,now,budget) {
     const partners = Array.from(actors).filter(([other,b]) =>
       other !== el && b.world === a.world && b.area === a.area && !other.dataset.ambient && !b.pantry &&
-      available(other,b,now) && !(b.socialAfter > now) && distance(a.position,b.position) <= 32);
+      available(other,b,now) && !(b.socialAfter > now) && distance(a.position,b.position) <= (a.profile?.chatRange ?? 32));
     partners.sort(([,b],[,c]) => distance(a.position,b.position)-distance(a.position,c.position));
-    const chat = {members:[el], turn:0, lines:smallTalk[Math.floor(Math.random()*smallTalk.length)], until:now + 30000};
+    const chat = {members:[el], turn:0, until:now + 30000};
     const destinations = [a.position];
     const moves = [];
     const nearby = a.world.areas[a.area].filter(p => distance(a.position,p) <= 10 &&
@@ -734,9 +732,12 @@ loadFieldArtWhenShown();
       if (chat.members.length === 5) break;
     }
     if (chat.members.length < 2) return null;
+    chat.lines = window.OfficeRoutines.topic(a.profile,a.lastTopic);
+    a.lastTopic = chat.lines;
     for (const member of chat.members) {
       const actor = actors.get(member);
       actor.endPass?.();
+      stopPastime(member);
       if (member.dataset.motion === "stretch") delete member.dataset.motion;
       actor.chat = chat;
     }
@@ -754,19 +755,34 @@ loadFieldArtWhenShown();
     return moves.length;
   }
 
-  // Give one resting companion at a time a stretch. Never delay a walk,
-  // take a seat away, or send an activity to the live room.
-  let nextStretch = 0;
-  function stretch(roster, now) {
-    if (now < nextStretch || neighborhood.open || still()) return;
-    for (const [el,a] of roster) {
-      if (a.walking || a.chat || a.pantry || a.endPass || el.dataset.greeting || el.dataset.using || el.dataset.item || el.dataset.motion ||
-          el.hasAttribute("data-assigned") || el.dataset.carrying || now - a.idleSince < 6000 ||
-          now < a.stretchAfter) continue;
+  function stopPastime(el) {
+    if (el.dataset.motion === "pastime") delete el.dataset.motion;
+  }
+
+  // A single turn on the routine clock. Idle gestures never delay a trip.
+  let nextStretch = 0, nextPastime = 0, pastimeCursor = 0;
+  function idleGesture(roster, now) {
+    const hobbies = room.dataset.scene === "office" && !quiet && now >= nextPastime;
+    if ((!hobbies && now < nextStretch) || neighborhood.open || still()) return;
+    // Rotate the first choice so a crowded floor gives everyone a turn.
+    for (let i=0; i<roster.length; i++) {
+      const index = hobbies ? (pastimeCursor+i) % roster.length : i;
+      const [el,a] = roster[index];
+      if (a.walking || a.chat || a.pantry || a.endPass || el.dataset.greeting || el.dataset.using || el.dataset.item ||
+          el.dataset.motion || el.hasAttribute("data-assigned") || el.dataset.carrying) continue;
+      const age = now - a.idleSince;
+      if (hobbies && a.profile && age >= 3000 && !(a.pastimeAfter > now) && !el.querySelector(".of-bubble,.of-gesture")) {
+        el.dataset.motion = "pastime";
+        a.pastimeAfter = now + 60000;
+        pastimeCursor = index + 1;
+        nextPastime = now + 4800;
+        return;
+      }
+      if (now < nextStretch || now < a.stretchAfter || age < 6000) continue;
       el.dataset.motion = "stretch";
       a.stretchAfter = now + 55000;
       nextStretch = now + 9000;
-      break;
+      return;
     }
   }
 
@@ -871,10 +887,9 @@ loadFieldArtWhenShown();
 
   function seatAtDesk(el,station) {
     const screen = station.querySelector(".of-live-screen");
-    const seed = Number(el.dataset.id);
     const [step,page] = deskStarts[station.dataset.item] || [0,0];
     const desk = {screen, page, step, next:0,
-      pace:1 + (seed % 5)*.06, plant:!!el.querySelector(".fam-plant")};
+      pace:actors.get(el).profile.deskPace, plant:!!el.querySelector(".fam-plant")};
     desks.set(el,desk);
     screen.dataset.window = deskWindows[desk.page];
     deskTurn(el,desk,Date.now(),quiet || still());
@@ -974,9 +989,7 @@ loadFieldArtWhenShown();
         label = routine.label;
         key = label === "Lunch" ? "lunch" : stationForRoom[spot];
         if (!scheduled && spot === "desks" && roll < .32) {
-          [spot,key,label] = roll < .10 ? ["pantry","coffee","Coffee break"] :
-            roll < .18 ? ["conference","bookshelf","Browsing books"] :
-            roll < .24 ? ["desks","tv","Watching TV"] : ["lounge","sofa","Reading"];
+          [spot,key,label] = window.OfficeRoutines.chooseBreak(a.profile,roll/.32);
         }
       } else if (!office && !leavingStation && roll < .65) {
         key = {site:"computer", cafe:roll < .4 ? "computer" : "booth", beach:"chair"}[spot];
@@ -1006,7 +1019,7 @@ loadFieldArtWhenShown();
       a.nextAt = now + (settled ? Math.random()*pause : pause);
       moving++;
     }
-    stretch(roster,now);
+    idleGesture(roster,now);
   }
   setInterval(tick, 600);
 
@@ -1838,6 +1851,14 @@ loadFieldArtWhenShown();
     if (assignment?.url) link.href = assignment.url;
     const meta = [state, assignment?.label, mine && context.pending ? "Wellness break pending approval" : "", d.dataset.team, d.dataset.status, spot ? WHERE[spot.dataset.spot] : "", d.dataset.activity ? "Visual routine: " + d.dataset.activity : ""].filter(Boolean);
     document.getElementById("of-card-meta").textContent = meta.join(" · ");
+    const profile = actors.get(d)?.profile;
+    const interest = document.getElementById("of-card-interest");
+    interest.hidden = !profile;
+    if (profile) {
+      interest.dataset.interest = profile.key;
+      interest.querySelector("strong").textContent = profile.name;
+      interest.querySelector("span").textContent = profile.hint;
+    }
     document.getElementById("of-card-actions").hidden = mine;
     const seated = mine && d.dataset.item && !assignment && d.closest(".of-scene-cafe") &&
       /^(chair|sofa|computer(?:-.+)?|booth(?:-inner)?)$/.test(d.dataset.using || "");

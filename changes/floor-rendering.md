@@ -9,3 +9,4 @@ The Office floor follows the light of day, and companions move more smoothly tog
 - During booked meetings, companions gather around the table, take turns presenting, jot notes and raise hands. The TV shows sample slides and still opens the calendar.
 - Companions wait their turn at the pantry, sip coffee and share lunch conversations. They clear their trays or carry a cup back to their desks.
 - At their desks, companions type in short bursts, switch between sample windows, check a phone, sip coffee and stretch. A checkmark and a small cheer finish the routine.
+- Tap an Office companion to see its favorite pastime. Bookworms, music lovers, social butterflies and pickleball fans have different gestures, conversation starters and break preferences.
