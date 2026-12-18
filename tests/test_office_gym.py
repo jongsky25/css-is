@@ -3922,3 +3922,168 @@ def test_league_seasons_and_stale_fixtures(gym_server):
         other.evaluate("league.finish(fixture, 2, 5); league.open()")
         expect(other.locator("#gy-league-count")).to_have_text("1 / 8 played")
         browser.close()
+
+
+def test_doubles_cup_on_phone(gym_server, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+                                  reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+
+        def open_cup():
+            page.tap("#gy-level")
+            page.tap("#gy-doubles-open")
+            page.tap("#gy-duo-toggle")
+            page.evaluate("Math.random = () => .2")
+
+        open_cup()
+        for w, h in [(320, 568), (568, 320), (390, 844)]:
+            page.set_viewport_size({"width": w, "height": h})
+            expect(page.locator("#gy-doubles-play")).to_be_in_viewport(ratio=.99)
+            assert page.locator("#gy-doubles").evaluate("el => el.scrollWidth <= el.clientWidth")
+        page.tap('#gy-halves [value="1"]')
+        page.tap("#gy-doubles-play")
+        assert page.locator("#gy-player-bottom").evaluate("el => parseFloat(el.style.left)") == 75
+        page.tap("#gy-hold")
+        expect(page.locator("#gy-paused-note")).to_contain_text("Quarterfinal · Us 0 – 0 Ripples")
+        page.tap("#gy-continue")
+        page.tap("#gy-solo")
+        open_cup()
+        expect(page.locator("#gy-doubles-play")).to_have_text("Play quarterfinal")
+        page.tap('#gy-halves [value="-1"]')
+        drive = False
+        for i, (team, left, right) in enumerate([("Ripples", "frog", "owl"), ("Sparks", "fox", "frog"),
+                                                  ("Crowns", "fox", "owl")]):
+            page.tap("#gy-doubles-play")
+            expect(page.locator("#gy-top-name")).to_have_text(team)
+            expect(page.locator("#gy-player-top")).to_have_attribute("data-boss", left)
+            expect(page.locator("#gy-player-wing")).to_have_attribute("data-boss", right)
+            for _ in range(22):
+                if page.locator("#gy-result").is_visible():
+                    break
+                if page.locator("#gy-right").is_enabled():
+                    for _ in range(44):
+                        if page.locator(".gy-perfect").count():
+                            break
+                        skip(55)
+                    page.tap("#gy-right")
+                    skip(105)
+                if page.locator("#gy-duo-meter[data-firing]").is_visible():
+                    expect(page.locator("#gy-flight-label")).to_contain_text("Team drive!")
+                    expect(page.locator("#gy-court-panel")).to_have_attribute("data-spin", "top")
+                    drive = True
+                skip(2050)
+            expect(page.locator("#gy-again")).to_have_text("View doubles cup")
+            expect(page.locator("#gy-retry-play")).to_be_hidden()
+            if i == 2:
+                expect(page.locator("#gy-winner")).to_have_text("Cup champions!")
+                page.tap("#gy-replay-last")
+                expect(page.locator("#gy-pair-hud")).to_be_hidden()
+                page.tap("#gy-skip")
+            page.tap("#gy-again")
+            if not i:
+                charge = page.locator("#gy-duo-charge").text_content()
+                assert charge != "Chemistry 0/3"
+                page.reload()
+                open_cup()
+                expect(page.locator("#gy-duo-charge")).to_have_text(charge)
+            expect(page.locator("#gy-duo-bracket [data-state=Won]")).to_have_count(i + 1)
+        assert drive
+        expect(page.locator("#gy-duo-titles")).to_have_text("1 title")
+        page.tap("#gy-doubles-play")
+        expect(page.locator("#gy-duo-charge")).to_have_text("Chemistry 0/3")
+        page.tap("#gy-doubles-play")
+        skip(1400)
+        skip(2500)
+        page.tap("#gy-again")
+        expect(page.locator("#gy-duo-state")).to_have_text("Knocked out")
+        expect(page.locator("#gy-duo-titles")).to_have_text("1 title")
+        expect(page.locator("#gy-doubles-play")).to_have_text("New cup")
+        page.tap("#gy-duo-toggle")
+        page.tap("#gy-doubles-play")
+        skip(1400)
+        expect(page.locator("#gy-top-name")).to_have_text("Crowns")
+        expect(page.locator("#gy-duo-meter")).to_be_hidden()
+        # Browsing the finished cup must not redirect a single-match rematch.
+        skip(2500)
+        page.tap("#gy-reselect")
+        page.tap("#gy-duo-toggle")
+        page.tap("#gy-doubles-close")
+        page.tap("#gy-again")
+        skip(1400)
+        expect(page.locator("#gy-top-name")).to_have_text("Crowns")
+        expect(page.locator("#gy-duo-meter")).to_be_hidden()
+        page.tap("#gy-solo")
+        page.tap("#gy-rank-open")
+        expect(page.locator("#gy-rank-total")).to_have_text("0 XP")
+        assert not errors
+        browser.close()
+
+
+def test_doubles_cup_chemistry_and_storage(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context()
+        ctx.add_cookies([cookies[1]])
+        ctx.route("**/office_gym.js?*", lambda route: route.fulfill(body="", content_type="application/javascript"))
+
+        def enter_cup(page):
+            page.goto(origin + "/office/gym")
+            page.evaluate("""() => {
+                window.cup = pickleDoublesCup(document.querySelector('#gym').dataset.me);
+                cup.display();
+                window.round = cup.next();
+            }""")
+
+        first, other = ctx.new_page(), ctx.new_page()
+        enter_cup(first)
+        enter_cup(other)
+        # A rescue off a middle serve leaves a full two assists ready to use.
+        for side in [-1, 1]:
+            assert first.evaluate("""half => {
+                const pair = picklePair(half, round.difficulty, {...round, charge:2});
+                pair.serve(1);
+                const save = pair.miss();
+                const remaining = pair.charge;
+                const serve = pair.serve(0);
+                pair.hit({...pickleReturn(serve, "auto", "good", false), origin:half, lane:half, rally:1});
+                const reply = pair.next(false);
+                const drive = pair.next(false);
+                return [save.signature, remaining, reply.style, drive.lane, drive.style, drive.spin,
+                        pair.charge, pair.totals.drives];
+            }""", side) == ["Partner save!", 2, "dink" if side < 0 else "lob", -side, "drive", "top", 0, 1]
+        assert first.evaluate("cup.finish({pairCup:round, me:4, pet:4, team:{charge:2}})") == "Invalid cup result"
+        assert first.evaluate("cup.finish({pairCup:round, me:5, pet:3, team:{charge:2}})") == "Quarterfinal won!"
+        assert other.evaluate("cup.finish({pairCup:round, me:1, pet:5, team:{charge:0}})") == "Cup already updated"
+        enter_cup(other)
+        assert other.evaluate("[round.index, round.charge]") == [1, 2]
+        ctx.add_cookies([cookies[0]])
+        enter_cup(other)
+        assert other.evaluate("[round.index, round.charge]") == [0, 0]
+        other.evaluate("""localStorage.setItem('office.gym.doubles.cup.v1.' + document.querySelector('#gym').dataset.me,
+                          JSON.stringify({id:3, titles:2, charge:0, scores:[[1,5],[5,0]]}))""")
+        enter_cup(other)
+        expect(other.locator("#gy-duo-titles")).to_have_text("0 titles")
+        other.add_init_script("Object.defineProperty(window, 'localStorage', {get(){throw new Error('blocked')}})")
+        enter_cup(other)
+        expect(other.locator("#gy-duo-save")).to_contain_text("Storage blocked")
+        other.evaluate("cup.finish({pairCup:round, me:5, pet:1, team:{charge:1}}); cup.display()")
+        expect(other.locator("#gy-duo-state")).to_have_text("Semifinal next")
+        browser.close()

@@ -212,7 +212,7 @@
       if (solo.next) solo.next.remaining = Math.max(0, solo.next.due - performance.now());
       $("gy-paused-title").textContent = solo.drill || solo.retry ? "Practice paused" : "Match paused";
       const status = solo.retry ? retry.status() : solo.drill ? solo.drill.status?.() ?? $("gy-ball-count").textContent :
-        "You " + solo.me + " – " + solo.pet + " " + solo.opponentName;
+        (solo.team ? "Us " : "You ") + solo.me + " – " + solo.pet + " " + solo.opponentName;
       $("gy-paused-note").textContent = solo.title + " · " + status;
     }
     if (invite === null && !$("gy-resume").open) $("gy-resume").showModal();
@@ -362,7 +362,7 @@
     if (atNet) {
       say(first ? "Kitchen Battles · first to " + solo.goal : "Dink to either corner");
     } else if (solo.team) {
-      say(first ? "Doubles · first to " + WIN : "Switch corners after an assist");
+      say(first ? (solo.pairCup?.stage ?? "Doubles") + " · first to " + WIN : "Switch corners after an assist");
     } else if (solo.boss) {
       say(bosses.prepare(solo));
     } else if (solo.clutch) {
@@ -432,9 +432,9 @@
   }
   function beginSolo(game) {
     solo = game;
-    solo.opponentName = solo.team ? "Crowns" : solo.boss?.name ?? root.dataset.pet;
+    solo.opponentName = solo.team ? solo.pairCup?.name ?? "Crowns" : solo.boss?.name ?? root.dataset.pet;
     view("court");
-    if (solo.team) doubles.mount();
+    if (solo.team) doubles.mount(solo.pairCup);
     else if (solo.boss) court.player("top", "boss", solo.boss.art);
     else court.player("top", root.dataset.kind, myArt);
     court.player("bottom", "cat", "");
