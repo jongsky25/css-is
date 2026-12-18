@@ -14,7 +14,7 @@ The Office floor follows the light of day, and companions move more smoothly tog
 - Companions pull a book from the shelf, carry it to a sofa and open it. The reading lamp brightens while someone is reading and returns to its usual glow when the last reader leaves.
 - Tap the Office TV to watch a short pickleball rally. Companions cheer when the point ends. Meeting slides take priority, and the calendar button sits beside the screen.
 - Tap the teal mat below the Office gym to jump rope or the purple mat to lift dumbbells. A checkmark appears after the short set. Wellness requests still open from the gym entrance.
-- Tap the feeder at the center window to watch a bird hop over for seeds by day or fireflies drift past after dark. The Office controls now sit above the map to keep the windows clear.
+- Tap the feeder at the center window to watch a bird hop over for seeds by day or fireflies drift past after dark. The Office controls sit above the map, and you can tap the companion at the window as others walk past.
 - Open Places on the Office floor to see where your companion is, look around without leaving your seat or follow your companion as it walks.
 - Open Places → People to search by name or team. Tap a result to zoom in and highlight that companion for five seconds.
 - Choose Here now to see companions whose owners have the Office page open. Search results fit above the phone keyboard. Press Search to zoom to a single match.

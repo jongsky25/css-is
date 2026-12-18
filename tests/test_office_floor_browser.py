@@ -1507,6 +1507,15 @@ def check_office_window(office_server, monkeypatch, engine):
         expect(bugs).to_have_css("display", "none")
         page.emulate_media(reduced_motion="reduce")
         expect(bird).to_have_css("animation-name", "none")
+        # A passing companion in the aisle must not intercept taps on
+        # the watcher when the entire floor fits on a narrow screen.
+        page.set_viewport_size({"width": 320, "height": 568})
+        page.locator('[data-scale="fit"]').click()
+        page.evaluate("id => move(id,55,32)", ids[1])
+        for target in (tray, visitor, page.locator(f'.of-mate[data-id="{ids[1]}"]')):
+            target.click(trial=True, timeout=4500)
+        page.locator('[data-scale="fit"]').click()
+        page.set_viewport_size({"width": 390, "height": 844})
         page.clock.set_system_time("2026-12-07T20:00:00")
         page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
         expect(bird).to_have_css("display", "none")

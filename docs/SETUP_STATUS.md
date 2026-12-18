@@ -54,6 +54,14 @@ used nine viewport sizes per browser in Chromium and WebKit. The toolbar
 remained one row with 44 px minimum targets. The Starlette test client
 emitted a deprecation warning. Tests used isolated data.
 
+On a further run at f5fa12cd, an enlarged companion in the aisle
+intercepted a tap on the window watcher in Fit floor at 320 × 568.
+The watcher now sits slightly closer to the feeder and above passing
+companions, including on hover. In Chromium, ten nearby positions at
+each of 11 widths from 320 to 1,200 px left both centers tappable.
+The shared Chromium and WebKit window test exercises the feeder and
+both companions. The furniture phone journey passed on rerun.
+
 Next, review CI on the PR head and try the crowded floor on a physical
 phone. Check pinch and drag, Fit → Me, search above the native keyboard
 in both orientations and walking past a conversation. No phone was
