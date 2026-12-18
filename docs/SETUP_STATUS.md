@@ -1,4 +1,32 @@
-## Garden office — December 18, 2026
+## Office studio and five visual phases — December 18, 2026
+
+[Draft #892](https://github.com/jongsky25/css-is/pull/892) on
+`review/office-garden-studio` includes the latest gym work from d986a14d.
+The [five phase walkthrough](OFFICE_FLOOR_ROUTINES.md#five-visual-phases)
+covers depth (4bce20a9), camera controls (7c82e303), lighting (fb335973),
+companion responses (c6d04f59) and decor (8835164a). The Studio reset
+fix is in a581c20a. The follow-up commit only updates documentation.
+
+The [private preview](https://huggingface.co/spaces/equityinhealth/office-connect-preview)
+reported source a581c20a at Space revision 47384763, RUNNING on CPU Basic.
+Health, login label, anonymous denial, rejection of a wrong preview password
+and all eight checked hosted assets passed. A local 390 × 844 walkthrough of
+the staged bundle signed in, enabled Fiesta, Night and Lantern, then visited
+Printer, Water and Gym. All three bundle checks passed.
+
+The focused final groups passed 61 floor, tour, preview and mobile checks,
+15 selected WebKit journeys and 26 Studio and tour checks including reset
+on Chromium and WebKit. These groups overlap. A Starlette test client
+deprecation warning remains. During development, fixes addressed narrow
+feeder taps, invalid template decimals and applying settings before reset
+finished. The corresponding tests passed on rerun.
+
+Next, check GitHub CI on the latest head and review Studio and the interactive
+floor on a physical phone. The saved preview password is remote only.
+Production is unchanged. Keep the PR in draft pending the owner's review
+and explicit release instruction.
+
+## Initial garden office preview — December 18, 2026
 
 Branch `review/office-garden-studio` starts at 8803f8f3 after #890.
 Commit 3998aebc adds the [garden office and browser captures](OFFICE_FLOOR_ROUTINES.md#garden-office).

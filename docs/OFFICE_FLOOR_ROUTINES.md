@@ -6,6 +6,22 @@
 
 The new office uses two 1448 × 1086 paintings with the same floor plan. The glass meeting room opens toward the left desk island. The printer is beside that island. Enter through the central aisle to reach the reading lounge and gym on the left or the tiled pantry on the right. The water dispenser sits between the counter and fridge. The shots above use synthetic companions at scripted stations. Earlier recordings and performance samples below show the previous layout.
 
+### Five visual phases
+
+The screenshots use a scripted group of 18 synthetic companions. Each row shows the running interface at that phase. Later phases build on the earlier controls.
+
+| Phase | What to try | Browser captures |
+| --- | --- | --- |
+| 1. Depth | Look through the meeting room glass. Walk past the back of a desk and the pantry island. | [Desk detail](evidence/floor/garden-p1-desks.webp) |
+| 2. Navigation | Open Places, choose a destination or hide the toolbar. The menu button restores it. | [Places](evidence/floor/garden-p2-guide.webp) |
+| 3. Lighting | In Places → Studio, switch between local time and five lighting presets. Toggle rain on the windows. | [Rain](evidence/floor/garden-p3-rain.webp) |
+| 4. Companions | Print, get water or finish a set alongside a partner. Brief illustrated reactions follow those actions. | [Shared workout](evidence/floor/garden-p4-cheer.webp) |
+| 5. Personalization | Choose Garden, May bloom or Fiesta and a desk accessory. Take a working computer seat to see the accessory. | [Studio](evidence/floor/garden-p5-studio.webp) · [May bloom](evidence/floor/garden-p5-bloomfull.webp) · [Fiesta](evidence/floor/garden-p5-fiestafull.webp) |
+
+Studio stores choices under `office.garden.v1` in this browser. Anyone using the same browser profile sees those choices. If storage is unavailable, the changes last for the open page. Reset restores local time, dry windows, Garden and an empty desk. The light setting changes only the Office painting and effects. It leaves the actual clock, bookings and work routines alone. Rain is a visual option independent of weather services.
+
+The foreground slices use the existing paintings. Their stacking order follows the Y coordinate of a walking companion's feet. Decorative layers ignore pointer events. The light layer's reduced-motion and slow-frame rules also govern rain and celebrations. Reactions generate no messages, points or account changes.
+
 ### Adding furniture
 
 - Keep the same overhead angle, scale and footprint in both paintings. Match the warm wood, woven panels, green upholstery, rounded edges and contact shadows of nearby furniture.
