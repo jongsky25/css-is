@@ -1,0 +1,26 @@
+<dialog id="gy-doubles" aria-labelledby="gy-pair-title">
+  <header>
+    <h2 id="gy-pair-title">Doubles</h2>
+    <button type="button" id="gy-doubles-close" aria-label="Close doubles">×</button>
+  </header>
+  <div id="gy-pair-card">
+    <div class="gy-duo">
+      <span class="gy-partner-art">{{ avatar_svg(mine.kind, mine.stage) }}</span>
+      <strong>You + {{ mine.pet }}</strong>
+    </div>
+    <b>VS</b>
+    <div class="gy-duo">
+      <span data-boss="fox">{{ portrait("fox") }}</span>
+      <span data-boss="owl">{{ portrait("owl") }}</span>
+      <strong>Ember + Astra</strong>
+    </div>
+  </div>
+  <div id="gy-halves" role="group" aria-label="Choose your side">
+    <button type="button" value="-1">← Play left</button>
+    <button type="button" value="1">Play right →</button>
+  </div>
+  <p id="gy-pair-plan" aria-live="polite"></p>
+  <p>Alternate hits with your partner for a team combo. First to {{ win_points }} wins.</p>
+  <label>Difficulty <select id="gy-pair-level"></select></label>
+  <button type="button" id="gy-doubles-play" class="gy-gold">Play doubles</button>
+</dialog>

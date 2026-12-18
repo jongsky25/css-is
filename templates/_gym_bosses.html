@@ -1,0 +1,73 @@
+{% set bosses = [
+  ('fox', 'Ember', 'Flare Drive', 'A fast drive to the open corner. Change sides to stretch Ember.', 'Volcano'),
+  ('frog', 'Pip', 'Ripple Dink', 'A short drop just over the net. Move to Net before your return.', 'Reef'),
+  ('owl', 'Astra', 'Moon Lob', 'A high lob over your head. Stay Back to smash it.', 'Cosmos')
+] %}
+{% macro portrait(kind) -%}
+<svg viewBox="0 0 120 120" aria-hidden="true" class="gy-boss-art" stroke="#20182f" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="60" cy="111" rx="40" ry="5" fill="#081331" opacity=".32" stroke="none"/>
+  {% if kind == 'fox' %}
+  <path d="M49 97Q10 108 7 66Q32 65 49 97" fill="#fa6633"/><path d="M7 66Q8 80 15 88L25 82 30 74Q23 67 7 66" fill="ivory"/>
+  {% endif %}
+  <path d="M38 87 30 105 51 106 57 95 66 106 86 104 76 85Z" fill="#27335b"/>
+  <path d="M49 112H22Q19 98 39 99L50 103ZM65 112H93Q95 98 75 99L65 103Z" fill="#fff"/>
+  <path d="M26 108H45M70 108H89" stroke="var(--jersey)" stroke-width="4"/>
+  <path d="M37 66 21 79Q20 95 37 89L46 83M73 69 93 77 90 90 73 84" fill="var(--fur)"/>
+  <path d="M41 61 28 75 37 82 35 95H78L76 81 86 73 73 62Z" fill="var(--jersey)"/>
+  <path d="M39 74 56 85 74 74M38 90H75" stroke="#fff" stroke-width="4" fill="none"/>
+  <g class="gy-boss-racket">
+    <path d="M89 87 100 66" stroke-width="8"/>
+    <rect x="89" y="39" width="26" height="36" rx="10" transform="rotate(22 102 57)" fill="#1c214b" stroke="#ffdb74"/>
+    <path d="M102 49 96 57H101L98 65 108 55H103L106 49Z" fill="#fff68f" stroke="none"/>
+    <circle cx="87" cy="84" r="8" fill="var(--fur)"/>
+  </g>
+  {% if kind == 'fox' %}
+  <path d="M24 34 19 7Q38 9 44 21H68Q79 7 94 6L88 34 95 54 80 66Q56 79 33 66L16 53Z" fill="#ff783a"/>
+  <path d="M26 16 30 31 38 24ZM86 16 82 31 75 24Z" fill="#8a2634" stroke="none"/>
+  <path d="M20 50Q42 46 56 58Q69 47 91 49L77 64Q55 76 35 64Z" fill="#fff3d3" stroke="none"/>
+  <path d="M51 55H61L56 59Z" fill="#291c35"/>
+  {% elif kind == 'frog' %}
+  <path d="M26 34C18 9 47 6 51 23H63C76 4 98 17 87 36Q108 69 57 71Q3 69 26 34Z" fill="#53d9a5"/>
+  <ellipse cx="57" cy="58" rx="30" ry="11" fill="#dfffbd" stroke="none"/>
+  <path d="M43 54Q56 67 72 53" fill="none"/>
+  {% else %}
+  <path d="M24 38 17 12 42 20Q58 15 72 20L96 10 89 38Q97 73 56 73Q14 70 24 38Z" fill="#9870ef"/>
+  <path d="M56 37Q24 18 26 46C24 74 88 77 87 46Q86 17 56 37Z" fill="#ffeac7" stroke="none"/>
+  <path d="M50 53 56 61 63 53 56 49Z" fill="#ffc543" stroke-width="2"/>
+  {% endif %}
+  {% for x in [39,74] %}
+  <g transform="translate({{ x }} {{ 30 if kind == 'frog' else 44 }})">
+    <ellipse rx="{{ 10 if kind == 'frog' else 7 }}" ry="{{ 11 if kind == 'frog' else 8 }}" fill="#fff" stroke-width="2"/>
+    <ellipse cy="1" rx="5" ry="7" fill="#231a36" stroke="none"/>
+    <circle cx="-2" cy="-2" r="2.2" fill="#fff" stroke="none"/>
+    {% if kind != 'frog' %}<path d="{{ 'M-9 -11 7 -6' if loop.first else 'M-7 -6 9 -11' }}" stroke-width="4"/>{% endif %}
+  </g>
+  {% endfor %}
+  <path d="M42 11 50 16 56 4 63 16 72 11 69 25H45Z" fill="#ffca41" stroke-width="2.6"/>
+  <path d="M48 21H66" stroke="#ffffae" stroke-width="2.5"/>
+</svg>
+{%- endmacro %}
+
+{% macro chooser(points) -%}
+<dialog id="gy-bosses" aria-labelledby="gy-boss-title">
+  <header>
+    <h2 id="gy-boss-title">Boss Battles</h2>
+    <button id="gy-boss-close" type="button" aria-label="Close Boss Battles">×</button>
+  </header>
+  <p>First to {{ points }} wins. The boss gets faster when either player reaches 2 and 4.</p>
+  <div id="gy-boss-options" role="group" aria-label="Choose a boss">
+    {% for kind, name, shot, hint, reward in bosses %}
+    <button type="button" data-boss="{{ kind }}" data-reward="{{ reward|lower }}" data-hint="{{ hint }}">
+      {{ portrait(kind) }}
+      <strong>{{ name }}</strong><span>{{ shot }}</span>
+    </button>
+    {% endfor %}
+  </div>
+  <div id="gy-boss-info" aria-live="polite">
+    <p id="gy-boss-hint"></p>
+    <div><i aria-hidden="true"></i><strong id="gy-boss-prize"></strong></div>
+  </div>
+  <button type="button" id="gy-boss-play" class="gy-gold"></button>
+  <small>Boss wins unlock courts. Your Cup run stays separate.</small>
+</dialog>
+{%- endmacro %}

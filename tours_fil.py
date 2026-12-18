@@ -464,8 +464,47 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
-    "2026-12-17-travel-processing-videos": ("Mga video para sa travel processing",
+    "2026-12-18-travel-processing-videos": ("Mga video para sa travel processing",
         "Isang-minutong video, sa English at Filipino, tungkol sa pag-review ng travel papers, pag-verify ng flags, pagtanggap ng papers at pre-audit bago ang FMS. Hanapin sa ? sa mga page na iyon, o sa Help → Tutorial videos."),
+    "2026-12-18-pickleball-doubles": ("Maglaro ng pickleball kasama ang alaga mo",
+        "Sa match setup, pindutin ang Doubles. Pumili ng panig at harapin sina Ember at Astra. "
+        "Babantayan ng kakampi mo ang kabilang panig at masasalo niya ang isang mintis mo sa gitna sa bawat puntos."),
+    "2026-12-18-pickleball-workshop": ("Piliin ang estilo ng mga tira mo sa pickleball",
+        "Pindutin ang level mo sa gym at buksan ang Paddle Workshop. Subukan ang Volt na paddle, pumili ng "
+        "kulay ng bakas ng bola at epekto sa bawat palo. Kasama sa bilang ang mga dati mong rekord."),
+    "2026-12-18-pickleball-bosses": ("Kaya mo bang talunin ang tatlong boss sa pickleball?",
+        "Buksan ang Gym Cup at pindutin ang Bosses. Bantayan ang drive ni Ember, dink ni Pip at lob ni Astra. "
+        "Bibilis ang boss kapag may umabot sa 2 at 4 na puntos. Manalo para makakuha ng bagong court."),
+    "2026-12-18-pickleball-survival": ("Hanggang saan ang kaya mo sa Survival?",
+        "Buksan ang Practice sa gym at pindutin ang Survival. May tatlo kang buhay. Bumibilis ang kalaban "
+        "sa bawat balik mo ng bola. Makakakuha ka ng dagdag na buhay sa limang sunod na Perfect na tira."),
+    "2026-12-18-target-rush": ("Ilang target ang matatamaan mo sa loob ng 60 segundo?",
+        "Buksan ang Practice sa gym at pindutin ang Target Rush. Sunod-sunurin ang tama para umabot sa limang "
+        "beses ang puntos. Doble ang puntos sa gintong target. Tapusin ang isang minuto para maitala ang rekord mo."),
+    "2026-12-18-pickleball-combos": ("Gaano katagal ang Perfect combo mo?",
+        "Magsisimula ang combo sa dalawang sunod na Perfect na tira. Nagbabago ang badge habang humahaba "
+        "ang combo mo. Tapusin ang laro at pindutin ang level mo para makita ang rekord mo."),
+    "2026-12-17-pickleball-clutch": ("Kaya mo bang bumawi mula sa 0–4?",
+        "Pindutin ang Clutch sa gym. Laruin ang huling puntos o bumawi sa limang sunod na puntos. "
+        "Makakakuha ka ng bituin sa bawat hamon at antas ng hirap na mapapanalo mo."),
+    "2026-12-17-pickleball-rivals": ("Makipagrematch sa pickleball",
+        "Pindutin ang Rivals pagkatapos ng solo match o sa ilalim ng level mo. Tingnan ang huli mong "
+        "limang iskor at bumawi sa parehong kalaban sa parehong antas ng hirap."),
+    "2026-12-17-pickleball-coach": ("Tingnan ang timing ng mga tira mo sa pickleball",
+        "Pindutin ang Coach pagkatapos ng laban o drill. Tingnan kung saan ka tumira, suriin ang huli mong "
+        "anim na balik at subukan ang inirerekomendang drill."),
+    "2026-12-17-pickleball-cup": ("Sumali sa Gym Cup",
+        "Pindutin ang Cup sa gym. Talunin ang tatlong magkasunod na kalaban para manalo ng tropeo. "
+        "Subukan ang apat na antas ng hirap. Puwede mong ituloy ang susunod na laban sa browser na ito."),
+    "2026-12-17-pickleball-daily": ("Mga hamon sa pickleball araw-araw",
+        "Pindutin ang Daily sa gym. Tapusin ang kahit isang hamon para magpatuloy ang streak mo "
+        "o kumpletuhin ang tatlo para sa 45 bonus XP. May mga bagong hamon tuwing hatinggabi, ayon sa oras ng opisina."),
+    "2026-12-17-pickleball-progress": ("Mag-level up sa pickleball",
+        "Pindutin ang tropeo sa gym para makita ang mga rekord mo at magpalit ng court. "
+        "Talunin ang anim na kalaban para makuha ang Gold court. Sa browser na ito lang mase-save ang progreso mo."),
+    "2026-12-17-pickleball-opponents": ("Anim na bagong kalaban sa pickleball",
+        "Sa gym, pindutin ang level sa itaas ng Play solo. Saluhin ang malalakas na tira ng Banger, "
+        "patagalin ang rally laban sa Wall o mag-lob laban sa Dink Master. Ikaw ang pipili ng hirap ng laro."),
     "2026-12-17-supplies-video": ("Video: pag-request ng supplies",
         "Isang-minutong video, sa English at Filipino, tungkol sa pag-request ng office supplies at pagsubaybay sa mga request mo. Hanapin sa ? sa Supplies page, o sa Help → Tutorial videos."),
     "2026-12-17-more-videos": ("Mga video: Home, Documents, Advisories at meals",

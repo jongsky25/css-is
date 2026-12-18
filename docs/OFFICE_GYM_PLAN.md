@@ -12,8 +12,8 @@ From spot feedback #239 ("have a different card games, pickleball game and gym")
 ## How it works
 
 - `/office/gym` is its own page with its own live channel (`/office/gym/stream`), so gym events reach only the people
-  in the gym and the floor script is unchanged. Like the floor, the room lives in this process's memory: nothing is
-  stored, logged or audited, and a restart empties it (one uvicorn worker, as `realtime.py` requires).
+  in the gym and the floor script is unchanged. Like the floor, the room lives in this process's memory. A restart
+  empties it (one uvicorn worker, as `realtime.py` requires). Personal pickleball progress stays in the browser.
 - `office_gym.py` keeps who is in the room, what each person is doing, open challenges, the one live match and the
   day's longest rally.
 - **Pickleball (live):** one person challenges another in the room; the other accepts. Each return is judged on the
@@ -251,3 +251,561 @@ matches and the room record. Solo level and practice settings never affect live 
 - The gym closes a disconnected event stream even if cancellation interrupts a send.
   Active players get an idle keepalive every second. The six-second reconnect window
   begins when the server detects the last stream closing.
+
+## Shot timing and rally glow (phase 7)
+
+Tap an aim button when the [ring turns gold](evidence/gym/goldcue.webp). The press
+time determines the grade even if the ball takes a few more frames to arrive.
+The gold window lasts from 88 ms before contact to 88 ms after on standard settings.
+Beginner adds 45 ms on either side and practice adds 30 ms.
+
+| Feedback | What changes |
+| --- | --- |
+| Perfect | Gold impact, higher pitch and fastest flight. A balanced automatic return can become a drive. |
+| Great | The next 40 ms on either side. The same shot takes 40 ms longer than Perfect at normal pace. |
+| Good | An ordinary return takes 85 ms longer than Perfect at normal pace. |
+| Early or Late | A playable tap before the ready cue or in the last 30 ms of the late window can leave a high ball. |
+
+The serve and first return still bounce. After that, a weak ordinary return
+becomes a [pop-up](evidence/gym/setupsmash.webp). Press any aim button to smash it,
+or queue a lob or dink. A solo companion with less than 80 ms to spare on the chase
+makes a weak automatic return. Hitting to open space can force this situation.
+During live play the server checks that the grade agrees with the original perfect
+flag, derives the shot and includes the grade in the snapshot for spectators and reconnects.
+
+The ball keeps its yellow center. Its glow changes after [5](evidence/gym/heat5.webp),
+[10](evidence/gym/heat10.webp), [15](evidence/gym/heat15.webp), [20](evidence/gym/heat20.webp)
+and [30](evidence/gym/heat30.webp) returns. Reduced motion keeps the glow and hides
+the trail. The next point starts with the ordinary ball.
+
+| Perfect window | Smash opportunity | Rally 30 |
+| --- | --- | --- |
+| ![Ring at contact](evidence/gym/goldcue.webp) | ![Pop-up on court](evidence/gym/setupsmash.webp) | ![Purple lightning](evidence/gym/heat30.webp) |
+
+## Clutch saves and match replays (phase 8)
+
+A smash, a dink when you stayed back, or a lob when you moved forward gives you
+one last chance. Tap an aim button during **Save!** to reach for the ball.
+The extra 100 ms starts after the ordinary late window, including the Beginner
+allowance. A save clears any queued tactic. It floats high and gives the opponent
+a chance to smash. The live server checks the incoming shot and position before
+accepting a save. It counts as a regular return.
+
+| Clutch save | Winning shot | Finish |
+| --- | --- | --- |
+| ![Defensive reach](evidence/gym/replay-reach.webp) | ![Slow motion](evidence/gym/replay-winning.webp) | ![Game](evidence/gym/replay-game.webp) |
+
+The winning return plays again after scoring. The last part runs at half speed.
+Tap **Skip** or press Escape for the [results](evidence/gym/replay-result.webp).
+Choose **Best rally** for the longest completed exchange this tab saw or
+**Winning shot** to see the final return again. Both controls also work in
+[landscape](evidence/gym/replay-landresult.webp). An unreturned serve has no
+winning return to replay. Practice, forfeits and disconnects skip highlights.
+Reduced motion leaves replays optional and uses normal speed.
+
+Each tab keeps up to 64 flights per clip in memory. A late join or a longer
+rally may show just the final shots. Starting another game or returning to the
+map clears the clips. Playback uses the recorded lanes, shot types, positions
+and chase times. It never posts a hit or miss. Switching tabs or receiving a
+challenge ends playback so the tab can respond immediately.
+
+## Solo opponent styles (phase 9)
+
+On the [gym map](evidence/gym/opponent-counter-map.webp), tap the level or style
+above **Play solo**. Use the arrows to browse styles or tap the current name to
+open the full list. Pick any of the four difficulties and start a match.
+Your companion keeps its usual appearance. A style changes the choices it makes
+on court. The default, Balanced, keeps the tactics from version 12.35.
+
+| Style | What to watch for | What to try |
+| --- | --- | --- |
+| The Banger | Drives from deep in the court | Draw it forward with a dink. |
+| The Wall | Recovers quickly and favors safe returns down the middle | Switch corners to make it cover more ground. |
+| The Trickster | Switches between short and deep shots, sometimes driving instead | Watch the shot label before choosing your next position. |
+| Dink Master | Comes to the net and plays soft shots | Lob over it as it moves in. |
+| The Sniper | Aims for the corners, often away from your paddle | Redirect the ball to the opposite corner. |
+| Counterpuncher | Anticipates a repeated lane and attacks drives | Repeat a lane, then switch when it leans that way. |
+
+The selection takes effect when you start a match. The browser remembers the
+last style and difficulty. **Play again** keeps them and **Match setup** lets
+you switch. Each pairing has its own best rally until the page reloads. Every
+style still has to reach the ball, can give up a pop-up and can smash high balls.
+Practice drills and live matches keep their own rules.
+
+| Style picker | Small phone |
+| --- | --- |
+| ![Dink Master on a 390 px screen](evidence/gym/opponent-dinker.webp) | ![Counterpuncher at 320 px](evidence/gym/opponent-styles320.webp) |
+
+[Landscape controls at 740 × 320](evidence/gym/opponent-styles740.webp)
+
+## Pickleball progression (phase 10)
+
+Tap the [trophy on the gym map](evidence/gym/progression-map740.webp) or your
+XP on the result sheet to see your records. You start at Rookie. The progress
+bar shows how close you are to the next level. Equip an unlocked court to use
+it in solo, practice and live play. Court colors only change your own view.
+Everyone plays with the same timing windows and movement rules at every rank.
+
+| Activity | Pickleball XP |
+| --- | --- |
+| Finish a solo or live match with at least one return | 15, plus 15 for winning |
+| Return the ball in that match | 1 per return, up to 20 |
+| Hit with perfect timing in that match | 2 extra per perfect hit, up to 20 |
+| Complete an eight-ball drill | 3 per successful ball |
+
+For example, a 5–0 win with five perfect returns earns 45 XP and unlocks
+Lagoon. Match records include all qualifying returns for the best rally and
+all perfect hits, even beyond the XP caps. Drills with at least one success
+count toward drills played and best score out of eight. Watching, replays,
+abandoned games, forfeits and disconnections earn no XP.
+
+| Level | Title | Total XP | Court unlocked |
+| --- | --- | ---: | --- |
+| 1 | Rookie | 0 | Classic |
+| 2 | Rising star | 40 | Lagoon |
+| 3 | Rally regular | 100 | |
+| 4 | Challenger | 180 | Sunset |
+| 5 | Contender | 300 | |
+| 6 | All-star | 460 | |
+| 7 | Ace | 660 | Orchid |
+| 8 | Pro | 900 | |
+| 9 | Champion | 1,200 | |
+| 10 | Legend | 1,560 | Midnight |
+
+Pick a name under **Opponent tour** to open its solo setup. Beat each of
+the six styles once on any difficulty to unlock Gold. You can switch difficulty
+between matches. Balanced still earns XP and counts toward records.
+
+The browser stores totals, beaten styles, court choice and the most recent live
+result ID under `office.gym.progress.v1.<account ID>`. Clearing site data
+resets progress. With storage blocked, progress lasts until the page reloads.
+There is no device sync, shared ranking or companion growth reward. The room
+tracks perfect hits per player during the live match and sends a unique result
+ID at the end so a second tab can recognize the same finish.
+
+| Level up | Records and court selection |
+| --- | --- |
+| ![Results with 45 XP](evidence/gym/progression-result.webp) | ![Level 2 with Lagoon equipped](evidence/gym/progression-records.webp) |
+| ![Playing on Lagoon](evidence/gym/progression-lagoon.webp) | ![Example completed tour with Gold equipped](evidence/gym/progression-gold.webp) |
+
+Phone captures use synthetic accounts. The completed tour example starts with
+five seeded victories and uses a one-point test match for the sixth.
+
+## Daily pickleball challenges (phase 11)
+
+Tap **Daily** on the gym map or in **Pickleball progress**. The counter shows
+how many of today's three goals you have completed. Select a card to open
+the matching setup. You can change the difficulty or cancel without changing
+your saved selection. Regular games and drills count too.
+
+| Daily goal | How to earn the bonus | XP |
+| --- | --- | ---: |
+| Practice | Finish the featured eight-ball drill. Accumulate 4 perfect hits, 6 corner targets, 5 lobs and dinks or 6 smashes, depending on the drill. | 10 |
+| Match | Play solo or live. The goal rotates between 12 returns, 2 wins, a single rally of 8 returns, 6 perfect shots and 3 completed matches. | 15 |
+| Opponent | Win a solo match against today's featured opponent on any difficulty. | 20 |
+
+Each card pays once per day. A win can finish both match and opponent cards.
+The result shows the total XP and how much came from the daily bonus. The
+usual [progression rules](#pickleball-progression-phase-10) apply, including
+at least one return in a completed match. A rally goal uses the longest rally
+in one match. Other counts add up across completed games or drills.
+
+Complete any one goal each day to extend your streak. Missing a full day resets
+the current streak and preserves your best. The four drills, five match goals
+and six styles rotate independently through 60 combinations. Goals refresh at
+midnight by the office clock, which defaults to Philippine time. A game
+counts on the day its result arrives. Progress is saved per account in this
+browser along with your level. No server records or companion points are added.
+
+| [Gym map](evidence/gym/daily-map.webp) | [Landscape map](evidence/gym/daily-landscape.webp) |
+| --- | --- |
+| ![Daily progress after a drill](evidence/gym/daily-goals.webp) | ![21 drill XP plus 10 daily XP](evidence/gym/daily-reward.webp) |
+
+These Chromium phone captures use a synthetic player and a fixed office date.
+
+## Solo Gym Cup (phase 12)
+
+Tap **Cup** on the [gym map](evidence/gym/cup-map.webp). Choose a difficulty
+to see the three opponents, the next round and a tip for that matchup. Each
+draw uses three different styles from the six on the opponent tour. Your
+companion keeps its appearance. Regular solo settings stay as you left them.
+
+| Difficulty | Trophy |
+| --- | --- |
+| Beginner | Bronze |
+| Intermediate | Silver |
+| Advanced | Gold |
+| Champion | Diamond |
+
+Each round is first to five. Win the quarterfinal, semifinal and final in
+a row to earn a title. Tap **View cup** after a match to see the scores and
+continue. A completed loss ends the run. After a win in the final or a loss
+in any round, **New draw** sets up a different opening opponent. Stars mark
+difficulties you have won. Winning again adds a title to that difficulty.
+
+Each difficulty keeps a separate draw, scores and title count for this account
+in this browser. You can switch between cups or reload between rounds. Pausing
+keeps a match in memory. Stopping a match before it finishes leaves the same
+round available to play again from 0–0. If browser storage is blocked,
+reloading resets the cup. Clearing site data removes saved cups.
+
+The existing [XP rules](#pickleball-progression-phase-10), opponent tour and
+[daily challenges](#daily-pickleball-challenges-phase-11) apply. Watching a
+replay cannot advance a round. The draw ID and round number prevent a late
+result from another tab changing an already completed round.
+
+| [Opening draw](evidence/gym/cup-draw.webp) | [Landscape draw](evidence/gym/cup-landscape.webp) |
+| --- | --- |
+| ![Semifinal after reloading](evidence/gym/cup-semifinal.webp) | ![Bronze Cup champion](evidence/gym/cup-winner.webp) |
+
+Phone captures use Chromium emulation, a synthetic player and a deterministic
+draw with three full first-to-five matches.
+
+## Shot coach (phase 13)
+
+Tap **Coach** on the results screen after a solo match, Gym Cup round, drill
+or completed live match. Pick a numbered return to see its direction, shot
+type, grade and how many milliseconds before or after contact you tapped.
+The report keeps the last six returns and counts timing and direction across
+the whole game.
+
+The coach uses the same gold window as the court, including the extra time
+on Beginner and in practice. Early and late describe which side of that
+window a tap fell on. A tap can be early and still earn a Great shot.
+Clutch saves have their own count. A return to the wrong corner counts as
+a return even when it misses the drill target.
+
+The coach suggests one adjustment and opens practice with a drill selected.
+For example, five perfect dinks to the right earn a suggestion to switch
+corners. In a timing drill, consistently late contact gets a cue to aim
+before the bounce. You can change the drill or close setup to keep reviewing.
+
+In live play only the player sees their own report. The coach counts local
+taps after the room confirms them. If the tab has fewer contacts than the
+final scorecard, the report shows how many it recorded. Spectators, forfeits
+and disconnect finishes have no report. Replays add no contacts. The report
+stays in memory in this tab until you leave results or start a new game.
+
+| [Solo results](evidence/gym/coach-result.webp) | [Where you aimed](evidence/gym/coach-solo.webp) |
+| --- | --- |
+| ![The Coach button beside the match score](evidence/gym/coach-result.webp) | ![Five perfect dinks to the right and a suggestion to switch corners](evidence/gym/coach-solo.webp) |
+| [Corner targets](evidence/gym/coach-drill-result.webp) | [Timing breakdown](evidence/gym/coach-drill.webp) |
+| ![Seven of eight returns on target](evidence/gym/coach-drill-result.webp) | ![Return three went to the center 150 milliseconds before contact](evidence/gym/coach-drill.webp) |
+
+Captures use a synthetic player and Chromium phone emulation at 390 × 844.
+The [landscape example](evidence/gym/coach-landscape.webp) uses a simulated
+timing drill with six perfect taps and two late ones at 915 × 412.
+
+## Solo rivalries (phase 14)
+
+Tap **Rivals** after a solo match or Gym Cup round to see the series against
+that opponent. From the gym map, tap your level and choose **Rivals**. Use
+the difficulty picker and seven opponent cards to find a matchup. The card
+shows your wins on the left, the opponent’s wins on the right, the current
+streak and up to five recent scores. Each score lists your points first.
+
+After a loss, tap **Revenge match** on solo results for an immediate rematch.
+You can also choose **Set up revenge match** from Rivals later. Match setup
+opens with that opponent and difficulty selected. Winning your next meeting
+earns a **Revenge win!** A win on another difficulty leaves that challenge
+open. A Cup round can settle a rivalry too. The Cup result keeps its round
+title and **View cup** action. Rematches from Rivals are regular solo matches.
+
+All completed solo matches count, including shutouts. As before, earning XP
+and adding a match to the progression totals requires at least one return.
+Replays, stopped games, drills and live games leave these series alone.
+There are no extra XP or stat bonuses for revenge wins.
+
+Records start with the first game played after the feature arrives. Earlier
+opponent tour badges do not contain scores. Progress stays in this browser
+per account. If storage is blocked, a reload clears the records.
+
+| [Tied series](evidence/gym/rivals-series.webp) | [Revenge win](evidence/gym/rivals-revenge.webp) |
+| --- | --- |
+| ![The Wall leads the latest streak after two close losses](evidence/gym/rivals-series.webp) | ![A 5–0 rematch win levels the series](evidence/gym/rivals-revenge.webp) |
+
+[See the rematch history](evidence/gym/rivals-record.webp) or
+[the landscape layout](evidence/gym/rivals-landscape.webp). Chromium phone
+emulation used synthetic players. The Banger captures follow a full 0–5 loss,
+reload and 5–0 win. The Wall example uses six simulated match results.
+
+## Clutch mode (phase 15)
+
+Tap **Clutch** on the gym map and pick a difficulty. Each challenge starts
+one point away from defeat. The menu shows your score first. The scoreboard
+on court keeps your score beside **You**.
+
+| Challenge | Start | Opponent style | Goal |
+| --- | --- | --- | --- |
+| Decider | 4–4 | Balanced | Win the deciding point |
+| Fight back | 3–4 | The Banger | Win twice in a row |
+| Full comeback | 0–4 | Counterpuncher | Win five straight |
+
+The marks under the score fill as you save match points. At 4–4 the board
+turns gold and a higher note plays if sound is on. A win earns a winged star.
+Reduced motion keeps the medal, skips the confetti and leaves replays optional.
+Replay the winning shot, review your timing with **Coach** or move on to the
+next challenge at the same difficulty. After a loss you can retry immediately.
+
+Each of the four difficulties has three stars. Repeat wins keep the same
+star. The browser saves these 12 stars per account. When storage is blocked,
+stars last until you reload. Stopping a challenge leaves earned stars intact.
+
+Starting scores do not count as missed shots. Clutch games leave the usual
+solo settings, session best, XP, daily goals, opponent tour, rivalries and
+Cup progress unchanged.
+
+| [Four points left](evidence/gym/clutch-chase.webp) | [Deciding point](evidence/gym/clutch-decider.webp) |
+| --- | --- |
+| ![One match point saved, four to go](evidence/gym/clutch-chase.webp) | ![Gold scoreboard at 4–4](evidence/gym/clutch-decider.webp) |
+| [Winning celebration](evidence/gym/clutch-medal.webp) | [Challenge menu](evidence/gym/clutch-stars.webp) |
+| ![A full comeback earns a star](evidence/gym/clutch-medal.webp) | ![All three Beginner challenges won](evidence/gym/clutch-stars.webp) |
+
+Captures use a synthetic player and deterministic Beginner play in Chromium
+phone emulation. The [landscape menu](evidence/gym/clutch-landscape.webp)
+shows the controls at 568 × 320.
+
+## Perfect shot combos (phase 16)
+
+Time two returns in a row perfectly to start a combo. Your next Perfect
+return adds one, even across a point you win. A miss or lower timing grade
+ends the run. Opponent shots do not count. In practice, timing and target
+accuracy are scored separately.
+
+| Consecutive Perfect returns | Badge and paddle flash | Chime |
+| --- | --- | --- |
+| 2 | Cyan | One note |
+| 3–4 | Gold | Two notes |
+| 5–7 | Coral | Three notes |
+| 8 and up | Violet | Four notes |
+
+The count keeps climbing past eight. Sound follows the gym mute switch.
+Reduced motion keeps the badge still. Combos leave scoring, XP, shot speed
+and the ball's rally glow unchanged.
+
+A solo pause preserves your run. Live play counts only returns confirmed
+by the room for this player in this tab. A connection pause breaks the run
+but keeps the best combo so far. Spectating and replays cannot earn combos.
+
+Finish a drill or play a game to the winning score to save a personal best.
+Leaving early or ending a live game by forfeit skips the save. Tap your
+level and open **Records** to see your best in Solo & Cup, Live, Practice
+and Clutch. Each Cup round counts as one solo match. Records stay with
+your account in this browser. When storage is blocked, new records last
+until you reload.
+
+| [Two Perfect returns](evidence/gym/combos-two.webp) | [Eight in a row](evidence/gym/combos-eight.webp) |
+| --- | --- |
+| ![Cyan badge and paddle flash](evidence/gym/combos-two.webp) | ![Violet badge with all four bars lit](evidence/gym/combos-eight.webp) |
+| [Drill results](evidence/gym/combos-result.webp) | [Personal bests](evidence/gym/combos-records.webp) |
+| ![Clean sweep and new combo record](evidence/gym/combos-result.webp) | ![Practice record under the level meter](evidence/gym/combos-records.webp) |
+
+These Chromium phone captures use synthetic accounts. The
+[landscape drill](evidence/gym/combos-landscape.webp) shows the controls
+at 568 × 320. The [live rally](evidence/gym/combos-live.webp) uses a
+one-point game with two players and a spectator.
+The [Cup result](evidence/gym/combos-cup.webp) shows a tied personal best
+after two shortened rounds on a 568 × 320 screen.
+
+## Target Rush (phase 17)
+
+Open **Practice** and tap **Target Rush · 60s**. A target slides to a new
+lane on each feed and stays there for the return. Aim **Left**, **Hit**
+(center) or **Right** when the ring lights up. The points beside the target
+show what that shot is worth. With reduced motion, the target changes
+lanes instantly.
+
+Each hit raises the multiplier for the next ball. A miss or a return to
+another lane resets it. Every fifth ball has a gold star and pays double,
+even if the last shot missed.
+
+| Consecutive targets hit | 1 | 2 | 3 | 4 | 5 or more |
+| --- | --- | --- | --- | --- | --- |
+| Regular target | 100 | 200 | 300 | 400 | 500 |
+| Gold target | 200 | 400 | 600 | 800 | 1,000 |
+
+The pace picks up for the last 20 seconds. The clock turns red at 10
+seconds and plays a countdown for the final three if sound is enabled.
+The game scores a return at paddle contact, so a shot in flight at zero
+still counts. Pausing or leaving the tab freezes the clock. Resume to
+finish the minute. Stopping early discards the attempt.
+
+**Play again** starts a fresh minute. **Practice** returns to the drill
+picker, where the Target Rush button shows your high score. Scores stay
+with the account in this browser. When storage is blocked, new scores last
+until reload. Shot Coach and Practice Perfect combos track timing as usual.
+A perfectly timed return to the wrong lane can extend a Perfect combo but
+resets the target multiplier. Rush scores are separate from XP, daily goals
+and eight-ball drill records.
+
+| [Practice menu](evidence/gym/rush-practice.webp) | [First target](evidence/gym/rush-serve.webp) |
+| --- | --- |
+| ![Target Rush with a saved score above the drills](evidence/gym/rush-practice.webp) | ![Aim right for 100 points](evidence/gym/rush-serve.webp) |
+| [Gold target](evidence/gym/rush-gold.webp) | [Last ten seconds](evidence/gym/rush-countdown.webp) |
+| ![The fifth target pays 1,000 points at ×5](evidence/gym/rush-gold.webp) | ![The red clock, target multiplier and Perfect combo](evidence/gym/rush-countdown.webp) |
+
+The [landscape court](evidence/gym/rush-landscape.webp) shows the controls at
+568 × 320. All captures use synthetic accounts in Chromium phone emulation.
+The menu uses a seeded five-digit record to check spacing. In a separate
+[full-minute run](evidence/gym/rush-score.webp), automated input hit all
+25 targets for 14,000 points including five gold bonuses.
+
+## Survival (phase 18)
+
+Open **Practice** and tap **Survival**. You start with three lives. The
+companion always returns the ball, so keep the rally going for as long
+as you can. Aim with Left, Hit or Right. Lobs, dinks and changes of court
+position work during the rally.
+
+- Each return adds one to your score and speeds up the next incoming ball.
+  The opening flight takes 1.65 seconds. At ten returns the pace is 1.45×.
+  It tops out at 2.50×, giving you at least 660 ms of incoming flight time.
+- Each Perfect shot fills one segment beside the pause button. Every five
+  consecutive Perfect shots earn one heart, up to four. The Perfect combo
+  can keep growing while all four hearts are full.
+- A lower timing grade still counts as a return but breaks the combo.
+  A miss costs one heart and restarts the rally. Your score and the
+  companion's pace carry over. The scoreboard turns red on your last life.
+
+After the last miss, check the number of returns, lives used and lives
+earned. **Coach** shows your timing and shot history. **Play again**
+starts a fresh run. **Practice** shows your most returns in a completed
+run alongside your separate Target Rush score. Stopping early leaves
+records unchanged.
+
+Records stay with your account in this browser. If storage is blocked,
+new records last until reload. The best Perfect combo counts toward
+Practice. Survival leaves XP, daily goals, match and drill totals unchanged.
+
+| [Practice](evidence/gym/survival-practice.webp) | [One away from a heart](evidence/gym/survival-charge.webp) |
+| --- | --- |
+| ![The two quick games and four drills](evidence/gym/survival-practice.webp) | ![Four of five segments filled](evidence/gym/survival-charge.webp) |
+| [Extra life](evidence/gym/survival-heart.webp) | [Final heart](evidence/gym/survival-last.webp) |
+| ![A fifth Perfect hit earns a fourth heart](evidence/gym/survival-heart.webp) | ![One life left at 1.45× speed](evidence/gym/survival-last.webp) |
+
+Chromium phone emulation used synthetic accounts and seeded menu scores.
+See the [landscape court](evidence/gym/survival-landscape.webp) at 568 × 320.
+In a separate real-time automated run, the player reached a
+[17-shot combo](evidence/gym/survival-rally.webp) and finished with
+[28 returns and three extra lives](evidence/gym/survival-result.webp).
+
+## Boss Battles (phase 19)
+
+Open **Gym Cup → Bosses** or tap your level and choose **Boss Battles**
+beside Court themes. Pick any opponent and read the tip before you play.
+The first player to five points wins. Each boss speeds up and uses its
+signature shot more often when either player reaches two and four points.
+
+| Boss | Signature shot | Try this | Court reward |
+| --- | --- | --- | --- |
+| Ember | Flare Drive | Move Ember wide and drive to the other corner. | Volcano |
+| Pip | Ripple Dink | Move to Net before your return to cover the short drop. | Reef |
+| Astra | Moon Lob | Stay Back and smash the lob. | Cosmos |
+
+The introduction shows the boss and its signature shot. The phase number
+sits beside Pause. Standard contact timing, rally heat, Perfect combos,
+Shot Coach and replays work during boss battles. You can pick **Rematch**
+or **Bosses** after the game. Losing gives you a tip for the next attempt.
+
+Beat a boss to unlock its court. Equip it on the results screen or later
+from Court themes. Each court changes the colors and leaves gameplay
+unchanged. Unlocks stay with your account in this browser. If storage is
+blocked, they last until reload. Perfect combos count toward Solo & Cup.
+Boss battles leave your Cup run, XP, daily goals, match totals, rival
+records and opponent tour unchanged.
+
+| [Choose a boss](evidence/gym/boss-picker.webp) | [Introduction](evidence/gym/boss-intro.webp) |
+| --- | --- |
+| ![Ember, Pip and Astra with a tip and prize](evidence/gym/boss-picker.webp) | ![Ember enters with Flare Drive](evidence/gym/boss-intro.webp) |
+| [Cover the net](evidence/gym/boss-drop.webp) | [Smash the lob](evidence/gym/boss-lob.webp) |
+| ![Pip plays a Ripple Dink on Volcano](evidence/gym/boss-drop.webp) | ![Astra plays a Moon Lob on Reef](evidence/gym/boss-lob.webp) |
+| [First win](evidence/gym/boss-reward.webp) | [All three victories](evidence/gym/boss-cleared.webp) |
+| ![Equip Volcano after beating Ember](evidence/gym/boss-reward.webp) | ![Each defeated boss has a check mark](evidence/gym/boss-cleared.webp) |
+
+Captures use synthetic accounts in Chromium phone emulation. See the
+[chooser](evidence/gym/boss-landscape.webp) and
+[results](evidence/gym/boss-finish.webp) at 568 × 320. A real-time
+automated game ended 5–0 against Ember, followed by a
+[rematch on Volcano](evidence/gym/boss-rematch.webp).
+
+## Paddle Workshop (phase 20)
+
+In the gym, tap **your level → Records → Paddle Workshop**. Select
+**Paddles**, **Trails** or **Hit effects**. Tap any item, including a
+locked one, to see a sample shot with your other two equipped choices.
+Tap **Replay** to watch again. With reduced motion, the preview stays
+still. Tap **Equip** to save the selected item. Choose Classic in a
+category to restore its original look.
+
+The workshop starts with four choices and has eight rewards. Completed
+games from before the workshop count. A **New** badge on your level
+points to gear earned during this session.
+
+| Category | Item | How to unlock |
+| --- | --- | --- |
+| Paddles | Classic and Volt | Available immediately |
+| Paddles | Blaze | Win a solo, Cup or live match |
+| Paddles | Royal | Beat Ember, Pip and Astra |
+| Trails | Classic | Available immediately |
+| Trails | Tide | Score at least 4 out of 8 in a drill |
+| Trails | Prism | Reach 10 shots in a solo, Cup or live rally |
+| Trails | Pulse | Chain 5 Perfect hits in any mode |
+| Hit effects | Classic | Available immediately |
+| Hit effects | Bloom | Chain 2 Perfect hits in any mode |
+| Hit effects | Frost | Collect 10 Perfect hits in solo, Cup or live matches |
+| Hit effects | Nova | Score 8 out of 8 in one drill |
+
+Only your own paddle and shots change on your screen. Timing, power,
+rally glow, XP and match rules stay the same. The spectator view uses
+the original art. Equipment stays with your account in this browser.
+If storage is unavailable, new choices last until reload.
+
+| [Progress](evidence/gym/workshop-records.webp) | [Preview a locked paddle](evidence/gym/workshop-royal.webp) |
+| --- | --- |
+| ![Four new items after an eight-shot drill](evidence/gym/workshop-records.webp) | ![Royal requires all three bosses](evidence/gym/workshop-royal.webp) |
+| [Tide trail](evidence/gym/workshop-tide.webp) | [Nova hit effect](evidence/gym/workshop-nova.webp) |
+| ![Equip the newly earned Tide trail](evidence/gym/workshop-tide.webp) | ![Preview with Volt, Tide and Nova equipped](evidence/gym/workshop-nova.webp) |
+| [Contact](evidence/gym/workshop-contact.webp) | [Ball flight](evidence/gym/workshop-flight.webp) |
+| ![Nova stars at contact](evidence/gym/workshop-contact.webp) | ![Tide trail on an outgoing drive](evidence/gym/workshop-flight.webp) |
+
+Chromium phone captures use synthetic accounts. The drill ran in real time
+with automated input. See the [landscape picker](evidence/gym/workshop-landscape.webp)
+at 568 × 320 and the [live match](evidence/gym/workshop-live.webp) with Volt equipped.
+
+A separate [31-shot rally](evidence/gym/workshop-heat.webp) used seeded
+records to equip Blaze, Prism and Frost. The electric glow around the ball
+stays visible above the custom trail and the Perfect combo reached ×15.
+
+## Doubles (phase 21)
+
+Tap the difficulty button above Play solo and choose **Doubles**. Pick
+the left or right side and a difficulty. You and your companion face
+Ember and Astra in a local game to five. Either team can win a point
+on each rally.
+
+- Watch the call on the net. Play your side and the middle. Your companion
+  handles the opposite side automatically. The shot buttons light up
+  when the ball is yours. When [both players are cats](evidence/gym/doubles-cats.webp),
+  the yellow arrow marks the one you control.
+- Expect drives from Ember on the left and lobs from Astra on the right.
+  Both move toward your last shot. Switch corners to catch them on the move.
+- Alternate returns with your companion to build a team combo. A repeat
+  hitter starts a new chain. Your partner can rescue one middle miss
+  per point, breaking the chain and leaving a high ball for the opponents.
+- The results show partner hits, saves and the best team combo. Shot coach
+  and your personal Perfect streak count only your inputs. Doubles shares
+  the Solo & Cup combo record and gives no XP, Tour wins or boss rewards.
+
+| [Choose sides](evidence/gym/doubles-picker.webp) | [Partner turn](evidence/gym/doubles-partner.webp) |
+| --- | --- |
+| ![Doubles setup with the left side selected](evidence/gym/doubles-picker.webp) | ![Clover covers the right while the shot buttons are disabled](evidence/gym/doubles-partner.webp) |
+| [Team combo](evidence/gym/doubles-combo.webp) | [Middle ball](evidence/gym/doubles-middle.webp) |
+| ![Clover returns the ball to start a team combo](evidence/gym/doubles-combo.webp) | ![The center return belongs to the player](evidence/gym/doubles-middle.webp) |
+| [Partner save](evidence/gym/doubles-save.webp) | [Match results](evidence/gym/doubles-result.webp) |
+| ![Clover reaches across for the save](evidence/gym/doubles-save.webp) | ![Team score, partner contributions and rematch](evidence/gym/doubles-result.webp) |
+
+These Chromium phone captures use synthetic accounts. See also the
+[landscape setup](evidence/gym/doubles-landscape.webp) at 568 × 320.
+The left-side sequence used a controlled clock to show the save. The
+result and [winning shot replay](evidence/gym/doubles-replay.webp) came
+from a separate real-time match on the right with automated input.

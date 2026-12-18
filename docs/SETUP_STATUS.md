@@ -5,6 +5,410 @@ videos: review, verify, receive and pre-audit, English and Filipino (2,373 Eleve
 claims, shared "anyone with the link", linked in `tours.VIDEOS`; What's new tells the Administrative Section only.
 Next: CI; merge on owner instruction.
 
+## Pickleball Doubles — December 18, 2026
+
+[PR #870](https://github.com/jongsky25/css-is/pull/870) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50192577693)
+at 0155aea3. It merged as 4a13936f on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50194984251)
+verified a fresh backup and live version 12.47. Paddle Workshop is live.
+Post-deployment diagnostics passed.
+
+Branch `review/pickleball-doubles` adds
+[Doubles and phone captures](OFFICE_GYM_PLAN.md#doubles-phase-21)
+in c6ddebbd. Open the difficulty menu, choose Doubles and play either
+side with your companion against Ember and Astra. Alternate returns for
+a team combo. The partner can rescue one middle miss per point. Team
+results are separate from XP and Tour progress. English and Filipino
+Home announcements link to the gym.
+
+Chromium phone emulation covered both sides, all difficulties, three
+companion types, portrait and landscape, reduced motion, pausing, replay,
+rematch and returning to singles. A real-time match with automated input
+finished 5–0 with 11 player returns, nine partner hits and a ×4 team combo.
+The isolated gym, Office floor, tours and What's new suite passed 110 tests
+with zero skips and one Starlette test client deprecation warning. JUnit,
+release note, JavaScript syntax, screenshot links and diff checks passed.
+
+Both phone cases passed again after adding opponent callout and rescue
+control assertions to [PR #871](https://github.com/jongsky25/css-is/pull/871).
+
+Next, review CI on the branch head and verify partner visibility and touch
+timing on a physical phone. No shared preview or production deployment
+for Doubles. Release awaits authorization.
+
+## Paddle Workshop — December 18, 2026
+
+[PR #869](https://github.com/jongsky25/css-is/pull/869) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50189201351)
+at 3bef93f2. It merged as fafd6ed7 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50191558487)
+verified a fresh backup and live version 12.46. Post-deployment diagnostics
+passed. Boss Battles is live.
+
+Branch `review/pickleball-workshop` adds
+[Paddle Workshop and phone captures](OFFICE_GYM_PLAN.md#paddle-workshop-phase-20)
+in 8531c13c. Tap your level and open Paddle Workshop from Records. Mix
+one paddle, one trail and one hit effect. Four choices are available at
+the start and eight unlock from existing records. Equipment changes
+only your own view and stays with your account in this browser. English
+and Filipino Home announcements link to the gym.
+
+Chromium phone checks covered portrait and landscape, reduced motion,
+locked previews, account isolation, reloads, invalid and blocked storage,
+two tabs, a live match with a spectator and an automated eight-shot drill
+in real time. A 31-shot rally confirmed the electric glow with Prism.
+The isolated gym, Office floor, tours and What's new suite passed 108
+tests with zero skips and one Starlette test client deprecation warning.
+JUnit, release note, JavaScript syntax, SVG, capture links and diff checks
+passed.
+
+Next, review CI at the branch head and check the preview and paddle
+visibility on a physical phone. No shared preview or production deployment
+for Paddle Workshop. Release awaits authorization.
+
+## Pickleball Boss Battles — December 18, 2026
+
+[PR #868](https://github.com/jongsky25/css-is/pull/868) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50185026204)
+at 785db5f9. It merged as 91ac4fdb on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50187611709)
+verified a fresh backup and live version 12.45. Post-deployment diagnostics
+passed. Survival is live.
+
+Branch `review/pickleball-bosses` adds
+[Boss Battles and phone captures](OFFICE_GYM_PLAN.md#boss-battles-phase-19)
+in feea2889. Open Gym Cup → Bosses or use the Court themes shortcut.
+Ember, Pip and Astra have signature shots, three phases and a court
+reward each. Unlocks stay with your account in this browser. Perfect
+combos count toward Solo & Cup. Boss matches leave Cup runs, XP,
+daily goals and rival records unchanged. Home links to the gym in
+English and Filipino.
+
+Chromium phone tests covered all three victories, a loss, replays,
+rematches, account isolation and equipping courts across reloads.
+Two real-time automated matches ended 5–0 against Ember. The second
+confirmed the landscape results fix. Separate checks covered damaged
+and blocked storage and updates between tabs. The isolated gym, Office
+floor, tours and What's new suite passed 106 tests with zero skips
+and one Starlette test client deprecation warning. JUnit, release note,
+JavaScript syntax, capture links and diff checks passed.
+
+Next, review CI at the branch head and try each counter on a physical phone.
+Boss Battles has no shared preview or production deployment. Release
+awaits authorization.
+
+## Pickleball Survival — December 18, 2026
+
+[PR #867](https://github.com/jongsky25/css-is/pull/867) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50176604548)
+at f7439917. It merged as 889bb283 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50183697892)
+verified a fresh backup and live version 12.44. Post-deployment diagnostics
+passed. Target Rush is live.
+
+Branch `review/pickleball-survival` adds [Survival and phone captures](OFFICE_GYM_PLAN.md#survival-phase-18)
+in 721e3b12. Start with three lives and earn a heart every five consecutive
+Perfect shots, up to four lives. A miss costs one life while the pace and
+return count carry over. The fastest incoming ball takes 660 ms. Practice
+shows a personal best for each game per account in this browser. Shot Coach
+and Practice Perfect combos work in Survival. XP and daily goals are
+unchanged. English and Filipino Home announcements link to the gym.
+
+In a real-time automated game, 28 returns earned three extra lives and
+reached 2.09× speed. Two misses at 18 returns preserved the pace and the
+player regained both hearts. A 500-return simulation checked the speed cap.
+Other checks covered six phone sizes in Chromium, blocked and damaged
+storage, account isolation, two-tab updates, stopping early and retries.
+The isolated gym, Office floor, tours and What's new suite passed 105
+tests with zero skips and one Starlette test client deprecation warning.
+JUnit, release note, JavaScript syntax, capture links and diff checks passed.
+
+Next, review CI at the branch head and try the faster rallies on a physical
+phone. No shared preview or production deployment for Survival. Release
+awaits authorization.
+
+## Target Rush — December 18, 2026
+
+[PR #866](https://github.com/jongsky25/css-is/pull/866) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50168914332)
+at 020bc6ca. It merged as afbc29e4 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50174978005)
+verified a fresh backup and live version 12.43. Post-deployment diagnostics
+passed. Perfect shot combos are live.
+
+Branch `review/pickleball-target-rush` adds [Target Rush and phone captures](OFFICE_GYM_PLAN.md#target-rush-phase-17)
+in 59fba081. Practice offers a 60-second game with moving targets, a
+multiplier up to ×5 and a double-value gold target every fifth feed.
+Completed runs save a high score per account in the current browser.
+Shot Coach and Practice Perfect combos work here. XP, daily goals and
+eight-ball drill records are unchanged. English and Filipino Home
+announcements link to the gym.
+
+An automated full minute in Chromium phone emulation hit 25 targets for
+14,000 points. The check compared every displayed target position and
+reward to the score. Additional checks covered six phone sizes, two-tab
+updates, damaged and blocked storage, hidden-tab pauses, retries, account
+isolation, reduced motion and a shot in flight at the buzzer.
+The isolated gym, Office floor, tours and What's new suite passed 103
+tests with zero skips and one Starlette test client deprecation warning.
+Three focused checks passed after the final high-score layout adjustment.
+JUnit, release note, JavaScript syntax, capture links and diff checks passed.
+
+Next, review CI at the branch head and try the faster feeds on a physical
+phone. No shared preview or production deployment for Target Rush.
+Release awaits authorization.
+
+## Perfect shot combos — December 18, 2026
+
+[PR #864](https://github.com/jongsky25/css-is/pull/864) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50098541143)
+at 560b892f. It merged as a456116f on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50166298598)
+verified a fresh backup and live version 12.42. Post-deployment diagnostics
+passed. Clutch mode is live.
+
+Branch `review/pickleball-combos` adds [Perfect shot combos and phone captures](OFFICE_GYM_PLAN.md#perfect-shot-combos-phase-16)
+in 810f278f. Each player's consecutive Perfect returns build a badge,
+paddle effects and chimes at 2, 3, 5 and 8. Completed games save personal
+bests per browser and account for Solo & Cup, Live, Practice and Clutch.
+Scoring and XP are unchanged. English and Filipino Home announcements
+link to the gym.
+
+The isolated gym, Office floor, tours and What's new suite passed 101
+tests with zero skips and one Starlette test client deprecation warning.
+Chromium phone emulation covered all tiers, muting, reduced motion,
+account isolation and a live game with two players and a spectator.
+A two-tab check covered damaged records, blocked storage and recovery.
+After the suite, the landscape results layout was adjusted and both
+rounds of a shortened Cup fit without scrolling at 568 × 320 and 320 × 568.
+Four focused browser tests passed again after the layout change. JUnit,
+release note, JavaScript syntax, capture links and diff checks passed.
+
+Next, review CI at the branch head and try a combo on a physical phone.
+No shared preview or production deployment for combos. Release awaits
+authorization.
+
+## Pickleball Clutch mode — December 17, 2026
+
+[PR #863](https://github.com/jongsky25/css-is/pull/863) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50093143810)
+at 3cf18a40. It merged as b5029ddf on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50096272153)
+verified a fresh backup and live version 12.41. Post-deployment diagnostics
+passed. Solo rivalries are live.
+
+Branch `review/pickleball-clutch` adds [Clutch mode and phone captures](OFFICE_GYM_PLAN.md#clutch-mode-phase-15)
+in 5e5008c4. Three starting scores and four difficulties offer 12 stars
+per account in the current browser. These short games leave XP, daily
+goals, Cup and rivalry records unchanged. English and Filipino Home
+announcements link to the gym.
+
+Chromium play covered all three Beginner scenarios including a comeback
+from 0–4, a paused loss, retries, replays, Shot Coach and reduced motion.
+Retry keeps the original difficulty after browsing another one. A separate
+phone check covered seven emulated sizes. A simulation verified all 12
+awards. Tests also covered repeat wins, account isolation, damaged records
+and blocked storage. The isolated gym, Office floor, tours and What's new
+suite passed 99 cases with zero skips and one Starlette test client
+deprecation warning. JUnit, release note, JavaScript syntax, screenshot
+link and diff checks passed.
+
+Next, review CI for the branch head and try a comeback on a physical
+phone. No shared preview or production deployment for Clutch mode.
+Release awaits authorization.
+
+## Solo pickleball rivalries — December 17, 2026
+
+[PR #862](https://github.com/jongsky25/css-is/pull/862) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50088107921)
+at a7603f2e. It merged as 0bd71487 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50091222341)
+verified a fresh backup and live version 12.40. Post-deployment diagnostics
+passed. Shot Coach is live.
+
+Branch `review/pickleball-rivals` adds [solo rivalries and phone captures](OFFICE_GYM_PLAN.md#solo-rivalries-phase-14)
+in 63b3b155. Solo and Cup results track wins, losses, streaks and the last
+five scores per opponent and difficulty in the existing browser record.
+A win after a loss in that series earns a revenge win. Earlier tour badges
+have no scores to import. English and Filipino Home announcements link to
+the gym.
+
+The first landscape check found the rematch button clipped at 568 × 320.
+After layout changes, a Chromium check covered all seven opponents at seven
+emulated sizes, a full 0–5 loss, a reload and a 5–0 revenge win. A separate
+simulation covered all 28 series and invalid data. The isolated gym, Office
+floor, tours and What's new tests passed 97 cases with zero skips and one
+Starlette test client deprecation warning. JUnit, release note, JavaScript
+syntax, screenshot link and diff checks passed.
+
+Next, review CI for the branch head and try the rematch flow on a physical
+phone. No shared preview or production deployment for Rivalries. Release
+awaits authorization.
+
+## Pickleball Shot Coach — December 17, 2026
+
+[PR #861](https://github.com/jongsky25/css-is/pull/861) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50082883502)
+at 8150814d. It merged as c02586a1 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50086140551)
+verified a fresh backup and live version 12.39. Post-deployment diagnostics
+passed. Gym Cup is live.
+
+Branch `review/pickleball-coach` adds [Shot Coach and phone captures](OFFICE_GYM_PLAN.md#shot-coach-phase-13)
+in e329cc83. Completed games and drills show timing, aim and a suggested
+practice drill. Players can inspect their last six returns. The report stays
+in the current tab. Live reports use server-confirmed returns and flag partial
+records. English and Filipino Home announcements point to the gym.
+
+The isolated gym, Office floor, tours and What's new suite passed 95 tests
+with zero skips and one Starlette test client deprecation warning. JUnit,
+JavaScript syntax, screenshot links, diff and release note checks passed.
+Two additional Chromium checks covered six coaching scenarios at seven
+emulated phone sizes and a second drill started from the report. After
+eight misses the new report had zero contacts and suggested Perfect timing.
+
+Next, review CI for the branch head and try the report on a physical phone.
+Shot Coach has no shared preview or production deployment. Release awaits
+authorization.
+
+## Solo Gym Cup — December 17, 2026
+
+[PR #860](https://github.com/jongsky25/css-is/pull/860) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50077727454)
+at 3663e948. It merged as 29b1855c on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50081002291)
+verified a fresh backup and the live version 12.38. Post-deployment diagnostics
+passed. Daily pickleball challenges and streaks are live.
+
+Branch `review/pickleball-cup` adds a three-round knockout tournament in
+0946089b. Each of the four difficulties keeps its own draw, scores and
+trophy count in browser storage per account. Regular XP, opponent tour and
+daily goals apply. See the [rules and captures](OFFICE_GYM_PLAN.md#solo-gym-cup-phase-12).
+English and Filipino Home announcements point to the gym.
+
+The first phone run found a clipped play button at 740 × 320. After adjusting
+the landscape layout, the map controls and play button fit seven emulated
+sizes, including 568 × 320. A full first-to-five test played three rounds,
+reloaded at the semifinal, replayed the final and checked that a new loss
+kept the trophy. Separate module checks covered four trophies, stale results
+from a second tab, account isolation and blocked storage.
+
+The isolated gym, Office floor, tours and What's new tests passed 94 cases
+with zero skips and one Starlette test client deprecation warning. JUnit,
+JavaScript syntax, screenshot links, diff and release note checks passed.
+Next, review CI and try Cup on a physical phone. No shared preview or
+production deployment for the Gym Cup. Release awaits authorization.
+
+## Daily pickleball challenges — December 17, 2026
+
+[PR #859](https://github.com/jongsky25/css-is/pull/859) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50072688538)
+at a355ac7e. It merged as aa597466 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50075938962)
+verified a fresh backup and the live version 12.37. Post-deployment diagnostics
+passed. Levels, records and court unlocks are live.
+
+Branch `review/pickleball-daily` adds a daily drill, match goal and featured
+opponent in 724b03e6. See [scoring and phone captures](OFFICE_GYM_PLAN.md#daily-pickleball-challenges-phase-11).
+Completing any goal extends the streak. All three together award 45 bonus XP.
+The server supplies the office clock. The browser keeps daily progress and
+streaks in the existing account-specific pickleball record. English and Filipino
+Home announcements link to the gym.
+
+The separate Chromium simulation covered 60 different daily combinations,
+a 60-day streak and repeated wins and drills. Each day paid 45 bonus XP.
+The clock test used a New York browser to check rollover at office midnight.
+Phone checks used synthetic accounts in portrait and landscape emulation.
+
+The isolated gym, floor, tours and What's new suite passed 92 tests with no
+skips and one Starlette test client deprecation warning. JUnit, JavaScript
+syntax, diff, screenshot links and release note checks passed. Next, review CI
+and try Daily on a physical phone. No hosted preview or production deployment
+for the daily challenges. Release awaits authorization.
+
+## Pickleball progression — December 17, 2026
+
+[PR #857](https://github.com/jongsky25/css-is/pull/857) passed the required
+checks at 5401c78c and merged on the owner's instruction as 3f25eb0b. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50070078258)
+verified a fresh snapshot and the live version 12.36. Post-deployment
+diagnostics passed. The six solo opponents are live.
+
+Branch `review/pickleball-progression` adds ten levels, personal match and drill
+records, a six-opponent tour and five unlockable court themes in 3447cdf3.
+See [XP rules and phone captures](OFFICE_GYM_PLAN.md#pickleball-progression-phase-10).
+Progress stays in local browser storage per account. It resets when site data
+is cleared, or on reload if storage is blocked. It never awards growth points.
+The English and Filipino Home announcements link to the gym.
+
+The landscape check caught Play solo covering the header when the map first
+loaded at 740 × 320. Hiding the shot controls until play starts fixed it.
+Phone checks used Chromium emulation with synthetic data. A separate browser
+check covered XP totals from 0 through 1,600, all court locks, a double
+unlock and a storage write failure.
+
+The isolated gym, floor, tours and What's new run passed 90 tests with no
+skips and one Starlette test client deprecation warning. The JUnit gate,
+JavaScript syntax, diff, release note and screenshot links passed. Next,
+review branch CI and try the trophy, XP and court selection on a physical phone.
+No shared preview was published. Progression awaits release authorization.
+
+## Solo pickleball opponents — December 17, 2026
+
+[PR #855](https://github.com/jongsky25/css-is/pull/855) passed
+[CI](https://github.com/jongsky25/css-is/actions/runs/50060556010) on 1fa50a85
+and merged on the owner's instruction as 834ebba7. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50063492097)
+verified a fresh backup and live version 12.35. Post-deployment diagnostics passed.
+
+The next review branch, `review/pickleball-opponents`, adds six solo opponent
+styles alongside Balanced in 99bb4ff6. See [rules and phone captures](OFFICE_GYM_PLAN.md#solo-opponent-styles-phase-9).
+The browser remembers the style and level after starting a match. English and
+Filipino Home announcements point to the gym. Live play and practice are unchanged.
+
+The isolated gym, floor, tours and What's new run passed 88 tests with no skips.
+The picker fits five emulated phone sizes including 320 × 568 and 740 × 320.
+A seeded comparison of 336,000 decisions across 28 style and level combinations
+included 48,000 Balanced chases and replies identical to 12.35. JavaScript syntax,
+diff, screenshot links, JUnit and release note checks passed. Next, review PR CI
+and try the matchups on a phone. The new opponents have no production release authorization.
+
+The owner authorized merging PR #855. Main advanced to 0167a343 with the Supplies video.
+Both status entries are preserved. Check the new CI run before merging and verify the guarded deployment.
+
+## Pickleball saves and highlights — December 17, 2026
+
+Implementation `3d439980` continues [PR #855](https://github.com/jongsky25/css-is/pull/855)
+on `review/pickleball-rally-timing`. A defensive reach gives 100 ms extra against
+smashes and shots that catch the player out of position. Match results include
+a skippable slow-motion finish and replay buttons. Replay data stays in the
+tab and is limited to the last 64 flights per clip. See the
+[gym rules and phone captures](OFFICE_GYM_PLAN.md#clutch-saves-and-match-replays-phase-8).
+
+The first combined test run caught a serve-only match offering a Best rally
+button. Reset now creates separate buffers for each clip. The isolated rerun
+passed 63 gym and floor tests with zero skips, including a live match with a
+spectator, a reduced-motion client, a rematch interrupting playback, and phone
+portrait and landscape. A separate simulation verified the clip limit, duplicate
+flight handling and playback isolation. JavaScript syntax, diff, release-note
+and screenshot link checks passed. No hosted preview or deployment. Next, check
+review CI and try the save window and replay pacing on a physical phone.
+
+## Pickleball timing, pop-ups and rally glow — December 17, 2026
+
+Branch `review/pickleball-rally-timing` at `9bdc8071` from `69e62c7d` adds contact grades, distinct
+impact feedback, smashable weak returns and five glow stages. See the
+[gym plan and phone captures](OFFICE_GYM_PLAN.md#shot-timing-and-rally-glow-phase-7).
+The live server still derives shot types and accepts earlier clients.
+
+The isolated gym and floor run passed 60 tests with no skips, including live play,
+reconnects, a 30-return solo rally, reduced motion and two smash recovery scenarios.
+Chromium checks sampled 1,000 times per swing and smash after fixing sprite frame
+interpolation. JavaScript syntax, release note, screenshot links and diff checks passed.
+Next, review phone timing and sound on a physical device and check PR CI before
+any separately authorized release. No hosted preview or deployment.
+
 ## Supplies video — December 17, 2026
 
 PR #849 (Home, Documents, Advisories and meals videos) merged on the owner's instruction and deployed. Owner then

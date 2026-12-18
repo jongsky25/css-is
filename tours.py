@@ -667,12 +667,64 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
-    {"id": "2026-12-17-travel-processing-videos", "cap": "room_admin",
+    {"id": "2026-12-18-travel-processing-videos", "cap": "room_admin",
      "title": "Videos for travel processing",
      "body": "One-minute videos, in English and Filipino, on reviewing travel papers, verifying flags, "
              "receiving papers and the pre-audit before FMS. Find them under ? on those pages, or in "
              "Help → Tutorial videos.",
      "url": "/help/videos#travel_review"},
+    {"id": "2026-12-18-pickleball-doubles", "title": "Play pickleball with your companion",
+     "body": "Open match setup and choose Doubles. Pick a side and take on Ember and Astra. "
+             "Your partner covers the other side and can save one miss down the middle each point.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-workshop", "title": "Design your pickleball shots",
+     "body": "Tap your level in the gym and open Paddle Workshop. Try the Volt paddle, preview ball trails "
+             "and hit effects, and see which challenges unlock your favorites. Past records count too.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-bosses", "title": "Can you beat all three pickleball bosses?",
+     "body": "Open Gym Cup and tap Bosses. Watch for Ember’s drive, Pip’s dink and Astra’s lob. "
+             "Each boss gets faster at 2 and 4 points. Win to unlock a new court.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-survival", "title": "How long can you last in Survival?",
+     "body": "Open Practice in the gym and tap Survival. Start with three lives. Your opponent gets faster "
+             "with each return. Land five Perfect shots in a row to earn another life.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-target-rush", "title": "How many targets can you hit in 60 seconds?",
+     "body": "Open Practice in the gym and tap Target Rush. Chain hits for up to five times the points. "
+             "Gold targets pay double. Finish the minute to save your best score.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-combos", "title": "How long can you keep a Perfect combo?",
+     "body": "Land two Perfect returns in a row to start a combo. Watch the badge change as you keep "
+             "the streak going. Finish the game and tap your level to see your best.",
+     "url": "/office/gym"},
+    {"id": "2026-12-17-pickleball-clutch", "title": "Can you come back from 0–4?",
+     "body": "Tap Clutch in the gym. Play a deciding point or win up to five straight points "
+             "to finish a comeback. Earn a star for each challenge and difficulty.",
+     "url": "/office/gym"},
+    {"id": "2026-12-17-pickleball-rivals", "title": "Challenge your pickleball rivals",
+     "body": "Tap Rivals after a solo match or under your level. See your last five scores and "
+             "try a revenge match against the same opponent on the same difficulty.",
+     "url": "/office/gym"},
+    {"id": "2026-12-17-pickleball-coach", "title": "Check your pickleball timing",
+     "body": "Tap Coach after a match or drill. See where you aimed, inspect your last six returns "
+             "and try a practice drill picked for you.",
+     "url": "/office/gym"},
+    {"id": "2026-12-17-pickleball-cup", "title": "Play for the Gym Cup",
+     "body": "Tap Cup in the gym. Beat three opponents in a row to win a trophy. "
+             "Try all four difficulties and come back between rounds in this browser.",
+     "url": "/office/gym"},
+    {"id": "2026-12-17-pickleball-daily", "title": "Daily pickleball challenges",
+     "body": "Tap Daily on the gym map. Complete any goal to keep your streak or finish all three "
+             "for 45 bonus XP. New goals arrive at midnight, office time.",
+     "url": "/office/gym"},
+    {"id": "2026-12-17-pickleball-progress", "title": "Level up in pickleball",
+     "body": "Tap the trophy on the gym map to check your records and change courts. "
+             "Beat all six opponents to unlock Gold. Progress stays in this browser.",
+     "url": "/office/gym"},
+    {"id": "2026-12-17-pickleball-opponents", "title": "Six new pickleball opponents",
+     "body": "Tap the level above Play solo in the gym. Try the Banger’s drives, outlast the Wall "
+             "or surprise the Dink Master with a lob. Choose any difficulty.",
+     "url": "/office/gym"},
     {"id": "2026-12-17-supplies-video", "title": "Video: requesting supplies",
      "body": "A one-minute video, in English and Filipino, on requesting office supplies and following your "
              "requests. Find it under ? on the Supplies page, or in Help → Tutorial videos.",

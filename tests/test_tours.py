@@ -185,7 +185,7 @@ def test_manager_videos_show_only_to_whoever_opens_those_pages(viewer, admin):
 
 def test_travel_processing_news_is_only_for_the_administrative_section():
     import app
-    entry = next(e for e in tours.WHATS_NEW if e["id"] == "2026-12-17-travel-processing-videos")
+    entry = next(e for e in tours.WHATS_NEW if e["id"] == "2026-12-18-travel-processing-videos")
     assert entry["cap"] == "room_admin" and tours.VIDEOS.keys() >= {
         "travel_review", "travel_verify", "travel_receive", "travel_preaudit"}
     assert app._cap_ok({"role": "admin"}, entry["cap"]) is False        # the admin role alone is not enough

@@ -1,0 +1,96 @@
+/* Four map shortcuts, including room for the longest opponent name. */
+#gy-modes #gy-level { width:36%; font-size:3.75cqw; gap:.3cqw }
+#gy-modes #gy-level svg,#gy-modes #gy-practice svg { display:none }
+#gy-modes #gy-cup-open { width:17%; font-size:3.9cqw; gap:.3cqw }
+#gy-modes #gy-practice { width:21%; font-size:3.9cqw; color:#97ffff }
+#gy-modes #gy-clutch-open { width:22%; font-size:3.9cqw; gap:.3cqw; color:#ffadc6; border-color:currentColor }
+#gy-modes #gy-clutch-open svg,#gy-clutch h2 svg { fill:currentColor; stroke:none }
+
+#gy-clutch {
+  width:min(95vw,430px); max-width:96vw; max-height:96dvh; padding:12px 16px 16px;
+  color:white; background:radial-gradient(ellipse at 100% 0,#662559,transparent 62%),var(--night);
+  border:var(--border); border-radius:24px; overscroll-behavior:contain
+}
+#gy-clutch::backdrop { background:#08122ccb; backdrop-filter:blur(4px) }
+#gy-clutch header,#gy-clutch label,#gy-clutch h2 { display:flex; justify-content:space-between; align-items:center }
+#gy-clutch h2 { font-size:27px; color:#ffef88; gap:6px }
+#gy-clutch h2 svg { width:28px }
+#gy-clutch-close { width:44px; height:44px; margin-right:-6px; font-size:30px }
+.gy-clutch-intro p { color:#f4eaff; margin:4px 0 10px }
+#gy-clutch label { font-weight:650; font-size:17px }
+#gy-clutch-level {
+  font:550 16px Fredoka,system-ui,sans-serif; border:1px solid #b598cf; border-radius:12px; padding:0 7px;
+  background:#232746; color:white; min-height:44px
+}
+#gy-clutch-stars { display:block; margin:8px 0; color:#ffda75 }
+#gy-clutch-rounds { display:grid; gap:7px }
+#gy-clutch-rounds button {
+  display:grid; grid-template-columns:24% 1fr auto; align-items:center; padding:10px; gap:10px;
+  text-align:left; background:#182744; border:2px solid #44527a; border-radius:15px
+}
+#gy-clutch-rounds [aria-pressed=true] { border-color:#ffa6c2; background:linear-gradient(110deg,#712d57,#372750) }
+#gy-clutch-rounds b { background:#09142f; border-radius:10px; color:#ffb7cf; text-align:center; font-size:23px; padding:6px 0 }
+#gy-clutch-rounds strong { display:block; font-size:18px }
+#gy-clutch-rounds small { color:#d4ddfa; font-size:14px; font-weight:500 }
+#gy-clutch-rounds i { font:24px system-ui; color:#5d6a91 }
+#gy-clutch-rounds .gy-cleared i { color:#ffda75; filter:drop-shadow(0 0 4px #ff784488) }
+#gy-clutch-goal { margin:12px 0; font-size:16px; text-align:center; color:#faf2ff }
+#gy-clutch-play { width:100%; min-height:50px; border-radius:16px; font-size:20px }
+#gy-clutch-save { display:block; color:#c8d6fc; margin-top:10px; text-align:center; font-size:13px }
+@media(max-height:670px), (max-width:355px) {
+  #gy-clutch { padding:5px 10px 10px }
+  #gy-clutch-rounds button { padding:6px; gap:6px }
+  #gy-clutch-rounds strong { font-size:16px }
+  #gy-clutch-rounds small { font-size:13px }
+  #gy-clutch-goal,.gy-clutch-intro p { font-size:14px; margin:6px 0 }
+  #gy-clutch-play { min-height:44px; font-size:17px }
+  #gy-clutch-save { margin-top:6px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-clutch[open] {
+    display:grid; grid-template-columns:1fr 1.1fr; width:min(96vw,750px); column-gap:12px; align-items:center
+  }
+  #gy-clutch header,#gy-clutch-save { grid-column:1/-1 }
+  #gy-clutch-rounds { grid-column:2; grid-row:2/5; gap:5px }
+  #gy-clutch-rounds button { padding:4px }
+  #gy-clutch-stars { margin:3px 0; font-size:14px }
+  #gy-clutch-goal { margin:3px 0 }
+  #gy-clutch label { font-size:15px }
+}
+
+#gy-court-panel[data-clutch] .gy-score {
+  --hot:#ff749f; border-color:var(--hot); background:linear-gradient(120deg,#6a2245,#171d42);
+  box-shadow:0 0 14px var(--hot)
+}
+#gy-court-panel[data-clutch=decider] .gy-score {
+  --hot:#ffe478; background:linear-gradient(120deg,#934726,#3b1949); animation:gy-deciding 1.2s ease-out 2
+}
+@keyframes gy-deciding { 50% { box-shadow:0 0 24px 4px var(--hot) } }
+#gy-clutch-run { position:absolute; display:flex; bottom:3%; left:34%; width:32%; gap:3px }
+#gy-clutch-run i { height:4px; flex:1; background:#ffffff55; border-radius:3px }
+#gy-clutch-run .gy-saved { background:var(--hot) }
+#gy-clutch-run i:only-child { background:var(--hot) }
+#gy-result:has(#gy-clutch-sparks:not([hidden])) {
+  border-color:#ffe883; background:radial-gradient(ellipse at 50% 0,#85314e,transparent 68%),var(--night);
+  box-shadow:0 0 28px #ffb736b0
+}
+#gy-clutch-medal,#gy-result:has(#gy-clutch-sparks:not([hidden])) #gy-stars span { display:none }
+#gy-result:has(#gy-clutch-sparks:not([hidden])) #gy-clutch-medal {
+  display:block; width:40cqw; margin:auto; filter:drop-shadow(0 3px 0 #a44417) drop-shadow(0 0 10px #ffbb4455)
+}
+#gy-clutch-sparks { position:absolute; z-index:-1; inset:0; overflow:hidden; pointer-events:none; display:flex; justify-content:space-around }
+#gy-clutch-sparks i {
+  width:1.7cqw; height:3.8cqw; border-radius:2px; background:#ffdd58; opacity:0;
+  animation:gy-confetti 1.35s ease-in both
+}
+#gy-clutch-sparks i:nth-child(even) { animation-delay:.22s; background:#83fff3 }
+#gy-clutch-sparks i:nth-child(3n) { animation-duration:1.7s; background:#ffa2bb }
+#gy-clutch-sparks i:nth-child(4n) { animation-delay:.48s }
+@keyframes gy-confetti {
+  0% { transform:translateY(-120%); opacity:1 }
+  45% { transform:translate(-2cqw,18cqh) rotate(235deg); opacity:.85 }
+  100% { transform:translate(2cqw,65cqh) rotate(520deg); opacity:0 }
+}
+@media(prefers-reduced-motion:reduce) {
+  #gy-clutch-sparks i,#gy-court-panel[data-clutch=decider] .gy-score { animation:none }
+}

@@ -20,7 +20,7 @@ _ERRORS = {"empty": "Type something first.", "too_fast": "A moment, please.",
            "in_match": "Finish or leave your match first.", "court_busy": "The court is in use. Watch, or wait for the match to end.",
            "paused": "Play is paused while a player reconnects.",
            "not_watching": "Watch the match to cheer.",
-           "tactic": "Choose a shot and position.",
+           "tactic": "Choose a shot and position.", "quality": "Invalid shot timing.",
            "lane": "Choose left, center or right.", "fast": "Invalid shot speed.",
            "no_invite": "That challenge has ended.", "no_match": "That match has ended.",
            "not_your_turn": "It is the other player's turn.", "stale": "The rally moved on."}
@@ -111,9 +111,11 @@ def make_router(templates, get_conn):
             me = _own_companion(conn, request.state.user["id"])
         finally:
             conn.close()
+        now = tz.now_local()
         return templates.TemplateResponse(request, "office_gym.html", {
             "nav_active": "office", "me": request.state.user["id"], "mine": me,
-            "workouts": gym.WORKOUTS, "win_points": gym.WIN_POINTS, "today": tz.today_local().isoformat()})
+            "workouts": gym.WORKOUTS, "win_points": gym.WIN_POINTS,
+            "today": now.date().isoformat(), "office_now": now.isoformat(timespec="milliseconds")})
 
     @router.get("/office/gym/stream")
     async def gym_stream(request: Request):
@@ -188,7 +190,8 @@ def make_router(templates, get_conn):
         data = await _json(request)
         return _gym_reply(gym.hit(request.state.user["id"], _int(data.get("match")), _int(data.get("rally")),
                                   shot=_int(data.get("shot")), day=tz.today_local().isoformat(), lane=data.get("lane", 0),
-                                  fast=data.get("fast", False), choice=data.get("choice", "auto"),
+                                  fast=data.get("fast", False), quality=data.get("quality"),
+                                  choice=data.get("choice", "auto"),
                                   net=data.get("net", False)))
 
     @router.post("/office/gym/miss")

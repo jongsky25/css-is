@@ -224,12 +224,13 @@ function officeGymAudio() {
   document.addEventListener("visibilitychange", sync);
   return {
     view(which) { view = which; sync(); },
-    impact(style, far, local, lane) {
+    impact(style, far, local, lane, quality) {
       const smash = style === "smash", fast = style === "drive" || smash;
       const strength = smash ? 1.10 : style === "dink" ? .58 : style === "lob" ? .81 : 1;
       if (smash) movement("wind");
       const pitch = {smash:1.16, drive:1.09, lob:1.04, dink:.89}[style] || 1;
-      strike(style, (far ? .41 : .56) * strength, lane, pitch);
+      const tone = {perfect:1.08, great:1.04, weak:.89, save:.8}[quality] || 1;
+      strike(style, (far ? .41 : .56) * strength, lane, pitch * tone);
       if (local) buzz(smash ? 32 : fast ? 24 : 12);
     },
     bounce:(far, lane) => strike("floor", far ? .26 : .34, lane),
@@ -237,6 +238,10 @@ function officeGymAudio() {
     squeak:() => movement("shoe"),
     crowd:() => movement("claps"),
     countdown:(step, matchPoint) => notes([(matchPoint ? 1.5 : 1) * [660, 554, 440][step-1]], .055),
+    combo(tier) {
+      const chimes = [[784], [880,1109], [988,1245,1480], [1175,1480,1760,2349]];
+      notes(chimes[tier - 1], .047);
+    },
     point(won, final = false) {
       if (won && final) {
         notes([523,659,784,1047,1319]);
