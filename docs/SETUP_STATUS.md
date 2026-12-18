@@ -1,3 +1,41 @@
+## Co-op Boss Battle — December 18, 2026
+
+[Co-op Target Rush #889](https://github.com/jongsky25/css-is/pull/889)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50280488564)
+at db853733. It merged as 50dce0a9 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50284459259)
+verified a fresh backup and live version 12.67. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-coop-boss` adds
+[Co-op Boss Battle and phone captures](OFFICE_GYM_PLAN.md#co-op-boss-battle-phase-37)
+in 0a38f3dc. Open Challenge → Co-op Boss Battle to invite a partner.
+Face Ember together with three shared lives. The receiver glows.
+Perfect timing, smashes and star shots deal extra damage. Alternating
+corners sets up a smash for the other partner. The server controls
+Ember's attacks and three phases. Co-op battles leave XP, solo court
+rewards and other room records unchanged. Home has English and Filipino
+announcements.
+
+All 158 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning. Six
+focused tests passed during development. All 33 selected live, co-op,
+Team Sync, King queue and Target Rush tests passed with shuffle seed 889.
+JUnit, release metadata, dependency locks, vendor assets, the AI
+evaluation contract, four JavaScript files, 14 screenshot links and
+the diff passed.
+
+Chromium used three synthetic accounts and nine emulated phone sizes.
+Capturing several screens during fast shots interrupted two automated
+rallies. Separating captures from the timing check verified nine Perfect
+returns with three lives intact, all 18 replay flights, a rematch and
+a loss. A reduced-motion run reconnected during a return, set up a
+smash and used a star shot to win in eight returns.
+
+Next, check CI at the draft head and test the corner setup on physical
+phones. The shared preview is unchanged. Co-op Boss Battle awaits
+release authorization.
+
 ## Co-op Target Rush — December 18, 2026
 
 [Team Sync #888](https://github.com/jongsky25/css-is/pull/888)
