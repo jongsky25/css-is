@@ -1321,6 +1321,135 @@ def test_christmas_hunt_persists_and_only_shares_the_outfit(office_server):
         browser.close()
 
 
+def test_cafe_participant_returns_to_an_office_meeting(office_server, monkeypatch):
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, (ana, _) = office_server
+    status = {ana: "wfh"}
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: status.copy())
+    meeting = dict(group=-42, spot="conference", label="Scheduled together · Planning", url="/calendar/rooms/42")
+    update = dict(settings={}, room={"title": "Planning", "until": "10:00"}, reservation=42, assignments={ana: meeting})
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(reduced_motion="reduce", viewport={"width": 390, "height": 844})
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script(FLOOR_MOVES)
+        page = ctx.new_page()
+        page.goto(origin + "/office")
+        expect(page.locator("#of-scene-cafe .of-mate.me")).to_have_count(1)
+        status.clear()
+        page.route("**/office/context", lambda route: route.fulfill(json=update))
+        with page.expect_navigation(timeout=10000):
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        enter_home_scene(page)
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(page.locator("#of-scene-office .of-mate.me")).to_have_attribute("data-at-table", "seated")
+        browser.close()
+
+
+def test_group_meeting(office_server, monkeypatch):
+    check_group_meeting(office_server, monkeypatch, "chromium")
+
+
+def check_group_meeting(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, (ana, ben) = office_server
+    people = [ana, ben, *range(101, 107)]
+    roster = of.floor
+
+    def group(conn):
+        base = roster(conn)[0]
+        return [dict(base, id=uid, name=f"M{uid}", stage=5, kind="cat") for uid in people]
+
+    monkeypatch.setattr(of, "floor", group)
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {})
+    booking = dict(title="Planning", until="11:00")
+    meeting = dict(spot="conference", group=-42, label="Scheduled together · Planning", url="/calendar/rooms/42")
+    updates = dict(settings={}, assignments={}, room=booking, reservation=42)
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script(FLOOR_MOVES + """
+            Object.defineProperty(navigator,'hardwareConcurrency',{value:8});
+            Object.defineProperty(navigator,'deviceMemory',{value:8});
+        """)
+        page = ctx.new_page()
+        page.clock.install(time="2026-12-07T08:00:00")
+        page.clock.pause_at("2026-12-07T08:01:00")
+        page.route("**/office/context", lambda route: route.fulfill(json=updates))
+        page.goto(origin + "/office")
+        enter_home_scene(page)
+        slide = page.locator(".of-slides")
+        speaker = page.locator('[data-meeting-role="present"]')
+        seated = page.locator('[data-at-table="seated"]')
+        standing = page.locator('[data-at-table="standing"]')
+        expect(slide).to_be_hidden()
+
+        def refresh():
+            with page.expect_response("**/office/context"):
+                page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+
+        updates["assignments"] = {uid: meeting for uid in people[:-1]}
+        updates["assignments"][ana] = dict(meeting, label="Joined · Planning")
+        refresh()
+        expect(seated).to_have_count(6)
+        expect(standing).to_have_count(1)
+        expect(slide).to_be_visible()
+        expect(slide).to_have_css("pointer-events", "none")
+        assert len(set(seated.evaluate_all("els => els.map(el => el.dataset.using)"))) == 6
+        first = speaker.get_attribute("data-id")
+        speaker.click()
+        expect(page.locator("#of-activity-link")).to_have_attribute("href", "/calendar/rooms/42")
+        page.locator(".of-card-close button").click()
+        page.locator(".of-tv-control").click(trial=True)
+        page.clock.run_for(6600)
+        assert speaker.get_attribute("data-id") == first
+        expect(slide).to_have_attribute("data-slide", "0")
+        page.emulate_media(reduced_motion="no-preference")
+        page.clock.run_for(650)
+        assert speaker.get_attribute("data-id") != first
+        expect(slide).to_have_attribute("data-slide", "1")
+        expect(page.locator('[data-meeting-role="raise"] .of-hold-paw')).to_have_css("animation-name", "of-raise-paw")
+        expect(speaker.locator(".of-hold-paw")).to_have_css("animation-name", "of-point")
+        expect(page.locator('[data-meeting-role="write"]')).to_have_count(1)
+        page.clock.run_for(6000)
+        expect(slide).to_have_attribute("data-slide", "2")
+        expect(page.locator('[data-meeting-role="nod"]')).to_have_count(1)
+        assert page.locator(".of-bubble,[data-speaking]").count() == 0
+
+        # A live seat claim wins. Other seated attendees keep their places.
+        page.emulate_media(reduced_motion="reduce")
+        before = seated.evaluate_all("els => els.map(e => [e.dataset.id, e.dataset.using])")
+        page.evaluate("""id => receive({type:'move',id,spot:'conference',
+            point:{x:20,y:13.5},item:'chair-window'})""", people[-1])
+        expect(seated).to_have_count(5)
+        expect(standing).to_have_count(2)
+        assert seated.evaluate_all("els => els.map(e => [e.dataset.id, e.dataset.using])") == [
+            pair for pair in before if pair[1] != "chair-window"]
+        owner = page.locator(f'.of-mate[data-id="{people[-1]}"]')
+        expect(owner).to_have_attribute("data-using", "chair-window")
+
+        # A break overrides the meeting. An ending booking releases the others.
+        updates["assignments"][ana] = dict(spot="gym", label="On a break")
+        refresh()
+        mine = page.locator(".of-mate.me")
+        expect(mine).to_have_attribute("data-assigned", "On a break")
+        assert mine.get_attribute("data-at-table") is None
+        expect(seated).to_have_count(5)
+        updates.update(assignments={}, room=None, reservation=None)
+        page.emulate_media(reduced_motion="no-preference")
+        refresh()
+        expect(slide).to_be_hidden()
+        assert page.locator("[data-at-table],[data-meeting-role],[data-meeting-seat]").count() == 0
+        assert page.locator(".of-walking").count() > 0
+        expect(owner).to_have_attribute("data-using", "chair-window")
+        browser.close()
+
+
 def test_scheduled_break_and_hybrid_meeting_update_both_floors(office_server, app_mod, monkeypatch):
     from datetime import datetime
     from playwright.sync_api import expect, sync_playwright
@@ -1360,7 +1489,7 @@ def test_scheduled_break_and_hybrid_meeting_update_both_floors(office_server, ap
                 open_room_tools(page)
                 pages.append(page)
             for page in pages:
-                expect(page.locator(f'[data-spot="conference"] [data-id="{ana}"]')).to_have_count(1)
+                expect(page.locator(f'[data-spot="conference"] [data-id="{ana}"]')).to_have_attribute("data-at-table", "seated")
                 expect(page.locator(f'[data-spot="cafe"] [data-id="{ben}"]')).to_have_attribute(
                     "data-assigned", "Scheduled together · Hybrid planning")
             pages[0].locator(".of-gym-door").click()

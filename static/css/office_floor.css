@@ -506,7 +506,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 /* These overlays share the art frame, so a zoom or a camera pan carries the
    pencil, paws and cup together. They are absent from the people list. */
 .of-equipment,.of-equipment :is(.of-type-paws,.of-hold-paw,.of-folded-paws,.of-book,.of-cup-shoot,.of-water-drops,.of-shoot,.of-survey-sheet,.of-binoculars) { display:none; }
-.map-mode .of-mate[data-pose] .of-equipment { display:block; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.map-mode .of-mate:is([data-pose],[data-at-table="standing"]) .of-equipment { display:block; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 [data-pose="type"] .of-equipment :is(.of-type-paws,.of-shoot),
 [data-pose="coffee"] .of-equipment .of-hold-paw,
 [data-hut-place="bench"]:not(.hut-walking):not(:has(.fam-plant)) .of-equipment .of-folded-paws,
@@ -980,6 +980,103 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 
 .map-mode .of-mate[data-chat-facing="across"] .of-seat { transform:skewX(-5deg); transform-origin:50% 85%; }
 .map-mode .of-mate.left[data-chat-facing="across"] .of-seat { transform:skewX(5deg); }
+
+/* Local presentation artwork fits the TV bezel, leaving its calendar button clear. */
+.of-slides { display:none; }
+.map-mode .of-slides[data-slide] {
+  display:block; position:absolute; left:69%; top:13.6%; width:16.67%; height:8.89%;
+  pointer-events:none; box-shadow:0 0 2cqw .3cqw #7de6ff9c;
+}
+.of-slides:not([data-slide="0"]) .of-columns,
+.of-slides:not([data-slide="1"]) .of-donut,
+.of-slides:not([data-slide="2"]) .of-trend { display:none; }
+
+/* Use the painted chair spacing. Keep the activity title in the list and card. */
+.map-mode .of-scene-office .of-mate[data-at-table] {
+  width:7.2cqw; z-index:101; min-width:0;
+}
+.map-mode .of-zone-conference .of-mate[data-assigned] :is(.of-assignment,.of-self) { display:none; }
+.map-mode .of-mate[data-at-table] .of-name {
+  max-width:5.8cqw; box-sizing:border-box; padding:.15cqw .4cqw;
+  font-size:clamp(.6rem,1.25cqw,.85rem); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.map-mode .of-mate[data-at-table] .of-name::before { width:.55cqw; height:.55cqw; margin-right:.25cqw; }
+.map-mode .of-mate[data-at-table][data-pose="meeting-window"] .of-name { top:auto; bottom:89%; }
+.map-mode .of-mate[data-at-table] .av-face-front { translate:3px 0; }
+.map-mode .of-mate[data-at-table]:not([data-table-away]) .av-face-front { visibility:visible; }
+.map-mode .of-mate[data-at-table]:not([data-table-away]) .av-nape { display:none; }
+.map-mode .of-mate[data-table-away] .av-face-front { visibility:hidden; }
+.map-mode .of-mate[data-table-away] .av-nape { display:inline; }
+.map-mode .of-mate[data-at-table] .av-head { animation:none; }
+.map-mode [data-meeting-role="write"][data-pose="meeting-near"] .of-seat { --page-top:21%; --page-left:68%; }
+.map-mode [data-meeting-role="write"][data-pose="meeting-window"] .of-seat { --page-top:79%; }
+.of-map:has([data-at-table]) .of-meeting-table .of-agenda { display:none; }
+.map-mode .of-mate[data-meeting-role="present"] .of-name {
+  color:#fff; background:#175947; box-shadow:0 0 0 .16cqw #f6ce6a;
+}
+.map-mode .of-mate[data-meeting-role="present"] .of-name span { border:none; }
+.map-mode [data-meeting-role="present"] .of-seat::after {
+  content:""; position:absolute; top:22%; left:81%; width:24%; height:24%;
+  background:linear-gradient(#ffe39b,#ffe39b) center / 18% 100% no-repeat,
+    linear-gradient(#fff4ca,#fff4ca) 5% 50% / 18% 55% no-repeat,
+    linear-gradient(#fff4ca,#fff4ca) 95% 50% / 18% 55% no-repeat;
+  filter:drop-shadow(0 1px 1px #54320c);
+}
+.map-mode [data-meeting-role="present"].left .of-seat::after { left:-5%; }
+@media (prefers-reduced-motion:no-preference) {
+  .map-mode .of-mate[data-meeting-role="present"] .av-head { animation:of-tell 1.7s ease-in-out 3; }
+  .map-mode [data-meeting-role="present"] .of-seat::after { animation:of-explain .56s ease-in-out 9 alternate; }
+  .map-mode .of-mate[data-meeting-role="nod"] .av-head { animation:of-nod .7s .9s ease-in-out 2; }
+  .map-mode .of-mate[data-meeting-role="write"] .av-head { animation:of-look-down 3s .6s ease-in-out; }
+  .map-mode [data-meeting-role="write"] .of-seat::before {
+    content:""; position:absolute; z-index:2; top:var(--page-top,67%); left:var(--page-left,38%); width:38%; height:22%;
+    background:repeating-linear-gradient(#fff5d5 0 22%,#7099af 22% 27%);
+    border:.12cqw solid #79563f; border-radius:12%; transform:rotate(-8deg);
+  }
+  .map-mode [data-meeting-role="write"] .of-seat::after {
+    content:""; position:absolute; z-index:3; left:calc(var(--page-left,38%) + 28%); top:calc(var(--page-top,67%) - 15%); height:31%; width:6%;
+    border-radius:20%; background:linear-gradient(#f57268 0 20%,#ffca58 20% 83%,#61432d 83%);
+    box-shadow:0 0 0 .08cqw #935a2c; transform:rotate(32deg); animation:of-jot .56s .8s 5;
+  }
+  .map-mode :is([data-meeting-role="raise"],[data-meeting-role="present"]) .of-folded-paws { display:none; }
+  .map-mode [data-meeting-role="raise"] .of-hold-paw,
+  .map-mode [data-meeting-role="present"] .of-hold-paw {
+    display:inline; transform-origin:70px 94px;
+    animation:of-point 2.4s ease-in-out 2;
+  }
+  .map-mode .left:is([data-meeting-role="raise"],[data-meeting-role="present"]) .of-equipment { scale:-1 1; }
+  .map-mode [data-meeting-role="raise"] .of-hold-paw { animation:of-raise-paw 2.2s 3.3s both; }
+  .map-mode [data-meeting-role="raise"]:not(:has(.of-hold-paw)) .of-seat::after {
+    content:"✋"; position:absolute; left:68%; top:14%; font-size:2.3cqw; line-height:1;
+    transform-origin:40% 100%; animation:of-question 2.2s 3.3s both;
+  }
+  @keyframes of-point {
+    0%,100% { transform:rotate(42deg); }
+    38% { transform:rotate(-18deg); }
+    60% { transform:rotate(3deg); }
+  }
+  @keyframes of-raise-paw {
+    0%,100% { opacity:0; transform:rotate(52deg); }
+    18%,82% { opacity:1; transform:translate(10px,-8px) rotate(-38deg); }
+    50% { transform:translate(10px,-8px) rotate(-26deg); }
+  }
+  @keyframes of-explain { 0% { scale:1 .52; } 60% { scale:1 1.15; } }
+  @keyframes of-look-down { 20%,85% { translate:0 7%; rotate:4deg; } }
+  @keyframes of-jot {
+    0%,100% { translate:-.65cqw 0; }
+    30%,70% { translate:0 .15cqw; }
+    50% { translate:.25cqw -.1cqw; }
+  }
+  @keyframes of-question {
+    0%,100% { opacity:0; translate:0 1.7cqw; }
+    18%,82% { opacity:1; translate:0 0; }
+    45% { rotate:12deg; }
+    65% { rotate:-8deg; }
+  }
+}
+
+.map-mode .of-quiet ~ .of-office-floor [data-meeting-role="present"] :is(.av-head,.of-hold-paw),
+.map-mode .of-quiet ~ .of-office-floor [data-meeting-role="present"] .of-seat::after { animation:none; }
 
 /* Field overlays share the painted map's coordinates at every camera scale. */
 .field-water,.field-tree,.field-bed { display:none; }

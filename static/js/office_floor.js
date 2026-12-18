@@ -781,6 +781,7 @@ loadFieldArtWhenShown();
       if (now >= chat.until) endChat(chat.members[0]);
       else if (chat.started) chatTurn(chat,now);
     }
+    if (attendees.length && room.dataset.scene === "office" && !neighborhood.open) meetingTurn(now);
     if (moving) passingHello(roster,now);
     let groups = chats.size;
     for (const [el,a] of roster) {
@@ -879,8 +880,12 @@ loadFieldArtWhenShown();
     const boarding = item === "jeep" && goal?.x === 56 && goal.y === 21;
     const seat = boarding ? [55.4, 18.3] : station?.dataset.contactX ? [+station.dataset.contactX,+station.dataset.contactY] : contacts[scene]?.[item];
     travel(el,destination, () => {
-      if (item && (el.dataset.item === item || el.dataset.ambient === item)) {
-        el.classList.toggle("left", ["bookshelf","pantry-seat-right","chair-east"].includes(item));
+      if (el.dataset.assigned && spot === "conference") {
+        el.dataset.atTable = item ? "seated" : "standing";
+        meetingChanged = true;
+      }
+      if (item && (el.dataset.item === item || el.dataset.ambient === item || el.dataset.meetingSeat === item)) {
+        if (!el.dataset.atTable) el.classList.toggle("left", ["bookshelf","pantry-seat-right","chair-east"].includes(item));
         el.dataset.using = item;
         el.dataset.pose = station?.dataset.pose || settingPoses[scene]?.[item] || (item.startsWith("computer") ? "type" : item);
         if (scene === "field") fieldArrival(el, item);
@@ -917,7 +922,7 @@ loadFieldArtWhenShown();
         }
         return;
       }
-      if (el.hasAttribute("data-assigned")) {
+      if (el.hasAttribute("data-assigned") && !el.dataset.atTable) {
         el.classList.toggle("left", actor.facingLeft);
         return;
       }
@@ -926,7 +931,8 @@ loadFieldArtWhenShown();
 
   function stationOwner(world, item) {
     for (const [el, actor] of actors) {
-      if (actor.world === world && (el.dataset.item === item || el.dataset.ambient === item)) return el;
+      if (actor.world === world && (el.dataset.item === item || el.dataset.ambient === item ||
+          el.dataset.meetingSeat === item)) return el;
     }
   }
 
@@ -986,6 +992,7 @@ loadFieldArtWhenShown();
         goTo(previous.dataset.id,other.area,true,waiting);
       }
       mate(id).dataset.item = item;
+      if (previous?.dataset.meetingSeat) applyContext(context);
     }
     goTo(id,spot,false,actor.world.clear(nearest,point) ? point : nearest,item);
     if (item) actor.manualUntil = Infinity;
@@ -1409,18 +1416,118 @@ loadFieldArtWhenShown();
     openWellness();
   }));
 
+  // The office has one bookable room. Use the same approach points as taps,
+  // without making a furniture claim on behalf of an attendee.
+  const chairs = new Map(["chair-window","chair","chair-east","chair-west","chair-far-right","chair-near-left"].map(seat => {
+    const station = room.querySelector('.of-scene-office .of-item[data-item="' + seat + '"]');
+    return [seat,{seat,goal:{x:Number(station.dataset.x),y:Number(station.dataset.y)}}];
+  }));
+  const slides = room.querySelector(".of-slides");
+  let attendees = [], presenter = null, nextSpeakerAt = 0, round = 0;
+  let meetingChanged = false, meetingMotion = false;
+  function meetingPlaces(ordered,next) {
+    attendees = ordered.map(([el]) => el).filter(el => next.assignments[el.dataset.id]?.spot === "conference");
+    const places = new Map();
+    if (!attendees.length) return places;
+    const free = new Map(chairs);
+    for (const [el,a] of ordered) {
+      if (a.scene !== "office" || next.assignments[el.dataset.id]) continue;
+      free.delete(el.dataset.item || el.dataset.ambient);
+    }
+    // Retain seated people when someone joins, leaves or takes a break.
+    for (const el of attendees) {
+      const seat = el.dataset.meetingSeat || el.dataset.item || el.dataset.ambient;
+      if (free.delete(seat)) places.set(el,chairs.get(seat));
+    }
+    const world = actors.get(attendees[0]).world;
+    const aisle = world.areas.conference.filter(p => p.x >= 35 && (p.y < 23 || p.y > 30));
+    const standing = [];
+    for (const el of attendees) {
+      if (places.has(el)) continue;
+      const chair = free.values().next().value;
+      if (chair) {
+        free.delete(chair.seat);
+        places.set(el,chair);
+        continue;
+      }
+      // Leave the booking button clear. Spread larger groups over open tiles
+      // once the aisle fills, using the terrain's normal crowd placement.
+      const open = aisle.filter(p => standing.every(q => distance(p,q) >= 6));
+      const goal = open.length ? world.nearest({x:36,y:24},open) :
+        world.place("conference",standing,Number(el.dataset.id)*79);
+      standing.push(goal);
+      places.set(el,{goal});
+    }
+    return places;
+  }
+
+  function leaveTable(el) {
+    if (el.dataset.meetingSeat) {
+      delete el.dataset.meetingSeat;
+      delete el.dataset.using;
+      delete el.dataset.pose;
+    }
+    delete el.dataset.atTable;
+    delete el.dataset.tableAway;
+    delete el.dataset.meetingRole;
+  }
+
+  // The visible roster supplies the cast. All turns, reactions and slides are
+  // illustrative and stay in this tab. Only update on arrivals and handoffs.
+  function meetingTurn(now) {
+    const motion = !still() && !quiet;
+    if (!meetingChanged && motion === meetingMotion && (!motion || now < nextSpeakerAt)) return;
+    meetingChanged = false;
+    meetingMotion = motion;
+    const ready = attendees.filter(el => el.dataset.atTable);
+    if (!ready.length) {
+      presenter = null;
+      round = 0;
+      delete slides.dataset.slide;
+      return;
+    }
+    let index = ready.indexOf(presenter);
+    if (index < 0) {
+      index = 0;
+      nextSpeakerAt = now + 6000;
+    } else if (motion && ready.length > 1 && now >= nextSpeakerAt) {
+      index = (index+1) % ready.length;
+      nextSpeakerAt = now + 6000;
+      round++;
+    }
+    presenter = ready[index];
+    const slide = String(round % 3);
+    if (slides.dataset.slide !== slide) slides.dataset.slide = slide;
+    const target = actors.get(presenter).position;
+    ready.forEach((el,i) => {
+      const offset = (i-index+ready.length) % ready.length;
+      const {x,y} = actors.get(el).position;
+      const focus = offset ? target : {x:23,y:23};
+      el.classList.toggle("left", x > focus.x);
+      el.toggleAttribute("data-table-away", y-focus.y > Math.abs(x-focus.x)*.9);
+      let role = "listen";
+      if (ready.length > 1 && !offset) role = "present";
+      else if (motion && offset === 1) role = ["write","raise","nod"][round % 3];
+      else if (motion && offset === 2) role = round % 3 === 0 ? "nod" : "write";
+      if (el.dataset.meetingRole !== role) el.dataset.meetingRole = role;
+    });
+  }
+
   function applyContext(next) {
     const seats = new Map();
     const ordered = Array.from(actors).sort(([a],[b]) => Number(a.dataset.id)-Number(b.dataset.id));
+    // A returning remote participant needs the new map before we place seats.
+    if (ordered.some(([el,actor]) => (next.settings[el.dataset.id] || "office") !== actor.scene)) {
+      location.reload();
+      return;
+    }
+    const table = meetingPlaces(ordered,next);
     for (const [el,actor] of ordered) {
       const id = el.dataset.id;
       const assignment = next.assignments[id];
-      if ((next.settings[id] || "office") !== el.closest(".of-scene").dataset.scene) {
-        location.reload();
-        return;
-      }
       if (!assignment) {
         if (el.hasAttribute("data-assigned")) {
+          leaveTable(el);
           delete el.dataset.assigned;
           el.removeAttribute("title");
           el.querySelector(".of-assignment")?.remove();
@@ -1429,17 +1536,24 @@ loadFieldArtWhenShown();
         continue;
       }
       const {spot,group,label} = assignment;
-      const cells = actor.world.areas[spot];
-      const restPoints = { gym:{x:50,y:79}, cafe:{x:16,y:60}, site:{x:45,y:56} };
-      const anchor = group ? cells[(Math.abs(group)*79) % cells.length] :
-        actor.world.nearest(restPoints[spot],cells);
-      const key = [el.closest(".of-scene").dataset.scene,spot,group].join("/");
-      const taken = seats.get(key) || [];
-      const candidates = cells.filter(cell => taken.every(other => distance(cell,other) >= 5));
-      const goal = actor.world.nearest(anchor,candidates.length ? candidates : cells);
-      taken.push(goal);
-      seats.set(key,taken);
-      if (el.dataset.assigned === label && actor.area === spot && distance(actor.goal,goal) < .01) continue;
+      const place = table.get(el);
+      let goal = place?.goal;
+      if (!goal) {
+        const cells = actor.world.areas[spot];
+        const restPoints = { gym:{x:50,y:79}, cafe:{x:16,y:60}, site:{x:45,y:56} };
+        const anchor = group ? cells[(Math.abs(group)*79) % cells.length] :
+          actor.world.nearest(restPoints[spot],cells);
+        const key = [actor.scene,spot,group].join("/");
+        const taken = seats.get(key) || [];
+        const candidates = cells.filter(cell => taken.every(other => distance(cell,other) >= 5));
+        goal = actor.world.nearest(anchor,candidates.length ? candidates : cells);
+        taken.push(goal);
+        seats.set(key,taken);
+        actor.facingLeft = anchor.x < goal.x;
+      }
+      if (el.dataset.assigned === label && actor.area === spot && el.dataset.meetingSeat === place?.seat &&
+          distance(actor.goal,goal) < .01) continue;
+      leaveTable(el);
       clearItem(id);
       delete el.dataset.activity;
       el.dataset.assigned = label;
@@ -1451,10 +1565,16 @@ loadFieldArtWhenShown();
         el.querySelector(".of-name").append(caption);
       }
       caption.textContent = label;
-      actor.facingLeft = anchor.x < goal.x;
-      goTo(id,spot,true,goal);
+      if (place?.seat) el.dataset.meetingSeat = place.seat;
+      goTo(id,spot,true,goal,place?.seat);
+    }
+    if (context.reservation !== next.reservation) {
+      presenter = null;
+      round = 0;
     }
     context = next;
+    meetingChanged = true;
+    meetingTurn(Date.now());
     const booking = next.room;
     const sign = room.querySelector(".of-meeting-now");
     sign.textContent = booking ? "In use · " + booking.title + " · until " + booking.until : "Room unbooked";
