@@ -6,7 +6,7 @@ function pickleCup(account, start) {
   const dialog = $("gy-cup"), play = $("gy-cup-play");
   const divisions = [...dialog.querySelectorAll("[data-division]")];
   const names = {beginner:"Bronze", intermediate:"Silver", advanced:"Gold", champion:"Diamond"};
-  const styles = new Map([...$("gy-style").options].filter(o => o.value !== "balanced").map(o => [o.value, o]));
+  const styles = new Map([...$("gy-style").querySelectorAll("[data-tour]")].map(o => [o.value, o]));
   const rows = [...$("gy-cup-rounds").children];
   const rounds = rows.map(row => row.querySelector("small").textContent);
   const key = "office.gym.cup.v1." + account;
