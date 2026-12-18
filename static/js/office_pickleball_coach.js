@@ -41,6 +41,7 @@ function pickleCoach(menu) {
     }
     if (retry && retry !== "timing") {
       const tips = {
+        lab:["Read the spin", "Swap topspin and backspin. Keep sidespin returns flat. Pick your spin before the bounce, then aim for the marked corner as the ring turns gold."],
         aim:["Follow the target", "Alternate left and right with the target. Choose your side before the ball arrives."],
         touch:["Change the depth", "Choose Lob or Dink as soon as the prompt appears, then tap an aim button at contact."],
         smash:["Take the overhead", "Leave Lob and Dink off. When Smash appears, use any aim button as the ring turns gold."],

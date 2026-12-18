@@ -75,7 +75,10 @@ function pickleSpinPicker() {
     else render();
     toggle.dataset.spin = value;
     for (const btn of buttons) btn.setAttribute("aria-pressed", String(btn.dataset.spin === value));
-    if (focus) $("gy-frame").focus({preventScroll:true});
+    if (focus) {
+      const next = $("gy-lab-card").hidden ? $("gy-frame") : $("gy-lab-feed");
+      next.focus({preventScroll:true});
+    }
   }
   toggle.onclick = () => show(!open);
   for (const btn of buttons) btn.onclick = () => select(btn.dataset.spin, true);

@@ -137,6 +137,8 @@
     rush.reset();
     survival.reset();
     frenzy.reset();
+    $("gy-lab-card").hidden = true;
+    $("gy-lab-feed").onclick = null;
     $("gy-award").hidden = $("gy-rival-result").hidden = true;
     $("gy-map").hidden = which !== "map";
     $("gy-court-panel").hidden = which !== "court";
@@ -215,7 +217,8 @@
     if (solo.next) soloDelay(solo.next.callback, solo.next.remaining);
     court.resume();
     if (solo.drill === rush) rush.resume();
-    $("gy-frame").focus({preventScroll:true});
+    const next = $("gy-lab-card").hidden ? $("gy-frame") : $("gy-lab-feed");
+    next.focus({preventScroll:true});
   }
   $("gy-hold").onclick = pauseSolo;
   $("gy-continue").onclick = resumeSolo;
@@ -260,7 +263,8 @@
       court.launch({...rush.feed(), from:"top", rally:0, mine:true});
       return;
     }
-    const {ball, goal, number, total, hits, target} = solo.drill.feed();
+    const shot = solo.drill.feed();
+    const {ball, goal, number, total, hits, target} = shot;
     const progress = $("gy-progress");
     if (number === 1) progress.replaceChildren(...Array.from({length:total}, () => document.createElement("i")));
     progress.children[number-1].className = "gy-current";
@@ -270,11 +274,14 @@
     $("gy-target").hidden = !target;
     $("gy-target").dataset.lane = target;
     $("gy-target").style.left = (50 + target * 24) + "%";
-    say(number === 1 ? solo.title : "");
-    soloDelay(() => {
+    const lab = solo.exercise === "lab";
+    function launch() {
       say("");
       court.launch({...ball, from:"top", rally:0, mine:true});
-    }, number === 1 ? 1200 : 420);
+    }
+    say(number === 1 && !lab ? solo.title : "");
+    if (lab && number <= 4) pickleLabLesson(shot, launch);
+    else soloDelay(launch, lab ? 800 : number === 1 ? 1200 : 420);
   }
   function drillFeedback() {
     court.stop();
@@ -304,7 +311,7 @@
       coach.report({attempts:result.total, exercise:solo.exercise, hits:result.hits});
       career.finish({hits:result.hits, exercise:solo.exercise});
       soloResults(result.hits === result.total);
-    }, 1050);
+    }, solo.exercise === "lab" ? 1500 : 1050);
   }
   function soloResults(stars) {
     say("");

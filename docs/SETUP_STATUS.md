@@ -1,3 +1,35 @@
+## Spin Lab — December 18, 2026
+
+[Spin Shots #875](https://github.com/jongsky25/css-is/pull/875) passed
+all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50207606836)
+at b0515714 and merged as e8b4846a on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50215012141)
+verified a fresh backup and live version 12.51. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-spin-lab` adds
+[Spin Lab and phone captures](OFFICE_GYM_PLAN.md#spin-lab-phase-24)
+in fa90b2c6. Choose Spin Lab under Practice and tap Start drill.
+Three illustrated lessons lead into five mixed shots. The last three
+hide the counter and test each spin once. Match the counter and target
+with Good timing or better. Finish all eight to earn up to 24 pickleball
+XP. The daily rotation is unchanged. English and Filipino Home
+announcements link to the gym.
+
+All 118 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning.
+Chromium phone emulation covered ten screen sizes, touch, keyboard,
+reduced motion, pause, retry, Coach and scoring. Two controlled runs
+scored 8/8 and 4/8. A real-time run with synthetic accounts and automated
+input earned 24 XP and checked live invitations during a lesson and
+a flight. A separate simulation verified 8,000 outcomes across all six
+final spin orders. JUnit, release note, six JavaScript syntax checks,
+eight screenshot links and diff checks passed.
+
+Next, review CI at the branch head and try the last three balls on a
+physical phone. The shared preview is unchanged. Spin Lab awaits
+release authorization.
+
 ## Spin shots — December 18, 2026
 
 [Rally Frenzy #872](https://github.com/jongsky25/css-is/pull/872) merged

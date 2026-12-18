@@ -146,8 +146,10 @@ function pickleArcadeRecord(key, label) {
 // Each drill feeds independent balls. The objective applies only to that ball.
 function pickleDrill(kind) {
   const total = 8, lanes = [0, -1, 1, 0, 1, -1, -1, 1];
+  const lab = kind === "lab" ? pickleSpinLab() : null;
   let attempts = 0, hits = 0, streak = 0, best = 0;
   function feed() {
+    if (lab) return {...lab.shots[attempts], number:attempts + 1, total, hits};
     const odd = attempts % 2 === 1;
     const goal = {
       timing:"Perfect hit", aim:odd ? "Aim right" : "Aim left",
@@ -157,19 +159,24 @@ function pickleDrill(kind) {
       ball:{lane:lanes[attempts], style:kind === "smash" ? "lob" : "normal",
         target:kind === "smash" ? "high" : "deep", pace:1.09, extra:60}};
   }
-  function judge(input) {
+  function assess(input) {
+    if (lab) return lab.judge(attempts, input);
     const {goal, target} = feed();
     const ok = !!input && (kind === "timing" ? input.perfect :
       kind === "aim" ? input.lane === target : input.play.style === goal.toLowerCase());
-    attempts++;
-    if (ok) { hits++; streak++; } else streak = 0;
-    best = Math.max(best, streak);
     const hint = !input ? "Tap when the ring lights up" :
       kind === "aim" ? target === 1 ? "Target was right" : "Target was left" :
       kind === "smash" ? "Leave Lob and Dink off" : "Select " + goal + " before aiming";
     const message = kind === "timing" && input ?
       (ok ? "Perfect" : Math.round(Math.abs(input.delta)) + " ms " + (input.delta < 0 ? "early" : "late")) :
       ok ? "On target!" : hint;
+    return {ok, message};
+  }
+  function judge(input) {
+    const {ok, message} = assess(input);
+    attempts++;
+    if (ok) { hits++; streak++; } else streak = 0;
+    best = Math.max(best, streak);
     return {ok, hits, total, best, complete:attempts === total, message};
   }
   return {feed, judge};
