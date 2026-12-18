@@ -143,7 +143,7 @@
 .map-mode .of-seat,.map-mode .avwrap,.map-mode .av-tiltstage { display:block; width:100% !important; height:auto !important; line-height:0; }
 .map-mode .of-seat svg { width:100%; height:auto; }
 .map-mode .of-mate .of-name { position:absolute; top:95%; left:50%; transform:translateX(-50%); max-width:8rem; width:max-content; font-size:clamp(.65rem,1.65cqw,.85rem); font-weight:700; pointer-events:none; line-height:1.1; }
-.map-mode .crowded .of-mate:not(.me,.tile,:hover,:focus-visible) .of-name { display:none; }
+.map-mode .crowded .of-mate:not(.me,.tile,.of-located,:hover,:focus-visible) .of-name { display:none; }
 .map-mode .crowded .of-mate:is([data-state="here"],[data-state="online"]) .of-seat::after { content:""; position:absolute; bottom:8%; right:6%; background:#219d5b; border:1px solid #fff; width:.45rem; height:.45rem; border-radius:50%; }
 .map-mode .of-mate:is(:hover,:focus-visible,:has(.of-bubble)) { z-index:200; }
 .map-mode .of-mate .of-bubble { top:4%; }
@@ -470,6 +470,70 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 @media (min-width:580px) and (max-height:660px) {
   #of-places { width:min(44rem,calc(100vw - 24px)); }
   .of-guide-body { grid-template-columns:1.15fr 1fr; gap:1rem; }
+}
+
+#of-places .of-guide-switch {
+  display:flex; gap:3px; padding:3px; border-radius:.9rem; background:#ede9dc;
+}
+#of-places .of-guide-switch button {
+  padding:0 .85rem; gap:.35rem; border:0; color:#38574c; background:none;
+}
+#of-places .of-guide-switch svg { width:1.1rem; height:1.1rem; }
+#of-places .of-guide-switch [aria-pressed="true"] { background:#145b47; color:white; }
+#of-places #of-places-help { margin-top:.4rem; }
+#of-places:has(#of-people:not([hidden])) { width:min(26rem,calc(100vw - 24px)); }
+.of-find-field {
+  display:flex; align-items:center; gap:.45rem; padding:0 .7rem; color:#216249;
+  border:1px solid #a5bfac; border-radius:.8rem; background:white;
+}
+.of-find-field:focus-within { outline:2px solid #197557; }
+#of-people input {
+  min-width:0; flex:1; height:44px; padding:0; margin:0; outline:none;
+  color:#173d35; font:inherit; font-size:1rem; background:transparent; border:0;
+}
+#of-people input::placeholder { color:#53665e; }
+#of-people-count { color:#476459; font-size:.84rem; margin:.65rem .15rem .4rem; }
+#of-results {
+  overflow:auto; overscroll-behavior:contain; height:clamp(6rem,100dvh - 15rem,23rem);
+  display:flex; flex-direction:column; gap:.4rem; padding:4px;
+}
+#of-places .of-person {
+  flex:none; display:grid; grid-template-columns:2.8rem minmax(0,1fr) auto;
+  gap:.65rem; align-items:center; padding:.35rem .6rem; text-align:left;
+}
+#of-places .of-person:is(:hover,:focus-visible) { background:#e3f5ea; border-color:#6bb698; }
+#of-places .of-portrait {
+  width:2.8rem; height:3.25rem; border-radius:.65rem; background:#f8e8c6;
+  stroke:none; fill:#222; pointer-events:none;
+}
+.of-person-detail { display:grid; gap:.18rem; min-width:0; overflow-wrap:anywhere; }
+.of-person-detail strong { font-size:.95rem; }
+.of-person-detail small { font-weight:500; font-size:.78rem; line-height:1.3; color:#476459; }
+.of-person-state {
+  padding:.24rem .45rem; border-radius:1rem; font-size:.72rem;
+  background:#edede8; color:#525752; white-space:nowrap;
+}
+.of-person[data-state="here"] .of-person-state { color:#125236; background:#c9f3d8; }
+.of-person[data-state="online"] .of-person-state { color:#174f77; background:#d6ebfc; }
+@media (max-width:359px) {
+  #of-places .of-guide-switch button { padding-inline:.55rem; }
+  #of-places .of-person { gap:.35rem; padding-inline:.35rem; }
+}
+@media (max-height:660px) {
+  #of-places .of-guide-switch { margin-top:.2rem; }
+}
+#of-places [hidden],#of-places .of-person[hidden] { display:none; }
+.map-mode .of-scene-office .of-mate.of-located {
+  z-index:205; outline:3px solid #fffbea; outline-offset:2px; border-radius:45%;
+  box-shadow:0 0 0 7px #ffbc39,0 0 0 9px #674120; background:#ffdf7855;
+}
+.map-mode .of-mate.of-located .of-name { background:#ffe9a7; color:#342608; }
+@media (prefers-reduced-motion:no-preference) {
+  .of-light:not(.of-quiet) ~ .of-office-floor .of-located { animation:of-find .7s ease-out 2; }
+}
+@keyframes of-find {
+  0% { box-shadow:0 0 0 7px #ffbc39,0 0 0 9px #674120,0 0 0 9px #ffefab; }
+  100% { box-shadow:0 0 0 7px #ffbc39,0 0 0 9px #674120,0 0 0 23px #ffefab00; }
 }
 
 #of-stage { flex:1; min-height:0; }

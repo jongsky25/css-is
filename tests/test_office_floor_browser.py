@@ -1127,6 +1127,74 @@ def check_office_places(office_server, monkeypatch, engine):
         assert not requests
 
 
+def test_office_people(office_server, monkeypatch):
+    check_office_people(office_server, monkeypatch, "chromium")
+
+
+def check_office_people(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect
+
+    with office_furniture_page(office_server, monkeypatch, engine) as (page, (ana, ben)):
+        page.evaluate("""([a,b]) => {
+            move(a,25.7,60,'computer-west');
+            move(b,34.9,60,'computer');
+            document.querySelector('#of-scene-office').classList.add('crowded');
+            document.querySelector('.of-mate[data-id="' + b + '"]').dataset.team = 'Équipe';
+        }""", [ana, ben])
+        posts = []
+        page.on("request", lambda req: posts.append(req.url) if req.method == "POST" else None)
+        opened = page.locator("#of-places-open")
+        people = page.locator("#of-show-people")
+        search = page.get_by_role("searchbox", name="Search by name or team")
+        rows = page.locator(".of-person")
+        match = page.locator(".of-person:visible")
+        selected = page.locator(".of-located")
+        opened.click()
+        people.click()
+        expect(rows.locator("strong")).to_have_text(["Ana (you)", "Ben"])
+        expect(rows.locator("use[href]")).to_have_count(2)
+        search.fill("nobody")
+        expect(page.locator("#of-people-count")).to_contain_text("No matches")
+        search.fill(" EQUIPE ")
+        expect(match.locator("strong")).to_have_text("Ben")
+        # Keep the filter and original order as Ben crosses the floor.
+        page.evaluate("""id => {
+            receive({type:'presence',id,here:true});
+            receive({type:'move',id,spot:'pantry',point:{x:88,y:83.3},item:'coffee'});
+        }""", ben)
+        expect(match.locator("small")).to_contain_text("Pantry")
+        expect(match.locator(".of-person-state")).to_have_text("Here now")
+        expect(rows.locator("strong")).to_have_text(["Ana (you)", "Ben"])
+        match.press("Enter")
+        expect(rows).to_have_count(0)
+        expect(selected).to_have_attribute("data-id", str(ben))
+        expect(selected).to_be_in_viewport()
+        expect(selected).to_be_focused()
+        expect(selected.locator(".of-name")).to_be_visible()
+        expect(selected).to_have_css("animation-name", "none")
+        page.emulate_media(reduced_motion="no-preference")
+        expect(selected).to_have_css("animation-name", "of-find")
+        page.locator("#of-scene-office .of-light").evaluate("el => el.classList.add('of-quiet')")
+        expect(selected).to_have_css("animation-name", "none")
+        page.emulate_media(reduced_motion="reduce")
+        page.clock.run_for(5100)
+        expect(selected).to_have_count(0)
+
+        opened.click()
+        expect(page.locator("#of-plan")).to_be_visible()
+        people.click()
+        expect(search).to_have_value("")
+        search.fill("ben")
+        expect(match.locator(".of-portrait text")).to_have_text("B")
+        expect(rows.locator("use[href]")).to_have_count(0)
+        match.click()
+        selected.click()
+        expect(page.locator("#of-card-name")).to_have_text("Ben")
+        expect(selected).to_have_count(0)
+        expect(page.locator(".of-mate.me")).to_have_attribute("data-using", "computer-west")
+        assert not posts
+
+
 def test_office_window(office_server, monkeypatch):
     check_office_window(office_server, monkeypatch, "chromium")
 
@@ -2873,6 +2941,10 @@ def test_tapping_a_building_on_the_map_goes_there(office_server, visitor):
         page.locator("#of-places-open").click()
         expect(page.locator("#of-pin")).to_be_visible(visible=not visitor)
         expect(page.locator("#of-places [data-follow]")).to_have_count(0 if visitor else 1)
+        page.locator("#of-show-people").click()
+        expect(page.locator(".of-person strong", has_text="Ana")).to_have_count(0)
+        expect(page.locator(".of-person strong", has_text="Ben")).to_have_count(1)
+        page.locator("#of-show-places").click()
         page.locator("#of-places").get_by_role("button", name="Window").click()
         expect(page.locator('button[data-item="feeder"]')).to_be_in_viewport()
         browser.close()

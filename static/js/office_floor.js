@@ -183,10 +183,10 @@ loadFieldArtWhenShown();
     neighborhood.showModal();
     neighborhood.querySelector(`[data-scene="${room.dataset.scene}"]`).focus({preventScroll:true});
   }
-  function ownPosition() {
-    return actors.get(mate(me))?.position;
+  function positionOf(companion = mate(me)) {
+    return actors.get(companion)?.position;
   }
-  floorCamera = window.officeFloorCamera(room, centerCamera, openMap, ownPosition);
+  floorCamera = window.officeFloorCamera(room, centerCamera, openMap, positionOf);
   mapButton.hidden = false;
   mapButton.addEventListener("click", openMap);
   neighborhood.addEventListener("cancel", event => {

@@ -1,5 +1,5 @@
 // Use a page-sized dialog so the floor works in mobile browsers and embedded Spaces.
-window.officeFloorCamera = function (room, centerCamera, openMap, ownPosition) {
+window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   "use strict";
   const viewer = document.getElementById("of-viewer");
   const stage = document.getElementById("of-stage");
@@ -130,8 +130,124 @@ window.officeFloorCamera = function (room, centerCamera, openMap, ownPosition) {
     pin.style.left = point.x + "%";
     pin.style.top = point.y + "%";
   }
+  // Search the same Office actors the map renders. Keep links to their
+  // buttons so a result always uses the latest position, even mid-walk.
+  const people = document.getElementById("of-people");
+  const showPeople = document.getElementById("of-show-people");
+  const showPlaces = document.getElementById("of-show-places");
+  const placeList = document.getElementById("of-place-list");
+  const help = document.getElementById("of-places-help");
+  const placeHelp = help.textContent;
+  const search = people.querySelector("input");
+  const count = document.getElementById("of-people-count");
+  const results = document.getElementById("of-results");
+  const rows = new Map();
+  const searchable = text => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  let located, highlightTimer;
+  function clearHighlight() {
+    if (!located) return;
+    clearTimeout(highlightTimer);
+    located.classList.remove("of-located");
+    located = null;
+  }
+  function locate(companion) {
+    const point = positionOf(companion);
+    if (!point) return;
+    lookAt(point.x / 100, point.y / 100);
+    located = companion;
+    companion.classList.add("of-located");
+    companion.focus({preventScroll:true});
+    highlightTimer = setTimeout(clearHighlight, 5000);
+  }
+  function filterPeople() {
+    const query = searchable(search.value.trim());
+    let matches = 0;
+    for (const {row, key} of rows.values()) {
+      row.hidden = !key.includes(query);
+      if (!row.hidden) matches++;
+    }
+    results.scrollTop = 0;
+    count.textContent = !rows.size ? "No companions on this floor." :
+      !matches ? "No matches. Try another name or team." :
+      matches + (matches === 1 ? " companion" : " companions");
+  }
+  function updatePerson(companion) {
+    const entry = rows.get(companion);
+    if (!entry) return;
+    const {row} = entry;
+    const {state, team} = companion.dataset;
+    row.dataset.state = state;
+    row.querySelector(".of-person-state").textContent =
+      state === "here" ? "Here now" : state === "online" ? "Online" : "Offline";
+    row.querySelector("small").textContent = [team, companion.parentElement.dataset.roomName].filter(Boolean).join(" · ");
+  }
+  // Only presence changes and transfers between rooms affect a result.
+  // Walking frames and gestures never rebuild the list or change its order.
+  const changes = new MutationObserver(records => {
+    for (const record of records) {
+      if (record.type === "attributes") updatePerson(record.target);
+      else record.addedNodes.forEach(updatePerson);
+    }
+  });
+  // Only instantiate the detailed SVG artwork near the visible rows.
+  const portraits = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      const use = target.querySelector("use");
+      if (isIntersecting) use.setAttribute("href", use.dataset.art);
+      else use.removeAttribute("href");
+    }
+  }, {root:results, rootMargin:"80px 0px"});
+  function buildPeople() {
+    const template = people.querySelector("template").content.firstElementChild;
+    const simple = room.querySelector(".of-light").classList.contains("of-quiet");
+    const roster = Array.from(map.querySelectorAll(".of-spot > .of-mate"));
+    roster.sort((a,b) => a.dataset.name.localeCompare(b.dataset.name));
+    for (const companion of roster) {
+      const {name, team, id} = companion.dataset;
+      const row = template.cloneNode(true);
+      row.querySelector("strong").textContent = name + (companion.classList.contains("me") ? " (you)" : "");
+      const art = !simple && companion.querySelector("svg[data-avatar-kind]");
+      if (art) {
+        if (!art.id) art.id = "of-portrait-" + id;
+        row.querySelector("use").dataset.art = "#" + art.id;
+        portraits.observe(row);
+      } else {
+        row.querySelector("text").textContent = Array.from(name.trim())[0]?.toUpperCase() || "?";
+      }
+      row.addEventListener("click", () => locate(companion));
+      rows.set(companion, {row, key:searchable(name + " " + team)});
+      updatePerson(companion);
+      results.append(row);
+      changes.observe(companion, {attributeFilter:["data-state"]});
+    }
+    for (const spot of map.querySelectorAll(".of-spot")) changes.observe(spot, {childList:true});
+    filterPeople();
+  }
+  function switchGuide(directory) {
+    if (placeList.hidden === directory) return;
+    people.hidden = !directory;
+    placeList.hidden = directory;
+    showPeople.setAttribute("aria-pressed", String(directory));
+    showPlaces.setAttribute("aria-pressed", String(!directory));
+    help.textContent = directory ? "Choose a companion to see where they are." : placeHelp;
+    if (directory) buildPeople();
+    else {
+      changes.disconnect();
+      portraits.disconnect();
+      results.replaceChildren();
+      rows.clear();
+      search.value = "";
+    }
+  }
+  showPeople.addEventListener("click", () => switchGuide(true));
+  showPlaces.addEventListener("click", () => switchGuide(false));
+  search.addEventListener("input", filterPeople);
+  places.addEventListener("close", () => switchGuide(false));
+  room.addEventListener("click", clearHighlight);
+
   placesButton.addEventListener("click", () => {
-    markCompanion(places.querySelector("[data-follow]") && ownPosition());
+    clearHighlight();
+    markCompanion(places.querySelector("[data-follow]") && positionOf());
     showFrame();
     places.showModal();
   });
@@ -151,7 +267,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, ownPosition) {
   }
   plan.addEventListener("click", event => {
     if (!event.detail) {
-      const point = !pin.hidden && ownPosition();
+      const point = !pin.hidden && positionOf();
       lookAt(point ? point.x / 100 : .5, point ? point.y / 100 : .5);
       return;
     }
@@ -164,6 +280,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, ownPosition) {
   function close() {
     if (!viewer.open) return;
     if (places.open) places.close();
+    clearHighlight();
     setFollow(false);
     camera.removeEventListener("scroll", rememberCenter);
     viewer.close();
