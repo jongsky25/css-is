@@ -3,7 +3,7 @@
 {% from "_office_scenery.html" import scenery, outdoor_item %}
 {% from "_office_pose.html" import equipment %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=office-people-2"><script src="/static/js/office_terrain.js?v=floor-furniture-1" defer></script><script src="/static/js/office_routines.js?v=floor-interests-1" defer></script><script src="/static/js/office_camera.js?v=office-people-2" defer></script><script src="/static/js/office_floor.js?v=office-people-2" defer></script><script src="/static/js/office_actions.js?v=backdrop-close-1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=night-fireworks-3"><script src="/static/js/office_beach.js?v=night-fireworks-3" defer></script><script src="/static/js/office_waves.js?v=night-fireworks-3" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=office-return-1"><script src="/static/js/office_terrain.js?v=floor-furniture-1" defer></script><script src="/static/js/office_routines.js?v=floor-interests-1" defer></script><script src="/static/js/office_camera.js?v=office-return-1" defer></script><script src="/static/js/office_floor.js?v=office-return-1" defer></script><script src="/static/js/office_actions.js?v=backdrop-close-1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=night-fireworks-3"><script src="/static/js/office_beach.js?v=night-fireworks-3" defer></script><script src="/static/js/office_waves.js?v=night-fireworks-3" defer></script>{% endblock %}
 {% macro mate(p, scene, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if p.id in equipped %} christmas-outfit{% endif %}{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
@@ -81,6 +81,13 @@
     <button type="button" data-scale="down" aria-label="Zoom out">−</button>
     <button type="button" data-scale="up" aria-label="Zoom in">+</button>
     <button type="button" data-scale="fit">Fit floor</button>
+    <button type="button" id="of-me" hidden aria-label="Me · Center on my companion" title="Center on my companion">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <g><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></g>
+        <path d="M3 12h17m-7-7 7 7-7 7"/>
+      </svg>
+      Me
+    </button>
     <button type="button" id="of-places-open" aria-haspopup="dialog" aria-controls="of-places" hidden>Places</button>
     <button type="button" id="of-tools" aria-label="Room tools"><span>Room </span>tools</button>
     <button type="button" id="of-exit" aria-label="Back to neighborhood map" autofocus>Map</button>

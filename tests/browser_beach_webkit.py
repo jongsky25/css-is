@@ -2,7 +2,7 @@
 from test_office_floor_browser import (check_beach_landmarks_in_mobile_fullscreen, check_character_motion,
                                        check_companion_conversation, check_companion_interests,
                                        check_group_meeting, check_office_desk_work, check_office_machine_visits,
-                                       check_office_exercise_mats, check_office_light, check_office_pantry,
+                                       check_office_exercise_mats, check_office_light, check_office_me, check_office_pantry,
                                        check_office_people, check_office_people_keyboard, check_office_places,
                                        check_office_reading, check_office_tv_rally, check_office_window,
                                        check_walker_redirect, office_server)
@@ -47,6 +47,10 @@ def test_office_desk_work(office_server, monkeypatch):
 
 def test_office_machine_visits(office_server, monkeypatch):
     check_office_machine_visits(office_server, monkeypatch, "webkit")
+
+
+def test_office_me(office_server, monkeypatch):
+    check_office_me(office_server, monkeypatch, "webkit")
 
 
 def test_office_people(office_server, monkeypatch):

@@ -11,11 +11,12 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   const followButtons = document.querySelectorAll("[data-follow]");
   const cafeFollow = viewer.querySelector(".cafe-follow");
   const places = document.getElementById("of-places");
+  const meButton = document.getElementById("of-me");
   const placesButton = document.getElementById("of-places-open");
   const plan = document.getElementById("of-plan");
   const frame = document.getElementById("of-frame");
   const pin = document.getElementById("of-pin");
-  let following = false;
+  let following = false, own;
   let camera, map, scale = 1, suppressClick = false, savedScroll, pageScroll;
   const rect = el => el.getBoundingClientRect();
 
@@ -47,10 +48,31 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   function centerOn(x, y) {
     camera.scrollTo(mapWidth*x - size.width/2, mapHeight*y - size.height/2);
   }
+  // Reuse the camera center and the walker's foot coordinates. No layout
+  // reads on walking frames, and only write when a viewport edge is crossed.
+  let edgeX = 0, edgeY = 0;
+  function pointToMe(point) {
+    const dx = (point.x / 100 - focusX) * mapWidth;
+    const dy = (point.y / 100 - focusY) * mapHeight;
+    const x = Math.abs(dx) > size.width / 2 + .5 ? Math.sign(dx) : 0;
+    const y = Math.abs(dy) > size.height / 2 + .5 ? Math.sign(dy) : 0;
+    if (x === edgeX && y === edgeY) return;
+    edgeX = x;
+    edgeY = y;
+    const direction = [y < 0 ? "up" : y > 0 ? "down" : "", x < 0 ? "left" : x > 0 ? "right" : ""]
+      .filter(Boolean).join(" ");
+    if (direction) {
+      meButton.dataset.direction = direction;
+      meButton.style.setProperty("--bearing", Math.atan2(y, x) + "rad");
+    } else delete meButton.dataset.direction;
+    meButton.title = "Center on my companion" + (direction ? " (" + direction + ")" : "");
+    meButton.setAttribute("aria-label", "Me · " + meButton.title);
+  }
   function rememberCenter() {
     if (!viewer.open || camera.clientWidth !== size.width || camera.clientHeight !== size.height) return;
     focusX = mapWidth > size.width ? (camera.scrollLeft + size.width/2)/mapWidth : 0.5;
     focusY = mapHeight > size.height ? (camera.scrollTop + size.height/2)/mapHeight : 0.5;
+    if (own) pointToMe(positionOf(own));
     if (places.open) showFrame();
   }
   function resize() {
@@ -67,9 +89,10 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   // Keep the same floor point under the fingers as they spread and move.
   function zoomAt(value, from, to = from) {
     const before = rect(map);
+    const zooming = value !== scale;
     const x = (from.x - before.left) / before.width;
     const y = (from.y - before.top) / before.height;
-    if (value !== scale) {
+    if (zooming) {
       scale = Math.max(1, Math.min(size.fill * 5, value));
       mode = scale === 1 ? "fit" : "zoom";
       layout(size);
@@ -77,6 +100,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     const after = rect(map);
     camera.scrollLeft += after.left + x * after.width - to.x;
     camera.scrollTop += after.top + y * after.height - to.y;
+    if (zooming) rememberCenter();
   }
 
   function open() {
@@ -87,6 +111,8 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     mode = "fill";
     if (cafeFollow) cafeFollow.hidden = room.dataset.scene !== "cafe";
     placesButton.hidden = room.dataset.scene !== "office";
+    own = placesButton.hidden ? null : map.querySelector(".of-mate.me");
+    meButton.hidden = !own;
     stage.append(room);
     viewer.showModal();
     layout(dimensions());
@@ -105,15 +131,17 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
       button.textContent = active ? "Stop following" : "Follow companion";
     }
   }
+  function returnToCompanion() {
+    if (scale < size.fill) { mode = "fill"; layout(size); }
+    centerCamera();
+    rememberCenter();
+  }
   for (const button of followButtons) {
     button.addEventListener("click", () => {
       if (places.open) places.close();
       if (!viewer.open) expand.click();
       setFollow(!following);
-      if (following) {
-        if (scale < size.fill) { mode = "fill"; layout(size); }
-        centerCamera();
-      }
+      if (following) returnToCompanion();
     });
   }
   // The plan and its shortcuts move the camera only. Reuse the map's 4:3
@@ -166,11 +194,20 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     const point = positionOf(companion);
     if (!point) return;
     lookAt(point.x / 100, point.y / 100);
+    highlight(companion);
+  }
+  function highlight(companion) {
+    clearHighlight();
     located = companion;
     companion.classList.add("of-located");
     companion.focus({preventScroll:true});
     highlightTimer = setTimeout(clearHighlight, 5000);
   }
+  meButton.addEventListener("click", () => {
+    if (!own) return;
+    returnToCompanion();
+    highlight(own);
+  });
   function filterPeople(resetScroll = true) {
     const hereOnly = here.getAttribute("aria-pressed") === "true";
     const query = searchable(search.value.trim());
@@ -322,6 +359,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     if (!viewer.open) return;
     if (places.open) places.close();
     clearHighlight();
+    own = null;
     setFollow(false);
     camera.removeEventListener("scroll", rememberCenter);
     viewer.close();
@@ -346,6 +384,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
       mode = mode === "fit" ? "fill" : "fit";
       layout(size);
       centerOn(0.5, 0.5);
+      rememberCenter();
       return;
     }
     const steps = {up:scale * 1.5, down:scale / 1.5};
@@ -392,6 +431,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   expand.hidden = false;
   return {open, close, track(point) {
     if (following && viewer.open) centerOn(point.x / 100, point.y / 100);
+    else if (own) pointToMe(point);
     if (places.open && !pin.hidden) markCompanion(point);
   }};
 };

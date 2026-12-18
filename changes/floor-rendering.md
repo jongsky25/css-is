@@ -18,3 +18,4 @@ The Office floor follows the light of day, and companions move more smoothly tog
 - Open Places on the Office floor to see where your companion is, look around without leaving your seat or follow your companion as it walks.
 - Open Places → People to search by name or team. Tap a result to zoom in and highlight that companion for five seconds.
 - Choose Here now to see companions whose owners have the Office page open. Search results fit above the phone keyboard. Press Search to zoom to a single match.
+- Tap Me to bring your companion back into view. An arrow points toward them when they leave the screen. Your seat and Follow setting stay the same.

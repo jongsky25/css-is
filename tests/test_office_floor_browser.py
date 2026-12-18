@@ -632,6 +632,7 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         camera = viewer.locator(f".of-scene-{scene} .of-camera")
 
         expect(viewer.locator("#of-places-open")).to_be_visible(visible=scene == "office")
+        expect(viewer.locator("#of-me")).to_be_visible(visible=scene == "office")
 
         def check_view(mode):
             page.wait_for_function("""([map, mode]) => {
@@ -1125,6 +1126,67 @@ def check_office_places(office_server, monkeypatch, engine):
         page.locator('#of-destinations [data-scene="field"]').click()
         expect(opened).to_be_hidden()
         assert not requests
+
+
+def test_office_me(office_server, monkeypatch):
+    check_office_me(office_server, monkeypatch, "chromium")
+
+
+def check_office_me(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect
+
+    with office_furniture_page(office_server, monkeypatch, engine) as (page, (ana, ben)):
+        me = page.locator("#of-me")
+        opened = page.locator("#of-places-open")
+        follow = page.locator("#of-places [data-follow]")
+        floor = page.locator("#of-scene-office .of-map")
+        own = floor.locator(".of-mate.me")
+        posts = []
+        page.on("request", lambda req: posts.append(req.url) if req.method == "POST" else None)
+        page.evaluate("""([a,b]) => {
+            move(a,25.7,60,'computer-west');
+            move(b,74.3,60,'computer-window');
+        }""", [ana, ben])
+        opened.click()
+        page.locator("#of-show-people").click()
+        page.locator(".of-person", has_text="Ben").click()
+        expect(me).to_have_attribute("data-direction", "left")
+        expect(own).not_to_be_in_viewport()
+        zoom = floor.bounding_box()["width"]
+        me.press("Enter")
+        expect(own).to_be_focused()
+        expect(own).to_be_in_viewport()
+        expect(own).to_have_attribute("data-using", "computer-west")
+        expect(floor.locator(".of-located")).to_have_attribute("data-id", str(ana))
+        assert me.get_attribute("data-direction") is None
+        assert abs(floor.bounding_box()["width"] - zoom) < 1
+
+        # The camera stays put while the companion crosses the floor.
+        opened.click()
+        expect(follow).to_have_attribute("aria-pressed", "false")
+        page.locator("#of-places").get_by_role("button", name="Window").click()
+        expect(me).to_have_attribute("data-direction", "left")
+        page.evaluate("""id => receive({type:'move',id,spot:'pantry',
+            point:{x:88,y:83.3},item:'coffee'})""", ana)
+        expect(me).to_have_attribute("data-direction", "down right")
+        me.click()
+        expect(own).to_be_in_viewport()
+        expect(own).to_have_attribute("data-using", "coffee")
+        assert me.get_attribute("data-direction") is None
+
+        page.locator('[data-scale="fit"]').click()
+        fit = floor.bounding_box()["width"]
+        me.click()
+        assert floor.bounding_box()["width"] > fit * 2
+        expect(own).to_be_in_viewport()
+        opened.click()
+        follow.click()
+        me.click()
+        page.evaluate("id => move(id,25.7,60,'computer-west')", ana)
+        expect(own).to_be_in_viewport()
+        opened.click()
+        expect(follow).to_have_attribute("aria-pressed", "true")
+        assert not posts
 
 
 def test_office_people(office_server, monkeypatch):
@@ -3010,6 +3072,7 @@ def test_tapping_a_building_on_the_map_goes_there(office_server, visitor):
         # Ana is on the beach. She can look around the Office without
         # gaining a second companion or a follow control here.
         page.locator("#of-places-open").click()
+        expect(page.locator("#of-me")).to_be_visible(visible=not visitor)
         expect(page.locator("#of-pin")).to_be_visible(visible=not visitor)
         expect(page.locator("#of-places [data-follow]")).to_have_count(0 if visitor else 1)
         page.locator("#of-show-people").click()

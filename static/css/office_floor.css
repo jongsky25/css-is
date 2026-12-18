@@ -404,6 +404,20 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   right:calc(max(var(--floor-side,0px),env(safe-area-inset-right)) + 8px);
 }
 .of-controls button { min-width:44px; pointer-events:auto; }
+#of-me:not([hidden]) {
+  display:flex; align-items:center; justify-content:center; gap:.35rem;
+  background:#a5f0cc; color:#0b4734; border-color:#69d6a5;
+}
+#of-me svg {
+  width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2;
+  stroke-linecap:round; stroke-linejoin:round;
+}
+#of-me[data-direction] { background:#117552; color:white; }
+#of-me[data-direction] svg { rotate:var(--bearing); stroke-width:3; }
+#of-me[data-direction] g,#of-me:not([data-direction]) svg > path { display:none; }
+@media (max-width:540px) {
+  #of-me:not([hidden]) { flex-direction:column; gap:1px; line-height:1; padding-block:2px; }
+}
 #of-exit { margin-left:auto; }
 /* Office places uses the same painting as the floor. The plan is only
    visible while choosing a view, leaving the full map clear on phones. */
@@ -1931,15 +1945,19 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   position:static; flex:none;
   padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));
 }
-@media (max-width:480px) {
+@media (max-width:540px) {
   #of-viewer:has(.of-world[data-scene="office"]) #of-tools span { display:none; }
   #of-viewer:has(.of-world[data-scene="office"]) #of-tools { text-transform:capitalize; }
   #of-viewer:has(.of-world[data-scene="office"]) .of-controls { gap:3px; padding-inline:4px; }
   #of-viewer:has(.of-world[data-scene="office"]) .of-controls button { padding-inline:5px; font-size:.8125rem; }
 }
-@media (max-width:359px) {
+@media (max-width:374px) {
   #of-viewer:has(.of-world[data-scene="office"]) .of-controls [data-scale="fit"] { font-size:0; }
   #of-viewer:has(.of-world[data-scene="office"]) [data-compact]::before { content:attr(data-compact); font-size:.8125rem; }
+}
+@media (max-width:349px) {
+  #of-viewer:has(.of-world[data-scene="office"]) .of-controls { gap:1px; padding-inline:2px; }
+  #of-viewer:has(.of-world[data-scene="office"]) .of-controls button { padding-inline:1px; font-size:.75rem; }
 }
 @media (orientation:portrait) and (max-width:768px) {
   #of-viewer:has(.of-world[data-scene="field"]) .of-controls {
