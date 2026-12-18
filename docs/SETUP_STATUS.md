@@ -1,3 +1,36 @@
+## Player Cards — December 19, 2026
+
+[Victory Celebrations #897](https://github.com/jongsky25/css-is/pull/897)
+merged as ffebac87 on the owner's instruction. After bringing in
+Garden avatar spacing #896, 60 local tests and all ten
+[CI checks](https://github.com/jongsky25/css-is/actions/runs/50409354798)
+passed at 6c734d85. The [deployment](https://github.com/jongsky25/css-is/actions/runs/50411999441)
+verified a fresh backup and live version 12.76. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-player-cards` adds
+[Player Cards and phone screenshots](OFFICE_GYM_PLAN.md#player-cards-phase-43)
+in 5067aa07. Tap your level → Records → Player Card. Pick a
+theme and nickname, then pin an earned trophy. Sharing and stats
+start off. With sharing enabled, only the invited player's streams
+receive the card, including on rematches and co-op invitations.
+Settings are per account in the browser. Browser records are
+cosmetic and unverified. English and Filipino announcements are included.
+
+The isolated suite passed 183 tests with no skips and one Starlette
+test client deprecation warning. Eleven focused tests passed with
+shuffle seed 897, including account changes, blocked writes,
+recipient privacy and rematches. Extra Chromium and WebKit checks
+covered nine emulated phone sizes each. Rechecked the short
+landscape editor, young companion portraits and nickname contrast.
+JUnit, release metadata, dependency locks, vendor files, AI
+evaluation contract, three JavaScript syntax checks, eight
+screenshots and diff checks passed.
+
+Next, review draft CI and check the card on physical phones.
+The shared preview is unchanged. Player Cards awaits a separate
+merge instruction.
+
 ## Victory Celebrations — December 18, 2026
 
 [Trophy Room #895](https://github.com/jongsky25/css-is/pull/895)
