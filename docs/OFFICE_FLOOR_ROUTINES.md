@@ -716,3 +716,9 @@ cover the gesture through the first frame after release.
 
 These are browser measurements under emulation. Physical phone timing
 and the feel of gestures with a native keyboard still need review.
+
+### Garden office phase 6 — Frame rooms and offer actions at each stop
+
+Portrait Fit offers shortcuts when there is space around the map. Places frames a room or a station without a move. The action bar uses the original station buttons and booking control.
+
+[Phone view](evidence/floor/garden-p6-fit.webp)

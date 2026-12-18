@@ -35,7 +35,7 @@
           ('Gym',36,77,'M5 6h3v12H5zM16 6h3v12h-3zM2 9v6m20-6v6M8 12h8'),
           ('Pantry',83,76,'M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a3 3 0 0 1 0 6h-2M3 21h16M8 3v2m5-2v2')
         ] %}
-        <button type="button" data-view-x="{{ x }}" data-view-y="{{ y }}">
+        <button type="button" data-landmark="{{ title|lower }}" data-view-x="{{ x }}" data-view-y="{{ y }}">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ path }}"/></svg>
           {{ title }}
         </button>

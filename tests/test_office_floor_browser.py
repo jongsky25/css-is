@@ -3321,3 +3321,23 @@ def test_tapping_a_building_on_the_map_goes_there(office_server, visitor):
         page.locator("#of-places").get_by_role("button", name="Window").click()
         expect(page.locator('button[data-item="feeder"]')).to_be_in_viewport()
         browser.close()
+
+
+def test_garden_guide_looks_before_acting(office_server, monkeypatch):
+    from playwright.sync_api import expect
+
+    with office_furniture_page(office_server, monkeypatch, "chromium") as (page, ids):
+        floor = page.locator("#of-scene-office .of-map")
+        requests = []
+        page.on("request", lambda req: requests.append(req) if req.url.endswith("/office/move") else None)
+        page.evaluate("id => move(id,24.8,61,'computer-west')", ids[0])
+        page.locator('[data-scale="fit"]').click()
+        page.locator('.garden-jumps [data-landmark="pantry"]').click()
+        wide = floor.bounding_box()["width"]
+        page.locator("#of-places-open").click()
+        page.locator('#of-places [data-landmark="water"]').click()
+        assert floor.bounding_box()["width"] > wide
+        expect(floor.locator(".of-mate.me")).to_have_attribute("data-using", "computer-west")
+        assert not requests
+        with page.expect_request("**/office/move"):
+            page.get_by_role("button", name="Get water", exact=True).click()

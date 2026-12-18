@@ -196,3 +196,45 @@
 #garden-studio .garden-custom [name="decor"] + span { border-bottom:4px solid #408567; }
 #garden-studio .garden-custom [value="bloom"] + span { border-bottom-color:#c05f88; }
 #garden-studio .garden-custom [value="fiesta"] + span { border-bottom-color:#df9432; }
+
+/* Keep controls in the letterbox bands, outside the map's pan and pinch area. */
+#garden-overview[hidden], #garden-stop[hidden] { display:none; }
+#garden-overview header,.garden-jumps {
+  position:absolute; z-index:2; left:50%; translate:-50% 0; width:min(94%,34rem);
+  display:flex; justify-content:space-between; align-items:center; color:#fff6d9;
+}
+#garden-overview header { top:var(--above); height:var(--space); padding:0 8px; box-sizing:border-box; }
+#garden-overview small,#garden-stop small { color:#ffda98; font:bold 11px/1.4 system-ui; letter-spacing:1.35px; text-transform:uppercase; }
+#garden-overview strong { display:block; font:bold 24px/1.35 system-ui; }
+#garden-overview button,#garden-stop button {
+  border:1px solid #fff3; min-height:44px; color:#fff8e8; border-radius:12px;
+  background:#ffffff0d; cursor:pointer; font:600 13px/1.2 system-ui;
+}
+#garden-overview header button,#garden-stop .garden-actions button {
+  color:#372814; background:#ffda95; padding-inline:13px; font-weight:bold;
+}
+.garden-jumps {
+  bottom:0; height:var(--space); display:grid; grid-template-columns:repeat(3,1fr); gap:5px;
+  box-sizing:border-box; padding:6px 0 max(6px,env(safe-area-inset-bottom));
+}
+#garden-overview .garden-jumps button { display:grid; place-content:center; justify-items:center; gap:3px; height:100%; max-height:76px; }
+.garden-jumps svg { width:19px; height:19px; stroke:#ffda95; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; fill:none; }
+#garden-stop {
+  display:flex; gap:7px; width:min(100%,41rem); box-sizing:border-box; margin:auto;
+  padding:10px 12px max(10px,env(safe-area-inset-bottom)); align-items:center; color:#fff8e6;
+}
+#garden-stop strong { display:block; font:bold 17px/1.25 system-ui; }
+.garden-actions { margin-left:auto; display:flex; gap:6px; }
+#garden-stop [data-dismiss] { min-width:44px; font-size:22px; }
+#of-viewer[data-landmark="water"] .of-scene-office .of-item[data-item="dispenser"]::before,
+#of-viewer[data-landmark="printer"] .of-scene-office .of-item[data-item="printer"]::before {
+  content:""; position:absolute; inset:-12% -10%; pointer-events:none; border-radius:1cqw;
+  border:2px solid #fff3bd; box-shadow:0 0 0 2px #175343,0 0 14px #ffda66;
+}
+#of-viewer[data-landmark="water"] .of-scene-office .of-item[data-item="dispenser"]::before { inset:-26% 6% -45%; }
+@media(max-width:365px),(max-height:460px) {
+  #garden-stop { padding:4px 6px; gap:4px; }
+  #garden-stop strong { font-size:14px; }
+  #garden-stop .garden-actions button { padding-inline:9px; }
+  #garden-stop small { font-size:10px; }
+}
