@@ -13,25 +13,31 @@ function pickleRush(account, sound, timeUp) {
   function reset() {
     clearTimeout(timer);
     bar.hidden = boost.hidden = true;
+    $("gy-rush-earned").hidden = true;
     delete panel.dataset.rush;
+    delete target.dataset.near;
     delete target.dataset.value;
     delete target.dataset.side;
     delete target.dataset.lane;
   }
   function inTime() { return performance.now() < deadline; }
-  function tick() {
-    const left = Math.max(0, deadline - performance.now());
+  function renderTime(left) {
     const seconds = Math.ceil(left / 1000);
     clock.textContent = seconds === 60 ? "1:00" : "0:" + String(seconds).padStart(2, "0");
     clock.classList.toggle("gy-urgent", seconds <= 10);
+    return seconds;
+  }
+  function tick() {
+    const left = Math.max(0, deadline - performance.now());
+    const seconds = renderTime(left);
     if (!seconds) { timeUp(); return; }
     if (seconds <= 3) sound.countdown(seconds, false);
     // Schedule the next displayed second from the deadline to avoid timer drift.
     timer = setTimeout(tick, Math.ceil(left - (seconds - 1) * 1000));
   }
   function pause() {
-    remaining = Math.max(0, deadline - performance.now());
     clearTimeout(timer);
+    if (!panel.hasAttribute("data-coop")) remaining = Math.max(0, deadline - performance.now());
   }
   function resume() {
     deadline = performance.now() + remaining;
@@ -45,20 +51,45 @@ function pickleRush(account, sound, timeUp) {
     remaining = 60000;
     resume();
   }
+  function draw(aim, golden, multiplier, value, partner) {
+    panel.dataset.rush = golden ? "gold" : "normal";
+    target.hidden = false;
+    target.style.left = (50 + aim * 24) + "%";
+    $("gy-rush-aim").textContent = partner || (golden ? "★ " : "") + ["← Left", "Hit", "Right →"][aim + 1];
+    target.dataset.lane = aim;
+    target.dataset.side = aim === 1 ? "left" : "right";
+    target.dataset.value = "+" + value;
+    boost.textContent = "×" + multiplier;
+  }
+  // The room owns the deadline and score. Never run the solo finish or save path here.
+  function shared(m, received, bottom, partner) {
+    const r = m.rush, near = m.turn !== bottom;
+    clearTimeout(timer);
+    bar.hidden = boost.hidden = false;
+    $("gy-rally-label").hidden = true;
+    $("gy-rush-score").textContent = r.score + " pts";
+    const earned = $("gy-rush-earned");
+    earned.hidden = !r.attempts;
+    earned.textContent = r.earned ? "+" + r.earned : m.rally ? "Off target" : "Miss";
+    target.toggleAttribute("data-near", near);
+    draw(near ? -r.lane : r.lane, r.gold, r.multiplier, r.value, partner);
+    const start = received + r.wait;
+    function syncTime() {
+      const elapsed = m.away.length ? 0 : Math.max(0, performance.now() - start);
+      const left = Math.max(0, r.remaining - elapsed);
+      const seconds = renderTime(left);
+      if (!seconds || m.away.length) return;
+      timer = setTimeout(syncTime, Math.ceil(Math.max(0, start - performance.now()) + left - (seconds - 1)*1000));
+    }
+    syncTime();
+  }
   function feed() {
     // Pick one of the other two lanes. A center target uses the Hit button.
     lane = (lane + 2 + Math.floor(Math.random() * 2)) % 3 - 1;
     gold = (attempts + 1) % 5 === 0;
-    panel.dataset.rush = gold ? "gold" : "normal";
-    target.hidden = false;
-    target.style.left = (50 + lane * 24) + "%";
-    $("gy-rush-aim").textContent = (gold ? "★ " : "") + ["← Left", "Hit", "Right →"][lane + 1];
     const multiplier = Math.min(5, streak + 1);
     points = multiplier * (gold ? 200 : 100);
-    target.dataset.lane = lane;
-    target.dataset.side = lane === 1 ? "left" : "right";
-    target.dataset.value = "+" + points;
-    boost.textContent = "×" + multiplier;
+    draw(lane, gold, multiplier, points);
     const pace = deadline - performance.now() > 20000 ? .91 : .76;
     return {lane:Math.floor(Math.random() * 3) - 1, pace, extra:45};
   }
@@ -90,5 +121,5 @@ function pickleRush(account, sound, timeUp) {
     return {attempts, improved};
   }
   const status = () => clock.textContent + " · " + $("gy-rush-score").textContent;
-  return {begin, feed, judge, inTime, pause, resume, finish, reset, status};
+  return {begin, shared, feed, judge, inTime, pause, resume, finish, reset, status};
 }
