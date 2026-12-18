@@ -588,6 +588,9 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 #of-stage :is(.of-world,.of-scene,.of-camera) { height:100%; }
 #of-stage .of-scene { border:0; border-radius:0; margin:0; background:transparent; }
 #of-stage .of-camera { display:flex; max-height:none; touch-action:none; overscroll-behavior:contain; scrollbar-width:none; user-select:none; }
+/* The camera chooses the focal point when the map grows out of Fit floor.
+   Browser scroll anchoring must not counteract that movement. */
+#of-stage .of-scene-office .of-camera { overflow-anchor:none; scroll-behavior:auto; }
 #of-stage .of-map { flex:none; margin:auto; width:var(--map-width); align-self:flex-start; overflow:hidden; }
 #of-viewer-status { position:absolute; bottom:8%; align-self:center; padding:.4rem .8rem; border-radius:.5rem; background:#123c32; pointer-events:none; }
 #of-viewer-status:empty { display:none; }

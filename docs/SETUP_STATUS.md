@@ -45,7 +45,12 @@ on 727c585d found the companion outside the viewport after Fit floor → Me.
 The issue did not recur in 50 local attempts. The camera now positions both
 axes together from the new map dimensions. Another 50 local WebKit
 repetitions passed. The regression test repeats that transition three
-times in each engine. The original cause remains unconfirmed.
+times in each engine. The [next GitHub WebKit job](https://github.com/jongsky25/css-is/actions/runs/50239875007/job/154949860712)
+at 5df27fcf reported the same failure and an offset at the first frame
+of the glide from Fit floor. Both cases passed locally with the Ubuntu
+26.04 WebKit build from that job. The camera now disables native scroll
+anchoring and resolves the new scroll range before positioning the map.
+The original cause remains unconfirmed.
 
 All 63 selected tests passed locally. Separate Chromium and WebKit touch
 checks covered nine screen sizes each with 25 synthetic companions.

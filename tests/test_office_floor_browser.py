@@ -1165,7 +1165,8 @@ def check_office_camera_glide(office_server, monkeypatch, engine):
         assert 0 < duration <= 320
         initial = floor.bounding_box()
         for key in ("x", "y", "width"):
-            assert abs(initial[key] - start[key]) < 1
+            assert abs(initial[key] - start[key]) < 1, (start, initial, floor.evaluate(
+                "el => [el.parentElement.scrollLeft, el.parentElement.scrollTop, getComputedStyle(el).transform]"))
         floor.evaluate("el => el.getAnimations()[0].currentTime = 60")
         middle = floor.bounding_box()
         assert middle["x"] < start["x"] - 10
@@ -1263,7 +1264,7 @@ def check_office_me(office_server, monkeypatch, engine):
             fit = floor.bounding_box()["width"]
             me.click()
             assert floor.bounding_box()["width"] > fit * 2
-            expect(own).to_be_in_viewport()
+            expect(own, f"After Me: map {floor.bounding_box()}, companion {own.bounding_box()}").to_be_in_viewport()
         opened.click()
         follow.click()
         me.click()
