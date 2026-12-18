@@ -7,3 +7,4 @@ The Office floor follows the light of day, and companions move more smoothly tog
 - Clouds, leaves and steam stay still with reduced motion or when the floor detects slow animation.
 - Companions take turns chatting, nod along and wave as they pass in the Office. These greetings stay on your screen and send no messages or notifications.
 - During booked meetings, companions gather around the table, take turns presenting, jot notes and raise hands. The TV shows sample slides and still opens the calendar.
+- Companions wait their turn at the pantry, sip coffee and share lunch conversations. They clear their trays or carry a cup back to their desks.

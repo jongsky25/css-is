@@ -947,6 +947,101 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
         browser.close()
 
 
+def test_office_pantry_breaks(office_server, monkeypatch):
+    check_office_pantry(office_server, monkeypatch, "chromium")
+
+
+def check_office_pantry(office_server, monkeypatch, engine):
+    from playwright.sync_api import sync_playwright, expect
+    import storage as st
+
+    origin, cookies, ids = office_server
+    floor = of.floor
+    monkeypatch.setattr(of, "floor", lambda conn: [dict(p, kind="cat", stage=5) for p in floor(conn) if p["id"] in ids])
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {})
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script(FLOOR_MOVES + """
+            Object.defineProperty(navigator,'hardwareConcurrency',{value:8});
+            Object.defineProperty(navigator,'deviceMemory',{value:8});
+        """)
+        page = ctx.new_page()
+        page.clock.install(time="2026-12-07T08:00:00")
+        page.clock.pause_at("2026-12-07T09:05:00")
+        page.goto(origin + "/office")
+        enter_home_scene(page)
+        page.mouse.move(0, 0)
+        page.clock.run_for(4200)
+        seats = page.locator('[data-using^="pantry-seat"]')
+        working = page.locator('[data-using^="computer"]')
+        cups = page.locator('[data-carrying="cup"]')
+        meals = page.locator('[data-carrying="meal"]')
+        assert page.locator('[data-using="coffee"]').count() == 1
+        queue = page.locator('[data-using="coffee-line"]')
+        expect(queue.locator(".of-pantry-prop")).to_be_hidden()
+        second = queue.get_attribute("data-id")
+        page.clock.run_for(7800)
+        assert page.locator('[data-using="coffee"]').get_attribute("data-id") == second
+        assert cups.count() == 1
+        page.clock.run_for(11000)
+        assert seats.count() == cups.count() == 2
+        assert page.locator("[data-speaking]").count() == 1
+        expect(cups.first.locator(".of-pantry-prop")).to_have_css("animation-name", "none")
+        page.emulate_media(reduced_motion="no-preference")
+        expect(cups.first.locator(".of-pantry-prop")).to_have_css("animation-name", "of-pantry-sip")
+        page.locator(".of-light").evaluate("el => el.classList.add('of-quiet')")
+        expect(cups.first.locator(".of-pantry-prop")).to_have_css("animation-name", "none")
+        page.locator(".of-light").evaluate("el => el.classList.remove('of-quiet')")
+        page.emulate_media(reduced_motion="reduce")
+        page.clock.run_for(21000)
+        assert working.count() == cups.count() == 2
+        assert seats.count() == page.locator("[data-speaking]").count() == 0
+
+        page.clock.set_system_time("2026-12-07T12:12:00")
+        page.clock.run_for(1800)
+        assert page.locator('[data-using="lunch"]').count() == 1
+        assert page.locator('[data-using="lunch-line"]').count() == 1
+        assert cups.count() == 0
+        page.clock.run_for(14000)
+        assert meals.count() == seats.count() == 2
+        assert page.locator("[data-speaking]").count() == 1
+        page.emulate_media(reduced_motion="no-preference")
+        assert meals.first.locator(".of-pantry-prop").evaluate(
+            "el => getComputedStyle(el,'::after').animationName") == "of-pantry-bite"
+        page.clock.run_for(7500)
+        assert page.locator('[data-response="laugh"]').count() == 1
+        page.emulate_media(reduced_motion="reduce")
+        page.clock.run_for(29500)
+        assert page.locator('[data-carrying="tray"]').count() == 1
+        page.clock.run_for(11000)
+        assert working.count() == 2
+        assert page.locator("[data-carrying],[data-chat-facing],.of-bubble").count() == 0
+
+        # A live claim displaces a seated companion without taking their cup.
+        page.clock.set_system_time("2026-12-08T09:05:00")
+        page.clock.run_for(21000)
+        assert seats.count() == 2
+        left = page.locator('[data-using="pantry-seat"]').get_attribute("data-id")
+        right = page.locator('[data-using="pantry-seat-right"]').get_attribute("data-id")
+        page.evaluate("""id => {
+            receive({type:'move',id,spot:'pantry',point:{x:74.5,y:74},item:'lunch'});
+            receive({type:'move',id,spot:'pantry',point:{x:74.5,y:88},item:'pantry-seat'});
+        }""", int(right))
+        assert meals.get_attribute("data-id") == right
+        assert cups.get_attribute("data-id") == left
+        assert seats.count() == 1
+        assert page.locator("[data-speaking]").count() == 0
+        page.evaluate("id => move(id,45,60)", int(right))
+        page.clock.run_for(55000)
+        assert meals.count() == 0
+        assert working.count() == 1
+        assert page.locator(f'.of-mate[data-id="{right}"]').evaluate(
+            "el => el.style.getPropertyValue('--x')") == "45%"
+        browser.close()
+
+
 def test_pantry_lunch_reaches_counter_then_seat(office_server, monkeypatch):
     from playwright.sync_api import sync_playwright, expect
 
@@ -1251,6 +1346,8 @@ def test_two_meeting_seats_and_a_handoff_at_the_pantry(office_server, monkeypatc
             expect(page.locator(f'.of-mate[data-id="{ben}"]')).to_have_attribute("data-using", "coffee", timeout=18000)
             former = page.locator(f'.of-mate[data-id="{ana}"]')
             expect(former.locator(".of-mug")).to_be_hidden()
+            expect(former).to_have_attribute("data-carrying", "cup")
+            expect(former.locator(".of-pantry-prop")).to_be_visible()
             assert former.evaluate("el => el.style.getPropertyValue('--x')") == "92%"
         browser.close()
 

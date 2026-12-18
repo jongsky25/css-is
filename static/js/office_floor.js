@@ -609,11 +609,11 @@ loadFieldArtWhenShown();
       const actor = actors.get(member);
       actor.chat = null;
       actor.socialAfter = Date.now() + 35000;
-      actor.nextAt = Date.now() + 2000 + Math.random()*6000;
+      if (!chat.pantry) actor.nextAt = Date.now() + 2000 + Math.random()*6000;
       delete member.dataset.speaking;
       delete member.dataset.response;
       delete member.dataset.chatFacing;
-      delete member.dataset.activity;
+      if (!chat.pantry) delete member.dataset.activity;
     }
   }
 
@@ -707,7 +707,7 @@ loadFieldArtWhenShown();
 
   function startChat(el,a,now,budget) {
     const partners = Array.from(actors).filter(([other,b]) =>
-      other !== el && b.world === a.world && b.area === a.area && !other.dataset.ambient &&
+      other !== el && b.world === a.world && b.area === a.area && !other.dataset.ambient && !b.pantry &&
       available(other,b,now) && !(b.socialAfter > now) && distance(a.position,b.position) <= 32);
     partners.sort(([,b],[,c]) => distance(a.position,b.position)-distance(a.position,c.position));
     const chat = {members:[el], turn:0, lines:smallTalk[Math.floor(Math.random()*smallTalk.length)], until:now + 30000};
@@ -760,12 +760,98 @@ loadFieldArtWhenShown();
   function stretch(roster, now) {
     if (now < nextStretch || neighborhood.open || still()) return;
     for (const [el,a] of roster) {
-      if (a.walking || a.chat || a.endPass || el.dataset.greeting || el.dataset.using || el.dataset.item || el.dataset.motion ||
+      if (a.walking || a.chat || a.pantry || a.endPass || el.dataset.greeting || el.dataset.using || el.dataset.item || el.dataset.motion ||
           el.hasAttribute("data-assigned") || el.dataset.carrying || now - a.idleSince < 6000 ||
           now < a.stretchAfter) continue;
       el.dataset.motion = "stretch";
       a.stretchAfter = now + 55000;
       nextStretch = now + 9000;
+      break;
+    }
+  }
+
+  // Local breaks borrow open furniture only. A live claim can interrupt any
+  // step, including a walk to the brewer or a conversation at the table.
+  function pantryStop(el,a,key) {
+    const line = key + "-line";
+    const waiting = stationOwner(a.world,line);
+    if (!waiting && useAvailableStation(el,"pantry",key,true)) return;
+    if (!waiting) {
+      el.dataset.ambient = line;
+      const goal = key === "coffee" ? {x:69,y:80} : {x:67,y:71};
+      goTo(el.dataset.id,"pantry",true,goal,line);
+    } else {
+      const goal = a.world.place("pantry",occupied(a.world,a),Number(el.dataset.id)*79);
+      goTo(el.dataset.id,"pantry",true,goal);
+    }
+  }
+
+  // Called on the routine clock after arrival. Return the number of new walks
+  // so queue handoffs and trips back to work share the existing movement limit.
+  function advancePantry(el,a,now,routine) {
+    const key = a.pantry;
+    const age = now-a.idleSince;
+    const food = el.dataset.carrying;
+    if (!food) {
+      if (el.dataset.using !== key) {
+        if (stationOwner(a.world,key)) return 0;
+        const waiting = stationOwner(a.world,key+"-line");
+        if (waiting && waiting !== el) return 0;
+        leaveStation(el);
+        useAvailableStation(el,"pantry",key,true);
+        return 1;
+      }
+      if (age < (key === "coffee" ? 7000 : 6000)) return 0;
+      leaveStation(el);
+      if (!useAvailableStation(el,"pantry","pantry-seat",true)) {
+        const goal = a.world.place("pantry",occupied(a.world,a),Number(el.dataset.id)*79);
+        goTo(el.dataset.id,"pantry",true,goal);
+      }
+      el.dataset.carrying = key === "lunch" ? "meal" : "cup";
+      return 1;
+    }
+    if (age < (key === "lunch" ? 48000 : 22000)) return 0;
+    clearAmbient(el);
+    if (!useAvailableStation(el,"desks","computer",true)) {
+      const goal = a.world.place("desks",occupied(a.world,a),Number(el.dataset.id)*79);
+      goTo(el.dataset.id,"desks",true,goal);
+    }
+    if (key === "coffee") el.dataset.carrying = "cup";
+    if (routine.spot === "pantry") a.finishedBreak = routine.label;
+    a.lastSchedule = el.dataset.activity = "Desk time";
+    a.nextAt = now + 120000;
+    return 1;
+  }
+
+  function pantryCompany(roster,now) {
+    const guests = [];
+    for (const [el,a] of roster) {
+      const food = el.dataset.carrying;
+      if (a.walking || !food || food === "book") continue;
+      const age = now-a.idleSince;
+      if (food === "meal" && age >= 45000) {
+        if (a.chat?.pantry) endChat(el);
+        el.dataset.carrying = "tray";
+      }
+      if (!a.pantry && ((food === "tray" && age >= 48000) || (food === "cup" && age >= 35000))) {
+        if (a.chat?.pantry) endChat(el);
+        delete el.dataset.carrying;
+        continue;
+      }
+      if (a.area === "pantry" && age > 1500 && age < (food === "cup" ? 16000 : 33000) &&
+          !a.chat && !(a.socialAfter > now) && !el.querySelector(".of-bubble")) guests.push(el);
+    }
+    for (const guest of guests) {
+      const a = actors.get(guest);
+      const friend = guests.find(el => el !== guest && distance(a.position,actors.get(el).position) <= 13);
+      if (!friend) continue;
+      const coffee = [guest,friend].every(el => el.dataset.carrying === "cup" && !el.querySelector(".fam-plant"));
+      const lines = coffee ? ["How’s the coffee?", "Strong!", "Awake yet?", "Very!"] :
+        friend.dataset.carrying === "meal" ? ["What’s for lunch?", "My favorite.", "Can I guess?", "Go on!"] :
+        ["Nice to sit down.", "Best seat here.", "The view?", "The company!"];
+      const chat = {pantry:true, members:[guest,friend], turn:0, lines, started:now, until:now+14000};
+      a.chat = actors.get(friend).chat = chat;
+      chatTurn(chat,now);
       break;
     }
   }
@@ -782,14 +868,23 @@ loadFieldArtWhenShown();
       else if (chat.started) chatTurn(chat,now);
     }
     if (attendees.length && room.dataset.scene === "office" && !neighborhood.open) meetingTurn(now);
+    if (room.dataset.scene === "office") pantryCompany(roster,now);
     if (moving) passingHello(roster,now);
     let groups = chats.size;
     for (const [el,a] of roster) {
-      if (moving >= limit || !available(el,a,now)) continue;
+      if (moving >= limit || a.walking || (!a.pantry && !available(el,a,now))) continue;
       const office = a.world.areas.desks && el.dataset.movable === "1";
-      const routine = office && window.OfficeRoutines.activity(el.dataset.id,new Date(now));
-      // Stay at lunch until the clock changes or the person chooses another activity.
-      if (routine?.label === "Lunch" && el.dataset.activity === "Lunch" && a.area === "pantry") continue;
+      let routine = office && window.OfficeRoutines.activity(el.dataset.id,new Date(now));
+      if (a.finishedBreak && routine.label !== a.finishedBreak) delete a.finishedBreak;
+      if (a.finishedBreak) routine = {spot:"desks",label:"Desk time"};
+      if (a.pantry) {
+        if (routine.label === a.lastSchedule) {
+          moving += advancePantry(el,a,now,routine);
+          continue;
+        }
+        clearAmbient(el);
+        if (!available(el,a,now)) continue;
+      }
       const first = !a.initialized;
       const changed = routine && !first && routine.label !== a.lastSchedule;
       if (now < a.nextAt && !changed) continue;
@@ -828,9 +923,11 @@ loadFieldArtWhenShown();
       }
       if (key === "computer") pause = 120000 + Math.random()*180000;
       a.entering = settled;
-      if (label && key && (useAvailableStation(el,spot,key,true) ||
-          (key === "lunch" && useAvailableStation(el,spot,"pantry-seat",true)))) {
-        if (key === "lunch" && el.dataset.ambient !== "lunch") el.dataset.carrying = "meal";
+      if (office && (key === "lunch" || key === "coffee")) {
+        a.pantry = key;
+        el.dataset.activity = label;
+        pantryStop(el,a,key);
+      } else if (label && key && useAvailableStation(el,spot,key,true)) {
         el.dataset.activity = label;
       } else {
         const reserved = occupied(a.world,a);
@@ -898,27 +995,17 @@ loadFieldArtWhenShown();
           if (el === mate(me)) note("Tap open water to paddle. Tap Return to shore to land.");
         }
 
-        if (["bookshelf","lunch"].includes(item) && el.dataset.ambient) {
+        if (item === "bookshelf" && el.dataset.ambient) {
           actor.breakTimer = setTimeout(() => {
-            const reading = item === "bookshelf";
             clearAmbient(el);
-            if (useAvailableStation(el,reading ? "lounge" : "pantry",reading ? "sofa" : "pantry-seat",true)) {
-              el.dataset.carrying = reading ? "book" : "meal";
-              el.dataset.activity = reading ? "Reading" : "Lunch";
+            if (useAvailableStation(el,"lounge","sofa",true)) {
+              el.dataset.activity = "Reading";
             } else {
               const goal = actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
               goTo(id,spot,true,goal);
-              el.dataset.carrying = reading ? "book" : "meal";
             }
+            el.dataset.carrying = "book";
           },6000);
-        }
-        if (item === "coffee" && el.dataset.ambient) {
-          actor.breakTimer = setTimeout(() => {
-            clearAmbient(el);
-            const goal = actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
-            goTo(id,spot,true,goal);
-            el.dataset.carrying = "cup";
-          },7000);
         }
         return;
       }
@@ -953,7 +1040,14 @@ loadFieldArtWhenShown();
   }
 
   function clearAmbient(el) {
+    delete actors.get(el).pantry;
     delete el.dataset.carrying;
+    leaveStation(el);
+  }
+
+  // A counter or seat can change hands while the break continues.
+  function leaveStation(el) {
+    if (actors.get(el).chat?.pantry) endChat(el);
     delete el.dataset.waiting;
     if (!el.dataset.ambient) return;
     clearTimeout(actors.get(el).breakTimer);
@@ -966,6 +1060,8 @@ loadFieldArtWhenShown();
     const actor = actors.get(mate(id));
     if (!actor || mate(id).hasAttribute("data-assigned") || !actor.world.areas[spot]) return;
     const previousItem = mate(id).dataset.using;
+    const cup = actor.scene === "office" && (mate(id).dataset.carrying === "cup" ||
+      (previousItem === "coffee" && Date.now()-actor.idleSince >= 3200));
     if (previousItem === "jeep" && point && (item === "jeep" || (!item && point.x === 56 && point.y === 21))) {
       const el = mate(id);
       const nearest = actor.world.nearest(point);
@@ -975,6 +1071,8 @@ loadFieldArtWhenShown();
       return;
     }
     clearItem(id);
+    if (cup && (!item || item.startsWith("computer") || item.startsWith("pantry-seat")))
+      mate(id).dataset.carrying = "cup";
     if (previousItem === "bookshelf" && item?.startsWith("sofa")) mate(id).dataset.carrying = "book";
     if (previousItem === "lunch" && item?.startsWith("pantry-seat")) mate(id).dataset.carrying = "meal";
     if (!point) {
@@ -986,7 +1084,8 @@ loadFieldArtWhenShown();
       const previous = stationOwner(actor.world,item);
       if (previous && previous.dataset.ambient) {
         const other = actors.get(previous);
-        clearAmbient(previous);
+        if (other.pantry) leaveStation(previous);
+        else clearAmbient(previous);
         const waiting = other.world.place(other.area,[point,...occupied(other.world,other)],Number(previous.dataset.id)*79);
         previous.dataset.waiting = previous.dataset.activity || "";
         goTo(previous.dataset.id,other.area,true,waiting);
@@ -1384,8 +1483,18 @@ loadFieldArtWhenShown();
       floorMove(ev.id, ev.spot, ev.point, ev.item);
     } else if (ev.type === "release") {
       showTray(mate(ev.id), ev.tray);
+      const el = mate(ev.id), actor = actors.get(el);
+      const served = actor?.scene === "office" && el.dataset.using === "coffee";
       clearItem(ev.id);
-      if (ev.point && !mate(ev.id)?.hasAttribute("data-assigned")) goTo(ev.id,ev.spot,true,ev.point);
+      if (ev.point && actor && !el.hasAttribute("data-assigned")) {
+        if (served) {
+          el.dataset.carrying = "cup";
+          delete actor.finishedBreak;
+          actor.pantry = "coffee";
+          actor.lastSchedule = window.OfficeRoutines.activity(ev.id,new Date()).label;
+        }
+        goTo(ev.id,ev.spot,true,ev.point);
+      }
     } else if (ev.type === "poke") {
       const kind = NUDGE[ev.kind] ? ev.kind : "poke";
       // The bubble arrives immediately, even if a walk interrupts the visit.
