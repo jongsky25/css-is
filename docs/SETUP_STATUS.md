@@ -1,3 +1,10 @@
+## Older videos re-recorded — December 18, 2026
+
+PR #856 (travel processing videos) merged on the owner's instruction and deployed. Owner then asked to re-record the
+13 older videos with the new tour card layout: done from the saved voiceovers (no credits), uploaded as new Drive files
+shared "anyone with the link", linked in `tours.VIDEOS`. Next: CI; merge on owner instruction; then trash the 26 old
+Drive files (their ids are listed in the PR).
+
 ## Travel processing videos — December 17, 2026
 
 PR #853 (Supplies video) merged on the owner's instruction and deployed. Owner then asked for the travel processing
