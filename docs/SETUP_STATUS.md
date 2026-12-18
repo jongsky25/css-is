@@ -1,3 +1,40 @@
+## Co-op Target Rush — December 18, 2026
+
+[Team Sync #888](https://github.com/jongsky25/css-is/pull/888)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50276912969)
+at 29bcb297. It merged as 2c50c793 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50279296131)
+verified a fresh backup and live version 12.66. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-coop-target-rush` adds
+[Co-op Target Rush and phone captures](OFFICE_GYM_PLAN.md#co-op-target-rush-phase-36)
+in e68a44d1. Open Challenge → Co-op Target Rush to invite a partner.
+Aim at glowing targets for 60 seconds. Share a multiplier up to ×5.
+Every fifth target pays double. The server tracks each pair's best
+completed score until the room empties or restarts. Solo records,
+Co-op Rally Challenge, King streaks and XP stay separate.
+Home has English and Filipino announcements.
+
+All 154 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning. Five
+focused tests passed. Rebasing preserved the implementation tree.
+All 29 selected live, co-op, Team Sync, King queue and Target Rush
+tests passed in shuffled order on the rebased commit with seed 888.
+JUnit, release metadata, dependency locks, vendor assets, the AI
+evaluation contract, three JavaScript files, 13 screenshot links and
+the diff passed.
+
+Chromium used three synthetic accounts and nine emulated phone sizes.
+The full-minute test included gold targets, reconnecting, replay and
+a rematch with 2,600 points to beat. A reduced-motion run checked
+an off-target return, spectator re-entry and a disconnect timeout.
+The landscape spectator clock was enlarged and retested.
+
+Next, check CI at the draft head and try the timed game on two physical
+phones. The shared preview is unchanged. Co-op Target Rush awaits
+release authorization.
+
 ## Team Sync — December 18, 2026
 
 [Co-op Rally Challenge #887](https://github.com/jongsky25/css-is/pull/887)
