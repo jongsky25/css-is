@@ -27,6 +27,29 @@ Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
 
+## Office TV rally — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds a [pickleball highlight and phone recording](OFFICE_FLOOR_ROUTINES.md#pickleball-on-the-office-tv)
+in 7582b2b7. The first viewer starts the rally. Current viewers cheer
+together when the point ends. Meeting slides take priority. The calendar
+button sits beside the screen. The TV and the bookshelf lantern now check
+for companions in place so an empty station cannot trigger an effect.
+
+The [previous ten GitHub checks](https://github.com/jongsky25/css-is/actions/runs/50211866366)
+passed at 07193031. For the TV update, all 43 selected checks passed
+locally. Chromium and WebKit covered two viewers, the cheer, automatic
+visits, the meeting handoff, list view, the neighborhood map, reduced
+motion and the slow-frame fallback. Both engines also passed touch checks
+at 320 × 568, 390 × 844, 430 × 932, 844 × 390 and 1366 × 768. Each size
+covered both viewing spots and opening the calendar. WebKit used workspace
+Linux libraries. Both JUnit reports passed with no skips. The Starlette
+test client issued a deprecation warning per run. JavaScript syntax, route,
+routine, SVG, evidence link, release note and diff checks passed.
+
+Next, review CI on the updated branch and check the TV and its calendar
+button on a physical phone. No merge, shared preview or deployment.
+
 ## Office lounge reading — December 18, 2026
 
 [Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on

@@ -379,3 +379,40 @@ seasonal sapphire lantern shifts clear of the reader at the shelf. The
 book and lamp reuse the existing prop and lighting layers. Reduced motion
 and the slow-frame fallback show the closed and open books without movement
 and switch the extra light on and off without fading.
+
+### Pickleball on the Office TV
+
+[Watch two companions catch a rally](evidence/floor/tv-rally.webp). The clip
+uses two synthetic companions and scripted moves in a 390 × 844 Chromium
+viewport.
+
+Tap the left or right side of the TV to watch from that spot. Automatic
+visits use the same two places. The first arrival starts a silent six-second
+highlight. The cat and rabbit trade shots and a star marks the winning
+point. Companions watching together cheer on the same point, even if they
+arrive at different times. A message or gesture takes precedence.
+
+The calendar button beside the screen opens the Office calendar. Meeting
+slides replace the rally and the match resumes with a new point if
+someone is still watching afterward. The TV returns to its usual picture
+when the last viewer leaves. The rally stops in the people list, on the
+neighborhood map and in other scenes. Reduced motion and the slow-frame
+fallback show a still court and skip the cheers.
+
+The court is a small inline SVG. The ball's animation marks each point
+without adding a polling timer. No match data, game progress, messages
+or notifications are sent by the animation.
+
+In a 390 × 844 Chromium viewport at 2× pixel density, two companions
+watched the TV, two worked at desks and two walked across the floor.
+The camera faced the TV. Each run counted animation frame callbacks for
+six seconds. No TV animations remained when the two viewers left.
+
+| CPU setting | Three frame counts | Median per second |
+| --- | --- | ---: |
+| Normal | 361, 359, 360 | 60.0 |
+| 4× slowdown | 343, 340, 334 | 56.7 |
+
+The slow-frame fallback stayed off throughout these short cloud samples.
+A separate browser test checked the static frame with the fallback enabled.
+A physical phone check is still needed.
