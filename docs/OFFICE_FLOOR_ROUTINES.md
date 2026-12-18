@@ -489,3 +489,42 @@ seconds. No window animations remained after the watcher walked away.
 The slow-frame fallback switched to the still scene in the first throttled
 run. These cloud measurements count callbacks. A physical phone check
 is still needed to assess display smoothness.
+
+### Office places and camera follow
+
+[Watch the guide and a walk to the TV](evidence/floor/places.webp).
+The recording uses two synthetic companions and scripted movements in
+a 390 × 844 Chromium viewport.
+
+Open **Places** in the full-screen Office toolbar. The outline on the
+floor plan shows the current view. The green dot marks your companion.
+Tap the plan or choose Meeting, Window, TV, Printer, Desks, Water,
+Lounge, Gym or Pantry to look closer. The camera moves without sending
+a movement request or releasing furniture. A visitor whose companion
+is in another setting can browse the same views.
+
+Choose **Follow companion** to bring your companion back into view and
+track its walks. Panning, pinching, scrolling with the mouse wheel,
+choosing a place, fitting the floor or leaving the viewer ends tracking.
+The zoom buttons keep following. Open Places again to stop following
+without changing the view. The dot and follow control appear only when
+the Office is your home scene.
+
+The guide reuses the existing floor painting. Camera tracking reads the
+same foot coordinates as the walking animation and caches map dimensions
+when the zoom or viewport changes. The plan updates only while open.
+Reduced motion skips the walk and centers the camera on arrival.
+
+In a 390 × 844 Chromium viewport at 2× pixel density, the camera followed
+one companion from the west desk toward the TV. Three others worked
+at desks and two crossed the floor. Each run counted animation frame
+callbacks for six seconds.
+
+| CPU setting | Three callback counts | Median per second |
+| --- | --- | ---: |
+| Normal | 359, 361, 354 | 59.8 |
+| 4× slowdown | 301, 311, 291 | 50.2 |
+
+The slow-frame fallback activated in all three throttled runs. The camera
+continued tracking in all six runs. These cloud samples measure callback
+frequency. Physical phone smoothness still needs review.

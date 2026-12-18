@@ -27,6 +27,30 @@ Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
 
+## Office places and camera follow — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [the floor plan, nine shortcuts and a phone recording](OFFICE_FLOOR_ROUTINES.md#office-places-and-camera-follow)
+in 42e3edcc. Places changes the view without sending a move or leaving
+a seat. Visitors can browse while their companion stays in another scene.
+Office companions have a live marker and an optional follow camera.
+
+[All ten checks](https://github.com/jongsky25/css-is/actions/runs/50224055261)
+passed at the preceding window update, 3c5b59a5. The initial local run
+exposed a visitor test using an in-office account and an intermittent
+occupied desk in the light test. The visitor check now covers both
+accounts. The desk check uses only its two scripted companions. All 54
+selected tests passed on rerun, including phone camera gestures, the café
+follow control, other settings, and the new guide in Chromium and WebKit.
+Both engines also passed separate touch checks of all nine views at
+320 × 568, 375 × 667, 390 × 844, 430 × 932, 844 × 390 and 1366 × 768.
+WebKit used workspace Linux libraries. The final JUnit reports had no skips
+or failures. The Starlette test client issued a deprecation warning. Route,
+routine, JavaScript syntax, SVG, recording, release note and diff checks passed.
+
+Next, review CI on the new head and check Places, following, dragging
+and pinching on a physical phone. No merge, shared preview or deployment.
+
 ## Office window wildlife — December 18, 2026
 
 [Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
