@@ -328,10 +328,11 @@ function pickleHighlights(court, sound) {
   let current = [], best = [], last = [], hold, returnFocus, celebrate, shared = false;
 
   function record(ball) {
-    // A reconnect can reissue the same flight. A gap starts a new visible clip.
+    // A team save follows a real return at the same count. A reconnect
+    // reissues that same flight, including when the save is in the air.
     const prior = current.at(-1);
-    if (prior && ball.rally === prior.rally) current.pop();
-    else if (prior && ball.rally !== prior.rally + 1) current = [];
+    if (prior && ball.rally === prior.rally && !!ball.teamSave === !!prior.teamSave) current.pop();
+    else if (prior && ball.rally !== prior.rally + (ball.teamSave ? 0 : 1)) current = [];
     const receiver = $("gy-player-" + (ball.receiver ?? (ball.from === "top" ? "bottom" : "top")));
     current.push({...ball, previous:parseFloat(receiver.style.left)});
     if (current.length > 64) current.shift();

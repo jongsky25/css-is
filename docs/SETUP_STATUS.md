@@ -1,3 +1,40 @@
+## Team Sync — December 18, 2026
+
+[Co-op Rally Challenge #887](https://github.com/jongsky25/css-is/pull/887)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50272621777)
+at 36200af9 after reconciling this file with the turtle stride release
+in #886. It merged as bc411251 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50275502094)
+verified a fresh backup and live version 12.65. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-team-sync` adds
+[Team Sync and phone captures](OFFICE_GYM_PLAN.md#team-sync-phase-35)
+in fc08e71b. In Co-op Rally Challenge, four consecutive Perfect returns
+charge a shield. A lower grade clears partial progress. The full shield
+catches the next miss by either player and returns the ball through
+the middle. The team keeps its life and rally count. Only player returns
+count toward records and shot totals. The recap and best rally replay
+include saves. Home has English and Filipino announcements.
+
+All 151 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning. Three
+focused tests passed. The tested branch tree matched the rebased
+implementation. All 24 selected live, co-op, Team Sync and King queue
+tests passed in shuffled order on the rebased commit with seed 887.
+JUnit, release metadata, dependency locks, vendor assets, the AI
+evaluation contract, four JavaScript files, 11 screenshot links and
+the diff passed.
+
+Chromium checks used three synthetic accounts and nine emulated phone
+sizes. The pair earned two saves in one nine-return rally, replayed it
+and started another run. A reduced-motion run kept the shield through
+a reconnect, used it and continued to six returns before testing timeout
+and spectator handoff to King of the Court.
+
+Next, check CI at the draft head and try a save on two physical phones.
+The shared preview is unchanged. Team Sync awaits release authorization.
+
 ## Co-op Rally Challenge — December 18, 2026
 
 [King of the Court #885](https://github.com/jongsky25/css-is/pull/885)

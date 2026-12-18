@@ -641,7 +641,8 @@
     // A matching echo must not restart the animation, bounce or contact sound.
     const own = bottom && predicted?.id === id && predicted.shot === shot;
     const ball = {from:bottom ? "bottom" : "top", origin:origin * sign, lane:lane * sign,
-      rally, style, quality:match.quality, spin:match.spin, special:match.special, source, target, net, receiver_net};
+      rally, style, quality:match.quality, spin:match.spin, special:match.special, source, target, net, receiver_net,
+      teamSave:match.team_save};
     // Record confirmed shots, including a local return whose animation already started.
     highlights.record(ball);
     if (own && Object.keys(predicted).every(key => predicted[key] === match[key])) {
@@ -651,6 +652,7 @@
     }
     // A return from a different tab cannot extend this tab's run.
     if (playing() && bottom && rally) combo.breakRun();
+    if (bottom && match.team_save) court.star.cancel();
     function launch() {
       if (match?.id !== id || match.shot !== shot || $("gy-live").hidden) return;
       const elapsed = match.elapsed + performance.now() - receivedAt;
@@ -948,9 +950,12 @@
   };
   function updateShot(m, scorer) {
     if (m.id !== match?.id || m.shot <= match.shot) return;
+    const armed = m.coop && m.sync > match.sync && coop.charged(m);
     receive(m);
     if ($("gy-live").hidden) return;
     liveScore();
+    if (armed) sound.combo(3);
+    if (m.team_save) sound.combo(2);
     if (scorer !== undefined) {
       if (scorer !== ME) combo.breakRun();
       highlights.point();

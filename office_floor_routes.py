@@ -117,6 +117,7 @@ def make_router(templates, get_conn):
         return templates.TemplateResponse(request, "office_gym.html", {
             "nav_active": "office", "me": request.state.user["id"], "mine": me,
             "workouts": gym.WORKOUTS, "win_points": gym.WIN_POINTS, "coop_lives": gym.COOP_LIVES,
+            "team_sync": gym.TEAM_SYNC,
             "today": now.date().isoformat(), "office_now": now.isoformat(timespec="milliseconds")})
 
     @router.get("/office/gym/stream")

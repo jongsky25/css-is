@@ -21,6 +21,7 @@ _FULL_ENERGY = 6
 WORKOUTS = ("stretch", "treadmill", "weights")
 ACTIVITIES = ("rest", "court", "watching") + tuple(f"workout:{w}" for w in WORKOUTS)
 COOP_LIVES = 3
+TEAM_SYNC = 4  # consecutive Perfect returns, two per partner
 CHEER_SECONDS = 3
 READY_SECONDS = 1.8
 KING_READY_SECONDS = 20
@@ -363,7 +364,8 @@ def _start(from_id: int, user_id: int, *, king: bool = False, coop: bool = False
               "stats": {uid: dict(normal=0, drive=0, smash=0, dink=0, lob=0) for uid in (from_id, user_id)},
               "shot": 0, "longest": 0, "cheers": 0}
     if coop:
-        _match.update(lives=COOP_LIVES, previous_best=_coop_best["rally"])
+        _match.update(lives=COOP_LIVES, previous_best=_coop_best["rally"],
+                      sync=0, team_save=False, team_saves=0)
     _arm_shot(READY_SECONDS)
     for uid in (from_id, user_id):
         _last_action.pop(uid, None)
@@ -466,13 +468,21 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     _match["longest"] = max(_match["longest"], _match["rally"])
     _arm_shot()
     if _match["coop"]:
+        # Live turns alternate, so a full meter always needs both players.
+        _match["team_save"] = False
+        if _match["sync"] < TEAM_SYNC:
+            _match["sync"] = _match["sync"] + 1 if quality == "perfect" else 0
         if _match["rally"] > _coop_best["rally"]:
             pair = " & ".join(_people[_match[k]]["pet"] or "Companion" for k in ("a", "b"))
             _coop_best.update(rally=_match["rally"], pair=pair)
     elif day and (_best_rally["day"] != day or _match["rally"] > _best_rally["rally"]):   # the day's longest rally
         _best_rally.update(day=day, rally=_match["rally"], by=sorted((_match["a"], _match["b"])))
-    _publish({"type": "hit", "match": match_state(), "best": dict(_best_rally), "coop_best": dict(_coop_best)})
+    _publish_hit()
     return None
+
+
+def _publish_hit():
+    _publish({"type": "hit", "match": match_state(), "best": dict(_best_rally), "coop_best": dict(_coop_best)})
 
 
 def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
@@ -482,6 +492,20 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
         return err
     other = _match["b"] if user_id == _match["a"] else _match["a"]
     if _match["coop"]:
+        charged = _match["sync"] == TEAM_SYNC
+        _match["sync"] = 0
+        _match["team_save"] = charged
+        if charged:
+            # Float the missed ball back through the middle. Only a real
+            # return advances the team record, individual stats or energy.
+            _match["team_saves"] += 1
+            _match.update(turn=other, origin=-_match["lane"], lane=0, style="normal",
+                          quality="save", source=_match["target"], target="high",
+                          net=_match["receiver_net"], receiver_net=_match["net"],
+                          fast=False, special=None, spin="flat")
+            _arm_shot()
+            _publish_hit()
+            return None
         _match["lives"] -= 1
         if not _match["lives"]:
             _end(winner=None, reason="rallies")

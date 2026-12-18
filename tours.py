@@ -667,6 +667,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-18-pickleball-team-sync", "title": "Save the rally with Team Sync",
+     "body": "In the gym’s Co-op Rally Challenge, land four Perfect returns in a row together. "
+             "Your shared shield automatically saves the next miss and keeps the rally going.",
+     "url": "/office/gym"},
     {"id": "2026-12-18-pickleball-coop-rally", "title": "Keep the rally going together",
      "body": "In the gym, open Challenge and choose Co-op Rally Challenge. Invite a coworker, share three lives "
              "and try to beat the room record. Reach 20 returns in one rally for a rainbow trail.",
