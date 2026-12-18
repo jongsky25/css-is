@@ -667,6 +667,11 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-18-pickleball-daily-boss", "title": "Face the daily pickleball boss",
+     "body": "Open Daily → Daily Boss Challenge in the gym. You get eight shots against the same boss as "
+             "everyone else. Aim for the targets and time your returns to earn a medal. Your best score "
+             "appears on the daily leaderboard under your companion’s name.",
+     "url": "/office/gym"},
     {"id": "2026-12-18-pickleball-coop-boss-rush", "title": "Take on three bosses with a partner",
      "body": "Open Challenge → Co-op Boss Rush in the gym. Share three lives across Ember, Pip and Astra. "
              "Beat all three to unlock the Trinity court for both players in their browsers.",

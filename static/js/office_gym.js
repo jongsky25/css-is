@@ -1,4 +1,4 @@
-/* The room owns presence, match state and activities. Solo points stay in this tab. */
+/* The room owns presence, match state and activities. Daily Boss shares completed scores. */
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -22,6 +22,7 @@
   const combo = pickleCombos(ME, sound);
   const workshop = pickleWorkshop(ME, career, combo);
   const bosses = pickleBosses(career, sound, beginSolo);
+  const dailyBoss = pickleDailyBoss(bosses.roster, beginSolo);
   const rush = pickleRush(ME, sound, finishArcade);
   const survival = pickleSurvival(ME, sound);
   const frenzy = pickleFrenzy(ME, sound);
@@ -154,6 +155,7 @@
     $("gy-cup").close();
     clutch.reset();
     bosses.reset();
+    if (solo?.drill !== dailyBoss) dailyBoss.reset();
     doubles.reset();
     rush.reset();
     survival.reset();
@@ -260,7 +262,7 @@
 
   // Match and practice share the same input, flight and cancellation paths.
   function drillHits(hits) {
-    $("gy-hits").textContent = hits + (hits === 1 ? " hit" : " hits");
+    $("gy-hits").textContent = solo.drill === dailyBoss ? hits + " pts" : hits + (hits === 1 ? " hit" : " hits");
   }
   function serveSurvival(message) {
     court.reset();
@@ -329,13 +331,13 @@
       return;
     }
     $("gy-target").hidden = true;
-    $("gy-progress").querySelector(".gy-current").className = result.ok ? "gy-good" : "gy-missed";
+    $("gy-progress").querySelector(".gy-current").className = result.mark || (result.ok ? "gy-good" : "gy-missed");
     drillHits(result.hits);
     say(result.message);
     sound.point(result.ok);
     soloDelay(() => {
       if (!result.complete) { serveDrill(); return; }
-      if (solo.drill === signatureLab) { soloResults(false); return; }
+      if (solo.drill === signatureLab || solo.drill === dailyBoss) { soloResults(false); return; }
       $("gy-winner").textContent = result.hits === result.total ? "Clean sweep!" : "Drill complete";
       $("gy-summary").textContent = solo.title + " · " + result.hits + " of " + result.total +
         " on target · Best streak " + result.best;
@@ -350,7 +352,9 @@
     replayDrill = !!solo.drill;
     $("gy-stars").hidden = !stars;
     $("gy-reselect").hidden = !!solo.round;
-    if (solo.drill === signatureLab) {
+    if (solo.drill === dailyBoss) {
+      dailyBoss.finish();
+    } else if (solo.drill === signatureLab) {
       coach.report({attempts:signatureLab.finish()});
     } else if (solo.team) {
       doubles.finish(solo, stars);
@@ -900,6 +904,7 @@
       $("gy-cup").close();
       $("gy-clutch").close();
       $("gy-bosses").close();
+      $("gy-dboss").close();
       $("gy-doubles").close();
       $("gy-frenzy").close();
       $("gy-kitchen").close();
