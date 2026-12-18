@@ -410,6 +410,9 @@ def check_office_light(office_server, monkeypatch, engine):
             receive({type:'move',id:b,spot:'pantry',point:{x:73,y:80},item:'coffee'});
         }""", [ana, ben])
         expect(brewer).to_be_visible()
+        expect(light.locator(".garden-counter")).to_have_css("opacity", "1")
+        expect(light.locator(".garden-screen-middle")).to_have_css("opacity", "1")
+        expect(light.locator(".garden-butterfly")).to_be_hidden()
         expect(screen).to_be_visible()
         steam = brewer.locator("g path").first
         expect(steam).to_have_css("animation-name", "none")
@@ -419,10 +422,13 @@ def check_office_light(office_server, monkeypatch, engine):
         expect(clouds).to_have_css("animation-name", "none")
         at("12")
         expect(clouds).to_have_css("animation-name", "of-drift")
+        expect(light.locator(".garden-butterfly")).to_have_css("animation-name", "garden-flutter")
         page.emulate_media(reduced_motion="reduce")
         expect(clouds).to_have_css("animation-name", "none")
         page.evaluate("([a,b]) => { move(a,45,60); move(b,53,60); }", [ana, ben])
         expect(brewer).to_be_hidden()
+        expect(light.locator(".garden-counter")).to_have_css("opacity", "0")
+        expect(light.locator(".garden-butterfly")).to_have_css("animation-name", "none")
         expect(screen).to_be_hidden()
 
         # Feed one walk smooth frames followed by 25 fps without slowing the test runner.

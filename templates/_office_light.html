@@ -1,5 +1,6 @@
 {# Match the painting's 960 × 720 coordinates. Keep moving details in small
    separate boxes so a drifting reflection never repaints the room. #}
+<i class="garden-overcast" aria-hidden="true"></i>
 <div class="of-light" aria-hidden="true">
   <svg viewBox="0 0 960 720" focusable="false">
     <defs>
@@ -39,6 +40,26 @@
     <circle cx="92" cy="2" r="65" fill="url(#of-bulb)"/>
   </svg>
   <i class="garden-sky"></i>
+  <svg class="garden-task-lights" viewBox="0 0 960 720" focusable="false">
+    <defs>
+      <radialGradient id="garden-warm">
+        <stop stop-color="#fff7ac" stop-opacity=".48"/>
+        <stop offset=".57" stop-color="#ffc461" stop-opacity=".26"/>
+        <stop offset="1" stop-color="#ff9e43" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="garden-blue">
+        <stop stop-color="#d9faff" stop-opacity=".48"/>
+        <stop offset="1" stop-color="#50efff" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <g fill="url(#garden-warm)">
+      <ellipse class="garden-conference" cx="222" cy="155" rx="162" ry="94"/>
+      <ellipse class="garden-counter" cx="737" cy="560" rx="136" ry="117"/>
+    </g>
+    {% for id,x in [('west',238),('middle',338),('east',600),('window',700)] %}
+    <ellipse class="garden-screen-{{ id }}" cx="{{ x }}" cy="345" rx="56" ry="54" fill="url(#garden-blue)"/>
+    {% endfor %}
+  </svg>
   <svg class="of-windows" viewBox="0 0 960 72" focusable="false">
     <defs>
       <clipPath id="of-panes">
@@ -55,6 +76,9 @@
     </defs>
     <g clip-path="url(#of-panes)">
       <rect width="960" height="72" fill="#081939" opacity=".04"/>
+      <g class="garden-pair" fill="none" stroke="#244645" stroke-width="2.3" stroke-linecap="round">
+        <path d="M397 43q6-3 10 4 4-8 10-7m1 11q4-2 7 3 1-6 7-6"/>
+      </g>
       <g class="garden-rain">
         <rect width="960" height="72" fill="#28516a" opacity=".52"/>
         <rect class="garden-drops" x="-60" y="-64" width="1080" height="200" fill="url(#garden-drops)"/>
@@ -79,6 +103,18 @@
     {% endfor %}
   </svg>
   {% endfor %}
+  <svg class="garden-butterfly" viewBox="0 0 32 28" focusable="false">
+    <g stroke="#512819" stroke-width="1.6" stroke-linejoin="round">
+      {% for side in (-1,1) %}
+      <g transform="translate(16 0) scale({{ side }} 1)">
+        <path d="M0 16Q5 3 14 4Q16 13 8 16Q13 21 8 24Q2 26 0 16Z" fill="#ffad36"/>
+        <path d="M0 14Q0 9 4 8M0 16L9 15" fill="none"/>
+        <circle cx="11" cy="8" r="1.6" fill="white" stroke="none"/>
+      </g>
+      {% endfor %}
+      <path d="M16 13v8" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </svg>
   <svg class="of-brewer" viewBox="0 0 52 94" focusable="false">
     <circle cx="14" cy="63" r="2.5" fill="#b2ff8b"/>
     <path d="M17 72h18v11H17z" fill="#ffce72" opacity=".35"/>

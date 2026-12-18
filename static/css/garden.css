@@ -263,3 +263,41 @@
   #garden-studio footer { margin-top:12px; bottom:-14px; }
   #garden-studio footer button { font-size:14px; }
 }
+
+/* Limit the painted sun patches to the ambient level of the wet floor. */
+.garden-overcast { display:none; }
+.map-mode .garden-overcast:has(+ .of-light[data-rain]:not(.of-dark)) {
+  display:block; position:absolute; inset:0; pointer-events:none; mix-blend-mode:darken;
+  background:linear-gradient(#a4bcca 0%,#c5a788 28%,#dfa977 70%,#e7b983);
+}
+.of-light[data-rain] .garden-sky {
+  background:linear-gradient(#18395377,#29496d44 48%,#1e365521);
+}
+.garden-task-lights ellipse { opacity:0; }
+.of-map:has([data-using^="chair"],[data-at-table]) .garden-conference,
+.of-map:has(:is([data-using="dispenser"],[data-using="coffee"],[data-using="lunch"])) .garden-counter,
+.of-map:has([data-using="computer-west"]) .garden-screen-west,
+.of-map:has([data-using="computer"]) .garden-screen-middle,
+.of-map:has([data-using="computer-east"]) .garden-screen-east,
+.of-map:has([data-using="computer-window"]) .garden-screen-window { opacity:1; }
+.of-light .garden-butterfly {
+  top:11%; left:58%; width:2.55%; height:3%; filter:drop-shadow(0 1px 1px #62290055);
+}
+.of-light:is([data-rain],.of-dark) :is(.garden-butterfly,.garden-pair) { display:none; }
+.of-light[data-rain] .of-vine { filter:saturate(.74) brightness(.84); }
+@media (prefers-reduced-motion:no-preference) {
+  .of-light:not(.of-quiet) .garden-task-lights ellipse { transition:opacity .75s; }
+  .of-light:not(.of-quiet) .garden-butterfly { animation:garden-flutter 13s ease-in-out infinite; }
+  .of-light:not(.of-quiet) .garden-butterfly > g {
+    transform-origin:center; animation:garden-wings .46s ease-in-out infinite alternate;
+  }
+  .of-light:not(.of-quiet) .garden-pair { animation:garden-crossing 26s linear infinite; }
+  .of-light[data-rain]:not(.of-quiet) .of-vine { animation-duration:3.5s; }
+}
+@keyframes garden-wings { to { transform:scaleX(.4); } }
+@keyframes garden-flutter {
+  20%,80% { transform:translate(1cqw,-.6cqw) rotate(16deg); }
+  45% { transform:translate(-7cqw,3cqw) rotate(-15deg); }
+  60% { transform:translate(-5cqw,1cqw) rotate(12deg); }
+}
+@keyframes garden-crossing { from { transform:translate(-240px,9px); } to { transform:translate(390px,-14px); } }

@@ -728,3 +728,9 @@ Portrait Fit offers shortcuts when there is space around the map. Places frames 
 Small maps prioritize your name and the person you find or focus. The status sign is at the meeting room and Studio can hide hunt markers locally without changing collection state.
 
 [Phone view](evidence/floor/garden-p7-small.webp)
+
+### Garden office phase 8 — Respond to rain and occupied stations
+
+Overcast light softens the painted highlights. Birds, butterfly and vines follow daylight, weather and motion preferences. Task lights follow local activity and do not indicate meeting bookings.
+
+[Phone view](evidence/floor/garden-p8-wet.webp)
