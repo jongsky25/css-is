@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-18-garden-office": ("Libutin ang bagong Office",
+        "Buksan ang Places at piliin ang Water para makita ang dispenser sa tabi ng refrigerator sa pantry. "
+        "Piliin ang Gym para makita ang mga exercise mat sa tabi ng lounge."),
     "2026-12-18-pickleball-coop-boss": ("Pagtulungan ninyong talunin si Ember",
         "Sa gym, buksan ang Challenge → Co-op Boss Battle. Salitan kayo ng kapareha mo sa pagsalo ng bola. "
         "Tatlo ang buhay ninyong dalawa. Doble ang pinsala ng bawat Perfect na tira. "

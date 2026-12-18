@@ -389,8 +389,8 @@ loadFieldArtWhenShown();
   // Contact points are inside the furniture footprint. Only the final step from its
   // walkable approach may cross the terrain boundary. Reverse that step on exit.
   const contacts = {
-    office:{computer:[34.9,55.5],"computer-west":[25.7,55.5],"computer-east":[64.9,55.5],
-            "computer-window":[74.3,55.5],coffee:[88.1,80.3],chair:[26,30.2],"chair-window":[20,19.8],sofa:[19,72]},
+    office:{computer:[35.2,55.5],"computer-west":[24.8,55.5],"computer-east":[62.5,55.5],
+            "computer-window":[72.9,55.5],coffee:[73,79.5],chair:[26,30.2],"chair-window":[20,19.8],sofa:[17,71]},
     field:{hut:[70.6,18.6],"water-hut":[88.1,27.1],"water-path":[73.7,77.9],computer:[62,76],coffee:[66.4,40],chair:[44,52.8]},
     leave:{treehouse:[88,26],kayak:[25,11],mat:[85,64],"umbrella-mat":[18,54],coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
     cafe:{coffee:[47,25],pastry:[69,25],muffin:[72,25],booth:[5.6,35],"booth-inner":[12.2,33],chair:[80,76],sofa:[7.1,55],computer:[37.4,65],"computer-middle":[51.1,65],"computer-right":[64.8,65]},
@@ -559,7 +559,9 @@ loadFieldArtWhenShown();
       if (exit && index > 1 && el.dataset.item !== "kayak") el.removeAttribute("data-afloat");
       const p = path[index-1], q = path[index];
       const span = lengths[index]-lengths[index-1];
-      const t = span ? (along-lengths[index-1])/span : 1;
+      // A delayed frame can predate the segment already reached. Never extrapolate
+      // backwards through furniture, or the next redirect can start inside it.
+      const t = span ? Math.max(0,(along-lengths[index-1])/span) : 1;
       // Keep the previous facing through near-vertical sections. Change
       // sides at the narrowest part of the pivot, on the shared clock.
       if (index !== headingIndex && span > 0) {
@@ -801,7 +803,7 @@ loadFieldArtWhenShown();
     if (!waiting && useAvailableStation(el,"pantry",key,true)) return;
     if (!waiting) {
       el.dataset.ambient = line;
-      const goal = key === "coffee" ? {x:69,y:80} : {x:67,y:71};
+      const goal = key === "coffee" ? {x:69,y:80} : {x:62,y:72};
       goTo(el.dataset.id,"pantry",true,goal,line);
     } else {
       const goal = a.world.place("pantry",occupied(a.world,a),Number(el.dataset.id)*79);
@@ -1111,7 +1113,7 @@ loadFieldArtWhenShown();
       if (office && !scheduled && routine.spot === "desks" &&
           (desk ? roll < .7 : !leavingStation && roll >= .68 && roll < .8)) {
         const machine = a.position.x < 50 ? "printer" : "dispenser";
-        if (useAvailableStation(el,"desks",machine,true)) {
+        if (useAvailableStation(el,machine === "dispenser" ? "pantry" : "desks",machine,true)) {
           a.returnDesk = desk;
           el.dataset.activity = machine === "printer" ? "Printing" : "Water break";
           a.nextAt = now + 30000;
@@ -1871,7 +1873,7 @@ loadFieldArtWhenShown();
       let goal = place?.goal;
       if (!goal) {
         const cells = actor.world.areas[spot];
-        const restPoints = { gym:{x:55,y:86}, cafe:{x:16,y:60}, site:{x:45,y:56} };
+        const restPoints = { gym:{x:42,y:82}, cafe:{x:16,y:60}, site:{x:45,y:56} };
         const anchor = group ? cells[(Math.abs(group)*79) % cells.length] :
           actor.world.nearest(restPoints[spot],cells);
         const key = [actor.scene,spot,group].join("/");
@@ -2063,9 +2065,9 @@ loadFieldArtWhenShown();
     const slant = Math.sign(h-12) * lowSun * 32;
     const levels = {
       night, lamps:clamp((fromNoon-4)/2), amber:warmth*(h < 12 ? .08 : .14),
-      glass:night*.67, reflection:(1-night)*.28,
+      reflection:(1-night)*.28,
       sun:(1-night)*(.29 + .30*lowSun),
-      shade:.48 + .29*lowSun, reach:.72 + .94*lowSun,
+      reach:.72 + .94*lowSun,
     };
     for (const [name,value] of Object.entries(levels)) {
       light.style.setProperty("--" + name, value.toFixed(3));

@@ -398,12 +398,16 @@ def check_office_light(office_server, monkeypatch, engine):
         assert morning[1] > noon[1] < evening[1]
         assert noon[2] > 0 and noon[3:] == [0, 0] and night[2:] == [0, 1, 1]
         assert evening[4] > 0
+        expect(floor).to_have_css("background-image", re.compile("garden-office-night[.]webp"))
+        at("12")
+        expect(floor).to_have_css("background-image", re.compile("garden-office[.]webp"))
+        at("20")
 
         brewer = light.locator(".of-brewer")
         screen = floor.locator('[data-item="computer"] > .of-live-screen')
         page.evaluate("""([a,b]) => {
-            move(a,35,60,'computer');
-            receive({type:'move',id:b,spot:'pantry',point:{x:88,y:83.3},item:'coffee'});
+            move(a,35.2,61,'computer');
+            receive({type:'move',id:b,spot:'pantry',point:{x:73,y:80},item:'coffee'});
         }""", [ana, ben])
         expect(brewer).to_be_visible()
         expect(screen).to_be_visible()
@@ -476,7 +480,7 @@ def check_character_motion(office_server, monkeypatch, engine):
             });
             // A previous idle routine can leave Ana facing either direction.
             // Start facing right so walking left to the desk requires a turn.
-            move(a,83,52,'dispenser');
+            receive({type:'move',id:a,spot:'pantry',point:{x:86,y:80},item:'dispenser'});
             move(a,45,60); move(b,52.5,60);
             window.greet = kind => receive({type:'poke',from:a,to:b,kind});
             greet('wave');
@@ -488,7 +492,7 @@ def check_character_motion(office_server, monkeypatch, engine):
         assert page.locator('[data-motion="stretch"]').count() <= 1
 
         expect(actor).not_to_have_class(re.compile(r"\bleft\b"))
-        page.evaluate("a => move(a,35,60,'computer')", ana)
+        page.evaluate("a => move(a,35.2,61,'computer')", ana)
         expect(actor).to_have_attribute("data-using", "computer", timeout=10000)
         page.wait_for_function("beats.includes('of-turn') && beats.includes('of-sit')")
         for kind in ("wave", "poke"):
@@ -1003,11 +1007,11 @@ def check_office_machine_visits(office_server, monkeypatch, engine):
 
     with office_furniture_page(office_server, monkeypatch, engine) as (page, ids):
         page.evaluate("""([a,b]) => {
-            move(a,25.7,60,'computer-west');
-            move(b,74.3,60,'computer-window');
+            move(a,24.8,61,'computer-west');
+            move(b,72.9,61,'computer-window');
         }""", ids)
         page.emulate_media(reduced_motion="no-preference")
-        page.evaluate("([a,b]) => {move(a,17,52,'printer'); move(b,83,52,'dispenser')}", ids)
+        page.evaluate("([a,b]) => {move(a,17,52,'printer'); receive({type:'move',id:b,spot:'pantry',point:{x:86,y:80},item:'dispenser'})}", ids)
         chairs = page.locator(".of-roller[data-rolling]")
         expect(chairs).to_have_count(2)
         assert chairs.first.evaluate("el => getComputedStyle(el,'::after').animationName") == "of-roll-chair"
@@ -1035,8 +1039,8 @@ def check_office_machine_visits(office_server, monkeypatch, engine):
         expect(water).to_have_count(0)
         page.emulate_media(reduced_motion="reduce")
         page.evaluate("""([a,b]) => {
-            move(a,25.7,60,'computer-west');
-            receive({type:'release',id:b,spot:'desks',point:{x:84,y:57}});
+            move(a,24.8,61,'computer-west');
+            receive({type:'release',id:b,spot:'pantry',point:{x:91,y:83}});
         }""", ids)
         expect(page.locator("[data-service]")).to_have_count(0)
         expect(paper).to_be_visible()
@@ -1054,7 +1058,7 @@ def check_office_machine_visits(office_server, monkeypatch, engine):
         expect(page.locator('[data-ambient="dispenser"]')).to_have_count(1)
         expect(chairs).to_have_count(0)
         # A manual move interrupts the water break while the other errand finishes.
-        page.evaluate("b => move(b,74.3,60,'computer-window')", ids[1])
+        page.evaluate("b => move(b,72.9,61,'computer-window')", ids[1])
         page.clock.run_for(7800)
         expect(page.locator('[data-ambient^="computer"][data-carrying="paper"]')).to_have_count(1)
         expect(page.locator('.of-mate[data-item="computer-window"]')).to_have_count(1)
@@ -1079,12 +1083,12 @@ def check_office_places(office_server, monkeypatch, engine):
         own = camera.locator(".of-mate.me")
         requests = []
         page.on("request", lambda req: requests.append(req.url) if req.url.endswith("/office/move") else None)
-        page.evaluate("id => move(id,25.7,60,'computer-west')", ids[0])
+        page.evaluate("id => move(id,24.8,61,'computer-west')", ids[0])
         opened.click()
         expect(guide).to_be_visible()
         expect(guide.locator("[data-view-x]")).to_have_count(9)
         expect(pin).to_be_visible()
-        assert abs(pin.evaluate("el => parseFloat(el.style.left)") - 25.7) < .1
+        assert abs(pin.evaluate("el => parseFloat(el.style.left)") - 24.8) < .1
         assert frame.bounding_box()["width"] < plan.bounding_box()["width"]
         guide.get_by_role("button", name="TV", exact=True).click()
         expect(guide).to_be_hidden()
@@ -1092,7 +1096,7 @@ def check_office_places(office_server, monkeypatch, engine):
         expect(own).to_have_attribute("data-using", "computer-west")
         opened.click()
         assert frame.bounding_box()["x"] > pin.bounding_box()["x"]
-        plan.click(position={"x": 20, "y": 15})
+        plan.click(position={"x": 20, "y": plan.bounding_box()["height"] * .74})
         expect(camera.locator('button[data-item="bookshelf"]')).to_be_in_viewport()
         opened.click()
         follow.click()
@@ -1100,8 +1104,8 @@ def check_office_places(office_server, monkeypatch, engine):
         start = camera.evaluate("el => el.scrollLeft")
         opened.click()
         expect(follow).to_have_attribute("aria-pressed", "true")
-        page.evaluate("id => move(id,74.3,60,'computer-window')", ids[0])
-        assert abs(pin.evaluate("el => parseFloat(el.style.left)") - 74.3) < .1
+        page.evaluate("id => move(id,72.9,61,'computer-window')", ids[0])
+        assert abs(pin.evaluate("el => parseFloat(el.style.left)") - 72.9) < .1
         assert camera.evaluate("el => el.scrollLeft") > start + 100
         page.keyboard.press("Escape")
         expect(guide).to_be_hidden()
@@ -1197,8 +1201,8 @@ def check_office_camera_glide(office_server, monkeypatch, engine):
         tv = page.locator("#of-places").get_by_role("button", name="TV", exact=True)
         me = page.locator("#of-me")
         page.evaluate("""([a,b]) => {
-            move(a,25.7,60,'computer-west');
-            move(b,74.3,60,'computer-window');
+            move(a,24.8,61,'computer-west');
+            move(b,72.9,61,'computer-window');
         }""", [ana, ben])
         me.click()
         places.click()
@@ -1283,8 +1287,8 @@ def check_office_me(office_server, monkeypatch, engine):
         posts = []
         page.on("request", lambda req: posts.append(req.url) if req.method == "POST" else None)
         page.evaluate("""([a,b]) => {
-            move(a,25.7,60,'computer-west');
-            move(b,74.3,60,'computer-window');
+            move(a,24.8,61,'computer-west');
+            move(b,72.9,61,'computer-window');
         }""", [ana, ben])
         opened.click()
         page.locator("#of-show-people").click()
@@ -1306,7 +1310,7 @@ def check_office_me(office_server, monkeypatch, engine):
         page.locator("#of-places").get_by_role("button", name="Window").click()
         expect(me).to_have_attribute("data-direction", "left")
         page.evaluate("""id => receive({type:'move',id,spot:'pantry',
-            point:{x:88,y:83.3},item:'coffee'})""", ana)
+            point:{x:73,y:80},item:'coffee'})""", ana)
         expect(me).to_have_attribute("data-direction", "down right")
         me.click()
         expect(own).to_be_in_viewport()
@@ -1327,7 +1331,7 @@ def check_office_me(office_server, monkeypatch, engine):
         opened.click()
         follow.click()
         me.click()
-        page.evaluate("id => move(id,25.7,60,'computer-west')", ana)
+        page.evaluate("id => move(id,24.8,61,'computer-west')", ana)
         expect(own).to_be_in_viewport()
         opened.click()
         expect(follow).to_have_attribute("aria-pressed", "true")
@@ -1343,8 +1347,8 @@ def check_office_people(office_server, monkeypatch, engine):
 
     with office_furniture_page(office_server, monkeypatch, engine) as (page, (ana, ben)):
         page.evaluate("""([a,b]) => {
-            move(a,25.7,60,'computer-west');
-            move(b,34.9,60,'computer');
+            move(a,24.8,61,'computer-west');
+            move(b,35.2,61,'computer');
             document.querySelector('#of-scene-office').classList.add('crowded');
             document.querySelector('.of-mate[data-id="' + b + '"]').dataset.team = 'Équipe';
         }""", [ana, ben])
@@ -1367,7 +1371,7 @@ def check_office_people(office_server, monkeypatch, engine):
         # Keep the filter and original order as Ben crosses the floor.
         page.evaluate("""id => {
             receive({type:'presence',id,here:true});
-            receive({type:'move',id,spot:'pantry',point:{x:88,y:83.3},item:'coffee'});
+            receive({type:'move',id,spot:'pantry',point:{x:73,y:80},item:'coffee'});
         }""", ben)
         expect(match.locator("small")).to_contain_text("Pantry")
         expect(match.locator(".of-person-state")).to_have_text("Here now")
@@ -1496,7 +1500,7 @@ def check_office_window(office_server, monkeypatch, engine):
         page.evaluate("id => move(id,47.5,16.67)", ids[1])
         tray.click(trial=True, timeout=4500)
         passer.click(position={"x": 40, "y": 20}, trial=True, timeout=4500)
-        page.evaluate("id => move(id,74.3,60,'computer-window')", ids[1])
+        page.evaluate("id => move(id,72.9,61,'computer-window')", ids[1])
         page.evaluate("""id => {
             window.watchWindow = () => receive({type:'move',id,spot:'conference',
                                                 point:{x:53,y:25},item:'feeder'});
@@ -1542,7 +1546,7 @@ def check_office_window(office_server, monkeypatch, engine):
         page.locator("#of-list").click()
         expect(bugs).to_be_visible()
         page.emulate_media(reduced_motion="reduce")
-        page.evaluate("id => move(id,25.7,60,'computer-west')", ids[0])
+        page.evaluate("id => move(id,24.8,61,'computer-west')", ids[0])
         expect(visitor).to_have_count(0)
         expect(bugs).to_have_css("display", "none")
         assert tray.evaluate("el => el.getAnimations({subtree:true}).length") == 0
@@ -1557,9 +1561,9 @@ def check_office_exercise_mats(office_server, monkeypatch, engine):
 
     with office_furniture_page(office_server, monkeypatch, engine) as (page, ids):
         page.evaluate("""([a,b]) => {
-            window.exercise = (id,item,x) => receive({type:'move',id,spot:'gym',point:{x,y:83},item});
-            exercise(a,'jump-rope',48.5);
-            exercise(b,'dumbbells',59.5);
+            window.exercise = (id,item,x) => receive({type:'move',id,spot:'gym',point:{x,y:87},item});
+            exercise(a,'jump-rope',32.5);
+            exercise(b,'dumbbells',38.5);
         }""", ids)
         active = page.locator('.of-mate[data-workout="active"]')
         cord = page.locator(".of-cord")
@@ -1586,14 +1590,14 @@ def check_office_exercise_mats(office_server, monkeypatch, engine):
 
         page.emulate_media(reduced_motion="reduce")
         page.evaluate("""([a,b]) => {
-            receive({type:'release',id:a,spot:'gym',point:{x:41,y:82}});
-            move(b,74.3,60,'computer-window');
+            receive({type:'release',id:a,spot:'gym',point:{x:29,y:91}});
+            move(b,72.9,61,'computer-window');
         }""", ids)
         expect(page.locator("[data-workout]")).to_have_count(0)
         expect(page.locator(".of-mat-kit:visible")).to_have_count(2)
 
         # Both walking away and a scheduled break interrupt an unfinished set.
-        page.evaluate("([a,b]) => {exercise(a,'jump-rope',48.5); exercise(b,'dumbbells',59.5)}", ids)
+        page.evaluate("([a,b]) => {exercise(a,'jump-rope',32.5); exercise(b,'dumbbells',38.5)}", ids)
         expect(active).to_have_count(2)
         page.evaluate("id => move(id,16,57)", ids[1])
         expect(weights).to_have_count(0)
@@ -1619,7 +1623,7 @@ def check_office_tv_rally(office_server, monkeypatch, engine):
         calendar = page.locator(".of-tv-control")
         slides = page.locator(".of-slides")
         expect(screen).to_be_hidden()
-        page.evaluate("([a,b]) => {move(a,72,34,'tv'); move(b,81,34,'tv-right')}", ids)
+        page.evaluate("([a,b]) => {move(a,69,34,'tv'); move(b,92,34,'tv-right')}", ids)
         expect(screen).to_be_visible()
         expect(screen).to_have_css("pointer-events", "none")
         expect(ball).to_have_css("animation-name", "none")
@@ -1700,8 +1704,8 @@ def check_office_reading(office_server, monkeypatch, engine):
         ana, ben = ids
         page.evaluate("""([a,b]) => {
             window.readAt = (id, item, x, y) => receive({type:'move', id, item,
-                spot:item === 'bookshelf' ? 'conference' : 'lounge', point:{x,y}});
-            readAt(a,'bookshelf',9,28);
+                spot:'lounge', point:{x,y}});
+            readAt(a,'bookshelf',7,64);
             move(b,84,57);
         }""", ids)
         reader = page.locator(".of-mate.me")
@@ -1715,7 +1719,7 @@ def check_office_reading(office_server, monkeypatch, engine):
         expect(lamp).to_have_css("pointer-events", "none")
         page.emulate_media(reduced_motion="no-preference")
         expect(cover).to_have_css("animation-name", "of-pick-book")
-        page.evaluate("a => readAt(a,'sofa',22,66)", ana)
+        page.evaluate("a => readAt(a,'sofa',20,61)", ana)
         page.clock.run_for(200)
         expect(reader).to_have_attribute("data-carrying", "book")
         expect(cover).to_be_visible()
@@ -1734,7 +1738,7 @@ def check_office_reading(office_server, monkeypatch, engine):
 
         # The light stays on until the last reader gets up.
         page.emulate_media(reduced_motion="reduce")
-        page.evaluate("([a,b]) => { readAt(b,'sofa-right',28,66); move(a,16,57) }", ids)
+        page.evaluate("([a,b]) => { readAt(b,'sofa-right',26,61); move(a,16,57) }", ids)
         expect(lamp).to_have_css("opacity", "1")
         expect(book).to_be_hidden()
         page.evaluate("b => move(b,84,57)", ben)
@@ -1759,9 +1763,9 @@ def check_office_reading(office_server, monkeypatch, engine):
         expect(lamp).to_have_css("opacity", "1")
 
         # Redirect the reader before the book reaches the cushion.
-        page.evaluate("([a,b]) => { move(b,84,57); readAt(a,'bookshelf',9,28) }", ids)
+        page.evaluate("([a,b]) => { move(b,84,57); readAt(a,'bookshelf',7,64) }", ids)
         page.emulate_media(reduced_motion="no-preference")
-        page.evaluate("a => readAt(a,'sofa',22,66)", ana)
+        page.evaluate("a => readAt(a,'sofa',20,61)", ana)
         page.clock.run_for(300)
         expect(cover).to_be_visible()
         page.evaluate("a => move(a,16,57)", ana)
@@ -1876,11 +1880,11 @@ def check_office_desk_work(office_server, monkeypatch, engine):
         page.goto(origin + "/office")
         enter_home_scene(page)
         page.evaluate("""([a,b]) => {
-            receive({type:'move',id:a,spot:'pantry',point:{x:88,y:83.3},item:'coffee'});
-            move(b,35,60,'computer');
+            receive({type:'move',id:a,spot:'pantry',point:{x:73,y:80},item:'coffee'});
+            move(b,35.2,61,'computer');
         }""", ids)
         page.clock.run_for(3800)
-        page.evaluate("a => move(a,25.7,60,'computer-west')", ids[0])
+        page.evaluate("a => move(a,24.8,61,'computer-west')", ids[0])
         worker = page.locator(".of-mate.me")
         screen = page.locator('[data-item="computer-west"] > .of-live-screen')
         key = worker.locator(".of-key-2")
@@ -1929,7 +1933,7 @@ def check_office_desk_work(office_server, monkeypatch, engine):
         expect(key).to_have_css("animation-name", "none")
         expect(screen).to_be_visible()
         page.emulate_media(reduced_motion="reduce")
-        page.evaluate("([a,b]) => {move(a,64.9,60,'computer-east'); move(b,74.3,60,'computer-window')}", ids)
+        page.evaluate("([a,b]) => {move(a,62.5,61,'computer-east'); move(b,72.9,61,'computer-window')}", ids)
         expect(screen).to_be_hidden()
         assert page.locator(".of-live-screen[data-window]").count() == 2
         page.evaluate("([a,b]) => {move(a,45,60); move(b,53,60)}", ids)
@@ -2018,8 +2022,8 @@ def check_office_pantry(office_server, monkeypatch, engine):
         left = page.locator('[data-using="pantry-seat"]').get_attribute("data-id")
         right = page.locator('[data-using="pantry-seat-right"]').get_attribute("data-id")
         page.evaluate("""id => {
-            receive({type:'move',id,spot:'pantry',point:{x:74.5,y:74},item:'lunch'});
-            receive({type:'move',id,spot:'pantry',point:{x:74.5,y:88},item:'pantry-seat'});
+            receive({type:'move',id,spot:'pantry',point:{x:79,y:80},item:'lunch'});
+            receive({type:'move',id,spot:'pantry',point:{x:72,y:92},item:'pantry-seat'});
         }""", int(right))
         assert meals.get_attribute("data-id") == right
         assert cups.get_attribute("data-id") == left
@@ -2057,6 +2061,25 @@ def test_pantry_lunch_reaches_counter_then_seat(office_server, monkeypatch):
         expect(sprite).to_have_attribute("data-using", re.compile("^pantry-seat"))
         expect(sprite).to_have_attribute("data-carrying", "meal")
         browser.close()
+
+
+def test_garden_targets_stay_separate(office_server, monkeypatch):
+    """Check the painted controls in the compact map, including a walker below the sofa."""
+    with office_furniture_page(office_server, monkeypatch, "chromium") as (page, ids):
+        page.locator("#of-tools").click()
+        page.evaluate("([a,b]) => { move(a,50,45); move(b,10,90); }", ids)
+        for width in (320, 390, 430):
+            page.set_viewport_size({"width": width, "height": 844})
+            floor = page.locator("#of-scene-office .of-map")
+            floor.scroll_into_view_if_needed()
+            blocked = floor.evaluate("""map => {
+                const controls = map.querySelectorAll('button.of-item, .of-parol:not([hidden]), .of-gym-door');
+                return [...controls].filter(el => {
+                    const r = el.getBoundingClientRect();
+                    return !el.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
+                }).map(el => el.dataset.item || el.dataset.parol || "gym");
+            }""")
+            assert blocked == [], (width, blocked)
 
 
 def test_office_furniture_phone_taps(office_server):

@@ -8,11 +8,6 @@
         <stop offset=".45" stop-color="#ffe88b" stop-opacity=".35"/>
         <stop offset="1" stop-color="#fff7cb" stop-opacity="0"/>
       </linearGradient>
-      <linearGradient id="of-twilight" x2=".25" y2="1">
-        <stop stop-color="#152045" stop-opacity=".74"/>
-        <stop offset=".52" stop-color="#272044" stop-opacity=".51"/>
-        <stop offset="1" stop-color="#231e47" stop-opacity=".64"/>
-      </linearGradient>
       <radialGradient id="of-bulb">
         <stop stop-color="#fffadb"/>
         <stop offset=".13" stop-color="#ffdd83" stop-opacity=".7"/>
@@ -24,59 +19,24 @@
         <stop offset=".55" stop-color="#ffb955" stop-opacity=".09"/>
         <stop offset="1" stop-color="#ff9538" stop-opacity="0"/>
       </radialGradient>
-      <g id="of-pools">
-        {% for x,y,w,h in [(214,169,165,109),(290,357,173,127),(670,357,173,127),
-                           (122,571,184,157),(806,545,198,139),(766,611,124,88)] %}
-        <ellipse cx="{{ x }}" cy="{{ y }}" rx="{{ w }}" ry="{{ h }}"/>
-        {% endfor %}
-      </g>
-      <radialGradient id="of-falloff">
-        <stop stop-color="black" stop-opacity=".84"/>
-        <stop offset=".5" stop-color="black" stop-opacity=".54"/>
-        <stop offset="1" stop-color="black" stop-opacity="0"/>
-      </radialGradient>
-      <mask id="of-unlit">
-        <rect width="960" height="720" fill="white"/>
-        <use href="#of-pools" fill="url(#of-falloff)"/>
-      </mask>
-      <radialGradient id="of-cast">
-        <stop stop-color="#392035" stop-opacity=".54"/>
-        <stop offset=".66" stop-color="#422338" stop-opacity=".30"/>
-        <stop offset="1" stop-color="#37223e" stop-opacity="0"/>
-      </radialGradient>
       <g id="of-shaft" fill="url(#of-ray)">
         <path d="M0 0h47l-4 231h-52zM54 0h45l3 231H52zM106 0h46l10 231h-52z"/>
         <path d="M0 0h152l24 115H-24z" opacity=".42"/>
       </g>
     </defs>
     <rect width="960" height="720" fill="#fd8631" opacity="var(--amber)"/>
-    <g class="of-sunbeams" opacity="var(--sun)">
+    <g class="of-sunbeams" opacity="calc(var(--sun) * .35)">
       {% for x in (190,403,617) %}<use href="#of-shaft" x="{{ x }}" y="73"/>{% endfor %}
     </g>
-    <g fill="url(#of-cast)" opacity="var(--shade)">
-      {% for x,y,w,h in [(74,127,57,14),(371,128,38,10),(590,128,38,10),(891,127,57,14),
-                         (221,216,98,26),(744,214,125,15),(289,392,114,34),(670,392,114,34),
-                         (88,518,38,12),(214,542,85,17),(62,684,42,10),(765,637,69,26),(812,580,117,15)] %}
-      <ellipse class="of-cast" style="transform-origin:{{ x }}px {{ y }}px" cx="{{ x }}" cy="{{ y+h }}" rx="{{ w }}" ry="{{ h*1.4 }}"/>
-      {% endfor %}
-    </g>
-    <rect width="960" height="720" fill="url(#of-twilight)" mask="url(#of-unlit)" opacity="var(--night)"/>
     <g opacity="var(--lamps)">
-      <use href="#of-pools" fill="url(#of-lamplight)"/>
-      {% for x,y in [(370,38),(590,38),(20,265),(940,265),(20,430),(940,430)] %}
-      <ellipse cx="{{ x }}" cy="{{ y }}" rx="73" ry="81" fill="url(#of-bulb)"/>
-      <rect x="{{ x-5 }}" y="{{ y-11 }}" width="10" height="22" rx="3" fill="#fff5ae" opacity=".67"/>
+      {% for x,y in [(354,40),(604,40),(20,265),(940,265),(20,430),(940,430)] %}
+      <ellipse cx="{{ x }}" cy="{{ y }}" rx="63" ry="64" fill="url(#of-lamplight)"/>
       {% endfor %}
-      <circle cx="71" cy="566" r="82" fill="url(#of-bulb)"/>
-      <path d="M62 549Q70 543 79 549L88 574Q70 584 53 574Z" fill="#fff6ab" opacity=".72"/>
-      <ellipse cx="742" cy="133" rx="145" ry="78" fill="#6faaff" opacity=".08"/>
-      <rect x="662" y="98" width="160" height="64" rx="3" fill="#75baff" opacity=".28"/>
     </g>
   </svg>
   <svg class="of-reading-light" viewBox="0 0 307.2 187.2" focusable="false">
     <ellipse cx="155" cy="90" rx="152" ry="88" fill="url(#of-lamplight)"/>
-    <circle cx="71" cy="119.6" r="70" fill="url(#of-bulb)"/>
-    <path d="M62 102.6Q70 96.6 79 102.6L88 127.6Q70 137.6 53 127.6Z" fill="#fff3a3" opacity=".58"/>
+    <circle cx="92" cy="2" r="65" fill="url(#of-bulb)"/>
   </svg>
   <svg class="of-windows" viewBox="0 0 960 72" focusable="false">
     <defs>
@@ -89,7 +49,7 @@
       <path id="of-cloud" d="M0 0Q2-12 18-10C24-31 51-32 60-18Q80-23 87-9Q102-9 106 0Z"/>
     </defs>
     <g clip-path="url(#of-panes)">
-      <rect width="960" height="72" fill="#081939" opacity="var(--glass)"/>
+      <rect width="960" height="72" fill="#081939" opacity=".04"/>
       <g fill="#fff" opacity="var(--reflection)">
         <g class="of-clouds">
           {% for x,y in [(85,38),(250,49),(456,32),(635,55),(796,38)] %}
@@ -97,13 +57,6 @@
           {% endfor %}
         </g>
       </g>
-      {% for x in (190,397,617) %}
-      <path d="M{{ x }} 66l31-60h16l-31 60zm23 0l31-60h5L{{ x+28 }} 66z" fill="#d6f6ff" opacity=".19"/>
-      <g fill="#ffe199" opacity="var(--night)">
-        <circle cx="{{ x+31 }}" cy="52" r="1.4"/><circle cx="{{ x+37 }}" cy="52" r="1"/>
-        <circle cx="{{ x+91 }}" cy="43" r="1.5"/><circle cx="{{ x+124 }}" cy="56" r="1.2"/>
-      </g>
-      {% endfor %}
     </g>
   </svg>
   {% for x in (13.7,85.7) %}

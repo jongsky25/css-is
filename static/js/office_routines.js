@@ -32,7 +32,7 @@
      lines:pickleball},
   ];
   const breaks = {
-    coffee:["pantry","coffee","Coffee break"], bookshelf:["conference","bookshelf","Browsing books"],
+    coffee:["pantry","coffee","Coffee break"], bookshelf:["lounge","bookshelf","Browsing books"],
     tv:["desks","tv","Watching TV"], sofa:["lounge","sofa","Reading"]
   };
 

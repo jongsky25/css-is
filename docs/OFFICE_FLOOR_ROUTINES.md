@@ -1,5 +1,21 @@
 # Office floor routines
 
+## Garden office
+
+[Day view](evidence/floor/garden-day.webp) · [Evening view](evidence/floor/garden-night.webp) · [Pantry on a phone](evidence/floor/garden-pantry.webp)
+
+The new office uses two 1448 × 1086 paintings with the same floor plan. The glass meeting room opens toward the left desk island. The printer is beside that island. Enter through the central aisle to reach the reading lounge and gym on the left or the tiled pantry on the right. The water dispenser sits between the counter and fridge. The shots above use synthetic companions at scripted stations. Earlier recordings and performance samples below show the previous layout.
+
+### Adding furniture
+
+- Keep the same overhead angle, scale and footprint in both paintings. Match the warm wood, woven panels, green upholstery, rounded edges and contact shadows of nearby furniture.
+- Put shared equipment where people use it. Keep desk supplies with the workstations and drinks on the tiled pantry floor. Leave the center aisle clear.
+- Paint the stationary object once per scene. Draw only the changing parts, such as paper, a filling glass or a screen, in the interactive layer. Check both views at full size and phone width.
+
+When moving a fixture, check its approach, final pose, tap target, walking obstacles, exit, seasonal lanterns and Places shortcut together. The route test takes its goals from the Python definitions. The minimap uses the active painting. Machine details, TV, workouts and desk screens are separate interactive layers.
+
+## Companion routines
+
 Every map companion has a local visual routine, including offline companions.
 The office clock windows use the viewer's local time. Coffee, lunch and meeting
 windows draw people into the corresponding rooms. Between them, office companions
@@ -137,9 +153,9 @@ to 7 pm in 15-minute steps. Two synthetic companions stay at the computer
 and coffee machine so their activity is visible throughout.
 
 On the live floor the light updates once a minute and when you return to
-the tab. Sunbeams enter through the three windows, and shadows shorten
-toward noon. The wall lights and reading lamp come on gradually from
-4 pm. The evening shade leaves the desks, meeting table and pantry lit.
+the tab. The local clock selects the evening painting from 6 pm to 5 am.
+Light from the windows changes direction as the day passes. The reading
+lamp brightens when the sofa is occupied.
 The lighting sits behind companions and controls. The computer glow
 and coffee steam follow actual equipment use, including local routines.
 
@@ -326,7 +342,7 @@ synthetic companion in a 390 × 844 Chromium viewport. Scripted moves take
 the companion from a desk to a machine and back.
 
 Tap the printer on the left to collect a sample page. The page appears
-on the desk if you return to a computer. Tap the dispenser on the right
+on the desk if you return to a computer. Tap the dispenser by the pantry fridge
 to fill a glass and take a drink. The Office never reads or prints a
 real document. Each machine serves one visitor at a time. A tap reserves
 it across viewers for up to 15 seconds, including the walk. Tapping
@@ -364,7 +380,7 @@ smoothness and tap response still need a physical phone check.
 This clip follows one synthetic companion in a 390 × 844 Chromium viewport
 with scripted moves to the shelf and sofa.
 
-Tap the bookshelf near the conference table, then tap a free sofa cushion.
+Tap the bookshelf beside the curved sofa, then tap a free sofa cushion.
 The companion carries a closed book with a star on the cover. Each interest
 has its own cover color. When the companion sits, the book opens and the
 pages start turning. The lamp brightens for the first reader and returns
@@ -375,7 +391,6 @@ After at least six seconds at the shelf, an automatic visitor looks for
 a free cushion on the next routine tick with room for another walker.
 This handoff waits while the people list is open, another scene is in
 view or the page is hidden. A new destination interrupts the trip. The
-seasonal sapphire lantern shifts clear of the reader at the shelf. The
 book and lamp reuse the existing prop and lighting layers. Reduced motion
 and the slow-frame fallback show the closed and open books without movement
 and switch the extra light on and off without fading.
@@ -423,7 +438,7 @@ A physical phone check is still needed.
 The recording shows a cropped, zoomed view of two synthetic companions
 in a 390 × 844 Chromium viewport with scripted moves.
 
-Tap the teal mat to jump rope or the purple mat to lift weights. Each mat
+Tap the green mat to jump rope or the coral mat to lift weights. Each mat
 has room for one companion. The six-second set starts on arrival. A checkmark
 appears when the set ends. Walking away frees the mat immediately. Otherwise
 the companion steps aside 15 seconds after claiming it. A scheduled break

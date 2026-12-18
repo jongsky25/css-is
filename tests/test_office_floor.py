@@ -206,7 +206,11 @@ def test_today_extras_reads_the_room_breaks_and_shared_birthdays(app_mod):
 
 
 def test_curved_walk_routes_stay_on_the_map():
-    subprocess.run(["node", "tests/js/office_walk_routes.js"], check=True, timeout=30)
+    goals = {key: [x, y] for key, (_, x, y) in of.ITEMS["office"].items()}
+    goals.update({key: [x, y] for key, (_, _, x, y, *_) in of.PAROLS.items()})
+    goals.update({key + "-exit": point for key, point in of.TIMED_EXITS.items()})
+    goals["queue"], goals["coffee-exit"] = of.COFFEE_SPACES["office"]
+    subprocess.run(["node", "tests/js/office_walk_routes.js", json.dumps(goals)], check=True, timeout=30)
 
 
 def test_office_daily_routines():
@@ -259,9 +263,9 @@ def test_cafe_tray_and_shared_booth_last_until_final_disconnect(monkeypatch):
 
 
 @pytest.mark.parametrize("item,spot,exit_x,exit_y", [
-    ("printer", "desks", 16, 57), ("dispenser", "desks", 84, 57),
+    ("printer", "desks", 16, 57), ("dispenser", "pantry", 91, 83),
     ("feeder", "conference", 56, 29),
-    ("jump-rope", "gym", 41, 82), ("dumbbells", "gym", 65, 82),
+    ("jump-rope", "gym", 29, 91), ("dumbbells", "gym", 44, 85),
 ])
 def test_timed_station_releases_only_its_own_visit(monkeypatch, item, spot, exit_x, exit_y):
     callbacks = []
