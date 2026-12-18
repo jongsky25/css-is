@@ -451,3 +451,41 @@ and two walked. Each run counted animation frame callbacks for six seconds.
 The slow-frame fallback stayed off. A separate test exercised the fallback
 and reduced-motion settings. These cloud samples measure callback frequency.
 A physical phone check is still needed to assess how smooth the motion looks.
+
+### Wildlife at the center window
+
+[Watch the feeder by day and after dark](evidence/floor/window.webp).
+This cropped recording uses a synthetic companion, a scripted walk and
+a clock change in a zoomed 390 × 844 Chromium viewport.
+
+Tap the seed tray on the center windowsill. Your companion walks over
+and turns to face the window. A bird lands, hops along the tray, pecks
+twice and sings before taking off. The notes are visual only. From 6 p.m.
+until 5 a.m. on the viewer's clock, fireflies drift past a crescent moon
+instead. The window follows changes in the Office lighting during a visit.
+
+One companion can use the window at a time. Choosing another destination
+frees the spot. Otherwise the companion steps aside 15 seconds after
+claiming it. A visit uses the same shared movement as the other furniture.
+It does not reserve the conference room or send a message.
+
+The Office controls sit above the map so the window stays in reach at
+different zoom levels. The name below the companion leaves space for the
+room booking button. Changing to the people list or leaving the Office
+stops the animation. Reduced motion and the slow-frame fallback show
+a still bird or fireflies. The window uses inline SVG and CSS with the
+existing Office clock.
+
+For the timing check, one companion watched the bird, three sat at desks
+and two walked. The camera faced the feeder in a 390 × 844 Chromium viewport
+at 2× pixel density. Each run counted animation frame callbacks for six
+seconds. No window animations remained after the watcher walked away.
+
+| CPU setting | Three callback counts | Median per second |
+| --- | --- | ---: |
+| Normal | 358, 359, 359 | 59.8 |
+| 4× slowdown | 334, 337, 335 | 55.8 |
+
+The slow-frame fallback switched to the still scene in the first throttled
+run. These cloud measurements count callbacks. A physical phone check
+is still needed to assess display smoothness.

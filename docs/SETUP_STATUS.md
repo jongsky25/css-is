@@ -27,6 +27,32 @@ Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
 
+## Office window wildlife — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [the center window and a day and night recording](OFFICE_FLOOR_ROUTINES.md#wildlife-at-the-center-window)
+in e793d0ff. Tap the feeder to watch a bird visit for seeds or fireflies
+after dark. The Office toolbar sits above the map to keep the feeder
+accessible. The name stays clear of the booking sign.
+
+[All ten previous checks](https://github.com/jongsky25/css-is/actions/runs/50221186493)
+passed at ff510fda. The first local run exposed a blocked tap on a companion
+standing at the violet lantern. The window now sits behind passing companions.
+All 52 selected checks passed on rerun. At 320 pixels wide, the edge of a
+young companion's enlarged artwork could intercept a tap on the feeder in
+Fit floor mode. After a93d36ed, four focused checks passed, including a
+regression test for both tap targets. Chromium and WebKit covered arrival,
+the lighting change, reduced motion, the slow-frame fallback, list view and
+departure. Both engines also passed touch checks at 320 × 568, 390 × 844,
+430 × 932, 844 × 390 and 1366 × 768, including the window, lantern, TV,
+exercise mats and wellness form. WebKit used workspace Linux libraries.
+The final JUnit reports had no skips or failures. The Starlette test client
+issued a deprecation warning. JavaScript syntax, route, routine, SVG,
+recording, release note and diff checks passed.
+
+Next, review CI on the new head and try the window and zoom controls on a
+physical phone. No merge, shared preview or deployment.
+
 ## Office exercise mats — December 18, 2026
 
 [Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
