@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-18-pickleball-kitchen-battles": ("Manalo sa harap ng net",
+        "Sa Practice sa gym, piliin ang Kitchen Battles. Mag-dink sa isang sulok, tapos sa kabila. "
+        "Kapag umangat ang bola, i-smash sa bakanteng sulok. Panalo ang unang maka-3 puntos."),
     "2026-12-18-pickleball-spin-master": ("Kaya mo bang talunin si Spin Master?",
         "Sa gym, pindutin ang antas sa itaas ng Play solo at piliin si Spin Master. "
         "Pagpalit-palitin ang puntirya at ikot ng bola para hindi niya mahulaan ang tira mo. "

@@ -11,7 +11,7 @@
   <script src="/static/js/office_gym_audio.js?v=8" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_spin.css?v=1">
   <script src="/static/js/office_pickleball_spin.js?v=2" defer></script>
-  <script src="/static/js/office_court.js?v=15" defer></script>
+  <script src="/static/js/office_court.js?v=16" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_progress.css?v=2">
@@ -42,7 +42,9 @@
   <script src="/static/js/office_pickleball_frenzy.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_lab.css?v=1">
   <script src="/static/js/office_pickleball_lab.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=29" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_kitchen.css?v=1">
+  <script src="/static/js/office_pickleball_kitchen.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=30" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -199,6 +201,11 @@
       <span id="gy-flight-label" hidden></span>
       {% include "_gym_lab.html" %}
       {% include "_gym_spin.html" %}
+      <div id="gy-kitchen-guide" role="status" aria-atomic="true" hidden>
+        <span aria-hidden="true"><i></i><i></i></span>
+        <strong id="gy-kitchen-call"></strong>
+        <b id="gy-kitchen-aim"></b>
+      </div>
       <div id="gy-tactics" hidden>
         <div role="group" aria-label="Next shot, then aim">
           <button type="button" data-choice="lob" aria-pressed="false" aria-keyshortcuts="ArrowUp">
@@ -572,6 +579,27 @@
 
   {% include "_gym_doubles.html" %}
   {% include "_gym_frenzy.html" %}
+  <dialog id="gy-kitchen" aria-labelledby="gy-kitchen-title">
+    <form method="dialog">
+      <header>
+        <h2 id="gy-kitchen-title">Kitchen Battles</h2>
+        <button type="submit" aria-label="Close Kitchen Battles">×</button>
+      </header>
+      <p>Stay at the net. Aim as the ring turns gold. The first to 3 points wins.</p>
+      <ol>
+        <li><svg viewBox="0 0 60 40" aria-hidden="true">
+          <path d="M8 31Q7 1 50 19m-6-9 6 9-10 3"/><circle cx="9" cy="31" r="4"/>
+        </svg><div><strong>Dink, then switch</strong>Hit one corner, then the other. Good timing or better forces a pop-up.</div></li>
+        <li><svg viewBox="0 0 60 40" aria-hidden="true">
+          <path d="M49 6 10 32m4-12-4 12 13-1M31 8 14 18M44 20 27 30"/>
+        </svg><div><strong>Smash the opening</strong>Aim away from your opponent to finish the point.</div></li>
+        <li><svg viewBox="0 0 60 40" aria-hidden="true">
+          <path d="m24 4-4 12Q17 28 30 36 43 28 40 16L36 4ZM5 16h8m-5 7h5M47 16h8m-8 7h5"/>
+        </svg><div><strong>Block the attack</strong>Weak or predictable shots invite a fast reply. Tap any aim button to block.</div></li>
+      </ol>
+      <button type="button" class="gy-gold" id="gy-kitchen-play">Play to 3</button>
+    </form>
+  </dialog>
   <dialog id="gy-setup" aria-labelledby="gy-mode-title">
     <form method="dialog">
       <header><h2 id="gy-mode-title">Solo match</h2>
@@ -644,6 +672,14 @@
           <small>12 shots · 3 waves</small>
           <span id="gy-frenzy-record"></span>
         </button>
+        <button id="gy-kitchen-open" type="button" aria-haspopup="dialog">
+          <strong><svg viewBox="0 0 30 26" aria-hidden="true">
+            <path d="M2 24V12h26v12M2 21h26M8 13v8m7-8v8m7-8v8M2 16h26M4 8q11-13 21-2"/>
+            <circle cx="25" cy="6" r="3"/>
+          </svg>Kitchen Battles</strong>
+          <small>First to 3 · Best rally</small>
+          <span id="gy-kitchen-record"></span>
+        </button>
       </div>
       <div id="gy-drills" hidden>
         {% for value, title, hint, curve in [
@@ -693,6 +729,7 @@
       <p>Tap the level or style on the gym map to choose how your companion plays. Pick a difficulty or try an eight-ball practice drill. Match results stay separate from practice.</p>
       <p>Finish matches and drills to earn XP. Tap your level on the map to see records, equip courts and play the opponent tour.</p>
       <p>In Practice, tap Target Rush for a 60-second game. Aim Left, Hit or Right at the moving target. Each hit earns 100 points times your multiplier, up to ×5. Every fifth target is gold and pays double. A miss resets the multiplier. Finish the minute to save your score in this browser.</p>
+      <p>In Practice, open Kitchen Battles for a race to 3 at the net. Aim two dinks at opposite corners with Good timing or better. Smash the pop-up into the open corner. Repeating a corner invites a drive and a weak shot invites a smash. Time a block with any aim button.</p>
       <p>In Practice, try Rally Frenzy. Aim at the marked lane for 12 shots. Any return scores in wave one. You need Great or Perfect in wave two and Perfect in wave three. Watch for fast balls. The last shot in each wave pays double.</p>
       <p>For a match against Spin Master, tap the level above Play solo and choose Spin Master. Watch for fast topspin, floating backspin and curving sidespin. Switch corners when your companion starts leaning toward your favorite side.</p>
       <p>Choose Spin Lab in Practice. Answer topspin with backspin, backspin with topspin and sidespin with a flat return. Aim at the marked corner with Good timing or better. Finish all eight balls to earn 3 XP per correct counter.</p>
