@@ -219,3 +219,27 @@ meeting audio, real slides or speaker information. It sends no messages
 or seat claims. Reduced motion and the automatic performance fallback
 keep a static presentation. Remote participants keep their existing
 work settings.
+
+### Coffee and lunch breaks
+
+Watch the [coffee queue and first sips](evidence/floor/coffee.webp) and
+[lunch pickup and table conversation](evidence/floor/lunch.webp). These
+crops come from a 390 × 844 Chromium viewport with two synthetic accounts
+and a simulated clock.
+
+Office companions wait for the machine or lunch counter, then look for
+a free pantry chair. When both chairs are busy they use open space.
+Nearby companions can exchange a few lines while they eat or drink.
+Plants get water. A live furniture claim takes priority. A companion
+giving up a chair keeps its cup or meal.
+
+After about 22 seconds of coffee time, companions carry their cups back
+to work. The cups stay at the desk for about 35 seconds. Lunch trays
+empty after 45 seconds and clear three seconds later. Automatic breaks
+end with a trip to a free computer or an open spot in the desk area.
+A manually chosen seat stays reserved until the person moves or leaves.
+
+Breaks use the existing 600 ms routine timer and movement limit. They
+send no furniture claims or messages. The live coffee queue still uses
+the shared 15-second handoff. Reduced motion and the automatic performance
+fallback keep the cup and tray visible while skipping the new gestures.

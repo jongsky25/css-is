@@ -27,6 +27,26 @@ Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
 
+## Office coffee and lunch breaks — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [pantry routines and phone recordings](OFFICE_FLOOR_ROUTINES.md#coffee-and-lunch-breaks)
+in f5d01072. Companions wait for the counter, find open chairs, chat and
+return to work. Automatic routines stay local. Manual moves and shared
+furniture claims take priority.
+
+Thirty-nine selected Office floor checks passed. Six focused checks passed
+after the final changes to seat handoffs, dialogue and animation tests.
+They covered Chromium and WebKit at 390 × 844, reduced motion, the quiet
+fallback, manual moves, furniture taps and the live two-viewer coffee
+queue. WebKit used workspace Linux libraries. Both JUnit checks passed
+with zero skips. Each run emitted a Starlette client deprecation warning.
+JavaScript syntax, evidence links, release note and diff checks passed.
+
+Next, review CI and try the counter, cups and tray placement on a
+physical phone. The owner requested no merge. No shared preview or
+production deployment.
+
 ## Office group meetings — December 18, 2026
 
 [Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
