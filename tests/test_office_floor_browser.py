@@ -1128,6 +1128,77 @@ def check_office_places(office_server, monkeypatch, engine):
         assert not requests
 
 
+def test_office_camera_glide(office_server, monkeypatch):
+    check_office_camera_glide(office_server, monkeypatch, "chromium")
+
+
+def check_office_camera_glide(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect
+
+    with office_furniture_page(office_server, monkeypatch, engine) as (page, (ana, ben)):
+        floor = page.locator("#of-scene-office .of-map")
+        places = page.locator("#of-places-open")
+        tv = page.locator("#of-places").get_by_role("button", name="TV", exact=True)
+        me = page.locator("#of-me")
+        page.evaluate("""([a,b]) => {
+            move(a,25.7,60,'computer-west');
+            move(b,74.3,60,'computer-window');
+        }""", [ana, ben])
+        me.click()
+        places.click()
+        tv.click()
+        active = "el => el.getAnimations().some(a => a.id === 'of-camera-glide')"
+        assert not floor.evaluate(active)
+        page.get_by_role("button", name="Fit floor").click()
+        page.emulate_media(reduced_motion="no-preference")
+        places.click()
+        # Pause the real map animation to inspect its trajectory independent of machine speed.
+        start = floor.bounding_box()
+        duration = tv.evaluate("""button => {
+            button.click();
+            const map = document.querySelector('#of-scene-office .of-map');
+            const glide = map.getAnimations().find(a => a.id === 'of-camera-glide');
+            glide.pause();
+            glide.currentTime = 0;
+            return glide.effect.getTiming().duration;
+        }""")
+        assert 0 < duration <= 320
+        initial = floor.bounding_box()
+        for key in ("x", "y", "width"):
+            assert abs(initial[key] - start[key]) < 1
+        floor.evaluate("el => el.getAnimations()[0].currentTime = 60")
+        middle = floor.bounding_box()
+        assert middle["x"] < start["x"] - 10
+        # Interrupt a zoom from Fit floor while it still has space above and below.
+        # The point under the finger must stay in place.
+        page.mouse.move(200, 420)
+        page.mouse.down()
+        assert not floor.evaluate(active)
+        stopped = floor.bounding_box()
+        for key in ("x", "y", "width"):
+            assert abs(stopped[key] - middle[key]) < 1.5
+        page.mouse.move(240, 420, steps=4)
+        page.mouse.up()
+        assert floor.bounding_box()["x"] > stopped["x"] + 30
+
+        # A new camera request supersedes the first and leaves no transform behind.
+        places.click()
+        assert tv.evaluate("""button => {
+            const map = document.querySelector('#of-scene-office .of-map');
+            button.click();
+            const previous = map.getAnimations()[0];
+            document.getElementById('of-me').click();
+            return previous.playState === 'idle' && map.getAnimations().length === 1;
+        }""")
+        expect(floor).to_have_css("transform", "none")
+        expect(floor.locator(".of-mate.me")).to_be_in_viewport()
+        page.locator(".of-light").evaluate("el => el.classList.add('of-quiet')")
+        places.click()
+        tv.click()
+        assert not floor.evaluate(active)
+        expect(floor.locator('[data-item="tv"]').first).to_be_in_viewport()
+
+
 def test_office_me(office_server, monkeypatch):
     check_office_me(office_server, monkeypatch, "chromium")
 
@@ -1174,11 +1245,13 @@ def check_office_me(office_server, monkeypatch, engine):
         expect(own).to_have_attribute("data-using", "coffee")
         assert me.get_attribute("data-direction") is None
 
-        page.locator('[data-scale="fit"]').click()
-        fit = floor.bounding_box()["width"]
-        me.click()
-        assert floor.bounding_box()["width"] > fit * 2
-        expect(own).to_be_in_viewport()
+        # Repeat the transition with the companion near the far edge.
+        for _ in range(3):
+            page.locator('[data-scale="fit"]').click()
+            fit = floor.bounding_box()["width"]
+            me.click()
+            assert floor.bounding_box()["width"] > fit * 2
+            expect(own).to_be_in_viewport()
         opened.click()
         follow.click()
         me.click()

@@ -75,10 +75,61 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     if (own) pointToMe(positionOf(own));
     if (places.open) showFrame();
   }
+  // Lay out the destination once, then let the browser move the live map
+  // from its old screen rectangle. No per-frame resizing of the SVGs.
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let glide;
+  function finishGlide() {
+    glide?.cancel();
+    glide = null;
+  }
+  function changeView(update) {
+    const animate = !placesButton.hidden && !reducedMotion.matches &&
+      !document.hidden && !room.querySelector(".of-light.of-quiet");
+    const start = animate && rect(map);
+    finishGlide();
+    update();
+    rememberCenter();
+    if (!start) return;
+    const end = rect(map);
+    const dx = start.left - end.left + (start.width - end.width) / 2;
+    const dy = start.top - end.top + (start.height - end.height) / 2;
+    const distance = Math.hypot(dx, dy, start.width - end.width);
+    if (distance < 3) return;
+    const pose = (x, y, width) => `translate(${x}px,${y}px) scale(${width / end.width})`;
+    const frames = [{transform:pose(dx, dy, start.width)}];
+    // A letterboxed axis cannot scroll yet. Keep it centered until the
+    // floor fills that axis, so a touch can stop at any intermediate view.
+    const fillWidth = size.fit * size.fill;
+    if (start.width < fillWidth - .5 && end.width > fillWidth + .5) {
+      const offset = (fillWidth - start.width) / (end.width - start.width);
+      const x = start.width < size.width - .5 ? dx : dx * (1 - offset);
+      const y = start.height < size.height - .5 ? dy : dy * (1 - offset);
+      frames.push({offset, transform:pose(x, y, fillWidth)});
+    }
+    frames.push({transform:pose(0, 0, end.width)});
+    glide = map.animate(frames, {
+      id:"of-camera-glide", duration:Math.min(320, 160 + distance * .22), easing:"cubic-bezier(.22,.65,.26,1)"
+    });
+    glide.onfinish = event => { if (event.target === glide) glide = null; };
+  }
+  // A gesture takes over at the position currently under the fingers.
+  function takeControl() {
+    if (!glide) return;
+    const visible = rect(map), box = rect(camera);
+    finishGlide();
+    scale = visible.width / size.fit;
+    mode = "zoom";
+    layout(size);
+    camera.scrollTo(box.left - visible.left, box.top - visible.top);
+    rememberCenter();
+  }
+  reducedMotion.addEventListener("change", finishGlide);
   function resize() {
     if (!viewer.open) return;
     const next = dimensions();
     if (next.width === size.width && next.height === size.height) return;
+    finishGlide();
     layout(next);
     if (following) centerCamera();
     else centerOn(focusX, focusY);
@@ -132,9 +183,14 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     }
   }
   function returnToCompanion() {
-    if (scale < size.fill) { mode = "fill"; layout(size); }
-    centerCamera();
-    rememberCenter();
+    changeView(() => {
+      if (scale < size.fill) { mode = "fill"; layout(size); }
+      // Apply both axes together using the new map size. The scroll extent
+      // can still reflect Fit floor while the browser updates the scroller.
+      const point = own && positionOf(own);
+      if (point) centerOn(point.x / 100, point.y / 100);
+      else centerCamera();
+    });
   }
   for (const button of followButtons) {
     button.addEventListener("click", () => {
@@ -324,6 +380,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   room.addEventListener("click", clearHighlight);
 
   placesButton.addEventListener("click", () => {
+    finishGlide();
     clearHighlight();
     markCompanion(places.querySelector("[data-follow]") && positionOf());
     showFrame();
@@ -337,11 +394,12 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     places.close();
     setFollow(false);
     // Frame a useful slice in either orientation, even from Fit floor.
-    mode = "zoom";
-    scale = Math.max(size.fill * 1.4, Math.min(size.width * 3, size.height * 3.5) / size.fit);
-    layout(size);
-    centerOn(x, y);
-    rememberCenter();
+    changeView(() => {
+      mode = "zoom";
+      scale = Math.max(size.fill * 1.4, Math.min(size.width * 3, size.height * 3.5) / size.fit);
+      layout(size);
+      centerOn(x, y);
+    });
   }
   plan.addEventListener("click", event => {
     if (!event.detail) {
@@ -358,6 +416,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   function close() {
     if (!viewer.open) return;
     if (places.open) places.close();
+    finishGlide();
     clearHighlight();
     own = null;
     setFollow(false);
@@ -378,6 +437,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   document.getElementById("of-tools").addEventListener("click", close);
   viewer.addEventListener("cancel", e => { e.preventDefault(); backToMap(); });
   viewer.querySelectorAll("[data-scale]").forEach(button => button.addEventListener("click", () => {
+    finishGlide();
     const box = rect(camera);
     if (button.dataset.scale === "fit") {
       setFollow(false);
@@ -397,10 +457,12 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     return {x:(a.x+b.x)/2, y:(a.y+b.y)/2, span:Math.hypot(a.x-b.x,a.y-b.y)};
   }
   room.addEventListener("wheel", () => {
+    takeControl();
     if (following) setFollow(false);
   }, {passive:true});
   room.addEventListener("pointerdown", e => {
     if (e.button !== 0 || !room.classList.contains("map-mode")) return;
+    takeControl();
     if (!pointers.size) suppressClick = false;
     else suppressClick = true;
     pointers.set(e.pointerId, {x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY});
