@@ -1644,6 +1644,13 @@ def test_office_furniture_phone_taps(office_server):
                      "sofa-end", "sofa-corner", "lunch", "pantry-seat", "pantry-seat-right", "tv", "tv-right"):
             panel.locator(f'button.of-item[data-item="{item}"]').tap(timeout=4500)
             expect(sprite).to_have_attribute("data-using", item)
+            if item == "feeder":
+                page.set_viewport_size({"width": 320, "height": 568})
+                page.locator('[data-scale="fit"]').tap()
+                panel.locator('.of-item[data-item="feeder"]').tap(trial=True, timeout=4500)
+                sprite.tap(trial=True, timeout=4500)
+                page.locator('[data-scale="fit"]').tap()
+                page.set_viewport_size({"width": 390, "height": 844})
             if item == "dumbbells":
                 moves = []
                 page.on("request", lambda req: moves.append(req) if req.url.endswith("/office/move") else None)

@@ -1166,6 +1166,9 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-peck { transform-origin:-3px -8px; }
 .of-wing { transform-origin:-2px -17px; }
 .map-mode .of-mate[data-pose="window"] { width:clamp(2rem,8cqw,5.2rem); }
+/* Young companions scale beyond their button when the whole floor fits
+   on a phone. Keep the extra artwork out of the feeder's tap area. */
+.map-mode .of-mate[data-pose="window"] .of-seat { pointer-events:none; }
 /* The sign and watcher are 8% of the map apart. Keep the name centered
    at high zoom, leaving at least 6px beside the widest possible sign. */
 .of-map:has(.of-mate[data-pose="window"]) .of-meeting-now { max-width:min(18%,8rem); }
