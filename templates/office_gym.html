@@ -19,7 +19,7 @@
   <script src="/static/js/office_pickleball_daily.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_rivals.css?v=1">
   <script src="/static/js/office_pickleball_rivals.js?v=1" defer></script>
-  <script src="/static/js/office_pickleball_progress.js?v=8" defer></script>
+  <script src="/static/js/office_pickleball_progress.js?v=9" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
   <script src="/static/js/office_pickleball_cup.js?v=2" defer></script>
   <script src="/static/js/office_pickleball.js?v=18" defer></script>
@@ -34,7 +34,7 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_survival.css?v=1">
   <script src="/static/js/office_pickleball_survival.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_bosses.css?v=2">
-  <script src="/static/js/office_pickleball_bosses.js?v=2" defer></script>
+  <script src="/static/js/office_pickleball_bosses.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_workshop.css?v=1">
   <script src="/static/js/office_pickleball_workshop.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_doubles.css?v=2">
@@ -55,9 +55,9 @@
   <script src="/static/js/office_pickleball_signature_lab.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_king.css?v=1">
   <script src="/static/js/office_pickleball_king.js?v=1" defer></script>
-  <link rel="stylesheet" href="/static/css/office_pickleball_coop.css?v=4">
-  <script src="/static/js/office_pickleball_coop.js?v=4" defer></script>
-  <script src="/static/js/office_gym.js?v=41" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_coop.css?v=5">
+  <script src="/static/js/office_pickleball_coop.js?v=5" defer></script>
+  <script src="/static/js/office_gym.js?v=42" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -603,6 +603,9 @@
         <button type="button" data-court="eclipse" data-boss-rush>
           <i aria-hidden="true"></i><span>Eclipse</span><small></small>
         </button>
+        <button type="button" data-court="trinity" data-team-rush>
+          <i aria-hidden="true"></i><span>Trinity</span><small></small>
+        </button>
         {% for level, name, reward in league_divisions %}
         <button type="button" data-court="{{ reward|lower }}" data-league="{{ loop.index0 }}" data-title="{{ name }}">
           <i aria-hidden="true"></i><span>{{ reward }}</span><small></small>
@@ -883,6 +886,16 @@
       {{ portrait("fox") }}
       <span>Co-op Boss Battle<small>Two vs Ember · 3 phases</small></span>
     </button>
+    <button id="gy-team-series-open" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 44 44" aria-hidden="true" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">
+        <path d="m3 13 10 6 8 16-14-5Z" fill="#ff844e"/>
+        <path d="m41 13-10 6-8 16 14-5Z" fill="#bf95ff"/>
+        <path d="m22 3 9 14-9 17-9-17Z" fill="#4fe8c4"/>
+        <path d="m22 11 2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1Z" stroke="none" fill="#141845"/>
+        <path d="m9 35 13 4 13-4" fill="none" stroke="#ffdd7e" stroke-width="4"/>
+      </svg>
+      <span>Co-op Boss Rush<small>All three bosses · Win Trinity</small></span>
+    </button>
     <ul id="gy-people" aria-live="polite"></ul>
     <p id="gy-nobody">Here on your own? Play {{ mine.pet }} or invite a coworker when they arrive.</p>
     <p id="gy-best" hidden></p>
@@ -890,6 +903,7 @@
       <p>Open Challenge → Co-op Rally Challenge to invite a partner. Take turns serving after a miss. Land {{ team_sync }} Perfect shots in a row together to charge Team Sync. Other shots reset a partial charge. A full shield saves the next miss automatically. The save keeps the rally going without adding a return. Try to beat the room record before you run out of lives. The record resets when everyone leaves. Co-op games don’t affect singles stats or XP.</p>
       <p>In Co-op Target Rush, take turns aiming for Left, Hit or Right. Each target starts at 100 points. Keep hitting targets to raise your shared multiplier to ×5. Every fifth target pays double. Missing a target resets the multiplier. The clock keeps running between serves. Your pair’s best completed score lasts until the room empties.</p>
       <p>In Co-op Boss Battle, take turns returning Ember’s shots. A return deals 1 damage. Perfect timing adds 1. A smash or star shot adds 1 more. Hit opposite corners in succession to force a high ball for your partner. Weak shots and saves can’t force a high ball. Watch for faster shots at 12 and 6 HP. Move to the net to reach drops, then watch for lobs. Reduce Ember’s {{ boss_hp }} HP to zero before losing all {{ coop_lives }} shared lives.</p>
+      <p>In Co-op Boss Rush, beat Ember, Pip and Astra in one run with three shared lives. Keep your star energy between bosses. Watch for Pip’s short shots and stay back to smash Astra’s lobs. Both players unlock the Trinity court in this browser after a full clear.</p>
       <p>Open Challenge → King of the Court, or tap Queue while watching. Both players have 20 seconds to tap Ready. Win to defend your place. Leaving the queue, starting another activity or leaving the gym gives up your spot. The room record resets when everyone leaves.</p>
       <h2>How to play</h2>
       <p>Tap the level or style on the gym map to choose how your companion plays. Pick a difficulty or try an eight-ball practice drill. Match results stay separate from practice.</p>

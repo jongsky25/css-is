@@ -1,3 +1,41 @@
+## Co-op Boss Rush — December 18, 2026
+
+[Co-op Boss Battle #890](https://github.com/jongsky25/css-is/pull/890)
+included the #873 update from main and passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50300092571)
+at 4267ff6d. It merged as 8803f8f3 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50302970120)
+verified a fresh backup and live version 12.69. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-coop-boss-rush` adds
+[Co-op Boss Rush and phone captures](OFFICE_GYM_PLAN.md#co-op-boss-rush-phase-38)
+in 86d0215f. Open Challenge → Co-op Boss Rush to invite a partner.
+The team shares three lives against Ember, Pip and Astra. Star energy
+carries over. Only partners who beat all three unlock Trinity in
+their own browsers. Blocked storage limits the reward to that tab.
+Home has English and Filipino announcements.
+
+All 161 isolated gym, Office floor, tours and What's New tests
+passed with no skips and one Starlette test client deprecation
+warning. Three focused Boss Rush tests passed. All 35 selected
+multiplayer and boss tests passed with shuffle seed 890 after the
+rebase. JUnit, release metadata, dependency locks, vendor assets,
+the AI evaluation contract, four JavaScript files, 14 screenshot
+links and the diff passed.
+
+Automated Chromium play used three synthetic accounts. A full
+17-return clear unlocked Trinity for both players. The spectator
+remained locked out of the reward. Best rally replay showed Pip
+and restored Astra. Nine emulated phone sizes passed layout checks
+after the equip and replay buttons were placed side by side in
+landscape. A reduced-motion reconnect at Pip preserved lives and
+energy. Three subsequent misses left Trinity locked.
+
+Next, check CI at the draft head and test the handoffs between
+bosses on physical phones. The shared preview is unchanged.
+Co-op Boss Rush awaits release authorization.
+
 ## Co-op Boss Battle — December 18, 2026
 
 [Co-op Target Rush #889](https://github.com/jongsky25/css-is/pull/889)

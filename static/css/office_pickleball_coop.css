@@ -1,11 +1,11 @@
-:is(#gy-coop-open,#gy-team-rush-open,#gy-team-boss-open) {
+:is(#gy-coop-open,#gy-team-rush-open,#gy-team-boss-open,#gy-team-series-open) {
   display:flex; width:100%; align-items:center; gap:12px; padding:10px 13px; margin-top:9px;
   background:linear-gradient(115deg,#125558,#142a52); border:1px solid #54eccf; border-radius:17px;
   color:#84ffe6; font-size:18px; text-align:left
 }
-:is(#gy-coop-open,#gy-team-rush-open,#gy-team-boss-open) svg { width:32px; flex:none }
-:is(#gy-coop-open,#gy-team-rush-open,#gy-team-boss-open):disabled { opacity:.55 }
-#gy-coop-preview,#gy-team-rush-open small,#gy-team-boss-open small { display:block; color:#e4fff6; font-size:14px }
+:is(#gy-coop-open,#gy-team-rush-open,#gy-team-boss-open,#gy-team-series-open) svg { width:32px; flex:none }
+:is(#gy-coop-open,#gy-team-rush-open,#gy-team-boss-open,#gy-team-series-open):disabled { opacity:.55 }
+#gy-coop-preview,#gy-team-rush-open small,#gy-team-boss-open small,#gy-team-series-open small { display:block; color:#e4fff6; font-size:14px }
 #gy-coop {
   width:min(94vw,420px); max-height:95dvh; overscroll-behavior:contain; padding:8px 16px 16px;
   border:2px solid #70ffe1; border-radius:24px; color:white; background:radial-gradient(ellipse at top left,#175960,transparent 60%),var(--night)
@@ -213,4 +213,37 @@
   #gy-court-panel[data-team-boss]:has(#gy-shots:not([hidden])) #gy-flight-label {
     top:36%; font-size:2.5cqw
   }
+}
+
+#gy-team-series-open {
+  background:linear-gradient(110deg,#523369,#24234f); color:#ffdc90; border-color:#d7a4ff
+}
+#gy-team-series-guide {
+  padding:10px; border:1px solid #d499ff; border-radius:17px;
+  background:radial-gradient(ellipse at top,#613a83,#21193f 80%)
+}
+#gy-team-series-guide > div { display:flex; gap:4px; justify-content:center }
+#gy-team-series-guide span {
+  flex:1; display:grid; justify-items:center; font-size:13px; line-height:1.2;
+  color:#fff; background:#090b264f; border-radius:14px; padding:4px 1px 7px
+}
+#gy-team-series-guide svg { width:100%; max-width:82px }
+#gy-team-series-guide strong { color:var(--accent); font-size:16px }
+#gy-team-series-guide p { margin:9px 0 }
+#gy-team-series-guide b { display:flex; align-items:center; gap:7px; color:#ffe486; font-size:14px }
+#gy-team-series-guide b::before {
+  content:""; width:40px; height:22px; border-radius:5px; border:2px solid white;
+  background:linear-gradient(90deg,transparent 48%,white 48% 52%,transparent 52%),var(--surface)
+}
+[data-court=trinity] {
+  --surface:radial-gradient(ellipse at 50% 110%,#2ce2b0 0 28%,#13c5c6 29% 39%,transparent 40%),
+    conic-gradient(from 210deg at 50% 65%,#ffba2e,#ff4b22 24%,#ec3779 40%,#ac39ff 54%,#5830ff 73%,#2ce2b0)
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-team-series-guide { grid-row:2/5; padding:7px }
+  #gy-team-series-guide svg { max-width:47px }
+  #gy-team-series-guide p { margin:6px 0 }
+  #gy-coop:has(#gy-team-series-guide:not([hidden])) #gy-coop-partners { max-height:53dvh }
+  #gy-result:has(#gy-coop-result:not([hidden])):has(#gy-boss-equip:not([hidden])) #gy-highlights { grid-column:auto }
+  #gy-result:has(#gy-coop-result:not([hidden])) #gy-boss-equip { grid-column:auto; font-size:13px }
 }
