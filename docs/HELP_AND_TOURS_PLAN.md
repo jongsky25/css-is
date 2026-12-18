@@ -153,3 +153,12 @@ On the owner's instruction. Recorded as the administrator with sample data the r
 database (`narration.json` `"with": "supplies"`: Supplies on, two catalog items in stock, one sent request and one
 draft), so all five tour steps show on a phone. Two voiceovers: 940 ElevenLabs credits; they came back without word
 timings, so line starts were taken from the pauses.
+
+## Travel processing videos (December 17, 2026)
+
+On the owner's instruction: reviewing travel papers (`travel_review`, recorded on one claim's review page, so four
+of its five steps show), verifying flags, receiving papers and the pre-audit before FMS, English and Filipino.
+Recorded as the administrator in the Administrative Section with sample claims the recorder adds to its temporary
+database (`"with": "travel"`: four synthetic travellers, one claim complete and waiting for review, one ready with an
+open and a decided flag, one submitted, one submitted and received). Eight voiceovers: 2,373 ElevenLabs credits.
+What's new tells only the Administrative Section (`cap: room_admin`), the people who can open those pages.

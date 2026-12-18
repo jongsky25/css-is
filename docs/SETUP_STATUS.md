@@ -11,9 +11,18 @@ remain excluded. No timeout, budget, routing order or production setting changed
 
 88 isolated provider/admin tests passed with no failures or skips, including all
 five timeout categories, safe diagnostics and separate failed/successful failover
-timings. Next: review CI, obtain merge authorization, verify normal deployment,
-and run one live Cloudflare JSON test to observe the actual failing phase. No
+timings. The owner authorized merging PR #873. Main advanced with #856 at
+0f059f29; only this status document conflicted, and both entries are preserved.
+Next: require fresh full CI, merge normally, verify guarded deployment, and
+run one live Cloudflare JSON test to observe the actual failing phase. No
 live provider success or cause is inferred from synthetic tests.
+
+## Travel processing videos — December 17, 2026
+
+PR #853 (Supplies video) merged on the owner's instruction and deployed. Owner then asked for the travel processing
+videos: review, verify, receive and pre-audit, English and Filipino (2,373 ElevenLabs credits), recorded with sample
+claims, shared "anyone with the link", linked in `tours.VIDEOS`; What's new tells the Administrative Section only.
+Next: CI; merge on owner instruction.
 
 ## Pickleball Doubles — December 18, 2026
 
