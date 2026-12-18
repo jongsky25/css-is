@@ -1026,6 +1026,21 @@ loadFieldArtWhenShown();
         clearAmbient(el);
         if (!available(el,a,now)) continue;
       }
+      // Keep the roster stable in list view. Only leave the shelf on a
+      // visible routine tick with space for another walker.
+      if (el.dataset.ambient === "bookshelf" && routine.label === a.lastSchedule) {
+        if (now - a.idleSince < 6000) continue;
+        clearAmbient(el);
+        if (useAvailableStation(el,"lounge","sofa",true)) {
+          el.dataset.activity = "Reading";
+        } else {
+          const goal = a.world.place(a.area,occupied(a.world,a),Number(el.dataset.id)*79);
+          goTo(el.dataset.id,a.area,true,goal);
+        }
+        el.dataset.carrying = "book";
+        moving++;
+        continue;
+      }
       const first = !a.initialized;
       const changed = routine && !first && routine.label !== a.lastSchedule;
       if (now < a.nextAt && !changed) continue;
@@ -1153,18 +1168,6 @@ loadFieldArtWhenShown();
           if (el === mate(me)) note("Tap open water to paddle. Tap Return to shore to land.");
         }
 
-        if (item === "bookshelf" && el.dataset.ambient) {
-          actor.breakTimer = setTimeout(() => {
-            clearAmbient(el);
-            if (useAvailableStation(el,"lounge","sofa",true)) {
-              el.dataset.activity = "Reading";
-            } else {
-              const goal = actor.world.place(spot,occupied(actor.world,actor),Number(id)*79);
-              goTo(id,spot,true,goal);
-            }
-            el.dataset.carrying = "book";
-          },6000);
-        }
         return;
       }
       if (el.hasAttribute("data-assigned") && !el.dataset.atTable) {
@@ -1210,7 +1213,6 @@ loadFieldArtWhenShown();
     if (actors.get(el).chat?.pantry) endChat(el);
     delete el.dataset.waiting;
     if (!el.dataset.ambient) return;
-    clearTimeout(actors.get(el).breakTimer);
     delete el.dataset.ambient;
     delete el.dataset.using;
     delete el.dataset.pose;

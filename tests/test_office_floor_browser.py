@@ -177,21 +177,24 @@ def head(locator):
     cover part of them; a person must still be tappable somewhere on their figure.
     A person still walking can move under furniture after the point is chosen, so
     wait until they stand still first."""
+    locator.scroll_into_view_if_needed()
     point = locator.evaluate("""async el => {
         const frame = () => new Promise(r => requestAnimationFrame(r));
         let last = '', still = 0;
-        for (let i = 0; i < 600 && still < 5; i++) {
+        for (let i = 0; i < 600; i++) {
             await frame();
-            const r = el.getBoundingClientRect(), key = [r.left, r.top, r.width, r.height].join();
+            const box = el.getBoundingClientRect(), key = [box.left, box.top, box.width, box.height].join();
             still = key === last ? still + 1 : 0;
             last = key;
+            if (still < 5 || el.classList.contains('of-walking')) continue;
+            for (const fy of [.2, .12, .3, .4, .5, .6, .7])
+                for (const fx of [.5, .35, .65, .25, .75]) {
+                    const hit = document.elementFromPoint(box.left + box.width * fx, box.top + box.height * fy);
+                    if (hit && el.contains(hit)) return {x: box.width * fx, y: box.height * fy};
+                }
+            // Another walker can pass in front of a stationary companion.
+            if (!el.closest('.of-scene').querySelector('.of-walking')) break;
         }
-        const box = el.getBoundingClientRect();
-        for (const fy of [.2, .12, .3, .4, .5, .6, .7])
-            for (const fx of [.5, .35, .65, .25, .75]) {
-                const hit = document.elementFromPoint(box.left + box.width * fx, box.top + box.height * fy);
-                if (hit && el.contains(hit)) return {x: box.width * fx, y: box.height * fy};
-            }
         return null;
     }""")
     assert point, "the companion is covered everywhere and cannot be tapped"
@@ -1108,7 +1111,12 @@ def check_office_reading(office_server, monkeypatch, engine):
         browsing = page.locator('[data-ambient="bookshelf"]')
         expect(browsing).to_have_count(1)
         visitor = browsing.get_attribute("data-id")
-        page.clock.run_for(6000)
+        # Browsing must not reorder the people list while someone is tapping it.
+        page.evaluate("document.getElementById('of-list').click()")
+        page.clock.run_for(7200)
+        expect(browsing).to_have_attribute("data-id", visitor)
+        page.evaluate("document.getElementById('of-list').click()")
+        page.clock.run_for(1200)
         seated = page.locator(f'.of-mate[data-id="{visitor}"]')
         expect(seated).to_have_attribute("data-carrying", "book")
         expect(seated).to_have_attribute("data-pose", "sofa")
