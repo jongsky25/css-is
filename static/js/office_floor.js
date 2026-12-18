@@ -519,7 +519,7 @@ loadFieldArtWhenShown();
     const ramp = Math.min(.45, length/speed);
     const duration = length/speed + ramp;
     // Leave time to finish using a timed station after a long route.
-    const timed = ["coffee","printer","dispenser"].includes(el.dataset.item);
+    const timed = ["coffee","printer","dispenser","jump-rope","dumbbells"].includes(el.dataset.item);
     const playback = timed ? Math.max(1,duration/7) : 1;
     const strides = Math.max(1,Math.round(duration*pace/gait.step));
     const step = duration/strides;
@@ -931,6 +931,24 @@ loadFieldArtWhenShown();
     desks.delete(el);
   }
 
+  // The mat owns the equipment template. Only the companion using it
+  // needs a copy, and the set clock starts once their feet reach the mat.
+  const workouts = new Map();
+  function startWorkout(el,station) {
+    const gear = station.querySelector("template").content.firstElementChild.cloneNode(true);
+    el.querySelector(".of-seat").append(gear);
+    station.dataset.workout = el.dataset.workout = "active";
+    workouts.set(el,{station,gear});
+  }
+
+  function finishSets(now) {
+    for (const [el,{station,gear}] of workouts) {
+      if (el.dataset.workout !== "active" || now-actors.get(el).idleSince < 6000) continue;
+      gear.remove();
+      station.dataset.workout = el.dataset.workout = "done";
+    }
+  }
+
   // Only occupied machines need attention. Service starts on arrival so a
   // long walk cannot consume the time for the page to print or glass to fill.
   const errands = new Map();
@@ -977,6 +995,13 @@ loadFieldArtWhenShown();
   }
 
   function leaveFurniture(el) {
+    const workout = workouts.get(el);
+    if (workout) {
+      workout.gear.remove();
+      delete workout.station.dataset.workout;
+      delete el.dataset.workout;
+      workouts.delete(el);
+    }
     const station = errands.get(el);
     if (station) {
       delete station.dataset.service;
@@ -1003,6 +1028,7 @@ loadFieldArtWhenShown();
     }
     if (attendees.length && room.dataset.scene === "office" && !neighborhood.open) meetingTurn(now);
     if (room.dataset.scene === "office") {
+      if (workouts.size) finishSets(now);
       moving += updateService(now,limit-moving);
       pantryCompany(roster,now);
       if (desks.size) {
@@ -1157,6 +1183,7 @@ loadFieldArtWhenShown();
           rollers.get(item)?.removeAttribute("data-rolling");
           if (item.startsWith("computer")) seatAtDesk(el,station);
           if (item === "printer" || item === "dispenser") startService(el,station);
+          if (item === "jump-rope" || item === "dumbbells") startWorkout(el,station);
         }
         if (scene === "field") fieldArrival(el, item);
         if (scene === "field" && item === "chair" && el.dataset.item && el === mate(me)) note("Seated. Tap the path to stand up.");
@@ -1826,7 +1853,7 @@ loadFieldArtWhenShown();
       let goal = place?.goal;
       if (!goal) {
         const cells = actor.world.areas[spot];
-        const restPoints = { gym:{x:50,y:79}, cafe:{x:16,y:60}, site:{x:45,y:56} };
+        const restPoints = { gym:{x:55,y:86}, cafe:{x:16,y:60}, site:{x:45,y:56} };
         const anchor = group ? cells[(Math.abs(group)*79) % cells.length] :
           actor.world.nearest(restPoints[spot],cells);
         const key = [actor.scene,spot,group].join("/");

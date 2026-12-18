@@ -1053,6 +1053,63 @@ def check_office_machine_visits(office_server, monkeypatch, engine):
         expect(page.locator("[data-service]")).to_have_count(0)
 
 
+def test_office_exercise_mats(office_server, monkeypatch):
+    check_office_exercise_mats(office_server, monkeypatch, "chromium")
+
+
+def check_office_exercise_mats(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect
+
+    with office_furniture_page(office_server, monkeypatch, engine) as (page, ids):
+        page.evaluate("""([a,b]) => {
+            window.exercise = (id,item,x) => receive({type:'move',id,spot:'gym',point:{x,y:83},item});
+            exercise(a,'jump-rope',48.5);
+            exercise(b,'dumbbells',59.5);
+        }""", ids)
+        active = page.locator('.of-mate[data-workout="active"]')
+        cord = page.locator(".of-cord")
+        weights = page.locator(".of-bell")
+        expect(active).to_have_count(2)
+        expect(cord).to_be_visible()
+        expect(weights).to_have_count(2)
+        expect(cord).to_have_css("animation-name", "none")
+        expect(weights.first).to_have_css("animation-name", "none")
+        expect(page.locator("#of-wellness")).to_be_hidden()
+        page.emulate_media(reduced_motion="no-preference")
+        expect(cord).to_have_css("animation-name", "of-spin-cord")
+        expect(page.locator('[data-pose="skip"] .of-seat')).to_have_css("animation-name", "of-skip")
+        expect(weights.first).to_have_css("animation-name", "of-curl")
+        page.locator(".of-light").evaluate("el => el.classList.add('of-quiet')")
+        expect(cord).to_have_css("animation-name", "none")
+        expect(weights.first).to_have_css("animation-name", "none")
+        page.clock.run_for(5400)
+        expect(active).to_have_count(2)
+        page.clock.run_for(1200)
+        expect(page.locator('.of-mate[data-workout="done"]')).to_have_count(2)
+        expect(page.locator(".of-set-check:visible")).to_have_count(2)
+        expect(page.locator(".of-exercise")).to_have_count(0)
+
+        page.emulate_media(reduced_motion="reduce")
+        page.evaluate("""([a,b]) => {
+            receive({type:'release',id:a,spot:'gym',point:{x:41,y:82}});
+            move(b,74.3,60,'computer-window');
+        }""", ids)
+        expect(page.locator("[data-workout]")).to_have_count(0)
+        expect(page.locator(".of-mat-kit:visible")).to_have_count(2)
+
+        # Both walking away and a scheduled break interrupt an unfinished set.
+        page.evaluate("([a,b]) => {exercise(a,'jump-rope',48.5); exercise(b,'dumbbells',59.5)}", ids)
+        expect(active).to_have_count(2)
+        page.evaluate("id => move(id,16,57)", ids[1])
+        expect(weights).to_have_count(0)
+        updates = dict(settings={}, assignments={ids[0]: dict(spot="gym", label="On a break")},
+                       room=None, reservation=None)
+        page.route("**/office/context", lambda route: route.fulfill(json=updates))
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(page.locator('.of-mate[data-assigned="On a break"]')).to_have_count(1)
+        expect(page.locator("[data-workout],.of-exercise")).to_have_count(0)
+
+
 def test_office_tv_rally(office_server, monkeypatch):
     check_office_tv_rally(office_server, monkeypatch, "chromium")
 
@@ -1523,10 +1580,13 @@ def test_office_furniture_phone_taps(office_server):
         panel = page.locator("#of-scene-office")
         sprite = panel.locator(".of-mate.me")
         for item in ("chair", "chair-window", "chair-west", "chair-east", "chair-near-left",
-                     "chair-far-right", "desk-seat-west", "bookshelf", "printer", "dispenser", "sofa", "sofa-right",
+                     "chair-far-right", "desk-seat-west", "bookshelf", "printer", "dispenser",
+                     "jump-rope", "dumbbells", "sofa", "sofa-right",
                      "sofa-end", "sofa-corner", "lunch", "pantry-seat", "pantry-seat-right", "tv", "tv-right"):
             panel.locator(f'button.of-item[data-item="{item}"]').tap(timeout=4500)
             expect(sprite).to_have_attribute("data-using", item)
+            if item == "dumbbells":
+                panel.locator(".of-gym-door").tap(trial=True, timeout=4500)
             time.sleep(.27)  # Independent taps must clear the movement throttle.
         expect(sprite).to_have_attribute("data-pose", "watch")
         expect(panel.locator(".of-tv-control")).to_be_visible()

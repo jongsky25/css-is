@@ -26,3 +26,9 @@ for (const [machine, approach] of [[9.5,17],[90.5,83]]) {
   const path = office.path({x:50,y:55},goal);
   assert.deepEqual(path.at(-1),goal);
 }
+for (const [x,exitX] of [[48.5,41],[59.5,65]]) {
+  const approach = {x,y:83}, mat = {x,y:80}, exit = {x:exitX,y:82};
+  assert.deepEqual(office.path({x:50,y:55},approach).at(-1),approach);
+  assert(office.clear(approach,mat));
+  assert(office.clear(mat,exit));
+}

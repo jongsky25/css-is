@@ -1146,6 +1146,74 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .map-mode .of-mate[data-chat-facing] .av-face-front { transform:translateX(4px); }
 .map-mode .of-mate[data-speaking] .of-small-talk { right:auto; left:50%; top:auto; bottom:85%; translate:var(--bubble-shift,-50%) 0; white-space:nowrap; border:1px solid #52654c; box-shadow:0 1px 2px #304a3440; }
 
+/* Mats sit below the wellness entrance. Keep names, shadows and hit areas
+   on the ground as the artwork jumps. */
+.map-mode .of-scene-office .of-item:is([data-item="jump-rope"],[data-item="dumbbells"]) {
+  --item-width:9.4%; height:6.1%; min-height:24px; padding:0; z-index:38;
+}
+.of-mat-art { display:block; pointer-events:none; }
+.of-set-check,.of-item[data-workout] .of-mat-kit,.of-exercise { display:none; }
+.of-item[data-workout="done"] .of-set-check { display:inline; }
+.map-mode .of-mate[data-workout] { width:clamp(2rem,8.6cqw,5.2rem); }
+/* A jump or an enlarged young companion can extend over the gym button. */
+.map-mode .of-mate[data-workout] .of-seat { transform-origin:50% 86%; pointer-events:none; }
+.map-mode .of-exercise {
+  display:block; position:absolute; inset:0; overflow:visible; pointer-events:none; z-index:2;
+}
+.avwrap[data-kind="rabbit"] ~ .of-exercise { --paw:#ffefde; }
+.of-cord { transform-origin:60px 91px; }
+.of-forearm { transform-origin:-16px 93px; --curl-angle:63deg; }
+.of-bell { transform-origin:-34px 104px; --curl-angle:-63deg; }
+.of-mate[data-pose="skip"] { --doing:"Jumping rope"; }
+.of-mate[data-pose="lift"] { --doing:"Lifting weights"; }
+.of-mate[data-workout="done"] { --doing:"Set complete"; }
+.map-mode .of-mate[data-workout="active"]::before {
+  content:""; position:absolute; left:21%; top:81%; width:58%; height:11%;
+  border-radius:50%; background:#18204259; pointer-events:none;
+}
+.map-mode .of-mate[data-workout] :is(.av-ground-shadow,.av-rest-shadow) { opacity:0; }
+@media (prefers-reduced-motion:no-preference) {
+  .map-mode .of-light:not(.of-quiet) ~ .of-office-floor {
+    --skip-motion:of-skip .75s linear 8;
+    --rope-motion:of-spin-cord .75s linear 8;
+    --rope-depth:of-rope-depth .75s steps(1) 8;
+    --lift-weights:of-curl 2s ease-in-out 3;
+    --lift-stance:of-brace 2s ease-in-out 3;
+  }
+  .map-mode [data-workout="active"][data-pose="skip"] .of-seat { animation:var(--skip-motion,none); }
+  .map-mode [data-pose="skip"] .of-exercise { animation:var(--rope-depth,none); }
+  .map-mode .of-cord { animation:var(--rope-motion,none); }
+  .map-mode [data-workout="active"][data-pose="lift"] .of-seat { animation:var(--lift-stance,none); }
+  .map-mode :is(.of-forearm,.of-bell) { animation:var(--lift-weights,none); }
+}
+@keyframes of-skip {
+  0%,79%,100% { translate:0 0; scale:1; }
+  16%,74% { translate:0 0; scale:1.055 .92; }
+  28%,62% { translate:0 -10%; scale:.98 1.035; }
+  37%,53% { translate:0 -15%; scale:1; }
+  45% { translate:0 -16%; scale:1; }
+}
+@keyframes of-rope-depth {
+  0%,100% { z-index:2; }
+  51% { z-index:-1; }
+}
+@keyframes of-spin-cord {
+  0%,100% { scale:1 1; }
+  12%,88% { scale:1 .72; }
+  23%,75% { scale:1 0; }
+  35%,62% { scale:1 -.48; }
+  46%,52% { scale:1 -.62; }
+}
+@keyframes of-curl {
+  0%,12%,88%,100% { rotate:0deg; }
+  46%,55% { rotate:var(--curl-angle); }
+}
+@keyframes of-brace {
+  0%,85%,100% { scale:1; }
+  18%,72% { scale:1.045 .93; }
+  44%,54% { scale:.98 1.035; }
+}
+
 /* The machines sit along the side walls, clear of both workstation aisles. */
 .map-mode .of-scene-office .of-item:is([data-item="printer"],[data-item="dispenser"]) {
   --item-width:7.4%; height:12.44%; padding:0; z-index:48;

@@ -258,8 +258,11 @@ def test_cafe_tray_and_shared_booth_last_until_final_disconnect(monkeypatch):
     assert of.move(3, "", scene="cafe", item="booth") is None
 
 
-@pytest.mark.parametrize("item,exit_x", [("printer", 16), ("dispenser", 84)])
-def test_office_machine_releases_only_its_own_visit(monkeypatch, item, exit_x):
+@pytest.mark.parametrize("item,spot,exit_x,exit_y", [
+    ("printer", "desks", 16, 57), ("dispenser", "desks", 84, 57),
+    ("jump-rope", "gym", 41, 82), ("dumbbells", "gym", 65, 82),
+])
+def test_timed_station_releases_only_its_own_visit(monkeypatch, item, spot, exit_x, exit_y):
     callbacks = []
 
     class Clock:
@@ -277,8 +280,8 @@ def test_office_machine_releases_only_its_own_visit(monkeypatch, item, exit_x):
     assert of.move(2, "", item=item) == "occupied"
     assert len(callbacks) == 1
     callbacks.pop()()
-    assert _drain(watcher)[-1] == {"id": 1, "type": "release", "spot": "desks",
-                                   "point": {"x": exit_x, "y": 57}}
+    assert _drain(watcher)[-1] == {"id": 1, "type": "release", "spot": spot,
+                                   "point": {"x": exit_x, "y": exit_y}}
     assert of.move(2, "", item=item) is None
     now[0] += 1
     assert of.move(2, "", item="computer-west") is None

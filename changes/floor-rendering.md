@@ -13,3 +13,4 @@ The Office floor follows the light of day, and companions move more smoothly tog
 - Tap the printer to collect a sample page or the water dispenser to fill a glass. Companions also take these short breaks on their own, and desk chairs roll back as they stand.
 - Companions pull a book from the shelf, carry it to a sofa and open it. The reading lamp brightens while someone is reading and returns to its usual glow when the last reader leaves.
 - Tap the Office TV to watch a short pickleball rally. Companions cheer when the point ends. Meeting slides take priority, and the calendar button sits beside the screen.
+- Tap the teal mat below the Office gym to jump rope or the purple mat to lift dumbbells. A checkmark appears after the short set. Wellness requests still open from the gym entrance.
