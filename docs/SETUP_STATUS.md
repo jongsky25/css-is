@@ -60,6 +60,48 @@ physical Safari review remain open. The follow-up to 456e8963 only records
 this handoff. Check CI at the latest PR head and review scrolling, furniture
 taps and companion movement on the phone. Production remains unchanged.
 A release needs the owner's instruction.
+## Daily Boss Challenge — December 18, 2026
+
+[Co-op Boss Rush #891](https://github.com/jongsky25/css-is/pull/891)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50304114802)
+at 9ca53c66. One field map browser test missed the destination
+marker on the first attempt. All three map cases passed locally
+and the failed GitHub job passed on rerun with the same commit.
+The PR merged as d986a14d on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50309880284)
+verified a fresh backup and live version 12.70. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-daily-boss` adds
+[Daily Boss Challenge and phone captures](OFFICE_GYM_PLAN.md#daily-boss-challenge-phase-39)
+in 615d6ec8. Open Daily → Daily Boss Challenge. Players face
+the same eight shots with rotating bosses and rules. Returns,
+aim and Perfect timing each earn a point. Bronze, Silver and
+Gold start at 8, 14 and 20 out of 24. The companion leaderboard
+shows the top five and your own best. Like the room it uses
+server memory. Scores reset at office midnight or on restart.
+The server scores client timing and lane reports. The three
+daily XP goals and personal progress remain separate. Home has
+English and Filipino announcements.
+
+All 166 isolated gym, Office floor, tour and What's New tests
+passed with no skips and one Starlette test client deprecation
+warning. All five focused tests passed. After rebasing, all
+20 selected tests passed with shuffle seed 891. JUnit, dependency
+locks, vendor assets, release metadata, the AI evaluation contract,
+two JavaScript files, 14 screenshot links and the diff passed.
+
+Two synthetic Chromium sessions earned Gold and Silver. A separate
+Bronze run kept its best after a scoreless retry and a simulated
+network failure. The retry check waited for the old result to
+close before reading the new one. Nine emulated phone sizes covered
+all twelve boss and rule combinations with a full board and long
+names. Tests included stale starts and a midnight refresh.
+
+Next, check CI at the draft head and check shot timing on physical
+phones. The shared preview is unchanged. Daily Boss Challenge awaits
+release authorization.
+
 ## Co-op Boss Rush — December 18, 2026
 
 [Co-op Boss Battle #890](https://github.com/jongsky25/css-is/pull/890)

@@ -5536,3 +5536,186 @@ def test_coop_boss_rush_live_reward_replay_and_rematch(gym_server, monkeypatch):
         expect(b.locator(court)).to_be_disabled()
         assert not errors
         browser.close()
+
+
+def test_daily_boss_rotation_and_next_office_day(monkeypatch):
+    import datetime
+    today = datetime.date(2026, 12, 18)
+    board = gym.daily_boss
+    enter(1)
+    pairs = set()
+    for i in range(12):
+        day = today + datetime.timedelta(days=i)
+        spec = board.challenge(day)
+        assert spec == gym.DailyBoss().challenge(day)
+        assert spec["day"] == day.isoformat()
+        assert sorted(spec["targets"]) == sorted(spec["lanes"]) == [-1] * 4 + [1] * 4
+        pairs.add((spec["boss"], spec["rule"]))
+        times = spec["times"]
+        assert len(times) == 8 and min(times) >= 900
+        if spec["rule"] == "accelerate":
+            assert times[-1] == times[0] - 420
+        if spec["rule"] == "cross":
+            assert spec["targets"] == [-x for x in spec["lanes"]]
+        if spec["rule"] == "turbo":
+            assert times == [{"fox": 1090, "frog": 1290, "owl": 1490}[spec["boss"]]] * 8
+    assert len(pairs) == 12
+    issued = board.start(1, day, spec["day"])
+    tomorrow = day + datetime.timedelta(days=1)
+    monkeypatch.setattr(gym, "_now", lambda: 10**9)
+    assert board.start(1, tomorrow, issued["day"]) is None
+    assert board.finish(1, tomorrow, issued["token"], [None] * 8) is None
+    assert board.board(1, tomorrow)["leaders"] == []
+
+
+def test_daily_boss_validates_run_and_derives_score(monkeypatch):
+    import datetime
+    day = datetime.date(2026, 12, 18)
+    now = [1.0]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    board = gym.daily_boss
+    assert board.start(1, day, day.isoformat()) is None
+    enter(1, "Player")
+    enter(2)
+    first = board.start(1, day, day.isoformat())
+    run = board.start(1, day, day.isoformat())
+    token = run["token"]
+    shots = [dict(lane=target, offset=88) for target in run["targets"]]
+    assert board.finish(1, day, token, shots) is None
+    now[0] += 30
+    assert board.finish(2, day, token, shots) is None
+    assert board.finish(1, day, first["token"], shots) is None
+    for bad in (shots[:-1], shots * 2, 24, {}, [True] * 8,
+                [dict(lane=True, offset=0)] * 8, [dict(lane=2, offset=0)] * 8,
+                [dict(lane=0, offset=False)] * 8, [dict(lane=0, offset=-1)] * 8,
+                [dict(lane=0, offset=301)] * 8):
+        assert board.finish(1, day, token, bad) is None
+    assert board.board(1, day)["mine"] is None
+    shots[:3] = [None, dict(lane=0, offset=89), dict(lane=0, offset=0)]
+    assert board.finish(1, day, token, shots)["score"] == 18
+    assert board.finish(1, day, token, shots) is None
+    assert board.board(2, day)["leaders"] == [dict(pet="Player", score=18, rank=1, me=False)]
+    assert gym.match_state() is None
+
+
+def test_daily_boss_best_ties_and_private_rank(monkeypatch):
+    import datetime
+    day = datetime.date(2026, 12, 19)
+    now = [0]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    board = gym.daily_boss
+
+    def play(uid, count):
+        run = board.start(uid, day, day.isoformat())
+        now[0] += 20
+        shots = [dict(lane=target, offset=0) if i < count else None
+                 for i, target in enumerate(run["targets"])]
+        return board.finish(uid, day, run["token"], shots)
+
+    for uid, count in enumerate((1, 8, 6, 8, 5, 4), 1):
+        enter(uid, f"Pet {uid}")
+        play(uid, count)
+    data = board.board(1, day)
+    assert [row["rank"] for row in data["leaders"]] == [1, 1, 3, 4, 5]
+    assert data["mine"] == dict(pet="Pet 1", rank=6, score=3, me=True)
+    assert play(1, 7)["mine"]["rank"] == 3
+    assert play(1, 0)["mine"]["score"] == 21
+    assert len(board.scores) == 6
+    assert not board.board(1, day + datetime.timedelta(days=1))["leaders"]
+
+
+def test_daily_boss_routes_use_session_and_office_day(app_mod, monkeypatch):
+    from tests.conftest import _auth_client
+    import storage as st
+    import tzutil as tz
+    now = [0]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    viewer = _auth_client(app_mod, "viewer")
+    other = _auth_client(app_mod, "encoder")
+    conn = st.connect(app_mod.DB)
+    uid = st.get_admin_user(conn, "viewer@test.local")["id"]
+    conn.close()
+    url = "/office/gym/daily-boss"
+    response = viewer.get(url)
+    assert response.headers["Cache-Control"] == "no-store"
+    spec = response.json()
+    assert spec["day"] == tz.today_local().isoformat()
+    assert "token" not in spec
+    start = dict(action="start", day=spec["day"])
+    assert viewer.post(url, json=start).status_code == 409
+    enter(uid, "Clover")
+    run = viewer.post(url, json=start).json()
+    now[0] += 30
+    finish = dict(action="finish", token=run["token"], shots=[None] * 8, score=24, pet="Fake")
+    assert other.post(url, json=finish).status_code == 409
+    assert viewer.post(url, json=finish).json()["score"] == 0
+    assert viewer.post(url, json=finish).status_code == 409
+    assert other.get(url).json()["leaders"] == [dict(pet="Clover", score=0, rank=1, me=False)]
+
+
+def test_daily_boss_live_phone_medal_leaderboard_and_rollover(gym_server, monkeypatch):
+    from datetime import datetime
+    from playwright.sync_api import sync_playwright, expect
+    import tzutil as tz
+    now = [datetime(2026, 12, 18, 9)]
+    monkeypatch.setattr(tz, "now_local", lambda: now[0])
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        errors, pages = [], []
+        for cookie in cookies[:2]:
+            ctx = browser.new_context(viewport={"width": 320, "height": 568}, is_mobile=True, has_touch=True)
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        a, b = pages
+        expect(a.locator("#gy-people li")).to_have_count(2)
+        a.tap("#gy-daily-open")
+        a.tap("#gy-dboss-open")
+        expect(a.locator("#gy-dboss-name")).to_have_text("Ember")
+        expect(a.locator("#gy-dboss-rule")).to_contain_text("Turbo")
+        a.tap("#gy-dboss-play")
+        expect(a.locator("#gy-court-panel")).to_have_attribute("data-boss", "fox")
+        a.tap("#gy-hold")
+        expect(a.locator("#gy-paused-note")).to_contain_text("0/24")
+        a.tap("#gy-continue")
+        for i in range(8):
+            expect(a.locator("#gy-ball-count")).to_have_text(f"Ball {i+1}/8")
+            a.wait_for_function("""() => {
+                const target = document.querySelector("#gy-target");
+                const button = document.querySelector(target.dataset.lane === "-1" ? "#gy-left" : "#gy-right");
+                if (button.disabled || !document.querySelector(".gy-perfect")) return false;
+                button.click();
+                return true;
+            }""", timeout=6500)
+        expect(a.locator("#gy-summary")).to_contain_text("Rank #1", timeout=8000)
+        expect(a.locator("#gy-winner")).to_have_text("Gold")
+        expect(a.locator("#gy-dboss-detail")).to_contain_text("on target")
+        assert a.locator("#gy-progress .gy-bullseye").count() >= 4
+        expect(a.locator("#gy-signature-medal")).to_have_attribute("data-rank", "3")
+        expect(a.locator("#gy-award")).to_be_hidden()
+        expect(a.locator("#gy-daily-score")).to_have_text("0/3")
+        a.tap("#gy-again")
+        expect(a.locator("#gy-dboss-best")).to_contain_text("You · #1")
+        b.tap("#gy-daily-open")
+        b.tap("#gy-dboss-open")
+        expect(b.locator("#gy-dboss-board")).to_contain_text("Mingming")
+        expect(b.locator("#gy-dboss-best")).to_have_text("Play to set your score")
+        # An open page cannot carry yesterday's challenge into a new board.
+        now[0] = datetime(2026, 12, 19, 23, 59, 59)
+        b.tap("#gy-dboss-play")
+        expect(b.locator("#gy-dboss-reload")).to_be_visible()
+        b.tap("#gy-dboss-reload")
+        expect(b.locator("#gy-dboss-name")).to_have_text("Pip")
+        expect(b.locator("#gy-dboss-board li")).to_have_count(0)
+        now[0] = datetime(2026, 12, 20, 0, 0)
+        expect(b.locator("#gy-dboss-name")).to_have_text("Astra")
+        b.tap("#gy-dboss-play")
+        expect(b.locator("#gy-court-panel")).to_have_attribute("data-boss", "owl")
+        b.tap("#gy-solo")
+        expect(b.locator("#gy-map")).to_be_visible()
+        assert not errors
+        browser.close()

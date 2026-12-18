@@ -7,6 +7,7 @@ Only correct with one uvicorn worker, which is the project's required run mode (
 from __future__ import annotations
 
 import asyncio
+import datetime
 import itertools
 import random
 import time
@@ -60,6 +61,87 @@ def _publish(event: dict) -> None:
 
 def _public(person: dict) -> dict:
     return {k: person[k] for k in ("id", "pet", "kind", "stage", "activity")}
+
+
+class DailyBoss:
+    """One in-memory board for the office day. Single worker, like the court."""
+
+    def __init__(self):
+        self.day = None
+        self.runs = {}
+        self.scores = {}
+
+    def challenge(self, day: datetime.date) -> dict:
+        if day != self.day:
+            self.day = day
+            self.runs.clear()
+            self.scores.clear()
+        # Coprime rotations let every boss play every modifier over 12 days.
+        n = day.toordinal()
+        boss = ("fox", "frog", "owl")[n % 3]
+        rule = ("turbo", "curve", "accelerate", "cross")[n % 4]
+        rng = random.Random(n)
+        lanes = [-1, 1] * 4
+        rng.shuffle(lanes)
+        targets = [-lane for lane in lanes] if rule == "cross" else [-1, 1] * 4
+        if rule != "cross":
+            rng.shuffle(targets)
+        base = {"fox": 1350, "frog": 1550, "owl": 1750}[boss]
+        times = [base - (260 if rule == "turbo" else 60 * i if rule == "accelerate" else 0)
+                 for i in range(8)]
+        return dict(day=day.isoformat(), boss=boss, rule=rule, lanes=lanes, targets=targets, times=times)
+
+    def board(self, uid, day):
+        spec = self.challenge(day)
+        leaders, mine = [], None
+        previous = None
+        ranked = sorted(self.scores, key=lambda user: -self.scores[user][0])
+        for place, user in enumerate(ranked, 1):
+            score, pet = self.scores[user]
+            if score != previous:
+                rank = place
+                previous = score
+            row = dict(rank=rank, pet=pet, score=score, me=user == uid)
+            if place <= 5:
+                leaders.append(row)
+            if user == uid:
+                mine = row
+        return dict(**spec, leaders=leaders, mine=mine)
+
+    def start(self, uid, day, expected):
+        spec = self.challenge(day)
+        if uid not in _people or expected != spec["day"]:
+            return None
+        token = uuid.uuid4().hex
+        self.runs[uid] = (token, _now(), _people[uid]["pet"] or "Companion")
+        return dict(**spec, token=token)
+
+    def finish(self, uid, day, token, shots):
+        spec = self.challenge(day)
+        run = self.runs.get(uid)
+        if not run or run[0] != token or not isinstance(shots, list) or len(shots) != len(spec["targets"]):
+            return None
+        # Input timing is measured locally, as in live play. Never accept a
+        # client total or medal. Even eight misses must wait for the flights.
+        if _now() - run[1] < sum(spec["times"]) / 1000:
+            return None
+        score = 0
+        for shot, target in zip(shots, spec["targets"]):
+            if shot is None:
+                continue
+            if not isinstance(shot, dict):
+                return None
+            lane, offset = shot.get("lane"), shot.get("offset")
+            if type(lane) is not int or lane not in (-1, 0, 1) or type(offset) is not int or not 0 <= offset <= 300:
+                return None
+            score += 1 + (lane == target) + (offset <= 88)
+        del self.runs[uid]
+        if uid not in self.scores or score > self.scores[uid][0]:
+            self.scores[uid] = (score, run[2])
+        return dict(score=score, mine=self.board(uid, day)["mine"])
+
+
+daily_boss = DailyBoss()
 
 
 class _KingCourt:
@@ -760,7 +842,8 @@ def _end(winner: int | None, reason: str) -> None:
 
 def reset() -> None:
     """Tests only."""
-    global _match, _king
+    global _match, _king, daily_boss
+    daily_boss = DailyBoss()
     _king.cancel()
     _king = _KingCourt()
     _cancel_deadline()

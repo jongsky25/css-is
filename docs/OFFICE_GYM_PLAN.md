@@ -1576,3 +1576,59 @@ In a reduced-motion run, the match [paused](evidence/gym/coop-series-pause.webp)
 and [resumed](evidence/gym/coop-series-resume.webp) at Pip with the
 returning player's energy intact. [Three misses](evidence/gym/coop-series-loss.webp)
 ended the run with Trinity locked.
+
+## Daily Boss Challenge (phase 39)
+
+Open **Daily → Daily Boss Challenge**. Everyone gets the same eight
+shots and corner targets that office day. Ember drives, Pip drops
+and Astra lobs. The three bosses and four rules cycle independently
+so every combination appears once in twelve days.
+
+| Rule | What changes |
+| --- | --- |
+| Turbo | Every ball arrives 260 ms sooner. |
+| Side spin | Every shot curves sideways. Watch the landing ring. |
+| Speed up | Each shot arrives 60 ms sooner than the last. |
+| Crosscourt | The target is opposite the incoming ball. |
+
+Each return earns a point. Hit the target for another and time a
+Perfect for one more. The eight marks show misses in red, one point
+in blue, two in green and three in gold. Bronze starts at 8, Silver at
+14 and Gold at 20 out of 24. Results separate aim from timing. Try
+again from the leaderboard to improve your best. The challenge is
+separate from the three daily XP goals, the streak, unlocks and
+companion growth.
+
+The board shows five leaders by companion name and your own rank
+even outside the top five. Tied scores share a rank. The server keeps
+one best per account and one active attempt per account in memory.
+A new attempt replaces any unfinished one. The office day changes
+at midnight (Manila by default). A new day or server restart clears
+both attempts and scores. Open boards refresh at midnight and
+reopening fetches the latest standings.
+
+The phone measures shot timing locally. The server checks the
+account, day, single-use run token, minimum flight time and eight
+lane and timing reports, then computes the score. The leaderboard
+relies on honest device input. The server discards shot reports
+after scoring and writes no game history to the database.
+
+| [Today's challenge](evidence/gym/daily-boss-start.webp) | [Ember's Turbo drives](evidence/gym/daily-boss-ember.webp) |
+| --- | --- |
+| ![Ember, scoring rules and empty board](evidence/gym/daily-boss-start.webp) | ![Ninth point earned after three Perfect returns](evidence/gym/daily-boss-ember.webp) |
+| [Pip with side spin](evidence/gym/daily-boss-pip.webp) | [Astra at increasing speed](evidence/gym/daily-boss-astra.webp) |
+| ![A Ripple Dink curves toward the net](evidence/gym/daily-boss-pip.webp) | ![A Moon Lob sets up a smash](evidence/gym/daily-boss-astra.webp) |
+| [Gold](evidence/gym/daily-boss-gold.webp) | [Daily leaderboard](evidence/gym/daily-boss-board.webp) |
+| ![Eight Perfect returns on target](evidence/gym/daily-boss-gold.webp) | ![Two players with 24 and 16 points](evidence/gym/daily-boss-board.webp) |
+
+Two synthetic accounts played with automated Chromium input.
+Eight Perfect center returns earned [Silver](evidence/gym/daily-boss-silver.webp).
+Four Perfect returns and four misses earned [Bronze](evidence/gym/daily-boss-bronze.webp).
+A [zero-point retry](evidence/gym/daily-boss-retry.webp) preserved Bronze.
+A [failed request](evidence/gym/daily-boss-offline.webp) recovered on reload.
+Phone checks covered pause and resume, stale starts, a midnight
+change and [Crosscourt](evidence/gym/daily-boss-cross.webp). Full boards
+with synthetic scores and long names were checked at nine emulated
+phone sizes for all twelve combinations. See the [320 × 568 board](evidence/gym/daily-boss-full.webp),
+[568 × 320 board](evidence/gym/daily-boss-wide.webp) and
+[landscape results](evidence/gym/daily-boss-win-wide.webp).
