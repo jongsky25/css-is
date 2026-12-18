@@ -1,3 +1,20 @@
+## Free-provider timeout diagnostics — December 17, 2026
+
+The owner reported continued Cloudflare timeouts after #854, including the tiny
+JSON connection test, and requested better diagnostics. Branch
+`fix/ai-timeout-diagnostics` categorizes HTTP timeouts into connection setup,
+request sending, response reading, local pool waits or unknown phase. Only fixed
+labels and elapsed milliseconds reach errors. Each failed outbound attempt now
+has its own measured latency; pre-call gates stay unmeasured. Zero milliseconds
+renders as a measurement in the admin table. Credentials and raw exception prose
+remain excluded. No timeout, budget, routing order or production setting changed.
+
+88 isolated provider/admin tests passed with no failures or skips, including all
+five timeout categories, safe diagnostics and separate failed/successful failover
+timings. Next: review CI, obtain merge authorization, verify normal deployment,
+and run one live Cloudflare JSON test to observe the actual failing phase. No
+live provider success or cause is inferred from synthetic tests.
+
 ## Pickleball Doubles — December 18, 2026
 
 [PR #870](https://github.com/jongsky25/css-is/pull/870) passed all ten

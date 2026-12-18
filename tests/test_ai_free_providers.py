@@ -340,3 +340,47 @@ def test_disabled_free_routing_logs_specific_gate_without_calling_provider(free_
     row = conn.execute('SELECT provider, outcome, error FROM ai_interaction ORDER BY id DESC').fetchone()
     assert row[0:2] == ('none', 'no_config')
     assert hint in row[2]
+
+
+@pytest.mark.parametrize('error_type,phase', [
+    (httpx.ConnectTimeout, 'connection setup'),
+    (httpx.ReadTimeout, 'waiting for response data'),
+    (httpx.WriteTimeout, 'sending request data'),
+    (httpx.PoolTimeout, 'waiting for a local connection'),
+    (httpx.TimeoutException, 'unknown phase'),
+])
+def test_timeout_phase_and_elapsed_are_safe_in_diagnostic_and_log(free_world, error_type, phase):
+    conn, mp = free_world
+    st.set_setting(conn, 'ai_provider_order', 'cloudflare')
+    clock = [100.0]
+    mp.setattr(ai.time, 'monotonic', lambda: clock[0])
+    def post(*args, **kwargs):
+        clock[0] += 2.5
+        raise error_type('SECRET key, prompt and private URL')
+    mp.setattr(httpx, 'post', post)
+    with pytest.raises(ai.AITimeout) as caught:
+        ai.test_free_connection(conn, 'cloudflare')
+    expected = f'Provider request timed out during {phase} (elapsed 2500 ms)'
+    assert str(caught.value) == expected
+    row = conn.execute('SELECT provider,outcome,error,latency_ms,prompt_masked,response_masked FROM ai_interaction ORDER BY id DESC').fetchone()
+    assert tuple(row) == ('cloudflare', 'fallback_timeout', expected, 2500, None, None)
+
+
+def test_failed_attempt_latency_is_separate_from_successful_fallback(free_world):
+    conn, mp = free_world
+    st.set_setting(conn, 'ai_provider_order', 'cloudflare,openrouter')
+    clock = [100.0]
+    mp.setattr(ai.time, 'monotonic', lambda: clock[0])
+    calls = []
+    def post(url, **kwargs):
+        calls.append(url)
+        if len(calls) == 1:
+            clock[0] += 2
+            raise httpx.ReadTimeout('private detail')
+        clock[0] += 0.5
+        return response()
+    mp.setattr(httpx, 'post', post)
+    ask(conn)
+    rows = conn.execute('SELECT provider,outcome,latency_ms FROM ai_interaction ORDER BY id').fetchall()
+    assert [tuple(row) for row in rows] == [('cloudflare', 'fallback_timeout', 2000), ('openrouter', 'ok', 500)]
+    assert len(calls) == 2
