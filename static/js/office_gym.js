@@ -12,7 +12,8 @@
   let serveTimer, statusTimer, inviteTimer, replayDrill = false;
   const sessionBest = new Map();
   const menu = pickleSoloMenu(startSolo);
-  const career = pickleProgress(ME, menu);
+  const league = pickleLeague(ME, startSolo);
+  const career = pickleProgress(ME, menu, league);
   const cup = pickleCup(ME, startSolo);
   const coach = pickleCoach(menu);
   const clutch = pickleClutch(ME, challenge => startSolo(false, null, challenge));
@@ -28,6 +29,7 @@
   const court = officeCourt(returnBall, arrival, say, sound);
   const doubles = pickleDoubles(court, beginSolo, myArt);
   const highlights = pickleHighlights(court, sound);
+  const retry = pickleRetry();
   let localHit = null;
 
   function say(text, ms = 0, cue = false) {
@@ -131,6 +133,7 @@
     $("gy-court-panel").toggleAttribute("data-personal", which === "court" && !!(solo || playing()));
     $("gy-workshop").close();
     $("gy-records").close();
+    $("gy-league").close();
     $("gy-cup").close();
     clutch.reset();
     bosses.reset();
@@ -139,6 +142,7 @@
     survival.reset();
     frenzy.reset();
     kitchen.reset();
+    retry.reset();
     $("gy-lab-card").hidden = true;
     $("gy-lab-feed").onclick = null;
     $("gy-award").hidden = $("gy-rival-result").hidden = true;
@@ -206,8 +210,8 @@
       if (solo.drill === rush) rush.pause();
       clearTimeout(serveTimer);
       if (solo.next) solo.next.remaining = Math.max(0, solo.next.due - performance.now());
-      $("gy-paused-title").textContent = solo.drill ? "Practice paused" : "Match paused";
-      const status = solo.drill ? solo.drill.status?.() ?? $("gy-ball-count").textContent :
+      $("gy-paused-title").textContent = solo.drill || solo.retry ? "Practice paused" : "Match paused";
+      const status = solo.retry ? retry.status() : solo.drill ? solo.drill.status?.() ?? $("gy-ball-count").textContent :
         "You " + solo.me + " – " + solo.pet + " " + solo.opponentName;
       $("gy-paused-note").textContent = solo.title + " · " + status;
     }
@@ -225,7 +229,7 @@
   }
   $("gy-hold").onclick = pauseSolo;
   $("gy-continue").onclick = resumeSolo;
-  $("gy-end-solo").onclick = home;
+  $("gy-end-solo").onclick = () => solo?.retry ? endRetry() : home();
   $("gy-resume").oncancel = e => { e.preventDefault(); resumeSolo(); };
   document.addEventListener("visibilitychange", () => { if (document.hidden) pauseSolo(); });
   document.addEventListener("keydown", e => {
@@ -321,7 +325,7 @@
     $("gy-hold").hidden = true;
     replayDrill = !!solo.drill;
     $("gy-stars").hidden = !stars;
-    $("gy-reselect").hidden = !!solo.cup;
+    $("gy-reselect").hidden = !!solo.round;
     if (solo.team) {
       doubles.finish(solo, stars);
     } else if (solo.boss) {
@@ -334,9 +338,10 @@
     } else if (solo.clutch) {
       clutch.finish(solo, stars);
     } else {
-      const round = solo.cup;
-      $("gy-again").textContent = round ? "View cup" : replayDrill ? "Repeat drill" : stars ? "Play again" : "Revenge match";
-      $("gy-again").onclick = round ? () => cup.open(round.level) : () => startSolo(replayDrill);
+      const round = solo.round;
+      $("gy-again").textContent = round?.league ? "View league" : round ? "View cup" :
+        replayDrill ? "Repeat drill" : stars ? "Play again" : "Revenge match";
+      $("gy-again").onclick = round?.league ? league.open : round ? () => cup.open(round.level) : () => startSolo(replayDrill);
       $("gy-reselect").textContent = replayDrill ? "Choose drill" : "Match setup";
       $("gy-reselect").onclick = () => menu.open(replayDrill);
     }
@@ -364,7 +369,7 @@
       say(clutch.serve(solo), first ? 1250 : 800);
       sound.countdown(solo.me === WIN - 1 ? 1 : 2, true);
     } else if (first) {
-      const intro = solo.cup ? solo.cup.stage + " · " + solo.title :
+      const intro = solo.round ? solo.round.stage + " · " + solo.title :
         career.isRevenge(solo) ? "Revenge match · " + solo.title : solo.title + " · first to " + WIN;
       say(intro, 1250);
     } else {
@@ -375,11 +380,41 @@
     soloDelay(() => {
       say("");
       if (solo.team) { soloFlight(solo.team.serve(points)); return; }
+      if (solo.canRetry) solo.restartPoint = solo.opponent.checkpoint();
       const serve = solo.boss ? bosses.serve(solo) : solo.opponent.serve();
       soloFlight({...serve, from:"top", rally:0, mine:true});
     }, first ? (solo.boss ? 2100 : 1400) : 850);
   }
+  // Practice on the same court without clearing the original results,
+  // Shot Coach or highlight clips. No retry enters match scoring.
+  function startRetry() {
+    solo = retry.begin();
+    court.reset();
+    combo.reset();
+    activity("court");
+    $("gy-frame").focus({preventScroll:true});
+    say("Same serve · Practice only");
+    soloDelay(() => {
+      say("");
+      soloFlight({...solo.opponent.serve(), from:"top", rally:0, mine:true});
+    }, 1150);
+  }
+  function endRetry(won) {
+    endFlight();
+    combo.reset();
+    say("");
+    $("gy-resume").close();
+    const attempt = solo;
+    solo = null;
+    activity("rest");
+    retry.finish(attempt, won);
+    if (won !== undefined) sound.point(won, won);
+  }
+  $("gy-retry-play").onclick = $("gy-retry-again").onclick = startRetry;
+  $("gy-retry-back").onclick = retry.back;
+
   function play() {
+    if (solo?.retry) { endRetry(); return; }
     if (solo) { home(); return; }
     if (match && $("gy-result").hidden) { showMatch(); return; }
     startSolo(false);
@@ -391,7 +426,8 @@
   $("gy-frenzy-play").onclick = arcade("Rally Frenzy", frenzy);
   $("gy-survival-play").onclick = arcade("Survival", survival);
   function startSolo(practice, round, challenge) {
-    beginSolo(practice ? menu.practice() : {...menu.match(round || challenge), cup:round, clutch:challenge,
+    beginSolo(practice ? menu.practice() : {...menu.match(round || challenge), round, clutch:challenge,
+      canRetry:!round && !challenge,
       me:challenge?.me ?? 0, pet:challenge?.pet ?? 0, best:0, rally:0, returns:0, perfect:0});
   }
   function beginSolo(game) {
@@ -417,7 +453,8 @@
       solo.rally = ball.rally;
       doubles.update(solo.team, ball);
     }
-    if (!solo.drill) highlights.record(ball);
+    if (solo.retry) retry.track(ball, solo.returns);
+    else if (!solo.drill) highlights.record(ball);
     court.launch(ball);
   }
   function returnBall(input, rally, origin) {
@@ -429,7 +466,7 @@
     if (solo) {
       if (solo.drill === rush && !rush.inTime()) { finishArcade(); return; }
       const run = combo.contact(input);
-      if (input) coach.record(input);
+      if (input && !solo.retry) coach.record(input);
       if (solo.drill === survival) {
         if (!input) {
           const remaining = survival.miss();
@@ -482,6 +519,7 @@
     soloFlight({...solo.opponent.reply(scrambling), from:"top", rally:++solo.rally, mine:true});
   }
   function soloPoint(won) {
+    if (solo.retry) { endRetry(won); return; }
     endFlight();
     if (solo.team) $("gy-pair-hud").hidden = true;
     if (solo.opponent === kitchen) kitchen.point();
@@ -499,15 +537,17 @@
       } else if (solo.clutch) {
         $("gy-summary").textContent = solo.clutch.name + " · " + scoreline;
       } else if (!solo.boss && !solo.team) {
-        $("gy-winner").textContent = solo.cup ? cup.finish(solo.cup, solo.me, solo.pet) :
+        const result = solo.round ? (solo.round.league ? league : cup).finish(solo.round, solo.me, solo.pet) :
           won ? "You win!" : solo.opponentName + " wins!";
+        $("gy-winner").textContent = result ?? "League already updated";
         $("gy-summary").textContent = scoreline + " · Best rally " + solo.best +
           " · Session best " + sessionBest.get(solo.title) +
           (solo.returns ? " · Perfect hits " + solo.perfect + "/" + solo.returns : "");
-        const revenge = career.finish({won, style:solo.style, level:solo.level, score:[solo.me, solo.pet],
+        const revenge = result && career.finish({won, style:solo.style, level:solo.level, score:[solo.me, solo.pet],
           returns:solo.returns, perfect:solo.perfect, best:solo.best});
-        if (revenge && !solo.cup) $("gy-winner").textContent = "Revenge win!";
+        if (revenge && !solo.round) $("gy-winner").textContent = "Revenge win!";
       }
+      if (!won && solo.restartPoint) retry.offer(solo);
       soloResults(won);
       highlights.finish(won, $("gy-again"));
       return;
@@ -751,6 +791,7 @@
       $("gy-mixer").close();
       $("gy-setup").close();
       $("gy-records").close();
+      $("gy-league").close();
       $("gy-cup").close();
       $("gy-clutch").close();
       $("gy-bosses").close();
@@ -783,7 +824,7 @@
       closeInvite();
       receive(ev.match);
       for (const id of [match.a,match.b]) if (people.has(id)) people.get(id).activity = "court";
-      const soloResult = (!$("gy-result").hidden || highlights.active()) && !$("gy-again").hidden;
+      const soloResult = (!$("gy-result").hidden || !$("gy-retry-result").hidden || highlights.active()) && !$("gy-again").hidden;
       if (!playing() && (root.dataset.view === "workout" || solo || soloResult)) drawPeople();
       else showMatch();
     },

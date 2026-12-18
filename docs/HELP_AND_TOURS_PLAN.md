@@ -162,3 +162,10 @@ Recorded as the administrator in the Administrative Section with sample claims t
 database (`"with": "travel"`: four synthetic travellers, one claim complete and waiting for review, one ready with an
 open and a decided flag, one submitted, one submitted and received). Eight voiceovers: 2,373 ElevenLabs credits.
 What's new tells only the Administrative Section (`cap: room_admin`), the people who can open those pages.
+
+## Videos re-recorded with the new tour card (December 18, 2026)
+
+On the owner's instruction, after the tour footer alignment change (PR #852) moved Back and Next onto their own row:
+the 13 videos made before it (26 files) were recorded again from the same voiceovers and timings, so no ElevenLabs
+credits were spent. Drive cannot replace a file's content through this connector, so each is a new file, shared
+"anyone with the link"; `tours.VIDEOS` links the new files and the old ones go to the Drive trash after the merge.

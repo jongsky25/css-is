@@ -464,6 +464,13 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-18-pickleball-league": ("Umakyat sa Pickleball League",
+        "Sa gym, piliin ang Cup at saka ang League. Labanan nang tig-isang beses ang walong kalaban bawat season. "
+        "Pumasok sa unang dalawa para umakyat ng dibisyon. Kapag nagkampeon ka, may bago kang disenyo ng court."),
+    "2026-12-18-pickleball-rally-retry": ("Subukan ulit ang huling puntos",
+        "Kapag natalo ka sa solo sa gym, pindutin ang Retry rally. Pareho ang unang serve. "
+        "Subukan ang ibang tira para maibalik ang bolang hindi mo nasalo o makuha ang puntos. "
+        "Hindi magbabago ang rekord ng laban."),
     "2026-12-18-pickleball-kitchen-battles": ("Manalo sa harap ng net",
         "Sa Practice sa gym, piliin ang Kitchen Battles. Mag-dink sa isang sulok, tapos sa kabila. "
         "Kapag umangat ang bola, i-smash sa bakanteng sulok. Panalo ang unang maka-3 puntos."),

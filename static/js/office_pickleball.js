@@ -1,6 +1,6 @@
 "use strict";
 /* Local match decisions. History belongs to one match and survives between points. */
-function pickleOpponent(level, random = Math.random, style = "balanced") {
+function pickleOpponent(level, random = Math.random, style = "balanced", history = {}) {
   // Reaction and running times in milliseconds. Only incoming balls get a pace adjustment.
   const profile = {
     beginner:     {reaction:420, run:630, pace:1.24, extra:90, read:0},
@@ -8,14 +8,32 @@ function pickleOpponent(level, random = Math.random, style = "balanced") {
     advanced:     {reaction:190, run:385, pace:.94,  extra:0,  read:.48},
     champion:     {reaction:130, run:345, pace:.87,  extra:0,  read:.78},
   }[level];
-  let previous, last, waiting = 0, feeds = 0, lastTouch, tip = "";
-  const recentSpins = [];
+  let previous, waiting = 0, tip = "", draw = random;
+  let {last, feeds = 0, lastTouch} = history;
+  const recentSpins = [...(history.spins ?? [])];
+
+  // Save only the decisions for this point. A fresh opponent for each retry
+  // starts with the same reads, then reacts to the shots actually played.
+  function checkpoint() {
+    const state = {last, feeds, lastTouch, spins:recentSpins.slice()};
+    const rolls = [];
+    function sequence() {
+      let i = 0;
+      return () => {
+        if (i === rolls.length) rolls.push(random());
+        return rolls[i++];
+      };
+    }
+    draw = sequence();
+    return () => pickleOpponent(level, sequence(), style, state);
+  }
+
   const easy = level === "beginner", expert = level === "champion";
   const pace = {pace:profile.pace, extra:profile.extra};
   function serve() {
     waiting = 0;
     tip = "";
-    return {lane:easy ? 0 : random() < .5 ? -1 : 1, ...pace};
+    return {lane:easy ? 0 : draw() < .5 ? -1 : 1, ...pace};
   }
   function chase(ball) {
     // The companion has already committed to its recovery position. A change of
@@ -25,7 +43,7 @@ function pickleOpponent(level, random = Math.random, style = "balanced") {
     // A beginner can take a step in on the predictable first short return.
     const depthRun = easy && ball.rally === 1 ? 1.08 : 1.45;
     const travel = Math.hypot(lateral, depth ? depthRun : 0) * profile.run;
-    const reaction = profile.reaction + (1 - random()) * 250;
+    const reaction = profile.reaction + (1 - draw()) * 250;
     const setup = ball.style === "smash" ? 105 : ball.style === "drive" ? 85 : 55;
     // The Wall trades attacking power for a quicker recovery. Reaction time
     // and the player's timing window still come from the selected level.
@@ -48,7 +66,7 @@ function pickleOpponent(level, random = Math.random, style = "balanced") {
   }
   function reply(scrambling = false) {
     const open = last.origin > 0 ? -1 : 1;
-    const aim = random(), roll = random();
+    const aim = draw(), roll = draw();
     const attackOpen = expert ? .87 : profile.read ? .73 : .5;
     let lane = easy ? [0,-1,0,1][feeds++ % 4] : !last.origin ? Math.floor(aim * 3)-1 :
       aim < attackOpen ? open : aim < (1 + attackOpen)/2 ? 0 : last.origin;
@@ -144,7 +162,7 @@ function pickleOpponent(level, random = Math.random, style = "balanced") {
     if (spin) shot.spin = spin;
     return {...shot, origin:last.lane, lane, cover, ...pace};
   }
-  return {serve, chase, reply, get tip() { return tip; }};
+  return {serve, chase, reply, checkpoint, get tip() { return tip; }};
 }
 
 // The two arcade games keep independent bests per account in this browser.
