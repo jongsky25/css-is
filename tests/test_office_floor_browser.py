@@ -2137,7 +2137,7 @@ def test_garden_targets_stay_separate(office_server, monkeypatch):
             floor = page.locator("#of-scene-office .of-map")
             floor.scroll_into_view_if_needed()
             blocked = floor.evaluate("""map => {
-                const controls = map.querySelectorAll('button.of-item, .of-parol:not([hidden]), .of-gym-door, .of-meeting-now');
+                const controls = map.querySelectorAll('button.of-item, .of-parol:not([hidden]), .of-gym-door, .of-meeting-now, #garden-reception');
                 return [...controls].filter(el => {
                     const r = el.getBoundingClientRect();
                     return !el.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
@@ -3334,9 +3334,13 @@ def test_tapping_a_building_on_the_map_goes_there(office_server, visitor):
 
 
 def test_garden_guide_looks_before_acting(office_server, monkeypatch):
+    check_garden_guide(office_server, monkeypatch, "chromium")
+
+
+def check_garden_guide(office_server, monkeypatch, engine):
     from playwright.sync_api import expect
 
-    with office_furniture_page(office_server, monkeypatch, "chromium") as (page, ids):
+    with office_furniture_page(office_server, monkeypatch, engine) as (page, ids):
         floor = page.locator("#of-scene-office .of-map")
         requests = []
         page.on("request", lambda req: requests.append(req) if req.url.endswith("/office/move") else None)
@@ -3351,3 +3355,36 @@ def test_garden_guide_looks_before_acting(office_server, monkeypatch):
         assert not requests
         with page.expect_request("**/office/move"):
             page.get_by_role("button", name="Get water", exact=True).click()
+
+
+def test_garden_reception_uses_companion_scores_and_existing_panels(office_server, monkeypatch):
+    check_garden_reception(office_server, monkeypatch, "chromium")
+
+
+def check_garden_reception(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect
+
+    with office_furniture_page(office_server, monkeypatch, engine) as (page, _):
+        board = page.locator("#garden-board")
+        requests = []
+        page.on("request", lambda req: requests.append(req.url) if req.url.endswith("/office/gym/weekly") else None)
+        page.route("**/office/gym/weekly", lambda route: route.fulfill(json={
+            "leaders": [{"rank": 1, "pet": "Tala <b>Sun</b>", "score": 52}]
+        }))
+        page.locator('[data-scale="fit"]').click()
+        assert not requests
+        page.locator("#garden-reception").click()
+        expect(board.locator(".garden-leaders")).to_contain_text("Tala <b>Sun</b>")
+        expect(board.locator(".garden-leaders b")).to_have_text("1")
+        assert len(requests) == 1
+        board.locator("summary").first.click()
+        expect(board.locator("details p").first).to_be_visible()
+        board.locator('[data-open="calendar"]').click()
+        expect(board).to_be_hidden()
+        panel = page.locator(".of-action-panel")
+        expect(panel).to_have_attribute("data-active", "calendar")
+        panel.locator("header button").click()
+        page.locator("#of-places-open").click()
+        page.locator("#of-places [data-reception]").click()
+        board.locator('[data-open="booking"]').click()
+        expect(panel).to_have_attribute("data-active", "booking")

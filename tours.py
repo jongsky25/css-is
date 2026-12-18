@@ -669,7 +669,7 @@ WELCOME = [
 WHATS_NEW = [
     {"id": "2026-12-18-garden-office", "title": "Explore the new Office floor",
      "body": "Take a look around the garden office. Open Places and choose Water to find the dispenser "
-             "beside the pantry fridge. Try Places → Studio to change the light, decorations and your desk.",
+             "beside the pantry fridge. Try Places → Studio to change the light, decorations and your desk. Open Reception to catch up on news and weekly scores.",
      "url": "/office"},
     {"id": "2026-12-18-pickleball-weekly", "title": "Join the Weekly Championships",
      "body": "Open Daily → Weekly Championships in the gym. Each day’s best Daily Boss score counts. "

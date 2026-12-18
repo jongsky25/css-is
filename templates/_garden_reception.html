@@ -1,0 +1,29 @@
+<dialog id="garden-board" aria-labelledby="garden-welcome">
+  <header>
+    {% include "_garden_hills.html" %}
+    <small>BLHSD &nbsp; / &nbsp; OFFICE CONNECT</small>
+    <h2 id="garden-welcome">Mabuhay!</h2>
+    <button type="button" aria-label="Close reception" autofocus>×</button>
+  </header>
+  <div class="garden-posts">
+    <section>
+      <h3>Office announcements</h3>
+      {% set updates = whats_new_for(request.state.user, request.state.is_chief, true, help_lang(request)) %}
+      {% for post in updates.steps[:3] %}
+        <details><summary>{{ post.title }}</summary><p>{{ post.body }}</p>
+          {% if post.url and post.url != "/office" %}<a href="{{ post.url }}">Open update</a>{% endif %}
+        </details>
+      {% else %}<p>No new notices.</p>{% endfor %}
+    </section>
+    <section>
+      <h3>Companion spotlight</h3>
+      <p class="garden-birthdays" hidden></p>
+      <p>Weekly pickleball leaders</p>
+      <div class="garden-leaders" role="status"></div>
+    </section>
+  </div>
+  <footer>
+    <button type="button" data-open="calendar">Office calendar</button>
+    <button type="button" data-open="booking">Book room</button>
+  </footer>
+</dialog>

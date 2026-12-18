@@ -18,7 +18,7 @@ The screenshots use a scripted group of 18 synthetic companions. Each row shows 
 | 4. Companions | Print, get water or finish a set alongside a partner. Brief illustrated reactions follow those actions. | [Shared workout](evidence/floor/garden-p4-cheer.webp) |
 | 5. Personalization | Choose Garden, May bloom or Fiesta and a desk accessory. Take a working computer seat to see the accessory. | [Studio](evidence/floor/garden-p5-studio.webp) · [May bloom](evidence/floor/garden-p5-bloomfull.webp) · [Fiesta](evidence/floor/garden-p5-fiestafull.webp) |
 
-Studio stores choices under `office.garden.v1` in this browser. Anyone using the same browser profile sees those choices. If storage is unavailable, the changes last for the open page. Reset restores local time, dry windows, Garden and an empty desk. The light setting changes only the Office painting and effects. It leaves the actual clock, bookings and work routines alone. Rain is a visual option independent of weather services.
+Studio stores choices under `office.garden.v1` in this browser. Anyone using the same browser profile sees those choices. If storage is unavailable, the changes last for the open page. Reset restores local time, dry windows, visible hunt markers, Garden and an empty desk. The light setting changes only the Office painting and effects. It leaves the actual clock, bookings and work routines alone. Rain is a visual option independent of weather services.
 
 The foreground slices use the existing paintings. Their stacking order follows the Y coordinate of a walking companion's feet. Decorative layers ignore pointer events. The light layer's reduced-motion and slow-frame rules also govern rain and celebrations. Reactions generate no messages, points or account changes.
 
@@ -717,6 +717,10 @@ cover the gesture through the first frame after release.
 These are browser measurements under emulation. Physical phone timing
 and the feel of gestures with a native keyboard still need review.
 
+## Phases 6 to 10
+
+The walkthrough uses isolated accounts. The sample names and scores in these captures are fictional.
+
 ### Garden office phase 6 — Frame rooms and offer actions at each stop
 
 Portrait Fit offers shortcuts when there is space around the map. Places frames a room or a station without a move. The action bar uses the original station buttons and booking control.
@@ -740,3 +744,9 @@ Overcast light softens the painted highlights. Birds, butterfly and vines follow
 The local morning greeting and first desk arrival, interest-specific idle moments, break conversations and celebrations reuse existing movement and privacy rules. Desk preferences only apply to free seats during automatic routines. The room status is offset left so phone taps reach both aisle seats.
 
 [Phone view](evidence/floor/garden-p9-party.webp)
+
+### Garden office phase 10 — Open Office Connect reception from the BLHSD entrance
+
+The entrance mat, Places and portrait Fit open the same board. Announcements follow the existing language and access filters. Opening the board loads the gym’s weekly companion scores. The calendar and booking actions use the existing panels. Studio adds three local desk miniatures. [Full floor](evidence/floor/garden-p10-office.webp)
+
+[Phone view](evidence/floor/garden-p10-board.webp)

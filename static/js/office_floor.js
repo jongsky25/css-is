@@ -2121,6 +2121,51 @@ loadFieldArtWhenShown();
 
   // Local light changes on the existing minute tick. Restrict inherited
   // variables to the painted layer, outside the companion SVGs.
+  // Read the same companion standings as the gym, only when reception opens.
+  const board = document.getElementById("garden-board");
+  const leaders = board.querySelector(".garden-leaders");
+  let standings;
+  async function openReception() {
+    document.getElementById("of-places").close();
+    const birthdays = board.querySelector(".garden-birthdays");
+    const names = Array.from(room.querySelectorAll(".of-mate.bday"), el => el.dataset.name);
+    birthdays.hidden = !names.length;
+    birthdays.textContent = names.length ? "Happy birthday, " + names.join(", ") + "!" : "";
+    leaders.textContent = "Checking scores…";
+    board.showModal();
+    board.scrollTop = 0;
+    standings?.abort();
+    const request = standings = new AbortController();
+    try {
+      const response = await fetch("/office/gym/weekly",{signal:request.signal});
+      if (!response.ok) throw new Error();
+      const scores = (await response.json()).leaders;
+      if (request.signal.aborted) return;
+      leaders.textContent = scores.length ? "" : "Play Daily Boss in the gym to post the first score.";
+      for (const {rank,score,pet} of scores) {
+        const row = document.createElement("div");
+        const name = document.createElement("strong");
+        const points = document.createElement("span");
+        name.textContent = pet;
+        const place = document.createElement("b");
+        place.textContent = rank;
+        name.prepend(place);
+        points.textContent = score + (score === 1 ? " point" : " points");
+        row.append(name,points);
+        leaders.append(row);
+      }
+    } catch {
+      if (!request.signal.aborted) leaders.textContent = "Scores unavailable. Reopen reception to retry.";
+    }
+  }
+  document.querySelectorAll("[data-reception]").forEach(button => button.addEventListener("click",openReception));
+  board.addEventListener("close", () => standings?.abort());
+  board.querySelector("header button").addEventListener("click", () => board.close());
+  board.querySelectorAll("[data-open]").forEach(button => button.addEventListener("click", () => {
+    board.close();
+    room.querySelector('[data-office-panel="' + button.dataset.open + '"]').click();
+  }));
+
   const studio = document.getElementById("garden-studio");
   const settings = studio.querySelector("form");
   const controls = settings.elements;
