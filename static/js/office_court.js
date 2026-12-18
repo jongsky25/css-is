@@ -42,8 +42,9 @@ function officeCourt(onReturn, onArrival, say, sound) {
     partner:$("gy-player-partner"), wing:$("gy-player-wing")};
   const teammate = {top:"wing", wing:"top", bottom:"partner", partner:"bottom"};
   let formation;
-  function doubles(side) {
-    formation = side ? {bottom:side, partner:-side, top:-1, wing:1} : null;
+  function doubles(side, singleOpponent = false) {
+    formation = side ? {bottom:side, partner:-side, top:singleOpponent ? 0 : -1, wing:1} : null;
+    root.toggleAttribute("data-team-boss", !!side && singleOpponent);
     root.toggleAttribute("data-doubles", !!formation);
   }
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -120,6 +121,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     delete root.dataset.special;
     delete root.dataset.heat;
     delete root.dataset.teamSave;
+    delete root.dataset.battleTurn;
     delete root.dataset.quality;
     delete root.dataset.spin;
     controls();
@@ -164,7 +166,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     (close(depth) ? 10 : side === "top" ? 8 : 13);
   // On the middle line the two teammates reach inward from opposite sides.
   const base = id => 50 + formation[id] * (id === "top" || id === "wing" ? 20 : 25);
-  const facing = (id, lane) => !lane && formation ? -formation[id] : lane;
+  const facing = (id, lane) => !lane && formation ? -formation[id] || 1 : lane;
   const reach = (side, lane, depth, id) => formation ?
     contactX(side, lane, depth) - facing(id, lane) * (side === "top" ? 6 : 9) : stance(side, lane, depth);
   function move(side, x, forward, rise = 0, id = side) {
@@ -195,6 +197,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     stop();
     const to = from === "top" ? "bottom" : "top";
     receiver ??= to;
+    if (root.hasAttribute("data-team-boss") && to === "bottom") root.dataset.battleTurn = receiver;
     const wide = Math.abs(lane - origin);
     const speed = {serve:0, normal:0, drive:-170, smash:-450, lob:365, dink:60}[style];
     const volley = target === "volley", airborne = volley || high(target);

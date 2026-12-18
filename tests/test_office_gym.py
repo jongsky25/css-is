@@ -5179,3 +5179,193 @@ def test_coop_rush_on_phone_with_spectator_and_rematch(gym_server, monkeypatch):
         expect(b.locator("#gy-coop-record")).to_have_text("0 returns")
         assert not errors
         browser.close()
+
+
+def test_coop_boss_invitation_and_server_turns(monkeypatch):
+    now = [20.0]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    enter(1)
+    enter(2)
+    spectator = enter(3)
+    assert gym.challenge(1, 2, boss=True) == "kind"
+    assert gym.challenge(1, 2, coop=True, boss=True, rush=True) == "kind"
+    assert gym.challenge(1, 2, coop=True, boss=1) == "kind"
+    assert gym.challenge(1, 2, coop=True, boss=True) is None
+    assert gym.accept(2, 1, coop=True) == "no_invite"
+    assert gym.accept(2, 1, coop=True, rush=True) == "no_invite"
+    assert gym.accept(2, 1, coop=True, boss=True) is None
+    first = gym.match_state()
+    mid = first["id"]
+    assert first["turn"] == 2 and first["lives"] == 3 and first["boss"]["hp"] == 18
+    assert gym.hit(2, mid, 0, shot=1) == "too_fast"
+    attacks = set()
+    for i in range(9):
+        m = gym.match_state()
+        uid = m["turn"]
+        assert uid == 2 - i % 2
+        assert m["boss"]["phase"] == 1 + i // 3
+        now[0] += 4
+        assert gym.hit(3, mid, i, shot=m["shot"]) == "not_your_turn"
+        assert gym.hit(uid, mid, i, shot=m["shot"], lane=-1, fast=True, net=i == 2) is None
+        out = gym.match_state()
+        assert out["turn"] is None and out["origin"] == m["lane"]
+        assert out["boss"]["hp"] == 16 - 2 * i
+        assert gym.miss(uid, mid, i+1, shot=out["shot"]) == "not_your_turn"
+        assert gym.hit(3-uid, mid, i+1, shot=out["shot"]) == "not_your_turn"
+        gym._boss_reply(mid, m["shot"])
+        assert gym.match_state() == out
+        now[0] += 1
+        gym._boss_reply(mid, out["shot"])
+        gym._boss_reply(mid, out["shot"])
+        if i < 8:
+            response = gym.match_state()
+            attacks.add(response["boss"]["attack"])
+            assert response["shot"] == out["shot"] + 1
+            assert response["origin"] == -1
+            assert response["rally"] == i + 1
+    assert {"Flare Drive", "Spark Drop", "Sun Lob", "Solar Curve"} <= attacks
+    assert gym.match_state() is None
+    assert first["boss"]["damage"] == {"1": 0, "2": 0}
+    ends = [e for e in (spectator.get_nowait() for _ in range(spectator.qsize())) if e["type"] == "match_end"]
+    assert len(ends) == 1 and ends[0]["reason"] == "defeated" and ends[0]["winner"] is None
+    assert ends[0]["match"]["boss"]["damage"] == {"1": 8, "2": 10}
+    assert not gym.snapshot()["coop_best"]["rally"] and not gym.snapshot()["best"]["rally"]
+
+
+def test_coop_boss_corner_setup_smash_and_star_damage(monkeypatch):
+    now = [10.0]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    enter(1)
+    enter(2)
+    gym.challenge(1, 2, coop=True, boss=True)
+    gym.accept(2, 1, coop=True, boss=True)
+
+    def hit(lane, hp, powered=False):
+        now[0] += 4
+        m = gym.match_state()
+        assert gym.hit(m["turn"], m["id"], m["rally"], shot=m["shot"], lane=lane,
+                       fast=True, powered=powered) is None
+        out = gym.match_state()
+        assert out["boss"]["hp"] == hp
+        gym._boss_reply(m["id"], out["shot"])
+        return gym.match_state()
+
+    hit(-1, 16)
+    setup = hit(1, 14)
+    assert setup["boss"]["attack"] == "Smash chance" and setup["target"] == "high"
+    after = hit(-1, 11)
+    assert after["stats"]["2"]["smash"] == 1 and after["target"] != "high"
+    hit(0, 9)
+    hit(0, 7)
+    ready = hit(0, 5)
+    assert ready["energy"]["2"] == 6
+    fired = hit(0, 2, powered=True)
+    assert fired["energy"]["2"] == 0 and fired["boss"]["damage"]["2"] == 10
+
+
+def test_coop_boss_reconnect_during_return_and_three_misses(monkeypatch):
+    import asyncio
+    now = [100.0]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+
+    async def play():
+        enter(1)
+        stream = enter(2)
+        observer = enter(3)
+        gym.challenge(1, 2, coop=True, boss=True)
+        gym.accept(2, 1, coop=True, boss=True)
+        mid = gym.match_state()["id"]
+        now[0] += 4
+        assert gym.hit(2, mid, 0, shot=1) is None
+        gym.leave(2, stream, reconnect=True)
+        gym._boss_reply(mid, 2)
+        assert gym.match_state()["away"] == [2]
+        enter(2)
+        gym._boss_reply(mid, 2)
+        assert gym.match_state()["shot"] == 3
+        gym._boss_reply(mid, 3)
+        assert gym.match_state()["boss"]["hp"] == 17
+        assert gym.match_state()["turn"] == 1
+        now[0] += 2
+        assert gym.hit(1, mid, 1, shot=4, quality="weak") is None
+        gym._boss_reply(mid, 5)
+        assert gym.match_state()["boss"]["attack"] == "Meteor Smash"
+        for i in range(3):
+            now[0] += 5
+            m = gym.match_state()
+            assert m["lives"] == 3-i and m["turn"] == 2-i%2 and m["boss"]["hp"] == 16
+            gym._expire_shot(mid, m["shot"])
+        assert gym.match_state() is None
+        events = [observer.get_nowait() for _ in range(observer.qsize())]
+        assert events[-1]["reason"] == "out_of_lives" and events[-1]["winner"] is None
+
+    asyncio.run(play())
+
+
+def test_coop_boss_live_on_phone_with_spectator_and_rematch(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        errors, pages = [], []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 320, "height": 568}, is_mobile=True, has_touch=True)
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        a, b, watcher = pages
+        expect(a.locator("#gy-people li")).to_have_count(3)
+        a.tap("#gy-challenge")
+        a.tap("#gy-team-boss-open")
+        expect(a.locator("#gy-team-boss-guide")).to_be_visible()
+        expect(a.locator("#gy-team-rush-guide")).to_be_hidden()
+        a.get_by_role("button", name="Invite Clover to co-op").tap()
+        expect(b.locator("#gy-invite-text")).to_contain_text("Co-op Boss Battle")
+        b.tap("#gy-accept")
+        expect(watcher.locator("#gy-boss-name")).to_have_text("Ember")
+        expect(watcher.locator("#gy-player-partner")).to_be_visible()
+        expect(watcher.locator("#gy-player-wing")).to_be_hidden()
+        expect(watcher.locator("#gy-shots")).to_be_hidden()
+        expect(a.locator("#gy-hit")).to_be_disabled()
+        expect(a.locator("#gy-sync")).to_be_hidden()
+        for i in range(9):
+            player = a if i % 2 else b
+            expect(player.locator("#gy-on-air")).to_have_text("Your shot")
+            expect(player.locator("#gy-boss-phase")).to_have_text(f"Phase {1 + i // 3}")
+            player.wait_for_function("""() => {
+                const hit = document.querySelector("#gy-hit");
+                if (hit.disabled || !document.querySelector(".gy-perfect")) return false;
+                hit.click();
+                return true;
+            }""", timeout=6000)
+            expect(watcher.locator("#gy-boss-points")).to_have_text(f"{16 - 2*i} / 18 HP")
+        for page in pages:
+            expect(page.locator("#gy-winner")).to_have_text("Ember defeated!")
+            expect(page.locator("#gy-coop-total")).to_have_text("9 returns")
+            expect(page.locator("#gy-coop-contributions")).to_contain_text("· 10")
+            expect(page.locator("#gy-summary")).to_contain_text("3 lives left")
+            expect(page.locator("#gy-award")).to_be_hidden()
+        a.tap("#gy-replay-best")
+        expect(a.locator("#gy-replay-progress")).to_have_attribute("max", "18")
+        a.tap("#gy-skip")
+        a.tap("#gy-rematch")
+        expect(b.locator("#gy-invite-text")).to_contain_text("Co-op Boss Battle")
+        b.tap("#gy-accept")
+        expect(a.locator("#gy-boss-points")).to_have_text("18 / 18 HP")
+        expect(watcher.locator("#gy-boss-lives")).to_have_attribute("aria-label", "3 lives left")
+        b.tap("#gy-forfeit")
+        expect(a.locator("#gy-winner")).to_have_text("Battle ended")
+        a.tap("#gy-done")
+        a.tap("#gy-coop-open")
+        expect(a.locator("#gy-team-boss-guide")).to_be_hidden()
+        a.get_by_role("button", name="Invite Clover to co-op").tap()
+        b.tap("#gy-accept")
+        expect(a.locator("#gy-coop-bar")).to_be_visible()
+        expect(a.locator("#gy-boss-bar")).to_be_hidden()
+        expect(a.locator("#gy-player-partner")).to_be_hidden()
+        expect(a.locator("#gy-player-top")).to_have_attribute("data-art", "rabbit")
+        assert not errors
+        browser.close()

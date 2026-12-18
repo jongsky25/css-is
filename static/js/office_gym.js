@@ -65,11 +65,11 @@
   const activity = value => post("activity", {activity:value, match:match?.id});
   const workouts = officeWorkouts(activity, sound.workout, myArt);
   const king = pickleKing(ME, nameOf, post);
-  const coop = pickleCoop(ME, nameOf, (id, timed) => challenge(id, true, timed));
+  const coop = pickleCoop(ME, nameOf, challenge);
   let inviteMode = {}, rematchMode = {};
-  async function challenge(id, team = false, timed = false) {
+  async function challenge(id, mode = "singles") {
     $("gy-frame").scrollIntoView();
-    if (await post("challenge", {to:id, coop:team, rush:timed})) say("Waiting for " + nameOf(id) + " to accept…", 4500);
+    if (await post("challenge", {to:id, coop:mode !== "singles", rush:mode === "rush", boss:mode === "boss"})) say("Waiting for " + nameOf(id) + " to accept…", 4500);
   }
   $("gy-challenge").onclick = event => {
     if (king.queued(ME)) {
@@ -534,7 +534,7 @@
       if (input) {
         const ball = {...input.play, origin, lane:input.lane, rally:rally + 1};
         localHit = {input, ball:{id:match.id, shot:match.shot + 1, ...ball}};
-        court.launch({...ball, from:"bottom", alreadyHit:true});
+        court.launch({...ball, from:"bottom", alreadyHit:true, flightMs:match.boss?.return_ms});
       }
       post(input ? "hit" : "miss", {match:match.id, shot:match.shot, rally,
         lane:input?.lane ?? 0, fast:!!input?.perfect, quality:input?.play.quality,
@@ -606,16 +606,26 @@
     receivedAt = performance.now();
   }
   const matchPoint = () => !match.coop && Math.max(match.score[match.a], match.score[match.b]) === WIN - 1;
+  function liveLabel() {
+    if (match.boss) {
+      if (match.turn === null) return "Ember";
+      if (playing()) return match.turn === ME ? "Your shot" : "Partner";
+      return match.turn === match.a ? "Left" : "Right";
+    }
+    if (match.coop) return match.rush ? "RUSH" : "CO-OP";
+    if (matchPoint()) return "MATCH POINT";
+    return match.king ? "KING · " + king.streak : "LIVE";
+  }
   function liveScore() {
     const b = bottomId(), a = b === match.a ? match.b : match.a;
     const label = id => match.king && id === king.holder ? "♛ " + nameOf(id) : nameOf(id);
     if (match.coop) coop.live(match, a, b);
     else score(label(a), label(b), match.score[a], match.score[b]);
     if (match.rush) rush.shared(match, receivedAt, b, match.turn === ME ? "" : nameOf(match.turn));
-    $("gy-on-air").textContent = match.rush ? "RUSH" : match.coop ? "CO-OP" : matchPoint() ? "MATCH POINT" : match.king ? "KING · " + king.streak : "LIVE";
+    $("gy-on-air").textContent = liveLabel();
     $("gy-live").classList.toggle("gy-decider", matchPoint());
     $("gy-cheers").textContent = match.cheers;
-    $("gy-turn").textContent = nameOf(match.turn) + " to return";
+    $("gy-turn").textContent = (match.turn === null ? "Ember" : nameOf(match.turn)) + " to return";
     $("gy-high").textContent = match.rush ? "Team best · " + match.previous_best + " pts" : "Best rally · " + match.longest;
   }
   function pauseLive(message) {
@@ -636,7 +646,9 @@
       return;
     }
     const {id, shot, rally, turn, origin, lane, style, source, target, net, receiver_net} = match;
-    const bottom = turn !== bottomId(), sign = bottom ? 1 : -1;
+    const boss = match.boss;
+    const bottom = boss ? turn === null : turn !== bottomId();
+    const sign = boss || bottom ? 1 : -1;
     clearTimeout(serveTimer);
     const predicted = localHit?.ball, input = localHit?.input;
     localHit = null;
@@ -645,6 +657,11 @@
     const ball = {from:bottom ? "bottom" : "top", origin:origin * sign, lane:lane * sign,
       rally, style, quality:match.quality, spin:match.spin, special:match.special, source, target, net, receiver_net,
       teamSave:match.team_save};
+    if (boss) {
+      const partner = boss.player === bottomId() ? "bottom" : "partner";
+      Object.assign(ball, {battleShot:shot, hitter:bottom ? partner : "top", receiver:bottom ? "top" : partner,
+        flightMs:bottom ? boss.return_ms : boss.flight_ms, signature:bottom ? "" : boss.attack});
+    }
     // Record confirmed shots, including a local return whose animation already started.
     highlights.record(ball);
     if (own && Object.keys(predicted).every(key => predicted[key] === match[key])) {
@@ -653,7 +670,7 @@
       return;
     }
     // A return from a different tab cannot extend this tab's run.
-    if (playing() && bottom && rally) combo.breakRun();
+    if (playing() && bottom && rally && (!boss || boss.player === ME)) combo.breakRun();
     if (bottom && match.team_save) court.star.cancel();
     function launch() {
       if (match?.id !== id || match.shot !== shot || $("gy-live").hidden) return;
@@ -663,7 +680,7 @@
         $("gy-countdown").hidden = false;
         $("gy-tick").textContent = step;
         $("gy-serve").textContent = rally ? "Resume rally" :
-          match.server === ME ? "You serve" : nameOf(match.server) + " serves";
+          boss ? "Ember serves" : match.server === ME ? "You serve" : nameOf(match.server) + " serves";
         sound.countdown(step, matchPoint());
         serveTimer = setTimeout(launch, Math.ceil(-elapsed - (step - 1)*600));
         return;
@@ -682,6 +699,7 @@
     const m = match;
     view("court", keepRally);
     if (m.coop) document.querySelector(".gy-score").hidden = true;
+    if (m.boss) coop.mountBoss(court, bottomId() === m.a ? -1 : 1);
     $("gy-live").hidden = false;
     $("gy-sideline").hidden = !!playing();
     if (!playing()) activity("watching");
@@ -689,16 +707,17 @@
     for (const id of [m.a,m.b]) {
       const p = people.get(id);
       if (!p) continue;
-      const side = id === bottomId() ? "bottom" : "top";
+      const side = id === bottomId() ? "bottom" : m.boss ? "partner" : "top";
       court.player(side, p.kind, "");
       artFor(p).then(svg => { if (match?.id === m.id) court.player(side, p.kind, svg); });
     }
     if (m.shot === 1 && m.elapsed + performance.now() - receivedAt < 0) {
-      if (m.rush) say(m.previous_best ? "Beat " + m.previous_best + " pts together!" : "Aim for the glowing target!", 1600);
+      if (m.boss) say("Take turns · Perfect hits deal 2!", 1600);
+      else if (m.rush) say(m.previous_best ? "Beat " + m.previous_best + " pts together!" : "Aim for the glowing target!", 1600);
       else if (m.coop) say("Keep the rally going together!", 1400);
       else say(playing() ? "First to " + WIN + " · watch the ring" : nameOf(m.a) + " and " + nameOf(m.b) + " are playing.", 1400);
     }
-    court.reset(playing() && (m.turn === ME ? m.receiver_net : m.net));
+    court.reset(playing() && (m.boss ? m.boss.forward[ME] : m.turn === ME ? m.receiver_net : m.net));
     liveShot();
   }
   $("gy-forfeit").onclick = () => playing() ? post("forfeit", {match:match.id}) : home();
@@ -752,7 +771,7 @@
     $("gy-result").hidden = false;
     say("");
     if (!m.king && ev.reason !== "left" && [m.a,m.b].includes(ME)) rematchId = ME === m.a ? m.b : m.a;
-    rematchMode = {coop:m.coop, rush:!!m.rush};
+    rematchMode = {coop:m.coop, rush:!!m.rush, boss:!!m.boss};
     offerRematch();
     if (m.coop) {
       if (m.rush) {
@@ -888,11 +907,12 @@
       highlights.stop();
       workouts.pause();
       invite = ev.from;
-      inviteMode = {coop:!!ev.coop, rush:!!ev.rush};
+      inviteMode = {coop:!!ev.coop, rush:!!ev.rush, boss:!!ev.boss};
       $("gy-resume").close();
       pauseSolo();
       $("gy-accept").textContent = ev.coop ? "Team up" : "Play";
-      $("gy-invite-text").textContent = nameOf(invite) + (ev.rush ?
+      $("gy-invite-text").textContent = nameOf(invite) + (ev.boss ?
+        " invites you to Co-op Boss Battle. Take turns against Ember with three shared lives!" : ev.rush ?
         " invites you to Co-op Target Rush. Hit glowing targets together for 60 seconds!" : ev.coop ?
         " invites you to Co-op Rally Challenge. Share three lives and beat the room record together!" :
         invite === rematchId && !rematchMode.coop ? " wants a rematch." : " challenges you to pickleball.");
@@ -925,7 +945,7 @@
       if ($("gy-live").hidden) return;
       say("");
       liveScore();
-      court.reset(playing() && (match.turn === ME ? match.receiver_net : match.net));
+      court.reset(playing() && (match.boss ? match.boss.forward[ME] : match.turn === ME ? match.receiver_net : match.net));
       liveShot();
     },
     cheer(ev) {
@@ -959,10 +979,12 @@
   };
   function updateShot(m, scorer) {
     if (m.id !== match?.id || m.shot <= match.shot) return;
-    const armed = m.coop && !m.rush && m.sync > match.sync && coop.charged(m);
+    const phaseUp = m.boss && m.boss.phase > match.boss.phase;
+    const armed = m.coop && !m.rush && !m.boss && m.sync > match.sync && coop.charged(m);
     receive(m);
     if ($("gy-live").hidden) return;
     liveScore();
+    if (phaseUp) sound.countdown(4 - m.boss.phase, true);
     if (armed || m.rush?.earned >= 1000) sound.combo(3);
     if (m.team_save) sound.combo(2);
     if (scorer !== undefined) {

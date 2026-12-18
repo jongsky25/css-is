@@ -117,7 +117,7 @@ def make_router(templates, get_conn):
         return templates.TemplateResponse(request, "office_gym.html", {
             "nav_active": "office", "me": request.state.user["id"], "mine": me,
             "workouts": gym.WORKOUTS, "win_points": gym.WIN_POINTS, "coop_lives": gym.COOP_LIVES,
-            "team_sync": gym.TEAM_SYNC,
+            "team_sync": gym.TEAM_SYNC, "boss_hp": gym.BOSS_HP,
             "today": now.date().isoformat(), "office_now": now.isoformat(timespec="milliseconds")})
 
     @router.get("/office/gym/stream")
@@ -182,13 +182,15 @@ def make_router(templates, get_conn):
     async def gym_challenge(request: Request):
         data = await _json(request)
         return _gym_reply(gym.challenge(request.state.user["id"], _int(data.get("to")),
-                                        coop=data.get("coop", False), rush=data.get("rush", False)))
+                                        coop=data.get("coop", False), rush=data.get("rush", False),
+                                        boss=data.get("boss", False)))
 
     @router.post("/office/gym/accept")
     async def gym_accept(request: Request):
         data = await _json(request)
         return _gym_reply(gym.accept(request.state.user["id"], _int(data.get("from")),
-                                     coop=data.get("coop", False), rush=data.get("rush", False)))
+                                     coop=data.get("coop", False), rush=data.get("rush", False),
+                                     boss=data.get("boss", False)))
 
     @router.post("/office/gym/decline")
     async def gym_decline(request: Request):
