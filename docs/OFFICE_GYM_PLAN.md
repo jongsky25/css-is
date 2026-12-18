@@ -1352,3 +1352,50 @@ rally from the [results](evidence/gym/king-rally.webp). The next call
 stopped the replay. The opponent forfeited and the record stayed at one.
 The [landscape results](evidence/gym/king-result-landscape.webp) keep
 the queue and map buttons below the replay controls.
+
+## Co-op Rally Challenge (phase 34)
+
+In the gym, choose **Challenge → Co-op Rally Challenge** and invite
+a partner. They can tap **Team up** or decline. Both players share
+three lives. Each return adds one to the rally. A miss costs one life
+and switches the server. The longest rally sets the team score.
+Spectators can cheer or queue for King of the Court.
+
+At five consecutive returns the ball glows mint. At ten it turns sky
+blue. At twenty it gets a pink halo and a rainbow trail. The glow resets
+on the next serve. Reduced motion keeps the color and hides the trail.
+The live bar shows both partners, lives left and the record to beat.
+
+The room keeps the longest confirmed co-op rally and the two companion
+names until everyone leaves or the process restarts. Ties keep the first
+pair. The record can stand even if a partner leaves early. The normal
+six-second reconnect window preserves the current rally and lives.
+There is no individual winner. Co-op leaves XP, singles records and
+King of the Court streaks unchanged.
+
+After play, **Best rally** replays the longest exchange seen on that
+device. **Team up again** asks the same partner to start another run.
+The recap separates the best rally from each player's total returns
+across all three rallies.
+
+| [Choose a partner](evidence/gym/coop-pick.webp) | [Invitation](evidence/gym/coop-invite.webp) |
+| --- | --- |
+| ![Co-op rules, record and companion list](evidence/gym/coop-pick.webp) | ![Clover invites Mingming to team up](evidence/gym/coop-invite.webp) |
+| [Five returns](evidence/gym/coop-mint.webp) | [Ten returns](evidence/gym/coop-sky.webp) |
+| ![Mint glow on the fifth return](evidence/gym/coop-mint.webp) | ![Blue glow on the tenth return](evidence/gym/coop-sky.webp) |
+| [Twenty returns](evidence/gym/coop-prism.webp) | [Spectator view](evidence/gym/coop-spectator.webp) |
+| ![A rainbow trail at twenty returns](evidence/gym/coop-prism.webp) | ![Spectator sees the same rally and can cheer or queue](evidence/gym/coop-spectator.webp) |
+| [Last life](evidence/gym/coop-last-life.webp) | [Team recap](evidence/gym/coop-results.webp) |
+| ![One heart left and a new serve](evidence/gym/coop-last-life.webp) | ![A best rally of 21 and 23 total returns](evidence/gym/coop-results.webp) |
+| [Next run](evidence/gym/coop-again.webp) | [Room record](evidence/gym/coop-record.webp) |
+| ![Three lives restored with 21 to beat](evidence/gym/coop-again.webp) | ![Clover and Mingming share the record](evidence/gym/coop-record.webp) |
+
+Real-time Chromium checks used three synthetic accounts and automated
+input. Nine emulated phone sizes covered the [room entry](evidence/gym/coop-room.webp),
+partner picker, invitations, live bar and recap, including 568 × 320
+[setup](evidence/gym/coop-pick-landscape.webp) and
+[results](evidence/gym/coop-results-landscape.webp). A reduced-motion
+run [paused at five returns](evidence/gym/coop-pause.webp),
+[resumed the same rally](evidence/gym/coop-resumed.webp), reached six,
+then let a disconnect time out. The waiting spectator went on to play
+King of the Court.

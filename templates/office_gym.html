@@ -22,7 +22,7 @@
   <script src="/static/js/office_pickleball_progress.js?v=8" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
   <script src="/static/js/office_pickleball_cup.js?v=2" defer></script>
-  <script src="/static/js/office_pickleball.js?v=15" defer></script>
+  <script src="/static/js/office_pickleball.js?v=16" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=1">
   <script src="/static/js/office_pickleball_coach.js?v=5" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_clutch.css?v=1">
@@ -55,7 +55,9 @@
   <script src="/static/js/office_pickleball_signature_lab.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_king.css?v=1">
   <script src="/static/js/office_pickleball_king.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=37" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_coop.css?v=1">
+  <script src="/static/js/office_pickleball_coop.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=38" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -152,6 +154,18 @@
       <div class="gy-bar" id="gy-retry-bar" role="status" aria-atomic="true" hidden>
         <strong>Rally Retry</strong><span id="gy-retry-try"></span>
         <b id="gy-retry-mark"></b>
+      </div>
+      <div class="gy-bar" id="gy-coop-bar" role="status" hidden>
+        <span id="gy-coop-top"></span>
+        <div>
+          <div id="gy-coop-lives" role="img">
+            {% for _ in range(coop_lives) %}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22 3 13C-5 4 6-2 12 5 18-2 29 4 21 13Z"/></svg>
+            {% endfor %}
+          </div>
+          <strong id="gy-coop-target"></strong>
+        </div>
+        <span id="gy-coop-bottom"></span>
       </div>
       <div class="gy-bar gy-score" aria-live="polite">
         <span id="gy-top-name"></span><div id="gy-clutch-run" hidden></div><strong id="gy-top-score">0</strong> –
@@ -314,6 +328,12 @@
           <path d="m42 29 6 13 15 2-11 11 3 14-13-7-13 7 3-14-11-11 15-2Z" fill="#592d37"/>
         </svg>
         <h2 id="gy-winner"></h2>
+        <div id="gy-coop-result" hidden>
+          <small>BEST RALLY</small>
+          <strong id="gy-coop-total"></strong>
+          <small>Returns across all rallies</small>
+          <div id="gy-coop-contributions"></div>
+        </div>
         <div id="gy-finals" hidden><span></span><strong></strong><span></span></div>
         <div id="gy-stats" hidden>
           {% for key, label in [("total","Returns"), ("drive","Drives"), ("lob","Lobs"), ("dink","Dinks"), ("smash","Smashes")] %}
@@ -819,6 +839,7 @@
   </dialog>
 
   {% include "_gym_king.html" %}
+  {% include "_gym_coop.html" %}
   <aside id="gy-room" tabindex="-1" aria-label="Gym room information">
     <a href="/office" class="gy-office">‹ Office floor</a>
     <a href="#gy-frame" class="gy-return">Back to game ↑</a>
@@ -827,10 +848,25 @@
       <svg viewBox="0 0 32 28" fill="currentColor" aria-hidden="true"><path d="m1 5 8 6 7-10 7 10 8-6-4 16H5ZM5 24h22v3H5Z"/></svg>
       <span>King of the Court<small id="gy-king-preview">Join the live queue</small></span>
     </button>
+    <button id="gy-coop-open" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 48 44" aria-hidden="true">
+        <g stroke-linejoin="round" stroke-width="2">
+          {% for flip, color in [(false, '#5cffe0'), (true, '#bba0ff')] %}
+          <g transform="{{ 'translate(48 0) scale(-1 1)' if flip else '' }}">
+            <path d="m15 21 16 19" stroke="#ecf6ff" stroke-width="6" stroke-linecap="round"/>
+            <path d="M4 9Q13 1 21 13L23 21L15 28Q-4 20 4 9Z" fill="{{ color }}" stroke="white"/>
+          </g>
+          {% endfor %}
+        </g>
+        <circle cx="24" cy="6" r="5" fill="#eaff5e"/>
+      </svg>
+      <span>Co-op Rally Challenge<small id="gy-coop-preview">Team up for a room record</small></span>
+    </button>
     <ul id="gy-people" aria-live="polite"></ul>
     <p id="gy-nobody">Here on your own? Play {{ mine.pet }} or invite a coworker when they arrive.</p>
     <p id="gy-best" hidden></p>
     <div id="gy-guide">
+      <p>Open Challenge → Co-op Rally Challenge to invite a partner. Take turns serving after a miss. Try to beat the room record before you run out of lives. The record resets when everyone leaves. Co-op games don’t affect singles stats or XP.</p>
       <p>Open Challenge → King of the Court, or tap Queue while watching. Both players have 20 seconds to tap Ready. Win to defend your place. Leaving the queue, starting another activity or leaving the gym gives up your spot. The room record resets when everyone leaves.</p>
       <h2>How to play</h2>
       <p>Tap the level or style on the gym map to choose how your companion plays. Pick a difficulty or try an eight-ball practice drill. Match results stay separate from practice.</p>
