@@ -13,9 +13,40 @@ remain excluded. No timeout, budget, routing order or production setting changed
 five timeout categories, safe diagnostics and separate failed/successful failover
 timings. The owner authorized merging PR #873. Main advanced with #856 at
 0f059f29; only this status document conflicted, and both entries are preserved.
-Next: require fresh full CI, merge normally, verify guarded deployment, and
+CI 50202197730 passed on 114a4a78. Main then advanced with #872 to
+b3b6dd81; reconciliation again preserves both status entries and leaves the AI
+implementation unchanged. Next: require fresh full CI, merge normally, verify guarded deployment, and
 run one live Cloudflare JSON test to observe the actual failing phase. No
 live provider success or cause is inferred from synthetic tests.
+
+## Rally Frenzy — December 18, 2026
+
+[PR #871](https://github.com/jongsky25/css-is/pull/871) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50196211735)
+at 02d424c8. It merged as 97b74d50 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50198474093)
+verified a fresh backup and live version 12.48. Doubles is live.
+Post-deployment diagnostics passed.
+
+Branch `review/pickleball-frenzy` adds
+[Rally Frenzy and phone captures](OFFICE_GYM_PLAN.md#rally-frenzy-phase-22)
+in b90eac4e. Choose Rally Frenzy from Practice. Aim for 12 targets in
+three waves with tighter timing and faster balls. Every fourth shot pays
+double. The best score stays with the account in this browser. English
+and Filipino Home announcements link to the gym.
+
+Chromium phone emulation covered ten viewport sizes, reduced motion,
+keyboard and touch input, pausing, live invitations, account isolation
+and blocked storage. A real-time run with automated input earned 3,000
+points and a Perfect combo of 12. A controlled run earned 2,300 points
+with eight scoring shots. The isolated gym, Office floor, tours and
+What's new suite passed 112 tests with zero skips and one Starlette
+test client deprecation warning. JUnit, release note, JavaScript syntax,
+seven screenshot links and diff checks passed.
+
+Next, review CI at the branch head and check the fastest bonus shot on
+a physical phone. No shared preview or production deployment for Rally
+Frenzy. Release awaits authorization.
 
 ## Travel processing videos — December 17, 2026
 

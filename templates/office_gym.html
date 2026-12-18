@@ -26,7 +26,7 @@
   <script src="/static/js/office_pickleball_clutch.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_combos.css?v=1">
   <script src="/static/js/office_pickleball_combos.js?v=3" defer></script>
-  <link rel="stylesheet" href="/static/css/office_pickleball_rush.css?v=2">
+  <link rel="stylesheet" href="/static/css/office_pickleball_rush.css?v=3">
   <script src="/static/js/office_pickleball_rush.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_survival.css?v=1">
   <script src="/static/js/office_pickleball_survival.js?v=1" defer></script>
@@ -36,7 +36,9 @@
   <script src="/static/js/office_pickleball_workshop.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_doubles.css?v=1">
   <script src="/static/js/office_pickleball_doubles.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=25" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_frenzy.css?v=1">
+  <script src="/static/js/office_pickleball_frenzy.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=26" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -114,6 +116,9 @@
         <div id="gy-pair-hud" role="status" hidden>
           <span id="gy-pair-call"></span><strong id="gy-pair-chain"></strong><span id="gy-cover"></span>
         </div>
+        <div id="gy-frenzy-call" role="status" hidden>
+          <strong id="gy-frenzy-rule"></strong><span id="gy-frenzy-speed"></span>
+        </div>
         <div class="gy-player" id="gy-player-bottom" aria-hidden="true"></div>
         <div id="gy-bounce" aria-hidden="true"></div>
         <div id="gy-shadow" hidden></div>
@@ -138,6 +143,11 @@
         <strong id="gy-rush-aim" role="status"></strong>
         <span id="gy-rush-score"></span>
       </div>
+      <div id="gy-frenzy-bar" class="gy-bar" hidden>
+        <span id="gy-frenzy-count"></span>
+        <strong id="gy-frenzy-aim" role="status"></strong>
+        <span id="gy-frenzy-score"></span>
+      </div>
       <div id="gy-survival-bar" class="gy-bar" hidden>
         <span id="gy-survival-hearts" role="img">
           {% for _ in range(4) %}
@@ -152,6 +162,7 @@
           {% for _ in range(5) %}<i></i>{% endfor %}
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-3 5 6-2 12 5 18-2 27 5 21 12Z"/></svg>
         </span>
+        <strong id="gy-frenzy-wave" hidden></strong>
         <strong id="gy-rush-boost" aria-label="Target multiplier" hidden></strong>
         <span id="gy-progress" aria-hidden="true" hidden></span>
         <strong id="gy-boss-phase" hidden></strong>
@@ -547,6 +558,7 @@
   </dialog>
 
   {% include "_gym_doubles.html" %}
+  {% include "_gym_frenzy.html" %}
   <dialog id="gy-setup" aria-labelledby="gy-mode-title">
     <form method="dialog">
       <header><h2 id="gy-mode-title">Solo match</h2>
@@ -611,6 +623,13 @@
           <small>3 lives · Faster rallies</small>
           <span id="gy-survival-record"></span>
         </button>
+        <button id="gy-frenzy-open" type="button" aria-haspopup="dialog">
+          <strong><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 1 2 14h8l-1 9 13-14h-9Z"/>
+          </svg>Rally Frenzy</strong>
+          <small>12 shots · 3 waves</small>
+          <span id="gy-frenzy-record"></span>
+        </button>
       </div>
       <div id="gy-drills" hidden>
         {% for value, title, hint, curve in [
@@ -659,6 +678,7 @@
       <p>Tap the level or style on the gym map to choose how your companion plays. Pick a difficulty or try an eight-ball practice drill. Match results stay separate from practice.</p>
       <p>Finish matches and drills to earn XP. Tap your level on the map to see records, equip courts and play the opponent tour.</p>
       <p>In Practice, tap Target Rush for a 60-second game. Aim Left, Hit or Right at the moving target. Each hit earns 100 points times your multiplier, up to ×5. Every fifth target is gold and pays double. A miss resets the multiplier. Finish the minute to save your score in this browser.</p>
+      <p>In Practice, try Rally Frenzy. Aim at the marked lane for 12 shots. Any return scores in wave one. You need Great or Perfect in wave two and Perfect in wave three. Watch for fast balls. The last shot in each wave pays double.</p>
       <p>Tap Survival in Practice to start with three lives. Each return speeds up your opponent. Miss and you lose a life. Five Perfect hits in a row earn a life, up to four. When you run out of lives, your best return count is saved in this browser.</p>
       <p>Tap Clutch for a deciding point or a comeback. Your score is first on each challenge card. Win every remaining point for a star. These short games have their own records and give no XP.</p>
       <p>Open the difficulty menu and tap Doubles. Choose the left or right side. Cover your side and the middle while your companion plays the other side automatically. One missed middle shot per point gets a partner save. Alternate hits to build a team combo.</p>

@@ -1,0 +1,20 @@
+<dialog id="gy-frenzy" aria-labelledby="gy-frenzy-title">
+  <form method="dialog">
+    <header>
+      <h2 id="gy-frenzy-title">Rally Frenzy</h2>
+      <button type="submit" aria-label="Close Rally Frenzy">×</button>
+    </header>
+    <p>Match the target with Left, Hit or Right. Every four shots, the target shrinks and timing gets tighter.</p>
+    <ol>
+      {% for rule, points in [("Any hit", 100), ("Great or better", 200), ("Perfect only", 300)] %}
+        <li data-frenzy="{{ loop.index }}">
+          <i aria-hidden="true"></i>
+          <span>Wave {{ loop.index }}<strong>{{ rule }}</strong></span>
+          <b>+{{ points }}</b>
+        </li>
+      {% endfor %}
+    </ol>
+    <p>Watch for <b>Fast</b> balls. The last shot of each wave pays <b>double</b>.</p>
+    <button type="button" class="gy-gold" id="gy-frenzy-play">Play 12 shots</button>
+  </form>
+</dialog>

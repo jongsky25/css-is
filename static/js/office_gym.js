@@ -23,6 +23,7 @@
   const bosses = pickleBosses(career, sound, beginSolo);
   const rush = pickleRush(ME, sound, finishArcade);
   const survival = pickleSurvival(ME, sound);
+  const frenzy = pickleFrenzy(ME, sound);
   const court = officeCourt(returnBall, arrival, say, sound);
   const doubles = pickleDoubles(court, beginSolo, myArt);
   const highlights = pickleHighlights(court, sound);
@@ -135,6 +136,7 @@
     doubles.reset();
     rush.reset();
     survival.reset();
+    frenzy.reset();
     $("gy-award").hidden = $("gy-rival-result").hidden = true;
     $("gy-map").hidden = which !== "map";
     $("gy-court-panel").hidden = which !== "court";
@@ -240,6 +242,11 @@
       court.launch({...survival.feed(), from:"top", rally:0, mine:true});
     }, 1150);
   }
+  function serveFrenzy(outgoing) {
+    if (!outgoing) court.reset();
+    solo.rally = outgoing ? outgoing.rally + 1 : 0;
+    court.launch({...frenzy.feed(outgoing), from:"top", rally:solo.rally, mine:true});
+  }
   function finishArcade() {
     endFlight();
     const {attempts, improved} = solo.drill.finish();
@@ -271,6 +278,12 @@
   function drillFeedback() {
     court.stop();
     const result = solo.attempt;
+    if (solo.drill === frenzy) {
+      if (result.complete) soloDelay(finishArcade, 550);
+      else if (solo.outgoing) serveFrenzy(solo.outgoing);
+      else soloDelay(serveFrenzy, 750);
+      return;
+    }
     if (solo.drill === rush) {
       say(result.message);
       sound.point(result.ok);
@@ -361,6 +374,7 @@
     return function restartArcade() { beginSolo({title, drill, restartArcade}); };
   }
   $("gy-rush-play").onclick = arcade("Target Rush", rush);
+  $("gy-frenzy-play").onclick = arcade("Rally Frenzy", frenzy);
   $("gy-survival-play").onclick = arcade("Survival", survival);
   function startSolo(practice, round, challenge) {
     beginSolo(practice ? menu.practice() : {...menu.match(round || challenge), cup:round, clutch:challenge,
@@ -378,6 +392,7 @@
     activity("court");
     if (solo.restartArcade) solo.drill.begin();
     if (solo.drill === survival) serveSurvival("5 Perfect hits in a row = +1 life");
+    else if (solo.drill === frenzy) serveFrenzy();
     else if (solo.drill) serveDrill();
     else soloServe();
   }
@@ -411,7 +426,7 @@
         if (survival.hit(run)) say("+1 life!", 700, true);
       } else if (solo.drill) {
         solo.attempt = solo.drill.judge(input);
-        if (!input) { drillFeedback(); return; }
+        if (!input) { solo.outgoing = null; drillFeedback(); return; }
       } else {
         if (!input) {
           const save = solo.team?.miss();
@@ -424,7 +439,7 @@
       }
       solo.rally = rally + 1;
       const outgoing = {...input.play, origin, lane:input.lane, rally:solo.rally};
-      if (solo.drill === survival) solo.outgoing = outgoing;
+      if (solo.drill === survival || solo.drill === frenzy) solo.outgoing = outgoing;
       if (solo.team) { soloFlight(solo.team.hit(outgoing)); return; }
       const chase = solo.opponent?.chase(outgoing);
       soloFlight({...outgoing, from:"bottom", alreadyHit:true, chase,
@@ -721,6 +736,7 @@
       $("gy-clutch").close();
       $("gy-bosses").close();
       $("gy-doubles").close();
+      $("gy-frenzy").close();
       $("gy-workshop").close();
       $("gy-coach").close();
       highlights.stop();

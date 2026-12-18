@@ -809,3 +809,44 @@ These Chromium phone captures use synthetic accounts. See also the
 The left-side sequence used a controlled clock to show the save. The
 result and [winning shot replay](evidence/gym/doubles-replay.webp) came
 from a separate real-time match on the right with automated input.
+
+## Rally Frenzy (phase 22)
+
+Open **Practice → Rally Frenzy** and tap **Play 12 shots**. The top bar
+shows the shot number, the button to press and your score. Aim Left, Hit
+(center) or Right as the ring reaches your paddle. The target stays in
+one lane for the whole shot. Its size and the rule on the net tell you
+how precise your timing needs to be.
+
+| Wave | Shots | Timing needed in the marked lane | Regular | Last shot |
+| --- | --- | --- | ---: | ---: |
+| 1 · Aqua | 1–4 | Any contact | 100 | 200 |
+| 2 · Gold | 5–8 | Great or Perfect | 200 | 400 |
+| 3 · Pink | 9–12 | Perfect | 300 | 600 |
+
+The second and fourth balls of each wave come in fast. Watch for
+**Fast · 2×** on shots 4, 8 and 12. The incoming flight time ranges from
+1.65 seconds on the opener to 0.8 seconds on the last shot.
+
+Each ball uses one attempt. A return to the wrong lane or below the timing
+requirement scores zero and keeps the rally going. A missed ball resets the
+rally glow. The next ball still follows the wave schedule. Scoring on all
+12 shots earns 3,000 points.
+
+Finish the run to save a personal best for your account in this browser.
+If storage is blocked, the best lasts until reload. Stopping early discards
+the run. Shot Coach and Practice combos count your returns as usual.
+Rally Frenzy awards no XP and leaves daily challenges and drill totals alone.
+
+| [Practice](evidence/gym/frenzy-practice.webp) | [How to play](evidence/gym/frenzy-guide.webp) |
+| --- | --- |
+| ![Saved Rally Frenzy best beside Target Rush and Survival](evidence/gym/frenzy-practice.webp) | ![Three targets with timing requirements and points](evidence/gym/frenzy-guide.webp) |
+| [First shot](evidence/gym/frenzy-first.webp) | [Wave two bonus](evidence/gym/frenzy-fast.webp) |
+| ![Aqua target on the right accepts any hit](evidence/gym/frenzy-first.webp) | ![Fast ball with a gold target on the left worth 400 points](evidence/gym/frenzy-fast.webp) |
+| [Final shot](evidence/gym/frenzy-final.webp) | [Results](evidence/gym/frenzy-score.webp) |
+| ![Perfect timing on the center target earns 600 points](evidence/gym/frenzy-final.webp) | ![A 3,000-point run with all three bonuses and a Perfect combo of 12](evidence/gym/frenzy-score.webp) |
+
+These Chromium captures use synthetic accounts. The court views, including
+[landscape at 568 × 320](evidence/gym/frenzy-landscape.webp), use a controlled
+clock. The results and saved score come from a real-time run with automated
+input at 390 × 844.
