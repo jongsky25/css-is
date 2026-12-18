@@ -1,8 +1,8 @@
 """The gym room on the Office floor (/office/gym): a tap-along workout and pickleball, two players live while the rest
 of the room watches (docs/OFFICE_GYM_PLAN.md, spot feedback #239).
 
-Like office_floor.py, everything here lives in this process's memory: nothing is written to the database, the audit
-log or the application log, and a restart empties the room. No growth points come from the gym (owner decision).
+The live room and daily leaderboard are in memory. The routes save weekly championship bests separately
+(office_championship.py). No growth points come from the gym (owner decision).
 Only correct with one uvicorn worker, which is the project's required run mode (see realtime.py)."""
 from __future__ import annotations
 

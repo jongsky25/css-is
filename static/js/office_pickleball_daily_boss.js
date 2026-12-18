@@ -2,7 +2,7 @@
 
 // The room supplies the day's sequence. Local timing keeps network latency
 // out of the contact window. Only a completed set goes to the leaderboard.
-function pickleDailyBoss(roster, start) {
+function pickleDailyBoss(roster, start, weekly) {
   const $ = id => document.getElementById(id);
   const dialog = $("gy-dboss"), play = $("gy-dboss-play"), loading = $("gy-dboss-loading");
   const rules = {
@@ -135,8 +135,10 @@ function pickleDailyBoss(roster, start) {
     $("gy-again").onclick = open;
     $("gy-reselect").hidden = true;
     try {
-      const {mine} = await request({action:"finish", token:run.token, shots:attempts});
-      if (current === run) summary.textContent = result + " · Best " + mine.score + " · Rank #" + mine.rank;
+      const {mine, weekly:credit} = await request({action:"finish", token:run.token, shots:attempts});
+      if (current !== run) return;
+      summary.textContent = result + " · Best " + mine.score + " · Rank #" + mine.rank;
+      if (credit) weekly.offer(credit);
     } catch {
       if (current === run) summary.textContent = result + " · Check leaderboard for score";
     }
@@ -148,6 +150,6 @@ function pickleDailyBoss(roster, start) {
     dialog.close();
     run = null;
   }
-  const api = {feed, judge, finish, reset, status:() => points + "/24 points"};
+  const api = {open, feed, judge, finish, reset, status:() => points + "/24 points"};
   return api;
 }

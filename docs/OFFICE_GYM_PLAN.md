@@ -13,7 +13,7 @@ From spot feedback #239 ("have a different card games, pickleball game and gym")
 
 - `/office/gym` is its own page with its own live channel (`/office/gym/stream`), so gym events reach only the people
   in the gym and the floor script is unchanged. Like the floor, the room lives in this process's memory. A restart
-  empties it (one uvicorn worker, as `realtime.py` requires). Personal pickleball progress stays in the browser.
+  empties it (one uvicorn worker, as `realtime.py` requires). Personal progress stays in the browser except for weekly scores and championship rewards.
 - `office_gym.py` keeps who is in the room, what each person is doing, open challenges, the one live match and the
   day's longest rally.
 - **Pickleball (live):** one person challenges another in the room; the other accepts. Each return is judged on the
@@ -1632,3 +1632,60 @@ with synthetic scores and long names were checked at nine emulated
 phone sizes for all twelve combinations. See the [320 × 568 board](evidence/gym/daily-boss-full.webp),
 [568 × 320 board](evidence/gym/daily-boss-wide.webp) and
 [landscape results](evidence/gym/daily-boss-win-wide.webp).
+
+## Weekly Championships (phase 40)
+
+Open **Daily → Weekly Championships** to check the seven-day scorecard,
+see your rank and equip a court. Play Daily Boss from this screen or
+the Daily menu. Each completed run contributes only the improvement
+over your best for that day. For example, if you score 12, 19 and 15,
+the week gains 19 points. Seven perfect days give 168 points.
+
+| Weekly medal | Points in one week | Court |
+| --- | ---: | --- |
+| Bronze | 20 | [Dusk](evidence/gym/weekly-dusk.webp) |
+| Silver | 60 | [Polar](evidence/gym/weekly-polar.webp) |
+| Gold | 100 | [Sunburst](evidence/gym/weekly-sunburst.webp) |
+
+The five leaders appear by companion name. Your rank is visible
+even below fifth place. Ties share a rank. Medals depend on points,
+so a rival passing you cannot take away a court. The current week
+starts Monday at midnight office time (Manila by default). A dash
+means unplayed. A zero means you finished without scoring.
+
+Weekly scores and unlocks stay on your account across restarts
+and devices. Equipped court choice stays in the browser. Play
+earns no companion growth and leaves daily XP missions unchanged.
+The separate daily leaderboard still clears on a server restart.
+
+### Scoring and storage
+
+- Only a validated Daily Boss finish reaches the weekly writer.
+  As in phase 39, the phone measures contact timing. The server
+  derives the total from the attempt. The weekly endpoint is read-only.
+- SQLite keeps one row per player in `office_gym_week`. It contains
+  the Monday date, seven daily bests for the latest week played
+  and the highest weekly total ever reached. The first finish in a
+  new week replaces the old card. Deleting an account cascades.
+  The table stores no shots, names or full match history.
+- A short transaction serializes retries from different devices.
+  The server ignores late writes from a past week. The standings
+  use active accounts and current companion names. Only the owner
+  sees the seven scores and all-time peak. Database work runs off
+  the live room event loop.
+
+| [Before Friday’s run](evidence/gym/weekly-board.webp) | [Daily result](evidence/gym/weekly-result.webp) |
+| --- | --- |
+| ![Second place with 80 points and two courts](evidence/gym/weekly-board.webp) | ![A 24-point run unlocks Sunburst](evidence/gym/weekly-result.webp) |
+| [After the run](evidence/gym/weekly-gold.webp) | [New week](evidence/gym/weekly-monday.webp) |
+| ![First place at 104 with all three courts](evidence/gym/weekly-gold.webp) | ![Score reset and Sunburst still equipped](evidence/gym/weekly-monday.webp) |
+
+Chromium used synthetic accounts and seeded previous daily scores.
+The full run started at [Daily](evidence/gym/weekly-entry.webp),
+checked the [empty board](evidence/gym/weekly-empty.webp) and
+[equipped Sunburst](evidence/gym/weekly-equipped.webp) after the win.
+Layout checks covered nine emulated phone sizes, including
+[568 × 320 standings](evidence/gym/weekly-wide.webp) and
+[landscape results](evidence/gym/weekly-result-wide.webp).
+A fresh browser context retained the unlocks after the Monday
+reset and started with its own equipped court.
