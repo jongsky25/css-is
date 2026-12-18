@@ -27,6 +27,31 @@ Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
 
+## Office camera return — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [the Me button and phone recording](OFFICE_FLOOR_ROUTINES.md#returning-to-your-companion)
+in 8b621cfe. The button points toward an off-screen Office companion.
+One tap recenters and highlights the companion while preserving the
+current walk, seat and Follow setting. It keeps close zoom levels and
+brings a wider overview up to Fill screen.
+
+[All ten checks](https://github.com/jongsky25/css-is/actions/runs/50236087137)
+passed for the preceding phone search update, 27570f2b. Local verification
+passed 61 selected cases including visitors, camera gestures, zoom,
+direction changes and keyboard use. Additional Chromium and WebKit touch
+checks used 25 synthetic companions and nine viewport sizes per engine
+from 320 × 568 to 1366 × 768. All seven toolbar controls stayed in a
+single row with targets at least 44 × 44 CSS pixels. A separate animated
+walk in each engine changed the arrow once when crossing the right edge.
+WebKit used workspace Linux libraries. JUnit reported no failures or
+skips. The Starlette test client issued a deprecation warning. Route,
+routine, syntax, release note, recording, link and diff checks passed.
+
+Next, review CI for the new head. On a physical phone, try searching
+with the keyboard open, tapping a result, then returning with Me in both
+orientations. No merge, shared preview or deployment.
+
 ## Office People on phones — December 18, 2026
 
 [Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on

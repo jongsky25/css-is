@@ -595,3 +595,34 @@ dimensions in WebKit. They exclude the keyboard itself.
 
 - [Portrait with 320 × 250 pixels available](evidence/floor/search-portrait.png)
 - [Landscape with 844 × 154 pixels available](evidence/floor/search-landscape.png)
+
+### Returning to your companion
+
+[Watch Ana find Ben and return to her desk](evidence/floor/me.webp).
+This 390 × 844 Chromium recording uses 25 synthetic companions and scripted
+desk assignments.
+
+In the full-screen Office, tap **Me** to center the camera on your
+companion. The button shows a target while your companion is in view.
+When their feet pass outside the view, it shows an arrow pointing toward
+the edge or corner they are beyond. The button stays in the toolbar so it
+leaves the floor clear. Visitors whose companions are in a different
+scene only see the usual navigation controls.
+
+**Me** keeps a close zoom and switches from a wider overview to Fill
+screen. It gives the companion keyboard focus and the same five-second
+highlight as a People search. Your companion stays in their seat or
+continues the current walk. To keep the camera moving with your companion,
+use **Places → Follow companion**. Tapping **Me** preserves that setting.
+
+The indicator uses the existing camera center and map dimensions. A walk
+compares the companion's current coordinates with those bounds without
+reading layout or starting another animation loop. The button changes
+only when the direction changes.
+
+In a 390 × 844 viewport with 25 synthetic companions, a walk from the
+west computer to the window computer crossed the right edge of the
+view. Observers recorded one change to the toolbar direction in each
+of Chromium and WebKit. Tapping **Me** after arrival brought the seated
+companion back into view. This check counts indicator changes and does
+not measure frame rate on a physical phone.
