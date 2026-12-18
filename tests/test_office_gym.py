@@ -2976,3 +2976,109 @@ def test_pickleball_doubles_on_phone(gym_server, right):
         expect(page.locator("#gy-rank-total")).to_have_text("0 XP")
         assert not errors
         browser.close()
+
+
+@pytest.mark.parametrize("perfect_run", [True, False])
+def test_rally_frenzy_on_phone(gym_server, perfect_run):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
+                                  reduced_motion="no-preference" if perfect_run else "reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        if not perfect_run:
+            page.add_init_script("Object.defineProperty(window, 'localStorage', {get(){throw Error('blocked')}})")
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+        sizes = [(320, 568), (568, 320), (740, 320), (390, 844)]
+        page.tap("#gy-practice")
+        page.tap("#gy-frenzy-open")
+        for w, h in sizes:
+            page.set_viewport_size({"width": w, "height": h})
+            expect(page.locator("#gy-frenzy-play")).to_be_in_viewport(ratio=.99)
+            assert page.locator("#gy-frenzy").evaluate("el => el.scrollWidth <= el.clientWidth")
+        page.tap("#gy-frenzy header button")
+        expect(page.locator("#gy-setup")).to_be_visible()
+        page.tap("#gy-frenzy-open")
+        page.evaluate("Math.random = () => .1")
+        page.tap("#gy-frenzy-play")
+        page.tap("#gy-hold")
+        skip(20000)
+        expect(page.locator("#gy-paused-note")).to_have_text("Rally Frenzy · Wave 1 · 0 pts")
+        page.tap("#gy-continue")
+        score = 0
+        widths = []
+        for i, duration in enumerate([1650, 1050, 1550, 1000, 1500, 950, 1400, 900, 1400, 850, 1300, 800]):
+            lane = ["right", "left", "hit"][i % 3]
+            expect(page.locator("#gy-frenzy-count")).to_have_text(f"{i+1} / 12")
+            expect(page.locator("#gy-frenzy-aim")).to_contain_text(lane.title())
+            expect(page.locator("#gy-frenzy-rule")).to_have_text(["Any hit", "Great or better", "Perfect only"][i // 4])
+            if i % 4 == 0:
+                widths.append(page.locator("#gy-target").bounding_box()["width"])
+            if i % 4 == 3:
+                expect(page.locator("#gy-frenzy-speed")).to_have_text("Fast · 2×")
+            assert page.locator("#gy-frenzy-speed").is_visible() == bool(i % 2)
+            if i == 7:
+                for w, h in sizes:
+                    page.set_viewport_size({"width": w, "height": h})
+                    expect(page.locator("#gy-frenzy-call")).to_be_in_viewport(ratio=.99)
+                    assert page.locator("#gy-frenzy-bar").evaluate("el => el.scrollWidth <= el.clientWidth")
+            if i == 11 and perfect_run:
+                expect(page.locator("#gy-court-panel")).to_have_attribute("data-heat", "blue")
+            points = (i // 4 + 1) * (200 if i % 4 == 3 else 100)
+            expect(page.locator("#gy-target")).to_have_attribute("data-points", f"+{points}")
+            if not perfect_run and i == 2:
+                skip(duration + 200)
+                expect(page.locator("#gy-frenzy-rule")).to_have_text("Miss")
+                skip(750)
+                expect(page.locator("#gy-rally")).to_have_text("0")
+                continue
+            # Good scores only in wave one. Great scores in wave two, then falls short.
+            delta = 5 if perfect_run else {0: 140, 4: 140, 5: 110, 8: 110}.get(i, 5)
+            skip(duration + delta)
+            page.tap("#gy-" + ("hit" if not perfect_run and i == 1 else lane))
+            failures = {1: "Aim Left", 4: "Need Great or better", 8: "Need Perfect"}
+            if not perfect_run and i in failures:
+                expect(page.locator("#gy-frenzy-rule")).to_have_text(failures[i])
+            else:
+                score += points
+            expect(page.locator("#gy-frenzy-score")).to_have_text(f"{score} pts")
+            skip(1350)
+        assert widths[0] > widths[1] > widths[2]
+        skip(550)
+        assert score == (3000 if perfect_run else 2300)
+        expect(page.locator("#gy-winner")).to_have_text(f"{score} pts")
+        expect(page.locator("#gy-summary")).to_contain_text("12/12 scored" if perfect_run else "8/12 scored")
+        expect(page.locator("#gy-coach-sample")).to_have_text("12 returns · 0 misses" if perfect_run else "11 returns · 1 miss")
+        expect(page.locator(".gy-frenzy-best")).to_have_text("New best!" if perfect_run else "New best! · This tab only")
+        page.set_viewport_size({"width": 568, "height": 320})
+        for button in ("#gy-again", "#gy-reselect", "#gy-done"):
+            expect(page.locator(button)).to_be_in_viewport(ratio=.99)
+        page.tap("#gy-again")
+        expect(page.locator("#gy-frenzy-score")).to_have_text("0 pts")
+        page.tap("#gy-solo")
+        page.tap("#gy-practice")
+        expect(page.locator("#gy-frenzy-record")).to_contain_text(f"Best {score}")
+        page.tap("#gy-rush-play")
+        expect(page.locator("#gy-frenzy-call")).to_be_hidden()
+        expect(page.locator("#gy-target")).to_have_attribute("data-value", "+100")
+        page.tap("#gy-solo")
+        page.reload()
+        expect(page.locator("#gy-frenzy-record")).to_have_text("Best 3000" if perfect_run else "Best 0")
+        page.tap("#gy-rank-open")
+        expect(page.locator("#gy-rank-total")).to_have_text("0 XP")
+        ctx.add_cookies([cookies[0]])
+        page.reload()
+        expect(page.locator("#gy-frenzy-record")).to_have_text("Best 0")
+        assert not errors
+        browser.close()
