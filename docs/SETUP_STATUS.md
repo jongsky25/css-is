@@ -17,10 +17,21 @@ including a local capture with 18 scripted companions, the seasonal hunt and
 the compact tap test at 320, 390 and 430 pixels. The release note, JavaScript
 syntax, four screenshot links and diff checks passed.
 
-Next, check the draft's CI and review Places → Printer, Water and Gym on
-a physical phone, including scrolling and tapping with companions nearby.
-The shared preview and production are unchanged. A release needs the
-owner's instruction.
+[Draft #892](https://github.com/jongsky25/css-is/pull/892) is available on the
+[private preview](https://huggingface.co/spaces/equityinhealth/office-connect-preview).
+The Space at fce3ca24 reported source 456e8963 and RUNNING on CPU Basic.
+The health check and login banner passed. Anonymous requests returned 404.
+An incorrect synthetic password returned 401. Both paintings, the stylesheet,
+movement and terrain scripts and seasonal overlay matched local bytes.
+The Hub web page requires a signed-in browser and can show 404 otherwise.
+
+All three preview setup tests passed. A local 390 × 844 Chromium walkthrough
+of the staged preview signed in and opened Places → Printer, Water and Gym.
+The saved Space password is remote only. Successful hosted sign-in and
+physical Safari review remain open. The follow-up to 456e8963 only records
+this handoff. Check CI at the latest PR head and review scrolling, furniture
+taps and companion movement on the phone. Production remains unchanged.
+A release needs the owner's instruction.
 
 ## Co-op Boss Battle — December 18, 2026
 
