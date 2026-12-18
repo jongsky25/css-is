@@ -149,7 +149,7 @@
 .map-mode .of-mate .of-bubble { top:4%; }
 .map-mode .of-scene-empty { position:absolute; bottom:5%; left:50%; transform:translateX(-50%); border-radius:.5rem; padding:.35rem .7rem; text-align:center; color:#234437; background:#fffdf1ed; width:max-content; max-width:90%; }
 .map-mode .of-map::before { content:""; position:absolute; inset:0; pointer-events:none; background:#393061; opacity:0; }
-.map-mode[data-time="night"] .of-map::before { opacity:.13; }
+.map-mode[data-time="night"] .of-scene:not(.of-scene-office) .of-map::before { opacity:.13; }
 @media (min-width:960px) {
   .of-layout { grid-template-columns:minmax(0,1fr) minmax(14rem,22%); }
 }
@@ -452,7 +452,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   border:0; background:var(--terrain) center / cover; cursor:zoom-in;
 }
 /* Both paintings use the same geometry, including the cropped chair layers. */
-[data-time="night"] .of-scene-office, #of-viewer:has(#of-room[data-time="night"]) #of-plan {
+[data-garden-time="night"] .of-scene-office, #of-viewer:has(#of-room[data-garden-time="night"]) #of-plan {
   --terrain:url('/static/img/garden-office-night.webp');
 }
 #of-frame {
@@ -1338,15 +1338,15 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 }
 .of-window { display:block; width:100%; height:100%; pointer-events:none; }
 .of-songbird,.of-moon,.of-fireflies { display:none; }
-.map-mode[data-scene="office"]:not([data-time="night"]) .of-map:has(.of-mate[data-pose="window"]) .of-songbird {
+.map-mode[data-scene="office"]:not([data-garden-time="night"]) .of-map:has(.of-mate[data-pose="window"]) .of-songbird {
   display:inline; --bird-cycle:var(--window-motion);
 }
-.map-mode[data-scene="office"][data-time="night"] .of-map:has(.of-mate[data-pose="window"]) .of-fireflies {
+.map-mode[data-scene="office"][data-garden-time="night"] .of-map:has(.of-mate[data-pose="window"]) .of-fireflies {
   display:inline; --bug-cycle:var(--window-motion);
 }
 #of-neighborhood[open] ~ * .of-window :is(.of-songbird,.of-fireflies) { display:none; --window-motion:initial; }
 
-[data-time="night"] .of-moon { display:inline; }
+[data-garden-time="night"] .of-moon { display:inline; }
 .of-songbird { translate:63px 57px; }
 .of-peck { transform-origin:-3px -8px; }
 .of-wing { transform-origin:-2px -17px; }
@@ -1364,7 +1364,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   transition:none;
 }
 .of-mate[data-pose="window"] { --doing:"Birdwatching"; }
-[data-time="night"] .of-mate[data-pose="window"] { --doing:"Watching fireflies"; }
+[data-garden-time="night"] .of-mate[data-pose="window"] { --doing:"Watching fireflies"; }
 @media (prefers-reduced-motion:no-preference) {
   .of-light:not(.of-quiet) ~ .of-item[data-item="feeder"] {
     --window-motion:infinite;

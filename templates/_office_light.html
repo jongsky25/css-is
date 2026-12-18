@@ -38,6 +38,7 @@
     <ellipse cx="155" cy="90" rx="152" ry="88" fill="url(#of-lamplight)"/>
     <circle cx="92" cy="2" r="65" fill="url(#of-bulb)"/>
   </svg>
+  <i class="garden-sky"></i>
   <svg class="of-windows" viewBox="0 0 960 72" focusable="false">
     <defs>
       <clipPath id="of-panes">
@@ -46,10 +47,18 @@
         <rect x="{{ x }}" y="30" width="46" height="35"/>
         {% endfor %}
       </clipPath>
+      <pattern id="garden-drops" width="59" height="64" patternUnits="userSpaceOnUse">
+        <path d="M7 6l-4 14m33 1-6 19m-8 5-3 9m35-45-2 7m1 30-4 14" stroke="#effcff" stroke-linecap="round" stroke-width="1.5" opacity=".83"/>
+        <circle cx="14" cy="31" r="1.6" fill="#dfffff"/>
+      </pattern>
       <path id="of-cloud" d="M0 0Q2-12 18-10C24-31 51-32 60-18Q80-23 87-9Q102-9 106 0Z"/>
     </defs>
     <g clip-path="url(#of-panes)">
       <rect width="960" height="72" fill="#081939" opacity=".04"/>
+      <g class="garden-rain">
+        <rect width="960" height="72" fill="#28516a" opacity=".52"/>
+        <rect class="garden-drops" x="-60" y="-64" width="1080" height="200" fill="url(#garden-drops)"/>
+      </g>
       <g fill="#fff" opacity="var(--reflection)">
         <g class="of-clouds">
           {% for x,y in [(85,38),(250,49),(456,32),(635,55),(796,38)] %}

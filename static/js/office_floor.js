@@ -2051,13 +2051,24 @@ loadFieldArtWhenShown();
 
   // Local light changes on the existing minute tick. Restrict inherited
   // variables to the painted layer, outside the companion SVGs.
+  const studio = document.getElementById("garden-studio");
+  const settings = studio.querySelector("form");
+  const controls = settings.elements;
+  const studioKey = "office.garden.v1";
+  // Keep the visual clock separate from schedules, presence and other rooms.
+  const period = h => h >= 18 || h < 5 ? "night" : h < 8 ? "morning" : h >= 16 ? "evening" : "day";
   function daylight() {
     const now = new Date();
-    const h = now.getHours() + now.getMinutes()/60;
-    room.dataset.time = h >= 18 || h < 5 ? "night" : (h < 8 ? "morning" : (h >= 16 ? "evening" : "day"));
+    const local = now.getHours() + now.getMinutes()/60;
+    room.dataset.time = period(local);
+    if (mapLight) updateMapLight(Math.abs(local - 12));
+    const h = controls.lighting.value === "auto" ? local : Number(controls.lighting.value);
+    room.dataset.gardenTime = period(h);
+    light.toggleAttribute("data-rain", controls.rain.checked);
     const clamp = n => Math.min(1,Math.max(0,n));
     const fromNoon = Math.abs(h-12);
-    if (mapLight) updateMapLight(fromNoon);
+    light.style.setProperty("--west", clamp((h-13)/4) * clamp((18.5-h)*2));
+    light.style.setProperty("--east", h < 5 ? 0 : clamp((10-h)/4));
     const night = clamp((fromNoon-5)/2);
     const warmth = clamp(1-Math.abs(fromNoon-5.5)/2);
     // Fade directional shadows as the lamps take over.
@@ -2075,6 +2086,24 @@ loadFieldArtWhenShown();
     light.classList.toggle("of-dark", night === 1);
     light.style.setProperty("--slant", slant.toFixed(2) + "deg");
   }
+  document.getElementById("garden-edit").addEventListener("click", () => {
+    document.getElementById("of-places").close();
+    studio.showModal();
+  });
+  function applyStudio() {
+    daylight();
+    const view = Object.fromEntries(new FormData(settings));
+    try { localStorage.setItem(studioKey, JSON.stringify(view)); } catch { /* Private session */ }
+  }
+  settings.addEventListener("change", applyStudio);
+  settings.addEventListener("reset", () => queueMicrotask(applyStudio));
+  try {
+    const saved = JSON.parse(localStorage.getItem(studioKey));
+    if (saved) {
+      controls.lighting.value = saved.lighting;
+      controls.rain.checked = saved.rain === "on";
+    }
+  } catch { /* Local time is also the fallback when storage is disabled. */ }
   daylight();
   setInterval(() => { if (!document.hidden) daylight(); }, 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) daylight(); });

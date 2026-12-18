@@ -1,0 +1,17 @@
+<dialog id="garden-studio" aria-labelledby="garden-title">
+  <form method="dialog">
+    <h2 id="garden-title">Office studio</h2>
+    <p>Set the view on this device. Your team's schedule stays the same.</p>
+    <fieldset>
+      <legend>Lighting</legend>
+      <div class="garden-choices">
+        {% for value,label in [('auto','Local time'),('6.5','Morning'),('12','Noon'),('15.5','Afternoon'),('17.5','Sunset'),('21','Night')] %}
+        <label><input type="radio" value="{{ value }}" name="lighting" {% if loop.first %}checked{% endif %}>
+          <span><i class="sky-sample" aria-hidden="true"></i>{{ label }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <label class="garden-rain-toggle"><input type="checkbox" name="rain">Rain on the windows</label>
+    <footer><button type="reset">Reset</button><button type="submit">View office</button></footer>
+  </form>
+</dialog>
