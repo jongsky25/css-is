@@ -1,3 +1,32 @@
+## Spin shots — December 18, 2026
+
+[Rally Frenzy #872](https://github.com/jongsky25/css-is/pull/872) merged
+on the owner's instruction as b3b6dd81. The branch incorporated the travel
+processing release and kept both announcements in English and Filipino.
+All ten [checks](https://github.com/jongsky25/css-is/actions/runs/50204500293)
+passed at c85a7f74. The [deployment](https://github.com/jongsky25/css-is/actions/runs/50206768801)
+verified a fresh backup and live version 12.50. Post-deployment diagnostics passed.
+
+Branch `review/pickleball-spin` adds
+[Spin shots and phone captures](OFFICE_GYM_PLAN.md#spin-shots-phase-23)
+in ab89749a. Tap Spin before aiming or use T, B, C or F. Perfect timing
+maximizes spin. A new serve or clutch save stays flat. Live opponents,
+spectators, replays and Shot Coach share the confirmed choice. English
+and Filipino Home announcements link to the gym.
+
+All 116 isolated gym, Office floor, tours and What's new tests passed
+with zero skips and one Starlette test client deprecation warning.
+Chromium phone emulation covered portrait and landscape layouts, touch,
+keyboard, reduced motion and a three-browser match. A separate live
+test used synthetic accounts to check a delayed backspin lob, reconnect
+and a retried topspin shot. JUnit, release note, JavaScript syntax,
+eight screenshots, the [drive comparison](evidence/gym/spin-comparison.webp)
+and diff checks passed.
+
+Next, review CI at the branch head and check spin selection in a fast
+rally on a physical phone. The shared preview is unchanged. Spin Shots
+awaits release authorization.
+
 ## Rally Frenzy — December 18, 2026
 
 [PR #871](https://github.com/jongsky25/css-is/pull/871) passed all ten

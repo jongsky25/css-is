@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-18-pickleball-spin": ("Lagyan ng ikot ang susunod mong tira",
+        "Sa pickleball, pindutin ang Spin bago pumili ng direksiyon. Subukan ang Topspin para sa mabilis na "
+        "talbog, Backspin para sa mahinang dink o Sidespin para kumurba ang bola. Pinakamalakas ang ikot kapag Perfect ang tama."),
     "2026-12-18-pickleball-frenzy": ("Kaya mo bang maka-3,000 puntos sa Rally Frenzy?",
         "Buksan ang Practice sa gym at subukan ang Rally Frenzy. May 12 target sa tatlong round. "
         "Lumiliit ang target at kailangan ng mas eksaktong tiyempo. Doble ang puntos sa bawat ikaapat na tira."),
