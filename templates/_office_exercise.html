@@ -1,13 +1,6 @@
 {# The mats are independent of the wellness request button above them. #}
 {% set rope = item == "jump-rope" %}
 <svg class="of-mat-art" viewBox="0 0 120 58" aria-hidden="true" focusable="false" stroke-linejoin="round" stroke-linecap="round">
-  <path d="M14 8H106L118 49Q118 55 111 55H9Q2 55 2 49Z" fill="#392740"/>
-  <path d="M17 3H103Q108 3 109 9L118 45Q119 51 111 51H9Q1 51 2 45L11 9Q12 3 17 3Z"
-        fill="{{ '#197e83' if rope else '#6952a1' }}" stroke="#392740" stroke-width="2"/>
-  <path d="M16 9H104L112 45H8Z" stroke="{{ '#84efe5' if rope else '#c6b2fc' }}" stroke-width="2" fill="none"/>
-  <g fill="none" stroke="white" stroke-width="2" opacity=".48">
-    <path d="M19 14h8m-9 4h5m71 21h9m-6-4h5"/>
-  </g>
   <g class="of-mat-kit" stroke="#221b3b" stroke-width="2">
   {% if rope %}
     <path d="M43 21C17 46 104 46 77 21" fill="none" stroke-width="6"/>

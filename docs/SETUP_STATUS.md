@@ -1,3 +1,109 @@
+## Office release authorization — December 18, 2026
+
+The owner authorized merging [PR #892](https://github.com/jongsky25/css-is/pull/892)
+through the normal release checks. This supersedes the earlier draft hold.
+WebKit found that the compact layout hid one name during a high-five.
+Both labels now stay visible while the greeting positions them apart.
+The original motion test passed on WebKit and Chromium, and the compact
+map target test passed. The private preview below predates this CSS fix.
+Check the PR and its deployment workflow for the final release state.
+
+## Garden office through phase 10 — December 18, 2026
+
+[Draft #892](https://github.com/jongsky25/css-is/pull/892) stays on
+`review/office-garden-studio`. It includes main at e1b59f47. The
+[walkthrough and captures](OFFICE_FLOOR_ROUTINES.md#phases-6-to-10) cover
+the camera (bc99073f), labels and Studio (92765309), weather (ac294ef9),
+companion life (dfea3a0d) and reception (08d0fe29).
+
+The [private preview](https://huggingface.co/spaces/equityinhealth/office-connect-preview)
+reported source 08d0fe29 at revision 4c35557a, RUNNING on CPU Basic.
+Verified health, preview label, login redirect, anonymous denial, incorrect
+password rejection and nine hosted assets against the committed source.
+The subsequent handoff commit changes documentation only.
+
+61 focused floor, tour and preview checks passed, along with 17 selected
+WebKit journeys and four new guide and reception checks across Chromium
+and WebKit. Groups overlap. A Starlette test client deprecation warning
+remains. The meeting sign initially blocked aisle taps. All 22 furniture
+taps and the two-person handoff passed after moving it. The reception
+test now checks the rank badge and literal text after a markup change.
+JavaScript syntax, 80 daily schedules, release note and evidence links passed.
+
+The isolated 390 × 844 staged bundle passed a three-check rerun with
+login, empty standings, a simulated outage and recovery, Get water, Fiesta,
+Night, Jeepney and visits to Printer, Water and Gym. The extra phone harness
+disabled service workers for error injection and narrowed the furniture
+selector to avoid matching the companion drinking at the dispenser.
+
+Next, check CI on the latest head and review on a physical phone using the
+saved preview login. Hosted sign-in and physical Safari remain unverified.
+The scores in the walkthrough are samples. Rain still leaves faint sun
+patches in the daytime painting. Keep the PR in draft. No production merge
+or deployment was authorized.
+
+## Office studio and five visual phases — December 18, 2026
+
+[Draft #892](https://github.com/jongsky25/css-is/pull/892) on
+`review/office-garden-studio` includes the latest gym work from d986a14d.
+The [five phase walkthrough](OFFICE_FLOOR_ROUTINES.md#five-visual-phases)
+covers depth (4bce20a9), camera controls (7c82e303), lighting (fb335973),
+companion responses (c6d04f59) and decor (8835164a). The Studio reset
+fix is in a581c20a. The follow-up commit only updates documentation.
+
+The [private preview](https://huggingface.co/spaces/equityinhealth/office-connect-preview)
+reported source a581c20a at Space revision 47384763, RUNNING on CPU Basic.
+Health, login label, anonymous denial, rejection of a wrong preview password
+and all eight checked hosted assets passed. A local 390 × 844 walkthrough of
+the staged bundle signed in, enabled Fiesta, Night and Lantern, then visited
+Printer, Water and Gym. All three bundle checks passed.
+
+The focused final groups passed 61 floor, tour, preview and mobile checks,
+15 selected WebKit journeys and 26 Studio and tour checks including reset
+on Chromium and WebKit. These groups overlap. A Starlette test client
+deprecation warning remains. During development, fixes addressed narrow
+feeder taps, invalid template decimals and applying settings before reset
+finished. The corresponding tests passed on rerun.
+
+Next, check GitHub CI on the latest head and review Studio and the interactive
+floor on a physical phone. The saved preview password is remote only.
+Production is unchanged. Keep the PR in draft pending the owner's review
+and explicit release instruction.
+
+## Initial garden office preview — December 18, 2026
+
+Branch `review/office-garden-studio` starts at 8803f8f3 after #890.
+Commit 3998aebc adds the [garden office and browser captures](OFFICE_FLOOR_ROUTINES.md#garden-office).
+The day and night views share one layout. Places, desk breaks and walking routes
+use the print cabinet by the left desks and the water dispenser inside the pantry.
+The design notes cover future furniture placement, lighting and scale.
+
+The initial 92-test selection had four failures. All four passed on focused
+reruns after fixing the doorway test point, delayed movement and overlapping
+taps. The final focused groups passed 32 floor and seasonal tests, 29 Chromium
+and tour tests and 18 selected WebKit tests with no skips. The test client
+emitted a Starlette deprecation warning. The phone captures use Chromium
+with synthetic companions. WebKit ran with local browser libraries.
+Commit 073d5a99 aligns the Christmas textiles. Three follow-up checks passed,
+including a local capture with 18 scripted companions, the seasonal hunt and
+the compact tap test at 320, 390 and 430 pixels. The release note, JavaScript
+syntax, four screenshot links and diff checks passed.
+
+[Draft #892](https://github.com/jongsky25/css-is/pull/892) is available on the
+[private preview](https://huggingface.co/spaces/equityinhealth/office-connect-preview).
+The Space at fce3ca24 reported source 456e8963 and RUNNING on CPU Basic.
+The health check and login banner passed. Anonymous requests returned 404.
+An incorrect synthetic password returned 401. Both paintings, the stylesheet,
+movement and terrain scripts and seasonal overlay matched local bytes.
+The Hub web page requires a signed-in browser and can show 404 otherwise.
+
+All three preview setup tests passed. A local 390 × 844 Chromium walkthrough
+of the staged preview signed in and opened Places → Printer, Water and Gym.
+The saved Space password is remote only. Successful hosted sign-in and
+physical Safari review remain open. The follow-up to 456e8963 only records
+this handoff. Check CI at the latest PR head and review scrolling, furniture
+taps and companion movement on the phone. Production remains unchanged.
+A release needs the owner's instruction.
 ## Weekly Championships — December 18, 2026
 
 [Daily Boss Challenge #893](https://github.com/jongsky25/css-is/pull/893)

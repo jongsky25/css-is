@@ -1,5 +1,37 @@
 # Office floor routines
 
+## Garden office
+
+[Day view](evidence/floor/garden-day.webp) · [Evening view](evidence/floor/garden-night.webp) · [Pantry on a phone](evidence/floor/garden-pantry.webp) · [Christmas theme](evidence/floor/garden-seasonal.webp)
+
+The new office uses two 1448 × 1086 paintings with the same floor plan. The glass meeting room opens toward the left desk island. The printer is beside that island. Enter through the central aisle to reach the reading lounge and gym on the left or the tiled pantry on the right. The water dispenser sits between the counter and fridge. The shots above use synthetic companions at scripted stations. Earlier recordings and performance samples below show the previous layout.
+
+### Five visual phases
+
+The screenshots use a scripted group of 18 synthetic companions. Each row shows the running interface at that phase. Later phases build on the earlier controls.
+
+| Phase | What to try | Browser captures |
+| --- | --- | --- |
+| 1. Depth | Look through the meeting room glass. Walk past the back of a desk and the pantry island. | [Desk detail](evidence/floor/garden-p1-desks.webp) |
+| 2. Navigation | Open Places, choose a destination or hide the toolbar. The menu button restores it. | [Places](evidence/floor/garden-p2-guide.webp) |
+| 3. Lighting | In Places → Studio, switch between local time and five lighting presets. Toggle rain on the windows. | [Rain](evidence/floor/garden-p3-rain.webp) |
+| 4. Companions | Print, get water or finish a set alongside a partner. Brief illustrated reactions follow those actions. | [Shared workout](evidence/floor/garden-p4-cheer.webp) |
+| 5. Personalization | Choose Garden, May bloom or Fiesta and a desk accessory. Take a working computer seat to see the accessory. | [Studio](evidence/floor/garden-p5-studio.webp) · [May bloom](evidence/floor/garden-p5-bloomfull.webp) · [Fiesta](evidence/floor/garden-p5-fiestafull.webp) |
+
+Studio stores choices under `office.garden.v1` in this browser. Anyone using the same browser profile sees those choices. If storage is unavailable, the changes last for the open page. Reset restores local time, dry windows, visible hunt markers, Garden and an empty desk. The light setting changes only the Office painting and effects. It leaves the actual clock, bookings and work routines alone. Rain is a visual option independent of weather services.
+
+The foreground slices use the existing paintings. Their stacking order follows the Y coordinate of a walking companion's feet. Decorative layers ignore pointer events. The light layer's reduced-motion and slow-frame rules also govern rain and celebrations. Reactions generate no messages, points or account changes.
+
+### Adding furniture
+
+- Keep the same overhead angle, scale and footprint in both paintings. Match the warm wood, woven panels, green upholstery, rounded edges and contact shadows of nearby furniture.
+- Put shared equipment where people use it. Keep desk supplies with the workstations and drinks on the tiled pantry floor. Leave the center aisle clear.
+- Paint the stationary object once per scene. Draw only the changing parts, such as paper, a filling glass or a screen, in the interactive layer. Check both views at full size and phone width.
+
+When moving a fixture, check its approach, final pose, tap target, walking obstacles, exit, seasonal lanterns and Places shortcut together. The route test takes its goals from the Python definitions. The minimap uses the active painting. Machine details, TV, workouts and desk screens are separate interactive layers.
+
+## Companion routines
+
 Every map companion has a local visual routine, including offline companions.
 The office clock windows use the viewer's local time. Coffee, lunch and meeting
 windows draw people into the corresponding rooms. Between them, office companions
@@ -137,9 +169,9 @@ to 7 pm in 15-minute steps. Two synthetic companions stay at the computer
 and coffee machine so their activity is visible throughout.
 
 On the live floor the light updates once a minute and when you return to
-the tab. Sunbeams enter through the three windows, and shadows shorten
-toward noon. The wall lights and reading lamp come on gradually from
-4 pm. The evening shade leaves the desks, meeting table and pantry lit.
+the tab. The local clock selects the evening painting from 6 pm to 5 am.
+Light from the windows changes direction as the day passes. The reading
+lamp brightens when the sofa is occupied.
 The lighting sits behind companions and controls. The computer glow
 and coffee steam follow actual equipment use, including local routines.
 
@@ -326,7 +358,7 @@ synthetic companion in a 390 × 844 Chromium viewport. Scripted moves take
 the companion from a desk to a machine and back.
 
 Tap the printer on the left to collect a sample page. The page appears
-on the desk if you return to a computer. Tap the dispenser on the right
+on the desk if you return to a computer. Tap the dispenser by the pantry fridge
 to fill a glass and take a drink. The Office never reads or prints a
 real document. Each machine serves one visitor at a time. A tap reserves
 it across viewers for up to 15 seconds, including the walk. Tapping
@@ -364,7 +396,7 @@ smoothness and tap response still need a physical phone check.
 This clip follows one synthetic companion in a 390 × 844 Chromium viewport
 with scripted moves to the shelf and sofa.
 
-Tap the bookshelf near the conference table, then tap a free sofa cushion.
+Tap the bookshelf beside the curved sofa, then tap a free sofa cushion.
 The companion carries a closed book with a star on the cover. Each interest
 has its own cover color. When the companion sits, the book opens and the
 pages start turning. The lamp brightens for the first reader and returns
@@ -375,7 +407,6 @@ After at least six seconds at the shelf, an automatic visitor looks for
 a free cushion on the next routine tick with room for another walker.
 This handoff waits while the people list is open, another scene is in
 view or the page is hidden. A new destination interrupts the trip. The
-seasonal sapphire lantern shifts clear of the reader at the shelf. The
 book and lamp reuse the existing prop and lighting layers. Reduced motion
 and the slow-frame fallback show the closed and open books without movement
 and switch the extra light on and off without fading.
@@ -423,7 +454,7 @@ A physical phone check is still needed.
 The recording shows a cropped, zoomed view of two synthetic companions
 in a 390 × 844 Chromium viewport with scripted moves.
 
-Tap the teal mat to jump rope or the purple mat to lift weights. Each mat
+Tap the green mat to jump rope or the coral mat to lift weights. Each mat
 has room for one companion. The six-second set starts on arrival. A checkmark
 appears when the set ends. Walking away frees the mat immediately. Otherwise
 the companion steps aside 15 seconds after claiming it. A scheduled break
@@ -685,3 +716,37 @@ cover the gesture through the first frame after release.
 
 These are browser measurements under emulation. Physical phone timing
 and the feel of gestures with a native keyboard still need review.
+
+## Phases 6 to 10
+
+The walkthrough uses isolated accounts. The sample names and scores in these captures are fictional.
+
+### Garden office phase 6 — Frame rooms and offer actions at each stop
+
+Portrait Fit offers shortcuts when there is space around the map. Places frames a room or a station without a move. The action bar uses the original station buttons and booking control.
+
+[Phone view](evidence/floor/garden-p6-fit.webp)
+
+### Garden office phase 7 — Clear busy labels and fit Studio on small phones
+
+Small maps prioritize your name and the person you find or focus. The status sign is at the meeting room and Studio can hide hunt markers locally without changing collection state.
+
+[Phone view](evidence/floor/garden-p7-small.webp)
+
+### Garden office phase 8 — Respond to rain and occupied stations
+
+Overcast light softens the painted highlights. Birds, butterfly and vines follow daylight, weather and motion preferences. Task lights follow local activity and do not indicate meeting bookings.
+
+[Phone view](evidence/floor/garden-p8-wet.webp)
+
+### Garden office phase 9 — Give companions favorite desks and shared celebrations
+
+The local morning greeting and first desk arrival, interest-specific idle moments, break conversations and celebrations reuse existing movement and privacy rules. Desk preferences only apply to free seats during automatic routines. The room status is offset left so phone taps reach both aisle seats.
+
+[Phone view](evidence/floor/garden-p9-party.webp)
+
+### Garden office phase 10 — Open Office Connect reception from the BLHSD entrance
+
+The entrance mat, Places and portrait Fit open the same board. Announcements follow the existing language and access filters. Opening the board loads the gym’s weekly companion scores. The calendar and booking actions use the existing panels. Studio adds three local desk miniatures. [Full floor](evidence/floor/garden-p10-office.webp)
+
+[Phone view](evidence/floor/garden-p10-board.webp)

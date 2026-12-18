@@ -40,6 +40,12 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     map.style.setProperty("--map-width", mapWidth + "px");
     viewer.style.setProperty("--floor-side", Math.max(0, (size.width-mapWidth)/2) + "px");
     viewer.style.setProperty("--floor-top", Math.max(0, (size.height-mapHeight)/2) + "px");
+    const spare = (size.height - mapHeight) / 2;
+    overview.hidden = mode !== "fit" || placesButton.hidden || spare < 158 || toolbar.hidden;
+    if (!overview.hidden) {
+      overview.style.setProperty("--above", stage.offsetTop + "px");
+      overview.style.setProperty("--space", spare + "px");
+    }
     const label = mode === "fit" ? "Fill screen" : "Fit floor";
     if (fitButton.getAttribute("aria-label") === label) return;
     fitButton.textContent = label;
@@ -143,6 +149,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     finishGlide();
     layout(next);
     if (destination) destination();
+    else if (selected) frameLandmark(selected.dataset.viewX/100,selected.dataset.viewY/100,selected);
     else if (following) centerCamera();
     else centerOn(focusX, focusY);
     rememberCenter();
@@ -229,6 +236,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     }
   }
   function returnToCompanion() {
+    releaseStop();
     changeView(() => {
       if (scale < size.fill) { mode = "fill"; layout(size); }
       const point = own && positionOf(own);
@@ -423,6 +431,25 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   places.addEventListener("close", () => switchGuide(false));
   room.addEventListener("click", clearHighlight);
 
+  const restore = viewer.querySelector("#garden-restore");
+  const toolbar = viewer.querySelector(".of-controls");
+  document.getElementById("garden-hide").addEventListener("click", () => {
+    places.close();
+    releaseStop();
+    toolbar.hidden = true;
+    restore.hidden = false;
+    restore.focus({preventScroll:true});
+  });
+  function showToolbar() {
+    toolbar.hidden = false;
+    restore.hidden = true;
+  }
+  restore.addEventListener("click", () => {
+    showToolbar();
+    placesButton.focus({preventScroll:true});
+  });
+  viewer.addEventListener("close", showToolbar);
+
   placesButton.addEventListener("click", () => {
     finishGlide();
     clearHighlight();
@@ -434,16 +461,84 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   places.addEventListener("click", event => {
     if (event.target === places && tappedOutside(places, event)) places.close();
   });
-  function lookAt(x, y) {
+  // Frame the room first. Exploring never sends a move until a station is chosen.
+  const overview = viewer.querySelector("#garden-overview");
+  const stop = viewer.querySelector("#garden-stop");
+  const actions = stop.querySelector(".garden-actions");
+  const destinations = {
+    meeting:{width:.39,height:.39,title:"Meeting room",label:"Reservations",actions:[["Book room",".of-meeting-now"]]},
+    pantry:{width:.38,height:.43,title:"Pantry",label:"Choose a drink",actions:[["Coffee","coffee"],["Water","dispenser"]]},
+    water:{width:.23,height:.45,title:"Pantry",label:"Water dispenser",actions:[["Get water","dispenser"]]},
+    printer:{width:.24,height:.45,title:"Workstations",label:"Printer",actions:[["Print page","printer"]]},
+    lounge:{width:.30,height:.43,title:"Lounge",label:"Reading corner",actions:[["Read","bookshelf"]]},
+    gym:{width:.29,height:.42,title:"Wellness",label:"Exercise area",actions:[["Gym",".of-gym-door"]]},
+    desks:{width:.67,height:.35},
+  };
+  let selected;
+  function setStop(button) {
+    selected = button;
+    const target = destinations[button?.dataset.landmark];
+    stop.hidden = true;
+    delete viewer.dataset.landmark;
+    if (!target?.actions) return;
+    actions.replaceChildren();
+    for (const [name,key] of target.actions) {
+      const station = map.querySelector(key.startsWith(".") ? key : 'button[data-item="' + key + '"]');
+      if (!station || station.disabled) continue;
+      const action = document.createElement("button");
+      action.type = "button";
+      action.textContent = name;
+      action.addEventListener("click", () => station.click());
+      actions.append(action);
+    }
+    if (!actions.childElementCount) return;
+    viewer.dataset.landmark = button.dataset.landmark;
+    stop.querySelector("small").textContent = target.title;
+    stop.querySelector("strong").textContent = target.label;
+    stop.hidden = false;
+  }
+  function releaseStop() {
+    if (!selected) return;
+    setStop(null);
+    layout(dimensions());
+    centerOn(focusX,focusY);
+    rememberCenter();
+  }
+  stop.querySelector("[data-dismiss]").addEventListener("click", () => {
+    releaseStop();
+    placesButton.focus({preventScroll:true});
+  });
+  function frameLandmark(x,y,button) {
+    const area = destinations[button?.dataset.landmark];
+    const next = dimensions();
+    mode = "zoom";
+    scale = area ? Math.max(1,Math.min(next.width/area.width,next.height*next.ratio/area.height)/next.fit)
+      : Math.max(next.fill * 1.4, Math.min(next.width * 3, next.height * 3.5) / next.fit);
+    layout(next);
+    centerOn(x,y);
+  }
+  function lookAt(x, y, button) {
     places.close();
     setFollow(false);
-    // Frame a useful slice in either orientation, even from Fit floor.
     changeView(() => {
-      mode = "zoom";
-      scale = Math.max(size.fill * 1.4, Math.min(size.width * 3, size.height * 3.5) / size.fit);
-      layout(size);
-      centerOn(x, y);
+      setStop(button);
+      frameLandmark(x,y,button);
     });
+  }
+  overview.querySelector("[data-studio]").addEventListener("click", () => document.getElementById("garden-edit").click());
+  const jumps = overview.querySelector(".garden-jumps");
+  for (const button of places.querySelectorAll("[data-landmark]")) {
+    const jump = button.cloneNode(true);
+    jump.removeAttribute("data-view-x");
+    jump.removeAttribute("data-view-y");
+    const visit = () => {
+      lookAt(button.dataset.viewX/100, button.dataset.viewY/100, button);
+      if (!stop.hidden) actions.firstElementChild.focus({preventScroll:true});
+      else placesButton.focus({preventScroll:true});
+    };
+    button.addEventListener("click", visit);
+    jump.addEventListener("click", visit);
+    jumps.append(jump);
   }
   plan.addEventListener("click", event => {
     if (!event.detail) {
@@ -454,9 +549,6 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     const box = rect(plan);
     lookAt((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height);
   });
-  for (const button of places.querySelectorAll("[data-view-x]")) {
-    button.addEventListener("click", () => lookAt(button.dataset.viewX / 100, button.dataset.viewY / 100));
-  }
   function close() {
     if (!viewer.open) return;
     if (places.open) places.close();
@@ -466,6 +558,8 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     own = null;
     setFollow(false);
     camera.removeEventListener("scroll", rememberCenter);
+    setStop(null);
+    overview.hidden = true;
     viewer.close();
     home.insertBefore(room, sibling);
     map.style.removeProperty("--map-width");
@@ -484,6 +578,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   viewer.querySelectorAll("[data-scale]").forEach(button => button.addEventListener("click", () => {
     finishPinch();
     finishGlide();
+    releaseStop();
     const box = rect(camera);
     if (button.dataset.scale === "fit") {
       setFollow(false);
@@ -504,6 +599,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   }
   room.addEventListener("wheel", () => {
     takeControl();
+    releaseStop();
     if (following) setFollow(false);
   }, {passive:true});
   room.addEventListener("pointerdown", e => {
@@ -523,6 +619,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     if (Math.hypot(p.x-p.startX,p.y-p.startY) > 6) suppressClick = true;
     if (!viewer.open || !suppressClick) return;
     if (following) setFollow(false);
+    releaseStop();
     const after = gesture();
     if (!placesButton.hidden && (pinch || before.span && after.span)) {
       previewPinch(before, after);

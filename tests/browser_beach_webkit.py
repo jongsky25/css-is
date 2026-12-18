@@ -1,6 +1,7 @@
 """Run shared Office floor mobile journeys in the WebKit release job."""
 from test_office_floor_browser import (check_beach_landmarks_in_mobile_fullscreen, check_character_motion,
                                        check_companion_conversation, check_companion_interests,
+                                       check_garden_guide, check_garden_reception,
                                        check_group_meeting, check_office_camera_glide, check_office_desk_work, check_office_machine_visits,
                                        check_office_exercise_mats, check_office_light, check_office_me, check_office_pantry,
                                        check_office_people, check_office_people_keyboard, check_office_places,
@@ -65,6 +66,12 @@ def test_office_people_keyboard(office_server, monkeypatch):
     check_office_people_keyboard(office_server, monkeypatch, "webkit")
 
 
+def test_garden_studio(office_server, monkeypatch):
+    from test_office_floor_browser import check_garden_studio
+
+    check_garden_studio(office_server, monkeypatch, "webkit")
+
+
 def test_office_places(office_server, monkeypatch):
     check_office_places(office_server, monkeypatch, "webkit")
 
@@ -87,3 +94,11 @@ def test_office_reading(office_server, monkeypatch):
 
 def test_office_companion_interests(office_server, monkeypatch):
     check_companion_interests(office_server, monkeypatch, "webkit")
+
+
+def test_garden_guide(office_server, monkeypatch):
+    check_garden_guide(office_server, monkeypatch, "webkit")
+
+
+def test_garden_reception(office_server, monkeypatch):
+    check_garden_reception(office_server, monkeypatch, "webkit")
