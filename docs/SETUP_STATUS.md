@@ -1,3 +1,34 @@
+## Kitchen Battles — December 18, 2026
+
+[Spin Master #877](https://github.com/jongsky25/css-is/pull/877)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50221255965)
+at bf7a73f3 and merged as 845b4a07 on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50223115657)
+verified a fresh backup and live version 12.53. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-kitchen-battles` adds
+[Kitchen Battles and phone captures](OFFICE_GYM_PLAN.md#kitchen-battles-phase-26)
+in fde4fc16. Choose Practice → Kitchen Battles → Play to 3. Dink to
+opposite corners with Good timing or better, then smash into the opening.
+Block a drive or overhead with any aim button. Completed matches save
+the best rally per account in this browser and count toward practice
+combos. English and Filipino Home announcements link to the gym.
+
+All 120 isolated gym, Office floor, tours and What's new tests passed
+without skips. One Starlette test client deprecation warning remains.
+Chromium phone emulation covered eleven menu sizes, touch and keyboard
+input, reduced motion, paused flights, blocks, replay, a rematch and
+returning to solo. A real-time match with two synthetic accounts and
+automated input checked invitations during setup and play. A separate
+run tested early exit and blocked storage. Of 3,375 simulated sequences
+of three returns, exactly the 54 valid sequences won. JUnit, release note,
+three JavaScript syntax checks, eight screenshot links and diff checks passed.
+
+Next, review CI on the branch head and try the block timing on a physical
+phone. The shared preview is unchanged. Kitchen Battles awaits release
+authorization.
+
 ## Spin Master — December 18, 2026
 
 [Spin Lab #876](https://github.com/jongsky25/css-is/pull/876) passed
