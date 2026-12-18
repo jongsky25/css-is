@@ -1,3 +1,13 @@
+## Office release authorization — December 18, 2026
+
+The owner authorized merging [PR #892](https://github.com/jongsky25/css-is/pull/892)
+through the normal release checks. This supersedes the earlier draft hold.
+WebKit found that the compact layout hid one name during a high-five.
+Both labels now stay visible while the greeting positions them apart.
+The original motion test passed on WebKit and Chromium, and the compact
+map target test passed. The private preview below predates this CSS fix.
+Check the PR and its deployment workflow for the final release state.
+
 ## Garden office through phase 10 — December 18, 2026
 
 [Draft #892](https://github.com/jongsky25/css-is/pull/892) stays on

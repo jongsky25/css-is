@@ -245,8 +245,10 @@
   background:#123e34f5; color:#fff5db; border:1px solid #ebd09a; border-radius:12px;
 }
 #of-room[data-hide-parols] .of-parol { display:none; }
+/* A greeting separates the two names so both companions remain identifiable. */
+.map-mode #of-scene-office .of-mate[data-greeting] .of-name { display:block; }
 @container (max-width:600px) {
-  #of-scene-office .of-mate:not(:focus-visible,:hover,.of-located,.me) .of-name,
+  #of-scene-office .of-mate:not(:focus-visible,:hover,.of-located,.me,[data-greeting]) .of-name,
   #of-scene-office .of-mate.me:not(:focus-visible,:hover) .of-name::after { display:none; }
   #of-scene-office .of-mate.me:not(:focus-visible,:hover) .of-name {
     max-width:20cqw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
