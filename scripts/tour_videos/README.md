@@ -20,7 +20,8 @@ band below the screen.
    `timings.json`. If a voiceover comes back without word timings, take each line's start from
    the end of the pause before it (`ffmpeg -af silencedetect`); lines end on the longest pauses.
    A video may name who records it (`"as"`: admin, chief or staff) and sample data its page
-   needs (`"with": "supplies"`), both added to the recorder's temporary database.
+   needs (`"with": "supplies"` or `"travel"`), both added to the recorder's temporary database. A
+   `url` may name a sample record, e.g. `/travel/review/{review_ref}`.
 4. Record the screen, then build the video:
 
    ```bash

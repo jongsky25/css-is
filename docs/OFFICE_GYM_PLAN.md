@@ -325,6 +325,7 @@ on court. The default, Balanced, keeps the tactics from version 12.35.
 | Dink Master | Comes to the net and plays soft shots | Lob over it as it moves in. |
 | The Sniper | Aims for the corners, often away from your paddle | Redirect the ball to the opposite corner. |
 | Counterpuncher | Anticipates a repeated lane and attacks drives | Repeat a lane, then switch when it leans that way. |
+| Spin Master | Mixes spins and covers repeated shots | Change spin, then aim for the opposite corner. |
 
 The selection takes effect when you start a match. The browser remembers the
 last style and difficulty. **Play again** keeps them and **Match setup** lets
@@ -374,7 +375,8 @@ abandoned games, forfeits and disconnections earn no XP.
 
 Pick a name under **Opponent tour** to open its solo setup. Beat each of
 the six styles once on any difficulty to unlock Gold. You can switch difficulty
-between matches. Balanced still earns XP and counts toward records.
+between matches. Balanced and Spin Master also earn XP and count
+toward records.
 
 The browser stores totals, beaten styles, court choice and the most recent live
 result ID under `office.gym.progress.v1.<account ID>`. Clearing site data
@@ -500,7 +502,7 @@ timing drill with six perfect taps and two late ones at 915 × 412.
 
 Tap **Rivals** after a solo match or Gym Cup round to see the series against
 that opponent. From the gym map, tap your level and choose **Rivals**. Use
-the difficulty picker and seven opponent cards to find a matchup. The card
+the difficulty picker and eight opponent cards to find a matchup. The card
 shows your wins on the left, the opponent’s wins on the right, the current
 streak and up to five recent scores. Each score lists your points first.
 
@@ -564,3 +566,744 @@ Cup progress unchanged.
 Captures use a synthetic player and deterministic Beginner play in Chromium
 phone emulation. The [landscape menu](evidence/gym/clutch-landscape.webp)
 shows the controls at 568 × 320.
+
+## Perfect shot combos (phase 16)
+
+Time two returns in a row perfectly to start a combo. Your next Perfect
+return adds one, even across a point you win. A miss or lower timing grade
+ends the run. Opponent shots do not count. In practice, timing and target
+accuracy are scored separately.
+
+| Consecutive Perfect returns | Badge and paddle flash | Chime |
+| --- | --- | --- |
+| 2 | Cyan | One note |
+| 3–4 | Gold | Two notes |
+| 5–7 | Coral | Three notes |
+| 8 and up | Violet | Four notes |
+
+The count keeps climbing past eight. Sound follows the gym mute switch.
+Reduced motion keeps the badge still. Combos leave scoring, XP, shot speed
+and the ball's rally glow unchanged.
+
+A solo pause preserves your run. Live play counts only returns confirmed
+by the room for this player in this tab. A connection pause breaks the run
+but keeps the best combo so far. Spectating and replays cannot earn combos.
+
+Finish a drill or play a game to the winning score to save a personal best.
+Leaving early or ending a live game by forfeit skips the save. Tap your
+level and open **Records** to see your best in Solo & Cup, Live, Practice
+and Clutch. Each Cup round counts as one solo match. Records stay with
+your account in this browser. When storage is blocked, new records last
+until you reload.
+
+| [Two Perfect returns](evidence/gym/combos-two.webp) | [Eight in a row](evidence/gym/combos-eight.webp) |
+| --- | --- |
+| ![Cyan badge and paddle flash](evidence/gym/combos-two.webp) | ![Violet badge with all four bars lit](evidence/gym/combos-eight.webp) |
+| [Drill results](evidence/gym/combos-result.webp) | [Personal bests](evidence/gym/combos-records.webp) |
+| ![Clean sweep and new combo record](evidence/gym/combos-result.webp) | ![Practice record under the level meter](evidence/gym/combos-records.webp) |
+
+These Chromium phone captures use synthetic accounts. The
+[landscape drill](evidence/gym/combos-landscape.webp) shows the controls
+at 568 × 320. The [live rally](evidence/gym/combos-live.webp) uses a
+one-point game with two players and a spectator.
+The [Cup result](evidence/gym/combos-cup.webp) shows a tied personal best
+after two shortened rounds on a 568 × 320 screen.
+
+## Target Rush (phase 17)
+
+Open **Practice** and tap **Target Rush · 60s**. A target slides to a new
+lane on each feed and stays there for the return. Aim **Left**, **Hit**
+(center) or **Right** when the ring lights up. The points beside the target
+show what that shot is worth. With reduced motion, the target changes
+lanes instantly.
+
+Each hit raises the multiplier for the next ball. A miss or a return to
+another lane resets it. Every fifth ball has a gold star and pays double,
+even if the last shot missed.
+
+| Consecutive targets hit | 1 | 2 | 3 | 4 | 5 or more |
+| --- | --- | --- | --- | --- | --- |
+| Regular target | 100 | 200 | 300 | 400 | 500 |
+| Gold target | 200 | 400 | 600 | 800 | 1,000 |
+
+The pace picks up for the last 20 seconds. The clock turns red at 10
+seconds and plays a countdown for the final three if sound is enabled.
+The game scores a return at paddle contact, so a shot in flight at zero
+still counts. Pausing or leaving the tab freezes the clock. Resume to
+finish the minute. Stopping early discards the attempt.
+
+**Play again** starts a fresh minute. **Practice** returns to the drill
+picker, where the Target Rush button shows your high score. Scores stay
+with the account in this browser. When storage is blocked, new scores last
+until reload. Shot Coach and Practice Perfect combos track timing as usual.
+A perfectly timed return to the wrong lane can extend a Perfect combo but
+resets the target multiplier. Rush scores are separate from XP, daily goals
+and eight-ball drill records.
+
+| [Practice menu](evidence/gym/rush-practice.webp) | [First target](evidence/gym/rush-serve.webp) |
+| --- | --- |
+| ![Target Rush with a saved score above the drills](evidence/gym/rush-practice.webp) | ![Aim right for 100 points](evidence/gym/rush-serve.webp) |
+| [Gold target](evidence/gym/rush-gold.webp) | [Last ten seconds](evidence/gym/rush-countdown.webp) |
+| ![The fifth target pays 1,000 points at ×5](evidence/gym/rush-gold.webp) | ![The red clock, target multiplier and Perfect combo](evidence/gym/rush-countdown.webp) |
+
+The [landscape court](evidence/gym/rush-landscape.webp) shows the controls at
+568 × 320. All captures use synthetic accounts in Chromium phone emulation.
+The menu uses a seeded five-digit record to check spacing. In a separate
+[full-minute run](evidence/gym/rush-score.webp), automated input hit all
+25 targets for 14,000 points including five gold bonuses.
+
+## Survival (phase 18)
+
+Open **Practice** and tap **Survival**. You start with three lives. The
+companion always returns the ball, so keep the rally going for as long
+as you can. Aim with Left, Hit or Right. Lobs, dinks and changes of court
+position work during the rally.
+
+- Each return adds one to your score and speeds up the next incoming ball.
+  The opening flight takes 1.65 seconds. At ten returns the pace is 1.45×.
+  It tops out at 2.50×, giving you at least 660 ms of incoming flight time.
+- Each Perfect shot fills one segment beside the pause button. Every five
+  consecutive Perfect shots earn one heart, up to four. The Perfect combo
+  can keep growing while all four hearts are full.
+- A lower timing grade still counts as a return but breaks the combo.
+  A miss costs one heart and restarts the rally. Your score and the
+  companion's pace carry over. The scoreboard turns red on your last life.
+
+After the last miss, check the number of returns, lives used and lives
+earned. **Coach** shows your timing and shot history. **Play again**
+starts a fresh run. **Practice** shows your most returns in a completed
+run alongside your separate Target Rush score. Stopping early leaves
+records unchanged.
+
+Records stay with your account in this browser. If storage is blocked,
+new records last until reload. The best Perfect combo counts toward
+Practice. Survival leaves XP, daily goals, match and drill totals unchanged.
+
+| [Practice](evidence/gym/survival-practice.webp) | [One away from a heart](evidence/gym/survival-charge.webp) |
+| --- | --- |
+| ![The two quick games and four drills](evidence/gym/survival-practice.webp) | ![Four of five segments filled](evidence/gym/survival-charge.webp) |
+| [Extra life](evidence/gym/survival-heart.webp) | [Final heart](evidence/gym/survival-last.webp) |
+| ![A fifth Perfect hit earns a fourth heart](evidence/gym/survival-heart.webp) | ![One life left at 1.45× speed](evidence/gym/survival-last.webp) |
+
+Chromium phone emulation used synthetic accounts and seeded menu scores.
+See the [landscape court](evidence/gym/survival-landscape.webp) at 568 × 320.
+In a separate real-time automated run, the player reached a
+[17-shot combo](evidence/gym/survival-rally.webp) and finished with
+[28 returns and three extra lives](evidence/gym/survival-result.webp).
+
+## Boss Battles (phase 19)
+
+Open **Gym Cup → Bosses** or tap your level and choose **Boss Battles**
+beside Court themes. Pick any opponent and read the tip before you play.
+The first player to five points wins. Each boss speeds up and uses its
+signature shot more often when either player reaches two and four points.
+
+| Boss | Signature shot | Try this | Court reward |
+| --- | --- | --- | --- |
+| Ember | Flare Drive | Move Ember wide and drive to the other corner. | Volcano |
+| Pip | Ripple Dink | Move to Net before your return to cover the short drop. | Reef |
+| Astra | Moon Lob | Stay Back and smash the lob. | Cosmos |
+
+The introduction shows the boss and its signature shot. The phase number
+sits beside Pause. Standard contact timing, rally heat, Perfect combos,
+Shot Coach and replays work during boss battles. You can pick **Rematch**
+or **Bosses** after the game. Losing gives you a tip for the next attempt.
+
+Beat a boss to unlock its court. Equip it on the results screen or later
+from Court themes. Each court changes the colors and leaves gameplay
+unchanged. Unlocks stay with your account in this browser. If storage is
+blocked, they last until reload. Perfect combos count toward Solo & Cup.
+Boss battles leave your Cup run, XP, daily goals, match totals, rival
+records and opponent tour unchanged.
+
+| [Choose a boss](evidence/gym/boss-picker.webp) | [Introduction](evidence/gym/boss-intro.webp) |
+| --- | --- |
+| ![Ember, Pip and Astra with a tip and prize](evidence/gym/boss-picker.webp) | ![Ember enters with Flare Drive](evidence/gym/boss-intro.webp) |
+| [Cover the net](evidence/gym/boss-drop.webp) | [Smash the lob](evidence/gym/boss-lob.webp) |
+| ![Pip plays a Ripple Dink on Volcano](evidence/gym/boss-drop.webp) | ![Astra plays a Moon Lob on Reef](evidence/gym/boss-lob.webp) |
+| [First win](evidence/gym/boss-reward.webp) | [All three victories](evidence/gym/boss-cleared.webp) |
+| ![Equip Volcano after beating Ember](evidence/gym/boss-reward.webp) | ![Each defeated boss has a check mark](evidence/gym/boss-cleared.webp) |
+
+Captures use synthetic accounts in Chromium phone emulation. See the
+[chooser](evidence/gym/boss-landscape.webp) and
+[results](evidence/gym/boss-finish.webp) at 568 × 320. A real-time
+automated game ended 5–0 against Ember, followed by a
+[rematch on Volcano](evidence/gym/boss-rematch.webp).
+
+## Paddle Workshop (phase 20)
+
+In the gym, tap **your level → Records → Paddle Workshop**. Select
+**Paddles**, **Trails** or **Hit effects**. Tap any item, including a
+locked one, to see a sample shot with your other two equipped choices.
+Tap **Replay** to watch again. With reduced motion, the preview stays
+still. Tap **Equip** to save the selected item. Choose Classic in a
+category to restore its original look.
+
+The workshop starts with four choices and has eight rewards. Completed
+games from before the workshop count. A **New** badge on your level
+points to gear earned during this session.
+
+| Category | Item | How to unlock |
+| --- | --- | --- |
+| Paddles | Classic and Volt | Available immediately |
+| Paddles | Blaze | Win a solo, Cup or live match |
+| Paddles | Royal | Beat Ember, Pip and Astra |
+| Trails | Classic | Available immediately |
+| Trails | Tide | Score at least 4 out of 8 in a drill |
+| Trails | Prism | Reach 10 shots in a solo, Cup or live rally |
+| Trails | Pulse | Chain 5 Perfect hits in any mode |
+| Hit effects | Classic | Available immediately |
+| Hit effects | Bloom | Chain 2 Perfect hits in any mode |
+| Hit effects | Frost | Collect 10 Perfect hits in solo, Cup or live matches |
+| Hit effects | Nova | Score 8 out of 8 in one drill |
+
+Only your own paddle and shots change on your screen. Timing, power,
+rally glow, XP and match rules stay the same. The spectator view uses
+the original art. Equipment stays with your account in this browser.
+If storage is unavailable, new choices last until reload.
+
+| [Progress](evidence/gym/workshop-records.webp) | [Preview a locked paddle](evidence/gym/workshop-royal.webp) |
+| --- | --- |
+| ![Four new items after an eight-shot drill](evidence/gym/workshop-records.webp) | ![Royal requires all three bosses](evidence/gym/workshop-royal.webp) |
+| [Tide trail](evidence/gym/workshop-tide.webp) | [Nova hit effect](evidence/gym/workshop-nova.webp) |
+| ![Equip the newly earned Tide trail](evidence/gym/workshop-tide.webp) | ![Preview with Volt, Tide and Nova equipped](evidence/gym/workshop-nova.webp) |
+| [Contact](evidence/gym/workshop-contact.webp) | [Ball flight](evidence/gym/workshop-flight.webp) |
+| ![Nova stars at contact](evidence/gym/workshop-contact.webp) | ![Tide trail on an outgoing drive](evidence/gym/workshop-flight.webp) |
+
+Chromium phone captures use synthetic accounts. The drill ran in real time
+with automated input. See the [landscape picker](evidence/gym/workshop-landscape.webp)
+at 568 × 320 and the [live match](evidence/gym/workshop-live.webp) with Volt equipped.
+
+A separate [31-shot rally](evidence/gym/workshop-heat.webp) used seeded
+records to equip Blaze, Prism and Frost. The electric glow around the ball
+stays visible above the custom trail and the Perfect combo reached ×15.
+
+## Doubles (phase 21)
+
+Tap the difficulty button above Play solo and choose **Doubles**. Pick
+the left or right side and a difficulty. You and your companion face
+Ember and Astra in a local game to five. Either team can win a point
+on each rally.
+
+- Watch the call on the net. Play your side and the middle. Your companion
+  handles the opposite side automatically. The shot buttons light up
+  when the ball is yours. When [both players are cats](evidence/gym/doubles-cats.webp),
+  the yellow arrow marks the one you control.
+- Expect drives from Ember on the left and lobs from Astra on the right.
+  Both move toward your last shot. Switch corners to catch them on the move.
+- Alternate returns with your companion to build a team combo. A repeat
+  hitter starts a new chain. Your partner can rescue one middle miss
+  per point, breaking the chain and leaving a high ball for the opponents.
+- The results show partner hits, saves and the best team combo. Shot coach
+  and your personal Perfect streak count only your inputs. Doubles shares
+  the Solo & Cup combo record and gives no XP, Tour wins or boss rewards.
+
+| [Choose sides](evidence/gym/doubles-picker.webp) | [Partner turn](evidence/gym/doubles-partner.webp) |
+| --- | --- |
+| ![Doubles setup with the left side selected](evidence/gym/doubles-picker.webp) | ![Clover covers the right while the shot buttons are disabled](evidence/gym/doubles-partner.webp) |
+| [Team combo](evidence/gym/doubles-combo.webp) | [Middle ball](evidence/gym/doubles-middle.webp) |
+| ![Clover returns the ball to start a team combo](evidence/gym/doubles-combo.webp) | ![The center return belongs to the player](evidence/gym/doubles-middle.webp) |
+| [Partner save](evidence/gym/doubles-save.webp) | [Match results](evidence/gym/doubles-result.webp) |
+| ![Clover reaches across for the save](evidence/gym/doubles-save.webp) | ![Team score, partner contributions and rematch](evidence/gym/doubles-result.webp) |
+
+These Chromium phone captures use synthetic accounts. See also the
+[landscape setup](evidence/gym/doubles-landscape.webp) at 568 × 320.
+The left-side sequence used a controlled clock to show the save. The
+result and [winning shot replay](evidence/gym/doubles-replay.webp) came
+from a separate real-time match on the right with automated input.
+
+## Rally Frenzy (phase 22)
+
+Open **Practice → Rally Frenzy** and tap **Play 12 shots**. The top bar
+shows the shot number, the button to press and your score. Aim Left, Hit
+(center) or Right as the ring reaches your paddle. The target stays in
+one lane for the whole shot. Its size and the rule on the net tell you
+how precise your timing needs to be.
+
+| Wave | Shots | Timing needed in the marked lane | Regular | Last shot |
+| --- | --- | --- | ---: | ---: |
+| 1 · Aqua | 1–4 | Any contact | 100 | 200 |
+| 2 · Gold | 5–8 | Great or Perfect | 200 | 400 |
+| 3 · Pink | 9–12 | Perfect | 300 | 600 |
+
+The second and fourth balls of each wave come in fast. Watch for
+**Fast · 2×** on shots 4, 8 and 12. The incoming flight time ranges from
+1.65 seconds on the opener to 0.8 seconds on the last shot.
+
+Each ball uses one attempt. A return to the wrong lane or below the timing
+requirement scores zero and keeps the rally going. A missed ball resets the
+rally glow. The next ball still follows the wave schedule. Scoring on all
+12 shots earns 3,000 points.
+
+Finish the run to save a personal best for your account in this browser.
+If storage is blocked, the best lasts until reload. Stopping early discards
+the run. Shot Coach and Practice combos count your returns as usual.
+Rally Frenzy awards no XP and leaves daily challenges and drill totals alone.
+
+| [Practice](evidence/gym/frenzy-practice.webp) | [How to play](evidence/gym/frenzy-guide.webp) |
+| --- | --- |
+| ![Saved Rally Frenzy best beside Target Rush and Survival](evidence/gym/frenzy-practice.webp) | ![Three targets with timing requirements and points](evidence/gym/frenzy-guide.webp) |
+| [First shot](evidence/gym/frenzy-first.webp) | [Wave two bonus](evidence/gym/frenzy-fast.webp) |
+| ![Aqua target on the right accepts any hit](evidence/gym/frenzy-first.webp) | ![Fast ball with a gold target on the left worth 400 points](evidence/gym/frenzy-fast.webp) |
+| [Final shot](evidence/gym/frenzy-final.webp) | [Results](evidence/gym/frenzy-score.webp) |
+| ![Perfect timing on the center target earns 600 points](evidence/gym/frenzy-final.webp) | ![A 3,000-point run with all three bonuses and a Perfect combo of 12](evidence/gym/frenzy-score.webp) |
+
+These Chromium captures use synthetic accounts. The court views, including
+[landscape at 568 × 320](evidence/gym/frenzy-landscape.webp), use a controlled
+clock. The results and saved score come from a real-time run with automated
+input at 390 × 844.
+
+## Spin shots (phase 23)
+
+[Watch the four drives side by side at normal and half speed](evidence/gym/spin-comparison.webp).
+
+Tap **Spin** before you aim. The four spin options take the place of the
+shot and recovery controls while Left, Hit and Right stay within reach.
+Tap a spin to return to those controls. You can combine it with Lob or
+Dink and still choose where to recover. Aim as usual when the ring lights up.
+
+| Choice | Key | When to use it |
+| --- | --- | --- |
+| Topspin | T | Rush a slow opponent. The ball dips early and kicks forward after the bounce. |
+| Backspin | B | Draw a deep opponent forward with a dink. The ball floats longer and slows sharply off the floor. |
+| Sidespin | C | Make a defender change direction. The ball bends into your chosen lane. A center shot breaks to your right. |
+| Flat | F | Clear the selection and use the familiar bounce. |
+
+Spin lasts for one return. Perfect contact gives full strength, Great
+gives three quarters, Good gives half and weak contact gives a quarter.
+Clutch saves and serves always go flat. The same reaction time limits
+apply on fast shots. High shots and volleys curve without bouncing.
+
+The ball and its shadow follow one path. The colored ring and shot label
+identify the spin even with reduced motion. Solo defenders need extra
+time to cover a sideways break or a short backspin dink. In live play,
+the room validates the spin and includes it in the shot and reconnect
+snapshot. Each end of the court sees the same break from its own side.
+Replays keep the path and Shot Coach lists spin on your recent returns.
+
+| [Spin options](evidence/gym/spin-picker.webp) | [Backspin with Dink](evidence/gym/spin-dink.webp) |
+| --- | --- |
+| ![Spin options above the three aim buttons](evidence/gym/spin-picker.webp) | ![Dink and Backspin selected together](evidence/gym/spin-dink.webp) |
+| [Flat](evidence/gym/spin-flat.webp) | [Sidespin](evidence/gym/spin-sidespin.webp) |
+| ![Straight drive on the right](evidence/gym/spin-flat.webp) | ![Drive bowing toward the middle before breaking right](evidence/gym/spin-sidespin.webp) |
+| [Topspin](evidence/gym/spin-topspin.webp) | [Backspin](evidence/gym/spin-backspin.webp) |
+| ![Drive dipping at the net](evidence/gym/spin-topspin.webp) | ![Drive floating above the net](evidence/gym/spin-backspin.webp) |
+
+The four drives show the same Perfect return to the right 540 ms after
+contact. These Chromium captures use a controlled clock and synthetic
+accounts at 390 × 844. See also the selector on a [small phone](evidence/gym/spin-small.webp)
+and in [landscape](evidence/gym/spin-landscape.webp).
+
+## Spin Lab (phase 24)
+
+In the gym, choose **Practice → Spin Lab → Start drill**. Each of the
+first three balls has a lesson with a sketch and a suggested return.
+Take as much time as you need. You can pick your spin before pressing
+**Send ball**. Aim at the marked corner as the ring lights up.
+
+| Incoming ball | What to watch | Counter for this drill |
+| --- | --- | --- |
+| Topspin | The ball dips early and kicks forward. | Select Backspin (B) to slow the return. |
+| Backspin | The ball loses speed on the bounce. | Wait for contact and use Topspin (T) to pick up the pace. |
+| Sidespin | The ball curves out to one side. | Stay Flat (F) and send it to the opposite corner. |
+
+**Start the mix** sends five balls in succession. The first two still
+show the counter. On the last three, read the incoming spin label and
+choose the counter yourself. Each spin appears once in these last three,
+in random order. The opponent uses the same flight and bounce rules
+as live play, with extra time to react in practice.
+
+Match the spin response and lane with Good, Great or Perfect timing to
+score. After a miss or wrong choice, the prompt gives the expected spin
+and lane. A weak hit with the right counter gets an early or late tip.
+Perfect combos measure timing separately from the drill score.
+
+Finish the eight balls for 3 pickleball XP per correct counter, up to 24.
+Stopping early earns no drill XP. Results go to the existing drill
+records and Shot Coach. Daily goals keep their existing rotation. A live
+invitation pauses the drill. Decline and continue to resume the lesson
+or shot. Accept to leave practice and join the live match.
+
+| [Practice](evidence/gym/lab-practice.webp) | [Topspin](evidence/gym/lab-top.webp) |
+| --- | --- |
+| ![Spin Lab selected in Practice](evidence/gym/lab-practice.webp) | ![First lesson shows how topspin kicks off the court](evidence/gym/lab-top.webp) |
+| [Backspin](evidence/gym/lab-back.webp) | [Sidespin](evidence/gym/lab-side.webp) |
+| ![Wait for the slower bounce and choose topspin](evidence/gym/lab-back.webp) | ![Aim a flat shot across the court](evidence/gym/lab-side.webp) |
+| [Guided return](evidence/gym/lab-counter.webp) | [Mixed shots](evidence/gym/lab-mix.webp) |
+| ![Backspin selected against a topspin ball](evidence/gym/lab-counter.webp) | ![On ball seven the target is marked and the counter is hidden](evidence/gym/lab-mix.webp) |
+
+These 390 × 844 Chromium captures use synthetic accounts and real-time
+play with automated input. The [results](evidence/gym/lab-results.webp)
+show eight correct counters, a Perfect combo of eight and 24 XP. The
+[landscape menu](evidence/gym/lab-landscape.webp) uses a controlled
+clock at 568 × 320.
+
+## Spin Master (phase 25)
+
+Tap the level or style above **Play solo**. Choose **Spin Master** on any
+difficulty. From Balanced, tap the left arrow once. Serves start flat.
+Look for the spin label beside the court as your companion returns the ball.
+
+- Topspin kicks forward. Sidespin curves toward a corner. For backspin,
+  expect a short dink if you stay back or a lob if you rush the net.
+- Repeat a corner and Spin Master starts covering it. Try sending the
+  next ball to the other side. Repeat topspin and your companion favors
+  backspin. Repeat backspin or sidespin and it favors topspin.
+- Between points, watch for a tip about your last pattern. Your companion
+  remembers shots across points and starts fresh each match.
+
+Spin Master uses all three spins in any four controlled replies and never
+uses the same one twice in a row. Scrambles and overhead smashes keep
+their usual flight. A loss opens a shortcut in **Shot Coach** to **Spin Lab**.
+Track the series at each difficulty in **Rivals**. The original six tour
+opponents still unlock Gold. Cup draws and daily goals keep their rotations.
+
+| [Match setup](evidence/gym/master-picker.webp) | [Topspin](evidence/gym/master-top.webp) |
+| --- | --- |
+| ![Spin Master on Intermediate](evidence/gym/master-picker.webp) | ![A topspin drive on the second shot](evidence/gym/master-top.webp) |
+| [Backspin](evidence/gym/master-back.webp) | [Sidespin](evidence/gym/master-side.webp) |
+| ![A short backspin dink follows two topspin returns](evidence/gym/master-back.webp) | ![The sidespin drive bends toward the right corner](evidence/gym/master-side.webp) |
+| [Shot Coach](evidence/gym/master-coach.webp) | [Rivals](evidence/gym/master-rivals.webp) |
+| ![After a loss the coach offers Spin Lab](evidence/gym/master-coach.webp) | ![Spin Master in the roster with a revenge match available](evidence/gym/master-rivals.webp) |
+
+These Chromium captures use synthetic accounts and emulated phones.
+The picker, three returns and [between-point tip](evidence/gym/master-tip.webp)
+use a controlled clock at 390 × 844. The [landscape picker](evidence/gym/master-landscape.webp)
+and [court](evidence/gym/master-court.webp) use 568 × 320. Shot Coach and
+Rivals show a real-time first-to-five match with automated input at 390 × 844.
+
+## Kitchen Battles (phase 26)
+
+Open **Practice → Kitchen Battles → Play to 3**. Both players start at
+the kitchen line. The first to win three points takes the match. You
+choose the direction and timing. Your player picks the stroke based on
+the incoming ball. Tap Left, Center or Right when the ring turns gold.
+On a keyboard, use the left arrow, space bar or right arrow.
+
+1. Dink to either corner. A return with Good timing or better lights
+   the first segment. The teal button shows where to aim next.
+2. Switch corners with another well-timed dink. Your opponent reaches
+   for it and pops the ball up. Both segments turn gold.
+3. Smash into the open corner with Good timing or better to score.
+   Hit back at your opponent or down the middle and they can block it.
+
+Dinking down the middle or repeating the same corner invites a drive.
+A weak shot floats up for an overhead smash. Block either attack with
+any aim button. A clean block lets you start building the point again.
+Dinks speed up as the rally and match progress. After pausing or declining
+an invitation, tap **Resume** to continue the same exchange.
+
+After the match, use **Best rally**, **Winning shot** or **Play again**.
+Your longest rally appears on the Practice card for this account in
+this browser. Stopping early leaves it unchanged. Perfect combos count
+toward practice records. Solo XP, Rivals and Cup standings stay separate.
+
+| [Practice](evidence/gym/kitchen-practice.webp) | [How to play](evidence/gym/kitchen-rules.webp) |
+| --- | --- |
+| ![Kitchen Battles beside Rally Frenzy in Practice](evidence/gym/kitchen-practice.webp) | ![Three illustrated instructions and Play to 3](evidence/gym/kitchen-rules.webp) |
+| [Switch corners](evidence/gym/kitchen-switch.webp) | [Block a drive](evidence/gym/kitchen-drive.webp) |
+| ![One segment lit and the right button highlighted](evidence/gym/kitchen-switch.webp) | ![A repeated corner draws a fast drive](evidence/gym/kitchen-drive.webp) |
+| [Pop-up](evidence/gym/kitchen-smash.webp) | [Results](evidence/gym/kitchen-win.webp) |
+| ![Two segments lit with the open corner marked for the smash](evidence/gym/kitchen-smash.webp) | ![A 3–0 win with an eleven-shot rally and replay controls](evidence/gym/kitchen-win.webp) |
+
+These 390 × 844 Chromium captures use synthetic accounts, real-time play
+and automated input. A controlled clock shows the [defensive block](evidence/gym/kitchen-block.webp)
+after a weak shot and the [landscape layout](evidence/gym/kitchen-landscape.webp)
+at 568 × 320.
+
+## Rally Retry (phase 27)
+
+After a loss in **Play solo**, tap **Retry rally** on the results
+screen. You play the final point from the serve. Try returning the
+same way to practice timing, or change the spin, direction or recovery
+position to see how your companion responds. You can even practice a
+missed serve when there is no highlight to watch.
+
+- **Missed here** marks the return number that ended your match.
+  **Past the miss!** means you made that return. Win the point at any
+  time, including with an earlier shot.
+- Compare the number of returns in the original rally with your retry
+  and see how many Perfect hits you made this time. After a miss, read
+  the tip and tap **Try again**.
+- Tap **Match results** after an attempt or **‹ Results** on court to
+  return to the original score. From there you can still watch a replay,
+  open Shot Coach or start a revenge match.
+
+Retries work at all four difficulties against all eight regular solo
+opponents, including revenge matches. Cup rounds, Clutch, bosses,
+doubles, practice games and live matches keep their existing rules.
+An incoming invitation pauses practice. Decline and tap **Resume** to
+continue, or accept to leave the retry and join the live match.
+
+The game keeps the opponent's history at the start of the point and
+reuses its random choices in order. Identical returns reproduce the
+rally. A changed shot can produce a different reply. Each try starts
+fresh from the same point. This state lasts only while the current
+results are available in the tab. Attempts leave XP, records, daily
+goals, rivalries, Shot Coach and match highlights unchanged.
+
+| [Solo loss](evidence/gym/retry-loss.webp) | [Original miss](evidence/gym/retry-mark.webp) |
+| --- | --- |
+| ![Retry rally alongside the two replay buttons after a loss](evidence/gym/retry-loss.webp) | ![The third incoming ball is a sidespin shot marked Missed here](evidence/gym/retry-mark.webp) |
+| [First try](evidence/gym/retry-same.webp) | [Second try](evidence/gym/retry-past.webp) |
+| ![A timing tip after missing at the same spot](evidence/gym/retry-same.webp) | ![A third successful return takes the player past the original miss](evidence/gym/retry-past.webp) |
+| [Longer rally](evidence/gym/retry-longer.webp) | [Point won](evidence/gym/retry-win.webp) |
+| ![Three returns compared with the original two](evidence/gym/retry-longer.webp) | ![A first-shot dink wins the practice point](evidence/gym/retry-win.webp) |
+
+These Chromium phone captures show real-time play with synthetic
+accounts, automated input and repeatable opponent choices. The
+[paused retry](evidence/gym/retry-paused.webp) and match above use
+390 × 844. The [landscape results](evidence/gym/retry-compact.webp)
+use 568 × 320.
+
+## Pickleball League (phase 28)
+
+Open **Cup → League**. Play all eight opponents once, including Balanced
+and Spin Master. The first player to five wins each match. Stop early
+to leave the same opponent up next. After a result, tap **View league**
+to check the table or play the next match. A loss counts and the season
+continues. Rally Retry remains available in regular solo play.
+
+Standings use wins, point difference, points scored and finally a draw
+made at the start of the season. Each player sits out one of nine rounds.
+After each match the game simulates three other results. After your last
+match it also settles the four games in your rest round. Everyone finishes
+with eight results. The saved draw determines the simulated scores, so
+reloading keeps the same table.
+
+First and second move up one division. Eighth and ninth move down one.
+Bronze is the floor and Diamond is the ceiling. Finish first to earn a
+title and equip a court under **Rewards** or **Records**.
+
+| Division | Difficulty | Championship court |
+| --- | --- | --- |
+| Bronze | Beginner | Blaze |
+| Silver | Intermediate | Glacier |
+| Gold | Advanced | Solstice |
+| Diamond | Champion | Aurora |
+
+Starting the next season keeps titles and court themes even after
+relegation. The draw, results and titles are saved for the account in
+this browser. When storage is blocked they last for the tab session until
+reload. The Cup draw and ordinary solo setup stay separate. Your matches
+use regular solo rules for XP, daily goals, combos, Rivals and Shot Coach.
+Simulated matches give no player credit.
+
+| [Cup menu](evidence/gym/league-cup.webp) | [Standings](evidence/gym/league-table.webp) |
+| --- | --- |
+| ![League and Bosses beside Gym Cup](evidence/gym/league-cup.webp) | ![Leading Bronze with six wins and one loss](evidence/gym/league-table.webp) |
+| [Schedule](evidence/gym/league-schedule.webp) | [Final match](evidence/gym/league-win.webp) |
+| ![Seven scores and Spin Master up next](evidence/gym/league-schedule.webp) | ![Five Perfect hits in a five to zero title win](evidence/gym/league-win.webp) |
+| [Final table](evidence/gym/league-champions.webp) | [Rewards](evidence/gym/league-rewards.webp) |
+| ![First place and promotion to Silver](evidence/gym/league-champions.webp) | ![Blaze equipped after the first Bronze title](evidence/gym/league-rewards.webp) |
+| [Next season](evidence/gym/league-promotion.webp) | [Blaze](evidence/gym/league-blaze.webp) |
+| ![Season two starts in Silver](evidence/gym/league-promotion.webp) | ![Playing on the red and pink Blaze court](evidence/gym/league-blaze.webp) |
+
+Chromium captured these views at 390 × 844 and the [landscape table](evidence/gym/league-landscape.webp)
+at 568 × 320 with synthetic accounts. The season starts from seven
+sample scores. The final match and its table use real-time play with
+automated input. The other captures use a controlled clock.
+
+With four sample titles, the [Records screen](evidence/gym/league-records.webp)
+shows all four themes. These additional court views show
+[Glacier](evidence/gym/league-glacier.webp),
+[Solstice](evidence/gym/league-solstice.webp) and
+[Aurora](evidence/gym/league-aurora.webp) after equipping each one
+and reloading the gym.
+
+## Doubles Cup (phase 29)
+
+Tap the level above **Play solo**, choose **Doubles**, then tap
+**Doubles Cup**. Cover the left or right side plus the middle. Your
+companion plays the other side and can save one missed middle ball
+per point. Pick either side again before each match.
+
+| Round | Pair | How they play |
+| --- | --- | --- |
+| Quarterfinal | Ripples · Pip and Astra | Beginner pace. Pip dinks on the left and Astra lobs on the right. |
+| Semifinal | Sparks · Ember and Pip | Intermediate pace. Watch for Ember’s drives and Pip’s short returns. |
+| Final | Crowns · Ember and Astra | Champion pace. The pair recovers quickly after each drive or lob. |
+
+The first team to five wins each match. A loss ends the run. Win all
+three matches to earn a title. Tap **View doubles cup** after a match
+for scores and the next round. **New cup** starts a fresh bracket and
+keeps your titles. Switch to **Single match** to play regular Doubles.
+
+### Chemistry
+
+Each clean assist after your shot adds one charge to the lightning
+meter on the net. At 2/3, aim wide to draw both opponents across.
+On the next assist your companion fires a topspin drive toward the
+opposite corner. The meter shows 3/3 during the drive, then resets.
+The defenders can still return the shot. A rescue breaks the team
+combo but leaves chemistry unchanged.
+
+Chemistry carries between points and rounds. This browser saves
+completed scores, chemistry and titles per account. With storage
+blocked, progress lasts until reload. Stopping early leaves the last
+completed round intact. A result already recorded by another tab
+counts once. As in single-match Doubles, Shot Coach and Perfect combos
+track the player’s shots. The cup awards no solo XP.
+
+| [Doubles menu](evidence/gym/duo-cup-menu.webp) | [Bracket](evidence/gym/duo-cup-bracket.webp) |
+| --- | --- |
+| ![Doubles Cup beside the Doubles heading](evidence/gym/duo-cup-menu.webp) | ![The three pairs and side picker on a small phone](evidence/gym/duo-cup-bracket.webp) |
+| [Quarterfinal](evidence/gym/duo-cup-drive.webp) | [Saved round](evidence/gym/duo-cup-saved.webp) |
+| ![A topspin team drive toward Pip at full chemistry](evidence/gym/duo-cup-drive.webp) | ![Two charges remain after beating the Ripples](evidence/gym/duo-cup-saved.webp) |
+| [Final result](evidence/gym/duo-cup-result.webp) | [Champions](evidence/gym/duo-cup-title.webp) |
+| ![Team drive and partner hit counts after the final](evidence/gym/duo-cup-result.webp) | ![The finished bracket and first title](evidence/gym/duo-cup-title.webp) |
+
+These Chromium captures use synthetic accounts and automated input.
+The [landscape bracket](evidence/gym/duo-cup-landscape.webp) uses
+568 × 320 and the small phone uses 320 × 568. The other views use
+390 × 844. The menus and [first-round loss](evidence/gym/duo-cup-loss.webp)
+use a controlled clock. The team drive, saved round, final result and
+championship bracket use real-time play.
+
+## Signature Shots (phase 30)
+
+Look for the star beside Spin in regular solo, Gym Cup, League and live
+singles. A Perfect return adds two charges. From the fifth hit in a rally
+onward, each controlled return earns one extra charge, even if the timing
+was imperfect. A miss or emergency save keeps the meter as it was. Energy
+carries between points and resets at the start of a new match.
+
+At six charges, tap **Ready** or press **E**. Choose a shot, then aim
+with Left, Hit or Right as usual. Swipe up for Lob or down for Dink if
+you prefer. The star shows the shot name and Spin shows its fixed rotation.
+Tap the star again to cancel. The next successful swing spends the charge.
+A signature shot cannot charge itself.
+
+| Choice | Shot | How to defend |
+| --- | --- | --- |
+| Default | Comet sends a topspin drive with a fiery trail. | Recover to Net to block the drive. |
+| Dink | Frost drops short with backspin and an icy trail. | Recover to Net to reach the low bounce. |
+| Lob | Orbit curves overhead with sidespin and a violet ring. | Stay Back to smash the high ball after the opening exchange. |
+
+Set your recovery position on your preceding shot. Timing still matters.
+Better contact makes the attack stronger. The existing minimum flight
+time, timing grades and opening bounce rules still apply.
+
+In live matches the room keeps each player's energy, checks the turn and
+charge and derives the signature and spin from the shot choice. Rejoins
+receive the meters and current flight in the match snapshot. Both players,
+spectators and replays use the same trajectory. Shot Coach names the
+signature alongside its spin. Rally Retry restores the energy available
+at the start of the missed point for every attempt. Practice drills,
+arcade modes, Clutch, Boss Battles and Doubles keep their own controls.
+
+| [Building energy](evidence/gym/signature-charge.webp) | [Ready](evidence/gym/signature-ready.webp) |
+| --- | --- |
+| ![Two Perfect returns have filled four of six charges](evidence/gym/signature-charge.webp) | ![The gold Ready button beside Spin on a small phone](evidence/gym/signature-ready.webp) |
+| [Frost selected](evidence/gym/signature-armed.webp) | [Frost in play](evidence/gym/signature-frost.webp) |
+| ![Dink and Backspin with Frost armed](evidence/gym/signature-armed.webp) | ![Frost travels over the net with an icy trail](evidence/gym/signature-frost.webp) |
+| [Orbit](evidence/gym/signature-orbit.webp) | [Comet](evidence/gym/signature-comet.webp) |
+| ![A curving lob with a violet ring](evidence/gym/signature-orbit.webp) | ![A topspin drive on the thirteenth hit](evidence/gym/signature-comet.webp) |
+| [Shot Coach](evidence/gym/signature-coach.webp) | [Winning shot](evidence/gym/signature-replay.webp) |
+| ![The final Comet return with aim and timing](evidence/gym/signature-coach.webp) | ![The same fiery trail during playback](evidence/gym/signature-replay.webp) |
+
+The 390 × 844 live captures show a first-to-one match with automated
+input, two synthetic players and a [spectator](evidence/gym/signature-watch.webp).
+The solo meter views, [landscape controls](evidence/gym/signature-landscape.webp)
+and [Rally Retry](evidence/gym/signature-retry.webp) use a controlled clock.
+Chromium emulated 320 × 568 for the small phone and 568 × 320 for landscape.
+
+A separate [reconnect test](evidence/gym/signature-defend.webp) shows
+the receiving player back on court with a full star and a Smash available
+against Orbit. The player stayed back and used the regular smash.
+
+## Signature Lab (phase 31)
+
+Open **Practice → Signature Lab** and pick Comet, Frost or Orbit. Each
+lesson alternates between attacking and defending. Set up your controls
+while the instructions are visible, then tap **Send ball**. The first
+pair plays more slowly. The second pair switches sides and uses regular
+speed. A missed attack still gives you the next defense.
+
+| Shot | Attack with a full star | Defend on the next turn |
+| --- | --- | --- |
+| Comet | Tap the star or press E, then aim | Choose Net before the setup hit and block the topspin drive |
+| Frost | Arm the star, choose Dink and aim | Choose Net before the setup hit and lift the short drop |
+| Orbit | Arm the star, choose Lob and aim | Choose Back before the setup hit and smash the high lob |
+
+Aim left on the first attack and right on the second. On defense, hit
+the setup ball, then return the actual signature. Your position locks
+in at setup contact. Scoring requires Good or better on the finish.
+Shot Coach and Practice combos include setup contacts. Only the four
+finishes count toward medals.
+
+- Bronze requires at least one successful attack and one defense.
+- Silver takes three successes, or four with fewer than two Perfect finishes.
+- Gold takes four successes with at least two Perfect finishes.
+
+The best medal for each shot stays in this browser for the current account.
+If storage fails, a notice explains that new medals last until reload.
+Stopping early leaves medals unchanged. Lessons award no XP and leave
+match, daily and eight-ball drill records unchanged.
+
+| [Practice](evidence/gym/signature-lab-practice.webp) | [Choose a shot](evidence/gym/signature-lab-medals.webp) |
+| --- | --- |
+| ![Signature Lab in the Practice header](evidence/gym/signature-lab-practice.webp) | ![Three Gold medals and the medal requirements](evidence/gym/signature-lab-medals.webp) |
+| [Frost attack](evidence/gym/signature-lab-frost.webp) | [Defending Frost](evidence/gym/signature-lab-net.webp) |
+| ![A backspin drop aimed at the left target](evidence/gym/signature-lab-frost.webp) | ![Playing at the net to reach the short return](evidence/gym/signature-lab-net.webp) |
+| [Orbit lesson](evidence/gym/signature-lab-orbit.webp) | [Medal](evidence/gym/signature-lab-gold.webp) |
+| ![Arm the star and choose Lob before aiming left](evidence/gym/signature-lab-orbit.webp) | ![Two attacks and two defenses earn Gold for Frost](evidence/gym/signature-lab-gold.webp) |
+
+The real-time Frost run used automated input with two synthetic accounts
+in Chromium at 390 × 844. Declining a live invitation left the incoming
+shot [paused](evidence/gym/signature-lab-pause.webp). After resuming,
+[Shot Coach](evidence/gym/signature-lab-coach.webp) recorded all six
+contacts. The controlled-clock checks include the 320 × 568 portrait
+layout and the 568 × 320 [picker](evidence/gym/signature-lab-landscape.webp)
+and [Orbit defense](evidence/gym/signature-lab-defense.webp).
+
+In the [short landscape result](evidence/gym/signature-lab-compact.webp),
+the player made two Perfect finishes and two Good finishes. The same
+four targets with [one Perfect finish](evidence/gym/signature-lab-silver.webp)
+earned Silver, even with two Perfect setup hits.
+
+## Boss Rush (phase 32)
+
+Choose **Cup → Bosses → Boss Rush**. Score three points against each
+opponent in order. Every lost point costs a heart. Three lost points
+end the run, including losses carried over from earlier opponents.
+The top bar shows the points against the current boss and remaining
+hearts. Pause to see the total out of nine.
+
+| Round | Signature | How to play it |
+| --- | --- | --- |
+| 1 · Ember | Flare Drive | Switch corners after the drive. |
+| 2 · Pip | Ripple Dink | Choose Net before returning the serve. |
+| 3 · Astra | Moon Lob | Stay Back for the overhead and smash to the other side. |
+
+The bosses use phases one, two and three of the existing opponent logic,
+respectively. Serves speed up, reaction times shorten and signature shots
+become more frequent. The star starts empty. Its charge and your Perfect
+combo carry over between bosses. Shot Coach covers the full run.
+Best rally can replay an earlier opponent, then return to the final one.
+
+A clear unlocks the **Eclipse** court. Equip it on results or under
+your level. The best score out of nine stays with the account in this
+browser. Only completed runs update it. If storage is blocked the score
+lasts until reload. A restart resets hearts, opponents and charge.
+Solo combo records still count. XP, Cup runs, individual boss courts,
+the Royal paddle challenge and match totals stay separate.
+
+| [Choose Boss Rush](evidence/gym/boss-rush-menu.webp) | [One heart left](evidence/gym/boss-rush-last-life.webp) |
+| --- | --- |
+| ![Three numbered opponents and the Eclipse reward](evidence/gym/boss-rush-menu.webp) | ![One full heart after dropping two points](evidence/gym/boss-rush-last-life.webp) |
+| [Ember](evidence/gym/boss-rush-ember.webp) | [Pip](evidence/gym/boss-rush-pip.webp) |
+| ![Ember drives into the left corner](evidence/gym/boss-rush-ember.webp) | ![A full star and six Perfect hits at the switch to Pip](evidence/gym/boss-rush-pip.webp) |
+| [Comet](evidence/gym/boss-rush-comet.webp) | [Astra](evidence/gym/boss-rush-astra.webp) |
+| ![Comet counter from the net against Pip](evidence/gym/boss-rush-comet.webp) | ![Astra sends up a Moon Lob for a smash](evidence/gym/boss-rush-astra.webp) |
+| [Victory](evidence/gym/boss-rush-clear.webp) | [Eclipse](evidence/gym/boss-rush-eclipse.webp) |
+| ![Nine points and all three lives remaining](evidence/gym/boss-rush-clear.webp) | ![The unlocked violet and orange Eclipse court in a new run](evidence/gym/boss-rush-eclipse.webp) |
+
+The 390 × 844 Chromium run used real time and automated input with two
+synthetic accounts. A live invitation [paused the second round](evidence/gym/boss-rush-pause.webp).
+After the clear, the [best rally](evidence/gym/boss-rush-replay.webp)
+showed Ember and the [menu](evidence/gym/boss-rush-record.webp) showed
+9/9. Controlled-clock checks covered the 320 × 568 picker, the last
+life warning, and 568 × 320 [setup](evidence/gym/boss-rush-landscape.webp),
+[controls](evidence/gym/boss-rush-controls.webp) and
+[loss with storage blocked](evidence/gym/boss-rush-loss.webp).

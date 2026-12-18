@@ -14,8 +14,10 @@ import uuid
 QUEUE_LIMIT = 100                 # a stalled browser drops events instead of growing memory
 WIN_POINTS = 5                    # first to 5 wins a match
 # Contact depth belongs to the shot, so a reconnect can draw the same flight.
-_SERVE = dict(origin=0, lane=0, fast=False, quality="good", style="serve", source="deep", target="deep",
-              net=False, receiver_net=False)
+_SERVE = dict(origin=0, lane=0, spin="flat", fast=False, quality="good", style="serve", source="deep", target="deep",
+              net=False, receiver_net=False, special=None)
+_SPECIALS = {"auto": ("comet", "drive", "top"), "dink": ("frost", "dink", "back"), "lob": ("orbit", "lob", "side")}
+_FULL_ENERGY = 6
 WORKOUTS = ("stretch", "treadmill", "weights")
 ACTIVITIES = ("rest", "court", "watching") + tuple(f"workout:{w}" for w in WORKOUTS)
 CHEER_SECONDS = 3
@@ -60,6 +62,7 @@ def match_state() -> dict | None:
     if not _match:
         return None
     state = dict(_match, score={str(k): v for k, v in _match["score"].items()})
+    state["energy"] = {str(uid): n for uid, n in _match["energy"].items()}
     state["perfect"] = {str(uid): n for uid, n in _match["perfect"].items()}
     state["away"] = list(_away)
     state["stats"] = {str(uid): dict(counts) for uid, counts in _match["stats"].items()}
@@ -217,7 +220,7 @@ def accept(user_id: int, from_id: int) -> str | None:
     _invites.pop(user_id, None)  # simultaneous rematch invitations
     _match = {"id": next(_match_ids), "a": from_id, "b": user_id, "score": {from_id: 0, user_id: 0},
               "turn": user_id, "rally": 0, "server": from_id, **_SERVE,
-              "perfect": {from_id: 0, user_id: 0},
+              "perfect": {from_id: 0, user_id: 0}, "energy": {from_id: 0, user_id: 0},
               "stats": {uid: dict(normal=0, drive=0, smash=0, dink=0, lob=0) for uid in (from_id, user_id)},
               "shot": 0, "longest": 0, "cheers": 0}
     _arm_shot(READY_SECONDS)
@@ -260,9 +263,11 @@ def _stretched() -> bool:
 
 def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
         lane: int = 0, fast: bool = False, choice: str = "auto", net: bool = False,
-        quality: str | None = None) -> str | None:
+        quality: str | None = None, spin: str = "flat", powered: bool = False) -> str | None:
     """The player whose turn it is returned the ball (judged on their own device)."""
     if choice not in ("auto", "lob", "dink") or type(net) is not bool:
+        return "tactic"
+    if type(powered) is not bool or spin not in ("flat", "top", "back", "side"):
         return "tactic"
     if type(fast) is not bool:
         return "fast"
@@ -276,6 +281,8 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     if quality == "save" and (choice != "auto" or not _match or not (
             _match["style"] == "smash" or _stretched())):
         return "quality"
+    if powered and (quality == "save" or not _match or _match["energy"].get(user_id) != _FULL_ENERGY):
+        return "tactic"
     err = _check_turn(user_id, match_id, rally, shot)
     if err:
         return err
@@ -283,8 +290,11 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     # Lanes are relative to the hitter. Reverse the preceding target for the new hitter.
     # The browser reports timing and intent. Derive special hits here so clients
     # cannot call a smash on a low ball or change the other player's position.
-    style = choice
-    if choice == "auto":
+    style, special = choice, None
+    if powered:
+        special, style, spin = _SPECIALS[choice]
+        _match["energy"][user_id] = 0
+    elif choice == "auto":
         if _match["target"] == "high":
             style = "smash"
         elif fast and not _stretched():
@@ -300,11 +310,17 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
             target = "high"
         elif receiver_net and style != "lob":
             target = "volley"
-    _match.update(origin=-_match["lane"], lane=lane, fast=style in ("drive", "smash"),
+    # A last-second rescue has no controlled spin.
+    _match.update(origin=-_match["lane"], lane=lane, special=special, spin="flat" if quality == "save" else spin,
+                  fast=style in ("drive", "smash"),
                   style=style, quality=quality, source=_match["target"], target=target, net=net, receiver_net=receiver_net)
     _match["stats"][user_id][style] += 1
     if quality == "perfect":
         _match["perfect"][user_id] += 1
+    # Match the solo meter. The fifth and later contacts earn a rally bonus.
+    if not powered and quality != "save":
+        gain = (2 if fast else 0) + int(rally >= 4)
+        _match["energy"][user_id] = min(_FULL_ENERGY, _match["energy"][user_id] + gain)
     _match["rally"] += 1
     _match["turn"] = other
     _match["longest"] = max(_match["longest"], _match["rally"])

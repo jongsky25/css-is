@@ -667,6 +667,81 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-18-pickleball-boss-rush", "title": "Three bosses, three lives",
+     "body": "In the gym, open Cup, then Bosses and Boss Rush. Score three points each against Ember, Pip "
+             "and Astra in one run to unlock the Eclipse court.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-signature-lab", "title": "Master all three signature shots",
+     "body": "Open Practice in the gym and pick Signature Lab. Attack with a full star, "
+             "then defend Comet, Frost or Orbit. Earn a medal for each shot.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-signature-shots", "title": "Charge a signature shot",
+     "body": "In gym singles, Perfect hits and long rallies fill the star. Tap it when ready and aim for Comet. "
+             "Choose Dink for a Frost drop or Lob for a curving Orbit.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-doubles-cup", "title": "Win the Doubles Cup together",
+     "body": "In the gym, tap the level above Play solo, then Doubles and Doubles Cup. "
+             "Every third assist sends a team drive into the open corner. Win three matches in a row to lift the cup.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-league", "title": "Climb the Pickleball League",
+     "body": "In the gym, choose Cup, then League. Play each of the eight opponents once per season. "
+             "Finish in the top two to move up a division. Take first place to unlock a court theme.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-rally-retry", "title": "Take another swing at match point",
+     "body": "After a solo loss in the gym, tap Retry rally. Face the same serve and try a different shot. "
+             "See if you can get past the ball you missed or win the point. Your match record stays the same.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-kitchen-battles", "title": "Win a duel at the net",
+     "body": "Choose Kitchen Battles under Practice in the gym. Dink to one corner, then the other. "
+             "Smash the pop-up into the open corner. First to 3 points wins.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-spin-master", "title": "Can you beat Spin Master?",
+     "body": "In the gym, tap the level above Play solo and choose Spin Master. "
+             "Switch corners and vary your spin to keep your opponent guessing. "
+             "After a loss, Shot Coach can take you to Spin Lab.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-spin-lab", "title": "Learn to return spin in the gym",
+     "body": "Open Practice and choose Spin Lab. Try three guided returns and five mixed shots. "
+             "Choose the right counter and aim at the marked corner with Good timing or better to earn up to 24 XP.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-spin", "title": "Put some spin on your next shot",
+     "body": "In pickleball, tap Spin before you aim. Try Topspin for a fast bounce, Backspin for a soft dink "
+             "or Sidespin to curve the ball. Perfect timing gives you the most spin.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-frenzy", "title": "Can you score 3,000 in Rally Frenzy?",
+     "body": "Open Practice in the gym and try Rally Frenzy. Hit 12 targets in three waves. "
+             "The targets shrink, the timing gets tighter and every fourth shot is worth double.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-travel-processing-videos", "cap": "room_admin",
+     "title": "Videos for travel processing",
+     "body": "One-minute videos, in English and Filipino, on reviewing travel papers, verifying flags, "
+             "receiving papers and the pre-audit before FMS. Find them under ? on those pages, or in "
+             "Help → Tutorial videos.",
+     "url": "/help/videos#travel_review"},
+    {"id": "2026-12-18-pickleball-doubles", "title": "Play pickleball with your companion",
+     "body": "Open match setup and choose Doubles. Pick a side and take on Ember and Astra. "
+             "Your partner covers the other side and can save one miss down the middle each point.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-workshop", "title": "Design your pickleball shots",
+     "body": "Tap your level in the gym and open Paddle Workshop. Try the Volt paddle, preview ball trails "
+             "and hit effects, and see which challenges unlock your favorites. Past records count too.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-bosses", "title": "Can you beat all three pickleball bosses?",
+     "body": "Open Gym Cup and tap Bosses. Watch for Ember’s drive, Pip’s dink and Astra’s lob. "
+             "Each boss gets faster at 2 and 4 points. Win to unlock a new court.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-survival", "title": "How long can you last in Survival?",
+     "body": "Open Practice in the gym and tap Survival. Start with three lives. Your opponent gets faster "
+             "with each return. Land five Perfect shots in a row to earn another life.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-target-rush", "title": "How many targets can you hit in 60 seconds?",
+     "body": "Open Practice in the gym and tap Target Rush. Chain hits for up to five times the points. "
+             "Gold targets pay double. Finish the minute to save your best score.",
+     "url": "/office/gym"},
+    {"id": "2026-12-18-pickleball-combos", "title": "How long can you keep a Perfect combo?",
+     "body": "Land two Perfect returns in a row to start a combo. Watch the badge change as you keep "
+             "the streak going. Finish the game and tap your level to see your best.",
+     "url": "/office/gym"},
     {"id": "2026-12-17-pickleball-clutch", "title": "Can you come back from 0–4?",
      "body": "Tap Clutch in the gym. Play a deciding point or win up to five straight points "
              "to finish a comeback. Earn a star for each challenge and difficulty.",
@@ -743,35 +818,44 @@ WHATS_NEW_MAX = 4
 # videos page (/help/videos), which the page's "?" menu and the Help Center link to.
 # Keyed like TOURS; one Drive link per language.
 VIDEOS = {
-    "calendar": {"en": "https://drive.google.com/file/d/1OrTYk53gHuEiinzrpr9_hrVzftmaKDZq/view",
-                 "fil": "https://drive.google.com/file/d/1GvGtrNramUrQqliJodFKU0f3VS0nB8Qz/view"},
-    "work_arrangement_file": {"en": "https://drive.google.com/file/d/1ORnnJeOlUoX98GzasUTtAqT6vLz7RnOt/view",
-                              "fil": "https://drive.google.com/file/d/15ewaPht2pw-7nqDeZaJNRHRgbsOvK_99/view"},
-    "wellness_apply": {"en": "https://drive.google.com/file/d/1UHSP-BfKpBif5_SpoWp-7o0LvOFgk2aa/view",
-                       "fil": "https://drive.google.com/file/d/1f-4lM7s_vv6sZ7PgNbH2tWlvgXmcyv6P/view"},
-    "rooms": {"en": "https://drive.google.com/file/d/1QmYUMe7AeEnB9CDSdr7dsFBpvoWN3zRD/view",
-              "fil": "https://drive.google.com/file/d/1B2u5QZLI8dRVp0tTWeR2NSR57PTWHRHa/view"},
-    "travel_mine": {"en": "https://drive.google.com/file/d/1bbqe9xL6ZkcPoay6GlznBsulsZNrKuC3/view",
-                    "fil": "https://drive.google.com/file/d/15ijcyaEcVgvJERRxpM6Ho8e3gj91E9ZI/view"},
+    "calendar": {"en": "https://drive.google.com/file/d/1gb9gQpCGblHuVobvF5p3fdPpzZWvES_M/view",
+                 "fil": "https://drive.google.com/file/d/16YZC0phfujxk0ozI0_d4wyHfG-2Gbovv/view"},
+    "work_arrangement_file": {"en": "https://drive.google.com/file/d/1dgTUAUIA_fdso3POybliVDfX8MU5s4E7/view",
+                              "fil": "https://drive.google.com/file/d/1AMTaPlarUP8VyOxoLzVGivwqv39WWVaJ/view"},
+    "wellness_apply": {"en": "https://drive.google.com/file/d/1XQx7_6kK5KntwPshd7GZYWZMzE3NEkjq/view",
+                       "fil": "https://drive.google.com/file/d/1kqeW-Lmvpt_0MF1Nfn1xgrf4ONv_TLOm/view"},
+    "rooms": {"en": "https://drive.google.com/file/d/1z3_p8K1Tpvr56LY0fKcAVJCeaIt1dyyg/view",
+              "fil": "https://drive.google.com/file/d/14fMstGwLm2xMPrkH6TUg8EDbwdSIb0Pl/view"},
+    "travel_mine": {"en": "https://drive.google.com/file/d/1pYo9nZndpKnxpgo_WSUjbV64KccooMEF/view",
+                    "fil": "https://drive.google.com/file/d/1rBanYwZvdJkmFe3jGJAM7ovboEnVkbMB/view"},
     # Manager pages: recorded as a section chief (approvals) or the administrator.
-    "wellness_approvals": {"en": "https://drive.google.com/file/d/1xsz3iE_hJHj43NAWN5l5YWa9wNtKGodv/view",
-                           "fil": "https://drive.google.com/file/d/1L7wvgBfINO1y9CGjSa3QxOOTev_BcJDx/view"},
-    "work_arrangement_schedule": {"en": "https://drive.google.com/file/d/14yKy6f_f-qr7dtCRTNc_0RGFJJJbSK1G/view",
-                                  "fil": "https://drive.google.com/file/d/1vRvtqKQlYZRh5AxEn21DW9hT7jF66gMs/view"},
-    "wellness_team": {"en": "https://drive.google.com/file/d/12EIjafEAbHlqXd7b1DmzsE1LRq7tCY4Z/view",
-                      "fil": "https://drive.google.com/file/d/1cVxjRcIGAOBfMRZfejATMnw062osqyF6/view"},
+    "wellness_approvals": {"en": "https://drive.google.com/file/d/1oJvMJYT9kCDkkKZjNXzWu40FYHhJuGly/view",
+                           "fil": "https://drive.google.com/file/d/1VefUY4Q-E-0Fujrn4LBGbpTxOh8O5b2S/view"},
+    "work_arrangement_schedule": {"en": "https://drive.google.com/file/d/1y1cQWtvqmlXqfvxtHBjysAvd0AsRoN8d/view",
+                                  "fil": "https://drive.google.com/file/d/1wy3FRR9vwobJdZeoO8DztCL8OkJa13CQ/view"},
+    "wellness_team": {"en": "https://drive.google.com/file/d/1eZp30pIzCPOoSYVv1tNhcAMct16TNsTs/view",
+                      "fil": "https://drive.google.com/file/d/1vwUw_pTG_rF2AlSv1GZNGNTYG3Wa_0k5/view"},
     # Home is recorded as the administrator, so its Team view and charts show.
-    "home_page": {"en": "https://drive.google.com/file/d/1dPpIhmB1uwMz2TaErQ6dLussQcCvd9ee/view",
-                  "fil": "https://drive.google.com/file/d/1kWDY-VZHhUD51av-FH57U4KQNhxC29f8/view"},
-    "documents": {"en": "https://drive.google.com/file/d/1b6IvG8uuQTycaaQSU2sLK5MCB5QLUuSc/view",
-                  "fil": "https://drive.google.com/file/d/1-6ebSWip27Mc8Cvtc87ATETPs72MpUNA/view"},
-    "advisories": {"en": "https://drive.google.com/file/d/1NoHKz3QBwbzL4hkDvwbk0cYB8S437SG8/view",
-                   "fil": "https://drive.google.com/file/d/1V4j0u05Mk2sA2OiBHhgX6afFfC2c-cVT/view"},
-    "rooms_meals_mine": {"en": "https://drive.google.com/file/d/1AhCOBMelJkH8KobBb6h0_FKFeqWgz2h3/view",
-                         "fil": "https://drive.google.com/file/d/1M8PivVXmydX_Y_G9JDgsQYXjLp9Jwdga/view"},
+    "home_page": {"en": "https://drive.google.com/file/d/1GEF6ZkxVLqphtidTue3MqdUMEe4TIW_B/view",
+                  "fil": "https://drive.google.com/file/d/1Ptpcnztw6H1e2xgJlxK7mTZuQWsHnitF/view"},
+    "documents": {"en": "https://drive.google.com/file/d/199uKiImAVuQDLhYnI5wXpH6zIqh0ORsJ/view",
+                  "fil": "https://drive.google.com/file/d/1JpAC4k9oz6pEqf547sUwkuuDOvbnPkE1/view"},
+    "advisories": {"en": "https://drive.google.com/file/d/14HR5p2gEWK08YDq_GPbTTbX63QjIXw_u/view",
+                   "fil": "https://drive.google.com/file/d/1uGi0X07M6nRh-OWbZRzCcycVEPpOoSfc/view"},
+    "rooms_meals_mine": {"en": "https://drive.google.com/file/d/1xqi6YS0D7oEDyAp03WCD2XJvIT8vdHK5/view",
+                         "fil": "https://drive.google.com/file/d/1xyty5NXWh60Bv4xVrMbzW4oZjpKxeSmM/view"},
     # Recorded as the administrator with sample requests, so every step shows.
-    "supplies": {"en": "https://drive.google.com/file/d/1X1s38CS6JQFRGCC0x95lZjS2TKNngRRE/view",
-                 "fil": "https://drive.google.com/file/d/16OkHSGasWh1j429kxilAGnOmXH5l04Oe/view"},
+    "supplies": {"en": "https://drive.google.com/file/d/1_SzeNvw_5sZtRUyGycbD4muHowKbGEIw/view",
+                 "fil": "https://drive.google.com/file/d/1eFM3_31LEXuzffw5iyPNJj-vnlnEIqeF/view"},
+    # Travel processing (Administrative Section), recorded with sample claims at each stage.
+    "travel_review": {"en": "https://drive.google.com/file/d/17tMVJ128EcrS8YU0T8DaUdUffq8B0Hhc/view",
+                      "fil": "https://drive.google.com/file/d/10e8lCo1Jtg9KpbTVYPS1hm7lw4MWbDv5/view"},
+    "travel_verify": {"en": "https://drive.google.com/file/d/1CjgG9PdbLH3krGo-HRtXSchOIbB7ni1F/view",
+                      "fil": "https://drive.google.com/file/d/1zUwOZi0JN6xZkQjWjJT0DLOp7tC8vxc6/view"},
+    "travel_receive": {"en": "https://drive.google.com/file/d/1KIdqPL-KRe-pTGc-JaAOEDk8TIcfh6oQ/view",
+                       "fil": "https://drive.google.com/file/d/1JsxV90OOU0NAegWCofikF9Ejk5eaNrRy/view"},
+    "travel_preaudit": {"en": "https://drive.google.com/file/d/1m5HnmQVCRw3jyMzDAripJdnRDbiSjPiJ/view",
+                        "fil": "https://drive.google.com/file/d/1ZeWvkivb5-MSN4mURcxSXNG9Vwsfx653/view"},
 }
 VIDEO_LANGUAGES = {"en": "English", "fil": "Filipino"}
 

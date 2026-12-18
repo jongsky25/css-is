@@ -1,7 +1,7 @@
 "use strict";
 
 // Local pickleball records only. No companion growth, server profile or gameplay bonuses.
-function pickleProgress(account, menu) {
+function pickleProgress(account, menu, league) {
   const $ = id => document.getElementById(id);
   const key = "office.gym.progress.v1." + account;
   const ranks = [
@@ -9,15 +9,18 @@ function pickleProgress(account, menu) {
     [300, "Contender"], [460, "All-star"], [660, "Ace"], [900, "Pro"],
     [1200, "Champion"], [1560, "Legend"],
   ];
-  const styles = [...$("gy-style").options].filter(option => option.value !== "balanced");
+  const styles = [...$("gy-style").querySelectorAll("[data-tour]")];
   const courts = [...$("gy-courts").querySelectorAll("button")];
+  const bossCourts = courts.filter(btn => btn.dataset.bossName);
   const dialog = $("gy-records"), award = $("gy-award");
   let temporary = false, state;
   const rivals = pickleRivals(menu);
   const daily = pickleDaily(menu, styles, refresh);
   const level = () => ranks.filter(([xp]) => state.xp >= xp).length;
   const unlocked = btn => btn.dataset.level ? level() >= Number(btn.dataset.level) :
-    state.beaten.length === styles.length;
+    btn.dataset.league ? league?.hasTitle(btn.dataset.league) :
+    btn.hasAttribute("data-boss-rush") ? state.bossRush === 9 :
+    btn.dataset.bossName ? state.bosses.includes(btn.dataset.court) : state.beaten.length === styles.length;
 
   function load() {
     if (temporary) {
@@ -41,6 +44,8 @@ function pickleProgress(account, menu) {
       xp:count("xp"), matches:count("matches"), wins:count("wins"), best:count("best"),
       perfect:count("perfect"), drills:count("drills"), drillBest:count("drillBest"),
       beaten:styles.map(option => option.value).filter(style => Array.isArray(data?.beaten) && data.beaten.includes(style)),
+      bosses:bossCourts.map(btn => btn.dataset.court).filter(id => Array.isArray(data?.bosses) && data.bosses.includes(id)),
+      bossRush:count("bossRush") <= 9 ? count("bossRush") : 0,
       lastLive:typeof data?.lastLive === "string" ? data.lastLive : "",
       court:"classic", daily:daily.restore(data?.daily), rivals:rivals.restore(data?.rivals),
     };
@@ -101,7 +106,9 @@ function pickleProgress(account, menu) {
       btn.disabled = !unlocked(btn);
       btn.setAttribute("aria-pressed", String(selected));
       btn.querySelector("small").textContent = selected ? "Equipped" : !btn.disabled ? "Equip" :
-        btn.dataset.level ? "Level " + btn.dataset.level : "Beat all six";
+        btn.hasAttribute("data-boss-rush") ? "Clear Boss Rush" :
+        btn.dataset.league ? "Win " + btn.dataset.title :
+        btn.dataset.level ? "Level " + btn.dataset.level : btn.dataset.bossName ? "Beat " + btn.dataset.bossName : "Beat all six";
     }
     $("gy-record-storage").textContent = temporary ? "Storage unavailable. Progress resets when you reload." :
       "Saved for your account in this browser only.";
@@ -146,7 +153,7 @@ function pickleProgress(account, menu) {
     save();
     const rank = level();
     const rewards = courts.filter(btn => btn.dataset.level ?
-      Number(btn.dataset.level) > old && Number(btn.dataset.level) <= rank : gold);
+      Number(btn.dataset.level) > old && Number(btn.dataset.level) <= rank : gold && btn.dataset.court === "gold");
     const names = rewards.map(btn => btn.querySelector("span").textContent);
     $("gy-earned").textContent = "+" + earned + " XP";
     $("gy-earned-level").textContent = (rank > old ? "Reached level " : "Level ") + rank;
@@ -156,6 +163,27 @@ function pickleProgress(account, menu) {
     $("gy-earned-bonus").textContent = bonus ? "Includes +" + bonus + " daily XP" : "";
     award.hidden = false;
     return revenge;
+  }
+
+  // One record for the full run. Individual boss courts and the Royal
+  // paddle still require their own wins in single Boss Battles.
+  function bossRush(points = 0) {
+    load();
+    const improved = points > state.bossRush;
+    if (improved) {
+      state.bossRush = points;
+      save();
+    }
+    return {best:state.bossRush, improved, temporary};
+  }
+
+  function beatBoss(id) {
+    load();
+    const btn = bossCourts.find(item => item.dataset.court === id);
+    if (!btn || unlocked(btn)) return false;
+    state.bosses.push(id);
+    save();
+    return true;
   }
 
   function refresh() {
@@ -183,8 +211,12 @@ function pickleProgress(account, menu) {
   $("gy-rank-open").onclick = award.onclick = () => open($("gy-show-records"));
   $("gy-record-close").onclick = () => dialog.close();
   window.addEventListener("storage", event => {
-    if (event.key === key || event.key === null) refresh();
+    if (event.key === key || event.key === league?.key || event.key === null) refresh();
   });
   refresh();
-  return {finish, isRevenge:rivals.isRevenge};
+  function skills() {
+    const {wins, best, drillBest, perfect, bosses} = state;
+    return {wins, best, drillBest, perfect, bosses:bosses.length};
+  }
+  return {finish, beatBoss, bossRush, skills, isRevenge:rivals.isRevenge};
 }

@@ -117,6 +117,62 @@ def _with_supplies(app_mod):
     conn.close()
 
 
+def _with_travel(app_mod):
+    """Travel claims at each stage the processing pages show, for four synthetic travellers:
+    one complete and waiting for the administrator's review, one marked ready with an open and a
+    decided flag, one submitted and one submitted and received. Returns {"review_ref": ref}."""
+    from datetime import timedelta
+    import storage as st
+    import travel
+    import travel_review as review
+    import tzutil as tz
+    from conftest import ROLE_USERS
+    conn = st.connect(app_mod.DB)
+    st.set_setting(conn, "travel.enabled", "1")
+    st.set_setting(conn, review.SETTING, "1")
+    admin_id = st.get_admin_user(conn, ROLE_USERS["admin"])["id"]
+    unit = conn.execute("SELECT id FROM org_unit WHERE path='BLHSD/ADMIN'").fetchone()[0]
+    today = tz.today_local()
+    made = []
+    for i, (name, title, days) in enumerate((("Reyes, Carla", "Regional orientation, Iloilo", 12),
+                                             ("Santos, Ben", "Data quality workshop, Cebu", 20),
+                                             ("Garcia, Lito", "Field monitoring, Bohol", 30),
+                                             ("Cruz, Mae", "Partners' meeting, Davao", 40))):
+        rp = conn.execute("INSERT INTO resource_person(name, is_internal, org_unit_id) VALUES (?,1,?)",
+                          (name, unit)).lastrowid
+        uid = st.create_admin_user(conn, f"video-traveller{i}@test.local", "x", "y", "viewer", rp_id=rp)
+        conn.commit()
+        user = dict(st.get_admin_user_by_id(conn, uid))
+        filing = travel.create_filing(
+            conn, user, kind="liquidation",
+            source={"source_kind": "blank", "title": title, "start": (today - timedelta(days=days)).isoformat(),
+                    "end": (today - timedelta(days=days - 2)).isoformat()},
+            answers={}, role="secretariat", dpo_no=f"2026-1{i}0", advance_amount="5000", today=today)
+        for item in travel.view_items(conn, filing):       # every paper attached, as a sent claim has
+            if item["requirement"] == "required" and item["handling"] != "fmis" and item["state"] != "na":
+                travel.save_item(conn, travel.get_filing(conn, filing["id"]), item["code"],
+                                 drive_url="https://docs.google.com/document/d/example/edit")
+        made.append(travel.get_filing(conn, filing["id"]))
+    to_review, flagged, waiting, received = made
+    now = tz.now_iso()
+    conn.execute("UPDATE travel_filing SET review_state='requested', reviewer_id=?, review_round=1, "
+                 "review_requested_at=? WHERE id=?", (admin_id, now, to_review["id"]))
+    conn.execute("INSERT INTO travel_flag(filing_id, kind, sig, detail, state, created_at) "
+                 "VALUES (?, 'over_ceiling', 'video-1', ?, 'open', ?)",
+                 (flagged["id"], "Taxi, airport to hotel: 1,450 against a 1,000 ceiling", now))
+    conn.execute("INSERT INTO travel_flag(filing_id, kind, sig, detail, state, created_at, decided_at, decided_by, "
+                 "note) VALUES (?, 'unlisted_route', 'video-2', ?, 'verified', ?, ?, 'admin', ?)",
+                 (flagged["id"], "Hotel to venue, Mandaue", now, now,
+                  "Venue moved; route confirmed with the organizer."))
+    conn.execute("UPDATE travel_filing SET status='ready', ready_at=? WHERE id=?", (now, flagged["id"]))
+    conn.execute("UPDATE travel_filing SET status='submitted', submitted_at=? WHERE id IN (?,?)",
+                 (now, waiting["id"], received["id"]))
+    conn.execute("UPDATE travel_filing SET received_at=?, received_by=? WHERE id=?", (now, admin_id, received["id"]))
+    conn.commit()
+    conn.close()
+    return {"review_ref": to_review["ref_code"]}
+
+
 @pytest.mark.parametrize("video,lang", _jobs())
 def test_record(browser, viewer, admin, app_mod, video, lang, tmp_path):  # noqa: F811
     narration = json.loads((HERE / "narration.json").read_text())["videos"][video]
@@ -126,8 +182,11 @@ def test_record(browser, viewer, admin, app_mod, video, lang, tmp_path):  # noqa
               # a staff member of that section (past the welcome tour), with requests of their own
               "staff": lambda: _as_chief(app_mod, "staff")}.get(
         narration.get("as"), lambda: viewer)()
+    url = narration["url"]
     if narration.get("with") == "supplies":                 # sample data the page needs
         _with_supplies(app_mod)
+    elif narration.get("with") == "travel":
+        url = url.format(**_with_travel(app_mod))           # e.g. the claim waiting for review
     lines = narration[lang]
     assert len(starts) == len(lines)
     # Documents on, as in the office, so its page shows no "not enabled" notice
@@ -184,7 +243,7 @@ def test_record(browser, viewer, admin, app_mod, video, lang, tmp_path):  # noqa
     page.route("**/*", lambda route: route.continue_()
                if urlsplit(route.request.url).hostname == "127.0.0.1"
                and not urlsplit(route.request.url).path.endswith("/stream") else route.abort())
-    page.goto(narration["url"])
+    page.goto(url)
     page.wait_for_load_state("networkidle")
     page.wait_for_timeout(300)
     zero = time.monotonic()

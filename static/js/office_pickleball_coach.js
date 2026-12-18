@@ -27,7 +27,7 @@ function pickleCoach(menu) {
     timing[grade]++;
     aim[lane + 1]++;
     if (style === "normal" && target === "high" && quality === "weak") popups++;
-    recent.push({number:++count, grade, delta, lane, quality, style});
+    recent.push({number:++count, grade, delta, lane, quality, style, special:play.special, spin:play.spin});
     if (recent.length > 6) recent.shift();
   }
 
@@ -41,6 +41,7 @@ function pickleCoach(menu) {
     }
     if (retry && retry !== "timing") {
       const tips = {
+        lab:["Read the spin", "Swap topspin and backspin. Keep sidespin returns flat. Pick your spin before the bounce, then aim for the marked corner as the ring turns gold."],
         aim:["Follow the target", "Alternate left and right with the target. Choose your side before the ball arrives."],
         touch:["Change the depth", "Choose Lob or Dink as soon as the prompt appears, then tap an aim button at contact."],
         smash:["Take the overhead", "Leave Lob and Dink off. When Smash appears, use any aim button as the ring turns gold."],
@@ -73,7 +74,9 @@ function pickleCoach(menu) {
       const btn = document.createElement("button");
       const ms = Math.round(Math.abs(shot.delta));
       const offset = ms ? ms + " ms " + (shot.delta < 0 ? "before" : "after") + " contact" : "At contact";
-      const detail = [styles[shot.style], lanes[shot.lane + 1], grades[shot.quality], offset].join(" · ");
+      const name = pickleSpecials[shot.special]?.name ?? styles[shot.style];
+      const style = shot.spin && shot.spin !== "flat" ? name + " · " + pickleSpinNames[shot.spin] : name;
+      const detail = [style, lanes[shot.lane + 1], grades[shot.quality], offset].join(" · ");
       btn.type = "button";
       btn.dataset.grade = shot.grade;
       btn.textContent = shot.number;
@@ -88,7 +91,7 @@ function pickleCoach(menu) {
     }
   }
 
-  function report({attempts, returns = count, exercise, hits}) {
+  function report({attempts, returns = count, exercise, hits, lostToSpinMaster}) {
     const misses = attempts - returns;
     const partial = count !== returns;
     $("gy-coach-sample").textContent = returns + (returns === 1 ? " return" : " returns") +
@@ -106,7 +109,9 @@ function pickleCoach(menu) {
       cell.classList.toggle("gy-favorite", aim[i] > count / 2);
     });
     history();
-    const [focus, advice, drill] = recommend(misses, hits < attempts ? exercise : null, partial);
+    const [focus, advice, drill] = lostToSpinMaster ?
+      ["Read the bounce", "Topspin kicks forward. Wait a beat for backspin and follow the curve on sidespin. Try the three counters in Spin Lab.", "lab"] :
+      recommend(misses, hits < attempts ? exercise : null, partial);
     $("gy-coach-focus").textContent = focus;
     $("gy-coach-advice").textContent = advice;
     const label = document.querySelector('#gy-drills input[value="' + drill + '"]').parentElement.querySelector("strong");

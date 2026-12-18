@@ -1,0 +1,57 @@
+/* Combo colors belong to the player's badge and paddle. The ball still
+   reflects the length of the whole rally, including the opponent's shots. */
+[data-combo="1"] { --combo:#84fcf2; --rays:60deg }
+[data-combo="2"] { --combo:#ffe36a; --rays:45deg }
+[data-combo="3"] { --combo:#ff9974; --rays:30deg }
+[data-combo="4"] { --combo:#e8a7ff; --rays:22.5deg }
+#gy-combo {
+  position:absolute; top:23%; right:2.5%; min-width:17%; padding:.9cqw 1.4cqw 1.3cqw;
+  pointer-events:none; text-align:center; line-height:1; font-weight:650; color:var(--combo);
+  border:2px solid; border-radius:3.5cqw; background:linear-gradient(150deg,#293352,#0a1430 75%);
+  box-shadow:0 0 9px var(--combo),0 3px 4px #121b39
+}
+#gy-combo span { font-size:max(12px,3.35cqw); color:white }
+#gy-combo strong { display:block; font-size:6.6cqw; margin-bottom:1cqw }
+#gy-combo div { display:flex; gap:.7cqw; transform:skewX(-15deg) }
+#gy-combo i { flex:1; height:1.2cqw; border-radius:1px; background:#515971 }
+#gy-combo i:first-child,[data-combo]:not([data-combo="1"]) #gy-combo i:nth-child(2),
+:is([data-combo="3"],[data-combo="4"]) #gy-combo i:nth-child(3),[data-combo="4"] #gy-combo i:last-child {
+  background:currentColor; box-shadow:0 0 5px currentColor
+}
+[data-combo] #gy-spark[data-local][data-quality=perfect] {
+  box-shadow:0 0 9px 4px var(--combo),inset 0 0 7px var(--combo)
+}
+[data-combo] #gy-spark[data-local][data-quality=perfect]::before {
+  background:repeating-conic-gradient(var(--combo) 0 8deg,transparent 8deg var(--rays));
+  mask:radial-gradient(transparent 32%,black 34% 56%,transparent 58%)
+}
+.gy-combo-best {
+  display:block; width:fit-content; margin:4px auto 0; padding:.16em .6em;
+  background:#332e58; color:#ffe37e; border:1px solid; border-radius:12px; text-shadow:none
+}
+#gy-combo-records { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin-bottom:7px; text-align:center }
+#gy-combo-records div { padding:7px 2px; border-radius:12px; background:#142343; font-size:13px; color:#d4e1ff }
+#gy-combo-records b { display:block; color:#ffdf77; font-size:20px }
+#gy-records #gy-combo-warning { color:#ffd09c }
+@container (height < 630px) {
+  #gy-combo { top:21% }
+  #gy-court-panel:has(#gy-live:not([hidden])) #gy-combo { left:2.5%; right:auto }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-court-panel #gy-combo { top:19%; right:2%; left:auto; padding:.45cqw 1cqw .8cqw; border-radius:2.5cqw }
+  #gy-combo span { font-size:max(11px,2.5cqw) }
+  #gy-combo strong { font-size:4.5cqw; margin-bottom:.6cqw }
+  #gy-combo i { height:.75cqw }
+  /* Give the recap room beside Rivals and Coach on short screens. */
+  #gy-frame:has(#gy-result:not([hidden]) .gy-combo-best):has(#gy-award:not([hidden])) {
+    width:min(94vw,max(420px,86dvh))
+  }
+  #gy-result:has(.gy-combo-best):has(#gy-award:not([hidden])) {
+    font-size:14px; padding:6px; line-height:1.15
+  }
+  #gy-result:has(.gy-combo-best) .gy-recap #gy-summary,
+  #gy-result:has(.gy-combo-best) :is(#gy-award,#gy-earned-note,#gy-earned-bonus) { font-size:14px }
+  #gy-result:has(.gy-combo-best):has(#gy-reselect[hidden]):has(#gy-again:not([hidden])) :is(#gy-again,#gy-done) {
+    grid-column:auto
+  }
+}

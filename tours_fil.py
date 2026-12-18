@@ -464,6 +464,63 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-18-pickleball-boss-rush": ("Tatlong boss, tatlong buhay",
+        "Sa gym, buksan ang Cup, pagkatapos ay piliin ang Bosses at Boss Rush. Umiskor ng tig-tatlong puntos "
+        "laban kina Ember, Pip at Astra sa iisang laro para mabuksan ang Eclipse court."),
+    "2026-12-18-pickleball-signature-lab": ("Sanayin ang tatlong espesyal na tira",
+        "Sa gym, buksan ang Practice at piliin ang Signature Lab. Tumira gamit ang punong bituin, "
+        "pagkatapos ay saluhin ang Comet, Frost o Orbit. Makakuha ng medalya sa bawat uri ng tira."),
+    "2026-12-18-pickleball-signature-shots": ("Punuin ang bituin para sa espesyal na tira",
+        "Sa singles sa gym, napupuno ang bituin sa mga Perfect na tira at mahahabang rally. "
+        "Kapag puno na, pindutin ang bituin at pumili ng direksiyon para sa Comet. "
+        "Piliin ang Dink para sa Frost o Lob para sa pakurbang Orbit."),
+    "2026-12-18-pickleball-doubles-cup": ("Magtambal sa Doubles Cup",
+        "Sa gym, pindutin ang antas sa itaas ng Play solo. Piliin ang Doubles at saka ang Doubles Cup. "
+        "Sa bawat ikatlong assist, titira ang kapareha mo sa bakanteng sulok. "
+        "Manalo nang tatlong sunod na laban para makuha ang tropeo."),
+    "2026-12-18-pickleball-league": ("Umakyat sa Pickleball League",
+        "Sa gym, piliin ang Cup at saka ang League. Labanan nang tig-isang beses ang walong kalaban bawat season. "
+        "Pumasok sa unang dalawa para umakyat ng dibisyon. Kapag nagkampeon ka, may bago kang disenyo ng court."),
+    "2026-12-18-pickleball-rally-retry": ("Subukan ulit ang huling puntos",
+        "Kapag natalo ka sa solo sa gym, pindutin ang Retry rally. Pareho ang unang serve. "
+        "Subukan ang ibang tira para maibalik ang bolang hindi mo nasalo o makuha ang puntos. "
+        "Hindi magbabago ang rekord ng laban."),
+    "2026-12-18-pickleball-kitchen-battles": ("Manalo sa harap ng net",
+        "Sa Practice sa gym, piliin ang Kitchen Battles. Mag-dink sa isang sulok, tapos sa kabila. "
+        "Kapag umangat ang bola, i-smash sa bakanteng sulok. Panalo ang unang maka-3 puntos."),
+    "2026-12-18-pickleball-spin-master": ("Kaya mo bang talunin si Spin Master?",
+        "Sa gym, pindutin ang antas sa itaas ng Play solo at piliin si Spin Master. "
+        "Pagpalit-palitin ang puntirya at ikot ng bola para hindi niya mahulaan ang tira mo. "
+        "Kapag natalo ka, puwede kang pumunta sa Spin Lab mula sa Shot Coach."),
+    "2026-12-18-pickleball-spin-lab": ("Matutong sumagot sa bolang may ikot",
+        "Sa Practice sa gym, piliin ang Spin Lab. May gabay sa unang tatlong tira, tapos halo-halo ang susunod na lima. "
+        "Piliin ang tamang sagot at itutok sa may markang sulok. Makakakuha ka ng hanggang 24 XP kung Good o mas mahusay ang tiyempo."),
+    "2026-12-18-pickleball-spin": ("Lagyan ng ikot ang susunod mong tira",
+        "Sa pickleball, pindutin ang Spin bago pumili ng direksiyon. Subukan ang Topspin para sa mabilis na "
+        "talbog, Backspin para sa mahinang dink o Sidespin para kumurba ang bola. Pinakamalakas ang ikot kapag Perfect ang tama."),
+    "2026-12-18-pickleball-frenzy": ("Kaya mo bang maka-3,000 puntos sa Rally Frenzy?",
+        "Buksan ang Practice sa gym at subukan ang Rally Frenzy. May 12 target sa tatlong round. "
+        "Lumiliit ang target at kailangan ng mas eksaktong tiyempo. Doble ang puntos sa bawat ikaapat na tira."),
+    "2026-12-18-travel-processing-videos": ("Mga video para sa travel processing",
+        "Isang-minutong video, sa English at Filipino, tungkol sa pag-review ng travel papers, pag-verify ng flags, pagtanggap ng papers at pre-audit bago ang FMS. Hanapin sa ? sa mga page na iyon, o sa Help → Tutorial videos."),
+    "2026-12-18-pickleball-doubles": ("Maglaro ng pickleball kasama ang alaga mo",
+        "Sa match setup, pindutin ang Doubles. Pumili ng panig at harapin sina Ember at Astra. "
+        "Babantayan ng kakampi mo ang kabilang panig at masasalo niya ang isang mintis mo sa gitna sa bawat puntos."),
+    "2026-12-18-pickleball-workshop": ("Piliin ang estilo ng mga tira mo sa pickleball",
+        "Pindutin ang level mo sa gym at buksan ang Paddle Workshop. Subukan ang Volt na paddle, pumili ng "
+        "kulay ng bakas ng bola at epekto sa bawat palo. Kasama sa bilang ang mga dati mong rekord."),
+    "2026-12-18-pickleball-bosses": ("Kaya mo bang talunin ang tatlong boss sa pickleball?",
+        "Buksan ang Gym Cup at pindutin ang Bosses. Bantayan ang drive ni Ember, dink ni Pip at lob ni Astra. "
+        "Bibilis ang boss kapag may umabot sa 2 at 4 na puntos. Manalo para makakuha ng bagong court."),
+    "2026-12-18-pickleball-survival": ("Hanggang saan ang kaya mo sa Survival?",
+        "Buksan ang Practice sa gym at pindutin ang Survival. May tatlo kang buhay. Bumibilis ang kalaban "
+        "sa bawat balik mo ng bola. Makakakuha ka ng dagdag na buhay sa limang sunod na Perfect na tira."),
+    "2026-12-18-target-rush": ("Ilang target ang matatamaan mo sa loob ng 60 segundo?",
+        "Buksan ang Practice sa gym at pindutin ang Target Rush. Sunod-sunurin ang tama para umabot sa limang "
+        "beses ang puntos. Doble ang puntos sa gintong target. Tapusin ang isang minuto para maitala ang rekord mo."),
+    "2026-12-18-pickleball-combos": ("Gaano katagal ang Perfect combo mo?",
+        "Magsisimula ang combo sa dalawang sunod na Perfect na tira. Nagbabago ang badge habang humahaba "
+        "ang combo mo. Tapusin ang laro at pindutin ang level mo para makita ang rekord mo."),
     "2026-12-17-pickleball-clutch": ("Kaya mo bang bumawi mula sa 0–4?",
         "Pindutin ang Clutch sa gym. Laruin ang huling puntos o bumawi sa limang sunod na puntos. "
         "Makakakuha ka ng bituin sa bawat hamon at antas ng hirap na mapapanalo mo."),

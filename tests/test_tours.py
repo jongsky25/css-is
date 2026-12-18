@@ -91,7 +91,12 @@ def test_a_page_with_a_video_links_it_from_help(viewer):
     assert 'id="help-work_arrangement_file"' in guide and 'href="/help/videos#wellness_apply-en"' in guide
 
 
-def test_the_videos_play_on_a_page_inside_office_connect(admin):
+def test_the_videos_play_on_a_page_inside_office_connect(admin, app_mod):
+    import storage as st
+    from conftest import ROLE_USERS, join_admin_section
+    conn = st.connect(app_mod.DB)                   # in the Administrative Section, so the travel processing
+    join_admin_section(conn, st.get_admin_user(conn, ROLE_USERS["admin"])["id"])   # pages are theirs too
+    conn.close()
     page = admin.get("/help/videos")                                   # an administrator opens every page
     assert page.status_code == 200
     for key, links in tours.VIDEOS.items():
@@ -176,3 +181,12 @@ def test_manager_videos_show_only_to_whoever_opens_those_pages(viewer, admin):
     assert 'id="wellness_approvals-en"' not in staff and 'id="work_arrangement_schedule-en"' not in staff
     boss = admin.get("/help/videos").text
     assert 'id="work_arrangement_schedule-fil"' in boss and 'id="wellness_team-en"' in boss
+
+
+def test_travel_processing_news_is_only_for_the_administrative_section():
+    import app
+    entry = next(e for e in tours.WHATS_NEW if e["id"] == "2026-12-18-travel-processing-videos")
+    assert entry["cap"] == "room_admin" and tours.VIDEOS.keys() >= {
+        "travel_review", "travel_verify", "travel_receive", "travel_preaudit"}
+    assert app._cap_ok({"role": "admin"}, entry["cap"]) is False        # the admin role alone is not enough
+    assert app._cap_ok({"role": "viewer", "room_approver": True}, entry["cap"]) is True

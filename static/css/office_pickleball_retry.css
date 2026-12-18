@@ -1,0 +1,53 @@
+#gy-highlights #gy-retry-play {
+  display:flex; align-items:center; justify-content:center; gap:1cqw;
+  color:#0a263c; border-color:#c5fff5; background:linear-gradient(#96fff0,#49dfd4)
+}
+#gy-retry-play svg { width:4.8cqw; fill:none; stroke:currentColor; stroke-width:2.5; stroke-linejoin:round }
+#gy-retry-play svg path + path { stroke:none; fill:currentColor }
+#gy-highlights:has(#gy-retry-play:not([hidden])) button { line-height:1.12; font-size:max(13px,3.85cqw) }
+#gy-retry-bar {
+  --accent:#81ffeb; font-size:4.1cqw; gap:2cqw; padding:0 3cqw;
+  border-color:var(--accent); font-variant-numeric:tabular-nums
+}
+#gy-retry-bar strong { color:#8effef }
+#gy-retry-try { background:#36486d; padding:.15em .52em; border-radius:10px }
+#gy-retry-mark { margin-left:auto; color:var(--accent) }
+#gy-retry-bar[data-stage=match] { --accent:#ffdb67 }
+#gy-retry-bar[data-stage=past] { --accent:var(--lime) }
+#gy-court-panel:has(:is(#gy-retry-result,#gy-retry-bar):not([hidden])) .gy-score,
+#gy-court-panel:has(#gy-retry-result:not([hidden])) .gy-rally,
+#gy-frame:has(#gy-invite:not([hidden])) #gy-retry-result { visibility:hidden }
+#gy-retry-result {
+  --accent:#78fff1; z-index:2; border-color:var(--accent);
+  background:radial-gradient(ellipse at top,#284d6c,transparent 63%),var(--night)
+}
+#gy-retry-result[data-won=true] { --accent:var(--lime) }
+#gy-retry-number { color:#b9d9fc; font-size:.93em }
+#gy-retry-title { color:var(--accent); font-size:1.85em; line-height:1.2 }
+#gy-retry-stats {
+  display:grid; grid-template-columns:repeat(3,1fr); align-items:center;
+  background:#0413289c; padding:3cqw 0; border-radius:4cqw; margin:2cqh 0
+}
+#gy-retry-stats span { color:#d7eaff; font-size:max(13px,3.75cqw); line-height:1.12; text-wrap:balance }
+#gy-retry-stats span + span { border-left:1px solid #547495 }
+#gy-retry-stats b { display:block; color:white; font-size:2em }
+#gy-retry-stats span:nth-child(2) b { color:var(--accent) }
+#gy-retry-tip { text-wrap:balance; font-weight:500 }
+#gy-retry-again { min-height:52px; font-size:1.2em }
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-retry-bar { left:21%; right:21%; padding:0 1.3cqw; font-size:2.55cqw; gap:1cqw }
+  #gy-retry-result { gap:1.55cqh; padding:3cqw }
+  #gy-retry-stats { margin:1.5cqh 0; padding:1.8cqw 0 }
+  #gy-retry-again { min-height:44px }
+  #gy-court-panel:has(#gy-result:not([hidden]) #gy-retry-play:not([hidden])) .gy-score { visibility:hidden }
+  /* Keep the three match actions on one row below the replay controls. */
+  #gym #gy-frame:has(#gy-result:not([hidden]) #gy-retry-play:not([hidden])) { width:min(94vw,max(444px,86dvh)) }
+  #gy-court-panel #gy-result:has(#gy-retry-play:not([hidden])) {
+    grid-template-columns:1.3fr 1fr 1fr; gap:1.5cqh 1.5cqw;
+    padding:6px; font-size:14px; line-height:1.15
+  }
+  #gy-court-panel #gy-result:has(#gy-retry-play:not([hidden])) :is(#gy-again,#gy-reselect,#gy-done) {
+    grid-column:auto; min-height:44px; font-size:14px; padding-inline:3px
+  }
+  #gy-court-panel #gy-result:has(#gy-retry-play:not([hidden])) :is(#gy-summary,#gy-award,#gy-earned-note,#gy-earned-bonus) { font-size:14px }
+}

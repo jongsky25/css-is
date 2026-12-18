@@ -1,0 +1,73 @@
+/* Quick games in Practice leave the selected eight-ball drill intact. */
+#gy-setup:has(#gy-drills[hidden]) #gy-arcade,
+#gy-setup:has(#gy-drills:not([hidden])) #gy-mode-help { display:none }
+#gy-arcade { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+#gy-arcade button {
+  display:grid; align-content:start; justify-items:center; gap:2px; min-height:48px; padding:9px 2px;
+  border:2px solid currentColor; border-radius:16px; background:linear-gradient(115deg,#4f327f,#292050);
+  color:#ffe270; line-height:1.2
+}
+#gy-arcade strong { display:flex; flex-direction:column; align-items:center; gap:3px; font-size:clamp(13px,3.75vw,16px) }
+#gy-arcade small { font-size:12px; text-wrap:balance }
+#gy-arcade span { color:white; font-size:13px }
+#gy-arcade span::after { content:" ›"; color:#ffe270 }
+#gy-arcade svg { width:1.45em; fill:currentColor }
+#gy-rush-play svg { fill:none; stroke:currentColor; stroke-width:2.5 }
+#gy-rush-play path { fill:currentColor; stroke:none }
+#gy-rush-bar { justify-content:space-between; font-size:4.7cqw; font-variant-numeric:tabular-nums }
+#gy-rush-time,#gy-rush-score { width:30%; white-space:nowrap }
+#gy-rush-time { color:#fff; font-size:1.15em }
+#gy-rush-time.gy-urgent { color:#ff927f }
+#gy-rush-score { text-align:right; color:#a1fff4 }
+#gy-rush-aim { color:var(--bull); font-size:1.12em }
+#gy-rush-boost,.gy-rush-best { color:#ffdf69 }
+.gy-rush-best { display:block; margin-top:4px }
+[data-rush] { --bull:#73fff2 }
+[data-rush=gold] { --bull:#ffdc49 }
+[data-rush] #gy-target {
+  top:39%; width:18%; color:var(--bull); border:2px solid white;
+  background:radial-gradient(ellipse,#102550 0 34%,currentColor 36% 51%,#102550 53% 62%,currentColor 64%);
+  box-shadow:0 0 14px currentColor,0 4px 0 #052242ad
+}
+[data-rush] #gy-target::after {
+  content:""; position:absolute; inset:34% 35%; background:currentColor; border-radius:50%
+}
+[data-rush=gold] #gy-target::after {
+  inset:15% 28%; clip-path:polygon(50% 0,64% 34%,100% 36%,71% 62%,81% 100%,50% 78%,19% 100%,29% 62%,0 36%,36% 34%)
+}
+/* Keep the reward legible while the timing prompt replaces the multiplier. */
+[data-rush] #gy-target::before {
+  content:attr(data-value); position:absolute; left:112%; top:50%; translate:0 -50%;
+  padding:.12em .45em; background:#102550; font-size:max(13px,4cqw); font-weight:700;
+  border-radius:1em; border:1px solid currentColor
+}
+[data-rush] #gy-target[data-side=left]::before { left:auto; right:112% }
+.gy-rally:not(:has(> :not([hidden]))) { display:none }
+@media(prefers-reduced-motion:no-preference) {
+  [data-rush] #gy-target { transition:left .38s ease-out }
+}
+@media(max-height:700px) {
+  #gy-arcade button { padding:5px 0 }
+  #gy-arcade svg,#gy-arcade small { display:none }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-rush-bar { left:21%; right:21%; font-size:2.9cqw; padding:0 1.5% }
+  #gy-arcade { margin-bottom:6px }
+  #gy-arcade button { align-content:center; padding:2px }
+  #gy-arcade strong { flex-direction:row; font-size:16px }
+  #gy-arcade svg { display:block; width:1em }
+  [data-rush] #gy-target::before { font-size:max(12px,2.5cqw) }
+  #gy-result:has(:is(.gy-rush-best,.gy-survival-best,.gy-frenzy-best)) { gap:1cqh 2cqw; padding:2cqw; grid-template-columns:1fr 1fr }
+  #gy-result:has(:is(.gy-rush-best,.gy-survival-best,.gy-frenzy-best)) :is(h2,#gy-again) { grid-column:1/-1 }
+  #gy-result:has(:is(.gy-rush-best,.gy-survival-best,.gy-frenzy-best)) #gy-stars { display:none }
+}
+@media(max-height:660px) and (orientation:portrait) {
+  #gy-setup #gy-drills label { padding-block:5px }
+  #gy-setup #gy-drills small { font-size:13px }
+  #gy-setup #gy-drills:not([hidden]) + #gy-begin { min-height:46px; margin-top:6px }
+}
+@media(max-height:350px) and (orientation:landscape) {
+  #gy-setup #gy-drills label { padding-block:2px; min-height:44px }
+  #gy-setup #gy-drills small { line-height:1.1 }
+  #gy-setup #gy-drills:not([hidden]) + #gy-begin { margin-top:5px }
+}

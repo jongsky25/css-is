@@ -1,0 +1,55 @@
+<dialog id="gy-doubles" aria-labelledby="gy-pair-title">
+  <header>
+    <h2 id="gy-pair-title">Doubles</h2>
+    <button type="button" id="gy-duo-toggle" aria-controls="gy-duo-bracket" aria-expanded="false">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3h16v7q0 9-6 10v5h5l2 4H7l2-4h5v-5q-6-1-6-10Z"/>
+        <path d="M8 6H2q0 10 10 10M24 6h6q0 10-10 10" stroke="currentColor" fill="none" stroke-width="2.5"/>
+        <path d="m16 6 1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5Z" fill="#92451e"/></svg>
+      <span>Doubles Cup</span>
+    </button>
+    <button type="button" id="gy-doubles-close" aria-label="Close doubles">×</button>
+  </header>
+  <div id="gy-pair-card">
+    <div class="gy-duo">
+      <span class="gy-partner-art">{{ avatar_svg(mine.kind, mine.stage) }}</span>
+      <strong>You + {{ mine.pet }}</strong>
+    </div>
+    <b>VS</b>
+    <div class="gy-duo">
+      <span data-boss="fox">{{ portrait("fox") }}</span>
+      <span data-boss="owl">{{ portrait("owl") }}</span>
+      <strong>Ember + Astra</strong>
+    </div>
+  </div>
+  <section id="gy-duo-banner" hidden>
+    <svg viewBox="0 0 76 76" aria-hidden="true">
+      <defs><linearGradient id="gy-duo-gold"><stop stop-color="#f18c24"/><stop offset=".45" stop-color="#fff5b4"/><stop offset="1" stop-color="#ffac28"/></linearGradient></defs>
+      <path d="M20 17H7Q5 39 29 42M56 17h13Q71 39 47 42" fill="none" stroke="url(#gy-duo-gold)" stroke-width="5"/>
+      <path d="M17 9H59Q59 43 42 47V57L54 61V66H22V61L34 57V47Q17 43 17 9Z" fill="url(#gy-duo-gold)"/>
+      <path d="M18 69H58" stroke="#ffe287" stroke-width="5" stroke-linecap="round"/>
+      <path d="M29 23l17 16M47 23 30 39" stroke="#a84925" stroke-width="4"/>
+      <ellipse cx="29" cy="24" rx="6" ry="8" transform="rotate(-36 29 24)" fill="#165576"/>
+      <ellipse cx="47" cy="24" rx="6" ry="8" transform="rotate(36 47 24)" fill="#165576"/>
+    </svg>
+    <strong id="gy-duo-state" aria-live="polite"></strong><b id="gy-duo-titles"></b>
+    <span id="gy-duo-charge"></span><progress id="gy-duo-track" max="3" aria-label="Chemistry"></progress>
+  </section>
+  <ol id="gy-duo-bracket" aria-label="Doubles Cup rounds" hidden>
+    {% for stage, team, level, left, right in [('Quarterfinal','Ripples',0,1,2),('Semifinal','Sparks',1,0,1),('Final','Crowns',3,0,2)] %}
+    <li data-team="{{ team }}" data-difficulty="{{ level }}">
+      <div>{% for index in [left, right] %}<span data-boss="{{ bosses[index][0] }}">{{ portrait(bosses[index][0]) }}</span>{% endfor %}</div>
+      <small><span>{{ stage }}</span> · {{ team }}</small><strong>{{ bosses[left][1] }} + {{ bosses[right][1] }}</strong><b></b>
+    </li>
+    {% endfor %}
+  </ol>
+  <div id="gy-halves" role="group" aria-label="Choose your side">
+    <button type="button" value="-1">← Play left</button>
+    <button type="button" value="1">Play right →</button>
+  </div>
+  <p id="gy-pair-plan" aria-live="polite"></p>
+  <p id="gy-duo-rules" hidden>First to {{ win_points }} each round. Every third assist fires a team drive. Saves don’t count. One loss ends the cup.</p>
+  <p id="gy-pair-rules">Alternate hits with your partner for a team combo. First to {{ win_points }} wins.</p>
+  <label>Difficulty <select id="gy-pair-level"></select></label>
+  <button type="button" id="gy-doubles-play" class="gy-gold">Play doubles</button>
+  <small id="gy-duo-save" hidden></small>
+</dialog>

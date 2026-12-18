@@ -464,6 +464,11 @@ h1,h2,p { margin:0 }
 #gy-opponent[data-style=dinker] { --accent:#77ffbb }
 #gy-opponent[data-style=sniper] { --accent:#ff99ad }
 #gy-opponent[data-style=counter] { --accent:#ffe36c }
+#gy-opponent[data-style=spin] {
+  --accent:#ffaced; border-color:var(--accent);
+  background:radial-gradient(ellipse at top left,#40336d,transparent 75%),#101935
+}
+#gy-opponent[data-style=spin] #gy-style-icon { stroke:#70ffe1 }
 #gy-opponent button { display:grid; place-items:center; width:44px; height:44px;
   border-radius:50%; font:500 32px/1 system-ui; color:var(--accent); background:#213659 }
 #gy-opponent button:active { background:#345486 }
@@ -501,4 +506,8 @@ h1,h2,p { margin:0 }
   #gy-setup:has(#gy-levels:not([hidden])) #gy-begin { align-self:end }
   #gy-style { font-size:17px }
   .gy-style-pick svg { width:23px }
+}
+@media (max-width:680px) and (max-height:540px) and (orientation:landscape) {
+  .gy-style-pick svg { display:none }
+  #gy-style { font-size:15px }
 }

@@ -1,0 +1,169 @@
+/* The same artwork appears on the item cards, in the preview and during play. */
+[data-paddle=classic] { --face:linear-gradient(135deg,#2399f6,#0950ce); --rim:#86ceff }
+[data-paddle=volt] { --face:url(/static/img/gym/workshop/volt.svg); --rim:#6effe7 }
+[data-paddle=blaze] { --face:url(/static/img/gym/workshop/blaze.svg); --rim:#ffac60 }
+[data-paddle=royal] { --face:url(/static/img/gym/workshop/royal.svg); --rim:#ffe975 }
+[data-trail=classic] { --tail:linear-gradient(90deg,#fff879,transparent) }
+[data-trail=tide] { --tail:linear-gradient(90deg,#fff,#55ffee 28%,#09adff 62%,transparent) }
+[data-trail=prism] { --tail:linear-gradient(90deg,#ff7575,#fff75c 22%,#46ffba 44%,#51abff 66%,#f883ff 83%,transparent) }
+[data-trail=pulse] { --tail:repeating-linear-gradient(110deg,#fff7 0 4%,transparent 4% 12%),
+  linear-gradient(90deg,#fff,#ff85fc 24%,#8848ff 68%,transparent) }
+[data-burst=bloom] { --burst:url(/static/img/gym/workshop/bloom.svg) }
+[data-burst=frost] { --burst:url(/static/img/gym/workshop/frost.svg) }
+[data-burst=nova] { --burst:url(/static/img/gym/workshop/nova.svg) }
+.gy-bat {
+  position:relative; display:block; width:24px; aspect-ratio:4/5; rotate:29deg;
+  background:var(--face) center/cover; border-radius:32% 32% 39% 39%;
+  border:2px solid var(--rim); box-shadow:0 0 0 2px #0a183e,inset 2px 2px 2px #ffffff54,0 3px #080e28
+}
+.gy-bat::after {
+  content:""; position:absolute; top:100%; left:35%; width:30%; height:56%; border-radius:20%;
+  background:repeating-linear-gradient(165deg,#181c3a 0 14%,#484d77 14% 22%);
+  border-block:3px solid var(--rim); box-shadow:0 0 0 2px #0a183e
+}
+.gy-burst { display:block; aspect-ratio:1; background:var(--burst) center/contain no-repeat }
+[data-burst=classic] .gy-burst { scale:.65; border:4px solid #fff993; border-radius:100%; box-shadow:0 0 12px #ffe450 }
+.gy-flight { position:relative; aspect-ratio:4; rotate:-22deg }
+.gy-flight::before,#gy-court-panel[data-personal][data-trail]:not([data-trail=classic]) #gy-trail[data-bottom] {
+  background:var(--tail); mask:linear-gradient(90deg,#000 65%,transparent 99%)
+}
+.gy-flight::before {
+  content:""; position:absolute; inset:0; rotate:180deg; clip-path:polygon(0 5%,100% 50%,0 95%)
+}
+.gy-flight .gy-demo-ball { width:30%; right:-6%; top:-10%; animation:none }
+
+/* The sprite sheets put the blade in a different position during follow-through.
+   Match the gy-paddle step at 65% of the swing, smash or save. */
+#gy-court-panel[data-personal][data-paddle]:not([data-paddle=classic]) #gy-player-bottom::before {
+  content:""; position:absolute; z-index:1; background:var(--face) center/cover;
+  border:1.5px solid var(--rim); box-shadow:0 0 0 1.5px #102249; border-radius:32% 32% 39% 39%
+}
+#gy-player-bottom[data-art=cat]::before {
+  width:18%; height:22%; --x:71.5%; --y:31%; --rest:48deg;
+  --reach-x:76%; --reach-y:24%; --angle:56deg
+}
+#gy-player-bottom[data-art=rabbit]::before {
+  width:16%; height:20%; --x:65.5%; --y:41%; --rest:32deg;
+  --reach-x:76%; --reach-y:38%; --angle:62deg
+}
+#gy-player-bottom:is([data-art=cat],[data-art=rabbit])::before {
+  left:var(--x); top:var(--y); transform:rotate(var(--rest))
+}
+@media(prefers-reduced-motion:no-preference) {
+  #gy-player-bottom:not([data-art=other]).gy-swing::before { animation:gy-face .29s step-end }
+  #gy-player-bottom:not([data-art=other]).gy-smashing::before { animation:gy-face .35s step-end }
+  #gy-player-bottom:not([data-art=other]).gy-saving::before { animation:gy-face .42s step-end }
+}
+@keyframes gy-face {
+  from { left:var(--reach-x); top:var(--reach-y); transform:rotate(var(--angle)) }
+  65%,to { left:var(--x); top:var(--y); transform:rotate(var(--rest)) }
+}
+#gy-court-panel[data-personal]:not([data-burst=classic]) #gy-spark[data-bottom]::after {
+  content:""; position:absolute; inset:-115%; background:var(--burst) center/contain no-repeat
+}
+
+#gy-rank-open.gy-new-gear::before {
+  content:"New"; position:absolute; top:-9px; right:-5px; color:#221244; background:#ffdf56;
+  font-size:12px; padding:2px 6px; border:2px solid #38254a; border-radius:12px; text-shadow:none
+}
+#gy-shop-open {
+  display:flex; gap:8px; align-items:center; padding:7px 12px 7px 19px; width:100%; min-height:50px;
+  color:#fff; background:linear-gradient(115deg,#5a3691,#302755); border:1px solid #ce9aff; border-radius:14px;
+  font-size:clamp(15px,4.5vw,18px)
+}
+#gy-shop-open .gy-bat { width:18px; margin:-7px 4px 0 0 }
+#gy-shop-count { margin-left:auto; color:#ffe285; font-size:14px }
+#gy-workshop {
+  padding:10px 14px 15px; width:min(95vw,448px); max-width:96vw; max-height:96dvh;
+  color:white; background:radial-gradient(ellipse at 15% 0,#372b69,transparent 52%),var(--night);
+  border:var(--border); border-radius:24px; overscroll-behavior:contain; overflow:auto
+}
+#gy-workshop::backdrop { background:#050720ac; backdrop-filter:blur(5px) }
+#gy-workshop header,#gy-shop-detail div { display:flex; align-items:center; justify-content:space-between }
+#gy-shop-title { color:#ffe48c; font-size:clamp(22px,6.6vw,27px) }
+#gy-shop-close { margin-right:-6px; width:44px; height:44px; font-size:30px }
+#gy-sample {
+  position:relative; display:block; width:100%; aspect-ratio:2.1; overflow:hidden; border-radius:18px;
+  border:1px solid #8796f8; margin:6px 0 12px;
+  background:radial-gradient(ellipse at 23% 55%,#17809866,transparent 49%),
+    radial-gradient(ellipse at 76% 52%,#6732b8a3,transparent 68%),#071738
+}
+#gy-sample::before {
+  content:""; position:absolute; inset:0; opacity:.45;
+  background:linear-gradient(#9298ff47 1px,transparent 1px),linear-gradient(90deg,#9298ff47 1px,transparent 1px);
+  background-size:24px 24px; transform:skewX(-16deg) scale(1.25)
+}
+#gy-sample .gy-bat {
+  position:absolute; width:20%; top:12%; left:16%; border-width:3px;
+  filter:drop-shadow(0 0 12px color-mix(in srgb,var(--rim),transparent 45%))
+}
+#gy-sample .gy-burst { position:absolute; width:23%; left:28%; top:13%; filter:drop-shadow(0 0 4px #fff8) }
+#gy-sample .gy-flight { position:absolute; width:34%; top:20%; left:47%; rotate:-14deg }
+#gy-sample .gy-demo-ball { box-shadow:0 0 16px #fff26c }
+@media(prefers-reduced-motion:reduce) { .gy-retry { display:none } }
+.gy-retry {
+  position:absolute; right:8px; bottom:8px; font-size:14px; padding:5px 10px; background:#0b1336;
+  border:1px solid #9faaf4; border-radius:18px; color:#e5e8ff
+}
+@media(prefers-reduced-motion:no-preference) {
+  #gy-workshop[open] #gy-sample .gy-bat { animation:gy-sample-swing .55s ease-out both }
+  #gy-workshop[open] #gy-sample .gy-burst { animation:gy-sample-burst .48s ease-out both }
+  #gy-workshop[open] #gy-sample .gy-flight { animation:gy-sample-flight .66s ease-out both }
+}
+@keyframes gy-sample-swing { from { rotate:-20deg; translate:-20% 8% } 35% { rotate:40deg } }
+@keyframes gy-sample-burst { 0%,24% { scale:0 } 55% { scale:1.3 } }
+@keyframes gy-sample-flight { 0%,24% { translate:-95% 70%; opacity:0 } 35% { opacity:1 } }
+#gy-shop-tabs { display:flex; padding:4px; border-radius:15px; background:#070f29; gap:2px }
+#gy-shop-tabs button { flex:1; min-height:44px; border-radius:12px; color:#d6d9ff }
+#gy-shop-tabs [aria-pressed=true] { background:#76fff2; color:#0a2449 }
+.gy-collection { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:10px 0 }
+.gy-collection button {
+  display:grid; grid-template-rows:62px auto auto; justify-items:center; align-items:center; padding:3px 0 8px;
+  background:#182746; border:2px solid #3e517c; border-radius:15px; font-size:clamp(14px,4vw,17px)
+}
+.gy-collection button[aria-pressed=true] { border-color:#ffda70; background:linear-gradient(#694588,#20264c) }
+.gy-collection .gy-bat { margin:-11px 0 0 6px }
+.gy-collection .gy-flight { width:66%; margin-left:-6% }
+.gy-collection .gy-burst { width:68%; max-width:48px }
+.gy-collection small { font-size:12px; color:#82f8ec }
+.gy-collection [data-locked] small { color:#c0c6e3 }
+#gy-shop-detail { min-height:77px; padding:4px 3px; font-size:15px; color:#d6e2ff }
+#gy-item-title { color:white; font-size:20px }
+#gy-item-count { color:#ffe478; font-weight:650 }
+#gy-item-progress { display:block; width:100%; appearance:none; height:7px; margin-top:6px;
+  border:0; border-radius:8px; background:#44507a; overflow:hidden }
+#gy-item-progress::-webkit-progress-bar { background:#44507a }
+#gy-item-progress::-webkit-progress-value { background:linear-gradient(90deg,#6ff7eb,#dcfc30) }
+#gy-item-progress::-moz-progress-bar { background:linear-gradient(90deg,#6ff7eb,#dcfc30) }
+#gy-equip { width:100%; min-height:48px; font-size:21px; border-radius:16px; margin:8px 0 15px }
+#gy-equip:disabled { background:#223558; color:#b2fffa; border:1px solid #78e2ff; box-shadow:none; text-shadow:none }
+#gy-shop-storage { display:block; font-size:13px; text-align:center; color:#d7def8 }
+@media(max-width:355px),(max-height:625px) {
+  #gy-workshop { padding:4px 8px 10px }
+  #gy-sample { aspect-ratio:2.45; margin:2px 0 6px }
+  #gy-sample .gy-bat { width:17% }
+  .gy-collection { gap:4px; margin:6px 0 }
+  .gy-collection button { grid-template-rows:52px auto auto; padding:0 0 4px }
+  #gy-shop-detail { font-size:14px; min-height:66px }
+  #gy-equip { margin:3px 0 10px }
+  #gy-shop-storage { font-size:12px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-workshop[open] {
+    width:min(96vw,760px); display:grid; grid-template-columns:38% minmax(0,1fr); column-gap:10px;
+    align-items:center; padding:3px 9px 8px; font-size:14px
+  }
+  #gy-shop-title { font-size:19px }
+  #gy-workshop header { grid-column:1/-1; grid-row:1 }
+  #gy-sample { grid-row:2/4; aspect-ratio:1.3 }
+  #gy-sample .gy-bat { width:24%; top:16%; left:13% }
+  #gy-sample .gy-burst { top:23% }
+  #gy-sample .gy-flight { top:28%; width:39% }
+  #gy-shop-tabs { grid-column:2; grid-row:2; padding:1px }
+  .gy-collection { grid-column:2; grid-row:3 }
+  .gy-collection button { font-size:14px }
+  #gy-shop-detail { grid-column:2; grid-row:4; line-height:1.2; min-height:58px }
+  #gy-item-title { font-size:17px }
+  #gy-equip { grid-column:1; grid-row:4; font-size:16px }
+  #gy-shop-storage { grid-column:1/-1; grid-row:5 }
+}

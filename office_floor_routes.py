@@ -191,8 +191,8 @@ def make_router(templates, get_conn):
         return _gym_reply(gym.hit(request.state.user["id"], _int(data.get("match")), _int(data.get("rally")),
                                   shot=_int(data.get("shot")), day=tz.today_local().isoformat(), lane=data.get("lane", 0),
                                   fast=data.get("fast", False), quality=data.get("quality"),
-                                  choice=data.get("choice", "auto"),
-                                  net=data.get("net", False)))
+                                  choice=data.get("choice", "auto"), spin=data.get("spin", "flat"),
+                                  net=data.get("net", False), powered=data.get("powered", False)))
 
     @router.post("/office/gym/miss")
     async def gym_miss(request: Request):

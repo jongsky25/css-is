@@ -1,0 +1,124 @@
+#gy-league-open {
+  display:inline-flex; align-items:center; gap:4px; color:#70fff2; border:1px solid; border-radius:15px;
+  background:#103f55; padding:0 8px; min-height:42px; font-size:15px; margin-left:auto
+}
+#gy-league-open svg { width:20px; fill:none; stroke:currentColor; stroke-linejoin:round; stroke-width:2 }
+#gy-cup #gy-boss-open { margin:0 0 0 6px; min-height:42px }
+@media(max-width:429px) {
+  #gy-cup h2 { font-size:clamp(19px,6vw,24px) }
+  #gy-cup #gy-boss-open,#gy-league-open { padding:0 6px; font-size:14px; gap:2px; min-height:44px }
+}
+@media(max-width:389px) {
+  #gy-cup #gy-boss-open svg,#gy-league-open svg { display:none }
+}
+[data-court=blaze] { --surface:linear-gradient(130deg,#ffbc51,#e43534 42%,#c30475 80%) }
+[data-court=glacier] { --surface:linear-gradient(55deg,#234aba,#48baff 42%,#86fffe 62%,#1d75e2) }
+[data-court=solstice] { --surface:linear-gradient(40deg,#aa2882,#ec7125 35%,#ffdf40 60%,#e8544a) }
+[data-court=aurora] { --surface:linear-gradient(120deg,#4b16c6,#18dcc1 35%,#61ed86 50%,#1073dd 70%,#ad2bf1) }
+
+#gy-league {
+  --medal:#ffb476; --edge:#ca5c32; --ink:#81fff0; --sub:#c1d5ed;
+  width:min(95vw,436px); max-height:96dvh; max-width:96vw; padding:8px 16px 15px;
+  color:white; border:var(--border); border-radius:24px; overscroll-behavior:contain;
+  background:radial-gradient(ellipse at top left,#314477,transparent 65%),#0a1532; font-variant-numeric:tabular-nums
+}
+#gy-league::backdrop { background:#05112cc9; backdrop-filter:blur(4px) }
+#gy-league[data-division-level="1"] { --medal:#c6eaff; --edge:#657ba6 }
+#gy-league[data-division-level="2"] { --medal:#ffd13b; --edge:#e9950c }
+#gy-league[data-division-level="3"] { --medal:#84fff5; --edge:#5b64ff }
+#gy-league header { display:flex; align-items:center; justify-content:space-between }
+#gy-league h2 { font-size:clamp(21px,6.6vw,27px); color:var(--lime) }
+#gy-league-close { font-size:28px; width:44px; height:44px; margin-right:-6px }
+.gy-league-banner {
+  display:grid; align-items:center; grid-template-columns:18% 1fr auto; gap:4px 8px; padding:8px 12px;
+  background:radial-gradient(ellipse at 18% 30%,#394b85,transparent 60%),#121f41;
+  border-radius:18px; border:1px solid var(--medal); line-height:1.2
+}
+.gy-league-banner svg { width:100%; grid-row:1/3; filter:drop-shadow(0 3px 3px #071831) }
+.gy-league-banner strong { display:block; color:var(--medal); font-size:clamp(16px,5vw,21px) }
+.gy-league-banner div:last-of-type { text-align:right }
+.gy-league-banner b { display:block; font-size:17px }
+.gy-league-banner small { font-size:14px; color:#d2e3ff }
+#gy-league-meter { grid-column:2/-1; width:100%; height:7px; appearance:none; border:none; overflow:hidden; border-radius:5px; background:#41537e }
+#gy-league-meter::-webkit-progress-bar { background:#41537e }
+#gy-league-meter::-webkit-progress-value { background:var(--medal) }
+#gy-league-meter::-moz-progress-bar { background:var(--medal) }
+#gy-league-goal { display:block; padding:7px 0; color:var(--medal); font-size:15px; text-align:center }
+#gy-league-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-bottom:5px }
+#gy-league-tabs button {
+  background:#14284d; border:1px solid #516796; border-radius:14px; font-size:15px; min-height:44px
+}
+#gy-league-tabs [aria-pressed=true] { color:#06203c; background:linear-gradient(#9bfff4,#50e2de); border-color:white }
+#gy-league table { width:100%; border-collapse:collapse; font-size:15px; line-height:1.12 }
+#gy-league tr { height:clamp(25px,3.85dvh,34px); text-align:center }
+#gy-league td,#gy-league th { padding:0 4px }
+#gy-league tr > :first-child { width:10%; border-radius:9px 0 0 9px; color:var(--sub) }
+#gy-league tr > :last-child { border-radius:0 9px 9px 0 }
+#gy-league tr > :nth-child(2) { text-align:left; width:50% }
+#gy-league thead { color:var(--sub); font-size:13px }
+#gy-league tbody tr:nth-child(odd) { background:#739ee515 }
+#gy-league-rows [data-state=up] td:first-child,#gy-league-games [data-state=Won] td:nth-child(3) { color:var(--lime); font-weight:700 }
+#gy-league-rows [data-state=down] td:first-child,#gy-league-games [data-state=Lost] td:nth-child(3) { color:#ffa4ad; font-weight:700 }
+#gy-league table tbody tr:is([data-style=you],[data-state=Next]) { color:var(--ink); background:#124961; font-weight:700 }
+#gy-league section p { color:var(--sub); font-size:13px; text-align:center; text-wrap:balance; line-height:1.18; margin-top:6px }
+#gy-league-rewards { display:grid; gap:6px }
+#gy-league-rewards button {
+  display:grid; grid-template-columns:20% 1fr auto; align-items:center; gap:8px; padding:8px;
+  min-height:clamp(48px,8dvh,74px); border-radius:14px; background:#14274b; border:1px solid var(--ink);
+  text-align:left; font-size:13px; line-height:1.2; color:var(--sub)
+}
+#gy-league-rewards i { aspect-ratio:1.5; border:2px solid white; border-radius:7px }
+#gy-courts [data-league] i { border-color:#28355c }
+#gy-courts [data-league] i,#gy-league-rewards i {
+  background:linear-gradient(transparent 47%,#eefaff 47% 53%,transparent 53%),
+    linear-gradient(90deg,transparent 47%,#0a2346 47% 53%,transparent 53%),var(--surface) }
+#gy-league-rewards button:disabled { border-color:#485981 }
+#gy-league-rewards strong { display:block; font-size:18px; color:white }
+#gy-league-rewards span:last-child { text-align:right }
+#gy-league-rewards b { color:var(--ink); font-size:15px }
+#gy-league-rewards button:disabled b { color:var(--medal) }
+#gy-league-rewards small { display:block; font-size:12px }
+#gy-league footer { text-align:center }
+#gy-league-note { color:var(--ink); margin:9px 0; font-size:15px; text-wrap:balance }
+#gy-league-play { width:100%; border-radius:16px; min-height:50px; font-size:20px }
+#gy-league-save { display:block; font-size:13px; margin-top:12px; color:var(--sub) }
+@media(max-height:690px),(max-width:360px) {
+  #gy-league { padding:3px 10px 10px }
+  .gy-league-banner { grid-template-columns:15% 1fr auto; gap:3px 5px; padding:6px }
+  .gy-league-banner small { font-size:12px }
+  .gy-league-banner b { font-size:14px }
+  #gy-league-goal,#gy-league-note { font-size:14px; line-height:1.1 }
+  #gy-league-goal { padding:5px 0 }
+  #gy-league-note { margin:5px 0 }
+  #gy-league-tabs button,#gy-league table { font-size:14px }
+  #gy-league tr { height:3.8dvh }
+  #gy-league-play { min-height:44px; font-size:18px }
+  #gy-league-save { font-size:12px; margin-top:10px }
+  #gy-league section p { font-size:12px; margin-top:4px }
+  #gy-league-rewards button { padding:4px; gap:4px; font-size:12px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-league[open] {
+    display:grid; grid-template-columns:1fr 1.16fr; grid-template-rows:auto auto auto 1fr;
+    column-gap:12px; width:min(96vw,750px); padding:2px 10px 8px
+  }
+  #gy-league header,#gy-league .gy-league-banner,#gy-league-goal,#gy-league footer { grid-column:1 }
+  #gy-league h2 { font-size:21px }
+  #gy-league-tabs { grid-column:2; grid-row:1; margin:0; align-self:center }
+  #gy-league-tabs button { font-size:13px }
+  #gy-league section:not(.gy-league-banner) { grid-column:2; grid-row:2/5 }
+  #gy-league tr { height:clamp(20px,6.3dvh,29px) }
+  #gy-league footer { align-self:center }
+  #gy-league-rewards { margin-top:3px; gap:3px }
+  #gy-league .gy-league-banner strong { font-size:15px }
+  #gy-league-rewards button { font-size:11px; min-height:44px }
+  #gy-league-rewards i { max-height:32px }
+  #gy-league-rewards strong { font-size:15px }
+}
+
+@media (max-height:600px) and (orientation:portrait) {
+  #gy-cup p { line-height:1.12; margin:4px 0 }
+  #gy-cup-rounds { gap:4px }
+  #gy-cup-rounds li { padding-block:3px }
+  #gy-cup-save { font-size:13px; margin-top:9px }
+}

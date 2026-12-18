@@ -1,3 +1,548 @@
+## Office floor next after Boss Rush — December 18, 2026
+
+[Boss Rush #884](https://github.com/jongsky25/css-is/pull/884) merged
+as d0973c55. Its [deployment](https://github.com/jongsky25/css-is/actions/runs/50254649351)
+verified a fresh backup and live version 12.61. Diagnostics passed.
+
+The owner requested [Office floor #865](https://github.com/jongsky25/css-is/pull/865)
+next after #884. The review branch `review/floor-character-motion`
+now includes d0973c55. All ten [previous checks](https://github.com/jongsky25/css-is/actions/runs/50246566984)
+passed on bc1cc593. The combined tree kept the same 52 Office files in
+the PR diff. The release note, JavaScript syntax, walking routes, routines
+and whitespace checks passed.
+
+Use the manual release order. GitHub has no native merge queue or
+auto-merge enabled here. Check the refreshed CI on this PR and confirm
+the base is still current before any authorized production merge.
+See [phone review notes](OFFICE_FLOOR_ROUTINES.md#pinch-zoom-on-phones).
+Physical phone review remains open.
+
+## Boss Rush — December 18, 2026
+
+[Signature Lab #883](https://github.com/jongsky25/css-is/pull/883)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50245786369)
+at 051034d0 and merged as 28f7744e on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50248047749)
+verified a fresh backup and live version 12.60. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-boss-rush` adds
+[Boss Rush and phone captures](OFFICE_GYM_PLAN.md#boss-rush-phase-32)
+in bb783d27. Cup → Bosses → Boss Rush starts a run against Ember, Pip
+and Astra with three lives and a three-point target per opponent.
+Star charge carries over. Clearing all nine points unlocks the Eclipse
+court. Individual boss wins, Cup progress and XP stay separate.
+English and Filipino Home announcements link to the gym.
+
+All 134 isolated gym, Office floor, tours and What's new tests passed
+without skips and with one Starlette test client deprecation warning.
+The tested base and #883 merge had identical trees. A real-time Chromium
+run with automated input and two synthetic accounts verified an invitation
+during play, resume, all three bosses, a Comet counter, the correct
+opponent in a replay and equipping Eclipse. Additional checks covered
+nine emulated phone sizes, loss, restart, account isolation, blocked
+storage and malformed progress. JUnit, release metadata, dependency locks,
+vendor checks, the AI evaluation contract, four JavaScript files,
+14 screenshot links and the diff passed.
+
+Next, check CI at the draft head and try Boss Rush on a physical phone.
+The shared preview is unchanged. Boss Rush awaits release authorization.
+
+## Signature Lab — December 18, 2026
+
+[Signature Shots #882](https://github.com/jongsky25/css-is/pull/882) passed
+all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50241962515)
+at 06fb086c and merged as 2dfb261c on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50244140502)
+verified a fresh backup and live version 12.59. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-signature-lab` adds
+[Signature Lab and phone captures](OFFICE_GYM_PLAN.md#signature-lab-phase-31)
+in 75b521b1. In Practice, pick Comet, Frost or Orbit. Two attacks and
+two defenses use the singles shot controls and flight rules. The best
+medal per shot stays in this browser for the current account. The lab
+awards no XP. English and Filipino Home announcements link to the gym.
+
+All 131 existing gym, Office floor, tours and What's new tests passed.
+Both new Signature Lab browser tests passed separately. Neither run had
+skips. Each reported the Starlette test client deprecation warning.
+Additional checks covered nine emulated phone sizes, reduced motion,
+weak and Good contact, medal thresholds and a real-time Frost run
+interrupted by an invitation from a second synthetic account. JUnit,
+release metadata, dependency locks, vendor files, the AI evaluation
+contract, three JavaScript syntax checks, 12 screenshot links and the
+diff passed.
+
+Next, check CI for the draft head and try Signature Lab on a physical
+phone. The shared preview is unchanged. Signature Lab awaits release
+authorization.
+
+## Signature Shots — December 18, 2026
+
+[Doubles Cup #881](https://github.com/jongsky25/css-is/pull/881)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50238329700)
+at 5beb9aea and merged as f941ad85 on the owner's instruction. The
+[deployment and live-version check](https://github.com/jongsky25/css-is/actions/runs/50240227624)
+runs the full suite because main also received #874 after the PR branched.
+
+Branch `review/pickleball-signature-shots` adds
+[Signature Shots and phone captures](OFFICE_GYM_PLAN.md#signature-shots-phase-30)
+in 097f28f7. Perfect hits and longer rallies charge a star in solo, Cup,
+League and live singles. Tap it at six charges and aim for Comet, select
+Dink for Frost or Lob for Orbit. The live room checks each player's
+energy and derives shot type and spin. Shot Coach, highlights, spectating,
+reconnects and Rally Retry preserve the relevant shot state. English and
+Filipino Home announcements link to the gym.
+
+All 131 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning. The
+expanded counterplay and retry checks passed separately. A real-time
+13-hit rally with automated input and three synthetic accounts verified
+all three shots, both players, a spectator, Shot Coach and replay.
+A second run waited for the server to confirm the sixth hit before
+disconnecting and verified a full meter and an incoming Orbit across
+two reconnects. Checks also covered nine emulated phone sizes, reduced
+motion, JUnit, release metadata, six JavaScript files, 12 screenshot
+links and the diff.
+
+Next, check CI at the draft head and try the star on a physical phone.
+The shared preview is unchanged. Signature Shots awaits release authorization.
+
+## Doubles Cup — December 18, 2026
+
+[League #880](https://github.com/jongsky25/css-is/pull/880)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50234938018)
+at 57e59a55 and merged as c2d116e1 on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50236857443)
+verified a fresh backup and live version 12.56. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-doubles-cup` adds
+[Doubles Cup and phone captures](OFFICE_GYM_PLAN.md#doubles-cup-phase-29)
+in f6afcc5d. Open the level above Play solo, then Doubles → Doubles Cup.
+Face three faster pairs in turn. Each third clean assist sends a topspin
+drive toward the open corner. Saves leave chemistry unchanged. Completed
+rounds, chemistry and titles are saved per account in this browser.
+English and Filipino Home announcements link to the gym.
+
+All 125 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning. All
+four Doubles tests passed separately after clearing a stale drive
+indicator and checking the team pause label and single-match rematches.
+Additional checks covered 9,000 simulated points, nine emulated phone
+sizes, wins, elimination, blocked storage and stale results. Two synthetic
+accounts and automated input verified invitations before and during play
+and a real-time three-match title run. JUnit, release metadata, three
+JavaScript syntax checks, eight screenshot links and diff checks passed.
+
+Next, check CI at the draft head and try a cup on a physical phone.
+The shared preview is unchanged. Doubles Cup awaits release authorization.
+
+## Pickleball League — December 18, 2026
+
+[Rally Retry #879](https://github.com/jongsky25/css-is/pull/879)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50231303643)
+at 27873e69 and merged as c7179590 on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50233091308)
+verified a fresh backup and live version 12.55. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-league` adds
+[Pickleball League and phone captures](OFFICE_GYM_PLAN.md#pickleball-league-phase-28)
+in 117c74cb. Choose Cup → League for eight matches per season, standings,
+promotion and relegation across four divisions. First place unlocks a
+court for that division. The browser saves season results and titles
+per account. English and Filipino Home announcements link to the gym.
+
+All 123 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning.
+Additional checks covered 10,000 simulated seasons, nine emulated phone
+sizes and a real-time title match with automated input, two synthetic
+accounts and invitations. A separate check found blank League court
+previews in Records. After fixing them, both League tests and the
+four-theme equip and reload check passed. JUnit, release metadata,
+JavaScript syntax, 13 screenshot links and diff checks passed.
+
+Next, check CI on the draft head and try the League on a physical phone.
+The shared preview is unchanged. League awaits release authorization.
+
+## Rally Retry — December 18, 2026
+
+[Kitchen Battles #878](https://github.com/jongsky25/css-is/pull/878)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50224562581)
+at 59a17d0b and merged as 328e660a on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50229519494)
+verified a fresh backup and live version 12.54. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-rally-retry` adds
+[Rally Retry and phone captures](OFFICE_GYM_PLAN.md#rally-retry-phase-27)
+in b68d5a96. Choose Retry rally after a regular solo loss to play the
+final point from the same serve. The opponent remembers earlier points
+and reacts to changed returns. Attempts leave the original results,
+records, coach and replays intact. English and Filipino Home announcements
+link to the gym.
+
+After updating the missed-serve check for the new playable option, all
+121 isolated gym, Office floor, tours and What's new tests passed on
+rerun with no skips and one Starlette test client deprecation warning.
+Checks covered all 32 opponent and difficulty pairings, seven emulated
+phone sizes and a separate simulation of 3,200 points. A real-time
+match with automated input and two synthetic accounts checked three
+tries, unchanged records, highlights and invitations. All eight styles
+also passed a separate missed-serve check with storage blocked. JUnit,
+release note, three JavaScript syntax checks, eight screenshot links
+and diff checks passed.
+
+Next, review CI at the branch head and try a long rally on a physical
+phone. The shared preview is unchanged. Rally Retry awaits release
+authorization.
+
+## Kitchen Battles — December 18, 2026
+
+[Spin Master #877](https://github.com/jongsky25/css-is/pull/877)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50221255965)
+at bf7a73f3 and merged as 845b4a07 on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50223115657)
+verified a fresh backup and live version 12.53. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-kitchen-battles` adds
+[Kitchen Battles and phone captures](OFFICE_GYM_PLAN.md#kitchen-battles-phase-26)
+in fde4fc16. Choose Practice → Kitchen Battles → Play to 3. Dink to
+opposite corners with Good timing or better, then smash into the opening.
+Block a drive or overhead with any aim button. Completed matches save
+the best rally per account in this browser and count toward practice
+combos. English and Filipino Home announcements link to the gym.
+
+All 120 isolated gym, Office floor, tours and What's new tests passed
+without skips. One Starlette test client deprecation warning remains.
+Chromium phone emulation covered eleven menu sizes, touch and keyboard
+input, reduced motion, paused flights, blocks, replay, a rematch and
+returning to solo. A real-time match with two synthetic accounts and
+automated input checked invitations during setup and play. A separate
+run tested early exit and blocked storage. Of 3,375 simulated sequences
+of three returns, exactly the 54 valid sequences won. JUnit, release note,
+three JavaScript syntax checks, eight screenshot links and diff checks passed.
+
+Next, review CI on the branch head and try the block timing on a physical
+phone. The shared preview is unchanged. Kitchen Battles awaits release
+authorization.
+
+## Spin Master — December 18, 2026
+
+[Spin Lab #876](https://github.com/jongsky25/css-is/pull/876) passed
+all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50216573313)
+at c9343202 and merged as 169b16ba on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50219634144)
+verified a fresh backup and live version 12.52. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-spin-master` adds
+[Spin Master and phone captures](OFFICE_GYM_PLAN.md#spin-master-phase-25)
+in 842b6790. Tap the level above Play solo and select Spin Master at any
+difficulty. The opponent changes spin and pace, anticipates repeated
+shots and gives tips between points. Rivals tracks each difficulty.
+After a loss, Shot Coach offers Spin Lab. The six tour opponents,
+Gold requirements, Cup draws and daily rotation are unchanged.
+English and Filipino Home announcements link to the gym.
+
+All 119 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning.
+Four focused tests passed again after clearing stale tips on winners
+and switching the phone test to touch controls. Chromium emulation
+checked the picker at 16 sizes and opening rallies on all four levels.
+A real-time first-to-five match with synthetic accounts and automated
+input verified replay spin, Shot Coach, Spin Lab and Rivals. A separate
+simulation checked 40,000 controlled replies. JUnit, release note,
+five JavaScript syntax checks, nine screenshot links and diff checks passed.
+
+Next, review CI on the branch head and try switching corners against
+Spin Master on a physical phone. The shared preview is unchanged.
+Spin Master awaits release authorization.
+
+## Spin Lab — December 18, 2026
+
+[Spin Shots #875](https://github.com/jongsky25/css-is/pull/875) passed
+all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50207606836)
+at b0515714 and merged as e8b4846a on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50215012141)
+verified a fresh backup and live version 12.51. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-spin-lab` adds
+[Spin Lab and phone captures](OFFICE_GYM_PLAN.md#spin-lab-phase-24)
+in fa90b2c6. Choose Spin Lab under Practice and tap Start drill.
+Three illustrated lessons lead into five mixed shots. The last three
+hide the counter and test each spin once. Match the counter and target
+with Good timing or better. Finish all eight to earn up to 24 pickleball
+XP. The daily rotation is unchanged. English and Filipino Home
+announcements link to the gym.
+
+All 118 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning.
+Chromium phone emulation covered ten screen sizes, touch, keyboard,
+reduced motion, pause, retry, Coach and scoring. Two controlled runs
+scored 8/8 and 4/8. A real-time run with synthetic accounts and automated
+input earned 24 XP and checked live invitations during a lesson and
+a flight. A separate simulation verified 8,000 outcomes across all six
+final spin orders. JUnit, release note, six JavaScript syntax checks,
+eight screenshot links and diff checks passed.
+
+Next, review CI at the branch head and try the last three balls on a
+physical phone. The shared preview is unchanged. Spin Lab awaits
+release authorization.
+
+## Spin shots — December 18, 2026
+
+[Rally Frenzy #872](https://github.com/jongsky25/css-is/pull/872) merged
+on the owner's instruction as b3b6dd81. The branch incorporated the travel
+processing release and kept both announcements in English and Filipino.
+All ten [checks](https://github.com/jongsky25/css-is/actions/runs/50204500293)
+passed at c85a7f74. The [deployment](https://github.com/jongsky25/css-is/actions/runs/50206768801)
+verified a fresh backup and live version 12.50. Post-deployment diagnostics passed.
+
+Branch `review/pickleball-spin` adds
+[Spin shots and phone captures](OFFICE_GYM_PLAN.md#spin-shots-phase-23)
+in ab89749a. Tap Spin before aiming or use T, B, C or F. Perfect timing
+maximizes spin. A new serve or clutch save stays flat. Live opponents,
+spectators, replays and Shot Coach share the confirmed choice. English
+and Filipino Home announcements link to the gym.
+
+All 116 isolated gym, Office floor, tours and What's new tests passed
+with zero skips and one Starlette test client deprecation warning.
+Chromium phone emulation covered portrait and landscape layouts, touch,
+keyboard, reduced motion and a three-browser match. A separate live
+test used synthetic accounts to check a delayed backspin lob, reconnect
+and a retried topspin shot. JUnit, release note, JavaScript syntax,
+eight screenshots, the [drive comparison](evidence/gym/spin-comparison.webp)
+and diff checks passed.
+
+Next, review CI at the branch head and check spin selection in a fast
+rally on a physical phone. The shared preview is unchanged. Spin Shots
+awaits release authorization.
+
+## Rally Frenzy — December 18, 2026
+
+[PR #871](https://github.com/jongsky25/css-is/pull/871) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50196211735)
+at 02d424c8. It merged as 97b74d50 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50198474093)
+verified a fresh backup and live version 12.48. Doubles is live.
+Post-deployment diagnostics passed.
+
+Branch `review/pickleball-frenzy` adds
+[Rally Frenzy and phone captures](OFFICE_GYM_PLAN.md#rally-frenzy-phase-22)
+in b90eac4e. Choose Rally Frenzy from Practice. Aim for 12 targets in
+three waves with tighter timing and faster balls. Every fourth shot pays
+double. The best score stays with the account in this browser. English
+and Filipino Home announcements link to the gym.
+
+Chromium phone emulation covered ten viewport sizes, reduced motion,
+keyboard and touch input, pausing, live invitations, account isolation
+and blocked storage. A real-time run with automated input earned 3,000
+points and a Perfect combo of 12. A controlled run earned 2,300 points
+with eight scoring shots. The isolated gym, Office floor, tours and
+What's new suite passed 112 tests with zero skips and one Starlette
+test client deprecation warning. JUnit, release note, JavaScript syntax,
+seven screenshot links and diff checks passed.
+
+Next, review CI at the branch head and check the fastest bonus shot on
+a physical phone. No shared preview or production deployment for Rally
+Frenzy. Release awaits authorization.
+
+## Travel processing videos — December 17, 2026
+
+PR #853 (Supplies video) merged on the owner's instruction and deployed. Owner then asked for the travel processing
+videos: review, verify, receive and pre-audit, English and Filipino (2,373 ElevenLabs credits), recorded with sample
+claims, shared "anyone with the link", linked in `tours.VIDEOS`; What's new tells the Administrative Section only.
+Next: CI; merge on owner instruction.
+
+## Pickleball Doubles — December 18, 2026
+
+[PR #870](https://github.com/jongsky25/css-is/pull/870) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50192577693)
+at 0155aea3. It merged as 4a13936f on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50194984251)
+verified a fresh backup and live version 12.47. Paddle Workshop is live.
+Post-deployment diagnostics passed.
+
+Branch `review/pickleball-doubles` adds
+[Doubles and phone captures](OFFICE_GYM_PLAN.md#doubles-phase-21)
+in c6ddebbd. Open the difficulty menu, choose Doubles and play either
+side with your companion against Ember and Astra. Alternate returns for
+a team combo. The partner can rescue one middle miss per point. Team
+results are separate from XP and Tour progress. English and Filipino
+Home announcements link to the gym.
+
+Chromium phone emulation covered both sides, all difficulties, three
+companion types, portrait and landscape, reduced motion, pausing, replay,
+rematch and returning to singles. A real-time match with automated input
+finished 5–0 with 11 player returns, nine partner hits and a ×4 team combo.
+The isolated gym, Office floor, tours and What's new suite passed 110 tests
+with zero skips and one Starlette test client deprecation warning. JUnit,
+release note, JavaScript syntax, screenshot links and diff checks passed.
+
+Both phone cases passed again after adding opponent callout and rescue
+control assertions to [PR #871](https://github.com/jongsky25/css-is/pull/871).
+
+Next, review CI on the branch head and verify partner visibility and touch
+timing on a physical phone. No shared preview or production deployment
+for Doubles. Release awaits authorization.
+
+## Paddle Workshop — December 18, 2026
+
+[PR #869](https://github.com/jongsky25/css-is/pull/869) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50189201351)
+at 3bef93f2. It merged as fafd6ed7 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50191558487)
+verified a fresh backup and live version 12.46. Post-deployment diagnostics
+passed. Boss Battles is live.
+
+Branch `review/pickleball-workshop` adds
+[Paddle Workshop and phone captures](OFFICE_GYM_PLAN.md#paddle-workshop-phase-20)
+in 8531c13c. Tap your level and open Paddle Workshop from Records. Mix
+one paddle, one trail and one hit effect. Four choices are available at
+the start and eight unlock from existing records. Equipment changes
+only your own view and stays with your account in this browser. English
+and Filipino Home announcements link to the gym.
+
+Chromium phone checks covered portrait and landscape, reduced motion,
+locked previews, account isolation, reloads, invalid and blocked storage,
+two tabs, a live match with a spectator and an automated eight-shot drill
+in real time. A 31-shot rally confirmed the electric glow with Prism.
+The isolated gym, Office floor, tours and What's new suite passed 108
+tests with zero skips and one Starlette test client deprecation warning.
+JUnit, release note, JavaScript syntax, SVG, capture links and diff checks
+passed.
+
+Next, review CI at the branch head and check the preview and paddle
+visibility on a physical phone. No shared preview or production deployment
+for Paddle Workshop. Release awaits authorization.
+
+## Pickleball Boss Battles — December 18, 2026
+
+[PR #868](https://github.com/jongsky25/css-is/pull/868) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50185026204)
+at 785db5f9. It merged as 91ac4fdb on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50187611709)
+verified a fresh backup and live version 12.45. Post-deployment diagnostics
+passed. Survival is live.
+
+Branch `review/pickleball-bosses` adds
+[Boss Battles and phone captures](OFFICE_GYM_PLAN.md#boss-battles-phase-19)
+in feea2889. Open Gym Cup → Bosses or use the Court themes shortcut.
+Ember, Pip and Astra have signature shots, three phases and a court
+reward each. Unlocks stay with your account in this browser. Perfect
+combos count toward Solo & Cup. Boss matches leave Cup runs, XP,
+daily goals and rival records unchanged. Home links to the gym in
+English and Filipino.
+
+Chromium phone tests covered all three victories, a loss, replays,
+rematches, account isolation and equipping courts across reloads.
+Two real-time automated matches ended 5–0 against Ember. The second
+confirmed the landscape results fix. Separate checks covered damaged
+and blocked storage and updates between tabs. The isolated gym, Office
+floor, tours and What's new suite passed 106 tests with zero skips
+and one Starlette test client deprecation warning. JUnit, release note,
+JavaScript syntax, capture links and diff checks passed.
+
+Next, review CI at the branch head and try each counter on a physical phone.
+Boss Battles has no shared preview or production deployment. Release
+awaits authorization.
+
+## Pickleball Survival — December 18, 2026
+
+[PR #867](https://github.com/jongsky25/css-is/pull/867) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50176604548)
+at f7439917. It merged as 889bb283 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50183697892)
+verified a fresh backup and live version 12.44. Post-deployment diagnostics
+passed. Target Rush is live.
+
+Branch `review/pickleball-survival` adds [Survival and phone captures](OFFICE_GYM_PLAN.md#survival-phase-18)
+in 721e3b12. Start with three lives and earn a heart every five consecutive
+Perfect shots, up to four lives. A miss costs one life while the pace and
+return count carry over. The fastest incoming ball takes 660 ms. Practice
+shows a personal best for each game per account in this browser. Shot Coach
+and Practice Perfect combos work in Survival. XP and daily goals are
+unchanged. English and Filipino Home announcements link to the gym.
+
+In a real-time automated game, 28 returns earned three extra lives and
+reached 2.09× speed. Two misses at 18 returns preserved the pace and the
+player regained both hearts. A 500-return simulation checked the speed cap.
+Other checks covered six phone sizes in Chromium, blocked and damaged
+storage, account isolation, two-tab updates, stopping early and retries.
+The isolated gym, Office floor, tours and What's new suite passed 105
+tests with zero skips and one Starlette test client deprecation warning.
+JUnit, release note, JavaScript syntax, capture links and diff checks passed.
+
+Next, review CI at the branch head and try the faster rallies on a physical
+phone. No shared preview or production deployment for Survival. Release
+awaits authorization.
+
+## Target Rush — December 18, 2026
+
+[PR #866](https://github.com/jongsky25/css-is/pull/866) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50168914332)
+at 020bc6ca. It merged as afbc29e4 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50174978005)
+verified a fresh backup and live version 12.43. Post-deployment diagnostics
+passed. Perfect shot combos are live.
+
+Branch `review/pickleball-target-rush` adds [Target Rush and phone captures](OFFICE_GYM_PLAN.md#target-rush-phase-17)
+in 59fba081. Practice offers a 60-second game with moving targets, a
+multiplier up to ×5 and a double-value gold target every fifth feed.
+Completed runs save a high score per account in the current browser.
+Shot Coach and Practice Perfect combos work here. XP, daily goals and
+eight-ball drill records are unchanged. English and Filipino Home
+announcements link to the gym.
+
+An automated full minute in Chromium phone emulation hit 25 targets for
+14,000 points. The check compared every displayed target position and
+reward to the score. Additional checks covered six phone sizes, two-tab
+updates, damaged and blocked storage, hidden-tab pauses, retries, account
+isolation, reduced motion and a shot in flight at the buzzer.
+The isolated gym, Office floor, tours and What's new suite passed 103
+tests with zero skips and one Starlette test client deprecation warning.
+Three focused checks passed after the final high-score layout adjustment.
+JUnit, release note, JavaScript syntax, capture links and diff checks passed.
+
+Next, review CI at the branch head and try the faster feeds on a physical
+phone. No shared preview or production deployment for Target Rush.
+Release awaits authorization.
+
+## Perfect shot combos — December 18, 2026
+
+[PR #864](https://github.com/jongsky25/css-is/pull/864) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50098541143)
+at 560b892f. It merged as a456116f on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50166298598)
+verified a fresh backup and live version 12.42. Post-deployment diagnostics
+passed. Clutch mode is live.
+
+Branch `review/pickleball-combos` adds [Perfect shot combos and phone captures](OFFICE_GYM_PLAN.md#perfect-shot-combos-phase-16)
+in 810f278f. Each player's consecutive Perfect returns build a badge,
+paddle effects and chimes at 2, 3, 5 and 8. Completed games save personal
+bests per browser and account for Solo & Cup, Live, Practice and Clutch.
+Scoring and XP are unchanged. English and Filipino Home announcements
+link to the gym.
+
+The isolated gym, Office floor, tours and What's new suite passed 101
+tests with zero skips and one Starlette test client deprecation warning.
+Chromium phone emulation covered all tiers, muting, reduced motion,
+account isolation and a live game with two players and a spectator.
+A two-tab check covered damaged records, blocked storage and recovery.
+After the suite, the landscape results layout was adjusted and both
+rounds of a shortened Cup fit without scrolling at 568 × 320 and 320 × 568.
+Four focused browser tests passed again after the layout change. JUnit,
+release note, JavaScript syntax, capture links and diff checks passed.
+
+Next, review CI at the branch head and try a combo on a physical phone.
+No shared preview or production deployment for combos. Release awaits
+authorization.
+
 ## Pickleball Clutch mode — December 17, 2026
 
 [PR #863](https://github.com/jongsky25/css-is/pull/863) passed all ten
