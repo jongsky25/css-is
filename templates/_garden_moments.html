@@ -1,6 +1,27 @@
 {# Only active local reactions instantiate the artwork. #}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
+    <g id="garden-sunrise" stroke="#b76119" stroke-width="2" stroke-linecap="round">
+      <path d="M12 28a12 12 0 0124 0Z" fill="#ffd24f"/>
+      <path d="M8 28h32M15 33h18M21 37h6M24 8v4M9 14l3 4m27-4-3 4"/>
+    </g>
+    <g id="garden-party" stroke-linejoin="round" stroke-width="2.5">
+      <path d="M10 38l7-21 14 14Z" fill="#ffbe4d" stroke="#a24928"/>
+      <path d="M22 17Q34 5 35 12T30 14M29 23l10-4" fill="none" stroke="#178477"/>
+      <path d="M16 24l8 8M17 9v4m18 16h4" stroke="#cc385e"/>
+    </g>
+    <g id="garden-reader" stroke="#225850" stroke-width="2">
+      <path d="M9 13q7-3 15 2 8-5 15-2v20q-8-3-15 2-7-5-15-2Z" fill="#8be0c2"/>
+      <path d="M24 15v20M13 18l7 1m8 0 7-1" fill="none"/>
+    </g>
+    <path id="garden-music" fill="#6255a8" d="M17 12l19-4v22a6 5 0 11-4-5V16l-11 2v15a6 5 0 11-4-5Z"/>
+    <use id="garden-social" href="#garden-heart"/>
+    <g id="garden-player" fill="#877826">
+      <circle cx="24" cy="24" r="14" fill="#f4dc57" stroke="#80721f" stroke-width="2"/>
+      {% for x,y in [(20,16),(29,17),(15,24),(24,24),(33,25),(19,32),(28,32)] %}
+      <circle cx="{{ x }}" cy="{{ y }}" r="2.4"/>
+      {% endfor %}
+    </g>
     <g id="garden-star">
       <path d="m24 8 4.5 9.8L39 19l-7.8 7.6L33 37l-9-5-9 5 1.8-10.4L9 19l10.5-1.2Z" fill="#ffc553" stroke="#935620" stroke-width="2"/>
       <path d="m18 22 4-1 2-5" stroke="#fff6c4" fill="none" stroke-width="2.5" stroke-linecap="round"/>

@@ -241,7 +241,7 @@
 
 /* The sign belongs to the glass partition. Keep the aisle free for walkers. */
 #of-viewer .map-mode #of-scene-office .of-meeting-now {
-  left:23%; top:31%; min-height:0; max-width:28%; padding:4px 9px;
+  left:12%; top:32%; min-height:0; max-width:12%; padding:4px 3px; box-sizing:border-box;
   background:#123e34f5; color:#fff5db; border:1px solid #ebd09a; border-radius:12px;
 }
 #of-room[data-hide-parols] .of-parol { display:none; }
@@ -301,3 +301,15 @@
   60% { transform:translate(-5cqw,1cqw) rotate(12deg); }
 }
 @keyframes garden-crossing { from { transform:translate(-240px,9px); } to { transform:translate(390px,-14px); } }
+
+/* Give short conversations and birthday toasts priority over labels. */
+.map-mode #of-scene-office .of-mate:is([data-chat-facing],[data-using$="-line"]):not(:focus-visible,.of-located) .of-name { display:none; }
+.map-mode #of-scene-office .of-mate[data-using^="pantry-seat"][data-speaking] .of-small-talk {
+  bottom:104%; translate:-55% 0;
+}
+.map-mode #of-scene-office .of-mate[data-using^="pantry-seat"][data-chat-facing]:not([data-speaking]) .garden-moment { bottom:56%; }
+.map-mode #of-scene-office .of-mate[data-using^="computer"] > .garden-moment { bottom:110%; left:73%; }
+@container (max-width:880px) {
+  #of-viewer .map-mode #of-scene-office .of-meeting-now { font-size:0; }
+  #of-viewer .map-mode #of-scene-office .of-meeting-now::after { content:attr(data-short); font-size:10px; }
+}

@@ -2137,7 +2137,7 @@ def test_garden_targets_stay_separate(office_server, monkeypatch):
             floor = page.locator("#of-scene-office .of-map")
             floor.scroll_into_view_if_needed()
             blocked = floor.evaluate("""map => {
-                const controls = map.querySelectorAll('button.of-item, .of-parol:not([hidden]), .of-gym-door');
+                const controls = map.querySelectorAll('button.of-item, .of-parol:not([hidden]), .of-gym-door, .of-meeting-now');
                 return [...controls].filter(el => {
                     const r = el.getBoundingClientRect();
                     return !el.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));

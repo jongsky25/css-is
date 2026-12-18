@@ -741,7 +741,11 @@ loadFieldArtWhenShown();
       if (chat.members.length === 5) break;
     }
     if (chat.members.length < 2) return null;
-    chat.lines = window.OfficeRoutines.topic(a.profile,a.lastTopic);
+    const hour = new Date(now).getHours();
+    if (a.profile && !a.saidMorning && hour >= 6 && hour < 10) {
+      chat.lines = ["Magandang umaga!", "Good morning!", a.profile.invitation, "Sure!", "See you later!"];
+      for (const member of chat.members) actors.get(member).saidMorning = true;
+    } else chat.lines = window.OfficeRoutines.topic(a.profile,a.lastTopic);
     a.lastTopic = chat.lines;
     for (const member of chat.members) {
       const actor = actors.get(member);
@@ -875,11 +879,15 @@ loadFieldArtWhenShown();
       const friend = guests.find(el => el !== guest && distance(a.position,actors.get(el).position) <= 13);
       if (!friend) continue;
       const coffee = [guest,friend].every(el => el.dataset.carrying === "cup" && !el.querySelector(".fam-plant"));
-      const lines = coffee ? ["How’s the coffee?", "Strong!", "Awake yet?", "Very!"] :
-        friend.dataset.carrying === "meal" ? ["What’s for lunch?", "My favorite.", "Can I guess?", "Go on!"] :
-        ["Nice to sit down.", "Best seat here.", "The view?", "The company!"];
-      const chat = {pantry:true, members:[guest,friend], turn:0, lines, started:now, until:now+14000};
+      // Let the other guest lead a birthday toast. These lines stay local.
+      const members = guest.classList.contains("bday") ? [friend,guest] : [guest,friend];
+      const recipient = actors.get(members[1]);
+      const birthday = members[1].classList.contains("bday") && !recipient.toasted;
+      if (birthday) recipient.toasted = true;
+      const lines = window.OfficeRoutines.tableTalk(actors.get(members[0]).profile,coffee,birthday);
+      const chat = {pantry:true, members, turn:0, lines, started:now, until:now+14000};
       a.chat = actors.get(friend).chat = chat;
+      if (birthday) react(members[1],"party",now);
       chatTurn(chat,now);
       break;
     }
@@ -905,7 +913,16 @@ loadFieldArtWhenShown();
       pace:actors.get(el).profile.deskPace, plant:!!el.querySelector(".fam-plant")};
     desks.set(el,desk);
     screen.dataset.window = deskWindows[desk.page];
-    deskTurn(el,desk,Date.now(),quiet || still());
+    const now = Date.now();
+    const hour = new Date(now).getHours();
+    const actor = actors.get(el);
+    // A brief sunrise on arrival, at most once per local morning.
+    const day = new Date(now).toDateString();
+    if (hour >= 6 && hour < 10 && actor.arrived !== day) {
+      actor.arrived = day;
+      react(el,"sunrise",now);
+    }
+    deskTurn(el,desk,now,quiet || still());
   }
 
   function deskTurn(el,desk,now,rest) {
@@ -926,7 +943,17 @@ loadFieldArtWhenShown();
       desk.screen.dataset.window = deskWindows[desk.page];
     }
     el.dataset.desk = desk.screen.dataset.desk = action;
-    if (action === "done" && el.classList.contains("me")) react(el,"star",now);
+    if (action === "think") react(el,actors.get(el).profile.key,now);
+    if (action === "done" && el.classList.contains("me")) {
+      react(el,"star",now);
+      for (const neighbor of desks.keys()) {
+        if (neighbor !== el && !moments.has(neighbor) &&
+            distance(actors.get(neighbor).position,actors.get(el).position) < 13) {
+          react(neighbor,"party",now);
+          break;
+        }
+      }
+    }
     desk.next = now + duration*desk.pace;
     desk.step = (desk.step+1) % deskSteps.length;
   }
@@ -1266,7 +1293,14 @@ loadFieldArtWhenShown();
 
   function useAvailableStation(el, spot, key, automatic) {
     const world = actors.get(el).world;
-    const stations = el.closest(".of-map").querySelectorAll(".of-item");
+    const floor = el.closest(".of-map");
+    const stations = Array.from(floor.querySelectorAll(".of-item"));
+    // A favorite seat never displaces a claimant or redirects an explicit visit.
+    const favorite = automatic && key === "computer" && actors.get(el).profile?.seat;
+    if (favorite) {
+      const index = stations.findIndex(station => station.dataset.item === favorite);
+      if (index > 0) stations.unshift(...stations.splice(index,1));
+    }
     for (const station of stations) {
       const item = station.dataset.item;
       if (item !== key && !item.startsWith(key + "-")) continue;
@@ -1947,6 +1981,7 @@ loadFieldArtWhenShown();
     sign.textContent = booking ? "In use · " + booking.title + " · until " + booking.until : "Room unbooked";
 
     sign.title = sign.textContent;
+    sign.dataset.short = booking ? "In use" : "Free";
     const currentBooking = document.getElementById("of-current-booking");
     currentBooking.hidden = !booking || !next.reservation;
     if (!currentBooking.hidden) currentBooking.href = "/calendar/rooms/" + next.reservation;

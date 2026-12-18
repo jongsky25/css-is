@@ -734,3 +734,9 @@ Small maps prioritize your name and the person you find or focus. The status sig
 Overcast light softens the painted highlights. Birds, butterfly and vines follow daylight, weather and motion preferences. Task lights follow local activity and do not indicate meeting bookings.
 
 [Phone view](evidence/floor/garden-p8-wet.webp)
+
+### Garden office phase 9 — Give companions favorite desks and shared celebrations
+
+The local morning greeting and first desk arrival, interest-specific idle moments, break conversations and celebrations reuse existing movement and privacy rules. Desk preferences only apply to free seats during automatic routines. The room status is offset left so phone taps reach both aisle seats.
+
+[Phone view](evidence/floor/garden-p9-party.webp)
