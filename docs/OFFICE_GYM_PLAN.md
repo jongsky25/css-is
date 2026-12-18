@@ -1211,3 +1211,53 @@ Chromium emulated 320 × 568 for the small phone and 568 × 320 for landscape.
 A separate [reconnect test](evidence/gym/signature-defend.webp) shows
 the receiving player back on court with a full star and a Smash available
 against Orbit. The player stayed back and used the regular smash.
+
+## Signature Lab (phase 31)
+
+Open **Practice → Signature Lab** and pick Comet, Frost or Orbit. Each
+lesson alternates between attacking and defending. Set up your controls
+while the instructions are visible, then tap **Send ball**. The first
+pair plays more slowly. The second pair switches sides and uses regular
+speed. A missed attack still gives you the next defense.
+
+| Shot | Attack with a full star | Defend on the next turn |
+| --- | --- | --- |
+| Comet | Tap the star or press E, then aim | Choose Net before the setup hit and block the topspin drive |
+| Frost | Arm the star, choose Dink and aim | Choose Net before the setup hit and lift the short drop |
+| Orbit | Arm the star, choose Lob and aim | Choose Back before the setup hit and smash the high lob |
+
+Aim left on the first attack and right on the second. On defense, hit
+the setup ball, then return the actual signature. Your position locks
+in at setup contact. Scoring requires Good or better on the finish.
+Shot Coach and Practice combos include setup contacts. Only the four
+finishes count toward medals.
+
+- Bronze requires at least one successful attack and one defense.
+- Silver takes three successes, or four with fewer than two Perfect finishes.
+- Gold takes four successes with at least two Perfect finishes.
+
+The best medal for each shot stays in this browser for the current account.
+If storage fails, a notice explains that new medals last until reload.
+Stopping early leaves medals unchanged. Lessons award no XP and leave
+match, daily and eight-ball drill records unchanged.
+
+| [Practice](evidence/gym/signature-lab-practice.webp) | [Choose a shot](evidence/gym/signature-lab-medals.webp) |
+| --- | --- |
+| ![Signature Lab in the Practice header](evidence/gym/signature-lab-practice.webp) | ![Three Gold medals and the medal requirements](evidence/gym/signature-lab-medals.webp) |
+| [Frost attack](evidence/gym/signature-lab-frost.webp) | [Defending Frost](evidence/gym/signature-lab-net.webp) |
+| ![A backspin drop aimed at the left target](evidence/gym/signature-lab-frost.webp) | ![Playing at the net to reach the short return](evidence/gym/signature-lab-net.webp) |
+| [Orbit lesson](evidence/gym/signature-lab-orbit.webp) | [Medal](evidence/gym/signature-lab-gold.webp) |
+| ![Arm the star and choose Lob before aiming left](evidence/gym/signature-lab-orbit.webp) | ![Two attacks and two defenses earn Gold for Frost](evidence/gym/signature-lab-gold.webp) |
+
+The real-time Frost run used automated input with two synthetic accounts
+in Chromium at 390 × 844. Declining a live invitation left the incoming
+shot [paused](evidence/gym/signature-lab-pause.webp). After resuming,
+[Shot Coach](evidence/gym/signature-lab-coach.webp) recorded all six
+contacts. The controlled-clock checks include the 320 × 568 portrait
+layout and the 568 × 320 [picker](evidence/gym/signature-lab-landscape.webp)
+and [Orbit defense](evidence/gym/signature-lab-defense.webp).
+
+In the [short landscape result](evidence/gym/signature-lab-compact.webp),
+the player made two Perfect finishes and two Good finishes. The same
+four targets with [one Perfect finish](evidence/gym/signature-lab-silver.webp)
+earned Silver, even with two Perfect setup hits.

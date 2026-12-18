@@ -39,7 +39,7 @@ function pickleSpinLab() {
 
 function pickleLabLesson(shot, launch) {
   const $ = id => document.getElementById(id);
-  const card = $("gy-lab-card"), send = $("gy-lab-feed");
+  const card = $("gy-lab-card");
   const spin = shot.ball.spin;
   const tips = {
     top:"The ball dips early and kicks forward. Slow the return with backspin.",
@@ -54,7 +54,13 @@ function pickleLabLesson(shot, launch) {
     "Five balls, one at a time. Watch the spin label. The last three hide the counter." : tips[spin];
   $("gy-lab-action").textContent = test ? "Good or better · 3 XP per hit" :
     (shot.reply === "flat" ? "Stay flat" : "Spin › " + pickleSpinNames[shot.reply]) + "  →  " + shot.side;
-  send.textContent = test ? "Start the mix" : "Send ball";
+  pickleLabPrompt(test ? "Start the mix" : "Send ball", launch);
+}
+
+function pickleLabPrompt(label, launch) {
+  const $ = id => document.getElementById(id);
+  const card = $("gy-lab-card"), send = $("gy-lab-feed");
+  send.textContent = label;
   send.onclick = () => {
     card.hidden = true;
     $("gy-frame").focus({preventScroll:true});

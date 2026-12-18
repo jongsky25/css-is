@@ -25,6 +25,7 @@
   const rush = pickleRush(ME, sound, finishArcade);
   const survival = pickleSurvival(ME, sound);
   const frenzy = pickleFrenzy(ME, sound);
+  const signatureLab = pickleSignatureLab(ME, beginSolo);
   const kitchen = pickleKitchen(ME, beginSolo);
   const court = officeCourt(returnBall, arrival, say, sound);
   const doubles = pickleDoubles(court, beginSolo, myArt);
@@ -143,6 +144,7 @@
     survival.reset();
     frenzy.reset();
     kitchen.reset();
+    signatureLab.reset();
     retry.reset();
     $("gy-lab-card").hidden = true;
     $("gy-lab-feed").onclick = null;
@@ -265,18 +267,21 @@
     soloResults(improved);
   }
   function serveDrill() {
-    court.reset();
     if (solo.drill === rush) {
+      court.reset();
       say("");
       court.launch({...rush.feed(), from:"top", rally:0, mine:true});
       return;
     }
     const shot = solo.drill.feed();
+    const signature = solo.drill === signatureLab;
+    court.reset(shot.startNet);
+    if (signature) court.star.sync(shot.attack ? 6 : null);
     const {ball, goal, number, total, hits, target} = shot;
     const progress = $("gy-progress");
     if (number === 1) progress.replaceChildren(...Array.from({length:total}, () => document.createElement("i")));
     progress.children[number-1].className = "gy-current";
-    $("gy-ball-count").textContent = "Ball " + number + "/" + total;
+    $("gy-ball-count").textContent = (signature ? "Try " : "Ball ") + number + "/" + total;
     $("gy-goal").textContent = goal;
     drillHits(hits);
     $("gy-target").hidden = !target;
@@ -287,8 +292,9 @@
       say("");
       court.launch({...ball, from:"top", rally:0, mine:true});
     }
-    say(number === 1 && !lab ? solo.title : "");
-    if (lab && number <= 4) pickleLabLesson(shot, launch);
+    say(number === 1 && !lab && !signature ? solo.title : "");
+    if (signature) signatureLab.lesson(launch);
+    else if (lab && number <= 4) pickleLabLesson(shot, launch);
     else soloDelay(launch, lab ? 800 : number === 1 ? 1200 : 420);
   }
   function drillFeedback() {
@@ -313,13 +319,14 @@
     sound.point(result.ok);
     soloDelay(() => {
       if (!result.complete) { serveDrill(); return; }
+      if (solo.drill === signatureLab) { soloResults(false); return; }
       $("gy-winner").textContent = result.hits === result.total ? "Clean sweep!" : "Drill complete";
       $("gy-summary").textContent = solo.title + " · " + result.hits + " of " + result.total +
         " on target · Best streak " + result.best;
       coach.report({attempts:result.total, exercise:solo.exercise, hits:result.hits});
       career.finish({hits:result.hits, exercise:solo.exercise});
       soloResults(result.hits === result.total);
-    }, solo.exercise === "lab" ? 1500 : 1050);
+    }, solo.exercise === "lab" || solo.drill === signatureLab ? 1500 : 1050);
   }
   function soloResults(stars) {
     say("");
@@ -327,7 +334,9 @@
     replayDrill = !!solo.drill;
     $("gy-stars").hidden = !stars;
     $("gy-reselect").hidden = !!solo.round;
-    if (solo.team) {
+    if (solo.drill === signatureLab) {
+      coach.report({attempts:signatureLab.finish()});
+    } else if (solo.team) {
       doubles.finish(solo, stars);
     } else if (solo.boss) {
       bosses.finish(solo, stars);
@@ -484,6 +493,7 @@
         if (survival.hit(run)) say("+1 life!", 700, true);
       } else if (solo.drill) {
         solo.attempt = solo.drill.judge(input);
+        if (solo.drill === signatureLab) court.star.sync(null);
         if (!input) { solo.outgoing = null; drillFeedback(); return; }
       } else {
         if (!input) {
@@ -498,7 +508,7 @@
       }
       solo.rally = rally + 1;
       const outgoing = {...input.play, origin, lane:input.lane, rally:solo.rally};
-      if (solo.drill === survival || solo.drill === frenzy) solo.outgoing = outgoing;
+      if (solo.drill === survival || solo.drill === frenzy || solo.drill === signatureLab) solo.outgoing = outgoing;
       if (solo.team) { soloFlight(solo.team.hit(outgoing)); return; }
       const chase = solo.opponent?.chase(outgoing);
       soloFlight({...outgoing, from:"bottom", alreadyHit:true, chase,
@@ -519,6 +529,10 @@
     if (!solo) return; // live returns are driven by the room stream
     if (solo.drill === survival) {
       court.launch({...survival.feed(solo.outgoing), from:"top", rally:++solo.rally, mine:true});
+      return;
+    }
+    if (solo.drill === signatureLab && solo.attempt.setup) {
+      soloFlight(signatureLab.reply(solo.outgoing));
       return;
     }
     if (solo.drill) { drillFeedback(); return; }
@@ -807,6 +821,7 @@
       $("gy-doubles").close();
       $("gy-frenzy").close();
       $("gy-kitchen").close();
+      $("gy-signature-lab").close();
       $("gy-workshop").close();
       $("gy-coach").close();
       highlights.stop();

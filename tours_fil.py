@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-18-pickleball-signature-lab": ("Sanayin ang tatlong espesyal na tira",
+        "Sa gym, buksan ang Practice at piliin ang Signature Lab. Tumira gamit ang punong bituin, "
+        "pagkatapos ay saluhin ang Comet, Frost o Orbit. Makakuha ng medalya sa bawat uri ng tira."),
     "2026-12-18-pickleball-signature-shots": ("Punuin ang bituin para sa espesyal na tira",
         "Sa singles sa gym, napupuno ang bituin sa mga Perfect na tira at mahahabang rally. "
         "Kapag puno na, pindutin ang bituin at pumili ng direksiyon para sa Comet. "

@@ -667,6 +667,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-18-pickleball-signature-lab", "title": "Master all three signature shots",
+     "body": "Open Practice in the gym and pick Signature Lab. Attack with a full star, "
+             "then defend Comet, Frost or Orbit. Earn a medal for each shot.",
+     "url": "/office/gym"},
     {"id": "2026-12-18-pickleball-signature-shots", "title": "Charge a signature shot",
      "body": "In gym singles, Perfect hits and long rallies fill the star. Tap it when ready and aim for Comet. "
              "Choose Dink for a Frost drop or Lob for a curving Orbit.",
