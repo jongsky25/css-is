@@ -129,6 +129,7 @@
       combo.reset();
     } else combo.breakRun();
     clearLive();
+    court.star.sync(null);
     root.dataset.view = which;
     $("gy-court-panel").toggleAttribute("data-personal", which === "court" && !!(solo || playing()));
     $("gy-workshop").close();
@@ -380,7 +381,10 @@
     soloDelay(() => {
       say("");
       if (solo.team) { soloFlight(solo.team.serve(points)); return; }
-      if (solo.canRetry) solo.restartPoint = solo.opponent.checkpoint();
+      if (solo.canRetry) {
+        solo.restartPoint = solo.opponent.checkpoint();
+        solo.startEnergy = court.star.energy;
+      }
       const serve = solo.boss ? bosses.serve(solo) : solo.opponent.serve();
       soloFlight({...serve, from:"top", rally:0, mine:true});
     }, first ? (solo.boss ? 2100 : 1400) : 850);
@@ -389,6 +393,7 @@
   // Shot Coach or highlight clips. No retry enters match scoring.
   function startRetry() {
     solo = retry.begin();
+    court.star.sync(solo.startEnergy);
     court.reset();
     combo.reset();
     activity("court");
@@ -404,6 +409,7 @@
     combo.reset();
     say("");
     $("gy-resume").close();
+    court.star.sync(null);
     const attempt = solo;
     solo = null;
     activity("rest");
@@ -427,13 +433,14 @@
   $("gy-survival-play").onclick = arcade("Survival", survival);
   function startSolo(practice, round, challenge) {
     beginSolo(practice ? menu.practice() : {...menu.match(round || challenge), round, clutch:challenge,
-      canRetry:!round && !challenge,
+      singles:!challenge, canRetry:!round && !challenge,
       me:challenge?.me ?? 0, pet:challenge?.pet ?? 0, best:0, rally:0, returns:0, perfect:0});
   }
   function beginSolo(game) {
     solo = game;
     solo.opponentName = solo.team ? solo.pairCup?.name ?? "Crowns" : solo.boss?.name ?? root.dataset.pet;
     view("court");
+    if (solo.singles) court.star.sync(0);
     if (solo.team) doubles.mount(solo.pairCup);
     else if (solo.boss) court.player("top", "boss", solo.boss.art);
     else court.player("top", root.dataset.kind, myArt);
@@ -485,6 +492,7 @@
           else soloPoint(false);
           return;
         }
+        court.star.credit(input, rally);
         solo.returns++;
         if (input.perfect) solo.perfect++;
       }
@@ -504,7 +512,7 @@
       }
       post(input ? "hit" : "miss", {match:match.id, shot:match.shot, rally,
         lane:input?.lane ?? 0, fast:!!input?.perfect, quality:input?.play.quality,
-        choice:input?.choice, spin:input?.play.spin, net:input?.play.net});
+        choice:input?.choice, spin:input?.play.spin, net:input?.play.net, powered:!!input?.play.special});
     }
   }
   function arrival(unreachable, scrambling) {
@@ -586,6 +594,7 @@
     say(message);
   }
   function liveShot() {
+    court.star.sync(match.energy?.[ME] ?? null);
     if (match.away.length) {
       pauseLive("Waiting for " + match.away.map(nameOf).join(" and ") + " to reconnect…");
       return;
@@ -599,7 +608,7 @@
     // A matching echo must not restart the animation, bounce or contact sound.
     const own = bottom && predicted?.id === id && predicted.shot === shot;
     const ball = {from:bottom ? "bottom" : "top", origin:origin * sign, lane:lane * sign,
-      rally, style, quality:match.quality, spin:match.spin, source, target, net, receiver_net};
+      rally, style, quality:match.quality, spin:match.spin, special:match.special, source, target, net, receiver_net};
     // Record confirmed shots, including a local return whose animation already started.
     highlights.record(ball);
     if (own && Object.keys(predicted).every(key => predicted[key] === match[key])) {

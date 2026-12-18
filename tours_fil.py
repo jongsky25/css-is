@@ -464,6 +464,10 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-18-pickleball-signature-shots": ("Punuin ang bituin para sa espesyal na tira",
+        "Sa singles sa gym, napupuno ang bituin sa mga Perfect na tira at mahahabang rally. "
+        "Kapag puno na, pindutin ang bituin at pumili ng direksiyon para sa Comet. "
+        "Piliin ang Dink para sa Frost o Lob para sa pakurbang Orbit."),
     "2026-12-18-pickleball-doubles-cup": ("Magtambal sa Doubles Cup",
         "Sa gym, pindutin ang antas sa itaas ng Play solo. Piliin ang Doubles at saka ang Doubles Cup. "
         "Sa bawat ikatlong assist, titira ang kapareha mo sa bakanteng sulok. "
