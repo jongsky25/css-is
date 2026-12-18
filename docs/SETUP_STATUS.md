@@ -1,3 +1,15 @@
+## Office floor turtle stride
+
+Branch `fix/office-floor-turtle` follows the merge of #865 on 4d094f9b.
+The painted turtle's extra body rotation used the moving strip of 16 frames
+as its pivot. At 390 × 844 the ground line jumped 27.46 CSS pixels per loop.
+The floor and neighborhood now use the painted stride alone for fully grown
+turtles. The browser regression failed before the fix and passed for both
+forms afterward. All 35 targeted turtle, floor and movement checks passed
+with no skips. A synthetic Chromium walk played all 16 frames with no
+vertical shift of the stride layer. Next, review the branch and its CI.
+Physical phone review and production release remain open.
+
 ## Office floor next after Boss Rush — December 18, 2026
 
 [Boss Rush #884](https://github.com/jongsky25/css-is/pull/884) merged
