@@ -180,6 +180,11 @@ function pickleBosses(career, sound, start) {
     $("gy-reselect").onclick = () => open();
     if (won) offer(boss);
   }
+  function offerTeamCourt() {
+    const {temporary} = career.clearTeamRush();
+    offer({theme:"Trinity", reward:"trinity", court:document.querySelector("#gy-courts [data-team-rush]")});
+    if (temporary) $("gy-summary").textContent += " · Tab only";
+  }
   function offer(boss) {
     equip.hidden = false;
     equip.dataset.court = boss.reward;
@@ -191,5 +196,5 @@ function pickleBosses(career, sound, start) {
     equip.onclick = () => { boss.court.click(); updateEquip(); };
   }
   const complete = game => game.me >= total || game.pet >= lives;
-  return {reset, prepare, serve, finish, status, point, complete};
+  return {reset, prepare, serve, finish, status, point, complete, roster, offerTeamCourt};
 }

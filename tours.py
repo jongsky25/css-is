@@ -671,6 +671,10 @@ WHATS_NEW = [
      "body": "Take a look around the garden office. Open Places and choose Water to find the dispenser "
              "beside the pantry fridge. Try Places → Studio to change the light, decorations and your desk.",
      "url": "/office"},
+    {"id": "2026-12-18-pickleball-coop-boss-rush", "title": "Take on three bosses with a partner",
+     "body": "Open Challenge → Co-op Boss Rush in the gym. Share three lives across Ember, Pip and Astra. "
+             "Beat all three to unlock the Trinity court for both players in their browsers.",
+     "url": "/office/gym"},
     {"id": "2026-12-18-pickleball-coop-boss", "title": "Take on Ember together",
      "body": "In the gym, open Challenge → Co-op Boss Battle. Take turns with a partner and share three lives. "
              "Perfect returns deal double damage. Watch for faster attacks as Ember loses health.",

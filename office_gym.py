@@ -23,6 +23,7 @@ WORKOUTS = ("stretch", "treadmill", "weights")
 ACTIVITIES = ("rest", "court", "watching") + tuple(f"workout:{w}" for w in WORKOUTS)
 COOP_LIVES = 3
 BOSS_HP = 18
+BOSS_RUSH_HP = (10, 12, 14)  # Ember, Pip, Astra
 RUSH_SECONDS = 60
 TEAM_SYNC = 4  # consecutive Perfect returns, two per partner
 CHEER_SECONDS = 3
@@ -354,17 +355,19 @@ def cheer(user_id: int, match_id: int) -> str | None:
     return None
 
 
-def _mode(coop, rush, boss):
-    if not all(type(flag) is bool for flag in (coop, rush, boss)):
+def _mode(coop, rush, boss, boss_rush):
+    if not all(type(flag) is bool for flag in (coop, rush, boss, boss_rush)):
         return None
-    if (rush and boss) or ((rush or boss) and not coop):
+    if sum((rush, boss, boss_rush)) > int(coop):
         return None
+    if boss_rush:
+        return "boss_rush"
     return "boss" if boss else "rush" if rush else "rally" if coop else "singles"
 
 
 def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = False,
-              boss: bool = False) -> str | None:
-    mode = _mode(coop, rush, boss)
+              boss: bool = False, boss_rush: bool = False) -> str | None:
+    mode = _mode(coop, rush, boss, boss_rush)
     if not mode:
         return "kind"
     if from_id not in _people or to_id not in _people:
@@ -377,20 +380,20 @@ def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = Fals
         return "king_busy"
     _invites[from_id] = (to_id, _now(), mode)
     event = {"type": "challenge", "from": from_id, "to": to_id, "coop": coop}
-    if rush or boss:
+    if rush or boss or boss_rush:
         event[mode] = True
     _publish(event)
     return None
 
 
 def accept(user_id: int, from_id: int, *, coop: bool = False, rush: bool = False,
-           boss: bool = False) -> str | None:
+           boss: bool = False, boss_rush: bool = False) -> str | None:
     invite = _invites.get(from_id)
     if invite and _now() - invite[1] > INVITE_SECONDS:
         _invites.pop(from_id, None)                       # lapsed
         return "no_invite"
     # Accept only the mode displayed in the invitation.
-    if not invite or invite[0] != user_id or invite[2] != _mode(coop, rush, boss):
+    if not invite or invite[0] != user_id or invite[2] != _mode(coop, rush, boss, boss_rush):
         return "no_invite"
     if from_id not in _people or user_id not in _people:
         return "not_here"
@@ -412,9 +415,11 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
               "perfect": {from_id: 0, user_id: 0}, "energy": {from_id: 0, user_id: 0},
               "stats": {uid: dict(normal=0, drive=0, smash=0, dink=0, lob=0) for uid in (from_id, user_id)},
               "shot": 0, "longest": 0, "cheers": 0}
-    if mode == "boss":
+    if mode in ("boss", "boss_rush"):
+        stage = 1 if mode == "boss_rush" else 0
+        hp = BOSS_RUSH_HP[0] if stage else BOSS_HP
         _match.update(lives=COOP_LIVES, server=None,
-                      boss=dict(hp=BOSS_HP, maximum=BOSS_HP, phase=1, return_ms=850,
+                      boss=dict(stage=stage, hp=hp, maximum=hp, phase=1, return_ms=850,
                                 damage={str(from_id): 0, str(user_id): 0},
                                 forward={str(from_id): False, str(user_id): False}))
         _boss_serve(user_id)
@@ -474,37 +479,62 @@ def _boss_serve(uid: int) -> None:
 
 
 def _boss_contact(uid: int) -> None:
-    """Credit the numbered return only once, before the ball travels back to Ember."""
+    """Credit the numbered return only once, before the ball travels back to the boss."""
     boss = _match["boss"]
     bonus = int(_match["quality"] == "perfect") + int(_match["style"] == "smash" or bool(_match["special"]))
     damage = min(boss["hp"], 1 + bonus)
     boss["damage"][str(uid)] += damage
     boss["forward"][str(uid)] = _match["net"]
     boss["hp"] -= damage
-    boss["phase"] = min(3, 1 + 3 * (BOSS_HP - boss["hp"]) // BOSS_HP)
+    boss["phase"] = min(3, 1 + 3 * (boss["maximum"] - boss["hp"]) // boss["maximum"])
     _match["turn"] = None
 
 
 def _boss_reply(match_id: int, shot: int) -> None:
-    """The server controls Ember's turn. Never let a delayed callback play a later ball."""
+    """The server controls the boss. Never let a delayed callback play a later ball."""
     if (not _match or _away or _match["id"] != match_id or _match["shot"] != shot
             or _match["turn"] is not None):
         return
     boss = _match["boss"]
-    if not boss["hp"]:
-        _end(winner=None, reason="defeated")
-        return
     uid = _match["b"] if boss["player"] == _match["a"] else _match["a"]
+    if not boss["hp"]:
+        stage = boss["stage"]
+        if 0 < stage < len(BOSS_RUSH_HP):
+            # Only the defeated opponent and the rally reset. Lives, energy,
+            # damage and turn order belong to the team for the whole run.
+            hp = BOSS_RUSH_HP[stage]
+            boss.update(stage=stage + 1, phase=1, hp=hp, maximum=hp)
+            _boss_serve(uid)
+            _arm_shot(READY_SECONDS)
+            _publish({"type": "point", "match": match_state(), "to": None})
+        else:
+            _end(winner=None, reason="defeated")
+        return
     phase = boss["phase"]
     forward = boss["forward"][str(uid)]
-    # Punish pop-ups. From phase two Ember tests the next partner's positioning.
-    # A corner switch stretches Ember, setting up a high ball for the other partner.
+    # Every boss punishes pop-ups and can be stretched by a corner switch.
     attack, style, target, spin = "Flare Drive", "drive", "volley" if forward else "deep", "top"
     lane = -1 if uid == _match["a"] else 1
     if _match["target"] == "high":
         attack, style, target = "Meteor Smash", "smash", "deep"
     elif boss["stretched"]:
         attack, style, target, spin = "Smash chance", "normal", "high", "flat"
+    elif boss["stage"] == 2:
+        # Pip draws players in with backspin, then sends the ball behind them.
+        if forward:
+            attack, style, target, spin = "Tide Lob", "lob", "deep", "side"
+        else:
+            attack, style, target, spin = "Ripple Dink", "dink", "short", "back"
+            if phase >= 2 and _match["rally"] % 2 == 0:
+                attack, spin, lane = "Skipping Stone", "side", 0
+    elif boss["stage"] == 3:
+        # Staying back against Astra opens a smash. Every other ball curves.
+        if _match["rally"] % 2:
+            attack, style, target, spin = "Moon Lob", "lob", "deep" if forward else "high", "back"
+        else:
+            attack, spin = "Orbit Drive", "side"
+            if phase >= 2:
+                lane = 0
     elif phase == 3 and _match["rally"] % 2:
         attack, spin, lane = "Solar Curve", "side", 0
     elif phase >= 2 and (_match["rally"] % 3 or phase == 3):

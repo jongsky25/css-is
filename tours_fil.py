@@ -467,6 +467,10 @@ WHATS_NEW = {
     "2026-12-18-garden-office": ("Libutin ang bagong Office",
         "Buksan ang Places at piliin ang Water para makita ang dispenser sa tabi ng refrigerator sa pantry. "
         "Sa Places → Studio, puwede mong baguhin ang ilaw, mga dekorasyon at gamit sa mesa mo."),
+    "2026-12-18-pickleball-coop-boss-rush": ("Talunin ang tatlong boss kasama ang kapareha mo",
+        "Sa gym, buksan ang Challenge → Co-op Boss Rush. Paghahatian ninyo ang tatlong buhay laban kina "
+        "Ember, Pip at Astra. Kapag natalo ninyo silang lahat, makukuha ninyo ang Trinity court sa "
+        "kani-kanya ninyong browser."),
     "2026-12-18-pickleball-coop-boss": ("Pagtulungan ninyong talunin si Ember",
         "Sa gym, buksan ang Challenge → Co-op Boss Battle. Salitan kayo ng kapareha mo sa pagsalo ng bola. "
         "Tatlo ang buhay ninyong dalawa. Doble ang pinsala ng bawat Perfect na tira. "
