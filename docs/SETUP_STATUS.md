@@ -27,6 +27,27 @@ Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
 
+## Office companion interests — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [four interests, a recording and a card](OFFICE_FLOOR_ROUTINES.md#companion-interests)
+in 4f9d37ef. The Office uses the existing ID to assign each companion a
+fictional interest. These local routines use no personal activity data
+and send no messages.
+
+The 44 selected floor tests passed during development. Seven focused
+browser tests passed after rotating idle turns and varying desk celebrations.
+The interest checks ran in Chromium and WebKit at 390 × 844, including
+the card, reduced motion, real message priority and manual interruptions.
+WebKit used workspace Linux libraries. Both JUnit checks passed with no
+skips. The Starlette test client issued one deprecation warning per run.
+The Node checks covered 80 schedules, all four break preferences and
+alternating conversation topics. JavaScript syntax, SVG parsing, evidence
+links, the release note and diff checks passed.
+
+Next, review CI and check the idle gestures and companion card on a physical
+phone. The owner requested no merge. No shared preview or deployment.
+
 ## Office desk work — December 18, 2026
 
 [Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on

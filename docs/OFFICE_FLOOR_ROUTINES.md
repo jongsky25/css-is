@@ -189,7 +189,8 @@ Paths and tap targets stay in place. A new trip, arrival or incoming
 message clears the gesture for both companions.
 
 Only one pair waves at a time. The floor waits at least 5.5 seconds between
-exchanges and each participant waits 25 seconds before waving again.
+exchanges. Each participant waits 25 to 38 seconds before waving again,
+depending on their companion’s interest.
 Reduced motion and the automatic performance fallback skip passing waves.
 These local routines never send chat messages, pokes or notifications.
 
@@ -282,3 +283,37 @@ template throughout. Each row gives the median of three runs per version.
 The existing fallback activated with desk work in two of the three throttled runs. Other
 tests ran on the same cloud machine. These short samples can catch a
 large slowdown. A physical phone check is still needed.
+
+### Companion interests
+
+[Watch all four pastimes](evidence/floor/interests.webp) or see the
+[companion card](evidence/floor/interest-card.webp). The recording uses four
+synthetic companions placed in the same aisle in a 390 × 844 Chromium
+viewport. The idle timer chooses when each one takes a turn.
+
+Tap a companion in the Office or its people list to see its favorite
+pastime. The existing numeric ID selects one of four fictional interests
+consistently across viewers and reloads. Two companions of the same species
+can differ. No profile is stored and the choice uses no personal activity,
+messages or performance data.
+
+| Interest | Idle gesture | Favorite break | Finishing desk work |
+| --- | --- | --- | --- |
+| Bookworm | Turns a page | Browsing the bookshelf | A nod |
+| Music lover | Sways with floating notes | Relaxing on a sofa | A short dance |
+| Social butterfly | Shows a heart | Visiting the pantry | A heart and a small cheer |
+| Pickleball fan | Bounces a ball | Watching TV | Two quick hops |
+
+The interest also changes walking distance, desk rhythm, the distance a
+companion looks for a conversation partner and the wait between passing
+waves. Conversation starters alternate between favorite topics and
+general small talk. Half of spontaneous break choices go straight to the
+favorite. The other half draw from all four activities. Scheduled breaks,
+meetings and manual choices keep their existing priority.
+
+After three seconds at rest a companion can start a 2.8-second gesture.
+The existing routine timer rotates through the roster. Starts are at least
+4.8 seconds apart across the Office and 60 seconds apart for one companion.
+A walk, greeting or real message interrupts the gesture. Reduced motion
+and the automatic slow-frame fallback skip these gestures. The card stays
+available. The animations send no messages or notifications.
