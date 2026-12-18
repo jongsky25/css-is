@@ -1,3 +1,14 @@
+## Office floor design priority — December 18, 2026
+
+The owner prioritizes consistent visuals and functional placement. Start with
+the [printer and pantry water cooler study](OFFICE_FLOOR_NEXT.md). The
+previous feature sequence is deferred. The review branch
+`docs/office-floor-next` contains two SVG concepts and floor comparisons.
+Next, adapt the artwork and revise the pantry routes, lunch pickup, desk
+visits and minimap together. The comparison was viewed in Chromium, with
+both states and all three views checked. The application is unchanged.
+Phone testing and interaction checks remain open.
+
 ## Office floor assessment — December 18, 2026
 
 Branch `docs/office-floor-next` records the [assessment and proposed sequence](OFFICE_FLOOR_NEXT.md)
