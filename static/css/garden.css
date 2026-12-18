@@ -1,0 +1,29 @@
+/* Garden office, 960 x 720. These layers never participate in hit testing. */
+.garden-slice, .garden-glass { display:none; }
+.map-mode :is(.garden-slice,.garden-glass) {
+  display:block; position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+}
+.garden-slice { background:var(--terrain) center / 100% 100%; }
+.garden-glass { z-index:34; }
+.garden-desks {
+  clip-path:polygon(19% 45%,19% 42%,20% 41%,40% 41%,41% 42%,41% 45%,57% 45%,57% 42%,58% 41%,78% 41%,79% 42%,79% 46%,19% 46%);
+}
+.garden-island {
+  clip-path:polygon(68.6% 86%,68.6% 82%,69.5% 80.6%,72% 80.4%,72.5% 79%,75% 79%,75% 80.4%,76% 80.4%,76% 78%,77% 79%,76.6% 76%,78% 78%,79% 76%,79% 78%,80% 78%,79% 80.4%,83% 80.4%,84.6% 82%,84.6% 86%);
+}
+.garden-entry {
+  clip-path:polygon(30% 100%,31% 91%,33% 91%,32.5% 87%,35% 89%,36% 86.8%,37% 89%,40% 88%,39% 91%,41% 92%,40% 100%,55% 100%,56% 89%,58% 89%,57% 85%,60% 87%,62% 84%,62% 87%,65% 87%,64% 89%,66% 92%,65% 100%);
+}
+.map-mode .of-scene-office .of-mate:not(.tile) .of-seat {
+  background:radial-gradient(ellipse 37% 10% at 50% 86%,#3118068f, #40200c47 56%, transparent 100%);
+}
+.map-mode .of-scene-office .of-mate[data-pose="chair"] .of-name { top:auto; bottom:94%; }
+.map-mode .of-scene-office .of-mate:is([data-using="coffee"],[data-using="lunch"]) .of-name { top:auto; bottom:97%; }
+.map-mode .of-scene-office .of-mate .of-seat .avwrap svg[data-avatar-kind] {
+  filter:drop-shadow(0 .18cqw .14cqw #44201180) drop-shadow(0 -.08cqw .07cqw #fff2bd80);
+}
+/* Keep a companion in proportion to the chair as the camera zooms. */
+.map-mode .of-scene-office .of-mate:not(.tile,[data-at-table],[data-workout],[data-pose="type"]) {
+  width:clamp(2rem,8.6cqw,9rem);
+}
+.map-mode .of-scene-office .of-mate[data-pose^="meeting-"]:not([data-at-table]) { width:10.2cqw; }
