@@ -1010,3 +1010,48 @@ These 390 × 844 Chromium captures use synthetic accounts, real-time play
 and automated input. A controlled clock shows the [defensive block](evidence/gym/kitchen-block.webp)
 after a weak shot and the [landscape layout](evidence/gym/kitchen-landscape.webp)
 at 568 × 320.
+
+## Rally Retry (phase 27)
+
+After a loss in **Play solo**, tap **Retry rally** on the results
+screen. You play the final point from the serve. Try returning the
+same way to practice timing, or change the spin, direction or recovery
+position to see how your companion responds. You can even practice a
+missed serve when there is no highlight to watch.
+
+- **Missed here** marks the return number that ended your match.
+  **Past the miss!** means you made that return. Win the point at any
+  time, including with an earlier shot.
+- Compare the number of returns in the original rally with your retry
+  and see how many Perfect hits you made this time. After a miss, read
+  the tip and tap **Try again**.
+- Tap **Match results** after an attempt or **‹ Results** on court to
+  return to the original score. From there you can still watch a replay,
+  open Shot Coach or start a revenge match.
+
+Retries work at all four difficulties against all eight regular solo
+opponents, including revenge matches. Cup rounds, Clutch, bosses,
+doubles, practice games and live matches keep their existing rules.
+An incoming invitation pauses practice. Decline and tap **Resume** to
+continue, or accept to leave the retry and join the live match.
+
+The game keeps the opponent's history at the start of the point and
+reuses its random choices in order. Identical returns reproduce the
+rally. A changed shot can produce a different reply. Each try starts
+fresh from the same point. This state lasts only while the current
+results are available in the tab. Attempts leave XP, records, daily
+goals, rivalries, Shot Coach and match highlights unchanged.
+
+| [Solo loss](evidence/gym/retry-loss.webp) | [Original miss](evidence/gym/retry-mark.webp) |
+| --- | --- |
+| ![Retry rally alongside the two replay buttons after a loss](evidence/gym/retry-loss.webp) | ![The third incoming ball is a sidespin shot marked Missed here](evidence/gym/retry-mark.webp) |
+| [First try](evidence/gym/retry-same.webp) | [Second try](evidence/gym/retry-past.webp) |
+| ![A timing tip after missing at the same spot](evidence/gym/retry-same.webp) | ![A third successful return takes the player past the original miss](evidence/gym/retry-past.webp) |
+| [Longer rally](evidence/gym/retry-longer.webp) | [Point won](evidence/gym/retry-win.webp) |
+| ![Three returns compared with the original two](evidence/gym/retry-longer.webp) | ![A first-shot dink wins the practice point](evidence/gym/retry-win.webp) |
+
+These Chromium phone captures show real-time play with synthetic
+accounts, automated input and repeatable opponent choices. The
+[paused retry](evidence/gym/retry-paused.webp) and match above use
+390 × 844. The [landscape results](evidence/gym/retry-compact.webp)
+use 568 × 320.

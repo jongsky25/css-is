@@ -1,3 +1,35 @@
+## Rally Retry — December 18, 2026
+
+[Kitchen Battles #878](https://github.com/jongsky25/css-is/pull/878)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50224562581)
+at 59a17d0b and merged as 328e660a on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50229519494)
+verified a fresh backup and live version 12.54. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-rally-retry` adds
+[Rally Retry and phone captures](OFFICE_GYM_PLAN.md#rally-retry-phase-27)
+in b68d5a96. Choose Retry rally after a regular solo loss to play the
+final point from the same serve. The opponent remembers earlier points
+and reacts to changed returns. Attempts leave the original results,
+records, coach and replays intact. English and Filipino Home announcements
+link to the gym.
+
+After updating the missed-serve check for the new playable option, all
+121 isolated gym, Office floor, tours and What's new tests passed on
+rerun with no skips and one Starlette test client deprecation warning.
+Checks covered all 32 opponent and difficulty pairings, seven emulated
+phone sizes and a separate simulation of 3,200 points. A real-time
+match with automated input and two synthetic accounts checked three
+tries, unchanged records, highlights and invitations. All eight styles
+also passed a separate missed-serve check with storage blocked. JUnit,
+release note, three JavaScript syntax checks, eight screenshot links
+and diff checks passed.
+
+Next, review CI at the branch head and try a long rally on a physical
+phone. The shared preview is unchanged. Rally Retry awaits release
+authorization.
+
 ## Kitchen Battles — December 18, 2026
 
 [Spin Master #877](https://github.com/jongsky25/css-is/pull/877)
