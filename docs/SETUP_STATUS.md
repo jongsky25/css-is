@@ -65,6 +65,21 @@ vendor checks, the AI evaluation contract, two JavaScript files,
 Next, check CI at the draft head and try a handoff on physical phones.
 The shared preview is unchanged. King of the Court awaits release
 authorization.
+## Office floor turtle stride
+
+Branch `fix/office-floor-turtle` follows the merge of #865 on 4d094f9b.
+The painted turtle's extra body rotation used the moving strip of 16 frames
+as its pivot. At 390 × 844 the ground line jumped 27.46 CSS pixels per loop.
+The floor and neighborhood now use the painted stride alone for fully grown
+turtles. The browser regression failed before the fix and passed for both
+forms afterward. All 35 targeted turtle, floor and movement checks passed
+with no skips. A synthetic Chromium walk played all 16 frames with no
+vertical shift of the stride layer.
+All ten [initial checks](https://github.com/jongsky25/css-is/actions/runs/50264732872)
+passed on f9ce9b11. The owner authorized merge and deployment of
+[the turtle fix](https://github.com/jongsky25/css-is/pull/886) after all
+checks pass. Recheck after integrating #885 at 670c5ca7, then verify the
+guarded deployment. Physical phone review remains open.
 
 ## Office floor next after Boss Rush — December 18, 2026
 
