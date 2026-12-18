@@ -331,7 +331,12 @@ function pickleHighlights(court, sound) {
     // A team save follows a real return at the same count. A reconnect
     // reissues that same flight, including when the save is in the air.
     const prior = current.at(-1);
-    if (prior && ball.rally === prior.rally && !!ball.teamSave === !!prior.teamSave) current.pop();
+    // A live boss answers each player return at the same rally count.
+    if (ball.battleShot != null && prior?.battleShot != null) {
+      if (ball.battleShot === prior.battleShot || (ball.rally === prior.rally && ball.from === prior.from))
+        current.pop();
+      else if (ball.battleShot !== prior.battleShot + 1) current = [];
+    } else if (prior && ball.rally === prior.rally && !!ball.teamSave === !!prior.teamSave) current.pop();
     else if (prior && ball.rally !== prior.rally + (ball.teamSave ? 0 : 1)) current = [];
     const receiver = $("gy-player-" + (ball.receiver ?? (ball.from === "top" ? "bottom" : "top")));
     current.push({...ball, previous:parseFloat(receiver.style.left)});

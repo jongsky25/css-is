@@ -1484,3 +1484,51 @@ an [off-target shot](evidence/gym/coop-rush-off.webp) reset the multiplier.
 A [returning spectator](evidence/gym/coop-rush-watch-wide.webp) saw the
 same score. A [disconnect timeout](evidence/gym/coop-rush-disconnect.webp)
 left the pair's record unchanged.
+
+## Co-op Boss Battle (phase 37)
+
+Open **Challenge → Co-op Boss Battle** to invite a partner. You both
+face Ember from the near side. The host plays left and the invited
+player takes the first shot on the right. The active player glows.
+Watch for **Your shot** and time your return as the ball reaches the
+ring. After each return, Ember plays to the other partner.
+
+Reduce Ember's 18 HP to zero before losing three shared lives. Each
+return deals 1 damage. Perfect timing adds 1. A smash or a charged star
+shot adds 1 more. The first partner can aim left and the second right
+to stretch Ember across the court, or vice versa. A clean switch
+forces a high ball for the first partner to smash. A weak shot, a
+last-second save or another smash cannot force this setup.
+
+| Ember's health | What to watch for |
+| --- | --- |
+| 18–13 HP | Flare Drive sends topspin toward your side. A pop-up invites a Meteor Smash. |
+| 12–7 HP | The pace picks up. Spark Drop falls short if you stay back. Move forward and Ember can send a Sun Lob over you. |
+| 6–1 HP | Solar Curve bends toward the middle. Follow the turn indicator even when the ball is between you. |
+
+A miss costs one shared life. The other partner receives the next
+serve. Damage carries across rallies. The room handles the boss's
+shots and timing. A reconnect replays the interrupted flight without
+applying damage twice. Losing the connection for too long ends the
+battle. Team up again to restart with all three lives and a fresh
+boss. Co-op battles leave singles XP, solo boss rewards, room rally
+records and King streaks unchanged.
+
+| [Choose a partner](evidence/gym/coop-boss-guide.webp) | [Flare Drive](evidence/gym/coop-boss-drive.webp) |
+| --- | --- |
+| ![Ember's health and co-op rules](evidence/gym/coop-boss-guide.webp) | ![The active partner receives a topspin drive](evidence/gym/coop-boss-drive.webp) |
+| [Spark Drop](evidence/gym/coop-boss-drop.webp) | [Solar Curve](evidence/gym/coop-boss-curve.webp) |
+| ![A short drop in the second phase](evidence/gym/coop-boss-drop.webp) | ![The spectator sees a sidespin shot down the middle](evidence/gym/coop-boss-curve.webp) |
+| [Smash setup](evidence/gym/coop-boss-setup.webp) | [Victory](evidence/gym/coop-boss-win.webp) |
+| ![A high ball after two opposite corners](evidence/gym/coop-boss-setup.webp) | ![Nine Perfect returns and three lives left](evidence/gym/coop-boss-win.webp) |
+
+Three synthetic accounts played in Chromium with automated input.
+The [best rally replay](evidence/gym/coop-boss-replay.webp) included all
+18 flights. A [rematch](evidence/gym/coop-boss-rematch.webp) ended
+after [three misses](evidence/gym/coop-boss-loss.webp). Layout checks
+covered nine emulated phone sizes, including 568 × 320
+[setup](evidence/gym/coop-boss-guide-wide.webp) and
+[results](evidence/gym/coop-boss-win-wide.webp). In a reduced-motion
+run, a [reconnect](evidence/gym/coop-boss-resume.webp) preserved the
+score. The pair used a smash and a [Comet](evidence/gym/coop-boss-star.webp)
+to win in [eight returns](evidence/gym/coop-boss-eight.webp).

@@ -22,6 +22,7 @@ _FULL_ENERGY = 6
 WORKOUTS = ("stretch", "treadmill", "weights")
 ACTIVITIES = ("rest", "court", "watching") + tuple(f"workout:{w}" for w in WORKOUTS)
 COOP_LIVES = 3
+BOSS_HP = 18
 RUSH_SECONDS = 60
 TEAM_SYNC = 4  # consecutive Perfect returns, two per partner
 CHEER_SECONDS = 3
@@ -34,7 +35,7 @@ ACTION_GAP_SECONDS = 0.25         # one hit or miss per person per this long
 
 _subs: set[asyncio.Queue] = set()
 _people: dict[int, dict] = {}     # user id -> {"id", "pet", "kind", "stage", "activity", "streams"}
-_invites: dict[int, tuple[int, float, bool, bool]] = {}  # challenger -> (challenged, when, co-op, rush)
+_invites: dict[int, tuple[int, float, str]] = {}  # challenger -> (challenged, when, mode)
 _match: dict | None = None
 _rush_bests: dict[tuple[int, int], int] = {}  # completed runs by pair, for this room only
 _coop_best = {"rally": 0, "pair": ""}
@@ -193,6 +194,9 @@ def match_state() -> dict | None:
     state["stats"] = {str(uid): dict(counts) for uid, counts in _match["stats"].items()}
     now = _now()
     state["elapsed"] = round((now - state.pop("launch_at")) * 1000)
+    if "boss" in state:
+        boss = state["boss"]
+        state["boss"] = dict(boss, damage=dict(boss["damage"]), forward=dict(boss["forward"]))
     if "rush" in state:
         wait = max(0, state.pop("rush_start", now) - now)
         remaining = state.pop("rush_end") - now - wait if not _away else state.pop("rush_left")
@@ -223,7 +227,10 @@ def _arm_shot(delay: float = 0):
     except RuntimeError:  # synchronous rules tests advance the match explicitly
         return
     timeout = delay + TURN_TIMEOUT
-    if "rush" in _match and _match["rush_end"] - _now() <= timeout:
+    if "boss" in _match and _match["turn"] is None:
+        _deadline = loop.call_later(delay + _match["boss"]["return_ms"] / 1000,
+                                    _boss_reply, _match["id"], _match["shot"])
+    elif "rush" in _match and _match["rush_end"] - _now() <= timeout:
         _deadline = loop.call_later(_match["rush_end"] - _now(), _finish_rush, _match["id"], _match["shot"])
     else:
         _deadline = loop.call_later(timeout, _expire_shot, _match["id"], _match["shot"])
@@ -236,7 +243,8 @@ def _finish_rush(match_id, shot):
 
 def _expire_shot(match_id, shot):
     if _match and not _away and _match["id"] == match_id and _match["shot"] == shot:
-        miss(_match["turn"], match_id, _match["rally"], shot=shot)
+        if _match["turn"] is not None:
+            miss(_match["turn"], match_id, _match["rally"], shot=shot)
 
 
 def join(user_id: int, info: dict) -> asyncio.Queue:
@@ -346,8 +354,18 @@ def cheer(user_id: int, match_id: int) -> str | None:
     return None
 
 
-def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = False) -> str | None:
-    if type(coop) is not bool or type(rush) is not bool or (rush and not coop):
+def _mode(coop, rush, boss):
+    if not all(type(flag) is bool for flag in (coop, rush, boss)):
+        return None
+    if (rush and boss) or ((rush or boss) and not coop):
+        return None
+    return "boss" if boss else "rush" if rush else "rally" if coop else "singles"
+
+
+def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = False,
+              boss: bool = False) -> str | None:
+    mode = _mode(coop, rush, boss)
+    if not mode:
         return "kind"
     if from_id not in _people or to_id not in _people:
         return "not_here"
@@ -357,18 +375,22 @@ def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = Fals
         return "court_busy"
     if _king.call or from_id in _king.line or to_id in _king.line:
         return "king_busy"
-    _invites[from_id] = (to_id, _now(), coop, rush)
-    _publish({"type": "challenge", "from": from_id, "to": to_id, "coop": coop, **({"rush": True} if rush else {})})
+    _invites[from_id] = (to_id, _now(), mode)
+    event = {"type": "challenge", "from": from_id, "to": to_id, "coop": coop}
+    if rush or boss:
+        event[mode] = True
+    _publish(event)
     return None
 
 
-def accept(user_id: int, from_id: int, *, coop: bool = False, rush: bool = False) -> str | None:
+def accept(user_id: int, from_id: int, *, coop: bool = False, rush: bool = False,
+           boss: bool = False) -> str | None:
     invite = _invites.get(from_id)
     if invite and _now() - invite[1] > INVITE_SECONDS:
         _invites.pop(from_id, None)                       # lapsed
         return "no_invite"
-    # A newer invitation may have switched between singles and co-op.
-    if not invite or invite[0] != user_id or invite[2] is not coop or invite[3] is not rush:
+    # Accept only the mode displayed in the invitation.
+    if not invite or invite[0] != user_id or invite[2] != _mode(coop, rush, boss):
         return "no_invite"
     if from_id not in _people or user_id not in _people:
         return "not_here"
@@ -376,20 +398,27 @@ def accept(user_id: int, from_id: int, *, coop: bool = False, rush: bool = False
         return "court_busy"
     if _king.call or user_id in _king.line or from_id in _king.line:
         return "king_busy"
-    _start(from_id, user_id, coop=coop, rush=rush)
+    _start(from_id, user_id, mode=invite[2])
     return None
 
 
-def _start(from_id: int, user_id: int, *, king: bool = False, coop: bool = False, rush: bool = False) -> None:
+def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singles") -> None:
     global _match
     _invites.pop(from_id, None)
     _invites.pop(user_id, None)  # simultaneous rematch invitations
+    coop = mode != "singles"
     _match = {"id": next(_match_ids), "king": king, "coop": coop, "a": from_id, "b": user_id, "score": {from_id: 0, user_id: 0},
               "turn": user_id, "rally": 0, "server": from_id, **_SERVE,
               "perfect": {from_id: 0, user_id: 0}, "energy": {from_id: 0, user_id: 0},
               "stats": {uid: dict(normal=0, drive=0, smash=0, dink=0, lob=0) for uid in (from_id, user_id)},
               "shot": 0, "longest": 0, "cheers": 0}
-    if rush:
+    if mode == "boss":
+        _match.update(lives=COOP_LIVES, server=None,
+                      boss=dict(hp=BOSS_HP, maximum=BOSS_HP, phase=1, return_ms=850,
+                                damage={str(from_id): 0, str(user_id): 0},
+                                forward={str(from_id): False, str(user_id): False}))
+        _boss_serve(user_id)
+    elif mode == "rush":
         _match.update(previous_best=_rush_bests.get(_pair(_match), 0),
                       rush=dict(score=0, attempts=0, streak=0, best=0, lane=random.choice((-1, 1)),
                                 hits={str(from_id): 0, str(user_id): 0}, earned=0),
@@ -437,16 +466,74 @@ def _rush_attempt(uid: int, lane: int | None) -> None:
                           lane=random.choice([n for n in (-1, 0, 1) if n != rush["lane"]]))
 
 
+def _boss_serve(uid: int) -> None:
+    boss = _match["boss"]
+    boss.update(player=uid, attack="", stretched=False, flight_ms=1550 - (boss["phase"] - 1) * 170,
+                forward={key: False for key in boss["forward"]})
+    _match.update(_SERVE, rally=0, turn=uid, lane=-1 if uid == _match["a"] else 1)
+
+
+def _boss_contact(uid: int) -> None:
+    """Credit the numbered return only once, before the ball travels back to Ember."""
+    boss = _match["boss"]
+    bonus = int(_match["quality"] == "perfect") + int(_match["style"] == "smash" or bool(_match["special"]))
+    damage = min(boss["hp"], 1 + bonus)
+    boss["damage"][str(uid)] += damage
+    boss["forward"][str(uid)] = _match["net"]
+    boss["hp"] -= damage
+    boss["phase"] = min(3, 1 + 3 * (BOSS_HP - boss["hp"]) // BOSS_HP)
+    _match["turn"] = None
+
+
+def _boss_reply(match_id: int, shot: int) -> None:
+    """The server controls Ember's turn. Never let a delayed callback play a later ball."""
+    if (not _match or _away or _match["id"] != match_id or _match["shot"] != shot
+            or _match["turn"] is not None):
+        return
+    boss = _match["boss"]
+    if not boss["hp"]:
+        _end(winner=None, reason="defeated")
+        return
+    uid = _match["b"] if boss["player"] == _match["a"] else _match["a"]
+    phase = boss["phase"]
+    forward = boss["forward"][str(uid)]
+    # Punish pop-ups. From phase two Ember tests the next partner's positioning.
+    # A corner switch stretches Ember, setting up a high ball for the other partner.
+    attack, style, target, spin = "Flare Drive", "drive", "volley" if forward else "deep", "top"
+    lane = -1 if uid == _match["a"] else 1
+    if _match["target"] == "high":
+        attack, style, target = "Meteor Smash", "smash", "deep"
+    elif boss["stretched"]:
+        attack, style, target, spin = "Smash chance", "normal", "high", "flat"
+    elif phase == 3 and _match["rally"] % 2:
+        attack, spin, lane = "Solar Curve", "side", 0
+    elif phase >= 2 and (_match["rally"] % 3 or phase == 3):
+        if forward:
+            attack, style, target, spin = "Sun Lob", "lob", "deep", "side"
+        else:
+            attack, style, target, spin = "Spark Drop", "dink", "short", "back"
+    duration = {1:1450, 2:1200, 3:980}[phase] + {"smash": -120, "lob": 220, "normal": 180}.get(style, 0)
+    boss.update(player=uid, attack=attack, flight_ms=duration)
+    fast = style in ("drive", "smash")
+    _match.update(turn=uid, origin=_match["lane"], lane=lane, style=style, source=_match["target"],
+                  target=target, spin=spin, receiver_net=forward, net=style == "dink", special=None,
+                  fast=fast, quality="perfect" if fast else "weak" if style == "normal" else "good")
+    _arm_shot()
+    _publish_hit()
+
+
 def _check_turn(user_id, match_id, rally, shot):
     if not _match or _match["id"] != match_id:
         return "no_match"
     if _away:
         return "paused"
-    if _match["turn"] != user_id:
+    if _match["turn"] is None or _match["turn"] != user_id:
         return "not_your_turn"
     if _match["rally"] != rally or _match["shot"] != shot:
         return "stale"
     now = _now()
+    if "boss" in _match and now < _match["launch_at"] + _match["boss"]["flight_ms"] / 1000 - .35:
+        return "too_fast"
     if "rush" in _match:
         if now >= _match["rush_end"]:
             _end(winner=None, reason="time")
@@ -490,7 +577,7 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     if err:
         return err
     other = _match["b"] if user_id == _match["a"] else _match["a"]
-    # Lanes are relative to the hitter. Reverse the preceding target for the new hitter.
+    # Only opponents looking down opposite sides of the court reverse lanes.
     # The browser reports timing and intent. Derive special hits here so clients
     # cannot call a smash on a low ball or change the other player's position.
     style, special = choice, None
@@ -514,7 +601,14 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
         elif receiver_net and style != "lob":
             target = "volley"
     # A last-second rescue has no controlled spin.
-    _match.update(origin=-_match["lane"], lane=lane, special=special, spin="flat" if quality == "save" else spin,
+    if "boss" in _match:
+        # A smash finishes the setup instead of chaining unlimited pop-ups.
+        _match["boss"]["stretched"] = (_match["origin"] * lane < 0 and _match["target"] != "high"
+                                         and quality not in ("weak", "save"))
+        origin = _match["lane"]
+    else:
+        origin = -_match["lane"]
+    _match.update(origin=origin, lane=lane, special=special, spin="flat" if quality == "save" else spin,
                   fast=style in ("drive", "smash"),
                   style=style, quality=quality, source=_match["target"], target=target, net=net, receiver_net=receiver_net)
     _match["stats"][user_id][style] += 1
@@ -527,8 +621,9 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     _match["rally"] += 1
     _match["turn"] = other
     _match["longest"] = max(_match["longest"], _match["rally"])
-    _arm_shot()
-    if "rush" in _match:
+    if "boss" in _match:
+        _boss_contact(user_id)
+    elif "rush" in _match:
         _rush_attempt(user_id, lane)
     elif _match["coop"]:
         # Live turns alternate, so a full meter always needs both players.
@@ -540,6 +635,7 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
             _coop_best.update(rally=_match["rally"], pair=pair)
     elif day and (_best_rally["day"] != day or _match["rally"] > _best_rally["rally"]):   # the day's longest rally
         _best_rally.update(day=day, rally=_match["rally"], by=sorted((_match["a"], _match["b"])))
+    _arm_shot()
     _publish_hit()
     return None
 
@@ -554,7 +650,13 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
     if err:
         return err
     other = _match["b"] if user_id == _match["a"] else _match["a"]
-    if "rush" in _match:
+    if "boss" in _match:
+        _match["lives"] -= 1
+        if not _match["lives"]:
+            _end(winner=None, reason="out_of_lives")
+            return None
+        _boss_serve(other)
+    elif "rush" in _match:
         _rush_attempt(user_id, None)
     elif _match["coop"]:
         charged = _match["sync"] == TEAM_SYNC
@@ -576,9 +678,10 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
             _end(winner=None, reason="rallies")
             return None
     if _match["coop"]:
-        a, b = _match["a"], _match["b"]
-        server = b if _match["server"] == a else a
-        _match.update(rally=0, server=server, turn=a if server == b else b, **_SERVE)
+        if "boss" not in _match:
+            a, b = _match["a"], _match["b"]
+            server = b if _match["server"] == a else a
+            _match.update(rally=0, server=server, turn=a if server == b else b, **_SERVE)
         _arm_shot(READY_SECONDS)
         _publish({"type": "point", "match": match_state(), "to": None})
         return None

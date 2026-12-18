@@ -1,11 +1,11 @@
-:is(#gy-coop-open,#gy-team-rush-open) {
+:is(#gy-coop-open,#gy-team-rush-open,#gy-team-boss-open) {
   display:flex; width:100%; align-items:center; gap:12px; padding:10px 13px; margin-top:9px;
   background:linear-gradient(115deg,#125558,#142a52); border:1px solid #54eccf; border-radius:17px;
   color:#84ffe6; font-size:18px; text-align:left
 }
-:is(#gy-coop-open,#gy-team-rush-open) svg { width:32px; flex:none }
-:is(#gy-coop-open,#gy-team-rush-open):disabled { opacity:.55 }
-#gy-coop-preview,#gy-team-rush-open small { display:block; color:#e4fff6; font-size:14px }
+:is(#gy-coop-open,#gy-team-rush-open,#gy-team-boss-open) svg { width:32px; flex:none }
+:is(#gy-coop-open,#gy-team-rush-open,#gy-team-boss-open):disabled { opacity:.55 }
+#gy-coop-preview,#gy-team-rush-open small,#gy-team-boss-open small { display:block; color:#e4fff6; font-size:14px }
 #gy-coop {
   width:min(94vw,420px); max-height:95dvh; overscroll-behavior:contain; padding:8px 16px 16px;
   border:2px solid #70ffe1; border-radius:24px; color:white; background:radial-gradient(ellipse at top left,#175960,transparent 60%),var(--night)
@@ -169,4 +169,48 @@
   }
   #gy-team-rush-guide { grid-row:2/5; padding:9px; gap:5px }
   #gy-coop:has(#gy-team-rush-guide:not([hidden])) #gy-coop-partners { max-height:53dvh }
+}
+
+#gy-team-boss-open {
+  background:linear-gradient(115deg,#73332c,#281c42); border-color:#ffac64; color:#ffcb82
+}
+#gy-team-boss-open svg { width:42px; margin:-5px }
+#gy-team-boss-guide {
+  padding:11px; border-radius:18px; border:1px solid #ffbe7a;
+  background:radial-gradient(ellipse at top left,#783a22,#301d40 76%)
+}
+#gy-team-boss-guide > div { display:flex; align-items:center; gap:8px }
+#gy-team-boss-guide svg { width:29%; max-width:95px }
+#gy-team-boss-guide strong { font-size:clamp(17px,5vw,22px); color:#ffce80 }
+#gy-team-boss-guide small { display:block; color:white; font-size:14px }
+#gy-team-boss-guide p { margin:6px 0 }
+#gy-team-boss-guide b { color:#ffcd85; font-size:14px }
+[data-team-boss] #gy-player-wing { display:none }
+[data-team-boss] #gy-player-top svg { overflow:visible }
+[data-battle-turn=bottom] #gy-player-bottom,
+[data-battle-turn=partner] #gy-player-partner {
+  filter:drop-shadow(0 0 2px white) drop-shadow(0 0 5px #caff4e)
+}
+#gy-court-panel[data-team-boss] #gy-court #gy-player-top { width:min(28%,14cqh) }
+#gy-court-panel[data-team-boss] #gy-on-air { color:#ffe79c }
+[data-team-boss] #gy-boss-points {
+  min-width:40%; text-align:center; line-height:1.1; font-size:.9em; font-weight:700
+}
+[data-team-boss] #gy-boss-points::after {
+  content:""; display:block; margin-top:3px; height:7px; border-radius:30px;
+  background:linear-gradient(to right,#ff7638,#ffdc72 var(--hp),#402336 var(--hp));
+  box-shadow:0 0 0 1px #ffaf80
+}
+[data-team-boss] #gy-flight-label { background:#ffcc90 }
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-team-boss-guide { grid-row:2/5; padding:8px }
+  #gy-team-boss-guide svg { max-width:65px }
+  #gy-team-boss-guide strong { font-size:18px }
+  #gy-coop:has(#gy-team-boss-guide:not([hidden])) #gy-coop-partners { max-height:53dvh }
+  #gy-court-panel[data-team-boss]:has(#gy-shots[hidden]) #gy-boss-bar {
+    left:2%; right:2%; padding:0 3%; font-size:4.7cqw
+  }
+  #gy-court-panel[data-team-boss]:has(#gy-shots:not([hidden])) #gy-flight-label {
+    top:36%; font-size:2.5cqw
+  }
 }
