@@ -168,6 +168,27 @@ def make_router(templates, get_conn):
         return _gym_reply(gym.set_activity(request.state.user["id"], str(data.get("activity") or ""),
                                            _int(data.get("match"))))
 
+    @router.get("/office/gym/daily-boss")
+    async def daily_boss_board(request: Request):
+        now = tz.now_local()
+        board = gym.daily_boss.board(request.state.user["id"], now.date())
+        board["reset_seconds"] = 86400 - (now.hour * 3600 + now.minute * 60 + now.second)
+        return JSONResponse(board, headers={"Cache-Control": "no-store"})
+
+    @router.post("/office/gym/daily-boss")
+    async def daily_boss_run(request: Request):
+        data = await _json(request)
+        uid, day = request.state.user["id"], tz.now_local().date()
+        if data.get("action") == "start":
+            result = gym.daily_boss.start(uid, day, data.get("day"))
+        elif data.get("action") == "finish":
+            result = gym.daily_boss.finish(uid, day, data.get("token"), data.get("shots"))
+        else:
+            result = None
+        if result is None:
+            return JSONResponse({"error": "Run unavailable. Reopen today's challenge."}, status_code=409)
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
     @router.post("/office/gym/cheer")
     async def gym_cheer(request: Request):
         data = await _json(request)
