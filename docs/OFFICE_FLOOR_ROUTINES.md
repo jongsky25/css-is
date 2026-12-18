@@ -566,3 +566,32 @@ Initials avoided rendering extra SVGs and opened sooner in this sample.
 Filtering was slower with initials. These cloud measurements include
 frame scheduling and can vary with load. They do not measure physical
 phone tap latency.
+
+### People search on a phone
+
+[Watch Here now update as a third person arrives](evidence/floor/here-now.webp).
+This 390 × 844 Chromium recording uses 25 synthetic companions, scripted
+presence changes and a keyboard Enter event. It shows how to find Ben
+and open his card.
+
+Choose **Places → People → Here now** to limit the list to Office
+companions whose owners have the Office page open. The filter uses the
+same presence signal as the existing Here now badge. Someone signed in
+elsewhere with only an Online badge is excluded. The list updates as
+people come and go. The search text and filter reset when you leave People.
+
+Type a name or team. With one match, **Search** or **Enter** brings that
+companion into view. With several matches, the first result receives
+keyboard focus so you can choose. With no matches, the field keeps focus.
+
+The guide uses the browser's visual viewport while People is open.
+It responds to both changes in height and vertical scrolling when a
+keyboard appears. In a short window, the guide hides the extra instructions
+and then the Places and People buttons to keep the search field, filter,
+close button and results within reach. The list scrolls independently.
+
+These captures show the available screen area with simulated keyboard
+dimensions in WebKit. They exclude the keyboard itself.
+
+- [Portrait with 320 × 250 pixels available](evidence/floor/search-portrait.png)
+- [Landscape with 844 × 154 pixels available](evidence/floor/search-landscape.png)

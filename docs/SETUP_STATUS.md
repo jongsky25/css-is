@@ -27,6 +27,28 @@ Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
 
+## Office People on phones — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [Here now, keyboard controls and phone captures](OFFICE_FLOOR_ROUTINES.md#people-search-on-a-phone)
+in df9013ff. People uses the visible screen area above the keyboard.
+Here now filters by the existing Office page presence signal. Pressing
+Search selects a single match or focuses the first of several choices.
+
+[All ten checks](https://github.com/jongsky25/css-is/actions/runs/50234128672)
+passed at the previous People commit, b6d36ca5. Local verification passed
+59 selected cases, including live arrivals and departures, text composition,
+camera gestures, room changes and visits from other scenes. Separate
+Chromium and WebKit touch checks used 25 synthetic companions at six
+sizes each with simulated keyboard dimensions. WebKit used the workspace
+Linux libraries. JUnit reported no failures or skips. The Starlette test
+client emitted a deprecation warning. Route, routine, JavaScript syntax,
+release note, recording, screenshot, link and diff checks passed.
+
+Next, review CI for the new head and verify search, keyboard dismissal
+and tapping a result on a physical phone in both orientations. The cloud
+checks simulated the visual viewport. No merge, shared preview or deployment.
+
 ## Office companion search — December 18, 2026
 
 [Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
