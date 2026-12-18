@@ -59,6 +59,14 @@ checks for a clear point after movement. Ten related browser checks passed
 including a list pause in both engines. Five additional repeats of the two
 Chromium cases passed. Both JUnit reports had no skips.
 
+The [next WebKit job](https://github.com/jongsky25/css-is/actions/runs/50211086504/job/154855514571)
+passed all the Office cases. The Documents phone test again checked its
+return link before the simulated redirect had finished. The test now waits
+for the original work path to load without the suggestion parameter.
+The link, layout and write assertions remain in place. All eight phone
+and desktop variants passed locally in Chromium and WebKit with scripts
+on and off. The JUnit report had no skips. Documents behavior is unchanged.
+
 Next, review the new CI run and try the lounge and desk rows on a
 physical phone. No shared preview, merge or production deployment.
 

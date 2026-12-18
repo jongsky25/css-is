@@ -120,8 +120,11 @@ def test_keyboard_follows_the_target_link_and_applies_the_date_through_the_form(
         assert c.execute('SELECT due_date FROM work_task WHERE id=?', (saved['task_id'],)).fetchone()[0] != NEW
         reason = page.locator('details.work-task-action[open] textarea[name=reason]')
         reason.focus(); page.keyboard.type('Request deadline moved')
+        work_path = urlsplit(page.url).path
         press(page, page.get_by_role('button', name='Adjust internal target'))
-        page.wait_for_function('!location.search.includes("suggest_target")')
+        # The simulated POST redirect also lacks suggest_target. Wait for the
+        # actual work page to load before checking its return link and layout.
+        page.wait_for_url(lambda url: urlsplit(url).path == work_path and 'suggest_target' not in urlsplit(url).query)
         assert len(writes) == 1 and '/milestone' in writes[0]
         assert c.execute('SELECT due_date FROM work_task WHERE id=?', (saved['task_id'],)).fetchone()[0] == NEW
         assert page.get_by_role('link', name='Back to reviewed request and comparison').is_visible() and fits(page)
