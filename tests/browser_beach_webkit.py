@@ -66,6 +66,12 @@ def test_office_people_keyboard(office_server, monkeypatch):
     check_office_people_keyboard(office_server, monkeypatch, "webkit")
 
 
+def test_garden_spacing(office_server, monkeypatch, tmp_path):
+    from test_office_floor_browser import check_garden_spacing
+
+    check_garden_spacing(office_server, monkeypatch, tmp_path, "webkit")
+
+
 def test_garden_studio(office_server, monkeypatch):
     from test_office_floor_browser import check_garden_studio
 

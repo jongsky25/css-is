@@ -6,6 +6,14 @@
 
 The new office uses two 1448 × 1086 paintings with the same floor plan. The glass meeting room opens toward the left desk island. The printer is beside that island. Enter through the central aisle to reach the reading lounge and gym on the left or the tiled pantry on the right. The water dispenser sits between the counter and fridge. The shots above use synthetic companions at scripted stations. Earlier recordings and performance samples below show the previous layout.
 
+### Companion spacing
+
+Standing and walking companions use 80% of their previous width and height. The artwork scales around the feet, so the walking path and tap area stay in place. Furniture and equipment retain their own poses and sizes.
+
+With more than eight companions in the office, the map prioritizes your name, people you find or focus on, and greetings. The list still includes everyone. If more than eight companions would start at the desks, the floor distributes free companions among open areas. It preserves your starting spot, manual moves, breaks and scheduled activities. With 25 companions and all rooms available, 11 start around the desks, four in the lounge, four in the pantry, three in the gym and three in the conference room. A booked room is excluded from this distribution.
+
+A companion returning from a break tries an available computer first. When all computers are occupied, the companion can return to its original standing area. These are local visual routines and have no effect on attendance or presence.
+
 ### Five visual phases
 
 The screenshots use a scripted group of 18 synthetic companions. Each row shows the running interface at that phase. Later phases build on the earlier controls.

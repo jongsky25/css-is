@@ -161,8 +161,12 @@ loadFieldArtWhenShown();
     const approaches = Array.from(scene.querySelectorAll(".of-item"), item => ({
       x:Number(item.dataset.x), y:Number(item.dataset.y)
     }));
+    // A lantern is anchored near the feet. Reserve space below it so it
+    // does not cover a face on arrival.
+    for (const lantern of scene.querySelectorAll(".of-parol:not([hidden])")) {
+      approaches.push({x:Number(lantern.dataset.x), y:Number(lantern.dataset.y) + 5});
+    }
     const sprites = scene.querySelectorAll(".of-mate:not(.tile)");
-    scene.classList.toggle("crowded", sprites.length > 12);
     for (const el of sprites) {
       const area = el.parentElement.dataset.spot;
       const goal = world.place(area, [...approaches, ...occupied(world)], Number(el.dataset.id) * 79);
@@ -589,9 +593,10 @@ loadFieldArtWhenShown();
 
   function wanderGoal(el,a) {
     const neighbours = occupied(a.world,a);
+    const clearance = a.scene === "office" ? 6 : 3;
     const choices = a.world.areas[el.parentElement.dataset.spot].filter(p => {
       const gap = distance(a.position,p);
-      return gap >= 5 && gap <= 24 && neighbours.every(other => distance(other,p) > 3);
+      return gap >= 5 && gap <= 24 && neighbours.every(other => distance(other,p) > clearance);
     });
     if (!choices.length) return null;
     // Mix small adjustments with longer strolls. Prefer an onward, open stretch
@@ -799,6 +804,18 @@ loadFieldArtWhenShown();
     }
   }
 
+  // When every computer is occupied, reuse the distributed standing areas
+  // instead of forming a queue in the desk aisle after every break.
+  function deskFallback(el) {
+    const area = el.dataset.restArea;
+    return !area || (area === "conference" && context.room) ? "desks" : area;
+  }
+
+  function leaveForWork(el,a) {
+    const spot = deskFallback(el);
+    goTo(el.dataset.id,spot,true,a.world.place(spot,occupied(a.world,a),Number(el.dataset.id)*79));
+  }
+
   // Local breaks borrow open furniture only. A live claim can interrupt any
   // step, including a walk to the brewer or a conversation at the table.
   function pantryStop(el,a,key) {
@@ -842,8 +859,7 @@ loadFieldArtWhenShown();
     if (age < (key === "lunch" ? 48000 : 22000)) return 0;
     clearAmbient(el);
     if (!useAvailableStation(el,"desks","computer",true)) {
-      const goal = a.world.place("desks",occupied(a.world,a),Number(el.dataset.id)*79);
-      goTo(el.dataset.id,"desks",true,goal);
+      leaveForWork(el,a);
     }
     if (key === "coffee") el.dataset.carrying = "cup";
     if (routine.spot === "pantry") a.finishedBreak = routine.label;
@@ -1058,7 +1074,7 @@ loadFieldArtWhenShown();
       clearAmbient(el);
       if (!(desk && useAvailableStation(el,"desks",desk,true)) &&
           !useAvailableStation(el,"desks","computer",true)) {
-        goTo(el.dataset.id,"desks",true,a.world.place("desks",occupied(a.world,a),Number(el.dataset.id)*79));
+        leaveForWork(el,a);
       }
       if (printing) el.dataset.carrying = "paper";
       el.dataset.activity = "Desk time";
@@ -1202,6 +1218,7 @@ loadFieldArtWhenShown();
       } else if (label && key && useAvailableStation(el,spot,key,true)) {
         el.dataset.activity = label;
       } else {
+        if (office && key === "computer") spot = deskFallback(el);
         const reserved = occupied(a.world,a);
         const goal = label && spot !== a.area ? a.world.place(spot,reserved,Number(el.dataset.id)*79) : wanderGoal(el,a);
         if (!goal || reserved.some(p => distance(goal,p) < 2)) {

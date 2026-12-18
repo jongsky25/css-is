@@ -118,6 +118,25 @@ def test_cross_site_post_is_refused(viewer):
     assert r.status_code == 403
 
 
+def test_garden_distribution_only_moves_uncommitted_desk_starts():
+    from collections import Counter
+
+    people = [{"id": i} for i in range(25)]
+    of.place(people, {}, viewer_id=24)
+    assert Counter(p["spot"] for p in people) == {
+        "desks": 11, "lounge": 4, "conference": 3, "pantry": 4, "gym": 3}
+    assert all(p["home"] == "desks" for p in people)
+    assert people[24]["spot"] == "desks"
+
+    extras = {"room": {"title": "Booked"}, "breaks": {2},
+              "assignments": {0: {"spot": "conference", "label": "Meeting"},
+                              1: {"spot": "desks", "label": "Scheduled"}}}
+    of.place(people, {5: "wfh"}, extras, {3: "pantry", 4: "desks"})
+    assert [p["spot"] for p in people[:6]] == ["conference", "desks", "gym", "pantry", "desks", "cafe"]
+    assert all(p["spot"] != "conference" for p in people[6:])
+    assert all(p["spot"] == "desks" for p in of.place(people[:8], {}))
+
+
 def test_today_status_picks_the_scene_and_spot():
     people = [{"id": i, "name": n} for i, n in enumerate(["A", "B", "C", "D", "E", "F", "G"], 1)]
     of.place(people, {1: "onsite", 2: "field", 3: "leave", 5: "unknown", 6: "wfh", 7: "off"},
