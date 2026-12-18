@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-18-pickleball-team-sync": ("Ituloy ang rally sa tulong ng Team Sync",
+        "Sa Co-op Rally Challenge sa gym, magpalitan kayo ng apat na sunod-sunod na Perfect na tira. "
+        "Kapag may pumalya sa susunod, awtomatikong ibabalik ng inyong kalasag ang bola para tuloy ang rally."),
     "2026-12-18-pickleball-coop-rally": ("Pahabain ang rally nang magkasama",
         "Sa gym, buksan ang Challenge at piliin ang Co-op Rally Challenge. Mag-imbita ng katrabaho. "
         "May tatlo kayong buhay para higitan ang rekord ng kuwarto. Kapag umabot sa 20 ang balik ng bola "

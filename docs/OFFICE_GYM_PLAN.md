@@ -1399,3 +1399,40 @@ run [paused at five returns](evidence/gym/coop-pause.webp),
 [resumed the same rally](evidence/gym/coop-resumed.webp), reached six,
 then let a disconnect time out. The waiting spectator went on to play
 King of the Court.
+
+## Team Sync (phase 35)
+
+Open **Challenge → Co-op Rally Challenge** and invite a partner. Make
+four consecutive Perfect returns between you, two each, to light up
+the shared shield. Everyone watching sees the same meter. A miss or a
+lower timing grade clears a partial charge. Once the shield says
+**Save ready**, it stays ready until either partner misses.
+
+The shield automatically floats the missed ball back through the
+middle for the other partner to smash. No button is needed. A team
+save preserves the rally, the team's lives and both star meters.
+It adds no return to the room record or to either player's totals.
+The next real return advances the rally. Only one save can be held at
+a time. Start another four-shot streak to recharge in the same rally.
+
+The server checks the match, shot and turn before using a shield.
+Reconnecting preserves the charge. Leaving or forfeiting still ends
+the run. **Team up again** starts with an empty meter. Singles, King
+of the Court and solo games keep their own rules.
+
+| [Co-op guide](evidence/gym/team-sync-guide.webp) | [Charging](evidence/gym/team-sync-half.webp) |
+| --- | --- |
+| ![The four Perfect returns needed for a shield](evidence/gym/team-sync-guide.webp) | ![A spectator sees two charged segments](evidence/gym/team-sync-half.webp) |
+| [Ready](evidence/gym/team-sync-ready.webp) | [Automatic save](evidence/gym/team-sync-save.webp) |
+| ![Both partners have landed two Perfect shots](evidence/gym/team-sync-ready.webp) | ![The ball floats back for a smash with three lives intact](evidence/gym/team-sync-save.webp) |
+| [Best rally replay](evidence/gym/team-sync-replay.webp) | [Recap](evidence/gym/team-sync-results.webp) |
+| ![The save follows the missed shot at the same rally count](evidence/gym/team-sync-replay.webp) | ![Nine player returns and two team saves](evidence/gym/team-sync-results.webp) |
+
+Real-time Chromium checks used three synthetic accounts and automated
+input. The pair earned two saves in one rally, replayed it and started
+a new run. Layout checks covered nine emulated phone sizes, including
+568 × 320 [setup](evidence/gym/team-sync-guide-wide.webp),
+[charged play](evidence/gym/team-sync-ready-wide.webp) and
+[results](evidence/gym/team-sync-results-wide.webp). A second run
+[resumed with a full shield](evidence/gym/team-sync-resume.webp)
+and [used it with reduced motion](evidence/gym/team-sync-reduced.webp).

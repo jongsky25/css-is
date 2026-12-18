@@ -4869,21 +4869,29 @@ def test_coop_live_on_phone_with_spectator_and_rematch(gym_server):
         expect(spectator.locator("#gy-on-air")).to_have_text("CO-OP")
         spectator.tap("#gy-cheer")
         expect(spectator.locator("#gy-shots")).to_be_hidden()
-        for player in (b, a, b, a, b):
+        for i, player in enumerate((b, a, b, a, b), 1):
             player.wait_for_function("""() => {
                 const hit = document.querySelector("#gy-hit");
                 if (hit.disabled || !document.querySelector(".gy-perfect")) return false;
                 hit.click();
                 return true;
             }""", timeout=8000)
+            expect(spectator.locator("#gy-sync")).to_have_attribute("aria-valuenow", str(min(4, i)))
+        expect(spectator.locator("#gy-sync")).to_have_attribute("data-state", "ready")
         expect(spectator.locator("#gy-coop-target")).to_have_text("Record · 5")
         expect(spectator.locator("#gy-court-panel")).to_have_attribute("data-heat", "gold")
+        expect(b.locator("#gy-flight-label")).to_have_text("Team save!")
+        for player in pages:
+            expect(player.locator("#gy-sync")).to_have_attribute("data-state", "saved")
+            expect(player.locator("#gy-coop-lives")).to_have_attribute("aria-label", "3 lives left")
+            expect(player.locator("#gy-rally")).to_have_text("5")
         expect(a.locator("#gy-coop-lives")).to_have_attribute("aria-label", "2 lives left")
         expect(b.locator("#gy-coop-lives")).to_have_attribute("aria-label", "1 life left", timeout=8000)
         expect(a.locator("#gy-coop-result")).to_be_visible(timeout=8000)
         for player in pages:
             expect(player.locator("#gy-winner")).to_have_text("New room record!")
             expect(player.locator("#gy-coop-total")).to_have_text("5 returns")
+            expect(player.locator("#gy-sync-total")).to_have_text("1 team save")
             expect(player.locator("#gy-summary")).to_contain_text("1 cheer")
             expect(player.locator("#gy-award")).to_be_hidden()
             expect(player.locator("#gy-replay-last")).to_be_hidden()
@@ -4892,12 +4900,16 @@ def test_coop_live_on_phone_with_spectator_and_rematch(gym_server):
         assert a.locator("#gy-result").evaluate("el => el.scrollHeight <= el.clientHeight + 1")
         a.tap("#gy-replay-best")
         expect(a.locator("#gy-playback")).to_be_visible()
+        # The save and prior contact share a count but are distinct replay flights.
+        expect(a.locator("#gy-replay-progress")).to_have_attribute("max", "7")
+        expect(a.locator("#gy-flight-label")).to_have_text("Team save!", timeout=10000)
         a.tap("#gy-skip")
         a.tap("#gy-rematch")
         expect(b.locator("#gy-accept")).to_have_text("Team up")
         b.tap("#gy-accept")
         expect(a.locator("#gy-coop-target")).to_have_text("Beat 5")
         expect(b.locator("#gy-coop-lives .spent")).to_have_count(0)
+        expect(b.locator("#gy-sync")).to_have_attribute("aria-valuenow", "0")
         a.tap("#gy-forfeit")
         expect(b.locator("#gy-winner")).to_have_text("Team rally ended")
         b.tap("#gy-done")
@@ -4909,6 +4921,94 @@ def test_coop_live_on_phone_with_spectator_and_rematch(gym_server):
         a.tap("#gy-accept")
         expect(a.locator("#gy-on-air")).to_have_text("LIVE")
         expect(a.locator("#gy-coop-bar")).to_be_hidden()
+        expect(a.locator("#gy-sync")).to_be_hidden()
         expect(a.locator(".gy-score")).to_be_visible()
         assert not errors
         browser.close()
+
+
+def test_team_sync_charges_only_on_consecutive_perfect_returns(monkeypatch):
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    enter(1)
+    enter(2)
+    enter(3)
+    gym.challenge(1, 2, coop=True)
+    gym.accept(2, 1, coop=True)
+    mid = gym.match_state()["id"]
+
+    def send(quality, charge):
+        m = gym.match_state()
+        assert gym.hit(m["turn"], mid, m["rally"], shot=m["shot"], lane=-1, spin="top",
+                       fast=quality == "perfect", quality=quality) is None
+        assert gym.snapshot()["match"]["sync"] == charge
+
+    send("perfect", 1)
+    send("perfect", 2)
+    send("great", 0)
+    send("perfect", 1)
+    assert gym.miss(2, mid, 4, shot=5) is None
+    assert gym.match_state()["sync"] == 0
+    for charge in (1, 2, 3, 4):
+        send("perfect", charge)
+    send("good", 4)
+    send("perfect", 4)
+    armed = gym.match_state()
+    assert armed["lives"] == 2 and not armed["team_save"]
+    assert gym.miss(3, mid, 6, shot=armed["shot"]) == "not_your_turn"
+    assert gym.miss(armed["turn"], mid, 6, shot=armed["shot"] - 1) == "stale"
+    assert gym.match_state()["sync"] == 4
+
+    assert gym.miss(armed["turn"], mid, 6, shot=armed["shot"]) is None
+    saved = gym.match_state()
+    assert saved["team_save"] and saved["team_saves"] == 1 and saved["sync"] == 0
+    assert saved["turn"] != armed["turn"] and saved["shot"] == armed["shot"] + 1
+    assert (saved["origin"], saved["lane"], saved["target"]) == (1, 0, "high")
+    assert saved["quality"] == "save" and saved["spin"] == "flat" and not saved["special"]
+    for key in ("lives", "rally", "longest", "stats", "energy", "perfect", "score", "server"):
+        assert saved[key] == armed[key]
+    assert gym.snapshot()["coop_best"]["rally"] == 6
+    gym._expire_shot(mid, armed["shot"])
+    assert gym.match_state()["shot"] == saved["shot"]
+    for charge in (1, 2, 3, 4):
+        send("perfect", charge)
+        assert not gym.match_state()["team_save"]
+    gym._expire_shot(mid, gym.match_state()["shot"])
+    assert gym.match_state()["team_saves"] == 2
+    gym._expire_shot(mid, gym.match_state()["shot"])
+    m = gym.match_state()
+    assert (m["lives"], m["sync"], m["team_save"], m["team_saves"]) == (1, 0, False, 2)
+    assert gym.snapshot()["coop_best"]["rally"] == 10
+
+
+def test_team_sync_preserves_armed_shield_on_reconnect_and_stays_in_coop(monkeypatch):
+    import asyncio
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+
+    async def play():
+        enter(1)
+        stream = enter(2)
+        for coop in (True, False):
+            gym.challenge(1, 2, coop=coop)
+            gym.accept(2, 1, coop=coop)
+            mid = gym.match_state()["id"]
+            for i in range(4):
+                assert gym.hit(2 - i % 2, mid, i, shot=i + 1, fast=True) is None
+            if coop:
+                gym.leave(2, stream, reconnect=True)
+                assert gym.miss(2, mid, 4, shot=5) == "paused"
+                enter(2)
+                assert gym.snapshot()["match"]["sync"] == 4
+                assert gym.miss(2, mid, 4, shot=5) == "stale"
+                assert gym.miss(2, mid, 4, shot=6) is None
+                assert gym.match_state()["team_saves"] == 1
+            else:
+                assert "sync" not in gym.match_state()
+                assert gym.miss(2, mid, 4, shot=5) is None
+                assert gym.match_state()["score"] == {"1": 1, "2": 0}
+            gym.forfeit(1, mid)
+        gym.challenge(1, 2, coop=True)
+        gym.accept(2, 1, coop=True)
+        m = gym.match_state()
+        assert m["sync"] == m["team_saves"] == 0 and not m["team_save"]
+
+    asyncio.run(play())
