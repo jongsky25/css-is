@@ -1732,3 +1732,7 @@ See the [empty cabinet](evidence/gym/trophy-empty.webp) at 320 × 568,
 [landscape pin](evidence/gym/trophy-pin-wide.webp) at 568 × 320.
 A separate playthrough earned weekly Gold and checked both Gold
 medals in a fresh browser after the Monday reset.
+
+WebKit also passed the nine-size check. The [small portrait medals](evidence/gym/trophy-webkit-medals.webp)
+and [landscape titles](evidence/gym/trophy-webkit-wide.webp) show
+the WebKit rendering. Physical phones still need a hands-on check.
