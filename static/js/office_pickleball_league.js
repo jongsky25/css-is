@@ -198,7 +198,10 @@ function pickleLeague(account, start) {
         table(season).schedule[round.index] !== round.style) return null;
     season.scores.push([me, other]);
     const {rank, next, complete} = table(season), d = season.division;
-    if (complete && rank === 1) season.titles[d]++;
+    if (complete && rank === 1) {
+      season.titles[d]++;
+      round.champion = true;
+    }
     save();
     if (!complete) return (me === win ? "Win" : "Loss") + " · League #" + rank;
     if (rank === 1) return division(d) + " champion!";

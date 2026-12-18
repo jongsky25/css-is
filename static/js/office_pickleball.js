@@ -403,15 +403,19 @@ function pickleHighlights(court, sound) {
     progress.max = clip.length;
     next();
   }
-  function finish(won, focus) {
+  function finish(won, focus, onReveal) {
     point();
     const winner = last.at(-1);
     lastButton.hidden = !winner?.rally;
     bestButton.hidden = !best.length;
+    const reveal = () => {
+      sound.point(won, true);
+      onReveal?.();
+    };
     if (winner?.rally && !reduced.matches && !document.hidden) {
-      celebrate = () => sound.point(won, true);
+      celebrate = reveal;
       play([winner], "Winning shot", focus);
-    } else sound.point(won, true);
+    } else reveal();
   }
   bestButton.onclick = () => play(best, best[0].rally ? "Best rally · final shots" : "Best rally", bestButton);
   lastButton.onclick = () => play([last.at(-1)], "Winning shot", lastButton);

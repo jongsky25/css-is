@@ -58,6 +58,32 @@ def test_a_miss_scores_for_the_other_player_and_five_wins():
     assert events.count("point") == gym.WIN_POINTS - 1 and events[-1] == "match_end"
 
 
+def test_victory_keeps_largest_deficit_through_a_live_comeback(monkeypatch):
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    enter(1)
+    enter(2)
+    queue = enter(3)
+    gym.challenge(1, 2)
+    gym.accept(2, 1)
+    mid = gym.match_state()["id"]
+    # Player 2 goes down 0–3, then takes the serve and wins five in a row.
+    for shot in range(1, 4):
+        assert gym.miss(2, mid, 0, shot=shot) is None
+    snapshot = gym.snapshot()["match"]
+    assert snapshot["deficit"] == {"1": 0, "2": 3}
+    assert gym.hit(2, mid, 0, shot=4) is None
+    assert gym.miss(1, mid, 1, shot=5) is None
+    for shot in range(6, 10):
+        assert gym.miss(1, mid, 0, shot=shot) is None
+    result = [queue.get_nowait() for _ in range(queue.qsize())][-1]
+    assert result["type"] == "match_end" and result["winner"] == 2
+    assert result["match"]["deficit"] == {"1": 2, "2": 3}
+    assert snapshot["deficit"] == {"1": 0, "2": 3}
+    gym.challenge(1, 2)
+    gym.accept(2, 1)
+    assert gym.match_state()["deficit"] == {"1": 0, "2": 0}
+
+
 def test_leaving_the_room_ends_your_match_and_lapses_your_challenges():
     q1, q2 = enter(1), enter(2)
     enter(3)
@@ -212,6 +238,8 @@ def test_a_live_match_with_someone_watching(gym_server):
         expect(watcher.locator("#gy-winner")).to_contain_text("Clover wins", timeout=5000)
         expect(watcher.locator("#gy-rematch")).to_be_hidden()
         expect(watcher.locator("#gy-summary")).to_contain_text("Forfeit · Best rally 2 · 1 cheer")
+        for player in pages:
+            expect(player.locator("#gy-victory")).to_be_hidden()
         expect(watcher.locator("#gy-playback")).to_be_hidden()
         expect(watcher.locator("#gy-highlights")).to_be_hidden()
         for player in (ana, ben):
@@ -1926,6 +1954,46 @@ def test_daily_goals_reward_once_and_reset_at_office_midnight(gym_server, monkey
         browser.close()
 
 
+def test_victory_moves_titles_and_motion_preferences(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    import storage as st
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 320, "height": 568}, reduced_motion="no-preference")
+        ctx.add_cookies([cookies[0]])
+        page = ctx.new_page()
+        page.goto(origin + "/office/gym")
+        moves = page.evaluate("""kinds => {
+            document.querySelector('#gy-court-panel').hidden = document.querySelector('#gy-result').hidden = false;
+            window.podium = pickleVictory();
+            return kinds.map(kind => {
+                document.querySelector('#gym').dataset.kind = kind;
+                podium.show(1);
+                const [animation] = document.querySelector('#gy-victory-pet').getAnimations();
+                return animation.effect.getKeyframes().map(k => k.transform).join(' ');
+            });
+        }""", sorted(st.AVATAR_KEYS))
+        assert len(set(moves)) == len(st.AVATAR_KEYS)
+        expect(page.locator("#gy-comeback")).to_be_hidden()
+        assert page.evaluate("""() => {
+            podium.show(2, true);
+            return document.querySelectorAll('#gy-streamers i').length > 0 &&
+                document.querySelector('#gy-victory-cup').getAnimations().length === 1;
+        }""")
+        expect(page.locator("#gy-comeback")).to_have_text("2-point comeback")
+        page.emulate_media(reduced_motion="reduce")
+        expect(page.locator("#gy-streamers i")).to_have_count(0)
+        page.evaluate("podium.show(3, true)")
+        expect(page.locator("#gy-victory-cup")).to_be_visible()
+        expect(page.locator("#gy-comeback")).to_have_text("3-point comeback")
+        assert not page.locator("#gy-victory").evaluate("el => el.getAnimations({subtree:true}).length")
+        page.evaluate("podium.reset()")
+        expect(page.locator("#gy-victory")).to_be_hidden()
+        browser.close()
+
+
 def test_solo_cup_on_phone(gym_server, monkeypatch):
     from datetime import datetime, timedelta, timezone
     from playwright.sync_api import sync_playwright, expect
@@ -1965,12 +2033,20 @@ def test_solo_cup_on_phone(gym_server, monkeypatch):
             page.tap("#gy-right")
             page.clock.run_for(5000)
             expect(page.locator("#gy-winner")).to_have_text(stage + " won!" if i < 2 else "Bronze Cup champion!")
+            expect(page.locator("#gy-result")).to_have_attribute("data-victory", "title" if i == 2 else "win")
+            expect(page.locator("#gy-victory-pet svg")).to_have_attribute("data-avatar-kind", "rabbit")
+            if i < 2:
+                expect(page.locator("#gy-victory-cup")).to_be_hidden()
+                expect(page.locator("#gy-streamers i")).to_have_count(0)
             if i == 2:
+                expect(page.locator("#gy-victory-cup")).to_be_visible()
                 page.tap("#gy-coach-open")
                 expect(page.locator("#gy-coach-sample")).to_have_text("1 return · 0 misses")
                 page.tap("#gy-coach-close")
                 page.tap("#gy-replay-last")
                 page.tap("#gy-skip")
+                expect(page.locator("#gy-victory-cup")).to_be_visible()
+                expect(page.locator("#gy-streamers i")).to_have_count(0)
             page.tap("#gy-again")
             expect(page.locator('#gy-cup-rounds [data-state=won]')).to_have_count(i + 1)
             if i == 0:
@@ -1987,6 +2063,7 @@ def test_solo_cup_on_phone(gym_server, monkeypatch):
         page.tap("#gy-cup-play")
         page.clock.run_for(6000)  # Lose without returning the serve.
         expect(page.locator("#gy-winner")).to_have_text("Out in the quarterfinal")
+        expect(page.locator("#gy-victory")).to_be_hidden()
         expect(page.locator("#gy-retry-play")).to_be_hidden()
         page.tap("#gy-again")
         expect(page.locator("#gy-cup-record")).to_have_text("1 title · 1/4 trophies")
@@ -2278,6 +2355,9 @@ def test_clutch_comeback_and_retry_on_phone(gym_server):
                 expect(page.locator("#gy-bottom-score")).to_have_text(str(6 - points + i))
             page.tap("#gy-skip")
             expect(page.locator("#gy-winner")).to_have_text("Comeback complete!" if points == 5 else "Clutch win!")
+            expect(page.locator("#gy-result")).to_have_attribute("data-victory", "comeback" if points == 5 else "win")
+            if points == 5:
+                expect(page.locator("#gy-comeback")).to_have_text("4-point comeback")
             expect(page.locator("#gy-summary")).to_contain_text("Star earned!")
             expect(page.locator("#gy-award")).to_be_hidden()
             expect(page.locator("#gy-rival-result")).to_be_hidden()
@@ -2340,6 +2420,8 @@ def test_clutch_stars_and_reduced_motion(gym_server):
             expect(page.locator("#gy-playback")).to_be_hidden()
             expect(page.locator("#gy-clutch-medal")).to_be_visible()
             assert page.locator("#gy-clutch-sparks i").first.evaluate("el => !el.getAnimations().length")
+            expect(page.locator("#gy-victory-pet")).to_be_visible()
+            assert not page.locator("#gy-victory").evaluate("el => el.getAnimations({subtree:true}).length")
             page.click("#gy-reselect")
 
         page.click("#gy-clutch-open")
@@ -3820,6 +3902,7 @@ def test_pickleball_league_on_phone(gym_server, monkeypatch):
             page.tap("#gy-right")
             skip(1850)
             expect(page.locator("#gy-again")).to_have_text("View league")
+            expect(page.locator("#gy-result")).to_have_attribute("data-victory", "title" if i == 7 else "win")
             page.tap("#gy-again")
             if not i:
                 progress = page.evaluate("""JSON.parse(localStorage.getItem('office.gym.progress.v1.' +
@@ -3995,6 +4078,7 @@ def test_doubles_cup_on_phone(gym_server, monkeypatch):
             expect(page.locator("#gy-retry-play")).to_be_hidden()
             if i == 2:
                 expect(page.locator("#gy-winner")).to_have_text("Cup champions!")
+                expect(page.locator("#gy-victory-cup")).to_be_visible()
                 page.tap("#gy-replay-last")
                 expect(page.locator("#gy-pair-hud")).to_be_hidden()
                 page.tap("#gy-skip")
@@ -4747,6 +4831,9 @@ def test_king_queue_spectator_plays_next_on_phone(gym_server, monkeypatch):
         }""", timeout=8000)
         expect(watcher.locator("#gy-king-next")).to_be_visible(timeout=10000)
         expect(watcher.locator("#gy-winner")).to_have_text("You won!")
+        expect(watcher.locator("#gy-victory")).to_be_visible()
+        for player in (first, second):
+            expect(player.locator("#gy-victory")).to_be_hidden()
         expect(watcher.locator("#gy-replay-best")).to_be_visible()
         assert watcher.locator("#gy-result").evaluate("el => el.scrollHeight <= el.clientHeight + 1")
         watcher.tap("#gy-king-next")

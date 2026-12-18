@@ -21,8 +21,8 @@
   <script src="/static/js/office_pickleball_rivals.js?v=1" defer></script>
   <script src="/static/js/office_pickleball_progress.js?v=11" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
-  <script src="/static/js/office_pickleball_cup.js?v=3" defer></script>
-  <script src="/static/js/office_pickleball.js?v=18" defer></script>
+  <script src="/static/js/office_pickleball_cup.js?v=4" defer></script>
+  <script src="/static/js/office_pickleball.js?v=19" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=1">
   <script src="/static/js/office_pickleball_coach.js?v=5" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_clutch.css?v=1">
@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_workshop.css?v=1">
   <script src="/static/js/office_pickleball_workshop.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_doubles.css?v=2">
-  <script src="/static/js/office_pickleball_doubles_cup.js?v=2" defer></script>
+  <script src="/static/js/office_pickleball_doubles_cup.js?v=3" defer></script>
   <script src="/static/js/office_pickleball_doubles.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_frenzy.css?v=1">
   <script src="/static/js/office_pickleball_frenzy.js?v=1" defer></script>
@@ -49,7 +49,7 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_retry.css?v=1">
   <script src="/static/js/office_pickleball_retry.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_league.css?v=1">
-  <script src="/static/js/office_pickleball_league.js?v=2" defer></script>
+  <script src="/static/js/office_pickleball_league.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_signatures.css?v=1">
   <link rel="stylesheet" href="/static/css/office_pickleball_signature_lab.css?v=1">
   <script src="/static/js/office_pickleball_signature_lab.js?v=2" defer></script>
@@ -63,7 +63,9 @@
   <script src="/static/js/office_pickleball_weekly.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_trophies.css?v=1">
   <script src="/static/js/office_pickleball_trophies.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=45" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_victory.css?v=1">
+  <script src="/static/js/office_pickleball_victory.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=46" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -322,20 +324,8 @@
         </div>
         <div id="gy-stars" aria-hidden="true">
           <span>★ ★ ★</span>
-          <svg id="gy-clutch-medal" viewBox="0 0 168 64">
-            <defs>
-              <linearGradient id="gy-clutch-gold" x2="0" y2="1">
-                <stop stop-color="#fffbd3"/><stop offset=".52" stop-color="#ffdb52"/><stop offset="1" stop-color="#ff8d28"/>
-              </linearGradient>
-              <path id="gy-clutch-wing" d="M4 14h53l9 11H19ZM19 30h45l2 9H33ZM35 44h30l5 8H47Z"/>
-            </defs>
-            <g fill="url(#gy-clutch-gold)">
-              <use href="#gy-clutch-wing"/><use href="#gy-clutch-wing" transform="translate(168 0) scale(-1 1)"/>
-              <path d="m84 3 10 18 21 4-15 15 3 20-19-9-19 9 3-20-15-15 21-4Z" stroke="#fff5b6" stroke-width="3" stroke-linejoin="round"/>
-            </g>
-            <path fill="#b24c13" d="M89 17 74 35h9l-3 12 15-19h-9Z"/>
-          </svg>
         </div>
+        {% include "_gym_victory.html" %}
         <svg id="gy-signature-medal" viewBox="0 0 84 84" aria-hidden="true" hidden>
           <path fill="#9770ff" d="M5 2h26l23 35H29Zm74 0H53L30 37h25Z"/>
           <circle cx="42" cy="50" r="31" fill="currentColor" stroke="white" stroke-width="3"/>
