@@ -926,6 +926,7 @@ loadFieldArtWhenShown();
       desk.screen.dataset.window = deskWindows[desk.page];
     }
     el.dataset.desk = desk.screen.dataset.desk = action;
+    if (action === "done" && el.classList.contains("me")) react(el,"star",now);
     desk.next = now + duration*desk.pace;
     desk.step = (desk.step+1) % deskSteps.length;
   }
@@ -942,6 +943,29 @@ loadFieldArtWhenShown();
   // The mat owns the equipment template. Only the companion using it
   // needs a copy, and the set clock starts once their feet reach the mat.
   const workouts = new Map();
+  // A short reaction belongs to an illustration. Never send it as a chat or reward.
+  const moments = new Map();
+  const momentArt = document.getElementById("garden-moment").content.firstElementChild;
+  function clearMoment(el) {
+    moments.get(el)?.art.remove();
+    moments.delete(el);
+    delete el.dataset.moment;
+  }
+  function react(el,kind,now) {
+    if (!onMap(el) || el.dataset.speaking !== undefined || el.querySelector(".of-gesture,.of-bubble")) return;
+    clearMoment(el);
+    const art = momentArt.cloneNode(true);
+    art.querySelector("use").setAttribute("href","#garden-" + kind);
+    el.dataset.moment = kind;
+    el.append(art);
+    moments.set(el,{art,until:now+2700});
+  }
+  for (const el of room.querySelectorAll(".of-scene-office .of-mate.bday")) {
+    const cake = momentArt.cloneNode(true);
+    cake.querySelector("use").setAttribute("href","#garden-cake");
+    cake.classList.add("garden-birthday");
+    el.append(cake);
+  }
   function startWorkout(el,station) {
     const gear = station.querySelector("template").content.firstElementChild.cloneNode(true);
     el.querySelector(".of-seat").append(gear);
@@ -954,6 +978,11 @@ loadFieldArtWhenShown();
       if (el.dataset.workout !== "active" || now-actors.get(el).idleSince < 6000) continue;
       gear.remove();
       station.dataset.workout = el.dataset.workout = "done";
+      react(el,"star",now);
+      // The first finisher cheers when their partner completes the set.
+      for (const other of workouts.keys()) {
+        if (other !== el && other.dataset.workout === "done") react(other,"heart",now);
+      }
     }
   }
 
@@ -992,6 +1021,7 @@ loadFieldArtWhenShown();
       if (station.dataset.service === "busy") {
         station.dataset.service = "ready";
         el.dataset.carrying = printing ? "paper" : "water";
+        react(el,printing ? "page" : "drop",now);
       }
       if (age < (printing ? 4800 : 7200)) continue;
       if (!printing) delete el.dataset.carrying;
@@ -1012,6 +1042,7 @@ loadFieldArtWhenShown();
   }
 
   function leaveFurniture(el) {
+    if (moments.has(el)) clearMoment(el);
     const workout = workouts.get(el);
     if (workout) {
       workout.gear.remove();
@@ -1035,6 +1066,9 @@ loadFieldArtWhenShown();
   function tick() {
     if (document.hidden || !room.classList.contains("map-mode")) return;
     const now = Date.now();
+    for (const [el,reaction] of moments) {
+      if (now >= reaction.until || !visible(el)) clearMoment(el);
+    }
     const roster = Array.from(actors).filter(([el]) => visible(el));
     const limit = Math.min(roster.length, Math.max(2, Math.min(4,Math.ceil(roster.length/5))));
     let moving = roster.filter(([,a]) => a.walking).length;

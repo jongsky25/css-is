@@ -1034,9 +1034,12 @@ def check_office_machine_visits(office_server, monkeypatch, engine):
         paper = page.locator('[data-carrying="paper"] .of-pantry-prop')
         water = page.locator('[data-carrying="water"] .of-pantry-prop')
         expect(paper).to_be_visible()
+        expect(page.locator('[data-moment="page"] .garden-moment')).to_be_visible()
+        expect(page.locator('[data-moment="drop"] .garden-moment')).to_be_visible()
         expect(water).to_have_css("animation-name", "of-lift-glass")
         page.clock.run_for(4500)
         expect(water).to_have_count(0)
+        expect(page.locator("[data-moment]")).to_have_count(0)
         page.emulate_media(reduced_motion="reduce")
         page.evaluate("""([a,b]) => {
             move(a,24.8,61,'computer-west');
@@ -1586,6 +1589,9 @@ def check_office_exercise_mats(office_server, monkeypatch, engine):
         page.clock.run_for(1200)
         expect(page.locator('.of-mate[data-workout="done"]')).to_have_count(2)
         expect(page.locator(".of-set-check:visible")).to_have_count(2)
+        expect(page.locator('[data-moment="heart"]')).to_have_count(1)
+        expect(page.locator('[data-moment="star"]')).to_have_count(1)
+        expect(page.locator("[data-moment] .garden-moment").first).to_have_css("animation-name", "none")
         expect(page.locator(".of-exercise")).to_have_count(0)
 
         page.emulate_media(reduced_motion="reduce")

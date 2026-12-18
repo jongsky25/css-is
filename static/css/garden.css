@@ -139,3 +139,42 @@
   border:1px solid #c2cabe; border-radius:13px; min-height:46px; cursor:pointer;
 }
 #garden-studio [type="submit"] { background:#145642; color:white; flex:1; }
+
+/* Short, local responses never cover a speech bubble or take a tap. */
+.garden-moment, .map-mode .of-scene-office .of-mate.bday .of-seat::before { display:none; }
+.map-mode .of-mate:not([data-speaking],:has(.of-gesture,.of-bubble)) > .garden-moment {
+  display:block; position:absolute; z-index:4; pointer-events:none;
+  width:41%; height:auto; left:60%; bottom:78%; overflow:visible;
+  filter:drop-shadow(0 1px 1px #522f2159); transform-origin:50% 100%;
+}
+.map-mode .of-mate[data-using="jump-rope"] > .garden-moment { left:0; }
+.map-mode .of-mate[data-moment] > .garden-birthday { visibility:hidden; }
+.map-mode .of-scene-office .of-mate[data-carrying="paper"][data-pose="print"] { --doing:"Page ready"; }
+.map-mode .of-scene-office .of-mate[data-carrying="water"] { --doing:"Taking a sip"; }
+.map-mode .of-scene-office .of-mate[data-desk="stretch"] { --doing:"Stretching"; }
+.map-mode .of-scene-office .of-mate[data-desk="sip"] { --doing:"Coffee break"; }
+.map-mode .of-scene-office .of-mate[data-desk="type"] { --doing:"Typing"; }
+.map-mode .of-scene-office .of-mate[data-desk="study"] { --doing:"Reading"; }
+.map-mode .of-scene-office .of-mate[data-desk="done"] { --doing:"Finished a task"; }
+.map-mode .of-scene-office .of-mate[data-speaking] .of-small-talk {
+  color:#183f35; background:#fff8dc; border:1px solid #a46e36;
+  padding:.32em .62em; box-shadow:0 2px 5px #321f123d;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .of-light:not(.of-quiet) ~ .of-office-floor .of-mate[data-moment] > .garden-moment {
+    animation:garden-pop 2.65s ease-out both;
+  }
+  .of-light:not(.of-quiet) ~ .of-office-floor .of-mate[data-moment="heart"] .of-seat {
+    animation:garden-applause .62s ease-in-out 2;
+  }
+}
+@keyframes garden-pop {
+  0% { opacity:0; transform:scale(.55); }
+  10% { transform:scale(1.12); }
+  18%,83% { opacity:1; transform:scale(1); }
+  100% { opacity:0; transform:translateY(-18%); }
+}
+@keyframes garden-applause { 50% { translate:0 -7%; rotate:5deg; } }
+.map-mode .of-scene-office .of-mate[data-carrying="paper"]:not([data-pose="type"]) .of-pantry-prop {
+  left:22%; top:66%; width:23%; height:19%;
+}
