@@ -1261,3 +1261,49 @@ In the [short landscape result](evidence/gym/signature-lab-compact.webp),
 the player made two Perfect finishes and two Good finishes. The same
 four targets with [one Perfect finish](evidence/gym/signature-lab-silver.webp)
 earned Silver, even with two Perfect setup hits.
+
+## Boss Rush (phase 32)
+
+Choose **Cup → Bosses → Boss Rush**. Score three points against each
+opponent in order. Every lost point costs a heart. Three lost points
+end the run, including losses carried over from earlier opponents.
+The top bar shows the points against the current boss and remaining
+hearts. Pause to see the total out of nine.
+
+| Round | Signature | How to play it |
+| --- | --- | --- |
+| 1 · Ember | Flare Drive | Switch corners after the drive. |
+| 2 · Pip | Ripple Dink | Choose Net before returning the serve. |
+| 3 · Astra | Moon Lob | Stay Back for the overhead and smash to the other side. |
+
+The bosses use phases one, two and three of the existing opponent logic,
+respectively. Serves speed up, reaction times shorten and signature shots
+become more frequent. The star starts empty. Its charge and your Perfect
+combo carry over between bosses. Shot Coach covers the full run.
+Best rally can replay an earlier opponent, then return to the final one.
+
+A clear unlocks the **Eclipse** court. Equip it on results or under
+your level. The best score out of nine stays with the account in this
+browser. Only completed runs update it. If storage is blocked the score
+lasts until reload. A restart resets hearts, opponents and charge.
+Solo combo records still count. XP, Cup runs, individual boss courts,
+the Royal paddle challenge and match totals stay separate.
+
+| [Choose Boss Rush](evidence/gym/boss-rush-menu.webp) | [One heart left](evidence/gym/boss-rush-last-life.webp) |
+| --- | --- |
+| ![Three numbered opponents and the Eclipse reward](evidence/gym/boss-rush-menu.webp) | ![One full heart after dropping two points](evidence/gym/boss-rush-last-life.webp) |
+| [Ember](evidence/gym/boss-rush-ember.webp) | [Pip](evidence/gym/boss-rush-pip.webp) |
+| ![Ember drives into the left corner](evidence/gym/boss-rush-ember.webp) | ![A full star and six Perfect hits at the switch to Pip](evidence/gym/boss-rush-pip.webp) |
+| [Comet](evidence/gym/boss-rush-comet.webp) | [Astra](evidence/gym/boss-rush-astra.webp) |
+| ![Comet counter from the net against Pip](evidence/gym/boss-rush-comet.webp) | ![Astra sends up a Moon Lob for a smash](evidence/gym/boss-rush-astra.webp) |
+| [Victory](evidence/gym/boss-rush-clear.webp) | [Eclipse](evidence/gym/boss-rush-eclipse.webp) |
+| ![Nine points and all three lives remaining](evidence/gym/boss-rush-clear.webp) | ![The unlocked violet and orange Eclipse court in a new run](evidence/gym/boss-rush-eclipse.webp) |
+
+The 390 × 844 Chromium run used real time and automated input with two
+synthetic accounts. A live invitation [paused the second round](evidence/gym/boss-rush-pause.webp).
+After the clear, the [best rally](evidence/gym/boss-rush-replay.webp)
+showed Ember and the [menu](evidence/gym/boss-rush-record.webp) showed
+9/9. Controlled-clock checks covered the 320 × 568 picker, the last
+life warning, and 568 × 320 [setup](evidence/gym/boss-rush-landscape.webp),
+[controls](evidence/gym/boss-rush-controls.webp) and
+[loss with storage blocked](evidence/gym/boss-rush-loss.webp).

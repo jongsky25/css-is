@@ -19,6 +19,7 @@ function pickleProgress(account, menu, league) {
   const level = () => ranks.filter(([xp]) => state.xp >= xp).length;
   const unlocked = btn => btn.dataset.level ? level() >= Number(btn.dataset.level) :
     btn.dataset.league ? league?.hasTitle(btn.dataset.league) :
+    btn.hasAttribute("data-boss-rush") ? state.bossRush === 9 :
     btn.dataset.bossName ? state.bosses.includes(btn.dataset.court) : state.beaten.length === styles.length;
 
   function load() {
@@ -44,6 +45,7 @@ function pickleProgress(account, menu, league) {
       perfect:count("perfect"), drills:count("drills"), drillBest:count("drillBest"),
       beaten:styles.map(option => option.value).filter(style => Array.isArray(data?.beaten) && data.beaten.includes(style)),
       bosses:bossCourts.map(btn => btn.dataset.court).filter(id => Array.isArray(data?.bosses) && data.bosses.includes(id)),
+      bossRush:count("bossRush") <= 9 ? count("bossRush") : 0,
       lastLive:typeof data?.lastLive === "string" ? data.lastLive : "",
       court:"classic", daily:daily.restore(data?.daily), rivals:rivals.restore(data?.rivals),
     };
@@ -104,6 +106,7 @@ function pickleProgress(account, menu, league) {
       btn.disabled = !unlocked(btn);
       btn.setAttribute("aria-pressed", String(selected));
       btn.querySelector("small").textContent = selected ? "Equipped" : !btn.disabled ? "Equip" :
+        btn.hasAttribute("data-boss-rush") ? "Clear Boss Rush" :
         btn.dataset.league ? "Win " + btn.dataset.title :
         btn.dataset.level ? "Level " + btn.dataset.level : btn.dataset.bossName ? "Beat " + btn.dataset.bossName : "Beat all six";
     }
@@ -162,6 +165,18 @@ function pickleProgress(account, menu, league) {
     return revenge;
   }
 
+  // One record for the full run. Individual boss courts and the Royal
+  // paddle still require their own wins in single Boss Battles.
+  function bossRush(points = 0) {
+    load();
+    const improved = points > state.bossRush;
+    if (improved) {
+      state.bossRush = points;
+      save();
+    }
+    return {best:state.bossRush, improved, temporary};
+  }
+
   function beatBoss(id) {
     load();
     const btn = bossCourts.find(item => item.dataset.court === id);
@@ -203,5 +218,5 @@ function pickleProgress(account, menu, league) {
     const {wins, best, drillBest, perfect, bosses} = state;
     return {wins, best, drillBest, perfect, bosses:bosses.length};
   }
-  return {finish, beatBoss, skills, isRevenge:rivals.isRevenge};
+  return {finish, beatBoss, bossRush, skills, isRevenge:rivals.isRevenge};
 }

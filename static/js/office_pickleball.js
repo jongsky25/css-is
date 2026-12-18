@@ -341,8 +341,15 @@ function pickleHighlights(court, sound) {
     current = [];
     if (last.at(-1)?.rally > (best.at(-1)?.rally || 0)) best = last;
   }
+  // A Boss Rush highlight can belong to an earlier opponent.
+  function showBoss(boss) {
+    if (!boss || $("gy-court-panel").dataset.boss === boss.kind) return;
+    $("gy-court-panel").dataset.boss = boss.kind;
+    court.player("top", "boss", boss.art);
+  }
   function stop() {
     if (bar.hidden) return;
+    showBoss(last[0]?.boss);
     clearTimeout(hold);
     court.stop();
     bar.hidden = true;
@@ -367,6 +374,7 @@ function pickleHighlights(court, sound) {
     returnFocus = focus;
     result.hidden = true;
     bar.hidden = false;
+    showBoss(clip[0].boss);
     $("gy-replay-title").textContent = title;
     skip.focus({preventScroll:true});
     court.reset();
