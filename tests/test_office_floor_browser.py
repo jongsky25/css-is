@@ -467,6 +467,9 @@ def check_character_motion(office_server, monkeypatch, engine):
             document.addEventListener('animationstart', e => {
                 if (e.target.classList.contains('of-seat')) beats.push(e.animationName);
             });
+            // A previous idle routine can leave Ana facing either direction.
+            // Start facing right so walking left to the desk requires a turn.
+            move(a,83,52,'dispenser');
             move(a,45,60); move(b,52.5,60);
             window.greet = kind => receive({type:'poke',from:a,to:b,kind});
             greet('wave');
@@ -477,6 +480,7 @@ def check_character_motion(office_server, monkeypatch, engine):
         page.wait_for_function("beats.includes('of-stretch')", timeout=12000)
         assert page.locator('[data-motion="stretch"]').count() <= 1
 
+        expect(actor).not_to_have_class(re.compile(r"\bleft\b"))
         page.evaluate("a => move(a,35,60,'computer')", ana)
         expect(actor).to_have_attribute("data-using", "computer", timeout=10000)
         page.wait_for_function("beats.includes('of-turn') && beats.includes('of-sit')")
