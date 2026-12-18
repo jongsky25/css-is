@@ -646,3 +646,9 @@ frame. From Fit floor, the map stays centered on each axis until that
 axis can scroll. Interrupting this zoom at 20, 60 and 120 milliseconds
 shifted the map by less than one CSS pixel in 390 × 844 and 844 × 390
 Chromium checks.
+
+Rotating a phone during a glide ends the animation and frames the
+selected destination using the new screen dimensions. The original
+screen center can differ from that destination near the edge of the
+floor. A portrait-to-landscape regression test checks that the TV stays
+visible in Chromium and WebKit.

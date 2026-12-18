@@ -34,7 +34,11 @@ Release awaits authorization.
 in de532702. In the Office, Places, People, Me and starting Follow
 move the view in at most 320 milliseconds. Dragging or pinching takes
 over from the visible position. Slow-device mode and reduced motion
-skip the glide.
+skip the glide. In a further rotation check, the TV went out of view
+when the phone turned during the glide. The camera now uses the selected
+destination again after the screen dimensions change. Chromium and
+WebKit passed the rotation, motion preference and exit checks. A
+two-finger Chromium pinch also took over without a visible jump.
 
 The [previous WebKit job](https://github.com/jongsky25/css-is/actions/runs/50238649794/job/154945634202)
 on 727c585d found the companion outside the viewport after Fit floor → Me.

@@ -80,7 +80,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let glide;
   function finishGlide() {
-    glide?.cancel();
+    glide?.animation.cancel();
     glide = null;
   }
   function changeView(update) {
@@ -108,10 +108,11 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
       frames.push({offset, transform:pose(x, y, fillWidth)});
     }
     frames.push({transform:pose(0, 0, end.width)});
-    glide = map.animate(frames, {
+    const animation = map.animate(frames, {
       id:"of-camera-glide", duration:Math.min(320, 160 + distance * .22), easing:"cubic-bezier(.22,.65,.26,1)"
     });
-    glide.onfinish = event => { if (event.target === glide) glide = null; };
+    glide = {animation, update};
+    animation.onfinish = () => { if (glide?.animation === animation) glide = null; };
   }
   // A gesture takes over at the position currently under the fingers.
   function takeControl() {
@@ -129,9 +130,13 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     if (!viewer.open) return;
     const next = dimensions();
     if (next.width === size.width && next.height === size.height) return;
+    // A clipped destination can differ from the old camera center. On
+    // rotation, frame that destination again using the new dimensions.
+    const destination = glide?.update;
     finishGlide();
     layout(next);
-    if (following) centerCamera();
+    if (destination) destination();
+    else if (following) centerCamera();
     else centerOn(focusX, focusY);
     rememberCenter();
   }

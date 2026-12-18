@@ -1192,7 +1192,19 @@ def check_office_camera_glide(office_server, monkeypatch, engine):
         }""")
         expect(floor).to_have_css("transform", "none")
         expect(floor.locator(".of-mate.me")).to_be_in_viewport()
+
+        # Rotating during a glide must keep the chosen landmark in view.
+        places.click()
+        tv.evaluate("""button => {
+            button.click();
+            document.querySelector('#of-scene-office .of-map').getAnimations()[0].pause();
+        }""")
+        page.set_viewport_size({"width": 844, "height": 390})
+        expect(floor).to_have_css("transform", "none")
+        expect(floor.locator('button[data-item="tv"]')).to_be_in_viewport()
         page.locator(".of-light").evaluate("el => el.classList.add('of-quiet')")
+        me.click()
+        assert not floor.evaluate(active)
         places.click()
         tv.click()
         assert not floor.evaluate(active)
