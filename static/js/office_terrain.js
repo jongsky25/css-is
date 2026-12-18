@@ -15,7 +15,8 @@
         [26.5,63,43,76], [31,88,39,95], [57,86,65,95], // Exercise rack and entry plants
         [64,62,95,78.5], [68,81,85,89], // Pantry counter, fridge and island
       ],
-      areas: {gym:[27,77,44,87], desks:[7,35,93,61], conference:[10,13,38,33], lounge:[6,60,26,90], pantry:[64,77,94,93]},
+      // Leave headroom for a full tap target on compact maps, even behind the glass.
+      areas: {gym:[27,77,44,87], desks:[7,35,93,61], conference:[10,16,38,34], lounge:[6,60,26,90], pantry:[64,77,94,93]},
     },
     cafe: {
       outline: [[8,27],[92,27],[92,91],[8,91]], obstacles: [[27,48,75,61]], areas: {cafe:[12,34,88,87]},

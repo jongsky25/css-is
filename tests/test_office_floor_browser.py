@@ -3189,6 +3189,58 @@ def test_a_person_and_a_parol_on_the_same_spot_both_stay_tappable(office_server)
         browser.close()
 
 
+def test_garden_scales_art_inside_the_original_tap_area(office_server, monkeypatch, tmp_path):
+    check_garden_spacing(office_server, monkeypatch, tmp_path, "chromium")
+
+
+def check_garden_spacing(office_server, monkeypatch, tmp_path, engine):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies, (_, ben) = office_server
+    floor = of.floor
+
+    def roster(conn):
+        base = floor(conn)[0]
+        return [dict(base, id=i, name="Ben" if i == ben else f"Guest {i}", stage=7,
+                     kind=("cat", "rabbit", "bird", "owl", "dog")[i % 5])
+                for i in [ben, *range(100, 124)]]
+
+    monkeypatch.setattr(of, "floor", roster)
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(reduced_motion="reduce", viewport={"width": 390, "height": 844})
+        ctx.add_cookies([cookies[1]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page()
+        page.clock.install(time="2026-12-07T08:14:00")
+        page.clock.pause_at("2026-12-07T08:14:01")
+        page.goto(origin + "/office")
+        enter_home_scene(page)
+        panel = page.locator("#of-scene-office")
+        me = panel.locator(".of-mate.me")
+        expect(me.locator(".of-name")).to_be_visible()
+        expect(panel.locator(".of-mate:not(.me) .of-name:visible")).to_have_count(0)
+        expect(panel.locator('[data-spot="desks"] .of-mate')).to_have_count(11)
+        for width in (390, 1280):
+            page.set_viewport_size({"width": width, "height": 844})
+            assert panel.locator(".of-mate").evaluate_all("""els => els.every(el => {
+                const map = el.closest('.of-map').getBoundingClientRect();
+                const tap = el.getBoundingClientRect(), art = el.querySelector('.of-seat').getBoundingClientRect();
+                return Math.abs(tap.width / map.width - .086) < .001 &&
+                    Math.abs(art.width / tap.width - .8) < .001 &&
+                    Math.abs(art.top + .88 * art.height - tap.top - .88 * tap.height) < 1;
+            })""")
+            page.screenshot(path=tmp_path / f"garden-{width}.png")
+        # Force a desk-time routine with more companions than computers.
+        # Those who miss a seat should not all converge on the same aisle.
+        page.evaluate("Math.random = () => .5")
+        page.clock.run_for(16000)
+        assert panel.locator('[data-using^="computer"]').count() == 4
+        assert panel.locator('[data-spot="desks"] .of-mate').count() <= 15
+        page.screenshot(path=tmp_path / "garden-working.png")
+        browser.close()
+
+
 def test_companions_keep_their_size_when_seated_and_zoomed(office_server):
     """A companion on the sofa or at the coffee bar is no larger than it is standing, also zoomed in
     (owner report, December 16, 2026: a reading companion covered the whole sofa)."""
@@ -3212,6 +3264,7 @@ def test_companions_keep_their_size_when_seated_and_zoomed(office_server):
             panel.locator(f'button.of-item[data-item="{item}"]').tap(timeout=4500)
             expect(me).to_have_attribute("data-using", item)
             assert me.evaluate(share) <= standing + .005
+            assert me.locator(".of-seat").bounding_box()["width"] == pytest.approx(me.bounding_box()["width"], abs=1)
             time.sleep(.27)  # Independent taps must clear the movement throttle.
         page.locator('[data-scale="up"]').click()
         page.locator('[data-scale="up"]').click()

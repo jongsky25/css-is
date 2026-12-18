@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import time
 import unicodedata
+from collections import Counter
 
 ONLINE_SECONDS = 5 * 60          # seen on any page within this window -> online
 MAX_TEXT = 140
@@ -443,13 +444,20 @@ def moved() -> dict[int, str]:
     return {uid: spot for uid, spot in _spot.items() if uid in _in_room or is_online(uid, now)}
 
 
+# Relative standing room in the Garden office, allowing for the furniture.
+_OFFICE_SPACE = {"desks": 11, "lounge": 4, "conference": 3, "pantry": 4, "gym": 3}
+OFFICE_CROWD = 8
+
+
 def place(people: list[dict], statuses: dict[int, str], extras: dict | None = None,
-          walked: dict[int, str] | None = None) -> list[dict]:
+          walked: dict[int, str] | None = None, *, viewer_id: int | None = None) -> list[dict]:
     """Stamp each person with their scene, spot ('home' is where they return to), status label
     and birthday. `statuses` is storage.colleague_status_for, so the admin's colleague-status
     scope still applies; `extras` is today_extras(); `walked` is moved()."""
     extras, walked = extras or {}, walked or {}
     breaks, birthdays = extras.get("breaks", set()), extras.get("birthdays", set())
+    free = []
+    occupied = Counter()
     for p in people:
         scene, spot, label = _PLACES.get(statuses.get(p["id"], "unknown"), ("office", "desks", ""))
         p["base_home"], p["base_status"] = spot, label
@@ -463,6 +471,21 @@ def place(people: list[dict], statuses: dict[int, str], extras: dict | None = No
         destination = walked.get(p["id"])
         p["spot"] = destination if not assignment and p["id"] not in breaks and p["movable"] and destination in MOVE_SPOTS else spot
         p["birthday"] = p["id"] in birthdays
+        p["rest_area"] = None
+        if scene == "office":
+            if spot == "desks" and not assignment and not destination and p["id"] != viewer_id:
+                free.append(p)
+            else:
+                occupied[p["spot"]] += 1
+
+    # Set a starting spot and a fallback for full desks. Manual moves, scheduled activities,
+    # home rooms and work statuses are independent of the visual routine.
+    if occupied["desks"] + len(free) > OFFICE_CROWD:
+        areas = [key for key in _OFFICE_SPACE if key != "conference" or not extras.get("room")]
+        for p in free:
+            area = min(areas, key=lambda key: (occupied[key] + 1) / _OFFICE_SPACE[key])
+            p["spot"] = p["rest_area"] = area
+            occupied[area] += 1
     return people
 
 

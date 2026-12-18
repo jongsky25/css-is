@@ -1705,8 +1705,8 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-map:has([data-using="computer-window"]) button[data-item="computer-window"]::after { pointer-events:none; }
 
 
-.map-mode .of-mate[data-chat-facing="across"] .of-seat { transform:skewX(-5deg); transform-origin:50% 85%; }
-.map-mode .of-mate.left[data-chat-facing="across"] .of-seat { transform:skewX(5deg); }
+.map-mode .of-mate[data-chat-facing="across"] .of-seat { --chat-skew:-5deg; transform:skewX(var(--chat-skew)); transform-origin:50% 85%; }
+.map-mode .of-mate.left[data-chat-facing="across"] .of-seat { --chat-skew:5deg; }
 
 /* Local presentation artwork fits the TV bezel, leaving its calendar button clear. */
 /* Only an occupied TV plays. Meeting slides own the same patch of screen. */
