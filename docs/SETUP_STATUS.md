@@ -1,3 +1,31 @@
+## Pickleball League — December 18, 2026
+
+[Rally Retry #879](https://github.com/jongsky25/css-is/pull/879)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50231303643)
+at 27873e69 and merged as c7179590 on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50233091308)
+verified a fresh backup and live version 12.55. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-league` adds
+[Pickleball League and phone captures](OFFICE_GYM_PLAN.md#pickleball-league-phase-28)
+in 117c74cb. Choose Cup → League for eight matches per season, standings,
+promotion and relegation across four divisions. First place unlocks a
+court for that division. The browser saves season results and titles
+per account. English and Filipino Home announcements link to the gym.
+
+All 123 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning.
+Additional checks covered 10,000 simulated seasons, nine emulated phone
+sizes and a real-time title match with automated input, two synthetic
+accounts and invitations. A separate check found blank League court
+previews in Records. After fixing them, both League tests and the
+four-theme equip and reload check passed. JUnit, release metadata,
+JavaScript syntax, 13 screenshot links and diff checks passed.
+
+Next, check CI on the draft head and try the League on a physical phone.
+The shared preview is unchanged. League awaits release authorization.
+
 ## Rally Retry — December 18, 2026
 
 [Kitchen Battles #878](https://github.com/jongsky25/css-is/pull/878)

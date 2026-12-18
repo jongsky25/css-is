@@ -18,7 +18,7 @@
   <script src="/static/js/office_pickleball_daily.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_rivals.css?v=1">
   <script src="/static/js/office_pickleball_rivals.js?v=1" defer></script>
-  <script src="/static/js/office_pickleball_progress.js?v=6" defer></script>
+  <script src="/static/js/office_pickleball_progress.js?v=7" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
   <script src="/static/js/office_pickleball_cup.js?v=2" defer></script>
   <script src="/static/js/office_pickleball.js?v=14" defer></script>
@@ -46,7 +46,9 @@
   <script src="/static/js/office_pickleball_kitchen.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_retry.css?v=1">
   <script src="/static/js/office_pickleball_retry.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=31" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_league.css?v=1">
+  <script src="/static/js/office_pickleball_league.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=32" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -436,9 +438,15 @@
   </dialog>
 
   {{ chooser(win_points) }}
+  {% set league_divisions = [('beginner','Bronze','Blaze'), ('intermediate','Silver','Glacier'),
+                             ('advanced','Gold','Solstice'), ('champion','Diamond','Aurora')] %}
+  {% include "_gym_league.html" %}
   <dialog id="gy-cup" aria-labelledby="gy-cup-title">
     <header>
       <h2 id="gy-cup-title">Gym Cup</h2>
+      <button type="button" id="gy-league-open" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v7q1 6 9 10 8-4 9-10V5ZM8 11l4-4 4 4m-8 5 4-4 4 4"/></svg>League
+      </button>
       <button type="button" id="gy-boss-open" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5 8 10 12 3 16 10 22 5 19 18H5ZM6 20H18V22H6Z"/></svg>Bosses
       </button>
@@ -513,7 +521,7 @@
       </div>
       <h3>Perfect combos</h3>
       <div id="gy-combo-records">
-        {% for mode, name in [('solo','Solo & Cup'), ('live','Live'), ('drill','Practice'), ('clutch','Clutch')] %}
+        {% for mode, name in [('solo','Solo, Cup & League'), ('live','Live'), ('drill','Practice'), ('clutch','Clutch')] %}
         <div><b data-mode="{{ mode }}">—</b>{{ name }}</div>
         {% endfor %}
       </div>
@@ -529,6 +537,11 @@
         {% endfor %}
         {% for kind, name, shot, hint, reward in bosses %}
         <button type="button" data-court="{{ reward|lower }}" data-boss-name="{{ name }}">
+          <i aria-hidden="true"></i><span>{{ reward }}</span><small></small>
+        </button>
+        {% endfor %}
+        {% for level, name, reward in league_divisions %}
+        <button type="button" data-court="{{ reward|lower }}" data-league="{{ loop.index0 }}" data-title="{{ name }}">
           <i aria-hidden="true"></i><span>{{ reward }}</span><small></small>
         </button>
         {% endfor %}
@@ -565,7 +578,7 @@
         </button>
       </template>
       <div id="gy-rival-roster" role="group" aria-label="Solo opponents"></div>
-      <p>Each difficulty has its own record. Solo matches and Cup rounds count, even if you miss every serve.</p>
+      <p>Each difficulty has its own record. Solo, Cup and League matches count, even if you miss every serve.</p>
     </section>
     <section id="gy-daily" aria-labelledby="gy-daily-title" hidden>
       <h3 id="gy-daily-title">Daily challenges</h3>
@@ -764,6 +777,7 @@
       <p>Open the difficulty menu and tap Doubles. Choose the left or right side. Cover your side and the middle while your companion plays the other side automatically. One missed middle shot per point gets a partner save. Alternate hits to build a team combo.</p>
       <p>Tap your level and open Paddle Workshop. Preview paddles, trails and hit effects, then equip one of each. Finish matches and drills to unlock more. Your choices only change how your shots look on this device.</p>
       <p>Open Cup and tap Bosses. Each boss has a signature shot and three phases. Win to unlock an exclusive court. Tap your level to equip it again later.</p>
+      <p>Open Cup and tap League to play all eight opponents once. The other matches are simulated. Wins decide the standings, then point difference, points scored and the season draw. The top two go up and the bottom two go down between Bronze, Silver, Gold and Diamond. Finish first to unlock that division’s court under Rewards.</p>
       <p>Tap Cup to face three opponents in a knockout tournament. Each difficulty has its own trophy and saves completed rounds in this browser.</p>
       <p>Tap Daily to see today’s drill, match goal and featured opponent. Each goal awards bonus XP once. Finish any one each day to extend your streak.</p>
       <p>Tap Rivals on solo results or under your level to see each opponent’s record. Win the next match against the same style on the same difficulty after a loss to earn a revenge win.</p>
