@@ -1586,7 +1586,13 @@ def test_office_furniture_phone_taps(office_server):
             panel.locator(f'button.of-item[data-item="{item}"]').tap(timeout=4500)
             expect(sprite).to_have_attribute("data-using", item)
             if item == "dumbbells":
-                panel.locator(".of-gym-door").tap(trial=True, timeout=4500)
+                moves = []
+                page.on("request", lambda req: moves.append(req) if req.url.endswith("/office/move") else None)
+                panel.locator(".of-gym-door").tap(timeout=4500)
+                expect(page.get_by_role("button", name="Request wellness break")).to_be_visible()
+                page.get_by_role("button", name="Close panel").tap()
+                expect(sprite).to_have_attribute("data-using", item)
+                assert not moves
             time.sleep(.27)  # Independent taps must clear the movement throttle.
         expect(sprite).to_have_attribute("data-pose", "watch")
         expect(panel.locator(".of-tv-control")).to_be_visible()

@@ -1712,7 +1712,10 @@ loadFieldArtWhenShown();
     document.dispatchEvent(new Event("office-wellness"));
   }
   room.querySelectorAll("[data-wellness]").forEach(button => button.addEventListener("click", () => {
-    if (!context.assignments[me] && button.classList.contains("of-gym-door") && button.closest(".of-scene").contains(mate(me))) {
+    // Opening the form from a mat must not send a second move and drop its claim.
+    const self = mate(me);
+    if (!context.assignments[me] && button.classList.contains("of-gym-door") &&
+        button.closest(".of-scene").contains(self) && self.parentElement.dataset.spot !== "gym") {
       post("/office/move", {spot:"gym"});
     }
     openWellness();
