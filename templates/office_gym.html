@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_combos.css?v=1">
   <script src="/static/js/office_pickleball_combos.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_rush.css?v=3">
-  <script src="/static/js/office_pickleball_rush.js?v=3" defer></script>
+  <script src="/static/js/office_pickleball_rush.js?v=4" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_survival.css?v=1">
   <script src="/static/js/office_pickleball_survival.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_bosses.css?v=2">
@@ -55,9 +55,9 @@
   <script src="/static/js/office_pickleball_signature_lab.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_king.css?v=1">
   <script src="/static/js/office_pickleball_king.js?v=1" defer></script>
-  <link rel="stylesheet" href="/static/css/office_pickleball_coop.css?v=2">
-  <script src="/static/js/office_pickleball_coop.js?v=2" defer></script>
-  <script src="/static/js/office_gym.js?v=39" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_coop.css?v=3">
+  <script src="/static/js/office_pickleball_coop.js?v=3" defer></script>
+  <script src="/static/js/office_gym.js?v=40" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -235,6 +235,7 @@
           <strong id="gy-sync-name">Sync</strong>
           <span id="gy-sync-cells" aria-hidden="true">{% for _ in range(team_sync) %}<i></i>{% endfor %}</span>
         </span>
+        <strong id="gy-rush-earned" role="status" hidden></strong>
         <span id="gy-watchers"></span>
         <span class="gy-hearts"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22 3 13C-5 4 6-2 12 5 18-2 29 4 21 13Z"/></svg><span id="gy-cheers">0</span></span>
       </div>
@@ -337,10 +338,10 @@
         </svg>
         <h2 id="gy-winner"></h2>
         <div id="gy-coop-result" hidden>
-          <small>BEST RALLY</small>
+          <small id="gy-coop-category">BEST RALLY</small>
           <strong id="gy-coop-total"></strong>
           <span id="gy-sync-total" hidden></span>
-          <small>Returns across all rallies</small>
+          <small id="gy-coop-caption">Returns across all rallies</small>
           <div id="gy-coop-contributions"></div>
         </div>
         <div id="gy-finals" hidden><span></span><strong></strong><span></span></div>
@@ -871,11 +872,19 @@
       </svg>
       <span>Co-op Rally Challenge<small id="gy-coop-preview">Team up for a room record</small></span>
     </button>
+    <button id="gy-team-rush-open" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="18" cy="18" r="16"/><circle cx="18" cy="18" r="10" stroke="#8bfff1"/>
+        <path d="m18 10 2.5 5.5 6 .8-4.5 4 1 6-5-3-5 3 1-6-4.5-4 6-.8Z" fill="currentColor" stroke="none"/>
+      </svg>
+      <span>Co-op Target Rush<small>60 seconds · One team score</small></span>
+    </button>
     <ul id="gy-people" aria-live="polite"></ul>
     <p id="gy-nobody">Here on your own? Play {{ mine.pet }} or invite a coworker when they arrive.</p>
     <p id="gy-best" hidden></p>
     <div id="gy-guide">
       <p>Open Challenge → Co-op Rally Challenge to invite a partner. Take turns serving after a miss. Land {{ team_sync }} Perfect shots in a row together to charge Team Sync. Other shots reset a partial charge. A full shield saves the next miss automatically. The save keeps the rally going without adding a return. Try to beat the room record before you run out of lives. The record resets when everyone leaves. Co-op games don’t affect singles stats or XP.</p>
+      <p>In Co-op Target Rush, take turns aiming for Left, Hit or Right. Each target starts at 100 points. Keep hitting targets to raise your shared multiplier to ×5. Every fifth target pays double. Missing a target resets the multiplier. The clock keeps running between serves. Your pair’s best completed score lasts until the room empties.</p>
       <p>Open Challenge → King of the Court, or tap Queue while watching. Both players have 20 seconds to tap Ready. Win to defend your place. Leaving the queue, starting another activity or leaving the gym gives up your spot. The room record resets when everyone leaves.</p>
       <h2>How to play</h2>
       <p>Tap the level or style on the gym map to choose how your companion plays. Pick a difficulty or try an eight-ball practice drill. Match results stay separate from practice.</p>

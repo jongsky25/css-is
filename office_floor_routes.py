@@ -182,13 +182,13 @@ def make_router(templates, get_conn):
     async def gym_challenge(request: Request):
         data = await _json(request)
         return _gym_reply(gym.challenge(request.state.user["id"], _int(data.get("to")),
-                                        coop=data.get("coop", False)))
+                                        coop=data.get("coop", False), rush=data.get("rush", False)))
 
     @router.post("/office/gym/accept")
     async def gym_accept(request: Request):
         data = await _json(request)
         return _gym_reply(gym.accept(request.state.user["id"], _int(data.get("from")),
-                                     coop=data.get("coop", False)))
+                                     coop=data.get("coop", False), rush=data.get("rush", False)))
 
     @router.post("/office/gym/decline")
     async def gym_decline(request: Request):
