@@ -27,7 +27,7 @@ function pickleCoach(menu) {
     timing[grade]++;
     aim[lane + 1]++;
     if (style === "normal" && target === "high" && quality === "weak") popups++;
-    recent.push({number:++count, grade, delta, lane, quality, style});
+    recent.push({number:++count, grade, delta, lane, quality, style, spin:play.spin});
     if (recent.length > 6) recent.shift();
   }
 
@@ -73,7 +73,8 @@ function pickleCoach(menu) {
       const btn = document.createElement("button");
       const ms = Math.round(Math.abs(shot.delta));
       const offset = ms ? ms + " ms " + (shot.delta < 0 ? "before" : "after") + " contact" : "At contact";
-      const detail = [styles[shot.style], lanes[shot.lane + 1], grades[shot.quality], offset].join(" · ");
+      const style = shot.spin && shot.spin !== "flat" ? styles[shot.style] + " · " + pickleSpinNames[shot.spin] : styles[shot.style];
+      const detail = [style, lanes[shot.lane + 1], grades[shot.quality], offset].join(" · ");
       btn.type = "button";
       btn.dataset.grade = shot.grade;
       btn.textContent = shot.number;

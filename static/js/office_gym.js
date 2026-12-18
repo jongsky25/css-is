@@ -268,6 +268,7 @@
     $("gy-goal").textContent = goal;
     drillHits(hits);
     $("gy-target").hidden = !target;
+    $("gy-target").dataset.lane = target;
     $("gy-target").style.left = (50 + target * 24) + "%";
     say(number === 1 ? solo.title : "");
     soloDelay(() => {
@@ -452,7 +453,8 @@
         court.launch({...ball, from:"bottom", alreadyHit:true});
       }
       post(input ? "hit" : "miss", {match:match.id, shot:match.shot, rally,
-        lane:input?.lane ?? 0, fast:!!input?.perfect, quality:input?.play.quality, choice:input?.choice, net:input?.play.net});
+        lane:input?.lane ?? 0, fast:!!input?.perfect, quality:input?.play.quality,
+        choice:input?.choice, spin:input?.play.spin, net:input?.play.net});
     }
   }
   function arrival(unreachable, scrambling) {
@@ -540,7 +542,7 @@
     // A matching echo must not restart the animation, bounce or contact sound.
     const own = bottom && predicted?.id === id && predicted.shot === shot;
     const ball = {from:bottom ? "bottom" : "top", origin:origin * sign, lane:lane * sign,
-      rally, style, quality:match.quality, source, target, net, receiver_net};
+      rally, style, quality:match.quality, spin:match.spin, source, target, net, receiver_net};
     // Record confirmed shots, including a local return whose animation already started.
     highlights.record(ball);
     if (own && Object.keys(predicted).every(key => predicted[key] === match[key])) {

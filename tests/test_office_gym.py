@@ -3082,3 +3082,149 @@ def test_rally_frenzy_on_phone(gym_server, perfect_run):
         expect(page.locator("#gy-frenzy-record")).to_have_text("Best 0")
         assert not errors
         browser.close()
+
+
+def test_live_spin_validation_snapshot_and_resets(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(gym, "_now", lambda: clock[0])
+    enter(1); enter(2)
+    gym.challenge(1, 2); gym.accept(2, 1)
+    mid = gym.match_state()["id"]
+    for spin in ("slice", 1, [], {}, None):
+        assert gym.hit(2, mid, 0, shot=1, spin=spin) == "tactic"
+    assert gym.hit(2, mid, 0, shot=1, choice="dink", spin="back") is None
+    assert gym.snapshot()["match"]["spin"] == "back"
+    assert gym.hit(1, mid, 1, shot=2, quality="save", spin="top") is None
+    assert gym.match_state()["spin"] == "flat"
+    clock[0] += 2
+    assert gym.hit(2, mid, 2, shot=3, spin="top") is None
+    assert gym.match_state()["spin"] == "top"
+    assert gym.hit(1, mid, 3, shot=4) is None  # older client
+    assert gym.match_state()["spin"] == "flat"
+    clock[0] += 2
+    assert gym.hit(2, mid, 4, shot=5, spin="side") is None
+    assert gym.miss(1, mid, 5, shot=6) is None
+    assert gym.match_state()["spin"] == "flat"
+
+
+def test_spin_controls_and_ball_paths_on_phone(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+        page.evaluate("Math.random = () => .7")
+        panel = page.locator("#gy-court-panel")
+        picker = page.locator("#gy-spin")
+        ball = page.locator("#gy-ball")
+        midflight = {}
+        for spin in ("flat", "top", "back", "side"):
+            page.tap("#gy-solo")
+            skip(1400)
+            picker.tap()
+            if spin == "flat":
+                for w, h in [(320, 568), (568, 320), (740, 320), (390, 844)]:
+                    page.set_viewport_size({"width": w, "height": h})
+                    assert page.locator("#gy-tactics button, [data-shot]").evaluate_all("""buttons =>
+                      buttons.length === 8 && buttons.every(b => {
+                        const {x, y, width, height} = b.getBoundingClientRect();
+                        return height >= 39 && b.contains(document.elementFromPoint(x+width/2, y+height/2));
+                      })""")
+            page.tap(f"#gy-tactics [role=group] [data-spin={spin}]")
+            expect(picker).to_have_attribute("aria-expanded", "false")
+            expect(picker).to_have_attribute("data-spin", spin)
+            skip(1585)
+            page.tap("#gy-right")
+            expect(picker).to_have_attribute("data-spin", "flat")
+            assert panel.get_attribute("data-spin") == (None if spin == "flat" else spin)
+            expect(page.locator("#gy-rally")).to_have_text("1")
+            skip(540)
+            midflight[spin] = ball.evaluate("el => [parseFloat(el.style.left), parseFloat(el.style.top)]")
+            # Same perfect drive and lane. Check when each bounce reaches the court.
+            splash = page.locator("#gy-bounce")
+            splash.evaluate("el => el.style.top = ''")
+            for step, bounced in [(285, spin == "top"), (165, spin != "back"), (165, True)]:
+                skip(step)
+                assert splash.evaluate("el => !!el.style.top") == bounced
+            page.tap("#gy-solo")
+
+        assert midflight["top"][1] > midflight["flat"][1] > midflight["back"][1]
+        assert midflight["side"][0] < midflight["flat"][0] - 8
+        # Test the exact same center return viewed from opposite ends of the court.
+        paths = page.evaluate("""() => {
+          function center(quality, from) {
+            const spin = pickleSpin("side", quality, 0, from, false, false);
+            const flight = {spin, from, bounce:.735, x0:50, x1:50, ground0:35, ground1:85};
+            return [0, .5, 1].map(t => picklePath(flight, t).x);
+          }
+          return ["weak", "good", "great", "perfect"].map(q => [center(q, "top"), center(q, "bottom")]);
+        }""")
+        previous = 0
+        for far, near in paths:
+            assert far[0] == near[0] == far[2] == near[2] == 50
+            assert far[1] + near[1] == pytest.approx(100)
+            assert 50 - near[1] > previous
+            previous = 50 - near[1]
+        page.tap("#gy-solo")
+        skip(1400)
+        picker.focus()
+        page.keyboard.press("Enter")
+        for key, name in [("t", "Topspin"), ("c", "Sidespin"), ("f", "Spin"), ("b", "Backspin")]:
+            page.keyboard.press(key)
+            expect(picker).to_have_text(name)
+            expect(page.locator("#gy-frame")).to_be_focused()
+        page.tap("[data-choice=dink]")
+        skip(1585)
+        page.keyboard.press("Space")
+        expect(page.locator("#gy-flight-label")).to_have_text("Dink Backspin")
+        browser.close()
+
+
+def test_live_spin_reaches_both_players_spectators_coach_and_replay(gym_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages = []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+            ctx.add_cookies([cookie])
+            page = ctx.new_page()
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        a, b, watcher = pages
+        expect(a.locator("#gy-people li")).to_have_count(3)
+        a.get_by_role("button", name="Challenge Clover").click()
+        b.click("#gy-accept")
+        expect(b.locator("#gy-spin")).to_be_visible()
+        b.set_viewport_size({"width": 568, "height": 320})
+        assert b.locator("#gy-spin").evaluate("""button =>
+          button.getBoundingClientRect().top >= document.querySelector("#gy-live").getBoundingClientRect().bottom
+        """)
+        b.keyboard.press("c")
+        b.wait_for_function("""() => {
+          if (!document.querySelector(".gy-perfect")) return false;
+          document.querySelector("#gy-right").click();
+          return true;
+        }""", timeout=6000)
+        for page in pages:
+            expect(page.locator("#gy-flight-label")).to_have_text("Drive Sidespin")
+        expect(watcher.locator("#gy-spin")).to_be_hidden()
+        expect(b.locator("#gy-winner")).to_be_visible()
+        b.click("#gy-coach-open")
+        expect(b.locator("#gy-coach-detail")).to_contain_text("Drive · Sidespin · Right · Perfect")
+        b.click("#gy-coach-close")
+        b.click("#gy-replay-last")
+        expect(b.locator("#gy-flight-label")).to_have_text("Drive Sidespin")
+        expect(b.locator("#gy-spin")).to_be_hidden()
+        browser.close()
