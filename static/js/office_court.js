@@ -38,7 +38,14 @@ function officeCourt(onReturn, onArrival, say, sound) {
   const root = $("gy-court-panel"), court = $("gy-court"), ball = $("gy-ball"), zone = $("gy-window");
   const shadow = $("gy-shadow"), trail = $("gy-trail"), spark = $("gy-spark");
   const shots = [...document.querySelectorAll("[data-shot]")];
-  const players = {top: $("gy-player-top"), bottom: $("gy-player-bottom")};
+  const players = {top:$("gy-player-top"), bottom:$("gy-player-bottom"),
+    partner:$("gy-player-partner"), wing:$("gy-player-wing")};
+  const teammate = {top:"wing", wing:"top", bottom:"partner", partner:"bottom"};
+  let formation;
+  function doubles(side) {
+    formation = side ? {bottom:side, partner:-side, top:-1, wing:1} : null;
+    root.toggleAttribute("data-doubles", !!formation);
+  }
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const clamp = n => Math.max(0, Math.min(n, 1));
   const position = (el, x, y) => { el.style.left = x + "%"; el.style.top = y + "%"; };
@@ -119,6 +126,13 @@ function officeCourt(onReturn, onArrival, say, sound) {
       el.style.scale = "";
       el.classList.remove("gy-swing", "gy-smashing", "gy-saving");
     }
+    if (formation) {
+      for (const [id, half] of Object.entries(formation)) {
+        const side = id === "top" || id === "wing" ? "top" : "bottom";
+        move(side, base(id), 0, 0, id);
+        face(players[id], -half);
+      }
+    }
     $("gy-rally").textContent = "0";
   }
   // The court narrows towards the far baseline. Offset each body so the paddle meets the shot.
@@ -129,8 +143,13 @@ function officeCourt(onReturn, onArrival, say, sound) {
   const contactX = (side, lane, depth) => 50 + lane * (close(depth) ? 27 : side === "top" ? 24 : 31);
   const stance = (side, lane, depth) => contactX(side, lane, depth) - (lane < 0 ? -1 : 1) *
     (close(depth) ? 10 : side === "top" ? 8 : 13);
-  function move(side, x, forward, rise = 0) {
-    const top = side === "top", el = players[side];
+  // On the middle line the two teammates reach inward from opposite sides.
+  const base = id => 50 + formation[id] * (id === "top" || id === "wing" ? 20 : 25);
+  const facing = (id, lane) => !lane && formation ? -formation[id] : lane;
+  const reach = (side, lane, depth, id) => formation ?
+    contactX(side, lane, depth) - facing(id, lane) * (side === "top" ? 6 : 9) : stance(side, lane, depth);
+  function move(side, x, forward, rise = 0, id = side) {
+    const top = side === "top", el = players[id];
     el.style.left = x + "%";
     el.style.top = ((top ? 29 : 77) + forward * (top ? 9 : -16) - rise) + "%";
     el.style.scale = 1 + (top ? .16 : -.14)*forward;
@@ -138,23 +157,24 @@ function officeCourt(onReturn, onArrival, say, sound) {
   function face(el, lane) {
     el.style.transform = "translate(-50%,-50%) scaleX(" + (lane < 0 ? -1 : 1) + ")";
   }
-  function contact(side, lane, source, style, local, quality) {
-    const player = players[side];
-    player.style.setProperty("--reach", lane < 0 ? "-1" : "1");
+  function contact(side, lane, source, style, local, quality, id = side) {
+    const player = players[id];
+    player.style.setProperty("--reach", facing(id, lane) < 0 ? "-1" : "1");
     player.classList.remove("gy-swing", "gy-smashing", "gy-saving");
     animate(player, quality === "save" ? "gy-saving" : style === "smash" ? "gy-smashing" : "gy-swing");
     position(spark, contactX(side, lane, source), contactY(side, source));
     spark.dataset.quality = quality;
-    spark.toggleAttribute("data-bottom", side === "bottom");
+    spark.toggleAttribute("data-bottom", id === "bottom");
     spark.toggleAttribute("data-local", local);
     animate(spark, "gy-flash");
     sound.impact(style, side === "top", local, lane, quality);
   }
   function launch({from, origin = 0, lane, rally, mine, style = "serve", source = "deep", target = "deep",
                    net:forward = false, receiver_net = false, elapsed = 0, alreadyHit = false,
-                   chase = null, cover = 0, pace = 1, extra = 0, quality = "good", flightMs, signature, playback = null}) {
+                   chase = null, cover = 0, pace = 1, extra = 0, quality = "good", flightMs, signature, hitter = from, receiver, playback = null}) {
     stop();
     const to = from === "top" ? "bottom" : "top";
+    receiver ??= to;
     const wide = Math.abs(lane - origin);
     const speed = {serve:0, normal:0, drive:-170, smash:-450, lob:365, dink:60}[style];
     const volley = target === "volley", airborne = volley || target === "high";
@@ -172,9 +192,13 @@ function officeCourt(onReturn, onArrival, say, sound) {
     const unreachable = playback?.last || (!!chase && chase.required > dur);
     // A final, defensive reach only on smashes and wrong-footed returns.
     const rescue = style === "smash" || pickleStretched({style, receiver_net}) ? 100 : 0;
-    flight = {from, to, start, dur, lead, mine, rally, lane, unreachable, recover:0, bounce, arc, airborne,
+    flight = {from, to, hitter, receiver, start, dur, lead, mine, rally, lane, unreachable, recover:0, bounce, arc, airborne,
       style, source, target, net:forward, receiver_net, origin, chase, cover, extra, rescue, playback,
-      x0:contactX(from, origin, source), x1:contactX(to, lane, target), previous:playback?.previous ?? parseFloat(players[to].style.left)};
+      x0:contactX(from, origin, source), x1:contactX(to, lane, target), previous:playback?.previous ?? parseFloat(players[receiver].style.left)};
+    if (formation) {
+      flight.coverStart = parseFloat(players[teammate[receiver]].style.left);
+      flight.restStart = parseFloat(players[teammate[hitter]].style.left);
+    }
     const label = $("gy-flight-label");
     root.dataset.flight = style;
     root.dataset.quality = quality;
@@ -183,16 +207,16 @@ function officeCourt(onReturn, onArrival, say, sound) {
     label.textContent = signature || (quality === "save" && !alreadyHit ? "Clutch save" : target === "high" && style === "normal" ? "Pop-up" :
       labels[style] || (volley ? "Volley" : ""));
     label.hidden = !label.textContent;
-    move(from, stance(from, origin, source), Number(close(source)));
-    face(players[from], origin);
-    if (elapsed < 100 && !alreadyHit) contact(from, origin, source, style, false, quality);
+    move(from, reach(from, origin, source, hitter), Number(close(source)), 0, hitter);
+    face(players[hitter], facing(hitter, origin));
+    if (elapsed < 100 && !alreadyHit) contact(from, origin, source, style, false, quality, hitter);
     flight.bounced = airborne || elapsed >= bounce * dur;
     flight.squeak = elapsed < .48 * dur && (close(target) !== receiver_net ||
       Math.abs(stance(to, lane, target) - flight.previous) > 20);
     controls();
     if (!playback && rally && rally % 6 === 0 && elapsed < 100) sound.crowd();
     $("gy-rally").textContent = rally;
-    trail.toggleAttribute("data-bottom", from === "bottom");
+    trail.toggleAttribute("data-bottom", hitter === "bottom");
     trail.style.width = "0";
     ball.hidden = shadow.hidden = trail.hidden = false;
     zone.hidden = !mine;
@@ -256,19 +280,26 @@ function officeCourt(onReturn, onArrival, say, sound) {
       clamp((t - .13) / .72);
     const progress = reduced.matches ? Number(run > .55) : run * run * (3 - 2 * run);
     // Leave a visible gap between the paddle and a ball the companion misses.
-    const end = stance(to, lane, f.target) - (f.unreachable ? (lane < 0 ? -9 : 9) : 0);
-    if (run > .3) face(players[to], lane);
+    const end = reach(to, lane, f.target, f.receiver) - (f.unreachable ? (lane < 0 ? -9 : 9) : 0);
+    if (run > .3) face(players[f.receiver], facing(f.receiver, lane));
     const jump = !f.unreachable && f.target === "high" && !reduced.matches ? 6*clamp((t-.85)/.15) : 0;
     move(to, f.previous + (end - f.previous)*progress,
-      Number(f.receiver_net)*(1-progress) + Number(close(f.target))*progress, jump);
+      Number(f.receiver_net)*(1-progress) + Number(close(f.target))*progress, jump, f.receiver);
     // Recover toward center after the follow-through. The receiver has to cover
     // the actual depth of this ball before recovering on their own turn.
     const recover = reduced.matches ? Number(t > .5) : clamp((t-.22)/.55);
-    const startX = stance(from, f.origin, f.source);
+    const startX = reach(from, f.origin, f.source, f.hitter);
     const rest = f.net ? "volley" : "deep";
-    const recoveryX = stance(from, 0, rest) + f.cover * (from === "top" ? 24 : 31);
-    move(from, startX + (recoveryX - startX)*recover*.55,
-      Number(close(f.source))*(1-recover) + Number(f.net)*recover);
+    const recoveryX = formation ? base(f.hitter) : stance(from, 0, rest) + f.cover * (from === "top" ? 24 : 31);
+    move(from, startX + (recoveryX - startX)*recover*(formation ? 1 : .55),
+      Number(close(f.source))*(1-recover) + Number(f.net)*recover, 0, f.hitter);
+    if (formation) {
+      // Slide toward the play on defense, then return to the assigned half.
+      const helper = teammate[f.receiver], resting = teammate[f.hitter];
+      const helpX = base(helper) + (lane || -formation[helper]) * (to === "top" ? 6 : 4);
+      players[helper].style.left = (f.coverStart + (helpX - f.coverStart)*progress) + "%";
+      players[resting].style.left = (f.restStart + (base(resting) - f.restStart)*recover) + "%";
+    }
     const remaining = f.start + f.dur - now;
     if (f.mine && !reduced.matches && remaining < 550) {
       zone.style.setProperty("--approach", clamp(remaining / 550));
@@ -370,5 +401,5 @@ function officeCourt(onReturn, onArrival, say, sound) {
     }
     frame = requestAnimationFrame(step);
   }
-  return {player, launch, stop, reset, pause, resume};
+  return {player, launch, stop, reset, pause, resume, doubles};
 }

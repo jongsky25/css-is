@@ -1,0 +1,75 @@
+#gy-setup header button[value=cancel] { order:1 }
+#gy-setup #gy-doubles-open {
+  display:inline-flex; align-items:center; gap:5px; width:auto; height:40px; margin-left:auto;
+  border:1px solid #73ffed; border-radius:14px; padding:0 10px; font-size:16px;
+  color:#91ffed; background:linear-gradient(120deg,#164564,#18475a)
+}
+#gy-doubles-open svg { width:21px }
+#gy-setup:has(#gy-levels[hidden]) #gy-doubles-open { display:none }
+#gy-doubles {
+  color:white; border:var(--border); border-radius:25px; width:min(94vw,445px); max-width:96vw;
+  max-height:96dvh; padding:10px 14px 18px; overscroll-behavior:contain;
+  background:radial-gradient(ellipse at 20% 0,#1b6176,transparent 56%),var(--night)
+}
+#gy-doubles::backdrop { background:#041233bb; backdrop-filter:blur(5px) }
+#gy-doubles header,#gy-doubles label { display:flex; justify-content:space-between; align-items:center }
+#gy-doubles h2 { color:var(--lime); font-size:28px }
+#gy-doubles-close { width:44px; height:44px; margin-right:-7px; font-size:30px }
+#gy-pair-card {
+  display:grid; grid-template-columns:1fr auto 1fr; align-items:center; text-align:center;
+  border:1px solid #719ad0; border-radius:16px; padding:9px 6px; margin:6px 0 12px;
+  background:linear-gradient(110deg,#026c7e,#123658 49%,#502968 49.5%,#763456)
+}
+#gy-pair-card b { color:#ffdf77; font-size:20px; font-style:italic; text-shadow:0 2px #512042 }
+.gy-duo { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; min-width:0 }
+.gy-duo span,.gy-duo:first-child::before { display:block; width:53%; aspect-ratio:1 }
+.gy-duo:first-child::before { content:""; background:url(/static/img/gym/cat.webp) 0 100%/200% 200% }
+.gy-duo span+span,.gy-duo .gy-partner-art { margin-left:-8% }
+.gy-duo svg { width:100%; height:100%; display:block }
+.gy-duo strong { width:100%; font-size:clamp(14px,4vw,18px); white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+#gy-halves { display:flex; gap:6px; padding:4px; background:#09132c; border-radius:16px }
+#gy-halves button { flex:1; min-height:44px; border-radius:12px; color:#dceaff; font-size:17px }
+#gy-halves button[aria-pressed=true] { background:#77fff2; color:#0a2246 }
+#gy-doubles p { margin:10px 0; color:#d8e4ff; overflow-wrap:anywhere }
+#gy-doubles #gy-pair-plan { color:white; font-weight:600 }
+#gy-doubles label { font-weight:650 }
+#gy-pair-level { padding:6px 10px; min-height:44px; color:white; font:inherit; background:#243869; border:1px solid #719ad0; border-radius:12px }
+#gy-doubles-play { margin:12px 0 4px; width:100%; font-size:22px; border-radius:18px; min-height:50px }
+#gy-court-panel:not([data-doubles]) :is(#gy-player-wing,#gy-player-partner) { display:none }
+#gy-court-panel[data-doubles] #gy-court :is(#gy-player-top,#gy-player-wing) { width:min(22%,11cqh); top:29% }
+#gy-court-panel[data-doubles] #gy-court :is(#gy-player-top,#gy-player-wing)::before { display:none }
+#gy-court-panel[data-doubles] #gy-court :is(#gy-player-top,#gy-player-wing) svg { width:100%; height:100%; margin:0 }
+#gy-court-panel[data-doubles] #gy-court :is(#gy-player-bottom,#gy-player-partner) { width:min(31%,16cqh); top:77% }
+#gy-court-panel[data-doubles] #gy-player-bottom::after { background:#aeff5f75; border:1.5px solid #e4ff9e }
+/* Both cats wear the same kit. Mark the human without recoloring their companion. */
+#gy-court-panel[data-doubles] #gy-player-partner[data-art=cat] ~ #gy-player-bottom::after {
+  left:40%; top:-15%; width:20%; height:14%; border:none; border-radius:0;
+  background:#eeff58; clip-path:polygon(0 0,100% 0,50% 100%)
+}
+#gy-player-partner::after { background:#41e9fa88; border:1.5px solid #97faff }
+#gy-pair-hud {
+  position:absolute; top:50%; left:50%; translate:-50% -50%; display:flex; align-items:center;
+  background:#0a1334ee; border:1px solid #97dfff; border-radius:25px; padding:4px 10px; gap:9px;
+  max-width:94%; width:max-content; font-size:clamp(13px,3.7cqw,18px); line-height:1.2; font-weight:650
+}
+#gy-pair-call { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+[data-turn=bottom] #gy-pair-call { color:var(--lime) }
+[data-turn=partner] #gy-pair-call { color:#67fff5 }
+#gy-pair-chain,#gy-cover { white-space:nowrap }
+#gy-pair-chain { color:#ffda72 }
+#gy-cover { color:#a7dafa; border-left:1px solid #7189af; padding-left:9px }
+@media(max-width:355px) {
+  #gy-setup:has(#gy-levels:not([hidden])) h2 { font-size:21px }
+  #gy-setup #gy-doubles-open { font-size:14px; padding:0 7px }
+  #gy-doubles { padding:5px 10px 14px; font-size:15px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-doubles[open] { width:min(96vw,740px); display:grid; grid-template-columns:1fr 1fr; gap:5px 12px; padding:3px 10px 13px; font-size:14px }
+  #gy-doubles header { grid-column:1/-1 }
+  #gy-pair-card { margin:0; grid-column:1; grid-row:2/4 }
+  .gy-duo strong { font-size:14px }
+  #gy-halves { grid-column:1; grid-row:4 }
+  #gy-doubles p { margin:0; align-self:center }
+  #gy-doubles-play { grid-column:1/-1; min-height:44px; margin:2px 0; font-size:19px }
+  #gy-pair-hud { font-size:12px; gap:6px; padding:3px 6px }
+}

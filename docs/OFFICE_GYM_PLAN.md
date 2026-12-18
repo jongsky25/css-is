@@ -775,3 +775,37 @@ at 568 × 320 and the [live match](evidence/gym/workshop-live.webp) with Volt eq
 A separate [31-shot rally](evidence/gym/workshop-heat.webp) used seeded
 records to equip Blaze, Prism and Frost. The electric glow around the ball
 stays visible above the custom trail and the Perfect combo reached ×15.
+
+## Doubles (phase 21)
+
+Tap the difficulty button above Play solo and choose **Doubles**. Pick
+the left or right side and a difficulty. You and your companion face
+Ember and Astra in a local game to five. Either team can win a point
+on each rally.
+
+- Watch the call on the net. Play your side and the middle. Your companion
+  handles the opposite side automatically. The shot buttons light up
+  when the ball is yours. When [both players are cats](evidence/gym/doubles-cats.webp),
+  the yellow arrow marks the one you control.
+- Expect drives from Ember on the left and lobs from Astra on the right.
+  Both move toward your last shot. Switch corners to catch them on the move.
+- Alternate returns with your companion to build a team combo. A repeat
+  hitter starts a new chain. Your partner can rescue one middle miss
+  per point, breaking the chain and leaving a high ball for the opponents.
+- The results show partner hits, saves and the best team combo. Shot coach
+  and your personal Perfect streak count only your inputs. Doubles shares
+  the Solo & Cup combo record and gives no XP, Tour wins or boss rewards.
+
+| [Choose sides](evidence/gym/doubles-picker.webp) | [Partner turn](evidence/gym/doubles-partner.webp) |
+| --- | --- |
+| ![Doubles setup with the left side selected](evidence/gym/doubles-picker.webp) | ![Clover covers the right while the shot buttons are disabled](evidence/gym/doubles-partner.webp) |
+| [Team combo](evidence/gym/doubles-combo.webp) | [Middle ball](evidence/gym/doubles-middle.webp) |
+| ![Clover returns the ball to start a team combo](evidence/gym/doubles-combo.webp) | ![The center return belongs to the player](evidence/gym/doubles-middle.webp) |
+| [Partner save](evidence/gym/doubles-save.webp) | [Match results](evidence/gym/doubles-result.webp) |
+| ![Clover reaches across for the save](evidence/gym/doubles-save.webp) | ![Team score, partner contributions and rematch](evidence/gym/doubles-result.webp) |
+
+These Chromium phone captures use synthetic accounts. See also the
+[landscape setup](evidence/gym/doubles-landscape.webp) at 568 × 320.
+The left-side sequence used a controlled clock to show the save. The
+result and [winning shot replay](evidence/gym/doubles-replay.webp) came
+from a separate real-time match on the right with automated input.

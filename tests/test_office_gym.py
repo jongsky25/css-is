@@ -2863,3 +2863,116 @@ def test_workshop_uses_existing_records_and_validates_saved_gear(gym_server):
         page.reload()
         expect(panel).to_have_attribute("data-paddle", "classic")
         browser.close()
+
+
+@pytest.mark.parametrize("right", [False, True])
+def test_pickleball_doubles_on_phone(gym_server, right):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+                                  reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+        page.tap("#gy-level")
+        page.tap("#gy-doubles-open")
+        if right:
+            page.tap('#gy-halves [value="1"]')
+            page.select_option("#gy-pair-level", "champion")
+            expect(page.locator("#gy-pair-plan")).to_contain_text("Cover the right and middle")
+        else:
+            for w, h in [(320, 568), (568, 320), (740, 360), (390, 844)]:
+                page.set_viewport_size({"width": w, "height": h})
+                expect(page.locator("#gy-doubles-play")).to_be_in_viewport(ratio=.99)
+                assert page.locator("#gy-doubles").evaluate("el => el.scrollWidth <= el.clientWidth")
+        page.evaluate("Math.random = () => .2")
+        page.tap("#gy-doubles-play")
+        expect(page.locator("#gy-player-wing")).to_be_visible()
+        expect(page.locator("#gy-player-partner")).to_be_visible()
+        left = page.locator("#gy-player-bottom").evaluate("el => parseFloat(el.style.left)")
+        assert left == (75 if right else 25)
+        if right:
+            # Miss every serve. Two are down the middle, with a fresh save each point.
+            for _ in range(26):
+                if page.locator("#gy-result").is_visible():
+                    break
+                skip(2400)
+            expect(page.locator("#gy-winner")).to_have_text("Crowns win!")
+            expect(page.locator("#gy-summary")).to_contain_text("0–5")
+            expect(page.locator("#gy-summary")).to_contain_text("2 saves")
+            page.tap("#gy-reselect")
+            expect(page.locator("#gy-pair-level")).to_have_value("champion")
+            expect(page.locator('#gy-halves [value="1"]')).to_have_attribute("aria-pressed", "true")
+            page.tap("#gy-doubles-play")
+        else:
+            skip(1400)
+            skip(1540)
+            page.tap("#gy-left")
+            skip(100)
+            skip(1500)
+            skip(670)
+            expect(page.locator("#gy-pair-call")).to_have_text("Clover’s ball")
+            expect(page.locator("#gy-hit")).to_be_disabled()
+            page.tap("#gy-hold")
+            skip(20000)
+            page.tap("#gy-continue")
+            skip(1500)
+            skip(500)
+            expect(page.locator("#gy-pair-call")).to_have_text("Ember’s ball")
+            expect(page.locator("#gy-pair-chain")).to_have_text("Team ×2")
+            expect(page.locator("#gy-combo")).to_be_hidden()
+            skip(1600)
+            skip(680)
+            expect(page.locator("#gy-pair-call")).to_have_text("Your ball")
+            skip(1800)
+            skip(240)
+            expect(page.locator("#gy-flight-label")).to_have_text("Partner save!")
+            expect(page.locator("#gy-cover")).to_have_text("Save used")
+            expect(page.locator("#gy-hit")).to_be_disabled()
+            expect(page.locator("#gy-pair-chain")).to_be_hidden()
+            skip(1900)
+            skip(330)
+            for _ in range(45):
+                if page.locator("#gy-result").is_visible():
+                    break
+                if page.locator("#gy-right").is_enabled():
+                    for _ in range(40):
+                        if page.locator(".gy-perfect").count():
+                            break
+                        skip(55)
+                    page.tap("#gy-right")
+                    skip(105)
+                skip(1950)
+            expect(page.locator("#gy-winner")).to_have_text("Team win!")
+            expect(page.locator("#gy-summary")).to_contain_text("10 partner hits · 1 save · Team ×4")
+            expect(page.locator("#gy-coach-sample")).to_have_text("10 returns · 1 miss")
+            page.tap("#gy-replay-last")
+            expect(page.locator("#gy-pair-hud")).to_be_hidden()
+            page.tap("#gy-skip")
+            page.tap("#gy-again")
+        expect(page.locator("#gy-bottom-score")).to_have_text("0")
+        expect(page.locator("#gy-top-score")).to_have_text("0")
+        skip(1400)
+        expect(page.locator("#gy-cover")).to_have_text("1 save")
+        page.tap("#gy-solo")
+        page.tap("#gy-level")
+        page.tap("#gy-begin")
+        expect(page.locator("#gy-player-partner")).to_be_hidden()
+        expect(page.locator("#gy-player-wing")).to_be_hidden()
+        expect(page.locator("#gy-top-name")).to_have_text("Clover")
+        page.tap("#gy-solo")
+        page.tap("#gy-rank-open")
+        expect(page.locator("#gy-rank-total")).to_have_text("0 XP")
+        assert not errors
+        browser.close()

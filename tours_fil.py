@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-18-pickleball-doubles": ("Maglaro ng pickleball kasama ang alaga mo",
+        "Sa match setup, pindutin ang Doubles. Pumili ng panig at harapin sina Ember at Astra. "
+        "Babantayan ng kakampi mo ang kabilang panig at masasalo niya ang isang mintis mo sa gitna sa bawat puntos."),
     "2026-12-18-pickleball-workshop": ("Piliin ang estilo ng mga tira mo sa pickleball",
         "Pindutin ang level mo sa gym at buksan ang Paddle Workshop. Subukan ang Volt na paddle, pumili ng "
         "kulay ng bakas ng bola at epekto sa bawat palo. Kasama sa bilang ang mga dati mong rekord."),

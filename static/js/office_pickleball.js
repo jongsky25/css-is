@@ -275,7 +275,7 @@ function pickleHighlights(court, sound) {
     const prior = current.at(-1);
     if (prior && ball.rally === prior.rally) current.pop();
     else if (prior && ball.rally !== prior.rally + 1) current = [];
-    const receiver = $("gy-player-" + (ball.from === "top" ? "bottom" : "top"));
+    const receiver = $("gy-player-" + (ball.receiver ?? (ball.from === "top" ? "bottom" : "top")));
     current.push({...ball, previous:parseFloat(receiver.style.left)});
     if (current.length > 64) current.shift();
   }

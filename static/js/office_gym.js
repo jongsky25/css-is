@@ -24,6 +24,7 @@
   const rush = pickleRush(ME, sound, finishArcade);
   const survival = pickleSurvival(ME, sound);
   const court = officeCourt(returnBall, arrival, say, sound);
+  const doubles = pickleDoubles(court, beginSolo, myArt);
   const highlights = pickleHighlights(court, sound);
   let localHit = null;
 
@@ -131,6 +132,7 @@
     $("gy-cup").close();
     clutch.reset();
     bosses.reset();
+    doubles.reset();
     rush.reset();
     survival.reset();
     $("gy-award").hidden = $("gy-rival-result").hidden = true;
@@ -296,7 +298,9 @@
     replayDrill = !!solo.drill;
     $("gy-stars").hidden = !stars;
     $("gy-reselect").hidden = !!solo.cup;
-    if (solo.boss) {
+    if (solo.team) {
+      doubles.finish(solo, stars);
+    } else if (solo.boss) {
       bosses.finish(solo, stars);
     } else if (solo.restartArcade) {
       $("gy-again").textContent = "Play again";
@@ -325,7 +329,9 @@
     solo.rally = 0;
     const points = solo.me + solo.pet;
     const first = solo.clutch ? solo.me === solo.clutch.me : points === 0;
-    if (solo.boss) {
+    if (solo.team) {
+      say(first ? "Doubles · first to " + WIN : "Switch corners after an assist");
+    } else if (solo.boss) {
       say(bosses.prepare(solo));
     } else if (solo.clutch) {
       say(clutch.serve(solo), first ? 1250 : 800);
@@ -341,6 +347,7 @@
     }
     soloDelay(() => {
       say("");
+      if (solo.team) { soloFlight(solo.team.serve(points)); return; }
       const serve = solo.boss ? bosses.serve(solo) : solo.opponent.serve();
       soloFlight({...serve, from:"top", rally:0, mine:true});
     }, first ? (solo.boss ? 2100 : 1400) : 850);
@@ -361,12 +368,13 @@
   }
   function beginSolo(game) {
     solo = game;
-    solo.opponentName = solo.boss?.name ?? root.dataset.pet;
+    solo.opponentName = solo.team ? "Crowns" : solo.boss?.name ?? root.dataset.pet;
     view("court");
-    if (solo.boss) court.player("top", "boss", solo.boss.art);
+    if (solo.team) doubles.mount();
+    else if (solo.boss) court.player("top", "boss", solo.boss.art);
     else court.player("top", root.dataset.kind, myArt);
     court.player("bottom", "cat", "");
-    score(solo.opponentName, "You", solo.pet ?? 0, solo.me ?? 0);
+    score(solo.opponentName, solo.team ? "Us" : "You", solo.pet ?? 0, solo.me ?? 0);
     activity("court");
     if (solo.restartArcade) solo.drill.begin();
     if (solo.drill === survival) serveSurvival("5 Perfect hits in a row = +1 life");
@@ -376,6 +384,10 @@
   $("gy-solo").onclick = $("gy-pickle").onclick = play;
   $("gy-done").onclick = home;
   function soloFlight(ball) {
+    if (solo.team) {
+      solo.rally = ball.rally;
+      doubles.update(solo.team, ball);
+    }
     if (!solo.drill) highlights.record(ball);
     court.launch(ball);
   }
@@ -401,13 +413,19 @@
         solo.attempt = solo.drill.judge(input);
         if (!input) { drillFeedback(); return; }
       } else {
-        if (!input) { soloPoint(false); return; }
+        if (!input) {
+          const save = solo.team?.miss();
+          if (save) soloFlight(save);
+          else soloPoint(false);
+          return;
+        }
         solo.returns++;
         if (input.perfect) solo.perfect++;
       }
       solo.rally = rally + 1;
       const outgoing = {...input.play, origin, lane:input.lane, rally:solo.rally};
       if (solo.drill === survival) solo.outgoing = outgoing;
+      if (solo.team) { soloFlight(solo.team.hit(outgoing)); return; }
       const chase = solo.opponent?.chase(outgoing);
       soloFlight({...outgoing, from:"bottom", alreadyHit:true, chase,
         pace:solo.drill === rush ? .48 : solo.drill ? .65 : 1});
@@ -430,21 +448,23 @@
     }
     if (solo.drill) { drillFeedback(); return; }
     if (unreachable) { sound.swish(); soloPoint(true); return; }
+    if (solo.team) { soloFlight(solo.team.next(scrambling)); return; }
     soloFlight({...solo.opponent.reply(scrambling), from:"top", rally:++solo.rally, mine:true});
   }
   function soloPoint(won) {
     endFlight();
+    if (solo.team) $("gy-pair-hud").hidden = true;
     solo[won ? "me" : "pet"]++;
     solo.best = Math.max(solo.best, solo.rally);
-    if (!solo.clutch && !solo.boss) sessionBest.set(solo.title, Math.max(sessionBest.get(solo.title) || 0, solo.best));
-    score(solo.opponentName, "You", solo.pet, solo.me);
+    if (!solo.clutch && !solo.boss && !solo.team) sessionBest.set(solo.title, Math.max(sessionBest.get(solo.title) || 0, solo.best));
+    score(solo.opponentName, solo.team ? "Us" : "You", solo.pet, solo.me);
     const final = Math.max(solo.me, solo.pet) >= WIN;
     if (final) {
       const scoreline = solo.title + " · " + solo.me + "–" + solo.pet;
-      coach.report({attempts:solo.returns + solo.pet - (solo.clutch?.pet ?? 0)});
+      coach.report({attempts:solo.returns + (solo.team?.totals.misses ?? solo.pet - (solo.clutch?.pet ?? 0))});
       if (solo.clutch) {
         $("gy-summary").textContent = solo.clutch.name + " · " + scoreline;
-      } else if (!solo.boss) {
+      } else if (!solo.boss && !solo.team) {
         $("gy-winner").textContent = solo.cup ? cup.finish(solo.cup, solo.me, solo.pet) :
           won ? "You win!" : solo.opponentName + " wins!";
         $("gy-summary").textContent = scoreline + " · Best rally " + solo.best +
@@ -460,7 +480,7 @@
     }
     highlights.point();
     sound.point(won);
-    say(won ? "Point to you!" : "Late · point to " + solo.opponentName);
+    say(won ? (solo.team ? "Team point!" : "Point to you!") : "Late · point to " + solo.opponentName);
     soloDelay(soloServe, 1100);
   }
 
@@ -700,6 +720,7 @@
       $("gy-cup").close();
       $("gy-clutch").close();
       $("gy-bosses").close();
+      $("gy-doubles").close();
       $("gy-workshop").close();
       $("gy-coach").close();
       highlights.stop();

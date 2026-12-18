@@ -1,3 +1,35 @@
+## Pickleball Doubles — December 18, 2026
+
+[PR #870](https://github.com/jongsky25/css-is/pull/870) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50192577693)
+at 0155aea3. It merged as 4a13936f on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50194984251)
+verified a fresh backup and live version 12.47. Paddle Workshop is live.
+Post-deployment diagnostics passed.
+
+Branch `review/pickleball-doubles` adds
+[Doubles and phone captures](OFFICE_GYM_PLAN.md#doubles-phase-21)
+in c6ddebbd. Open the difficulty menu, choose Doubles and play either
+side with your companion against Ember and Astra. Alternate returns for
+a team combo. The partner can rescue one middle miss per point. Team
+results are separate from XP and Tour progress. English and Filipino
+Home announcements link to the gym.
+
+Chromium phone emulation covered both sides, all difficulties, three
+companion types, portrait and landscape, reduced motion, pausing, replay,
+rematch and returning to singles. A real-time match with automated input
+finished 5–0 with 11 player returns, nine partner hits and a ×4 team combo.
+The isolated gym, Office floor, tours and What's new suite passed 110 tests
+with zero skips and one Starlette test client deprecation warning. JUnit,
+release note, JavaScript syntax, screenshot links and diff checks passed.
+
+Both phone cases passed again after adding opponent callout and rescue
+control assertions to [PR #871](https://github.com/jongsky25/css-is/pull/871).
+
+Next, review CI on the branch head and verify partner visibility and touch
+timing on a physical phone. No shared preview or production deployment
+for Doubles. Release awaits authorization.
+
 ## Paddle Workshop — December 18, 2026
 
 [PR #869](https://github.com/jongsky25/css-is/pull/869) passed all ten
