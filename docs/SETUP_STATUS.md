@@ -23,6 +23,9 @@ The isolated gym, Office floor, tours and What's new suite passed 110 tests
 with zero skips and one Starlette test client deprecation warning. JUnit,
 release note, JavaScript syntax, screenshot links and diff checks passed.
 
+Both phone cases passed again after adding opponent callout and rescue
+control assertions to [PR #871](https://github.com/jongsky25/css-is/pull/871).
+
 Next, review CI on the branch head and verify partner visibility and touch
 timing on a physical phone. No shared preview or production deployment
 for Doubles. Release awaits authorization.
