@@ -27,6 +27,35 @@ Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
 
+## Office camera transitions — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [interruptible camera movement and a phone recording](OFFICE_FLOOR_ROUTINES.md#camera-movement-between-views)
+in de532702. In the Office, Places, People, Me and starting Follow
+move the view in at most 320 milliseconds. Dragging or pinching takes
+over from the visible position. Slow-device mode and reduced motion
+skip the glide.
+
+The [previous WebKit job](https://github.com/jongsky25/css-is/actions/runs/50238649794/job/154945634202)
+on 727c585d found the companion outside the viewport after Fit floor → Me.
+The issue did not recur in 50 local attempts. The camera now positions both
+axes together from the new map dimensions. Another 50 local WebKit
+repetitions passed. The regression test repeats that transition three
+times in each engine. The original cause remains unconfirmed.
+
+All 63 selected tests passed locally. Separate Chromium and WebKit touch
+checks covered nine screen sizes each with 25 synthetic companions.
+Interrupting a zoom from Fit floor originally shifted the map by up to
+91 CSS pixels. After adjusting the motion, the largest shift in six
+Chromium samples was below one pixel. WebKit used the workspace Linux
+libraries. JUnit reported no skips or failures. The Starlette test client
+issued a deprecation warning. JavaScript syntax, route, routine, recording,
+link, release note and diff checks passed.
+
+Next, check the new GitHub run, especially WebKit. Try Fit floor → Me,
+interrupting a glide and searching with the keyboard open on a physical
+phone. No merge, shared preview or deployment.
+
 ## Office camera return — December 18, 2026
 
 [Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on

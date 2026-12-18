@@ -626,3 +626,23 @@ view. Observers recorded one change to the toolbar direction in each
 of Chromium and WebKit. Tapping **Me** after arrival brought the seated
 companion back into view. This check counts indicator changes and does
 not measure frame rate on a physical phone.
+
+### Camera movement between views
+
+[Watch the camera move to Ben and back to Ana](evidence/floor/glide.webp).
+The recording uses 25 synthetic companions and scripted desk assignments
+in a 390 × 844 Chromium viewport.
+
+Select a place, a person or **Me** to see the camera glide to the
+destination in up to 320 milliseconds. Starting Follow in the Office uses
+the same transition. Reduced motion and the floor's slow-device mode
+keep the change instant. A drag, pinch or wheel gesture takes over at
+the current view. A new request replaces the previous one.
+
+The camera sets the final size and scroll position once. The browser
+animates the live map from its previous screen rectangle. This keeps the
+existing walking clock running without resizing the artwork on every
+frame. From Fit floor, the map stays centered on each axis until that
+axis can scroll. Interrupting this zoom at 20, 60 and 120 milliseconds
+shifted the map by less than one CSS pixel in 390 × 844 and 844 × 390
+Chromium checks.
