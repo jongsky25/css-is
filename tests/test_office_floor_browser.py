@@ -1489,6 +1489,14 @@ def check_office_window(office_server, monkeypatch, engine):
         expect(tray).to_be_visible()
         expect(bird).to_have_css("display", "none")
         expect(bugs).to_have_css("display", "none")
+        # The violet lantern sits just below the window. The enlarged
+        # artwork of a young companion there can reach the feeder's center.
+        passer = page.locator(f'.of-mate[data-id="{ids[1]}"]')
+        passer.locator(".avwrap").evaluate("el => el.dataset.stage = '1'")
+        page.evaluate("id => move(id,47.5,16.67)", ids[1])
+        tray.click(trial=True, timeout=4500)
+        passer.click(position={"x": 40, "y": 20}, trial=True, timeout=4500)
+        page.evaluate("id => move(id,74.3,60,'computer-window')", ids[1])
         page.evaluate("""id => {
             window.watchWindow = () => receive({type:'move',id,spot:'conference',
                                                 point:{x:53,y:25},item:'feeder'});
@@ -1512,7 +1520,7 @@ def check_office_window(office_server, monkeypatch, engine):
         page.set_viewport_size({"width": 320, "height": 568})
         page.locator('[data-scale="fit"]').click()
         page.evaluate("id => move(id,55,32)", ids[1])
-        for target in (tray, visitor, page.locator(f'.of-mate[data-id="{ids[1]}"]')):
+        for target in (tray, visitor, passer):
             target.click(trial=True, timeout=4500)
         page.locator('[data-scale="fit"]').click()
         page.set_viewport_size({"width": 390, "height": 844})

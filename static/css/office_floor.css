@@ -1328,7 +1328,13 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 /* The tray remains visible between visits. Only an arrival at the window
    starts the wildlife animation, even if a companion claimed it mid-walk. */
 .map-mode .of-scene-office .of-item[data-item="feeder"] {
-  --item-width:17.71%; height:12%; padding:0; background:transparent; z-index:12;
+  --item-width:17.71%; height:12%; padding:0; background:transparent;
+  top:0; margin-left:calc(var(--item-width) / -2); transform:none; z-index:auto;
+}
+/* Let the lower sill stay behind passing companions. Only the upper
+   window takes priority, leaving the head at the violet lantern tappable. */
+.map-mode .of-scene-office .of-item[data-item="feeder"]::before {
+  content:""; position:absolute; inset:0 0 40%; z-index:201;
 }
 .of-window { display:block; width:100%; height:100%; pointer-events:none; }
 .of-songbird,.of-moon,.of-fireflies { display:none; }

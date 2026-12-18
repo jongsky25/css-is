@@ -11,6 +11,16 @@ passed on bc1cc593. The combined tree kept the same 52 Office files in
 the PR diff. The release note, JavaScript syntax, walking routes, routines
 and whitespace checks passed.
 
+On 1b730b2c, 145 combined local checks passed. The [GitHub phone
+journey](https://github.com/jongsky25/css-is/actions/runs/50255759828/job/155001780496)
+found a companion blocking the feeder before anyone arrived at the
+window. A young companion at the violet lantern reproduced the problem
+at 390 × 844. The upper window now accepts taps above the passing
+artwork. The lower sill stays behind companions so the head below
+remains tappable. Chromium and WebKit share the regression test.
+The phone furniture journey, lantern check and 11-width sweep passed
+locally. The PR is ready for review.
+
 Use the manual release order. GitHub has no native merge queue or
 auto-merge enabled here. Check the refreshed CI on this PR and confirm
 the base is still current before any authorized production merge.
