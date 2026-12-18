@@ -151,7 +151,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
   }
   function launch({from, origin = 0, lane, rally, mine, style = "serve", source = "deep", target = "deep",
                    net:forward = false, receiver_net = false, elapsed = 0, alreadyHit = false,
-                   chase = null, cover = 0, pace = 1, extra = 0, quality = "good", flightMs, playback = null}) {
+                   chase = null, cover = 0, pace = 1, extra = 0, quality = "good", flightMs, signature, playback = null}) {
     stop();
     const to = from === "top" ? "bottom" : "top";
     const wide = Math.abs(lane - origin);
@@ -179,8 +179,8 @@ function officeCourt(onReturn, onArrival, say, sound) {
     root.dataset.quality = quality;
     const heat = pickleHeat(rally);
     if (heat) root.dataset.heat = heat;
-    label.textContent = quality === "save" && !alreadyHit ? "Clutch save" : target === "high" && style === "normal" ? "Pop-up" :
-      labels[style] || (volley ? "Volley" : "");
+    label.textContent = signature || (quality === "save" && !alreadyHit ? "Clutch save" : target === "high" && style === "normal" ? "Pop-up" :
+      labels[style] || (volley ? "Volley" : ""));
     label.hidden = !label.textContent;
     move(from, stance(from, origin, source), Number(close(source)));
     face(players[from], origin);
