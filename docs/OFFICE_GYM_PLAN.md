@@ -1159,3 +1159,55 @@ The [landscape bracket](evidence/gym/duo-cup-landscape.webp) uses
 390 × 844. The menus and [first-round loss](evidence/gym/duo-cup-loss.webp)
 use a controlled clock. The team drive, saved round, final result and
 championship bracket use real-time play.
+
+## Signature Shots (phase 30)
+
+Look for the star beside Spin in regular solo, Gym Cup, League and live
+singles. A Perfect return adds two charges. From the fifth hit in a rally
+onward, each controlled return earns one extra charge, even if the timing
+was imperfect. A miss or emergency save keeps the meter as it was. Energy
+carries between points and resets at the start of a new match.
+
+At six charges, tap **Ready** or press **E**. Choose a shot, then aim
+with Left, Hit or Right as usual. Swipe up for Lob or down for Dink if
+you prefer. The star shows the shot name and Spin shows its fixed rotation.
+Tap the star again to cancel. The next successful swing spends the charge.
+A signature shot cannot charge itself.
+
+| Choice | Shot | How to defend |
+| --- | --- | --- |
+| Default | Comet sends a topspin drive with a fiery trail. | Recover to Net to block the drive. |
+| Dink | Frost drops short with backspin and an icy trail. | Recover to Net to reach the low bounce. |
+| Lob | Orbit curves overhead with sidespin and a violet ring. | Stay Back to smash the high ball after the opening exchange. |
+
+Set your recovery position on your preceding shot. Timing still matters.
+Better contact makes the attack stronger. The existing minimum flight
+time, timing grades and opening bounce rules still apply.
+
+In live matches the room keeps each player's energy, checks the turn and
+charge and derives the signature and spin from the shot choice. Rejoins
+receive the meters and current flight in the match snapshot. Both players,
+spectators and replays use the same trajectory. Shot Coach names the
+signature alongside its spin. Rally Retry restores the energy available
+at the start of the missed point for every attempt. Practice drills,
+arcade modes, Clutch, Boss Battles and Doubles keep their own controls.
+
+| [Building energy](evidence/gym/signature-charge.webp) | [Ready](evidence/gym/signature-ready.webp) |
+| --- | --- |
+| ![Two Perfect returns have filled four of six charges](evidence/gym/signature-charge.webp) | ![The gold Ready button beside Spin on a small phone](evidence/gym/signature-ready.webp) |
+| [Frost selected](evidence/gym/signature-armed.webp) | [Frost in play](evidence/gym/signature-frost.webp) |
+| ![Dink and Backspin with Frost armed](evidence/gym/signature-armed.webp) | ![Frost travels over the net with an icy trail](evidence/gym/signature-frost.webp) |
+| [Orbit](evidence/gym/signature-orbit.webp) | [Comet](evidence/gym/signature-comet.webp) |
+| ![A curving lob with a violet ring](evidence/gym/signature-orbit.webp) | ![A topspin drive on the thirteenth hit](evidence/gym/signature-comet.webp) |
+| [Shot Coach](evidence/gym/signature-coach.webp) | [Winning shot](evidence/gym/signature-replay.webp) |
+| ![The final Comet return with aim and timing](evidence/gym/signature-coach.webp) | ![The same fiery trail during playback](evidence/gym/signature-replay.webp) |
+
+The 390 × 844 live captures show a first-to-one match with automated
+input, two synthetic players and a [spectator](evidence/gym/signature-watch.webp).
+The solo meter views, [landscape controls](evidence/gym/signature-landscape.webp)
+and [Rally Retry](evidence/gym/signature-retry.webp) use a controlled clock.
+Chromium emulated 320 × 568 for the small phone and 568 × 320 for landscape.
+
+A separate [reconnect test](evidence/gym/signature-defend.webp) shows
+the receiving player back on court with a full star and a Smash available
+against Orbit. The player stayed back and used the regular smash.

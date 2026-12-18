@@ -82,7 +82,13 @@ function pickleSpinPicker() {
   }
   toggle.onclick = () => show(!open);
   for (const btn of buttons) btn.onclick = () => select(btn.dataset.spin, true);
+  function lock(spin) {
+    if (spin && (selected !== spin || open)) select(spin);
+    if (!spin && toggle.disabled) select("flat");
+    toggle.disabled = !!spin;
+  }
   function key(code) {
+    if (toggle.disabled) return false;
     if (open && code === "Escape") {
       show(false);
       toggle.focus({preventScroll:true});
@@ -99,5 +105,5 @@ function pickleSpinPicker() {
     return spin;
   }
   select("flat");
-  return {key, take, close:() => show(false)};
+  return {key, take, lock, close:() => show(false)};
 }

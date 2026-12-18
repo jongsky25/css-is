@@ -3273,7 +3273,7 @@ def test_spin_controls_and_ball_paths_on_phone(gym_server):
             if spin == "flat":
                 for w, h in [(320, 568), (568, 320), (740, 320), (390, 844)]:
                     page.set_viewport_size({"width": w, "height": h})
-                    assert page.locator("#gy-tactics button, [data-shot]").evaluate_all("""buttons =>
+                    assert page.locator("#gy-tactics button:visible, [data-shot]").evaluate_all("""buttons =>
                       buttons.length === 8 && buttons.every(b => {
                         const {x, y, width, height} = b.getBoundingClientRect();
                         return height >= 39 && b.contains(document.elementFromPoint(x+width/2, y+height/2));
@@ -3728,12 +3728,14 @@ def test_rally_retry_after_a_solo_loss(gym_server):
         repeat_shots()
         hit()
         expect(bar).to_have_attribute("data-stage", "past")
+        expect(page.locator("#gy-star")).to_have_text("Ready")
         skip(2600)
         expect(page.locator("#gy-retry-returns")).to_have_text("3")
         expect(page.locator("#gy-retry-perfect")).to_have_text("3")
 
         # Change the first shot and win the point without awarding a match win.
         page.tap("#gy-retry-again")
+        expect(page.locator("#gy-star")).to_have_text("0/6")
         skip(1150)
         skip(1959)
         page.tap("[data-choice=dink]")
@@ -4087,3 +4089,193 @@ def test_doubles_cup_chemistry_and_storage(gym_server):
         other.evaluate("cup.finish({pairCup:round, me:5, pet:1, team:{charge:1}}); cup.display()")
         expect(other.locator("#gy-duo-state")).to_have_text("Semifinal next")
         browser.close()
+
+
+@pytest.mark.parametrize("choice,signature,style,spin,target", [
+    ("auto", "comet", "drive", "top", "deep"),
+    ("dink", "frost", "dink", "back", "short"),
+    ("lob", "orbit", "lob", "side", "high"),
+])
+def test_live_signature_energy_and_validation(monkeypatch, choice, signature, style, spin, target):
+    now = [100.]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    enter(1); enter(2)
+    gym.challenge(1, 2); gym.accept(2, 1)
+    mid = gym.match_state()["id"]
+
+    def hit(**kwargs):
+        now[0] += 2
+        m = gym.match_state()
+        return gym.hit(m["turn"], mid, m["rally"], shot=m["shot"], **kwargs)
+
+    for invalid in [True, "true", 1, [], None]:
+        assert hit(powered=invalid) == "tactic"
+    for _ in range(3):
+        assert hit(fast=True) is None
+        assert hit() is None
+    before = gym.match_state()
+    assert before["energy"] == {"1": 1, "2": 6}
+    assert gym.hit(2, mid, 6, shot=1, powered=True) == "stale"
+    assert gym.hit(1, mid, 6, shot=7, powered=True) == "tactic"
+    assert hit(powered=True, choice=choice, spin="flat", quality="great") is None
+    m = gym.snapshot()["match"]
+    assert m["energy"] == {"1": 1, "2": 0} and before["energy"]["2"] == 6
+    assert (m["special"], m["style"], m["spin"], m["target"]) == (signature, style, spin, target)
+    assert m["quality"] == "great" and m["perfect"]["2"] == 3
+    assert gym.hit(2, mid, 6, shot=7, choice=choice, powered=True) is not None
+    assert gym.match_state()["shot"] == 8 and gym.match_state()["energy"] == m["energy"]
+    assert gym.miss(1, mid, 7, shot=8) is None
+    assert gym.match_state()["special"] is None
+    assert gym.match_state()["energy"] == {"1": 1, "2": 0}
+    assert gym.forfeit(2, mid) is None
+    gym.challenge(1, 2); gym.accept(2, 1)
+    assert gym.match_state()["energy"] == {"1": 0, "2": 0}
+
+
+def test_signature_shots_on_phone(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+                                  reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+        page.evaluate("Math.random = () => .7")
+        star = page.locator("#gy-star")
+        panel = page.locator("#gy-court-panel")
+        # Check how much time each stance gives a live receiver, and the
+        # extra movement time a solo opponent needs for the same shot.
+        for name in ("comet", "frost", "orbit"):
+            back, net = page.evaluate("""name => [false, true].map(atNet => {
+                const spin = pickleSpin(pickleSpecials[name].spin, "perfect", 1, "bottom",
+                                        name === "orbit" && !atNet, name === "frost");
+                pickleSpecialFlight(name, spin, atNet, "perfect");
+                return [spin.time, spin.adjustment];
+            })""", name)
+            if name == "orbit":
+                assert back[0] > net[0] and back[1] < net[1]
+            else:
+                assert net[0] > back[0] and net[1] < back[1]
+
+        def perfect(aim):
+            for _ in range(45):
+                if page.locator(".gy-perfect").count():
+                    break
+                skip(55)
+            assert page.locator(".gy-perfect").count()
+            page.tap("#gy-" + aim)
+            skip(110)
+
+        for choice, name, spin in [(None, "Comet", "Topspin"), ("dink", "Frost", "Backspin"),
+                                   ("lob", "Orbit", "Sidespin")]:
+            page.tap("#gy-solo")
+            skip(1400)
+            expect(star).to_have_text("0/6")
+            expect(star).to_be_disabled()
+            for value in ("2/6", "4/6", "Ready"):
+                perfect("hit")
+                expect(star).to_have_text(value)
+                skip(1950)
+            if not choice:
+                for w, h in [(320, 568), (568, 320), (390, 844)]:
+                    page.set_viewport_size({"width": w, "height": h})
+                    assert page.locator("#gy-tactics button:visible").evaluate_all("""buttons =>
+                      buttons.length === 6 && buttons.every(b => {
+                        const {x,y,width,height} = b.getBoundingClientRect();
+                        return Math.round(width) >= 44 && height >= 44 &&
+                          b.contains(document.elementFromPoint(x + width/2, y + height/2));
+                      })""")
+            page.keyboard.press("e")
+            expect(star).to_have_text("Comet")
+            star.tap()
+            expect(star).to_have_text("Ready")
+            star.tap()
+            if choice:
+                page.tap(f"[data-choice={choice}]")
+            expect(star).to_have_text(name)
+            expect(page.locator("#gy-spin")).to_have_text(spin)
+            page.tap("#gy-hold")
+            skip(5000)
+            page.tap("#gy-continue")
+            perfect("right")
+            expect(page.locator("#gy-flight-label")).to_have_text(name + " " + spin)
+            expect(panel).to_have_attribute("data-special", name.lower())
+            expect(page.locator("#gy-trail")).to_be_hidden()
+            expect(star).to_have_text("0/6")
+            expect(page.locator("#gy-spin")).to_be_enabled()
+            page.tap("#gy-solo")
+        page.tap("#gy-practice")
+        page.tap("#gy-begin")
+        expect(star).to_be_hidden()
+        assert not errors
+        browser.close()
+
+
+def test_live_signature_reaches_spectator_coach_and_replay(gym_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages = []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+            ctx.add_cookies([cookie])
+            page = ctx.new_page()
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        a, b, spectator = pages
+        expect(a.locator("#gy-people li")).to_have_count(3)
+        a.get_by_role("button", name="Challenge Clover").click()
+        b.click("#gy-accept")
+        for i, player in enumerate([b, a, b, a, b, a, b]):
+            if i == 6:
+                expect(b.locator("#gy-star")).to_have_text("Ready")
+                b.click("#gy-star")
+                b.click("[data-choice=lob]")
+            player.wait_for_function("""() => {
+                if (!document.querySelector('.gy-perfect') || document.querySelector('#gy-right').disabled) return false;
+                document.querySelector('#gy-right').click();
+                return true;
+            }""", timeout=6000)
+        for page in pages:
+            expect(page.locator("#gy-flight-label")).to_have_text("Orbit Sidespin")
+        expect(b.locator("#gy-star")).to_have_text("0/6")
+        expect(a.locator("#gy-star")).to_have_text("Ready")
+        expect(spectator.locator("#gy-star")).to_be_hidden()
+        expect(b.locator("#gy-winner")).to_be_visible()
+        b.click("#gy-coach-open")
+        expect(b.locator("#gy-coach-detail")).to_contain_text("Orbit · Sidespin · Right · Perfect")
+        b.click("#gy-coach-close")
+        b.click("#gy-replay-last")
+        expect(b.locator("#gy-court-panel")).to_have_attribute("data-special", "orbit")
+        expect(b.locator("#gy-star")).to_be_hidden()
+        browser.close()
+
+
+def test_signature_save_keeps_charge_and_skips_bonus(monkeypatch):
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    enter(1); enter(2)
+    gym.challenge(1, 2); gym.accept(2, 1)
+    mid = gym.match_state()["id"]
+    for i in range(3):
+        assert gym.hit(2, mid, 2*i, shot=2*i+1, fast=True) is None
+        assert gym.hit(1, mid, 2*i+1, shot=2*i+2, choice="dink") is None
+    assert gym.hit(2, mid, 6, shot=7, quality="save", powered=True) == "tactic"
+    assert gym.hit(2, mid, 6, shot=7, quality="save") is None
+    assert gym.match_state()["energy"]["2"] == 6
+    assert gym.hit(1, mid, 7, shot=8, choice="dink") is None
+    assert gym.hit(2, mid, 8, shot=9, powered=True) is None
+    assert gym.hit(1, mid, 9, shot=10, choice="dink") is None
+    assert gym.hit(2, mid, 10, shot=11, quality="save") is None
+    assert gym.match_state()["energy"]["2"] == 0
