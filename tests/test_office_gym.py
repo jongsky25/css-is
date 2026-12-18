@@ -3228,3 +3228,122 @@ def test_live_spin_reaches_both_players_spectators_coach_and_replay(gym_server, 
         expect(b.locator("#gy-flight-label")).to_have_text("Drive Sidespin")
         expect(b.locator("#gy-spin")).to_be_hidden()
         browser.close()
+
+
+@pytest.mark.parametrize("clean", [True, False])
+def test_spin_lab_lessons_mixed_feeds_and_xp_on_phone(gym_server, clean):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
+                                  reduced_motion="no-preference" if clean else "reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+        page.evaluate("Math.random = () => .1")
+        page.tap("#gy-practice")
+        page.tap("[name=drill][value=lab]")
+        sizes = [(320, 568), (568, 320), (667, 375), (390, 844)]
+        for w, h in sizes:
+            page.set_viewport_size({"width": w, "height": h})
+            expect(page.locator("#gy-begin")).to_be_in_viewport(ratio=.99)
+            expect(page.locator("[name=drill][value=lab]")).to_be_in_viewport(ratio=.99)
+        page.tap("#gy-begin")
+        for w, h in sizes:
+            page.set_viewport_size({"width": w, "height": h})
+            expect(page.locator("#gy-lab-feed")).to_be_in_viewport(ratio=.99)
+            assert page.locator("#gy-lab-card").evaluate("""card => {
+                const r = card.getBoundingClientRect();
+                const button = document.querySelector('#gy-spin').getBoundingClientRect();
+                return r.bottom <= button.top || r.right <= button.left;
+            }""")
+        page.tap("#gy-hold")
+        skip(30000)
+        expect(page.locator("#gy-paused-note")).to_have_text("Spin Lab · Ball 1/8")
+        page.tap("#gy-continue")
+        expect(page.locator("#gy-ball")).to_be_hidden()
+        expect(page.locator("#gy-lab-feed")).to_be_focused()
+
+        hits = 0
+        for i, spin in enumerate(["top", "back", "side", "top", "back", "top", "back", "side"]):
+            lane = "left" if i in (1, 4) else "right"
+            reply = {"top": "back", "back": "top", "side": "flat"}[spin]
+            if i < 4:
+                title = ["Topspin", "Backspin", "Sidespin", "Mix it up"][i]
+                expect(page.locator("#gy-lab-title")).to_have_text(title)
+                if not clean and i == 0:
+                    page.keyboard.press("t")
+                    expect(page.locator("#gy-lab-feed")).to_be_focused()
+                    page.keyboard.press("Enter")
+                else:
+                    page.tap("#gy-lab-feed")
+            else:
+                skip(800)
+            expect(page.locator("#gy-lab-card")).to_be_hidden()
+            expect(page.locator("#gy-court-panel")).to_have_attribute("data-spin", spin)
+            expect(page.locator("#gy-target")).to_have_attribute("data-lane", "-1" if lane == "left" else "1")
+            expect(page.locator("#gy-ball-count")).to_have_text(f"Ball {i+1}/8")
+            if i < 5:
+                expect(page.locator("#gy-goal")).to_contain_text(lane.title())
+            else:
+                expect(page.locator("#gy-goal")).to_have_text("Aim " + lane)
+            if not clean and i == 3:
+                skip(3500)  # No return.
+                message = "Missed"
+            else:
+                if not clean and i == 1:
+                    lane = "right"
+                if clean:
+                    page.tap("#gy-spin")
+                    page.tap(f"#gy-tactics [role=group] [data-spin={reply}]")
+                elif i:
+                    page.keyboard.press(reply[0])
+                if i == 4:
+                    page.keyboard.press("p")
+                    skip(30000)
+                    page.keyboard.press("p")
+                    expect(page.locator("#gy-spin")).to_have_attribute("data-spin", reply)
+                duration = {"top": 1390, "back": 1635, "side": 1495}[spin]
+                pace = 1.4 if i < 3 else 1.25 if i < 5 else 1.1
+                late = 5 if clean else {2: 220, 4: 170, 5: 140}.get(i, 5)
+                skip(round(duration * pace) + late)
+                page.tap("#gy-" + lane)
+                skip(1500)
+                if clean or i >= 4:
+                    message = "On target!" if late > 118 else "Perfect counter!"
+                    hits += 1
+                else:
+                    message = ["Try Backspin · Right", "Try Topspin · Left", "Tap sooner"][i]
+            expect(page.locator("#gy-status")).to_contain_text(message)
+            expect(page.locator("#gy-progress .gy-good")).to_have_count(hits)
+            skip(1500)
+
+        assert hits == (8 if clean else 4)
+        expect(page.locator("#gy-summary")).to_contain_text(f"Spin Lab · {hits} of 8 on target")
+        expect(page.locator("#gy-earned")).to_have_text(f"+{hits * 3} XP")
+        if not clean:
+            page.tap("#gy-coach-open")
+            expect(page.locator("#gy-coach-focus")).to_have_text("Read the spin")
+            page.tap("#gy-coach-practice")
+            expect(page.locator("[name=drill][value=lab]")).to_be_checked()
+            page.tap("#gy-setup header button")
+        page.tap("#gy-again")
+        expect(page.locator("#gy-lab-step")).to_contain_text("Lesson 1")
+        page.tap("#gy-solo")
+        page.tap("#gy-solo")
+        expect(page.locator("#gy-lab-card")).to_be_hidden()
+        page.tap("#gy-solo")
+        page.tap("#gy-rank-open")
+        expect(page.locator("[data-record=drills]")).to_have_text("1")
+        expect(page.locator("[data-record=matches]")).to_have_text("0")
+        assert not errors
+        browser.close()

@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-18-pickleball-spin-lab": ("Matutong sumagot sa bolang may ikot",
+        "Sa Practice sa gym, piliin ang Spin Lab. May gabay sa unang tatlong tira, tapos halo-halo ang susunod na lima. "
+        "Piliin ang tamang sagot at itutok sa may markang sulok. Makakakuha ka ng hanggang 24 XP kung Good o mas mahusay ang tiyempo."),
     "2026-12-18-pickleball-spin": ("Lagyan ng ikot ang susunod mong tira",
         "Sa pickleball, pindutin ang Spin bago pumili ng direksiyon. Subukan ang Topspin para sa mabilis na "
         "talbog, Backspin para sa mahinang dink o Sidespin para kumurba ang bola. Pinakamalakas ang ikot kapag Perfect ang tama."),
