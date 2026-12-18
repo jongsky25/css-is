@@ -100,6 +100,14 @@ function pickleTrophies(account, {career, cup, league, doubles, combo, clutch, s
     pin.textContent = featured === item.id ? "Unpin" : "★ Pin";
     pin.setAttribute("aria-pressed", String(featured === item.id));
   }
+  function drawPrize(node, item) {
+    // Only local art identifiers and paths go into the inline SVG.
+    const glyph = item.glyph ? '<path fill-rule="evenodd" transform="translate(40 ' +
+      (item.icon === "medal" ? 48 : 37) + ')" d="' + glyphs[item.glyph] + '"/>' : "";
+    node.innerHTML = '<svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-' + item.icon +
+      '"/>' + glyph + '</svg><span></span>';
+    node.querySelector("span").textContent = item.name;
+  }
   function shelf(index) {
     const items = groups[index];
     tabs.forEach((tab, i) => tab.setAttribute("aria-pressed", String(i === index)));
@@ -110,12 +118,7 @@ function pickleTrophies(account, {career, cup, league, doubles, combo, clutch, s
       button.dataset.metal = item.color;
       button.toggleAttribute("data-locked", !item.count);
       button.setAttribute("aria-label", item.name + (item.count ? ", earned" : ", locked"));
-      // Only local art identifiers and paths go into the inline SVG.
-      const glyph = item.glyph ? '<path fill-rule="evenodd" transform="translate(40 ' +
-        (item.icon === "medal" ? 48 : 37) + ')" d="' + glyphs[item.glyph] + '"/>' : "";
-      button.innerHTML = '<svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-' + item.icon +
-        '"/>' + glyph + '</svg><span></span>';
-      button.querySelector("span").textContent = item.name;
+      drawPrize(button, item);
       button.onclick = () => select(item);
       return button;
     }));
@@ -151,5 +154,13 @@ function pickleTrophies(account, {career, cup, league, doubles, combo, clutch, s
   };
   $("gy-trophy-close").onclick = close;
   new MutationObserver(() => { if (records.open) collect(); }).observe(records, {attributes:true, attributeFilter:["open"]});
-  return {close};
+  function pinned() {
+    collect();
+    return featured;
+  }
+  function prize(id) {
+    if (!groups) collect();
+    return groups.flat().find(item => item.id === id);
+  }
+  return {close, pinned, prize, drawPrize};
 }

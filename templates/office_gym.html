@@ -62,10 +62,12 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_weekly.css?v=1">
   <script src="/static/js/office_pickleball_weekly.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_trophies.css?v=1">
-  <script src="/static/js/office_pickleball_trophies.js?v=1" defer></script>
+  <script src="/static/js/office_pickleball_trophies.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_victory.css?v=1">
   <script src="/static/js/office_pickleball_victory.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=46" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_cards.css?v=1">
+  <script src="/static/js/office_pickleball_cards.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=47" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -425,6 +427,7 @@
     <button type="button" class="gy-gold" id="gy-solo">Play solo</button>
     <div id="gy-status" role="status"></div>
     <div class="gy-sheet" id="gy-invite" hidden>
+      <div id="gy-invite-card" hidden></div>
       <p id="gy-invite-text"></p>
       <button type="button" class="gy-gold" id="gy-accept">Play</button>
       <button type="button" class="gy-pill" id="gy-decline">Not now</button>
@@ -578,6 +581,7 @@
 
   {% include "_gym_workshop.html" %}
   {% include "_gym_trophies.html" %}
+  {% include "_gym_player_cards.html" %}
   <dialog id="gy-records" aria-labelledby="gy-record-title">
     <header>
       <h2 id="gy-record-title">Pickleball progress</h2>
@@ -598,6 +602,15 @@
         <svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-cup"/></svg>
         <span>Trophy Room<small id="gy-trophy-feature"></small></span>
         <b id="gy-trophy-count"></b>›
+      </button>
+      <button type="button" id="gy-card-open" aria-haspopup="dialog">
+        <svg viewBox="0 0 44 44" aria-hidden="true">
+          <g transform="rotate(-10 22 22)" fill="none" stroke="currentColor" stroke-width="3">
+            <rect x="3" y="8" width="38" height="28" rx="6"/>
+            <path d="M9 30Q15 19 21 30M25 18H36M25 25H33"/><circle cx="15" cy="18" r="4"/>
+          </g>
+        </svg>
+        <span>Player Card<small id="gy-card-state"></small></span>›
       </button>
       <button type="button" id="gy-shop-open" aria-haspopup="dialog">
         <span class="gy-bat" aria-hidden="true"></span>Paddle Workshop

@@ -1779,3 +1779,47 @@ room rules. See [League](evidence/gym/victory-league.webp),
 WebKit also covered [Cup](evidence/gym/victory-webkit-cup.webp),
 [Clutch](evidence/gym/victory-webkit-clutch.webp) and
 [live comeback](evidence/gym/victory-webkit-live.webp) layouts.
+
+## Player Cards (phase 43)
+
+Tap your level → Records → Player Card. Choose Lagoon, Sunset or
+Cosmos, pick a court nickname and preview your current companion.
+**Pin a trophy** opens the Trophy Room. Pin an earned item or unpin
+it there, then close the cabinet to see the change on your card.
+
+| Nickname | How to unlock it |
+| --- | --- |
+| Rookie | Available immediately |
+| First Spark | Win a match |
+| Rally Rider | Reach a 10-shot rally |
+| Sharpshooter | Make 25 Perfect hits |
+| Court Ace | Win 10 matches |
+| Marathon Star | Reach a 30-shot rally |
+
+**Attach to my invites** and **Include career stats** start off.
+The second option adds wins, longest rally and Perfect hits.
+Switching off the first clears the second. Preferences follow the
+account in this browser. A storage warning means changes last
+until reload. If a nickname or pin no longer qualifies, the card
+falls back to Rookie or drops the missing trophy.
+
+Only streams belonging to the invited player receive the challenge.
+This covers singles, co-op and rematches. The server filters the
+optional card to known choices and bounded counts before delivery.
+The receiver uses the existing room companion and local artwork.
+No card is stored in the room snapshot, match, leaderboard or
+database. Browser records are cosmetic and self-reported. They
+never grant XP, unlocks or a competitive advantage to the recipient.
+
+| [Edit a card](evidence/gym/card-design.webp) | [Receive a challenge](evidence/gym/card-invite.webp) |
+| --- | --- |
+| ![Clover with the Diamond Cup and three career stats](evidence/gym/card-design.webp) | ![The recipient can play or decline](evidence/gym/card-invite.webp) |
+| [Private by default](evidence/gym/card-private.webp) | [Co-op invitation](evidence/gym/card-coop.webp) |
+| ![Rookie with both sharing options off](evidence/gym/card-private.webp) | ![Teammate invitation in Cosmos colors](evidence/gym/card-coop.webp) |
+
+Chromium and WebKit checks used synthetic players on nine emulated
+phone sizes from 320 × 568 through 844 × 390. See the
+[Records shortcut](evidence/gym/card-records.webp),
+[small landscape editor](evidence/gym/card-landscape.webp),
+[WebKit nickname picker](evidence/gym/card-webkit.webp) and
+[landscape team invitation](evidence/gym/card-team.webp).

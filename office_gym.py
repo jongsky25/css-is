@@ -35,7 +35,24 @@ TURN_TIMEOUT = 8  # safety limit for a suspended browser, well beyond the local 
 INVITE_SECONDS = 60               # an unanswered challenge lapses
 ACTION_GAP_SECONDS = 0.25         # one hit or miss per person per this long
 
-_subs: set[asyncio.Queue] = set()
+# Card choices are cosmetic browser records, never inputs to scoring or awards.
+CARD_NAMES = {
+    "rookie": ("Rookie", "wins", 0),
+    "spark": ("First Spark", "wins", 1),
+    "rally": ("Rally Rider", "best", 10),
+    "sharp": ("Sharpshooter", "perfect", 25),
+    "ace": ("Court Ace", "wins", 10),
+    "legend": ("Marathon Star", "best", 30),
+}
+CARD_THEMES = ("Lagoon", "Sunset", "Cosmos")
+_CARD_PINS = {
+    "cup-beginner", "cup-intermediate", "cup-advanced", "cup-champion", "duo",
+    "league-Bronze", "league-Silver", "league-Gold", "league-Diamond",
+    "Weekly0", "Weekly1", "Weekly2", "Daily0", "Daily1", "Daily2", "Comet", "Frost", "Orbit",
+    "rally", "combo", "perfect", "tour", "drill", "clutch", "boss", "rush", "team",
+}
+
+_subs: dict[asyncio.Queue, int] = {}
 _people: dict[int, dict] = {}     # user id -> {"id", "pet", "kind", "stage", "activity", "streams"}
 _invites: dict[int, tuple[int, float, str]] = {}  # challenger -> (challenged, when, mode)
 _match: dict | None = None
@@ -53,9 +70,9 @@ def _now() -> float:
     return time.monotonic()
 
 
-def _publish(event: dict) -> None:
-    for q in list(_subs):
-        if q.qsize() < QUEUE_LIMIT:
+def _publish(event: dict, *, recipient: int | None = None) -> None:
+    for q, uid in _subs.items():
+        if (recipient is None or uid == recipient) and q.qsize() < QUEUE_LIMIT:
             q.put_nowait(event)
 
 
@@ -348,7 +365,7 @@ def join(user_id: int, info: dict) -> asyncio.Queue:
                             "stage": int(info.get("stage") or 1), "activity": "rest", "streams": 1}
         _publish({"type": "enter", "person": _public(_people[user_id])})
     # The new stream receives its own snapshot before any updates.
-    _subs.add(q)
+    _subs[q] = user_id
     return q
 
 
@@ -361,7 +378,7 @@ def _disconnect_timeout(user_id: int, match_id: int) -> None:
 def leave(user_id: int, q: asyncio.Queue, *, reconnect: bool = False) -> None:
     if q not in _subs:
         return
-    _subs.remove(q)
+    del _subs[q]
     person = _people.get(user_id)
     if not person:
         return
@@ -448,8 +465,25 @@ def _mode(coop, rush, boss, boss_rush):
     return "boss" if boss else "rush" if rush else "rally" if coop else "singles"
 
 
+def _player_card(data) -> dict | None:
+    """Only forward known design choices and an optional set of three bounded counts."""
+    if not isinstance(data, dict):
+        return None
+    name, theme, pin = data.get("name"), data.get("theme"), data.get("pin")
+    if not isinstance(name, str) or name not in CARD_NAMES or theme not in CARD_THEMES:
+        return None
+    card = {"name": name, "theme": theme}
+    if isinstance(pin, str) and pin in _CARD_PINS:
+        card["pin"] = pin
+    stats = data.get("stats")
+    keys = ("wins", "best", "perfect")
+    if isinstance(stats, dict) and all(type(stats.get(k)) is int and 0 <= stats[k] <= 999999 for k in keys):
+        card["stats"] = {k: stats[k] for k in keys}
+    return card
+
+
 def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = False,
-              boss: bool = False, boss_rush: bool = False) -> str | None:
+              boss: bool = False, boss_rush: bool = False, card=None) -> str | None:
     mode = _mode(coop, rush, boss, boss_rush)
     if not mode:
         return "kind"
@@ -465,7 +499,9 @@ def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = Fals
     event = {"type": "challenge", "from": from_id, "to": to_id, "coop": coop}
     if rush or boss or boss_rush:
         event[mode] = True
-    _publish(event)
+    if clean := _player_card(card):
+        event["card"] = clean
+    _publish(event, recipient=to_id)
     return None
 
 
