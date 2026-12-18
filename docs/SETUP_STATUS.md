@@ -28,6 +28,34 @@ vendor checks, the AI evaluation contract, two JavaScript files,
 Next, check CI at the draft head and try a handoff on physical phones.
 The shared preview is unchanged. King of the Court awaits release
 authorization.
+## Office floor next after Boss Rush — December 18, 2026
+
+[Boss Rush #884](https://github.com/jongsky25/css-is/pull/884) merged
+as d0973c55. Its [deployment](https://github.com/jongsky25/css-is/actions/runs/50254649351)
+verified a fresh backup and live version 12.61. Diagnostics passed.
+
+The owner requested [Office floor #865](https://github.com/jongsky25/css-is/pull/865)
+next after #884. The review branch `review/floor-character-motion`
+now includes d0973c55. All ten [previous checks](https://github.com/jongsky25/css-is/actions/runs/50246566984)
+passed on bc1cc593. The combined tree kept the same 52 Office files in
+the PR diff. The release note, JavaScript syntax, walking routes, routines
+and whitespace checks passed.
+
+On 1b730b2c, 145 combined local checks passed. The [GitHub phone
+journey](https://github.com/jongsky25/css-is/actions/runs/50255759828/job/155001780496)
+found a companion blocking the feeder before anyone arrived at the
+window. A young companion at the violet lantern reproduced the problem
+at 390 × 844. The upper window now accepts taps above the passing
+artwork. The lower sill stays behind companions so the head below
+remains tappable. Chromium and WebKit share the regression test.
+The phone furniture journey, lantern check and 11-width sweep passed
+locally. The PR is ready for review.
+
+Use the manual release order. GitHub has no native merge queue or
+auto-merge enabled here. Check the refreshed CI on this PR and confirm
+the base is still current before any authorized production merge.
+See [phone review notes](OFFICE_FLOOR_ROUTINES.md#pinch-zoom-on-phones).
+Physical phone review remains open.
 
 ## Boss Rush — December 18, 2026
 
@@ -583,6 +611,459 @@ link and diff checks passed.
 Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
+
+## Office floor performance and visual review — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` has a [pinch comparison and screenshots](OFFICE_FLOOR_ROUTINES.md#pinch-zoom-on-phones).
+A two-finger gesture transforms the live Office floor and commits its
+size on release. In three Chromium comparisons with 25 synthetic
+companions, map width writes fell from 48 to one per gesture. Median
+layout count fell from 53 to three. Zoom symbols are larger and Places
+and Tools use spare toolbar space. A fixed spacing increase wrapped the
+toolbar at 375 px during development, so the buttons now expand flexibly.
+
+The [Chromium machine visit check](https://github.com/jongsky25/css-is/actions/runs/50242433170/job/154958199638)
+at 3863170c found a stale rolling chair after reduced motion was enabled.
+Without CSS completion events, two chairs kept the marker locally.
+The floor now clears rolling markers when motion stops, including on a
+skipped walking frame. Relying on the preference event alone missed fast
+changes. With animation events blocked in WebKit, all five repetitions
+cleared both chairs. The machine test now checks the state immediately
+after the switch. The Chromium pinch test waits for the displayed scale
+before checking midpoint movement, release, cancellation and zoom buttons.
+
+During this pass, 70 selected local checks passed across two groups,
+including phone search, gestures, walks and conversations. Touch checks
+used nine viewport sizes per browser in Chromium and WebKit. The toolbar
+remained one row with 44 px minimum targets. The Starlette test client
+emitted a deprecation warning. Tests used isolated data.
+
+On a further run at f5fa12cd, an enlarged companion in the aisle
+intercepted a tap on the window watcher in Fit floor at 320 × 568.
+The watcher now sits slightly closer to the feeder and above passing
+companions, including on hover. In Chromium, ten nearby positions at
+each of 11 widths from 320 to 1,200 px left both centers tappable.
+The shared Chromium and WebKit window test exercises the feeder and
+both companions. The furniture phone journey passed on rerun.
+
+Next, review CI on the PR head and try the crowded floor on a physical
+phone. Check pinch and drag, Fit → Me, search above the native keyboard
+in both orientations and walking past a conversation. No phone was
+attached to the workspace. No merge, shared preview or deployment.
+
+## Office camera transitions — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [interruptible camera movement and a phone recording](OFFICE_FLOOR_ROUTINES.md#camera-movement-between-views)
+in de532702. In the Office, Places, People, Me and starting Follow
+move the view in at most 320 milliseconds. Dragging or pinching takes
+over from the visible position. Slow-device mode and reduced motion
+skip the glide. In a further rotation check, the TV went out of view
+when the phone turned during the glide. The camera now uses the selected
+destination again after the screen dimensions change. Chromium and
+WebKit passed the rotation, motion preference and exit checks. A
+two-finger Chromium pinch also took over without a visible jump.
+
+The [Me check](https://github.com/jongsky25/css-is/actions/runs/50238649794/job/154945634202)
+on 727c585d found the companion off-screen after Fit floor → Me.
+The [glide check](https://github.com/jongsky25/css-is/actions/runs/50239875007/job/154949860712)
+also failed on 5df27fcf. Using the Ubuntu 26.04 WebKit build alone
+did not reproduce either issue. The [camera coordinates](https://github.com/jongsky25/css-is/actions/runs/50241026075/job/154953596857)
+from 5180a0ac matched a second toolbar row. Adding 1 px letter spacing
+at 390 × 844 reproduced both the change from 56 to 103 px and the
+off-screen position. The wider Fill screen label caused a resize as
+the camera moved. Fit and Fill now share a fixed width. A regression
+test checks toolbar height and visibility across three cycles. The
+experimental scroll anchoring change was removed.
+
+All 63 selected tests passed locally. Separate Chromium and WebKit touch
+checks covered nine screen sizes each with 25 synthetic companions.
+Interrupting a zoom from Fit floor originally shifted the map by up to
+91 CSS pixels. After adjusting the motion, the largest shift in six
+Chromium samples was below one pixel. WebKit used the workspace Linux
+libraries. JUnit reported no skips or failures. The Starlette test client
+issued a deprecation warning. JavaScript syntax, route, routine, recording,
+link, release note and diff checks passed.
+
+Next, check the new GitHub run, especially WebKit. Try Fit floor → Me,
+interrupting a glide and searching with the keyboard open on a physical
+phone. No merge, shared preview or deployment.
+
+## Office camera return — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [the Me button and phone recording](OFFICE_FLOOR_ROUTINES.md#returning-to-your-companion)
+in 8b621cfe. The button points toward an off-screen Office companion.
+One tap recenters and highlights the companion while preserving the
+current walk, seat and Follow setting. It keeps close zoom levels and
+brings a wider overview up to Fill screen.
+
+[All ten checks](https://github.com/jongsky25/css-is/actions/runs/50236087137)
+passed for the preceding phone search update, 27570f2b. Local verification
+passed 61 selected cases including visitors, camera gestures, zoom,
+direction changes and keyboard use. Additional Chromium and WebKit touch
+checks used 25 synthetic companions and nine viewport sizes per engine
+from 320 × 568 to 1366 × 768. All seven toolbar controls stayed in a
+single row with targets at least 44 × 44 CSS pixels. A separate animated
+walk in each engine changed the arrow once when crossing the right edge.
+WebKit used workspace Linux libraries. JUnit reported no failures or
+skips. The Starlette test client issued a deprecation warning. Route,
+routine, syntax, release note, recording, link and diff checks passed.
+
+Next, review CI for the new head. On a physical phone, try searching
+with the keyboard open, tapping a result, then returning with Me in both
+orientations. No merge, shared preview or deployment.
+
+## Office People on phones — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [Here now, keyboard controls and phone captures](OFFICE_FLOOR_ROUTINES.md#people-search-on-a-phone)
+in df9013ff. People uses the visible screen area above the keyboard.
+Here now filters by the existing Office page presence signal. Pressing
+Search selects a single match or focuses the first of several choices.
+
+[All ten checks](https://github.com/jongsky25/css-is/actions/runs/50234128672)
+passed at the previous People commit, b6d36ca5. Local verification passed
+59 selected cases, including live arrivals and departures, text composition,
+camera gestures, room changes and visits from other scenes. Separate
+Chromium and WebKit touch checks used 25 synthetic companions at six
+sizes each with simulated keyboard dimensions. WebKit used the workspace
+Linux libraries. JUnit reported no failures or skips. The Starlette test
+client emitted a deprecation warning. Route, routine, JavaScript syntax,
+release note, recording, screenshot, link and diff checks passed.
+
+Next, review CI for the new head and verify search, keyboard dismissal
+and tapping a result on a physical phone in both orientations. The cloud
+checks simulated the visual viewport. No merge, shared preview or deployment.
+
+## Office companion search — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [People search and a phone recording](OFFICE_FLOOR_ROUTINES.md#finding-companions)
+in f4e70286. Open Places → People to find an Office companion by name
+or team. Selecting a result moves the camera and highlights the companion
+for five seconds. The roster uses existing presence and room information.
+It loads nearby portraits only and shows initials in the slow-frame fallback.
+
+[All ten checks](https://github.com/jongsky25/css-is/actions/runs/50230931688)
+passed at the preceding Places update, 18fc8123. Local checks passed for
+57 selected cases, including search, room changes, reduced motion, keyboard
+focus, visitors, camera gestures and crowded rooms. Chromium and WebKit
+also passed separate touch checks with 25 synthetic companions at six
+sizes each, from 320 × 568 to 1366 × 768. WebKit used workspace Linux
+libraries. JUnit reported no failures or skips. The Starlette test client
+issued a deprecation warning. JavaScript syntax, route, routine, release
+note, recording, link and diff checks passed.
+
+The throttled Chromium comparison showed quicker opening with initials
+but slower filtering. Next, review CI for the new head and check search
+with the keyboard open, scrolling and camera gestures on a physical
+phone. No merge, shared preview or deployment.
+
+## Office places and camera follow — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [the floor plan, nine shortcuts and a phone recording](OFFICE_FLOOR_ROUTINES.md#office-places-and-camera-follow)
+in 42e3edcc. Places changes the view without sending a move or leaving
+a seat. Visitors can browse while their companion stays in another scene.
+Office companions have a live marker and an optional follow camera.
+
+[All ten checks](https://github.com/jongsky25/css-is/actions/runs/50224055261)
+passed at the preceding window update, 3c5b59a5. The initial local run
+exposed a visitor test using an in-office account and an intermittent
+occupied desk in the light test. The visitor check now covers both
+accounts. The desk check uses only its two scripted companions. All 54
+selected tests passed on rerun, including phone camera gestures, the café
+follow control, other settings, and the new guide in Chromium and WebKit.
+Both engines also passed separate touch checks of all nine views at
+320 × 568, 375 × 667, 390 × 844, 430 × 932, 844 × 390 and 1366 × 768.
+WebKit used workspace Linux libraries. The final JUnit reports had no skips
+or failures. The Starlette test client issued a deprecation warning. Route,
+routine, JavaScript syntax, SVG, recording, release note and diff checks passed.
+
+Next, review CI on the new head and check Places, following, dragging
+and pinching on a physical phone. No merge, shared preview or deployment.
+
+## Office window wildlife — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [the center window and a day and night recording](OFFICE_FLOOR_ROUTINES.md#wildlife-at-the-center-window)
+in e793d0ff. Tap the feeder to watch a bird visit for seeds or fireflies
+after dark. The Office toolbar sits above the map to keep the feeder
+accessible. The name stays clear of the booking sign.
+
+[All ten previous checks](https://github.com/jongsky25/css-is/actions/runs/50221186493)
+passed at ff510fda. The first local run exposed a blocked tap on a companion
+standing at the violet lantern. The window now sits behind passing companions.
+All 52 selected checks passed on rerun. At 320 pixels wide, the edge of a
+young companion's enlarged artwork could intercept a tap on the feeder in
+Fit floor mode. After a93d36ed, four focused checks passed, including a
+regression test for both tap targets. Chromium and WebKit covered arrival,
+the lighting change, reduced motion, the slow-frame fallback, list view and
+departure. Both engines also passed touch checks at 320 × 568, 390 × 844,
+430 × 932, 844 × 390 and 1366 × 768, including the window, lantern, TV,
+exercise mats and wellness form. WebKit used workspace Linux libraries.
+The final JUnit reports had no skips or failures. The Starlette test client
+issued a deprecation warning. JavaScript syntax, route, routine, SVG,
+recording, release note and diff checks passed.
+
+Next, review CI on the new head and try the window and zoom controls on a
+physical phone. No merge, shared preview or deployment.
+
+## Office exercise mats — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [exercise mats and a phone recording](OFFICE_FLOOR_ROUTINES.md#exercise-mats)
+in 94a2a298. Tap a mat to start a short set on arrival. Each mat serves one
+companion at a time. Opening the wellness form from the gym keeps the current
+mat in 6f5a6d45. Approved breaks remain separate from the animations.
+
+The [previous ten GitHub checks](https://github.com/jongsky25/css-is/actions/runs/50216098261/attempts/2)
+passed at aab28116. All 46 selected Office checks passed locally. The
+four focused checks after the wellness form change covered the mat routine
+in Chromium and WebKit, furniture taps and scheduled breaks. Both engines
+passed additional touch checks at 320 × 568, 390 × 844, 430 × 932, 844 × 390
+and 1366 × 768. Each size covered both mats and opening and closing the
+wellness form. WebKit used workspace Linux libraries. JUnit reports had no
+failures or skips. The Starlette test client issued a deprecation warning.
+JavaScript syntax, route, routine, evidence link, release note and diff
+checks passed.
+
+Next, review CI on the new head and check the mats, gym entrance and TV on
+a physical phone. No merge, shared preview or deployment.
+
+## Office TV rally — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds a [pickleball highlight and phone recording](OFFICE_FLOOR_ROUTINES.md#pickleball-on-the-office-tv)
+in 7582b2b7. The first viewer starts the rally. Current viewers cheer
+together when the point ends. Meeting slides take priority. The calendar
+button sits beside the screen. The TV and the bookshelf lantern now check
+for companions in place so an empty station cannot trigger an effect.
+
+The [previous ten GitHub checks](https://github.com/jongsky25/css-is/actions/runs/50211866366)
+passed at 07193031. For the TV update, all 43 selected checks passed
+locally. Chromium and WebKit covered two viewers, the cheer, automatic
+visits, the meeting handoff, list view, the neighborhood map, reduced
+motion and the slow-frame fallback. Both engines also passed touch checks
+at 320 × 568, 390 × 844, 430 × 932, 844 × 390 and 1366 × 768. Each size
+covered both viewing spots and opening the calendar. WebKit used workspace
+Linux libraries. Both JUnit reports passed with no skips. The Starlette
+test client issued a deprecation warning per run. JavaScript syntax, route,
+routine, SVG, evidence link, release note and diff checks passed.
+
+Next, review CI on the updated branch and check the TV and its calendar
+button on a physical phone. No merge, shared preview or deployment.
+
+## Office lounge reading — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [book selection, a reading lamp and a recording](OFFICE_FLOOR_ROUTINES.md#reading-in-the-lounge)
+in cb32b7f7. A companion carries a book from the shelf to the sofa. The
+lamp brightens until the last reader leaves. The sapphire lantern stays
+clear of the reader. These effects reuse existing movement and lighting.
+
+The [previous WebKit check](https://github.com/jongsky25/css-is/actions/runs/50206180374/job/154839104636)
+timed out waiting for a turn before sitting. Starting the companion
+facing the desk reproduced the missing turn. Commit 7629d387 sets the
+initial direction with a dispenser visit so the test requires a real
+turn. Both the Chromium and WebKit motion tests then passed.
+
+All 42 selected floor and Chromium tests and all 12 tests from
+`browser_beach_webkit.py` passed locally. Two extra touch checks tapped
+all eight desk seats, both machines, the shelf and a sofa on 360 × 800
+WebKit and 430 × 932 Chromium viewports. WebKit used workspace Linux
+libraries. The JUnit checks passed without skips. The Starlette test
+client issued a deprecation warning per run. Evidence links, the release
+note and diff checks passed.
+
+The [run at 964783d4](https://github.com/jongsky25/css-is/actions/runs/50208270708)
+passed every Office WebKit case. A separate Documents return-link
+assertion failed in WebKit and passed locally in isolation. Two Chromium
+cases failed on a covered companion and a changing list selection.
+Commit fcc4cea7 moves automatic shelf departures onto the routine clock
+so they pause while the list is open. The tap test scrolls into view and
+checks for a clear point after movement. Ten related browser checks passed
+including a list pause in both engines. Five additional repeats of the two
+Chromium cases passed. Both JUnit reports had no skips.
+
+The [next WebKit job](https://github.com/jongsky25/css-is/actions/runs/50211086504/job/154855514571)
+passed all the Office cases. The Documents phone test again checked its
+return link before the simulated redirect had finished. The test now waits
+for the original work path to load without the suggestion parameter.
+The link, layout and write assertions remain in place. All eight phone
+and desktop variants passed locally in Chromium and WebKit with scripts
+on and off. The JUnit report had no skips. Documents behavior is unchanged.
+
+Next, review the new CI run and try the lounge and desk rows on a
+physical phone. No shared preview, merge or production deployment.
+
+## Office furniture — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [interactive furniture and two recordings](OFFICE_FLOOR_ROUTINES.md#interactive-office-furniture)
+in 87478f48. Companions collect a sample page or fill a glass of water.
+Desk chairs roll back as they stand. Manual visits reserve a machine
+across viewers for up to 15 seconds. Local routines use free machines
+and give way to taps.
+
+All 51 selected tests passed with no skips. The JUnit check passed.
+The Starlette test client emitted one deprecation warning. The machine
+journey ran in Chromium and WebKit at 390 × 844, including reduced motion,
+automatic returns and manual interruptions. WebKit used workspace Linux
+libraries. Chromium phone taps also exercised live movement requests.
+The Node checks covered routes, 80 schedules and four interests. JavaScript
+syntax, recording links, release note and diff checks passed.
+
+In a separate eight-second Chromium sample with six companions, the median
+was 477 animation frames at normal speed and 432 at 4× CPU slowdown. The
+slow-frame fallback activated in all three throttled runs.
+
+Next, review CI for the latest draft head and try both machines and both
+rows of desk chairs on a physical phone. No shared preview, merge or
+production deployment.
+
+## Office companion interests — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [four interests, a recording and a card](OFFICE_FLOOR_ROUTINES.md#companion-interests)
+in 4f9d37ef. The Office uses the existing ID to assign each companion a
+fictional interest. These local routines use no personal activity data
+and send no messages.
+
+The 44 selected floor tests passed during development. Seven focused
+browser tests passed after rotating idle turns and varying desk celebrations.
+The interest checks ran in Chromium and WebKit at 390 × 844, including
+the card, reduced motion, real message priority and manual interruptions.
+WebKit used workspace Linux libraries. Both JUnit checks passed with no
+skips. The Starlette test client issued one deprecation warning per run.
+The Node checks covered 80 schedules, all four break preferences and
+alternating conversation topics. JavaScript syntax, SVG parsing, evidence
+links, the release note and diff checks passed.
+
+Next, review CI and check the idle gestures and companion card on a physical
+phone. The owner requested no merge. No shared preview or deployment.
+
+## Office desk work — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [desk work and a phone recording](OFFICE_FLOOR_ROUTINES.md#desk-work)
+in 257a172a. Four computers show sample windows. Local gestures include
+typing, clicking, scrolling, thinking, coffee, phone checks, stretching
+and a small celebration. The illustrations use no real task data.
+
+All 44 selected floor tests passed. Both focused desk checks passed in
+Chromium and WebKit at 390 × 844, covering interruptions, window changes,
+reduced motion and slow frames. WebKit used workspace Linux libraries.
+Both JUnit checks found no failures or skips. The Starlette test client
+issued one deprecation warning per run. JavaScript syntax, SVG parsing,
+evidence links, the release note and diff checks passed.
+
+[Frame counts](OFFICE_FLOOR_ROUTINES.md#desk-animation-performance)
+were close to the previous draft at normal speed and 4× CPU slowdown.
+Next, review CI and check the screens and tap targets on a physical
+phone. The owner requested no merge. No shared preview or deployment.
+
+## Office coffee and lunch breaks — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [pantry routines and phone recordings](OFFICE_FLOOR_ROUTINES.md#coffee-and-lunch-breaks)
+in f5d01072. Companions wait for the counter, find open chairs, chat and
+return to work. Automatic routines stay local. Manual moves and shared
+furniture claims take priority.
+
+Thirty-nine selected Office floor checks passed. Six focused checks passed
+after the final changes to seat handoffs, dialogue and animation tests.
+They covered Chromium and WebKit at 390 × 844, reduced motion, the quiet
+fallback, manual moves, furniture taps and the live two-viewer coffee
+queue. WebKit used workspace Linux libraries. Both JUnit checks passed
+with zero skips. Each run emitted a Starlette client deprecation warning.
+JavaScript syntax, evidence links, release note and diff checks passed.
+
+Next, review CI and try the counter, cups and tray placement on a
+physical phone. The owner requested no merge. No shared preview or
+production deployment.
+
+## Office group meetings — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [group meetings and captures](OFFICE_FLOOR_ROUTINES.md#group-meetings)
+in 044e126e. Companions use six conference chairs and open standing
+space. The illustrated turns, notes, hand raises and TV slides run locally.
+
+Forty-one selected floor checks passed during development. Four focused
+checks passed after moving the work setting check ahead of seat placement.
+They covered group meetings in Chromium and WebKit, hybrid assignments
+with a wellness break, and a participant returning from the café.
+Local WebKit used workspace Linux libraries. JUnit reported no failures
+or skips. Each run emitted a Starlette client deprecation warning.
+JavaScript syntax, evidence links, release note and diff checks passed.
+
+Next, review CI and check seating, name labels and participant cards
+on a physical phone. The owner requested no merge. No shared preview
+or production deployment.
+
+## Office conversations and passing greetings — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [conversations and passing waves](OFFICE_FLOOR_ROUTINES.md#conversations-and-passing-greetings)
+in 6f524490. The two phone recordings use synthetic accounts. Dialogues
+and acknowledgments stay local. Live messages and manual moves take priority.
+
+Forty selected floor checks passed. Two expanded Chromium and WebKit checks
+passed again with coverage for repeat encounters and name placement.
+Both JUnit reports had zero skips and each run emitted a Starlette client
+deprecation warning. Local WebKit used workspace Linux libraries. JavaScript
+syntax, release note, link and diff checks passed.
+
+Next, review CI and check the gestures, labels and camera on a physical
+phone. The owner requested no merge. No shared preview or production
+deployment.
+
+## Office floor lighting — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds time-of-day lighting in 522d4b3a.
+The [time-lapse and measurements](OFFICE_FLOOR_ROUTINES.md#office-lighting)
+cover the window light, shadows and evening lamps. The monitor and brewer
+respond to equipment use. Optional animation scales back during slow walks.
+
+Forty selected floor tests passed with no skips during development.
+After tuning the fallback, three checks passed with no skips. These
+covered Chromium and WebKit at 390 × 844 plus a local Chromium check
+simulating a 1 GB device. WebKit used local Linux libraries. Each run
+had one Starlette test client deprecation warning. JUnit, JavaScript,
+link, release note and diff checks passed. The four-walker median went
+from 90 to 85 frames in 2.5 seconds at 4× CPU throttling.
+
+Next, check CI and try walking, typing and using the coffee machine on a
+physical phone. The owner requested no merge. No shared preview or production
+deployment.
+
+## Office floor character animation — December 17, 2026
+
+Branch `review/floor-character-motion` starts at a456116f. Commit 868fc991
+includes the Phase 1 work from `review/floor-rendering` at 60632672 and
+adds weighted turns, smoother acceleration and braking, seat transitions,
+idle stretches and distinct greetings. The original review branch remains
+intact. See the [phone recording and measurements](OFFICE_FLOOR_ROUTINES.md#character-animation).
+
+On the Phase 1 base, all 67 existing Office floor tests passed during
+development. Six focused checks then passed across Chromium and WebKit,
+including movement, redirection, seat transitions, live greetings and reduced
+motion. The final label timing was also captured with synthetic accounts.
+Local WebKit used workspace copies of its Linux libraries.
+
+On a456116f with the floor changes, all three follow-up checks passed.
+They covered character animation in Chromium and WebKit plus redirection
+in WebKit. JUnit reported no skips. The Starlette client emitted one
+deprecation warning per run. JavaScript syntax, diff, link and release
+note checks passed.
+
+Next, review CI and test the animation on a physical phone. Check a second
+tap mid-walk, leaving a chair and receiving a high-five near another person.
+The owner requested no merge. No shared preview or production deployment.
 
 ## Solo pickleball rivalries — December 17, 2026
 

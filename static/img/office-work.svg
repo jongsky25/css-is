@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" width="240" height="64" viewBox="0 0 240 64">
+  <!-- Three small windows with extra rows below the viewport for scrolling. -->
+  <path fill="#bee2f2" d="M0 0h80v64H0z"/>
+  <path fill="#fffdf2" d="M11 0h58v64H11z"/>
+  <path fill="#345681" d="M17 5h32v5H17z"/>
+  <path fill="#6c9bbd" d="M17 14h46v3H17zM17 21h37v3H17zM17 28h43v3H17zM17 35h26v3H17zM17 49h40v3H17zM17 56h45v3H17z"/>
+  <path fill="#ffd161" d="M55 4h8v6h-8zM17 42h34v4H17z"/>
+  <path fill="#e5fff2" d="M80 0h80v64H80z"/>
+  <path fill="#8cd9b5" d="M80 0h80v9H80zM80 9h10v55H80z"/>
+  <path fill="#ffd56e" d="M113 20h23v11h-23z"/>
+  <path fill="none" stroke="#53ab97" stroke-width="1.6" d="M90 0v64M113 0v64M136 0v64M80 9h80M80 20h80M80 31h80M80 42h80M80 53h80"/>
+  <path fill="none" stroke="#196150" stroke-width="3" d="M94 15h12m12 0h7m16 0h13M94 26h8m15 0h15m9 0h8M94 37h14m11 0h6m18 0h11M94 48h8m16 0h13m11 0h9M94 59h12m12 0h7m16 0h13"/>
+  <path fill="#fff2cf" d="M160 0h80v64h-80z"/>
+  <path fill="#4797cd" d="M169 23h10v13h-10zM197 17h10v19h-10z"/>
+  <path fill="#ea8056" d="M183 13h10v23h-10zM211 6h10v30h-10z"/>
+  <path fill="#3eac96" d="M225 14h9v22h-9z"/>
+  <path fill="none" stroke="#51547c" stroke-width="2.5" d="M166 36h70M169 46h52M169 53h39M169 60h56"/>
+</svg>

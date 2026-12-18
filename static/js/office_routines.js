@@ -14,5 +14,51 @@
     if (within(900 + seed % 45, 6)) return {spot:"pantry", label:"Coffee break"};
     return {spot:"desks", label:"Desk time"};
   }
-  window.OfficeRoutines = {activity};
+  // These are fictional companion interests. A stable slot keeps them the
+  // same across reloads, roster changes and viewers without saving a setting.
+  const pickleball = ["One more game?", "Pickleball?", "Just a quick one.", "Best of three?", "You’re on!", "I’ll keep score.", "Let’s play!"];
+  const interests = [
+    {key:"reader", name:"Bookworm", hint:"Flips through a pocket book and heads for the bookshelf.",
+     break:"bookshelf", reach:2, chatRange:23, waveDelay:38, deskPace:1.12,
+     lines:["One last page…", "You said that.", "There’s a twist!", "No spoilers!", "Just a hint?", "Not a word!", "Lips sealed."]},
+    {key:"music", name:"Music lover", hint:"Sways to a tune and likes a quiet spot on the sofa.",
+     break:"sofa", reach:1.4, chatRange:28, waveDelay:31, deskPace:1.06,
+     lines:["Hear that tune?", "Which one?", "Da da dum…", "Oh, that one!", "It’s catchy.", "Now I’m humming!", "Duet?"]},
+    {key:"social", name:"Social butterfly", hint:"Sends little hearts and looks for company in the pantry.",
+     break:"coffee", reach:1.1, chatRange:32, waveDelay:25, deskPace:1,
+     lines:["Break soon?", "I hope so!", "I brought snacks.", "Enough to share?", "A whole bag!", "Save me one?", "Two for you!"]},
+    {key:"player", name:"Pickleball fan", hint:"Bounces a ball and takes longer strolls between games.",
+     break:"tv", reach:.72, chatRange:30, waveDelay:28, deskPace:.94,
+     lines:pickleball},
+  ];
+  const breaks = {
+    coffee:["pantry","coffee","Coffee break"], bookshelf:["conference","bookshelf","Browsing books"],
+    tv:["desks","tv","Watching TV"], sofa:["lounge","sofa","Reading"]
+  };
+
+  function interest(id) {
+    return interests[Math.abs(Number(id)) % interests.length];
+  }
+
+  // Half of unscheduled breaks favor a hobby. Keep every other option possible.
+  function chooseBreak(profile,roll) {
+    if (roll < .5) return breaks[profile.break];
+    return roll < .65 ? breaks.coffee : roll < .78 ? breaks.bookshelf : roll < .88 ? breaks.tv : breaks.sofa;
+  }
+
+  const smallTalk = [
+    ["Hear that?", "A bird?", "Two of them!", "One’s singing.", "One’s trying.", "Ha, like me!", "Encore!"],
+    ["Quick question…", "Go on!", "Tea or coffee?", "Depends.", "On what?", "Got cookies?", "Of course!"],
+    ["Nice breeze!", "Feels good.", "Look up there!", "That cloud?", "Looks like a cat.", "With wings!", "I see it now!"],
+    pickleball,
+  ];
+
+  function topic(profile,previous) {
+    // Alternate favorite topics and ordinary small talk without back-to-back repeats.
+    if (profile && previous !== profile.lines) return profile.lines;
+    const choices = smallTalk.filter(lines => lines !== previous);
+    return choices[Math.floor(Math.random()*choices.length)];
+  }
+
+  window.OfficeRoutines = {activity,interest,chooseBreak,topic};
 })();
