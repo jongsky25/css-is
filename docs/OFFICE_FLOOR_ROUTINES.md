@@ -371,8 +371,10 @@ pages start turning. The lamp brightens for the first reader and returns
 to its usual time-of-day setting when the last reader leaves. A direct
 tap on the sofa still starts a reading break.
 
-Automatic shelf visits use the existing six-second browsing pause and
-look for a free cushion. A new destination interrupts the trip. The
+After at least six seconds at the shelf, an automatic visitor looks for
+a free cushion on the next routine tick with room for another walker.
+This handoff waits while the people list is open, another scene is in
+view or the page is hidden. A new destination interrupts the trip. The
 seasonal sapphire lantern shifts clear of the reader at the shelf. The
 book and lamp reuse the existing prop and lighting layers. Reduced motion
 and the slow-frame fallback show the closed and open books without movement

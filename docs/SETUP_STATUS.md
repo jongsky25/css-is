@@ -49,6 +49,16 @@ libraries. The JUnit checks passed without skips. The Starlette test
 client issued a deprecation warning per run. Evidence links, the release
 note and diff checks passed.
 
+The [run at 964783d4](https://github.com/jongsky25/css-is/actions/runs/50208270708)
+passed every Office WebKit case. A separate Documents return-link
+assertion failed in WebKit and passed locally in isolation. Two Chromium
+cases failed on a covered companion and a changing list selection.
+Commit fcc4cea7 moves automatic shelf departures onto the routine clock
+so they pause while the list is open. The tap test scrolls into view and
+checks for a clear point after movement. Ten related browser checks passed
+including a list pause in both engines. Five additional repeats of the two
+Chromium cases passed. Both JUnit reports had no skips.
+
 Next, review the new CI run and try the lounge and desk rows on a
 physical phone. No shared preview, merge or production deployment.
 
