@@ -243,3 +243,42 @@ Breaks use the existing 600 ms routine timer and movement limit. They
 send no furniture claims or messages. The live coffee queue still uses
 the shared 15-second handoff. Reduced motion and the automatic performance
 fallback keep the cup and tray visible while skipping the new gestures.
+
+### Desk work
+
+[Watch two companions at work](evidence/floor/desk-work.webp) in a cropped
+390 × 844 Chromium recording. Both accounts are synthetic. The monitors
+show an illustrated document, spreadsheet and chart. The phone, checkmark
+and celebration are also local illustrations. They never read or change
+anyone’s real tasks, messages or productivity records.
+
+A companion starts work on arrival at one of the four Office computers.
+Each desk starts at a different point in the routine. The companion’s pace
+varies the pauses between bursts of typing, scrolling, clicking to switch
+windows, thinking, checking a phone and stretching. Companions returning
+with coffee take a sip while the cup is still on the desk. Plants keep
+their water.
+
+The existing 600 ms routine timer checks only occupied desks for these
+changes. The monitor and companion change together. Leaving the station
+clears both, including on a manual move, a seat handoff or a meeting.
+Reduced motion and the slow-frame fallback keep a static window and
+resting hands. The work routine leaves the furniture controls, chair
+claims, presence and café laptops unchanged.
+
+#### Desk animation performance
+
+In Chromium at 390 × 844 and 2× pixel density, four synthetic companions
+occupied the computers while two others walked. The test counted animation
+frame callbacks over three seconds. It alternated the previous floor CSS
+and JavaScript at `dd545237` with the new assets, using the new page
+template throughout. Each row gives the median of three runs per version.
+
+| Simulated CPU | Previous frames | New frames |
+| --- | ---: | ---: |
+| Normal | 174 | 178 |
+| 4× slowdown | 154 | 152 |
+
+The existing fallback activated with desk work in two of the three throttled runs. Other
+tests ran on the same cloud machine. These short samples can catch a
+large slowdown. A physical phone check is still needed.

@@ -27,6 +27,26 @@ Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
 
+## Office desk work — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [desk work and a phone recording](OFFICE_FLOOR_ROUTINES.md#desk-work)
+in 257a172a. Four computers show sample windows. Local gestures include
+typing, clicking, scrolling, thinking, coffee, phone checks, stretching
+and a small celebration. The illustrations use no real task data.
+
+All 44 selected floor tests passed. Both focused desk checks passed in
+Chromium and WebKit at 390 × 844, covering interruptions, window changes,
+reduced motion and slow frames. WebKit used workspace Linux libraries.
+Both JUnit checks found no failures or skips. The Starlette test client
+issued one deprecation warning per run. JavaScript syntax, SVG parsing,
+evidence links, the release note and diff checks passed.
+
+[Frame counts](OFFICE_FLOOR_ROUTINES.md#desk-animation-performance)
+were close to the previous draft at normal speed and 4× CPU slowdown.
+Next, review CI and check the screens and tap targets on a physical
+phone. The owner requested no merge. No shared preview or deployment.
+
 ## Office coffee and lunch breaks — December 18, 2026
 
 [Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
