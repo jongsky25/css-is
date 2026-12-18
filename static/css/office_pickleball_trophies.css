@@ -1,0 +1,104 @@
+#gy-trophy-open {
+  display:flex; align-items:center; width:100%; gap:8px; margin-bottom:8px;
+  padding:6px 11px; text-align:left; font-size:18px; color:#ffe194; border-radius:14px;
+  border:1px solid #ffcf72; background:linear-gradient(115deg,#743728,#3a2242 65%,#201634)
+}
+#gy-trophy-open svg { width:39px; color:#ffbf39; flex:none }
+#gy-trophy-open b { margin-left:auto; font-size:15px }
+#gy-trophy-feature { display:block; font-size:13px; color:#ffeed8 }
+#gy-trophies {
+  width:min(94vw,438px); max-width:98vw; max-height:96dvh; padding:5px 13px 12px; border-radius:24px;
+  color:#fff; border:2px solid #ffc96f; overscroll-behavior:contain;
+  background:radial-gradient(ellipse at 15% 0,#44234c,transparent 62%),#11142f;
+  box-shadow:0 12px 55px #07091aba
+}
+#gy-trophies::backdrop { background:#07102dda; backdrop-filter:blur(4px) }
+#gy-trophies header { display:flex; align-items:center; gap:10px }
+#gy-trophy-title { font-size:25px; color:#ffe494 }
+#gy-trophy-total { font-size:15px; padding:3px 9px; color:#ffe3a1; border-radius:16px; background:#0c0d23 }
+#gy-trophy-close { width:44px; height:44px; font-size:29px; margin-left:auto; margin-right:-6px }
+#gy-trophy-records {
+  display:grid; grid-template-columns:repeat(4,1fr); text-align:center; color:#d2dfff;
+  font-size:13px; border-radius:14px; padding:7px 0; background:#090d24b0
+}
+#gy-trophy-records div + div { border-left:1px solid #50517a }
+#gy-trophy-records strong { display:block; color:#85ffeb; font-size:20px; line-height:1.1 }
+#gy-trophy-tabs { display:flex; gap:4px; margin:9px 0 }
+#gy-trophy-tabs button {
+  flex:1; min-height:44px; font-size:16px; color:#d5e3ff; border-radius:13px; background:#2b3156
+}
+#gy-trophy-tabs small { font-size:13px }
+#gy-trophy-tabs [aria-pressed=true] { color:#311d31; background:linear-gradient(#ffe995,#ffb444) }
+#gy-cabinet {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px 3px;
+  padding:6px 5px 9px; border-radius:15px; border:5px solid #a4623e;
+  box-shadow:inset 0 3px 14px #100817, 0 0 0 1px #eeaf62;
+  background:
+    repeating-linear-gradient(93deg,#41162c30 0 2px,transparent 3px 12px),
+    linear-gradient(90deg,#352031,#542d34 45%,#352031)
+}
+#gy-cabinet button {
+  display:grid; justify-items:center; position:relative; border:2px solid transparent; border-radius:11px;
+  padding:3px 0 6px; color:#ffc346; font-size:14px; line-height:1.14;
+  background:radial-gradient(ellipse at top,#ffd08c40,transparent 82%)
+}
+#gy-cabinet button:nth-child(3n + 2)::after {
+  content:""; position:absolute; width:calc(300% + 26px); height:8px; bottom:-10px; pointer-events:none;
+  background:linear-gradient(#fece84,#b86939 38%,#764128 45%,#582331); box-shadow:0 4px 5px #1b071a90
+}
+#gy-cabinet button[data-metal=Bronze] { color:#ff9961 }
+#gy-cabinet button[data-metal=Silver] { color:#d5e6ff }
+#gy-cabinet button[data-metal=Diamond] { color:#56defe }
+#gy-cabinet button[data-metal=Mint] { color:#66ffd5 }
+#gy-cabinet button[data-metal=Amethyst] { color:#cd8bff }
+#gy-cabinet svg { width:min(75%,9.3dvh,82px); filter:drop-shadow(0 3px 2px #170a1b88) }
+#gy-cabinet svg > path { fill:currentColor }
+#gy-cabinet use[href="#gy-prize-medal"] + path { fill:#4c2144 }
+#gy-cabinet button span { color:#fff1c4; text-shadow:0 1px 3px #130721 }
+#gy-cabinet [data-locked] { background:#1f15264a }
+#gy-cabinet [data-locked] svg { opacity:.5; filter:grayscale(1) }
+#gy-cabinet [data-locked] span { color:#eddae3 }
+#gy-cabinet [data-locked]::before,#gy-cabinet [data-pinned]::before {
+  content:""; position:absolute; top:4px; right:5px; z-index:1; width:14px; height:16px;
+  background:#ffe2bd; clip-path:polygon(20% 40%,20% 17%,32% 5%,68% 5%,80% 17%,80% 40%,94% 40%,94% 92%,6% 92%,6% 40%,35% 40%,65% 40%,65% 24%,35% 24%,35% 40%)
+}
+#gy-cabinet [data-pinned]::before { content:"★"; color:#ffe76c; background:none; clip-path:none; font-size:17px }
+#gy-cabinet button[aria-pressed=true] {
+  border-color:#ffe58f; background:linear-gradient(#98603985,#562543); box-shadow:inset 0 0 13px #ffb64c38
+}
+#gy-trophy-info { margin-top:11px }
+#gy-trophy-name { margin:0; font-size:18px; color:#ffe194 }
+#gy-trophy-hint { font-size:15px; line-height:1.25; margin:4px 0 7px; color:#ecf2ff }
+#gy-trophy-actions { display:flex; gap:7px }
+#gy-trophy-actions button { min-height:44px; border-radius:13px; font-size:16px }
+#gy-trophy-play { flex:1; background:#84fae0; color:#0e2334 }
+#gy-trophy-pin { min-width:33%; color:#ffda75; border:1px solid #ffda75; background:#2f2446 }
+#gy-trophy-note { display:block; margin-top:6px; color:#c8d8fa; font-size:13px }
+@media(max-width:360px),(max-height:720px) {
+  #gy-trophies { padding:2px 9px 8px }
+  #gy-trophy-title { font-size:21px }
+  #gy-trophy-open { font-size:16px; padding:6px 8px; gap:6px }
+  #gy-trophy-open svg { width:31px }
+  #gy-trophy-feature { font-size:12px }
+  #gy-trophy-records { font-size:12px; padding:4px 0 }
+  #gy-trophy-records strong { font-size:16px }
+  #gy-trophy-tabs { margin:5px 0 }
+  #gy-trophy-tabs button,#gy-trophy-tabs small { font-size:13px }
+  #gy-cabinet button { font-size:12px; padding:1px 0 4px }
+  #gy-cabinet svg { width:min(68%,7dvh) }
+  #gy-cabinet button span { display:grid; align-items:center }
+  #gy-trophy-name { margin:0; font-size:16px }
+  #gy-trophy-info { margin-top:6px }
+  #gy-trophy-hint { font-size:14px; margin:2px 0 5px }
+  #gy-trophy-note { margin-top:3px; font-size:12px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-trophies[open] { display:grid; width:min(97vw,760px); grid-template-columns:1.35fr 1fr; column-gap:12px; align-content:start }
+  #gy-trophies header { grid-column:1/-1 }
+  #gy-trophy-tabs { grid-area:2/1; margin:0 0 5px }
+  #gy-cabinet { grid-area:3/1; align-self:start; gap:6px 3px; padding:3px 5px 7px }
+  #gy-trophy-records { grid-area:2/2; align-self:start; font-size:11px }
+  #gy-trophy-info { grid-area:3/2; align-self:center }
+  #gy-cabinet button { padding:0 0 3px }
+  #gy-cabinet svg { width:min(9.5dvh,52px) }
+}

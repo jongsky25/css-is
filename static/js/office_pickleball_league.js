@@ -210,5 +210,9 @@ function pickleLeague(account, start) {
     load();
     if (dialog.open && season) display();
   });
-  return {open, finish, key, hasTitle:index => !!season?.titles[index]};
+  function titles() {
+    load();
+    return divisions.map((_, i) => ({name:division(i), count:season?.titles[i] ?? 0}));
+  }
+  return {open, finish, key, titles, hasTitle:index => !!season?.titles[index]};
 }

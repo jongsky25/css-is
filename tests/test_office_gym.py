@@ -5825,5 +5825,113 @@ def test_weekly_phone_championship_rewards_across_devices(gym_server, app_mod, m
         assert fresh.locator("#gy-week").evaluate("el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1")
         fresh.tap("#gy-week [data-court=sunburst]")
         expect(fresh.locator("#gy-court")).to_have_attribute("data-court", "sunburst")
+        fresh.tap("#gy-week-close")
+        fresh.tap("#gy-rank-open")
+        fresh.tap("#gy-trophy-open")
+        expect(fresh.locator("#gy-trophy-total")).to_have_text("6/27")
+        fresh.locator("#gy-trophy-tabs button").nth(1).tap()
+        for prize in ("Weekly2", "Daily2"):
+            fresh.tap(f"[data-prize={prize}]")
+            expect(fresh.locator("#gy-trophy-name")).to_contain_text("Gold · Earned")
+            expect(fresh.locator("#gy-trophy-note")).to_have_text("Saved on your account")
+        assert not errors
+        browser.close()
+
+
+def test_trophy_room_collection_pins_and_shortcuts(gym_server, app_mod):
+    from datetime import date, timedelta
+    from playwright.sync_api import sync_playwright, expect
+    import office_championship as championship
+    import storage as st
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 320, "height": 568}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page, errors = ctx.new_page(), []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(origin + "/office/gym")
+
+        def cabinet():
+            page.tap("#gy-rank-open")
+            page.tap("#gy-trophy-open")
+            expect(page.locator("#gy-trophies")).to_be_visible()
+
+        cabinet()
+        uid = int(page.locator("#gym").get_attribute("data-me"))
+        expect(page.locator("#gy-trophy-total")).to_have_text("0/27")
+        expect(page.locator("#gy-trophy-pin")).to_be_hidden()
+        expect(page.locator("#gy-trophy-hint")).to_contain_text("Win three")
+        conn = st.connect(app_mod.DB)
+        for day in range(5):
+            championship.record(conn, uid, date(2026, 12, 14) + timedelta(days=day), 24)
+        conn.close()
+        page.evaluate("""uid=>{
+            const save=(k,v)=>localStorage.setItem('office.gym.'+k+'.v1.'+uid,JSON.stringify(v));
+            save('progress',{xp:2010,matches:70,drills:16,wins:52,best:22,perfect:170,drillBest:8,
+                beaten:['wall','dinker','sniper','trickster','counter','banger'],
+                bosses:['volcano','reef','cosmos'],bossRush:9,teamRush:true});
+            save('cup',Object.fromEntries(['beginner','intermediate','advanced','champion'].map((n,i)=>
+                [n,{id:'a',titles:i+1,draw:['wall','dinker','sniper'],scores:[]}])));
+            save('league',{seed:1,number:8,division:2,scores:[],titles:[1,2,3,1]});
+            save('doubles.cup',{id:1,titles:2,charge:0,scores:[]});
+            save('clutch',[...document.querySelectorAll('#gy-levels input')].flatMap(b=>
+                ['balanced','banger','counter'].map(style=>b.value+'/'+style)));
+            localStorage.setItem('office.gym.combo.v1.'+uid+'.solo','11');
+            ['comet','frost','orbit'].forEach((n,i)=>localStorage.setItem('office.gym.signature.lab.v1.'+uid+'.'+n,i+1));
+        }""", uid)
+        page.reload()
+        cabinet()
+        expect(page.locator("#gy-trophy-total")).to_have_text("27/27")
+        expect(page.locator("#gy-trophy-records strong")).to_have_text(["52", "19", "22", "×11"])
+        tabs = page.locator("#gy-trophy-tabs button")
+        for w, h in [(320, 568), (568, 320)]:
+            page.set_viewport_size({"width": w, "height": h})
+            for i in range(3):
+                tabs.nth(i).tap()
+                expect(page.locator("#gy-cabinet button:not([data-locked])")).to_have_count(9)
+                assert page.locator("#gy-trophies").evaluate(
+                    "el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1")
+        page.tap("[data-prize=team]")
+        page.tap("#gy-trophy-pin")
+        page.tap("#gy-trophy-close")
+        expect(page.locator("#gy-trophy-feature")).to_contain_text("Trinity")
+        page.reload()
+        cabinet()
+        expect(page.locator("#gy-trophy-pin")).to_have_text("Unpin")
+        expect(page.locator("#gy-trophy-name")).to_contain_text("Trinity")
+        page.tap("#gy-trophy-pin")
+        page.tap("#gy-trophy-close")
+        page.tap("#gy-record-close")
+
+        for shelf, prize, target in [
+            (0, "cup-champion", "cup"), (0, "duo", "doubles"), (0, "league-Gold", "league"),
+            (1, "Weekly2", "week"), (1, "Daily2", "dboss"), (1, "Orbit", "signature-lab"),
+            (2, "rally", "setup"), (2, "drill", "setup"), (2, "clutch", "clutch"),
+            (2, "rush", "bosses"), (2, "team", "coop"),
+        ]:
+            cabinet()
+            tabs.nth(shelf).tap()
+            page.tap(f"[data-prize={prize}]")
+            page.tap("#gy-trophy-play")
+            expect(page.locator("dialog[open]")).to_have_count(1)
+            expect(page.locator("#gy-" + target)).to_be_visible()
+            page.keyboard.press("Escape")
+
+        # A failed pin write still works in this tab. Changing accounts must clear the collection.
+        page.evaluate("""() => { Storage.prototype.setItem = () => { throw new Error('quota'); }; }""")
+        cabinet()
+        page.tap("#gy-trophy-pin")
+        expect(page.locator("#gy-trophy-note")).to_contain_text("until reload")
+        page.tap("#gy-trophy-close")
+        page.tap("#gy-trophy-open")
+        expect(page.locator("#gy-trophy-pin")).to_have_text("Unpin")
+        ctx.add_cookies([cookies[1]])
+        page.reload()
+        cabinet()
+        expect(page.locator("#gy-trophy-total")).to_have_text("0/27")
+        expect(page.locator("#gy-trophy-pin")).to_be_hidden()
         assert not errors
         browser.close()

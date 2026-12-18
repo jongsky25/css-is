@@ -114,13 +114,13 @@ def make_router(templates, get_conn):
         conn = get_conn()
         try:
             me = _own_companion(conn, request.state.user["id"])
-            weekly_peak = championship.peak(conn, request.state.user["id"])
+            weekly_peak, daily_peak = championship.records(conn, request.state.user["id"])
         finally:
             conn.close()
         now = tz.now_local()
         return templates.TemplateResponse(request, "office_gym.html", {
             "nav_active": "office", "me": request.state.user["id"], "mine": me,
-            "weekly_peak": weekly_peak, "weekly_rewards": championship.REWARDS,
+            "weekly_peak": weekly_peak, "daily_peak": daily_peak, "weekly_rewards": championship.REWARDS,
             "workouts": gym.WORKOUTS, "win_points": gym.WIN_POINTS, "coop_lives": gym.COOP_LIVES,
             "team_sync": gym.TEAM_SYNC, "boss_hp": gym.BOSS_HP, "boss_rush_hp": gym.BOSS_RUSH_HP,
             "today": now.date().isoformat(), "office_now": now.isoformat(timespec="milliseconds")})

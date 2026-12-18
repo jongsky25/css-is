@@ -130,5 +130,9 @@ function pickleCup(account, start) {
     if (lost(run)) return "Out in the " + round.stage.toLowerCase();
     return ended(run) ? names[round.level] + " Cup champion!" : round.stage + " won!";
   }
-  return {open, finish};
+  function titles() {
+    load();
+    return Object.keys(names).map(level => ({level, name:names[level], count:data[level]?.titles ?? 0}));
+  }
+  return {open, finish, titles};
 }

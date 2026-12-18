@@ -76,7 +76,6 @@ function pickleWeekly(career, play) {
     dialog.close();
   }
   function offer(credit) {
-    career.updateWeekly(credit.peak);
     const button = $("gy-reselect");
     button.textContent = credit.unlocked ? credit.unlocked + " unlocked!" :
       "Weekly · " + credit.total + " pts" + (credit.gained ? " (+" + credit.gained + ")" : "");
@@ -86,5 +85,5 @@ function pickleWeekly(career, play) {
   $("gy-week-open").onclick = reload.onclick = open;
   $("gy-week-close").onclick = close;
   $("gy-week-play").onclick = () => { close(); play(); };
-  return {close, offer};
+  return {open, close, offer};
 }

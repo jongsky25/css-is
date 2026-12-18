@@ -310,7 +310,8 @@ def init_db(conn):
         user_id INTEGER PRIMARY KEY REFERENCES admin_user(id) ON DELETE CASCADE,
         week_start TEXT NOT NULL,
         bests TEXT NOT NULL,  -- seven daily scores (Mon-Sun), null for unplayed
-        peak INTEGER NOT NULL CHECK (peak BETWEEN 0 AND 168)
+        peak INTEGER NOT NULL CHECK (peak BETWEEN 0 AND 168),
+        daily_peak INTEGER NOT NULL DEFAULT 0 CHECK (daily_peak BETWEEN 0 AND 24)
     );
     CREATE TABLE IF NOT EXISTS office_parol (
         user_id INTEGER NOT NULL REFERENCES admin_user(id) ON DELETE CASCADE,
@@ -326,6 +327,18 @@ def init_db(conn):
         value TEXT
     );
     """)
+    # Preserve the best Daily Boss medal when a new week replaces the scorecard.
+    def needs_daily_peak():
+        return not any(row[1] == "daily_peak" for row in conn.execute("PRAGMA table_info(office_gym_week)"))
+
+    if needs_daily_peak():
+        with conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if needs_daily_peak():  # Another worker may have migrated while we waited.
+                conn.execute("ALTER TABLE office_gym_week ADD COLUMN daily_peak INTEGER NOT NULL DEFAULT 0 "
+                             "CHECK (daily_peak BETWEEN 0 AND 24)")
+                conn.execute("UPDATE office_gym_week SET daily_peak=COALESCE("
+                             "(SELECT MAX(value) FROM json_each(office_gym_week.bests)), 0)")
     # --- Wellness module (DOH DM 2025-0135: the 2-hour weekly wellness break) ---
     conn.executescript("""
     CREATE TABLE IF NOT EXISTS wellness_claim (  -- one row per requested 1-hour break
