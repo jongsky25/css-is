@@ -1,3 +1,33 @@
+## Signature Lab — December 18, 2026
+
+[Signature Shots #882](https://github.com/jongsky25/css-is/pull/882) passed
+all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50241962515)
+at 06fb086c and merged as 2dfb261c on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50244140502)
+verified a fresh backup and live version 12.59. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-signature-lab` adds
+[Signature Lab and phone captures](OFFICE_GYM_PLAN.md#signature-lab-phase-31)
+in 75b521b1. In Practice, pick Comet, Frost or Orbit. Two attacks and
+two defenses use the singles shot controls and flight rules. The best
+medal per shot stays in this browser for the current account. The lab
+awards no XP. English and Filipino Home announcements link to the gym.
+
+All 131 existing gym, Office floor, tours and What's new tests passed.
+Both new Signature Lab browser tests passed separately. Neither run had
+skips. Each reported the Starlette test client deprecation warning.
+Additional checks covered nine emulated phone sizes, reduced motion,
+weak and Good contact, medal thresholds and a real-time Frost run
+interrupted by an invitation from a second synthetic account. JUnit,
+release metadata, dependency locks, vendor files, the AI evaluation
+contract, three JavaScript syntax checks, 12 screenshot links and the
+diff passed.
+
+Next, check CI for the draft head and try Signature Lab on a physical
+phone. The shared preview is unchanged. Signature Lab awaits release
+authorization.
+
 ## Signature Shots — December 18, 2026
 
 [Doubles Cup #881](https://github.com/jongsky25/css-is/pull/881)
