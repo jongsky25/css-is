@@ -10,8 +10,9 @@
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
   <script src="/static/js/office_gym_audio.js?v=8" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_spin.css?v=1">
-  <script src="/static/js/office_pickleball_spin.js?v=2" defer></script>
-  <script src="/static/js/office_court.js?v=16" defer></script>
+  <script src="/static/js/office_pickleball_spin.js?v=3" defer></script>
+  <script src="/static/js/office_pickleball_signatures.js?v=1" defer></script>
+  <script src="/static/js/office_court.js?v=17" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_progress.css?v=2">
@@ -23,7 +24,7 @@
   <script src="/static/js/office_pickleball_cup.js?v=2" defer></script>
   <script src="/static/js/office_pickleball.js?v=14" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=1">
-  <script src="/static/js/office_pickleball_coach.js?v=4" defer></script>
+  <script src="/static/js/office_pickleball_coach.js?v=5" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_clutch.css?v=1">
   <script src="/static/js/office_pickleball_clutch.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_combos.css?v=1">
@@ -36,19 +37,23 @@
   <script src="/static/js/office_pickleball_bosses.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_workshop.css?v=1">
   <script src="/static/js/office_pickleball_workshop.js?v=1" defer></script>
-  <link rel="stylesheet" href="/static/css/office_pickleball_doubles.css?v=1">
-  <script src="/static/js/office_pickleball_doubles.js?v=1" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_doubles.css?v=2">
+  <script src="/static/js/office_pickleball_doubles_cup.js?v=1" defer></script>
+  <script src="/static/js/office_pickleball_doubles.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_frenzy.css?v=1">
   <script src="/static/js/office_pickleball_frenzy.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_lab.css?v=1">
-  <script src="/static/js/office_pickleball_lab.js?v=1" defer></script>
+  <script src="/static/js/office_pickleball_lab.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_kitchen.css?v=1">
   <script src="/static/js/office_pickleball_kitchen.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_retry.css?v=1">
-  <script src="/static/js/office_pickleball_retry.js?v=1" defer></script>
+  <script src="/static/js/office_pickleball_retry.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_league.css?v=1">
   <script src="/static/js/office_pickleball_league.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=32" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_signatures.css?v=1">
+  <link rel="stylesheet" href="/static/css/office_pickleball_signature_lab.css?v=1">
+  <script src="/static/js/office_pickleball_signature_lab.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=35" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -125,6 +130,7 @@
         <div class="gy-player" id="gy-player-partner" aria-hidden="true"></div>
         <div id="gy-pair-hud" role="status" hidden>
           <span id="gy-pair-call"></span><strong id="gy-pair-chain"></strong><span id="gy-cover"></span>
+          <span id="gy-duo-meter" hidden></span>
         </div>
         <div id="gy-frenzy-call" role="status" hidden>
           <strong id="gy-frenzy-rule"></strong><span id="gy-frenzy-speed"></span>
@@ -230,6 +236,11 @@
           </svg>
           <span>Spin</span>
         </button>
+        <button id="gy-star" type="button" aria-pressed="false" aria-keyshortcuts="E"
+                title="At 6, tap or press E. Hit for Comet, Dink for Frost, Lob for Orbit." hidden>
+          <svg viewBox="0 0 32 30" aria-hidden="true"><path d="M16 1 21 10 31 12 23 19 25 29 16 24 7 29 9 19 1 12 11 10Z"/></svg>
+          <span>0/6</span>
+        </button>
         <div role="group" aria-label="Recover after your shot">
           <button type="button" data-position="net" aria-pressed="false" aria-keyshortcuts="W">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M5 16l7-7 7 7m-7-7v12"/></svg>Net
@@ -284,6 +295,12 @@
             <path fill="#b24c13" d="M89 17 74 35h9l-3 12 15-19h-9Z"/>
           </svg>
         </div>
+        <svg id="gy-signature-medal" viewBox="0 0 84 84" aria-hidden="true" hidden>
+          <path fill="#9770ff" d="M5 2h26l23 35H29Zm74 0H53L30 37h25Z"/>
+          <circle cx="42" cy="50" r="31" fill="currentColor" stroke="white" stroke-width="3"/>
+          <circle cx="42" cy="50" r="25" fill="none" stroke="#442439" opacity=".45" stroke-width="2"/>
+          <path d="m42 29 6 13 15 2-11 11 3 14-13-7-13 7 3-14-11-11 15-2Z" fill="#592d37"/>
+        </svg>
         <h2 id="gy-winner"></h2>
         <div id="gy-finals" hidden><span></span><strong></strong><span></span></div>
         <div id="gy-stats" hidden>
@@ -638,10 +655,40 @@
       <button type="button" class="gy-gold" id="gy-kitchen-play">Play to 3</button>
     </form>
   </dialog>
+  <dialog id="gy-signature-lab" aria-labelledby="gy-signature-title">
+    <form method="dialog">
+      <header><h2 id="gy-signature-title">Signature Lab</h2>
+        <button type="submit" aria-label="Close Signature Lab">×</button>
+      </header>
+      <p>Pick a shot. Attack twice and defend twice. Time each finish for Good or better.</p>
+      <div>
+        {% for key, name, style, stance, path in [
+          ("comet","Comet","Drive","Net","M3 33 36 14M12 36 42 20M7 22 32 8"),
+          ("frost","Frost","Dink","Net","M4 8Q14 3 22 22T44 22M4 36h39"),
+          ("orbit","Orbit","Lob","Back","M4 36Q11 -16 42 22M29 18l14 5-1-13")
+        ] %}
+        <button type="button" data-lesson="{{ key }}">
+          <svg viewBox="0 0 52 42" aria-hidden="true">
+            <path d="{{ path }}"/><circle cx="40" cy="{{ 13 if key == 'comet' else 23 }}" r="7"/>
+          </svg>
+          <span>{{ name }}<small>{{ style }} · Defend {{ stance }}</small></span>
+          <b></b>
+        </button>
+        {% endfor %}
+      </div>
+      <dl>
+        <dt data-rank="1">Bronze</dt><dd>1 attack + 1 defense</dd>
+        <dt data-rank="2">Silver</dt><dd>3 of 4</dd>
+        <dt data-rank="3">Gold</dt><dd>4 of 4 with 2+ Perfect</dd>
+      </dl>
+      <small id="gy-signature-save"></small>
+    </form>
+  </dialog>
   <dialog id="gy-setup" aria-labelledby="gy-mode-title">
     <form method="dialog">
       <header><h2 id="gy-mode-title">Solo match</h2>
         <button type="submit" value="cancel" aria-label="Close">×</button>
+        <button type="button" id="gy-signature-open" aria-haspopup="dialog"><span aria-hidden="true">★</span> Signature Lab</button>
         <button type="button" id="gy-doubles-open" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="7" cy="7" r="4"/><circle cx="17" cy="7" r="4"/><path d="M1 21v-3a6 6 0 0 1 12 0v3zm14 0v-3q0-3-2-5a6 6 0 0 1 10 5v3z"/></svg>
           Doubles
@@ -770,11 +817,15 @@
       <p>After a regular solo loss, tap Retry rally to play the final point again. The serve and opponent start the same way. Change your shot, timing or position to try a different outcome. Keep practicing from the results screen without changing your score, XP or rivalry.</p>
       <p>In Practice, open Kitchen Battles for a race to 3 at the net. Aim two dinks at opposite corners with Good timing or better. Smash the pop-up into the open corner. Repeating a corner invites a drive and a weak shot invites a smash. Time a block with any aim button.</p>
       <p>In Practice, try Rally Frenzy. Aim at the marked lane for 12 shots. Any return scores in wave one. You need Great or Perfect in wave two and Perfect in wave three. Watch for fast balls. The last shot in each wave pays double.</p>
+      <p>Open Practice and choose Signature Lab to try each shot with a full star. Select Net or Back before the first hit of each defense, then return the signature. Earn a medal for each shot in this browser. Lab rounds give no XP.</p>
+      <p>In solo, Cup, League and live singles, charge the star with Perfect hits (+2) and returns from rally 5 onward (+1). At 6, tap the star or press E to arm a signature shot. Tap again to cancel. Choose a shot, then aim as usual. The star supplies the spin. A miss or a save keeps your energy.</p>
+      <p>Hit for Comet, a fast topspin drive. Choose Dink for Frost, a low backspin drop. Defend both by moving to Net on your previous return. Choose Lob for Orbit, a curving shot over a net player. Stay Back to smash it.</p>
       <p>For a match against Spin Master, tap the level above Play solo and choose Spin Master. Watch for fast topspin, floating backspin and curving sidespin. Switch corners when your companion starts leaning toward your favorite side.</p>
       <p>Choose Spin Lab in Practice. Answer topspin with backspin, backspin with topspin and sidespin with a flat return. Aim at the marked corner with Good timing or better. Finish all eight balls to earn 3 XP per correct counter.</p>
       <p>Tap Survival in Practice to start with three lives. Each return speeds up your opponent. Miss and you lose a life. Five Perfect hits in a row earn a life, up to four. When you run out of lives, your best return count is saved in this browser.</p>
       <p>Tap Clutch for a deciding point or a comeback. Your score is first on each challenge card. Win every remaining point for a star. These short games have their own records and give no XP.</p>
       <p>Open the difficulty menu and tap Doubles. Choose the left or right side. Cover your side and the middle while your companion plays the other side automatically. One missed middle shot per point gets a partner save. Alternate hits to build a team combo.</p>
+      <p>In Doubles, open Doubles Cup. Win three rounds in a row to earn the trophy. Every third partner return after your shot sends a topspin drive to the open corner. Saves don’t charge chemistry. Your progress carries between rounds in this browser. A loss ends the run.</p>
       <p>Tap your level and open Paddle Workshop. Preview paddles, trails and hit effects, then equip one of each. Finish matches and drills to unlock more. Your choices only change how your shots look on this device.</p>
       <p>Open Cup and tap Bosses. Each boss has a signature shot and three phases. Win to unlock an exclusive court. Tap your level to equip it again later.</p>
       <p>Open Cup and tap League to play all eight opponents once. The other matches are simulated. Wins decide the standings, then point difference, points scored and the season draw. The top two go up and the bottom two go down between Bronze, Silver, Gold and Diamond. Finish first to unlock that division’s court under Rewards.</p>

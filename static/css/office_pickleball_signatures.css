@@ -1,0 +1,51 @@
+#gy-tactics #gy-star {
+  --star:#ffda6e; flex:0 0 17%; position:relative; pointer-events:auto;
+  display:flex; flex-direction:column; gap:1px; color:white; background:linear-gradient(140deg,#512765,#211a43);
+  border:2px solid #eeac63; border-radius:14px; line-height:1; font-size:clamp(12px,3.55cqw,19px)
+}
+#gy-tactics #gy-star svg { width:min(5.8cqw,2.7cqh); fill:var(--star); stroke:none }
+#gy-star:disabled::after {
+  content:""; position:absolute; left:13%; right:13%; bottom:4%; height:3px; border-radius:4px;
+  background:linear-gradient(to right,var(--star) var(--energy),#987aa6 var(--energy))
+}
+#gy-tactics #gy-star:enabled {
+  color:#34102a; background:linear-gradient(#fff998,#ffab28); border-color:white;
+  box-shadow:0 0 12px #ffb744; --star:#a63825
+}
+#gy-tactics #gy-star[data-armed] { background:var(--power); --star:#162148; color:#06182e; box-shadow:0 0 10px var(--power) }
+[data-armed=comet],[data-special=comet] { --power:#ff9658 }
+[data-armed=frost],[data-special=frost] { --power:#72fff6 }
+[data-armed=orbit],[data-special=orbit] { --power:#eab1ff }
+#gy-tactics #gy-spin[aria-expanded=true] + #gy-star { display:none }
+@media(min-height:541px),(orientation:portrait) {
+  #gy-tactics:has(#gy-spin[aria-expanded=false] + #gy-star:not([hidden])) { min-height:48px; gap:.9% }
+  #gy-tactics:has(#gy-spin[aria-expanded=false] + #gy-star:not([hidden])) [role=group] button { flex-direction:column; font-size:clamp(12px,3.5cqw,19px); gap:1px }
+  #gy-tactics:has(#gy-spin[aria-expanded=false] + #gy-star:not([hidden])) [role=group] svg { width:5cqw; height:min(4.8cqw,2.7cqh) }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-tactics #gy-star { position:absolute; left:0; top:0; width:18%; height:31%; flex-direction:row; gap:4px; font-size:3cqw }
+  #gy-tactics #gy-star svg { width:4.4cqw }
+  #gy-tactics:has(#gy-spin[aria-expanded=false] + #gy-star:not([hidden])) [role=group]:first-child { align-self:flex-end; height:66% }
+}
+
+/* A short burst overrides paddle cosmetics for this flight only. Keep the
+   original timing ring, contact shadow and rally glow visible. */
+#gy-court-panel[data-special] #gy-flight-label {
+  border-color:var(--power); color:var(--power); background:#0e1532; box-shadow:0 0 9px #0b154390
+}
+#gy-court-panel[data-special] #gy-ball { outline:2px solid white; filter:drop-shadow(0 0 5px var(--power)) }
+#gy-court-panel[data-special] #gy-ball::after { border-color:var(--power); inset:-38%; box-shadow:0 0 6px var(--power) }
+#gy-court-panel[data-special=frost] #gy-ball::after { border-style:dashed; border-radius:28% }
+#gy-court-panel[data-special=orbit] #gy-ball::after { inset:-10% -65%; border-width:2.5px }
+#gy-court-panel[data-special=comet] #gy-ball::after { border-style:double; border-width:4px }
+#gy-court-panel[data-special] #gy-court #gy-trail {
+  mask:none; height:4.5%; background:linear-gradient(90deg,white,var(--power) 27%,transparent);
+  clip-path:polygon(0 20%,65% 5%,32% 33%,100% 50%,32% 67%,65% 95%,0 80%)
+}
+#gy-court-panel[data-special=frost] #gy-court #gy-trail {
+  background:repeating-linear-gradient(115deg,white 0 2%,transparent 2% 10%),linear-gradient(90deg,var(--power),transparent);
+  clip-path:polygon(0 20%,95% 50%,0 80%)
+}
+#gy-court-panel[data-special=orbit] #gy-court #gy-trail {
+  clip-path:polygon(0 10%,98% 45%,20% 40%,5% 50%,20% 60%,98% 55%,0 90%)
+}

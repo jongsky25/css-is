@@ -464,6 +464,17 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-18-pickleball-signature-lab": ("Sanayin ang tatlong espesyal na tira",
+        "Sa gym, buksan ang Practice at piliin ang Signature Lab. Tumira gamit ang punong bituin, "
+        "pagkatapos ay saluhin ang Comet, Frost o Orbit. Makakuha ng medalya sa bawat uri ng tira."),
+    "2026-12-18-pickleball-signature-shots": ("Punuin ang bituin para sa espesyal na tira",
+        "Sa singles sa gym, napupuno ang bituin sa mga Perfect na tira at mahahabang rally. "
+        "Kapag puno na, pindutin ang bituin at pumili ng direksiyon para sa Comet. "
+        "Piliin ang Dink para sa Frost o Lob para sa pakurbang Orbit."),
+    "2026-12-18-pickleball-doubles-cup": ("Magtambal sa Doubles Cup",
+        "Sa gym, pindutin ang antas sa itaas ng Play solo. Piliin ang Doubles at saka ang Doubles Cup. "
+        "Sa bawat ikatlong assist, titira ang kapareha mo sa bakanteng sulok. "
+        "Manalo nang tatlong sunod na laban para makuha ang tropeo."),
     "2026-12-18-pickleball-league": ("Umakyat sa Pickleball League",
         "Sa gym, piliin ang Cup at saka ang League. Labanan nang tig-isang beses ang walong kalaban bawat season. "
         "Pumasok sa unang dalawa para umakyat ng dibisyon. Kapag nagkampeon ka, may bago kang disenyo ng court."),

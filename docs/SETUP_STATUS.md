@@ -1,3 +1,94 @@
+## Signature Lab — December 18, 2026
+
+[Signature Shots #882](https://github.com/jongsky25/css-is/pull/882) passed
+all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50241962515)
+at 06fb086c and merged as 2dfb261c on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50244140502)
+verified a fresh backup and live version 12.59. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-signature-lab` adds
+[Signature Lab and phone captures](OFFICE_GYM_PLAN.md#signature-lab-phase-31)
+in 75b521b1. In Practice, pick Comet, Frost or Orbit. Two attacks and
+two defenses use the singles shot controls and flight rules. The best
+medal per shot stays in this browser for the current account. The lab
+awards no XP. English and Filipino Home announcements link to the gym.
+
+All 131 existing gym, Office floor, tours and What's new tests passed.
+Both new Signature Lab browser tests passed separately. Neither run had
+skips. Each reported the Starlette test client deprecation warning.
+Additional checks covered nine emulated phone sizes, reduced motion,
+weak and Good contact, medal thresholds and a real-time Frost run
+interrupted by an invitation from a second synthetic account. JUnit,
+release metadata, dependency locks, vendor files, the AI evaluation
+contract, three JavaScript syntax checks, 12 screenshot links and the
+diff passed.
+
+Next, check CI for the draft head and try Signature Lab on a physical
+phone. The shared preview is unchanged. Signature Lab awaits release
+authorization.
+
+## Signature Shots — December 18, 2026
+
+[Doubles Cup #881](https://github.com/jongsky25/css-is/pull/881)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50238329700)
+at 5beb9aea and merged as f941ad85 on the owner's instruction. The
+[deployment and live-version check](https://github.com/jongsky25/css-is/actions/runs/50240227624)
+runs the full suite because main also received #874 after the PR branched.
+
+Branch `review/pickleball-signature-shots` adds
+[Signature Shots and phone captures](OFFICE_GYM_PLAN.md#signature-shots-phase-30)
+in 097f28f7. Perfect hits and longer rallies charge a star in solo, Cup,
+League and live singles. Tap it at six charges and aim for Comet, select
+Dink for Frost or Lob for Orbit. The live room checks each player's
+energy and derives shot type and spin. Shot Coach, highlights, spectating,
+reconnects and Rally Retry preserve the relevant shot state. English and
+Filipino Home announcements link to the gym.
+
+All 131 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning. The
+expanded counterplay and retry checks passed separately. A real-time
+13-hit rally with automated input and three synthetic accounts verified
+all three shots, both players, a spectator, Shot Coach and replay.
+A second run waited for the server to confirm the sixth hit before
+disconnecting and verified a full meter and an incoming Orbit across
+two reconnects. Checks also covered nine emulated phone sizes, reduced
+motion, JUnit, release metadata, six JavaScript files, 12 screenshot
+links and the diff.
+
+Next, check CI at the draft head and try the star on a physical phone.
+The shared preview is unchanged. Signature Shots awaits release authorization.
+
+## Doubles Cup — December 18, 2026
+
+[League #880](https://github.com/jongsky25/css-is/pull/880)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50234938018)
+at 57e59a55 and merged as c2d116e1 on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50236857443)
+verified a fresh backup and live version 12.56. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-doubles-cup` adds
+[Doubles Cup and phone captures](OFFICE_GYM_PLAN.md#doubles-cup-phase-29)
+in f6afcc5d. Open the level above Play solo, then Doubles → Doubles Cup.
+Face three faster pairs in turn. Each third clean assist sends a topspin
+drive toward the open corner. Saves leave chemistry unchanged. Completed
+rounds, chemistry and titles are saved per account in this browser.
+English and Filipino Home announcements link to the gym.
+
+All 125 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning. All
+four Doubles tests passed separately after clearing a stale drive
+indicator and checking the team pause label and single-match rematches.
+Additional checks covered 9,000 simulated points, nine emulated phone
+sizes, wins, elimination, blocked storage and stale results. Two synthetic
+accounts and automated input verified invitations before and during play
+and a real-time three-match title run. JUnit, release metadata, three
+JavaScript syntax checks, eight screenshot links and diff checks passed.
+
+Next, check CI at the draft head and try a cup on a physical phone.
+The shared preview is unchanged. Doubles Cup awaits release authorization.
+
 ## Pickleball League — December 18, 2026
 
 [Rally Retry #879](https://github.com/jongsky25/css-is/pull/879)

@@ -6,7 +6,7 @@ function pickleRetry() {
   const $ = id => document.getElementById(id);
   const play = $("gy-retry-play"), bar = $("gy-retry-bar"), sheet = $("gy-retry-result");
   const mark = $("gy-retry-mark");
-  let restart, original, tries, missed;
+  let restart, startEnergy, original, tries, missed;
 
   function reset() {
     play.hidden = bar.hidden = sheet.hidden = true;
@@ -15,6 +15,7 @@ function pickleRetry() {
   }
   function offer(game) {
     restart = game.restartPoint;
+    startEnergy = game.startEnergy;
     original = game.rally / 2; // The last ball came from the companion.
     tries = 0;
     play.hidden = false;
@@ -33,7 +34,7 @@ function pickleRetry() {
     mark.textContent = original ? "Missed return " + (original + 1) : "Missed serve";
     bar.dataset.stage = "start";
     bar.hidden = false;
-    return {retry:true, title:"Rally Retry", opponent:restart(), rally:0, returns:0, perfect:0};
+    return {retry:true, startEnergy, title:"Rally Retry", opponent:restart(), rally:0, returns:0, perfect:0};
   }
   function track(ball, returns) {
     if (ball.mine) missed = ball;

@@ -54,6 +54,12 @@ function officeCourt(onReturn, onArrival, say, sound) {
   let flight, frame, deadline, choice = "auto", net = false;
   const options = [...$("gy-tactics").querySelectorAll("[data-choice],[data-position]")];
   const picker = pickleSpinPicker();
+  const star = pickleStar(picker);
+  $("gy-star").onclick = () => {
+    star.toggle();
+    controls();
+    $("gy-frame").focus({preventScroll:true});
+  };
   const labels = {drive:"Drive", lob:"Lob", dink:"Dink", smash:"Smash"};
   const high = depth => depth === "high" || depth === "pop";
   function controls() {
@@ -62,7 +68,8 @@ function officeCourt(onReturn, onArrival, say, sound) {
         btn.dataset.position === (net ? "net" : "back");
       btn.setAttribute("aria-pressed", String(selected));
     }
-    const overhead = flight?.mine && high(flight.target) && choice === "auto";
+    star.draw(choice);
+    const overhead = !star.selected && flight?.mine && high(flight.target) && choice === "auto";
     root.classList.toggle("gy-overhead", !!overhead);
     $("gy-hit").textContent = flight?.kitchen ? "Center" : overhead ? "Smash" : "Hit";
   }
@@ -110,6 +117,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     flight = drag = null;
     $("gy-flight-label").hidden = true;
     delete root.dataset.flight;
+    delete root.dataset.special;
     delete root.dataset.heat;
     delete root.dataset.quality;
     delete root.dataset.spin;
@@ -119,6 +127,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     shots.forEach(btn => { btn.disabled = true; btn.classList.remove("gy-aim"); });
   }
   function reset(forward = false, bothAtNet = false) {
+    star.cancel();
     choice = "auto";
     picker.take();
     net = forward;
@@ -181,7 +190,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
   function launch({from, origin = 0, lane, rally, mine, style = "serve", source = "deep", target = "deep",
                    net:forward = false, receiver_net = false, elapsed = 0, alreadyHit = false,
                    chase = null, cover = 0, pace = 1, extra = 0, quality = "good", flightMs, signature, kitchen = false,
-                   spin:rotation = "flat", hitter = from, receiver, playback = null}) {
+                   spin:rotation = "flat", special, hitter = from, receiver, playback = null}) {
     stop();
     const to = from === "top" ? "bottom" : "top";
     receiver ??= to;
@@ -195,6 +204,10 @@ function officeCourt(onReturn, onArrival, say, sound) {
     const fastest = Math.max(minimum,
       1495 - rally * 51 + Math.min(0, speed) - (volley ? 180 : 0));
     const spin = pickleSpin(rotation, quality, lane, from, airborne, target === "short");
+    if (special) {
+      root.dataset.special = special;
+      pickleSpecialFlight(special, spin, receiver_net, quality);
+    }
     const baseTime = fastest + Math.max(0, speed) + (rally ? wide * 32 : 0);
     const dur = flightMs ?? Math.round(pace * (Math.max(minimum, baseTime + spin.time) + timing));
     if (chase && spin.adjustment) chase = {...chase, required:chase.required + spin.adjustment};
@@ -219,7 +232,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     root.dataset.quality = quality;
     const heat = pickleHeat(rally);
     if (heat) root.dataset.heat = heat;
-    label.textContent = signature || (quality === "save" && !alreadyHit ? "Clutch save" : target === "high" && style === "normal" ? "Pop-up" :
+    label.textContent = pickleSpecials[special]?.name || signature || (quality === "save" && !alreadyHit ? "Clutch save" : target === "high" && style === "normal" ? "Pop-up" :
       labels[style] || (volley ? "Volley" : ""));
     if (rotation !== "flat") {
       root.dataset.spin = rotation;
@@ -370,7 +383,11 @@ function officeCourt(onReturn, onArrival, say, sound) {
     const quality = saving ? "save" : pickleQuality(delta, perfect + f.extra/2, f.lead, late + f.extra);
     const shot = saving ? "auto" : choice;
     const spin = picker.take();
-    const play = f.kitchen ? pickleKitchenShot(f, quality) : pickleReturn(f, shot, quality, net);
+    const special = !saving && star.selected;
+    const play = f.kitchen ? pickleKitchenShot(f, quality) :
+      pickleReturn(f, pickleSpecials[special]?.style ?? shot, quality, net);
+    if (special) play.special = special;
+    star.cancel();
     play.spin = saving ? "flat" : spin;
     f.input = {lane, choice:shot, delta, perfect:quality === "perfect", play};
     choice = "auto";
@@ -387,6 +404,11 @@ function officeCourt(onReturn, onArrival, say, sound) {
   }
   document.addEventListener("keydown", e => {
     if (root.hidden || $("gy-resume").open || !$("gy-invite").hidden || $("gy-shots").hidden || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.code === "KeyE" && !$("gy-tactics").hidden && !$("gy-star").hidden) {
+      e.preventDefault();
+      $("gy-star").click();
+      return;
+    }
     if (!$("gy-tactics").hidden && picker.key(e.code)) { e.preventDefault(); return; }
     const tactic = {ArrowUp:"lob", ArrowDown:"dink", KeyW:"net", KeyS:"back"}[e.code];
     if (tactic && !$("gy-tactics").hidden) { e.preventDefault(); picker.close(); select(tactic); return; }
@@ -421,5 +443,5 @@ function officeCourt(onReturn, onArrival, say, sound) {
     }
     frame = requestAnimationFrame(step);
   }
-  return {player, launch, stop, reset, pause, resume, doubles};
+  return {player, launch, stop, reset, pause, resume, doubles, star};
 }

@@ -1110,3 +1110,154 @@ shows all four themes. These additional court views show
 [Solstice](evidence/gym/league-solstice.webp) and
 [Aurora](evidence/gym/league-aurora.webp) after equipping each one
 and reloading the gym.
+
+## Doubles Cup (phase 29)
+
+Tap the level above **Play solo**, choose **Doubles**, then tap
+**Doubles Cup**. Cover the left or right side plus the middle. Your
+companion plays the other side and can save one missed middle ball
+per point. Pick either side again before each match.
+
+| Round | Pair | How they play |
+| --- | --- | --- |
+| Quarterfinal | Ripples · Pip and Astra | Beginner pace. Pip dinks on the left and Astra lobs on the right. |
+| Semifinal | Sparks · Ember and Pip | Intermediate pace. Watch for Ember’s drives and Pip’s short returns. |
+| Final | Crowns · Ember and Astra | Champion pace. The pair recovers quickly after each drive or lob. |
+
+The first team to five wins each match. A loss ends the run. Win all
+three matches to earn a title. Tap **View doubles cup** after a match
+for scores and the next round. **New cup** starts a fresh bracket and
+keeps your titles. Switch to **Single match** to play regular Doubles.
+
+### Chemistry
+
+Each clean assist after your shot adds one charge to the lightning
+meter on the net. At 2/3, aim wide to draw both opponents across.
+On the next assist your companion fires a topspin drive toward the
+opposite corner. The meter shows 3/3 during the drive, then resets.
+The defenders can still return the shot. A rescue breaks the team
+combo but leaves chemistry unchanged.
+
+Chemistry carries between points and rounds. This browser saves
+completed scores, chemistry and titles per account. With storage
+blocked, progress lasts until reload. Stopping early leaves the last
+completed round intact. A result already recorded by another tab
+counts once. As in single-match Doubles, Shot Coach and Perfect combos
+track the player’s shots. The cup awards no solo XP.
+
+| [Doubles menu](evidence/gym/duo-cup-menu.webp) | [Bracket](evidence/gym/duo-cup-bracket.webp) |
+| --- | --- |
+| ![Doubles Cup beside the Doubles heading](evidence/gym/duo-cup-menu.webp) | ![The three pairs and side picker on a small phone](evidence/gym/duo-cup-bracket.webp) |
+| [Quarterfinal](evidence/gym/duo-cup-drive.webp) | [Saved round](evidence/gym/duo-cup-saved.webp) |
+| ![A topspin team drive toward Pip at full chemistry](evidence/gym/duo-cup-drive.webp) | ![Two charges remain after beating the Ripples](evidence/gym/duo-cup-saved.webp) |
+| [Final result](evidence/gym/duo-cup-result.webp) | [Champions](evidence/gym/duo-cup-title.webp) |
+| ![Team drive and partner hit counts after the final](evidence/gym/duo-cup-result.webp) | ![The finished bracket and first title](evidence/gym/duo-cup-title.webp) |
+
+These Chromium captures use synthetic accounts and automated input.
+The [landscape bracket](evidence/gym/duo-cup-landscape.webp) uses
+568 × 320 and the small phone uses 320 × 568. The other views use
+390 × 844. The menus and [first-round loss](evidence/gym/duo-cup-loss.webp)
+use a controlled clock. The team drive, saved round, final result and
+championship bracket use real-time play.
+
+## Signature Shots (phase 30)
+
+Look for the star beside Spin in regular solo, Gym Cup, League and live
+singles. A Perfect return adds two charges. From the fifth hit in a rally
+onward, each controlled return earns one extra charge, even if the timing
+was imperfect. A miss or emergency save keeps the meter as it was. Energy
+carries between points and resets at the start of a new match.
+
+At six charges, tap **Ready** or press **E**. Choose a shot, then aim
+with Left, Hit or Right as usual. Swipe up for Lob or down for Dink if
+you prefer. The star shows the shot name and Spin shows its fixed rotation.
+Tap the star again to cancel. The next successful swing spends the charge.
+A signature shot cannot charge itself.
+
+| Choice | Shot | How to defend |
+| --- | --- | --- |
+| Default | Comet sends a topspin drive with a fiery trail. | Recover to Net to block the drive. |
+| Dink | Frost drops short with backspin and an icy trail. | Recover to Net to reach the low bounce. |
+| Lob | Orbit curves overhead with sidespin and a violet ring. | Stay Back to smash the high ball after the opening exchange. |
+
+Set your recovery position on your preceding shot. Timing still matters.
+Better contact makes the attack stronger. The existing minimum flight
+time, timing grades and opening bounce rules still apply.
+
+In live matches the room keeps each player's energy, checks the turn and
+charge and derives the signature and spin from the shot choice. Rejoins
+receive the meters and current flight in the match snapshot. Both players,
+spectators and replays use the same trajectory. Shot Coach names the
+signature alongside its spin. Rally Retry restores the energy available
+at the start of the missed point for every attempt. Practice drills,
+arcade modes, Clutch, Boss Battles and Doubles keep their own controls.
+
+| [Building energy](evidence/gym/signature-charge.webp) | [Ready](evidence/gym/signature-ready.webp) |
+| --- | --- |
+| ![Two Perfect returns have filled four of six charges](evidence/gym/signature-charge.webp) | ![The gold Ready button beside Spin on a small phone](evidence/gym/signature-ready.webp) |
+| [Frost selected](evidence/gym/signature-armed.webp) | [Frost in play](evidence/gym/signature-frost.webp) |
+| ![Dink and Backspin with Frost armed](evidence/gym/signature-armed.webp) | ![Frost travels over the net with an icy trail](evidence/gym/signature-frost.webp) |
+| [Orbit](evidence/gym/signature-orbit.webp) | [Comet](evidence/gym/signature-comet.webp) |
+| ![A curving lob with a violet ring](evidence/gym/signature-orbit.webp) | ![A topspin drive on the thirteenth hit](evidence/gym/signature-comet.webp) |
+| [Shot Coach](evidence/gym/signature-coach.webp) | [Winning shot](evidence/gym/signature-replay.webp) |
+| ![The final Comet return with aim and timing](evidence/gym/signature-coach.webp) | ![The same fiery trail during playback](evidence/gym/signature-replay.webp) |
+
+The 390 × 844 live captures show a first-to-one match with automated
+input, two synthetic players and a [spectator](evidence/gym/signature-watch.webp).
+The solo meter views, [landscape controls](evidence/gym/signature-landscape.webp)
+and [Rally Retry](evidence/gym/signature-retry.webp) use a controlled clock.
+Chromium emulated 320 × 568 for the small phone and 568 × 320 for landscape.
+
+A separate [reconnect test](evidence/gym/signature-defend.webp) shows
+the receiving player back on court with a full star and a Smash available
+against Orbit. The player stayed back and used the regular smash.
+
+## Signature Lab (phase 31)
+
+Open **Practice → Signature Lab** and pick Comet, Frost or Orbit. Each
+lesson alternates between attacking and defending. Set up your controls
+while the instructions are visible, then tap **Send ball**. The first
+pair plays more slowly. The second pair switches sides and uses regular
+speed. A missed attack still gives you the next defense.
+
+| Shot | Attack with a full star | Defend on the next turn |
+| --- | --- | --- |
+| Comet | Tap the star or press E, then aim | Choose Net before the setup hit and block the topspin drive |
+| Frost | Arm the star, choose Dink and aim | Choose Net before the setup hit and lift the short drop |
+| Orbit | Arm the star, choose Lob and aim | Choose Back before the setup hit and smash the high lob |
+
+Aim left on the first attack and right on the second. On defense, hit
+the setup ball, then return the actual signature. Your position locks
+in at setup contact. Scoring requires Good or better on the finish.
+Shot Coach and Practice combos include setup contacts. Only the four
+finishes count toward medals.
+
+- Bronze requires at least one successful attack and one defense.
+- Silver takes three successes, or four with fewer than two Perfect finishes.
+- Gold takes four successes with at least two Perfect finishes.
+
+The best medal for each shot stays in this browser for the current account.
+If storage fails, a notice explains that new medals last until reload.
+Stopping early leaves medals unchanged. Lessons award no XP and leave
+match, daily and eight-ball drill records unchanged.
+
+| [Practice](evidence/gym/signature-lab-practice.webp) | [Choose a shot](evidence/gym/signature-lab-medals.webp) |
+| --- | --- |
+| ![Signature Lab in the Practice header](evidence/gym/signature-lab-practice.webp) | ![Three Gold medals and the medal requirements](evidence/gym/signature-lab-medals.webp) |
+| [Frost attack](evidence/gym/signature-lab-frost.webp) | [Defending Frost](evidence/gym/signature-lab-net.webp) |
+| ![A backspin drop aimed at the left target](evidence/gym/signature-lab-frost.webp) | ![Playing at the net to reach the short return](evidence/gym/signature-lab-net.webp) |
+| [Orbit lesson](evidence/gym/signature-lab-orbit.webp) | [Medal](evidence/gym/signature-lab-gold.webp) |
+| ![Arm the star and choose Lob before aiming left](evidence/gym/signature-lab-orbit.webp) | ![Two attacks and two defenses earn Gold for Frost](evidence/gym/signature-lab-gold.webp) |
+
+The real-time Frost run used automated input with two synthetic accounts
+in Chromium at 390 × 844. Declining a live invitation left the incoming
+shot [paused](evidence/gym/signature-lab-pause.webp). After resuming,
+[Shot Coach](evidence/gym/signature-lab-coach.webp) recorded all six
+contacts. The controlled-clock checks include the 320 × 568 portrait
+layout and the 568 × 320 [picker](evidence/gym/signature-lab-landscape.webp)
+and [Orbit defense](evidence/gym/signature-lab-defense.webp).
+
+In the [short landscape result](evidence/gym/signature-lab-compact.webp),
+the player made two Perfect finishes and two Good finishes. The same
+four targets with [one Perfect finish](evidence/gym/signature-lab-silver.webp)
+earned Silver, even with two Perfect setup hits.
