@@ -27,6 +27,30 @@ Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
 
+## Office companion search — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [People search and a phone recording](OFFICE_FLOOR_ROUTINES.md#finding-companions)
+in f4e70286. Open Places → People to find an Office companion by name
+or team. Selecting a result moves the camera and highlights the companion
+for five seconds. The roster uses existing presence and room information.
+It loads nearby portraits only and shows initials in the slow-frame fallback.
+
+[All ten checks](https://github.com/jongsky25/css-is/actions/runs/50230931688)
+passed at the preceding Places update, 18fc8123. Local checks passed for
+57 selected cases, including search, room changes, reduced motion, keyboard
+focus, visitors, camera gestures and crowded rooms. Chromium and WebKit
+also passed separate touch checks with 25 synthetic companions at six
+sizes each, from 320 × 568 to 1366 × 768. WebKit used workspace Linux
+libraries. JUnit reported no failures or skips. The Starlette test client
+issued a deprecation warning. JavaScript syntax, route, routine, release
+note, recording, link and diff checks passed.
+
+The throttled Chromium comparison showed quicker opening with initials
+but slower filtering. Next, review CI for the new head and check search
+with the keyboard open, scrolling and camera gestures on a physical
+phone. No merge, shared preview or deployment.
+
 ## Office places and camera follow — December 18, 2026
 
 [Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on

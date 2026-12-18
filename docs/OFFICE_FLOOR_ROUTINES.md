@@ -528,3 +528,41 @@ callbacks for six seconds.
 The slow-frame fallback activated in all three throttled runs. The camera
 continued tracking in all six runs. These cloud samples measure callback
 frequency. Physical phone smoothness still needs review.
+
+### Finding companions
+
+[Watch a search for Ben and open his card](evidence/floor/people.webp).
+The recording uses 25 synthetic companions in a 390 × 844 Chromium viewport.
+
+Open **Places → People** in the full-screen Office. Search by name or
+team, with or without accents. The list stays in name order as presence
+and room assignments change. Room names refer to the companion's area
+in this viewer's simulation. A companion walking to a new room can
+already have that room's label. Visitors see only the Office roster.
+
+Tap a result or press Enter on it. The camera stops following and centers
+on the companion's current position. A gold ring and name stay visible
+for five seconds, even on a crowded floor. Tap the companion to open
+their usual card. Looking someone up leaves seats, walks and messages
+alone. Closing the guide clears the search, list and observers.
+
+The list references existing SVG artwork only for rows in or near view.
+When the floor has detected slow frames or a constrained device, the
+list uses initials. Both this mode and reduced motion keep the ring still.
+
+With the same roster and viewport at 2× pixel density, Chromium attached
+seven portraits on opening People and one after filtering for “tomas”.
+The table gives median milliseconds over seven runs per setting, from
+a synthetic click or input event to the second animation frame callback.
+Reduced motion was on. The throttled runs forced each rendering mode.
+
+| CPU setting and list | Open People | Filter to one result |
+| --- | ---: | ---: |
+| Normal, portraits | 53 | 46 |
+| 4× slowdown, portraits | 265 | 187 |
+| 4× slowdown, initials | 225 | 217 |
+
+Initials avoided rendering extra SVGs and opened sooner in this sample.
+Filtering was slower with initials. These cloud measurements include
+frame scheduling and can vary with load. They do not measure physical
+phone tap latency.
