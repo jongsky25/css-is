@@ -24,6 +24,7 @@
   const rush = pickleRush(ME, sound, finishArcade);
   const survival = pickleSurvival(ME, sound);
   const frenzy = pickleFrenzy(ME, sound);
+  const kitchen = pickleKitchen(ME, beginSolo);
   const court = officeCourt(returnBall, arrival, say, sound);
   const doubles = pickleDoubles(court, beginSolo, myArt);
   const highlights = pickleHighlights(court, sound);
@@ -137,6 +138,7 @@
     rush.reset();
     survival.reset();
     frenzy.reset();
+    kitchen.reset();
     $("gy-lab-card").hidden = true;
     $("gy-lab-feed").onclick = null;
     $("gy-award").hidden = $("gy-rival-result").hidden = true;
@@ -164,7 +166,8 @@
     $("gy-solo").textContent = solo ? "‹ Stop" : match ? "Watch" : "Play solo";
     $("gy-forfeit").hidden = !match || !!solo;
     $("gy-forfeit").textContent = playing() ? "Leave" : "‹ Map";
-    $("gy-tactics").hidden = $("gy-shots").hidden = !(playing() || solo);
+    $("gy-shots").hidden = !(playing() || solo);
+    $("gy-tactics").hidden = $("gy-shots").hidden || solo?.opponent === kitchen;
     say("");
     drawPeople();
     $("gy-frame").focus({preventScroll:true});
@@ -337,7 +340,7 @@
       $("gy-reselect").textContent = replayDrill ? "Choose drill" : "Match setup";
       $("gy-reselect").onclick = () => menu.open(replayDrill);
     }
-    combo.finish(solo.drill ? "drill" : solo.clutch ? "clutch" : "solo");
+    combo.finish(solo.drill || solo.restartArcade ? "drill" : solo.clutch ? "clutch" : "solo");
     workshop.refresh();
     $("gy-result").hidden = false;
     $("gy-again").focus({preventScroll:true});
@@ -346,11 +349,14 @@
     activity("rest");
   }
   function soloServe() {
-    court.reset();
+    const atNet = solo.opponent === kitchen;
+    court.reset(atNet, atNet);
     solo.rally = 0;
     const points = solo.me + solo.pet;
     const first = solo.clutch ? solo.me === solo.clutch.me : points === 0;
-    if (solo.team) {
+    if (atNet) {
+      say(first ? "Kitchen Battles · first to " + solo.goal : "Dink to either corner");
+    } else if (solo.team) {
       say(first ? "Doubles · first to " + WIN : "Switch corners after an assist");
     } else if (solo.boss) {
       say(bosses.prepare(solo));
@@ -398,7 +404,7 @@
     court.player("bottom", "cat", "");
     score(solo.opponentName, solo.team ? "Us" : "You", solo.pet ?? 0, solo.me ?? 0);
     activity("court");
-    if (solo.restartArcade) solo.drill.begin();
+    if (solo.restartArcade) solo.drill?.begin();
     if (solo.drill === survival) serveSurvival("5 Perfect hits in a row = +1 life");
     else if (solo.drill === frenzy) serveFrenzy();
     else if (solo.drill) serveDrill();
@@ -478,16 +484,19 @@
   function soloPoint(won) {
     endFlight();
     if (solo.team) $("gy-pair-hud").hidden = true;
+    if (solo.opponent === kitchen) kitchen.point();
     solo[won ? "me" : "pet"]++;
     solo.best = Math.max(solo.best, solo.rally);
-    if (!solo.clutch && !solo.boss && !solo.team) sessionBest.set(solo.title, Math.max(sessionBest.get(solo.title) || 0, solo.best));
+    if (!solo.clutch && !solo.boss && !solo.team && !solo.restartArcade) sessionBest.set(solo.title, Math.max(sessionBest.get(solo.title) || 0, solo.best));
     score(solo.opponentName, solo.team ? "Us" : "You", solo.pet, solo.me);
-    const final = Math.max(solo.me, solo.pet) >= WIN;
+    const final = Math.max(solo.me, solo.pet) >= (solo.goal ?? WIN);
     if (final) {
       const scoreline = solo.title + " · " + solo.me + "–" + solo.pet;
       coach.report({attempts:solo.returns + (solo.team?.totals.misses ?? solo.pet - (solo.clutch?.pet ?? 0)),
         lostToSpinMaster:!won && solo.style === "spin"});
-      if (solo.clutch) {
+      if (solo.opponent === kitchen) {
+        kitchen.finish(solo, won);
+      } else if (solo.clutch) {
         $("gy-summary").textContent = solo.clutch.name + " · " + scoreline;
       } else if (!solo.boss && !solo.team) {
         $("gy-winner").textContent = solo.cup ? cup.finish(solo.cup, solo.me, solo.pet) :
@@ -747,6 +756,7 @@
       $("gy-bosses").close();
       $("gy-doubles").close();
       $("gy-frenzy").close();
+      $("gy-kitchen").close();
       $("gy-workshop").close();
       $("gy-coach").close();
       highlights.stop();

@@ -971,3 +971,42 @@ The picker, three returns and [between-point tip](evidence/gym/master-tip.webp)
 use a controlled clock at 390 × 844. The [landscape picker](evidence/gym/master-landscape.webp)
 and [court](evidence/gym/master-court.webp) use 568 × 320. Shot Coach and
 Rivals show a real-time first-to-five match with automated input at 390 × 844.
+
+## Kitchen Battles (phase 26)
+
+Open **Practice → Kitchen Battles → Play to 3**. Both players start at
+the kitchen line. The first to win three points takes the match. You
+choose the direction and timing. Your player picks the stroke based on
+the incoming ball. Tap Left, Center or Right when the ring turns gold.
+On a keyboard, use the left arrow, space bar or right arrow.
+
+1. Dink to either corner. A return with Good timing or better lights
+   the first segment. The teal button shows where to aim next.
+2. Switch corners with another well-timed dink. Your opponent reaches
+   for it and pops the ball up. Both segments turn gold.
+3. Smash into the open corner with Good timing or better to score.
+   Hit back at your opponent or down the middle and they can block it.
+
+Dinking down the middle or repeating the same corner invites a drive.
+A weak shot floats up for an overhead smash. Block either attack with
+any aim button. A clean block lets you start building the point again.
+Dinks speed up as the rally and match progress. After pausing or declining
+an invitation, tap **Resume** to continue the same exchange.
+
+After the match, use **Best rally**, **Winning shot** or **Play again**.
+Your longest rally appears on the Practice card for this account in
+this browser. Stopping early leaves it unchanged. Perfect combos count
+toward practice records. Solo XP, Rivals and Cup standings stay separate.
+
+| [Practice](evidence/gym/kitchen-practice.webp) | [How to play](evidence/gym/kitchen-rules.webp) |
+| --- | --- |
+| ![Kitchen Battles beside Rally Frenzy in Practice](evidence/gym/kitchen-practice.webp) | ![Three illustrated instructions and Play to 3](evidence/gym/kitchen-rules.webp) |
+| [Switch corners](evidence/gym/kitchen-switch.webp) | [Block a drive](evidence/gym/kitchen-drive.webp) |
+| ![One segment lit and the right button highlighted](evidence/gym/kitchen-switch.webp) | ![A repeated corner draws a fast drive](evidence/gym/kitchen-drive.webp) |
+| [Pop-up](evidence/gym/kitchen-smash.webp) | [Results](evidence/gym/kitchen-win.webp) |
+| ![Two segments lit with the open corner marked for the smash](evidence/gym/kitchen-smash.webp) | ![A 3–0 win with an eleven-shot rally and replay controls](evidence/gym/kitchen-win.webp) |
+
+These 390 × 844 Chromium captures use synthetic accounts, real-time play
+and automated input. A controlled clock shows the [defensive block](evidence/gym/kitchen-block.webp)
+after a weak shot and the [landscape layout](evidence/gym/kitchen-landscape.webp)
+at 568 × 320.

@@ -3474,3 +3474,128 @@ def test_spin_lab_lessons_mixed_feeds_and_xp_on_phone(gym_server, clean):
         expect(page.locator("[data-record=matches]")).to_have_text("0")
         assert not errors
         browser.close()
+
+
+def test_kitchen_battles_on_phone(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                  has_touch=True, reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+        page.tap("#gy-practice")
+        sizes = [(320, 568), (360, 780), (320, 780), (568, 320), (740, 320), (390, 844)]
+        for menu in ("setup", "kitchen"):
+            if menu == "kitchen":
+                page.tap("#gy-kitchen-open")
+            for width, height in sizes:
+                page.set_viewport_size({"width": width, "height": height})
+                assert page.locator("#gy-" + menu).evaluate("""e =>
+                    e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth""")
+                button = "#gy-begin" if menu == "setup" else "#gy-kitchen-play"
+                expect(page.locator(button)).to_be_in_viewport(ratio=.99)
+        page.tap("#gy-kitchen header button")
+        page.tap("#gy-kitchen-open")
+        page.tap("#gy-kitchen-play")
+        expect(page.locator("#gy-tactics")).to_be_hidden()
+        guide = page.locator("#gy-kitchen-guide")
+        call = page.locator("#gy-kitchen-call")
+        flight = page.locator("#gy-flight-label")
+        skip(1400)
+
+        def hit(lane, delay, outgoing, duration):
+            skip(delay)
+            page.tap("#gy-" + lane)
+            expect(flight).to_have_text(outgoing)
+            skip(duration)
+
+        for point in range(3):
+            if point:
+                skip(1100)
+                skip(850)
+            first, second = ("left", "right") if point != 1 else ("right", "left")
+            expect(call).to_have_text("Dink")
+            expect(guide).to_have_attribute("data-charge", "0")
+            page.keyboard.press("ArrowUp")
+            page.keyboard.press("t")
+            hit(first, 1300, "Dink", 640)
+            expect(guide).to_have_attribute("data-charge", "1")
+            expect(page.locator("#gy-kitchen-aim")).to_contain_text(second.title())
+            hit(second, 1176 - 55 * point, "Dink", 640)
+            expect(guide).to_have_attribute("data-charge", "2")
+            expect(flight).to_have_text("Pop-up")
+            expect(call).to_have_text("Smash")
+            expect(page.locator("#gy-kitchen-aim")).to_contain_text(first.title())
+            if not point:
+                for width, height in sizes:
+                    page.set_viewport_size({"width": width, "height": height})
+                    expect(guide).to_be_in_viewport(ratio=.99)
+                    assert guide.evaluate("""e => {
+                        const a = e.getBoundingClientRect(), b = document.querySelector('#gy-shots').getBoundingClientRect();
+                        return a.bottom <= b.top || a.right <= b.left;
+                    }""")
+                page.tap("#gy-hold")
+                skip(45000)
+                expect(page.locator("#gy-paused-note")).to_contain_text("Kitchen Battles")
+                page.tap("#gy-continue")
+            hit(first, 1040, "Smash", 480)
+            expect(page.locator("#gy-bottom-score")).to_have_text(str(point + 1))
+        expect(page.locator("#gy-winner")).to_have_text("Kitchen victory!")
+        expect(page.locator("#gy-summary")).to_contain_text("3–0 · New best rally 5")
+        expect(page.locator("#gy-award")).to_be_hidden()
+        expect(page.locator("#gy-rival-result")).to_be_hidden()
+        expect(guide).to_be_hidden()
+        page.tap("#gy-replay-last")
+        expect(flight).to_have_text("Smash")
+        page.tap("#gy-skip")
+        page.tap("#gy-again")
+
+        # Predictable dinks invite a drive. A soft block restores a neutral rally.
+        skip(1400)
+        hit("left", 1300, "Dink", 640)
+        hit("left", 1176, "Dink", 640)
+        expect(call).to_have_text("Block the drive")
+        skip(760)
+        page.keyboard.press("Space")
+        expect(flight).to_have_text("Block")
+        skip(640)
+        expect(call).to_have_text("Dink")
+        hit("left", 1080, "Dink", 640)
+        hit("right", 1032, "Dink", 640)
+        hit("right", 1040, "Smash", 480)
+        expect(flight).to_have_text("Blocked")
+        expect(page.locator("#gy-bottom-score")).to_have_text("0")
+        # A mistimed dink gives the opponent the overhead instead.
+        hit("hit", 936 + 160, "Pop-up", 780)
+        expect(call).to_have_text("Block the smash")
+        expect(flight).to_have_text("Smash")
+        for point in range(3):
+            skip(2000)
+            if point < 2:
+                skip(1100)
+                skip(850)
+        expect(page.locator("#gy-summary")).to_contain_text("0–3")
+        page.tap("#gy-reselect")
+        expect(page.locator("#gy-kitchen-record")).to_have_text("Best 14")
+        page.reload()
+        page.tap("#gy-practice")
+        expect(page.locator("#gy-kitchen-record")).to_have_text("Best 14")
+        page.tap("#gy-setup header button")
+        page.tap("#gy-solo")
+        expect(guide).to_be_hidden()
+        expect(page.locator("#gy-tactics")).to_be_visible()
+        skip(1400)
+        expect(page.locator("#gy-hit")).to_have_text("Hit")
+        assert not errors
+        browser.close()
