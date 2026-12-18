@@ -19,7 +19,7 @@
   <script src="/static/js/office_pickleball_daily.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_rivals.css?v=1">
   <script src="/static/js/office_pickleball_rivals.js?v=1" defer></script>
-  <script src="/static/js/office_pickleball_progress.js?v=9" defer></script>
+  <script src="/static/js/office_pickleball_progress.js?v=10" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
   <script src="/static/js/office_pickleball_cup.js?v=2" defer></script>
   <script src="/static/js/office_pickleball.js?v=18" defer></script>
@@ -58,12 +58,14 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_coop.css?v=5">
   <script src="/static/js/office_pickleball_coop.js?v=5" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_daily_boss.css?v=1">
-  <script src="/static/js/office_pickleball_daily_boss.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=43" defer></script>
+  <script src="/static/js/office_pickleball_daily_boss.js?v=2" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_weekly.css?v=1">
+  <script src="/static/js/office_pickleball_weekly.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=44" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
-<main class="gy" id="gym" data-me="{{ me }}" data-win="{{ win_points }}" data-today="{{ today }}" data-office-now="{{ office_now }}"
+<main class="gy" id="gym" data-week-peak="{{ weekly_peak }}" data-me="{{ me }}" data-win="{{ win_points }}" data-today="{{ today }}" data-office-now="{{ office_now }}"
       data-kind="{{ mine.kind }}" data-pet="{{ mine.pet }}" data-view="map">
   <template id="gy-me-art">{{ avatar_svg(mine.kind, mine.stage) }}</template>
   <div id="gy-frame" tabindex="-1">
@@ -501,6 +503,7 @@
   </dialog>
 
   {{ chooser(win_points) }}
+  {% include "_gym_weekly.html" %}
   <dialog id="gy-dboss" aria-labelledby="gy-dboss-title">
     <header>
       <h2 id="gy-dboss-title">Daily Boss Challenge</h2>
@@ -522,7 +525,7 @@
         <h3>Daily leaderboard</h3>
         <strong id="gy-dboss-best"></strong>
         <ol id="gy-dboss-board"></ol>
-        <small>Best score per companion. Resets at midnight Manila time or on server restart.</small>
+        <small>Resets at midnight or restart. Daily bests also count toward your weekly total.</small>
       </section>
     </div>
     <button type="button" id="gy-dboss-reload" hidden>Reload challenge</button>
@@ -635,6 +638,11 @@
         <button type="button" data-court="trinity" data-team-rush>
           <i aria-hidden="true"></i><span>Trinity</span><small></small>
         </button>
+        {% for points, medal, court in weekly_rewards %}
+        <button type="button" data-court="{{ court|lower }}" data-weekly="{{ points }}">
+          <i aria-hidden="true"></i><span>{{ court }}</span><small></small>
+        </button>
+        {% endfor %}
         {% for level, name, reward in league_divisions %}
         <button type="button" data-court="{{ reward|lower }}" data-league="{{ loop.index0 }}" data-title="{{ name }}">
           <i aria-hidden="true"></i><span>{{ reward }}</span><small></small>
@@ -692,6 +700,14 @@
           <path d="M11 42H37" stroke="#ffe58b" stroke-width="4" stroke-linecap="round"/>
         </svg>
         <span>Daily Boss Challenge<small>8 shots · Medals &amp; leaderboard</small></span>
+      </button>
+      <button type="button" id="gy-week-open" aria-haspopup="dialog">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M11 10H3Q3 24 16 24M37 10H45Q45 24 32 24M24 29V40M14 42H34" fill="none" stroke="#ffd05b" stroke-width="4" stroke-linecap="round"/>
+          <path d="M10 5H38Q38 32 24 32T10 5" fill="#ffbd35" stroke="#ffe996" stroke-width="3"/>
+          <path d="m24 9 3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1Z" fill="#724623"/>
+        </svg>
+        <span>Weekly Championships<small>Daily bests · 3 courts to unlock</small></span>
       </button>
       <p id="gy-daily-help">Choose a goal to play. Finish matches and drills to earn bonus XP.</p>
       {% for key, path in [

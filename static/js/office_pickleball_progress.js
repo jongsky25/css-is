@@ -1,6 +1,6 @@
 "use strict";
 
-// Local pickleball records only. No companion growth, server profile or gameplay bonuses.
+// Personal records are local. Weekly unlocks use the account's best championship total.
 function pickleProgress(account, menu, league) {
   const $ = id => document.getElementById(id);
   const key = "office.gym.progress.v1." + account;
@@ -17,7 +17,8 @@ function pickleProgress(account, menu, league) {
   const rivals = pickleRivals(menu);
   const daily = pickleDaily(menu, styles, refresh);
   const level = () => ranks.filter(([xp]) => state.xp >= xp).length;
-  const unlocked = btn => btn.dataset.level ? level() >= Number(btn.dataset.level) :
+  let weeklyPeak = Number($("gym").dataset.weekPeak);
+  const unlocked = btn => btn.dataset.weekly ? weeklyPeak >= Number(btn.dataset.weekly) : btn.dataset.level ? level() >= Number(btn.dataset.level) :
     btn.dataset.league ? league?.hasTitle(btn.dataset.league) :
     btn.hasAttribute("data-team-rush") ? state.teamRush :
     btn.hasAttribute("data-boss-rush") ? state.bossRush === 9 :
@@ -108,13 +109,14 @@ function pickleProgress(account, menu, league) {
       btn.disabled = !unlocked(btn);
       btn.setAttribute("aria-pressed", String(selected));
       btn.querySelector("small").textContent = selected ? "Equipped" : !btn.disabled ? "Equip" :
+        btn.dataset.weekly ? btn.dataset.weekly + " weekly pts" :
         btn.hasAttribute("data-team-rush") ? "Clear Co-op Boss Rush" :
         btn.hasAttribute("data-boss-rush") ? "Clear Boss Rush" :
         btn.dataset.league ? "Win " + btn.dataset.title :
         btn.dataset.level ? "Level " + btn.dataset.level : btn.dataset.bossName ? "Beat " + btn.dataset.bossName : "Beat all six";
     }
-    $("gy-record-storage").textContent = temporary ? "Storage unavailable. Progress resets when you reload." :
-      "Saved for your account in this browser only.";
+    $("gy-record-storage").textContent = temporary ? "Storage unavailable. Local progress resets when you reload. Weekly rewards stay on your account." :
+      "Weekly rewards stay on your account. Other progress and equipped courts stay in this browser.";
   }
 
   function finish(result) {
@@ -180,6 +182,13 @@ function pickleProgress(account, menu, league) {
     return {best:state.bossRush, improved, temporary};
   }
 
+  function updateWeekly(peak) {
+    if (peak > weeklyPeak) {
+      weeklyPeak = peak;
+      refresh();
+    }
+  }
+
   function clearTeamRush() {
     load();
     state.teamRush = true;
@@ -228,5 +237,5 @@ function pickleProgress(account, menu, league) {
     const {wins, best, drillBest, perfect, bosses} = state;
     return {wins, best, drillBest, perfect, bosses:bosses.length};
   }
-  return {finish, beatBoss, bossRush, clearTeamRush, skills, isRevenge:rivals.isRevenge};
+  return {finish, beatBoss, bossRush, clearTeamRush, updateWeekly, skills, isRevenge:rivals.isRevenge};
 }
