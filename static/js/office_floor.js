@@ -2099,6 +2099,8 @@ loadFieldArtWhenShown();
     const h = controls.lighting.value === "auto" ? local : Number(controls.lighting.value);
     room.dataset.gardenTime = period(h);
     light.toggleAttribute("data-rain", controls.rain.checked);
+    room.dataset.decor = controls.decor.value;
+    room.dataset.deskArt = controls.desk.value;
     const clamp = n => Math.min(1,Math.max(0,n));
     const fromNoon = Math.abs(h-12);
     light.style.setProperty("--west", clamp((h-13)/4) * clamp((18.5-h)*2));
@@ -2134,7 +2136,9 @@ loadFieldArtWhenShown();
   try {
     const saved = JSON.parse(localStorage.getItem(studioKey));
     if (saved) {
-      controls.lighting.value = saved.lighting;
+      for (const key of ["lighting","decor","desk"]) {
+        if (typeof saved[key] === "string") controls[key].value = saved[key];
+      }
       controls.rain.checked = saved.rain === "on";
     }
   } catch { /* Local time is also the fallback when storage is disabled. */ }

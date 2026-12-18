@@ -178,3 +178,21 @@
 .map-mode .of-scene-office .of-mate[data-carrying="paper"]:not([data-pose="type"]) .of-pantry-prop {
   left:22%; top:66%; width:23%; height:19%;
 }
+
+.garden-decor,.garden-fiesta,.garden-bloom,.garden-desk,.garden-plant,.garden-lamp { display:none; }
+.map-mode[data-decor="bloom"] { --fabric:#98465b; }
+.map-mode[data-decor="fiesta"] { --fabric:#096961; }
+.map-mode:is([data-decor="bloom"],[data-decor="fiesta"]) .garden-decor {
+  display:block; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:44;
+}
+[data-decor="bloom"] .garden-bloom, [data-decor="fiesta"] .garden-fiesta,
+[data-desk-art="plant"] .garden-plant, [data-desk-art="lamp"] .garden-lamp { display:inline; }
+.map-mode:is([data-desk-art="plant"],[data-desk-art="lamp"]) .of-mate.me[data-using^="computer"] .garden-desk {
+  display:block; position:absolute; left:84%; top:16%; width:36%; height:auto; pointer-events:none;
+}
+[data-desk-art="lamp"] .garden-lamp { filter:drop-shadow(0 0 4px #ffdb78); }
+#garden-studio .garden-custom { margin-top:8px; }
+#garden-studio .garden-custom span { box-sizing:border-box; align-content:center; }
+#garden-studio .garden-custom [name="decor"] + span { border-bottom:4px solid #408567; }
+#garden-studio .garden-custom [value="bloom"] + span { border-bottom-color:#c05f88; }
+#garden-studio .garden-custom [value="fiesta"] + span { border-bottom-color:#df9432; }

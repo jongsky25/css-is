@@ -12,6 +12,20 @@
       </div>
     </fieldset>
     <label class="garden-rain-toggle"><input type="checkbox" name="rain">Rain on the windows</label>
+    {% for key,title,options in [
+      ('decor','Seasonal decor',[('garden','Garden'),('bloom','May bloom'),('fiesta','Fiesta')]),
+      ('desk','At my computer',[('none','Clear'),('plant','Plant'),('lamp','Lantern')])
+    ] %}
+    <fieldset class="garden-custom">
+      <legend>{{ title }}</legend>
+      <div class="garden-choices">
+        {% for value,label in options %}
+        <label><input type="radio" name="{{ key }}" value="{{ value }}" {% if loop.first %}checked{% endif %}>
+          <span>{{ label }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
     <footer><button type="reset">Reset</button><button type="submit">View office</button></footer>
   </form>
 </dialog>

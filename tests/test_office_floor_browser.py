@@ -2069,6 +2069,54 @@ def test_pantry_lunch_reaches_counter_then_seat(office_server, monkeypatch):
         browser.close()
 
 
+def test_garden_studio(office_server, monkeypatch):
+    check_garden_studio(office_server, monkeypatch, "chromium")
+
+
+def check_garden_studio(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect
+
+    with office_furniture_page(office_server, monkeypatch, engine) as (page, ids):
+        page.set_viewport_size({"width": 320, "height": 568})
+        room = page.locator("#of-room")
+        studio = page.locator("#garden-studio")
+        toolbar = page.locator(".of-controls")
+        places = page.locator("#of-places-open")
+        places.click()
+        page.locator("#garden-hide").click()
+        expect(toolbar).to_be_hidden()
+        page.locator("#garden-restore").click()
+        expect(toolbar).to_be_visible()
+        places.click()
+        page.locator("#garden-edit").click()
+        for key in ("21", "bloom", "lamp"):
+            studio.locator(f'input[value="{key}"]').check()
+        studio.locator('[name="rain"]').check()
+        studio.locator('[type="submit"]').click()
+        expect(room).to_have_attribute("data-time", "day")
+        expect(room).to_have_attribute("data-garden-time", "night")
+        expect(room.locator(".garden-drops")).to_have_css("animation-name", "none")
+        expect(room.locator(".garden-rain")).to_be_visible()
+        expect(room.locator(".garden-decor")).to_have_css("pointer-events", "none")
+        expect(room.locator(".garden-bloom")).to_be_visible()
+        page.evaluate("id => move(id,24.8,61,'computer-west')", ids[0])
+        expect(room.locator(".garden-desk .garden-lamp")).to_be_visible()
+        page.reload()
+        enter_home_scene(page)
+        expect(room).to_have_attribute("data-decor", "bloom")
+        expect(room).to_have_attribute("data-garden-time", "night")
+        expect(room).to_have_attribute("data-desk-art", "lamp")
+        expect(room.locator(".garden-rain")).to_be_visible()
+        places.click()
+        page.locator("#garden-edit").click()
+        studio.locator('[type="reset"]').click()
+        studio.locator('[type="submit"]').click()
+        expect(room).to_have_attribute("data-garden-time", "day")
+        expect(room.locator(".garden-decor")).to_be_hidden()
+        expect(room.locator(".garden-rain")).to_be_hidden()
+        expect(room).to_have_attribute("data-desk-art", "none")
+
+
 def test_garden_targets_stay_separate(office_server, monkeypatch):
     """Check the painted controls in the compact map, including a walker below the sofa."""
     with office_furniture_page(office_server, monkeypatch, "chromium") as (page, ids):
