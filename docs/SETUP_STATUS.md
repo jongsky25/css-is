@@ -1,3 +1,34 @@
+## King of the Court — December 18, 2026
+
+[Boss Rush #884](https://github.com/jongsky25/css-is/pull/884) passed
+all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50248932392)
+at 7f76d918 and merged as d0973c55 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50254649351)
+verified a fresh backup and live version 12.61. Post-deployment diagnostics
+passed.
+
+Branch `review/pickleball-king-of-the-court` adds
+[King of the Court and phone captures](OFFICE_GYM_PLAN.md#king-of-the-court-phase-33)
+in 2c2a266b. Open Challenge → King of the Court or tap Queue
+while watching. Players have 20 seconds to confirm. First to five
+defends against the next challenger. Only wins on points extend the
+streak. The room record resets when everyone leaves. English and
+Filipino Home announcements link to the gym.
+
+The isolated gym, Office floor, tours and What's new suite passed
+138 tests with no skips and one Starlette test client deprecation
+warning. Five focused tests passed with the final landscape layout
+and the new check for a spectator taking the crown. Real-time Chromium
+runs used three synthetic accounts and nine emulated phone sizes.
+They covered two wins, a missed call, a new defender, interruption of
+a replay and a forfeit. JUnit, release metadata, dependency locks,
+vendor checks, the AI evaluation contract, two JavaScript files,
+13 screenshot links and the diff passed.
+
+Next, check CI at the draft head and try a handoff on physical phones.
+The shared preview is unchanged. King of the Court awaits release
+authorization.
+
 ## Boss Rush — December 18, 2026
 
 [Signature Lab #883](https://github.com/jongsky25/css-is/pull/883)
