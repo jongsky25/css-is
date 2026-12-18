@@ -1,3 +1,35 @@
+## Victory Celebrations — December 18, 2026
+
+[Trophy Room #895](https://github.com/jongsky25/css-is/pull/895)
+merged as 31aec851 on the owner's instruction. Resolving conflicts
+with Garden Office #892 preserved both announcements in English
+and Filipino and both handoff entries. All 27 focused local tests
+and all ten [CI checks](https://github.com/jongsky25/css-is/actions/runs/50328464053)
+passed on the resolved branch at 15163590.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50332259682)
+verified a fresh backup and live version 12.74. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-victory-celebrations` adds
+[Victory Celebrations and a phone preview](OFFICE_GYM_PLAN.md#victory-celebrations-phase-42)
+in 37229c83. Each of the 16 companions has a victory move.
+The ribbon shows the largest deficit overcome, starting at two
+points. Gym Cup, Doubles Cup and League champions lift the trophy.
+Reduced motion shows the final pose. Scoring and XP are unchanged.
+
+All 180 isolated tests passed with no skips and one Starlette
+test client deprecation warning. Eleven focused tests passed with
+shuffle seed 895. Extra Chromium and WebKit checks covered nine
+emulated phone sizes with synthetic results, including a live
+comeback from 0–3. Rechecked the compact layout after adjusting
+the podium and Boss Battles controls. JUnit, release metadata,
+dependency locks, vendor assets, the AI evaluation contract, six
+JavaScript syntax checks, 13 captures and the diff passed.
+
+Next, check draft CI and verify the podium on physical phones.
+The shared preview is unchanged. Victory Celebrations awaits
+separate merge authorization.
+
 ## Trophy Room — December 18, 2026
 
 [Weekly Championships #894](https://github.com/jongsky25/css-is/pull/894)
