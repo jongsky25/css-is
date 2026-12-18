@@ -518,8 +518,9 @@ loadFieldArtWhenShown();
     const speed = gait.speed * pace * (driving ? 2 : 1);
     const ramp = Math.min(.45, length/speed);
     const duration = length/speed + ramp;
-    // Coffee is a timed server claim. Leave time to pour and drink after a long route.
-    const playback = el.dataset.item === "coffee" ? Math.max(1,duration/7) : 1;
+    // Leave time to finish using a timed station after a long route.
+    const timed = ["coffee","printer","dispenser"].includes(el.dataset.item);
+    const playback = timed ? Math.max(1,duration/7) : 1;
     const strides = Math.max(1,Math.round(duration*pace/gait.step));
     const step = duration/strides;
     sprite.style.setProperty("--of-step", step/playback + "s");
@@ -843,8 +844,12 @@ loadFieldArtWhenShown();
     const guests = [];
     for (const [el,a] of roster) {
       const food = el.dataset.carrying;
-      if (a.walking || !food || food === "book") continue;
+      if (a.walking || !food || food === "book" || food === "water") continue;
       const age = now-a.idleSince;
+      if (food === "paper") {
+        if (!errands.has(el) && age >= 8000) delete el.dataset.carrying;
+        continue;
+      }
       if (food === "meal" && age >= 45000) {
         if (a.chat?.pantry) endChat(el);
         el.dataset.carrying = "tray";
@@ -926,6 +931,65 @@ loadFieldArtWhenShown();
     desks.delete(el);
   }
 
+  // Only occupied machines need attention. Service starts on arrival so a
+  // long walk cannot consume the time for the page to print or glass to fill.
+  const errands = new Map();
+  const rollers = new Map(Array.from(room.querySelectorAll("[data-desk-seat]"),
+    chair => [chair.dataset.deskSeat,chair]));
+  for (const chair of rollers.values()) {
+    const settle = () => chair.removeAttribute("data-rolling");
+    chair.addEventListener("animationend",settle);
+    chair.addEventListener("animationcancel",settle);
+  }
+
+  function startService(el,station) {
+    station.dataset.service = "busy";
+    errands.set(el,station);
+  }
+
+  function updateService(now,budget) {
+    let trips = 0;
+    for (const [el,station] of errands) {
+      const a = actors.get(el);
+      const age = now-a.idleSince;
+      const printing = station.dataset.item === "printer";
+      if (age < 3000) continue;
+      if (station.dataset.service === "busy") {
+        station.dataset.service = "ready";
+        el.dataset.carrying = printing ? "paper" : "water";
+      }
+      if (age < (printing ? 4800 : 7200)) continue;
+      if (!printing) delete el.dataset.carrying;
+      // Manual claims end with a server release or the next tap.
+      if (!el.dataset.ambient || trips >= budget) continue;
+      const desk = a.returnDesk;
+      clearAmbient(el);
+      if (!(desk && useAvailableStation(el,"desks",desk,true)) &&
+          !useAvailableStation(el,"desks","computer",true)) {
+        goTo(el.dataset.id,"desks",true,a.world.place("desks",occupied(a.world,a),Number(el.dataset.id)*79));
+      }
+      if (printing) el.dataset.carrying = "paper";
+      el.dataset.activity = "Desk time";
+      a.nextAt = now + 120000;
+      trips++;
+    }
+    return trips;
+  }
+
+  function leaveFurniture(el) {
+    const station = errands.get(el);
+    if (station) {
+      delete station.dataset.service;
+      errands.delete(el);
+    }
+    const actor = actors.get(el);
+    delete actor.returnDesk;
+    const chair = actor.scene === "office" && rollers.get(el.dataset.using);
+    if (chair && onMap(el) && !quiet && !still() && !document.hidden) {
+      chair.setAttribute("data-rolling","");
+    }
+  }
+
   function tick() {
     if (document.hidden || !room.classList.contains("map-mode")) return;
     const now = Date.now();
@@ -939,6 +1003,7 @@ loadFieldArtWhenShown();
     }
     if (attendees.length && room.dataset.scene === "office" && !neighborhood.open) meetingTurn(now);
     if (room.dataset.scene === "office") {
+      moving += updateService(now,limit-moving);
       pantryCompany(roster,now);
       if (desks.size) {
         const rest = quiet || still();
@@ -970,6 +1035,7 @@ loadFieldArtWhenShown();
       const scheduled = changed || (first && routine && (roster.length === 1 || settled || routine.spot !== "desks"));
       if (routine) a.lastSchedule = routine.label;
       const leavingStation = Boolean(el.dataset.ambient);
+      const desk = office && el.dataset.ambient?.startsWith("computer") && el.dataset.ambient;
       clearAmbient(el);
       if (!settled && !scheduled && !leavingStation && !(a.socialAfter > now) &&
           groups < Math.min(2,Math.ceil(roster.length/10))) {
@@ -984,6 +1050,19 @@ loadFieldArtWhenShown();
       const roll = settled ? .3 : Math.random();
       let spot = a.area, key, label;
       let pause = 30000 + Math.random()*60000;
+      // Prefer a short errand on the way out of a desk. Never reserve the
+      // empty chair while away, and skip a busy machine instead of queueing.
+      if (office && !scheduled && routine.spot === "desks" &&
+          (desk ? roll < .7 : !leavingStation && roll >= .68 && roll < .8)) {
+        const machine = a.position.x < 50 ? "printer" : "dispenser";
+        if (useAvailableStation(el,"desks",machine,true)) {
+          a.returnDesk = desk;
+          el.dataset.activity = machine === "printer" ? "Printing" : "Water break";
+          a.nextAt = now + 30000;
+          moving++;
+          continue;
+        }
+      }
       if (office && (scheduled || (!leavingStation && roll < .68))) {
         spot = routine.spot;
         label = routine.label;
@@ -1056,10 +1135,14 @@ loadFieldArtWhenShown();
         meetingChanged = true;
       }
       if (item && (el.dataset.item === item || el.dataset.ambient === item || el.dataset.meetingSeat === item)) {
-        if (!el.dataset.atTable) el.classList.toggle("left", ["bookshelf","pantry-seat-right","chair-east"].includes(item));
+        if (!el.dataset.atTable) el.classList.toggle("left", ["bookshelf","printer","pantry-seat-right","chair-east"].includes(item));
         el.dataset.using = item;
         el.dataset.pose = station?.dataset.pose || settingPoses[scene]?.[item] || (item.startsWith("computer") ? "type" : item);
-        if (scene === "office" && station && item.startsWith("computer")) seatAtDesk(el,station);
+        if (scene === "office" && station) {
+          rollers.get(item)?.removeAttribute("data-rolling");
+          if (item.startsWith("computer")) seatAtDesk(el,station);
+          if (item === "printer" || item === "dispenser") startService(el,station);
+        }
         if (scene === "field") fieldArrival(el, item);
         if (scene === "field" && item === "chair" && el.dataset.item && el === mate(me)) note("Seated. Tap the path to stand up.");
         if (item === "bbq" && el === mate(me)) note("Enjoying a grilled skewer. Tap Finish meal when you’re ready.");
@@ -1122,6 +1205,7 @@ loadFieldArtWhenShown();
 
   // A counter or seat can change hands while the break continues.
   function leaveStation(el) {
+    leaveFurniture(el);
     leaveDesk(el);
     if (actors.get(el).chat?.pantry) endChat(el);
     delete el.dataset.waiting;
@@ -1136,6 +1220,7 @@ loadFieldArtWhenShown();
     const actor = actors.get(mate(id));
     if (!actor || mate(id).hasAttribute("data-assigned") || !actor.world.areas[spot]) return;
     const previousItem = mate(id).dataset.using;
+    const paper = mate(id).dataset.carrying === "paper";
     const cup = actor.scene === "office" && (mate(id).dataset.carrying === "cup" ||
       (previousItem === "coffee" && Date.now()-actor.idleSince >= 3200));
     if (previousItem === "jeep" && point && (item === "jeep" || (!item && point.x === 56 && point.y === 21))) {
@@ -1147,6 +1232,7 @@ loadFieldArtWhenShown();
       return;
     }
     clearItem(id);
+    if (paper && (!item || item.startsWith("computer"))) mate(id).dataset.carrying = "paper";
     if (cup && (!item || item.startsWith("computer") || item.startsWith("pantry-seat")))
       mate(id).dataset.carrying = "cup";
     if (previousItem === "bookshelf" && item?.startsWith("sofa")) mate(id).dataset.carrying = "book";
@@ -1561,8 +1647,10 @@ loadFieldArtWhenShown();
       showTray(mate(ev.id), ev.tray);
       const el = mate(ev.id), actor = actors.get(el);
       const served = actor?.scene === "office" && el.dataset.using === "coffee";
+      const printed = el?.dataset.using === "printer";
       clearItem(ev.id);
       if (ev.point && actor && !el.hasAttribute("data-assigned")) {
+        if (printed) el.dataset.carrying = "paper";
         if (served) {
           el.dataset.carrying = "cup";
           delete actor.finishedBreak;

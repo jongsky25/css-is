@@ -947,6 +947,96 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
         browser.close()
 
 
+def test_office_machine_visits(office_server, monkeypatch):
+    check_office_machine_visits(office_server, monkeypatch, "chromium")
+
+
+def check_office_machine_visits(office_server, monkeypatch, engine):
+    from playwright.sync_api import sync_playwright, expect
+    import storage as st
+
+    origin, cookies, ids = office_server
+    floor = of.floor
+    monkeypatch.setattr(of, "floor", lambda conn: [
+        dict(p, kind="cat", stage=5)
+        for p in floor(conn) if p["id"] in ids
+    ])
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {})
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script(FLOOR_MOVES + """
+            Object.defineProperty(navigator,'hardwareConcurrency',{value:8});
+            Object.defineProperty(navigator,'deviceMemory',{value:8});
+        """)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.clock.install(time="2026-12-07T08:00:00")
+        page.clock.pause_at("2026-12-07T11:00:00")
+        page.goto(origin + "/office")
+        enter_home_scene(page)
+        page.evaluate("""([a,b]) => {
+            move(a,25.7,60,'computer-west');
+            move(b,74.3,60,'computer-window');
+        }""", ids)
+        page.emulate_media(reduced_motion="no-preference")
+        page.evaluate("([a,b]) => {move(a,17,52,'printer'); move(b,83,52,'dispenser')}", ids)
+        chairs = page.locator(".of-roller[data-rolling]")
+        expect(chairs).to_have_count(2)
+        assert chairs.first.evaluate("el => getComputedStyle(el,'::after').animationName") == "of-roll-chair"
+
+        page.emulate_media(reduced_motion="reduce")
+        page.clock.run_for(100)
+        expect(page.locator(".of-roller:visible")).to_have_count(0)
+        expect(page.locator(".of-item[data-service=busy]")).to_have_count(2)
+        output = page.locator(".of-machine .of-output")
+        level = page.locator(".of-machine .of-level")
+        expect(output).to_be_visible()
+        expect(level).to_be_visible()
+        expect(output).to_have_css("animation-name", "none")
+        page.emulate_media(reduced_motion="no-preference")
+        expect(output).to_have_css("animation-name", "of-feed-page")
+        expect(level).to_have_css("animation-name", "of-fill-glass")
+        page.clock.run_for(3600)
+        expect(page.locator(".of-item[data-service=ready]")).to_have_count(2)
+        paper = page.locator('[data-carrying="paper"] .of-pantry-prop')
+        water = page.locator('[data-carrying="water"] .of-pantry-prop')
+        expect(paper).to_be_visible()
+        expect(water).to_have_css("animation-name", "of-lift-glass")
+        page.clock.run_for(4500)
+        expect(water).to_have_count(0)
+        page.emulate_media(reduced_motion="reduce")
+        page.evaluate("""([a,b]) => {
+            move(a,25.7,60,'computer-west');
+            receive({type:'release',id:b,spot:'desks',point:{x:84,y:57}});
+        }""", ids)
+        expect(page.locator("[data-service]")).to_have_count(0)
+        expect(paper).to_be_visible()
+        page.clock.run_for(8700)
+        expect(paper).to_have_count(0)
+
+        # After the manual hold expires, nearby machines can be used locally.
+        page.evaluate("""([a,b]) => {
+            move(a,16,57); move(b,84,57);
+            Math.random = () => .72;
+        }""", ids)
+        page.clock.set_system_time("2026-12-07T11:12:00")
+        page.clock.run_for(1200)
+        expect(page.locator('[data-ambient="printer"]')).to_have_count(1)
+        expect(page.locator('[data-ambient="dispenser"]')).to_have_count(1)
+        expect(chairs).to_have_count(0)
+        # A manual move interrupts the water break while the other errand finishes.
+        page.evaluate("b => move(b,74.3,60,'computer-window')", ids[1])
+        page.clock.run_for(7800)
+        expect(page.locator('[data-ambient^="computer"][data-carrying="paper"]')).to_have_count(1)
+        expect(page.locator('.of-mate[data-item="computer-window"]')).to_have_count(1)
+        expect(page.locator("[data-service]")).to_have_count(0)
+        assert not errors
+        browser.close()
+
+
 def test_office_companion_interests(office_server, monkeypatch):
     check_companion_interests(office_server, monkeypatch, "chromium")
 
@@ -1252,7 +1342,7 @@ def test_office_furniture_phone_taps(office_server):
         panel = page.locator("#of-scene-office")
         sprite = panel.locator(".of-mate.me")
         for item in ("chair", "chair-window", "chair-west", "chair-east", "chair-near-left",
-                     "chair-far-right", "desk-seat-west", "bookshelf", "sofa", "sofa-right",
+                     "chair-far-right", "desk-seat-west", "bookshelf", "printer", "dispenser", "sofa", "sofa-right",
                      "sofa-end", "sofa-corner", "lunch", "pantry-seat", "pantry-seat-right", "tv", "tv-right"):
             panel.locator(f'button.of-item[data-item="{item}"]').tap(timeout=4500)
             expect(sprite).to_have_attribute("data-using", item)

@@ -258,6 +258,35 @@ def test_cafe_tray_and_shared_booth_last_until_final_disconnect(monkeypatch):
     assert of.move(3, "", scene="cafe", item="booth") is None
 
 
+@pytest.mark.parametrize("item,exit_x", [("printer", 16), ("dispenser", 84)])
+def test_office_machine_releases_only_its_own_visit(monkeypatch, item, exit_x):
+    callbacks = []
+
+    class Clock:
+        def call_later(self, delay, callback):
+            assert delay == 15
+            callbacks.append(callback)
+
+    monkeypatch.setattr(of.asyncio, "get_running_loop", lambda: Clock())
+    now = [100]
+    monkeypatch.setattr(of, "_now", lambda: now[0])
+    watcher = of.join(2)
+    assert of.move(1, "", scene="cafe", item=item) == "spot"
+    assert of.move(1, "", item=item) is None
+    assert of.move(1, "", item=item) is None
+    assert of.move(2, "", item=item) == "occupied"
+    assert len(callbacks) == 1
+    callbacks.pop()()
+    assert _drain(watcher)[-1] == {"id": 1, "type": "release", "spot": "desks",
+                                   "point": {"x": exit_x, "y": 57}}
+    assert of.move(2, "", item=item) is None
+    now[0] += 1
+    assert of.move(2, "", item="computer-west") is None
+    callbacks.pop()()
+    assert of.moved_items() == {2: "computer-west"}
+    of.leave(2, watcher)
+
+
 def test_coffee_finishes_without_releasing_a_newer_seat(monkeypatch):
     callbacks = []
 

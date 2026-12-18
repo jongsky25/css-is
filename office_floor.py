@@ -244,6 +244,8 @@ ITEM_LABELS.update({f"computer-{side}": ("💻", f"Use the {side} workstation")
                     for side in ("west", "east", "window")})
 # Painted office stations: room, walkable approach, contact, tap center, pose and label.
 OFFICE_FURNITURE = {
+    "printer": ("desks", (17, 52), (15.6, 51), (9.5, 46), "print", "Print and collect a sample page"),
+    "dispenser": ("desks", (83, 52), (84.4, 51), (90.5, 46), "drink", "Fill a glass of water"),
     "chair-west": ("conference", (12, 25), (14.7, 25), (14.7, 23), "chair", "Sit at the left end of the meeting table"),
     "chair-east": ("conference", (34, 25), (31, 25), (31, 23), "chair", "Sit at the right end of the meeting table"),
     "chair-near-left": ("conference", (20, 35), (20, 30), (20, 29), "meeting-near", "Take the left aisle seat"),
@@ -273,6 +275,8 @@ COFFEE_SPACES = {
     "field": ((58, 38), (73, 35)),
     "leave": ((59, 81), (41, 83)),
 }
+# Step clear of the machine so the next visitor can approach.
+ERRAND_EXITS = {"printer": (16, 57), "dispenser": (84, 57)}
 _items = {}
 _cafe_trays: dict[int, dict] = {}
 
@@ -308,7 +312,10 @@ def _serve_coffee(uid, scene):
     if scene == "cafe":
         _cafe_trays.setdefault(uid, {})["drink"] = "coffee"
     _place(uid, spot, {"x": x, "y": y}, "coffee")
+    _release_later(uid, claim)
 
+
+def _release_later(uid, claim):
     def finish():
         if _items.get(uid) is claim:
             release_item(uid)
@@ -331,6 +338,9 @@ def release_item(uid):
     if item in ("coffee", "coffee-line"):
         spot = ITEMS[scene]["coffee"][0]
         x, y = COFFEE_SPACES[scene][1]
+    elif item in ERRAND_EXITS:
+        spot = ITEMS[scene][item][0]
+        x, y = ERRAND_EXITS[item]
     else:
         spot, x, y = ITEMS[scene][item]
     _place(uid, spot, {"x": x, "y": y}, event_type="release")
@@ -352,6 +362,8 @@ def move(user_id: int, spot: str, point: dict | None = None, *, scene="office", 
             item = "booth-inner" if "booth" in occupied else "booth"
         spot, x, y = ITEMS[scene][item]
         existing = _items.get(user_id)
+        if item in ERRAND_EXITS and existing and existing[:2] == (scene, item):
+            return None
         if item == "coffee" and existing and existing[:2] in ((scene, "coffee"), (scene, "coffee-line")):
             return None
         if item == "coffee" and any(claim[:2] == (scene, "coffee") for claim in _items.values()):
@@ -382,6 +394,8 @@ def move(user_id: int, spot: str, point: dict | None = None, *, scene="office", 
         if scene == "cafe" and item in ("pastry", "muffin"):
             _cafe_trays.setdefault(user_id, {})["pastry"] = "croissant" if item == "pastry" else "muffin"
         _place(user_id, spot, point, item)
+        if item in ERRAND_EXITS:
+            _release_later(user_id, _items[user_id])
     if previous and previous[1] == "coffee":
         _serve_next(previous[0])
     return None

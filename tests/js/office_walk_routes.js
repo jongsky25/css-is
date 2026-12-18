@@ -20,3 +20,9 @@ for (const setting of ["office", "field", "leave", "cafe"]) {
 // This diagonal just touches the lower left corner of the office video station at (65,30).
 const office = new Terrain("office");
 assert.equal(office.clear({x:62.5, y:80/3}, {x:67.5, y:100/3}), false);
+for (const [machine, approach] of [[9.5,17],[90.5,83]]) {
+  const goal = {x:approach,y:52};
+  assert(!office.clear(goal,{x:machine,y:46}));
+  const path = office.path({x:50,y:55},goal);
+  assert.deepEqual(path.at(-1),goal);
+}
