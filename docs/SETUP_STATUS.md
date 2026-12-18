@@ -1,3 +1,10 @@
+## Travel processing videos — December 17, 2026
+
+PR #853 (Supplies video) merged on the owner's instruction and deployed. Owner then asked for the travel processing
+videos: review, verify, receive and pre-audit, English and Filipino (2,373 ElevenLabs credits), recorded with sample
+claims, shared "anyone with the link", linked in `tours.VIDEOS`; What's new tells the Administrative Section only.
+Next: CI; merge on owner instruction.
+
 ## Pickleball Doubles — December 18, 2026
 
 [PR #870](https://github.com/jongsky25/css-is/pull/870) passed all ten

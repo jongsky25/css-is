@@ -331,6 +331,102 @@
         "Binibilang ng bawat box ang mga record na puwede mong aksyunan, gaya ng approvals, items na handa nang i-issue, o stock warnings. Pindutin ang box para buksan ang listahan.",
         "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
       ]
+    },
+    "travel_review": {
+      "url": "/travel/review/{review_ref}",
+      "as": "admin",
+      "with": "travel",
+      "title": {
+        "en": "Reviewing travel papers",
+        "fil": "Pag-review ng travel papers"
+      },
+      "en": [
+        "Here is how to review a traveller's papers when they choose you as their reviewer.",
+        "Travellers ask you to check their forms and attachments before they hand in the paper copies. Approving here does not approve or pay the claim.",
+        "Open every form and uploaded file, and check that it is complete and correct.",
+        "Add a note for each missing or incorrect item, so the traveller knows exactly what to fix.",
+        "Send your notes to return the claim to the traveller, or approve when everything is in order. Either way, the traveller gets an email.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito i-review ang papers ng traveller kapag ikaw ang pinili nilang reviewer.",
+        "Hinihiling ng traveller na i-check mo ang mga form at attachment nila bago nila ipasa ang paper copies. Ang pag-approve dito ay hindi pag-approve o pagbayad sa claim.",
+        "Buksan ang bawat form at in-upload na file, at tiyaking kumpleto at tama ito.",
+        "Maglagay ng note sa bawat kulang o maling item, para alam ng traveller kung ano mismo ang aayusin.",
+        "Ipadala ang mga note mo para ibalik ang claim sa traveller, o i-approve kapag maayos na ang lahat. Alinman dito, makakatanggap ng email ang traveller.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "travel_verify": {
+      "url": "/travel/verify",
+      "as": "admin",
+      "with": "travel",
+      "title": {
+        "en": "Verifying travel flags",
+        "fil": "Pag-verify ng travel flags"
+      },
+      "en": [
+        "Here is how the Administrative Section verifies travel flags.",
+        "Some travel claims need the Administrative Section to confirm a fare, route or role. You record the decision here; nothing on this page pays or approves a claim.",
+        "Each flag waiting for a decision is listed with the traveller and activity. Open the reference to see the full filing.",
+        "Tap Verified, or add a note and tap Reject. The traveller then finishes the checklist.",
+        "Recently decided shows your section's latest decisions, with the note and who decided.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito mag-verify ng travel flags ang Administrative Section.",
+        "May mga travel claim na kailangang kumpirmahin ng Administrative Section ang pamasahe, ruta o role. Dito mo itatala ang desisyon; walang anuman sa page na ito ang nagbabayad o nag-a-approve ng claim.",
+        "Nakalista ang bawat flag na naghihintay ng desisyon, kasama ang traveller at activity. Buksan ang reference para makita ang buong filing.",
+        "Pindutin ang Verified, o maglagay ng note at pindutin ang Reject. Tatapusin pa ng traveller ang checklist.",
+        "Ipinapakita ng Recently decided ang mga pinakabagong desisyon ng section mo, kasama ang note at kung sino ang nagpasya.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "travel_receive": {
+      "url": "/travel/receive",
+      "as": "admin",
+      "with": "travel",
+      "title": {
+        "en": "Receiving travel papers",
+        "fil": "Pagtanggap ng travel papers"
+      },
+      "en": [
+        "Here is how the Admin Unit records that a claim's signed papers have arrived.",
+        "These are claims the traveller marked as submitted. They stay here until the signed papers reach the Admin Unit.",
+        "Tap Mark received when the papers arrive, so the traveller can see it.",
+        "Claims already received are listed below. Tap Undo if one was marked by mistake.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito itala ng Admin Unit na dumating na ang signed papers ng isang claim.",
+        "Ito ang mga claim na minarkahan ng traveller na submitted. Nandito lang sila hangga't hindi pa dumarating sa Admin Unit ang signed papers.",
+        "Pindutin ang Mark received pagdating ng papers, para makita ito ng traveller.",
+        "Nakalista sa ibaba ang mga claim na natanggap na. Pindutin ang Undo kung may namarkahan nang hindi sinasadya.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "travel_preaudit": {
+      "url": "/travel/preaudit",
+      "as": "admin",
+      "with": "travel",
+      "title": {
+        "en": "Pre-audit before FMS",
+        "fil": "Pre-audit bago ang FMS"
+      },
+      "en": [
+        "Here is how to pre-audit travel claims before the papers go to FMS.",
+        "This shows how many claims are marked ready, and how many still have something to check.",
+        "Nothing outstanding means the platform sees nothing missing. It does not check the papers themselves. Decide flags in Verify travel flags.",
+        "Each memo point shows as Nothing outstanding, Check, or Not applicable, with what the platform sees.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito mag-pre-audit ng travel claims bago ipadala ang papers sa FMS.",
+        "Ipinapakita nito kung ilang claim ang minarkahang ready, at ilan pa ang may kailangang i-check.",
+        "Ang Nothing outstanding ay nangangahulugang walang nakikitang kulang ang platform. Hindi nito tinitingnan ang mismong papers. Pagpasyahan ang mga flag sa Verify travel flags.",
+        "Bawat punto ng memo ay lumalabas bilang Nothing outstanding, Check, o Not applicable, kasama ang nakikita ng platform.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
     }
   }
 }
