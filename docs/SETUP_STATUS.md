@@ -1,3 +1,33 @@
+## Doubles Cup — December 18, 2026
+
+[League #880](https://github.com/jongsky25/css-is/pull/880)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50234938018)
+at 57e59a55 and merged as c2d116e1 on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50236857443)
+verified a fresh backup and live version 12.56. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-doubles-cup` adds
+[Doubles Cup and phone captures](OFFICE_GYM_PLAN.md#doubles-cup-phase-29)
+in f6afcc5d. Open the level above Play solo, then Doubles → Doubles Cup.
+Face three faster pairs in turn. Each third clean assist sends a topspin
+drive toward the open corner. Saves leave chemistry unchanged. Completed
+rounds, chemistry and titles are saved per account in this browser.
+English and Filipino Home announcements link to the gym.
+
+All 125 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning. All
+four Doubles tests passed separately after clearing a stale drive
+indicator and checking the team pause label and single-match rematches.
+Additional checks covered 9,000 simulated points, nine emulated phone
+sizes, wins, elimination, blocked storage and stale results. Two synthetic
+accounts and automated input verified invitations before and during play
+and a real-time three-match title run. JUnit, release metadata, three
+JavaScript syntax checks, eight screenshot links and diff checks passed.
+
+Next, check CI at the draft head and try a cup on a physical phone.
+The shared preview is unchanged. Doubles Cup awaits release authorization.
+
 ## Pickleball League — December 18, 2026
 
 [Rally Retry #879](https://github.com/jongsky25/css-is/pull/879)
