@@ -1055,3 +1055,58 @@ accounts, automated input and repeatable opponent choices. The
 [paused retry](evidence/gym/retry-paused.webp) and match above use
 390 × 844. The [landscape results](evidence/gym/retry-compact.webp)
 use 568 × 320.
+
+## Pickleball League (phase 28)
+
+Open **Cup → League**. Play all eight opponents once, including Balanced
+and Spin Master. The first player to five wins each match. Stop early
+to leave the same opponent up next. After a result, tap **View league**
+to check the table or play the next match. A loss counts and the season
+continues. Rally Retry remains available in regular solo play.
+
+Standings use wins, point difference, points scored and finally a draw
+made at the start of the season. Each player sits out one of nine rounds.
+After each match the game simulates three other results. After your last
+match it also settles the four games in your rest round. Everyone finishes
+with eight results. The saved draw determines the simulated scores, so
+reloading keeps the same table.
+
+First and second move up one division. Eighth and ninth move down one.
+Bronze is the floor and Diamond is the ceiling. Finish first to earn a
+title and equip a court under **Rewards** or **Records**.
+
+| Division | Difficulty | Championship court |
+| --- | --- | --- |
+| Bronze | Beginner | Blaze |
+| Silver | Intermediate | Glacier |
+| Gold | Advanced | Solstice |
+| Diamond | Champion | Aurora |
+
+Starting the next season keeps titles and court themes even after
+relegation. The draw, results and titles are saved for the account in
+this browser. When storage is blocked they last for the tab session until
+reload. The Cup draw and ordinary solo setup stay separate. Your matches
+use regular solo rules for XP, daily goals, combos, Rivals and Shot Coach.
+Simulated matches give no player credit.
+
+| [Cup menu](evidence/gym/league-cup.webp) | [Standings](evidence/gym/league-table.webp) |
+| --- | --- |
+| ![League and Bosses beside Gym Cup](evidence/gym/league-cup.webp) | ![Leading Bronze with six wins and one loss](evidence/gym/league-table.webp) |
+| [Schedule](evidence/gym/league-schedule.webp) | [Final match](evidence/gym/league-win.webp) |
+| ![Seven scores and Spin Master up next](evidence/gym/league-schedule.webp) | ![Five Perfect hits in a five to zero title win](evidence/gym/league-win.webp) |
+| [Final table](evidence/gym/league-champions.webp) | [Rewards](evidence/gym/league-rewards.webp) |
+| ![First place and promotion to Silver](evidence/gym/league-champions.webp) | ![Blaze equipped after the first Bronze title](evidence/gym/league-rewards.webp) |
+| [Next season](evidence/gym/league-promotion.webp) | [Blaze](evidence/gym/league-blaze.webp) |
+| ![Season two starts in Silver](evidence/gym/league-promotion.webp) | ![Playing on the red and pink Blaze court](evidence/gym/league-blaze.webp) |
+
+Chromium captured these views at 390 × 844 and the [landscape table](evidence/gym/league-landscape.webp)
+at 568 × 320 with synthetic accounts. The season starts from seven
+sample scores. The final match and its table use real-time play with
+automated input. The other captures use a controlled clock.
+
+With four sample titles, the [Records screen](evidence/gym/league-records.webp)
+shows all four themes. These additional court views show
+[Glacier](evidence/gym/league-glacier.webp),
+[Solstice](evidence/gym/league-solstice.webp) and
+[Aurora](evidence/gym/league-aurora.webp) after equipping each one
+and reloading the gym.

@@ -1,0 +1,60 @@
+<dialog id="gy-league" aria-labelledby="gy-league-title">
+  <header>
+    <h2 id="gy-league-title">Pickleball League</h2>
+    <button type="button" id="gy-league-close" aria-label="Close league">×</button>
+  </header>
+  <section class="gy-league-banner" aria-live="polite">
+    <svg viewBox="0 0 80 84" aria-hidden="true">
+      <defs>
+        <linearGradient id="gy-league-metal">
+          <stop stop-color="var(--medal)"/><stop offset=".45" stop-color="#fff7d9"/>
+          <stop offset=".8" stop-color="var(--medal)"/><stop offset="1" stop-color="var(--edge)"/>
+        </linearGradient>
+      </defs>
+      <path d="M40 4 69 14v24Q68 60 40 77 12 60 11 38V14Z" fill="url(#gy-league-metal)"/>
+      <path d="M40 12 62 20v18Q61 55 40 68 19 55 18 38V20Z" fill="#19285a"/>
+      <path d="M40 20 45 31 57 33 48 42 50 54 40 48 30 54 32 42 23 33 35 31Z" fill="url(#gy-league-metal)"/>
+      <path d="M11 8v10M6 13h10M68 49v12m-6-6h12" stroke="white" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <div><small id="gy-league-season"></small><strong id="gy-league-name"></strong></div>
+    <div><b id="gy-league-rank"></b><small id="gy-league-count"></small></div>
+    <progress id="gy-league-meter" max="8" value="0" aria-label="Season progress"></progress>
+  </section>
+  <strong id="gy-league-goal"></strong>
+  <div id="gy-league-tabs" role="group" aria-label="League views">
+    {% for id, name in [('table','Standings'),('schedule','Schedule'),('prizes','Rewards')] %}
+    <button type="button" aria-controls="gy-league-{{ id }}">{{ name }}</button>
+    {% endfor %}
+  </div>
+  <section id="gy-league-table">
+    <table aria-label="League standings">
+      <thead><tr><th>#</th><th>Player</th><th aria-label="Wins">W</th><th aria-label="Losses">L</th><th aria-label="Point difference">+/−</th></tr></thead>
+      <tbody id="gy-league-rows"></tbody>
+    </table>
+    <p>Wins, then point difference, points scored and draw order. Other matches are simulated.</p>
+  </section>
+  <section id="gy-league-schedule" hidden>
+    <table aria-label="Your fixtures">
+      <thead><tr><th>#</th><th>Opponent</th><th>Result</th><th>Score</th></tr></thead>
+      <tbody id="gy-league-games"></tbody>
+    </table>
+    <p>Your score comes first. Finish a match to save it. Stop early to replay the same fixture.</p>
+  </section>
+  <section id="gy-league-prizes" hidden>
+    <div id="gy-league-rewards">
+      {% for level, name, reward in league_divisions %}
+      <button type="button" data-level="{{ level }}" data-name="{{ name }}" data-reward="{{ reward }}" data-court="{{ reward|lower }}">
+        <i aria-hidden="true"></i>
+        <span>{{ name }} · {{ level|capitalize }}<strong>{{ reward }}</strong></span>
+        <span><b></b><small></small></span>
+      </button>
+      {% endfor %}
+    </div>
+    <p>Finish first for a permanent court theme. Titles stay with you across seasons.</p>
+  </section>
+  <footer>
+    <p id="gy-league-note"></p>
+    <button type="button" id="gy-league-play" class="gy-gold"></button>
+    <small id="gy-league-save"></small>
+  </footer>
+</dialog>
