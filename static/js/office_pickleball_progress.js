@@ -9,7 +9,7 @@ function pickleProgress(account, menu) {
     [300, "Contender"], [460, "All-star"], [660, "Ace"], [900, "Pro"],
     [1200, "Champion"], [1560, "Legend"],
   ];
-  const styles = [...$("gy-style").options].filter(option => option.value !== "balanced");
+  const styles = [...$("gy-style").querySelectorAll("[data-tour]")];
   const courts = [...$("gy-courts").querySelectorAll("button")];
   const bossCourts = courts.filter(btn => btn.dataset.bossName);
   const dialog = $("gy-records"), award = $("gy-award");

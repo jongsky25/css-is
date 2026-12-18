@@ -1,6 +1,6 @@
 "use strict";
 /* Local match decisions. History belongs to one match and survives between points. */
-function pickleOpponent(level, random = Math.random, style = "balanced") {
+function pickleOpponent(level, random = Math.random, style = "balanced", history = {}) {
   // Reaction and running times in milliseconds. Only incoming balls get a pace adjustment.
   const profile = {
     beginner:     {reaction:420, run:630, pace:1.24, extra:90, read:0},
@@ -8,12 +8,32 @@ function pickleOpponent(level, random = Math.random, style = "balanced") {
     advanced:     {reaction:190, run:385, pace:.94,  extra:0,  read:.48},
     champion:     {reaction:130, run:345, pace:.87,  extra:0,  read:.78},
   }[level];
-  let previous, last, waiting = 0, feeds = 0, lastTouch;
+  let previous, waiting = 0, tip = "", draw = random;
+  let {last, feeds = 0, lastTouch} = history;
+  const recentSpins = [...(history.spins ?? [])];
+
+  // Save only the decisions for this point. A fresh opponent for each retry
+  // starts with the same reads, then reacts to the shots actually played.
+  function checkpoint() {
+    const state = {last, feeds, lastTouch, spins:recentSpins.slice()};
+    const rolls = [];
+    function sequence() {
+      let i = 0;
+      return () => {
+        if (i === rolls.length) rolls.push(random());
+        return rolls[i++];
+      };
+    }
+    draw = sequence();
+    return () => pickleOpponent(level, sequence(), style, state);
+  }
+
   const easy = level === "beginner", expert = level === "champion";
   const pace = {pace:profile.pace, extra:profile.extra};
   function serve() {
     waiting = 0;
-    return {lane:easy ? 0 : random() < .5 ? -1 : 1, ...pace};
+    tip = "";
+    return {lane:easy ? 0 : draw() < .5 ? -1 : 1, ...pace};
   }
   function chase(ball) {
     // The companion has already committed to its recovery position. A change of
@@ -23,22 +43,34 @@ function pickleOpponent(level, random = Math.random, style = "balanced") {
     // A beginner can take a step in on the predictable first short return.
     const depthRun = easy && ball.rally === 1 ? 1.08 : 1.45;
     const travel = Math.hypot(lateral, depth ? depthRun : 0) * profile.run;
-    const reaction = profile.reaction + (1 - random()) * 250;
+    const reaction = profile.reaction + (1 - draw()) * 250;
     const setup = ball.style === "smash" ? 105 : ball.style === "drive" ? 85 : 55;
     // The Wall trades attacking power for a quicker recovery. Reaction time
     // and the player's timing window still come from the selected level.
     const required = reaction + travel * (style === "wall" ? .84 : 1) + setup + ball.rally * 12;
+    tip = ""; // A winner ends the point before reply() can update the advice.
     previous = last;
     last = ball;
     return {reaction, required};
   }
+  // Spin Master mixes the three flights, even across points. Never play the
+  // same spin twice in a row or let one disappear for four controlled returns.
+  function nextSpin(preferred, roll) {
+    const spins = ["top", "back", "side"];
+    const due = recentSpins.length === 3 && spins.find(s => !recentSpins.includes(s));
+    const options = spins.filter(s => s !== recentSpins.at(-1));
+    const spin = due || (options.includes(preferred) ? preferred : options[Math.floor(roll * options.length)]);
+    recentSpins.push(spin);
+    if (recentSpins.length > 3) recentSpins.shift();
+    return spin;
+  }
   function reply(scrambling = false) {
     const open = last.origin > 0 ? -1 : 1;
-    const aim = random(), roll = random();
+    const aim = draw(), roll = draw();
     const attackOpen = expert ? .87 : profile.read ? .73 : .5;
     let lane = easy ? [0,-1,0,1][feeds++ % 4] : !last.origin ? Math.floor(aim * 3)-1 :
       aim < attackOpen ? open : aim < (1 + attackOpen)/2 ? 0 : last.origin;
-    let choice = "auto", forward = false;
+    let choice = "auto", forward = false, spin;
     if (style === "balanced" && !easy && last.target !== "high") {
       if (profile.read) {
         // Vary the counter. A short ball tests a deep defender, and a lob
@@ -90,6 +122,22 @@ function pickleOpponent(level, random = Math.random, style = "balanced") {
           forward = choice === "dink";
           drive = roll > .55;
           break;
+        case "spin": {
+          // Favor a change of pace against repeated spin, or pull the
+          // receiver wide after a repeated lane. Recovery commits now,
+          // before the player chooses where to send the next shot.
+          const repeatedSpin = last.spin && last.spin !== "flat" && last.spin === previous?.spin;
+          const counter = repeatedSpin && (last.spin === "top" ? "back" : "top");
+          spin = nextSpin(counter || (repeat ? "side" : null), roll);
+          if (repeatedSpin) tip = "Vary your " + pickleSpinNames[last.spin].toLowerCase() + " returns";
+          else if (repeat) tip = last.lane ? "Switch to the " + (last.lane > 0 ? "left" : "right") : "Try a corner";
+          if (repeat) cover = last.lane * (easy ? .35 : expert ? .9 : .7);
+          if (spin === "side" || repeatedSpin || repeat) lane = last.origin ? open : corner;
+          if (spin === "back") choice = last.net ? "lob" : "dink";
+          forward = choice === "dink";
+          drive = !easy;
+          break;
+        }
         case "counter":
           // Commit to a repeated lane before the next ball is struck. Switching
           // sides then costs the companion more travel, just as it should.
@@ -110,9 +158,11 @@ function pickleOpponent(level, random = Math.random, style = "balanced") {
     waiting = last.lane * .45 + cover * .55;
     // A last-second reach can keep the point alive but sit up for a smash.
     const quality = scrambling ? "weak" : drive ? "perfect" : "good";
-    return {...pickleReturn(last, scrambling ? "auto" : choice, quality, forward), origin:last.lane, lane, cover, ...pace};
+    const shot = pickleReturn(last, scrambling ? "auto" : choice, quality, forward);
+    if (spin) shot.spin = spin;
+    return {...shot, origin:last.lane, lane, cover, ...pace};
   }
-  return {serve, chase, reply};
+  return {serve, chase, reply, checkpoint, get tip() { return tip; }};
 }
 
 // The two arcade games keep independent bests per account in this browser.
@@ -146,8 +196,10 @@ function pickleArcadeRecord(key, label) {
 // Each drill feeds independent balls. The objective applies only to that ball.
 function pickleDrill(kind) {
   const total = 8, lanes = [0, -1, 1, 0, 1, -1, -1, 1];
+  const lab = kind === "lab" ? pickleSpinLab() : null;
   let attempts = 0, hits = 0, streak = 0, best = 0;
   function feed() {
+    if (lab) return {...lab.shots[attempts], number:attempts + 1, total, hits};
     const odd = attempts % 2 === 1;
     const goal = {
       timing:"Perfect hit", aim:odd ? "Aim right" : "Aim left",
@@ -157,19 +209,24 @@ function pickleDrill(kind) {
       ball:{lane:lanes[attempts], style:kind === "smash" ? "lob" : "normal",
         target:kind === "smash" ? "high" : "deep", pace:1.09, extra:60}};
   }
-  function judge(input) {
+  function assess(input) {
+    if (lab) return lab.judge(attempts, input);
     const {goal, target} = feed();
     const ok = !!input && (kind === "timing" ? input.perfect :
       kind === "aim" ? input.lane === target : input.play.style === goal.toLowerCase());
-    attempts++;
-    if (ok) { hits++; streak++; } else streak = 0;
-    best = Math.max(best, streak);
     const hint = !input ? "Tap when the ring lights up" :
       kind === "aim" ? target === 1 ? "Target was right" : "Target was left" :
       kind === "smash" ? "Leave Lob and Dink off" : "Select " + goal + " before aiming";
     const message = kind === "timing" && input ?
       (ok ? "Perfect" : Math.round(Math.abs(input.delta)) + " ms " + (input.delta < 0 ? "early" : "late")) :
       ok ? "On target!" : hint;
+    return {ok, message};
+  }
+  function judge(input) {
+    const {ok, message} = assess(input);
+    attempts++;
+    if (ok) { hits++; streak++; } else streak = 0;
+    best = Math.max(best, streak);
     return {ok, hits, total, best, complete:attempts === total, message};
   }
   return {feed, judge};

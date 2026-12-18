@@ -1,0 +1,55 @@
+#gy-frame:has(#gy-invite:not([hidden])) #gy-lab-card,
+#gy-court-panel:has(#gy-lab-card:not([hidden])) :is(#gy-combo,#gy-target) { visibility:hidden }
+#gy-drills label:has([value=lab]) svg { stroke:#ffaced }
+#gy-lab-card {
+  --ink:#70ffe1;
+  position:absolute; top:46%; left:50%; transform:translate(-50%,-50%);
+  display:grid; justify-items:center; gap:min(1.1cqh,10px); width:86%; max-width:405px;
+  padding:min(2.5cqh,21px) 5cqw; border:2px solid var(--ink); border-radius:26px;
+  background:radial-gradient(ellipse at top,#30416c,transparent 75%),#081732;
+  text-align:center; box-shadow:0 6px 0 #0813279e,0 16px 46px #001430a6;
+  font-size:clamp(15px,4.5cqw,20px); line-height:1.23; text-wrap:balance
+}
+#gy-lab-card[data-lesson=back] { --ink:#9acfff }
+#gy-lab-card[data-lesson=side] { --ink:#ffaced }
+#gy-lab-card[data-lesson=mix] { --ink:var(--lime) }
+#gy-lab-step { color:var(--ink); font-weight:650; font-size:.88em }
+#gy-lab-card svg { height:min(7cqh,62px); stroke-linecap:round }
+#gy-lab-card g[class] { display:none }
+#gy-lab-card g[class] > path { fill:none; stroke:var(--ink); stroke-width:4; stroke-dasharray:3 8 }
+#gy-lab-card[data-lesson=top] .gy-lab-top,
+#gy-lab-card[data-lesson=back] .gy-lab-back,
+#gy-lab-card[data-lesson=side] .gy-lab-side,
+#gy-lab-card[data-lesson=mix] .gy-lab-mix { display:inline }
+#gy-lab-title { font-size:1.64em; line-height:1 }
+#gy-lab-tip { color:#e1edff }
+#gy-lab-action { color:var(--ink); margin-block:.26em }
+#gy-lab-feed { font-size:1.18em; min-height:48px; width:100%; border-radius:16px }
+@media(max-height:760px) and (orientation:portrait) {
+  #gy-setup #gy-drills label { margin:5px 0; padding-block:5px }
+  #gy-setup #gy-drills small { font-size:13px }
+}
+@media(max-height:600px) and (orientation:portrait) {
+  #gy-setup #gy-drills label { gap:6px; line-height:1.14; padding-inline:6px }
+  #gy-setup #gy-drills svg { width:24px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-lab-card {
+    width:56%; top:48%; padding:2cqh 2cqw; border-radius:17px;
+    font-size:clamp(13px,2.95cqw,17px); gap:1.25cqh
+  }
+  #gy-lab-card svg { display:none }
+  #gy-lab-feed { min-height:42px; border-radius:12px }
+  #gy-setup #gy-drills label { gap:6px; padding:3px 6px; min-height:44px; line-height:1.1 }
+  /* Put Start drill beside the fifth choice so both stay in thumb reach. */
+  #gy-setup form:has(#gy-drills:not([hidden])) {
+    display:grid; grid-template-columns:1fr 1fr; gap:6px
+  }
+  #gy-setup form:has(#gy-drills:not([hidden])) :is(header,#gy-arcade) { grid-column:1/-1 }
+  #gy-setup #gy-arcade { margin:0 }
+  #gy-setup #gy-drills { display:contents }
+  #gy-setup #gy-drills:not([hidden]) + #gy-begin { margin:0 }
+}
+@media(max-height:350px) and (orientation:landscape) {
+  #gy-setup #gy-drills small { display:none }
+}

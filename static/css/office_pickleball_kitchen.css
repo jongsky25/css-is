@@ -1,0 +1,94 @@
+/* Four arcade games share the Practice menu with the eight-ball drills. */
+#gy-arcade { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#gy-arcade strong { flex-direction:row; gap:4px; line-height:1.12 }
+#gy-arcade svg { width:1.15em; flex:none }
+#gy-arcade button { padding:6px 1px; align-content:center }
+#gy-arcade #gy-kitchen-open {
+  color:#ffcca0; background:radial-gradient(ellipse at top left,#813744,transparent),#301946
+}
+#gy-kitchen-open svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round }
+#gy-kitchen-open circle { fill:currentColor }
+@media(max-height:760px), (max-width:389px) {
+  #gy-arcade small,#gy-arcade svg { display:none }
+  #gy-arcade button { padding:2px 0; min-height:44px }
+}
+@media(max-width:389px) and (min-height:761px) {
+  #gy-setup #gy-drills label { padding-block:7px }
+}
+@media(max-height:620px) and (orientation:portrait) {
+  #gy-setup #gy-drills label { padding-block:3px; min-height:44px; margin:3px 0 }
+  #gy-setup:has(#gy-drills:not([hidden])) { padding-top:4px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-arcade { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  #gy-arcade strong { font-size:clamp(13px,2.3vw,16px) }
+}
+
+#gy-kitchen {
+  background:radial-gradient(ellipse at top left,#73314a,transparent 64%),var(--night);
+  border:2px solid #ffd1a4; width:min(94vw,410px); color:white; border-radius:26px;
+  padding:12px 16px 22px; max-height:96dvh; overscroll-behavior:contain
+}
+#gy-kitchen::backdrop { background:#071630bf; backdrop-filter:blur(4px) }
+#gy-kitchen header { display:flex; align-items:center; justify-content:space-between }
+#gy-kitchen header button { width:44px; height:44px; font-size:28px; margin-right:-8px }
+#gy-kitchen h2 { color:#ffdfa2; font-size:clamp(23px,7vw,29px) }
+#gy-kitchen p { margin:6px 0 12px; text-wrap:balance }
+#gy-kitchen ol { padding:0; display:grid; gap:8px; margin:0 0 16px }
+#gy-kitchen li {
+  display:flex; align-items:center; padding:10px 12px; gap:10px; border-radius:16px;
+  border:1px solid #726489; background:#081635ce; color:#def; font-size:15px
+}
+#gy-kitchen li:first-child { --accent:#81ffed }
+#gy-kitchen li:nth-child(2) { --accent:#ffd474 }
+#gy-kitchen li:last-child { --accent:#ffb0ba }
+#gy-kitchen li strong { display:block; font-size:18px; color:var(--accent) }
+#gy-kitchen li svg {
+  flex:none; width:48px; fill:none; stroke:var(--accent); stroke-width:3; stroke-linecap:round; stroke-linejoin:round
+}
+#gy-kitchen-play { width:100%; border-radius:16px; min-height:50px; font-size:21px }
+@media(max-height:600px) {
+  #gy-kitchen { padding:4px 12px 14px }
+  #gy-kitchen li { font-size:14px; padding:6px 8px; gap:6px }
+  #gy-kitchen li svg { width:34px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-kitchen { width:min(96vw,710px); font-size:14px }
+  #gy-kitchen h2 { font-size:23px }
+  #gy-kitchen p { margin:0 0 6px }
+  #gy-kitchen ol { grid-template-columns:repeat(3,1fr); margin-bottom:10px }
+  #gy-kitchen li { display:block; text-align:center; line-height:1.2; text-wrap:balance }
+  #gy-kitchen li strong { font-size:16px; margin-bottom:3px }
+  #gy-kitchen-play { min-height:44px }
+}
+
+/* Replace tactics with a two-dink progress display and the next open lane. */
+#gy-kitchen-guide {
+  --accent:#71fff0; position:absolute; bottom:13%; left:3%; right:3%; display:flex;
+  align-items:center; gap:2.5cqw; padding:1.3cqw 4cqw; min-height:6%;
+  border:2px solid var(--accent); border-radius:18px; box-shadow:0 4px 0 #06183387;
+  font-size:5cqw; line-height:1.15; background:linear-gradient(110deg,#132a53,#0b1535)
+}
+#gy-kitchen-guide span { display:flex; gap:1cqw; transform:skewX(-10deg) }
+#gy-kitchen-guide i { width:4.5cqw; height:3.1cqw; border-radius:3px; background:#405678 }
+#gy-kitchen-guide[data-charge="1"] i:first-child,#gy-kitchen-guide[data-charge="2"] i {
+  background:var(--accent); box-shadow:0 0 6px var(--accent)
+}
+#gy-kitchen-guide[data-charge="2"] { --accent:#ffce62 }
+#gy-kitchen-guide b { font-size:.94em; color:var(--accent); margin-left:auto }
+#gy-kitchen-guide:not([hidden])[data-lane="-1"] ~ #gy-shots #gy-left,
+#gy-kitchen-guide:not([hidden])[data-lane="1"] ~ #gy-shots #gy-right {
+  background:linear-gradient(#cbfff9,#72f9ea 24%,#23d6cc);
+  color:#061d38; border-color:#fff; box-shadow:0 0 14px #80fff1,0 6px #006674
+}
+@media(max-height:620px) and (orientation:portrait) {
+  #gy-kitchen-guide { bottom:calc(3% + 54px) }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-kitchen-guide {
+    left:1%; right:auto; bottom:10%; width:18%; flex-direction:column; padding:2cqw 1cqw;
+    font-size:3.1cqw; gap:1.8cqw; text-align:center; text-wrap:balance; border-radius:14px
+  }
+  #gy-kitchen-guide b { margin:0 }
+  #gy-kitchen-guide i { height:2cqw }
+}

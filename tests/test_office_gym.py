@@ -348,7 +348,10 @@ def test_solo_final_score_replay_and_stopping_the_serve(gym_server):
         expect(page.locator("[name=drill][value=timing]")).to_be_checked()
         page.click("#gy-setup header button")
         expect(page.locator("#gy-award")).to_be_hidden()
-        expect(page.locator("#gy-highlights")).to_be_hidden()
+        # There is no clip to watch, but the last missed serve is playable.
+        expect(page.locator("#gy-replay-last")).to_be_hidden()
+        expect(page.locator("#gy-replay-best")).to_be_hidden()
+        expect(page.locator("#gy-retry-play")).to_be_visible()
         expect(page.locator("#gy-top-score")).to_have_text("5")
         page.click("#gy-again")
         expect(page.locator("#gy-top-score")).to_have_text("0")
@@ -1391,6 +1394,7 @@ def test_solo_save_and_match_replays(gym_server):
         expect(page.locator("#gy-finish")).to_have_text("Game!")
         advance(650)
         expect(page.locator("#gy-summary")).to_contain_text("5–0")
+        expect(page.locator("#gy-retry-play")).to_be_hidden()
         expect(page.locator("#gy-earned")).to_have_text("+45 XP")
         expect(page.locator("#gy-earned-note")).to_have_text("Lagoon court unlocked")
         page.set_viewport_size({"width": 844, "height": 390})
@@ -1519,13 +1523,19 @@ def test_opponent_styles_respond_to_shot_history(gym_server):
             }
             return results;
         }""")
-        assert len(styles) == 7
+        assert len(styles) == 8
         baseline = styles["balanced"]
         for item in styles.values():
             assert item["serve"] == baseline["serve"]
             assert item["scramble"]["quality"] == "weak"
             assert item["scramble"]["target"] == "high"
             assert item["overhead"]["style"] == "smash"
+        assert styles["spin"]["opener"]["spin"] == "back"
+        assert styles["spin"]["repeat"]["spin"] == "side"
+        assert styles["spin"]["repeat"]["cover"] < 0
+        assert styles["spin"]["switchSide"]["required"] > baseline["switchSide"]["required"]
+        assert "spin" not in styles["spin"]["scramble"]
+        assert "spin" not in styles["spin"]["overhead"]
         assert styles["banger"]["opener"]["style"] == "drive"
         assert styles["wall"]["first"]["required"] < baseline["first"]["required"]
         assert styles["wall"]["opener"]["lane"] == 0
@@ -1537,6 +1547,123 @@ def test_opponent_styles_respond_to_shot_history(gym_server):
         assert styles["counter"]["opener"]["style"] == "normal"
         assert styles["counter"]["repeat"]["style"] == "drive"
         assert styles["counter"]["switchSide"]["required"] > baseline["switchSide"]["required"]
+        reads = page.evaluate("""() => {
+            const ball = {origin:-1, lane:1, rally:1, spin:"back", style:"drive", target:"deep",
+                          net:false, receiver_net:false};
+            function second(spin, net) {
+              const ai = pickleOpponent("intermediate", () => .8, "spin");
+              ai.chase(ball);
+              ai.reply();
+              ai.chase({...ball, lane:-1, rally:3, spin, net});
+              const shot = ai.reply();
+              const tip = ai.tip;
+              ai.chase({...ball, rally:5});
+              return [shot.spin, shot.style, tip, ai.tip];
+            }
+            return [second("back", false), second("flat", false), second("flat", true)];
+        }""")
+        assert reads == [["top", "drive", "Vary your backspin returns", ""],
+                         ["back", "dink", "", ""], ["back", "lob", "", ""]]
+        for level in ("beginner", "intermediate", "advanced", "champion"):
+            spins = page.evaluate("""level => {
+                const ai = pickleOpponent(level, () => .2, "spin");
+                return Array.from({length:16}, (_, i) => {
+                  if (!(i % 3)) ai.serve();
+                  ai.chase({origin:1, lane:-1, rally:1 + 2 * (i % 3), spin:"top",
+                            style:"drive", target:"deep", net:false, receiver_net:false});
+                  return ai.reply().spin;
+                });
+            }""", level)
+            assert spins[:2] == ["top", "back"]
+            assert all(a != b for a, b in zip(spins, spins[1:]))
+            assert all(set(spins[i:i+4]) == {"top", "side", "back"} for i in range(len(spins) - 3))
+        browser.close()
+
+
+def test_spin_master_solo_and_coaching_on_phone(gym_server, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                  has_touch=True, reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+        page.evaluate("Math.random = () => .2")
+        page.tap("#gy-level")
+        page.select_option("#gy-style", "spin")
+        for width, height in [(320, 568), (568, 320), (390, 844)]:
+            page.set_viewport_size({"width": width, "height": height})
+            expect(page.locator("#gy-begin")).to_be_in_viewport(ratio=.99)
+            assert page.locator("#gy-style").evaluate("""e => {
+                const ctx = document.createElement("canvas").getContext("2d"), s = getComputedStyle(e);
+                ctx.font = s.font;
+                return ctx.measureText("Spin Master").width + parseFloat(s.paddingRight) <= e.clientWidth;
+            }""")
+        page.tap("#gy-begin")
+        skip(1400)
+        panel = page.locator("#gy-court-panel")
+        assert not panel.get_attribute("data-spin")
+        for i, (spin, label) in enumerate([("top", "Drive Topspin"), ("back", "Dink Backspin"),
+                                           ("side", "Drive Sidespin")]):
+            if i < 2:
+                page.tap("#gy-spin")
+                page.tap("#gy-tactics [role=group] [data-spin=top]")
+            for _ in range(35):
+                if page.locator(".gy-perfect").count():
+                    break
+                skip(80)
+            assert page.locator(".gy-perfect").count()
+            page.tap("#gy-left")
+            for _ in range(40):
+                if page.locator("#gy-window").is_visible() and page.locator("#gy-rally").text_content() == str(i * 2 + 2):
+                    break
+                skip(60)
+            expect(panel).to_have_attribute("data-spin", spin)
+            expect(page.locator("#gy-flight-label")).to_have_text(label)
+            skip(535)
+            if i == 0:
+                page.tap("#gy-hold")
+                skip(30000)
+                expect(page.locator("#gy-paused-note")).to_contain_text("Spin Master · Intermediate")
+                page.tap("#gy-continue")
+        skip(2400)
+        expect(page.locator("#gy-rival-result b")).to_have_text("0–1")
+        expect(page.locator("#gy-earned")).to_be_visible()
+        page.tap("#gy-coach-open")
+        expect(page.locator("#gy-coach-focus")).to_have_text("Read the bounce")
+        page.tap("#gy-coach-practice")
+        expect(page.locator("[name=drill][value=lab]")).to_be_checked()
+        page.tap("#gy-setup header button")
+        page.reload()
+        expect(page.locator("#gy-level")).to_contain_text("Spin Master")
+        page.tap("#gy-rank-open")
+        page.tap("#gy-show-rivals")
+        expect(page.locator("#gy-rival-name")).to_have_text("Spin Master")
+        expect(page.locator("#gy-rival-roster [data-style=spin] small")).to_have_text("0W · 1L")
+        expect(page.locator("#gy-rival-play")).to_contain_text("revenge match")
+        page.select_option("#gy-rival-level", "beginner")
+        page.tap("#gy-rival-play")
+        page.evaluate("Math.random = () => .01")
+        page.tap("#gy-begin")
+        page.clock.run_for(1400 + 1959)
+        page.tap('[data-choice="dink"]')
+        page.tap("#gy-right")
+        page.clock.run_for(5000)
+        expect(page.locator("#gy-rival-result b")).to_have_text("1–0")
+        page.tap("#gy-award")
+        expect(page.locator("#gy-tour-count")).to_have_text("0/6")
+        assert not errors
         browser.close()
 
 
@@ -1559,6 +1686,8 @@ def test_opponent_picker_and_solo_style_on_phone(gym_server):
         picker = page.locator("#gy-style")
         expect(picker).to_have_value("balanced")
         page.tap("#gy-style-prev")
+        expect(picker).to_have_value("spin")
+        page.tap("#gy-style-prev")
         expect(picker).to_have_value("counter")
         for width, height in [(320, 568), (360, 640), (740, 320), (844, 390), (390, 844)]:
             page.set_viewport_size({"width": width, "height": height})
@@ -1567,6 +1696,8 @@ def test_opponent_picker_and_solo_style_on_phone(gym_server):
         page.tap("#gy-begin")
         page.tap("#gy-solo")
         page.tap("#gy-level")
+        page.tap("#gy-style-next")
+        expect(picker).to_have_value("spin")
         page.tap("#gy-style-next")
         expect(picker).to_have_value("balanced")
         picker.select_option("dinker")
@@ -1855,6 +1986,7 @@ def test_solo_cup_on_phone(gym_server, monkeypatch):
         page.tap("#gy-cup-play")
         page.clock.run_for(6000)  # Lose without returning the serve.
         expect(page.locator("#gy-winner")).to_have_text("Out in the quarterfinal")
+        expect(page.locator("#gy-retry-play")).to_be_hidden()
         page.tap("#gy-again")
         expect(page.locator("#gy-cup-record")).to_have_text("1 title · 1/4 trophies")
         expect(page.locator("#gy-cup-play")).to_have_text("New draw")
@@ -1983,6 +2115,12 @@ def test_rival_revenge_on_phone(gym_server, monkeypatch):
         expect(page.locator("#gy-again")).to_have_text("Revenge match")
         expect(page.locator("#gy-award")).to_be_hidden()
         expect(page.locator("#gy-rival-result b")).to_have_text("0–1")
+        page.tap("#gy-retry-play")
+        expect(page.locator("#gy-retry-mark")).to_have_text("Missed serve")
+        page.tap("#gy-solo")
+        page.clock.fast_forward(5000)
+        expect(page.locator("#gy-result")).to_be_visible()
+        expect(page.locator("#gy-ball")).to_be_hidden()
         page.reload()
         page.tap("#gy-rank-open")
         page.tap("#gy-show-rivals")
@@ -2063,7 +2201,7 @@ def test_rival_series_history_and_storage(gym_server):
         load()
         page.tap("#gy-rank-open")
         page.tap("#gy-show-rivals")
-        expect(page.locator("#gy-rival-roster small")).to_have_text(["Unplayed"] * 7)
+        expect(page.locator("#gy-rival-roster small")).to_have_text(["Unplayed"] * 8)
         page.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})")
         load()
         page.evaluate("finish('wall', 3, 5)")
@@ -2116,6 +2254,7 @@ def test_clutch_comeback_and_retry_on_phone(gym_server):
         page.tap("#gy-continue")
         advance(5000)
         expect(page.locator("#gy-winner")).to_have_text("Try again")
+        expect(page.locator("#gy-retry-play")).to_be_hidden()
         page.tap("#gy-coach-open")
         expect(page.locator("#gy-coach-sample")).to_have_text("0 returns · 1 miss")
         page.tap("#gy-coach-close")
@@ -3080,5 +3219,549 @@ def test_rally_frenzy_on_phone(gym_server, perfect_run):
         ctx.add_cookies([cookies[0]])
         page.reload()
         expect(page.locator("#gy-frenzy-record")).to_have_text("Best 0")
+        assert not errors
+        browser.close()
+
+
+def test_live_spin_validation_snapshot_and_resets(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(gym, "_now", lambda: clock[0])
+    enter(1); enter(2)
+    gym.challenge(1, 2); gym.accept(2, 1)
+    mid = gym.match_state()["id"]
+    for spin in ("slice", 1, [], {}, None):
+        assert gym.hit(2, mid, 0, shot=1, spin=spin) == "tactic"
+    assert gym.hit(2, mid, 0, shot=1, choice="dink", spin="back") is None
+    assert gym.snapshot()["match"]["spin"] == "back"
+    assert gym.hit(1, mid, 1, shot=2, quality="save", spin="top") is None
+    assert gym.match_state()["spin"] == "flat"
+    clock[0] += 2
+    assert gym.hit(2, mid, 2, shot=3, spin="top") is None
+    assert gym.match_state()["spin"] == "top"
+    assert gym.hit(1, mid, 3, shot=4) is None  # older client
+    assert gym.match_state()["spin"] == "flat"
+    clock[0] += 2
+    assert gym.hit(2, mid, 4, shot=5, spin="side") is None
+    assert gym.miss(1, mid, 5, shot=6) is None
+    assert gym.match_state()["spin"] == "flat"
+
+
+def test_spin_controls_and_ball_paths_on_phone(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+        page.evaluate("Math.random = () => .7")
+        panel = page.locator("#gy-court-panel")
+        picker = page.locator("#gy-spin")
+        ball = page.locator("#gy-ball")
+        midflight = {}
+        for spin in ("flat", "top", "back", "side"):
+            page.tap("#gy-solo")
+            skip(1400)
+            picker.tap()
+            if spin == "flat":
+                for w, h in [(320, 568), (568, 320), (740, 320), (390, 844)]:
+                    page.set_viewport_size({"width": w, "height": h})
+                    assert page.locator("#gy-tactics button, [data-shot]").evaluate_all("""buttons =>
+                      buttons.length === 8 && buttons.every(b => {
+                        const {x, y, width, height} = b.getBoundingClientRect();
+                        return height >= 39 && b.contains(document.elementFromPoint(x+width/2, y+height/2));
+                      })""")
+            page.tap(f"#gy-tactics [role=group] [data-spin={spin}]")
+            expect(picker).to_have_attribute("aria-expanded", "false")
+            expect(picker).to_have_attribute("data-spin", spin)
+            skip(1585)
+            page.tap("#gy-right")
+            expect(picker).to_have_attribute("data-spin", "flat")
+            assert panel.get_attribute("data-spin") == (None if spin == "flat" else spin)
+            expect(page.locator("#gy-rally")).to_have_text("1")
+            skip(540)
+            midflight[spin] = ball.evaluate("el => [parseFloat(el.style.left), parseFloat(el.style.top)]")
+            # Same perfect drive and lane. Check when each bounce reaches the court.
+            splash = page.locator("#gy-bounce")
+            splash.evaluate("el => el.style.top = ''")
+            for step, bounced in [(285, spin == "top"), (165, spin != "back"), (165, True)]:
+                skip(step)
+                assert splash.evaluate("el => !!el.style.top") == bounced
+            page.tap("#gy-solo")
+
+        assert midflight["top"][1] > midflight["flat"][1] > midflight["back"][1]
+        assert midflight["side"][0] < midflight["flat"][0] - 8
+        # Test the exact same center return viewed from opposite ends of the court.
+        paths = page.evaluate("""() => {
+          function center(quality, from) {
+            const spin = pickleSpin("side", quality, 0, from, false, false);
+            const flight = {spin, from, bounce:.735, x0:50, x1:50, ground0:35, ground1:85};
+            return [0, .5, 1].map(t => picklePath(flight, t).x);
+          }
+          return ["weak", "good", "great", "perfect"].map(q => [center(q, "top"), center(q, "bottom")]);
+        }""")
+        previous = 0
+        for far, near in paths:
+            assert far[0] == near[0] == far[2] == near[2] == 50
+            assert far[1] + near[1] == pytest.approx(100)
+            assert 50 - near[1] > previous
+            previous = 50 - near[1]
+        page.tap("#gy-solo")
+        skip(1400)
+        picker.focus()
+        page.keyboard.press("Enter")
+        for key, name in [("t", "Topspin"), ("c", "Sidespin"), ("f", "Spin"), ("b", "Backspin")]:
+            page.keyboard.press(key)
+            expect(picker).to_have_text(name)
+            expect(page.locator("#gy-frame")).to_be_focused()
+        page.tap("[data-choice=dink]")
+        skip(1585)
+        page.keyboard.press("Space")
+        expect(page.locator("#gy-flight-label")).to_have_text("Dink Backspin")
+        browser.close()
+
+
+def test_live_spin_reaches_both_players_spectators_coach_and_replay(gym_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages = []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+            ctx.add_cookies([cookie])
+            page = ctx.new_page()
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        a, b, watcher = pages
+        expect(a.locator("#gy-people li")).to_have_count(3)
+        a.get_by_role("button", name="Challenge Clover").click()
+        b.click("#gy-accept")
+        expect(b.locator("#gy-spin")).to_be_visible()
+        b.set_viewport_size({"width": 568, "height": 320})
+        assert b.locator("#gy-spin").evaluate("""button =>
+          button.getBoundingClientRect().top >= document.querySelector("#gy-live").getBoundingClientRect().bottom
+        """)
+        b.keyboard.press("c")
+        b.wait_for_function("""() => {
+          if (!document.querySelector(".gy-perfect")) return false;
+          document.querySelector("#gy-right").click();
+          return true;
+        }""", timeout=6000)
+        for page in pages:
+            expect(page.locator("#gy-flight-label")).to_have_text("Drive Sidespin")
+        expect(watcher.locator("#gy-spin")).to_be_hidden()
+        expect(b.locator("#gy-winner")).to_be_visible()
+        b.click("#gy-coach-open")
+        expect(b.locator("#gy-coach-detail")).to_contain_text("Drive · Sidespin · Right · Perfect")
+        b.click("#gy-coach-close")
+        b.click("#gy-replay-last")
+        expect(b.locator("#gy-flight-label")).to_have_text("Drive Sidespin")
+        expect(b.locator("#gy-spin")).to_be_hidden()
+        browser.close()
+
+
+@pytest.mark.parametrize("clean", [True, False])
+def test_spin_lab_lessons_mixed_feeds_and_xp_on_phone(gym_server, clean):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
+                                  reduced_motion="no-preference" if clean else "reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+        page.evaluate("Math.random = () => .1")
+        page.tap("#gy-practice")
+        page.tap("[name=drill][value=lab]")
+        sizes = [(320, 568), (568, 320), (667, 375), (390, 844)]
+        for w, h in sizes:
+            page.set_viewport_size({"width": w, "height": h})
+            expect(page.locator("#gy-begin")).to_be_in_viewport(ratio=.99)
+            expect(page.locator("[name=drill][value=lab]")).to_be_in_viewport(ratio=.99)
+        page.tap("#gy-begin")
+        for w, h in sizes:
+            page.set_viewport_size({"width": w, "height": h})
+            expect(page.locator("#gy-lab-feed")).to_be_in_viewport(ratio=.99)
+            assert page.locator("#gy-lab-card").evaluate("""card => {
+                const r = card.getBoundingClientRect();
+                const button = document.querySelector('#gy-spin').getBoundingClientRect();
+                return r.bottom <= button.top || r.right <= button.left;
+            }""")
+        page.tap("#gy-hold")
+        skip(30000)
+        expect(page.locator("#gy-paused-note")).to_have_text("Spin Lab · Ball 1/8")
+        page.tap("#gy-continue")
+        expect(page.locator("#gy-ball")).to_be_hidden()
+        expect(page.locator("#gy-lab-feed")).to_be_focused()
+
+        hits = 0
+        for i, spin in enumerate(["top", "back", "side", "top", "back", "top", "back", "side"]):
+            lane = "left" if i in (1, 4) else "right"
+            reply = {"top": "back", "back": "top", "side": "flat"}[spin]
+            if i < 4:
+                title = ["Topspin", "Backspin", "Sidespin", "Mix it up"][i]
+                expect(page.locator("#gy-lab-title")).to_have_text(title)
+                if not clean and i == 0:
+                    page.keyboard.press("t")
+                    expect(page.locator("#gy-lab-feed")).to_be_focused()
+                    page.keyboard.press("Enter")
+                else:
+                    page.tap("#gy-lab-feed")
+            else:
+                skip(800)
+            expect(page.locator("#gy-lab-card")).to_be_hidden()
+            expect(page.locator("#gy-court-panel")).to_have_attribute("data-spin", spin)
+            expect(page.locator("#gy-target")).to_have_attribute("data-lane", "-1" if lane == "left" else "1")
+            expect(page.locator("#gy-ball-count")).to_have_text(f"Ball {i+1}/8")
+            if i < 5:
+                expect(page.locator("#gy-goal")).to_contain_text(lane.title())
+            else:
+                expect(page.locator("#gy-goal")).to_have_text("Aim " + lane)
+            if not clean and i == 3:
+                skip(3500)  # No return.
+                message = "Missed"
+            else:
+                if not clean and i == 1:
+                    lane = "right"
+                if clean:
+                    page.tap("#gy-spin")
+                    page.tap(f"#gy-tactics [role=group] [data-spin={reply}]")
+                elif i:
+                    page.keyboard.press(reply[0])
+                if i == 4:
+                    page.keyboard.press("p")
+                    skip(30000)
+                    page.keyboard.press("p")
+                    expect(page.locator("#gy-spin")).to_have_attribute("data-spin", reply)
+                duration = {"top": 1390, "back": 1635, "side": 1495}[spin]
+                pace = 1.4 if i < 3 else 1.25 if i < 5 else 1.1
+                late = 5 if clean else {2: 220, 4: 170, 5: 140}.get(i, 5)
+                skip(round(duration * pace) + late)
+                page.tap("#gy-" + lane)
+                skip(1500)
+                if clean or i >= 4:
+                    message = "On target!" if late > 118 else "Perfect counter!"
+                    hits += 1
+                else:
+                    message = ["Try Backspin · Right", "Try Topspin · Left", "Tap sooner"][i]
+            expect(page.locator("#gy-status")).to_contain_text(message)
+            expect(page.locator("#gy-progress .gy-good")).to_have_count(hits)
+            skip(1500)
+
+        assert hits == (8 if clean else 4)
+        expect(page.locator("#gy-summary")).to_contain_text(f"Spin Lab · {hits} of 8 on target")
+        expect(page.locator("#gy-earned")).to_have_text(f"+{hits * 3} XP")
+        if not clean:
+            page.tap("#gy-coach-open")
+            expect(page.locator("#gy-coach-focus")).to_have_text("Read the spin")
+            page.tap("#gy-coach-practice")
+            expect(page.locator("[name=drill][value=lab]")).to_be_checked()
+            page.tap("#gy-setup header button")
+        page.tap("#gy-again")
+        expect(page.locator("#gy-lab-step")).to_contain_text("Lesson 1")
+        page.tap("#gy-solo")
+        page.tap("#gy-solo")
+        expect(page.locator("#gy-lab-card")).to_be_hidden()
+        page.tap("#gy-solo")
+        page.tap("#gy-rank-open")
+        expect(page.locator("[data-record=drills]")).to_have_text("1")
+        expect(page.locator("[data-record=matches]")).to_have_text("0")
+        assert not errors
+        browser.close()
+
+
+def test_kitchen_battles_on_phone(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                  has_touch=True, reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+        page.tap("#gy-practice")
+        sizes = [(320, 568), (360, 780), (320, 780), (568, 320), (740, 320), (390, 844)]
+        for menu in ("setup", "kitchen"):
+            if menu == "kitchen":
+                page.tap("#gy-kitchen-open")
+            for width, height in sizes:
+                page.set_viewport_size({"width": width, "height": height})
+                assert page.locator("#gy-" + menu).evaluate("""e =>
+                    e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth""")
+                button = "#gy-begin" if menu == "setup" else "#gy-kitchen-play"
+                expect(page.locator(button)).to_be_in_viewport(ratio=.99)
+        page.tap("#gy-kitchen header button")
+        page.tap("#gy-kitchen-open")
+        page.tap("#gy-kitchen-play")
+        expect(page.locator("#gy-tactics")).to_be_hidden()
+        guide = page.locator("#gy-kitchen-guide")
+        call = page.locator("#gy-kitchen-call")
+        flight = page.locator("#gy-flight-label")
+        skip(1400)
+
+        def hit(lane, delay, outgoing, duration):
+            skip(delay)
+            page.tap("#gy-" + lane)
+            expect(flight).to_have_text(outgoing)
+            skip(duration)
+
+        for point in range(3):
+            if point:
+                skip(1100)
+                skip(850)
+            first, second = ("left", "right") if point != 1 else ("right", "left")
+            expect(call).to_have_text("Dink")
+            expect(guide).to_have_attribute("data-charge", "0")
+            page.keyboard.press("ArrowUp")
+            page.keyboard.press("t")
+            hit(first, 1300, "Dink", 640)
+            expect(guide).to_have_attribute("data-charge", "1")
+            expect(page.locator("#gy-kitchen-aim")).to_contain_text(second.title())
+            hit(second, 1176 - 55 * point, "Dink", 640)
+            expect(guide).to_have_attribute("data-charge", "2")
+            expect(flight).to_have_text("Pop-up")
+            expect(call).to_have_text("Smash")
+            expect(page.locator("#gy-kitchen-aim")).to_contain_text(first.title())
+            if not point:
+                for width, height in sizes:
+                    page.set_viewport_size({"width": width, "height": height})
+                    expect(guide).to_be_in_viewport(ratio=.99)
+                    assert guide.evaluate("""e => {
+                        const a = e.getBoundingClientRect(), b = document.querySelector('#gy-shots').getBoundingClientRect();
+                        return a.bottom <= b.top || a.right <= b.left;
+                    }""")
+                page.tap("#gy-hold")
+                skip(45000)
+                expect(page.locator("#gy-paused-note")).to_contain_text("Kitchen Battles")
+                page.tap("#gy-continue")
+            hit(first, 1040, "Smash", 480)
+            expect(page.locator("#gy-bottom-score")).to_have_text(str(point + 1))
+        expect(page.locator("#gy-winner")).to_have_text("Kitchen victory!")
+        expect(page.locator("#gy-summary")).to_contain_text("3–0 · New best rally 5")
+        expect(page.locator("#gy-award")).to_be_hidden()
+        expect(page.locator("#gy-rival-result")).to_be_hidden()
+        expect(guide).to_be_hidden()
+        page.tap("#gy-replay-last")
+        expect(flight).to_have_text("Smash")
+        page.tap("#gy-skip")
+        page.tap("#gy-again")
+
+        # Predictable dinks invite a drive. A soft block restores a neutral rally.
+        skip(1400)
+        hit("left", 1300, "Dink", 640)
+        hit("left", 1176, "Dink", 640)
+        expect(call).to_have_text("Block the drive")
+        skip(760)
+        page.keyboard.press("Space")
+        expect(flight).to_have_text("Block")
+        skip(640)
+        expect(call).to_have_text("Dink")
+        hit("left", 1080, "Dink", 640)
+        hit("right", 1032, "Dink", 640)
+        hit("right", 1040, "Smash", 480)
+        expect(flight).to_have_text("Blocked")
+        expect(page.locator("#gy-bottom-score")).to_have_text("0")
+        # A mistimed dink gives the opponent the overhead instead.
+        hit("hit", 936 + 160, "Pop-up", 780)
+        expect(call).to_have_text("Block the smash")
+        expect(flight).to_have_text("Smash")
+        for point in range(3):
+            skip(2000)
+            if point < 2:
+                skip(1100)
+                skip(850)
+        expect(page.locator("#gy-summary")).to_contain_text("0–3")
+        expect(page.locator("#gy-retry-play")).to_be_hidden()
+        page.tap("#gy-reselect")
+        expect(page.locator("#gy-kitchen-record")).to_have_text("Best 14")
+        page.reload()
+        page.tap("#gy-practice")
+        expect(page.locator("#gy-kitchen-record")).to_have_text("Best 14")
+        page.tap("#gy-setup header button")
+        page.tap("#gy-solo")
+        expect(guide).to_be_hidden()
+        expect(page.locator("#gy-tactics")).to_be_visible()
+        skip(1400)
+        expect(page.locator("#gy-hit")).to_have_text("Hit")
+        assert not errors
+        browser.close()
+
+
+def test_rally_retry_after_a_solo_loss(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                  has_touch=True, reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+
+        # Compare the whole decision sequence including chase times, recent spins,
+        # prior-point reads and Beginner's running feed index, twice per opponent.
+        checked = page.evaluate("""() => {
+          const verified = [];
+          function point(ai, count) {
+            const shots = [ai.serve()];
+            for (let i = 0; i < count; i++) {
+              shots.push(ai.chase({origin:-1, lane:i % 2 ? 1 : -1, rally:i*2+1,
+                style:"drive", spin:"top", target:"deep", net:i % 2 === 0, receiver_net:false}));
+              shots.push(ai.reply(), ai.tip);
+            }
+            return JSON.stringify(shots);
+          }
+          for (const style of document.querySelectorAll("#gy-style option")) {
+            for (const level of document.querySelectorAll("[name=level]")) {
+              let seed = 23;
+              const ai = pickleOpponent(level.value, () => (seed = seed*16807 % 2147483647)/2147483647, style.value);
+              point(ai, 3);
+              const restart = ai.checkpoint();
+              const expected = point(ai, 10), end = seed;
+              if (point(restart(), 10) === expected && point(restart(), 10) === expected && end === seed)
+                verified.push(style.value + level.value);
+            }
+          }
+          return verified;
+        }""")
+        assert len(set(checked)) == 32
+        page.tap("#gy-level")
+        page.tap("[name=level][value=beginner]")
+        page.select_option("#gy-style", "spin")
+        page.evaluate("Math.random = () => .01")
+        page.tap("#gy-begin")
+        for i in range(4):
+            if i:
+                skip(1100)
+            skip(850 if i else 1400)
+            skip(2400)
+        skip(1100)
+        skip(850)
+        panel = page.locator("#gy-court-panel")
+        play = page.locator("#gy-retry-play")
+        bar = page.locator("#gy-retry-bar")
+        sheet = page.locator("#gy-retry-result")
+
+        def hit():
+            for _ in range(40):
+                if page.locator(".gy-perfect").count():
+                    break
+                skip(65)
+            assert page.locator(".gy-perfect").count()
+            page.tap("#gy-hit")
+            for _ in range(40):
+                skip(65)
+                if page.locator("#gy-window").is_visible() and not page.locator(".gy-aim").count():
+                    return
+            pytest.fail("No reply to the center shot")
+
+        def repeat_shots():
+            hit()
+            expect(panel).to_have_attribute("data-spin", "top")
+            hit()
+            expect(panel).to_have_attribute("data-spin", "side")
+
+        def check_sizes(element):
+            for w, h in [(320, 568), (568, 320), (740, 320), (390, 844)]:
+                page.set_viewport_size({"width": w, "height": h})
+                expect(element).to_be_in_viewport(ratio=.99)
+                assert element.evaluate("e => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight")
+
+        repeat_shots()
+        skip(2600)
+        check_sizes(page.locator("#gy-result"))
+        expect(page.locator("#gy-summary")).to_contain_text("0–5")
+        expect(page.locator("#gy-rival-result b")).to_have_text("0–1")
+        recap = page.locator("#gy-result").inner_text()
+        records = page.evaluate("JSON.stringify(localStorage)")
+        page.evaluate("Math.random = () => .95")
+        play.tap()
+        skip(1150)
+        repeat_shots()
+        check_sizes(bar)
+        expect(bar).to_have_attribute("data-stage", "match")
+        page.keyboard.press("p")
+        skip(30000)
+        expect(page.locator("#gy-paused-note")).to_contain_text("Rally Retry")
+        page.tap("#gy-continue")
+        skip(2600)
+        check_sizes(sheet)
+        expect(page.locator("#gy-retry-title")).to_have_text("Same spot")
+        expect(page.locator("#gy-retry-tip")).to_contain_text("curve")
+        page.tap("#gy-retry-again")
+        skip(1150)
+        repeat_shots()
+        hit()
+        expect(bar).to_have_attribute("data-stage", "past")
+        skip(2600)
+        expect(page.locator("#gy-retry-returns")).to_have_text("3")
+        expect(page.locator("#gy-retry-perfect")).to_have_text("3")
+
+        # Change the first shot and win the point without awarding a match win.
+        page.tap("#gy-retry-again")
+        skip(1150)
+        skip(1959)
+        page.tap("[data-choice=dink]")
+        page.tap("#gy-right")
+        skip(1800)
+        expect(page.locator("#gy-retry-title")).to_have_text("Point won!")
+        expect(page.locator("#gy-retry-original")).to_have_text("2")
+        expect(page.locator("#gy-retry-returns")).to_have_text("1")
+        check_sizes(sheet)
+        page.tap("#gy-retry-back")
+        expect(play).to_be_focused()
+        expect(page.locator("#gy-rally")).to_have_text("4")
+        assert page.locator("#gy-result").inner_text() == recap
+        assert page.evaluate("JSON.stringify(localStorage)") == records
+        page.tap("#gy-replay-last")
+        expect(panel).to_have_attribute("data-spin", "side")
+        page.tap("#gy-skip")
+        page.tap("#gy-coach-open")
+        expect(page.locator("#gy-coach-sample")).to_have_text("2 returns · 5 misses")
+        page.tap("#gy-coach-close")
+        play.tap()
+        page.tap("#gy-hold")
+        page.tap("#gy-end-solo")
+        skip(30000)
+        expect(page.locator("#gy-ball")).to_be_hidden()
+        expect(play).to_be_visible()
+        page.tap("#gy-again")
+        expect(page.locator("#gy-status")).to_contain_text("Revenge match")
+        expect(bar).to_be_hidden()
         assert not errors
         browser.close()

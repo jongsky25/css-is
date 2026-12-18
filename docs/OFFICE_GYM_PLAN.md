@@ -325,6 +325,7 @@ on court. The default, Balanced, keeps the tactics from version 12.35.
 | Dink Master | Comes to the net and plays soft shots | Lob over it as it moves in. |
 | The Sniper | Aims for the corners, often away from your paddle | Redirect the ball to the opposite corner. |
 | Counterpuncher | Anticipates a repeated lane and attacks drives | Repeat a lane, then switch when it leans that way. |
+| Spin Master | Mixes spins and covers repeated shots | Change spin, then aim for the opposite corner. |
 
 The selection takes effect when you start a match. The browser remembers the
 last style and difficulty. **Play again** keeps them and **Match setup** lets
@@ -374,7 +375,8 @@ abandoned games, forfeits and disconnections earn no XP.
 
 Pick a name under **Opponent tour** to open its solo setup. Beat each of
 the six styles once on any difficulty to unlock Gold. You can switch difficulty
-between matches. Balanced still earns XP and counts toward records.
+between matches. Balanced and Spin Master also earn XP and count
+toward records.
 
 The browser stores totals, beaten styles, court choice and the most recent live
 result ID under `office.gym.progress.v1.<account ID>`. Clearing site data
@@ -500,7 +502,7 @@ timing drill with six perfect taps and two late ones at 915 × 412.
 
 Tap **Rivals** after a solo match or Gym Cup round to see the series against
 that opponent. From the gym map, tap your level and choose **Rivals**. Use
-the difficulty picker and seven opponent cards to find a matchup. The card
+the difficulty picker and eight opponent cards to find a matchup. The card
 shows your wins on the left, the opponent’s wins on the right, the current
 streak and up to five recent scores. Each score lists your points first.
 
@@ -850,3 +852,206 @@ These Chromium captures use synthetic accounts. The court views, including
 [landscape at 568 × 320](evidence/gym/frenzy-landscape.webp), use a controlled
 clock. The results and saved score come from a real-time run with automated
 input at 390 × 844.
+
+## Spin shots (phase 23)
+
+[Watch the four drives side by side at normal and half speed](evidence/gym/spin-comparison.webp).
+
+Tap **Spin** before you aim. The four spin options take the place of the
+shot and recovery controls while Left, Hit and Right stay within reach.
+Tap a spin to return to those controls. You can combine it with Lob or
+Dink and still choose where to recover. Aim as usual when the ring lights up.
+
+| Choice | Key | When to use it |
+| --- | --- | --- |
+| Topspin | T | Rush a slow opponent. The ball dips early and kicks forward after the bounce. |
+| Backspin | B | Draw a deep opponent forward with a dink. The ball floats longer and slows sharply off the floor. |
+| Sidespin | C | Make a defender change direction. The ball bends into your chosen lane. A center shot breaks to your right. |
+| Flat | F | Clear the selection and use the familiar bounce. |
+
+Spin lasts for one return. Perfect contact gives full strength, Great
+gives three quarters, Good gives half and weak contact gives a quarter.
+Clutch saves and serves always go flat. The same reaction time limits
+apply on fast shots. High shots and volleys curve without bouncing.
+
+The ball and its shadow follow one path. The colored ring and shot label
+identify the spin even with reduced motion. Solo defenders need extra
+time to cover a sideways break or a short backspin dink. In live play,
+the room validates the spin and includes it in the shot and reconnect
+snapshot. Each end of the court sees the same break from its own side.
+Replays keep the path and Shot Coach lists spin on your recent returns.
+
+| [Spin options](evidence/gym/spin-picker.webp) | [Backspin with Dink](evidence/gym/spin-dink.webp) |
+| --- | --- |
+| ![Spin options above the three aim buttons](evidence/gym/spin-picker.webp) | ![Dink and Backspin selected together](evidence/gym/spin-dink.webp) |
+| [Flat](evidence/gym/spin-flat.webp) | [Sidespin](evidence/gym/spin-sidespin.webp) |
+| ![Straight drive on the right](evidence/gym/spin-flat.webp) | ![Drive bowing toward the middle before breaking right](evidence/gym/spin-sidespin.webp) |
+| [Topspin](evidence/gym/spin-topspin.webp) | [Backspin](evidence/gym/spin-backspin.webp) |
+| ![Drive dipping at the net](evidence/gym/spin-topspin.webp) | ![Drive floating above the net](evidence/gym/spin-backspin.webp) |
+
+The four drives show the same Perfect return to the right 540 ms after
+contact. These Chromium captures use a controlled clock and synthetic
+accounts at 390 × 844. See also the selector on a [small phone](evidence/gym/spin-small.webp)
+and in [landscape](evidence/gym/spin-landscape.webp).
+
+## Spin Lab (phase 24)
+
+In the gym, choose **Practice → Spin Lab → Start drill**. Each of the
+first three balls has a lesson with a sketch and a suggested return.
+Take as much time as you need. You can pick your spin before pressing
+**Send ball**. Aim at the marked corner as the ring lights up.
+
+| Incoming ball | What to watch | Counter for this drill |
+| --- | --- | --- |
+| Topspin | The ball dips early and kicks forward. | Select Backspin (B) to slow the return. |
+| Backspin | The ball loses speed on the bounce. | Wait for contact and use Topspin (T) to pick up the pace. |
+| Sidespin | The ball curves out to one side. | Stay Flat (F) and send it to the opposite corner. |
+
+**Start the mix** sends five balls in succession. The first two still
+show the counter. On the last three, read the incoming spin label and
+choose the counter yourself. Each spin appears once in these last three,
+in random order. The opponent uses the same flight and bounce rules
+as live play, with extra time to react in practice.
+
+Match the spin response and lane with Good, Great or Perfect timing to
+score. After a miss or wrong choice, the prompt gives the expected spin
+and lane. A weak hit with the right counter gets an early or late tip.
+Perfect combos measure timing separately from the drill score.
+
+Finish the eight balls for 3 pickleball XP per correct counter, up to 24.
+Stopping early earns no drill XP. Results go to the existing drill
+records and Shot Coach. Daily goals keep their existing rotation. A live
+invitation pauses the drill. Decline and continue to resume the lesson
+or shot. Accept to leave practice and join the live match.
+
+| [Practice](evidence/gym/lab-practice.webp) | [Topspin](evidence/gym/lab-top.webp) |
+| --- | --- |
+| ![Spin Lab selected in Practice](evidence/gym/lab-practice.webp) | ![First lesson shows how topspin kicks off the court](evidence/gym/lab-top.webp) |
+| [Backspin](evidence/gym/lab-back.webp) | [Sidespin](evidence/gym/lab-side.webp) |
+| ![Wait for the slower bounce and choose topspin](evidence/gym/lab-back.webp) | ![Aim a flat shot across the court](evidence/gym/lab-side.webp) |
+| [Guided return](evidence/gym/lab-counter.webp) | [Mixed shots](evidence/gym/lab-mix.webp) |
+| ![Backspin selected against a topspin ball](evidence/gym/lab-counter.webp) | ![On ball seven the target is marked and the counter is hidden](evidence/gym/lab-mix.webp) |
+
+These 390 × 844 Chromium captures use synthetic accounts and real-time
+play with automated input. The [results](evidence/gym/lab-results.webp)
+show eight correct counters, a Perfect combo of eight and 24 XP. The
+[landscape menu](evidence/gym/lab-landscape.webp) uses a controlled
+clock at 568 × 320.
+
+## Spin Master (phase 25)
+
+Tap the level or style above **Play solo**. Choose **Spin Master** on any
+difficulty. From Balanced, tap the left arrow once. Serves start flat.
+Look for the spin label beside the court as your companion returns the ball.
+
+- Topspin kicks forward. Sidespin curves toward a corner. For backspin,
+  expect a short dink if you stay back or a lob if you rush the net.
+- Repeat a corner and Spin Master starts covering it. Try sending the
+  next ball to the other side. Repeat topspin and your companion favors
+  backspin. Repeat backspin or sidespin and it favors topspin.
+- Between points, watch for a tip about your last pattern. Your companion
+  remembers shots across points and starts fresh each match.
+
+Spin Master uses all three spins in any four controlled replies and never
+uses the same one twice in a row. Scrambles and overhead smashes keep
+their usual flight. A loss opens a shortcut in **Shot Coach** to **Spin Lab**.
+Track the series at each difficulty in **Rivals**. The original six tour
+opponents still unlock Gold. Cup draws and daily goals keep their rotations.
+
+| [Match setup](evidence/gym/master-picker.webp) | [Topspin](evidence/gym/master-top.webp) |
+| --- | --- |
+| ![Spin Master on Intermediate](evidence/gym/master-picker.webp) | ![A topspin drive on the second shot](evidence/gym/master-top.webp) |
+| [Backspin](evidence/gym/master-back.webp) | [Sidespin](evidence/gym/master-side.webp) |
+| ![A short backspin dink follows two topspin returns](evidence/gym/master-back.webp) | ![The sidespin drive bends toward the right corner](evidence/gym/master-side.webp) |
+| [Shot Coach](evidence/gym/master-coach.webp) | [Rivals](evidence/gym/master-rivals.webp) |
+| ![After a loss the coach offers Spin Lab](evidence/gym/master-coach.webp) | ![Spin Master in the roster with a revenge match available](evidence/gym/master-rivals.webp) |
+
+These Chromium captures use synthetic accounts and emulated phones.
+The picker, three returns and [between-point tip](evidence/gym/master-tip.webp)
+use a controlled clock at 390 × 844. The [landscape picker](evidence/gym/master-landscape.webp)
+and [court](evidence/gym/master-court.webp) use 568 × 320. Shot Coach and
+Rivals show a real-time first-to-five match with automated input at 390 × 844.
+
+## Kitchen Battles (phase 26)
+
+Open **Practice → Kitchen Battles → Play to 3**. Both players start at
+the kitchen line. The first to win three points takes the match. You
+choose the direction and timing. Your player picks the stroke based on
+the incoming ball. Tap Left, Center or Right when the ring turns gold.
+On a keyboard, use the left arrow, space bar or right arrow.
+
+1. Dink to either corner. A return with Good timing or better lights
+   the first segment. The teal button shows where to aim next.
+2. Switch corners with another well-timed dink. Your opponent reaches
+   for it and pops the ball up. Both segments turn gold.
+3. Smash into the open corner with Good timing or better to score.
+   Hit back at your opponent or down the middle and they can block it.
+
+Dinking down the middle or repeating the same corner invites a drive.
+A weak shot floats up for an overhead smash. Block either attack with
+any aim button. A clean block lets you start building the point again.
+Dinks speed up as the rally and match progress. After pausing or declining
+an invitation, tap **Resume** to continue the same exchange.
+
+After the match, use **Best rally**, **Winning shot** or **Play again**.
+Your longest rally appears on the Practice card for this account in
+this browser. Stopping early leaves it unchanged. Perfect combos count
+toward practice records. Solo XP, Rivals and Cup standings stay separate.
+
+| [Practice](evidence/gym/kitchen-practice.webp) | [How to play](evidence/gym/kitchen-rules.webp) |
+| --- | --- |
+| ![Kitchen Battles beside Rally Frenzy in Practice](evidence/gym/kitchen-practice.webp) | ![Three illustrated instructions and Play to 3](evidence/gym/kitchen-rules.webp) |
+| [Switch corners](evidence/gym/kitchen-switch.webp) | [Block a drive](evidence/gym/kitchen-drive.webp) |
+| ![One segment lit and the right button highlighted](evidence/gym/kitchen-switch.webp) | ![A repeated corner draws a fast drive](evidence/gym/kitchen-drive.webp) |
+| [Pop-up](evidence/gym/kitchen-smash.webp) | [Results](evidence/gym/kitchen-win.webp) |
+| ![Two segments lit with the open corner marked for the smash](evidence/gym/kitchen-smash.webp) | ![A 3–0 win with an eleven-shot rally and replay controls](evidence/gym/kitchen-win.webp) |
+
+These 390 × 844 Chromium captures use synthetic accounts, real-time play
+and automated input. A controlled clock shows the [defensive block](evidence/gym/kitchen-block.webp)
+after a weak shot and the [landscape layout](evidence/gym/kitchen-landscape.webp)
+at 568 × 320.
+
+## Rally Retry (phase 27)
+
+After a loss in **Play solo**, tap **Retry rally** on the results
+screen. You play the final point from the serve. Try returning the
+same way to practice timing, or change the spin, direction or recovery
+position to see how your companion responds. You can even practice a
+missed serve when there is no highlight to watch.
+
+- **Missed here** marks the return number that ended your match.
+  **Past the miss!** means you made that return. Win the point at any
+  time, including with an earlier shot.
+- Compare the number of returns in the original rally with your retry
+  and see how many Perfect hits you made this time. After a miss, read
+  the tip and tap **Try again**.
+- Tap **Match results** after an attempt or **‹ Results** on court to
+  return to the original score. From there you can still watch a replay,
+  open Shot Coach or start a revenge match.
+
+Retries work at all four difficulties against all eight regular solo
+opponents, including revenge matches. Cup rounds, Clutch, bosses,
+doubles, practice games and live matches keep their existing rules.
+An incoming invitation pauses practice. Decline and tap **Resume** to
+continue, or accept to leave the retry and join the live match.
+
+The game keeps the opponent's history at the start of the point and
+reuses its random choices in order. Identical returns reproduce the
+rally. A changed shot can produce a different reply. Each try starts
+fresh from the same point. This state lasts only while the current
+results are available in the tab. Attempts leave XP, records, daily
+goals, rivalries, Shot Coach and match highlights unchanged.
+
+| [Solo loss](evidence/gym/retry-loss.webp) | [Original miss](evidence/gym/retry-mark.webp) |
+| --- | --- |
+| ![Retry rally alongside the two replay buttons after a loss](evidence/gym/retry-loss.webp) | ![The third incoming ball is a sidespin shot marked Missed here](evidence/gym/retry-mark.webp) |
+| [First try](evidence/gym/retry-same.webp) | [Second try](evidence/gym/retry-past.webp) |
+| ![A timing tip after missing at the same spot](evidence/gym/retry-same.webp) | ![A third successful return takes the player past the original miss](evidence/gym/retry-past.webp) |
+| [Longer rally](evidence/gym/retry-longer.webp) | [Point won](evidence/gym/retry-win.webp) |
+| ![Three returns compared with the original two](evidence/gym/retry-longer.webp) | ![A first-shot dink wins the practice point](evidence/gym/retry-win.webp) |
+
+These Chromium phone captures show real-time play with synthetic
+accounts, automated input and repeatable opponent choices. The
+[paused retry](evidence/gym/retry-paused.webp) and match above use
+390 × 844. The [landscape results](evidence/gym/retry-compact.webp)
+use 568 × 320.

@@ -6,28 +6,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gym room — Office Connect</title>
-  <link rel="stylesheet" href="/static/css/office_gym.css?v=14">
+  <link rel="stylesheet" href="/static/css/office_gym.css?v=15">
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
   <script src="/static/js/office_gym_audio.js?v=8" defer></script>
-  <script src="/static/js/office_court.js?v=14" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_spin.css?v=1">
+  <script src="/static/js/office_pickleball_spin.js?v=2" defer></script>
+  <script src="/static/js/office_court.js?v=16" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_progress.css?v=2">
-  <script src="/static/js/office_pickleball_daily.js?v=1" defer></script>
+  <script src="/static/js/office_pickleball_daily.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_rivals.css?v=1">
   <script src="/static/js/office_pickleball_rivals.js?v=1" defer></script>
-  <script src="/static/js/office_pickleball_progress.js?v=5" defer></script>
+  <script src="/static/js/office_pickleball_progress.js?v=6" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
-  <script src="/static/js/office_pickleball_cup.js?v=1" defer></script>
-  <script src="/static/js/office_pickleball.js?v=11" defer></script>
+  <script src="/static/js/office_pickleball_cup.js?v=2" defer></script>
+  <script src="/static/js/office_pickleball.js?v=14" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=1">
-  <script src="/static/js/office_pickleball_coach.js?v=1" defer></script>
+  <script src="/static/js/office_pickleball_coach.js?v=4" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_clutch.css?v=1">
   <script src="/static/js/office_pickleball_clutch.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_combos.css?v=1">
   <script src="/static/js/office_pickleball_combos.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_rush.css?v=3">
-  <script src="/static/js/office_pickleball_rush.js?v=2" defer></script>
+  <script src="/static/js/office_pickleball_rush.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_survival.css?v=1">
   <script src="/static/js/office_pickleball_survival.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_bosses.css?v=1">
@@ -38,7 +40,13 @@
   <script src="/static/js/office_pickleball_doubles.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_frenzy.css?v=1">
   <script src="/static/js/office_pickleball_frenzy.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=26" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_lab.css?v=1">
+  <script src="/static/js/office_pickleball_lab.js?v=1" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_kitchen.css?v=1">
+  <script src="/static/js/office_pickleball_kitchen.js?v=1" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_retry.css?v=1">
+  <script src="/static/js/office_pickleball_retry.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=31" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -131,6 +139,10 @@
         <div id="gy-ball" hidden></div>
         <div id="gy-spark" aria-hidden="true"></div>
       </div>
+      <div class="gy-bar" id="gy-retry-bar" role="status" aria-atomic="true" hidden>
+        <strong>Rally Retry</strong><span id="gy-retry-try"></span>
+        <b id="gy-retry-mark"></b>
+      </div>
       <div class="gy-bar gy-score" aria-live="polite">
         <span id="gy-top-name"></span><div id="gy-clutch-run" hidden></div><strong id="gy-top-score">0</strong> –
         <strong id="gy-bottom-score">0</strong><span id="gy-bottom-name">You</span>
@@ -193,6 +205,13 @@
         </button>
       </div>
       <span id="gy-flight-label" hidden></span>
+      {% include "_gym_lab.html" %}
+      {% include "_gym_spin.html" %}
+      <div id="gy-kitchen-guide" role="status" aria-atomic="true" hidden>
+        <span aria-hidden="true"><i></i><i></i></span>
+        <strong id="gy-kitchen-call"></strong>
+        <b id="gy-kitchen-aim"></b>
+      </div>
       <div id="gy-tactics" hidden>
         <div role="group" aria-label="Next shot, then aim">
           <button type="button" data-choice="lob" aria-pressed="false" aria-keyshortcuts="ArrowUp">
@@ -202,6 +221,13 @@
             <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 14Q16 0 22 20m-7-3 7 3 3-7M29 12v8"/></svg>Dink
           </button>
         </div>
+        <button id="gy-spin" type="button" aria-expanded="false">
+          <svg viewBox="0 0 32 24" aria-hidden="true">
+            <circle cx="16" cy="12" r="7"/>
+            <path d="M6 10C-11 31 41 14 27 5m-5-1 6 1-2 6"/>
+          </svg>
+          <span>Spin</span>
+        </button>
         <div role="group" aria-label="Recover after your shot">
           <button type="button" data-position="net" aria-pressed="false" aria-keyshortcuts="W">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M5 16l7-7 7 7m-7-7v12"/></svg>Net
@@ -222,6 +248,20 @@
         <button type="button" id="gy-skip" aria-keyshortcuts="Escape">Skip »</button>
       </div>
       <div id="gy-finish" hidden></div>
+      <section class="gy-sheet" id="gy-retry-result" aria-labelledby="gy-retry-title" hidden>
+        <div role="status" aria-atomic="true">
+          <span id="gy-retry-number"></span>
+          <h2 id="gy-retry-title"></h2>
+          <div id="gy-retry-stats">
+            <span><b id="gy-retry-original"></b>Original returns</span>
+            <span><b id="gy-retry-returns"></b>Retry returns</span>
+            <span><b id="gy-retry-perfect"></b>Perfect hits</span>
+          </div>
+          <p id="gy-retry-tip"></p>
+        </div>
+        <button type="button" class="gy-gold" id="gy-retry-again">Try again</button>
+        <button type="button" class="gy-pill" id="gy-retry-back">Match results</button>
+      </section>
       <div class="gy-sheet" id="gy-result" role="status" hidden>
         <div id="gy-clutch-sparks" aria-hidden="true" hidden>
           {% for i in range(12) %}<i></i>{% endfor %}
@@ -267,6 +307,11 @@
           <span id="gy-earned-bonus" hidden></span>
         </button>
         <div id="gy-highlights">
+          <button type="button" id="gy-retry-play" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 1 3 6.7M3 5v7h7"/><path d="M11 8v8l6-4Z"/>
+            </svg>Retry rally
+          </button>
           <button type="button" id="gy-replay-best" hidden>↻ Best rally</button>
           <button type="button" id="gy-replay-last" hidden>↻ Winning shot</button>
         </div>
@@ -559,6 +604,27 @@
 
   {% include "_gym_doubles.html" %}
   {% include "_gym_frenzy.html" %}
+  <dialog id="gy-kitchen" aria-labelledby="gy-kitchen-title">
+    <form method="dialog">
+      <header>
+        <h2 id="gy-kitchen-title">Kitchen Battles</h2>
+        <button type="submit" aria-label="Close Kitchen Battles">×</button>
+      </header>
+      <p>Stay at the net. Aim as the ring turns gold. The first to 3 points wins.</p>
+      <ol>
+        <li><svg viewBox="0 0 60 40" aria-hidden="true">
+          <path d="M8 31Q7 1 50 19m-6-9 6 9-10 3"/><circle cx="9" cy="31" r="4"/>
+        </svg><div><strong>Dink, then switch</strong>Hit one corner, then the other. Good timing or better forces a pop-up.</div></li>
+        <li><svg viewBox="0 0 60 40" aria-hidden="true">
+          <path d="M49 6 10 32m4-12-4 12 13-1M31 8 14 18M44 20 27 30"/>
+        </svg><div><strong>Smash the opening</strong>Aim away from your opponent to finish the point.</div></li>
+        <li><svg viewBox="0 0 60 40" aria-hidden="true">
+          <path d="m24 4-4 12Q17 28 30 36 43 28 40 16L36 4ZM5 16h8m-5 7h5M47 16h8m-8 7h5"/>
+        </svg><div><strong>Block the attack</strong>Weak or predictable shots invite a fast reply. Tap any aim button to block.</div></li>
+      </ol>
+      <button type="button" class="gy-gold" id="gy-kitchen-play">Play to 3</button>
+    </form>
+  </dialog>
   <dialog id="gy-setup" aria-labelledby="gy-mode-title">
     <form method="dialog">
       <header><h2 id="gy-mode-title">Solo match</h2>
@@ -583,9 +649,10 @@
                 ("trickster","The Trickster","Switches between short dinks and deep lobs.","Watch for a change of depth","M3 18c2-12 9-16 17-11m-2-4 3 5-5 1M5 21q8-11 15-3m-5 1 6 1-1-5"),
                 ("dinker","Dink Master","Crowds the net and pulls you forward with soft shots.","Lob over the Dink Master","M2 16Q9 2 17 15m-5-1 5 2 1-5M2 20h20M9 12v8"),
                 ("sniper","The Sniper","Picks out corners and aims away from your paddle.","Target the opposite corner","M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 1v5m0 12v5M1 12h5m12 0h5"),
-                ("counter","Counterpuncher","Reads repeated lanes and attacks hard shots.","Change lanes to beat the read","M4 7h11a6 6 0 0 1 0 12H8M9 2 4 7l5 5")
+                ("counter","Counterpuncher","Reads repeated lanes and attacks hard shots.","Change lanes to beat the read","M4 7h11a6 6 0 0 1 0 12H8M9 2 4 7l5 5"),
+                ("spin","Spin Master","Changes spin and pace when you repeat a shot.","Vary your spin and switch corners","M20 7a9 9 0 1 0 1 8M20 2v5h-5M8 13a4 4 0 1 1 8 0 4 4 0 1 1-8 0M12 11h.1")
               ] %}
-              <option value="{{ value }}" data-hint="{{ hint }}" data-tip="{{ tip }}" data-icon="{{ icon }}">{{ name }}</option>
+              <option value="{{ value }}" data-hint="{{ hint }}" data-tip="{{ tip }}" data-icon="{{ icon }}"{% if value not in ("balanced", "spin") %} data-tour{% endif %}>{{ name }}</option>
               {% endfor %}
             </select>
           </div>
@@ -630,13 +697,22 @@
           <small>12 shots · 3 waves</small>
           <span id="gy-frenzy-record"></span>
         </button>
+        <button id="gy-kitchen-open" type="button" aria-haspopup="dialog">
+          <strong><svg viewBox="0 0 30 26" aria-hidden="true">
+            <path d="M2 24V12h26v12M2 21h26M8 13v8m7-8v8m7-8v8M2 16h26M4 8q11-13 21-2"/>
+            <circle cx="25" cy="6" r="3"/>
+          </svg>Kitchen Battles</strong>
+          <small>First to 3 · Best rally</small>
+          <span id="gy-kitchen-record"></span>
+        </button>
       </div>
       <div id="gy-drills" hidden>
         {% for value, title, hint, curve in [
           ("timing","Perfect timing","Hit just as the ball reaches the paddle","M4 12h16M12 4v16"),
           ("aim","Corner targets","Alternate left and right returns","M3 12h18m-5-5 5 5-5 5M8 7l-5 5 5 5"),
           ("touch","Lobs & dinks","Switch between high and short shots","M2 17Q10-9 21 15m-6-2 6 2 1-6"),
-          ("smash","Smash practice","Finish high balls with an overhead","M14 2 4 14h7l-1 8 10-12h-7Z")
+          ("smash","Smash practice","Finish high balls with an overhead","M14 2 4 14h7l-1 8 10-12h-7Z"),
+          ("lab","Spin Lab","Learn 3 counters, then try 5 mixed shots","M20 10a8 8 0 1 0-1 6M20 4v6h-6M8 12h8m-3-3 3 3-3 3")
         ] %}
         <label><input type="radio" name="drill" value="{{ value }}">
           <svg viewBox="0 0 24 24" aria-hidden="true">{% if value == "timing" %}<circle cx="12" cy="12" r="7"/>{% endif %}<path d="{{ curve }}"/></svg>
@@ -678,7 +754,11 @@
       <p>Tap the level or style on the gym map to choose how your companion plays. Pick a difficulty or try an eight-ball practice drill. Match results stay separate from practice.</p>
       <p>Finish matches and drills to earn XP. Tap your level on the map to see records, equip courts and play the opponent tour.</p>
       <p>In Practice, tap Target Rush for a 60-second game. Aim Left, Hit or Right at the moving target. Each hit earns 100 points times your multiplier, up to ×5. Every fifth target is gold and pays double. A miss resets the multiplier. Finish the minute to save your score in this browser.</p>
+      <p>After a regular solo loss, tap Retry rally to play the final point again. The serve and opponent start the same way. Change your shot, timing or position to try a different outcome. Keep practicing from the results screen without changing your score, XP or rivalry.</p>
+      <p>In Practice, open Kitchen Battles for a race to 3 at the net. Aim two dinks at opposite corners with Good timing or better. Smash the pop-up into the open corner. Repeating a corner invites a drive and a weak shot invites a smash. Time a block with any aim button.</p>
       <p>In Practice, try Rally Frenzy. Aim at the marked lane for 12 shots. Any return scores in wave one. You need Great or Perfect in wave two and Perfect in wave three. Watch for fast balls. The last shot in each wave pays double.</p>
+      <p>For a match against Spin Master, tap the level above Play solo and choose Spin Master. Watch for fast topspin, floating backspin and curving sidespin. Switch corners when your companion starts leaning toward your favorite side.</p>
+      <p>Choose Spin Lab in Practice. Answer topspin with backspin, backspin with topspin and sidespin with a flat return. Aim at the marked corner with Good timing or better. Finish all eight balls to earn 3 XP per correct counter.</p>
       <p>Tap Survival in Practice to start with three lives. Each return speeds up your opponent. Miss and you lose a life. Five Perfect hits in a row earn a life, up to four. When you run out of lives, your best return count is saved in this browser.</p>
       <p>Tap Clutch for a deciding point or a comeback. Your score is first on each challenge card. Win every remaining point for a star. These short games have their own records and give no XP.</p>
       <p>Open the difficulty menu and tap Doubles. Choose the left or right side. Cover your side and the middle while your companion plays the other side automatically. One missed middle shot per point gets a partner save. Alternate hits to build a team combo.</p>
@@ -691,6 +771,8 @@
       <p>Press Left, Hit or Right when the ring lights up. For a perfect hit, tap when the ring turns gold at your paddle. Aim for the open side or send the ball down the center. First to {{ win_points }} wins.</p>
       <p>Two consecutive Perfect returns start a combo. The badge and chime build at 2, 3, 5 and 8. Winning a point keeps it going. A miss or lower grade ends it. Tap your level for personal bests.</p>
       <p>Great shots travel faster. Perfect timing can turn a return into a drive. Tap Lob or Dink before aiming, or swipe up or down on the court. Tap the same option again to clear it.</p>
+      <p>Tap Spin before aiming. Topspin (T) dips and kicks forward. Backspin (B) floats and slows after the bounce. Sidespin (C) bends toward your chosen side, or right on a center shot. Flat (F) clears spin.</p>
+      <p>Pair spin with a Lob or Dink. Perfect timing gives the strongest effect. Spin clears after one return and clutch saves always come off flat.</p>
       <p>Choose Net or Back before you hit to move there after your shot. Cover dinks at the net. Stay back to smash a high lob.</p>
       <p>Early or late hits can pop up. When you see Smash, press any aim button to hit overhead. The ball glows after five returns and changes color as the rally grows.</p>
       <p>Against a smash or when caught out of position, tap as Save appears for a last-second reach. Your return will float high. Watch the winning shot or best rally after the match. Tap Skip or press Escape to return to results.</p>

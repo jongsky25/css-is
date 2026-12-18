@@ -464,6 +464,23 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-18-pickleball-rally-retry": ("Subukan ulit ang huling puntos",
+        "Kapag natalo ka sa solo sa gym, pindutin ang Retry rally. Pareho ang unang serve. "
+        "Subukan ang ibang tira para maibalik ang bolang hindi mo nasalo o makuha ang puntos. "
+        "Hindi magbabago ang rekord ng laban."),
+    "2026-12-18-pickleball-kitchen-battles": ("Manalo sa harap ng net",
+        "Sa Practice sa gym, piliin ang Kitchen Battles. Mag-dink sa isang sulok, tapos sa kabila. "
+        "Kapag umangat ang bola, i-smash sa bakanteng sulok. Panalo ang unang maka-3 puntos."),
+    "2026-12-18-pickleball-spin-master": ("Kaya mo bang talunin si Spin Master?",
+        "Sa gym, pindutin ang antas sa itaas ng Play solo at piliin si Spin Master. "
+        "Pagpalit-palitin ang puntirya at ikot ng bola para hindi niya mahulaan ang tira mo. "
+        "Kapag natalo ka, puwede kang pumunta sa Spin Lab mula sa Shot Coach."),
+    "2026-12-18-pickleball-spin-lab": ("Matutong sumagot sa bolang may ikot",
+        "Sa Practice sa gym, piliin ang Spin Lab. May gabay sa unang tatlong tira, tapos halo-halo ang susunod na lima. "
+        "Piliin ang tamang sagot at itutok sa may markang sulok. Makakakuha ka ng hanggang 24 XP kung Good o mas mahusay ang tiyempo."),
+    "2026-12-18-pickleball-spin": ("Lagyan ng ikot ang susunod mong tira",
+        "Sa pickleball, pindutin ang Spin bago pumili ng direksiyon. Subukan ang Topspin para sa mabilis na "
+        "talbog, Backspin para sa mahinang dink o Sidespin para kumurba ang bola. Pinakamalakas ang ikot kapag Perfect ang tama."),
     "2026-12-18-pickleball-frenzy": ("Kaya mo bang maka-3,000 puntos sa Rally Frenzy?",
         "Buksan ang Practice sa gym at subukan ang Rally Frenzy. May 12 target sa tatlong round. "
         "Lumiliit ang target at kailangan ng mas eksaktong tiyempo. Doble ang puntos sa bawat ikaapat na tira."),

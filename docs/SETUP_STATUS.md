@@ -5,6 +5,162 @@ PR #856 (travel processing videos) merged on the owner's instruction and deploye
 shared "anyone with the link", linked in `tours.VIDEOS`. Next: CI; merge on owner instruction; then trash the 26 old
 Drive files (their ids are listed in the PR).
 
+## Rally Retry — December 18, 2026
+
+[Kitchen Battles #878](https://github.com/jongsky25/css-is/pull/878)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50224562581)
+at 59a17d0b and merged as 328e660a on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50229519494)
+verified a fresh backup and live version 12.54. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-rally-retry` adds
+[Rally Retry and phone captures](OFFICE_GYM_PLAN.md#rally-retry-phase-27)
+in b68d5a96. Choose Retry rally after a regular solo loss to play the
+final point from the same serve. The opponent remembers earlier points
+and reacts to changed returns. Attempts leave the original results,
+records, coach and replays intact. English and Filipino Home announcements
+link to the gym.
+
+After updating the missed-serve check for the new playable option, all
+121 isolated gym, Office floor, tours and What's new tests passed on
+rerun with no skips and one Starlette test client deprecation warning.
+Checks covered all 32 opponent and difficulty pairings, seven emulated
+phone sizes and a separate simulation of 3,200 points. A real-time
+match with automated input and two synthetic accounts checked three
+tries, unchanged records, highlights and invitations. All eight styles
+also passed a separate missed-serve check with storage blocked. JUnit,
+release note, three JavaScript syntax checks, eight screenshot links
+and diff checks passed.
+
+Next, review CI at the branch head and try a long rally on a physical
+phone. The shared preview is unchanged. Rally Retry awaits release
+authorization.
+
+## Kitchen Battles — December 18, 2026
+
+[Spin Master #877](https://github.com/jongsky25/css-is/pull/877)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50221255965)
+at bf7a73f3 and merged as 845b4a07 on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50223115657)
+verified a fresh backup and live version 12.53. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-kitchen-battles` adds
+[Kitchen Battles and phone captures](OFFICE_GYM_PLAN.md#kitchen-battles-phase-26)
+in fde4fc16. Choose Practice → Kitchen Battles → Play to 3. Dink to
+opposite corners with Good timing or better, then smash into the opening.
+Block a drive or overhead with any aim button. Completed matches save
+the best rally per account in this browser and count toward practice
+combos. English and Filipino Home announcements link to the gym.
+
+All 120 isolated gym, Office floor, tours and What's new tests passed
+without skips. One Starlette test client deprecation warning remains.
+Chromium phone emulation covered eleven menu sizes, touch and keyboard
+input, reduced motion, paused flights, blocks, replay, a rematch and
+returning to solo. A real-time match with two synthetic accounts and
+automated input checked invitations during setup and play. A separate
+run tested early exit and blocked storage. Of 3,375 simulated sequences
+of three returns, exactly the 54 valid sequences won. JUnit, release note,
+three JavaScript syntax checks, eight screenshot links and diff checks passed.
+
+Next, review CI on the branch head and try the block timing on a physical
+phone. The shared preview is unchanged. Kitchen Battles awaits release
+authorization.
+
+## Spin Master — December 18, 2026
+
+[Spin Lab #876](https://github.com/jongsky25/css-is/pull/876) passed
+all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50216573313)
+at c9343202 and merged as 169b16ba on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50219634144)
+verified a fresh backup and live version 12.52. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-spin-master` adds
+[Spin Master and phone captures](OFFICE_GYM_PLAN.md#spin-master-phase-25)
+in 842b6790. Tap the level above Play solo and select Spin Master at any
+difficulty. The opponent changes spin and pace, anticipates repeated
+shots and gives tips between points. Rivals tracks each difficulty.
+After a loss, Shot Coach offers Spin Lab. The six tour opponents,
+Gold requirements, Cup draws and daily rotation are unchanged.
+English and Filipino Home announcements link to the gym.
+
+All 119 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning.
+Four focused tests passed again after clearing stale tips on winners
+and switching the phone test to touch controls. Chromium emulation
+checked the picker at 16 sizes and opening rallies on all four levels.
+A real-time first-to-five match with synthetic accounts and automated
+input verified replay spin, Shot Coach, Spin Lab and Rivals. A separate
+simulation checked 40,000 controlled replies. JUnit, release note,
+five JavaScript syntax checks, nine screenshot links and diff checks passed.
+
+Next, review CI on the branch head and try switching corners against
+Spin Master on a physical phone. The shared preview is unchanged.
+Spin Master awaits release authorization.
+
+## Spin Lab — December 18, 2026
+
+[Spin Shots #875](https://github.com/jongsky25/css-is/pull/875) passed
+all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50207606836)
+at b0515714 and merged as e8b4846a on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50215012141)
+verified a fresh backup and live version 12.51. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-spin-lab` adds
+[Spin Lab and phone captures](OFFICE_GYM_PLAN.md#spin-lab-phase-24)
+in fa90b2c6. Choose Spin Lab under Practice and tap Start drill.
+Three illustrated lessons lead into five mixed shots. The last three
+hide the counter and test each spin once. Match the counter and target
+with Good timing or better. Finish all eight to earn up to 24 pickleball
+XP. The daily rotation is unchanged. English and Filipino Home
+announcements link to the gym.
+
+All 118 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning.
+Chromium phone emulation covered ten screen sizes, touch, keyboard,
+reduced motion, pause, retry, Coach and scoring. Two controlled runs
+scored 8/8 and 4/8. A real-time run with synthetic accounts and automated
+input earned 24 XP and checked live invitations during a lesson and
+a flight. A separate simulation verified 8,000 outcomes across all six
+final spin orders. JUnit, release note, six JavaScript syntax checks,
+eight screenshot links and diff checks passed.
+
+Next, review CI at the branch head and try the last three balls on a
+physical phone. The shared preview is unchanged. Spin Lab awaits
+release authorization.
+
+## Spin shots — December 18, 2026
+
+[Rally Frenzy #872](https://github.com/jongsky25/css-is/pull/872) merged
+on the owner's instruction as b3b6dd81. The branch incorporated the travel
+processing release and kept both announcements in English and Filipino.
+All ten [checks](https://github.com/jongsky25/css-is/actions/runs/50204500293)
+passed at c85a7f74. The [deployment](https://github.com/jongsky25/css-is/actions/runs/50206768801)
+verified a fresh backup and live version 12.50. Post-deployment diagnostics passed.
+
+Branch `review/pickleball-spin` adds
+[Spin shots and phone captures](OFFICE_GYM_PLAN.md#spin-shots-phase-23)
+in ab89749a. Tap Spin before aiming or use T, B, C or F. Perfect timing
+maximizes spin. A new serve or clutch save stays flat. Live opponents,
+spectators, replays and Shot Coach share the confirmed choice. English
+and Filipino Home announcements link to the gym.
+
+All 116 isolated gym, Office floor, tours and What's new tests passed
+with zero skips and one Starlette test client deprecation warning.
+Chromium phone emulation covered portrait and landscape layouts, touch,
+keyboard, reduced motion and a three-browser match. A separate live
+test used synthetic accounts to check a delayed backspin lob, reconnect
+and a retried topspin shot. JUnit, release note, JavaScript syntax,
+eight screenshots, the [drive comparison](evidence/gym/spin-comparison.webp)
+and diff checks passed.
+
+Next, review CI at the branch head and check spin selection in a fast
+rally on a physical phone. The shared preview is unchanged. Spin Shots
+awaits release authorization.
+
 ## Rally Frenzy — December 18, 2026
 
 [PR #871](https://github.com/jongsky25/css-is/pull/871) passed all ten

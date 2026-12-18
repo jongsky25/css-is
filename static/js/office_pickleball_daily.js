@@ -9,7 +9,9 @@ function pickleDaily(menu, styles, refresh) {
   const offset = Number.isFinite(office) ? office - Date.now() : 0;
   const now = () => Date.now() + offset;
   const day = () => Math.floor(now() / dayMs);
-  const exercises = [...document.querySelectorAll("#gy-drills input")];
+  // Keep the established daily rotation stable as optional drills are added.
+  const targets = {timing:4, aim:6, touch:5, smash:6};
+  const exercises = [...document.querySelectorAll("#gy-drills input")].filter(el => el.value in targets);
   const cards = [...$("gy-daily").querySelectorAll(".gy-mission")];
   const dateLabel = new Intl.DateTimeFormat("en", {month:"short", day:"numeric", timeZone:"UTC"});
 
@@ -30,7 +32,7 @@ function pickleDaily(menu, styles, refresh) {
     if (boardDay === today) return board;
     const exercise = exercises[today % exercises.length];
     const opponent = styles[today % styles.length];
-    const target = {timing:4, aim:6, touch:5, smash:6}[exercise.value];
+    const target = targets[exercise.value];
     const matches = [
       ["Make 12 returns", 12, r => r.returns],
       ["Win 2 matches", 2, r => Number(r.won)],
