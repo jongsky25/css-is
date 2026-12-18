@@ -415,7 +415,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 #of-me[data-direction] { background:#117552; color:white; }
 #of-me[data-direction] svg { rotate:var(--bearing); stroke-width:3; }
 #of-me[data-direction] g,#of-me:not([data-direction]) svg > path { display:none; }
-@media (max-width:540px) {
+@media (max-width:600px) {
   #of-me:not([hidden]) { flex-direction:column; gap:1px; line-height:1; padding-block:2px; }
 }
 #of-exit { margin-left:auto; }
@@ -588,9 +588,6 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 #of-stage :is(.of-world,.of-scene,.of-camera) { height:100%; }
 #of-stage .of-scene { border:0; border-radius:0; margin:0; background:transparent; }
 #of-stage .of-camera { display:flex; max-height:none; touch-action:none; overscroll-behavior:contain; scrollbar-width:none; user-select:none; }
-/* The camera chooses the focal point when the map grows out of Fit floor.
-   Browser scroll anchoring must not counteract that movement. */
-#of-stage .of-scene-office .of-camera { overflow-anchor:none; scroll-behavior:auto; }
 #of-stage .of-map { flex:none; margin:auto; width:var(--map-width); align-self:flex-start; overflow:hidden; }
 #of-viewer-status { position:absolute; bottom:8%; align-self:center; padding:.4rem .8rem; border-radius:.5rem; background:#123c32; pointer-events:none; }
 #of-viewer-status:empty { display:none; }
@@ -1948,14 +1945,17 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   position:static; flex:none;
   padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));
 }
-@media (max-width:540px) {
+/* Keep Fit and Fill the same width. Wrapping the toolbar during a zoom
+   resizes the camera and can displace the requested destination. */
+#of-viewer:has(.of-world[data-scene="office"]) [data-scale="fit"] { width:7.5rem; }
+@media (max-width:600px) {
   #of-viewer:has(.of-world[data-scene="office"]) #of-tools span { display:none; }
   #of-viewer:has(.of-world[data-scene="office"]) #of-tools { text-transform:capitalize; }
   #of-viewer:has(.of-world[data-scene="office"]) .of-controls { gap:3px; padding-inline:4px; }
   #of-viewer:has(.of-world[data-scene="office"]) .of-controls button { padding-inline:5px; font-size:.8125rem; }
-}
-@media (max-width:374px) {
-  #of-viewer:has(.of-world[data-scene="office"]) .of-controls [data-scale="fit"] { font-size:0; }
+  #of-viewer:has(.of-world[data-scene="office"]) .of-controls [data-scale="fit"] {
+    width:44px; font-size:0; letter-spacing:0;
+  }
   #of-viewer:has(.of-world[data-scene="office"]) [data-compact]::before { content:attr(data-compact); font-size:.8125rem; }
 }
 @media (max-width:349px) {

@@ -187,18 +187,11 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
       button.textContent = active ? "Stop following" : "Follow companion";
     }
   }
-  function framePoint(x, y) {
-    // Resolve the new scroll range before positioning a freshly enlarged
-    // floor. Walking and following still use the cached dimensions.
-    const left = Math.min(camera.scrollWidth - size.width, mapWidth * x - size.width / 2);
-    const top = Math.min(camera.scrollHeight - size.height, mapHeight * y - size.height / 2);
-    camera.scrollTo({left, top, behavior:"instant"});
-  }
   function returnToCompanion() {
     changeView(() => {
       if (scale < size.fill) { mode = "fill"; layout(size); }
       const point = own && positionOf(own);
-      if (point) framePoint(point.x / 100, point.y / 100);
+      if (point) centerOn(point.x / 100, point.y / 100);
       else centerCamera();
     });
   }
@@ -408,7 +401,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
       mode = "zoom";
       scale = Math.max(size.fill * 1.4, Math.min(size.width * 3, size.height * 3.5) / size.fit);
       layout(size);
-      framePoint(x, y);
+      centerOn(x, y);
     });
   }
   plan.addEventListener("click", event => {

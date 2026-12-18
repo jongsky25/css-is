@@ -1165,8 +1165,7 @@ def check_office_camera_glide(office_server, monkeypatch, engine):
         assert 0 < duration <= 320
         initial = floor.bounding_box()
         for key in ("x", "y", "width"):
-            assert abs(initial[key] - start[key]) < 1, (start, initial, floor.evaluate(
-                "el => [el.parentElement.scrollLeft, el.parentElement.scrollTop, getComputedStyle(el).transform]"))
+            assert abs(initial[key] - start[key]) < 1
         floor.evaluate("el => el.getAnimations()[0].currentTime = 60")
         middle = floor.bounding_box()
         assert middle["x"] < start["x"] - 10
@@ -1258,13 +1257,17 @@ def check_office_me(office_server, monkeypatch, engine):
         expect(own).to_have_attribute("data-using", "coffee")
         assert me.get_attribute("data-direction") is None
 
-        # Repeat the transition with the companion near the far edge.
+        # Wider lettering once pushed Map onto a second row only in Fit mode.
+        toolbar = page.locator(".of-controls")
+        toolbar.locator("button").evaluate_all("els => els.forEach(el => el.style.letterSpacing = '1px')")
+        height = toolbar.bounding_box()["height"]
         for _ in range(3):
             page.locator('[data-scale="fit"]').click()
+            assert toolbar.bounding_box()["height"] == height
             fit = floor.bounding_box()["width"]
             me.click()
             assert floor.bounding_box()["width"] > fit * 2
-            expect(own, f"After Me: map {floor.bounding_box()}, companion {own.bounding_box()}").to_be_in_viewport()
+            expect(own).to_be_in_viewport()
         opened.click()
         follow.click()
         me.click()

@@ -631,7 +631,7 @@ not measure frame rate on a physical phone.
 
 [Watch the camera move to Ben and back to Ana](evidence/floor/glide.webp).
 The recording uses 25 synthetic companions and scripted desk assignments
-in a 390 × 844 Chromium viewport.
+in a 390 × 844 Chromium viewport. Unrelated walks are paused for the recording.
 
 Select a place, a person or **Me** to see the camera glide to the
 destination in up to 320 milliseconds. Starting Follow in the Office uses
@@ -652,3 +652,7 @@ selected destination using the new screen dimensions. The original
 screen center can differ from that destination near the edge of the
 floor. A portrait-to-landscape regression test checks that the TV stays
 visible in Chromium and WebKit.
+
+On smaller screens the toolbar uses **Fit** and **Fill**. Both labels
+occupy the same width, so switching between them leaves the camera
+height unchanged. Screen readers retain the full control names.
