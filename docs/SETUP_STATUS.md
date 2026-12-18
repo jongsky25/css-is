@@ -1,3 +1,34 @@
+## Pickleball Boss Battles — December 18, 2026
+
+[PR #868](https://github.com/jongsky25/css-is/pull/868) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50185026204)
+at 785db5f9. It merged as 91ac4fdb on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50187611709)
+verified a fresh backup and live version 12.45. Post-deployment diagnostics
+passed. Survival is live.
+
+Branch `review/pickleball-bosses` adds
+[Boss Battles and phone captures](OFFICE_GYM_PLAN.md#boss-battles-phase-19)
+in feea2889. Open Gym Cup → Bosses or use the Court themes shortcut.
+Ember, Pip and Astra have signature shots, three phases and a court
+reward each. Unlocks stay with your account in this browser. Perfect
+combos count toward Solo & Cup. Boss matches leave Cup runs, XP,
+daily goals and rival records unchanged. Home links to the gym in
+English and Filipino.
+
+Chromium phone tests covered all three victories, a loss, replays,
+rematches, account isolation and equipping courts across reloads.
+Two real-time automated matches ended 5–0 against Ember. The second
+confirmed the landscape results fix. Separate checks covered damaged
+and blocked storage and updates between tabs. The isolated gym, Office
+floor, tours and What's new suite passed 106 tests with zero skips
+and one Starlette test client deprecation warning. JUnit, release note,
+JavaScript syntax, capture links and diff checks passed.
+
+Next, review CI at the branch head and try each counter on a physical phone.
+Boss Battles has no shared preview or production deployment. Release
+awaits authorization.
+
 ## Pickleball Survival — December 18, 2026
 
 [PR #867](https://github.com/jongsky25/css-is/pull/867) passed all ten
