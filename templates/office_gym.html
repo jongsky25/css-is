@@ -21,7 +21,7 @@
   <script src="/static/js/office_pickleball_progress.js?v=6" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
   <script src="/static/js/office_pickleball_cup.js?v=2" defer></script>
-  <script src="/static/js/office_pickleball.js?v=13" defer></script>
+  <script src="/static/js/office_pickleball.js?v=14" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=1">
   <script src="/static/js/office_pickleball_coach.js?v=4" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_clutch.css?v=1">
@@ -44,7 +44,9 @@
   <script src="/static/js/office_pickleball_lab.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_kitchen.css?v=1">
   <script src="/static/js/office_pickleball_kitchen.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=30" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_retry.css?v=1">
+  <script src="/static/js/office_pickleball_retry.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=31" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -136,6 +138,10 @@
         </div>
         <div id="gy-ball" hidden></div>
         <div id="gy-spark" aria-hidden="true"></div>
+      </div>
+      <div class="gy-bar" id="gy-retry-bar" role="status" aria-atomic="true" hidden>
+        <strong>Rally Retry</strong><span id="gy-retry-try"></span>
+        <b id="gy-retry-mark"></b>
       </div>
       <div class="gy-bar gy-score" aria-live="polite">
         <span id="gy-top-name"></span><div id="gy-clutch-run" hidden></div><strong id="gy-top-score">0</strong> –
@@ -242,6 +248,20 @@
         <button type="button" id="gy-skip" aria-keyshortcuts="Escape">Skip »</button>
       </div>
       <div id="gy-finish" hidden></div>
+      <section class="gy-sheet" id="gy-retry-result" aria-labelledby="gy-retry-title" hidden>
+        <div role="status" aria-atomic="true">
+          <span id="gy-retry-number"></span>
+          <h2 id="gy-retry-title"></h2>
+          <div id="gy-retry-stats">
+            <span><b id="gy-retry-original"></b>Original returns</span>
+            <span><b id="gy-retry-returns"></b>Retry returns</span>
+            <span><b id="gy-retry-perfect"></b>Perfect hits</span>
+          </div>
+          <p id="gy-retry-tip"></p>
+        </div>
+        <button type="button" class="gy-gold" id="gy-retry-again">Try again</button>
+        <button type="button" class="gy-pill" id="gy-retry-back">Match results</button>
+      </section>
       <div class="gy-sheet" id="gy-result" role="status" hidden>
         <div id="gy-clutch-sparks" aria-hidden="true" hidden>
           {% for i in range(12) %}<i></i>{% endfor %}
@@ -287,6 +307,11 @@
           <span id="gy-earned-bonus" hidden></span>
         </button>
         <div id="gy-highlights">
+          <button type="button" id="gy-retry-play" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 1 3 6.7M3 5v7h7"/><path d="M11 8v8l6-4Z"/>
+            </svg>Retry rally
+          </button>
           <button type="button" id="gy-replay-best" hidden>↻ Best rally</button>
           <button type="button" id="gy-replay-last" hidden>↻ Winning shot</button>
         </div>
@@ -729,6 +754,7 @@
       <p>Tap the level or style on the gym map to choose how your companion plays. Pick a difficulty or try an eight-ball practice drill. Match results stay separate from practice.</p>
       <p>Finish matches and drills to earn XP. Tap your level on the map to see records, equip courts and play the opponent tour.</p>
       <p>In Practice, tap Target Rush for a 60-second game. Aim Left, Hit or Right at the moving target. Each hit earns 100 points times your multiplier, up to ×5. Every fifth target is gold and pays double. A miss resets the multiplier. Finish the minute to save your score in this browser.</p>
+      <p>After a regular solo loss, tap Retry rally to play the final point again. The serve and opponent start the same way. Change your shot, timing or position to try a different outcome. Keep practicing from the results screen without changing your score, XP or rivalry.</p>
       <p>In Practice, open Kitchen Battles for a race to 3 at the net. Aim two dinks at opposite corners with Good timing or better. Smash the pop-up into the open corner. Repeating a corner invites a drive and a weak shot invites a smash. Time a block with any aim button.</p>
       <p>In Practice, try Rally Frenzy. Aim at the marked lane for 12 shots. Any return scores in wave one. You need Great or Perfect in wave two and Perfect in wave three. Watch for fast balls. The last shot in each wave pays double.</p>
       <p>For a match against Spin Master, tap the level above Play solo and choose Spin Master. Watch for fast topspin, floating backspin and curving sidespin. Switch corners when your companion starts leaning toward your favorite side.</p>

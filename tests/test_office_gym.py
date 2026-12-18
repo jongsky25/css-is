@@ -348,7 +348,10 @@ def test_solo_final_score_replay_and_stopping_the_serve(gym_server):
         expect(page.locator("[name=drill][value=timing]")).to_be_checked()
         page.click("#gy-setup header button")
         expect(page.locator("#gy-award")).to_be_hidden()
-        expect(page.locator("#gy-highlights")).to_be_hidden()
+        # There is no clip to watch, but the last missed serve is playable.
+        expect(page.locator("#gy-replay-last")).to_be_hidden()
+        expect(page.locator("#gy-replay-best")).to_be_hidden()
+        expect(page.locator("#gy-retry-play")).to_be_visible()
         expect(page.locator("#gy-top-score")).to_have_text("5")
         page.click("#gy-again")
         expect(page.locator("#gy-top-score")).to_have_text("0")
@@ -1391,6 +1394,7 @@ def test_solo_save_and_match_replays(gym_server):
         expect(page.locator("#gy-finish")).to_have_text("Game!")
         advance(650)
         expect(page.locator("#gy-summary")).to_contain_text("5–0")
+        expect(page.locator("#gy-retry-play")).to_be_hidden()
         expect(page.locator("#gy-earned")).to_have_text("+45 XP")
         expect(page.locator("#gy-earned-note")).to_have_text("Lagoon court unlocked")
         page.set_viewport_size({"width": 844, "height": 390})
@@ -1982,6 +1986,7 @@ def test_solo_cup_on_phone(gym_server, monkeypatch):
         page.tap("#gy-cup-play")
         page.clock.run_for(6000)  # Lose without returning the serve.
         expect(page.locator("#gy-winner")).to_have_text("Out in the quarterfinal")
+        expect(page.locator("#gy-retry-play")).to_be_hidden()
         page.tap("#gy-again")
         expect(page.locator("#gy-cup-record")).to_have_text("1 title · 1/4 trophies")
         expect(page.locator("#gy-cup-play")).to_have_text("New draw")
@@ -2110,6 +2115,12 @@ def test_rival_revenge_on_phone(gym_server, monkeypatch):
         expect(page.locator("#gy-again")).to_have_text("Revenge match")
         expect(page.locator("#gy-award")).to_be_hidden()
         expect(page.locator("#gy-rival-result b")).to_have_text("0–1")
+        page.tap("#gy-retry-play")
+        expect(page.locator("#gy-retry-mark")).to_have_text("Missed serve")
+        page.tap("#gy-solo")
+        page.clock.fast_forward(5000)
+        expect(page.locator("#gy-result")).to_be_visible()
+        expect(page.locator("#gy-ball")).to_be_hidden()
         page.reload()
         page.tap("#gy-rank-open")
         page.tap("#gy-show-rivals")
@@ -2243,6 +2254,7 @@ def test_clutch_comeback_and_retry_on_phone(gym_server):
         page.tap("#gy-continue")
         advance(5000)
         expect(page.locator("#gy-winner")).to_have_text("Try again")
+        expect(page.locator("#gy-retry-play")).to_be_hidden()
         page.tap("#gy-coach-open")
         expect(page.locator("#gy-coach-sample")).to_have_text("0 returns · 1 miss")
         page.tap("#gy-coach-close")
@@ -3586,6 +3598,7 @@ def test_kitchen_battles_on_phone(gym_server):
                 skip(1100)
                 skip(850)
         expect(page.locator("#gy-summary")).to_contain_text("0–3")
+        expect(page.locator("#gy-retry-play")).to_be_hidden()
         page.tap("#gy-reselect")
         expect(page.locator("#gy-kitchen-record")).to_have_text("Best 14")
         page.reload()
@@ -3597,5 +3610,158 @@ def test_kitchen_battles_on_phone(gym_server):
         expect(page.locator("#gy-tactics")).to_be_visible()
         skip(1400)
         expect(page.locator("#gy-hit")).to_have_text("Hit")
+        assert not errors
+        browser.close()
+
+
+def test_rally_retry_after_a_solo_loss(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                  has_touch=True, reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+
+        # Compare the whole decision sequence including chase times, recent spins,
+        # prior-point reads and Beginner's running feed index, twice per opponent.
+        checked = page.evaluate("""() => {
+          const verified = [];
+          function point(ai, count) {
+            const shots = [ai.serve()];
+            for (let i = 0; i < count; i++) {
+              shots.push(ai.chase({origin:-1, lane:i % 2 ? 1 : -1, rally:i*2+1,
+                style:"drive", spin:"top", target:"deep", net:i % 2 === 0, receiver_net:false}));
+              shots.push(ai.reply(), ai.tip);
+            }
+            return JSON.stringify(shots);
+          }
+          for (const style of document.querySelectorAll("#gy-style option")) {
+            for (const level of document.querySelectorAll("[name=level]")) {
+              let seed = 23;
+              const ai = pickleOpponent(level.value, () => (seed = seed*16807 % 2147483647)/2147483647, style.value);
+              point(ai, 3);
+              const restart = ai.checkpoint();
+              const expected = point(ai, 10), end = seed;
+              if (point(restart(), 10) === expected && point(restart(), 10) === expected && end === seed)
+                verified.push(style.value + level.value);
+            }
+          }
+          return verified;
+        }""")
+        assert len(set(checked)) == 32
+        page.tap("#gy-level")
+        page.tap("[name=level][value=beginner]")
+        page.select_option("#gy-style", "spin")
+        page.evaluate("Math.random = () => .01")
+        page.tap("#gy-begin")
+        for i in range(4):
+            if i:
+                skip(1100)
+            skip(850 if i else 1400)
+            skip(2400)
+        skip(1100)
+        skip(850)
+        panel = page.locator("#gy-court-panel")
+        play = page.locator("#gy-retry-play")
+        bar = page.locator("#gy-retry-bar")
+        sheet = page.locator("#gy-retry-result")
+
+        def hit():
+            for _ in range(40):
+                if page.locator(".gy-perfect").count():
+                    break
+                skip(65)
+            assert page.locator(".gy-perfect").count()
+            page.tap("#gy-hit")
+            for _ in range(40):
+                skip(65)
+                if page.locator("#gy-window").is_visible() and not page.locator(".gy-aim").count():
+                    return
+            pytest.fail("No reply to the center shot")
+
+        def repeat_shots():
+            hit()
+            expect(panel).to_have_attribute("data-spin", "top")
+            hit()
+            expect(panel).to_have_attribute("data-spin", "side")
+
+        def check_sizes(element):
+            for w, h in [(320, 568), (568, 320), (740, 320), (390, 844)]:
+                page.set_viewport_size({"width": w, "height": h})
+                expect(element).to_be_in_viewport(ratio=.99)
+                assert element.evaluate("e => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight")
+
+        repeat_shots()
+        skip(2600)
+        check_sizes(page.locator("#gy-result"))
+        expect(page.locator("#gy-summary")).to_contain_text("0–5")
+        expect(page.locator("#gy-rival-result b")).to_have_text("0–1")
+        recap = page.locator("#gy-result").inner_text()
+        records = page.evaluate("JSON.stringify(localStorage)")
+        page.evaluate("Math.random = () => .95")
+        play.tap()
+        skip(1150)
+        repeat_shots()
+        check_sizes(bar)
+        expect(bar).to_have_attribute("data-stage", "match")
+        page.keyboard.press("p")
+        skip(30000)
+        expect(page.locator("#gy-paused-note")).to_contain_text("Rally Retry")
+        page.tap("#gy-continue")
+        skip(2600)
+        check_sizes(sheet)
+        expect(page.locator("#gy-retry-title")).to_have_text("Same spot")
+        expect(page.locator("#gy-retry-tip")).to_contain_text("curve")
+        page.tap("#gy-retry-again")
+        skip(1150)
+        repeat_shots()
+        hit()
+        expect(bar).to_have_attribute("data-stage", "past")
+        skip(2600)
+        expect(page.locator("#gy-retry-returns")).to_have_text("3")
+        expect(page.locator("#gy-retry-perfect")).to_have_text("3")
+
+        # Change the first shot and win the point without awarding a match win.
+        page.tap("#gy-retry-again")
+        skip(1150)
+        skip(1959)
+        page.tap("[data-choice=dink]")
+        page.tap("#gy-right")
+        skip(1800)
+        expect(page.locator("#gy-retry-title")).to_have_text("Point won!")
+        expect(page.locator("#gy-retry-original")).to_have_text("2")
+        expect(page.locator("#gy-retry-returns")).to_have_text("1")
+        check_sizes(sheet)
+        page.tap("#gy-retry-back")
+        expect(play).to_be_focused()
+        expect(page.locator("#gy-rally")).to_have_text("4")
+        assert page.locator("#gy-result").inner_text() == recap
+        assert page.evaluate("JSON.stringify(localStorage)") == records
+        page.tap("#gy-replay-last")
+        expect(panel).to_have_attribute("data-spin", "side")
+        page.tap("#gy-skip")
+        page.tap("#gy-coach-open")
+        expect(page.locator("#gy-coach-sample")).to_have_text("2 returns · 5 misses")
+        page.tap("#gy-coach-close")
+        play.tap()
+        page.tap("#gy-hold")
+        page.tap("#gy-end-solo")
+        skip(30000)
+        expect(page.locator("#gy-ball")).to_be_hidden()
+        expect(play).to_be_visible()
+        page.tap("#gy-again")
+        expect(page.locator("#gy-status")).to_contain_text("Revenge match")
+        expect(bar).to_be_hidden()
         assert not errors
         browser.close()
