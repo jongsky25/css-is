@@ -1,0 +1,52 @@
+{# The feeder rests on the sill of the painted center window. #}
+<svg class="of-window" viewBox="0 0 170 86.4" aria-hidden="true" focusable="false" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <radialGradient id="of-glowbug">
+      <stop stop-color="#fffed4"/>
+      <stop offset=".24" stop-color="#efff67" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#b9ff51" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g class="of-moon">
+    <path d="M134 32a12 12 0 1 0 13 17q-17 1-13-17" fill="#fff6be"/>
+    <path d="M146 32v7m-3-3h6M25 42h5m-2-3v6" stroke="#fff8ce" stroke-width="2"/>
+  </g>
+  <g class="of-seed-tray" stroke="#411d24" stroke-width="2">
+    <path d="M51 68h10l-3 14h-6zm58 0h10l-1 14h-6z" fill="#a34f33"/>
+    <path d="M40 61h90l-4 14H44Z" fill="#d0573a"/>
+    <rect x="37" y="58" width="96" height="7" rx="3" fill="#ffaf55"/>
+    <path d="M43 61h78" stroke="#ffe197"/>
+    <path d="M77 58q5-9 10-4 6-6 13 4" fill="#ffe396"/>
+    <path d="M85 73q-12-10 0-6 12-4 0 6" fill="#fff0c8" stroke="none"/>
+  </g>
+  <g class="of-songbird" stroke="#152840" stroke-width="2">
+    <path d="M-4-6v6h4m5-6v6h4" stroke-width="2.6" fill="none"/>
+    <g class="of-peck">
+      <path d="M-8-12-26-16l5 8 17 2Z" fill="#2266b9"/>
+      <path d="M-15-13Q-8-27 4-23C19-21 15-2 2-3Q-11-3-15-13" fill="#ffac38"/>
+      <path d="M-6-7q11 4 17-7-1 13-17 7" fill="#ffe9ad" stroke="none"/>
+      <g class="of-wing">
+        <path d="M-19-14q8-12 19-4-3 18-19 4Z" fill="#167cc1"/>
+        <path d="M-12-15q5 3 9-2" fill="none" stroke="#8ceefa"/>
+      </g>
+      <path d="M12-24l10 5-10 3Z" fill="#ffb92e"/>
+      <path d="M-6-21Q-9-32 1-32q9-2 13 6l1 7q-7 7-18 1Z" fill="#22cfdd"/>
+      <path d="M-2-22q8 3 15 0-3 12-15 0" fill="#fff3cc" stroke="none"/>
+      <circle cx="8" cy="-25" r="3.1" stroke="none" fill="#13233a"/>
+      <circle cx="9" cy="-26" r="1" fill="white" stroke="none"/>
+    </g>
+    <path class="of-chirp" d="M24-26v-10l9-2v9m-9 3c0 5-8 4-6 0q2-3 6 0m9-3c0 5-8 4-6 0q2-3 6 0" fill="#fffbd0" stroke-width="1.7"/>
+  </g>
+  <g class="of-fireflies">
+    {% for x,y in [(31,48),(61,31),(96,40),(115,22),(144,52)] %}
+    <g transform="translate({{ x }} {{ y }})">
+      <g class="of-firefly" style="--delay:-{{ loop.index * 1.3 }}s">
+        <circle r="14" fill="url(#of-glowbug)"/>
+        <path d="M0-1q-9-7-4-7L0-3q4-8 6-4Q7-4 0-1" fill="#bff9fe"/>
+        <circle cy="-3" r="2.3" fill="#314051"/>
+        <circle r="2.8" fill="#ffffbc"/>
+      </g>
+    </g>
+    {% endfor %}
+  </g>
+</svg>
