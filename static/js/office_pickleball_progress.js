@@ -1,7 +1,7 @@
 "use strict";
 
 // Local pickleball records only. No companion growth, server profile or gameplay bonuses.
-function pickleProgress(account, menu) {
+function pickleProgress(account, menu, league) {
   const $ = id => document.getElementById(id);
   const key = "office.gym.progress.v1." + account;
   const ranks = [
@@ -18,6 +18,7 @@ function pickleProgress(account, menu) {
   const daily = pickleDaily(menu, styles, refresh);
   const level = () => ranks.filter(([xp]) => state.xp >= xp).length;
   const unlocked = btn => btn.dataset.level ? level() >= Number(btn.dataset.level) :
+    btn.dataset.league ? league?.hasTitle(btn.dataset.league) :
     btn.dataset.bossName ? state.bosses.includes(btn.dataset.court) : state.beaten.length === styles.length;
 
   function load() {
@@ -103,6 +104,7 @@ function pickleProgress(account, menu) {
       btn.disabled = !unlocked(btn);
       btn.setAttribute("aria-pressed", String(selected));
       btn.querySelector("small").textContent = selected ? "Equipped" : !btn.disabled ? "Equip" :
+        btn.dataset.league ? "Win " + btn.dataset.title :
         btn.dataset.level ? "Level " + btn.dataset.level : btn.dataset.bossName ? "Beat " + btn.dataset.bossName : "Beat all six";
     }
     $("gy-record-storage").textContent = temporary ? "Storage unavailable. Progress resets when you reload." :
@@ -148,7 +150,7 @@ function pickleProgress(account, menu) {
     save();
     const rank = level();
     const rewards = courts.filter(btn => btn.dataset.level ?
-      Number(btn.dataset.level) > old && Number(btn.dataset.level) <= rank : gold && !btn.dataset.bossName);
+      Number(btn.dataset.level) > old && Number(btn.dataset.level) <= rank : gold && btn.dataset.court === "gold");
     const names = rewards.map(btn => btn.querySelector("span").textContent);
     $("gy-earned").textContent = "+" + earned + " XP";
     $("gy-earned-level").textContent = (rank > old ? "Reached level " : "Level ") + rank;
@@ -194,7 +196,7 @@ function pickleProgress(account, menu) {
   $("gy-rank-open").onclick = award.onclick = () => open($("gy-show-records"));
   $("gy-record-close").onclick = () => dialog.close();
   window.addEventListener("storage", event => {
-    if (event.key === key || event.key === null) refresh();
+    if (event.key === key || event.key === league?.key || event.key === null) refresh();
   });
   refresh();
   function skills() {
