@@ -20,3 +20,4 @@ The Office floor follows the light of day, and companions move more smoothly tog
 - Choose Here now to see companions whose owners have the Office page open. Search results fit above the phone keyboard. Press Search to zoom to a single match.
 - Tap Me to bring your companion back into view. An arrow points toward them when they leave the screen. Your seat and Follow setting stay the same.
 - The camera glides to a place or companion. Drag or pinch to take over. Reduced motion and the slow-device setting keep the change instant.
+- Pinch to zoom with less work on crowded floors. The + and − controls are easier to see, and turning on reduced motion stops moving desk chairs immediately.

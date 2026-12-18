@@ -27,6 +27,38 @@ Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
 
+## Office floor performance and visual review — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` has a [pinch comparison and screenshots](OFFICE_FLOOR_ROUTINES.md#pinch-zoom-on-phones).
+A two-finger gesture transforms the live Office floor and commits its
+size on release. In three Chromium comparisons with 25 synthetic
+companions, map width writes fell from 48 to one per gesture. Median
+layout count fell from 53 to three. Zoom symbols are larger and Places
+and Tools use spare toolbar space. A fixed spacing increase wrapped the
+toolbar at 375 px during development, so the buttons now expand flexibly.
+
+The [Chromium machine visit check](https://github.com/jongsky25/css-is/actions/runs/50242433170/job/154958199638)
+at 3863170c found a stale rolling chair after reduced motion was enabled.
+Without CSS completion events, two chairs kept the marker locally.
+The floor now clears rolling markers when motion stops, including on a
+skipped walking frame. Relying on the preference event alone missed fast
+changes. With animation events blocked in WebKit, all five repetitions
+cleared both chairs. The machine test now checks the state immediately
+after the switch. The Chromium pinch test waits for the displayed scale
+before checking midpoint movement, release, cancellation and zoom buttons.
+
+During this pass, 70 selected local checks passed across two groups,
+including phone search, gestures, walks and conversations. Touch checks
+used nine viewport sizes per browser in Chromium and WebKit. The toolbar
+remained one row with 44 px minimum targets. The Starlette test client
+emitted a deprecation warning. Tests used isolated data.
+
+Next, review CI on the PR head and try the crowded floor on a physical
+phone. Check pinch and drag, Fit → Me, search above the native keyboard
+in both orientations and walking past a conversation. No phone was
+attached to the workspace. No merge, shared preview or deployment.
+
 ## Office camera transitions — December 18, 2026
 
 [Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on

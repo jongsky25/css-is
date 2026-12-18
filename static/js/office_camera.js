@@ -41,6 +41,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     viewer.style.setProperty("--floor-side", Math.max(0, (size.width-mapWidth)/2) + "px");
     viewer.style.setProperty("--floor-top", Math.max(0, (size.height-mapHeight)/2) + "px");
     const label = mode === "fit" ? "Fill screen" : "Fit floor";
+    if (fitButton.getAttribute("aria-label") === label) return;
     fitButton.textContent = label;
     fitButton.setAttribute("aria-label", label);
     fitButton.dataset.compact = mode === "fit" ? "Fill" : "Fit";
@@ -84,6 +85,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     glide = null;
   }
   function changeView(update) {
+    finishPinch();
     const animate = !placesButton.hidden && !reducedMotion.matches &&
       !document.hidden && !room.querySelector(".of-light.of-quiet");
     const start = animate && rect(map);
@@ -116,13 +118,17 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   }
   // A gesture takes over at the position currently under the fingers.
   function takeControl() {
+    finishPinch();
     if (!glide) return;
     const visible = rect(map), box = rect(camera);
     finishGlide();
-    scale = visible.width / size.fit;
-    mode = "zoom";
+    applyView(visible.width / size.fit, box.left - visible.left, box.top - visible.top);
+  }
+  function applyView(value, left, top) {
+    scale = value;
+    mode = scale === 1 ? "fit" : "zoom";
     layout(size);
-    camera.scrollTo(box.left - visible.left, box.top - visible.top);
+    camera.scrollTo(left, top);
     rememberCenter();
   }
   reducedMotion.addEventListener("change", finishGlide);
@@ -132,6 +138,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     if (next.width === size.width && next.height === size.height) return;
     // A clipped destination can differ from the old camera center. On
     // rotation, frame that destination again using the new dimensions.
+    finishPinch();
     const destination = glide?.update;
     finishGlide();
     layout(next);
@@ -142,21 +149,55 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   }
   new ResizeObserver(resize).observe(stage);
 
+  // Resizing the Office changes container units for every companion. During
+  // a pinch, transform the live map and commit its layout only on release.
+  let pinch;
+  function previewPinch(from, to) {
+    if (!pinch) {
+      const start = rect(map), box = rect(camera);
+      pinch = {
+        box, start, span:from.span,
+        anchorX:from.x - start.left, anchorY:from.y - start.top
+      };
+    }
+    const p = pinch;
+    p.scale = Math.max(1, Math.min(size.fill * 5, scale * to.span / p.span));
+    const ratio = p.scale / scale;
+    // Keep the original floor point under the midpoint, centering any
+    // axis that becomes smaller than the viewport.
+    function offset(view, length, position) {
+      const space = view - length * ratio;
+      return space >= 0 ? space / 2 : Math.min(0, Math.max(space, position));
+    }
+    p.left = offset(size.width, mapWidth, to.x - p.box.left - p.anchorX * ratio);
+    p.top = offset(size.height, mapHeight, to.y - p.box.top - p.anchorY * ratio);
+    const dx = p.box.left + p.left - p.start.left + mapWidth * (ratio - 1) / 2;
+    const dy = p.box.top + p.top - p.start.top + mapHeight * (ratio - 1) / 2;
+    map.style.transform = `translate(${dx}px,${dy}px) scale(${ratio})`;
+  }
+  function finishPinch() {
+    if (!pinch) return;
+    map.style.removeProperty("transform");
+    applyView(pinch.scale, -pinch.left, -pinch.top);
+    pinch = null;
+  }
+
   // Keep the same floor point under the fingers as they spread and move.
   function zoomAt(value, from, to = from) {
+    if (value === scale) {
+      camera.scrollBy(from.x - to.x, from.y - to.y);
+      return;
+    }
     const before = rect(map);
-    const zooming = value !== scale;
     const x = (from.x - before.left) / before.width;
     const y = (from.y - before.top) / before.height;
-    if (zooming) {
-      scale = Math.max(1, Math.min(size.fill * 5, value));
-      mode = scale === 1 ? "fit" : "zoom";
-      layout(size);
-    }
+    scale = Math.max(1, Math.min(size.fill * 5, value));
+    mode = scale === 1 ? "fit" : "zoom";
+    layout(size);
     const after = rect(map);
     camera.scrollLeft += after.left + x * after.width - to.x;
     camera.scrollTop += after.top + y * after.height - to.y;
-    if (zooming) rememberCenter();
+    rememberCenter();
   }
 
   function open() {
@@ -419,6 +460,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   function close() {
     if (!viewer.open) return;
     if (places.open) places.close();
+    finishPinch();
     finishGlide();
     clearHighlight();
     own = null;
@@ -440,6 +482,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   document.getElementById("of-tools").addEventListener("click", close);
   viewer.addEventListener("cancel", e => { e.preventDefault(); backToMap(); });
   viewer.querySelectorAll("[data-scale]").forEach(button => button.addEventListener("click", () => {
+    finishPinch();
     finishGlide();
     const box = rect(camera);
     if (button.dataset.scale === "fit") {
@@ -481,12 +524,19 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     if (!viewer.open || !suppressClick) return;
     if (following) setFollow(false);
     const after = gesture();
+    if (!placesButton.hidden && (pinch || before.span && after.span)) {
+      previewPinch(before, after);
+      return;
+    }
     zoomAt(before.span && after.span ? scale * after.span / before.span : scale, before, after);
   });
-  window.addEventListener("pointerup", e => pointers.delete(e.pointerId));
-  window.addEventListener("pointercancel", e => {
-    if (pointers.delete(e.pointerId)) suppressClick = true;
-  });
+  function endPointer(e) {
+    if (!pointers.delete(e.pointerId)) return;
+    finishPinch();
+    if (e.type === "pointercancel") suppressClick = true;
+  }
+  window.addEventListener("pointerup", endPointer);
+  window.addEventListener("pointercancel", endPointer);
   room.addEventListener("click", e => {
     if (suppressClick && e.detail) {
       e.preventDefault();

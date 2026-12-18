@@ -656,3 +656,32 @@ visible in Chromium and WebKit.
 On smaller screens the toolbar uses **Fit** and **Fill**. Both labels
 occupy the same width, so switching between them leaves the camera
 height unchanged. Screen readers retain the full control names.
+
+### Pinch zoom on phones
+
+[See the desk before a pinch, while holding it and after release](evidence/floor/pinch.webp).
+The captured view uses 25 synthetic companions in a 390 × 844 Chromium
+viewport. A 2.2× pinch keeps the desk under the fingers. Labels scale with
+the map during the gesture and return to their usual text size on release.
+
+During an Office pinch the browser transforms the live map. It resizes
+the floor once when a finger lifts or the gesture is cancelled. The
+midpoint can move, and each axis stays centered when it fits on screen.
+A one-finger drag scrolls directly. The larger + and − signs retain
+44 × 44 CSS pixel buttons.
+
+For the timing check, Chromium alternated between the previous camera
+(3863170c) and this one three times at 2× pixel density with reduced
+motion enabled. Each run used 25 synthetic companions, two touch points
+120 CSS pixels apart and 24 moves out to 264 pixels and back. Counts
+cover the gesture through the first frame after release.
+
+| Measurement | Previous | Updated |
+| --- | ---: | ---: |
+| Map width writes per gesture | 48 | 1 |
+| Fit button label replacements | 48 | 0 |
+| Median browser layout count | 53 | 3 |
+| Median time recalculating styles | 2,386 ms | 122 ms |
+
+These are browser measurements under emulation. Physical phone timing
+and the feel of gestures with a native keyboard still need review.

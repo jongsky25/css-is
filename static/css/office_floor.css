@@ -1957,10 +1957,16 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
     width:44px; font-size:0; letter-spacing:0;
   }
   #of-viewer:has(.of-world[data-scene="office"]) [data-compact]::before { content:attr(data-compact); font-size:.8125rem; }
+  #of-viewer:has(.of-world[data-scene="office"]) :is(#of-places-open,#of-tools) {
+    flex-grow:1; max-width:4.5rem;
+  }
 }
 @media (max-width:349px) {
   #of-viewer:has(.of-world[data-scene="office"]) .of-controls { gap:1px; padding-inline:2px; }
   #of-viewer:has(.of-world[data-scene="office"]) .of-controls button { padding-inline:1px; font-size:.75rem; }
+}
+#of-viewer:has(.of-world[data-scene="office"]) .of-controls :is([data-scale="up"],[data-scale="down"]) {
+  font-size:1.375rem; line-height:1; padding:0; width:44px;
 }
 @media (orientation:portrait) and (max-width:768px) {
   #of-viewer:has(.of-world[data-scene="field"]) .of-controls {

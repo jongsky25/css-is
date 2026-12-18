@@ -45,7 +45,8 @@ loadFieldArtWhenShown();
   const input = document.getElementById("of-text");
   const mate = (id) => room.querySelector('.of-mate[data-id="' + Number(id) + '"]');
   const nameOf = (id) => { const d = mate(id); return d ? d.dataset.name : "Someone"; };
-  const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = "(prefers-reduced-motion: reduce)";
+  const still = () => window.matchMedia(reducedMotion).matches;
   let statusTimer = null;
 
   function note(text) {
@@ -417,6 +418,7 @@ loadFieldArtWhenShown();
     if (frameTime / samples > 25) {
       quiet = true;
       light.classList.add("of-quiet");
+      settleChairs();
       room.querySelectorAll('[data-motion="pastime"]').forEach(stopPastime);
     }
     samples = frameTime = 0;
@@ -433,7 +435,8 @@ loadFieldArtWhenShown();
   function advance(now) {
     pendingFrame = null;
     const animate = !document.hidden && !still() && room.classList.contains("map-mode");
-    if (!quiet && animate && room.dataset.scene === "office") sampleMotion(now);
+    if (!animate) settleChairs();
+    else if (!quiet && room.dataset.scene === "office") sampleMotion(now);
     for (const [actor, step] of [...motions]) {
       if (motions.get(actor) !== step) continue;
       motions.delete(actor);
@@ -962,6 +965,15 @@ loadFieldArtWhenShown();
     chair.addEventListener("animationend",settle);
     chair.addEventListener("animationcancel",settle);
   }
+
+  // If motion is disabled before the first paint, there may be no CSS
+  // animation to cancel. Do not replay that departure when motion resumes.
+  function settleChairs() {
+    for (const chair of rollers.values()) chair.removeAttribute("data-rolling");
+  }
+  window.matchMedia(reducedMotion).addEventListener("change", event => {
+    if (event.matches) settleChairs();
+  });
 
   function startService(el,station) {
     station.dataset.service = "busy";

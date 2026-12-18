@@ -1015,6 +1015,7 @@ def check_office_machine_visits(office_server, monkeypatch, engine):
         page.emulate_media(reduced_motion="reduce")
         page.clock.run_for(100)
         expect(page.locator(".of-roller:visible")).to_have_count(0)
+        expect(chairs).to_have_count(0)
         expect(page.locator(".of-item[data-service=busy]")).to_have_count(2)
         output = page.locator(".of-machine .of-output")
         level = page.locator(".of-machine .of-level")
@@ -1126,6 +1127,61 @@ def check_office_places(office_server, monkeypatch, engine):
         page.locator('#of-destinations [data-scene="field"]').click()
         expect(opened).to_be_hidden()
         assert not requests
+
+
+def test_office_pinch(office_server, monkeypatch):
+    """Moving both fingers scales the picture without resizing every companion."""
+    from playwright.sync_api import expect
+
+    with office_furniture_page(office_server, monkeypatch, "chromium") as (page, _):
+        floor = page.locator("#of-scene-office .of-map")
+        page.locator('[data-scale="fit"]').click()
+        page.locator('[data-scale="fit"]').click()  # Start centered in Fill.
+        touch = page.context.new_cdp_session(page)
+        touch.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 2})
+
+        def fingers(event, *xs):
+            touch.send("Input.dispatchTouchEvent", {
+                "type": event,
+                "touchPoints": [{"x": x, "y": 420, "id": i} for i, x in enumerate(xs)],
+            })
+
+        # Chromium can deliver the touch move on the next display frame.
+        def wait_for_width(width):
+            page.wait_for_function("""width => Math.abs(
+                document.querySelector('#of-scene-office .of-map').getBoundingClientRect().width - width
+            ) < 1""", arg=width, timeout=5000)
+
+        page.clock.resume()
+        start = floor.bounding_box()
+        width = floor.evaluate("el => el.offsetWidth")
+        fingers("touchStart", 130, 250)
+        fingers("touchMove", 115, 295)
+        fingers("touchMove", 90, 330)
+        wait_for_width(2 * start["width"])
+        zoom = floor.bounding_box()
+        assert floor.evaluate("el => el.offsetWidth") == width
+        # The original midpoint at (190, 420) now sits at (210, 420).
+        assert abs(zoom["x"] + (190 - start["x"]) * 2 - 210) < 1
+        assert abs(zoom["y"] + (420 - start["y"]) * 2 - 420) < 1
+        fingers("touchEnd")
+        expect(floor).to_have_css("transform", "none")
+        released = floor.bounding_box()
+        for key in ("x", "y", "width"):
+            assert abs(released[key] - zoom[key]) < 1
+
+        # A cancelled pinch all the way out must leave a centered, usable floor.
+        fingers("touchStart", 45, 345)
+        fingers("touchMove", 185, 205)
+        camera = page.locator("#of-scene-office .of-camera").bounding_box()
+        wait_for_width(camera["width"])
+        fingers("touchCancel")
+        expect(floor).to_have_css("transform", "none")
+        fitted = floor.bounding_box()
+        assert abs(fitted["width"] - camera["width"]) < 1
+        assert abs(fitted["y"] + fitted["height"]/2 - camera["y"] - camera["height"]/2) < 1
+        page.locator('[data-scale="up"]').click()
+        assert floor.bounding_box()["width"] > fitted["width"]
 
 
 def test_office_camera_glide(office_server, monkeypatch):
