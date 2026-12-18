@@ -4450,3 +4450,136 @@ def test_signature_lab_gold_counts_finishes_only(gym_server):
             assert page.locator("#gy-result").evaluate("r => r.scrollHeight <= r.clientHeight")
             page.click("#gy-again")
         browser.close()
+
+
+def test_boss_rush_shared_lives_replays_and_exclusive_court(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                  has_touch=True, reduced_motion="reduce")
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        skip = page.clock.fast_forward
+        page.evaluate("Math.random = () => .1")
+        reward = page.locator("#gy-courts [data-boss-rush]")
+        hearts = page.locator("#gy-boss-lives")
+        panel = page.locator("#gy-court-panel")
+        star = page.locator("#gy-star")
+        page.tap("#gy-cup-open")
+        state = page.locator("#gy-cup-state").text_content()
+        page.tap("#gy-boss-open")
+        page.tap("#gy-boss-options [data-boss=owl]")
+        page.tap("#gy-boss-toggle")
+        expect(page.locator("#gy-boss-options button:disabled")).to_have_count(3)
+        page.tap("#gy-boss-toggle")
+        expect(page.locator("#gy-boss-play")).to_have_text("Face Astra")
+        page.tap("#gy-boss-toggle")
+        sizes = [(320, 568), (568, 320), (390, 844)]
+        for w, h in sizes:
+            page.set_viewport_size({"width": w, "height": h})
+            expect(page.locator("#gy-boss-play")).to_be_in_viewport(ratio=.99)
+            expect(page.locator("#gy-boss-toggle")).to_be_in_viewport(ratio=.99)
+        page.tap("#gy-boss-play")
+        expect(reward).to_be_disabled()
+        for stage, (name, shot) in enumerate([("Ember", "Flare Drive"), ("Pip", "Ripple Dink"), ("Astra", "Moon Lob")]):
+            if stage:
+                skip(1100)
+                expect(star).to_have_text("Ready")
+            expect(page.locator("#gy-boss-intro")).to_contain_text(name)
+            expect(page.locator("#gy-boss-phase")).to_have_text(f"Boss {stage+1}/3")
+            expect(hearts).to_have_attribute("aria-label", f"{3-stage} lives" if stage < 2 else "1 life")
+            skip(2100)
+            if stage < 2:
+                skip(2400)  # Miss one serve each against Ember and Pip.
+                expect(hearts.locator(".gy-lost")).to_have_count(1 + stage)
+                skip(1100)
+                skip(850)
+            for point in range(3):
+                if point:
+                    skip(1100)
+                    skip(850)
+                expect(page.locator("#gy-boss-points")).to_have_text(f"{point}/3 points")
+                # Three different serve speeds. Move up for Pip and stay back for Astra.
+                skip([1710, 1550, 1425][stage])
+                if stage == 1:
+                    page.tap("[data-position=net]")
+                page.tap("#gy-right")
+                skip(1600)
+                expect(page.locator("#gy-flight-label")).to_have_text(shot)
+                if stage == 1 and not point:
+                    page.keyboard.press("e")
+                    page.tap("#gy-hold")
+                    expect(page.locator("#gy-paused-note")).to_contain_text("Pip · 3/9 points · 1 life")
+                    skip(30000)
+                    page.tap("#gy-continue")
+                    expect(star).to_have_text("Comet")
+                for _ in range(35):
+                    skip(70)
+                    if page.locator(".gy-perfect").count():
+                        break
+                assert page.locator(".gy-perfect").count()
+                page.tap("#gy-left")
+                skip(110)
+                if stage == 1 and not point:
+                    expect(panel).to_have_attribute("data-special", "comet")
+                    expect(star).to_have_text("0/6")
+                skip(1700)
+            if stage < 2:
+                expect(reward).to_be_disabled()
+
+        expect(page.locator("#gy-winner")).to_have_text("Boss Rush cleared!")
+        expect(page.locator("#gy-summary")).to_contain_text("9/9 points · 1 life · Eclipse unlocked!")
+        expect(page.locator("#gy-coach-sample")).to_have_text("18 returns · 2 misses")
+        expect(page.locator("#gy-award")).to_be_hidden()
+        page.tap("#gy-replay-best")
+        expect(panel).to_have_attribute("data-boss", "fox")
+        page.tap("#gy-skip")
+        expect(panel).to_have_attribute("data-boss", "owl")
+        for w, h in sizes:
+            page.set_viewport_size({"width": w, "height": h})
+            for button in ("#gy-boss-equip", "#gy-again", "#gy-done"):
+                expect(page.locator(button)).to_be_in_viewport(ratio=.99)
+        page.tap("#gy-boss-equip")
+        page.tap("#gy-again")
+        expect(hearts).to_have_attribute("aria-label", "3 lives")
+        expect(star).to_have_text("0/6")
+        for i in range(3):
+            if i:
+                skip(1100)
+            skip(850 if i else 2100)
+            skip(2400)
+        expect(page.locator("#gy-winner")).to_have_text("Out of lives!")
+        expect(page.locator("#gy-boss-equip")).to_be_hidden()
+        page.tap("#gy-reselect")
+        expect(page.locator("#gy-boss-rush-best")).to_contain_text("Best 9/9")
+        page.tap("#gy-boss-play")
+        page.tap("#gy-solo")
+        page.tap("#gy-cup-open")
+        expect(page.locator("#gy-cup-state")).to_have_text(state)
+        page.tap("#gy-boss-open")
+        page.tap("#gy-boss-play")
+        expect(page.locator("#gy-boss-bar")).to_be_hidden()
+        expect(star).to_be_hidden()
+        page.tap("#gy-solo")
+        page.reload()
+        expect(page.locator("#gy-court")).to_have_attribute("data-court", "eclipse")
+        page.tap("#gy-rank-open")
+        expect(page.locator("#gy-rank-total")).to_have_text("0 XP")
+        expect(page.locator("#gy-courts [data-boss-name]:enabled")).to_have_count(0)
+        expect(page.locator("[data-record=matches]")).to_have_text("0")
+        ctx.add_cookies([cookies[0]])
+        page.reload()
+        expect(page.locator("#gy-court")).to_have_attribute("data-court", "classic")
+        expect(reward).to_be_disabled()
+        assert not errors
+        browser.close()

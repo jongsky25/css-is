@@ -41,7 +41,33 @@ function pickleBosses(career, sound, start) {
       name:button.querySelector("strong").textContent, shot:button.querySelector("span").textContent,
       art:button.querySelector("svg").outerHTML};
   });
-  let selected = roster[0];
+  const toggle = $("gy-boss-toggle"), bar = $("gy-boss-bar");
+  const eclipse = {theme:"Eclipse", reward:"eclipse", court:document.querySelector("#gy-courts [data-boss-rush]")};
+  const target = 3, lives = 3, total = target * roster.length;
+  let selected = roster[0], rush = false;
+  function chooseMode(enabled) {
+    rush = enabled;
+    dialog.toggleAttribute("data-rush", rush);
+    $("gy-boss-title").textContent = rush ? "Boss Rush" : "Boss Battles";
+    toggle.querySelector("span").textContent = rush ? "Single boss" : "Boss Rush";
+    $("gy-boss-rules").hidden = $("gy-boss-note").hidden = rush;
+    $("gy-boss-rush-rules").hidden = $("gy-boss-rush-best").hidden = !rush;
+    $("gy-boss-options").setAttribute("aria-label", rush ? "Boss order" : "Choose a boss");
+    for (const item of roster) item.button.disabled = rush;
+    if (!rush) { select(selected); return; }
+    const record = career.bossRush();
+    for (const item of roster) {
+      item.button.removeAttribute("aria-pressed");
+      item.button.classList.remove("gy-defeated");
+    }
+    $("gy-boss-hint").textContent = "Each boss is faster. Your star charge carries over.";
+    $("gy-boss-info").dataset.court = eclipse.reward;
+    $("gy-boss-prize").textContent = record.best === total ? "Eclipse court · Unlocked" : "Clear to unlock Eclipse";
+    $("gy-boss-rush-best").textContent = "Best " + record.best + "/" + total + " points" +
+      (record.temporary ? " · Tab only" : " · Saved in this browser");
+    play.textContent = "Start Boss Rush";
+  }
+  toggle.onclick = () => chooseMode(!rush);
   function select(boss) {
     selected = boss;
     for (const item of roster) {
@@ -53,70 +79,117 @@ function pickleBosses(career, sound, start) {
     $("gy-boss-prize").textContent = boss.theme + " court · " + (boss.court.disabled ? "Win to unlock" : "Unlocked");
     play.textContent = "Face " + boss.name;
   }
-  function open() {
+  function open(enabled = false) {
     $("gy-records").close();
     $("gy-cup").close();
-    select(selected);
+    chooseMode(enabled);
     dialog.showModal();
     dialog.scrollTop = 0;
   }
-  $("gy-boss-open").onclick = $("gy-boss-link").onclick = open;
+  $("gy-boss-open").onclick = $("gy-boss-link").onclick = () => open();
   $("gy-boss-close").onclick = () => dialog.close();
   for (const boss of roster) boss.button.onclick = () => select(boss);
-  function battle(boss) {
+  function battle(boss, bossRush = false) {
     dialog.close();
-    start({boss, title:boss.name, opponent:pickleBossOpponent(boss.kind, boss.shot),
+    start({boss, bossRush, title:bossRush ? "Boss Rush" : boss.name, opponent:pickleBossOpponent(boss.kind, boss.shot),
       me:0, pet:0, best:0, rally:0, returns:0, perfect:0});
   }
-  play.onclick = () => battle(selected);
+  const startRush = () => battle(roster[0], true);
+  play.onclick = () => rush ? startRush() : battle(selected);
 
   function reset() {
     dialog.close();
     delete panel.dataset.boss;
-    intro.hidden = phase.hidden = equip.hidden = true;
+    intro.hidden = phase.hidden = equip.hidden = bar.hidden = true;
   }
-  function prepare(game) {
-    const {boss, me, pet} = game;
-    const stage = 1 + Math.floor(Math.max(me, pet) / 2);
+  // Keep cumulative points and misses for Shot Coach. Change only the
+  // opponent at a boundary, preserving lives, charge, combos and replays.
+  function status(game) {
+    const left = lives - game.pet;
+    return (game.me === total ? "" : game.boss.name + " · ") + game.me + "/" + total + " points · " +
+      left + (left === 1 ? " life" : " lives");
+  }
+  function update(game) {
+    const left = lives - game.pet;
+    $("gy-boss-name").textContent = game.boss.name;
+    $("gy-boss-points").textContent = (game.me - target * (game.phase - 1)) + "/" + target + " points";
+    const hearts = $("gy-boss-lives");
+    hearts.setAttribute("aria-label", left + (left === 1 ? " life" : " lives"));
+    [...hearts.children].forEach((heart, i) => heart.classList.toggle("gy-lost", i >= left));
+    bar.hidden = false;
+  }
+  function point(game, won) {
+    update(game);
+    const left = lives - game.pet;
+    if (!won) return left === 1 ? "Last life!" : left + " lives left";
+    return game.me % target ? "Point to you!" : game.boss.name + " defeated!";
+  }
+  function prepare(game, court) {
+    const {me, pet, bossRush} = game;
+    const stage = 1 + (bossRush ? Math.floor(me / target) : Math.floor(Math.max(me, pet) / 2));
     const changed = stage !== game.phase;
     game.phase = stage;
     phase.hidden = false;
-    phase.textContent = "Phase " + stage;
+    if (bossRush && changed && stage > 1) {
+      game.boss = roster[stage - 1];
+      game.opponentName = game.boss.name;
+      game.opponent = pickleBossOpponent(game.boss.kind, game.boss.shot);
+      court.player("top", "boss", game.boss.art);
+    }
+    const {boss} = game;
+    if (bossRush) update(game);
+    phase.textContent = bossRush ? "Boss " + stage + "/" + roster.length : "Phase " + stage;
     if (changed) sound.countdown(4 - stage, true);
-    if (!me && !pet) {
+    if (bossRush ? changed : !me && !pet) {
+      intro.querySelector("small").textContent = bossRush ? "Boss Rush · " + stage + "/" + roster.length : "Boss Battle";
       panel.dataset.boss = boss.kind;
       intro.querySelector("div").innerHTML = boss.art;
       intro.querySelector("strong").textContent = boss.name;
       intro.querySelector("b").textContent = boss.shot;
       intro.hidden = false;
     }
-    return changed && stage > 1 ? "Phase " + stage + " · " + boss.shot : "";
+    return !bossRush && changed && stage > 1 ? "Phase " + stage + " · " + boss.shot : "";
   }
   function serve(game) {
     intro.hidden = true;
     return game.opponent.serve(game.phase);
   }
   function finish(game, won) {
+    phase.hidden = bar.hidden = true;
+    if (game.bossRush) {
+      const record = career.bossRush(game.me);
+      $("gy-winner").textContent = won ? "Boss Rush cleared!" : "Out of lives!";
+      const prize = record.improved ? "Eclipse unlocked!" : "Eclipse unlocked";
+      const recap = won ? prize : "Best " + record.best + "/" + total;
+      $("gy-summary").textContent = status(game) + " · " + recap + (record.temporary ? " · Tab only" : "");
+      $("gy-again").textContent = "Restart run";
+      $("gy-again").onclick = startRush;
+      $("gy-reselect").textContent = "Boss Rush";
+      $("gy-reselect").onclick = () => open(true);
+      if (won) offer(eclipse);
+      return;
+    }
     const {boss, me, pet} = game;
     const unlocked = won && career.beatBoss(boss.reward);
-    phase.hidden = true;
     $("gy-winner").textContent = won ? boss.name + " defeated!" : boss.name + " wins!";
     $("gy-summary").textContent = me + "–" + pet + " · Best rally " + game.best + " · " +
       (unlocked ? boss.theme + " unlocked!" : won ? "Boss beaten" : boss.hint);
     $("gy-again").textContent = "Rematch";
     $("gy-again").onclick = () => battle(boss);
     $("gy-reselect").textContent = "Bosses";
-    $("gy-reselect").onclick = open;
-    if (won) {
-      equip.hidden = false;
-      equip.dataset.court = boss.reward;
-      function update() {
-        equip.disabled = boss.court.getAttribute("aria-pressed") === "true";
-        equip.textContent = equip.disabled ? boss.theme + " equipped" : "Equip " + boss.theme + " court";
-      }
-      update();
-      equip.onclick = () => { boss.court.click(); update(); };
-    }
+    $("gy-reselect").onclick = () => open();
+    if (won) offer(boss);
   }
-  return {reset, prepare, serve, finish};
+  function offer(boss) {
+    equip.hidden = false;
+    equip.dataset.court = boss.reward;
+    function updateEquip() {
+      equip.disabled = boss.court.getAttribute("aria-pressed") === "true";
+      equip.textContent = equip.disabled ? boss.theme + " equipped" : "Equip " + boss.theme + " court";
+    }
+    updateEquip();
+    equip.onclick = () => { boss.court.click(); updateEquip(); };
+  }
+  const complete = game => game.me >= total || game.pet >= lives;
+  return {reset, prepare, serve, finish, status, point, complete};
 }

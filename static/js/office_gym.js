@@ -162,7 +162,7 @@
     $("gy-rally-label").hidden = !!(solo?.drill || solo?.boss);
     $("gy-target").hidden = true;
     $("gy-drill-bar").hidden = $("gy-progress").hidden;
-    document.querySelector(".gy-score").hidden = !!solo?.drill;
+    document.querySelector(".gy-score").hidden = !!(solo?.drill || solo?.bossRush);
     $("gy-reselect").hidden = true;
     sound.view(which);
     $("gy-guide").hidden = which === "workout";
@@ -214,7 +214,8 @@
       clearTimeout(serveTimer);
       if (solo.next) solo.next.remaining = Math.max(0, solo.next.due - performance.now());
       $("gy-paused-title").textContent = solo.drill || solo.retry ? "Practice paused" : "Match paused";
-      const status = solo.retry ? retry.status() : solo.drill ? solo.drill.status?.() ?? $("gy-ball-count").textContent :
+      const status = solo.bossRush ? bosses.status(solo) : solo.retry ? retry.status() :
+        solo.drill ? solo.drill.status?.() ?? $("gy-ball-count").textContent :
         (solo.team ? "Us " : "You ") + solo.me + " – " + solo.pet + " " + solo.opponentName;
       $("gy-paused-note").textContent = solo.title + " · " + status;
     }
@@ -368,13 +369,15 @@
     court.reset(atNet, atNet);
     solo.rally = 0;
     const points = solo.me + solo.pet;
-    const first = solo.clutch ? solo.me === solo.clutch.me : points === 0;
+    let first = solo.clutch ? solo.me === solo.clutch.me : points === 0;
     if (atNet) {
       say(first ? "Kitchen Battles · first to " + solo.goal : "Dink to either corner");
     } else if (solo.team) {
       say(first ? (solo.pairCup?.stage ?? "Doubles") + " · first to " + WIN : "Switch corners after an assist");
     } else if (solo.boss) {
-      say(bosses.prepare(solo));
+      const phase = solo.phase;
+      say(bosses.prepare(solo, court));
+      if (solo.bossRush) first = phase !== solo.phase;
     } else if (solo.clutch) {
       say(clutch.serve(solo), first ? 1250 : 800);
       sound.countdown(solo.me === WIN - 1 ? 1 : 2, true);
@@ -449,7 +452,7 @@
     solo = game;
     solo.opponentName = solo.team ? solo.pairCup?.name ?? "Crowns" : solo.boss?.name ?? root.dataset.pet;
     view("court");
-    if (solo.singles) court.star.sync(0);
+    if (solo.singles || solo.bossRush) court.star.sync(0);
     if (solo.team) doubles.mount(solo.pairCup);
     else if (solo.boss) court.player("top", "boss", solo.boss.art);
     else court.player("top", root.dataset.kind, myArt);
@@ -470,7 +473,7 @@
       doubles.update(solo.team, ball);
     }
     if (solo.retry) retry.track(ball, solo.returns);
-    else if (!solo.drill) highlights.record(ball);
+    else if (!solo.drill) highlights.record(solo.bossRush ? {...ball, boss:solo.boss} : ball);
     court.launch(ball);
   }
   function returnBall(input, rally, origin) {
@@ -549,7 +552,7 @@
     solo.best = Math.max(solo.best, solo.rally);
     if (!solo.clutch && !solo.boss && !solo.team && !solo.restartArcade) sessionBest.set(solo.title, Math.max(sessionBest.get(solo.title) || 0, solo.best));
     score(solo.opponentName, solo.team ? "Us" : "You", solo.pet, solo.me);
-    const final = Math.max(solo.me, solo.pet) >= (solo.goal ?? WIN);
+    const final = solo.bossRush ? bosses.complete(solo) : Math.max(solo.me, solo.pet) >= (solo.goal ?? WIN);
     if (final) {
       const scoreline = solo.title + " · " + solo.me + "–" + solo.pet;
       coach.report({attempts:solo.returns + (solo.team?.totals.misses ?? solo.pet - (solo.clutch?.pet ?? 0)),
@@ -576,7 +579,8 @@
     }
     highlights.point();
     sound.point(won);
-    say(won ? (solo.team ? "Team point!" : "Point to you!") : "Late · point to " + solo.opponentName);
+    if (solo.bossRush) say(bosses.point(solo, won));
+    else say(won ? (solo.team ? "Team point!" : "Point to you!") : "Late · point to " + solo.opponentName);
     soloDelay(soloServe, 1100);
   }
 
