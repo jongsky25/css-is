@@ -2205,6 +2205,9 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 
 .avwrap svg.turtle-floor-gait, .of-walker svg.turtle-floor-gait { display:none; transform:none; }
 @media (prefers-reduced-motion:no-preference) {
+  /* The painted stride already shifts the shell. Rotating the stage would
+     pivot around the moving 16-frame strip, making the turtle jump on wrap. */
+  :is(.of-travelling,.of-walker) svg[data-avatar-kind="turtle"][data-avatar-stage="7"] .avstage { animation:none; }
   :is(.of-travelling,.of-walker) .turtle-mature .turtle-rest { display:none; }
   .of-seat .avwrap.of-travelling svg.turtle-floor-gait, .of-walker svg.turtle-floor-gait { display:block; }
   :is(.of-travelling,.of-walker) .turtle-stride { animation:of-turtle-stride var(--of-step,1s) steps(16,end) infinite; }
