@@ -468,6 +468,9 @@ WHATS_NEW = {
         "Sa gym, pindutin ang level mo at buksan ang Trophy Room sa Records. Pumili ng tropeo para makita "
         "kung paano ito makukuha o i-pin ang paborito mo. Nasa account mo ang mga medalya sa Daily Boss "
         "at Weekly Championships. Sa browser na ito lang naka-save ang iba pang parangal at pin."),
+    "2026-12-18-garden-office": ("Libutin ang bagong Office",
+        "Buksan ang Places at piliin ang Water para makita ang dispenser sa tabi ng refrigerator sa pantry. "
+        "Sa Places → Studio, puwede mong baguhin ang ilaw, mga dekorasyon at gamit sa mesa mo. Buksan ang Reception para sa balita at mga puntos ngayong linggo."),
     "2026-12-18-pickleball-weekly": ("Sumali sa Weekly Championships",
         "Sa gym, buksan ang Daily → Weekly Championships. Ang pinakamataas mong iskor sa Daily Boss bawat "
         "araw ang bibilangin. Makakuha ng 20, 60 o 100 puntos sa isang linggo para sa Dusk, Polar o Sunburst. "

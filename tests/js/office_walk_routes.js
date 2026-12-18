@@ -17,20 +17,27 @@ for (const setting of ["office", "field", "leave", "cafe"]) {
     }
   }
 }
-// This diagonal just touches the lower left corner of the office video station at (65,30).
 const office = new Terrain("office");
-assert.equal(office.clear({x:62.5, y:80/3}, {x:67.5, y:100/3}), false);
-for (const [machine, approach] of [[9.5,17],[90.5,83]]) {
-  const goal = {x:approach,y:52};
-  assert(!office.clear(goal,{x:machine,y:46}));
+// A direct shortcut through the right glass panel must detour via the door.
+assert(!office.clear({x:36,y:30}, {x:36,y:37}));
+assert(office.clear({x:23,y:33}, {x:23,y:37}));
+assert(office.clear({x:50,y:14}, {x:50,y:92}));
+assert(!office.clear({x:62,y:70}, {x:73,y:70}));
+assert(!office.clear({x:17,y:52}, {x:9,y:46}));
+assert(!office.clear({x:86,y:80}, {x:86,y:70}));
+for (const [name,cells] of Object.entries(office.areas)) assert(cells.length, name);
+
+// Exercise the server's real waypoints, including timed exits and seasonal visits.
+const goals = JSON.parse(process.argv[2] || "{}");
+for (const [name,[x,y]] of Object.entries(goals)) {
+  const goal = {x,y};
   const path = office.path({x:50,y:55},goal);
-  assert.deepEqual(path.at(-1),goal);
+  assert.deepEqual(path.at(-1),goal,name);
+  assert(path.every((p,i) => !i || office.clear(path[i-1],p)),name);
 }
-for (const [x,exitX] of [[48.5,41],[59.5,65]]) {
-  const approach = {x,y:83}, mat = {x,y:80}, exit = {x:exitX,y:82};
-  assert.deepEqual(office.path({x:50,y:55},approach).at(-1),approach);
-  assert(office.clear(approach,mat));
-  assert(office.clear(mat,exit));
+for (const [x,exitX,exitY] of [[32.5,29,91],[38.5,44,85]]) {
+  assert(office.clear({x,y:87},{x,y:83}));
+  assert(office.clear({x,y:83},{x:exitX,y:exitY}));
 }
 const windowStop = {x:53,y:25}, sill = {x:53,y:22.5};
 assert.deepEqual(office.path({x:50,y:55}, windowStop).at(-1), windowStop);

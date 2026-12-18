@@ -93,7 +93,7 @@
 .of-camera { overflow:auto; border-radius:inherit; scrollbar-color:#78977b #edf1dc; }
 .of-camera:focus-visible { outline:3px solid #288166; }
 .of-map { position:relative; }
-.of-scene-office { --terrain:url('/static/img/map-office.webp'); }
+.of-scene-office, #of-plan { --terrain:url('/static/img/garden-office.webp'); }
 .of-scene-field { --terrain:url('/static/img/map-field.webp'); }
 .of-scene-leave { --terrain:url('/static/img/map-leave.webp'); }
 .of-zone,.of-outdoors { padding:.75rem; }
@@ -149,7 +149,7 @@
 .map-mode .of-mate .of-bubble { top:4%; }
 .map-mode .of-scene-empty { position:absolute; bottom:5%; left:50%; transform:translateX(-50%); border-radius:.5rem; padding:.35rem .7rem; text-align:center; color:#234437; background:#fffdf1ed; width:max-content; max-width:90%; }
 .map-mode .of-map::before { content:""; position:absolute; inset:0; pointer-events:none; background:#393061; opacity:0; }
-.map-mode[data-time="night"] .of-map::before { opacity:.13; }
+.map-mode[data-time="night"] .of-scene:not(.of-scene-office) .of-map::before { opacity:.13; }
 @media (min-width:960px) {
   .of-layout { grid-template-columns:minmax(0,1fr) minmax(14rem,22%); }
 }
@@ -449,13 +449,12 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-guide-body,.of-guide-actions { display:grid; gap:.85rem; align-items:center; }
 #of-places #of-plan {
   position:relative; display:block; width:100%; aspect-ratio:4/3; overflow:hidden;
-  border:0; background:url("/static/img/map-office.webp") center / cover; cursor:zoom-in;
+  border:0; background:var(--terrain) center / cover; cursor:zoom-in;
 }
-#of-plan::before {
-  content:""; position:absolute; left:49%; width:14%; aspect-ratio:885/483; bottom:29%;
-  background:url("/static/img/office-gym.webp") center / contain no-repeat;
+/* Both paintings use the same geometry, including the cropped chair layers. */
+[data-garden-time="night"] .of-scene-office, #of-viewer:has(#of-room[data-garden-time="night"]) #of-plan {
+  --terrain:url('/static/img/garden-office-night.webp');
 }
-#of-plan .of-plan-art { display:block; width:100%; height:100%; stroke-width:3; }
 #of-frame {
   position:absolute; box-sizing:border-box; border:2px solid #fffbcb;
   box-shadow:0 0 0 1px #17513a,0 0 0 24rem #12362f6e,inset 0 0 0 1px #17513a;
@@ -621,9 +620,9 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 }
 .of-scene-office .of-item[data-item="chair"] { --item-x:26%; --item-y:29%; --item-width:9%; }
 .of-scene-office .of-item[data-item="chair-window"] { --item-x:20%; --item-y:17%; --item-width:9%; }
-.map-mode .of-scene-office .of-item[data-item^="computer"] { --item-x:var(--approach-x); --item-y:45%; --item-width:8%; height:4%; z-index:201; }
+.map-mode .of-scene-office .of-item[data-item^="computer"] { --item-x:var(--approach-x); --item-y:47.5%; --item-width:8%; height:4%; z-index:201; }
 .of-scene-office .of-item[data-item="sofa"] { --item-x:21%; --item-y:72%; --item-width:16%; }
-.map-mode .of-scene-office .of-item[data-item="coffee"] { height:8%; --item-x:92%; --item-y:72%; --item-width:7%; }
+.map-mode .of-scene-office .of-item[data-item="coffee"] { height:8%; --item-x:72.6%; --item-y:69%; --item-width:7%; }
 .of-scene-cafe .of-item[data-item="coffee"] { --item-x:47%; --item-y:13%; --item-width:17%; }
 .of-scene-cafe .of-item[data-item="sofa"] { --item-x:9%; --item-y:55%; --item-width:11%; }
 
@@ -719,10 +718,10 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
        var(--east-back,linear-gradient(transparent,transparent) 0 0 / 0 0 no-repeat),
        var(--window-back,linear-gradient(transparent,transparent) 0 0 / 0 0 no-repeat);
 }
-.of-map:has([data-using="computer-west"]) { --west-back:radial-gradient(ellipse,#000 65%,transparent 72%) 24.6% 54.2% / 4% 2.8% no-repeat; }
-.of-map:has([data-using="computer"]) { --inner-back:radial-gradient(ellipse,#000 65%,transparent 72%) 34.3% 54.2% / 4% 2.8% no-repeat; }
-.of-map:has([data-using="computer-east"]) { --east-back:radial-gradient(ellipse,#000 65%,transparent 72%) 65.5% 54.2% / 4% 2.8% no-repeat; }
-.of-map:has([data-using="computer-window"]) { --window-back:radial-gradient(ellipse,#000 65%,transparent 72%) 75.4% 54.2% / 4% 2.8% no-repeat; }
+.of-map:has([data-using="computer-west"]) { --west-back:radial-gradient(ellipse,#000 65%,transparent 72%) 23.75% 54.2% / 4% 2.8% no-repeat; }
+.of-map:has([data-using="computer"]) { --inner-back:radial-gradient(ellipse,#000 65%,transparent 72%) 34.6% 54.2% / 4% 2.8% no-repeat; }
+.of-map:has([data-using="computer-east"]) { --east-back:radial-gradient(ellipse,#000 65%,transparent 72%) 63% 54.2% / 4% 2.8% no-repeat; }
+.of-map:has([data-using="computer-window"]) { --window-back:radial-gradient(ellipse,#000 65%,transparent 72%) 73.85% 54.2% / 4% 2.8% no-repeat; }
 .map-mode .of-mate[data-pose="type"] [data-kind="bat"] :is(.av-wing-l,.av-wing-r) { display:none; }
 .map-mode .of-mate[data-pose="type"] :is(.av-bat-typing,.av-nape) { display:inline; }
 .map-mode .of-mate[data-pose="type"] :is(.av-key-left,.av-key-right) { animation:of-type 2.1s ease-in-out infinite; }
@@ -812,7 +811,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-map:has([data-using="computer-window"]) [data-item="computer-window"] > .of-live-screen { display:block; }
 /* A raised bezel leaves space for the companion between screen and chair. */
 .of-scene-office .of-live-screen {
-  left:28%; width:44%; top:62%; height:65%; overflow:hidden;
+  left:20%; width:60%; top:0; height:82%; overflow:hidden;
   background:#3675ad; border-radius:4%;
   box-shadow:0 0 0 .21cqw #363949,0 .24cqw 0 .24cqw #222c3b,0 .45cqw 1.4cqw .4cqw #92eaff87;
 }
@@ -1004,7 +1003,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-parol-dialog button { margin:.3rem .25rem 0 0; }
 .christmas-office.map-mode .of-hunt-garland {
   position:absolute; inset:0; pointer-events:none;
-  background:url('/static/img/seasonal/parol-keeper-office.svg') center / 100% 100% no-repeat;
+  background:url('/static/img/seasonal/parol-keeper-office.svg?garden') center / 100% 100% no-repeat;
 }
 .christmas-office.map-mode .of-hunt-garland::before {
   content:""; position:absolute; inset:0 0 auto; height:13%;
@@ -1060,13 +1059,13 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-setting-actions a,.of-setting-actions button,.of-gym-door { font:inherit; font-weight:650; }
 .map-mode .of-meeting-now { pointer-events:auto; z-index:99; top:26%; left:45%; max-width:18%; }
 .map-mode .of-gym-door {
-  position:absolute; left:49%; bottom:29%; width:14%; aspect-ratio:885/483;
+  position:absolute; left:26.5%; top:63%; width:16.5%; height:11%; min-height:0; overflow:hidden;
   z-index:71; padding:0; border:0; appearance:none;
-  background:transparent url('/static/img/office-gym.webp') center/contain no-repeat;
+  background:transparent;
   color:transparent; cursor:pointer;
 }
 .of-tv-control {display:none}
-.map-mode .of-tv-control {display:grid; place-items:center; position:absolute; top:14%; left:86.3%;
+.map-mode .of-tv-control {display:grid; place-items:center; position:absolute; top:13%; left:87.5%;
   width:clamp(32px,4.5%,44px); aspect-ratio:1; z-index:92; background:#15543f; color:white; border:2px solid white;
   border-radius:.5rem; padding:0; cursor:pointer; box-shadow:0 2px 4px #44231780; }
 .of-tv-control svg { width:65%; height:65%; pointer-events:none; }
@@ -1261,17 +1260,18 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 
 .map-mode .of-scene-leave .of-item[data-item="chair"] { z-index:201; }
 .map-mode .of-scene-office .of-item[data-contact-x] { --item-width:5.8%; height:6%; z-index:90; }
-.map-mode .of-scene-office .of-item[data-item="bookshelf"] { height:14%; }
+/* Walkers on the bottom row can reach depth 93. Keep the lounge controls
+   and the stools tappable above them but below the seasonal lanterns. */
+.map-mode .of-scene-office .of-item:is([data-item^="sofa-"],[data-item="bookshelf"],[data-item^="pantry-seat"]) { z-index:95; }
+.map-mode .of-scene-office .of-item[data-item="bookshelf"] { height:10%; --item-width:4%; }
 .map-mode .of-scene-office .of-item[data-item^="tv"] { --item-width:5.8%; height:9%; }
-.map-mode .of-scene-office .of-item[data-item="sofa"] { --item-x:19%; --item-width:7%; z-index:90; }
+.map-mode .of-scene-office .of-item[data-item="sofa"] { --item-x:17%; --item-y:68%; --item-width:6%; z-index:90; }
 .map-mode .of-scene-office .of-item:is([data-item="chair"],[data-item="chair-window"]) { --item-width:5.6%; height:6%; z-index:90; }
 .map-mode .of-mate:is([data-pose="watch"],[data-pose="window"]) .av-face-front { visibility:hidden; }
 .map-mode .of-mate:is([data-pose="watch"],[data-pose="window"]) .av-nape { display:inline; }
 .of-mate[data-pose="watch"] { --doing:"Watching TV"; }
 .of-mate[data-pose="browse"] { --doing:"Browsing books"; }
 .of-mate[data-item^="pantry-seat"] { --doing:"At the pantry table"; }
-/* Leave the reader's face and the seasonal lantern independently tappable. */
-.of-map:has(.of-mate[data-pose="browse"]) .of-parol[data-parol="sapphire"] { translate:2.7cqw -5cqw; }
 .of-mate.of-walking[data-carrying="book"] { --doing:"Carrying a book"; }
 
 /* The closed book uses the existing prop slot until the reader is seated. */
@@ -1338,15 +1338,15 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 }
 .of-window { display:block; width:100%; height:100%; pointer-events:none; }
 .of-songbird,.of-moon,.of-fireflies { display:none; }
-.map-mode[data-scene="office"]:not([data-time="night"]) .of-map:has(.of-mate[data-pose="window"]) .of-songbird {
+.map-mode[data-scene="office"]:not([data-garden-time="night"]) .of-map:has(.of-mate[data-pose="window"]) .of-songbird {
   display:inline; --bird-cycle:var(--window-motion);
 }
-.map-mode[data-scene="office"][data-time="night"] .of-map:has(.of-mate[data-pose="window"]) .of-fireflies {
+.map-mode[data-scene="office"][data-garden-time="night"] .of-map:has(.of-mate[data-pose="window"]) .of-fireflies {
   display:inline; --bug-cycle:var(--window-motion);
 }
 #of-neighborhood[open] ~ * .of-window :is(.of-songbird,.of-fireflies) { display:none; --window-motion:initial; }
-[data-time="night"] .of-seed-tray { opacity:.78; }
-[data-time="night"] .of-moon { display:inline; }
+
+[data-garden-time="night"] .of-moon { display:inline; }
 .of-songbird { translate:63px 57px; }
 .of-peck { transform-origin:-3px -8px; }
 .of-wing { transform-origin:-2px -17px; }
@@ -1364,7 +1364,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   transition:none;
 }
 .of-mate[data-pose="window"] { --doing:"Birdwatching"; }
-[data-time="night"] .of-mate[data-pose="window"] { --doing:"Watching fireflies"; }
+[data-garden-time="night"] .of-mate[data-pose="window"] { --doing:"Watching fireflies"; }
 @media (prefers-reduced-motion:no-preference) {
   .of-light:not(.of-quiet) ~ .of-item[data-item="feeder"] {
     --window-motion:infinite;
@@ -1412,9 +1412,9 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 /* Mats sit below the wellness entrance. Keep names, shadows and hit areas
    on the ground as the artwork jumps. */
 .map-mode .of-scene-office .of-item:is([data-item="jump-rope"],[data-item="dumbbells"]) {
-  --item-width:9.4%; height:6.1%; min-height:24px; padding:0; z-index:38;
+  --item-width:5%; height:10%; padding:0; z-index:72;
 }
-.of-mat-art { display:block; pointer-events:none; }
+.of-mat-art { width:100%; height:100%; display:block; pointer-events:none; }
 .of-set-check,.of-item[data-workout] .of-mat-kit,.of-exercise { display:none; }
 .of-item[data-workout="done"] .of-set-check { display:inline; }
 .map-mode .of-mate[data-workout] { width:clamp(2rem,8.6cqw,5.2rem); }
@@ -1477,11 +1477,11 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   44%,54% { scale:.98 1.035; }
 }
 
-/* The machines sit along the side walls, clear of both workstation aisles. */
+/* Align active details with the machines already painted into both scenes. */
 .map-mode .of-scene-office .of-item:is([data-item="printer"],[data-item="dispenser"]) {
-  --item-width:7.4%; height:12.44%; padding:0; z-index:48;
+  --item-width:6%; height:9%; padding:0; z-index:90;
 }
-.of-machine { display:block; width:100%; height:100%; pointer-events:none; filter:drop-shadow(0 .15cqw .09cqw #673d2c77); }
+.of-machine { display:block; width:100%; height:100%; pointer-events:none; }
 .of-machine :is(.of-output,.of-flow,.of-glass) { display:none; }
 [data-service="busy"] .of-machine :is(.of-output,.of-flow,.of-glass) { display:inline; }
 [data-service="busy"] .of-ready-light { fill:#ffba3f; }
@@ -1531,7 +1531,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   .map-mode [data-carrying="water"] .of-pantry-prop::after { animation:var(--drink-motion,none) 3.6s both; }
   .map-mode [data-carrying="water"]:has(.fam-plant) { --glass-x:-27%; --glass-y:30%; --tip:65deg; }
   .map-mode .of-light:not(.of-quiet) ~ .of-roller[data-rolling] {
-    --chair-top:39.3cqw; --roll:1.35cqw;
+    --chair-top:39.5cqw; --roll:1.35cqw;
     display:block; position:absolute; z-index:38; pointer-events:none;
     left:calc(var(--chair-x) - 2.25cqw); top:var(--chair-top); width:4.5cqw; height:4.6cqw;
   }
@@ -1541,7 +1541,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
     transform-origin:left; transform:scaleX(6);
   }
   .map-mode .of-light:not(.of-quiet) ~ .of-roller[data-rolling][data-desk-seat^="desk-seat"] {
-    --chair-top:28.6cqw; --roll:-1.25cqw; height:2.1cqw;
+    --chair-top:27.5cqw; --roll:-1.25cqw; height:2.1cqw;
   }
   .of-roller::after {
     content:""; position:absolute; inset:0;
@@ -1697,7 +1697,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 /* Empty desk chairs and their screens share a workstation. Once seated,
    the companion stays selectable and the screen still accepts taps. */
 .map-mode .of-scene-office .of-item[data-item^="computer"]::after {
-  content:""; position:absolute; top:250%; height:110%; left:10%; width:80%;
+  content:""; position:absolute; top:205%; height:110%; left:10%; width:80%;
 }
 .of-map:has([data-using="computer"]) button[data-item="computer"]::after,
 .of-map:has([data-using="computer-west"]) button[data-item="computer-west"]::after,
@@ -1713,7 +1713,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-slides,.of-rally { display:none; }
 .map-mode .of-slides[data-slide],
 .map-mode[data-scene="office"] .of-map:has(.of-mate[data-pose="watch"]):not(:has(.of-slides[data-slide])) > .of-rally {
-  display:block; position:absolute; left:69%; top:13.6%; width:16.67%; height:8.89%;
+  display:block; position:absolute; left:74.1%; top:12.6%; width:12.6%; height:8.6%;
   pointer-events:none; box-shadow:0 0 2cqw .3cqw #7de6ff9c;
 }
 #of-neighborhood[open] ~ * .of-rally { display:none; }
@@ -2254,13 +2254,12 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 }
 .of-light svg { position:absolute; display:block; inset:0; width:100%; height:100%; }
 .of-light .of-sunbeams { transform-origin:0 73px; transform:skewX(var(--slant)) scaleY(var(--reach)); }
-.of-light .of-cast { transform:skewX(var(--slant)) scaleY(var(--reach)); }
 .of-light .of-windows { height:10%; }
 .of-light .of-vine {
   width:3.125%; height:7.222%; top:5.6%; margin-left:-1.5625%; transform-origin:50% 0;
   opacity:calc(1 - .54 * var(--night));
 }
-.of-light .of-brewer { display:none; left:89.375%; top:61.39%; width:5.42%; height:13.06%; }
+.of-light .of-brewer { display:none; left:69.9%; top:60.1%; width:5.42%; height:13.06%; }
 .of-scene-office .of-map:has(.of-mate[data-using="coffee"]) .of-brewer { display:block; }
 .of-brewer path { opacity:.8; }
 @media (prefers-reduced-motion:no-preference) {

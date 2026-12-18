@@ -47,3 +47,12 @@ for (let id = 1; id <= 80; id++) {
 }
 assert.equal(interests.size,4);
 console.log("Four companion interests, break choices and alternating topics passed");
+
+const favorites = new Set();
+for (let id = 1; id <= 4; id++) {
+  const profile = interest(id);
+  favorites.add(profile.seat);
+  assert.equal(OfficeRoutines.tableTalk(profile,true,false)[2],profile.invitation);
+  assert.equal(OfficeRoutines.tableTalk(profile,false,true)[0],"Happy birthday!");
+}
+assert.equal(favorites.size,4);

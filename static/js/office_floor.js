@@ -389,8 +389,8 @@ loadFieldArtWhenShown();
   // Contact points are inside the furniture footprint. Only the final step from its
   // walkable approach may cross the terrain boundary. Reverse that step on exit.
   const contacts = {
-    office:{computer:[34.9,55.5],"computer-west":[25.7,55.5],"computer-east":[64.9,55.5],
-            "computer-window":[74.3,55.5],coffee:[88.1,80.3],chair:[26,30.2],"chair-window":[20,19.8],sofa:[19,72]},
+    office:{computer:[35.2,55.5],"computer-west":[24.8,55.5],"computer-east":[62.5,55.5],
+            "computer-window":[72.9,55.5],coffee:[73,79.5],chair:[26,30.2],"chair-window":[20,19.8],sofa:[17,71]},
     field:{hut:[70.6,18.6],"water-hut":[88.1,27.1],"water-path":[73.7,77.9],computer:[62,76],coffee:[66.4,40],chair:[44,52.8]},
     leave:{treehouse:[88,26],kayak:[25,11],mat:[85,64],"umbrella-mat":[18,54],coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
     cafe:{coffee:[47,25],pastry:[69,25],muffin:[72,25],booth:[5.6,35],"booth-inner":[12.2,33],chair:[80,76],sofa:[7.1,55],computer:[37.4,65],"computer-middle":[51.1,65],"computer-right":[64.8,65]},
@@ -559,7 +559,9 @@ loadFieldArtWhenShown();
       if (exit && index > 1 && el.dataset.item !== "kayak") el.removeAttribute("data-afloat");
       const p = path[index-1], q = path[index];
       const span = lengths[index]-lengths[index-1];
-      const t = span ? (along-lengths[index-1])/span : 1;
+      // A delayed frame can predate the segment already reached. Never extrapolate
+      // backwards through furniture, or the next redirect can start inside it.
+      const t = span ? Math.max(0,(along-lengths[index-1])/span) : 1;
       // Keep the previous facing through near-vertical sections. Change
       // sides at the narrowest part of the pivot, on the shared clock.
       if (index !== headingIndex && span > 0) {
@@ -739,7 +741,11 @@ loadFieldArtWhenShown();
       if (chat.members.length === 5) break;
     }
     if (chat.members.length < 2) return null;
-    chat.lines = window.OfficeRoutines.topic(a.profile,a.lastTopic);
+    const hour = new Date(now).getHours();
+    if (a.profile && !a.saidMorning && hour >= 6 && hour < 10) {
+      chat.lines = ["Magandang umaga!", "Good morning!", a.profile.invitation, "Sure!", "See you later!"];
+      for (const member of chat.members) actors.get(member).saidMorning = true;
+    } else chat.lines = window.OfficeRoutines.topic(a.profile,a.lastTopic);
     a.lastTopic = chat.lines;
     for (const member of chat.members) {
       const actor = actors.get(member);
@@ -801,7 +807,7 @@ loadFieldArtWhenShown();
     if (!waiting && useAvailableStation(el,"pantry",key,true)) return;
     if (!waiting) {
       el.dataset.ambient = line;
-      const goal = key === "coffee" ? {x:69,y:80} : {x:67,y:71};
+      const goal = key === "coffee" ? {x:69,y:80} : {x:62,y:72};
       goTo(el.dataset.id,"pantry",true,goal,line);
     } else {
       const goal = a.world.place("pantry",occupied(a.world,a),Number(el.dataset.id)*79);
@@ -873,11 +879,15 @@ loadFieldArtWhenShown();
       const friend = guests.find(el => el !== guest && distance(a.position,actors.get(el).position) <= 13);
       if (!friend) continue;
       const coffee = [guest,friend].every(el => el.dataset.carrying === "cup" && !el.querySelector(".fam-plant"));
-      const lines = coffee ? ["How’s the coffee?", "Strong!", "Awake yet?", "Very!"] :
-        friend.dataset.carrying === "meal" ? ["What’s for lunch?", "My favorite.", "Can I guess?", "Go on!"] :
-        ["Nice to sit down.", "Best seat here.", "The view?", "The company!"];
-      const chat = {pantry:true, members:[guest,friend], turn:0, lines, started:now, until:now+14000};
+      // Let the other guest lead a birthday toast. These lines stay local.
+      const members = guest.classList.contains("bday") ? [friend,guest] : [guest,friend];
+      const recipient = actors.get(members[1]);
+      const birthday = members[1].classList.contains("bday") && !recipient.toasted;
+      if (birthday) recipient.toasted = true;
+      const lines = window.OfficeRoutines.tableTalk(actors.get(members[0]).profile,coffee,birthday);
+      const chat = {pantry:true, members, turn:0, lines, started:now, until:now+14000};
       a.chat = actors.get(friend).chat = chat;
+      if (birthday) react(members[1],"party",now);
       chatTurn(chat,now);
       break;
     }
@@ -903,7 +913,16 @@ loadFieldArtWhenShown();
       pace:actors.get(el).profile.deskPace, plant:!!el.querySelector(".fam-plant")};
     desks.set(el,desk);
     screen.dataset.window = deskWindows[desk.page];
-    deskTurn(el,desk,Date.now(),quiet || still());
+    const now = Date.now();
+    const hour = new Date(now).getHours();
+    const actor = actors.get(el);
+    // A brief sunrise on arrival, at most once per local morning.
+    const day = new Date(now).toDateString();
+    if (hour >= 6 && hour < 10 && actor.arrived !== day) {
+      actor.arrived = day;
+      react(el,"sunrise",now);
+    }
+    deskTurn(el,desk,now,quiet || still());
   }
 
   function deskTurn(el,desk,now,rest) {
@@ -924,6 +943,17 @@ loadFieldArtWhenShown();
       desk.screen.dataset.window = deskWindows[desk.page];
     }
     el.dataset.desk = desk.screen.dataset.desk = action;
+    if (action === "think") react(el,actors.get(el).profile.key,now);
+    if (action === "done" && el.classList.contains("me")) {
+      react(el,"star",now);
+      for (const neighbor of desks.keys()) {
+        if (neighbor !== el && !moments.has(neighbor) &&
+            distance(actors.get(neighbor).position,actors.get(el).position) < 13) {
+          react(neighbor,"party",now);
+          break;
+        }
+      }
+    }
     desk.next = now + duration*desk.pace;
     desk.step = (desk.step+1) % deskSteps.length;
   }
@@ -940,6 +970,29 @@ loadFieldArtWhenShown();
   // The mat owns the equipment template. Only the companion using it
   // needs a copy, and the set clock starts once their feet reach the mat.
   const workouts = new Map();
+  // A short reaction belongs to an illustration. Never send it as a chat or reward.
+  const moments = new Map();
+  const momentArt = document.getElementById("garden-moment").content.firstElementChild;
+  function clearMoment(el) {
+    moments.get(el)?.art.remove();
+    moments.delete(el);
+    delete el.dataset.moment;
+  }
+  function react(el,kind,now) {
+    if (!onMap(el) || el.dataset.speaking !== undefined || el.querySelector(".of-gesture,.of-bubble")) return;
+    clearMoment(el);
+    const art = momentArt.cloneNode(true);
+    art.querySelector("use").setAttribute("href","#garden-" + kind);
+    el.dataset.moment = kind;
+    el.append(art);
+    moments.set(el,{art,until:now+2700});
+  }
+  for (const el of room.querySelectorAll(".of-scene-office .of-mate.bday")) {
+    const cake = momentArt.cloneNode(true);
+    cake.querySelector("use").setAttribute("href","#garden-cake");
+    cake.classList.add("garden-birthday");
+    el.append(cake);
+  }
   function startWorkout(el,station) {
     const gear = station.querySelector("template").content.firstElementChild.cloneNode(true);
     el.querySelector(".of-seat").append(gear);
@@ -952,6 +1005,11 @@ loadFieldArtWhenShown();
       if (el.dataset.workout !== "active" || now-actors.get(el).idleSince < 6000) continue;
       gear.remove();
       station.dataset.workout = el.dataset.workout = "done";
+      react(el,"star",now);
+      // The first finisher cheers when their partner completes the set.
+      for (const other of workouts.keys()) {
+        if (other !== el && other.dataset.workout === "done") react(other,"heart",now);
+      }
     }
   }
 
@@ -990,6 +1048,7 @@ loadFieldArtWhenShown();
       if (station.dataset.service === "busy") {
         station.dataset.service = "ready";
         el.dataset.carrying = printing ? "paper" : "water";
+        react(el,printing ? "page" : "drop",now);
       }
       if (age < (printing ? 4800 : 7200)) continue;
       if (!printing) delete el.dataset.carrying;
@@ -1010,6 +1069,7 @@ loadFieldArtWhenShown();
   }
 
   function leaveFurniture(el) {
+    if (moments.has(el)) clearMoment(el);
     const workout = workouts.get(el);
     if (workout) {
       workout.gear.remove();
@@ -1033,6 +1093,9 @@ loadFieldArtWhenShown();
   function tick() {
     if (document.hidden || !room.classList.contains("map-mode")) return;
     const now = Date.now();
+    for (const [el,reaction] of moments) {
+      if (now >= reaction.until || !visible(el)) clearMoment(el);
+    }
     const roster = Array.from(actors).filter(([el]) => visible(el));
     const limit = Math.min(roster.length, Math.max(2, Math.min(4,Math.ceil(roster.length/5))));
     let moving = roster.filter(([,a]) => a.walking).length;
@@ -1111,7 +1174,7 @@ loadFieldArtWhenShown();
       if (office && !scheduled && routine.spot === "desks" &&
           (desk ? roll < .7 : !leavingStation && roll >= .68 && roll < .8)) {
         const machine = a.position.x < 50 ? "printer" : "dispenser";
-        if (useAvailableStation(el,"desks",machine,true)) {
+        if (useAvailableStation(el,machine === "dispenser" ? "pantry" : "desks",machine,true)) {
           a.returnDesk = desk;
           el.dataset.activity = machine === "printer" ? "Printing" : "Water break";
           a.nextAt = now + 30000;
@@ -1230,7 +1293,14 @@ loadFieldArtWhenShown();
 
   function useAvailableStation(el, spot, key, automatic) {
     const world = actors.get(el).world;
-    const stations = el.closest(".of-map").querySelectorAll(".of-item");
+    const floor = el.closest(".of-map");
+    const stations = Array.from(floor.querySelectorAll(".of-item"));
+    // A favorite seat never displaces a claimant or redirects an explicit visit.
+    const favorite = automatic && key === "computer" && actors.get(el).profile?.seat;
+    if (favorite) {
+      const index = stations.findIndex(station => station.dataset.item === favorite);
+      if (index > 0) stations.unshift(...stations.splice(index,1));
+    }
     for (const station of stations) {
       const item = station.dataset.item;
       if (item !== key && !item.startsWith(key + "-")) continue;
@@ -1871,7 +1941,7 @@ loadFieldArtWhenShown();
       let goal = place?.goal;
       if (!goal) {
         const cells = actor.world.areas[spot];
-        const restPoints = { gym:{x:55,y:86}, cafe:{x:16,y:60}, site:{x:45,y:56} };
+        const restPoints = { gym:{x:42,y:82}, cafe:{x:16,y:60}, site:{x:45,y:56} };
         const anchor = group ? cells[(Math.abs(group)*79) % cells.length] :
           actor.world.nearest(restPoints[spot],cells);
         const key = [actor.scene,spot,group].join("/");
@@ -1910,6 +1980,8 @@ loadFieldArtWhenShown();
     const sign = room.querySelector(".of-meeting-now");
     sign.textContent = booking ? "In use · " + booking.title + " · until " + booking.until : "Room unbooked";
 
+    sign.title = sign.textContent;
+    sign.dataset.short = booking ? "In use" : "Free";
     const currentBooking = document.getElementById("of-current-booking");
     currentBooking.hidden = !booking || !next.reservation;
     if (!currentBooking.hidden) currentBooking.href = "/calendar/rooms/" + next.reservation;
@@ -2049,13 +2121,76 @@ loadFieldArtWhenShown();
 
   // Local light changes on the existing minute tick. Restrict inherited
   // variables to the painted layer, outside the companion SVGs.
+  // Read the same companion standings as the gym, only when reception opens.
+  const board = document.getElementById("garden-board");
+  const leaders = board.querySelector(".garden-leaders");
+  let standings;
+  async function openReception() {
+    document.getElementById("of-places").close();
+    const birthdays = board.querySelector(".garden-birthdays");
+    const names = Array.from(room.querySelectorAll(".of-mate.bday"), el => el.dataset.name);
+    birthdays.hidden = !names.length;
+    birthdays.textContent = names.length ? "Happy birthday, " + names.join(", ") + "!" : "";
+    leaders.textContent = "Checking scores…";
+    board.showModal();
+    board.scrollTop = 0;
+    standings?.abort();
+    const request = standings = new AbortController();
+    try {
+      const response = await fetch("/office/gym/weekly",{signal:request.signal});
+      if (!response.ok) throw new Error();
+      const scores = (await response.json()).leaders;
+      if (request.signal.aborted) return;
+      leaders.textContent = scores.length ? "" : "Play Daily Boss in the gym to post the first score.";
+      for (const {rank,score,pet} of scores) {
+        const row = document.createElement("div");
+        const name = document.createElement("strong");
+        const points = document.createElement("span");
+        name.textContent = pet;
+        const place = document.createElement("b");
+        place.textContent = rank;
+        name.prepend(place);
+        points.textContent = score + (score === 1 ? " point" : " points");
+        row.append(name,points);
+        leaders.append(row);
+      }
+    } catch {
+      if (!request.signal.aborted) leaders.textContent = "Scores unavailable. Reopen reception to retry.";
+    }
+  }
+  document.querySelectorAll("[data-reception]").forEach(button => button.addEventListener("click",openReception));
+  board.addEventListener("close", () => standings?.abort());
+  board.querySelector("header button").addEventListener("click", () => board.close());
+  board.querySelectorAll("[data-open]").forEach(button => button.addEventListener("click", () => {
+    board.close();
+    room.querySelector('[data-office-panel="' + button.dataset.open + '"]').click();
+  }));
+
+  const studio = document.getElementById("garden-studio");
+  const settings = studio.querySelector("form");
+  const controls = settings.elements;
+  const studioKey = "office.garden.v1";
+  // Keep the visual clock separate from schedules, presence and other rooms.
+  const period = h => h >= 18 || h < 5 ? "night" : h < 8 ? "morning" : h >= 16 ? "evening" : "day";
   function daylight() {
     const now = new Date();
-    const h = now.getHours() + now.getMinutes()/60;
-    room.dataset.time = h >= 18 || h < 5 ? "night" : (h < 8 ? "morning" : (h >= 16 ? "evening" : "day"));
+    const local = now.getHours() + now.getMinutes()/60;
+    room.dataset.time = period(local);
+    if (mapLight) updateMapLight(Math.abs(local - 12));
+    const h = controls.lighting.value === "auto" ? local : Number(controls.lighting.value);
+    room.dataset.gardenTime = period(h);
+    room.toggleAttribute("data-hide-parols", !controls.markers.checked);
+    if (!controls.markers.checked && selectedParol) {
+      selectedParol = null;
+      interact.hidden = true;
+    }
+    light.toggleAttribute("data-rain", controls.rain.checked);
+    room.dataset.decor = controls.decor.value;
+    room.dataset.deskArt = controls.desk.value;
     const clamp = n => Math.min(1,Math.max(0,n));
     const fromNoon = Math.abs(h-12);
-    if (mapLight) updateMapLight(fromNoon);
+    light.style.setProperty("--west", clamp((h-13)/4) * clamp((18.5-h)*2));
+    light.style.setProperty("--east", h < 5 ? 0 : clamp((10-h)/4));
     const night = clamp((fromNoon-5)/2);
     const warmth = clamp(1-Math.abs(fromNoon-5.5)/2);
     // Fade directional shadows as the lamps take over.
@@ -2063,9 +2198,9 @@ loadFieldArtWhenShown();
     const slant = Math.sign(h-12) * lowSun * 32;
     const levels = {
       night, lamps:clamp((fromNoon-4)/2), amber:warmth*(h < 12 ? .08 : .14),
-      glass:night*.67, reflection:(1-night)*.28,
+      reflection:(1-night)*.28,
       sun:(1-night)*(.29 + .30*lowSun),
-      shade:.48 + .29*lowSun, reach:.72 + .94*lowSun,
+      reach:.72 + .94*lowSun,
     };
     for (const [name,value] of Object.entries(levels)) {
       light.style.setProperty("--" + name, value.toFixed(3));
@@ -2073,6 +2208,32 @@ loadFieldArtWhenShown();
     light.classList.toggle("of-dark", night === 1);
     light.style.setProperty("--slant", slant.toFixed(2) + "deg");
   }
+  document.getElementById("garden-edit").addEventListener("click", () => {
+    document.getElementById("of-places").close();
+    studio.showModal();
+  });
+  function applyStudio() {
+    daylight();
+    const view = Object.fromEntries(new FormData(settings));
+    view.markers = controls.markers.checked ? "on" : "off";
+    try { localStorage.setItem(studioKey, JSON.stringify(view)); } catch { /* Private session */ }
+  }
+  settings.addEventListener("change", applyStudio);
+  settings.querySelector('[type="reset"]').addEventListener("click", event => {
+    event.preventDefault();
+    settings.reset();
+    applyStudio();
+  });
+  try {
+    const saved = JSON.parse(localStorage.getItem(studioKey));
+    if (saved) {
+      for (const key of ["lighting","decor","desk"]) {
+        if (typeof saved[key] === "string") controls[key].value = saved[key];
+      }
+      controls.markers.checked = saved.markers !== "off";
+      controls.rain.checked = saved.rain === "on";
+    }
+  } catch { /* Local time is also the fallback when storage is disabled. */ }
   daylight();
   setInterval(() => { if (!document.hidden) daylight(); }, 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) daylight(); });

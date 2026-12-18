@@ -139,14 +139,14 @@ PAROLS = {
     "jade": ("Jade", "desks", 50, 56.67, "#278458", "❖"),
     "ruby": ("Ruby", "desks", 90, 53.33, "#b32a42", "✿"),
     "sapphire": ("Sapphire", "conference", 10, 26.67, "#295ebc", "✦"),
-    "coral": ("Coral", "conference", 35, 26.67, "#d35449", "❀"),
+    "coral": ("Coral", "conference", 37.5, 30, "#d35449", "❀"),
     "violet": ("Violet", "conference", 47.5, 16.67, "#824196", "◇"),
-    "rose": ("Rose", "lounge", 35, 70, "#c04e82", "♥"),
-    "pearl": ("Pearl", "lounge", 35, 83.33, "#bda888", "●"),
+    "rose": ("Rose", "lounge", 30, 60, "#c04e82", "♥"),
+    "pearl": ("Pearl", "lounge", 24, 86.67, "#bda888", "●"),
     "amber": ("Amber", "lounge", 45, 76.67, "#c77717", "✹"),
-    "turquoise": ("Turquoise", "pantry", 75, 66.67, "#158f95", "❋"),
-    "indigo": ("Indigo", "pantry", 65, 76.67, "#55488d", "✷"),
-    "lime": ("Lime", "pantry", 70, 90, "#72962e", "✳"),
+    "turquoise": ("Turquoise", "pantry", 82.5, 60, "#158f95", "❋"),
+    "indigo": ("Indigo", "pantry", 60, 76.67, "#55488d", "✷"),
+    "lime": ("Lime", "pantry", 66, 90, "#72962e", "✳"),
 }
 
 
@@ -219,9 +219,9 @@ _PLACES = {"field": ("field", "site", "In the field"), "leave": ("leave", "beach
 
 # Each item has a fixed approach point on its own map.
 ITEMS = {
-    "office": {"chair": ("conference", 26, 35), "chair-window": ("conference", 20, 13.5), "computer": ("desks", 35, 60),
-               "computer-west": ("desks", 25.7, 60), "computer-east": ("desks", 64.9, 60),
-               "computer-window": ("desks", 74.3, 60), "sofa": ("lounge", 22, 66), "coffee": ("pantry", 88, 83.3)},
+    "office": {"chair": ("conference", 26, 35), "chair-window": ("conference", 20, 13.5), "computer": ("desks", 35.2, 61),
+               "computer-west": ("desks", 24.8, 61), "computer-east": ("desks", 62.5, 61),
+               "computer-window": ("desks", 72.9, 61), "sofa": ("lounge", 20, 61), "coffee": ("pantry", 73, 80)},
     "field": {"jeep": ("site", 56, 21), "hut": ("site", 71, 23),
               "water-hut": ("site", 79, 28), "water-path": ("site", 66, 79),
               "chair": ("site", 44, 55), "computer": ("site", 62, 73), "coffee": ("site", 68, 36)},
@@ -245,27 +245,27 @@ ITEM_LABELS.update({f"computer-{side}": ("💻", f"Use the {side} workstation")
 # Painted office stations: room, walkable approach, contact, tap center, pose and label.
 OFFICE_FURNITURE = {
     "feeder": ("conference", (53, 25), (53, 22.5), (49.7, 6), "window", "Watch wildlife at the center window"),
-    "jump-rope": ("gym", (48.5, 83), (48.5, 80), (48.5, 80), "skip", "Jump rope on the teal mat"),
-    "dumbbells": ("gym", (59.5, 83), (59.5, 80), (59.5, 80), "lift", "Lift dumbbells on the purple mat"),
-    "printer": ("desks", (17, 52), (15.6, 51), (9.5, 46), "print", "Print and collect a sample page"),
-    "dispenser": ("desks", (83, 52), (84.4, 51), (90.5, 46), "drink", "Fill a glass of water"),
+    "jump-rope": ("gym", (32.5, 87), (32.5, 83), (32.5, 82), "skip", "Jump rope on the green mat"),
+    "dumbbells": ("gym", (38.5, 87), (38.5, 83), (38.5, 82), "lift", "Lift dumbbells on the coral mat"),
+    "printer": ("desks", (17, 52), (15.6, 51), (8.6, 44), "print", "Print and collect a sample page"),
+    "dispenser": ("pantry", (86, 80), (86, 79.5), (86, 70), "drink", "Fill a glass of water"),
     "chair-west": ("conference", (12, 25), (14.7, 25), (14.7, 23), "chair", "Sit at the left end of the meeting table"),
     "chair-east": ("conference", (34, 25), (31, 25), (31, 23), "chair", "Sit at the right end of the meeting table"),
     "chair-near-left": ("conference", (20, 35), (20, 30), (20, 29), "meeting-near", "Take the left aisle seat"),
     "chair-far-right": ("conference", (26, 13.5), (26, 19.8), (26, 17), "meeting-window", "Take the right window seat"),
-    "sofa-end": ("lounge", (7, 83), (12, 84), (12, 84), "sofa", "Read on the side sofa"),
-    "sofa-corner": ("lounge", (7, 76), (12, 77), (12, 75), "sofa", "Sit at the sofa corner"),
-    "sofa-right": ("lounge", (28, 66), (26, 72), (26, 72), "sofa", "Read on the right cushion"),
-    "pantry-seat": ("pantry", (70, 87), (74.5, 88), (74.5, 87), "chair", "Sit at the left pantry chair"),
-    "pantry-seat-right": ("pantry", (88, 87), (85, 88), (85, 87), "chair", "Sit at the right pantry chair"),
-    "bookshelf": ("conference", (9, 28), (8, 28), (5.6, 27), "browse", "Browse the bookshelf"),
-    "lunch": ("pantry", (71.5, 74), (74.5, 74), (76, 72), "lunch", "Pick up lunch at the counter"),
-    "tv": ("desks", (72, 34), (72, 34), (71, 17), "watch", "Watch TV"),
-    "tv-right": ("desks", (81, 34), (81, 34), (77, 17), "watch", "Watch TV from the right"),
+    "sofa-end": ("lounge", (8, 90), (10, 82), (10, 82), "sofa", "Read on the side sofa"),
+    "sofa-corner": ("lounge", (10, 62), (11, 73), (11, 72), "sofa", "Sit at the sofa corner"),
+    "sofa-right": ("lounge", (26, 61), (23, 71), (23, 68), "sofa", "Read on the right cushion"),
+    "pantry-seat": ("pantry", (72, 92), (74, 89), (74, 88), "chair", "Sit at the left pantry chair"),
+    "pantry-seat-right": ("pantry", (83, 92), (80, 89), (80, 88), "chair", "Sit at the right pantry chair"),
+    "bookshelf": ("lounge", (7, 64), (8.5, 76), (6, 74), "browse", "Browse the bookshelf"),
+    "lunch": ("pantry", (79, 80), (79, 80), (79, 69), "lunch", "Pick up lunch at the counter"),
+    "tv": ("desks", (69, 34), (70, 33), (77, 17), "watch", "Watch TV"),
+    "tv-right": ("desks", (92, 34), (90, 33), (83, 17), "watch", "Watch TV from the right"),
 }
-for side, x in (("west", 25.7), ("inner", 35), ("east", 64.9), ("window", 74.3)):
+for side, x in (("west", 24.8), ("inner", 35.2), ("east", 62.5), ("window", 72.9)):
     OFFICE_FURNITURE[f"desk-seat-{side}"] = (
-        "desks", (x, 36), (x, 41), (x, 39.5), "chair", f"Sit at the {side} window-facing desk row"
+        "desks", (x, 36), (x, 39), (x, 38.5), "chair", f"Sit at the {side} window-facing desk row"
     )
 for key, (room, approach, contact, center, pose, label) in OFFICE_FURNITURE.items():
     ITEMS["office"][key] = (room, *approach)
@@ -279,8 +279,8 @@ COFFEE_SPACES = {
     "leave": ((59, 81), (41, 83)),
 }
 # Step clear of the machine or viewing spot so the next visitor can approach.
-TIMED_EXITS = {"feeder": (56, 29), "printer": (16, 57), "dispenser": (84, 57),
-               "jump-rope": (41, 82), "dumbbells": (65, 82)}
+TIMED_EXITS = {"feeder": (56, 29), "printer": (16, 57), "dispenser": (91, 83),
+               "jump-rope": (29, 91), "dumbbells": (44, 85)}
 _items = {}
 _cafe_trays: dict[int, dict] = {}
 
