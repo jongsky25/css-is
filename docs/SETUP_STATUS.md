@@ -1,3 +1,34 @@
+## Signature Shots — December 18, 2026
+
+[Doubles Cup #881](https://github.com/jongsky25/css-is/pull/881)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50238329700)
+at 5beb9aea and merged as f941ad85 on the owner's instruction. The
+[deployment and live-version check](https://github.com/jongsky25/css-is/actions/runs/50240227624)
+runs the full suite because main also received #874 after the PR branched.
+
+Branch `review/pickleball-signature-shots` adds
+[Signature Shots and phone captures](OFFICE_GYM_PLAN.md#signature-shots-phase-30)
+in 097f28f7. Perfect hits and longer rallies charge a star in solo, Cup,
+League and live singles. Tap it at six charges and aim for Comet, select
+Dink for Frost or Lob for Orbit. The live room checks each player's
+energy and derives shot type and spin. Shot Coach, highlights, spectating,
+reconnects and Rally Retry preserve the relevant shot state. English and
+Filipino Home announcements link to the gym.
+
+All 131 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning. The
+expanded counterplay and retry checks passed separately. A real-time
+13-hit rally with automated input and three synthetic accounts verified
+all three shots, both players, a spectator, Shot Coach and replay.
+A second run waited for the server to confirm the sixth hit before
+disconnecting and verified a full meter and an incoming Orbit across
+two reconnects. Checks also covered nine emulated phone sizes, reduced
+motion, JUnit, release metadata, six JavaScript files, 12 screenshot
+links and the diff.
+
+Next, check CI at the draft head and try the star on a physical phone.
+The shared preview is unchanged. Signature Shots awaits release authorization.
+
 ## Doubles Cup — December 18, 2026
 
 [League #880](https://github.com/jongsky25/css-is/pull/880)
