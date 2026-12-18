@@ -125,7 +125,10 @@ function pickleCup(account, start) {
     // A result from another tab may have settled this round already.
     if (run?.id !== round.id || ended(run) || run.scores.length !== round.index) return "Cup already updated";
     run.scores.push([me, other]);
-    if (ended(run) && !lost(run)) run.titles++;
+    if (ended(run) && !lost(run)) {
+      run.titles++;
+      round.champion = true;
+    }
     save();
     if (lost(run)) return "Out in the " + round.stage.toLowerCase();
     return ended(run) ? names[round.level] + " Cup champion!" : round.stage + " won!";

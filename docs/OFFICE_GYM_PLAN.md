@@ -1736,3 +1736,46 @@ medals in a fresh browser after the Monday reset.
 WebKit also passed the nine-size check. The [small portrait medals](evidence/gym/trophy-webkit-medals.webp)
 and [landscape titles](evidence/gym/trophy-webkit-wide.webp) show
 the WebKit rendering. Physical phones still need a hands-on check.
+
+## Victory Celebrations (phase 42)
+
+[Watch Clover lift the Cup](evidence/gym/victory-lift.webp) or see
+the [final pose](evidence/gym/victory-still.webp). Each of the 16
+companions has a short move, from a rabbit's double hop to a
+bonsai's bow. The game uses the player's companion at its current
+growth stage, with the artwork fitted to the podium.
+
+| Result | Celebration |
+| --- | --- |
+| Match win | The companion takes the podium after the winning shot. Skipping the replay goes straight to the same result. |
+| Comeback | The ribbon shows the biggest deficit overcome, starting at two points. Clutch counts its starting score. Boss Rush lives do not count as points. |
+| Championship | Winning the Gym Cup, Doubles Cup or a League division adds confetti and a trophy lift. A title and comeback can appear together. |
+| Live play | The winner sees their companion. In a co-op boss victory both partners celebrate. Spectators, forfeits and disconnects get no new podium. |
+
+The game tracks each player's largest deficit during the match.
+Live snapshots carry that number through a reconnect. The next
+match starts from zero. Title celebrations use the accepted result
+from each tournament, including a first-place League finish after
+a loss in the final fixture. Replays never add titles, XP or
+another animation. Daily and weekly medals keep their own results.
+
+The controls are available throughout the celebration. Reduced
+motion shows the final pose immediately. Leaving the results,
+hiding the tab or enabling reduced motion stops the effects.
+
+| [Gym Cup](evidence/gym/victory-cup.webp) | [Clutch](evidence/gym/victory-clutch.webp) |
+| --- | --- |
+| ![Clover celebrates a Bronze Cup title](evidence/gym/victory-cup.webp) | ![A four-point comeback in Clutch](evidence/gym/victory-clutch.webp) |
+| [Live match](evidence/gym/victory-live.webp) | [Doubles Cup](evidence/gym/victory-doubles.webp) |
+| ![A three-point comeback after trailing 0–3](evidence/gym/victory-live.webp) | ![Doubles Cup champions with reduced motion](evidence/gym/victory-doubles.webp) |
+
+Chromium checks used synthetic accounts on nine phone sizes.
+The Cup and League checks shortened matches to one point.
+The live comeback used a scripted sequence of points through the
+room rules. See [League](evidence/gym/victory-league.webp),
+[King of the Court](evidence/gym/victory-king.webp),
+[Boss Battles](evidence/gym/victory-boss.webp) and
+[Co-op Boss Rush](evidence/gym/victory-team.webp) in landscape.
+WebKit also covered [Cup](evidence/gym/victory-webkit-cup.webp),
+[Clutch](evidence/gym/victory-webkit-clutch.webp) and
+[live comeback](evidence/gym/victory-webkit-live.webp) layouts.

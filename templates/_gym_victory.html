@@ -1,0 +1,47 @@
+<div id="gy-victory" hidden>
+  <div id="gy-podium" aria-hidden="true">
+    <svg viewBox="0 0 260 132" class="gy-wreath">
+      <defs>
+        <linearGradient id="gy-gold-leaf" x2=".1" y2="1">
+          <stop stop-color="#fffbb3"/><stop offset=".5" stop-color="#ffda5b"/><stop offset="1" stop-color="#f68e28"/>
+        </linearGradient>
+        <g id="gy-laurel" fill="url(#gy-gold-leaf)">
+          <path d="M98 115Q34 100 53 40" fill="none" stroke="#fcb83f" stroke-width="2"/>
+          <path d="M52 49Q49 35 65 23 66 39 52 49M49 63Q32 53 37 33 49 45 49 63M49 67Q50 51 67 45 65 61 49 67
+                   M53 80Q34 76 27 58 46 62 53 80M56 85Q53 70 69 61 69 77 56 85M66 98Q46 99 33 84 52 82 66 98
+                   M71 101Q61 88 73 75 79 87 71 101M88 113Q66 120 53 108 71 102 88 113M92 113Q75 106 81 88 94 96 92 113"/>
+        </g>
+        <path id="gy-glint" d="M0-11Q1 0 8 0Q1 0 0 11Q-1 0-8 0Q-1 0 0-11" fill="#fff4a1"/>
+      </defs>
+      <use href="#gy-laurel"/><use href="#gy-laurel" transform="translate(260 0) scale(-1 1)"/>
+      {% for x,y,k in [(16,41,1),(88,29,0.72),(182,49,0.85),(232,14,0.56),(245,72,1),(26,100,0.6)] %}
+      <use href="#gy-glint" transform="translate({{ x }} {{ y }}) scale({{ k }})"/>
+      {% endfor %}
+      <path d="M83 114H177V124Q130 139 83 124Z" fill="#ac552b" stroke="#ffca42" stroke-width="2"/>
+      <ellipse cx="130" cy="115" rx="48" ry="8" fill="url(#gy-gold-leaf)"/>
+      <ellipse cx="130" cy="115" rx="39" ry="5" fill="#b55435"/>
+    </svg>
+    <div id="gy-victory-pet">{{ avatar_svg(mine.kind, mine.stage, static_preview=true) }}</div>
+    <svg id="gy-victory-cup" viewBox="0 0 80 80"><use href="#gy-prize-cup"/></svg>
+    <svg id="gy-victory-stars" viewBox="0 0 106 40" fill="url(#gy-gold-leaf)">
+      <use href="#gy-prize-star" transform="translate(-26 -3)"/>
+      <use href="#gy-prize-star" transform="translate(-3 -24) scale(1.4)"/>
+      <use href="#gy-prize-star" transform="translate(52 -3)"/>
+    </svg>
+    <svg id="gy-clutch-medal" viewBox="0 0 168 64">
+      <defs>
+        <linearGradient id="gy-clutch-gold" x2="0" y2="1">
+          <stop stop-color="#fffbd3"/><stop offset=".52" stop-color="#ffdb52"/><stop offset="1" stop-color="#ff8d28"/>
+        </linearGradient>
+        <path id="gy-clutch-wing" d="M4 14h53l9 11H19ZM19 30h45l2 9H33ZM35 44h30l5 8H47Z"/>
+      </defs>
+      <g fill="url(#gy-clutch-gold)">
+        <use href="#gy-clutch-wing"/><use href="#gy-clutch-wing" transform="translate(168 0) scale(-1 1)"/>
+        <path d="m84 3 10 18 21 4-15 15 3 20-19-9-19 9 3-20-15-15 21-4Z" stroke="#fff5b6" stroke-width="3" stroke-linejoin="round"/>
+      </g>
+      <path fill="#b24c13" d="M89 17 74 35h9l-3 12 15-19h-9Z"/>
+    </svg>
+  </div>
+  <strong id="gy-comeback" hidden></strong>
+  <div id="gy-streamers" aria-hidden="true"></div>
+</div>

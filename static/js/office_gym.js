@@ -34,6 +34,7 @@
   const trophies = pickleTrophies(ME, {career, cup, league, doubles, combo, clutch, signatureLab,
     bosses, weekly, dailyBoss, menu});
   const highlights = pickleHighlights(court, sound);
+  const victory = pickleVictory();
   const retry = pickleRetry();
   let localHit = null;
 
@@ -143,6 +144,7 @@
     $("gy-court-label").textContent = match ? "Watch live" : "Pickleball";
   }
   function view(which, keepRally = false) {
+    victory.reset();
     if (!keepRally) {
       highlights.reset();
       coach.reset();
@@ -572,6 +574,8 @@
     endFlight();
     if (solo.team) $("gy-pair-hud").hidden = true;
     if (solo.opponent === kitchen) kitchen.point();
+    // Include Clutch's seeded score. Boss Rush uses lives instead of an opposing score.
+    if (!solo.bossRush) solo.deficit = Math.max(solo.deficit || 0, solo.pet - solo.me);
     solo[won ? "me" : "pet"]++;
     solo.best = Math.max(solo.best, solo.rally);
     if (!solo.clutch && !solo.boss && !solo.team && !solo.restartArcade) sessionBest.set(solo.title, Math.max(sessionBest.get(solo.title) || 0, solo.best));
@@ -597,8 +601,13 @@
         if (revenge && !solo.round) $("gy-winner").textContent = "Revenge win!";
       }
       if (!won && solo.restartPoint) retry.offer(solo);
+      const game = solo;
       soloResults(won);
-      highlights.finish(won, $("gy-again"));
+      // Doubles finalizes its draw inside soloResults. A league title can survive a final loss.
+      const title = game.round?.champion || game.pairCup?.champion;
+      highlights.finish(won, $("gy-again"), () => {
+        if (won || title) victory.show(won ? game.deficit : 0, title);
+      });
       return;
     }
     highlights.point();
@@ -791,6 +800,7 @@
         $("gy-rally-label").hidden = false;
       }
       const record = coop.finish(m, ev.reason);
+      if (m.boss && ev.reason === "defeated" && [m.a, m.b].includes(ME)) victory.show();
       ($("gy-rematch").hidden ? $("gy-done") : $("gy-rematch")).focus({preventScroll:true});
       highlights.team();
       sound.point(record);
@@ -836,7 +846,9 @@
           perfect:m.perfect?.[ME] ?? 0, best:m.longest});
         workshop.refresh();
       }
-      highlights.finish(ME !== other, focus);
+      highlights.finish(ME !== other, focus, () => {
+        if (ME === ev.winner) victory.show(m.deficit?.[ME]);
+      });
     }
   }
   function closeInvite() {

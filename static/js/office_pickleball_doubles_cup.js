@@ -79,7 +79,10 @@ function pickleDoublesCup(account) {
     const result = {...run, scores:[...run.scores, [game.me, game.pet]], charge:game.team.charge};
     if (!valid(result)) return "Invalid cup result";
     run = result;
-    if (done(run) && !lost(run)) run.titles++;
+    if (done(run) && !lost(run)) {
+      run.titles++;
+      round.champion = true;
+    }
     save();
     return lost(run) ? "Knocked out!" : done(run) ? "Cup champions!" : round.stage + " won!";
   }

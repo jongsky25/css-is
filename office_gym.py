@@ -271,6 +271,7 @@ def match_state() -> dict | None:
     if not _match:
         return None
     state = dict(_match, score={str(k): v for k, v in _match["score"].items()})
+    state["deficit"] = {str(uid): n for uid, n in _match["deficit"].items()}
     state["energy"] = {str(uid): n for uid, n in _match["energy"].items()}
     state["perfect"] = {str(uid): n for uid, n in _match["perfect"].items()}
     state["away"] = list(_away)
@@ -494,6 +495,7 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
     coop = mode != "singles"
     _match = {"id": next(_match_ids), "king": king, "coop": coop, "a": from_id, "b": user_id, "score": {from_id: 0, user_id: 0},
               "turn": user_id, "rally": 0, "server": from_id, **_SERVE,
+              "deficit": {from_id: 0, user_id: 0},
               "perfect": {from_id: 0, user_id: 0}, "energy": {from_id: 0, user_id: 0},
               "stats": {uid: dict(normal=0, drive=0, smash=0, dink=0, lob=0) for uid in (from_id, user_id)},
               "shot": 0, "longest": 0, "cheers": 0}
@@ -798,6 +800,9 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
         _publish({"type": "point", "match": match_state(), "to": None})
         return None
     _match["score"][other] += 1
+    # Keep the largest deficit through reconnects, even if a player later ties the score.
+    gap = _match["score"][other] - _match["score"][user_id]
+    _match["deficit"][user_id] = max(_match["deficit"][user_id], gap)
     if _match["score"][other] >= WIN_POINTS:
         _end(winner=other, reason="points")
         return None
