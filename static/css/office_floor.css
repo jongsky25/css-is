@@ -887,9 +887,10 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   color:transparent; cursor:pointer;
 }
 .of-tv-control {display:none}
-.map-mode .of-tv-control {display:grid; place-items:center; position:absolute; top:14%; left:80%;
-  width:max(28px,4.5%); aspect-ratio:1; z-index:92; background:#15543f; color:white; border:2px solid white;
-  border-radius:.4rem; font:bold 1.2rem sans-serif; cursor:pointer}
+.map-mode .of-tv-control {display:grid; place-items:center; position:absolute; top:14%; left:86.3%;
+  width:clamp(32px,4.5%,44px); aspect-ratio:1; z-index:92; background:#15543f; color:white; border:2px solid white;
+  border-radius:.5rem; padding:0; cursor:pointer; box-shadow:0 2px 4px #44231780; }
+.of-tv-control svg { width:65%; height:65%; pointer-events:none; }
 .of-action-panel {box-sizing:border-box; width:min(28rem,100%); max-height:80dvh; overflow:auto;
   border:1px solid #aab6a4; border-radius:1rem; background:#fffaf0; color:#173e32; padding:1rem 1.2rem;
   box-shadow:0 .7rem 3rem #162a2333}
@@ -1091,7 +1092,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-mate[data-pose="browse"] { --doing:"Browsing books"; }
 .of-mate[data-item^="pantry-seat"] { --doing:"At the pantry table"; }
 /* Leave the reader's face and the seasonal lantern independently tappable. */
-.of-map:has([data-pose="browse"]) .of-parol[data-parol="sapphire"] { translate:2.7cqw -5cqw; }
+.of-map:has(.of-mate[data-pose="browse"]) .of-parol[data-parol="sapphire"] { translate:2.7cqw -5cqw; }
 .of-mate.of-walking[data-carrying="book"] { --doing:"Carrying a book"; }
 
 /* The closed book uses the existing prop slot until the reader is seated. */
@@ -1377,10 +1378,94 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .map-mode .of-mate.left[data-chat-facing="across"] .of-seat { transform:skewX(5deg); }
 
 /* Local presentation artwork fits the TV bezel, leaving its calendar button clear. */
-.of-slides { display:none; }
-.map-mode .of-slides[data-slide] {
+/* Only an occupied TV plays. Meeting slides own the same patch of screen. */
+.of-slides,.of-rally { display:none; }
+.map-mode .of-slides[data-slide],
+.map-mode[data-scene="office"] .of-map:has(.of-mate[data-pose="watch"]):not(:has(.of-slides[data-slide])) > .of-rally {
   display:block; position:absolute; left:69%; top:13.6%; width:16.67%; height:8.89%;
   pointer-events:none; box-shadow:0 0 2cqw .3cqw #7de6ff9c;
+}
+#of-neighborhood[open] ~ * .of-rally { display:none; }
+.of-rally { overflow:hidden; border-radius:.3cqw; }
+.of-rally-ball { translate:73px 14px; }
+.of-rally-shadow { translate:73px 50px; }
+.of-rally-point { opacity:0; }
+@media (prefers-reduced-motion:no-preference) {
+  .of-light:not(.of-quiet) ~ .of-rally {
+    /* Start on the first shot. Each new cycle begins with the winning point. */
+    --of-rally-time:6s linear -1.2s infinite;
+  }
+  .of-rally-ball { animation:of-rally-flight var(--of-rally-time); }
+  .of-rally-shadow { animation:of-rally-floor var(--of-rally-time); }
+  .of-rally-point { animation:of-win-star var(--of-rally-time); transform-origin:122px 21px; }
+  .of-rally-paddle { transform-origin:18px 37px; }
+  .of-rally-west .of-rally-paddle { animation:of-forehand var(--of-rally-time); }
+  .of-rally-east .of-rally-paddle { animation:of-return var(--of-rally-time); }
+  .of-rally-east { animation:of-win-hop var(--of-rally-time); }
+  .of-rally-west { animation:of-lunge var(--of-rally-time); }
+  .map-mode [data-pose="watch"][data-motion="cheer"] .of-seat { animation:of-cheer .78s ease-in-out; }
+  .map-mode [data-using="tv-right"][data-motion="cheer"] .of-seat { animation-delay:.13s; }
+}
+/* First bounce just past the net, two returns, then a winner down the line. */
+@keyframes of-rally-flight {
+  0%,18% { translate:-8px 44px; opacity:0; }
+  20%,100% { opacity:1; }
+  20%,60% { translate:34px 33px; }
+  24%,64% { translate:52px 16px; }
+  28%,68% { translate:71px 10px; }
+  32%,72% { translate:89px 19px; }
+  36%,76% { translate:108px 46px; }
+  38%,78% { translate:117px 36px; }
+  40%,80% { translate:126px 33px; }
+  44% { translate:108px 20px; }
+  48% { translate:89px 17px; }
+  52% { translate:71px 25px; }
+  56% { translate:52px 46px; }
+  58% { translate:43px 36px; }
+  84% { translate:99px 20px; }
+  88% { translate:72px 21px; }
+  92% { translate:46px 34px; }
+  95% { translate:26px 50px; }
+  98% { translate:6px 41px; }
+  100% { translate:-8px 44px; }
+}
+@keyframes of-rally-floor {
+  0%,18%,100% { translate:-8px 54px; }
+  20%,60% { translate:34px 50px; }
+  40%,80% { translate:126px 50px; }
+  95% { translate:26px 54px; }
+}
+@keyframes of-forehand {
+  16%,56% { rotate:42deg; }
+  20%,60% { rotate:0deg; }
+  23%,63% { rotate:-43deg; }
+  29%,49%,69%,89% { rotate:12deg; }
+  95%,98% { rotate:63deg; }
+}
+@keyframes of-return {
+  36%,76% { rotate:40deg; }
+  40%,80% { rotate:0deg; }
+  43%,83% { rotate:-46deg; }
+  50%,70%,90% { rotate:10deg; }
+}
+@keyframes of-lunge {
+  15%,55%,90% { translate:-3px 0; }
+  20%,60% { translate:0 0; }
+  95%,98% { translate:5px 1px; }
+}
+@keyframes of-win-hop {
+  0%,11% { translate:0 0; }
+  5% { translate:0 -5px; }
+  8% { translate:0 -4px; }
+}
+@keyframes of-win-star {
+  0%,17%,100% { opacity:0; scale:.6; }
+  4%,11% { opacity:1; scale:1; }
+}
+@keyframes of-cheer {
+  14%,66% { scale:1.07 .92; }
+  38% { translate:0 -13%; rotate:5deg; }
+  79% { translate:0 -4%; rotate:-3deg; }
 }
 .of-slides:not([data-slide="0"]) .of-columns,
 .of-slides:not([data-slide="1"]) .of-donut,

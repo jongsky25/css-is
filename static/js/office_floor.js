@@ -1698,6 +1698,17 @@ loadFieldArtWhenShown();
     return [seat,{seat,goal:{x:Number(station.dataset.x),y:Number(station.dataset.y)}}];
   }));
   const slides = room.querySelector(".of-slides");
+  // The ball finishes a loop on the winning point. Both viewers follow
+  // that clock even if one joins midway through the rally.
+  room.querySelector(".of-rally-ball").addEventListener("animationiteration", () => {
+    if (document.hidden || quiet || still() || neighborhood.open || slides.hasAttribute("data-slide")) return;
+    for (const el of room.querySelectorAll('.of-mate[data-pose="watch"]')) {
+      if (onMap(el) && !el.dataset.motion && !el.querySelector(".of-bubble,.of-gesture")) {
+        el.dataset.motion = "cheer";
+      }
+    }
+  });
+
   let attendees = [], presenter = null, nextSpeakerAt = 0, round = 0;
   let meetingChanged = false, meetingMotion = false;
   function meetingPlaces(ordered,next) {

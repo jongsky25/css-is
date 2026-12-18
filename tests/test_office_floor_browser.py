@@ -1053,6 +1053,90 @@ def check_office_machine_visits(office_server, monkeypatch, engine):
         expect(page.locator("[data-service]")).to_have_count(0)
 
 
+def test_office_tv_rally(office_server, monkeypatch):
+    check_office_tv_rally(office_server, monkeypatch, "chromium")
+
+
+def check_office_tv_rally(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect
+
+    with office_furniture_page(office_server, monkeypatch, engine) as (page, ids):
+        ana, ben = ids
+        screen = page.locator(".of-rally")
+        ball = screen.locator(".of-rally-ball")
+        calendar = page.locator(".of-tv-control")
+        slides = page.locator(".of-slides")
+        expect(screen).to_be_hidden()
+        page.evaluate("([a,b]) => {move(a,72,34,'tv'); move(b,81,34,'tv-right')}", ids)
+        expect(screen).to_be_visible()
+        expect(screen).to_have_css("pointer-events", "none")
+        expect(ball).to_have_css("animation-name", "none")
+        assert screen.bounding_box()["x"] + screen.bounding_box()["width"] <= calendar.bounding_box()["x"]
+        for item in ("tv", "tv-right"):
+            page.locator(f'button.of-item[data-item="{item}"]').click(trial=True)
+
+        page.emulate_media(reduced_motion="no-preference")
+        expect(ball).to_have_css("animation-name", "of-rally-flight")
+        # Seek to the actual point boundary instead of waiting for a full rally.
+        page.evaluate("""() => {
+            window.cheers = [];
+            document.addEventListener("animationstart", event => {
+                if (event.animationName === "of-cheer")
+                    cheers.push(event.target.closest(".of-mate").dataset.id);
+            });
+            const shot = document.querySelector(".of-rally-ball").getAnimations()[0];
+            shot.currentTime = shot.effect.getComputedTiming().duration + shot.effect.getTiming().delay - 150;
+        }""")
+        page.wait_for_function("cheers.length === 2", polling=50, timeout=3000)
+        assert sorted(page.evaluate("cheers")) == sorted(map(str, ids))
+        expect(page.locator(".of-bubble,.of-gesture")).to_have_count(0)
+        page.emulate_media(reduced_motion="reduce")
+
+        page.locator("#of-exit").click()
+        expect(screen).to_be_hidden()
+        enter_home_scene(page)
+        expect(screen).to_be_visible()
+
+        # A meeting takes over the TV while the other spectator stays in place.
+        meeting = dict(spot="conference", group=-42, label="Planning", url="/calendar/rooms/42")
+        updates = dict(settings={}, assignments={ana: meeting},
+                       room={"title":"Planning", "until":"12:00"}, reservation=42)
+        page.route("**/office/context", lambda route: route.fulfill(json=updates))
+
+        def refresh():
+            with page.expect_response("**/office/context"):
+                page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+
+        refresh()
+        expect(slides).to_be_visible()
+        expect(screen).to_be_hidden()
+        expect(page.locator('[data-using="tv-right"]')).to_have_count(1)
+        updates.update(assignments={}, room=None, reservation=None)
+        refresh()
+        expect(slides).to_be_hidden()
+        expect(screen).to_be_visible()
+        page.locator(".of-light").evaluate("el => el.classList.add('of-quiet')")
+        page.emulate_media(reduced_motion="no-preference")
+        expect(ball).to_have_css("animation-name", "none")
+        page.emulate_media(reduced_motion="reduce")
+        page.evaluate("b => move(b,84,57)", ben)
+        expect(screen).to_be_hidden()
+
+        # A spontaneous TV break uses the same screen and stops in list view.
+        page.evaluate("([a,b]) => {move(a,16,57); move(b,84,57); Math.random=()=>.26}", ids)
+        page.clock.set_system_time("2026-12-07T11:12:00")
+        page.clock.run_for(1200)
+        expect(page.locator('[data-ambient^="tv"]')).to_have_count(2)
+        expect(screen).to_be_visible()
+        page.locator("#of-tools").click()
+        page.locator("#of-list").click()
+        expect(screen).to_be_hidden()
+        page.locator("#of-list").click()
+        expect(screen).to_be_visible()
+        calendar.click()
+        expect(page.locator(".of-action-panel #of-week button")).to_have_count(7)
+
+
 def test_office_reading(office_server, monkeypatch):
     check_office_reading(office_server, monkeypatch, "chromium")
 
