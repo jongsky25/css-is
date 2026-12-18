@@ -464,6 +464,10 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-18-pickleball-king-of-the-court": ("Gaano katagal mong kayang ipagtanggol ang korona?",
+        "Sa gym, buksan ang Challenge at piliin ang King of the Court, o pindutin ang Queue habang nanonood. "
+        "Pindutin ang Ready sa loob ng 20 segundo pagdating ng turno mo. Ang unang maka-limang puntos "
+        "ang haharap sa susunod na kalaban."),
     "2026-12-18-pickleball-boss-rush": ("Tatlong boss, tatlong buhay",
         "Sa gym, buksan ang Cup, pagkatapos ay piliin ang Bosses at Boss Rush. Umiskor ng tig-tatlong puntos "
         "laban kina Ember, Pip at Astra sa iisang laro para mabuksan ang Eclipse court."),
