@@ -1,3 +1,33 @@
+## Paddle Workshop — December 18, 2026
+
+[PR #869](https://github.com/jongsky25/css-is/pull/869) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50189201351)
+at 3bef93f2. It merged as fafd6ed7 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50191558487)
+verified a fresh backup and live version 12.46. Post-deployment diagnostics
+passed. Boss Battles is live.
+
+Branch `review/pickleball-workshop` adds
+[Paddle Workshop and phone captures](OFFICE_GYM_PLAN.md#paddle-workshop-phase-20)
+in 8531c13c. Tap your level and open Paddle Workshop from Records. Mix
+one paddle, one trail and one hit effect. Four choices are available at
+the start and eight unlock from existing records. Equipment changes
+only your own view and stays with your account in this browser. English
+and Filipino Home announcements link to the gym.
+
+Chromium phone checks covered portrait and landscape, reduced motion,
+locked previews, account isolation, reloads, invalid and blocked storage,
+two tabs, a live match with a spectator and an automated eight-shot drill
+in real time. A 31-shot rally confirmed the electric glow with Prism.
+The isolated gym, Office floor, tours and What's new suite passed 108
+tests with zero skips and one Starlette test client deprecation warning.
+JUnit, release note, JavaScript syntax, SVG, capture links and diff checks
+passed.
+
+Next, review CI at the branch head and check the preview and paddle
+visibility on a physical phone. No shared preview or production deployment
+for Paddle Workshop. Release awaits authorization.
+
 ## Pickleball Boss Battles — December 18, 2026
 
 [PR #868](https://github.com/jongsky25/css-is/pull/868) passed all ten
