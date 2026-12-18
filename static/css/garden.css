@@ -27,3 +27,57 @@
   width:clamp(2rem,8.6cqw,9rem);
 }
 .map-mode .of-scene-office .of-mate[data-pose^="meeting-"]:not([data-at-table]) { width:10.2cqw; }
+
+/* The toolbar keeps its own row to leave every corner of the scene tappable. */
+.garden-icon, #of-viewer .of-controls[hidden], #garden-restore[hidden] { display:none; }
+#of-viewer:has(#of-room[data-scene="office"]) {
+  background:radial-gradient(ellipse at top,#2b5549,#0d2723 78%);
+}
+#of-viewer:has(#of-room[data-scene="office"]) .of-controls {
+  margin-inline:auto; box-sizing:border-box; width:100%; max-width:42rem;
+  flex-wrap:nowrap; align-items:center; gap:clamp(1px,1vw,7px);
+  background:linear-gradient(#ffffff12,#ffffff04); border-bottom:1px solid #eddaa72e;
+  padding-inline:max(4px,env(safe-area-inset-left)) max(4px,env(safe-area-inset-right));
+}
+#of-viewer:has(#of-room[data-scene="office"]) .of-controls button:not([hidden]), #garden-restore:not([hidden]) {
+  box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:5px;
+  background:#ffffff0f; border:1px solid #f6f3da29; border-radius:14px;
+  color:#fff9e9; min-height:46px; font-weight:650; box-shadow:inset 0 1px #ffffff08;
+}
+#of-viewer:has(#of-room[data-scene="office"]) .of-controls button:is(:focus-visible,:hover) {
+  background-color:#487762; outline:2px solid #ffe3a6; outline-offset:-2px;
+}
+#of-viewer:has(#of-room[data-scene="office"]) .of-controls #of-places-open:not([hidden]) {
+  color:#352310; background:linear-gradient(#ffe6ac,#edbd72);
+}
+#of-viewer:has(#of-room[data-scene="office"]) .of-controls #of-me:not([hidden]) {
+  background:#19644f; border-color:#7bdcb779;
+}
+#of-viewer:has(#of-room[data-scene="office"]) .garden-icon {
+  display:block; width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8;
+  stroke-linecap:round; stroke-linejoin:round;
+}
+#garden-restore:not([hidden]) {
+  position:absolute; z-index:4; top:max(10px,env(safe-area-inset-top)); right:max(10px,env(safe-area-inset-right));
+  width:46px; background:#103b33e8; box-shadow:0 3px 10px #29180540; cursor:pointer;
+}
+#of-places { background:linear-gradient(160deg,#fffdf5,#f5efdb); }
+#of-places #of-plan { border-radius:1rem; box-shadow:0 3px 8px #47260d29; }
+#of-places .of-shortcuts button { border-radius:14px; box-shadow:0 2px 3px #5138160a; }
+.garden-settings { display:flex; gap:6px; }
+#of-places .garden-settings button { flex:1; gap:.4em; color:#235547; font-size:.8rem; }
+#of-places .garden-settings svg { width:1.1rem; }
+.map-mode .of-scene-office .of-mate:not(.tile,.of-located) .of-name {
+  background:#fff9eaed; color:#173b32; border-radius:.7rem; padding:.24em .6em;
+  box-shadow:0 2px 5px #331c1040, inset 0 0 0 1px #fff9;
+}
+.map-mode .of-scene-office .of-mate.me:not(.tile,.of-located) .of-name {
+  background:#103f35f2; color:#fff8db; outline:1.5px solid #f5dc9b;
+}
+.map-mode .of-scene-office .of-mate.me .of-name::before { background:#89ebba; }
+@media(max-width:600px) {
+  #of-viewer:has(#of-room[data-scene="office"]) .of-controls button:is(#of-me,#of-tools,#of-places-open,#of-exit):not([hidden]) {
+    flex-direction:column; gap:2px; line-height:1; font-size:11px; letter-spacing:0 !important; padding:0 2px;
+  }
+  #of-viewer:has(#of-room[data-scene="office"]) .of-controls { gap:clamp(1px,calc((100vw - 316px) / 8),6px); }
+}

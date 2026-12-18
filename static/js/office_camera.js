@@ -423,6 +423,24 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   places.addEventListener("close", () => switchGuide(false));
   room.addEventListener("click", clearHighlight);
 
+  const restore = viewer.querySelector("#garden-restore");
+  const toolbar = viewer.querySelector(".of-controls");
+  document.getElementById("garden-hide").addEventListener("click", () => {
+    places.close();
+    toolbar.hidden = true;
+    restore.hidden = false;
+    restore.focus({preventScroll:true});
+  });
+  function showToolbar() {
+    toolbar.hidden = false;
+    restore.hidden = true;
+  }
+  restore.addEventListener("click", () => {
+    showToolbar();
+    placesButton.focus({preventScroll:true});
+  });
+  viewer.addEventListener("close", showToolbar);
+
   placesButton.addEventListener("click", () => {
     finishGlide();
     clearHighlight();
