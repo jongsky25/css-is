@@ -1,3 +1,34 @@
+## Boss Rush — December 18, 2026
+
+[Signature Lab #883](https://github.com/jongsky25/css-is/pull/883)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50245786369)
+at 051034d0 and merged as 28f7744e on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50248047749)
+verified a fresh backup and live version 12.60. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-boss-rush` adds
+[Boss Rush and phone captures](OFFICE_GYM_PLAN.md#boss-rush-phase-32)
+in bb783d27. Cup → Bosses → Boss Rush starts a run against Ember, Pip
+and Astra with three lives and a three-point target per opponent.
+Star charge carries over. Clearing all nine points unlocks the Eclipse
+court. Individual boss wins, Cup progress and XP stay separate.
+English and Filipino Home announcements link to the gym.
+
+All 134 isolated gym, Office floor, tours and What's new tests passed
+without skips and with one Starlette test client deprecation warning.
+The tested base and #883 merge had identical trees. A real-time Chromium
+run with automated input and two synthetic accounts verified an invitation
+during play, resume, all three bosses, a Comet counter, the correct
+opponent in a replay and equipping Eclipse. Additional checks covered
+nine emulated phone sizes, loss, restart, account isolation, blocked
+storage and malformed progress. JUnit, release metadata, dependency locks,
+vendor checks, the AI evaluation contract, four JavaScript files,
+14 screenshot links and the diff passed.
+
+Next, check CI at the draft head and try Boss Rush on a physical phone.
+The shared preview is unchanged. Boss Rush awaits release authorization.
+
 ## Signature Lab — December 18, 2026
 
 [Signature Shots #882](https://github.com/jongsky25/css-is/pull/882) passed
