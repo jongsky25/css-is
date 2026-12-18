@@ -1,3 +1,13 @@
+## Office floor assessment — December 18, 2026
+
+Branch `docs/office-floor-next` records the [assessment and proposed sequence](OFFICE_FLOOR_NEXT.md)
+against `bc411251`. The [turtle deployment](https://github.com/jongsky25/css-is/actions/runs/50269603140)
+verified live 12.64. A Python 3.11 synthetic clock check reproduced silent
+Online expiry in both app-only and last-tab cases. Next, add a watcher
+regression test and reconcile presence across open views. Confirm the
+break invitation across an active interval and run the physical phone
+checklist. Planning only. No application, preview or production changes.
+
 ## Co-op Rally Challenge — December 18, 2026
 
 [King of the Court #885](https://github.com/jongsky25/css-is/pull/885)
