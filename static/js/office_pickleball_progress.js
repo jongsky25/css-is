@@ -197,5 +197,9 @@ function pickleProgress(account, menu) {
     if (event.key === key || event.key === null) refresh();
   });
   refresh();
-  return {finish, beatBoss, isRevenge:rivals.isRevenge};
+  function skills() {
+    const {wins, best, drillBest, perfect, bosses} = state;
+    return {wins, best, drillBest, perfect, bosses:bosses.length};
+  }
+  return {finish, beatBoss, skills, isRevenge:rivals.isRevenge};
 }

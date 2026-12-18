@@ -19,6 +19,7 @@
   const playing = () => match && [match.a, match.b].includes(ME);
   const sound = officeGymAudio();
   const combo = pickleCombos(ME, sound);
+  const workshop = pickleWorkshop(ME, career, combo);
   const bosses = pickleBosses(career, sound, beginSolo);
   const rush = pickleRush(ME, sound, finishArcade);
   const survival = pickleSurvival(ME, sound);
@@ -124,6 +125,8 @@
     } else combo.breakRun();
     clearLive();
     root.dataset.view = which;
+    $("gy-court-panel").toggleAttribute("data-personal", which === "court" && !!(solo || playing()));
+    $("gy-workshop").close();
     $("gy-records").close();
     $("gy-cup").close();
     clutch.reset();
@@ -310,6 +313,7 @@
       $("gy-reselect").onclick = () => menu.open(replayDrill);
     }
     combo.finish(solo.drill ? "drill" : solo.clutch ? "clutch" : "solo");
+    workshop.refresh();
     $("gy-result").hidden = false;
     $("gy-again").focus({preventScroll:true});
     $("gy-solo").hidden = $("gy-tactics").hidden = $("gy-shots").hidden = true;
@@ -636,6 +640,7 @@
         coach.report({attempts:returns + m.score[ME === m.a ? m.b : m.a], returns});
         career.finish({liveId:ev.result_id, won:ME === ev.winner, returns,
           perfect:m.perfect?.[ME] ?? 0, best:m.longest});
+        workshop.refresh();
       }
       highlights.finish(ME !== other, focus);
     }
@@ -695,6 +700,7 @@
       $("gy-cup").close();
       $("gy-clutch").close();
       $("gy-bosses").close();
+      $("gy-workshop").close();
       $("gy-coach").close();
       highlights.stop();
       workouts.pause();

@@ -71,5 +71,6 @@ function pickleCombos(account, sound) {
     $("gy-summary").append(note);
     best = 0;
   }
-  return {contact, breakRun, reset, finish};
+  const record = () => Math.max(...records.map(cell => read(cell.dataset.mode)));
+  return {contact, breakRun, reset, finish, record};
 }
