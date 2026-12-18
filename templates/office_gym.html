@@ -36,8 +36,9 @@
   <script src="/static/js/office_pickleball_bosses.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_workshop.css?v=1">
   <script src="/static/js/office_pickleball_workshop.js?v=1" defer></script>
-  <link rel="stylesheet" href="/static/css/office_pickleball_doubles.css?v=1">
-  <script src="/static/js/office_pickleball_doubles.js?v=1" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_doubles.css?v=2">
+  <script src="/static/js/office_pickleball_doubles_cup.js?v=1" defer></script>
+  <script src="/static/js/office_pickleball_doubles.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_frenzy.css?v=1">
   <script src="/static/js/office_pickleball_frenzy.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_lab.css?v=1">
@@ -48,7 +49,7 @@
   <script src="/static/js/office_pickleball_retry.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_league.css?v=1">
   <script src="/static/js/office_pickleball_league.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=32" defer></script>
+  <script src="/static/js/office_gym.js?v=33" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -125,6 +126,7 @@
         <div class="gy-player" id="gy-player-partner" aria-hidden="true"></div>
         <div id="gy-pair-hud" role="status" hidden>
           <span id="gy-pair-call"></span><strong id="gy-pair-chain"></strong><span id="gy-cover"></span>
+          <span id="gy-duo-meter" hidden></span>
         </div>
         <div id="gy-frenzy-call" role="status" hidden>
           <strong id="gy-frenzy-rule"></strong><span id="gy-frenzy-speed"></span>
@@ -775,6 +777,7 @@
       <p>Tap Survival in Practice to start with three lives. Each return speeds up your opponent. Miss and you lose a life. Five Perfect hits in a row earn a life, up to four. When you run out of lives, your best return count is saved in this browser.</p>
       <p>Tap Clutch for a deciding point or a comeback. Your score is first on each challenge card. Win every remaining point for a star. These short games have their own records and give no XP.</p>
       <p>Open the difficulty menu and tap Doubles. Choose the left or right side. Cover your side and the middle while your companion plays the other side automatically. One missed middle shot per point gets a partner save. Alternate hits to build a team combo.</p>
+      <p>In Doubles, open Doubles Cup. Win three rounds in a row to earn the trophy. Every third partner return after your shot sends a topspin drive to the open corner. Saves don’t charge chemistry. Your progress carries between rounds in this browser. A loss ends the run.</p>
       <p>Tap your level and open Paddle Workshop. Preview paddles, trails and hit effects, then equip one of each. Finish matches and drills to unlock more. Your choices only change how your shots look on this device.</p>
       <p>Open Cup and tap Bosses. Each boss has a signature shot and three phases. Win to unlock an exclusive court. Tap your level to equip it again later.</p>
       <p>Open Cup and tap League to play all eight opponents once. The other matches are simulated. Wins decide the standings, then point difference, points scored and the season draw. The top two go up and the bottom two go down between Bronze, Silver, Gold and Diamond. Finish first to unlock that division’s court under Rewards.</p>

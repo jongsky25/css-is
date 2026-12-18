@@ -1110,3 +1110,52 @@ shows all four themes. These additional court views show
 [Solstice](evidence/gym/league-solstice.webp) and
 [Aurora](evidence/gym/league-aurora.webp) after equipping each one
 and reloading the gym.
+
+## Doubles Cup (phase 29)
+
+Tap the level above **Play solo**, choose **Doubles**, then tap
+**Doubles Cup**. Cover the left or right side plus the middle. Your
+companion plays the other side and can save one missed middle ball
+per point. Pick either side again before each match.
+
+| Round | Pair | How they play |
+| --- | --- | --- |
+| Quarterfinal | Ripples · Pip and Astra | Beginner pace. Pip dinks on the left and Astra lobs on the right. |
+| Semifinal | Sparks · Ember and Pip | Intermediate pace. Watch for Ember’s drives and Pip’s short returns. |
+| Final | Crowns · Ember and Astra | Champion pace. The pair recovers quickly after each drive or lob. |
+
+The first team to five wins each match. A loss ends the run. Win all
+three matches to earn a title. Tap **View doubles cup** after a match
+for scores and the next round. **New cup** starts a fresh bracket and
+keeps your titles. Switch to **Single match** to play regular Doubles.
+
+### Chemistry
+
+Each clean assist after your shot adds one charge to the lightning
+meter on the net. At 2/3, aim wide to draw both opponents across.
+On the next assist your companion fires a topspin drive toward the
+opposite corner. The meter shows 3/3 during the drive, then resets.
+The defenders can still return the shot. A rescue breaks the team
+combo but leaves chemistry unchanged.
+
+Chemistry carries between points and rounds. This browser saves
+completed scores, chemistry and titles per account. With storage
+blocked, progress lasts until reload. Stopping early leaves the last
+completed round intact. A result already recorded by another tab
+counts once. As in single-match Doubles, Shot Coach and Perfect combos
+track the player’s shots. The cup awards no solo XP.
+
+| [Doubles menu](evidence/gym/duo-cup-menu.webp) | [Bracket](evidence/gym/duo-cup-bracket.webp) |
+| --- | --- |
+| ![Doubles Cup beside the Doubles heading](evidence/gym/duo-cup-menu.webp) | ![The three pairs and side picker on a small phone](evidence/gym/duo-cup-bracket.webp) |
+| [Quarterfinal](evidence/gym/duo-cup-drive.webp) | [Saved round](evidence/gym/duo-cup-saved.webp) |
+| ![A topspin team drive toward Pip at full chemistry](evidence/gym/duo-cup-drive.webp) | ![Two charges remain after beating the Ripples](evidence/gym/duo-cup-saved.webp) |
+| [Final result](evidence/gym/duo-cup-result.webp) | [Champions](evidence/gym/duo-cup-title.webp) |
+| ![Team drive and partner hit counts after the final](evidence/gym/duo-cup-result.webp) | ![The finished bracket and first title](evidence/gym/duo-cup-title.webp) |
+
+These Chromium captures use synthetic accounts and automated input.
+The [landscape bracket](evidence/gym/duo-cup-landscape.webp) uses
+568 × 320 and the small phone uses 320 × 568. The other views use
+390 × 844. The menus and [first-round loss](evidence/gym/duo-cup-loss.webp)
+use a controlled clock. The team drive, saved round, final result and
+championship bracket use real-time play.
