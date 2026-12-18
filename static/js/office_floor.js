@@ -856,6 +856,61 @@ loadFieldArtWhenShown();
     }
   }
 
+  // One local routine per occupied Office computer. The windows contain
+  // illustrations only and never consult tasks, messages or account data.
+  const desks = new Map();
+  const deskSteps = [
+    ["type",4200], ["scroll",1800], ["think",3000], ["type",3600],
+    ["click",1800], ["sip",3000], ["type",4800], ["phone",3000],
+    ["scroll",1800], ["click",1800], ["study",3000], ["type",3600],
+    ["done",2400], ["stretch",3000]
+  ];
+  const deskWindows = ["document","sheet","chart"];
+  // Start neighboring seats at different parts of the routine.
+  const deskStarts = {"computer-west":[0,1], computer:[6,0], "computer-east":[3,2], "computer-window":[9,1]};
+
+  function seatAtDesk(el,station) {
+    const screen = station.querySelector(".of-live-screen");
+    const seed = Number(el.dataset.id);
+    const [step,page] = deskStarts[station.dataset.item] || [0,0];
+    const desk = {screen, page, step, next:0,
+      pace:1 + (seed % 5)*.06, plant:!!el.querySelector(".fam-plant")};
+    desks.set(el,desk);
+    screen.dataset.window = deskWindows[desk.page];
+    deskTurn(el,desk,Date.now(),quiet || still());
+  }
+
+  function deskTurn(el,desk,now,rest) {
+    if (rest) {
+      if (el.dataset.desk !== "idle") {
+        el.dataset.desk = desk.screen.dataset.desk = "idle";
+        desk.next = 0;
+      }
+      return;
+    }
+    if (now < desk.next) return;
+    if (!desk.next && el.dataset.carrying === "cup") desk.step = 3;
+    let [action,duration] = deskSteps[desk.step];
+    if (action === "sip" && (desk.plant || el.dataset.carrying !== "cup")) action = "study";
+    // Change the window after the click, once the pointer reaches the tab.
+    if (el.dataset.desk === "click" || el.dataset.desk === "stretch") {
+      desk.page = (desk.page+1) % deskWindows.length;
+      desk.screen.dataset.window = deskWindows[desk.page];
+    }
+    el.dataset.desk = desk.screen.dataset.desk = action;
+    desk.next = now + duration*desk.pace;
+    desk.step = (desk.step+1) % deskSteps.length;
+  }
+
+  function leaveDesk(el) {
+    const desk = desks.get(el);
+    if (!desk) return;
+    delete desk.screen.dataset.window;
+    delete desk.screen.dataset.desk;
+    delete el.dataset.desk;
+    desks.delete(el);
+  }
+
   function tick() {
     if (document.hidden || !room.classList.contains("map-mode")) return;
     const now = Date.now();
@@ -868,7 +923,13 @@ loadFieldArtWhenShown();
       else if (chat.started) chatTurn(chat,now);
     }
     if (attendees.length && room.dataset.scene === "office" && !neighborhood.open) meetingTurn(now);
-    if (room.dataset.scene === "office") pantryCompany(roster,now);
+    if (room.dataset.scene === "office") {
+      pantryCompany(roster,now);
+      if (desks.size) {
+        const rest = quiet || still();
+        for (const [el,desk] of desks) deskTurn(el,desk,now,rest);
+      }
+    }
     if (moving) passingHello(roster,now);
     let groups = chats.size;
     for (const [el,a] of roster) {
@@ -985,6 +1046,7 @@ loadFieldArtWhenShown();
         if (!el.dataset.atTable) el.classList.toggle("left", ["bookshelf","pantry-seat-right","chair-east"].includes(item));
         el.dataset.using = item;
         el.dataset.pose = station?.dataset.pose || settingPoses[scene]?.[item] || (item.startsWith("computer") ? "type" : item);
+        if (scene === "office" && station && item.startsWith("computer")) seatAtDesk(el,station);
         if (scene === "field") fieldArrival(el, item);
         if (scene === "field" && item === "chair" && el.dataset.item && el === mate(me)) note("Seated. Tap the path to stand up.");
         if (item === "bbq" && el === mate(me)) note("Enjoying a grilled skewer. Tap Finish meal when you’re ready.");
@@ -1047,6 +1109,7 @@ loadFieldArtWhenShown();
 
   // A counter or seat can change hands while the break continues.
   function leaveStation(el) {
+    leaveDesk(el);
     if (actors.get(el).chat?.pantry) endChat(el);
     delete el.dataset.waiting;
     if (!el.dataset.ambient) return;

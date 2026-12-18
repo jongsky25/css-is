@@ -462,8 +462,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 
 /* The near row has painted chair backs. Repaint just the occupied back in front
    of the body, preserving the chair wheels, upholstery and seat perspective. */
-.map-mode .of-scene-office .of-mate[data-pose="type"] { width:10.8cqw; }
-.map-mode .of-scene-office .of-mate[data-pose="type"] .of-seat-back { display:none; }
+.map-mode .of-scene-office .of-mate[data-pose="type"] { width:8cqw; }
 .of-scene-office .of-map:is(:has([data-using^="computer"]),:has([data-using="chair"]))::after {
   content:""; position:absolute; inset:0; z-index:201; pointer-events:none;
   background:var(--terrain) center / 100% 100%;
@@ -538,7 +537,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 
 .of-map:has([data-pose="lookout"]) .of-stowed-glasses { visibility:hidden; }
 
-.map-mode .of-scene-office .of-mate[data-pose="type"]:has(.of-type-paws) { width:9.6cqw; }
+.map-mode .of-scene-office .of-mate[data-pose="type"]:has(.of-type-paws) { width:7.6cqw; }
 .map-mode .of-mate[data-pose="type"]:has(.fam-plant) .of-seat { transform:translateY(-5%) scale(.91); transform-origin:50% 80%; }
 .of-mate[data-pose="sofa"] { --doing:"Reading"; }
 .of-book-page { transform-origin:60px 96px; }
@@ -555,11 +554,6 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 /* The display fits inside the lower monitor bezel painted at each workstation. */
 .of-live-screen { display:none; position:absolute; left:32%; top:46%; width:36%; height:12%;
   border-radius:8%; background:linear-gradient(115deg,#bce5db,#63a4b3); pointer-events:none; }
-/* Paint the lower monitor beneath its tap target. */
-.of-scene-office .of-live-screen {
-  top:112%; height:36%; background:linear-gradient(115deg,#deffff,#7ed4e0);
-  box-shadow:0 0 .48cqw #acfaff,0 .6cqw 1.9cqw .65cqw #92eaff87;
-}
 .of-live-screen::before,.of-live-screen::after { content:""; position:absolute; left:11%; height:14%; background:#38647c; }
 .of-live-screen::before { top:22%; width:65%; }
 .of-live-screen::after { top:56%; width:48%; animation:of-input-line 2.8s steps(5,end) infinite; transform-origin:left; }
@@ -569,6 +563,117 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-map:has([data-using="computer-west"]) [data-item="computer-west"] > .of-live-screen,
 .of-map:has([data-using="computer-east"]) [data-item="computer-east"] > .of-live-screen,
 .of-map:has([data-using="computer-window"]) [data-item="computer-window"] > .of-live-screen { display:block; }
+/* A raised bezel leaves space for the companion between screen and chair. */
+.of-scene-office .of-live-screen {
+  left:28%; width:44%; top:62%; height:65%; overflow:hidden;
+  background:#3675ad; border-radius:4%;
+  box-shadow:0 0 0 .21cqw #363949,0 .24cqw 0 .24cqw #222c3b,0 .45cqw 1.4cqw .4cqw #92eaff87;
+}
+.of-scene-office [data-window="sheet"] { --window-x:50%; background:#208573; }
+.of-scene-office [data-window="chart"] { --window-x:100%; background:#815da5; }
+.of-scene-office .of-live-screen::before {
+  left:0; top:17%; width:100%; height:128%; border-top:.05cqw solid #ffffffb3;
+  background:url('/static/img/office-work.svg') var(--window-x,0%) 0 / 300% 100%;
+}
+.of-scene-office .of-live-screen::after { content:none; animation:none; }
+.of-scene-office [data-window][data-desk="type"]::after {
+  content:""; top:75%; left:21%; height:9%; width:55%; background:#203d62;
+}
+.of-scene-office [data-window="sheet"][data-desk="type"]::after {
+  top:56%; left:41%; width:28%; height:19%; box-sizing:border-box; background:#ffdc6755; border:.08cqw solid #1d6552;
+}
+.of-scene-office [data-window="chart"][data-desk="type"]::after {
+  top:27%; left:65%; width:11%; height:61%; background:#ffb040; transform-origin:bottom;
+}
+.of-scene-office [data-window][data-desk="click"]::after {
+  content:""; left:56%; top:51%; width:21%; height:43%; background:#192538;
+  clip-path:polygon(0 0,98% 53%,60% 55%,82% 93%,62% 100%,39% 62%,9% 88%);
+}
+.of-scene-office [data-window][data-desk="done"]::after {
+  content:""; inset:0; width:100%; height:100%; background:#21936e;
+  clip-path:polygon(21% 50%,31% 35%,44% 58%,68% 11%,78% 25%,44% 92%);
+}
+.of-scene-office [data-window][data-desk="done"]::before { top:0; background:#efffe8; }
+.map-mode .of-scene-office .of-mate[data-desk] :is(.av-head,.av-wing-l,.av-wing-r,.av-paws,.av-key-left,.av-key-right,.of-key-1,.of-key-2) {
+  animation:none;
+}
+.map-mode .of-mate[data-desk] :is(.av-key-left,.av-key-right,.of-key-1,.of-key-2) {
+  transform-box:fill-box; transform-origin:50% 90%;
+}
+.map-mode .of-mate[data-desk] .of-type-paws { translate:0 -8px; }
+.map-mode .of-mate[data-desk] .of-seat {
+  background:
+    repeating-linear-gradient(90deg,#343e55 0 3%,transparent 3% 9%) center 49% / 56% 11% no-repeat,
+    repeating-linear-gradient(#343e55 0 15%,#a6bac9 15% 38%) center 49% / 56% 11% no-repeat;
+}
+/* Only the small controls and the seated art move. The hit areas stay put. */
+.of-desk-tool { display:none; }
+.map-mode .of-mate[data-desk] .of-desk-tool {
+  display:block; position:absolute; pointer-events:none; left:72%; top:48%; width:9%; height:10%;
+  border:.1cqw solid #454250; border-radius:45%; rotate:9deg;
+  background:linear-gradient(#424957,#424957) 50% 12% / 15% 33% no-repeat,linear-gradient(#fffcea,#bdc3c9);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .of-scene-office [data-window][data-desk="type"]::after { animation:of-input-line 2s steps(7,end) 2; }
+  .of-scene-office [data-window="chart"][data-desk="type"]::after { animation:of-chart-grow 1.9s ease-in-out 2; }
+  .of-scene-office [data-window][data-desk="scroll"]::before { animation:of-page-scroll 1.75s ease-in-out both; }
+  .of-scene-office [data-window="sheet"][data-desk="type"]::after {
+  top:56%; left:41%; width:28%; height:19%; box-sizing:border-box; background:#ffdc6755; border:.08cqw solid #1d6552;
+}
+.of-scene-office [data-window="chart"][data-desk="type"]::after {
+  top:27%; left:65%; width:11%; height:61%; background:#ffb040; transform-origin:bottom;
+}
+.of-scene-office [data-window][data-desk="click"]::after { animation:of-pointer-click 1.7s ease-in-out both; }
+  .map-mode .of-scene-office .of-mate[data-desk="type"] :is(.av-wing-l,.av-wing-r,.av-paws,.av-key-left,.av-key-right,.of-key-1,.of-key-2) {
+    animation:of-type .85s ease-in-out infinite;
+  }
+  .map-mode .of-scene-office .of-mate[data-desk="type"] :is(.av-wing-r,.av-key-right,.of-key-2) { animation-delay:-.19s; }
+  .map-mode .of-scene-office .of-mate[data-desk="type"] .av-head { animation:of-read-screen 3.2s ease-in-out infinite; }
+  .map-mode .of-scene-office .of-mate:is([data-desk="click"],[data-desk="scroll"]) :is(.of-key-2,.av-key-right,.av-wing-r),
+  .map-mode .of-mate:is([data-desk="click"],[data-desk="scroll"]) .of-desk-tool { animation:of-mouse-move 1.7s ease-in-out; }
+  .map-mode .of-scene-office .of-mate[data-desk="study"] .av-head { animation:of-scan 2.8s ease-in-out; }
+  .map-mode .of-scene-office .of-mate[data-desk="think"] .av-head { animation:of-ponder 2.9s ease-in-out; }
+  .map-mode .of-scene-office .of-mate[data-desk="think"] :is(.of-key-2,.av-key-right,.av-wing-r) { animation:of-scratch 2.8s ease-in-out; }
+  .map-mode .of-mate[data-desk="think"] .avwrap { animation:of-lean-back 3s ease-in-out; }
+  .map-mode .of-mate[data-desk="stretch"] .avwrap { animation:of-lean-back 2.9s ease-in-out; }
+  .map-mode .of-scene-office .of-mate[data-desk="stretch"] :is(.of-key-1,.of-key-2,.av-key-right,.av-key-left,.av-wing-l,.av-wing-r) { animation:of-arms-up 2.8s ease-in-out; }
+  .map-mode .of-mate[data-desk="sip"] .of-pantry-prop { animation:of-desk-sip 2.9s ease-in-out; }
+  .map-mode .of-scene-office .of-mate:is([data-desk="sip"],[data-desk="phone"]) .av-head { animation:of-glance 2.9s ease-in-out; }
+  .map-mode .of-scene-office .of-mate:is([data-desk="sip"],[data-desk="phone"]) :is(.of-key-2,.av-key-right,.av-wing-r) { animation:of-pick-up 2.9s ease-in-out; }
+  .map-mode .of-mate[data-desk="phone"] .of-desk-tool {
+    left:69%; top:46%; width:12%; height:17%; border:.17cqw solid #242d3e; border-radius:19%; z-index:3;
+    background:linear-gradient(#64aad5 21%,#e8f7f9 21% 35%,#51b697 35% 57%,#e8f7f9 57% 87%,#243345 87%);
+    animation:of-check-phone 2.9s ease both;
+  }
+  .map-mode .of-mate[data-desk="done"] .avwrap { animation:of-small-cheer 1.1s ease-out; }
+  .map-mode .of-mate[data-desk="done"] .of-desk-tool {
+    top:28%; width:19%; height:17%; border:0; background:#ffdc54;
+    clip-path:polygon(50% 0,61% 34%,100% 50%,61% 63%,50% 100%,38% 63%,0 50%,38% 34%);
+    animation:of-spark 1.45s ease-out both;
+  }
+}
+@keyframes of-chart-grow { 0%,100% { scale:1 0; } 65% { scale:1; } }
+@keyframes of-page-scroll { 15% { translate:0 0; } 45%,60% { translate:0 -17%; } 95%,100% { translate:0 -34%; } }
+@keyframes of-pointer-click {
+  0%,18% { translate:0 0; }
+  65%,100% { translate:-182% -110%; }
+  72% { scale:1; } 80% { scale:.68; } 88% { scale:1; }
+}
+@keyframes of-mouse-move { 55%,72%,90% { translate:12% -9%; } 80% { translate:12% 0; } }
+@keyframes of-scan { 30% { rotate:-6deg; } 75% { rotate:5deg; translate:0 5%; } }
+@keyframes of-ponder { 28%,74% { rotate:-9deg; translate:-4% -3%; } }
+@keyframes of-lean-back { 30%,72% { translate:0 3%; scale:1.04; } }
+@keyframes of-scratch {
+  24%,44%,64% { translate:-3px -9px; rotate:-28deg; }
+  34%,54%,74% { translate:-1px -6px; rotate:-14deg; }
+}
+@keyframes of-arms-up { 32%,67% { translate:4px -10px; rotate:-12deg; } }
+@keyframes of-desk-sip { 30%,65% { translate:-58% 6%; rotate:-24deg; } }
+@keyframes of-pick-up { 30%,67% { translate:1px -9px; } }
+@keyframes of-glance { 28%,70% { rotate:8deg; translate:5% 4%; } }
+@keyframes of-check-phone { 0%,100% { opacity:0; translate:0 55%; } 23%,75% { opacity:1; translate:0 -10%; rotate:-14deg; } }
+@keyframes of-small-cheer { 18% { scale:1.04 .94; } 44% { translate:0 -7%; } 70% { translate:0 0; } }
+@keyframes of-spark { from { opacity:0; scale:.2; } 35% { opacity:1; scale:1.2; } to { opacity:0; translate:25% -100%; } }
 @media (prefers-reduced-motion:reduce) { .of-live-screen::after { animation:none; } }
 
 @media (prefers-reduced-motion:no-preference) {

@@ -947,6 +947,100 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
         browser.close()
 
 
+def test_office_desk_work(office_server, monkeypatch):
+    check_office_desk_work(office_server, monkeypatch, "chromium")
+
+
+def check_office_desk_work(office_server, monkeypatch, engine):
+    from playwright.sync_api import sync_playwright, expect
+    import storage as st
+
+    origin, cookies, ids = office_server
+    floor = of.floor
+    monkeypatch.setattr(of, "floor", lambda conn: [
+        dict(p, kind="cat" if p["id"] == ids[0] else "bat", stage=5)
+        for p in floor(conn) if p["id"] in ids
+    ])
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: {})
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script(FLOOR_MOVES + """
+            Object.defineProperty(navigator,'hardwareConcurrency',{value:8});
+            Object.defineProperty(navigator,'deviceMemory',{value:8});
+        """)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.clock.install(time="2026-12-07T08:00:00")
+        page.clock.pause_at("2026-12-07T11:00:00")
+        page.goto(origin + "/office")
+        enter_home_scene(page)
+        page.evaluate("""([a,b]) => {
+            receive({type:'move',id:a,spot:'pantry',point:{x:88,y:83.3},item:'coffee'});
+            move(b,35,60,'computer');
+        }""", ids)
+        page.clock.run_for(3800)
+        page.evaluate("a => move(a,25.7,60,'computer-west')", ids[0])
+        worker = page.locator(".of-mate.me")
+        screen = page.locator('[data-item="computer-west"] > .of-live-screen')
+        key = worker.locator(".of-key-2")
+        expect(screen).to_be_visible()
+        expect(screen).to_have_css("pointer-events", "none")
+        expect(key).to_have_css("animation-name", "none")
+        expect(worker).to_have_attribute("data-desk", "idle")
+        expect(worker).to_have_attribute("data-carrying", "cup")
+        page.evaluate("""() => {
+            const el = document.querySelector('.of-mate.me');
+            const screen = document.querySelector('[data-item="computer-west"] > .of-live-screen');
+            window.workLog = [];
+            new MutationObserver(() => workLog.push([el.dataset.desk,screen.dataset.desk,
+                screen.dataset.window,el.dataset.carrying])).observe(el,{attributeFilter:['data-desk']});
+        }""")
+        page.emulate_media(reduced_motion="no-preference")
+        page.clock.run_for(1200)
+        expect(key).to_have_css("animation-name", "of-type")
+        page.clock.run_for(55000)
+        log = page.evaluate("workLog")
+        assert all(pose == activity for pose, activity, _, _ in log)
+        assert {window for _, _, window, _ in log} == {"document", "sheet", "chart"}
+        assert {pose for pose, *_ in log} >= {
+            "type", "scroll", "think", "click", "sip", "study", "phone", "done", "stretch"
+        }
+        assert [held for pose, _, _, held in log if pose == "sip"] == ["cup"]
+        assert worker.get_attribute("data-carrying") is None
+        expect(worker).to_have_attribute("data-item", "computer-west")
+
+        # The slow-frame fallback should keep the window and stop the hands.
+        page.evaluate("""b => {
+            const original = window.requestAnimationFrame, queue = [];
+            window.requestAnimationFrame = cb => queue.push(cb);
+            move(b,45,20);
+            let now = performance.now();
+            for (let i=0; i<36; i++) {
+                now += 40;
+                for (const cb of queue.splice(0)) cb(now);
+            }
+            window.requestAnimationFrame = original;
+            queue.forEach(cb => original(cb));
+        }""", ids[1])
+        expect(page.locator(".of-light")).to_have_class(re.compile("of-quiet"))
+        page.clock.run_for(800)
+        expect(worker).to_have_attribute("data-desk", "idle")
+        expect(key).to_have_css("animation-name", "none")
+        expect(screen).to_be_visible()
+        page.emulate_media(reduced_motion="reduce")
+        page.evaluate("([a,b]) => {move(a,64.9,60,'computer-east'); move(b,74.3,60,'computer-window')}", ids)
+        expect(screen).to_be_hidden()
+        assert page.locator(".of-live-screen[data-window]").count() == 2
+        page.evaluate("([a,b]) => {move(a,45,60); move(b,53,60)}", ids)
+        page.clock.run_for(5000)
+        assert page.locator("[data-desk],.of-live-screen[data-window],.of-desk-tool:visible").count() == 0
+        assert not errors
+        browser.close()
+
+
 def test_office_pantry_breaks(office_server, monkeypatch):
     check_office_pantry(office_server, monkeypatch, "chromium")
 
