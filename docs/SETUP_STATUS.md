@@ -1,3 +1,37 @@
+## Garden office through phase 10 — December 18, 2026
+
+[Draft #892](https://github.com/jongsky25/css-is/pull/892) stays on
+`review/office-garden-studio`. It includes main at e1b59f47. The
+[walkthrough and captures](OFFICE_FLOOR_ROUTINES.md#phases-6-to-10) cover
+the camera (bc99073f), labels and Studio (92765309), weather (ac294ef9),
+companion life (dfea3a0d) and reception (08d0fe29).
+
+The [private preview](https://huggingface.co/spaces/equityinhealth/office-connect-preview)
+reported source 08d0fe29 at revision 4c35557a, RUNNING on CPU Basic.
+Verified health, preview label, login redirect, anonymous denial, incorrect
+password rejection and nine hosted assets against the committed source.
+The subsequent handoff commit changes documentation only.
+
+61 focused floor, tour and preview checks passed, along with 17 selected
+WebKit journeys and four new guide and reception checks across Chromium
+and WebKit. Groups overlap. A Starlette test client deprecation warning
+remains. The meeting sign initially blocked aisle taps. All 22 furniture
+taps and the two-person handoff passed after moving it. The reception
+test now checks the rank badge and literal text after a markup change.
+JavaScript syntax, 80 daily schedules, release note and evidence links passed.
+
+The isolated 390 × 844 staged bundle passed a three-check rerun with
+login, empty standings, a simulated outage and recovery, Get water, Fiesta,
+Night, Jeepney and visits to Printer, Water and Gym. The extra phone harness
+disabled service workers for error injection and narrowed the furniture
+selector to avoid matching the companion drinking at the dispenser.
+
+Next, check CI on the latest head and review on a physical phone using the
+saved preview login. Hosted sign-in and physical Safari remain unverified.
+The scores in the walkthrough are samples. Rain still leaves faint sun
+patches in the daytime painting. Keep the PR in draft. No production merge
+or deployment was authorized.
+
 ## Office studio and five visual phases — December 18, 2026
 
 [Draft #892](https://github.com/jongsky25/css-is/pull/892) on
