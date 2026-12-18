@@ -1399,3 +1399,88 @@ run [paused at five returns](evidence/gym/coop-pause.webp),
 [resumed the same rally](evidence/gym/coop-resumed.webp), reached six,
 then let a disconnect time out. The waiting spectator went on to play
 King of the Court.
+
+## Team Sync (phase 35)
+
+Open **Challenge → Co-op Rally Challenge** and invite a partner. Make
+four consecutive Perfect returns between you, two each, to light up
+the shared shield. Everyone watching sees the same meter. A miss or a
+lower timing grade clears a partial charge. Once the shield says
+**Save ready**, it stays ready until either partner misses.
+
+The shield automatically floats the missed ball back through the
+middle for the other partner to smash. No button is needed. A team
+save preserves the rally, the team's lives and both star meters.
+It adds no return to the room record or to either player's totals.
+The next real return advances the rally. Only one save can be held at
+a time. Start another four-shot streak to recharge in the same rally.
+
+The server checks the match, shot and turn before using a shield.
+Reconnecting preserves the charge. Leaving or forfeiting still ends
+the run. **Team up again** starts with an empty meter. Singles, King
+of the Court and solo games keep their own rules.
+
+| [Co-op guide](evidence/gym/team-sync-guide.webp) | [Charging](evidence/gym/team-sync-half.webp) |
+| --- | --- |
+| ![The four Perfect returns needed for a shield](evidence/gym/team-sync-guide.webp) | ![A spectator sees two charged segments](evidence/gym/team-sync-half.webp) |
+| [Ready](evidence/gym/team-sync-ready.webp) | [Automatic save](evidence/gym/team-sync-save.webp) |
+| ![Both partners have landed two Perfect shots](evidence/gym/team-sync-ready.webp) | ![The ball floats back for a smash with three lives intact](evidence/gym/team-sync-save.webp) |
+| [Best rally replay](evidence/gym/team-sync-replay.webp) | [Recap](evidence/gym/team-sync-results.webp) |
+| ![The save follows the missed shot at the same rally count](evidence/gym/team-sync-replay.webp) | ![Nine player returns and two team saves](evidence/gym/team-sync-results.webp) |
+
+Real-time Chromium checks used three synthetic accounts and automated
+input. The pair earned two saves in one rally, replayed it and started
+a new run. Layout checks covered nine emulated phone sizes, including
+568 × 320 [setup](evidence/gym/team-sync-guide-wide.webp),
+[charged play](evidence/gym/team-sync-ready-wide.webp) and
+[results](evidence/gym/team-sync-results-wide.webp). A second run
+[resumed with a full shield](evidence/gym/team-sync-resume.webp)
+and [used it with reduced motion](evidence/gym/team-sync-reduced.webp).
+
+## Co-op Target Rush (phase 36)
+
+Open **Challenge → Co-op Target Rush** and invite a partner. Take turns
+returning the ball for 60 seconds. When the ball comes to you, the top
+bar shows the lane to aim for. Tap Left, Hit or Right as the ball
+arrives. While your partner plays, the bar shows their name and you
+see their target from the other side of the net.
+
+Each target is worth 100 points. Consecutive hits by either partner
+raise the shared multiplier from ×1 to ×5. Every fifth target is gold
+and pays double. A perfect opening sequence earns 100, 200, 300, 400
+and 1,000 points. Timing still affects the shot, but hitting the target
+only requires the right lane. An off-target return keeps the ball in
+play and resets the multiplier. Missing the ball resets the multiplier
+and changes the server. The clock keeps running between serves.
+
+The room starts its clock after the first countdown. It scores each
+numbered turn once and accepts returns until the deadline. A brief
+disconnect freezes play, including the timer and target. Reconnecting
+reissues that flight after a free countdown. A timeout or early exit
+ends the game without changing the pair's best. Each pair's best
+completed score lasts until the room empties or the server restarts.
+**Team up again** keeps the mode and shows the score to beat.
+
+This mode uses a clock. Lives and Team Sync stay in Co-op Rally
+Challenge. Solo Target Rush, room rally records, King streaks and XP
+are separate.
+
+| [Choose a partner](evidence/gym/coop-rush-guide.webp) | [Fifth target](evidence/gym/coop-rush-gold.webp) |
+| --- | --- |
+| ![Co-op Target Rush rules and invitation buttons](evidence/gym/coop-rush-guide.webp) | ![A gold target at ×5 is worth 1,000 points](evidence/gym/coop-rush-gold.webp) |
+| [Spectator](evidence/gym/coop-rush-watch.webp) | [Rematch](evidence/gym/coop-rush-again.webp) |
+| ![The spectator sees the team's 2,000 points and next target](evidence/gym/coop-rush-watch.webp) | ![The next run starts at zero with 2,600 points to beat](evidence/gym/coop-rush-again.webp) |
+| [Small phone](evidence/gym/coop-rush-live.webp) | [Results](evidence/gym/coop-rush-results.webp) |
+| ![Timer and shared multiplier during the rally](evidence/gym/coop-rush-live.webp) | ![The team hit seven targets with a best streak of six](evidence/gym/coop-rush-results.webp) |
+
+Chromium checks used automated input and three synthetic accounts.
+A full minute of play included a [pause](evidence/gym/coop-rush-pause.webp),
+a reconnect, a best rally replay and a rematch. Layout checks covered
+nine emulated phone sizes, including 568 × 320
+[setup](evidence/gym/coop-rush-guide-wide.webp),
+[play](evidence/gym/coop-rush-live-wide.webp) and
+[results](evidence/gym/coop-rush-results-wide.webp). With reduced motion,
+an [off-target shot](evidence/gym/coop-rush-off.webp) reset the multiplier.
+A [returning spectator](evidence/gym/coop-rush-watch-wide.webp) saw the
+same score. A [disconnect timeout](evidence/gym/coop-rush-disconnect.webp)
+left the pair's record unchanged.

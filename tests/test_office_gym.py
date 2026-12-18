@@ -4869,21 +4869,29 @@ def test_coop_live_on_phone_with_spectator_and_rematch(gym_server):
         expect(spectator.locator("#gy-on-air")).to_have_text("CO-OP")
         spectator.tap("#gy-cheer")
         expect(spectator.locator("#gy-shots")).to_be_hidden()
-        for player in (b, a, b, a, b):
+        for i, player in enumerate((b, a, b, a, b), 1):
             player.wait_for_function("""() => {
                 const hit = document.querySelector("#gy-hit");
                 if (hit.disabled || !document.querySelector(".gy-perfect")) return false;
                 hit.click();
                 return true;
             }""", timeout=8000)
+            expect(spectator.locator("#gy-sync")).to_have_attribute("aria-valuenow", str(min(4, i)))
+        expect(spectator.locator("#gy-sync")).to_have_attribute("data-state", "ready")
         expect(spectator.locator("#gy-coop-target")).to_have_text("Record · 5")
         expect(spectator.locator("#gy-court-panel")).to_have_attribute("data-heat", "gold")
+        expect(b.locator("#gy-flight-label")).to_have_text("Team save!")
+        for player in pages:
+            expect(player.locator("#gy-sync")).to_have_attribute("data-state", "saved")
+            expect(player.locator("#gy-coop-lives")).to_have_attribute("aria-label", "3 lives left")
+            expect(player.locator("#gy-rally")).to_have_text("5")
         expect(a.locator("#gy-coop-lives")).to_have_attribute("aria-label", "2 lives left")
         expect(b.locator("#gy-coop-lives")).to_have_attribute("aria-label", "1 life left", timeout=8000)
         expect(a.locator("#gy-coop-result")).to_be_visible(timeout=8000)
         for player in pages:
             expect(player.locator("#gy-winner")).to_have_text("New room record!")
             expect(player.locator("#gy-coop-total")).to_have_text("5 returns")
+            expect(player.locator("#gy-sync-total")).to_have_text("1 team save")
             expect(player.locator("#gy-summary")).to_contain_text("1 cheer")
             expect(player.locator("#gy-award")).to_be_hidden()
             expect(player.locator("#gy-replay-last")).to_be_hidden()
@@ -4892,12 +4900,16 @@ def test_coop_live_on_phone_with_spectator_and_rematch(gym_server):
         assert a.locator("#gy-result").evaluate("el => el.scrollHeight <= el.clientHeight + 1")
         a.tap("#gy-replay-best")
         expect(a.locator("#gy-playback")).to_be_visible()
+        # The save and prior contact share a count but are distinct replay flights.
+        expect(a.locator("#gy-replay-progress")).to_have_attribute("max", "7")
+        expect(a.locator("#gy-flight-label")).to_have_text("Team save!", timeout=10000)
         a.tap("#gy-skip")
         a.tap("#gy-rematch")
         expect(b.locator("#gy-accept")).to_have_text("Team up")
         b.tap("#gy-accept")
         expect(a.locator("#gy-coop-target")).to_have_text("Beat 5")
         expect(b.locator("#gy-coop-lives .spent")).to_have_count(0)
+        expect(b.locator("#gy-sync")).to_have_attribute("aria-valuenow", "0")
         a.tap("#gy-forfeit")
         expect(b.locator("#gy-winner")).to_have_text("Team rally ended")
         b.tap("#gy-done")
@@ -4909,6 +4921,261 @@ def test_coop_live_on_phone_with_spectator_and_rematch(gym_server):
         a.tap("#gy-accept")
         expect(a.locator("#gy-on-air")).to_have_text("LIVE")
         expect(a.locator("#gy-coop-bar")).to_be_hidden()
+        expect(a.locator("#gy-sync")).to_be_hidden()
         expect(a.locator(".gy-score")).to_be_visible()
+        assert not errors
+        browser.close()
+
+
+def test_team_sync_charges_only_on_consecutive_perfect_returns(monkeypatch):
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    enter(1)
+    enter(2)
+    enter(3)
+    gym.challenge(1, 2, coop=True)
+    gym.accept(2, 1, coop=True)
+    mid = gym.match_state()["id"]
+
+    def send(quality, charge):
+        m = gym.match_state()
+        assert gym.hit(m["turn"], mid, m["rally"], shot=m["shot"], lane=-1, spin="top",
+                       fast=quality == "perfect", quality=quality) is None
+        assert gym.snapshot()["match"]["sync"] == charge
+
+    send("perfect", 1)
+    send("perfect", 2)
+    send("great", 0)
+    send("perfect", 1)
+    assert gym.miss(2, mid, 4, shot=5) is None
+    assert gym.match_state()["sync"] == 0
+    for charge in (1, 2, 3, 4):
+        send("perfect", charge)
+    send("good", 4)
+    send("perfect", 4)
+    armed = gym.match_state()
+    assert armed["lives"] == 2 and not armed["team_save"]
+    assert gym.miss(3, mid, 6, shot=armed["shot"]) == "not_your_turn"
+    assert gym.miss(armed["turn"], mid, 6, shot=armed["shot"] - 1) == "stale"
+    assert gym.match_state()["sync"] == 4
+
+    assert gym.miss(armed["turn"], mid, 6, shot=armed["shot"]) is None
+    saved = gym.match_state()
+    assert saved["team_save"] and saved["team_saves"] == 1 and saved["sync"] == 0
+    assert saved["turn"] != armed["turn"] and saved["shot"] == armed["shot"] + 1
+    assert (saved["origin"], saved["lane"], saved["target"]) == (1, 0, "high")
+    assert saved["quality"] == "save" and saved["spin"] == "flat" and not saved["special"]
+    for key in ("lives", "rally", "longest", "stats", "energy", "perfect", "score", "server"):
+        assert saved[key] == armed[key]
+    assert gym.snapshot()["coop_best"]["rally"] == 6
+    gym._expire_shot(mid, armed["shot"])
+    assert gym.match_state()["shot"] == saved["shot"]
+    for charge in (1, 2, 3, 4):
+        send("perfect", charge)
+        assert not gym.match_state()["team_save"]
+    gym._expire_shot(mid, gym.match_state()["shot"])
+    assert gym.match_state()["team_saves"] == 2
+    gym._expire_shot(mid, gym.match_state()["shot"])
+    m = gym.match_state()
+    assert (m["lives"], m["sync"], m["team_save"], m["team_saves"]) == (1, 0, False, 2)
+    assert gym.snapshot()["coop_best"]["rally"] == 10
+
+
+def test_team_sync_preserves_armed_shield_on_reconnect_and_stays_in_coop(monkeypatch):
+    import asyncio
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+
+    async def play():
+        enter(1)
+        stream = enter(2)
+        for coop in (True, False):
+            gym.challenge(1, 2, coop=coop)
+            gym.accept(2, 1, coop=coop)
+            mid = gym.match_state()["id"]
+            for i in range(4):
+                assert gym.hit(2 - i % 2, mid, i, shot=i + 1, fast=True) is None
+            if coop:
+                gym.leave(2, stream, reconnect=True)
+                assert gym.miss(2, mid, 4, shot=5) == "paused"
+                enter(2)
+                assert gym.snapshot()["match"]["sync"] == 4
+                assert gym.miss(2, mid, 4, shot=5) == "stale"
+                assert gym.miss(2, mid, 4, shot=6) is None
+                assert gym.match_state()["team_saves"] == 1
+            else:
+                assert "sync" not in gym.match_state()
+                assert gym.miss(2, mid, 4, shot=5) is None
+                assert gym.match_state()["score"] == {"1": 1, "2": 0}
+            gym.forfeit(1, mid)
+        gym.challenge(1, 2, coop=True)
+        gym.accept(2, 1, coop=True)
+        m = gym.match_state()
+        assert m["sync"] == m["team_saves"] == 0 and not m["team_save"]
+
+    asyncio.run(play())
+
+
+def test_coop_rush_scoring_and_completed_pair_records(monkeypatch):
+    now = [100.0]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    a, b, watcher = enter(1), enter(2), enter(3)
+    assert gym.challenge(1, 2, rush=True) == "kind"
+    assert gym.challenge(1, 2, coop=True, rush="true") == "kind"
+    assert gym.challenge(1, 2, coop=True, rush=True) is None
+    assert gym.accept(2, 1, coop=True) == "no_invite"
+    assert gym.accept(2, 1, coop=True, rush=1) == "no_invite"
+    assert gym.accept(2, 1, coop=True, rush=True) is None
+    initial = gym.match_state()
+    mid = initial["id"]
+    assert initial["rush"]["remaining"] == 60000 and initial["rush"]["wait"] == 1800
+    assert "sync" not in initial and "lives" not in initial
+    assert gym.hit(2, mid, 0, shot=1) == "too_fast"
+    now[0] += gym.READY_SECONDS
+    start = now[0]
+
+    for i, points in enumerate([100, 300, 600, 1000, 2000, 2500]):
+        now[0] += 1
+        m = gym.match_state()
+        uid, r = m["turn"], m["rush"]
+        assert r["gold"] == (i == 4)
+        assert r["multiplier"] == min(5, i + 1)
+        assert gym.hit(3, mid, i, shot=i + 1) == "not_your_turn"
+        assert gym.hit(uid, mid, i, shot=i, lane=r["lane"]) == "stale"
+        assert gym.hit(uid, mid, i, shot=i + 1, lane=r["lane"], fast=True) is None
+        updated = gym.match_state()["rush"]
+        assert updated["score"] == points and updated["earned"] == r["value"]
+        assert updated["lane"] != r["lane"] and updated["attempts"] == i + 1
+    assert initial["rush"]["hits"] == {"1": 0, "2": 0}
+    assert updated["hits"] == {"1": 3, "2": 3}
+    now[0] += 1
+    assert gym.hit(2, mid, 6, shot=7, lane=0 if updated["lane"] else 1) is None
+    assert gym.match_state()["rush"]["multiplier"] == 1
+    now[0] += 1
+    assert gym.miss(1, mid, 7, shot=8) is None
+    m = gym.match_state()
+    assert m["rally"] == 0 and m["rush"]["attempts"] == 8
+    assert m["rush"]["remaining"] == 52000 and m["rush"]["best"] == 6
+    assert not gym.snapshot()["coop_best"]["rally"] and not gym.snapshot()["best"]["rally"]
+    now[0] = start + 60
+    assert gym.hit(m["turn"], mid, 0, shot=9, lane=m["rush"]["lane"]) == "no_match"
+    gym._finish_rush(mid, 9)
+    ends = [e for e in (watcher.get_nowait() for _ in range(watcher.qsize())) if e["type"] == "match_end"]
+    assert len(ends) == 1 and ends[0]["winner"] is None and ends[0]["reason"] == "time"
+    assert ends[0]["match"]["rush"]["score"] == 2500
+
+    def start_rush(first, second, previous):
+        assert gym.challenge(first, second, coop=True, rush=True) is None
+        assert gym.accept(second, first, coop=True, rush=True) is None
+        m = gym.match_state()
+        assert m["previous_best"] == previous and m["rush"]["score"] == 0
+        now[0] += 4
+        assert gym.hit(second, m["id"], 0, shot=1, lane=m["rush"]["lane"]) is None
+        gym.forfeit(first, m["id"])
+
+    start_rush(2, 1, 2500)
+    start_rush(1, 3, 0)
+    start_rush(3, 1, 0)
+    gym.leave(1, a)
+    gym.leave(2, b)
+    gym.leave(3, watcher)
+    enter(1)
+    enter(2)
+    start_rush(1, 2, 0)
+
+
+def test_coop_rush_clock_freezes_across_two_disconnects(monkeypatch):
+    import asyncio
+    now = [100.0]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+
+    async def play():
+        a, b = enter(1), enter(2)
+        gym.challenge(1, 2, coop=True, rush=True)
+        gym.accept(2, 1, coop=True, rush=True)
+        mid = gym.match_state()["id"]
+        now[0] += gym.READY_SECONDS + 1
+        gym.hit(2, mid, 0, shot=1, lane=gym.match_state()["rush"]["lane"])
+        now[0] += 3
+        gym.leave(2, b, reconnect=True)
+        paused = gym.match_state()["rush"]
+        assert paused["remaining"] == 56000 and paused["score"] == 100
+        now[0] += 1
+        gym.leave(1, a, reconnect=True)
+        enter(2)
+        assert gym.match_state()["rush"] == paused
+        now[0] += 1
+        enter(1)
+        gym._finish_rush(mid, 2)
+        m = gym.match_state()
+        assert m["rush"] == dict(paused, wait=1800) and m["shot"] == 3
+        assert gym.miss(1, mid, 1, shot=2) == "stale"
+        now[0] += gym.READY_SECONDS + 2
+        assert gym.match_state()["rush"]["remaining"] == 54000
+        gym.forfeit(2, mid)
+
+    asyncio.run(play())
+
+
+def test_coop_rush_on_phone_with_spectator_and_rematch(gym_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+    monkeypatch.setattr(gym, "RUSH_SECONDS", 12)
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        errors, pages = [], []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 320, "height": 568}, is_mobile=True, has_touch=True)
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        a, b, spectator = pages
+        expect(a.locator("#gy-people li")).to_have_count(3)
+        a.tap("#gy-challenge")
+        a.tap("#gy-team-rush-open")
+        expect(a.locator("#gy-team-rush-guide")).to_be_visible()
+        expect(a.locator("#gy-coop-board")).to_be_hidden()
+        a.get_by_role("button", name="Invite Clover to co-op").tap()
+        expect(b.locator("#gy-invite-text")).to_contain_text("Co-op Target Rush")
+        b.tap("#gy-accept")
+        expect(spectator.locator("#gy-on-air")).to_have_text("RUSH")
+        expect(spectator.locator("#gy-shots")).to_be_hidden()
+        expect(b.locator("#gy-rush-time")).to_have_text("0:12")
+        expect(b.locator("#gy-sync")).to_be_hidden()
+        expect(b.locator("#gy-coop-bar")).to_be_hidden()
+        for index, player in enumerate((b, a, b, a, b)):
+            player.wait_for_function("""() => {
+                if (document.querySelector('#gy-hit').disabled || !document.querySelector('.gy-perfect')) return false;
+                const lane = document.querySelector('#gy-target').dataset.lane;
+                document.querySelector('[data-shot="' + lane + '"]').click();
+                return true;
+            }""", timeout=7000)
+            if index == 3:
+                expect(b.locator("#gy-court-panel")).to_have_attribute("data-rush", "gold")
+                expect(b.locator("#gy-target")).to_have_attribute("data-value", "+1000")
+                expect(b.locator("#gy-rush-boost")).to_have_text("×5")
+        for p in pages:
+            expect(p.locator("#gy-rush-score")).to_have_text("2000 pts")
+        expect(a.locator("#gy-rush-boost")).to_have_text("×1", timeout=5000)
+        expect(spectator.locator("#gy-coop-result")).to_be_visible(timeout=12000)
+        for p in pages:
+            expect(p.locator("#gy-winner")).to_have_text("New team best!")
+            expect(p.locator("#gy-coop-total")).to_have_text("2000 pts")
+            expect(p.locator("#gy-coop-caption")).to_contain_text("Best streak 5")
+            expect(p.locator("#gy-rush-bar")).to_be_hidden()
+            expect(p.locator("#gy-target")).to_be_hidden()
+            expect(p.locator("#gy-award")).to_be_hidden()
+        b.tap("#gy-rematch")
+        expect(a.locator("#gy-invite-text")).to_contain_text("Co-op Target Rush")
+        a.tap("#gy-accept")
+        expect(spectator.locator("#gy-high")).to_contain_text("2000 pts")
+        expect(a.locator("#gy-rush-score")).to_have_text("0 pts")
+        a.tap("#gy-forfeit")
+        expect(b.locator("#gy-winner")).to_have_text("Rush ended")
+        b.tap("#gy-done")
+        b.tap("#gy-coop-open")
+        expect(b.locator("#gy-team-rush-guide")).to_be_hidden()
+        expect(b.locator("#gy-coop-record")).to_have_text("0 returns")
         assert not errors
         browser.close()

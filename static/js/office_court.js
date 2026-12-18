@@ -119,6 +119,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     delete root.dataset.flight;
     delete root.dataset.special;
     delete root.dataset.heat;
+    delete root.dataset.teamSave;
     delete root.dataset.quality;
     delete root.dataset.spin;
     controls();
@@ -190,7 +191,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
   function launch({from, origin = 0, lane, rally, mine, style = "serve", source = "deep", target = "deep",
                    net:forward = false, receiver_net = false, elapsed = 0, alreadyHit = false,
                    chase = null, cover = 0, pace = 1, extra = 0, quality = "good", flightMs, signature, kitchen = false,
-                   spin:rotation = "flat", special, hitter = from, receiver, playback = null}) {
+                   spin:rotation = "flat", special, teamSave = false, hitter = from, receiver, playback = null}) {
     stop();
     const to = from === "top" ? "bottom" : "top";
     receiver ??= to;
@@ -232,7 +233,8 @@ function officeCourt(onReturn, onArrival, say, sound) {
     root.dataset.quality = quality;
     const heat = pickleHeat(rally);
     if (heat) root.dataset.heat = heat;
-    label.textContent = pickleSpecials[special]?.name || signature || (quality === "save" && !alreadyHit ? "Clutch save" : target === "high" && style === "normal" ? "Pop-up" :
+    if (teamSave) root.dataset.teamSave = "";
+    label.textContent = teamSave ? "Team save!" : pickleSpecials[special]?.name || signature || (quality === "save" && !alreadyHit ? "Clutch save" : target === "high" && style === "normal" ? "Pop-up" :
       labels[style] || (volley ? "Volley" : ""));
     if (rotation !== "flat") {
       root.dataset.spin = rotation;

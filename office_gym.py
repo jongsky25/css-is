@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import itertools
+import random
 import time
 import uuid
 
@@ -21,6 +22,8 @@ _FULL_ENERGY = 6
 WORKOUTS = ("stretch", "treadmill", "weights")
 ACTIVITIES = ("rest", "court", "watching") + tuple(f"workout:{w}" for w in WORKOUTS)
 COOP_LIVES = 3
+RUSH_SECONDS = 60
+TEAM_SYNC = 4  # consecutive Perfect returns, two per partner
 CHEER_SECONDS = 3
 READY_SECONDS = 1.8
 KING_READY_SECONDS = 20
@@ -31,8 +34,9 @@ ACTION_GAP_SECONDS = 0.25         # one hit or miss per person per this long
 
 _subs: set[asyncio.Queue] = set()
 _people: dict[int, dict] = {}     # user id -> {"id", "pet", "kind", "stage", "activity", "streams"}
-_invites: dict[int, tuple[int, float, bool]] = {}  # challenger -> (challenged, when, co-op)
+_invites: dict[int, tuple[int, float, bool, bool]] = {}  # challenger -> (challenged, when, co-op, rush)
 _match: dict | None = None
+_rush_bests: dict[tuple[int, int], int] = {}  # completed runs by pair, for this room only
 _coop_best = {"rally": 0, "pair": ""}
 _best_rally = {"day": "", "rally": 0, "by": []}
 _match_ids = itertools.count(1)
@@ -127,7 +131,7 @@ class _KingCourt:
             if _people[uid]["activity"] not in ("rest", "watching"):
                 return "king_busy"
             if uid not in self.line:
-                for frm, (to, _, _) in list(_invites.items()):
+                for frm, (to, *_) in list(_invites.items()):
                     if uid in (frm, to):
                         del _invites[frm]
                 self.line.append(uid)
@@ -187,7 +191,14 @@ def match_state() -> dict | None:
     state["perfect"] = {str(uid): n for uid, n in _match["perfect"].items()}
     state["away"] = list(_away)
     state["stats"] = {str(uid): dict(counts) for uid, counts in _match["stats"].items()}
-    state["elapsed"] = round((_now() - state.pop("launch_at")) * 1000)
+    now = _now()
+    state["elapsed"] = round((now - state.pop("launch_at")) * 1000)
+    if "rush" in state:
+        wait = max(0, state.pop("rush_start", now) - now)
+        remaining = state.pop("rush_end") - now - wait if not _away else state.pop("rush_left")
+        rush = state["rush"]
+        state["rush"] = dict(rush, wait=round(wait * 1000), remaining=max(0, round(remaining * 1000)),
+                             **_rush_reward(rush))
     return state
 
 
@@ -204,11 +215,23 @@ def _arm_shot(delay: float = 0):
     _cancel_deadline()
     _match["shot"] += 1
     _match["launch_at"] = _now() + delay
+    if "rush_left" in _match:  # first serve or reconnect countdown is free
+        _match["rush_start"] = _match["launch_at"]
+        _match["rush_end"] = _match["launch_at"] + _match.pop("rush_left")
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:  # synchronous rules tests advance the match explicitly
         return
-    _deadline = loop.call_later(delay + TURN_TIMEOUT, _expire_shot, _match["id"], _match["shot"])
+    timeout = delay + TURN_TIMEOUT
+    if "rush" in _match and _match["rush_end"] - _now() <= timeout:
+        _deadline = loop.call_later(_match["rush_end"] - _now(), _finish_rush, _match["id"], _match["shot"])
+    else:
+        _deadline = loop.call_later(timeout, _expire_shot, _match["id"], _match["shot"])
+
+
+def _finish_rush(match_id, shot):
+    if _match and "rush" in _match and not _away and _match["id"] == match_id and _match["shot"] == shot:
+        _end(winner=None, reason="time")
 
 
 def _expire_shot(match_id, shot):
@@ -256,6 +279,9 @@ def leave(user_id: int, q: asyncio.Queue, *, reconnect: bool = False) -> None:
     if playing(user_id):
         if reconnect:
             _cancel_deadline()
+            if not _away and "rush" in _match:
+                left = _match.pop("rush_end") - max(_now(), _match.pop("rush_start"))
+                _match["rush_left"] = max(0, left)
             _away[user_id] = asyncio.get_running_loop().call_later(
                 RECONNECT_SECONDS, _disconnect_timeout, user_id, _match["id"])
             _publish({"type": "connection", "match": match_state()})
@@ -269,11 +295,12 @@ def _depart(user_id: int) -> None:
     if not _people:
         _king.best = {"pet": "", "wins": 0}
         _coop_best.update(rally=0, pair="")
+        _rush_bests.clear()
     _king.withdraw(user_id)
     _last_cheer.pop(user_id, None)
     _last_action.pop(user_id, None)
     _invites.pop(user_id, None)
-    for frm, (to, _, _) in list(_invites.items()):
+    for frm, (to, *_) in list(_invites.items()):
         if to == user_id:
             _invites.pop(frm, None)
     _publish({"type": "exit", "id": user_id})
@@ -319,8 +346,8 @@ def cheer(user_id: int, match_id: int) -> str | None:
     return None
 
 
-def challenge(from_id: int, to_id: int, *, coop: bool = False) -> str | None:
-    if type(coop) is not bool:
+def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = False) -> str | None:
+    if type(coop) is not bool or type(rush) is not bool or (rush and not coop):
         return "kind"
     if from_id not in _people or to_id not in _people:
         return "not_here"
@@ -330,18 +357,18 @@ def challenge(from_id: int, to_id: int, *, coop: bool = False) -> str | None:
         return "court_busy"
     if _king.call or from_id in _king.line or to_id in _king.line:
         return "king_busy"
-    _invites[from_id] = (to_id, _now(), coop)
-    _publish({"type": "challenge", "from": from_id, "to": to_id, "coop": coop})
+    _invites[from_id] = (to_id, _now(), coop, rush)
+    _publish({"type": "challenge", "from": from_id, "to": to_id, "coop": coop, **({"rush": True} if rush else {})})
     return None
 
 
-def accept(user_id: int, from_id: int, *, coop: bool = False) -> str | None:
+def accept(user_id: int, from_id: int, *, coop: bool = False, rush: bool = False) -> str | None:
     invite = _invites.get(from_id)
     if invite and _now() - invite[1] > INVITE_SECONDS:
         _invites.pop(from_id, None)                       # lapsed
         return "no_invite"
     # A newer invitation may have switched between singles and co-op.
-    if not invite or invite[0] != user_id or invite[2] is not coop:
+    if not invite or invite[0] != user_id or invite[2] is not coop or invite[3] is not rush:
         return "no_invite"
     if from_id not in _people or user_id not in _people:
         return "not_here"
@@ -349,11 +376,11 @@ def accept(user_id: int, from_id: int, *, coop: bool = False) -> str | None:
         return "court_busy"
     if _king.call or user_id in _king.line or from_id in _king.line:
         return "king_busy"
-    _start(from_id, user_id, coop=coop)
+    _start(from_id, user_id, coop=coop, rush=rush)
     return None
 
 
-def _start(from_id: int, user_id: int, *, king: bool = False, coop: bool = False) -> None:
+def _start(from_id: int, user_id: int, *, king: bool = False, coop: bool = False, rush: bool = False) -> None:
     global _match
     _invites.pop(from_id, None)
     _invites.pop(user_id, None)  # simultaneous rematch invitations
@@ -362,8 +389,14 @@ def _start(from_id: int, user_id: int, *, king: bool = False, coop: bool = False
               "perfect": {from_id: 0, user_id: 0}, "energy": {from_id: 0, user_id: 0},
               "stats": {uid: dict(normal=0, drive=0, smash=0, dink=0, lob=0) for uid in (from_id, user_id)},
               "shot": 0, "longest": 0, "cheers": 0}
-    if coop:
-        _match.update(lives=COOP_LIVES, previous_best=_coop_best["rally"])
+    if rush:
+        _match.update(previous_best=_rush_bests.get(_pair(_match), 0),
+                      rush=dict(score=0, attempts=0, streak=0, best=0, lane=random.choice((-1, 1)),
+                                hits={str(from_id): 0, str(user_id): 0}, earned=0),
+                      rush_left=RUSH_SECONDS)
+    elif coop:
+        _match.update(lives=COOP_LIVES, previous_best=_coop_best["rally"],
+                      sync=0, team_save=False, team_saves=0)
     _arm_shot(READY_SECONDS)
     for uid in (from_id, user_id):
         _last_action.pop(uid, None)
@@ -380,6 +413,30 @@ def decline(user_id: int, from_id: int) -> str | None:
     return None
 
 
+def _pair(match: dict) -> tuple[int, int]:
+    a, b = match["a"], match["b"]
+    return (a, b) if a < b else (b, a)
+
+
+def _rush_reward(rush: dict) -> dict:
+    multiplier = min(5, rush["streak"] + 1)
+    gold = (rush["attempts"] + 1) % 5 == 0
+    return dict(multiplier=multiplier, gold=gold, value=multiplier * (200 if gold else 100))
+
+
+def _rush_attempt(uid: int, lane: int | None) -> None:
+    """Advance once per confirmed turn, including misses. Leave published snapshots intact."""
+    rush = _match["rush"]
+    on_target = lane == rush["lane"]
+    streak = rush["streak"] + 1 if on_target else 0
+    hits = dict(rush["hits"])
+    hits[str(uid)] += int(on_target)
+    earned = _rush_reward(rush)["value"] if on_target else 0
+    _match["rush"] = dict(score=rush["score"] + earned, attempts=rush["attempts"] + 1,
+                          streak=streak, best=max(streak, rush["best"]), hits=hits, earned=earned,
+                          lane=random.choice([n for n in (-1, 0, 1) if n != rush["lane"]]))
+
+
 def _check_turn(user_id, match_id, rally, shot):
     if not _match or _match["id"] != match_id:
         return "no_match"
@@ -390,6 +447,12 @@ def _check_turn(user_id, match_id, rally, shot):
     if _match["rally"] != rally or _match["shot"] != shot:
         return "stale"
     now = _now()
+    if "rush" in _match:
+        if now >= _match["rush_end"]:
+            _end(winner=None, reason="time")
+            return "no_match"
+        if now < _match["launch_at"] + ACTION_GAP_SECONDS:
+            return "too_fast"
     if now - _last_action.get(user_id, -1e9) < ACTION_GAP_SECONDS:
         return "too_fast"
     _last_action[user_id] = now
@@ -465,14 +528,24 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     _match["turn"] = other
     _match["longest"] = max(_match["longest"], _match["rally"])
     _arm_shot()
-    if _match["coop"]:
+    if "rush" in _match:
+        _rush_attempt(user_id, lane)
+    elif _match["coop"]:
+        # Live turns alternate, so a full meter always needs both players.
+        _match["team_save"] = False
+        if _match["sync"] < TEAM_SYNC:
+            _match["sync"] = _match["sync"] + 1 if quality == "perfect" else 0
         if _match["rally"] > _coop_best["rally"]:
             pair = " & ".join(_people[_match[k]]["pet"] or "Companion" for k in ("a", "b"))
             _coop_best.update(rally=_match["rally"], pair=pair)
     elif day and (_best_rally["day"] != day or _match["rally"] > _best_rally["rally"]):   # the day's longest rally
         _best_rally.update(day=day, rally=_match["rally"], by=sorted((_match["a"], _match["b"])))
-    _publish({"type": "hit", "match": match_state(), "best": dict(_best_rally), "coop_best": dict(_coop_best)})
+    _publish_hit()
     return None
+
+
+def _publish_hit():
+    _publish({"type": "hit", "match": match_state(), "best": dict(_best_rally), "coop_best": dict(_coop_best)})
 
 
 def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
@@ -481,11 +554,28 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
     if err:
         return err
     other = _match["b"] if user_id == _match["a"] else _match["a"]
-    if _match["coop"]:
+    if "rush" in _match:
+        _rush_attempt(user_id, None)
+    elif _match["coop"]:
+        charged = _match["sync"] == TEAM_SYNC
+        _match["sync"] = 0
+        _match["team_save"] = charged
+        if charged:
+            # Float the missed ball back through the middle. Only a real
+            # return advances the team record, individual stats or energy.
+            _match["team_saves"] += 1
+            _match.update(turn=other, origin=-_match["lane"], lane=0, style="normal",
+                          quality="save", source=_match["target"], target="high",
+                          net=_match["receiver_net"], receiver_net=_match["net"],
+                          fast=False, special=None, spin="flat")
+            _arm_shot()
+            _publish_hit()
+            return None
         _match["lives"] -= 1
         if not _match["lives"]:
             _end(winner=None, reason="rallies")
             return None
+    if _match["coop"]:
         a, b = _match["a"], _match["b"]
         server = b if _match["server"] == a else a
         _match.update(rally=0, server=server, turn=a if server == b else b, **_SERVE)
@@ -520,6 +610,8 @@ def _end(winner: int | None, reason: str) -> None:
     _match = None
     if done["coop"]:
         winner = None  # a departing partner never gives the other player a win
+    if reason == "time" and done["rush"]["score"] > done["previous_best"]:
+        _rush_bests[_pair(done)] = done["rush"]["score"]
     if done["king"]:
         _king.finish(winner, reason)
     # One result across tabs, even when the process restarts and match numbers repeat.
@@ -547,3 +639,4 @@ def reset() -> None:
     _match = None
     _best_rally.update(day="", rally=0, by=[])
     _coop_best.update(rally=0, pair="")
+    _rush_bests.clear()
