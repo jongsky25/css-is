@@ -27,6 +27,31 @@ Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
 
+## Office furniture — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [interactive furniture and two recordings](OFFICE_FLOOR_ROUTINES.md#interactive-office-furniture)
+in 87478f48. Companions collect a sample page or fill a glass of water.
+Desk chairs roll back as they stand. Manual visits reserve a machine
+across viewers for up to 15 seconds. Local routines use free machines
+and give way to taps.
+
+All 51 selected tests passed with no skips. The JUnit check passed.
+The Starlette test client emitted one deprecation warning. The machine
+journey ran in Chromium and WebKit at 390 × 844, including reduced motion,
+automatic returns and manual interruptions. WebKit used workspace Linux
+libraries. Chromium phone taps also exercised live movement requests.
+The Node checks covered routes, 80 schedules and four interests. JavaScript
+syntax, recording links, release note and diff checks passed.
+
+In a separate eight-second Chromium sample with six companions, the median
+was 477 animation frames at normal speed and 432 at 4× CPU slowdown. The
+slow-frame fallback activated in all three throttled runs.
+
+Next, review CI for the latest draft head and try both machines and both
+rows of desk chairs on a physical phone. No shared preview, merge or
+production deployment.
+
 ## Office companion interests — December 18, 2026
 
 [Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on

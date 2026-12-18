@@ -317,3 +317,43 @@ The existing routine timer rotates through the roster. Starts are at least
 A walk, greeting or real message interrupts the gesture. Reduced motion
 and the automatic slow-frame fallback skip these gestures. The card stays
 available. The animations send no messages or notifications.
+
+### Interactive office furniture
+
+[Watch the printer and rolling chair](evidence/floor/printer.webp) or
+[watch a water break](evidence/floor/dispenser.webp). Both clips show a
+synthetic companion in a 390 × 844 Chromium viewport. Scripted moves take
+the companion from a desk to a machine and back.
+
+Tap the printer on the left to collect a sample page. The page appears
+on the desk if you return to a computer. Tap the dispenser on the right
+to fill a glass and take a drink. The Office never reads or prints a
+real document. Each machine serves one visitor at a time. A tap reserves
+it across viewers for up to 15 seconds, including the walk. Tapping
+elsewhere frees it immediately. The old timer cannot release a new seat.
+
+Between scheduled activities, companions sometimes use the nearer machine
+and try to return to their previous desk. The desk stays available to
+others. If it is taken, the companion looks for another computer or an
+open spot. These automatic visits stay local and yield to manual taps.
+
+The existing routine timer checks only active machines. The page or glass
+is ready about three seconds after arrival. Automatic visitors leave after
+about five seconds at the printer or seven seconds at the dispenser when
+the floor has room for another walker. Reduced motion and the slow-frame
+fallback keep the objects visible and skip the rolling, feeding and drinking
+animations. The eight desk chairs reuse small sections of the floor art.
+
+A Chromium sample used a 390 × 844 viewport at 2× pixel density, centered
+on the left desks. Two of six synthetic companions left their computers
+for the machines, two kept working and two walked across the room. Each
+run counted animation frame callbacks for eight seconds from departure.
+Both machines finished serving in all six runs.
+
+| CPU setting | Three frame counts | Median per second | Slow-frame fallback |
+| --- | --- | ---: | --- |
+| Normal | 474, 480, 477 | 59.6 | 0 of 3 runs |
+| 4× slowdown | 432, 423, 433 | 54.0 | 3 of 3 runs |
+
+These short cloud samples measure browser callbacks. Actual display
+smoothness and tap response still need a physical phone check.
