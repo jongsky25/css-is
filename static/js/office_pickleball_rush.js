@@ -16,6 +16,7 @@ function pickleRush(account, sound, timeUp) {
     delete panel.dataset.rush;
     delete target.dataset.value;
     delete target.dataset.side;
+    delete target.dataset.lane;
   }
   function inTime() { return performance.now() < deadline; }
   function tick() {
@@ -54,6 +55,7 @@ function pickleRush(account, sound, timeUp) {
     $("gy-rush-aim").textContent = (gold ? "★ " : "") + ["← Left", "Hit", "Right →"][lane + 1];
     const multiplier = Math.min(5, streak + 1);
     points = multiplier * (gold ? 200 : 100);
+    target.dataset.lane = lane;
     target.dataset.side = lane === 1 ? "left" : "right";
     target.dataset.value = "+" + points;
     boost.textContent = "×" + multiplier;

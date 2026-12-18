@@ -667,6 +667,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-18-pickleball-spin", "title": "Put some spin on your next shot",
+     "body": "In pickleball, tap Spin before you aim. Try Topspin for a fast bounce, Backspin for a soft dink "
+             "or Sidespin to curve the ball. Perfect timing gives you the most spin.",
+     "url": "/office/gym"},
     {"id": "2026-12-18-pickleball-frenzy", "title": "Can you score 3,000 in Rally Frenzy?",
      "body": "Open Practice in the gym and try Rally Frenzy. Hit 12 targets in three waves. "
              "The targets shrink, the timing gets tighter and every fourth shot is worth double.",

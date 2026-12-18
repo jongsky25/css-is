@@ -1,23 +1,31 @@
-## Free-provider timeout diagnostics — December 17, 2026
+## Spin shots — December 18, 2026
 
-The owner reported continued Cloudflare timeouts after #854, including the tiny
-JSON connection test, and requested better diagnostics. Branch
-`fix/ai-timeout-diagnostics` categorizes HTTP timeouts into connection setup,
-request sending, response reading, local pool waits or unknown phase. Only fixed
-labels and elapsed milliseconds reach errors. Each failed outbound attempt now
-has its own measured latency; pre-call gates stay unmeasured. Zero milliseconds
-renders as a measurement in the admin table. Credentials and raw exception prose
-remain excluded. No timeout, budget, routing order or production setting changed.
+[Rally Frenzy #872](https://github.com/jongsky25/css-is/pull/872) merged
+on the owner's instruction as b3b6dd81. The branch incorporated the travel
+processing release and kept both announcements in English and Filipino.
+All ten [checks](https://github.com/jongsky25/css-is/actions/runs/50204500293)
+passed at c85a7f74. The [deployment](https://github.com/jongsky25/css-is/actions/runs/50206768801)
+verified a fresh backup and live version 12.50. Post-deployment diagnostics passed.
 
-88 isolated provider/admin tests passed with no failures or skips, including all
-five timeout categories, safe diagnostics and separate failed/successful failover
-timings. The owner authorized merging PR #873. Main advanced with #856 at
-0f059f29; only this status document conflicted, and both entries are preserved.
-CI 50202197730 passed on 114a4a78. Main then advanced with #872 to
-b3b6dd81; reconciliation again preserves both status entries and leaves the AI
-implementation unchanged. Next: require fresh full CI, merge normally, verify guarded deployment, and
-run one live Cloudflare JSON test to observe the actual failing phase. No
-live provider success or cause is inferred from synthetic tests.
+Branch `review/pickleball-spin` adds
+[Spin shots and phone captures](OFFICE_GYM_PLAN.md#spin-shots-phase-23)
+in ab89749a. Tap Spin before aiming or use T, B, C or F. Perfect timing
+maximizes spin. A new serve or clutch save stays flat. Live opponents,
+spectators, replays and Shot Coach share the confirmed choice. English
+and Filipino Home announcements link to the gym.
+
+All 116 isolated gym, Office floor, tours and What's new tests passed
+with zero skips and one Starlette test client deprecation warning.
+Chromium phone emulation covered portrait and landscape layouts, touch,
+keyboard, reduced motion and a three-browser match. A separate live
+test used synthetic accounts to check a delayed backspin lob, reconnect
+and a retried topspin shot. JUnit, release note, JavaScript syntax,
+eight screenshots, the [drive comparison](evidence/gym/spin-comparison.webp)
+and diff checks passed.
+
+Next, review CI at the branch head and check spin selection in a fast
+rally on a physical phone. The shared preview is unchanged. Spin Shots
+awaits release authorization.
 
 ## Rally Frenzy — December 18, 2026
 
@@ -7142,3 +7150,26 @@ in #769. The profile, wellness hub, office floor and leaderboard use the maximum
 species stage for Super Administrators while scoring still counts actual activity.
 149 companion and wellness tests plus a mobile-width screenshot check passed.
 Next action is visual review of Bat and Rabbit under Profile → Your companion.
+
+## Free-provider timeout diagnostics — December 17, 2026
+
+The owner reported continued Cloudflare timeouts after #854, including the tiny
+JSON connection test, and requested better diagnostics. Branch
+`fix/ai-timeout-diagnostics` categorizes HTTP timeouts into connection setup,
+request sending, response reading, local pool waits or unknown phase. Only fixed
+labels and elapsed milliseconds reach errors. Each failed outbound attempt now
+has its own measured latency; pre-call gates stay unmeasured. Zero milliseconds
+renders as a measurement in the admin table. Credentials and raw exception prose
+remain excluded. No timeout, budget, routing order or production setting changed.
+
+88 isolated provider/admin tests passed with no failures or skips, including all
+five timeout categories, safe diagnostics and separate failed/successful failover
+timings. The owner authorized merging PR #873. Main advanced with #856 at
+0f059f29; only this status document conflicted, and both entries are preserved.
+CI 50202197730 passed on 114a4a78. Main then advanced with #872 to
+b3b6dd81; reconciliation again preserves both status entries and leaves the AI
+implementation unchanged. CI 50209405783 passed on dab7e2ce. Main advanced
+again with #875 to e8b4846a; both entries are preserved and this AI handoff is
+now at the end of the document to avoid repeated top-entry conflicts. Next: require fresh full CI, merge normally, verify guarded deployment, and
+run one live Cloudflare JSON test to observe the actual failing phase. No
+live provider success or cause is inferred from synthetic tests.

@@ -850,3 +850,44 @@ These Chromium captures use synthetic accounts. The court views, including
 [landscape at 568 × 320](evidence/gym/frenzy-landscape.webp), use a controlled
 clock. The results and saved score come from a real-time run with automated
 input at 390 × 844.
+
+## Spin shots (phase 23)
+
+[Watch the four drives side by side at normal and half speed](evidence/gym/spin-comparison.webp).
+
+Tap **Spin** before you aim. The four spin options take the place of the
+shot and recovery controls while Left, Hit and Right stay within reach.
+Tap a spin to return to those controls. You can combine it with Lob or
+Dink and still choose where to recover. Aim as usual when the ring lights up.
+
+| Choice | Key | When to use it |
+| --- | --- | --- |
+| Topspin | T | Rush a slow opponent. The ball dips early and kicks forward after the bounce. |
+| Backspin | B | Draw a deep opponent forward with a dink. The ball floats longer and slows sharply off the floor. |
+| Sidespin | C | Make a defender change direction. The ball bends into your chosen lane. A center shot breaks to your right. |
+| Flat | F | Clear the selection and use the familiar bounce. |
+
+Spin lasts for one return. Perfect contact gives full strength, Great
+gives three quarters, Good gives half and weak contact gives a quarter.
+Clutch saves and serves always go flat. The same reaction time limits
+apply on fast shots. High shots and volleys curve without bouncing.
+
+The ball and its shadow follow one path. The colored ring and shot label
+identify the spin even with reduced motion. Solo defenders need extra
+time to cover a sideways break or a short backspin dink. In live play,
+the room validates the spin and includes it in the shot and reconnect
+snapshot. Each end of the court sees the same break from its own side.
+Replays keep the path and Shot Coach lists spin on your recent returns.
+
+| [Spin options](evidence/gym/spin-picker.webp) | [Backspin with Dink](evidence/gym/spin-dink.webp) |
+| --- | --- |
+| ![Spin options above the three aim buttons](evidence/gym/spin-picker.webp) | ![Dink and Backspin selected together](evidence/gym/spin-dink.webp) |
+| [Flat](evidence/gym/spin-flat.webp) | [Sidespin](evidence/gym/spin-sidespin.webp) |
+| ![Straight drive on the right](evidence/gym/spin-flat.webp) | ![Drive bowing toward the middle before breaking right](evidence/gym/spin-sidespin.webp) |
+| [Topspin](evidence/gym/spin-topspin.webp) | [Backspin](evidence/gym/spin-backspin.webp) |
+| ![Drive dipping at the net](evidence/gym/spin-topspin.webp) | ![Drive floating above the net](evidence/gym/spin-backspin.webp) |
+
+The four drives show the same Perfect return to the right 540 ms after
+contact. These Chromium captures use a controlled clock and synthetic
+accounts at 390 × 844. See also the selector on a [small phone](evidence/gym/spin-small.webp)
+and in [landscape](evidence/gym/spin-landscape.webp).
