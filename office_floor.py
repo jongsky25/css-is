@@ -244,6 +244,7 @@ ITEM_LABELS.update({f"computer-{side}": ("💻", f"Use the {side} workstation")
                     for side in ("west", "east", "window")})
 # Painted office stations: room, walkable approach, contact, tap center, pose and label.
 OFFICE_FURNITURE = {
+    "feeder": ("conference", (53, 25), (53, 22.5), (49.7, 6), "window", "Watch wildlife at the center window"),
     "jump-rope": ("gym", (48.5, 83), (48.5, 80), (48.5, 80), "skip", "Jump rope on the teal mat"),
     "dumbbells": ("gym", (59.5, 83), (59.5, 80), (59.5, 80), "lift", "Lift dumbbells on the purple mat"),
     "printer": ("desks", (17, 52), (15.6, 51), (9.5, 46), "print", "Print and collect a sample page"),
@@ -277,8 +278,8 @@ COFFEE_SPACES = {
     "field": ((58, 38), (73, 35)),
     "leave": ((59, 81), (41, 83)),
 }
-# Step clear of the machine or mat so the next visitor can approach.
-TIMED_EXITS = {"printer": (16, 57), "dispenser": (84, 57),
+# Step clear of the machine or viewing spot so the next visitor can approach.
+TIMED_EXITS = {"feeder": (56, 29), "printer": (16, 57), "dispenser": (84, 57),
                "jump-rope": (41, 82), "dumbbells": (65, 82)}
 _items = {}
 _cafe_trays: dict[int, dict] = {}

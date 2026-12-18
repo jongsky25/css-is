@@ -640,7 +640,8 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
                     && r.right >= c.right-1 && r.bottom >= c.bottom-1;
                 const fits = r.left >= c.left-1 && r.top >= c.top-1
                     && r.right <= c.right+1 && r.bottom <= c.bottom+1;
-                const toolbarAbove = map.closest(".of-scene-field") && matchMedia("(orientation:portrait) and (max-width:768px)").matches;
+                const toolbarAbove = map.closest(".of-scene-office") ||
+                    (map.closest(".of-scene-field") && matchMedia("(orientation:portrait) and (max-width:768px)").matches);
                 return (mode === "max" ? covers : fits) && Math.abs(r.width - expected) < 1
                     && Math.abs(c.bottom - innerHeight) < 1 && (toolbarAbove || c.top === 0) && Math.abs(c.width - innerWidth) < 1
                     && [...controls].every(button => {
@@ -1051,6 +1052,64 @@ def check_office_machine_visits(office_server, monkeypatch, engine):
         expect(page.locator('[data-ambient^="computer"][data-carrying="paper"]')).to_have_count(1)
         expect(page.locator('.of-mate[data-item="computer-window"]')).to_have_count(1)
         expect(page.locator("[data-service]")).to_have_count(0)
+
+
+def test_office_window(office_server, monkeypatch):
+    check_office_window(office_server, monkeypatch, "chromium")
+
+
+def check_office_window(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect
+
+    with office_furniture_page(office_server, monkeypatch, engine) as (page, ids):
+        tray = page.locator('.of-item[data-item="feeder"]')
+        visitor = page.locator('.of-mate[data-pose="window"]')
+        bird = tray.locator(".of-songbird")
+        bugs = tray.locator(".of-fireflies")
+        firefly = bugs.locator(".of-firefly").first
+        expect(tray).to_be_visible()
+        expect(bird).to_have_css("display", "none")
+        expect(bugs).to_have_css("display", "none")
+        page.evaluate("""id => {
+            window.watchWindow = () => receive({type:'move',id,spot:'conference',
+                                                point:{x:53,y:25},item:'feeder'});
+            move(id,56,29);
+        }""", ids[0])
+        page.emulate_media(reduced_motion="no-preference")
+        page.evaluate("watchWindow()")
+        expect(page.locator('.of-mate[data-item="feeder"]')).to_have_count(1)
+        expect(bird).to_have_css("display", "none")
+        expect(bird).to_have_css("animation-name", "none")
+        page.clock.run_for(3000)
+        expect(visitor).to_be_visible()
+        expect(bird).to_be_visible()
+        expect(bird).to_have_css("animation-name", "of-land")
+        expect(firefly).to_have_css("animation-name", "none")
+        expect(bugs).to_have_css("display", "none")
+        page.emulate_media(reduced_motion="reduce")
+        expect(bird).to_have_css("animation-name", "none")
+        page.clock.set_system_time("2026-12-07T20:00:00")
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(bird).to_have_css("display", "none")
+        expect(bugs).to_be_visible()
+        sign = page.locator(".of-meeting-now").bounding_box()
+        assert visitor.locator(".of-name").bounding_box()["x"] > sign["x"] + sign["width"]
+        expect(firefly).to_have_css("animation-name", "none")
+        page.emulate_media(reduced_motion="no-preference")
+        expect(firefly).to_have_css("animation-name", "of-flit")
+        expect(bird).to_have_css("animation-name", "none")
+        page.locator(".of-light").evaluate("el => el.classList.add('of-quiet')")
+        expect(firefly).to_have_css("animation-name", "none")
+        page.locator("#of-tools").click()
+        page.locator("#of-list").click()
+        expect(bugs).to_have_css("display", "none")
+        page.locator("#of-list").click()
+        expect(bugs).to_be_visible()
+        page.emulate_media(reduced_motion="reduce")
+        page.evaluate("id => move(id,25.7,60,'computer-west')", ids[0])
+        expect(visitor).to_have_count(0)
+        expect(bugs).to_have_css("display", "none")
+        assert tray.evaluate("el => el.getAnimations({subtree:true}).length") == 0
 
 
 def test_office_exercise_mats(office_server, monkeypatch):
@@ -1580,7 +1639,7 @@ def test_office_furniture_phone_taps(office_server):
         panel = page.locator("#of-scene-office")
         sprite = panel.locator(".of-mate.me")
         for item in ("chair", "chair-window", "chair-west", "chair-east", "chair-near-left",
-                     "chair-far-right", "desk-seat-west", "bookshelf", "printer", "dispenser",
+                     "chair-far-right", "desk-seat-west", "bookshelf", "feeder", "printer", "dispenser",
                      "jump-rope", "dumbbells", "sofa", "sofa-right",
                      "sofa-end", "sofa-corner", "lunch", "pantry-seat", "pantry-seat-right", "tv", "tv-right"):
             panel.locator(f'button.of-item[data-item="{item}"]').tap(timeout=4500)

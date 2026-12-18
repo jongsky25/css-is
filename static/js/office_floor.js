@@ -519,7 +519,7 @@ loadFieldArtWhenShown();
     const ramp = Math.min(.45, length/speed);
     const duration = length/speed + ramp;
     // Leave time to finish using a timed station after a long route.
-    const timed = ["coffee","printer","dispenser","jump-rope","dumbbells"].includes(el.dataset.item);
+    const timed = ["coffee","printer","dispenser","jump-rope","dumbbells","feeder"].includes(el.dataset.item);
     const playback = timed ? Math.max(1,duration/7) : 1;
     const strides = Math.max(1,Math.round(duration*pace/gait.step));
     const step = duration/strides;

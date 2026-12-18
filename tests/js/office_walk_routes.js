@@ -32,3 +32,7 @@ for (const [x,exitX] of [[48.5,41],[59.5,65]]) {
   assert(office.clear(approach,mat));
   assert(office.clear(mat,exit));
 }
+const windowStop = {x:53,y:25}, sill = {x:53,y:22.5};
+assert.deepEqual(office.path({x:50,y:55}, windowStop).at(-1), windowStop);
+assert(office.clear(windowStop,sill));
+assert(office.clear(sill,{x:56,y:29}));
