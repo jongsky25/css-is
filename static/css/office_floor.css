@@ -1090,9 +1090,58 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-mate[data-pose="watch"] { --doing:"Watching TV"; }
 .of-mate[data-pose="browse"] { --doing:"Browsing books"; }
 .of-mate[data-item^="pantry-seat"] { --doing:"At the pantry table"; }
-.map-mode .of-mate[data-pose="browse"] .of-book,
-.map-mode .of-mate[data-carrying="book"] :is(.of-equipment,.of-book) { display:block; }
-.map-mode .of-mate[data-carrying="book"] .of-equipment { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+/* Leave the reader's face and the seasonal lantern independently tappable. */
+.of-map:has([data-pose="browse"]) .of-parol[data-parol="sapphire"] { translate:2.7cqw -5cqw; }
+.of-mate.of-walking[data-carrying="book"] { --doing:"Carrying a book"; }
+
+/* The closed book uses the existing prop slot until the reader is seated. */
+.of-mate[data-interest="reader"] { --book-cover:#067979; }
+.of-mate[data-interest="music"] { --book-cover:#7547a5; }
+.of-mate[data-interest="social"] { --book-cover:#bd414a; }
+.of-mate[data-interest="player"] { --book-cover:#255ba1; }
+.map-mode .of-mate:is([data-pose="browse"],[data-carrying="book"]:not([data-pose="sofa"])) .of-pantry-prop {
+  display:block; pointer-events:none; position:absolute; left:36%; top:56%; width:28%; height:25%;
+  z-index:3; rotate:-10deg; border:.1cqw solid #502e22; border-radius:18% 9% 9% 18%;
+  background:linear-gradient(90deg,#1c163052 12%,#ffd880 12% 18%,transparent 18%),
+    linear-gradient(transparent 82%,#fff2ca 82% 94%,transparent 94%),var(--book-cover);
+  box-shadow:0 .1cqw .12cqw #472c2780;
+}
+.map-mode :is([data-pose="browse"],[data-carrying="book"]) .of-pantry-prop::before {
+  content:""; position:absolute; inset:19% 18% 34% 30%; background:#ffe396;
+  clip-path:polygon(50% 0,64% 34%,100% 38%,73% 61%,81% 98%,50% 79%,19% 98%,27% 61%,0 38%,36% 34%);
+}
+.map-mode :is([data-pose="browse"],[data-carrying="book"]) .of-pantry-prop::after {
+  content:""; position:absolute; top:85%; left:60%; width:15%; height:33%; background:#e54a34;
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%);
+}
+.of-scene-office [data-pose="sofa"] .of-book { transform-origin:60px 100px; }
+.of-scene-office [data-pose="sofa"] .of-book-page { animation:none; }
+
+/* One light for all four cushions. Keep the room's normal dusk lighting underneath. */
+.of-light .of-reading-light { width:32%; height:26%; top:62%; opacity:0; }
+.of-map:has(.of-mate[data-pose="sofa"]) > .of-light .of-reading-light { opacity:1; }
+@media (prefers-reduced-motion:no-preference) {
+  .map-mode .of-light:not(.of-quiet) .of-reading-light { transition:opacity .55s ease; }
+  .map-mode .of-light:not(.of-quiet) ~ .of-office-floor [data-pose="browse"] .of-pantry-prop {
+    animation:of-pick-book 1.45s ease-in-out;
+  }
+  .map-mode .of-light:not(.of-quiet) ~ .of-office-floor [data-pose="sofa"] .of-book {
+    animation:of-unfold-book .72s ease-out;
+  }
+  .map-mode .of-light:not(.of-quiet) ~ .of-office-floor [data-pose="sofa"] .of-book-page {
+    animation:of-turn-page 5.8s ease-in-out infinite;
+  }
+}
+@keyframes of-pick-book {
+  0%,20% { translate:-2.55cqw .22cqw; scale:.22 .82; rotate:0deg; }
+  45% { translate:-2.1cqw -.15cqw; scale:.6 .9; rotate:-17deg; }
+  77% { translate:-.25cqw -.4cqw; scale:1; rotate:5deg; }
+}
+@keyframes of-unfold-book {
+  0%,15% { transform:translateY(6px) rotate(-10deg) scale(.45,1); }
+  75% { transform:translateY(-2px) scale(1.07,1); }
+}
+
 .map-mode .of-mate[data-chat-facing] .av-face-front { transform:translateX(4px); }
 .map-mode .of-mate[data-speaking] .of-small-talk { right:auto; left:50%; top:auto; bottom:85%; translate:var(--bubble-shift,-50%) 0; white-space:nowrap; border:1px solid #52654c; box-shadow:0 1px 2px #304a3440; }
 

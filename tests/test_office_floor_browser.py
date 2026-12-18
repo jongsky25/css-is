@@ -1,6 +1,7 @@
 """Office in a real browser: two people, a bubble, a poke and a walk travel live, across scenes."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 import os
 import re
 import socket
@@ -955,8 +956,9 @@ def test_office_machine_visits(office_server, monkeypatch):
     check_office_machine_visits(office_server, monkeypatch, "chromium")
 
 
-def check_office_machine_visits(office_server, monkeypatch, engine):
-    from playwright.sync_api import sync_playwright, expect
+@contextmanager
+def office_furniture_page(office_server, monkeypatch, engine):
+    from playwright.sync_api import sync_playwright
     import storage as st
 
     origin, cookies, ids = office_server
@@ -981,6 +983,15 @@ def check_office_machine_visits(office_server, monkeypatch, engine):
         page.clock.pause_at("2026-12-07T11:00:00")
         page.goto(origin + "/office")
         enter_home_scene(page)
+        yield page, ids
+        assert not errors
+        browser.close()
+
+
+def check_office_machine_visits(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect
+
+    with office_furniture_page(office_server, monkeypatch, engine) as (page, ids):
         page.evaluate("""([a,b]) => {
             move(a,25.7,60,'computer-west');
             move(b,74.3,60,'computer-window');
@@ -1037,8 +1048,82 @@ def check_office_machine_visits(office_server, monkeypatch, engine):
         expect(page.locator('[data-ambient^="computer"][data-carrying="paper"]')).to_have_count(1)
         expect(page.locator('.of-mate[data-item="computer-window"]')).to_have_count(1)
         expect(page.locator("[data-service]")).to_have_count(0)
-        assert not errors
-        browser.close()
+
+
+def test_office_reading(office_server, monkeypatch):
+    check_office_reading(office_server, monkeypatch, "chromium")
+
+
+def check_office_reading(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect
+
+    with office_furniture_page(office_server, monkeypatch, engine) as (page, ids):
+        ana, ben = ids
+        page.evaluate("""([a,b]) => {
+            window.readAt = (id, item, x, y) => receive({type:'move', id, item,
+                spot:item === 'bookshelf' ? 'conference' : 'lounge', point:{x,y}});
+            readAt(a,'bookshelf',9,28);
+            move(b,84,57);
+        }""", ids)
+        reader = page.locator(".of-mate.me")
+        cover = reader.locator(".of-pantry-prop")
+        book = reader.locator(".of-book")
+        lamp = page.locator(".of-reading-light")
+        expect(cover).to_be_visible()
+        expect(cover).to_have_css("animation-name", "none")
+        expect(book).to_be_hidden()
+        expect(lamp).to_have_css("opacity", "0")
+        expect(lamp).to_have_css("pointer-events", "none")
+        page.emulate_media(reduced_motion="no-preference")
+        expect(cover).to_have_css("animation-name", "of-pick-book")
+        page.evaluate("a => readAt(a,'sofa',22,66)", ana)
+        page.clock.run_for(200)
+        expect(reader).to_have_attribute("data-carrying", "book")
+        expect(cover).to_be_visible()
+        expect(lamp).to_have_css("opacity", "0")
+        page.emulate_media(reduced_motion="reduce")
+        page.clock.run_for(100)
+        expect(cover).to_be_hidden()
+        expect(book).to_be_visible()
+        expect(lamp).to_have_css("opacity", "1")
+        expect(reader.locator(".of-book-page")).to_have_css("animation-name", "none")
+        page.emulate_media(reduced_motion="no-preference")
+        expect(book).to_have_css("animation-name", "of-unfold-book")
+        expect(reader.locator(".of-book-page")).to_have_css("animation-name", "of-turn-page")
+        page.locator(".of-light").evaluate("el => el.classList.add('of-quiet')")
+        expect(reader.locator(".of-book-page")).to_have_css("animation-name", "none")
+
+        # The light stays on until the last reader gets up.
+        page.emulate_media(reduced_motion="reduce")
+        page.evaluate("([a,b]) => { readAt(b,'sofa-right',28,66); move(a,16,57) }", ids)
+        expect(lamp).to_have_css("opacity", "1")
+        expect(book).to_be_hidden()
+        page.evaluate("b => move(b,84,57)", ben)
+        expect(lamp).to_have_css("opacity", "0")
+
+        # A spontaneous shelf visit waits six seconds and takes a free cushion.
+        page.evaluate("Math.random = () => .22")
+        page.clock.set_system_time("2026-12-07T11:12:00")
+        page.clock.run_for(1200)
+        browsing = page.locator('[data-ambient="bookshelf"]')
+        expect(browsing).to_have_count(1)
+        visitor = browsing.get_attribute("data-id")
+        page.clock.run_for(6000)
+        seated = page.locator(f'.of-mate[data-id="{visitor}"]')
+        expect(seated).to_have_attribute("data-carrying", "book")
+        expect(seated).to_have_attribute("data-pose", "sofa")
+        expect(lamp).to_have_css("opacity", "1")
+
+        # Redirect the reader before the book reaches the cushion.
+        page.evaluate("([a,b]) => { move(b,84,57); readAt(a,'bookshelf',9,28) }", ids)
+        page.emulate_media(reduced_motion="no-preference")
+        page.evaluate("a => readAt(a,'sofa',22,66)", ana)
+        page.clock.run_for(300)
+        expect(cover).to_be_visible()
+        page.evaluate("a => move(a,16,57)", ana)
+        expect(cover).to_be_hidden()
+        expect(book).to_be_hidden()
+        expect(lamp).to_have_css("opacity", "0")
 
 
 def test_office_companion_interests(office_server, monkeypatch):
