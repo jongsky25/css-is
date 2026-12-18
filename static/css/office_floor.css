@@ -1003,7 +1003,7 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .of-parol-dialog button { margin:.3rem .25rem 0 0; }
 .christmas-office.map-mode .of-hunt-garland {
   position:absolute; inset:0; pointer-events:none;
-  background:url('/static/img/seasonal/parol-keeper-office.svg') center / 100% 100% no-repeat;
+  background:url('/static/img/seasonal/parol-keeper-office.svg?garden') center / 100% 100% no-repeat;
 }
 .christmas-office.map-mode .of-hunt-garland::before {
   content:""; position:absolute; inset:0 0 auto; height:13%;

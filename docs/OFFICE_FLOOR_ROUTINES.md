@@ -2,7 +2,7 @@
 
 ## Garden office
 
-[Day view](evidence/floor/garden-day.webp) · [Evening view](evidence/floor/garden-night.webp) · [Pantry on a phone](evidence/floor/garden-pantry.webp)
+[Day view](evidence/floor/garden-day.webp) · [Evening view](evidence/floor/garden-night.webp) · [Pantry on a phone](evidence/floor/garden-pantry.webp) · [Christmas theme](evidence/floor/garden-seasonal.webp)
 
 The new office uses two 1448 × 1086 paintings with the same floor plan. The glass meeting room opens toward the left desk island. The printer is beside that island. Enter through the central aisle to reach the reading lounge and gym on the left or the tiled pantry on the right. The water dispenser sits between the counter and fridge. The shots above use synthetic companions at scripted stations. Earlier recordings and performance samples below show the previous layout.
 
