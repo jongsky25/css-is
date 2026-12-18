@@ -8066,3 +8066,26 @@ in #769. The profile, wellness hub, office floor and leaderboard use the maximum
 species stage for Super Administrators while scoring still counts actual activity.
 149 companion and wellness tests plus a mobile-width screenshot check passed.
 Next action is visual review of Bat and Rabbit under Profile → Your companion.
+
+## Free-provider timeout diagnostics — December 17, 2026
+
+The owner reported continued Cloudflare timeouts after #854, including the tiny
+JSON connection test, and requested better diagnostics. Branch
+`fix/ai-timeout-diagnostics` categorizes HTTP timeouts into connection setup,
+request sending, response reading, local pool waits or unknown phase. Only fixed
+labels and elapsed milliseconds reach errors. Each failed outbound attempt now
+has its own measured latency; pre-call gates stay unmeasured. Zero milliseconds
+renders as a measurement in the admin table. Credentials and raw exception prose
+remain excluded. No timeout, budget, routing order or production setting changed.
+
+88 isolated provider/admin tests passed with no failures or skips, including all
+five timeout categories, safe diagnostics and separate failed/successful failover
+timings. The owner authorized merging PR #873. Main advanced with #856 at
+0f059f29; only this status document conflicted, and both entries are preserved.
+CI 50202197730 passed on 114a4a78. Main then advanced with #872 to
+b3b6dd81; reconciliation again preserves both status entries and leaves the AI
+implementation unchanged. CI 50209405783 passed on dab7e2ce. Main advanced
+again with #875 to e8b4846a; both entries are preserved and this AI handoff is
+now at the end of the document to avoid repeated top-entry conflicts. Next: require fresh full CI, merge normally, verify guarded deployment, and
+run one live Cloudflare JSON test to observe the actual failing phase. No
+live provider success or cause is inferred from synthetic tests.

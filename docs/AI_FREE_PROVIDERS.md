@@ -155,3 +155,21 @@ source is not identified rather than implying the daily free allowance is used.
 These are provider-reported categories, not an independent account-quota audit.
 No activity/log rows in the dashboard do not establish invalid credentials or
 remaining quota; rejected requests may be absent from generation records.
+
+## Timeout diagnostics
+
+Free-provider timeout messages identify the HTTP client's reported phase:
+connection setup, sending request data, waiting for response data, or waiting
+for a local connection. An unclassified timeout explicitly says unknown phase.
+Elapsed milliseconds appear in connection-test messages; the interaction log
+also records each failed attempt's duration in its Latency column. Attempts
+blocked before a provider call still have no measured latency. Successful
+fallback attempts keep their own timing, rather than the preceding failure's.
+
+These are client observations, not a diagnosis of Cloudflare's internal state.
+A connection timeout may involve the host network, proxy or connection setup;
+a response-read timeout does not prove model overload or depleted quota.
+Existing timeouts, budgets, failover order and free-only guards are unchanged.
+No exception prose, URL, credential, prompt or response body is added to logs.
+The owner reported both routing and the tiny Cloudflare JSON test timing out;
+a new live test after deployment is required to identify the actual phase.

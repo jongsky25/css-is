@@ -296,7 +296,7 @@
           <td>{{ r.feature }}</td>
           <td>{{ r.provider }}</td>
           <td><span class="outcome-pill {{ r.outcome }}">{{ r.outcome }}</span></td>
-          <td>{{ (r.latency_ms ~ ' ms') if r.latency_ms else '—' }}</td>
+          <td>{{ (r.latency_ms ~ ' ms') if r.latency_ms is not none else '—' }}</td>
           <td>
             {% if r.rating == 1 %}<span class="rate-up">👍</span>
             {% elif r.rating == -1 %}<span class="rate-down">👎</span>

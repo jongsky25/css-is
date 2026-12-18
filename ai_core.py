@@ -859,8 +859,21 @@ def _http_generate_free(provider, prompt, *, system=None, response_schema=None,
                                    "Content-Type": "application/json"},
                           timeout=httpx.Timeout(timeout, connect=min(3.0, timeout)),
                           follow_redirects=False)
-    except httpx.TimeoutException:
-        raise AITimeout("Provider request timed out") from None
+    except httpx.TimeoutException as exc:
+        # Fixed categories only: exception prose can contain URLs, keys or input.
+        phase = "unknown phase"
+        for error_type, label in (
+            (httpx.ConnectTimeout, "connection setup"),
+            (httpx.ReadTimeout, "waiting for response data"),
+            (httpx.WriteTimeout, "sending request data"),
+            (httpx.PoolTimeout, "waiting for a local connection"),
+        ):
+            if isinstance(exc, error_type):
+                phase = label
+                break
+        elapsed_ms = max(0, int((time.monotonic() - start) * 1000))
+        raise AITimeout(f"Provider request timed out during {phase} "
+                        f"(elapsed {elapsed_ms} ms)") from None
     except (httpx.TransportError, httpx.InvalidURL):
         raise AIUnavailable("Provider connection failed; check host and credentials") from None
     if resp.status_code == 429:
@@ -957,6 +970,7 @@ def _ask_free(conn, user, feature, prompt, *, ip=None, system=None, response_sch
         except AIBudgetExceeded as exc:
             log("fallback_budget", provider, meta, str(exc))
             raise
+        attempt_started = time.monotonic()
         try:
             result = _http_generate_free(provider, prompt, system=system, response_schema=response_schema,
                                          temperature=temperature, max_output_tokens=max_output_tokens,
@@ -965,6 +979,7 @@ def _ask_free(conn, user, feature, prompt, *, ip=None, system=None, response_sch
                 raise AIBadResponse("Provider JSON test did not return the expected object")
         except AIError as exc:
             last_error = exc
+            meta["latency_ms"] = max(0, int((time.monotonic() - attempt_started) * 1000))
             log("fallback_timeout" if isinstance(exc, AITimeout) else "fallback_error",
                 provider, meta, str(exc))
             continue
