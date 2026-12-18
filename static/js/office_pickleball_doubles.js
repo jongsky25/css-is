@@ -194,5 +194,5 @@ function pickleDoubles(court, start, art) {
     $("gy-reselect").textContent = "Doubles setup";
     $("gy-reselect").onclick = () => open();
   }
-  return {mount, reset, update, finish};
+  return {mount, reset, update, finish, titles:cup.titles, openCup:() => open(true)};
 }

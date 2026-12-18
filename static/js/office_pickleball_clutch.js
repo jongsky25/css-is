@@ -105,5 +105,9 @@ function pickleClutch(account, start) {
     $("gy-reselect").textContent = "Clutch menu";
     $("gy-reselect").onclick = open;
   }
-  return {reset, serve, finish};
+  function record() {
+    load();
+    return {stars:stars.size, total:keys.length};
+  }
+  return {reset, serve, finish, open, record};
 }

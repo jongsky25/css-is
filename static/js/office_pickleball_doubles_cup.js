@@ -83,5 +83,9 @@ function pickleDoublesCup(account) {
     save();
     return lost(run) ? "Knocked out!" : done(run) ? "Cup champions!" : round.stage + " won!";
   }
-  return {display, next, finish};
+  function titles() {
+    load();
+    return run?.titles ?? 0;
+  }
+  return {display, next, finish, titles};
 }

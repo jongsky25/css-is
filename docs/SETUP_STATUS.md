@@ -1,3 +1,44 @@
+## Trophy Room — December 18, 2026
+
+[Weekly Championships #894](https://github.com/jongsky25/css-is/pull/894)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50316980519)
+at 8daf21af. It merged as e1b59f47 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50320299864)
+verified a fresh backup and live version 12.72. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-trophy-room` adds the
+[Trophy Room and phone captures](OFFICE_GYM_PLAN.md#trophy-room-phase-41)
+in 31cf0474. Tap your level → Records → Trophy Room. Select
+one of 27 titles, medals and rare feats for its goal and game,
+or pin an earned trophy to Records. Home has English and Filipino
+announcements.
+
+Daily Boss and weekly medals follow the account. The additive
+`office_gym_week.daily_peak` column starts from the best daily
+score on the last retained card. Earlier overwritten cards cannot
+be recovered. All other records and pins stay in the browser
+under the player's account.
+
+All 178 isolated tests passed in a standalone rerun with no skips
+and one Starlette test client deprecation warning. The first run
+had one live signature test show 5/6 charge instead of Ready.
+All eight signature tests passed separately. The 47-test shuffled
+run (seed 894) and three focused tests passed on the same code.
+JUnit, release metadata, dependency locks, vendor assets, the AI
+evaluation contract, 12 JavaScript syntax checks, ten screenshot
+links and the diff passed.
+
+Chromium and WebKit checked all 27 selections with empty and full
+collections on nine emulated phone sizes. Browser tests covered
+11 game shortcuts, pinning, blocked writes, account changes and
+medals on a fresh device after the Monday reset. Corrupt browser
+records left account medals intact.
+
+Next, check draft CI and verify the cabinet on physical phones.
+The shared preview is unchanged. Trophy Room awaits separate
+release authorization.
+
 ## Office release authorization — December 18, 2026
 
 The owner authorized merging [PR #892](https://github.com/jongsky25/css-is/pull/892)

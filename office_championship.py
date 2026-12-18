@@ -11,9 +11,13 @@ def _monday(day: date) -> str:
     return (day - timedelta(days=day.weekday())).isoformat()
 
 
+def records(conn, uid):
+    row = conn.execute("SELECT peak, daily_peak FROM office_gym_week WHERE user_id=?", (uid,)).fetchone()
+    return (row[0], row[1]) if row else (0, 0)
+
+
 def peak(conn, uid):
-    row = conn.execute("SELECT peak FROM office_gym_week WHERE user_id=?", (uid,)).fetchone()
-    return row[0] if row else 0
+    return records(conn, uid)[0]
 
 
 def record(conn, uid, day, score):
@@ -37,10 +41,10 @@ def record(conn, uid, day, score):
         new_peak = max(old_peak, total)
         if gained or previous is None:
             conn.execute("""
-                INSERT INTO office_gym_week (user_id, week_start, bests, peak) VALUES (?, ?, ?, ?)
+                INSERT INTO office_gym_week (user_id, week_start, bests, peak, daily_peak) VALUES (?, ?, ?, ?, ?)
                 ON CONFLICT(user_id) DO UPDATE SET week_start=excluded.week_start,
-                    bests=excluded.bests, peak=excluded.peak
-            """, (uid, week, json.dumps(bests), new_peak))
+                    bests=excluded.bests, peak=excluded.peak, daily_peak=MAX(daily_peak, excluded.daily_peak)
+            """, (uid, week, json.dumps(bests), new_peak, score))
     unlocked = next((court for points, _, court in REWARDS if old_peak < points <= new_peak), None)
     return dict(total=total, gained=gained, peak=new_peak, unlocked=unlocked)
 

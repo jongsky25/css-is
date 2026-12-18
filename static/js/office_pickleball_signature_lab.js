@@ -131,6 +131,6 @@ function pickleSignatureLab(account, start) {
     $("gy-signature-medal").setAttribute("hidden", "");
     delete $("gy-signature-medal").dataset.rank;
   }
-  const api = {feed, lesson, judge, reply, finish, reset};
+  const api = {feed, lesson, judge, reply, finish, reset, best, open};
   return api;
 }

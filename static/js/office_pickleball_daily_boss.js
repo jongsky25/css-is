@@ -2,7 +2,7 @@
 
 // The room supplies the day's sequence. Local timing keeps network latency
 // out of the contact window. Only a completed set goes to the leaderboard.
-function pickleDailyBoss(roster, start, weekly) {
+function pickleDailyBoss(roster, start, weekly, career) {
   const $ = id => document.getElementById(id);
   const dialog = $("gy-dboss"), play = $("gy-dboss-play"), loading = $("gy-dboss-loading");
   const rules = {
@@ -16,7 +16,8 @@ function pickleDailyBoss(roster, start, weekly) {
     frog:{style:"dink", target:"short", spin:"back"},
     owl:{style:"lob", target:"high", spin:"back"}
   };
-  const rank = score => score >= 20 ? 3 : score >= 14 ? 2 : score >= 8 ? 1 : 0;
+  const thresholds = [8, 14, 20];
+  const rank = score => thresholds.filter(value => score >= value).length;
   const medal = score => ["", "Bronze", "Silver", "Gold"][rank(score)];
   const opponent = spec => roster.find(item => item.kind === spec.boss);
   let run, attempts, points, rollover, requestId = 0;
@@ -136,6 +137,7 @@ function pickleDailyBoss(roster, start, weekly) {
     $("gy-reselect").hidden = true;
     try {
       const {mine, weekly:credit} = await request({action:"finish", token:run.token, shots:attempts});
+      if (credit) career.updateWeekly(credit.peak, mine.score);
       if (current !== run) return;
       summary.textContent = result + " · Best " + mine.score + " · Rank #" + mine.rank;
       if (credit) weekly.offer(credit);
@@ -150,6 +152,6 @@ function pickleDailyBoss(roster, start, weekly) {
     dialog.close();
     run = null;
   }
-  const api = {open, feed, judge, finish, reset, status:() => points + "/24 points"};
+  const api = {thresholds, open, feed, judge, finish, reset, status:() => points + "/24 points"};
   return api;
 }

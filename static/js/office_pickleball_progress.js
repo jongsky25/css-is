@@ -18,6 +18,7 @@ function pickleProgress(account, menu, league) {
   const daily = pickleDaily(menu, styles, refresh);
   const level = () => ranks.filter(([xp]) => state.xp >= xp).length;
   let weeklyPeak = Number($("gym").dataset.weekPeak);
+  let dailyPeak = Number($("gym").dataset.dailyPeak);
   const unlocked = btn => btn.dataset.weekly ? weeklyPeak >= Number(btn.dataset.weekly) : btn.dataset.level ? level() >= Number(btn.dataset.level) :
     btn.dataset.league ? league?.hasTitle(btn.dataset.league) :
     btn.hasAttribute("data-team-rush") ? state.teamRush :
@@ -182,7 +183,14 @@ function pickleProgress(account, menu, league) {
     return {best:state.bossRush, improved, temporary};
   }
 
-  function updateWeekly(peak) {
+  function trophyRecords() {
+    load();
+    return {...skills(), weeklyPeak, dailyPeak, tour:state.beaten.length, opponents:styles.length,
+      teamRush:state.teamRush, bossRush:state.bossRush};
+  }
+
+  function updateWeekly(peak, daily = 0) {
+    dailyPeak = Math.max(dailyPeak, daily);
     if (peak > weeklyPeak) {
       weeklyPeak = peak;
       refresh();
@@ -237,5 +245,5 @@ function pickleProgress(account, menu, league) {
     const {wins, best, drillBest, perfect, bosses} = state;
     return {wins, best, drillBest, perfect, bosses:bosses.length};
   }
-  return {finish, beatBoss, bossRush, clearTeamRush, updateWeekly, skills, isRevenge:rivals.isRevenge};
+  return {finish, beatBoss, bossRush, clearTeamRush, updateWeekly, trophyRecords, skills, isRevenge:rivals.isRevenge};
 }

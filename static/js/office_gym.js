@@ -23,7 +23,7 @@
   const workshop = pickleWorkshop(ME, career, combo);
   const bosses = pickleBosses(career, sound, beginSolo);
   const weekly = pickleWeekly(career, () => dailyBoss.open());
-  const dailyBoss = pickleDailyBoss(bosses.roster, beginSolo, weekly);
+  const dailyBoss = pickleDailyBoss(bosses.roster, beginSolo, weekly, career);
   const rush = pickleRush(ME, sound, finishArcade);
   const survival = pickleSurvival(ME, sound);
   const frenzy = pickleFrenzy(ME, sound);
@@ -31,6 +31,8 @@
   const kitchen = pickleKitchen(ME, beginSolo);
   const court = officeCourt(returnBall, arrival, say, sound);
   const doubles = pickleDoubles(court, beginSolo, myArt);
+  const trophies = pickleTrophies(ME, {career, cup, league, doubles, combo, clutch, signatureLab,
+    bosses, weekly, dailyBoss, menu});
   const highlights = pickleHighlights(court, sound);
   const retry = pickleRetry();
   let localHit = null;
@@ -157,6 +159,7 @@
     clutch.reset();
     bosses.reset();
     weekly.close();
+    trophies.close();
     if (solo?.drill !== dailyBoss) dailyBoss.reset();
     doubles.reset();
     rush.reset();
@@ -908,6 +911,7 @@
       $("gy-bosses").close();
       $("gy-dboss").close();
       weekly.close();
+      trophies.close();
       $("gy-doubles").close();
       $("gy-frenzy").close();
       $("gy-kitchen").close();

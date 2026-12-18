@@ -196,5 +196,5 @@ function pickleBosses(career, sound, start) {
     equip.onclick = () => { boss.court.click(); updateEquip(); };
   }
   const complete = game => game.me >= total || game.pet >= lives;
-  return {reset, prepare, serve, finish, status, point, complete, roster, offerTeamCourt};
+  return {open, reset, prepare, serve, finish, status, point, complete, roster, offerTeamCourt};
 }

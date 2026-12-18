@@ -1689,3 +1689,50 @@ Layout checks covered nine emulated phone sizes, including
 [landscape results](evidence/gym/weekly-result-wide.webp).
 A fresh browser context retained the unlocks after the Monday
 reset and started with its own equipped court.
+
+## Trophy Room (phase 41)
+
+Tap your level in the gym and choose **Records → Trophy Room**.
+Select an award to see its goal and open the game that earns it.
+Pin any earned trophy to [Records](evidence/gym/trophy-records.webp).
+The room opens on that trophy until you change or remove the pin.
+The four numbers above the shelves show match wins, total titles,
+longest rally and best Perfect combo across modes.
+
+| Shelf | What counts |
+| --- | --- |
+| Titles | Four Gym Cups, one Doubles Cup and four League shields. A repeat win adds to the title count. Each trophy takes one slot. |
+| Medals | Weekly Bronze, Silver and Gold at 20, 60 and 100 points. Daily Boss medals at 8, 14 and 20. Comet, Frost and Orbit each display your highest Signature Lab medal. |
+| Rare | A 20-shot rally, eight Perfect returns in a row, 100 Perfect returns in matches, all tour opponents, an 8/8 drill, all Clutch stars, all three single bosses, a solo Boss Rush clear and a co-op Boss Rush clear. |
+
+### Where the awards come from
+
+- The cabinet reads each mode's existing records. Opening it awards
+  no XP and starts no games. Browser records and the pin are local
+  to the current account on this browser. With storage blocked,
+  a new pin lasts until reload.
+- Daily and weekly medals follow the account. The gym reads the two
+  peaks on page load and updates them after a validated Daily Boss
+  finish. A new week can replace the scorecard without losing either
+  peak. The daily leaderboard still resets as before.
+- The new column `office_gym_week.daily_peak` starts from the highest
+  daily score on the last saved card. Earlier cards that were already
+  replaced cannot be reconstructed. No extra match history is stored.
+
+| [Titles](evidence/gym/trophy-titles.webp) | [Rare achievements](evidence/gym/trophy-rare.webp) |
+| --- | --- |
+| ![Nine trophies and 19 titles](evidence/gym/trophy-titles.webp) | ![Trinity pinned after a co-op clear](evidence/gym/trophy-rare.webp) |
+| [Medals](evidence/gym/trophy-medals.webp) | [Next goal](evidence/gym/trophy-goal.webp) |
+| ![Daily Gold earned at 24 points](evidence/gym/trophy-medals.webp) | ![Frost locked with a shortcut to Signature Lab](evidence/gym/trophy-goal.webp) |
+
+Chromium used synthetic accounts and seeded records to check every
+selection in empty and full collections on nine emulated phone sizes.
+See the [empty cabinet](evidence/gym/trophy-empty.webp) at 320 × 568,
+[landscape titles](evidence/gym/trophy-wide.webp) and
+[landscape pin](evidence/gym/trophy-pin-wide.webp) at 568 × 320.
+A separate playthrough earned weekly Gold and checked both Gold
+medals in a fresh browser after the Monday reset.
+
+WebKit also passed the nine-size check. The [small portrait medals](evidence/gym/trophy-webkit-medals.webp)
+and [landscape titles](evidence/gym/trophy-webkit-wide.webp) show
+the WebKit rendering. Physical phones still need a hands-on check.

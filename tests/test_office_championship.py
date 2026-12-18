@@ -91,3 +91,23 @@ def test_weekly_concurrent_retries_keep_best(db):
     with ThreadPoolExecutor(max_workers=4) as pool:
         assert sum(pool.map(submit, [13, 16, 24, 21, 17, 22])) == 24
     assert championship.standings(db, 1, MONDAY)["total"] == 24
+
+
+def test_trophy_room_daily_peak_migrates_and_survives_new_weeks(db):
+    with db:
+        db.execute("ALTER TABLE office_gym_week DROP COLUMN daily_peak")
+        db.executemany("INSERT INTO office_gym_week (user_id,week_start,bests,peak) VALUES (?,?,?,?)", [
+            (1, MONDAY.isoformat(), "[8,20,14,null,null,null,null]", 105),
+            (2, MONDAY.isoformat(), "[0,null,null,null,null,null,null]", 0),
+        ])
+    st.init_db(db)
+    assert championship.records(db, 1) == (105, 20)
+    assert championship.records(db, 2) == championship.records(db, 3) == (0, 0)
+    championship.record(db, 1, MONDAY + timedelta(days=7), 8)
+    st.init_db(db)
+    assert championship.records(db, 1) == (105, 20)
+    championship.record(db, 1, MONDAY + timedelta(days=7), 24)
+    assert championship.records(db, 1) == (105, 24)
+    with db:
+        db.execute("DELETE FROM admin_user WHERE id=1")
+    assert championship.records(db, 1) == (0, 0)
