@@ -1946,6 +1946,7 @@ loadFieldArtWhenShown();
     const sign = room.querySelector(".of-meeting-now");
     sign.textContent = booking ? "In use · " + booking.title + " · until " + booking.until : "Room unbooked";
 
+    sign.title = sign.textContent;
     const currentBooking = document.getElementById("of-current-booking");
     currentBooking.hidden = !booking || !next.reservation;
     if (!currentBooking.hidden) currentBooking.href = "/calendar/rooms/" + next.reservation;
@@ -2098,6 +2099,11 @@ loadFieldArtWhenShown();
     if (mapLight) updateMapLight(Math.abs(local - 12));
     const h = controls.lighting.value === "auto" ? local : Number(controls.lighting.value);
     room.dataset.gardenTime = period(h);
+    room.toggleAttribute("data-hide-parols", !controls.markers.checked);
+    if (!controls.markers.checked && selectedParol) {
+      selectedParol = null;
+      interact.hidden = true;
+    }
     light.toggleAttribute("data-rain", controls.rain.checked);
     room.dataset.decor = controls.decor.value;
     room.dataset.deskArt = controls.desk.value;
@@ -2129,6 +2135,7 @@ loadFieldArtWhenShown();
   function applyStudio() {
     daylight();
     const view = Object.fromEntries(new FormData(settings));
+    view.markers = controls.markers.checked ? "on" : "off";
     try { localStorage.setItem(studioKey, JSON.stringify(view)); } catch { /* Private session */ }
   }
   settings.addEventListener("change", applyStudio);
@@ -2143,6 +2150,7 @@ loadFieldArtWhenShown();
       for (const key of ["lighting","decor","desk"]) {
         if (typeof saved[key] === "string") controls[key].value = saved[key];
       }
+      controls.markers.checked = saved.markers !== "off";
       controls.rain.checked = saved.rain === "on";
     }
   } catch { /* Local time is also the fallback when storage is disabled. */ }

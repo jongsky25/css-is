@@ -1,7 +1,7 @@
 <dialog id="garden-studio" aria-labelledby="garden-title">
   <form method="dialog">
     <h2 id="garden-title">Office studio</h2>
-    <p>Set the view on this device. Your team's schedule stays the same.</p>
+    <p>Only changes the view on this device.</p>
     <fieldset>
       <legend>Lighting</legend>
       <div class="garden-choices">
@@ -11,7 +11,10 @@
         {% endfor %}
       </div>
     </fieldset>
-    <label class="garden-rain-toggle"><input type="checkbox" name="rain">Rain on the windows</label>
+    <div class="garden-toggles">
+      <label class="garden-rain-toggle"><input type="checkbox" name="rain">Rain</label>
+      <label class="garden-rain-toggle"><input type="checkbox" name="markers" checked>Hunt parols</label>
+    </div>
     {% for key,title,options in [
       ('decor','Seasonal decor',[('garden','Garden'),('bloom','May bloom'),('fiesta','Fiesta')]),
       ('desk','At my computer',[('none','Clear'),('plant','Plant'),('lamp','Lantern')])

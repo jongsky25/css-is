@@ -238,3 +238,28 @@
   #garden-stop .garden-actions button { padding-inline:9px; }
   #garden-stop small { font-size:10px; }
 }
+
+/* The sign belongs to the glass partition. Keep the aisle free for walkers. */
+#of-viewer .map-mode #of-scene-office .of-meeting-now {
+  left:23%; top:31%; min-height:0; max-width:28%; padding:4px 9px;
+  background:#123e34f5; color:#fff5db; border:1px solid #ebd09a; border-radius:12px;
+}
+#of-room[data-hide-parols] .of-parol { display:none; }
+@container (max-width:600px) {
+  #of-scene-office .of-mate:not(:focus-visible,:hover,.of-located,.me) .of-name,
+  #of-scene-office .of-mate.me:not(:focus-visible,:hover) .of-name::after { display:none; }
+  #of-scene-office .of-mate.me:not(:focus-visible,:hover) .of-name {
+    max-width:20cqw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+}
+.garden-toggles { display:flex; justify-content:space-between; gap:6px; }
+#garden-studio footer { position:sticky; bottom:-1px; background:#fffaf0; z-index:1; }
+@media (max-height:670px), (max-width:355px) {
+  #garden-studio { padding:14px; }
+  #garden-studio p { font-size:12px; margin:3px 0 10px; }
+  #garden-studio h2 { font-size:21px; }
+  #garden-studio legend { margin-bottom:4px; font-size:13px; }
+  #garden-studio .garden-custom { margin-top:4px; }
+  #garden-studio footer { margin-top:12px; bottom:-14px; }
+  #garden-studio footer button { font-size:14px; }
+}

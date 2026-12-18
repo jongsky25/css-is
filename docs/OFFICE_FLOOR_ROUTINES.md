@@ -722,3 +722,9 @@ and the feel of gestures with a native keyboard still need review.
 Portrait Fit offers shortcuts when there is space around the map. Places frames a room or a station without a move. The action bar uses the original station buttons and booking control.
 
 [Phone view](evidence/floor/garden-p6-fit.webp)
+
+### Garden office phase 7 — Clear busy labels and fit Studio on small phones
+
+Small maps prioritize your name and the person you find or focus. The status sign is at the meeting room and Studio can hide hunt markers locally without changing collection state.
+
+[Phone view](evidence/floor/garden-p7-small.webp)
