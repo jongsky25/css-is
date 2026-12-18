@@ -365,6 +365,9 @@ def check_office_light(office_server, monkeypatch, engine):
     import storage as st
 
     origin, cookies, (ana, ben) = office_server
+    # Only the scripted occupants may take the desk whose glow we check.
+    floor_roster = of.floor
+    monkeypatch.setattr(of, "floor", lambda conn: [p for p in floor_roster(conn) if p["id"] in (ana, ben)])
     monkeypatch.setattr(st, "colleague_status_for", lambda *args: {})
     with sync_playwright() as pw:
         browser = getattr(pw, engine).launch()
@@ -628,6 +631,8 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
         floor = viewer.locator(f".of-scene-{scene} .of-map")
         camera = viewer.locator(f".of-scene-{scene} .of-camera")
 
+        expect(viewer.locator("#of-places-open")).to_be_visible(visible=scene == "office")
+
         def check_view(mode):
             page.wait_for_function("""([map, mode]) => {
                 const frame = map.closest(".beach-frame") || map;
@@ -635,7 +640,7 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
                 const r = frame.getBoundingClientRect();
                 const ratio = frame === map ? 4/3 : 1/(.75 + 1/2.1);
                 const expected = Math[mode](c.width, c.height*ratio);
-                const controls = document.querySelectorAll('.of-controls button');
+                const controls = document.querySelectorAll('.of-controls button:not([hidden])');
                 const covers = r.left <= c.left+1 && r.top <= c.top+1
                     && r.right >= c.right-1 && r.bottom >= c.bottom-1;
                 const fits = r.left >= c.left-1 && r.top >= c.top-1
@@ -1052,6 +1057,74 @@ def check_office_machine_visits(office_server, monkeypatch, engine):
         expect(page.locator('[data-ambient^="computer"][data-carrying="paper"]')).to_have_count(1)
         expect(page.locator('.of-mate[data-item="computer-window"]')).to_have_count(1)
         expect(page.locator("[data-service]")).to_have_count(0)
+
+
+def test_office_places(office_server, monkeypatch):
+    check_office_places(office_server, monkeypatch, "chromium")
+
+
+def check_office_places(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect
+
+    with office_furniture_page(office_server, monkeypatch, engine) as (page, ids):
+        opened = page.locator("#of-places-open")
+        guide = page.locator("#of-places")
+        follow = guide.locator("[data-follow]")
+        plan = guide.locator("#of-plan")
+        frame = guide.locator("#of-frame")
+        pin = guide.locator("#of-pin")
+        camera = page.locator("#of-scene-office .of-camera")
+        own = camera.locator(".of-mate.me")
+        requests = []
+        page.on("request", lambda req: requests.append(req.url) if req.url.endswith("/office/move") else None)
+        page.evaluate("id => move(id,25.7,60,'computer-west')", ids[0])
+        opened.click()
+        expect(guide).to_be_visible()
+        expect(guide.locator("[data-view-x]")).to_have_count(9)
+        expect(pin).to_be_visible()
+        assert abs(pin.evaluate("el => parseFloat(el.style.left)") - 25.7) < .1
+        assert frame.bounding_box()["width"] < plan.bounding_box()["width"]
+        guide.get_by_role("button", name="TV", exact=True).click()
+        expect(guide).to_be_hidden()
+        expect(camera.locator('button[data-item="tv"]')).to_be_in_viewport()
+        expect(own).to_have_attribute("data-using", "computer-west")
+        opened.click()
+        assert frame.bounding_box()["x"] > pin.bounding_box()["x"]
+        plan.click(position={"x": 20, "y": 15})
+        expect(camera.locator('button[data-item="bookshelf"]')).to_be_in_viewport()
+        opened.click()
+        follow.click()
+        expect(own).to_be_in_viewport()
+        start = camera.evaluate("el => el.scrollLeft")
+        opened.click()
+        expect(follow).to_have_attribute("aria-pressed", "true")
+        page.evaluate("id => move(id,74.3,60,'computer-window')", ids[0])
+        assert abs(pin.evaluate("el => parseFloat(el.style.left)") - 74.3) < .1
+        assert camera.evaluate("el => el.scrollLeft") > start + 100
+        page.keyboard.press("Escape")
+        expect(guide).to_be_hidden()
+        expect(opened).to_be_visible()
+        expect(own).to_be_in_viewport()
+
+        # A manual drag relinquishes the camera without moving the companion.
+        page.mouse.move(100, 405)
+        page.mouse.down()
+        page.mouse.move(183, 405, steps=5)
+        page.mouse.up()
+        opened.click()
+        expect(follow).to_have_attribute("aria-pressed", "false")
+        follow.click()
+        page.locator('[data-scale="fit"]').click()
+        opened.click()
+        expect(follow).to_have_attribute("aria-pressed", "false")
+        assert abs(frame.bounding_box()["width"] - plan.bounding_box()["width"]) < 1
+        page.locator("#of-places-close").click()
+        expect(own).to_have_attribute("data-using", "computer-window")
+        # The guide belongs only to the Office scene.
+        page.locator("#of-exit").click()
+        page.locator('#of-destinations [data-scene="field"]').click()
+        expect(opened).to_be_hidden()
+        assert not requests
 
 
 def test_office_window(office_server, monkeypatch):
@@ -2763,7 +2836,8 @@ def test_tapping_beside_a_card_closes_it_but_its_own_padding_does_not(office_ser
         browser.close()
 
 
-def test_tapping_a_building_on_the_map_goes_there(office_server):
+@pytest.mark.parametrize("visitor", [False, True])
+def test_tapping_a_building_on_the_map_goes_there(office_server, visitor):
     """UX telemetry (December 2026): 96 taps on the neighborhood map's artwork did
     nothing; only the small labels went anywhere. A tap near a place now goes there."""
     from playwright.sync_api import sync_playwright, expect
@@ -2771,7 +2845,7 @@ def test_tapping_a_building_on_the_map_goes_there(office_server):
     with sync_playwright() as p:
         browser = p.chromium.launch()
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
-        ctx.add_cookies([cookies[1]])
+        ctx.add_cookies([cookies[0 if visitor else 1]])
         ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
         page = ctx.new_page()
         page.goto(origin + "/office")
@@ -2794,4 +2868,11 @@ def test_tapping_a_building_on_the_map_goes_there(office_server):
         page.mouse.click(x, y)
         expect(page.locator("#of-destinations")).to_be_hidden()
         expect(page.locator("#of-room")).to_have_attribute("data-scene", "office")
+        # Ana is on the beach. She can look around the Office without
+        # gaining a second companion or a follow control here.
+        page.locator("#of-places-open").click()
+        expect(page.locator("#of-pin")).to_be_visible(visible=not visitor)
+        expect(page.locator("#of-places [data-follow]")).to_have_count(0 if visitor else 1)
+        page.locator("#of-places").get_by_role("button", name="Window").click()
+        expect(page.locator('button[data-item="feeder"]')).to_be_in_viewport()
         browser.close()
