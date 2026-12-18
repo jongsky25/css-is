@@ -357,3 +357,23 @@ Both machines finished serving in all six runs.
 
 These short cloud samples measure browser callbacks. Actual display
 smoothness and tap response still need a physical phone check.
+
+### Reading in the lounge
+
+[Watch a companion choose a book and read on the sofa](evidence/floor/reading.webp).
+This clip follows one synthetic companion in a 390 × 844 Chromium viewport
+with scripted moves to the shelf and sofa.
+
+Tap the bookshelf near the conference table, then tap a free sofa cushion.
+The companion carries a closed book with a star on the cover. Each interest
+has its own cover color. When the companion sits, the book opens and the
+pages start turning. The lamp brightens for the first reader and returns
+to its usual time-of-day setting when the last reader leaves. A direct
+tap on the sofa still starts a reading break.
+
+Automatic shelf visits use the existing six-second browsing pause and
+look for a free cushion. A new destination interrupts the trip. The
+seasonal sapphire lantern shifts clear of the reader at the shelf. The
+book and lamp reuse the existing prop and lighting layers. Reduced motion
+and the slow-frame fallback show the closed and open books without movement
+and switch the extra light on and off without fading.

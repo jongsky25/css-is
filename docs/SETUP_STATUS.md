@@ -27,6 +27,31 @@ Next, review CI for the branch head and try a comeback on a physical
 phone. No shared preview or production deployment for Clutch mode.
 Release awaits authorization.
 
+## Office lounge reading — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [book selection, a reading lamp and a recording](OFFICE_FLOOR_ROUTINES.md#reading-in-the-lounge)
+in cb32b7f7. A companion carries a book from the shelf to the sofa. The
+lamp brightens until the last reader leaves. The sapphire lantern stays
+clear of the reader. These effects reuse existing movement and lighting.
+
+The [previous WebKit check](https://github.com/jongsky25/css-is/actions/runs/50206180374/job/154839104636)
+timed out waiting for a turn before sitting. Starting the companion
+facing the desk reproduced the missing turn. Commit 7629d387 sets the
+initial direction with a dispenser visit so the test requires a real
+turn. Both the Chromium and WebKit motion tests then passed.
+
+All 42 selected floor and Chromium tests and all 12 tests from
+`browser_beach_webkit.py` passed locally. Two extra touch checks tapped
+all eight desk seats, both machines, the shelf and a sofa on 360 × 800
+WebKit and 430 × 932 Chromium viewports. WebKit used workspace Linux
+libraries. The JUnit checks passed without skips. The Starlette test
+client issued a deprecation warning per run. Evidence links, the release
+note and diff checks passed.
+
+Next, review the new CI run and try the lounge and desk rows on a
+physical phone. No shared preview, merge or production deployment.
+
 ## Office furniture — December 18, 2026
 
 [Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
