@@ -688,3 +688,42 @@ See the [landscape court](evidence/gym/survival-landscape.webp) at 568 × 320.
 In a separate real-time automated run, the player reached a
 [17-shot combo](evidence/gym/survival-rally.webp) and finished with
 [28 returns and three extra lives](evidence/gym/survival-result.webp).
+
+## Boss Battles (phase 19)
+
+Open **Gym Cup → Bosses** or tap your level and choose **Boss Battles**
+beside Court themes. Pick any opponent and read the tip before you play.
+The first player to five points wins. Each boss speeds up and uses its
+signature shot more often when either player reaches two and four points.
+
+| Boss | Signature shot | Try this | Court reward |
+| --- | --- | --- | --- |
+| Ember | Flare Drive | Move Ember wide and drive to the other corner. | Volcano |
+| Pip | Ripple Dink | Move to Net before your return to cover the short drop. | Reef |
+| Astra | Moon Lob | Stay Back and smash the lob. | Cosmos |
+
+The introduction shows the boss and its signature shot. The phase number
+sits beside Pause. Standard contact timing, rally heat, Perfect combos,
+Shot Coach and replays work during boss battles. You can pick **Rematch**
+or **Bosses** after the game. Losing gives you a tip for the next attempt.
+
+Beat a boss to unlock its court. Equip it on the results screen or later
+from Court themes. Each court changes the colors and leaves gameplay
+unchanged. Unlocks stay with your account in this browser. If storage is
+blocked, they last until reload. Perfect combos count toward Solo & Cup.
+Boss battles leave your Cup run, XP, daily goals, match totals, rival
+records and opponent tour unchanged.
+
+| [Choose a boss](evidence/gym/boss-picker.webp) | [Introduction](evidence/gym/boss-intro.webp) |
+| --- | --- |
+| ![Ember, Pip and Astra with a tip and prize](evidence/gym/boss-picker.webp) | ![Ember enters with Flare Drive](evidence/gym/boss-intro.webp) |
+| [Cover the net](evidence/gym/boss-drop.webp) | [Smash the lob](evidence/gym/boss-lob.webp) |
+| ![Pip plays a Ripple Dink on Volcano](evidence/gym/boss-drop.webp) | ![Astra plays a Moon Lob on Reef](evidence/gym/boss-lob.webp) |
+| [First win](evidence/gym/boss-reward.webp) | [All three victories](evidence/gym/boss-cleared.webp) |
+| ![Equip Volcano after beating Ember](evidence/gym/boss-reward.webp) | ![Each defeated boss has a check mark](evidence/gym/boss-cleared.webp) |
+
+Captures use synthetic accounts in Chromium phone emulation. See the
+[chooser](evidence/gym/boss-landscape.webp) and
+[results](evidence/gym/boss-finish.webp) at 568 × 320. A real-time
+automated game ended 5–0 against Ember, followed by a
+[rematch on Volcano](evidence/gym/boss-rematch.webp).

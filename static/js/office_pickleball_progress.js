@@ -11,13 +11,14 @@ function pickleProgress(account, menu) {
   ];
   const styles = [...$("gy-style").options].filter(option => option.value !== "balanced");
   const courts = [...$("gy-courts").querySelectorAll("button")];
+  const bossCourts = courts.filter(btn => btn.dataset.bossName);
   const dialog = $("gy-records"), award = $("gy-award");
   let temporary = false, state;
   const rivals = pickleRivals(menu);
   const daily = pickleDaily(menu, styles, refresh);
   const level = () => ranks.filter(([xp]) => state.xp >= xp).length;
   const unlocked = btn => btn.dataset.level ? level() >= Number(btn.dataset.level) :
-    state.beaten.length === styles.length;
+    btn.dataset.bossName ? state.bosses.includes(btn.dataset.court) : state.beaten.length === styles.length;
 
   function load() {
     if (temporary) {
@@ -41,6 +42,7 @@ function pickleProgress(account, menu) {
       xp:count("xp"), matches:count("matches"), wins:count("wins"), best:count("best"),
       perfect:count("perfect"), drills:count("drills"), drillBest:count("drillBest"),
       beaten:styles.map(option => option.value).filter(style => Array.isArray(data?.beaten) && data.beaten.includes(style)),
+      bosses:bossCourts.map(btn => btn.dataset.court).filter(id => Array.isArray(data?.bosses) && data.bosses.includes(id)),
       lastLive:typeof data?.lastLive === "string" ? data.lastLive : "",
       court:"classic", daily:daily.restore(data?.daily), rivals:rivals.restore(data?.rivals),
     };
@@ -101,7 +103,7 @@ function pickleProgress(account, menu) {
       btn.disabled = !unlocked(btn);
       btn.setAttribute("aria-pressed", String(selected));
       btn.querySelector("small").textContent = selected ? "Equipped" : !btn.disabled ? "Equip" :
-        btn.dataset.level ? "Level " + btn.dataset.level : "Beat all six";
+        btn.dataset.level ? "Level " + btn.dataset.level : btn.dataset.bossName ? "Beat " + btn.dataset.bossName : "Beat all six";
     }
     $("gy-record-storage").textContent = temporary ? "Storage unavailable. Progress resets when you reload." :
       "Saved for your account in this browser only.";
@@ -146,7 +148,7 @@ function pickleProgress(account, menu) {
     save();
     const rank = level();
     const rewards = courts.filter(btn => btn.dataset.level ?
-      Number(btn.dataset.level) > old && Number(btn.dataset.level) <= rank : gold);
+      Number(btn.dataset.level) > old && Number(btn.dataset.level) <= rank : gold && !btn.dataset.bossName);
     const names = rewards.map(btn => btn.querySelector("span").textContent);
     $("gy-earned").textContent = "+" + earned + " XP";
     $("gy-earned-level").textContent = (rank > old ? "Reached level " : "Level ") + rank;
@@ -156,6 +158,15 @@ function pickleProgress(account, menu) {
     $("gy-earned-bonus").textContent = bonus ? "Includes +" + bonus + " daily XP" : "";
     award.hidden = false;
     return revenge;
+  }
+
+  function beatBoss(id) {
+    load();
+    const btn = bossCourts.find(item => item.dataset.court === id);
+    if (!btn || unlocked(btn)) return false;
+    state.bosses.push(id);
+    save();
+    return true;
   }
 
   function refresh() {
@@ -186,5 +197,5 @@ function pickleProgress(account, menu) {
     if (event.key === key || event.key === null) refresh();
   });
   refresh();
-  return {finish, isRevenge:rivals.isRevenge};
+  return {finish, beatBoss, isRevenge:rivals.isRevenge};
 }
