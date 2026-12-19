@@ -1,16 +1,22 @@
 <dialog id="gy-pairs" aria-labelledby="gy-pairs-title">
   <header>
     <span class="gy-pairs-icon" aria-hidden="true">{% include "_gym_pair_icon.html" %}</span>
-    <div><h2 id="gy-pairs-title">Live Doubles</h2><small>2 vs 2 · First to {{ win_points }}</small></div>
+    <div><h2 id="gy-pairs-title">Live Doubles</h2><small id="gy-pairs-rule" aria-live="polite">2 vs 2 · First to {{ win_points }}</small></div>
     <button type="button" id="gy-pairs-close" aria-label="Close Live Doubles">×</button>
   </header>
+  <div id="gy-pairs-format" role="group" aria-label="Doubles format" aria-describedby="gy-pairs-rule">
+    <button type="button" aria-pressed="true">One game</button>
+    <button type="button" id="gy-pairs-showdown" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 80 80"><use href="#gy-prize-cup"/></svg>Best of 3
+    </button>
+  </div>
   <div id="gy-pairs-teams">
     {% for team in ['Tide', 'Flare'] %}
     <section>
       <h3>{{ team }}</h3>
       {% for lane in ['Left', 'Right'] %}
       <div class="gy-pairs-seat">
-        <span class="gy-pic" aria-hidden="true"></span>
+        <span class="gy-pic" aria-hidden="true">+</span>
         <div><b>Open</b><small>{{ lane }}</small></div>
       </div>
       {% endfor %}

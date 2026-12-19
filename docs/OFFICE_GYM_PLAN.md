@@ -1830,7 +1830,8 @@ Open **Challenge**, choose **Best of 3** under **Challenge a player**
 and tap the button beside a companion. One game is the default.
 The invitation names the format and uses the same optional Player
 Card settings as other challenges. The recipient must accept the
-format they saw. A Showdown is for two live singles players.
+format they saw. This invitation is for singles. For teams, see
+[Doubles Showdowns](#doubles-showdowns-phase-48).
 
 | During play | What happens |
 | --- | --- |
@@ -1916,7 +1917,8 @@ everyone gets 30 seconds to tap **Ready**. If the clock runs out,
 only players who confirmed keep their spots. A changed lineup needs
 fresh confirmation.
 
-The first team to five points wins. Your team plays at the bottom
+In the default one-game format, the first team to five points wins.
+Your team plays at the bottom
 of the screen. Look for the glow around the receiver and the
 **Your shot** or **Partner** cue. Only the receiver can hit the ball.
 
@@ -1991,3 +1993,49 @@ See the [lineup](evidence/gym/chemistry-lobby.webp),
 [reduced motion](evidence/gym/chemistry-calm.webp),
 [winning shot replay](evidence/gym/chemistry-replay.webp) and
 [compact results](evidence/gym/chemistry-small.webp).
+
+## Doubles Showdowns (phase 48)
+
+Open **Challenge → Live Doubles**. Before anyone joins, choose **Best of 3**
+and join Tide or Flare. Play with the same partner for the whole series.
+The first team to win two games takes the trophy.
+
+- The first player to take a seat sets the format. **One game** is the
+  default. The selector unlocks when the lineup empties.
+- All four players confirm the same format and lineup. If the ready
+  check expires, confirmed players keep their seats and the format.
+  Everyone confirms again when the lineup fills.
+- Each game goes to five points. Tide opens games one and three.
+  Flare opens game two. Within a game, the scoring team serves and
+  both teams rotate their server and receiver.
+- The break shows the winning team and game score. Both Team Chemistry
+  meters, all four signature meters and the point score reset. A full
+  Sync Drive charge lasts across points within the same game.
+- At 1–1 the scoreboard turns gold. Watch for **Your shot** and **Partner**
+  when your side receives. **Series point** means a team can win it all
+  on this rally.
+
+Both partners see their team on the right of the scorecard and their
+game wins highlighted. Team shot totals, Sync Drives, personal returns
+and the best rally cover the whole series. The usual live match rewards
+apply once. Spectators can cheer and watch replays.
+
+The court stays reserved between games. Rejoining during the reconnect
+window restores the series and current game. A forfeit or expired
+reconnect ends the series without XP or trophies and marks the
+unfinished game **Stopped**. Tap **Teams** for a new lineup.
+
+| [Choose the format](evidence/gym/doubles-series-open.webp) | [Confirm both teams](evidence/gym/doubles-series-ready.webp) |
+| --- | --- |
+| ![The empty court with Best of 3 selected](evidence/gym/doubles-series-open.webp) | ![The fourth player can confirm the series](evidence/gym/doubles-series-ready.webp) |
+| [Gold decider](evidence/gym/doubles-series-split.webp) | [Series scores and team totals](evidence/gym/doubles-series-win.webp) |
+| ![Flare wins game two and ties the series](evidence/gym/doubles-series-split.webp) | ![Tide wins two games after a three-point comeback](evidence/gym/doubles-series-win.webp) |
+
+Four synthetic players and a spectator played scripted series in
+Chromium and WebKit at nine emulated phone sizes per engine.
+See the [game break](evidence/gym/doubles-series-break.webp),
+[opening serve](evidence/gym/doubles-series-serve.webp),
+[small phone](evidence/gym/doubles-series-small.webp),
+[landscape controls](evidence/gym/doubles-series-wide.webp),
+[spectator view](evidence/gym/doubles-series-watch.webp)
+and [compact scorecard](evidence/gym/doubles-series-compact.webp).

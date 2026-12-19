@@ -6480,18 +6480,18 @@ def _pairs():
     return gym.snapshot()["pairs"]
 
 
-def _join_pairs():
+def _join_pairs(*, showdown=False):
     streams = {uid: enter(uid) for uid in range(1, 6)}
     for uid in range(1, 5):
-        assert gym.pairs_action(uid, "join", (uid-1)//2) is None
+        assert gym.pairs_action(uid, "join", (uid-1)//2, showdown=showdown) is None
     return streams
 
 
-def _play_pairs():
-    streams = _join_pairs()
+def _play_pairs(*, showdown=False):
+    streams = _join_pairs(showdown=showdown)
     call = _pairs()["call"]
     for uid in range(1, 5):
-        assert gym.pairs_action(uid, "ready", call=call) is None
+        assert gym.pairs_action(uid, "ready", call=call, showdown=showdown) is None
     return streams
 
 
@@ -6604,7 +6604,8 @@ def _pairs_cookies(gym_server, app_mod):
     return origin, cookies + extra
 
 
-def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch):
+@pytest.mark.parametrize("showdown", [False, True])
+def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
     from playwright.sync_api import sync_playwright, expect
     origin, cookies = _pairs_cookies(gym_server, app_mod)
     monkeypatch.setattr(gym, "WIN_POINTS", 1)
@@ -6623,6 +6624,12 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch):
             if i < 4:
                 page.tap("#gy-challenge")
                 page.tap("#gy-pairs-open")
+                if showdown and i == 0:
+                    page.tap("#gy-pairs-showdown")
+                option = page.locator("#gy-pairs-showdown")
+                expect(option).to_have_attribute("aria-pressed", str(showdown).lower())
+                if i:
+                    expect(option).to_be_disabled()
                 page.tap(f"[data-pair-side='{i//2}']")
                 expect(page.locator("#gy-pairs-leave")).to_be_visible()
         a, b, c, d, watcher = pages
@@ -6644,12 +6651,30 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch):
                 hit.click();
                 return true;
             }""", timeout=7000)
+        if showdown:
+            expect(b.locator("#gy-games")).to_have_text("Games 0–1", timeout=7000)
+            expect(b.locator("#gy-serve")).to_have_text("Tide won Game 1")
+            expect(d.locator("#gy-games")).to_have_text("Games 1–0")
+            expect(watcher.locator("#gy-on-air")).to_have_text("SERIES POINT")
+            expect(a.locator("[data-record=matches]")).to_have_text("0")
+            expect(a.locator("#gy-court-panel")).to_have_attribute("data-showdown", "deciding", timeout=9000)
+            expect(b.locator("#gy-games")).to_have_text("Games 1–1")
+            expect(watcher.locator("#gy-on-air")).to_have_text("SERIES POINT")
+            expect(d.locator("#gy-on-air")).to_have_text("Partner")
+            expect(c.locator("#gy-on-air")).to_have_text("Your shot")
         for page in pages:
-            expect(page.locator("#gy-winner")).to_have_text("Tide wins!", timeout=7000)
+            title = "Tide wins the series!" if showdown else "Tide wins!"
+            expect(page.locator("#gy-winner")).to_have_text(title, timeout=9000)
             expect(page.locator("#gy-rematch")).to_be_hidden()
             expect(page.locator("#gy-replay-best")).to_be_visible()
+        if showdown:
+            expect(b.locator("#gy-lines b")).to_have_text(["G1 · 0–1", "G2 · 1–0", "G3 · 0–1"])
+            expect(b.locator(".gy-game-won")).to_have_count(2)
+            expect(d.locator(".gy-game-won")).to_have_count(1)
+            expect(watcher.locator(".gy-game-won")).to_have_count(0)
+            expect(watcher.locator("#gy-finals strong")).to_have_text("2 – 1")
         for page in [a, b]:
-            expect(page.locator("#gy-result")).to_have_attribute("data-victory", "win")
+            expect(page.locator("#gy-result")).to_have_attribute("data-victory", "title" if showdown else "win")
             expect(page.locator("#gy-summary")).to_contain_text("You returned 1")
         expect(c.locator("#gy-victory")).to_be_hidden()
         expect(watcher.locator("#gy-award")).to_be_hidden()
@@ -6658,6 +6683,8 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch):
             expect(page.locator("[data-record=wins]")).to_have_text("1" if page in [a, b] else "0")
         expect(b.locator("[data-stat=total] b")).to_have_text(["2", "2"])
         b.tap("#gy-pairs-next")
+        expect(b.locator("#gy-pairs-showdown")).to_be_enabled()
+        expect(b.locator("#gy-pairs-showdown")).to_have_attribute("aria-pressed", "false")
         expect(b.locator("#gy-pairs-status")).to_have_text("0/4 joined")
         b.tap("[data-pair-side='1']")
         expect(b.locator("#gy-pairs-status")).to_have_text("1/4 joined")
@@ -6818,3 +6845,92 @@ def test_live_doubles_chemistry_on_phone_and_spectator_replay(gym_server, monkey
         expect(player.locator("#gy-coach-detail")).to_contain_text("Sync Drive")
         assert not errors
         browser.close()
+
+
+def test_doubles_showdown_locks_format_until_lineup_empties(monkeypatch):
+    now = [10.]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    for uid in range(1, 5):
+        enter(uid)
+    assert gym.pairs_action(1, "join", 0, showdown=1) == "kind"
+    assert gym.pairs_action(1, "join", 0, showdown=True) is None
+    assert gym.pairs_action(2, "join", 0) == "pairs_stale"
+    assert gym.pairs_action(1, "join", 1) == "pairs_stale"
+    for uid in (2, 3, 4):
+        assert gym.pairs_action(uid, "join", (uid-1)//2, showdown=True) is None
+    call = _pairs()["call"]
+    assert gym.pairs_action(2, "ready", call=call) == "pairs_stale"
+    assert _pairs()["showdown"] and not _pairs()["ready"]
+    assert gym.pairs_action(2, "ready", call=call, showdown=True) is None
+    now[0] += 31
+    assert gym.pairs_action(4, "ready", call=call, showdown=True) == "pairs_stale"
+    assert _pairs()["showdown"] and _pairs()["teams"] == [[2], []]
+    assert gym.pairs_action(2, "leave") is None
+    assert not _pairs()["showdown"]
+    assert gym.pairs_action(1, "join", 0) is None
+    assert gym.pairs_action(2, "join", 0, showdown=True) == "pairs_stale"
+
+
+@pytest.mark.parametrize("winners", [(1, 1), (3, 3), (1, 3, 1), (3, 1, 3)])
+def test_doubles_showdown_opening_serve_and_single_result(monkeypatch, winners):
+    now = [1.]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    observer = _play_pairs(showdown=True)[5]
+    initial = gym.match_state()
+    assert not _pairs()["showdown"]
+    mid = initial["id"]
+    for i, winner in enumerate(winners):
+        m = gym.match_state()
+        assert m["id"] == mid and m["teams"] == ((1, 2), (3, 4)) and len(m["series"]) == i
+        assert (m["server"], m["turn"]) == ((3, 1) if i == 1 else (1, 3))
+        assert m["score"] == m["deficit"] == {"1": 0, "3": 0}
+        assert m["energy"] == dict.fromkeys("1234", 0)
+        assert all(not meter["links"] for meter in m["chemistry"].values())
+        assert gym.miss(m["turn"], mid, 0, shot=m["shot"]) == "too_fast"
+        assert gym.hit(m["turn"], mid, 0, shot=m["shot"] - 1) == "stale"
+        assert gym.pairs_action(5, "join", 0) == "court_busy"
+        for _ in range(5):
+            now[0] += 5
+            m = gym.match_state()
+            if m["turn"] in (winner, winner + 1):
+                m = _link_hit(m["turn"])
+            assert gym.miss(m["turn"], mid, m["rally"], shot=m["shot"]) is None
+    assert not gym.match_state() and initial["series"] == []
+    events = [observer.get_nowait() for _ in range(observer.qsize())]
+    end, = [e for e in events if e["type"] == "match_end"]
+    assert end["winner"] == winners[-1] and end["reason"] == "points"
+    assert end["match"]["series"] == [{str(w): 5, str(4-w): 0} for w in winners]
+    assert sum(end["match"]["misses"].values()) == 5 * len(winners)
+
+
+def test_doubles_showdown_resets_charges_and_keeps_stats_on_reconnect(monkeypatch):
+    import asyncio
+
+    async def play():
+        monkeypatch.setattr(gym, "WIN_POINTS", 1)
+        monkeypatch.setattr(gym, "READY_SECONDS", 0)
+        monkeypatch.setattr(gym, "GAME_BREAK_SECONDS", 0)
+        monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+        streams = _play_pairs(showdown=True)
+        for uid in (3, 2, 4, 1, 3):
+            shot = _link_hit(uid)
+        assert shot["special"] == "sync" and shot["chemistry"]["1"]["links"] == (2, 1)
+        mid = shot["id"]
+        assert gym.miss(2, mid, 5, shot=shot["shot"]) is None
+        next_game = gym.match_state()
+        gym.leave(4, streams[4], reconnect=True)
+        assert gym.miss(1, mid, 0, shot=next_game["shot"]) == "paused"
+        enter(4)
+        m = gym.snapshot()["match"]
+        assert m["series"] == [{"1": 0, "3": 1}]
+        assert m["chemistry"] == {"1": dict(links=(), drives=0), "3": dict(links=(), drives=1)}
+        assert m["stats"] == shot["stats"] and m["longest"] == 5 and m["misses"]["2"] == 1
+        assert m["energy"] == dict.fromkeys("1234", 0)
+        assert gym.miss(1, mid, 0, shot=next_game["shot"]) == "stale"
+        assert gym.forfeit(4, mid) is None
+        observer = streams[5]
+        end = [observer.get_nowait() for _ in range(observer.qsize())][-1]
+        assert end["winner"] == 1 and end["reason"] == "forfeit" and end["match"]["series"] == m["series"]
+        assert gym.match_state() is None
+
+    asyncio.run(play())

@@ -228,7 +228,7 @@ def make_router(templates, get_conn):
     async def gym_pairs(request: Request):
         data = await _json(request)
         return _gym_reply(gym.pairs_action(request.state.user["id"], data.get("action"),
-                                           data.get("side"), data.get("call")))
+                                           data.get("side"), data.get("call"), data.get("showdown", False)))
 
     @router.post("/office/gym/tournament")
     async def gym_tournament(request: Request):

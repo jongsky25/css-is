@@ -442,6 +442,7 @@ class _LiveDoubles:
 
     def __init__(self):
         self.teams = [[], []]
+        self.showdown = False
         self.ready = set()
         self.call = None
         self.until = 0.0
@@ -454,7 +455,7 @@ class _LiveDoubles:
         return bool(self.call) or self.entered(uid)
 
     def state(self):
-        return dict(teams=[team.copy() for team in self.teams], ready=sorted(self.ready),
+        return dict(teams=[team.copy() for team in self.teams], ready=sorted(self.ready), showdown=self.showdown,
                     call=self.call, remaining=max(0, round((self.until - _now()) * 1000)) if self.call else 0)
 
     def publish(self):
@@ -465,6 +466,8 @@ class _LiveDoubles:
             self.timer.cancel()
         self.timer = self.call = None
         self.ready.clear()
+        if not any(self.teams):
+            self.showdown = False
 
     def expire(self, call):
         if call and call == self.call:
@@ -480,7 +483,7 @@ class _LiveDoubles:
                 self.publish()
                 return
 
-    def action(self, uid, action, side, call):
+    def action(self, uid, action, side, call, showdown):
         if uid not in _people:
             return "not_here"
         if playing(uid):
@@ -494,6 +497,12 @@ class _LiveDoubles:
             return "draw_busy"
         if _people[uid]["activity"] not in ("rest", "watching") or uid in _king.line or _king.call:
             return "king_busy"
+        # The first seat sets the format. A stale screen cannot sign up
+        # for a different commitment, even if the requested seat is free.
+        if type(showdown) is not bool:
+            return "kind"
+        if any(self.teams) and showdown != self.showdown:
+            return "pairs_stale"
         if action == "ready":
             if not call or call != self.call or not self.entered(uid):
                 return "pairs_stale"
@@ -503,9 +512,9 @@ class _LiveDoubles:
             self.ready.add(uid)
             if len(self.ready) == 4:
                 teams = tuple(tuple(team) for team in self.teams)
-                self.cancel()
                 self.teams = [[], []]
-                _start(teams[0][0], teams[1][0], teams=teams)
+                self.cancel()
+                _start(teams[0][0], teams[1][0], teams=teams, mode="showdown" if showdown else "singles")
         elif action == "join":
             if type(side) is not int or side not in (0, 1):
                 return "kind"
@@ -515,6 +524,7 @@ class _LiveDoubles:
                 return "pairs_stale"
             if uid in self.teams[1 - side]:
                 self.teams[1 - side].remove(uid)
+            self.showdown = showdown
             self.teams[side].append(uid)
             for frm, (to, *_) in list(_invites.items()):
                 if uid in (frm, to):
@@ -538,8 +548,9 @@ class _LiveDoubles:
 _pairs = _LiveDoubles()
 
 
-def pairs_action(user_id: int, action: str, side: int | None = None, call: str = "") -> str | None:
-    return _pairs.action(user_id, action, side, call)
+def pairs_action(user_id: int, action: str, side: int | None = None, call: str = "",
+                 showdown: bool = False) -> str | None:
+    return _pairs.action(user_id, action, side, call, showdown)
 
 
 def _side(uid):
@@ -877,14 +888,14 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
               "perfect": dict.fromkeys(players, 0), "energy": dict.fromkeys(players, 0),
               "stats": {uid: dict(normal=0, drive=0, smash=0, dink=0, lob=0) for uid in players},
               "shot": 0, "longest": 0, "cheers": 0}
+    if mode == "showdown":
+        _match["series"] = []
     if teams:
         _match.update(teams=teams, misses=dict.fromkeys(players, 0),
                       chemistry={team[0]: dict(links=(), drives=0) for team in teams})
         _doubles_serve(from_id)
     elif tournament:
         _match["tournament"] = tournament
-    elif mode == "showdown":
-        _match["series"] = []
     elif mode in ("boss", "boss_rush"):
         stage = 1 if mode == "boss_rush" else 0
         hp = BOSS_RUSH_HP[0] if stage else BOSS_HP
@@ -1215,10 +1226,12 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
         # Opening service alternates independently of who won the previous game.
         a, b = _match["a"], _match["b"]
         server, receiver = (b, a) if len(games) == 1 else (a, b)
-        _match.update(score={a: 0, b: 0}, deficit={a: 0, b: 0}, energy={a: 0, b: 0})
+        _match.update(score={a: 0, b: 0}, deficit={a: 0, b: 0}, energy=dict.fromkeys(_match["stats"], 0))
+        for meter in _match.get("chemistry", {}).values():
+            meter["links"] = ()  # Start fresh but keep the series drive totals.
         delay += GAME_BREAK_SECONDS
     if "teams" in _match:
-        _doubles_serve(other)
+        _doubles_serve(server)
     else:
         _match.update(rally=0, server=server, turn=receiver, **_SERVE)
     _arm_shot(delay)

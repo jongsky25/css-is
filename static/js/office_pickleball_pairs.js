@@ -5,9 +5,16 @@ function pickleLiveDoubles(me, people, artFor, post) {
   const dialog = $("gy-pairs"), sections = [...$("gy-pairs-teams").children];
   const ready = $("gy-pairs-ready"), leave = $("gy-pairs-leave"), tip = $("gy-pairs-tip");
   const names = ["Tide", "Flare"];
+  const formats = [...$("gy-pairs-format").querySelectorAll("button")];
+  const goal = Number($("gym").dataset.win);
+  let showdown = false;
   let state = {teams:[[], []], ready:[]}, timer, deadline, unavailable;
   const entered = id => state.teams.some(team => team.includes(id));
   const called = () => state.call && entered(me);
+  for (const button of formats) button.onclick = () => {
+    showdown = button === $("gy-pairs-showdown");
+    draw();
+  };
   function tick() {
     const seconds = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
     const confirmed = state.ready.includes(me);
@@ -17,7 +24,14 @@ function pickleLiveDoubles(me, people, artFor, post) {
   function draw() {
     const count = state.teams.flat().length;
     const status = state.call ? state.ready.length + "/4 ready" : count + "/4 joined";
-    $("gy-pairs-preview").textContent = "Choose your team · " + status;
+    for (const button of formats) {
+      button.disabled = unavailable || count > 0;
+      button.setAttribute("aria-pressed", String(showdown === (button === $("gy-pairs-showdown"))));
+    }
+    const rule = showdown ? "Win 2 games · First to " + goal : "2 vs 2 · First to " + goal;
+    if ($("gy-pairs-rule").textContent !== rule) $("gy-pairs-rule").textContent = rule;
+    $("gy-pairs-preview").textContent = count ?
+      (state.showdown ? "Best of 3" : "One game") + " · " + status : "One game or Best of 3";
     $("gy-pairs-status").textContent = status;
     sections.forEach((section, i) => {
       const team = state.teams[i], button = section.querySelector("button");
@@ -38,10 +52,12 @@ function pickleLiveDoubles(me, people, artFor, post) {
         }
       });
     });
-    tip.textContent = called() ? "Tap Ready to play. Aim left or right, or hit center to switch defenders." :
+    tip.textContent = called() && showdown ? "Ready for the series? Leaving ends it for all four players." :
+      called() ? "Tap Ready to play. Aim left or right, or hit center to switch defenders." :
       state.call ? "Both teams are full. Watch the match when it starts." :
       unavailable ? "Join when the court is free and you’re out of other queues." :
       entered(me) ? "Everyone gets 30 seconds to confirm once both teams fill up." :
+      showdown ? "Keep your partner. Opening serve switches each game. At 1–1, play the gold decider." :
       "Pick the same team as a friend. The first player covers left, the second covers right.";
     ready.hidden = !called();
     if (called()) tick();
@@ -55,6 +71,10 @@ function pickleLiveDoubles(me, people, artFor, post) {
   }
   function sync(next) {
     const old = state.call;
+    // Keep the local choice through empty room updates. Unlock and reset
+    // the selector when the last player leaves or the match starts.
+    if (next.teams.some(team => team.length) || state.teams.some(team => team.length))
+      showdown = next.showdown;
     state = next;
     clearInterval(timer);
     deadline = performance.now() + state.remaining;
@@ -70,7 +90,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
   }
   async function act(action, side) {
     const call = state.call;
-    if (!await post("pairs", {action, side, call}) && state.call === call)
+    if (!await post("pairs", {action, side, call, showdown}) && state.call === call)
       tip.textContent = "Couldn’t update the lineup. Check the teams and try again.";
   }
   for (const button of dialog.querySelectorAll("[data-pair-side]"))
@@ -123,8 +143,10 @@ function pickleLiveDoubles(me, people, artFor, post) {
     meter("top", m, far);
     meter("bottom", m, close);
     const mine = index(m, me) >= 0;
-    $("gy-on-air").textContent = m.turn === me ? "Your shot" : mine && same(m, m.turn, me) ? "Partner" :
-      (Math.max(m.score[m.a], m.score[m.b]) === Number($("gym").dataset.win) - 1 ? "Match point" : "Live 2v2");
+    if (m.turn === me) $("gy-on-air").textContent = "Your shot";
+    else if (mine && same(m, m.turn, me)) $("gy-on-air").textContent = "Partner";
+    else if (!m.series) $("gy-on-air").textContent =
+      Math.max(m.score[m.a], m.score[m.b]) === goal - 1 ? "Match point" : "Live 2v2";
     $("gy-top-name").dataset.team = names[1 - near(m)];
     $("gy-bottom-name").dataset.team = names[near(m)];
   }

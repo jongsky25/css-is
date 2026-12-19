@@ -1,7 +1,7 @@
 "use strict";
 
 // One live match owns the court. The server sends each completed game in order.
-function pickleShowdown(me, goal, nameOf, redraw) {
+function pickleShowdown(me, goal, nameOf, redraw, pairs) {
   const $ = id => document.getElementById(id);
   const choices = [...$("gy-singles").querySelectorAll("button")];
   const panel = $("gy-court-panel"), games = $("gy-games"), lines = $("gy-lines");
@@ -29,19 +29,22 @@ function pickleShowdown(me, goal, nameOf, redraw) {
     return deciding ? "DECIDER" : "GAME " + (m.series.length + 1);
   }
   function intermission(m, bottom) {
+    if (m.teams) bottom = pairs.scores(m)[1];
     const top = bottom === m.a ? m.b : m.a;
     const last = m.series.at(-1);
     const winner = last[top] > last[bottom] ? top : bottom;
     $("gy-countdown").hidden = false;
     $("gy-countdown").setAttribute("data-break", "");
     $("gy-tick").textContent = last[top] + "–" + last[bottom];
-    $("gy-serve").textContent = nameOf(winner) + " won Game " + m.series.length;
+    const label = m.teams ? pairs.name(m, winner) : nameOf(winner);
+    $("gy-serve").textContent = label + " won Game " + m.series.length;
   }
   function result({match:m, winner, reason}, top, bottom) {
     const finished = reason === "points";
     $("gy-result").setAttribute("data-series", "");
-    $("gy-winner").textContent = finished ? (winner === me ? "Showdown champion!" : nameOf(winner) + " wins the series!") :
-      "Showdown ended";
+    const label = m.teams ? pairs.name(m, winner) : nameOf(winner);
+    $("gy-winner").textContent = !finished ? "Showdown ended" :
+      winner === me && !m.teams ? "Showdown champion!" : label + " wins the series!";
     $("gy-finals").querySelector("strong").textContent = wins(m, top) + " – " + wins(m, bottom);
     lines.hidden = false;
     const scores = finished ? m.series : [...m.series, m.score];
@@ -49,7 +52,8 @@ function pickleShowdown(me, goal, nameOf, redraw) {
       const cell = document.createElement("b");
       const partial = i === m.series.length;
       cell.textContent = (partial ? "Stopped" : "G" + (i + 1)) + " · " + score[top] + "–" + score[bottom];
-      if (!partial && score[me] >= goal) cell.className = "gy-game-won";
+      const won = m.teams ? pairs.same(m, me, bottom) && score[bottom] >= goal : score[me] >= goal;
+      if (!partial && won) cell.className = "gy-game-won";
       return cell;
     }));
   }
