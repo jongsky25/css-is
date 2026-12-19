@@ -246,8 +246,11 @@ def test_a_live_match_with_someone_watching(gym_server):
             expect(player.locator("#gy-rematch")).to_be_visible()
             expect(player.locator("#gy-award")).to_be_hidden()
             expect(player.locator("#gy-coach-open")).to_be_hidden()
+        ana.evaluate("""() => localStorage.setItem('office.gym.card.v1.' + document.querySelector('#gym').dataset.me,
+            JSON.stringify({name:'rookie', theme:'Lagoon', share:true}))""")
         ana.click("#gy-rematch")
         expect(ben.locator("#gy-invite")).to_contain_text("wants a rematch")
+        expect(ben.locator("#gy-invite-card")).to_contain_text("Rookie")
         expect(ben.locator("#gy-result")).to_be_hidden()
         ben.click("#gy-decline")
         expect(ana.locator("#gy-rematch")).to_be_enabled()
@@ -4947,10 +4950,14 @@ def test_coop_live_on_phone_with_spectator_and_rematch(gym_server):
             pages.append(page)
         a, b, spectator = pages
         expect(a.locator("#gy-people li")).to_have_count(3)
+        a.evaluate("""() => localStorage.setItem('office.gym.card.v1.' + document.querySelector('#gym').dataset.me,
+            JSON.stringify({name:'ace', theme:'Sunset', share:true, stats:true}))""")
         a.tap("#gy-challenge")
         a.tap("#gy-coop-open")
         a.get_by_role("button", name="Invite Clover to co-op").tap()
         expect(b.locator("#gy-invite-text")).to_contain_text("Co-op Rally Challenge")
+        expect(b.locator("#gy-invite-card")).to_contain_text("Rookie")  # locked nickname
+        expect(b.locator("#gy-invite-card .gy-card-stats b")).to_have_text(["0", "0", "0"])
         expect(spectator.locator("#gy-invite")).to_be_hidden()
         b.tap("#gy-accept")
         expect(spectator.locator("#gy-on-air")).to_have_text("CO-OP")
@@ -6021,4 +6028,146 @@ def test_trophy_room_collection_pins_and_shortcuts(gym_server, app_mod):
         expect(page.locator("#gy-trophy-total")).to_have_text("0/27")
         expect(page.locator("#gy-trophy-pin")).to_be_hidden()
         assert not errors
+        browser.close()
+
+
+def test_player_card_only_reaches_recipient_streams_and_filters_untrusted_fields():
+    sender, first, second, spectator = enter(1), enter(2), enter(2), enter(3)
+    for q in (sender, first, second, spectator):
+        while not q.empty():
+            q.get_nowait()
+    scores = {"wins": 8, "best": 20, "perfect": 21}
+    card = {"name": "rally", "theme": "Sunset", "pin": "rally", "stats": scores}
+    assert gym.challenge(1, 2, coop=True, card={**card, "pet": "Fake", "stats": {**scores, "xp": 1}}) is None
+    assert first.get_nowait()["card"] == second.get_nowait()["card"] == card
+    assert sender.empty() and spectator.empty() and "card" not in str(gym.snapshot())
+    assert gym.challenge(1, 2, card={**card, "pin": [], "stats": {**scores, "wins": True}}) is None
+    assert first.get_nowait()["card"] == {"name": "rally", "theme": "Sunset"}
+    for malformed in ([], {"name": {}, "theme": "Lagoon"}, {**card, "theme": "<b>Fake</b>"}):
+        assert gym.challenge(1, 2, card=malformed) is None
+        assert "card" not in first.get_nowait()
+    assert sender.empty() and spectator.empty()
+    assert gym.accept(2, 1) is None
+    assert "card" not in str(gym.snapshot())
+
+
+def test_player_card_private_by_default_and_optional_invite_stats(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages, errors, sent = [], [], []
+        for cookie in cookies[:2]:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        a, b = pages
+        a.on("request", lambda r: sent.append(r.post_data_json) if r.url.endswith("/gym/challenge") else None)
+
+        def edit():
+            a.tap("#gy-rank-open")
+            a.tap("#gy-card-open")
+            expect(a.locator("#gy-card")).to_be_visible()
+
+        def invite():
+            a.tap("#gy-card-close")
+            a.tap("#gy-record-close")
+            a.get_by_role("button", name="Challenge Clover").tap()
+            expect(b.locator("#gy-invite")).to_be_visible()
+
+        edit()
+        expect(a.locator("#gy-card-name option:disabled")).to_have_count(5)
+        expect(a.locator("#gy-card-stats")).to_be_disabled()
+        invite()
+        assert "card" not in sent[-1]
+        expect(b.locator("#gy-invite-card")).to_be_hidden()
+        b.tap("#gy-decline")
+        a.evaluate("""() => localStorage.setItem('office.gym.progress.v1.' + document.querySelector('#gym').dataset.me,
+            JSON.stringify({wins:12, best:22, perfect:140}))""")
+        a.reload()
+        edit()
+        a.select_option("#gy-card-name", "sharp")
+        a.tap("#gy-card-themes [data-theme=Cosmos]")
+        a.tap("#gy-card-pin")
+        a.locator("#gy-trophy-tabs button").nth(2).tap()
+        a.tap("[data-prize=rally]")
+        a.tap("#gy-trophy-pin")
+        a.tap("#gy-trophy-close")
+        expect(a.locator("#gy-card-preview")).to_contain_text("Rally legend")
+        a.tap("#gy-card-share")
+        invite()
+        assert sent[-1]["card"] == {"name": "sharp", "theme": "Cosmos", "pin": "rally"}
+        expect(b.locator("#gy-invite-card")).to_contain_text("Sharpshooter")
+        expect(b.locator("#gy-invite-card .gy-card-stats")).to_be_hidden()
+        b.tap("#gy-decline")
+        expect(b.locator("#gy-invite-card")).to_be_empty()
+        a.reload()
+        edit()
+        expect(a.locator("#gy-card-name")).to_have_value("sharp")
+        a.tap("#gy-card-stats")
+        invite()
+        expect(b.locator("#gy-invite-card .gy-card-stats b")).to_have_text(["12", "22", "140"])
+        expect(b.locator("#gy-invite-card .gy-card-art svg").first).to_be_visible()
+        expect(b.locator("#gy-invite-card")).to_contain_text("Rally legend")
+        b.tap("#gy-decline")
+        edit()
+        a.tap("#gy-card-share")
+        expect(a.locator("#gy-card-stats")).not_to_be_checked()
+        invite()
+        assert "card" not in sent[-1]
+        expect(b.locator("#gy-invite-card")).to_be_hidden()
+        b.tap("#gy-accept")
+        expect(a.locator("#gy-people")).to_contain_text("On the court")
+        assert not errors
+        browser.close()
+
+
+def test_player_card_storage_failure_and_account_switch(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 320, "height": 568}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page()
+
+        def open_card():
+            page.goto(origin + "/office/gym")
+            page.tap("#gy-rank-open")
+            page.tap("#gy-card-open")
+
+        open_card()
+        page.tap("#gy-card-themes [data-theme=Sunset]")
+        page.tap("#gy-card-share")
+        page.tap("#gy-card-stats")
+        ctx.add_cookies([cookies[1]])
+        open_card()
+        expect(page.locator("#gy-card-share")).not_to_be_checked()
+        expect(page.locator("#gy-card-preview .gy-player-card")).to_have_attribute("data-theme", "Lagoon")
+        page.evaluate("""() => {
+            const uid = document.querySelector('#gym').dataset.me;
+            localStorage.setItem('office.gym.card.v1.' + uid, '{');
+            localStorage.setItem('office.gym.trophy.v1.' + uid, 'rally');
+        }""")
+        open_card()
+        expect(page.locator("#gy-card-preview .gy-card-prize")).to_be_hidden()
+        expect(page.locator("#gy-card-share")).not_to_be_checked()
+        page.evaluate("""() => { Storage.prototype.setItem = () => { throw new Error('quota'); }; }""")
+        page.tap("#gy-card-share")
+        expect(page.locator("#gy-card-note")).to_contain_text("until reload")
+        page.tap("#gy-card-close")
+        page.tap("#gy-card-open")
+        expect(page.locator("#gy-card-share")).to_be_checked()
+        open_card()
+        expect(page.locator("#gy-card-share")).not_to_be_checked()
+        ctx.add_cookies([cookies[0]])
+        open_card()
+        expect(page.locator("#gy-card-share")).to_be_checked()
+        expect(page.locator("#gy-card-stats")).to_be_checked()
+        expect(page.locator("#gy-card-preview .gy-player-card")).to_have_attribute("data-theme", "Sunset")
         browser.close()

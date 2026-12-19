@@ -33,6 +33,7 @@
   const doubles = pickleDoubles(court, beginSolo, myArt);
   const trophies = pickleTrophies(ME, {career, cup, league, doubles, combo, clutch, signatureLab,
     bosses, weekly, dailyBoss, menu});
+  const cards = picklePlayerCards(ME, career, trophies, artFor);
   const highlights = pickleHighlights(court, sound);
   const victory = pickleVictory();
   const retry = pickleRetry();
@@ -76,7 +77,7 @@
     $("gy-frame").scrollIntoView();
     const payload = {to:id, coop:mode !== "singles"};
     if (["rush", "boss", "boss_rush"].includes(mode)) payload[mode] = true;
-    if (await post("challenge", payload)) say("Waiting for " + nameOf(id) + " to accept…", 4500);
+    if (await post("challenge", {...payload, card:cards.outgoing()})) say("Waiting for " + nameOf(id) + " to accept…", 4500);
   }
   $("gy-challenge").onclick = event => {
     if (king.queued(ME)) {
@@ -162,6 +163,7 @@
     bosses.reset();
     weekly.close();
     trophies.close();
+    cards.close();
     if (solo?.drill !== dailyBoss) dailyBoss.reset();
     doubles.reset();
     rush.reset();
@@ -772,7 +774,7 @@
     if (!id || match) return;
     $("gy-rematch").disabled = true;
     $("gy-rematch").textContent = "Waiting for reply…";
-    const sent = await post("challenge", {to:id, ...rematchMode});
+    const sent = await post("challenge", {to:id, ...rematchMode, card:cards.outgoing()});
     if (rematchId !== id) return;
     if (!sent) { offerRematch(); return; }
     rematchTimer = setTimeout(() => {
@@ -854,6 +856,7 @@
   function closeInvite() {
     clearTimeout(inviteTimer);
     $("gy-invite").hidden = true;
+    cards.clear();
     invite = null;
     if (solo?.paused) pauseSolo();
   }
@@ -924,6 +927,7 @@
       $("gy-dboss").close();
       weekly.close();
       trophies.close();
+      cards.close();
       $("gy-doubles").close();
       $("gy-frenzy").close();
       $("gy-kitchen").close();
@@ -943,6 +947,7 @@
         " invites you to Co-op Target Rush. Hit glowing targets together for 60 seconds!" : ev.coop ?
         " invites you to Co-op Rally Challenge. Share three lives and beat the room record together!" :
         invite === rematchId && !rematchMode.coop ? " wants a rematch." : " challenges you to pickleball.");
+      cards.receive(ev.card, people.get(invite));
       $("gy-invite").hidden = false;
       $("gy-accept").focus();
       clearTimeout(inviteTimer);
