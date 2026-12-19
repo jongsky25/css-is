@@ -1,4 +1,4 @@
-"""The gym room on the Office floor (/office/gym): a tap-along workout and pickleball, two players live while the rest
+"""The gym room on the Office floor (/office/gym): a tap-along workout and pickleball, two or four players live while the rest
 of the room watches (docs/OFFICE_GYM_PLAN.md, spot feedback #239).
 
 The live room and daily leaderboard are in memory. The routes save weekly championship bests separately
@@ -32,6 +32,7 @@ READY_SECONDS = 1.8
 GAME_BREAK_SECONDS = 1.8          # show the game result before the next countdown
 KING_READY_SECONDS = 20
 TOURNAMENT_READY_SECONDS = 30
+PAIR_READY_SECONDS = 30
 RECONNECT_SECONDS = 6
 TURN_TIMEOUT = 8  # safety limit for a suspended browser, well beyond the local timing window
 INVITE_SECONDS = 60               # an unanswered challenge lapses
@@ -231,6 +232,8 @@ class _KingCourt:
         if action == "leave":
             self.withdraw(uid)
         elif action == "join":
+            if _pairs.blocked(uid):
+                return "pairs_busy"
             if _tournament.active or _tournament.entered(uid):
                 return "draw_busy"
             if _people[uid]["activity"] not in ("rest", "watching"):
@@ -381,6 +384,8 @@ class _LiveTournament:
     def action(self, uid, action, draw, call):
         if uid not in _people:
             return "not_here"
+        if _pairs.blocked(uid) and action != "leave":
+            return "pairs_busy"
         if draw != self.draw:
             return "draw_stale"
         if playing(uid):
@@ -432,9 +437,146 @@ def tournament_action(user_id: int, action: str, draw: str, call: str = "") -> s
     return _tournament.action(user_id, action, draw, call)
 
 
+class _LiveDoubles:
+    """Choose a team, then confirm the exact lineup before the serve."""
+
+    def __init__(self):
+        self.teams = [[], []]
+        self.ready = set()
+        self.call = None
+        self.until = 0.0
+        self.timer = None
+
+    def entered(self, uid):
+        return any(uid in team for team in self.teams)
+
+    def blocked(self, uid):
+        return bool(self.call) or self.entered(uid)
+
+    def state(self):
+        return dict(teams=[team.copy() for team in self.teams], ready=sorted(self.ready),
+                    call=self.call, remaining=max(0, round((self.until - _now()) * 1000)) if self.call else 0)
+
+    def publish(self):
+        _publish({"type": "pairs", "pairs": self.state()})
+
+    def cancel(self):
+        if self.timer:
+            self.timer.cancel()
+        self.timer = self.call = None
+        self.ready.clear()
+
+    def expire(self, call):
+        if call and call == self.call:
+            self.teams = [[uid for uid in team if uid in self.ready] for team in self.teams]
+            self.cancel()
+            self.publish()
+
+    def withdraw(self, uid):
+        for team in self.teams:
+            if uid in team:
+                team.remove(uid)
+                self.cancel()
+                self.publish()
+                return
+
+    def action(self, uid, action, side, call):
+        if uid not in _people:
+            return "not_here"
+        if playing(uid):
+            return "in_match"
+        if action == "leave":
+            self.withdraw(uid)
+            return None
+        if _match:
+            return "court_busy"
+        if _tournament.active or _tournament.entered(uid):
+            return "draw_busy"
+        if _people[uid]["activity"] not in ("rest", "watching") or uid in _king.line or _king.call:
+            return "king_busy"
+        if action == "ready":
+            if not call or call != self.call or not self.entered(uid):
+                return "pairs_stale"
+            if _now() >= self.until:
+                self.expire(call)
+                return "pairs_stale"
+            self.ready.add(uid)
+            if len(self.ready) == 4:
+                teams = tuple(tuple(team) for team in self.teams)
+                self.cancel()
+                self.teams = [[], []]
+                _start(teams[0][0], teams[1][0], teams=teams)
+        elif action == "join":
+            if type(side) is not int or side not in (0, 1):
+                return "kind"
+            if uid in self.teams[side]:
+                return None
+            if len(self.teams[side]) == 2:
+                return "pairs_stale"
+            if uid in self.teams[1 - side]:
+                self.teams[1 - side].remove(uid)
+            self.teams[side].append(uid)
+            for frm, (to, *_) in list(_invites.items()):
+                if uid in (frm, to):
+                    del _invites[frm]
+            if all(len(team) == 2 for team in self.teams):
+                _invites.clear()
+                self.call = uuid.uuid4().hex
+                self.until = _now() + PAIR_READY_SECONDS
+                try:
+                    loop = asyncio.get_running_loop()
+                except RuntimeError:  # synchronous rules tests drive expiry
+                    pass
+                else:
+                    self.timer = loop.call_later(PAIR_READY_SECONDS, self.expire, self.call)
+        else:
+            return "kind"
+        self.publish()
+        return None
+
+
+_pairs = _LiveDoubles()
+
+
+def pairs_action(user_id: int, action: str, side: int | None = None, call: str = "") -> str | None:
+    return _pairs.action(user_id, action, side, call)
+
+
+def _side(uid):
+    """Score and winner keys are the first player on each team."""
+    if "teams" in _match:
+        return _match["a"] if uid in _match["teams"][0] else _match["b"]
+    return uid
+
+
+def _opponent(uid):
+    return _match["b"] if _side(uid) == _match["a"] else _match["a"]
+
+
+def _doubles_serve(scoring_side):
+    # Both pairs rotate service and reception after each point.
+    slot = sum(_match["score"].values()) % 2
+    team = int(scoring_side == _match["b"])
+    server = _match["teams"][team][slot]
+    receiver = _match["teams"][1 - team][slot]
+    _match.update(_SERVE, rally=0, server=server, hitter=server, turn=receiver,
+                  origin=2 * slot - 1, lane=1 - 2 * slot, forward=dict.fromkeys(_match["stats"], False))
+
+
+def _doubles_receiver(uid, lane):
+    # A wide shot goes to the defender facing that lane. The middle
+    # switches away from the last hitter, bringing the partner into play.
+    opposing = _match["teams"][int(_side(uid) == _match["a"])]
+    if lane:
+        return opposing[0 if lane > 0 else 1]
+    return opposing[1 - opposing.index(_match["hitter"])]
+
+
+
 def snapshot() -> dict:
     return {"type": "snapshot", "people": [_public(p) for p in _people.values()], "match": match_state(),
-            "king": _king.state(), "tournament": _tournament.state(),
+            "king": _king.state(), "pairs": _pairs.state(),
+            "tournament": _tournament.state(),
             "best": dict(_best_rally), "coop_best": dict(_coop_best)}
 
 
@@ -442,6 +584,9 @@ def match_state() -> dict | None:
     if not _match:
         return None
     state = dict(_match, score={str(k): v for k, v in _match["score"].items()})
+    if "teams" in state:
+        for key in ("misses", "forward"):
+            state[key] = {str(uid): val for uid, val in _match[key].items()}
     if "series" in state:
         state["series"] = [{str(uid): score for uid, score in game.items()} for game in _match["series"]]
     state["deficit"] = {str(uid): n for uid, n in _match["deficit"].items()}
@@ -527,7 +672,7 @@ def join(user_id: int, info: dict) -> asyncio.Queue:
 
 def _disconnect_timeout(user_id: int, match_id: int) -> None:
     if _match and _match["id"] == match_id and user_id in _away:
-        other = _match["b"] if user_id == _match["a"] else _match["a"]
+        other = _opponent(user_id)
         _end(winner=other, reason="left")
 
 
@@ -551,13 +696,14 @@ def leave(user_id: int, q: asyncio.Queue, *, reconnect: bool = False) -> None:
                 RECONNECT_SECONDS, _disconnect_timeout, user_id, _match["id"])
             _publish({"type": "connection", "match": match_state()})
             return
-        _end(winner=_match["b"] if user_id == _match["a"] else _match["a"], reason="left")
+        _end(winner=_opponent(user_id), reason="left")
     _depart(user_id)
 
 
 def _depart(user_id: int) -> None:
     global _tournament
     _people.pop(user_id, None)
+    _pairs.withdraw(user_id)
     _tournament.leave(user_id, disconnected=True)
     if not _people:
         _tournament.cancel_timer()
@@ -576,7 +722,7 @@ def _depart(user_id: int) -> None:
 
 
 def playing(user_id: int) -> bool:
-    return _match is not None and user_id in (_match["a"], _match["b"])
+    return _match is not None and user_id in _match["stats"]
 
 
 def here(user_id: int) -> bool:
@@ -595,6 +741,7 @@ def set_activity(user_id: int, activity: str, match_id: int | None = None) -> st
     if activity not in ("rest", "watching"):
         _king.withdraw(user_id)
         if not playing(user_id):
+            _pairs.withdraw(user_id)
             _tournament.leave(user_id)
     if _people[user_id]["activity"] == activity:
         return None
@@ -657,6 +804,8 @@ def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = Fals
         return "self"
     if _match:
         return "court_busy"
+    if _pairs.blocked(from_id) or _pairs.entered(to_id):
+        return "pairs_busy"
     if _tournament.active or _tournament.entered(from_id) or _tournament.entered(to_id):
         return "draw_busy"
     if _king.call or from_id in _king.line or to_id in _king.line:
@@ -684,6 +833,8 @@ def accept(user_id: int, from_id: int, *, coop: bool = False, rush: bool = False
         return "not_here"
     if _match:
         return "court_busy"
+    if _pairs.blocked(from_id) or _pairs.entered(user_id):
+        return "pairs_busy"
     if _tournament.active or _tournament.entered(from_id) or _tournament.entered(user_id):
         return "draw_busy"
     if _king.call or user_id in _king.line or from_id in _king.line:
@@ -693,18 +844,22 @@ def accept(user_id: int, from_id: int, *, coop: bool = False, rush: bool = False
 
 
 def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singles",
-           tournament: int = 0) -> None:
+           tournament: int = 0, teams: tuple[tuple[int, ...], ...] = ()) -> None:
     global _match
     _invites.pop(from_id, None)
     _invites.pop(user_id, None)  # simultaneous rematch invitations
+    players = teams[0] + teams[1] if teams else (from_id, user_id)
     coop = mode not in ("singles", "showdown")
     _match = {"id": next(_match_ids), "king": king, "coop": coop, "a": from_id, "b": user_id, "score": {from_id: 0, user_id: 0},
               "turn": user_id, "rally": 0, "server": from_id, **_SERVE,
               "deficit": {from_id: 0, user_id: 0},
-              "perfect": {from_id: 0, user_id: 0}, "energy": {from_id: 0, user_id: 0},
-              "stats": {uid: dict(normal=0, drive=0, smash=0, dink=0, lob=0) for uid in (from_id, user_id)},
+              "perfect": dict.fromkeys(players, 0), "energy": dict.fromkeys(players, 0),
+              "stats": {uid: dict(normal=0, drive=0, smash=0, dink=0, lob=0) for uid in players},
               "shot": 0, "longest": 0, "cheers": 0}
-    if tournament:
+    if teams:
+        _match.update(teams=teams, misses=dict.fromkeys(players, 0))
+        _doubles_serve(from_id)
+    elif tournament:
         _match["tournament"] = tournament
     elif mode == "showdown":
         _match["series"] = []
@@ -725,7 +880,7 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
         _match.update(lives=COOP_LIVES, previous_best=_coop_best["rally"],
                       sync=0, team_save=False, team_saves=0)
     _arm_shot(READY_SECONDS)
-    for uid in (from_id, user_id):
+    for uid in players:
         _last_action.pop(uid, None)
         _people[uid]["activity"] = "court"
     _publish({"type": "match", "match": match_state()})
@@ -855,7 +1010,7 @@ def _check_turn(user_id, match_id, rally, shot):
     if _match["rally"] != rally or _match["shot"] != shot:
         return "stale"
     now = _now()
-    if "series" in _match and now < _match["launch_at"]:
+    if ("series" in _match or "teams" in _match) and now < _match["launch_at"]:
         return "too_fast"
     if "boss" in _match and now < _match["launch_at"] + _match["boss"]["flight_ms"] / 1000 - .35:
         return "too_fast"
@@ -901,7 +1056,7 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     err = _check_turn(user_id, match_id, rally, shot)
     if err:
         return err
-    other = _match["b"] if user_id == _match["a"] else _match["a"]
+    other = _opponent(user_id)
     # Only opponents looking down opposite sides of the court reverse lanes.
     # The browser reports timing and intent. Derive special hits here so clients
     # cannot call a smash on a low ball or change the other player's position.
@@ -916,7 +1071,13 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
             style = "drive"
         else:
             style = "normal"
-    receiver_net = _match["net"]
+    if "teams" in _match:
+        other = _doubles_receiver(user_id, lane)
+        _match["hitter"] = user_id
+        _match["forward"][user_id] = net
+        receiver_net = _match["forward"][other]
+    else:
+        receiver_net = _match["net"]
     target = "deep"
     if style == "dink":
         target = "short"
@@ -959,7 +1120,7 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
             pair = " & ".join(_people[_match[k]]["pet"] or "Companion" for k in ("a", "b"))
             _coop_best.update(rally=_match["rally"], pair=pair)
     elif day and (_best_rally["day"] != day or _match["rally"] > _best_rally["rally"]):   # the day's longest rally
-        _best_rally.update(day=day, rally=_match["rally"], by=sorted((_match["a"], _match["b"])))
+        _best_rally.update(day=day, rally=_match["rally"], by=sorted(_match["stats"]))
     _arm_shot()
     _publish_hit()
     return None
@@ -974,7 +1135,7 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
     err = _check_turn(user_id, match_id, rally, shot)
     if err:
         return err
-    other = _match["b"] if user_id == _match["a"] else _match["a"]
+    other = _opponent(user_id)
     if "boss" in _match:
         _match["lives"] -= 1
         if not _match["lives"]:
@@ -1012,8 +1173,11 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
         return None
     _match["score"][other] += 1
     # Keep the largest deficit through reconnects, even if a player later ties the score.
-    gap = _match["score"][other] - _match["score"][user_id]
-    _match["deficit"][user_id] = max(_match["deficit"][user_id], gap)
+    side = _side(user_id)
+    gap = _match["score"][other] - _match["score"][side]
+    _match["deficit"][side] = max(_match["deficit"][side], gap)
+    if "teams" in _match:
+        _match["misses"][user_id] += 1
     delay = READY_SECONDS
     server, receiver = other, user_id
     if _match["score"][other] >= WIN_POINTS:
@@ -1029,16 +1193,19 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
         server, receiver = (b, a) if len(games) == 1 else (a, b)
         _match.update(score={a: 0, b: 0}, deficit={a: 0, b: 0}, energy={a: 0, b: 0})
         delay += GAME_BREAK_SECONDS
-    _match.update(rally=0, server=server, turn=receiver, **_SERVE)
+    if "teams" in _match:
+        _doubles_serve(other)
+    else:
+        _match.update(rally=0, server=server, turn=receiver, **_SERVE)
     _arm_shot(delay)
     _publish({"type": "point", "match": match_state(), "to": other})
     return None
 
 
 def forfeit(user_id: int, match_id: int) -> str | None:
-    if not _match or match_id != _match["id"] or user_id not in (_match["a"], _match["b"]):
+    if not _match or match_id != _match["id"] or not playing(user_id):
         return "no_match"
-    _end(winner=_match["b"] if user_id == _match["a"] else _match["a"], reason="forfeit")
+    _end(winner=_opponent(user_id), reason="forfeit")
     return None
 
 
@@ -1047,7 +1214,7 @@ def _end(winner: int | None, reason: str) -> None:
     _cancel_deadline()
     done = match_state()
     for uid, p in _people.items():
-        if uid in (_match["a"], _match["b"]) or p["activity"] == "watching":
+        if playing(uid) or p["activity"] == "watching":
             p["activity"] = "rest"
     _last_cheer.clear()
     _match = None
@@ -1072,7 +1239,9 @@ def _end(winner: int | None, reason: str) -> None:
 
 def reset() -> None:
     """Tests only."""
-    global _match, _king, _tournament, daily_boss
+    global _match, _king, _tournament, _pairs, daily_boss
+    _pairs.cancel()
+    _pairs = _LiveDoubles()
     _tournament.cancel_timer()
     _tournament = _LiveTournament()
     daily_boss = DailyBoss()

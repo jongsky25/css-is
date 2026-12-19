@@ -1,0 +1,12 @@
+<svg viewBox="0 0 64 60" fill="none" aria-hidden="true">
+  {% for angle, color, x in [(-34, '#42e9ee', 19), (34, '#ff906c', 45)] %}
+  <g transform="translate({{ x }} 20) rotate({{ angle }})" stroke-linecap="round">
+    <path d="M0 12V39" stroke="#fff9d5" stroke-width="8"/>
+    <path d="M0 23V38" stroke="#21325a" stroke-width="5"/>
+    <rect x="-12" y="-16" width="24" height="32" rx="9" fill="{{ color }}" stroke="white" stroke-width="2.4"/>
+    <path d="M-6 6L6-6M1 6L6 1" stroke="#142441" opacity=".7" stroke-width="3"/>
+  </g>
+  {% endfor %}
+  <circle cx="32" cy="13" r="8" fill="#e7ff51" stroke="#273555" stroke-width="2"/>
+  <path d="M29 11h.1m5 0h.1m-2.6 5h.1" stroke="#648518" stroke-width="3" stroke-linecap="round"/>
+</svg>

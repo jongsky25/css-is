@@ -69,9 +69,11 @@
   <script src="/static/js/office_pickleball_cards.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_showdown.css?v=1">
   <script src="/static/js/office_pickleball_showdown.js?v=1" defer></script>
-  <link rel="stylesheet" href="/static/css/office_pickleball_tournament.css?v=1">
+  <link rel="stylesheet" href="/static/css/office_pickleball_tournament.css?v=2">
   <script src="/static/js/office_pickleball_tournament.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=49" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_pairs.css?v=1">
+  <script src="/static/js/office_pickleball_pairs.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=50" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -385,6 +387,7 @@
         </div>
         <button type="button" class="gy-gold" id="gy-again">Play again</button>
         <button type="button" class="gy-gold" id="gy-king-next" aria-haspopup="dialog" hidden>King of the Court</button>
+        <button type="button" class="gy-gold" id="gy-pairs-next" aria-haspopup="dialog" hidden>Teams</button>
         <button type="button" class="gy-gold" id="gy-bracket-next" aria-haspopup="dialog" hidden>Bracket</button>
         <button type="button" class="gy-gold" id="gy-rematch" hidden>Rematch</button>
         <button type="button" class="gy-pill" id="gy-reselect" hidden>Change level</button>
@@ -926,11 +929,16 @@
 
   {% include "_gym_king.html" %}
   {% include "_gym_tournament.html" %}
+  {% include "_gym_pairs.html" %}
   {% include "_gym_coop.html" %}
   <aside id="gy-room" tabindex="-1" aria-label="Gym room information">
     <a href="/office" class="gy-office">‹ Office floor</a>
     <a href="#gy-frame" class="gy-return">Back to game ↑</a>
     <h2>In the room</h2>
+    <button id="gy-pairs-open" type="button" aria-haspopup="dialog">
+      {% include "_gym_pair_icon.html" %}
+      <span>Live Doubles<small id="gy-pairs-preview">Choose your team · 2 vs 2</small></span>
+    </button>
     <button id="gy-tournament-open" type="button" aria-haspopup="dialog">
       <svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-live"/></svg>
       <span>Live Tournament<small id="gy-tournament-preview">4 players · Knockout</small></span>

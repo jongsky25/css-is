@@ -6474,3 +6474,194 @@ def test_live_tournament_on_phones(gym_server, app_mod, monkeypatch):
                 expect(page.locator("#gy-card-preview")).to_contain_text("Court Crown")
         assert not errors
         browser.close()
+
+
+def _pairs():
+    return gym.snapshot()["pairs"]
+
+
+def _join_pairs():
+    streams = {uid: enter(uid) for uid in range(1, 6)}
+    for uid in range(1, 5):
+        assert gym.pairs_action(uid, "join", (uid-1)//2) is None
+    return streams
+
+
+def _play_pairs():
+    streams = _join_pairs()
+    call = _pairs()["call"]
+    for uid in range(1, 5):
+        assert gym.pairs_action(uid, "ready", call=call) is None
+    return streams
+
+
+def test_live_doubles_confirmation_switch_timeout_and_exclusion(monkeypatch):
+    now = [200.]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    streams = _join_pairs()
+    call = _pairs()["call"]
+    assert call and _pairs()["teams"] == [[1, 2], [3, 4]]
+    assert gym.pairs_action(5, "join", 0) == gym.pairs_action(5, "ready", call=call) == "pairs_stale"
+    assert gym.pairs_action(1, "ready", call=call) is None
+    assert gym.pairs_action(1, "ready", call=call) is None
+    assert _pairs()["ready"] == [1] and gym.match_state() is None
+    enter(6)
+    assert gym.challenge(5, 6) == gym.king_action(5, "join") == _entry(5) == "pairs_busy"
+    gym.leave(2, streams[2])
+    assert not _pairs()["ready"] and not _pairs()["call"]
+    assert gym.challenge(3, 5, coop=True) == "pairs_busy"
+    assert gym.pairs_action(4, "join", 0) is None
+    assert _pairs()["teams"] == [[1, 4], [3]]
+    assert gym.pairs_action(5, "join", 1) is None
+    assert gym.pairs_action(1, "ready", call=call) == "pairs_stale"
+    call = _pairs()["call"]
+    assert gym.pairs_action(4, "ready", call=call) is None
+    now[0] += 31
+    assert gym.pairs_action(1, "ready", call=call) == "pairs_stale"
+    assert _pairs()["teams"] == [[4], []] and not _pairs()["ready"]
+    assert gym.pairs_action(4, "leave") is None
+    assert _entry(4) is None and gym.pairs_action(4, "join", 0) == "draw_busy"
+    assert gym.king_action(5, "join") is None and gym.pairs_action(5, "join", 1) == "king_busy"
+    assert gym.pairs_action(1, "join", True) == "kind"
+    assert gym.challenge(1, 6) is None
+
+
+def test_live_doubles_lanes_positions_rotation_and_team_win(monkeypatch):
+    now = [100.]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    streams = _play_pairs()
+    m = gym.match_state()
+    mid = m["id"]
+    assert (m["server"], m["turn"], m["lane"]) == (1, 3, 1)
+    assert gym.hit(3, mid, 0, shot=1) == "too_fast"
+    now[0] += gym.READY_SECONDS
+    assert all(gym.playing(uid) for uid in range(1, 5))
+    assert not gym.playing(5)
+    assert gym.pairs_action(2, "leave") == "in_match"
+    assert gym.hit(4, mid, 0, shot=1) == gym.miss(5, mid, 0, shot=1) == "not_your_turn"
+    assert gym.hit(3, mid, 0, shot=1, lane=-1, net=True, fast=True) is None
+    assert gym.match_state()["turn"] == 2
+    assert gym.hit(2, mid, 1, shot=2, lane=0) is None
+    assert gym.match_state()["turn"] == 4 and not gym.match_state()["receiver_net"]
+    assert gym.hit(4, mid, 2, shot=3, lane=1) is None
+    assert gym.match_state()["turn"] == 1
+    assert gym.hit(1, mid, 3, shot=4, lane=1) is None
+    rally = gym.match_state()
+    assert rally["turn"] == 3 and rally["target"] == "volley" and rally["receiver_net"]
+    assert rally["energy"] == {"1": 0, "2": 0, "3": 2, "4": 0}
+    assert gym.miss(3, mid, 4, shot=5) is None
+    point = gym.match_state()
+    assert (point["server"], point["turn"], point["lane"]) == (2, 4, -1)
+    assert not any(point["forward"].values()) and rally["forward"]["3"]
+    for i in range(4):
+        now[0] += gym.READY_SECONDS
+        assert gym.miss(4 if i % 2 == 0 else 3, mid, 0, shot=6 + i) is None
+    assert gym.match_state() is None
+    events = [streams[5].get_nowait() for _ in range(streams[5].qsize())]
+    result, = [ev for ev in events if ev["type"] == "match_end"]
+    assert result["winner"] == 1 and result["match"]["score"] == {"1": 5, "3": 0}
+    assert result["match"]["misses"] == {"1": 0, "2": 0, "3": 3, "4": 2}
+    assert all(p["activity"] == "rest" for p in gym.snapshot()["people"])
+    assert gym.challenge(4, 2) is None and gym.accept(2, 4) is None
+    assert "teams" not in gym.match_state()
+
+
+def test_live_doubles_partner_reconnect_and_forfeit():
+    import asyncio
+
+    async def play():
+        streams = _play_pairs()
+        mid = gym.match_state()["id"]
+        gym.leave(2, streams[2], reconnect=True)
+        assert gym.match_state()["away"] == [2]
+        assert gym.miss(3, mid, 0, shot=1) == "paused"
+        enter(2)
+        assert gym.miss(3, mid, 0, shot=1) == "stale"
+        assert gym.forfeit(5, mid) == "no_match"
+        assert gym.forfeit(2, mid) is None
+        events = [streams[5].get_nowait() for _ in range(streams[5].qsize())]
+        assert events[-1]["winner"] == 3 and events[-1]["reason"] == "forfeit"
+        assert gym.match_state() is None and not _pairs()["call"]
+
+    asyncio.run(play())
+
+
+def _pairs_cookies(gym_server, app_mod):
+    import auth
+    import storage as st
+    origin, cookies = gym_server
+    conn = st.connect(app_mod.DB)
+    uid = st.create_admin_user(conn, "watcher@test.local", "", "", "viewer", created_by="test", active=True)
+    st.mark_onboarded(conn, uid)
+    extra = []
+    for login, kind, pet in [("manager@test.local", "owl", "Pip"), ("watcher@test.local", "dog", "Scout")]:
+        user = st.get_admin_user(conn, login)
+        st.set_user_avatar(conn, user["id"], kind, pet)
+        extra.append({"name": auth.COOKIE_NAME, "value": app_mod._issue_session(dict(user)), "url": origin})
+    conn.commit()
+    conn.close()
+    return origin, cookies + extra
+
+
+def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = _pairs_cookies(gym_server, app_mod)
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages, errors = [], []
+        for i, cookie in enumerate(cookies):
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                      has_touch=True, reduced_motion="reduce")
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+            if i < 4:
+                page.tap("#gy-challenge")
+                page.tap("#gy-pairs-open")
+                page.tap(f"[data-pair-side='{i//2}']")
+                expect(page.locator("#gy-pairs-leave")).to_be_visible()
+        a, b, c, d, watcher = pages
+        for page in pages[:4]:
+            expect(page.locator("#gy-pairs-ready")).to_be_enabled()
+            page.tap("#gy-pairs-ready")
+        expect(watcher.locator("#gy-sideline")).to_be_visible()
+        expect(watcher.locator("#gy-shots")).to_be_hidden()
+        expect(a.locator("#gy-bottom-name")).to_have_text("Tide")
+        expect(d.locator("#gy-bottom-name")).to_have_text("Flare")
+        expect(d.locator("#gy-on-air")).to_have_text("Partner")
+        expect(b.locator("#gy-player-wing")).to_be_visible()
+        watcher.tap("#gy-cheer")
+        for player in [c, b, d, a]:
+            expect(player.locator("#gy-on-air")).to_have_text("Your shot")
+            player.wait_for_function("""() => {
+                const hit = document.querySelector('#gy-hit');
+                if (hit.disabled || !document.querySelector('.gy-ready')) return false;
+                hit.click();
+                return true;
+            }""", timeout=7000)
+        for page in pages:
+            expect(page.locator("#gy-winner")).to_have_text("Tide wins!", timeout=7000)
+            expect(page.locator("#gy-rematch")).to_be_hidden()
+            expect(page.locator("#gy-replay-best")).to_be_visible()
+        for page in [a, b]:
+            expect(page.locator("#gy-result")).to_have_attribute("data-victory", "win")
+            expect(page.locator("#gy-summary")).to_contain_text("You returned 1")
+        expect(c.locator("#gy-victory")).to_be_hidden()
+        expect(watcher.locator("#gy-award")).to_be_hidden()
+        for page in pages:
+            expect(page.locator("[data-record=matches]")).to_have_text("0" if page == watcher else "1")
+            expect(page.locator("[data-record=wins]")).to_have_text("1" if page in [a, b] else "0")
+        expect(b.locator("[data-stat=total] b")).to_have_text(["2", "2"])
+        b.tap("#gy-pairs-next")
+        expect(b.locator("#gy-pairs-status")).to_have_text("0/4 joined")
+        b.tap("[data-pair-side='1']")
+        expect(b.locator("#gy-pairs-status")).to_have_text("1/4 joined")
+        b.tap("#gy-pairs-leave")
+        expect(b.locator("#gy-pairs-status")).to_have_text("0/4 joined")
+        assert not errors
+        browser.close()
