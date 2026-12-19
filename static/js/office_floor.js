@@ -164,11 +164,22 @@ loadFieldArtWhenShown();
       return {x:parseFloat(style.getPropertyValue("--beach-x")) + 2,
               y:parseFloat(style.getPropertyValue("--beach-y")) + 6};
     }).filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+    const crowded = scene.classList.contains("crowded");
+    const furniture = Array.from(scene.querySelectorAll(".of-item:not(.beach-landmark)"),
+      item => ({x:Number(item.dataset.x), y:Number(item.dataset.y)}));
     const grill = scene.querySelector('.beach-landmark[data-item="bbq"]');
     const diner = {x:Number(grill.dataset.x), y:Number(grill.dataset.y)};
     for (const p of world.areas.beach) {
       // Reserve the diner's tap area, including space for heads below the stall.
       if (Math.abs(p.x-diner.x) < 7 && Math.abs(p.y-diner.y) < 10) {
+        p.sandSpace = 0;
+        continue;
+      }
+      // The lounger, striped chair and coffee table extend above their
+      // anchors. Keep their centers clear of standing buttons, including
+      // the invisible portion above a smaller companion on a phone.
+      if (furniture.some(q => Math.abs(p.x-q.x) < (crowded ? 6 : 7) &&
+                              p.y > q.y-6 && p.y < q.y+(crowded ? 11 : 16))) {
         p.sandSpace = 0;
         continue;
       }
@@ -1488,7 +1499,12 @@ loadFieldArtWhenShown();
     const exitLabels = {bbq:"Finish meal", kayak:"Return to shore", treehouse:"Climb down", "umbrella-mat":"Get up"};
     const landmarks = room.querySelectorAll(".beach-landmark");
     for (const button of landmarks) button.dataset.enterLabel = button.title;
+    let kayaking = beachCompanion.dataset.item === "kayak";
     const updateLabels = () => {
+      if (kayaking !== (beachCompanion.dataset.item === "kayak")) {
+        kayaking = beachCompanion.dataset.item === "kayak";
+        floorCamera.kayakChanged();
+      }
       for (const button of landmarks) {
         const exit = beachCompanion.dataset.item === button.dataset.item && exitLabels[button.dataset.item];
         button.title = exit || button.dataset.enterLabel;

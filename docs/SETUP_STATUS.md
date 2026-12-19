@@ -1,3 +1,22 @@
+## On Leave beach — December 19, 2026
+
+[Draft PR #899](https://github.com/jongsky25/css-is/pull/899) on
+`review/beach-avatar-spacing` includes the [beach layout changes](OFFICE_FLOOR_ROUTINES.md#on-leave-beach-spacing).
+The beach keeps its own night lighting, leaves room for activity taps,
+reduces name overlap on smaller maps and fits the sand on landscape phones.
+Zoom out for the entire bay. Kayaking opens it automatically.
+
+The isolated regression run passed 48 tests. WebKit identified two tight
+tap areas on the smallest screen. After adjusting the mat and treehouse,
+both WebKit journeys, three Chromium beach tests and a local check of 16
+synthetic layouts passed. The local WebKit run used the Playwright browser
+with Debian libraries in a temporary directory. JUnit, release note,
+version dry run, JavaScript syntax and diff checks passed.
+
+Next, review CI and try the layout on a physical phone. Keep the PR in
+draft and deployment on hold until the owner asks to proceed. The shared
+preview is unchanged.
+
 ## Player Cards — December 19, 2026
 
 [Victory Celebrations #897](https://github.com/jongsky25/css-is/pull/897)

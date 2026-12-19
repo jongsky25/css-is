@@ -650,11 +650,14 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
                 const c = frame.parentElement.getBoundingClientRect();
                 const r = frame.getBoundingClientRect();
                 const ratio = frame === map ? 4/3 : 1/(.75 + 1/2.1);
-                const expected = Math[mode](c.width, c.height*ratio);
+                const landscapeBeach = frame !== map && c.width > c.height && c.height <= 500;
+                const expected = landscapeBeach && mode === "min" ? (c.height - 56) / .75 :
+                    Math[mode](c.width, c.height*ratio);
                 const controls = document.querySelectorAll('.of-controls button:not([hidden])');
                 const covers = r.left <= c.left+1 && r.top <= c.top+1
                     && r.right >= c.right-1 && r.bottom >= c.bottom-1;
-                const fits = r.left >= c.left-1 && r.top >= c.top-1
+                const top = landscapeBeach ? map.getBoundingClientRect().top - 56 : r.top;
+                const fits = r.left >= c.left-1 && top >= c.top-1
                     && r.right <= c.right+1 && r.bottom <= c.bottom+1;
                 const toolbarAbove = map.closest(".of-scene-office") ||
                     (map.closest(".of-scene-field") && matchMedia("(orientation:portrait) and (max-width:768px)").matches);
@@ -662,6 +665,7 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
                     && Math.abs(c.bottom - innerHeight) < 1 && (toolbarAbove || c.top === 0) && Math.abs(c.width - innerWidth) < 1
                     && [...controls].every(button => {
                         const b = button.getBoundingClientRect();
+                        if (landscapeBeach) return b.top >= 0 && b.bottom <= 56 && b.left >= 0 && b.right <= innerWidth;
                         if (toolbarAbove) return b.top >= 0 && b.bottom <= c.top && b.left >= 0 && b.right <= innerWidth;
                         return b.left >= Math.max(c.left,r.left)-1 && b.top >= (frame === map ? Math.max(c.top,r.top) : c.top)-1
                             && b.right <= Math.min(c.right,r.right)+1 && b.bottom <= Math.min(c.bottom,r.bottom)+1;
@@ -2829,6 +2833,26 @@ def check_beach_landmarks_in_mobile_fullscreen(office_server, engine):
             beach.get_by_role("button", name=leave, exact=True).tap()
             expect(own).not_to_have_attribute("data-item", item)
         expect(own).to_have_attribute("data-sunhat", "")
+        # In landscape, fit the sand below one row of controls. The whole
+        # bay is one zoom step away and opens automatically for kayaking.
+        page.set_viewport_size({"width": 844, "height": 390})
+        frame = beach.locator(".beach-frame")
+        expect(floor).to_be_in_viewport(ratio=.99)
+        expect(frame).not_to_be_in_viewport(ratio=.95)
+        assert floor.bounding_box()["width"] > 440
+        page.locator('[data-scale="down"]').tap()
+        expect(frame).to_be_in_viewport(ratio=.99)
+        page.locator('[data-scale="fit"]').tap()
+        expect(frame).not_to_be_in_viewport(ratio=.95)
+        page.wait_for_timeout(300)
+        beach.locator('.beach-landmark[data-item="kayak"]').tap()
+        expect(own).to_have_attribute("data-using", "kayak")
+        expect(frame).to_be_in_viewport(ratio=.99)
+        page.wait_for_timeout(300)
+        beach.get_by_role("button", name="Return to shore", exact=True).tap()
+        expect(own).not_to_have_attribute("data-item", "kayak")
+        expect(frame).not_to_be_in_viewport(ratio=.95)
+        expect(floor).to_be_in_viewport(ratio=.99)
         # Check daylight, dusk, night and the next dawn from a non-Philippine browser.
         for instant, phase in (("2026-12-08T04:00:00Z", "day"), ("2026-12-08T09:15:00Z", "gold"),
                                ("2026-12-08T14:00:00Z", "night"), ("2026-12-08T22:30:00Z", "gold")):
@@ -2889,8 +2913,23 @@ def check_beach_spacing(office_server, monkeypatch, tmp_path, engine):
             for mode in ("fill", "fit", "desktop"):
                 if mode == "fit":
                     page.locator('[data-scale="fit"]').click()
+                    for width in (390, 320):
+                        page.set_viewport_size({"width": width, "height": 844})
+                        expect(scene.locator(".of-map")).to_have_css("width", f"{width}px")
+                        expect(scene.locator(".of-name:visible")).to_have_count(1)
+                        expect(scene.locator(".me .of-name")).to_be_visible()
+                        blocked = scene.evaluate("""scene => [...scene.querySelectorAll('.of-item, .of-mate')].filter(el => {
+                            const r = (el.querySelector('.of-seat') || el).getBoundingClientRect();
+                            return !el.contains(document.elementFromPoint(r.left+r.width/2, r.top+r.height/2));
+                        }).map(el => el.dataset.item || el.dataset.id)""")
+                        assert not blocked, (count, width, blocked)
+                        assert page.locator(".of-controls button:visible").evaluate_all("""buttons =>
+                            new Set(buttons.map(b => b.getBoundingClientRect().top)).size === 1""")
+                    page.set_viewport_size({"width": 390, "height": 844})
+                    expect(scene.locator(".of-map")).to_have_css("width", "390px")
                 if mode == "desktop":
                     page.set_viewport_size({"width": 1280, "height": 844})
+                    expect(scene.locator(".of-name:visible")).to_have_count(count if count <= 8 else 1)
                 metrics = scene.evaluate("""scene => {
                     const rect = e => e.getBoundingClientRect();
                     const map = rect(scene.querySelector('.of-map'));
@@ -2912,6 +2951,13 @@ def check_beach_spacing(office_server, monkeypatch, tmp_path, engine):
                 page.screenshot(path=tmp_path / f"beach-{count}-{mode}.png")
                 assert metrics["error"] < 1, metrics
                 assert metrics["pairs"] <= (8 if count == 25 else 1), metrics
+            if count == 8:
+                page.clock.set_fixed_time("2026-12-07T13:00:00Z")
+                page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+                page.clock.run_for(50)
+                expect(page.locator("#of-room")).to_have_attribute("data-time", "night")
+                assert scene.locator(".of-map").evaluate("el => getComputedStyle(el,'::before').opacity") == "1"
+                expect(scene.locator(".beach-sea")).to_have_attribute("data-sky-body", "moon")
             if count > 8:
                 guest = scene.locator(".of-mate:not(.me)").first
                 guest.hover()
