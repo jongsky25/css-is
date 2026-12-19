@@ -82,7 +82,7 @@
   const pairs = pickleLiveDoubles(ME, people, artFor, post);
   const blocked = id => king.blocked(id) || tournament.blocked(id) || pairs.blocked(id);
   $("gy-bracket-watch").onclick = tournament.open;
-  const showdown = pickleShowdown(ME, WIN, nameOf, drawPeople);
+  const showdown = pickleShowdown(ME, WIN, nameOf, drawPeople, pairs);
   const coop = pickleCoop(ME, nameOf, challenge, court, bosses);
   let inviteMode = {}, rematchMode = {};
   async function challenge(id, mode = "singles") {
@@ -786,7 +786,7 @@
       artFor(p).then(svg => { if (match?.id === m.id) court.player(side, p.kind, svg); });
     }
     if (m.shot === 1 && m.elapsed + performance.now() - receivedAt < 0) {
-      if (m.teams) say("Live Doubles · First to " + WIN, 1300);
+      if (m.teams) say(m.series ? "Doubles Showdown · Best of 3" : "Live Doubles · First to " + WIN, 1300);
       else if (m.boss) say("Take turns · Perfect hits deal 2!", 1600);
       else if (m.rush) say(m.previous_best ? "Beat " + m.previous_best + " pts together!" : "Aim for the glowing target!", 1600);
       else if (m.coop) say("Keep the rally going together!", 1400);
@@ -916,7 +916,7 @@
     if (m.teams) {
       $("gy-pairs-next").hidden = false;
       $("gy-result").dataset.series = "";
-      $("gy-winner").textContent = label(ev.winner) + " wins!";
+      if (!m.series) $("gy-winner").textContent = label(ev.winner) + " wins!";
       const contribution = players(m).includes(ME) ? "You returned " + count(ME, "total") : "Live Doubles";
       $("gy-summary").textContent = reason + contribution + " · Best rally " + m.longest;
     }

@@ -464,6 +464,10 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-19-pickleball-doubles-showdowns": ("Maglaro ng Doubles Showdown",
+        "Sa Challenge → Live Doubles, piliin ang Best of 3 bago sumali sa koponan. "
+        "Kasama ang iyong kakampi, manalo sa dalawang laro na tiglimang puntos. "
+        "Kapag tabla sa 1–1, magiging kulay ginto ang scoreboard para sa huling laro."),
     "2026-12-19-pickleball-chemistry": ("Magtulungan para sa Sync Drive",
         "Sa Live Doubles, magkasunod na magbalik ng Perfect, isa bawat magkakampi. "
         "Kapag umilaw ang dalawang bar, magiging mas mabilis na Sync Drive ang susunod na maayos na regular na tira ninyo."),

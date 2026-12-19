@@ -138,3 +138,64 @@
     max-width:18%; font-size:clamp(11px,2.6cqw,16px); white-space:normal; text-align:center; padding:.2em .3em
   }
 }
+
+/* The first player selects the format before taking a seat. */
+#gy-pairs-format {
+  display:flex; gap:4px; margin-top:10px; padding:3px;
+  border:1px solid #53708e; border-radius:16px; background:#060f26
+}
+#gy-pairs-format button {
+  display:flex; flex:1; align-items:center; justify-content:center; gap:4px;
+  color:#d9e5ff; border-radius:12px; font-size:16px
+}
+#gy-pairs-format svg { width:22px; color:#ffc645 }
+#gy-pairs-format button[aria-pressed=true] { color:#082738; background:linear-gradient(#9ffff0,#40d3ca) }
+#gy-pairs-format #gy-pairs-showdown[aria-pressed=true] { color:#491836; background:linear-gradient(#fff7a9,#ffb632) }
+#gy-pairs-format [aria-pressed=true] svg { color:inherit }
+#gy-pairs-format button:disabled[aria-pressed=false] { opacity:.6 }
+#gy-pairs:has(#gy-pairs-showdown[aria-pressed=true]) { border-color:#ffda6c }
+[data-pairs][data-showdown=deciding] #gy-live { border-color:#ffdb75; background:linear-gradient(#7c284b,#40132e) }
+[data-pairs][data-showdown] #gy-on-air { letter-spacing:0 }
+@media (orientation:portrait) {
+  [data-pairs][data-showdown] #gy-live {
+    left:50%; right:auto; transform:translateX(-50%); top:max(calc(10% + 49px),16.5%)
+  }
+}
+@media (orientation:portrait) and (max-height:620px) {
+  [data-pairs][data-showdown] .gy-score { top:max(1%,env(safe-area-inset-top)); min-height:42px }
+  [data-pairs][data-showdown] :is(#gy-forfeit,#gy-audio,.gy-rally,#gy-status.gy-cue) { top:9% }
+  [data-pairs][data-showdown] #gy-live { top:calc(9% + 46px); line-height:1.1 }
+}
+@media (orientation:portrait) and (max-height:690px) {
+  #gy-pairs { padding:8px }
+  #gy-pairs-format { margin-top:4px }
+  #gy-pairs-teams { margin:6px 0 }
+  #gy-pairs h3 { margin:1px 0 4px; font-size:18px }
+  #gy-pairs .gy-pairs-seat { height:46px; margin:4px 0 }
+  #gy-chem-tip { padding:4px 6px; margin-bottom:4px; font-size:13px }
+  #gy-pairs-tip { font-size:14px; margin-bottom:4px }
+  #gy-pairs-status { font-size:18px }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #gy-pairs header { grid-column:1 }
+  #gy-pairs-format { grid-area:1/2; margin:0; padding:1px; gap:1px }
+  #gy-pairs-format button { font-size:14px; padding:0 }
+  #gy-pairs-format svg { width:16px }
+  #gy-pairs-tip { margin:2px 0 5px }
+  #gy-pairs footer div { gap:4px }
+  [data-pairs][data-showdown] #gy-forfeit { white-space:normal; line-height:1.04 }
+  #gym #gy-result[data-series]:has(#gy-pairs-next:not([hidden])) #gy-award { min-height:53px }
+}
+
+/* Leave room for all six shot rows, the trophy and the three game scores. */
+@media (orientation:portrait) and (min-height:761px) {
+  #gym #gy-result:has(#gy-pairs-next:not([hidden])):has(#gy-lines:not([hidden])) {
+    grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8cqh 2cqw; padding:2cqw
+  }
+  #gym #gy-result:has(#gy-pairs-next:not([hidden])) :is(h2,#gy-finals,#gy-stats) { grid-column:1/-1 }
+  #gym #gy-result:has(#gy-pairs-next:not([hidden])) #gy-stats { gap:.45cqh }
+}
+@media (max-height:360px) and (orientation:landscape) {
+  #gym #gy-result[data-victory]:has(#gy-pairs-next:not([hidden])) #gy-stats > div { line-height:1 }
+  #gym #gy-result[data-victory]:has(#gy-pairs-next:not([hidden])) #gy-stats b { font-size:1em }
+}
