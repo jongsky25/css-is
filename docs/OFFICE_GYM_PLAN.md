@@ -1932,7 +1932,7 @@ of the screen. Look for the glow around the receiver and the
 Each player has their own timing, signature meter, coaching and
 return count. The results show both teams’ shot totals. Players
 who returned the ball get the usual live match XP on a points finish.
-Use **Teams** for a new lineup. Spectators can watch, cheer and replay
+Choose [Rematch](#rematch-and-partner-shuffle-phase-49) to play again. Spectators can watch, cheer and replay
 the best rally. The room holds the teams in memory. A disconnect
 pauses the game for up to six seconds. Leaving or failing to reconnect
 forfeits the game without match XP.
@@ -2023,7 +2023,8 @@ apply once. Spectators can cheer and watch replays.
 The court stays reserved between games. Rejoining during the reconnect
 window restores the series and current game. A forfeit or expired
 reconnect ends the series without XP or trophies and marks the
-unfinished game **Stopped**. Tap **Teams** for a new lineup.
+unfinished game **Stopped**. Tap **Teams** after a stopped game or
+[Rematch](#rematch-and-partner-shuffle-phase-49) after a completed series.
 
 | [Choose the format](evidence/gym/doubles-series-open.webp) | [Confirm both teams](evidence/gym/doubles-series-ready.webp) |
 | --- | --- |
@@ -2039,3 +2040,47 @@ See the [game break](evidence/gym/doubles-series-break.webp),
 [landscape controls](evidence/gym/doubles-series-wide.webp),
 [spectator view](evidence/gym/doubles-series-watch.webp)
 and [compact scorecard](evidence/gym/doubles-series-compact.webp).
+
+## Rematch and Partner Shuffle (phase 49)
+
+After a completed Live Doubles game or Showdown, tap **Rematch**.
+The button shows **Vote** and the number of players who have voted
+once the first vote comes in. All four players have 60 seconds from
+the end of the match to agree.
+
+| Choice | What happens |
+| --- | --- |
+| Keep teams | Keep the same four players, partners and positions. |
+| Shuffle partners | See a proposed lineup where everyone gets a different partner. Everyone votes on the same pairings. |
+| Tap your choice again | Remove your vote. Tap the other lineup to switch your vote. |
+| Withdraw or close the vote | Remove your vote and return to the results. You can vote again while time remains. |
+| New lineup | End the vote and open the usual team picker. |
+| Gym map | Leave the results and end the vote for the group. |
+
+A split vote waits for agreement. Four matching votes start a
+fresh match in the same format, with scores, energy and Team
+Chemistry reset. A new Showdown starts at game one. No second
+Ready check is needed.
+
+The vote leaves the court available to the room. It closes if a
+player disconnects, starts a different activity or joins a queue,
+if a new doubles lineup forms, or if another match takes the court.
+When the timer runs out, the **Teams** button opens the regular
+lineup. Forfeits and interrupted matches skip the vote. Spectators
+can watch the rematch but cannot vote.
+
+| [Completed Showdown](evidence/gym/shuffle-result.webp) | [Compare lineups](evidence/gym/shuffle-open.webp) |
+| --- | --- |
+| ![Rematch on the series scorecard](evidence/gym/shuffle-result.webp) | ![Both proposed lineups before voting](evidence/gym/shuffle-open.webp) |
+| [Split vote](evidence/gym/shuffle-split.webp) | [Next Showdown](evidence/gym/shuffle-new.webp) |
+| ![Two votes for each lineup](evidence/gym/shuffle-split.webp) | ![Fresh series with a new partner at the bottom right](evidence/gym/shuffle-new.webp) |
+
+Four synthetic players and a spectator completed a series and
+started a shuffled rematch in Chromium and WebKit. Vote checks
+covered nine emulated phone sizes per browser. See the
+[other partner's view](evidence/gym/shuffle-other.webp),
+[three votes cast](evidence/gym/shuffle-pending.webp),
+[small phone](evidence/gym/shuffle-small.webp),
+[landscape](evidence/gym/shuffle-wide.webp),
+[spectator result](evidence/gym/shuffle-watch.webp) and
+[sideline](evidence/gym/shuffle-sideline.webp).

@@ -7,6 +7,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
   const names = ["Tide", "Flare"];
   const formats = [...$("gy-pairs-format").querySelectorAll("button")];
   const goal = Number($("gym").dataset.win);
+  const vote = pickleDoublesVote(me, people, artFor, post, open);
   let showdown = false;
   let state = {teams:[[], []], ready:[]}, timer, deadline, unavailable;
   const entered = id => state.teams.some(team => team.includes(id));
@@ -30,7 +31,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
     }
     const rule = showdown ? "Win 2 games · First to " + goal : "2 vs 2 · First to " + goal;
     if ($("gy-pairs-rule").textContent !== rule) $("gy-pairs-rule").textContent = rule;
-    $("gy-pairs-preview").textContent = count ?
+    $("gy-pairs-preview").textContent = vote.available() ? "Rematch vote open" : count ?
       (state.showdown ? "Best of 3" : "One game") + " · " + status : "One game or Best of 3";
     $("gy-pairs-status").textContent = status;
     sections.forEach((section, i) => {
@@ -76,6 +77,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
     if (next.teams.some(team => team.length) || state.teams.some(team => team.length))
       showdown = next.showdown;
     state = next;
+    vote.sync(state.rematch);
     clearInterval(timer);
     deadline = performance.now() + state.remaining;
     if (called()) timer = setInterval(tick, 250);
@@ -97,7 +99,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
     button.onclick = () => act("join", Number(button.dataset.pairSide));
   ready.onclick = () => act("ready");
   leave.onclick = () => act("leave");
-  $("gy-pairs-open").onclick = $("gy-pairs-next").onclick = open;
+  $("gy-pairs-open").onclick = vote.open;
   $("gy-pairs-close").onclick = () => dialog.close();
 
   // Each player sees their own team at the bottom, with left and right
@@ -157,6 +159,102 @@ function pickleLiveDoubles(me, people, artFor, post) {
     $("gy-chem-top").hidden = $("gy-chem-bottom").hidden = true;
     $("gy-pairs-next").hidden = true;
   }
-  return {sync, open, view, entered, called, role, scores, name, same, charged, predict, cue, clear,
+  return {sync, open, view, entered, called, role, scores, name, same, charged, predict, cue, clear, pass:vote.pass,
     close:() => dialog.close(), blocked:id => !!state.call || entered(me) || entered(id)};
+}
+
+// Everyone sees the exact same proposed partners. Voting never reserves the court.
+function pickleDoublesVote(me, people, artFor, post, openTeams) {
+  const $ = id => document.getElementById(id);
+  const dialog = $("gy-vote"), tip = $("gy-vote-tip"), next = $("gy-pairs-next");
+  const buttons = [...dialog.querySelectorAll("[data-lineup]")];
+  let ballot, deadline, timer, pending = false;
+  function tick() {
+    const seconds = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+    $("gy-vote-clock").textContent = seconds + "s";
+    for (const button of buttons) button.disabled = pending || !seconds;
+  }
+  function draw() {
+    if (!ballot) return;
+    const votes = Object.values(ballot.votes), mine = ballot.votes[me];
+    $("gy-vote-format").textContent = ballot.showdown ? "Best of 3" : "One game";
+    for (const button of buttons) {
+      const choice = button.dataset.lineup;
+      const count = votes.filter(vote => vote === choice).length;
+      button.setAttribute("aria-pressed", String(mine === choice));
+      button.querySelector("strong").textContent = count + "/4";
+      const ids = ballot[choice].flat();
+      button.querySelectorAll(".gy-vote-player").forEach((slot, i) => {
+        const id = ids[i], person = people.get(id);
+        if (id === slot.uid || !person) return;
+        slot.uid = id;
+        slot.lastElementChild.textContent = me === id ? "You" : person.pet || "Companion";
+        slot.firstElementChild.replaceChildren();
+        artFor(person).then(svg => { if (slot.uid === id) slot.firstElementChild.innerHTML = svg; });
+      });
+    }
+    const split = new Set(votes).size === 2;
+    tip.textContent = split ? "Split vote. Pick the same lineup to start." :
+      mine ? votes.length + "/4 agree. Tap again to undo or switch your vote." :
+      "The match starts when all four pick the same lineup.";
+    $("gy-vote-back").textContent = mine ? "Withdraw" : "Back";
+    tick();
+  }
+  function sync(offer) {
+    ballot = offer?.keep.flat().includes(me) ? offer : null;
+    clearInterval(timer);
+    if (!ballot) {
+      next.textContent = "Teams";
+      dialog.close();
+      return;
+    }
+    const n = Object.keys(ballot.votes).length;
+    next.textContent = n ? "Vote · " + n + "/4" : "Rematch";
+    deadline = performance.now() + ballot.remaining;
+    if (dialog.open) {
+      draw();
+      timer = setInterval(tick, 250);
+    }
+  }
+  function open() {
+    if (!ballot) return openTeams();
+    draw();
+    dialog.showModal();
+    clearInterval(timer);
+    timer = setInterval(tick, 250);
+  }
+  async function vote(action) {
+    if (!ballot || pending) return false;
+    const call = ballot.call;
+    pending = true;
+    tick();
+    const ok = await post("pairs", {action, call});
+    pending = false;
+    if (ballot?.call === call) {
+      tick();
+      if (!ok) tip.textContent = "Couldn’t update the vote. Try again.";
+    }
+    return ok;
+  }
+  for (const button of buttons) button.onclick = () => {
+    const choice = button.dataset.lineup;
+    vote(ballot?.votes[me] === choice ? "undo" : choice);
+  };
+  function back() {
+    if (pending) return;
+    if (ballot?.votes[me]) vote("undo").then(ok => { if (ok) dialog.close(); });
+    else dialog.close();
+  }
+  const pass = () => vote("pass");
+  dialog.oncancel = event => { event.preventDefault(); back(); };
+  dialog.onclose = () => clearInterval(timer);
+  $("gy-vote-close").onclick = $("gy-vote-back").onclick = back;
+  $("gy-vote-new").onclick = async () => {
+    if (await pass()) {
+      dialog.close();
+      openTeams();
+    }
+  };
+  next.onclick = open;
+  return {sync, open, pass, available:() => !!ballot};
 }

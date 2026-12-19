@@ -199,3 +199,56 @@
   #gym #gy-result[data-victory]:has(#gy-pairs-next:not([hidden])) #gy-stats > div { line-height:1 }
   #gym #gy-result[data-victory]:has(#gy-pairs-next:not([hidden])) #gy-stats b { font-size:1em }
 }
+
+/* Show both complete lineups before a player commits to the next game. */
+#gy-vote {
+  width:min(94vw,448px); max-width:98vw; max-height:96dvh; padding:15px;
+  background:radial-gradient(ellipse at 0 0,#144d62,transparent 70%),#0e1834;
+  border:2px solid #89e3ff; border-radius:24px; color:white; box-shadow:0 14px 50px #050a21c9
+}
+#gy-vote::backdrop { background:#040e22ce; backdrop-filter:blur(5px) }
+#gy-vote header,#gy-vote footer,.gy-choice-title,.gy-vote-player { display:flex; gap:8px; align-items:center }
+#gy-vote h2 { font-size:clamp(21px,6vw,26px); line-height:1.12 }
+#gy-vote-format { color:#bceaff; font-size:14px }
+#gy-vote-clock { margin-left:auto; color:#ffdd70; font-size:19px; font-variant-numeric:tabular-nums }
+#gy-vote-close { width:44px; height:44px; font-size:28px }
+#gy-vote-options { display:grid; gap:10px; margin-top:12px }
+#gy-vote [data-lineup] {
+  text-align:left; padding:10px; background:#0a1430bf; border:2px solid #587296;
+  border-radius:18px; display:grid; gap:6px; color:#effaff
+}
+.gy-choice-title { font-size:19px; padding:0 3px 3px }
+.gy-choice-title svg { width:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; stroke-linecap:round }
+.gy-choice-title strong {
+  margin-left:auto; font-size:16px; padding:2px 10px; color:white; background:#3a4f78; border-radius:20px
+}
+#gy-vote [aria-pressed=true] { color:#ffe17c; border-color:#ffda65; background:#382343; box-shadow:0 0 10px #ffce4544 }
+#gy-vote [aria-pressed=true] strong { background:#ffda65; color:#382343 }
+#gy-vote [aria-pressed=true] strong::before { content:"✓ " }
+.gy-lineup {
+  display:grid; align-items:center; grid-template-columns:17% repeat(2,minmax(0,1fr)); padding:3px 7px;
+  background:#113c52; border-radius:10px; color:#76fff0; font-size:15px
+}
+.gy-lineup + .gy-lineup { color:#ffb692; background:#4d3047 }
+.gy-vote-player { min-width:0; color:white; gap:3px; font-weight:500 }
+.gy-vote-player > span:first-child { width:29%; flex:none; display:grid; place-items:center }
+.gy-vote-player svg { width:100%; height:36px }
+.gy-vote-player > span + span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#gy-vote-tip { text-align:center; font-size:16px; color:#def4ff; margin:12px 0 }
+#gy-vote footer button { min-height:44px; border:2px solid #8cddf8; border-radius:14px; flex:1; font-size:16px }
+#gy-vote-new { background:#123953 }
+@media (max-width:360px),(max-height:610px) {
+  #gy-vote { padding:9px }
+  #gy-vote [data-lineup] { padding:6px; gap:4px }
+  .gy-choice-title { font-size:17px }
+  .gy-lineup { font-size:14px; padding:3px 5px }
+  .gy-vote-player svg { height:30px }
+  #gy-vote-tip { margin:8px 0; font-size:14px }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #gy-vote { width:min(97vw,740px) }
+  #gy-vote-options { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:4px }
+  #gy-vote h2 { font-size:20px }
+  #gy-vote .gy-pairs-icon { width:38px }
+  #gy-vote footer { max-width:370px; margin:auto }
+}

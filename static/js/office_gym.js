@@ -525,7 +525,10 @@
     else soloServe();
   }
   $("gy-solo").onclick = $("gy-pickle").onclick = play;
-  $("gy-done").onclick = home;
+  $("gy-done").onclick = () => {
+    if (!$("gy-pairs-next").hidden) pairs.pass();
+    home();
+  };
   function soloFlight(ball) {
     if (solo.team) {
       solo.rally = ball.rally;
