@@ -1,3 +1,33 @@
+## Team Chemistry — December 19, 2026
+
+[Live Doubles #902](https://github.com/jongsky25/css-is/pull/902)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50425940739)
+on 8359085b and merged as b2ab9d26 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50428193307)
+verified a fresh backup and live version 12.80. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-team-chemistry` adds
+[Team Chemistry and phone screenshots](OFFICE_GYM_PLAN.md#team-chemistry-phase-47)
+in 25cf8ded. In Live Doubles, two consecutive Perfect team returns,
+one per partner, charge a Sync Drive. Both players see when it's
+ready and either can fire it with a clean standard return. A full
+charge lasts across points. Includes Shot Coach feedback, replay
+effects, team stats and English and Filipino announcements.
+
+All 111 selected tests and 18 focused tests in shuffled order
+(seed 902) passed without skips. Starlette reported a test client
+deprecation warning. Four synthetic players and a spectator
+completed scripted five-point games at nine emulated sizes each in
+Chromium and WebKit. The final runs set motion preferences before
+joining and checked the trail during the shot. JUnit, release metadata,
+dependency lock, vendor, AI contract, four JavaScript syntax checks,
+ten screenshot links and diff checks passed.
+
+Next, review draft CI and check timing and trail visibility on
+physical phones. The shared preview is unchanged. Team Chemistry
+awaits separate merge authorization.
+
 ## Live Doubles — December 19, 2026
 
 [Live Tournaments #901](https://github.com/jongsky25/css-is/pull/901)
