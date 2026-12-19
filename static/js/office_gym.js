@@ -86,7 +86,7 @@
   const liveRivals = pickleLiveRivals(ME, WIN, people, artFor, id => {
     if (match || solo || workouts.active() || blocked(id)) return null;
     if (rematchId === id && !$("gy-rematch").hidden && !$("gy-rematch").disabled)
-      return {series:rematchMode.showdown, play:() => $("gy-rematch").click()};
+      return {series:rematchMode.showdown, clutch:rematchMode.clutch, play:() => $("gy-rematch").click()};
     if (root.dataset.view === "map") return {play:() => challenge(id)};
     return null;
   });
@@ -98,8 +98,8 @@
   let inviteMode = {}, rematchMode = {};
   async function challenge(id, mode = "singles") {
     $("gy-frame").scrollIntoView();
-    const payload = {to:id, coop:mode !== "singles" && mode !== "showdown"};
-    if (["rush", "boss", "boss_rush", "showdown"].includes(mode)) payload[mode] = true;
+    const payload = {to:id, coop:!["singles", "showdown", "clutch"].includes(mode)};
+    if (["rush", "boss", "boss_rush", "showdown", "clutch"].includes(mode)) payload[mode] = true;
     if (await post("challenge", {...payload, card:cards.outgoing()})) say("Waiting for " + nameOf(id) + " to accept…", 4500);
   }
   $("gy-challenge").onclick = event => {
@@ -128,6 +128,7 @@
     tournament.view(match, busy, king.blocked(ME) || pairs.blocked(ME));
     pairs.view(match, busy, king.blocked(ME) || tournament.blocked(ME));
     showdown.room(busy || !!match || blocked(ME));
+    const format = showdown.selected();
     coop.room(people, busy || !!match || blocked(ME), blocked);
     liveRivals.refresh();
     const list = $("gy-people");
@@ -157,14 +158,14 @@
           li.querySelector(".gy-who").append(line);
         }
         const btn = document.createElement("button");
-        btn.textContent = showdown.selected() ? "Best of 3" : "Challenge";
+        btn.textContent = format === "clutch" ? "Clutch" : format === "showdown" ? "Best of 3" : "Challenge";
         btn.setAttribute("aria-label", btn.textContent + " " + p.pet);
         btn.disabled = !!(solo || match || workouts.active() || blocked(p.id));
-        btn.onclick = () => challenge(p.id, showdown.selected() ? "showdown" : "singles");
+        btn.onclick = () => challenge(p.id, format);
         li.append(btn);
         if (!btn.disabled && p.activity === "rest" && bench.childElementCount < 2) {
           const seat = document.createElement("button");
-          seat.title = (showdown.selected() ? "Best of 3 against " : "Play against ") + p.pet;
+          seat.title = (format === "singles" ? "Play" : btn.textContent) + " against " + p.pet;
           seat.setAttribute("aria-label", seat.title);
           seat.onclick = btn.onclick;
           bench.append(seat);
@@ -202,6 +203,7 @@
     $("gy-league").close();
     $("gy-cup").close();
     clutch.reset();
+    delete $("gy-court-panel").dataset.liveClutch;
     bosses.reset();
     weekly.close();
     trophies.close();
@@ -689,6 +691,7 @@
       return match.turn === match.a ? "Left" : "Right";
     }
     if (match.coop) return match.rush ? "RUSH" : "CO-OP";
+    if (match.clutch) return "LIVE CLUTCH";
     if (matchPoint()) return "MATCH POINT";
     if (match.tournament) return match.tournament === 3 ? "FINAL" : "SEMI " + match.tournament;
     return match.king ? "KING · " + king.streak : "LIVE";
@@ -793,6 +796,7 @@
     workouts.stop(false);
     const m = match;
     view("court", keepRally);
+    if (m.clutch) $("gy-court-panel").dataset.liveClutch = "";
     if (m.coop) document.querySelector(".gy-score").hidden = true;
     const half = m.teams?.some(team => team[0] === bottomId()) ? -1 : 1;
     if (m.teams) court.doubles(half);
@@ -830,6 +834,7 @@
       else if (m.coop) say("Keep the rally going together!", 1400);
       else if (m.tournament) say((m.tournament === 3 ? "Final" : "Semifinal " + m.tournament) + " · First to " + WIN, 1400);
       else if (m.series) say("Showdown · First to two games", 1400);
+      else if (m.clutch) say("One rally wins!", 1300);
       else say(playing() ? "First to " + WIN + " · watch the ring" : nameOf(m.a) + " and " + nameOf(m.b) + " are playing.", 1400);
     }
     court.reset(myPosition(m));
@@ -867,7 +872,8 @@
     const btn = $("gy-rematch");
     btn.hidden = !rematchId || !people.has(rematchId) || !!match || blocked(rematchId);
     btn.disabled = false;
-    btn.textContent = rematchMode.coop ? "Team up again" : rematchMode.showdown ? "New series" : "Rematch";
+    btn.textContent = rematchMode.coop ? "Team up again" : rematchMode.showdown ? "New series" :
+      rematchMode.clutch ? "Clutch rematch" : "Rematch";
   }
   $("gy-rematch").onclick = async () => {
     const id = rematchId;
@@ -896,7 +902,7 @@
     $("gy-result").hidden = false;
     say("");
     if (!m.king && !m.tournament && !m.teams && ev.reason !== "left" && [m.a,m.b].includes(ME)) rematchId = ME === m.a ? m.b : m.a;
-    rematchMode = {coop:m.coop, showdown:!!m.series, rush:!!m.rush, boss:!!m.boss && !m.boss.stage, boss_rush:!!m.boss?.stage};
+    rematchMode = {coop:m.coop, clutch:!!m.clutch, showdown:!!m.series, rush:!!m.rush, boss:!!m.boss && !m.boss.stage, boss_rush:!!m.boss?.stage};
     offerRematch();
     if (m.coop) {
       if (m.rush) {
@@ -921,6 +927,10 @@
     finals.firstElementChild.textContent = label(top);
     finals.querySelector("strong").textContent = m.score[top] + " – " + m.score[bottom];
     finals.lastElementChild.textContent = label(bottom);
+    if (m.clutch) {
+      $("gy-winner").textContent = ev.reason !== "points" ? "Live Clutch ended" :
+        won ? "Clutch win!" : nameOf(ev.winner) + " wins Clutch!";
+    }
     if (m.series) showdown.result(ev, top, bottom);
     const stats = $("gy-stats");
     const count = (id, key) => key === "total" ? Object.values(m.stats[id]).reduce((a,b) => a+b, 0) : m.stats[id][key];
@@ -974,13 +984,18 @@
         combo.finish("live");
         const returns = count(ME, "total");
         const rival = ME === m.a ? m.b : m.a;
-        const misses = m.teams ? m.misses[ME] : (m.series || [m.score]).reduce((n, game) => n + game[rival], 0);
+        // Both sides start Live Clutch one point from winning. Only the final miss counts.
+        const misses = m.clutch ? Number(lost) : m.teams ? m.misses[ME] :
+          (m.series || [m.score]).reduce((n, game) => n + game[rival], 0);
         coach.report({attempts:returns + misses, returns});
-        career.finish({liveId:ev.result_id, liveCup:m.tournament === 3, won, returns,
-          perfect:m.perfect?.[ME] ?? 0, best:m.longest});
-        workshop.refresh();
+        if (!m.clutch) {
+          career.finish({liveId:ev.result_id, liveCup:m.tournament === 3, won, returns,
+            perfect:m.perfect?.[ME] ?? 0, best:m.longest});
+          workshop.refresh();
+        }
       }
       highlights.finish(!lost, focus, () => {
+        if (won && m.clutch) $("gy-clutch-sparks").hidden = false;
         if (won && m.rotation) victory.show(0, true);
         else if (won) victory.show(m.deficit?.[ev.winner], m.tournament === 3 ? "live" : !!m.series);
       });
@@ -1091,17 +1106,18 @@
       highlights.stop();
       workouts.pause();
       invite = ev.from;
-      inviteMode = {coop:!!ev.coop, showdown:!!ev.showdown, rush:!!ev.rush, boss:!!ev.boss, boss_rush:!!ev.boss_rush};
+      inviteMode = {coop:!!ev.coop, clutch:!!ev.clutch, showdown:!!ev.showdown, rush:!!ev.rush, boss:!!ev.boss, boss_rush:!!ev.boss_rush};
       $("gy-resume").close();
       pauseSolo();
-      $("gy-accept").textContent = ev.coop ? "Team up" : ev.showdown ? "Play best of 3" : "Play";
-      $("gy-invite-text").textContent = nameOf(invite) + (ev.showdown ?
+      $("gy-accept").textContent = ev.coop ? "Team up" : ev.clutch ? "Play Clutch" : ev.showdown ? "Play best of 3" : "Play";
+      $("gy-invite-text").textContent = nameOf(invite) + (ev.clutch ?
+        " challenges you to Live Clutch at " + showdown.tie + ". One rally wins. You receive." : ev.showdown ?
         " challenges you to a Showdown. Win two games to " + WIN + " points." : ev.boss_rush ?
         " invites you to Co-op Boss Rush. Beat Ember, Pip and Astra with three shared lives!" : ev.boss ?
         " invites you to Co-op Boss Battle. Take turns against Ember with three shared lives!" : ev.rush ?
         " invites you to Co-op Target Rush. Hit glowing targets together for 60 seconds!" : ev.coop ?
         " invites you to Co-op Rally Challenge. Share three lives and beat the room record together!" :
-        invite === rematchId && !rematchMode.coop && !rematchMode.showdown ? " wants a rematch." : " challenges you to pickleball.");
+        invite === rematchId && !rematchMode.coop && !rematchMode.showdown && !rematchMode.clutch ? " wants a rematch." : " challenges you to pickleball.");
       cards.receive(ev.card, people.get(invite));
       $("gy-invite").hidden = false;
       $("gy-accept").focus();

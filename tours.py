@@ -667,6 +667,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-19-pickleball-live-clutch", "title": "One rally wins in Live Clutch",
+     "body": "Open Challenge, pick Clutch and invite another player. Start tied at 4–4 with a glowing ball. "
+             "Win the deciding rally, then tap Clutch rematch to go again.",
+     "url": "/office/gym"},
     {"id": "2026-12-19-pickleball-live-rivals", "title": "Track your live rivalries",
      "body": "Tap your level, then Rivals → Live rivals to see your record and last five matches "
              "against each player in this browser. Win after a loss to earn a revenge win.",

@@ -949,11 +949,13 @@ def cheer(user_id: int, match_id: int) -> str | None:
     return None
 
 
-def _mode(coop, rush, boss, boss_rush, showdown):
-    if not all(type(flag) is bool for flag in (coop, rush, boss, boss_rush, showdown)):
+def _mode(coop, rush, boss, boss_rush, showdown, clutch):
+    if not all(type(flag) is bool for flag in (coop, rush, boss, boss_rush, showdown, clutch)):
         return None
-    if sum((rush, boss, boss_rush)) > int(coop) or (showdown and coop):
+    if sum((rush, boss, boss_rush)) > int(coop) or sum((coop, showdown, clutch)) > 1:
         return None
+    if clutch:
+        return "clutch"
     if showdown:
         return "showdown"
     if boss_rush:
@@ -984,8 +986,9 @@ def _player_card(data) -> dict | None:
 
 
 def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = False,
-              boss: bool = False, boss_rush: bool = False, showdown: bool = False, card=None) -> str | None:
-    mode = _mode(coop, rush, boss, boss_rush, showdown)
+              boss: bool = False, boss_rush: bool = False, showdown: bool = False,
+              clutch: bool = False, card=None) -> str | None:
+    mode = _mode(coop, rush, boss, boss_rush, showdown, clutch)
     if not mode:
         return "kind"
     if from_id not in _people or to_id not in _people:
@@ -1003,7 +1006,7 @@ def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = Fals
     _pairs.close_vote(from_id)
     _invites[from_id] = (to_id, _now(), mode)
     event = {"type": "challenge", "from": from_id, "to": to_id, "coop": coop}
-    if rush or boss or boss_rush or showdown:
+    if rush or boss or boss_rush or showdown or clutch:
         event[mode] = True
     if clean := _player_card(card):
         event["card"] = clean
@@ -1012,13 +1015,14 @@ def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = Fals
 
 
 def accept(user_id: int, from_id: int, *, coop: bool = False, rush: bool = False,
-           boss: bool = False, boss_rush: bool = False, showdown: bool = False) -> str | None:
+           boss: bool = False, boss_rush: bool = False, showdown: bool = False,
+           clutch: bool = False) -> str | None:
     invite = _invites.get(from_id)
     if invite and _now() - invite[1] > INVITE_SECONDS:
         _invites.pop(from_id, None)                       # lapsed
         return "no_invite"
     # Accept only the mode displayed in the invitation.
-    if not invite or invite[0] != user_id or invite[2] != _mode(coop, rush, boss, boss_rush, showdown):
+    if not invite or invite[0] != user_id or invite[2] != _mode(coop, rush, boss, boss_rush, showdown, clutch):
         return "no_invite"
     if from_id not in _people or user_id not in _people:
         return "not_here"
@@ -1041,8 +1045,10 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
     _invites.pop(from_id, None)
     _invites.pop(user_id, None)  # simultaneous rematch invitations
     players = teams[0] + teams[1] if teams else (from_id, user_id)
-    coop = mode not in ("singles", "showdown", "round_robin")
-    _match = {"id": next(_match_ids), "king": king, "coop": coop, "a": from_id, "b": user_id, "score": {from_id: 0, user_id: 0},
+    coop = mode not in ("singles", "showdown", "clutch", "round_robin")
+    start = WIN_POINTS - 1 if mode == "clutch" else 0
+    _match = {"id": next(_match_ids), "king": king, "coop": coop, "a": from_id, "b": user_id,
+              "score": {from_id: start, user_id: start},
               "turn": user_id, "rally": 0, "server": from_id, **_SERVE,
               "deficit": {from_id: 0, user_id: 0},
               "perfect": dict.fromkeys(players, 0), "energy": dict.fromkeys(players, 0),
@@ -1050,7 +1056,9 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
               "shot": 0, "longest": 0, "cheers": 0}
     if not coop:
         _match["awards"] = _MatchAwards(players)
-    if mode == "showdown":
+    if mode == "clutch":
+        _match["clutch"] = True
+    elif mode == "showdown":
         _match["series"] = []
     if teams:
         if mode == "round_robin":

@@ -2275,3 +2275,41 @@ at nine emulated phone sizes per browser. See the [Rivals tab](evidence/gym/live
 [absent opponent](evidence/gym/live-rivals-offline.webp),
 [small phone](evidence/gym/live-rivals-small.webp) and
 [landscape view](evidence/gym/live-rivals-wide.webp).
+
+## Live Clutch (phase 54)
+
+Open **Challenge**, pick **Clutch** under **Challenge a player** and
+tap a player's Clutch button. Both players start at 4–4. The invitation
+says who receives. The challenger serves after the countdown and one
+rally decides the match. Tap **Clutch rematch** to invite the same
+player back for another deciding point. Whoever sends the invitation
+serves, even when the previous receiver asks for a rematch.
+
+- The server checks that the accepted format matches the invitation.
+  The first miss ends play at 5–4. A reconnect preserves the tie and
+  the rally. Leaving or forfeiting ends play without a Clutch win.
+- The scoreboard turns gold, the court lights up and the ball glows
+  from the serve. Longer rallies still change its color. Spectators
+  can follow the match and cheer. The winner's companion celebrates
+  under a winged star. Reduced motion keeps the medal and skips the
+  automatic replay and confetti.
+- Shot Coach counts actual returns and misses. A completed game adds
+  one score to Live Rivalries, even on a missed serve. Players can
+  earn match awards and set live combo records. One-point games
+  leave career match totals, XP, daily goals and solo Clutch stars
+  unchanged.
+
+| [Choose a player](evidence/gym/live-clutch-pick.webp) | [Invitation](evidence/gym/live-clutch-invite.webp) |
+| --- | --- |
+| ![Clutch selected beside One game and Best of 3](evidence/gym/live-clutch-pick.webp) | ![The receiver sees the starting score and one-rally rule](evidence/gym/live-clutch-invite.webp) |
+| [Opening serve](evidence/gym/live-clutch-serve.webp) | [Winning the point](evidence/gym/live-clutch-win.webp) |
+| ![A glowing ball approaches the net at 4–4](evidence/gym/live-clutch-serve.webp) | ![Winged medal and confetti above Clover after a winning return](evidence/gym/live-clutch-win.webp) |
+
+Checks used two synthetic players and a spectator in Chromium and
+WebKit. The layout checks covered nine emulated sizes in each
+browser. See the [countdown](evidence/gym/live-clutch-countdown.webp),
+[spectator view](evidence/gym/live-clutch-watch.webp),
+[rally replay](evidence/gym/live-clutch-replay.webp),
+[Live Rivalries rematch](evidence/gym/live-clutch-rival.webp),
+[small phone](evidence/gym/live-clutch-small.webp) and
+[landscape result](evidence/gym/live-clutch-wide.webp).
