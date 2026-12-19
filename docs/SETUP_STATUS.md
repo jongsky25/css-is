@@ -1,3 +1,34 @@
+## Doubles Showdowns — December 19, 2026
+
+[Team Chemistry #903](https://github.com/jongsky25/css-is/pull/903)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50429408614)
+on 032bf753 and merged as d891b27a on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50431595801)
+reused the suite, verified a fresh backup and confirmed live
+version 12.81. Post-deployment diagnostics passed.
+
+Branch `review/pickleball-doubles-showdowns` adds
+[Doubles Showdowns and phone screenshots](OFFICE_GYM_PLAN.md#doubles-showdowns-phase-48)
+in 60fd02be. In Challenge → Live Doubles, choose Best of 3
+before joining. One game remains the default. The lineup stays
+together through two or three games to five. Opening serve
+alternates, the decider turns gold and team stats span the series.
+Energy and chemistry reset each game. One series gives one result.
+Includes English and Filipino announcements.
+
+All 124 selected isolated tests and 29 focused tests in shuffled
+order (seed 903) passed without skips. Starlette reported a test
+client deprecation warning. Scripted three-game matches with four
+synthetic players and a spectator passed on nine emulated phone
+sizes each in Chromium and WebKit. The final checks covered receiver
+cues, six stat rows and small-screen scorecard fit. JUnit, release
+metadata, dependency lock, vendor, AI contract, three JavaScript
+syntax checks, ten screenshot links and diff checks passed.
+
+Next, review draft CI and verify the ready check, turn cues and
+game transitions on physical phones. The shared preview is unchanged.
+Doubles Showdowns awaits separate merge authorization.
+
 ## Team Chemistry — December 19, 2026
 
 [Live Doubles #902](https://github.com/jongsky25/css-is/pull/902)
