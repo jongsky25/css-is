@@ -95,15 +95,33 @@ function pickleLiveDoubles(me, people, artFor, post) {
     return [m.teams[1-i][0], m.teams[i][0]];
   }
   const name = (m, id) => names[index(m, id)];
+  const charged = m => m.chemistry[m.teams[near(m)][0]].links.length === 2;
+  function meter(position, m, id) {
+    const node = $("gy-chem-" + position);
+    const links = m.chemistry[id].links;
+    node.hidden = false;
+    node.dataset.team = name(m, id);
+    node.setAttribute("aria-label", name(m, id) + " team chemistry");
+    node.setAttribute("aria-valuenow", links.length);
+    node.setAttribute("aria-valuetext", ["Empty", "One Perfect, partner next", "Sync Drive ready"][links.length]);
+    node.toggleAttribute("data-fired", m.special === "sync" && same(m, id, m.hitter));
+  }
   function predict(m, lane, play) {
     const opponents = m.teams[1 - near(m)];
     const receiver = lane ? opponents[lane > 0 ? 0 : 1] : opponents[1 - opponents.indexOf(m.hitter)];
-    const contact = pickleReturn({...m, net:m.forward[receiver]}, play.style, play.quality, play.net);
+    // Mirror the room's charge rule only for the immediate local flight.
+    const fire = charged(m) && !play.special && ["normal","drive"].includes(play.style) &&
+      !["weak","save"].includes(play.quality);
+    const contact = pickleReturn({...m, net:m.forward[receiver]}, fire ? "drive" : play.style, play.quality, play.net);
+    if (fire) contact.special = "sync";
     return {...contact, receiver:role(m, receiver), hitter:"bottom"};
   }
   function cue(m) {
     const panel = $("gy-court-panel");
     panel.dataset.pairs = role(m, m.turn);
+    const [far, close] = scores(m);
+    meter("top", m, far);
+    meter("bottom", m, close);
     const mine = index(m, me) >= 0;
     $("gy-on-air").textContent = m.turn === me ? "Your shot" : mine && same(m, m.turn, me) ? "Partner" :
       (Math.max(m.score[m.a], m.score[m.b]) === Number($("gym").dataset.win) - 1 ? "Match point" : "Live 2v2");
@@ -114,8 +132,9 @@ function pickleLiveDoubles(me, people, artFor, post) {
     delete $("gy-court-panel").dataset.pairs;
     delete $("gy-top-name").dataset.team;
     delete $("gy-bottom-name").dataset.team;
+    $("gy-chem-top").hidden = $("gy-chem-bottom").hidden = true;
     $("gy-pairs-next").hidden = true;
   }
-  return {sync, open, view, entered, called, role, scores, name, same, predict, cue, clear,
+  return {sync, open, view, entered, called, role, scores, name, same, charged, predict, cue, clear,
     close:() => dialog.close(), blocked:id => !!state.call || entered(me) || entered(id)};
 }

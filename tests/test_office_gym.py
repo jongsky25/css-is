@@ -6665,3 +6665,156 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch):
         expect(b.locator("#gy-pairs-status")).to_have_text("0/4 joined")
         assert not errors
         browser.close()
+
+
+def _chemistry_match(monkeypatch):
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    return _play_pairs()
+
+
+def _link_hit(uid, *, grade="perfect", **options):
+    m = gym.match_state()
+    assert gym.hit(uid, m["id"], m["rally"], shot=m["shot"], quality=grade,
+                   fast=grade == "perfect", **options) is None
+    return gym.match_state()
+
+
+def test_live_doubles_chemistry_needs_both_partners_and_resets_partial(monkeypatch):
+    _chemistry_match(monkeypatch)
+    first = _link_hit(3, lane=1)
+    assert first["chemistry"]["3"]["links"] == (3,)
+    _link_hit(1, lane=1)
+    repeated = _link_hit(3, lane=1)
+    assert repeated["chemistry"]["3"]["links"] == (3,)
+    _link_hit(1)
+    broken = _link_hit(4, grade="great")
+    assert broken["chemistry"]["3"]["links"] == ()
+    assert broken["chemistry"]["1"]["links"] == (1,)
+    assert gym.miss(2, broken["id"], 5, shot=6) is None
+    assert gym.match_state()["chemistry"]["1"]["links"] == ()
+    assert first["chemistry"]["1"]["links"] == ()  # published snapshots stay unchanged
+
+
+def test_live_doubles_chemistry_banked_drive_and_independent_meters(monkeypatch):
+    _chemistry_match(monkeypatch)
+    for uid in (3, 2, 4, 1):
+        full = _link_hit(uid)
+    meters = full["chemistry"]
+    assert meters["3"]["links"] == (3, 4) and meters["1"]["links"] == (2, 1)
+    mid = full["id"]
+    assert gym.hit(5, mid, 4, shot=5) == "not_your_turn"
+    assert gym.hit(3, mid, 4, shot=4) == "stale"
+    assert gym.hit(3, mid, 4, shot=5, powered=True) == "tactic"
+    assert gym.match_state()["chemistry"] == meters
+    drive = _link_hit(3, grade="good", spin="side")
+    assert (drive["style"], drive["special"], drive["spin"]) == ("drive", "sync", "side")
+    assert drive["energy"]["3"] == 3 and drive["stats"]["3"]["drive"] == 2
+    assert drive["chemistry"]["3"] == {"links": (), "drives": 1}
+    assert gym.hit(3, mid, 4, shot=5) == "not_your_turn"
+    assert gym.miss(2, mid, 5, shot=6) is None
+    serve = gym.match_state()
+    assert serve["special"] is None and serve["chemistry"]["1"] == meters["1"]
+    assert _link_hit(2)["special"] == "sync"
+    assert meters["3"]["drives"] == 0
+    assert gym.forfeit(1, mid) is None
+    assert gym.challenge(1, 2) is None and gym.accept(2, 1) is None
+    assert "chemistry" not in gym.match_state()
+
+
+def test_live_doubles_chemistry_preserves_specials_smashes_and_soft_shots(monkeypatch):
+    _chemistry_match(monkeypatch)
+    for uid in (3, 2, 4, 1):
+        full = _link_hit(uid)
+    assert _link_hit(3, choice="dink")["style"] == "dink"
+    assert _link_hit(2, choice="lob")["target"] == "high"
+    assert _link_hit(4)["style"] == "smash"
+    assert _link_hit(1, grade="save")["special"] is None
+    assert _link_hit(3)["style"] == "smash"
+    assert _link_hit(2, choice="dink")["style"] == "dink"
+    assert _link_hit(4, grade="weak")["chemistry"] == full["chemistry"]
+    assert _link_hit(1)["style"] == "smash"
+    assert _link_hit(3, choice="dink")["energy"]["3"] == 6
+    assert _link_hit(2, choice="dink")["style"] == "dink"
+    assert _link_hit(4, powered=True)["special"] == "comet"
+    assert _link_hit(1)["special"] == "sync"
+    assert _link_hit(3)["special"] == "sync"
+
+
+def test_live_doubles_chemistry_survives_reconnect(monkeypatch):
+    import asyncio
+
+    async def play():
+        streams = _chemistry_match(monkeypatch)
+        for uid in (3, 2, 4, 1):
+            m = _link_hit(uid)
+        gym.leave(3, streams[3], reconnect=True)
+        assert gym.hit(3, m["id"], 4, shot=5) == "paused"
+        enter(3)
+        assert gym.snapshot()["match"]["chemistry"] == m["chemistry"]
+        assert gym.hit(3, m["id"], 4, shot=5) == "stale"
+        drive = _link_hit(3)
+        assert drive["special"] == "sync"
+        gym.leave(2, streams[2], reconnect=True)
+        enter(2)
+        resumed = gym.match_state()
+        assert resumed["special"] == "sync" and resumed["chemistry"] == drive["chemistry"]
+        assert gym.forfeit(2, m["id"]) is None
+
+    asyncio.run(play())
+
+
+def test_live_doubles_chemistry_on_phone_and_spectator_replay(gym_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages, errors = [], []
+        for cookie in cookies[:2]:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                      has_touch=True, reduced_motion="reduce")
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        player, watcher = pages
+        expect(player.locator("#gy-people li")).to_have_count(2)
+        me = int(player.locator("#gym").get_attribute("data-me"))
+        for uid in (501, 502, 503):
+            enter(uid)
+        lineup = [501, 502, me, 503]
+        for i, uid in enumerate(lineup):
+            assert gym.pairs_action(uid, "join", i // 2) is None
+        for uid in lineup:
+            assert gym.pairs_action(uid, "ready", call=_pairs()["call"]) is None
+        expect(player.locator("#gy-live")).to_be_visible()
+        for uid in (me, 502, 503, 501):
+            _link_hit(uid)
+        expect(player.locator("#gy-chem-bottom")).to_have_attribute("aria-valuenow", "2")
+        expect(player.locator("#gy-hit")).to_have_text("Sync")
+        player.wait_for_function("""() => {
+            if (!document.querySelector('.gy-ready.gy-sync-ready')) return false;
+            document.querySelector('#gy-hit').click();
+            return true;
+        }""", timeout=5000)
+        for page in pages:
+            expect(page.locator("#gy-flight-label")).to_have_text("Sync Drive")
+            expect(page.locator("#gy-chem-bottom")).to_have_attribute("aria-valuenow", "0")
+            expect(page.locator("#gy-chem-top")).to_have_attribute("aria-valuenow", "2")
+            expect(page.locator("#gy-trail")).to_be_hidden()
+        m = gym.match_state()
+        assert m["special"] == "sync" and gym.miss(502, m["id"], 5, shot=6) is None
+        expect(player.locator("[data-stat=sync] b")).to_have_text(["0", "1"])
+        expect(player.locator("[data-stat=total] b")).to_have_text(["2", "3"])
+        expect(watcher.locator("#gy-chem-top")).to_be_hidden()
+        watcher.tap("#gy-replay-last")
+        expect(watcher.locator("#gy-court-panel")).to_have_attribute("data-special", "sync")
+        player.tap("#gy-coach-open")
+        expect(player.locator("#gy-coach-detail")).to_contain_text("Sync Drive")
+        assert not errors
+        browser.close()
