@@ -8704,3 +8704,18 @@ still touch on narrow screens. Physical phone verification remains open.
 
 Next, review the combined draft's own CI. Keep all three drafts unmerged
 and leave the shared preview and production unchanged per the owner's hold.
+
+### Meeting sign clearance on small screens
+
+[Draft #909](https://github.com/jongsky25/css-is/pull/909) had one WebKit
+failure on bd6291eb. At 320 pixels with 35 companions, the meeting sign
+could cover a companion's center depending on the system font. The revised
+Office layout moves that arrival to the open right aisle. The four-floor
+test now checks the meeting button as well and exercises the sign at its
+full allowed width. The new test reproduced the original failure locally.
+The revised layout passed a WebKit hit test at four widths from 320 to 428
+pixels with four font settings. Walking routes and syntax checks passed.
+
+Check the new CI run before review. A physical device is still needed for
+phone acceptance. Keep #899 and #906 open pending approval of the combined
+draft. Merging and deployment remain on hold.

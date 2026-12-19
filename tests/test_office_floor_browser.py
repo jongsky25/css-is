@@ -880,6 +880,10 @@ def check_four_floor_spacing(office_server, monkeypatch, tmp_path, engine):
                 expect(room.locator(".of-name:visible")).to_have_count(count if count <= 8 else 1)
                 page.locator('[data-scale="fit"]').click()
                 page.mouse.move(1, 1)
+                if scene == "office" and count == 35:
+                    # At 320px a small change in font metrics can put the meeting
+                    # sign over a walker. Exercise its full allowed width.
+                    page.add_style_tag(content=".of-meeting-now { width:12% }")
                 for width in (390, 320):
                     page.set_viewport_size({"width": width, "height": 844})
                     expect(room.locator(".of-map")).to_have_css("width", f"{width}px")
@@ -887,11 +891,11 @@ def check_four_floor_spacing(office_server, monkeypatch, tmp_path, engine):
                     expect(room.locator(".me .of-name")).to_be_visible()
                     metrics = room.evaluate("""room => {
                         const rect = el => el.getBoundingClientRect();
-                        const buttons = [...room.querySelectorAll('.of-mate,.of-item,.field-bed,.field-landmark')];
+                        const buttons = [...room.querySelectorAll('.of-mate,.of-item,.field-bed,.field-landmark,.of-meeting-now')];
                         const blocked = buttons.filter(el => {
                             const r = rect(el.querySelector('.of-seat') || el);
                             return !el.contains(document.elementFromPoint(r.left+r.width/2, r.top+r.height/2));
-                        }).map(el => el.dataset.item || el.dataset.fieldAction || el.dataset.id);
+                        }).map(el => el.dataset.item || el.dataset.fieldAction || el.dataset.id || el.className);
                         const mates = [...room.querySelectorAll('.of-mate')];
                         const office = room.dataset.scene === "office";
                         const target = office ? Math.max(32,rect(room.querySelector('.of-map')).width*.086)
