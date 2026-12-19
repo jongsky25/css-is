@@ -1,3 +1,38 @@
+## Live Tournaments — December 19, 2026
+
+[Best-of-Three Showdowns #900](https://github.com/jongsky25/css-is/pull/900)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50418548838)
+on 7b46c53d and merged as 657fa9f3 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50421023479)
+verified a fresh backup and live version 12.78. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-live-tournaments` adds
+[Live Tournaments and phone screenshots](OFFICE_GYM_PLAN.md#live-tournaments-phase-45)
+in 38cc22d0. Four players join in order and confirm each game within
+30 seconds. Spectators can follow both semifinals and the final
+on the bracket. Winning the final on points earns a Court Crown
+in this browser. Players can pin it to their Player Card.
+English and Filipino announcements are included.
+
+The isolated selection passed 126 of 127 tests with no skips.
+A live signature shot test ended its rally early while phone
+checks ran concurrently. It passed in the 16-test shuffled run
+(seed 900) and again on its own. The shuffled run included a new
+reconnect and withdrawal test. All 128 distinct tests passed
+across these runs. Starlette reported a test client deprecation
+warning. Four synthetic sessions played through five-point games
+on nine emulated phone sizes each in Chromium and WebKit.
+Checks covered scores from the map, results, trophy storage and
+pinning. The focused, individual and layout JUnit checks passed,
+along with release metadata, dependency locks, vendor checks,
+the AI evaluation contract, five JavaScript syntax checks, ten
+screenshot links and diff checks.
+
+Next, review draft CI and verify the ready clock, live scores
+and final on physical phones. The shared preview is unchanged.
+Live Tournaments awaits separate merge authorization.
+
 ## Best-of-Three Showdowns — December 19, 2026
 
 [Player Cards #898](https://github.com/jongsky25/css-is/pull/898)
