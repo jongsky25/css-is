@@ -2182,3 +2182,57 @@ at nine emulated phone sizes per browser. See the
 [match winner](evidence/gym/awards-winner.webp),
 [spectator](evidence/gym/awards-watch.webp) and
 [spectator awards](evidence/gym/awards-fans.webp).
+
+## Medal Collection (phase 52)
+
+Open **Your level → Records → Medal Collection** or tap **Medals**
+on the Match Awards screen or in the Player Card editor. Locked
+medals show what to aim for. Each earned medal shows how often
+you've received it.
+
+- Each [Match Award](#match-awards-phase-51) adds one medal, including
+  shared awards. A Showdown or Round Robin gives one set of awards
+  for the whole match. The same finish in two tabs counts once.
+- **Best MVP score** is the highest score with which you earned
+  MVP. For example, a shared MVP at six points followed by a solo
+  MVP at four points gives two MVP medals and a best score of six.
+- Spectating, watching a replay and opening the collection leave
+  totals alone. Medals have no effect on XP or gameplay.
+- Your collection starts with the first awards you earn after this
+  update. Like career records, it stays with your account in this
+  browser. Clearing site data clears it. If storage fails, the
+  collection warns that changes will last until reload.
+
+### Feature medals on your Player Card
+
+Tap an earned medal to feature it. Tap it again to remove it.
+Choose up to two in the order you want them shown. You can keep
+a pinned trophy alongside them. Close the collection to return
+to the card editor and see your choices.
+
+Card sharing starts off. With **Attach to my invites** on, the
+invitee sees the selected medals. Their counts and your MVP score
+stay private even with career stats enabled. The server accepts
+at most two distinct, known medal names. Like the rest of the card,
+these are cosmetic, self-reported choices.
+
+| [Match Awards](evidence/gym/medals-earned.webp) | [Feature two medals](evidence/gym/medals-featured.webp) |
+| --- | --- |
+| ![Open Medals after earning four awards](evidence/gym/medals-earned.webp) | ![Perfect Shot Master and Best Defender selected](evidence/gym/medals-featured.webp) |
+| [Player Card](evidence/gym/medals-editor.webp) | [Received invitation](evidence/gym/medals-invite.webp) |
+| ![Two medals and a pinned trophy on the Cosmos card](evidence/gym/medals-editor.webp) | ![The invitee sees the medals without the private totals](evidence/gym/medals-invite.webp) |
+
+Checks in Chromium and WebKit used two synthetic players and a
+spectator at nine emulated phone sizes per browser. See
+[Records](evidence/gym/medals-records.webp),
+[locked medals](evidence/gym/medals-empty.webp),
+[earned medals](evidence/gym/medals-full.webp),
+[small phone](evidence/gym/medals-small.webp),
+[landscape selection](evidence/gym/medals-wide.webp) and
+[landscape invitation](evidence/gym/medals-invite-wide.webp).
+
+In a separate Round Robin check, all four players shared
+[Longest Combo](evidence/gym/medals-shared.webp). The room
+credited the medal once at the end of game three. A player who
+earned only that award could [feature it](evidence/gym/medals-partial.webp)
+while the other choices stayed locked. The spectator earned none.

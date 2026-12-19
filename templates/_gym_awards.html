@@ -1,15 +1,6 @@
-<dialog id="gy-awards" aria-labelledby="gy-awards-title">
-  <header>
-    <div>
-      <h2 id="gy-awards-title">Match Awards</h2>
-      <p id="gy-awards-summary"></p>
-    </div>
-    <button type="button" id="gy-awards-close" aria-label="Close match awards">×</button>
-  </header>
-  <div id="gy-awards-list">
-    {% for key, label, icon in [("mvp","MVP","cup"), ("perfect","Perfect Shot Master","medal"),
+{% set medals = [("mvp","MVP","cup"), ("perfect","Perfect Shot Master","medal"),
                                ("defender","Best Defender","shield"), ("combo","Longest Combo","badge")] %}
-    <section data-award="{{ key }}" hidden>
+{% macro medal_icon(key, icon) %}
       <svg viewBox="0 0 80 80" aria-hidden="true">
         <use href="#gy-prize-{{ icon }}"/>
         {% if key == "perfect" %}
@@ -20,6 +11,22 @@
         <path fill="currentColor" d="M42 19H56L44 33H56L30 57L37 41H25Z"/>
         {% endif %}
       </svg>
+{% endmacro %}
+<dialog id="gy-awards" aria-labelledby="gy-awards-title">
+  <header>
+    <div>
+      <h2 id="gy-awards-title">Match Awards</h2>
+      <p id="gy-awards-summary"></p>
+    </div>
+    <button type="button" id="gy-awards-medals" aria-haspopup="dialog" aria-label="Open Medal Collection">
+      <svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-medal"/></svg>Medals
+    </button>
+    <button type="button" id="gy-awards-close" aria-label="Close match awards">×</button>
+  </header>
+  <div id="gy-awards-list">
+    {% for key, label, icon in medals %}
+    <section data-award="{{ key }}" hidden>
+      {{ medal_icon(key, icon) }}
       <h3>{{ label }}</h3>
       <strong></strong>
       <div class="gy-award-players"></div>
@@ -28,4 +35,27 @@
   </div>
   <p class="gy-awards-rule"><b>MVP</b> adds up returns, Perfect hits and defenses.
     Defend by returning a smash, reaching a dink from deep or covering a lob at the net.</p>
+</dialog>
+
+<dialog id="gy-medals" aria-labelledby="gy-medals-title">
+  <header>
+    <h2 id="gy-medals-title">Medal Collection</h2>
+    <button type="button" id="gy-medals-close" aria-label="Close Medal Collection">×</button>
+  </header>
+  <div class="gy-medal-records">
+    <span><b id="gy-medals-total"></b><span id="gy-medals-label"></span></span>
+    <span><b id="gy-medals-best"></b>Best MVP score</span>
+  </div>
+  <div id="gy-medal-grid" role="group" aria-label="Feature medals on your Player Card" aria-describedby="gy-medals-tip">
+    {% for key, label, icon in medals %}
+    <button type="button" data-medal="{{ key }}" aria-pressed="false" disabled>
+      {{ medal_icon(key, icon) }}
+      <b>{{ label }}</b>
+      <span class="gy-medal-count"></span>
+      <span class="gy-medal-action"></span>
+    </button>
+    {% endfor %}
+  </div>
+  <p id="gy-medals-tip" role="status"></p>
+  <p id="gy-medals-note"></p>
 </dialog>

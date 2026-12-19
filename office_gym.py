@@ -971,6 +971,11 @@ def _player_card(data) -> dict | None:
     card = {"name": name, "theme": theme}
     if isinstance(pin, str) and pin in _CARD_PINS:
         card["pin"] = pin
+    medals = data.get("medals")
+    if (isinstance(medals, list) and 1 <= len(medals) <= 2
+            and all(key in ("mvp", "perfect", "defender", "combo") for key in medals)
+            and len(set(medals)) == len(medals)):
+        card["medals"] = medals.copy()
     stats = data.get("stats")
     keys = ("wins", "best", "perfect")
     if isinstance(stats, dict) and all(type(stats.get(k)) is int and 0 <= stats[k] <= 999999 for k in keys):
