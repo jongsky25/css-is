@@ -1,3 +1,34 @@
+## Round Robin Challenge — December 19, 2026
+
+[Partner Shuffle #905](https://github.com/jongsky25/css-is/pull/905)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50434905945)
+on 93de9796 and merged as bc5c690e on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50437138009)
+verified a fresh backup and live version 12.83. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-round-robin` adds
+[Round Robin Challenge and phone screenshots](OFFICE_GYM_PLAN.md#round-robin-challenge-phase-50)
+in 51cddb49. Four players rotate through all three doubles pairings.
+Individual wins determine the title, then point difference. Players
+still tied share first place. A rematch vote sets the opening teams.
+Includes a release note and English and Filipino announcements.
+
+All 119 selected regression tests and 45 focused tests in shuffled
+order (seed 905) passed without skips. Starlette reported a test
+client deprecation warning. The shuffled run includes the final
+check that a forfeit sends no winner. Chromium and WebKit each
+covered nine emulated sizes with four synthetic players and a
+spectator. Additional browser checks confirmed a shared title,
+the existing return requirement for XP and a stopped match.
+JUnit, release metadata, dependency locks, vendor, AI contract,
+four JavaScript syntax checks, twelve screenshot links and diff
+checks passed.
+
+Next, review draft CI and try partner changes and standings on
+physical phones. The shared preview is unchanged. Round Robin
+awaits separate merge authorization.
+
 ## Rematch and Partner Shuffle — December 19, 2026
 
 [Doubles Showdowns #904](https://github.com/jongsky25/css-is/pull/904)
