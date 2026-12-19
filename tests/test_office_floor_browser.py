@@ -872,6 +872,8 @@ def check_four_floor_spacing(office_server, monkeypatch, tmp_path, engine):
         for setting, scene in (("onsite", "office"), ("leave", "leave"), ("wfh", "cafe"), ("field", "field")):
             for count in (4, 8, 25, 35):
                 page = ctx.new_page()
+                if count == 35:
+                    page.add_init_script("let seed=123456; Math.random=()=>((seed=seed*16807%2147483647)/2147483647)")
                 page.goto(origin + "/office")
                 enter_home_scene(page)
                 room = page.locator("#of-scene-" + scene)
@@ -904,22 +906,54 @@ def check_four_floor_spacing(office_server, monkeypatch, tmp_path, engine):
                         const errors = mates.map((el,i) => {
                             const b = rect(el), a = art[i];
                             return Math.max(Math.abs(b.width-target), Math.abs(b.height-target*7/6),
-                                Math.abs(a.width-Math.max(29,target*.8)),
+                                Math.abs(a.width-(mates.length >= 25 ? Math.max(26,target*.76) : Math.max(29,target*.8))),
                                 Math.abs(a.top+.88*a.height-b.top-.88*b.height));
                         });
                         const toolbar = rect(document.querySelector('.of-controls'));
                         const controls = [...document.querySelectorAll('.of-controls button:not([hidden])')].map(rect);
-                        return {blocked, error:Math.max(...errors), top:toolbar.bottom,
+                        const pairs = art.reduce((n,a,i) => n + art.slice(i+1).filter(b =>
+                            a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom).length,0);
+                        return {blocked, pairs, error:Math.max(...errors), top:toolbar.bottom,
                             rows:new Set(controls.map(b => b.top)).size,
                             fits:controls.every(b => b.left >= 0 && b.right <= innerWidth && b.bottom <= toolbar.bottom),
                             mapTop:rect(room.querySelector('.of-map')).top};
                     }""")
                     assert not metrics["blocked"], (scene, count, width, metrics)
+                    if count >= 25:
+                        # Count all intersecting art boxes, including transparent margins.
+                        limit = {25: {320: 15, 390: 4}, 35: {320: 45, 390: 16}}
+                        assert metrics["pairs"] <= limit[count][width], (scene, count, width, metrics)
                     assert metrics["error"] < 1, metrics
                     assert metrics["rows"] == 1 and metrics["fits"], (scene, width, metrics)
                     assert metrics["top"] <= metrics["mapTop"], metrics
                     if count == 35:
                         page.screenshot(path=tmp_path / f"{scene}-{width}.png")
+                if count == 35 and engine == "chromium":
+                    # Follow a minute of automatic handoffs. Two people may
+                    # pass one another, but must not settle on the same spot.
+                    page.emulate_media(reduced_motion="no-preference")
+                    room.evaluate("""room => {
+                        const mates = [...room.querySelectorAll('.of-mate')];
+                        window.stacked = [];
+                        window.sawWalk = false;
+                        setInterval(() => {
+                            const seen = new Set();
+                            for (const el of mates) {
+                                if (el.classList.contains('of-walking')) {
+                                    window.sawWalk = true;
+                                    continue;
+                                }
+                                const spot = ['--x','--y'].map(k => el.style.getPropertyValue(k)).join(',');
+                                if (seen.has(spot)) window.stacked.push(spot);
+                                seen.add(spot);
+                            }
+                        },400);
+                    }""")
+                    for _ in range(150):
+                        page.clock.fast_forward(400)
+                    assert page.evaluate("window.sawWalk"), scene
+                    assert not page.evaluate("window.stacked"), scene
+                    page.emulate_media(reduced_motion="reduce")
                 guest = room.locator(".of-mate:not(.me)").first
                 guest.hover()
                 expect(guest.locator(".of-name")).to_be_visible()
@@ -3037,7 +3071,7 @@ def check_beach_spacing(office_server, monkeypatch, tmp_path, engine):
                     const errors = mates.map((el,i) => {
                         const tap = rect(el), a = art[i];
                         return Math.max(Math.abs(tap.width-target), Math.abs(tap.height-target*7/6),
-                            Math.abs(a.width-Math.max(29,target*.8)),
+                            Math.abs(a.width-(mates.length >= 25 ? Math.max(26,target*.76) : Math.max(29,target*.8))),
                             Math.abs(a.top+.88*a.height-tap.top-.88*tap.height));
                     });
                     const pairs = art.reduce((sum,a,i) => sum + art.slice(i+1).filter(b =>
@@ -3440,7 +3474,7 @@ def check_garden_spacing(office_server, monkeypatch, tmp_path, engine):
                 const map = el.closest('.of-map').getBoundingClientRect();
                 const tap = el.getBoundingClientRect(), art = el.querySelector('.of-seat').getBoundingClientRect();
                 return Math.abs(tap.width / map.width - .086) < .001 &&
-                    Math.abs(art.width / tap.width - .8) < .001 &&
+                    Math.abs(art.width / tap.width - .76) < .001 &&
                     Math.abs(art.top + .88 * art.height - tap.top - .88 * tap.height) < 1;
             })""")
             page.screenshot(path=tmp_path / f"garden-{width}.png")

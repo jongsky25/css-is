@@ -4,6 +4,9 @@
   const columns = 41, rows = 31;
   // Standing room excludes controls and the space a head occupies above
   // the feet. Paths and deliberate clicks still use all reachable cells.
+  // Start lists spread the first arrivals across the map, then fill gaps.
+  // Each pair is a grid column and row. The first non-Office cell leaves
+  // room below the viewer for their name.
   const paintings = {
     office: {
       outline: [[5,13],[95,13],[95,93],[5,93]],
@@ -20,18 +23,29 @@
       // Preferred starting cells (column, row) in the aisles beside each
       // zone. The room rectangles alone include seats, lanterns and screens.
       starts: {
-        desks:[[22,9],[34,15],[6,16],[27,10],[17,11],[37,11],[17,18],[31,11],
-               [22,18],[22,14],[27,18],[37,14],[17,14],[31,18],[34,12],[25,21]],
-        conference:[[4,5],[14,7],[17,6],[21,6]],
-        lounge:[[6,27],[3,19],[10,23],[8,19],[18,21],[14,24]],
-        pantry:[[37,27],[27,24],[33,24],[37,24],[28,27]],
-        gym:[[18,27],[22,24],[21,21],[22,27]],
+        desks:[[22,9],[34,16],[6,16],[26,11],[18,9],[37,10],[17,17],[30,11],
+               [22,16],[20,13],[27,18],[37,14],[17,13],[31,18],[33,12],[24,20]],
+        conference:[[4,5],[14,7],[23,6],[17,6]],
+        lounge:[[6,27],[3,19],[10,24],[8,19],[18,21],[14,24]],
+        pantry:[[35,27],[26,24],[32,24],[37,24],[28,27]],
+        gym:[[17,27],[22,24],[21,20],[21,27]],
       },
+      // Keep idle conversations off the meeting sign and the aisle
+      // directly in front of the four computer seats.
+      keepClear: [[5,35,14,42],[21,55,39,62],[59,55,76.8,62]],
       // Leave headroom for a full tap target on compact maps, even behind the glass.
       areas: {gym:[27,77,44,87], desks:[7,35,93,61], conference:[10,16,38,34], lounge:[6,60,26,90], pantry:[64,77,94,93]},
     },
     cafe: {
-      outline: [[8,27],[92,27],[92,91],[8,91]], obstacles: [[27,48,75,61]], areas: {cafe:[17,34,88,87]},
+      outline: [[8,27],[92,27],[92,91],[8,91]], obstacles: [[27,48,75,61]],
+      starts: {
+        cafe:[[10,26],[35,11],[7,19],[11,22],[35,15],[31,11],[7,23],[7,11],
+              [11,11],[35,19],[31,15],[10,15],[16,25],[31,19],[29,26],[7,15],
+              [23,26],[19,26],[18,14],[26,14],[14,14],[14,21],[20,22],[22,14],
+              [26,21],[26,25],[13,26],[23,21],[17,21],[29,22],[27,11],[19,11],
+              [15,11],[23,11],[10,19]],
+      },
+      areas: {cafe:[17,34,88,87]},
       keepClear: [[29,60,73,69],[73,65,88,88]], // Laptops and side chair
     },
     field: {
@@ -39,6 +53,13 @@
                 [86,82],[76,90],[49,95],[23,88],[28,79],[25,62],[16,50],[20,38],[28,27],[43,24]],
       obstacles: [[64,8,85,20],[79,21,86,27],[65,71,81,80],[70,42,75,47],[31,50,39,55],
                   [41,49,47,53],[58,67,65,71],[64,30,71,34]],
+      starts: {
+        site:[[13,26],[34,15],[17,9],[10,18],[31,17],[24,10],[18,20],[20,10],
+              [14,17],[23,27],[10,26],[14,21],[28,20],[21,23],[17,13],[31,13],
+              [21,14],[11,14],[11,22],[24,14],[7,15],[25,18],[17,24],[32,26],
+              [11,9],[20,27],[14,13],[27,15],[14,9],[33,23],[8,12],[16,27],
+              [22,17],[32,20],[21,20]],
+      },
       areas: {site:[17,27,85,91]},
       // Jeep and house, upper bed, coffee, striped chair, map and lower bed.
       keepClear: [[48,15,77,30],[74,20,92,41],[61,25,75,47],[37,45,51,65],
@@ -51,6 +72,13 @@
                   [75,55,92,68],[69,76,96,95],[5,63,21,80],[6,82,32,95],
                   [30,56,37,60],[60,48,67,52],[45,72,52,76],
                   [33.5,37,54.5,61]], // Allow room for companions’ bodies above their feet around the BBQ.
+      starts: {
+        beach:[[13,27],[22,9],[26,26],[16,9],[25,20],[28,9],[31,21],[16,19],
+               [7,13],[22,15],[19,27],[33,16],[28,22],[19,19],[29,16],[26,13],
+               [13,11],[19,11],[10,24],[13,22],[17,23],[22,24],[25,9],[10,9],
+               [11,18],[16,27],[30,13],[23,27],[9,21],[33,13],[22,18],[23,12],
+               [28,19],[25,23],[22,21]],
+      },
       areas: {beach:[16,29,86,91]},
     },
   };
@@ -69,6 +97,24 @@
   const standingGap = (a,b) => Math.max(Math.abs(a.x-b.x), Math.abs(a.y-b.y) * .75 * 6/7);
 
   const mix = (a, b, t) => ({x:a.x + (b.x-a.x)*t, y:a.y + (b.y-a.y)*t});
+  // Score the closest approach to each neighbour along the actual chords.
+  // A near miss at the edge costs less than crossing through someone's center.
+  function crowdCost(route, neighbours) {
+    let cost = 0;
+    for (const p of neighbours) {
+      let nearest = 5;
+      for (let i = 1; i < route.length; i++) {
+        const a = route[i-1], b = route[i];
+        const dx = b.x-a.x, dy = (b.y-a.y)*.75;
+        const x = p.x-a.x, y = (p.y-a.y)*.75;
+        const t = Math.max(0,Math.min(1,(x*dx+y*dy)/(dx*dx+dy*dy)));
+        nearest = Math.min(nearest,Math.hypot(x-t*dx,y-t*dy));
+      }
+      cost += (5-nearest)**2;
+    }
+    return cost;
+  }
+
   // Treat near-collinear corners consistently when a rounded path splits a segment.
   function side(a,b,p) {
     const cross = (b.x-a.x)*(p.y-a.y) - (b.y-a.y)*(p.x-a.x);
@@ -91,7 +137,8 @@
   }
 
   class Terrain {
-    constructor(key) {
+    constructor(key, dense = false) {
+      this.dense = dense;
       const {outline, obstacles, areas, keepClear = [], starts} = paintings[key];
       this.edges = [];
       const rectangles = obstacles.map(([l,t,r,b]) => [[l,t],[r,t],[r,b],[l,b]]);
@@ -124,19 +171,9 @@
       for (const cell of accessible) for (const next of cell.neighbours) accessible.add(next);
       this.cells = this.cells.filter(cell => accessible.has(cell));
       for (const [name,box] of Object.entries(areas)) {
-        if (starts) this.starts[name] = starts[name].map(([x,y]) => grid.get(y * columns + x)).filter(p => accessible.has(p));
+        this.starts[name] = starts[name].map(([x,y]) => grid.get(y * columns + x)).filter(p => accessible.has(p));
         this.areas[name] = this.cells.filter(p => inBox(p,box) && !keepClear.some(region => inBox(p,region)));
       }
-    }
-
-    // With more than 25 companions the last few can get boxed in.
-    // Reserve centers three grid steps apart before distributing the roster.
-    reserveStarts(area, cells) {
-      const starts = [];
-      for (const p of cells) {
-        if (!starts.some(q => Math.abs(q.col-p.col) < 3 && Math.abs(q.row-p.row) < 3)) starts.push(p);
-      }
-      this.starts[area] = starts;
     }
 
     nearest(point, cells = this.cells) {
@@ -144,8 +181,9 @@
     }
 
     // Spread the resting places across open ground, even with many offline colleagues.
-    place(area, occupied, seed, choices = this.areas[area]) {
-      const gap = area === "cafe" || area === "site" ? standingGap : distance;
+    place(area, occupied, seed) {
+      const choices = this.areas[area];
+      const gap = this.dense || area === "cafe" || area === "site" ? standingGap : distance;
       let best = choices[0], high = -1;
       for (let i = 0; i < choices.length; i++) {
         const p = choices[(i + seed) % choices.length];
@@ -158,6 +196,28 @@
 
     clear(a,b) {
       return !this.edges.some(([c,d]) => intersects(a,b,c,d));
+    }
+
+    // Plan once per trip. Leave tight corners, doorways and the final
+    // contact step alone. Prefer the original line when the aisle is clear.
+    passAround(path, neighbours) {
+      const route = [path[0]];
+      for (let i = 1; i < path.length; i++) {
+        const a = path[i-1], b = path[i], length = distance(a,b);
+        let best = [a,b];
+        let cost = length >= 10 ? crowdCost(best,neighbours) : 0;
+        if (cost > 0) {
+          const bend = Math.min(.42, 11/length);
+          for (const turn of [bend,-bend]) {
+            const arc = this.path(a,b,turn);
+            if (arc.length <= 2) continue;
+            const score = crowdCost(arc,neighbours);
+            if (score < cost) { best = arc; cost = score; }
+          }
+        }
+        route.push(...best.slice(1));
+      }
+      return route;
     }
 
     path(from, to, bend = 0) {
@@ -212,5 +272,5 @@
       return route;
     }
   }
-  window.OfficeTerrain = {Terrain, distance};
+  window.OfficeTerrain = {Terrain, distance, standingGap};
 })();

@@ -8,13 +8,15 @@ The new office uses two 1448 × 1086 paintings with the same floor plan. The gla
 
 ### Companion spacing
 
-Across all four floors, standing and walking companions use 80% of the button width with a minimum of 29 CSS pixels. The artwork scales around the feet, so the walking path and tap area stay in place. Furniture and equipment retain their own poses and sizes.
+Across all four floors, standing and walking companions use 80% of the button width with a minimum of 29 CSS pixels. With 25 or more companions on a floor, those figures become 76% and 26 CSS pixels. The artwork scales around the feet, so the walking path and tap area stay in place. Furniture and equipment retain their own poses and sizes.
 
 From four companions on maps up to 40rem wide and nine on wider maps, the map prioritizes your name, people you find or focus on, and greetings. The list still includes everyone. If more than eight companions would start at the desks, the floor distributes free companions among open areas. It preserves your starting spot, manual moves, breaks and scheduled activities. With 25 companions and all rooms available, 11 start around the desks, four in the lounge, four in the pantry, three in the gym and three in the conference room. A booked room is excluded from this distribution.
 
 On narrow maps the signed-in person's label drops the “(you)” suffix to leave room for the name. The button's accessible name and the people list keep that detail. All four floors reserve one row for the toolbar above the painting.
 
-For four or more people, the Office uses preferred starting cells in the aisles beside each zone. These are walking grid columns and rows in `office_terrain.js`. On the other three floors, groups above 25 use a set of starting cells at least three grid steps apart. Once those fill, additional companions use the usual open-ground placement. Placement does not reserve an activity. Changes to furniture or walkable areas should pass `tests/js/office_walk_routes.js` and the Chromium and WebKit four-floor spacing tests.
+For four or more people, the Office uses preferred starting cells in the aisles beside each zone. These are walking grid columns and rows in `office_terrain.js`. On the other three floors, groups of 25 or more use staggered starting cells. The first 25 positions spread across the available ground. The next 10 fill gaps. Each pair of starts has at least three grid steps of separation on one axis. Once those fill, additional companions use the usual open-ground placement. Placement does not reserve an activity. Changes to furniture or walkable areas should pass `tests/js/office_walk_routes.js` and the Chromium and WebKit four-floor spacing tests.
+
+On floors with 25 or more companions, automatic walks and conversations take account of current positions, reserved destinations and seat positions. Walkers try two curved paths around nearby companions on long, straight stretches. They keep the original route if neither curve offers more room without crossing the scenery. The route is chosen at departure, so walkers can still cross in motion or share a narrow doorway. Manual destinations, activity contact points and walking speeds are unchanged.
 
 A companion returning from a break tries an available computer first. When all computers are occupied, the companion can return to its original standing area. These are local visual routines and have no effect on attendance or presence.
 

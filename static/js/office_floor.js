@@ -86,7 +86,7 @@ loadFieldArtWhenShown();
   }
   const list = document.getElementById("of-list");
   const zoom = document.getElementById("of-zoom");
-  const {Terrain, distance} = window.OfficeTerrain;
+  const {Terrain, distance, standingGap} = window.OfficeTerrain;
   const lanterns = Array.from(room.querySelectorAll(".of-parol"));
   const huntDialog = document.getElementById("parol-dialog");
   const huntMessage = document.getElementById("parol-message");
@@ -152,7 +152,16 @@ loadFieldArtWhenShown();
   }
 
   function occupied(world, except) {
-    return Array.from(actors.values()).filter(a => a.world === world && a !== except).map(a => a.goal);
+    const points = [];
+    for (const a of actors.values()) {
+      if (a.world !== world || a === except) continue;
+      points.push(a.goal);
+      // Reserve the destination immediately, while still allowing room to
+      // pass a walker or a companion already seated beyond the approach.
+      if (world.dense && a.position !== a.goal) points.push(a.position);
+      if (world.dense && a.walking && a.contact) points.push(a.contact);
+    }
+    return points;
   }
 
   // Anchor points are percentages of the 4:3 sand painting. Keep the body
@@ -193,7 +202,7 @@ loadFieldArtWhenShown();
     let space = p.sandSpace;
     // Use the rectangular footprint of 6:7 artwork on a 4:3 map.
     for (const q of neighbours) {
-      space = Math.min(space, Math.max(Math.abs(p.x-q.x), Math.abs(p.y-q.y)*.64));
+      space = Math.min(space, standingGap(p,q));
     }
     // Leave room for the viewer's nameplate under their feet.
     if (own) {
@@ -214,7 +223,7 @@ loadFieldArtWhenShown();
   }
 
   for (const scene of room.querySelectorAll(".of-scene")) {
-    const world = new Terrain(scene.dataset.scene);
+    const world = new Terrain(scene.dataset.scene,scene.classList.contains("dense"));
     // Leave furniture approaches open when placing the initial standing roster.
     const approaches = Array.from(scene.querySelectorAll(".of-item"), item => ({
       x:Number(item.dataset.x), y:Number(item.dataset.y)
@@ -232,38 +241,18 @@ loadFieldArtWhenShown();
     if (world.areas.beach || sprites.length >= 4) {
       sprites.sort((a,b) => Number(b === self) - Number(a === self));
     }
-    if (sprites.length > 25) {
-      for (const area of ["cafe","site"]) {
-        if (world.areas[area]) world.reserveStarts(area,world.areas[area]);
-      }
-      if (world.areas.beach) {
-        // Use the lower strip of sand too. Keep heads clear of the kayak
-        // and the two mats, including their minimum hit areas on phones.
-        const sand = world.areas.beach.filter(p => p.sandSpace > 0 &&
-          !(p.x < 25 && (p.y < 40 || (p.y > 55 && p.y < 65))) &&
-          !(p.x >= 80 && p.y >= 70));
-        // Begin on the wider lower beach before filling the narrow shoreline.
-        world.reserveStarts("beach",sand.sort((a,b) => b.row-a.row));
-      }
-    }
+    const useStarts = world.dense || (scene.dataset.scene === "office" && sprites.length >= 4);
+    const arrivals = {};
     for (const el of sprites) {
       const area = el.parentElement.dataset.spot;
-      const starts = sprites.length >= 4 ? world.starts[area] : null;
-      let goal;
-      if (starts?.length && scene.dataset.scene === "office") {
-        goal = starts.shift();
-      } else if (starts?.length && el === self) {
-        // Take a spot on the bottom row, with the name below the crowd.
-        goal = area === "beach" ? starts.shift() : starts.pop();
-      } else {
-        const choices = starts?.length ? starts : world.areas[area];
+      const index = arrivals[area] || 0;
+      arrivals[area] = index + 1;
+      let goal = useStarts && world.starts[area]?.[index];
+      if (!goal) {
         const neighbours = occupied(world);
-        if (area === "beach") {
-          goal = beachStart(choices,neighbours,actors.get(self)?.goal);
-        } else {
-          goal = world.place(area,[...approaches,...neighbours],Number(el.dataset.id) * 79,choices);
-        }
-        if (choices === starts) starts.splice(starts.indexOf(goal),1);
+        const choices = world.areas[area];
+        goal = area === "beach" ? beachStart(choices,neighbours,actors.get(self)?.goal) :
+          world.place(area,[...approaches,...neighbours],Number(el.dataset.id) * 79);
       }
       const profile = scene.dataset.scene === "office" && window.OfficeRoutines.interest(el.dataset.id);
       if (profile) el.dataset.interest = profile.key;
@@ -587,11 +576,16 @@ loadFieldArtWhenShown();
     a.walking = false;
     const bend = wandering ? (Math.random()-.5)*.34 : 0;
     const exit = a.approach;
-    const path = a.world.path(exit || a.position,goal,bend);
+    let path = a.world.path(exit || a.position,goal,bend);
     if (!path.length) return;
+    if (a.world.dense && !a.entering && !still() && onMap(el) && !document.hidden &&
+        el.dataset.using !== "jeep" && !el.hasAttribute("data-afloat")) {
+      path = a.world.passAround(path,occupied(a.world,a));
+    }
     if (exit) path.unshift(a.position);
     if (contact) path.push(contact);
     a.goal = goal;
+    a.contact = contact;
     function finish(animate = false) {
       a.endPass?.();
       el.removeAttribute("data-driving");
@@ -686,16 +680,28 @@ loadFieldArtWhenShown();
     schedule(a, frame);
   }
 
-  function wanderGoal(el,a) {
-    const neighbours = occupied(a.world,a);
+  // Three vertical grid steps span 6.43% of the map width in sprite space.
+  const roomToStand = (p,q) => standingGap(p,q) >= 6.4;
+
+  function wanderGoal(el,a,neighbours) {
     const own = a.area === "beach" && !el.classList.contains("me") ?
       actors.get(beachCompanion)?.goal : null;
-    const choices = a.world.areas[el.parentElement.dataset.spot].filter(p => {
+    let choices = a.world.areas[el.parentElement.dataset.spot].filter(p => {
       const gap = distance(a.position,p);
       if (gap < 5 || gap > 24) return false;
+      if (a.world.dense && neighbours.some(q => standingGap(p,q) < 5)) return false;
       if (a.area === "beach") return beachSpace(p,neighbours,own) >= 6;
       return neighbours.every(other => distance(other,p) > 6);
     });
+    if (a.world.dense) {
+      const open = choices.filter(p => neighbours.every(q => roomToStand(p,q)));
+      if (open.length) choices = open;
+    }
+    // Return to an open arrival spot when a seat has no nearby free cell.
+    if (!choices.length && a.world.dense && a.approach) {
+      const free = a.world.starts[a.area].filter(p => neighbours.every(q => roomToStand(p,q)));
+      if (free.length) return a.world.nearest(a.position,free);
+    }
     if (!choices.length) return null;
     // Mix small adjustments with longer strolls. Prefer an onward, open stretch
     // over doubling back or cutting straight through someone else's resting place.
@@ -829,12 +835,14 @@ loadFieldArtWhenShown();
       // Prefer a trio. Fourth and fifth participants join from the immediate vicinity.
       if (chat.members.length >= 3 && distance(a.position,b.position) > 15) break;
       const fits = p => destinations.every(q =>
-        distance(p,q) >= 5 && distance(p,q) <= 15 && a.world.clear(q,p));
+        (a.world.dense ? roomToStand(p,q) : distance(p,q) >= 5) &&
+        distance(p,q) <= 15 && a.world.clear(q,p));
       let goal = b.position;
       if (b.approach || distance(a.position,goal) > 10 || !fits(goal)) {
         if (moves.length >= budget) continue;
         const reserved = occupied(a.world,b);
-        const choices = nearby.filter(p => fits(p) && reserved.every(q => distance(q,p) >= 3));
+        const choices = nearby.filter(p => fits(p) &&
+          reserved.every(q => a.world.dense ? roomToStand(p,q) : distance(q,p) >= 3));
         if (!choices.length) continue;
         goal = a.world.nearest(b.position,choices);
         moves.push([other,goal]);
@@ -920,12 +928,13 @@ loadFieldArtWhenShown();
     const line = key + "-line";
     const waiting = stationOwner(a.world,line);
     if (!waiting && useAvailableStation(el,"pantry",key,true)) return;
-    if (!waiting) {
+    const queue = key === "coffee" ? {x:69,y:80} : {x:62,y:72};
+    const reserved = occupied(a.world,a);
+    if (!waiting && (!a.world.dense || reserved.every(p => standingGap(p,queue) >= 4))) {
       el.dataset.ambient = line;
-      const goal = key === "coffee" ? {x:69,y:80} : {x:62,y:72};
-      goTo(el.dataset.id,"pantry",true,goal,line);
+      goTo(el.dataset.id,"pantry",true,queue,line);
     } else {
-      const goal = a.world.place("pantry",occupied(a.world,a),Number(el.dataset.id)*79);
+      const goal = a.world.place("pantry",reserved,Number(el.dataset.id)*79);
       goTo(el.dataset.id,"pantry",true,goal);
     }
   }
@@ -941,9 +950,8 @@ loadFieldArtWhenShown();
         if (stationOwner(a.world,key)) return 0;
         const waiting = stationOwner(a.world,key+"-line");
         if (waiting && waiting !== el) return 0;
-        leaveStation(el);
-        useAvailableStation(el,"pantry",key,true);
-        return 1;
+        // Keep the queue spot until the counter itself is clear.
+        return useAvailableStation(el,"pantry",key,true) ? 1 : 0;
       }
       if (age < (key === "coffee" ? 7000 : 6000)) return 0;
       leaveStation(el);
@@ -1318,8 +1326,8 @@ loadFieldArtWhenShown();
       } else {
         if (office && key === "computer") spot = deskFallback(el);
         const reserved = occupied(a.world,a);
-        const goal = label && spot !== a.area ? a.world.place(spot,reserved,Number(el.dataset.id)*79) : wanderGoal(el,a);
-        if (!goal || reserved.some(p => distance(goal,p) < 2)) {
+        const goal = label && spot !== a.area ? a.world.place(spot,reserved,Number(el.dataset.id)*79) : wanderGoal(el,a,reserved);
+        if (!goal || reserved.some(p => a.world.dense ? standingGap(goal,p) < 5 : distance(goal,p) < 2)) {
           a.entering = false;
           a.nextAt = now + 5000;
           continue;
@@ -1335,6 +1343,11 @@ loadFieldArtWhenShown();
     idleGesture(roster,now);
   }
   setInterval(tick, 600);
+
+  function stationContact(scene,item,station) {
+    const seat = station?.dataset.contactX ? [+station.dataset.contactX,+station.dataset.contactY] : contacts[scene]?.[item];
+    return seat ? {x:seat[0],y:seat[1]} : null;
+  }
 
   function goTo(id, spot, automatic = false, goal = null, item = null) {
     const el = mate(id);
@@ -1362,7 +1375,7 @@ loadFieldArtWhenShown();
     const scene = el.closest(".of-scene").dataset.scene;
     const station = item && el.closest(".of-map").querySelector(`.of-item[data-item="${CSS.escape(item)}"]`);
     const boarding = item === "jeep" && goal?.x === 56 && goal.y === 21;
-    const seat = boarding ? [55.4, 18.3] : station?.dataset.contactX ? [+station.dataset.contactX,+station.dataset.contactY] : contacts[scene]?.[item];
+    const seat = boarding ? {x:55.4,y:18.3} : stationContact(scene,item,station);
     travel(el,destination, () => {
       if (el.dataset.assigned && spot === "conference") {
         el.dataset.atTable = item ? "seated" : "standing";
@@ -1394,7 +1407,7 @@ loadFieldArtWhenShown();
         el.classList.toggle("left", actor.facingLeft);
         return;
       }
-    },false,seat ? {x:seat[0], y:seat[1]} : null);
+    },false,seat);
   }
 
   function stationOwner(world, item) {
@@ -1407,11 +1420,12 @@ loadFieldArtWhenShown();
   const stationForRoom = {lounge:"sofa",conference:"chair",desks:"computer",pantry:"coffee"};
 
   function useAvailableStation(el, spot, key, automatic) {
-    const world = actors.get(el).world;
+    const actor = actors.get(el);
+    const world = actor.world;
     const floor = el.closest(".of-map");
     const stations = Array.from(floor.querySelectorAll(".of-item"));
     // A favorite seat never displaces a claimant or redirects an explicit visit.
-    const favorite = automatic && key === "computer" && actors.get(el).profile?.seat;
+    const favorite = automatic && key === "computer" && actor.profile?.seat;
     if (favorite) {
       const index = stations.findIndex(station => station.dataset.item === favorite);
       if (index > 0) stations.unshift(...stations.splice(index,1));
@@ -1420,8 +1434,16 @@ loadFieldArtWhenShown();
       const item = station.dataset.item;
       if (item !== key && !item.startsWith(key + "-")) continue;
       if (stationOwner(world,item)) continue;
+      const goal = {x:Number(station.dataset.x),y:Number(station.dataset.y)};
+      if (automatic && world.dense) {
+        // An unclaimed chair can still have someone standing on it or
+        // walking away. Check the actual seat, including pending arrivals.
+        const seat = stationContact(actor.scene,item,station) || goal;
+        if (occupied(world,actor).some(q => standingGap(seat,q) < 4)) continue;
+      }
+      if (el.dataset.ambient) leaveStation(el);
       el.dataset.ambient = item;
-      goTo(el.dataset.id,spot,automatic,{x:Number(station.dataset.x),y:Number(station.dataset.y)},item);
+      goTo(el.dataset.id,spot,automatic,goal,item);
       return true;
     }
     return false;

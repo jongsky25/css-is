@@ -1949,13 +1949,14 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .field-bed:focus-visible { outline:2px solid #fff6b8; border-radius:5px; }
 .map-mode .of-scene-field .of-item svg { filter:drop-shadow(.07cqw .15cqw .12cqw #61543d55); }
 .map-mode .of-scene-field .of-mate[data-using="chair"] { width:9.5cqw; }
+.map-mode .of-scene.dense { --walking-width:max(26px,76%); }
 /* Keep the full button and the foot anchor while reducing only on-foot art. */
 .map-mode .of-mate:not(.tile,[data-using],[data-driving],[data-afloat],[data-workout],[data-at-table="seated"]) {
   aspect-ratio:6/7;
 }
 .map-mode .of-mate:not(.tile,[data-using],[data-driving],[data-afloat],[data-workout],[data-at-table="seated"]) > .of-seat {
   /* Overflowing SVG details must not steal taps from adjacent buttons. */
-  pointer-events:none; position:absolute; left:50%; top:88%; width:max(29px,80%) !important;
+  pointer-events:none; position:absolute; left:50%; top:88%; width:var(--walking-width,max(29px,80%)) !important;
   transform:translate(-50%,-88%) skewX(var(--chat-skew,0deg)); transform-origin:50% 88%;
 }
 /* Keep the controls above passing walkers. The path bed expands to the

@@ -8719,3 +8719,32 @@ pixels with four font settings. Walking routes and syntax checks passed.
 Check the new CI run before review. A physical device is still needed for
 phone acceptance. Keep #899 and #906 open pending approval of the combined
 draft. Merging and deployment remain on hold.
+
+### Crowded arrivals and walks on all four floors
+
+The combined [draft #909](https://github.com/jongsky25/css-is/pull/909)
+on `review/four-floor-spacing` now staggers arrivals. At 25 companions or
+more, on-foot art uses 76% of the button width with a 26 px minimum. The
+buttons and foot anchors retain their sizes and positions relative to the
+walk. Automatic routines consider occupied seats, current positions and
+reserved destinations. Long walks can bend around people when the scenery
+allows it. The [routine guide](OFFICE_FLOOR_ROUTINES.md#companion-spacing)
+describes the limits.
+
+Across 80 synthetic Chromium Fit layouts, all 1,344 avatar centers and
+1,080 activity centers were reachable. For 35 companions per floor, the
+combined number of intersecting artwork boxes at 320 px went from 242 to
+122. At 390 px it went from 79 to 38. These counts include transparent
+edges. Both engines passed the simulated touch checks for the meeting sign
+and the adjacent Office arrival at three screen sizes.
+
+A one-minute Chromium run on each floor with 35 companions at 390 px
+sampled positions every 400 ms. No stationary pair was closer than 4% of
+the map width. Close passes still occur. Automatic trips can be less
+frequent when few destinations are free, particularly on the beach.
+All four computers filled in 20 seeded Office routine runs after clearing
+the aisle for desk approaches.
+
+Next, check the new commit's CI and review the four floors on a physical
+phone. Keep #899 and #906 open until #909 is approved. Merging, shared
+preview publishing and production deployment remain on hold.
