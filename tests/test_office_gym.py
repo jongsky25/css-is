@@ -6480,18 +6480,18 @@ def _pairs():
     return gym.snapshot()["pairs"]
 
 
-def _join_pairs(*, showdown=False):
+def _join_pairs(*, showdown=False, round_robin=False):
     streams = {uid: enter(uid) for uid in range(1, 6)}
     for uid in range(1, 5):
-        assert gym.pairs_action(uid, "join", (uid-1)//2, showdown=showdown) is None
+        assert gym.pairs_action(uid, "join", (uid-1)//2, showdown=showdown, round_robin=round_robin) is None
     return streams
 
 
-def _play_pairs(*, showdown=False):
-    streams = _join_pairs(showdown=showdown)
+def _play_pairs(*, showdown=False, round_robin=False):
+    streams = _join_pairs(showdown=showdown, round_robin=round_robin)
     call = _pairs()["call"]
     for uid in range(1, 5):
-        assert gym.pairs_action(uid, "ready", call=call, showdown=showdown) is None
+        assert gym.pairs_action(uid, "ready", call=call, showdown=showdown, round_robin=round_robin) is None
     return streams
 
 
@@ -7068,3 +7068,155 @@ def test_doubles_rematch_expires_without_another_request(monkeypatch):
         assert gym.pairs_action(1, "join", 0) is None
 
     asyncio.run(play())
+
+
+def test_round_robin_requires_matching_format():
+    _join_pairs(round_robin=True)
+    ballot = _pairs()
+    assert ballot["round_robin"] and not ballot["showdown"]
+    for flags in (dict(round_robin=1), dict(round_robin=True, showdown=True)):
+        assert gym.pairs_action(1, "ready", call=ballot["call"], **flags) == "kind"
+    assert gym.pairs_action(1, "ready", call=ballot["call"]) == "pairs_stale"
+    assert gym.pairs_action(1, "ready", call=ballot["call"], showdown=True) == "pairs_stale"
+    assert not _pairs()["ready"]
+
+
+def _rotation_point(side):
+    m = gym.match_state()
+    if m["turn"] in m["teams"][side]:
+        m = _link_hit(m["turn"])
+    assert gym.miss(m["turn"], m["id"], m["rally"], shot=m["shot"]) is None
+
+
+@pytest.mark.parametrize("scores,leaders", [
+    ([(5, 2), (5, 4), (5, 1)], [2]),  # three players on two wins
+    ([(5, 1), (5, 4), (5, 4)], [1, 2]),
+    ([(5, 0), (5, 0), (5, 0)], [1, 2, 3]),
+    ([(5, 4), (5, 4), (4, 5)], [1]),
+])
+def test_round_robin_rotations_standings_and_rematch(monkeypatch, scores, leaders):
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+    monkeypatch.setattr(gym, "GAME_BREAK_SECONDS", 0)
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    observer = _play_pairs(round_robin=True)[5]
+    first = gym.match_state()
+    partners = set()
+    for game, (left, right) in enumerate(scores):
+        m = gym.match_state()
+        assert m["id"] == first["id"] and m["server"] == (1, 4, 3)[game]
+        assert m["shot"] > sum(sum(s) for s in scores[:game]) and m["rally"] == 0
+        assert len(m["rotation"]["games"]) == game
+        assert not any(m["energy"].values()) and not any(m["forward"].values())
+        assert all(not meter["links"] for meter in m["chemistry"].values())
+        assert gym.miss(m["turn"], m["id"], 0, shot=m["shot"] - 1) == "stale"
+        assert gym.challenge(5, 1) == "court_busy"
+        partners.update(frozenset(team) for team in m["teams"])
+        for _ in range(min(left, right)):
+            _rotation_point(int(left > right))
+        for _ in range(5):
+            _rotation_point(int(right > left))
+    assert len(partners) == 6 and gym.match_state() is None and not first["rotation"]["games"]
+    events = [observer.get_nowait() for _ in range(observer.qsize())]
+    end, = [e for e in events if e["type"] == "match_end"]
+    rotation = end["match"]["rotation"]
+    assert [game["scores"] for game in rotation["games"]] == scores
+    rows = rotation["standings"]
+    assert [r["id"] for r in rows if r["rank"] == 1] == leaders
+    assert sum(r["wins"] for r in rows) == 6 and sum(r["diff"] for r in rows) == 0
+    assert end["winner"] == (leaders[0] if len(leaders) == 1 else None)
+    if leaders == [2]:
+        assert [(r["id"], r["wins"], r["diff"]) for r in rows] == [(2, 2, 6), (3, 2, 2), (1, 2, 0), (4, 0, -8)]
+    offer = _pairs()["rematch"]
+    assert offer["round_robin"] and not offer["showdown"]
+    for uid in range(1, 5):
+        assert gym.pairs_action(uid, "shuffle", call=offer["call"]) is None
+    fresh = gym.match_state()
+    assert fresh["teams"] == offer["shuffle"] and not fresh["rotation"]["games"] and fresh["id"] != first["id"]
+
+
+def test_round_robin_reconnect_between_games_and_forfeit(monkeypatch):
+    import asyncio
+
+    async def play():
+        now = [10.]
+        monkeypatch.setattr(gym, "_now", lambda: now[0])
+        streams = _play_pairs(round_robin=True)
+        for _ in range(5):
+            now[0] += 5
+            _rotation_point(0)
+        m = gym.match_state()
+        mid = m["id"]
+        assert gym.miss(m["turn"], mid, 0, shot=m["shot"]) == "too_fast"
+        gym.leave(2, streams[2], reconnect=True)
+        assert gym.miss(m["turn"], mid, 0, shot=m["shot"]) == "paused"
+        enter(2)
+        after = gym.snapshot()["match"]
+        assert after["teams"] == ((1, 3), (4, 2)) and after["rotation"] == m["rotation"]
+        assert gym.miss(m["turn"], mid, 0, shot=m["shot"]) == "stale"
+        assert gym.forfeit(2, mid) is None and not _pairs()["rematch"]
+        end = [streams[5].get_nowait() for _ in range(streams[5].qsize())][-1]
+        assert end["reason"] == "forfeit" and end["winner"] is None
+        assert len(end["match"]["rotation"]["games"]) == 1
+
+    asyncio.run(play())
+
+
+def test_round_robin_on_phones(gym_server, app_mod, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = _pairs_cookies(gym_server, app_mod)
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages, errors = [], []
+        for i, cookie in enumerate(cookies):
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                      has_touch=True, reduced_motion="reduce")
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+            if i < 4:
+                page.tap("#gy-challenge")
+                page.tap("#gy-pairs-open")
+                if not i:
+                    page.tap("#gy-round-robin")
+                expect(page.locator("#gy-round-robin")).to_have_attribute("aria-pressed", "true")
+                page.tap(f"[data-pair-side='{i//2}']")
+                expect(page.locator("#gy-pairs-leave")).to_be_visible()
+        a, b, c, d, watcher = pages
+        for page in pages[:4]:
+            page.tap("#gy-pairs-ready")
+        expect(watcher.locator("#gy-games")).to_have_text("Game 1/3")
+        expect(a.locator("#gy-player-partner")).to_have_attribute("data-art", "rabbit")
+        for player in (c, b):
+            player.wait_for_function("""() => {
+                const hit = document.querySelector('#gy-hit');
+                if (hit.disabled || !document.querySelector('.gy-ready')) return false;
+                hit.click();
+                return true;
+            }""", timeout=7000)
+        expect(a.locator("#gy-games")).to_have_text("Game 2/3", timeout=8000)
+        expect(a.locator("#gy-status")).to_contain_text("Sprig")
+        expect(a.locator("#gy-player-partner")).to_have_attribute("data-art", "other")
+        expect(b.locator("#gy-on-air")).to_have_text("GAME POINT")
+        expect(b.locator("#gy-games")).to_have_text("Game 3/3", timeout=9000)
+        expect(watcher.locator("#gy-games")).to_have_text("Game 3/3")
+        expect(b.locator("#gy-standings")).to_be_visible(timeout=9000)
+        expect(b.locator("#gy-result")).to_have_attribute("data-victory", "title")
+        expect(b.locator("#gy-standings .gy-leader td")).to_have_text(["1", "You", "1–0", "1–0", "1–0", "3", "+3"])
+        for page in (a, c, d, watcher):
+            expect(page.locator("#gy-winner")).to_have_text("Clover wins!")
+            expect(page.locator("#gy-victory")).to_be_hidden()
+        expect(b.locator("[data-record=wins]")).to_have_text("1")
+        expect(c.locator("[data-record=wins]")).to_have_text("0")
+        expect(watcher.locator("#gy-award")).to_be_hidden()
+        a.tap("#gy-replay-best")
+        expect(a.locator("#gy-player-partner")).to_have_attribute("data-art", "rabbit")
+        a.tap("#gy-skip")
+        expect(a.locator("#gy-player-partner")).to_have_attribute("data-art", "other")
+        b.tap("#gy-pairs-next")
+        expect(b.locator("#gy-vote-format")).to_have_text("Round Robin")
+        assert not errors
+        browser.close()

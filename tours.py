@@ -667,6 +667,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-19-pickleball-round-robin", "title": "Play a Round Robin",
+     "body": "Open Challenge → Live Doubles and choose Round Robin. Play one game with each partner. "
+             "Win the most games to take the title. Point difference breaks ties.",
+     "url": "/office/gym"},
     {"id": "2026-12-19-pickleball-shuffle", "title": "Keep your team or switch partners",
      "body": "After Live Doubles, tap Rematch. Check the new pairings and vote for Keep teams or Shuffle partners. "
              "You have 60 seconds to agree. When all four votes match, the next game or Showdown starts.",

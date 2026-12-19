@@ -82,6 +82,8 @@
   const pairs = pickleLiveDoubles(ME, people, artFor, post);
   const blocked = id => king.blocked(id) || tournament.blocked(id) || pairs.blocked(id);
   $("gy-bracket-watch").onclick = tournament.open;
+  const rotation = pickleRoundRobin(ME, WIN, nameOf);
+  let replayLineup;
   const showdown = pickleShowdown(ME, WIN, nameOf, drawPeople, pairs);
   const coop = pickleCoop(ME, nameOf, challenge, court, bosses);
   let inviteMode = {}, rematchMode = {};
@@ -221,7 +223,7 @@
     $("gy-solo").className = solo ? "gy-pill" : "gy-gold";
     $("gy-solo").textContent = solo ? "‹ Stop" : match ? "Watch" : "Play solo";
     $("gy-forfeit").hidden = !match || !!solo;
-    $("gy-forfeit").textContent = playing() ? match.series ? "Leave series" : "Leave" : "‹ Map";
+    $("gy-forfeit").textContent = playing() ? match.series || match.rotation ? "Leave series" : "Leave" : "‹ Map";
     $("gy-shots").hidden = !(playing() || solo);
     $("gy-tactics").hidden = $("gy-shots").hidden || solo?.opponent === kitchen;
     say("");
@@ -682,7 +684,7 @@
     else if (match.coop) coop.live(match, a, b);
     else score(label(a), label(b), match.score[a], match.score[b]);
     if (match.rush) rush.shared(match, receivedAt, b, match.turn === ME ? "" : nameOf(match.turn));
-    $("gy-on-air").textContent = match.series ? showdown.live(match, a, b) : liveLabel();
+    $("gy-on-air").textContent = match.rotation ? rotation.live(match) : match.series ? showdown.live(match, a, b) : liveLabel();
     if (match.teams) pairs.cue(match);
     $("gy-live").classList.toggle("gy-decider", matchPoint());
     $("gy-cheers").textContent = match.cheers;
@@ -720,6 +722,7 @@
       rally, style, quality:match.quality, spin:match.spin, special:match.special, source, target, net, receiver_net,
       teamSave:match.team_save};
     if (match.teams) {
+      if (match.rotation) ball.lineup = replayLineup;
       ball.hitter = pairs.role(match, match.hitter);
       ball.receiver = pairs.role(match, turn);
     }
@@ -744,8 +747,9 @@
       if (match?.id !== id || match.shot !== shot || $("gy-live").hidden) return;
       const elapsed = match.elapsed + performance.now() - receivedAt;
       if (elapsed < -5) {
-        if (match.series?.length && elapsed < -1800) {
-          showdown.intermission(match, bottomId());
+        if ((match.series?.length || match.rotation?.games.length) && elapsed < -1800) {
+          if (match.rotation) rotation.intermission(match);
+          else showdown.intermission(match, bottomId());
           serveTimer = setTimeout(launch, Math.ceil(-elapsed - 1800));
           return;
         }
@@ -755,7 +759,7 @@
         $("gy-tick").textContent = step;
         $("gy-serve").textContent = rally ? "Resume rally" :
           boss ? coop.opponent(match).name + " serves" : match.server === ME ? "You serve" : nameOf(match.server) + " serves";
-        sound.countdown(step, matchPoint() || match.series?.length === 2);
+        sound.countdown(step, matchPoint() || match.series?.length === 2 || match.rotation?.games.length === 2);
         serveTimer = setTimeout(launch, Math.ceil(-elapsed - (step - 1)*600));
         return;
       }
@@ -773,7 +777,8 @@
     const m = match;
     view("court", keepRally);
     if (m.coop) document.querySelector(".gy-score").hidden = true;
-    if (m.teams) court.doubles(m.teams.some(team => team[0] === bottomId()) ? -1 : 1);
+    const half = m.teams?.some(team => team[0] === bottomId()) ? -1 : 1;
+    if (m.teams) court.doubles(half);
     if (m.boss) court.doubles(bottomId() === m.a ? -1 : 1, true);
     $("gy-live").hidden = false;
     $("gy-sideline").hidden = !!playing();
@@ -781,14 +786,27 @@
     $("gy-king-watch").hidden = !!(m.tournament || m.teams);
     if (!playing()) activity("watching");
     liveScore();
+    const seats = [];
     for (const id of players(m)) {
       const p = people.get(id);
       if (!p) continue;
       const side = m.teams ? pairs.role(m, id) : id === bottomId() ? "bottom" : m.boss ? "partner" : "top";
       court.player(side, p.kind, "");
-      artFor(p).then(svg => { if (match?.id === m.id) court.player(side, p.kind, svg); });
+      const seat = {side, kind:p.kind, art:""};
+      seats.push(seat);
+      artFor(p).then(svg => {
+        seat.art = svg;
+        if (match?.id === m.id && match.rotation?.games.length === m.rotation?.games.length)
+          court.player(side, p.kind, svg);
+      });
     }
-    if (m.shot === 1 && m.elapsed + performance.now() - receivedAt < 0) {
+    // A replay may come from a game with a different partner and court half.
+    replayLineup = m.rotation ? () => {
+      court.doubles(half);
+      for (const seat of seats) court.player(seat.side, seat.kind, seat.art);
+    } : null;
+    if (m.rotation && m.elapsed < 0) say(rotation.partner(m), 1700);
+    else if (m.shot === 1 && m.elapsed + performance.now() - receivedAt < 0) {
       if (m.teams) say(m.series ? "Doubles Showdown · Best of 3" : "Live Doubles · First to " + WIN, 1300);
       else if (m.boss) say("Take turns · Perfect hits deal 2!", 1600);
       else if (m.rush) say(m.previous_best ? "Beat " + m.previous_best + " pts together!" : "Aim for the glowing target!", 1600);
@@ -809,6 +827,7 @@
   };
   function clearLive() {
     showdown.clear();
+    rotation.clear();
     pairs.clear();
     $("gy-bracket-next").hidden = true;
     localHit = null;
@@ -849,8 +868,9 @@
     combo.breakRun();
     const m = ev.match;
     const other = ev.winner === m.a ? m.b : m.a;
-    const won = m.teams ? pairs.same(m, ME, ev.winner) : ME === ev.winner;
-    const lost = m.teams ? pairs.same(m, ME, other) : ME === other;
+    const won = m.rotation ? ev.reason === "points" && m.rotation.standings.some(row => row.id === ME && row.rank === 1) :
+      m.teams ? pairs.same(m, ME, ev.winner) : ME === ev.winner;
+    const lost = m.rotation ? players(m).includes(ME) && !won : m.teams ? pairs.same(m, ME, other) : ME === other;
     $("gy-tactics").hidden = $("gy-shots").hidden = $("gy-forfeit").hidden = $("gy-again").hidden = true;
     $("gy-stars").hidden = ev.reason !== "points" || lost;
     $("gy-result").hidden = false;
@@ -919,7 +939,8 @@
     if (m.teams) {
       $("gy-pairs-next").hidden = false;
       $("gy-result").dataset.series = "";
-      if (!m.series) $("gy-winner").textContent = label(ev.winner) + " wins!";
+      if (m.rotation) rotation.result(m, ev.reason === "points");
+      else if (!m.series) $("gy-winner").textContent = label(ev.winner) + " wins!";
       const contribution = players(m).includes(ME) ? "You returned " + count(ME, "total") : "Live Doubles";
       $("gy-summary").textContent = reason + contribution + " · Best rally " + m.longest;
     }
@@ -938,7 +959,8 @@
         workshop.refresh();
       }
       highlights.finish(!lost, focus, () => {
-        if (won) victory.show(m.deficit?.[ev.winner], m.tournament === 3 ? "live" : !!m.series);
+        if (won && m.rotation) victory.show(0, true);
+        else if (won) victory.show(m.deficit?.[ev.winner], m.tournament === 3 ? "live" : !!m.series);
       });
     }
   }
@@ -1121,19 +1143,26 @@
   };
   function updateShot(m, scorer) {
     if (m.id !== match?.id || m.shot <= match.shot) return;
+    const rotated = m.rotation?.games.length > match.rotation?.games.length;
     const newGame = m.series?.length > match.series?.length;
+    const ourPoint = m.teams ? pairs.same(match, scorer, ME) : scorer === ME;
     const defeated = m.boss?.stage > match.boss?.stage ? coop.opponent(match) : null;
     const phaseUp = m.boss && m.boss.phase > match.boss.phase;
     const armed = m.coop && !m.rush && !m.boss && m.sync > match.sync && coop.charged(m);
     receive(m);
     if (m.tournament && scorer !== undefined) tournament.score(m);
     if ($("gy-live").hidden) return;
+    if (rotated) {
+      highlights.point();
+      sound.point(!playing() || ourPoint);
+      showMatch(true);
+      return;
+    }
     liveScore();
     if (phaseUp) sound.countdown(4 - m.boss.phase, true);
     if (armed || m.rush?.earned >= 1000) sound.combo(3);
     if (m.team_save) sound.combo(2);
     if (scorer !== undefined) {
-      const ourPoint = m.teams ? pairs.same(m, scorer, ME) : scorer === ME;
       if (newGame || (!defeated && !ourPoint)) combo.breakRun();
       highlights.point();
       court.reset();

@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-19-pickleball-round-robin": ("Maglaro ng Round Robin",
+        "Sa Challenge → Live Doubles, piliin ang Round Robin. Makakakampi mo ang bawat isa sa tatlong manlalaro. "
+        "Ang may pinakamaraming panalo ang kampeon. Kung tabla, ang diperensiya ng puntos ang batayan."),
     "2026-12-19-pickleball-shuffle": ("Manatili sa koponan o magpalit ng kakampi",
         "Pagkatapos ng Live Doubles, pindutin ang Rematch. Tingnan ang bagong tambalan at bumoto sa Keep teams "
         "o Shuffle partners. May 60 segundo kayong magkasundo. Magsisimula ang bagong laro o Showdown "
