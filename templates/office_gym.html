@@ -11,8 +11,8 @@
   <script src="/static/js/office_gym_audio.js?v=8" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_spin.css?v=1">
   <script src="/static/js/office_pickleball_spin.js?v=3" defer></script>
-  <script src="/static/js/office_pickleball_signatures.js?v=1" defer></script>
-  <script src="/static/js/office_court.js?v=19" defer></script>
+  <script src="/static/js/office_pickleball_signatures.js?v=2" defer></script>
+  <script src="/static/js/office_court.js?v=20" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_progress.css?v=2">
@@ -71,9 +71,9 @@
   <script src="/static/js/office_pickleball_showdown.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_tournament.css?v=2">
   <script src="/static/js/office_pickleball_tournament.js?v=1" defer></script>
-  <link rel="stylesheet" href="/static/css/office_pickleball_pairs.css?v=1">
-  <script src="/static/js/office_pickleball_pairs.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=50" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_pairs.css?v=2">
+  <script src="/static/js/office_pickleball_pairs.js?v=2" defer></script>
+  <script src="/static/js/office_gym.js?v=51" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -185,6 +185,11 @@
       </div>
       <div class="gy-bar gy-score" aria-live="polite">
         <span id="gy-top-name"></span><div id="gy-clutch-run" hidden></div><strong id="gy-top-score">0</strong> –
+        {% for end in ("top", "bottom") %}
+        <div id="gy-chem-{{ end }}" class="gy-chem" role="meter" aria-valuemin="0" aria-valuemax="2" hidden>
+          <i></i><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M8 0 1 9h5l-1 7 8-10H8L10 0Z"/></svg><i></i>
+        </div>
+        {% endfor %}
         <strong id="gy-bottom-score">0</strong><span id="gy-bottom-name">You</span>
       </div>
       <div class="gy-bar" id="gy-boss-bar" role="status" hidden>
@@ -355,7 +360,7 @@
           <span></span><strong></strong><div id="gy-lines" hidden></div><span></span>
         </div>
         <div id="gy-stats" hidden>
-          {% for key, label in [("total","Returns"), ("drive","Drives"), ("lob","Lobs"), ("dink","Dinks"), ("smash","Smashes")] %}
+          {% for key, label in [("total","Returns"), ("drive","Drives"), ("lob","Lobs"), ("dink","Dinks"), ("smash","Smashes"), ("sync","Sync drives")] %}
           <div data-stat="{{ key }}"><b></b><span>{{ label }}</span><b></b></div>
           {% endfor %}
         </div>

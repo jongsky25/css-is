@@ -1950,3 +1950,44 @@ See the [room](evidence/gym/pairs-room.webp),
 [spectator view](evidence/gym/pairs-watch.webp),
 [small phone](evidence/gym/pairs-small.webp) and
 [landscape result](evidence/gym/pairs-result.webp).
+
+## Team Chemistry (phase 47)
+
+In **Challenge → Live Doubles**, watch the two bars under each
+team name. Land a Perfect return, then have your partner land
+a Perfect on your team's next turn. Both bars light up and the
+lightning bolt turns gold. Either partner can use the **Sync Drive**.
+
+| Situation | What happens |
+| --- | --- |
+| The same player lands two Perfect returns | One bar stays lit. The partner can complete the pair on the next team turn. |
+| A teammate returns below Perfect or the point ends | A partial charge clears. A full charge stays ready. |
+| The center button says **Sync** | Aim left, right or center. Good, Great or Perfect contact fires the drive automatically. |
+| A lob, dink, smash, personal signature, weak contact or save | A full meter stays ready. A personal signature uses its own energy. |
+| A player reconnects | The room restores both meters and the current flight. A repeated shot cannot use another charge. |
+
+The Sync Drive keeps the hitter's aim, spin and recovery position.
+Both partners swing together. The ball flies flatter and retains
+more speed after the bounce. Moving up to the net reduces the
+speed bonus. The usual minimum reaction window still applies.
+Reduced motion keeps the bright ball outline and shot label
+without the moving trail or extra swing.
+
+Shot Coach identifies the Sync Drive. Results show each team's
+Sync drives within its drive total. One shot counts as one return.
+Each match starts with empty meters.
+
+| [Charging](evidence/gym/chemistry-link.webp) | [Ready](evidence/gym/chemistry-ready.webp) |
+| --- | --- |
+| ![One bar lit under the team name](evidence/gym/chemistry-link.webp) | ![Both meters full and three highlighted aiming buttons](evidence/gym/chemistry-ready.webp) |
+| [Sync Drive](evidence/gym/chemistry-drive.webp) | [Team results](evidence/gym/chemistry-result.webp) |
+| ![A Sync Drive crossing the court](evidence/gym/chemistry-drive.webp) | ![Sync drives included in the team statistics](evidence/gym/chemistry-result.webp) |
+
+Four synthetic players and a spectator played scripted five-point
+games on nine emulated phone sizes each in Chromium and WebKit.
+See the [lineup](evidence/gym/chemistry-lobby.webp),
+[landscape controls](evidence/gym/chemistry-wide.webp),
+[spectator view](evidence/gym/chemistry-watch.webp),
+[reduced motion](evidence/gym/chemistry-calm.webp),
+[winning shot replay](evidence/gym/chemistry-replay.webp) and
+[compact results](evidence/gym/chemistry-small.webp).

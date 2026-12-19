@@ -71,8 +71,10 @@ function officeCourt(onReturn, onArrival, say, sound) {
     }
     star.draw(choice);
     const overhead = !star.selected && flight?.mine && high(flight.target) && choice === "auto";
+    const sync = flight?.mine && flight.syncReady && !star.selected && !overhead && choice === "auto";
     root.classList.toggle("gy-overhead", !!overhead);
-    $("gy-hit").textContent = flight?.kitchen ? "Center" : overhead ? "Smash" : "Hit";
+    root.classList.toggle("gy-sync-ready", !!sync);
+    $("gy-hit").textContent = flight?.kitchen ? "Center" : overhead ? "Smash" : sync ? "Sync" : "Hit";
   }
   function select(value) {
     if (value === "net" || value === "back") net = value === "net";
@@ -193,7 +195,8 @@ function officeCourt(onReturn, onArrival, say, sound) {
   function launch({from, origin = 0, lane, rally, mine, style = "serve", source = "deep", target = "deep",
                    net:forward = false, receiver_net = false, elapsed = 0, alreadyHit = false,
                    chase = null, cover = 0, pace = 1, extra = 0, quality = "good", flightMs, signature, kitchen = false,
-                   spin:rotation = "flat", special, teamSave = false, hitter = from, receiver, playback = null}) {
+                   spin:rotation = "flat", special, teamSave = false, syncReady = false,
+                   hitter = from, receiver, playback = null}) {
     stop();
     const to = from === "top" ? "bottom" : "top";
     receiver ??= to;
@@ -223,7 +226,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     const unreachable = playback?.last || (!!chase && chase.required > dur);
     // A final, defensive reach only on smashes and wrong-footed returns.
     const rescue = style === "smash" || pickleStretched({style, receiver_net}) ? 100 : 0;
-    flight = {from, to, kitchen, hitter, receiver, spin, start, dur, lead, mine, rally, lane, unreachable, recover:0, bounce, arc, airborne,
+    flight = {from, to, kitchen, hitter, receiver, syncReady, spin, start, dur, lead, mine, rally, lane, unreachable, recover:0, bounce, arc, airborne,
       style, source, target, net:forward, receiver_net, origin, chase, cover, extra, rescue, playback,
       ground0:groundY(from, source), ground1:groundY(to, target),
       x0:contactX(from, origin, source), x1:contactX(to, lane, target), previous:playback?.previous ?? parseFloat(players[receiver].style.left)};
@@ -250,6 +253,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     move(from, reach(from, origin, source, hitter), Number(close(source)), 0, hitter);
     face(players[hitter], facing(hitter, origin));
     if (elapsed < 100 && !alreadyHit) contact(from, origin, source, style, false, quality, hitter);
+    if (special === "sync" && elapsed < 100 && !reduced.matches) animate(players[teammate[hitter]], "gy-swing");
     flight.bounced = airborne || elapsed >= bounce * dur;
     flight.squeak = elapsed < .48 * dur && (close(target) !== receiver_net ||
       Math.abs(stance(to, lane, target) - flight.previous) > 20);

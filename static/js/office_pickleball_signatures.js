@@ -1,6 +1,7 @@
 "use strict";
 
 const pickleSpecials = {
+  sync:{name:"Sync Drive", style:"drive"},
   comet:{name:"Comet", style:"drive", spin:"top"},
   frost:{name:"Frost", style:"dink", spin:"back"},
   orbit:{name:"Orbit", style:"lob", spin:"side"}
@@ -11,6 +12,12 @@ const pickleSpecials = {
 function pickleSpecialFlight(id, spin, receiverNet, quality) {
   const power = {perfect:1, great:.85, good:.65, weak:.35}[quality];
   switch (id) {
+    case "sync":
+      // A flatter drive that keeps the player's spin and the court's minimum reaction time.
+      spin.time -= (receiverNet ? 90 : 205) * power;
+      spin.arc -= 5 * power;
+      spin.retention += .12 * power;
+      break;
     case "comet":
       spin.time += receiverNet ? 200 : -145 * power;
       spin.adjustment += receiverNet ? -45 : 100 * power;

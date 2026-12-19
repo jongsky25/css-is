@@ -555,6 +555,10 @@ def _opponent(uid):
 
 def _doubles_serve(scoring_side):
     # Both pairs rotate service and reception after each point.
+    for meter in _match["chemistry"].values():
+        # A completed pair banks its drive. A half-finished link ends with the rally.
+        if len(meter["links"]) < 2:
+            meter["links"] = ()
     slot = sum(_match["score"].values()) % 2
     team = int(scoring_side == _match["b"])
     server = _match["teams"][team][slot]
@@ -572,6 +576,22 @@ def _doubles_receiver(uid, lane):
     return opposing[1 - opposing.index(_match["hitter"])]
 
 
+def _sync_drive(uid, quality, style, special):
+    """Only an accepted return can charge or spend this team's meter."""
+    meter = _match["chemistry"][_side(uid)]
+    links = meter["links"]
+    if len(links) == 2:
+        if special or style not in ("normal", "drive") or quality in ("weak", "save"):
+            return False
+        meter["links"] = ()
+        meter["drives"] += 1
+        return True
+    if quality != "perfect":
+        meter["links"] = ()
+    elif uid not in links:
+        meter["links"] = links + (uid,)
+    return False
+
 
 def snapshot() -> dict:
     return {"type": "snapshot", "people": [_public(p) for p in _people.values()], "match": match_state(),
@@ -585,6 +605,7 @@ def match_state() -> dict | None:
         return None
     state = dict(_match, score={str(k): v for k, v in _match["score"].items()})
     if "teams" in state:
+        state["chemistry"] = {str(side): dict(meter) for side, meter in _match["chemistry"].items()}
         for key in ("misses", "forward"):
             state[key] = {str(uid): val for uid, val in _match[key].items()}
     if "series" in state:
@@ -857,7 +878,8 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
               "stats": {uid: dict(normal=0, drive=0, smash=0, dink=0, lob=0) for uid in players},
               "shot": 0, "longest": 0, "cheers": 0}
     if teams:
-        _match.update(teams=teams, misses=dict.fromkeys(players, 0))
+        _match.update(teams=teams, misses=dict.fromkeys(players, 0),
+                      chemistry={team[0]: dict(links=(), drives=0) for team in teams})
         _doubles_serve(from_id)
     elif tournament:
         _match["tournament"] = tournament
@@ -1072,6 +1094,8 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
         else:
             style = "normal"
     if "teams" in _match:
+        if _sync_drive(user_id, quality, style, special):
+            style, special = "drive", "sync"
         other = _doubles_receiver(user_id, lane)
         _match["hitter"] = user_id
         _match["forward"][user_id] = net

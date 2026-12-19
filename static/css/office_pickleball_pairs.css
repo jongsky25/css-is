@@ -79,3 +79,62 @@
   #gy-pairs-tip { font-size:14px }
   [data-pairs] #gy-live #gy-on-air { white-space:normal; text-align:center; letter-spacing:0 }
 }
+
+/* One shared charge under each team name, in the viewer's court order. */
+#gy-court-panel[data-pairs] .gy-score > span { transform:translateY(-.29em) }
+.gy-chem {
+  position:absolute; bottom:9%; width:22%; height:25%; display:flex; align-items:center; gap:3%;
+  color:#80fff1; pointer-events:none
+}
+#gy-chem-top { left:9% }
+#gy-chem-bottom { right:9% }
+.gy-chem[data-team=Flare] { color:#ffaf88 }
+.gy-chem i {
+  flex:1; height:42%; border:1px solid #ffffff55; border-radius:1em; background:#435074;
+  transform:skew(-20deg)
+}
+.gy-chem svg { width:16%; height:100%; fill:#8295bb }
+.gy-chem[aria-valuenow="1"] i:first-child,.gy-chem[aria-valuenow="2"] i {
+  background:currentColor; border-color:white; box-shadow:0 0 6px currentColor
+}
+.gy-chem[aria-valuenow="2"] svg,.gy-chem[data-fired] svg {
+  fill:#ffdf55; filter:drop-shadow(0 0 3px #ffca36)
+}
+#gy-chem-tip {
+  font-size:14px; font-weight:450; line-height:1.25; color:#ebf2ff; text-align:center;
+  padding:8px 10px; background:#050e2a82; border-radius:12px; margin-bottom:10px
+}
+#gy-chem-tip b { color:#ffe17d }
+#gy-court-panel.gy-sync-ready #gy-shots button:enabled {
+  border-color:#fffbce; background:linear-gradient(145deg,#adfff5,#50ebff 45%,#ceaeff);
+  color:#16163c; box-shadow:0 4px #5540a3,0 0 13px #46fffaac
+}
+#gy-court-panel[data-special=sync] { --power:#92fff3 }
+#gy-court-panel[data-special=sync] #gy-ball::after {
+  border:3px double #fff; box-shadow:-3px 0 9px #42fff8,3px 0 9px #ce8aff
+}
+#gy-court-panel[data-special=sync] #gy-court #gy-trail {
+  height:5.5%; clip-path:none; background:none; filter:drop-shadow(0 0 4px #90ffff);
+  mask-image:linear-gradient(to right,#000 18%,transparent)
+}
+#gy-court-panel[data-special=sync] #gy-trail::before,
+#gy-court-panel[data-special=sync] #gy-trail::after {
+  content:""; position:absolute; inset:0;
+  clip-path:polygon(0 37%,26% 5%,58% 59%,100% 12%,58% 83%,26% 30%,0 62%);
+  background:linear-gradient(90deg,white,#4ffff2 30%,#3bbaff)
+}
+#gy-court-panel[data-special=sync] #gy-trail::after {
+  transform:scaleY(-1); background:linear-gradient(90deg,white,#f2aeff 30%,#985aff)
+}
+@media (prefers-reduced-motion:no-preference) {
+  .gy-chem[data-fired] svg { animation:gy-sync-bolt .55s ease-out }
+  @keyframes gy-sync-bolt { from { transform:scale(1.7) } to { transform:scale(1) } }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #gy-chem-tip { grid-column:1/-1; grid-row:2; margin:0; padding:3px 5px; font-size:13px }
+  #gy-pairs:has(#gy-chem-tip) .gy-pairs-seat { height:42px }
+  #gy-pairs:has(#gy-chem-tip) .gy-pairs-seat svg { height:36px }
+  #gy-court-panel[data-special=sync]:has(#gy-shots:not([hidden])) #gy-flight-label {
+    max-width:18%; font-size:clamp(11px,2.6cqw,16px); white-space:normal; text-align:center; padding:.2em .3em
+  }
+}

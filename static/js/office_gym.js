@@ -729,6 +729,7 @@
     highlights.record(ball);
     const confirmed = match.teams ? {...match, hitter:ball.hitter, receiver:ball.receiver} : match;
     if (own && Object.keys(predicted).every(key => predicted[key] === confirmed[key])) {
+      if (match.special === "sync") Object.assign(input.play, {special:"sync", style:"drive"});
       coach.record(input);
       combo.contact(input);
       return;
@@ -757,7 +758,7 @@
       }
       $("gy-countdown").hidden = true;
       // The receiving device always gets a full local timing window.
-      court.launch({...ball, mine:turn === ME,
+      court.launch({...ball, mine:turn === ME, syncReady:!!match.teams && turn === ME && pairs.charged(match),
         elapsed:turn === ME ? 0 : Math.max(0, elapsed), alreadyHit:own});
     }
     launch();
@@ -881,6 +882,7 @@
     const stats = $("gy-stats");
     const count = (id, key) => key === "total" ? Object.values(m.stats[id]).reduce((a,b) => a+b, 0) : m.stats[id][key];
     function total(id, key) {
+      if (key === "sync") return m.chemistry?.[id].drives ?? 0;
       if (!m.teams) return count(id, key);
       const team = m.teams[id === m.a ? 0 : 1];
       return team.reduce((sum, uid) => sum + count(uid, key), 0);
