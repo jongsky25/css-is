@@ -1,0 +1,81 @@
+#gy-pairs-open {
+  width:100%; display:flex; align-items:center; gap:11px; margin:10px 0; text-align:left; padding:9px 12px;
+  background:linear-gradient(115deg,#103b5b,#143354 45%,#4a263e); color:#89fff8;
+  border:1px solid #54dedd; border-radius:16px; font-size:19px
+}
+#gy-pairs-open svg { width:40px; flex:none }
+#gy-pairs-open small { display:block; color:#def3ff; font-size:14px }
+#gy-pairs-open:disabled { opacity:.6 }
+#gy-pairs {
+  width:min(94vw,460px); max-width:98vw; max-height:96dvh; padding:14px; color:white;
+  border:2px solid #89e3ff; border-radius:24px; box-shadow:0 14px 50px #050a21c9;
+  background:radial-gradient(ellipse at 0 0,#174867,transparent 68%),#0e1834
+}
+#gy-pairs::backdrop { background:#051025c9; backdrop-filter:blur(4px) }
+#gy-pairs header { display:flex; align-items:center; gap:10px }
+.gy-pairs-icon { width:49px }
+#gy-pairs h2 { font-size:clamp(21px,6vw,27px); line-height:1.1; color:#fff }
+#gy-pairs small { font-size:14px; color:#d7ebff }
+#gy-pairs button { min-height:44px }
+#gy-pairs-close { min-width:44px; margin-left:auto; font-size:28px }
+#gy-pairs-teams { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:14px 0 }
+#gy-pairs-teams section {
+  --team:#70fff1; background:linear-gradient(#14455d,#0e243f); border-radius:16px; padding:7px;
+  border:1px solid var(--team)
+}
+#gy-pairs-teams section + section { --team:#ffae8b; background:linear-gradient(#623553,#282140) }
+#gy-pairs h3 { margin:6px 0 10px; text-align:center; color:var(--team); font-size:21px }
+.gy-pairs-seat {
+  background:#0513319c; border:1px solid transparent; border-radius:10px; margin:6px 0;
+  display:flex; align-items:center; height:61px; gap:4px; padding:3px 5px
+}
+.gy-pairs-seat .gy-pic { display:grid; width:32%; flex:none; place-items:center; color:var(--team); font-size:27px }
+.gy-pairs-seat .gy-pic svg { width:100%; height:42px }
+.gy-pairs-seat div { min-width:0 }
+.gy-pairs-seat b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:16px }
+.gy-pairs-seat.gy-vacant { background:#0f163744; border:1px dashed #a5c3e899; color:#c2cee4 }
+#gy-pairs .gy-confirmed small { color:var(--team) }
+#gy-pairs-teams button { background:var(--team); color:#081638; font-size:16px; width:100%; border-radius:11px }
+#gy-pairs-teams button:disabled { background:#040d28aa; color:var(--team) }
+#gy-pairs footer { text-align:center }
+#gy-pairs-status { color:#ffdf70; font-size:21px }
+#gy-pairs-tip { font-size:16px; color:#e1eaff; margin:4px 0 8px; font-weight:450 }
+#gy-pairs footer div { display:flex; gap:8px; justify-content:center }
+#gy-pairs footer button { padding:5px 17px; font-size:17px }
+#gy-pairs-ready { flex:1 }
+#gy-pairs-next { min-height:44px }
+/* Scale the paddle to the companion on the narrower doubles court. */
+#gy-court-panel[data-pairs] #gy-court .gy-player[data-art=other]::before {
+  display:block; width:18%; height:23%; top:48%; right:24%; border-width:1.5px;
+  box-shadow:0 2px #0a2156, 0 3.6cqw 0 -1.6cqw #252938
+}
+#gy-court-panel[data-pairs] #gy-player-wing[data-art=cat] { background-position-y:100% }
+#gy-court-panel[data-pairs] .gy-score span:last-child::after { background:currentColor }
+.gy-score [data-team=Tide] { color:#81fff7 }
+.gy-score [data-team=Flare] { color:#ffb18c }
+[data-pairs=bottom] #gy-live { background:#114937; border-color:#d8ff67 }
+[data-pairs=bottom] #gy-on-air::before { background:#c2ff52; box-shadow:0 0 8px #cbfb48 }
+[data-pairs=partner] #gy-live { background:#112f62; border-color:#74edf8 }
+[data-pairs=bottom] #gy-player-bottom,[data-pairs=partner] #gy-player-partner,
+[data-pairs=top] #gy-player-top,[data-pairs=wing] #gy-player-wing {
+  filter:drop-shadow(0 0 3px white) drop-shadow(0 0 6px #b9ff46)
+}
+@media (max-width:360px) {
+  #gy-pairs { padding:9px }
+  #gy-pairs-teams section { padding:5px }
+  .gy-pairs-seat b,#gy-pairs-teams button { font-size:14px }
+  .gy-pairs-seat { height:53px; padding:2px }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #gy-pairs[open] { display:grid; grid-template-columns:1.55fr 1fr; width:min(96vw,740px); gap:4px 14px; padding:6px 10px 10px }
+  #gy-pairs header { grid-column:1/-1 }
+  .gy-pairs-icon { width:40px }
+  #gy-pairs h2 { font-size:20px }
+  #gy-pairs h3 { margin:2px 0 6px }
+  #gy-pairs-teams { margin:0 }
+  .gy-pairs-seat { height:50px; margin:4px 0 }
+  #gy-pairs footer { align-self:center }
+  #gy-pairs footer div { flex-direction:column }
+  #gy-pairs-tip { font-size:14px }
+  [data-pairs] #gy-live #gy-on-air { white-space:normal; text-align:center; letter-spacing:0 }
+}

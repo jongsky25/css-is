@@ -464,6 +464,10 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-19-pickleball-live-doubles": ("Magkakampi sa Live Doubles",
+        "Sa gym, buksan ang Challenge → Live Doubles. Sumali sa Tide o Flare kasama ang kaibigan mo "
+        "at pindutin ang Ready. Kapag lumabas ang Your shot, ikaw ang tatanggap ng bola. "
+        "Panalo ang unang koponang maka-limang puntos."),
     "2026-12-19-pickleball-tournament": ("Sumali sa live na paligsahan sa pickleball",
         "Sa gym, buksan ang Challenge → Live Tournament. Apat na manlalaro ang maglalaban sa dalawang "
         "semifinal at isang final. Pindutin ang Ready kapag tinawag ka, panoorin ang ibang laban at "

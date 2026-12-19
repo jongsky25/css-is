@@ -8,7 +8,7 @@
 #gy-tournament-open small { display:block; color:#ffefd7; font-size:14px }
 #gy-bracket-watch { min-height:44px; padding:0 2cqw; color:#ffe07b; font-size:3.9cqw }
 #gy-bracket-next { min-height:44px }
-#gym #gy-result[data-series]:has(#gy-bracket-next:not([hidden])) #gy-done { grid-column:auto }
+#gym #gy-result[data-series]:has(:is(#gy-bracket-next,#gy-pairs-next):not([hidden])) #gy-done { grid-column:auto }
 #gy-tournament {
   width:min(94vw,436px); max-width:98vw; max-height:96dvh; border-radius:23px; padding:10px 14px 14px;
   background:radial-gradient(ellipse at 30% 0,#462f67,transparent 65%),#0e1734; color:white;
@@ -68,9 +68,9 @@
   #gy-draw section div { padding:4px; font-size:14px }
 }
 @media (max-height:540px) and (orientation:landscape) {
-  #gym #gy-result[data-victory]:has(#gy-bracket-next:not([hidden])) #gy-stats { grid-row:3 }
-  #gym #gy-result[data-victory]:has(#gy-bracket-next:not([hidden])) #gy-highlights { grid-area:4/1; align-self:center }
-  #gym #gy-result[data-victory]:has(#gy-bracket-next:not([hidden])) #gy-award { min-height:min-content }
+  #gym #gy-result[data-victory]:has(:is(#gy-bracket-next,#gy-pairs-next):not([hidden])) #gy-stats { grid-row:3 }
+  #gym #gy-result[data-victory]:has(:is(#gy-bracket-next,#gy-pairs-next):not([hidden])) #gy-highlights { grid-area:4/1; align-self:center }
+  #gym #gy-result[data-victory]:has(:is(#gy-bracket-next,#gy-pairs-next):not([hidden])) #gy-award { min-height:min-content }
   #gy-tournament[open] { display:grid; width:min(96vw,750px); grid-template-columns:1.45fr 1fr; gap:6px 14px; padding:5px 10px 10px }
   #gy-tournament header { grid-column:1/-1; padding:0 }
   #gy-tournament header svg { width:42px }

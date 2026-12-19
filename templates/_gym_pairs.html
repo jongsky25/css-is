@@ -1,0 +1,29 @@
+<dialog id="gy-pairs" aria-labelledby="gy-pairs-title">
+  <header>
+    <span class="gy-pairs-icon" aria-hidden="true">{% include "_gym_pair_icon.html" %}</span>
+    <div><h2 id="gy-pairs-title">Live Doubles</h2><small>2 vs 2 · First to {{ win_points }}</small></div>
+    <button type="button" id="gy-pairs-close" aria-label="Close Live Doubles">×</button>
+  </header>
+  <div id="gy-pairs-teams">
+    {% for team in ['Tide', 'Flare'] %}
+    <section>
+      <h3>{{ team }}</h3>
+      {% for lane in ['Left', 'Right'] %}
+      <div class="gy-pairs-seat">
+        <span class="gy-pic" aria-hidden="true"></span>
+        <div><b>Open</b><small>{{ lane }}</small></div>
+      </div>
+      {% endfor %}
+      <button type="button" data-pair-side="{{ loop.index0 }}">Join {{ team }}</button>
+    </section>
+    {% endfor %}
+  </div>
+  <footer>
+    <strong id="gy-pairs-status" role="status"></strong>
+    <p id="gy-pairs-tip"></p>
+    <div>
+      <button id="gy-pairs-ready" class="gy-gold" type="button" hidden>Ready</button>
+      <button id="gy-pairs-leave" class="gy-pill" type="button" hidden>Leave</button>
+    </div>
+  </footer>
+</dialog>

@@ -1905,3 +1905,48 @@ and WebKit at nine emulated phone sizes each. See the
 [landscape result](evidence/gym/tournament-compact.webp),
 [Trophy Room](evidence/gym/tournament-trophy.webp) and
 [Player Card](evidence/gym/tournament-card.webp).
+
+## Live Doubles (phase 46)
+
+Open **Challenge → Live Doubles** and choose **Tide** or **Flare**.
+Join the same team as a friend to play together. The first player
+covers the left and the second covers the right. You can switch to
+an open spot before the lineup fills. When all four spots fill,
+everyone gets 30 seconds to tap **Ready**. If the clock runs out,
+only players who confirmed keep their spots. A changed lineup needs
+fresh confirmation.
+
+The first team to five points wins. Your team plays at the bottom
+of the screen. Look for the glow around the receiver and the
+**Your shot** or **Partner** cue. Only the receiver can hit the ball.
+
+| Play | Effect |
+| --- | --- |
+| Left or Right | Send the ball to the defender on that side of your screen. |
+| Hit down the middle | Make the other defender take the next shot. |
+| Score a point | Your team serves. Both teams switch between their left and right players for the next serve and return. |
+| Net or Back | Choose your own recovery position. Your partner keeps theirs. |
+
+Each player has their own timing, signature meter, coaching and
+return count. The results show both teams’ shot totals. Players
+who returned the ball get the usual live match XP on a points finish.
+Use **Teams** for a new lineup. Spectators can watch, cheer and replay
+the best rally. The room holds the teams in memory. A disconnect
+pauses the game for up to six seconds. Leaving or failing to reconnect
+forfeits the game without match XP.
+
+| [Choose a team](evidence/gym/pairs-lobby.webp) | [Confirm the lineup](evidence/gym/pairs-ready.webp) |
+| --- | --- |
+| ![Two Tide players and open spots on Flare](evidence/gym/pairs-lobby.webp) | ![Three players ready for Live Doubles](evidence/gym/pairs-ready.webp) |
+| [Your shot](evidence/gym/pairs-shot.webp) | [Match result](evidence/gym/pairs-win.webp) |
+| ![The receiver glows as the ball crosses the net](evidence/gym/pairs-shot.webp) | ![Team shot totals and a comeback win](evidence/gym/pairs-win.webp) |
+
+The phone test uses four players and a spectator with synthetic
+accounts and a one-point game for live timing. Scripted five-point
+games cover nine emulated sizes each in Chromium and WebKit.
+See the [room](evidence/gym/pairs-room.webp),
+[landscape lineup](evidence/gym/pairs-wide.webp),
+[partner cue](evidence/gym/pairs-partner.webp),
+[spectator view](evidence/gym/pairs-watch.webp),
+[small phone](evidence/gym/pairs-small.webp) and
+[landscape result](evidence/gym/pairs-result.webp).

@@ -1,3 +1,32 @@
+## Live Doubles — December 19, 2026
+
+[Live Tournaments #901](https://github.com/jongsky25/css-is/pull/901)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50421751460)
+on 8e5fea1f and merged as 88c87191 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50424893104)
+verified a fresh backup and live version 12.79. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-live-doubles` adds
+[Live Doubles and phone screenshots](OFFICE_GYM_PLAN.md#live-doubles-phase-46)
+in a5bd2cd1. Open Challenge → Live Doubles. Join Tide or Flare
+and tap Ready within 30 seconds once all four spots fill.
+The server controls the lineup, receiver, alternating service
+positions and team score. Personal timing, shot meters and
+coaching stay separate. Includes English and Filipino announcements.
+
+All 136 selected isolated tests and 16 focused tests in shuffled
+order (seed 901) passed without skips. Starlette reported a test
+client deprecation warning. Four players and a spectator tested
+the turn cues, a shared win and the next lineup. Scripted five-point
+games in Chromium and WebKit covered nine emulated phone sizes each.
+JUnit, release metadata, dependency lock, vendor, AI evaluation
+contract, JavaScript syntax, ten screenshot links and diff checks passed.
+
+Next, review draft CI and verify the ready check, shot cues and
+reconnects on physical phones. The shared preview is unchanged.
+Live Doubles awaits separate merge authorization.
+
 ## Live Tournaments — December 19, 2026
 
 [Best-of-Three Showdowns #900](https://github.com/jongsky25/css-is/pull/900)

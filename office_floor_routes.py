@@ -22,6 +22,8 @@ _ERRORS = {"empty": "Type something first.", "too_fast": "A moment, please.",
            "not_here": "That person is not in the gym room.", "activity": "Choose a workout or the court.",
            "in_match": "Finish or leave your match first.", "court_busy": "The court is in use. Watch, or wait for the match to end.",
            "king_busy": "Finish your activity or leave the King of the Court queue first.",
+           "pairs_busy": "Live Doubles has this player or court reserved.",
+           "pairs_stale": "The lineup changed. Check the teams and try again.",
            "draw_busy": "The tournament has this player or court reserved.",
            "draw_stale": "The bracket changed. Check the current round.",
            "king_stale": "That pairing has changed. Check your place in line.",
@@ -221,6 +223,12 @@ def make_router(templates, get_conn):
     async def gym_cheer(request: Request):
         data = await _json(request)
         return _gym_reply(gym.cheer(request.state.user["id"], _int(data.get("match"))))
+
+    @router.post("/office/gym/pairs")
+    async def gym_pairs(request: Request):
+        data = await _json(request)
+        return _gym_reply(gym.pairs_action(request.state.user["id"], data.get("action"),
+                                           data.get("side"), data.get("call")))
 
     @router.post("/office/gym/tournament")
     async def gym_tournament(request: Request):
