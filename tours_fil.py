@@ -464,6 +464,10 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-19-pickleball-showdown": ("Maglaro ng best-of-three na Showdown",
+        "Sa gym, buksan ang Challenge, pindutin ang Best of 3 at pumili ng kalaban. Unahang maka-limang "
+        "puntos sa bawat laro. Manalo sa dalawang laro para maiangat ang tropeo. Kapag tabla sa 1–1, "
+        "magiging kulay ginto ang scoreboard para sa huling laro."),
     "2026-12-19-pickleball-cards": ("Gumawa ng Player Card para sa pickleball",
         "Sa gym, pindutin ang level mo at buksan ang Player Card sa Records. Pumili ng kulay, palayaw na "
         "nakuha mo at tropeo. Kapag pinili mong ibahagi ang card, ang inimbitahan mo lang ang makakakita nito. "

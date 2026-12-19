@@ -1,3 +1,36 @@
+## Best-of-Three Showdowns — December 19, 2026
+
+[Player Cards #898](https://github.com/jongsky25/css-is/pull/898)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50413037000)
+on f9c89c31 and merged as 5f704049 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50417228304)
+verified a fresh backup and live version 12.77. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-showdowns` adds
+[Best-of-Three Showdowns and phone screenshots](OFFICE_GYM_PLAN.md#best-of-three-showdowns-phase-44)
+in 3a0bc4e6. Open Challenge → Best of 3 and choose a player.
+First to two five-point games wins. The opening serve alternates.
+The scoreboard turns gold at 1–1. The series stays on one court
+and grants one live result. A trophy lift celebrates the win
+without adding a permanent title. English and Filipino announcements
+are included.
+
+All 121 selected isolated tests passed with no skips and one
+Starlette test client deprecation warning. Seventeen focused checks
+passed in shuffled order with seed 898. Rules tests covered sweeps,
+deciding games, invitation mismatch, reconnect and stale requests.
+The phone test covered two players and a spectator, a fresh series
+and a forfeit. Chromium and WebKit checks on nine emulated phone
+sizes each covered five-point games, all shot stats and compact
+result buttons. JUnit, release metadata, lock and vendor checks,
+the AI evaluation contract, two JavaScript syntax checks, nine
+screenshot links and diff checks passed.
+
+Next, review draft CI and verify the game transition, deciding
+serve and results on physical phones. The shared preview is unchanged.
+Showdowns awaits separate merge authorization.
+
 ## Player Cards — December 19, 2026
 
 [Victory Celebrations #897](https://github.com/jongsky25/css-is/pull/897)
