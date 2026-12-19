@@ -27,6 +27,22 @@ assert(!office.clear({x:17,y:52}, {x:9,y:46}));
 assert(!office.clear({x:86,y:80}, {x:86,y:70}));
 for (const [name,cells] of Object.entries(office.areas)) assert(cells.length, name);
 
+// A changed wall must not strand an arrival or stack two companions
+// on the same narrow aisle. Each grid step spans 2.5% of the map width.
+const starts = Object.values(office.starts).flat();
+assert.equal(starts.length, 35);
+for (const [i,start] of starts.entries()) {
+  assert(office.cells.includes(start));
+  for (const other of starts.slice(i+1)) {
+    assert(Math.max(Math.abs(start.col-other.col), Math.abs(start.row-other.row)) >= 3);
+  }
+}
+for (const [scene,area] of [["cafe","cafe"],["field","site"]]) {
+  const world = new Terrain(scene);
+  world.reserveStarts(area,world.areas[area]);
+  assert(world.starts[area].length >= 35);
+}
+
 // Exercise the server's real waypoints, including timed exits and seasonal visits.
 const goals = JSON.parse(process.argv[2] || "{}");
 for (const [name,[x,y]] of Object.entries(goals)) {

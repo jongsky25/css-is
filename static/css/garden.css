@@ -28,39 +28,33 @@
 }
 .map-mode .of-scene-office .of-mate[data-pose^="meeting-"]:not([data-at-table]) { width:10.2cqw; }
 
-/* Scale free companions around their feet, leaving the button, name and
-   furniture poses at their original sizes. */
-.map-mode .of-scene-office .of-mate:not(.tile,[data-using],[data-workout],[data-at-table="seated"]) > .of-seat {
-  /* Motion keyframes animate the separate scale property. */
-  transform:scale(.8) skewX(var(--chat-skew,0deg)); transform-origin:50% 88%;
-}
-
 /* The toolbar keeps its own row to leave every corner of the scene tappable. */
 .garden-icon, #of-viewer .of-controls[hidden], #garden-restore[hidden] { display:none; }
 #of-viewer:has(#of-room[data-scene="office"]) {
   background:radial-gradient(ellipse at top,#2b5549,#0d2723 78%);
 }
-#of-viewer:has(#of-room[data-scene="office"]) .of-controls {
+#of-viewer .of-controls {
   margin-inline:auto; box-sizing:border-box; width:100%; max-width:42rem;
   flex-wrap:nowrap; align-items:center; gap:clamp(1px,1vw,7px);
-  background:linear-gradient(#ffffff12,#ffffff04); border-bottom:1px solid #eddaa72e;
+  background:linear-gradient(#ffffff12,#ffffff04); box-shadow:inset 0 -1px #eddaa72e;
   padding-inline:max(4px,env(safe-area-inset-left)) max(4px,env(safe-area-inset-right));
 }
-#of-viewer:has(#of-room[data-scene="office"]) .of-controls button:not([hidden]), #garden-restore:not([hidden]) {
+#of-viewer .of-controls button:not([hidden]), #garden-restore:not([hidden]) {
   box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:5px;
   background:#ffffff0f; border:1px solid #f6f3da29; border-radius:14px;
   color:#fff9e9; min-height:46px; font-weight:650; box-shadow:inset 0 1px #ffffff08;
 }
-#of-viewer:has(#of-room[data-scene="office"]) .of-controls button:is(:focus-visible,:hover) {
+#of-viewer .of-controls button:is(:focus-visible,:hover) {
   background-color:#487762; outline:2px solid #ffe3a6; outline-offset:-2px;
 }
-#of-viewer:has(#of-room[data-scene="office"]) .of-controls #of-places-open:not([hidden]) {
+#of-viewer .of-controls #of-places-open:not([hidden]) {
   color:#352310; background:linear-gradient(#ffe6ac,#edbd72);
 }
-#of-viewer:has(#of-room[data-scene="office"]) .of-controls #of-me:not([hidden]) {
+#of-viewer .of-controls #of-me:not([hidden]),
+#of-viewer .of-controls .cafe-follow[aria-pressed="true"] {
   background:#19644f; border-color:#7bdcb779;
 }
-#of-viewer:has(#of-room[data-scene="office"]) .garden-icon {
+#of-viewer .of-controls .garden-icon {
   display:block; width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8;
   stroke-linecap:round; stroke-linejoin:round;
 }
@@ -83,10 +77,10 @@
 }
 .map-mode .of-scene-office .of-mate.me .of-name::before { background:#89ebba; }
 @media(max-width:600px) {
-  #of-viewer:has(#of-room[data-scene="office"]) .of-controls button:is(#of-me,#of-tools,#of-places-open,#of-exit):not([hidden]) {
+  #of-viewer .of-controls button:is(#of-me,#of-tools,#of-places-open,#of-exit):not([hidden]) {
     flex-direction:column; gap:2px; line-height:1; font-size:11px; letter-spacing:0 !important; padding:0 2px;
   }
-  #of-viewer:has(#of-room[data-scene="office"]) .of-controls { gap:clamp(1px,calc((100vw - 316px) / 8),6px); }
+  #of-viewer .of-controls { gap:clamp(1px,calc((100vw - 316px) / 8),6px); }
 }
 
 /* Weather is decorative, local to the office and independent of the real clock. */
@@ -255,7 +249,6 @@
 /* A greeting separates the two names so both companions remain identifiable. */
 .map-mode #of-scene-office .of-mate[data-greeting] .of-name { display:block; }
 @container (max-width:600px) {
-  #of-scene-office .of-mate:not(:focus-visible,:hover,.of-located,.me,[data-greeting]) .of-name,
   #of-scene-office .of-mate.me:not(:focus-visible,:hover) .of-name::after { display:none; }
   #of-scene-office .of-mate.me:not(:focus-visible,:hover) .of-name {
     max-width:20cqw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;

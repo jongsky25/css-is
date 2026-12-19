@@ -2,6 +2,8 @@
 (() => {
   "use strict";
   const columns = 41, rows = 31;
+  // Standing room excludes controls and the space a head occupies above
+  // the feet. Paths and deliberate clicks still use all reachable cells.
   const paintings = {
     office: {
       outline: [[5,13],[95,13],[95,93],[5,93]],
@@ -15,11 +17,22 @@
         [26.5,63,43,76], [31,88,39,95], [57,86,65,95], // Exercise rack and entry plants
         [64,62,95,78.5], [68,81,85,89], // Pantry counter, fridge and island
       ],
+      // Preferred starting cells (column, row) in the aisles beside each
+      // zone. The room rectangles alone include seats, lanterns and screens.
+      starts: {
+        desks:[[22,9],[34,15],[6,16],[27,10],[17,11],[37,11],[17,18],[31,11],
+               [22,18],[22,14],[27,18],[3,12],[17,14],[31,18],[34,12],[25,21]],
+        conference:[[4,5],[14,7],[17,6],[21,6]],
+        lounge:[[6,27],[3,19],[10,23],[8,19],[18,21],[14,24]],
+        pantry:[[37,27],[27,24],[33,24],[37,24],[28,27]],
+        gym:[[18,27],[22,24],[21,21],[22,27]],
+      },
       // Leave headroom for a full tap target on compact maps, even behind the glass.
       areas: {gym:[27,77,44,87], desks:[7,35,93,61], conference:[10,16,38,34], lounge:[6,60,26,90], pantry:[64,77,94,93]},
     },
     cafe: {
-      outline: [[8,27],[92,27],[92,91],[8,91]], obstacles: [[27,48,75,61]], areas: {cafe:[12,34,88,87]},
+      outline: [[8,27],[92,27],[92,91],[8,91]], obstacles: [[27,48,75,61]], areas: {cafe:[17,34,88,87]},
+      keepClear: [[29,60,73,69],[73,65,88,88]], // Laptops and side chair
     },
     field: {
       outline: [[44,18],[61,20],[87,21],[81,32],[85,44],[96,47],[95,51],[80,50],[79,63],
@@ -27,6 +40,9 @@
       obstacles: [[64,8,85,20],[79,21,86,27],[65,71,81,80],[70,42,75,47],[31,50,39,55],
                   [41,49,47,53],[58,67,65,71],[64,30,71,34]],
       areas: {site:[17,27,85,91]},
+      // Jeep and house, upper bed, coffee, striped chair, map and lower bed.
+      keepClear: [[48,15,77,30],[74,20,92,41],[61,25,75,47],[37,45,51,65],
+                  [55,63,69,84],[60,68,79,91]],
     },
     leave: {
       outline: [[6,22],[24,28],[43,30],[66,28],[77,23],[91,43],[92,57],[85,72],[70,82],
@@ -35,7 +51,7 @@
                   [75,55,92,68],[69,76,96,95],[5,63,21,80],[6,82,32,95],
                   [30,56,37,60],[60,48,67,52],[45,72,52,76],
                   [33.5,37,54.5,61]], // Allow room for companions’ bodies above their feet around the BBQ.
-      areas: {beach:[16,29,86,89]},
+      areas: {beach:[16,29,86,91]},
     },
   };
   function inside(x, y, polygon) {
@@ -48,6 +64,9 @@
   }
   const inBox = (p, [l,t,r,b]) => p.x >= l && p.x <= r && p.y >= t && p.y <= b;
   const distance = (a,b) => Math.hypot(a.x - b.x, (a.y - b.y) * .75);
+
+  // Compare the rectangular footprints of 6:7 sprites on a 4:3 painting.
+  const standingGap = (a,b) => Math.max(Math.abs(a.x-b.x), Math.abs(a.y-b.y) * .75 * 6/7);
 
   const mix = (a, b, t) => ({x:a.x + (b.x-a.x)*t, y:a.y + (b.y-a.y)*t});
   // Treat near-collinear corners consistently when a rounded path splits a segment.
@@ -73,13 +92,14 @@
 
   class Terrain {
     constructor(key) {
-      const {outline, obstacles, areas} = paintings[key];
+      const {outline, obstacles, areas, keepClear = [], starts} = paintings[key];
       this.edges = [];
       const rectangles = obstacles.map(([l,t,r,b]) => [[l,t],[r,t],[r,b],[l,b]]);
       for (const boundary of [outline,...rectangles]) {
         const points = boundary.map(([x,y]) => ({x,y}));
         points.forEach((p,i) => this.edges.push([p,points[(i+1) % points.length]]));
       }
+      this.starts = {};
       this.areas = {};
       this.cells = [];
       const grid = new Map();
@@ -103,7 +123,20 @@
       const accessible = new Set([this.nearest({x:50,y:50})]);
       for (const cell of accessible) for (const next of cell.neighbours) accessible.add(next);
       this.cells = this.cells.filter(cell => accessible.has(cell));
-      for (const [name,box] of Object.entries(areas)) this.areas[name] = this.cells.filter(p => inBox(p,box));
+      for (const [name,box] of Object.entries(areas)) {
+        if (starts) this.starts[name] = starts[name].map(([x,y]) => grid.get(y * columns + x)).filter(p => accessible.has(p));
+        this.areas[name] = this.cells.filter(p => inBox(p,box) && !keepClear.some(region => inBox(p,region)));
+      }
+    }
+
+    // With more than 25 companions the last few can get boxed in.
+    // Reserve centers three grid steps apart before distributing the roster.
+    reserveStarts(area, cells) {
+      const starts = [];
+      for (const p of cells) {
+        if (!starts.some(q => Math.abs(q.col-p.col) < 3 && Math.abs(q.row-p.row) < 3)) starts.push(p);
+      }
+      this.starts[area] = starts;
     }
 
     nearest(point, cells = this.cells) {
@@ -111,13 +144,13 @@
     }
 
     // Spread the resting places across open ground, even with many offline colleagues.
-    place(area, occupied, seed) {
-      const choices = this.areas[area];
+    place(area, occupied, seed, choices = this.areas[area]) {
+      const gap = area === "cafe" || area === "site" ? standingGap : distance;
       let best = choices[0], high = -1;
       for (let i = 0; i < choices.length; i++) {
         const p = choices[(i + seed) % choices.length];
         let space = 100;
-        for (const other of occupied) space = Math.min(space,distance(p,other));
+        for (const other of occupied) space = Math.min(space,gap(p,other));
         if (space > high) { high = space; best = p; }
       }
       return best;
