@@ -7608,3 +7608,135 @@ def test_live_rival_history_and_storage(gym_server):
         expect(page.locator("#gy-live-streak")).to_have_text("You won 2 straight")
         expect(page.locator("#gy-live-rivals-note")).to_contain_text("until reload")
         browser.close()
+
+
+def test_live_clutch_requires_matching_invitation():
+    enter(1)
+    receiver = enter(2)
+    spectator = enter(3)
+    for flag in ("coop", "boss", "boss_rush", "rush", "showdown"):
+        assert gym.challenge(1, 2, clutch=True, **{flag: True}) == "kind"
+    assert gym.challenge(1, 2, clutch=1) == "kind"
+    assert gym.challenge(1, 2) is None
+    assert gym.accept(2, 1, clutch=True) == "no_invite"
+    assert gym.challenge(1, 2, clutch=True) is None
+    invite = [receiver.get_nowait() for _ in range(receiver.qsize())][-1]
+    assert invite["clutch"] and not invite["coop"] and spectator.empty()
+    assert gym.accept(2, 1) == gym.accept(2, 1, clutch=True, showdown=True) == "no_invite"
+    assert gym.accept(3, 1, clutch=True) == "no_invite"
+    assert gym.accept(2, 1, clutch=True) is None
+    assert gym.challenge(3, 1) == "court_busy"
+
+
+@pytest.mark.parametrize("returns", [0, 1, 8])
+def test_live_clutch_deciding_point(monkeypatch, returns):
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+    enter(1)
+    enter(2)
+    spectator = enter(3)
+    assert gym.challenge(1, 2, clutch=True) is None
+    assert gym.accept(2, 1, clutch=True) is None
+    m = gym.match_state()
+    assert m["clutch"] and m["score"] == {"1": 4, "2": 4}
+    assert m["rally"] == 0 and m["deficit"] == m["energy"] == {"1": 0, "2": 0}
+    assert m["server"] == 1 and m["turn"] == 2
+    for _ in range(returns):
+        m = _link_hit(m["turn"])
+        assert m["score"] == {"1": 4, "2": 4}
+    _award_miss()
+    assert gym.match_state() is None
+    events = [spectator.get_nowait() for _ in range(spectator.qsize())]
+    assert [e["type"] for e in events if e["type"] in ("point", "match_end")] == ["match_end"]
+    end = events[-1]
+    winner = 3 - m["turn"]
+    assert end["winner"] == winner and end["reason"] == "points"
+    assert end["match"]["score"] == {str(winner): 5, str(m["turn"]): 4}
+    assert end["match"]["longest"] == returns and end["match"]["clutch"]
+    assert gym.challenge(1, 2) is None and gym.accept(2, 1) is None
+    assert "clutch" not in gym.match_state() and gym.match_state()["score"] == {"1": 0, "2": 0}
+
+
+def test_live_clutch_resume_and_forfeit(monkeypatch):
+    import asyncio
+
+    async def play():
+        monkeypatch.setattr(gym, "READY_SECONDS", 0)
+        challenger = enter(1)
+        enter(2)
+        spectator = enter(3)
+        gym.challenge(1, 2, clutch=True)
+        gym.accept(2, 1, clutch=True)
+        before = _link_hit(2)
+        gym.leave(1, challenger, reconnect=True)
+        assert gym.miss(1, before["id"], 1, shot=before["shot"]) == "paused"
+        enter(1)
+        after = gym.snapshot()["match"]
+        assert after["clutch"] and after["rally"] == 1 and after["score"] == {"1": 4, "2": 4}
+        assert gym.miss(1, before["id"], 1, shot=before["shot"]) == "stale"
+        assert gym.forfeit(1, after["id"]) is None
+        end = [spectator.get_nowait() for _ in range(spectator.qsize())][-1]
+        assert end["reason"] == "forfeit" and "awards" not in end["match"]
+
+    asyncio.run(play())
+
+
+def test_live_clutch_on_phones(gym_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages, errors = [], []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                      has_touch=True, reduced_motion="reduce")
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        a, b, watcher = pages
+        expect(a.locator("#gy-people li")).to_have_count(3)
+        a.tap("#gy-challenge")
+        a.tap("#gy-live-clutch")
+        expect(a.locator("#gy-format")).to_contain_text("4–4")
+        a.get_by_role("button", name="Clutch Clover").tap()
+        expect(b.locator("#gy-invite-text")).to_contain_text("Live Clutch at 4–4")
+        b.tap("#gy-accept")
+        expect(watcher.locator("#gy-on-air")).to_have_text("LIVE CLUTCH")
+        m = gym.match_state()
+        _link_hit(m["b"])
+        _link_hit(m["a"])
+        _award_miss()
+        expect(a.locator("#gy-winner")).to_have_text("Clutch win!")
+        expect(a.locator("#gy-clutch-medal")).to_be_visible()
+        expect(a.locator("#gy-finals strong")).to_have_text("4 – 5")
+        for page in pages:
+            expect(page.locator("#gy-award")).to_be_hidden()
+            expect(page.locator("[data-record=matches]")).to_have_text("0")
+            if page != a:
+                expect(page.locator("#gy-clutch-medal")).to_be_hidden()
+        expect(watcher.locator("#gy-live-rival-result")).to_be_hidden()
+        expect(a.locator("#gy-coach-sample")).to_contain_text("1 return · 0 misses")
+        expect(b.locator("#gy-coach-sample")).to_contain_text("1 return · 1 miss")
+        a.tap("#gy-live-rival-result")
+        expect(a.locator("#gy-live-history li")).to_contain_text("Live Clutch")
+        expect(a.locator("#gy-live-history strong")).to_have_text("5–4")
+        expect(a.locator("#gy-live-challenge")).to_have_text("Clutch rematch")
+        a.tap("#gy-live-challenge")
+        expect(b.locator("#gy-accept")).to_have_text("Play Clutch")
+        b.tap("#gy-accept")
+        expect(a.locator("#gy-live")).to_be_visible()
+        assert gym.match_state()["score"] == m["score"]
+        a.tap("#gy-forfeit")
+        expect(b.locator("#gy-winner")).to_have_text("Live Clutch ended")
+        expect(b.locator("#gy-victory")).to_be_hidden()
+        expect(b.locator("#gy-live-rival-result")).to_be_hidden()
+        b.tap("#gy-done")
+        expect(b.locator("[data-live-clutch]")).to_have_count(0)
+        assert not errors
+        browser.close()

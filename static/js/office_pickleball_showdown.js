@@ -5,14 +5,20 @@ function pickleShowdown(me, goal, nameOf, redraw, pairs) {
   const $ = id => document.getElementById(id);
   const choices = [...$("gy-singles").querySelectorAll("button")];
   const panel = $("gy-court-panel"), games = $("gy-games"), lines = $("gy-lines");
-  const selected = () => $("gy-showdown").getAttribute("aria-pressed") === "true";
+  function selected() {
+    if ($("gy-live-clutch").getAttribute("aria-pressed") === "true") return "clutch";
+    return $("gy-showdown").getAttribute("aria-pressed") === "true" ? "showdown" : "singles";
+  }
+  const tie = (goal - 1) + "–" + (goal - 1);
   for (const button of choices) button.onclick = () => {
     for (const option of choices) option.setAttribute("aria-pressed", String(option === button));
     redraw();
   };
   function room(busy) {
     for (const option of choices) option.disabled = busy;
-    $("gy-format").textContent = selected() ? "Showdown · Win two games to " + goal : "First to " + goal + " points";
+    const mode = selected();
+    $("gy-format").textContent = mode === "clutch" ? "Live Clutch · " + tie + " · One rally wins" :
+      mode === "showdown" ? "Showdown · Win two games to " + goal : "First to " + goal + " points";
   }
   function wins(m, id) {
     return m.series.filter(game => game[id] >= goal).length;
@@ -63,5 +69,5 @@ function pickleShowdown(me, goal, nameOf, redraw, pairs) {
     $("gy-result").removeAttribute("data-series");
     $("gy-countdown").removeAttribute("data-break");
   }
-  return {selected, room, live, intermission, result, clear};
+  return {selected, tie, room, live, intermission, result, clear};
 }
