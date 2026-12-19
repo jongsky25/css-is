@@ -18,6 +18,12 @@ def test_gym_stations_on_phone(gym_server):
     check_gym_phone(gym_server, "webkit")
 
 
+def test_cafe_and_field_spacing(office_server, monkeypatch, tmp_path):
+    from test_office_floor_browser import check_cafe_and_field_spacing
+
+    check_cafe_and_field_spacing(office_server, monkeypatch, tmp_path, "webkit")
+
+
 def test_walking_positions_and_redirect(office_server, monkeypatch):
     check_walker_redirect(office_server, monkeypatch, "webkit")
 

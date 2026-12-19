@@ -656,8 +656,7 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
                     && r.right >= c.right-1 && r.bottom >= c.bottom-1;
                 const fits = r.left >= c.left-1 && r.top >= c.top-1
                     && r.right <= c.right+1 && r.bottom <= c.bottom+1;
-                const toolbarAbove = map.closest(".of-scene-office") ||
-                    (map.closest(".of-scene-field") && matchMedia("(orientation:portrait) and (max-width:768px)").matches);
+                const toolbarAbove = map.closest(".of-scene-office,.of-scene-field,.of-scene-cafe");
                 return (mode === "max" ? covers : fits) && Math.abs(r.width - expected) < 1
                     && Math.abs(c.bottom - innerHeight) < 1 && (toolbarAbove || c.top === 0) && Math.abs(c.width - innerWidth) < 1
                     && [...controls].every(button => {
@@ -789,6 +788,7 @@ def test_field_water_and_striped_chair(office_server, monkeypatch, admin, newyea
         expect(field.locator(".watered .field-seedlings")).to_have_count(2)
         field.get_by_role("button", name="Ride the jeep").tap()
         expect(actor).to_have_attribute("data-using", "jeep", timeout=30000)
+        assert actor.locator(".of-seat").bounding_box()["width"] == pytest.approx(actor.bounding_box()["width"], abs=1)
         box = field.locator(".of-map").bounding_box()
         page.wait_for_timeout(300)
         page.touchscreen.tap(box["x"] + box["width"] * .51, box["y"] + box["height"] * .66)
@@ -837,6 +837,83 @@ def test_field_water_and_striped_chair(office_server, monkeypatch, admin, newyea
             expect(firefly).to_have_css('animation-name', 'none')
             page.evaluate("document.documentElement.dataset.seasonArtwork='0'")
             assert 'map-field.webp' in terrain.evaluate('el => getComputedStyle(el).backgroundImage')
+        browser.close()
+
+
+def test_cafe_and_field_spacing(office_server, monkeypatch, tmp_path):
+    check_cafe_and_field_spacing(office_server, monkeypatch, tmp_path, "chromium")
+
+
+def check_cafe_and_field_spacing(office_server, monkeypatch, tmp_path, engine):
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, (ana, _) = office_server
+    floor = of.floor
+    ids = [ana, *range(100, 124)]
+
+    def roster(conn):
+        base = next(p for p in floor(conn) if p["id"] == ana)
+        return [dict(base, id=i, name="Ana" if i == ana else f"Guest {i}", stage=7,
+                     kind=("rabbit", "cat", "owl", "bird", "dog")[j % 5])
+                for j, i in enumerate(ids[:count])]
+
+    monkeypatch.setattr(of, "floor", roster)
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: dict.fromkeys(ids, setting))
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce",
+                                  timezone_id="Asia/Manila")
+        ctx.add_cookies([cookies[0]])
+        ctx.clock.install(time="2026-12-07T04:00:00Z")
+        ctx.clock.pause_at("2026-12-07T04:01:00Z")
+        for setting, scene in (("wfh", "cafe"), ("field", "field")):
+            for count in (8, 12, 25):
+                page = ctx.new_page()
+                page.goto(origin + "/office")
+                enter_home_scene(page)
+                room = page.locator("#of-scene-" + scene)
+                expect(room.locator(".of-mate")).to_have_count(count)
+                expect(room.locator(".of-name:visible")).to_have_count(count if count == 8 else 1)
+                page.locator('[data-scale="fit"]').click()
+                page.mouse.move(1, 1)
+                for width in (390, 320):
+                    page.set_viewport_size({"width": width, "height": 844})
+                    expect(room.locator(".of-map")).to_have_css("width", f"{width}px")
+                    expect(room.locator(".of-name:visible")).to_have_count(1)
+                    expect(room.locator(".me .of-name")).to_be_visible()
+                    metrics = room.evaluate("""room => {
+                        const rect = el => el.getBoundingClientRect();
+                        const buttons = [...room.querySelectorAll('.of-mate,.of-item,.field-bed,.field-landmark')];
+                        const blocked = buttons.filter(el => {
+                            const r = rect(el.querySelector('.of-seat') || el);
+                            return !el.contains(document.elementFromPoint(r.left+r.width/2, r.top+r.height/2));
+                        }).map(el => el.dataset.item || el.dataset.fieldAction || el.dataset.id);
+                        const mates = [...room.querySelectorAll('.of-mate')];
+                        const target = mates.length > 12 ? 32 : 43.2;
+                        const art = mates.map(el => rect(el.querySelector('.of-seat')));
+                        const errors = mates.map((el,i) => {
+                            const b = rect(el), a = art[i];
+                            return Math.max(Math.abs(b.width-target), Math.abs(b.height-target*7/6),
+                                Math.abs(a.width-Math.max(29,target*.8)),
+                                Math.abs(a.top+.88*a.height-b.top-.88*b.height));
+                        });
+                        const toolbar = rect(document.querySelector('.of-controls'));
+                        return {blocked, error:Math.max(...errors), top:toolbar.bottom,
+                            mapTop:rect(room.querySelector('.of-map')).top};
+                    }""")
+                    assert not metrics["blocked"], (scene, count, width, metrics)
+                    assert metrics["error"] < 1, metrics
+                    assert metrics["top"] <= min(56, metrics["mapTop"]), metrics
+                    if count == 12:
+                        page.screenshot(path=tmp_path / f"{scene}-{width}.png")
+                guest = room.locator(".of-mate:not(.me)").first
+                guest.hover()
+                expect(guest.locator(".of-name")).to_be_visible()
+                page.locator("#of-tools").click()
+                page.locator("#of-list").click()
+                expect(room.locator(".of-name:visible")).to_have_count(count)
+                page.close()
         browser.close()
 
 
@@ -915,6 +992,7 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
             assert left["x"] + left["width"] < middle["x"]
         actor = b.locator(f'.of-mate[data-id="{ana}"]')
         expect(b.locator('.of-scene-cafe [data-item="computer-middle"] > .of-live-screen')).to_be_visible()
+        assert actor.locator(".of-seat").bounding_box()["width"] == pytest.approx(actor.bounding_box()["width"], abs=1)
         a.get_by_role("button", name="Take a pastry").tap()
         a.get_by_role("button", name="Blueberry muffin").tap()
         expect(actor).to_have_attribute("data-using", "muffin")

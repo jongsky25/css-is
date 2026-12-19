@@ -1229,11 +1229,6 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   border:1px solid #ae874e; border-radius:.5em; background:#483022; color:#fff0ca;
   font-size:clamp(.7rem,1.6cqw,1rem); cursor:pointer;
 }
-.cafe-follow:not([hidden]) {
-  position:absolute; z-index:3; bottom:max(12px,env(safe-area-inset-bottom)); left:50%;
-  transform:translateX(-50%); min-height:44px; padding:0 .85rem; border-radius:.6rem;
-  border:1px solid #b79669; background:#fff5e3; color:#29483a; cursor:pointer;
-}
 .of-world:not(.map-mode) [data-follow],#of-stage .of-setting-actions [data-follow] { display:none; }
 .cafe-taste { position:absolute; pointer-events:none; width:32%; left:51%; top:57%; z-index:3; }
 .map-mode .of-mate[data-pastry="plate"] .cafe-plate { background-image:url('/static/img/cafe-plate.webp'); }
@@ -1945,42 +1940,61 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .field-water-icon svg { display:block; margin:12%; width:76%; }
 .watered .field-water-icon { background:#126a78; }
 .field-bed:focus-visible { outline:2px solid #fff6b8; border-radius:5px; }
-.map-mode .of-scene-field .of-item[data-item="chair"] { z-index:52; }
 .map-mode .of-scene-field .of-item svg { filter:drop-shadow(.07cqw .15cqw .12cqw #61543d55); }
 .map-mode .of-scene-field .of-mate[data-using="chair"] { width:9.5cqw; }
-/* Keep the window and the field's upper landmarks clear of the controls. */
-#of-viewer:has(.of-world[data-scene="office"]) .of-controls {
+/* Keep the full button and the foot anchor while reducing only on-foot art. */
+.map-mode :is(.of-scene-cafe,.of-scene-field) .of-mate:not(.tile,[data-using],[data-driving]) {
+  aspect-ratio:6/7;
+}
+.map-mode :is(.of-scene-cafe,.of-scene-field) .of-mate:not(.tile,[data-using],[data-driving]) > .of-seat {
+  /* Overflowing SVG details must not steal taps from adjacent buttons. */
+  pointer-events:none; position:absolute; left:50%; top:88%; width:max(29px,80%) !important;
+  transform:translate(-50%,-88%) skewX(var(--chat-skew,0deg)); transform-origin:50% 88%;
+}
+/* Count companions in this room. The map width changes with zoom. */
+.map-mode :is(.of-scene-cafe,.of-scene-field) .of-spot:has(> .of-mate:nth-child(9))
+  > .of-mate:not(.me,.tile,.of-located,:hover,:focus-visible,[data-greeting]) .of-name { display:none; }
+@container (max-width:40rem) {
+  .map-mode :is(.of-scene-cafe,.of-scene-field) .of-spot:has(> .of-mate:nth-child(5))
+    > .of-mate:not(.me,.tile,.of-located,:hover,:focus-visible,[data-greeting]) .of-name { display:none; }
+}
+.map-mode :is(.of-scene-cafe,.of-scene-field).crowded .of-mate[data-greeting] .of-name { display:block; }
+/* Keep the controls above passing walkers. The path bed expands to the
+   right on small screens, away from the field map immediately to its left. */
+.map-mode .of-scene-field :is(.field-bed,.field-landmark,.of-item),
+.map-mode .of-scene-cafe .of-item:is([data-item="chair"],[data-item="sofa"]) { z-index:100; }
+.map-mode .field-bed[data-field-action="water-path"]::before { left:0; transform:translateY(-50%); }
+
+/* Reserve the toolbar row above the map so taps can reach the counters and landmarks. */
+#of-viewer:has(.of-world:not([data-scene="leave"])) .of-controls {
   position:static; flex:none;
   padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));
 }
 /* Keep Fit and Fill the same width. Wrapping the toolbar during a zoom
    resizes the camera and can displace the requested destination. */
-#of-viewer:has(.of-world[data-scene="office"]) [data-scale="fit"] { width:7.5rem; }
+#of-viewer:has(.of-world:not([data-scene="leave"])) [data-scale="fit"] { width:7.5rem; }
 @media (max-width:600px) {
-  #of-viewer:has(.of-world[data-scene="office"]) #of-tools span { display:none; }
-  #of-viewer:has(.of-world[data-scene="office"]) #of-tools { text-transform:capitalize; }
-  #of-viewer:has(.of-world[data-scene="office"]) .of-controls { gap:3px; padding-inline:4px; }
-  #of-viewer:has(.of-world[data-scene="office"]) .of-controls button { padding-inline:5px; font-size:.8125rem; }
-  #of-viewer:has(.of-world[data-scene="office"]) .of-controls [data-scale="fit"] {
+  #of-viewer:has(.of-world[data-scene="cafe"]) .of-controls button.cafe-follow { font-size:0; }
+  #of-viewer .cafe-follow::before { content:"Follow"; font-size:.8125rem; }
+  #of-viewer .cafe-follow[aria-pressed="true"]::before { content:"Stop"; }
+  #of-viewer:has(.of-world:not([data-scene="leave"])) #of-tools span { display:none; }
+  #of-viewer:has(.of-world:not([data-scene="leave"])) #of-tools { text-transform:capitalize; }
+  #of-viewer:has(.of-world:not([data-scene="leave"])) .of-controls { gap:3px; padding-inline:4px; }
+  #of-viewer:has(.of-world:not([data-scene="leave"])) .of-controls button { padding-inline:5px; font-size:.8125rem; }
+  #of-viewer:has(.of-world:not([data-scene="leave"])) .of-controls [data-scale="fit"] {
     width:44px; font-size:0; letter-spacing:0;
   }
-  #of-viewer:has(.of-world[data-scene="office"]) [data-compact]::before { content:attr(data-compact); font-size:.8125rem; }
-  #of-viewer:has(.of-world[data-scene="office"]) :is(#of-places-open,#of-tools) {
+  #of-viewer:has(.of-world:not([data-scene="leave"])) [data-compact]::before { content:attr(data-compact); font-size:.8125rem; }
+  #of-viewer:has(.of-world:not([data-scene="leave"])) :is(#of-places-open,#of-tools,.cafe-follow) {
     flex-grow:1; max-width:4.5rem;
   }
 }
 @media (max-width:349px) {
-  #of-viewer:has(.of-world[data-scene="office"]) .of-controls { gap:1px; padding-inline:2px; }
-  #of-viewer:has(.of-world[data-scene="office"]) .of-controls button { padding-inline:1px; font-size:.75rem; }
+  #of-viewer:has(.of-world:not([data-scene="leave"])) .of-controls { gap:1px; padding-inline:2px; }
+  #of-viewer:has(.of-world:not([data-scene="leave"])) .of-controls button { padding-inline:1px; font-size:.75rem; }
 }
-#of-viewer:has(.of-world[data-scene="office"]) .of-controls :is([data-scale="up"],[data-scale="down"]) {
+#of-viewer:has(.of-world:not([data-scene="leave"])) .of-controls :is([data-scale="up"],[data-scale="down"]) {
   font-size:1.375rem; line-height:1; padding:0; width:44px;
-}
-@media (orientation:portrait) and (max-width:768px) {
-  #of-viewer:has(.of-world[data-scene="field"]) .of-controls {
-    position:static; flex:none; margin:0; justify-content:flex-start;
-    padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));
-  }
 }
 
 /* Blue-hour neighborhood. The existing SVG ferry travels above the open berth. */
