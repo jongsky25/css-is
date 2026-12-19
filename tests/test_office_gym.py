@@ -7220,3 +7220,178 @@ def test_round_robin_on_phones(gym_server, app_mod, monkeypatch):
         expect(b.locator("#gy-vote-format")).to_have_text("Round Robin")
         assert not errors
         browser.close()
+
+
+def _award_events(stream):
+    events = [stream.get_nowait() for _ in range(stream.qsize())]
+    assert all("awards" not in ev.get("match", {}) for ev in events if ev["type"] != "match_end")
+    end, = [ev for ev in events if ev["type"] == "match_end"]
+    return end
+
+
+def _award_miss():
+    m = gym.match_state()
+    assert gym.miss(m["turn"], m["id"], m["rally"], shot=m["shot"]) is None
+
+
+def _award_match(monkeypatch, goal=1, **flags):
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+    monkeypatch.setattr(gym, "GAME_BREAK_SECONDS", 0)
+    monkeypatch.setattr(gym, "WIN_POINTS", goal)
+    streams = [enter(uid) for uid in (1, 2, 3)]
+    assert gym.challenge(1, 2, **flags) is None
+    assert gym.accept(2, 1, **flags) is None
+    return streams
+
+
+def test_match_awards_pressure_and_losing_mvp(monkeypatch):
+    streams = _award_match(monkeypatch)
+    _link_hit(2, grade="good", choice="dink")
+    _link_hit(1, grade="save")  # stretched
+    _link_hit(2, grade="good")  # smashes the high ball
+    m = _link_hit(1)  # a perfectly timed defense also counts
+    assert gym.hit(1, m["id"], m["rally"], shot=m["shot"]) == "not_your_turn"
+    assert gym.hit(2, m["id"], m["rally"], shot=m["shot"] - 1, fast=True) == "stale"
+    _link_hit(2, grade="great")
+    _award_miss()
+    for stream in streams:
+        end = _award_events(stream)
+        assert end["winner"] == 2
+        assert end["match"]["awards"] == {
+            "mvp": {"players": [1], "value": 5},
+            "perfect": {"players": [1], "value": 1},
+            "defender": {"players": [1], "value": 2},
+        }
+
+
+def test_match_awards_share_titles_and_break_combos(monkeypatch):
+    watcher = _award_match(monkeypatch, goal=2)[2]
+    _link_hit(2)
+    _link_hit(1)
+    _award_miss()  # 1 keeps the combo
+    _link_hit(2)
+    _link_hit(1)
+    _link_hit(2, grade="great")
+    _link_hit(1, grade="good")
+    _award_miss()
+    assert _award_events(watcher)["match"]["awards"] == {
+        "mvp": {"players": [1, 2], "value": 5},
+        "perfect": {"players": [1, 2], "value": 2},
+        "combo": {"players": [1], "value": 2},
+    }
+
+
+@pytest.mark.parametrize("mode", ["showdown", "round_robin"])
+def test_match_awards_across_doubles_games(monkeypatch, mode):
+    for key in ("READY_SECONDS", "GAME_BREAK_SECONDS", "ACTION_GAP_SECONDS"):
+        monkeypatch.setattr(gym, key, 0)
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    watcher = _play_pairs(**{mode: True})[5]
+    while m := gym.match_state():
+        _link_hit(m["turn"])
+        _award_miss()
+    end = _award_events(watcher)
+    awards = end["match"]["awards"]
+    assert "combo" not in awards
+    assert awards["perfect"]["value"] >= 2
+    assert awards["mvp"]["value"] == 2 * awards["perfect"]["value"]
+
+
+@pytest.mark.parametrize("finish", ["empty", "forfeit", "coop"])
+def test_match_awards_require_play_and_a_competitive_finish(monkeypatch, finish):
+    watcher = _award_match(monkeypatch, coop=finish == "coop")[2]
+    if finish == "empty":
+        _award_miss()
+    elif finish == "forfeit":
+        m = _link_hit(2)
+        assert gym.forfeit(1, m["id"]) is None
+    else:
+        _link_hit(2)
+        for _ in range(gym.COOP_LIVES):
+            _award_miss()
+    assert not _award_events(watcher)["match"].get("awards")
+
+
+def test_match_awards_on_phones(gym_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    for key in ("ACTION_GAP_SECONDS", "READY_SECONDS"):
+        monkeypatch.setattr(gym, key, 0)
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages, errors = [], []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                      has_touch=True, reduced_motion="reduce")
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        a, b, watcher = pages
+        expect(a.locator("#gy-people li")).to_have_count(3)
+        a.get_by_role("button", name="Challenge Clover").tap()
+        b.tap("#gy-accept")
+        expect(watcher.locator("#gy-sideline")).to_be_visible()
+        m = gym.match_state()
+        one, two = m["a"], m["b"]
+        _link_hit(two, grade="good", choice="dink")
+        _link_hit(one, grade="save")
+        _link_hit(two, grade="good")
+        _link_hit(one)
+        _link_hit(two, grade="good")
+        _link_hit(one)
+        _link_hit(two)
+        _award_miss()
+        expect(a.locator("#gy-winner")).to_have_text("Clover wins!")
+        a.set_viewport_size({"width": 568, "height": 320})
+        expect(a.locator("#gy-rematch")).to_be_in_viewport(ratio=1)
+        expect(a.locator("#gy-done")).to_be_in_viewport(ratio=1)
+        for page in pages:
+            page.tap("#gy-awards-open")
+            expect(page.locator("#gy-awards-list strong")).to_have_text(["7 pts", "2 hits", "2 defenses", "×2"])
+            expect(page.locator(".gy-award-players span")).to_have_text(["You" if page == a else "Mingming"] * 4)
+        expect(a.locator("#gy-awards-summary")).to_have_text("You earned 4 awards")
+        expect(watcher.locator("#gy-award")).to_be_hidden()
+        a.keyboard.press("Escape")
+        expect(a.locator("#gy-awards-open")).to_be_focused()
+        a.tap("#gy-replay-best")
+        a.tap("#gy-skip")
+        a.tap("#gy-awards-open")
+        expect(a.locator("#gy-awards-summary")).to_have_text("You earned 4 awards")
+        a.tap("#gy-awards-close")
+        b.tap("#gy-awards-close")
+        a.tap("#gy-rematch")
+        b.tap("#gy-accept")
+        expect(watcher.locator("#gy-awards")).to_be_hidden()
+        _award_miss()
+        for page in pages:
+            expect(page.locator("#gy-result")).to_be_visible()
+            expect(page.locator("#gy-awards-open")).to_be_hidden()
+        assert not errors
+        browser.close()
+
+
+def test_match_awards_reconnect_preserves_totals_but_breaks_streaks(monkeypatch):
+    import asyncio
+
+    async def play():
+        a, b, watcher = _award_match(monkeypatch)
+        _link_hit(2)
+        before = _link_hit(1)
+        gym.leave(2, b, reconnect=True)
+        enter(2)
+        assert gym.hit(2, before["id"], 2, shot=before["shot"], fast=True) == "stale"
+        _link_hit(2)
+        _link_hit(1)
+        _award_miss()
+        awards = _award_events(watcher)["match"]["awards"]
+        assert awards == _award_events(a)["match"]["awards"]
+        assert awards["perfect"] == {"players": [1, 2], "value": 2}
+        assert "combo" not in awards
+
+    asyncio.run(play())

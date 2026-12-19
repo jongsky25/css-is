@@ -82,6 +82,7 @@
   const pairs = pickleLiveDoubles(ME, people, artFor, post);
   const blocked = id => king.blocked(id) || tournament.blocked(id) || pairs.blocked(id);
   $("gy-bracket-watch").onclick = tournament.open;
+  const awards = pickleMatchAwards(ME, people, nameOf, artFor);
   const rotation = pickleRoundRobin(ME, WIN, nameOf);
   let replayLineup;
   const showdown = pickleShowdown(ME, WIN, nameOf, drawPeople, pairs);
@@ -828,6 +829,7 @@
   function clearLive() {
     showdown.clear();
     rotation.clear();
+    awards.clear();
     pairs.clear();
     $("gy-bracket-next").hidden = true;
     localHit = null;
@@ -948,6 +950,7 @@
       m.king ? $("gy-king-next") : $("gy-rematch").hidden ? $("gy-done") : $("gy-rematch");
     focus.focus({preventScroll:true});
     if (ev.reason === "points") {
+      awards.show(m.awards);
       if (players(m).includes(ME)) {
         combo.finish("live");
         const returns = count(ME, "total");

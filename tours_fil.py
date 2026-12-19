@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-19-pickleball-match-awards": ("Sino ang MVP?",
+        "Pagkatapos ng live singles o doubles, pindutin ang Awards. Tingnan kung sino ang may pinakamaraming "
+        "Perfect na tira, pinakamahusay na depensa at pinakamahabang combo. Kahit talo, puwede kang magkapremyo."),
     "2026-12-19-pickleball-round-robin": ("Maglaro ng Round Robin",
         "Sa Challenge → Live Doubles, piliin ang Round Robin. Makakakampi mo ang bawat isa sa tatlong manlalaro. "
         "Ang may pinakamaraming panalo ang kampeon. Kung tabla, ang diperensiya ng puntos ang batayan."),

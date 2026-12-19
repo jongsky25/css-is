@@ -1,0 +1,31 @@
+<dialog id="gy-awards" aria-labelledby="gy-awards-title">
+  <header>
+    <div>
+      <h2 id="gy-awards-title">Match Awards</h2>
+      <p id="gy-awards-summary"></p>
+    </div>
+    <button type="button" id="gy-awards-close" aria-label="Close match awards">×</button>
+  </header>
+  <div id="gy-awards-list">
+    {% for key, label, icon in [("mvp","MVP","cup"), ("perfect","Perfect Shot Master","medal"),
+                               ("defender","Best Defender","shield"), ("combo","Longest Combo","badge")] %}
+    <section data-award="{{ key }}" hidden>
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <use href="#gy-prize-{{ icon }}"/>
+        {% if key == "perfect" %}
+        <g fill="none" stroke="#222552" stroke-width="4">
+          <circle cx="40" cy="48" r="13"/><circle cx="40" cy="48" r="4"/>
+        </g>
+        {% elif key == "combo" %}
+        <path fill="currentColor" d="M42 19H56L44 33H56L30 57L37 41H25Z"/>
+        {% endif %}
+      </svg>
+      <h3>{{ label }}</h3>
+      <strong></strong>
+      <div class="gy-award-players"></div>
+    </section>
+    {% endfor %}
+  </div>
+  <p class="gy-awards-rule"><b>MVP</b> adds up returns, Perfect hits and defenses.
+    Defend by returning a smash, reaching a dink from deep or covering a lob at the net.</p>
+</dialog>

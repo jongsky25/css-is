@@ -2138,3 +2138,47 @@ sizes per browser. See the [ready check](evidence/gym/rotation-ready.webp),
 
 Additional checks covered a [three-way shared title](evidence/gym/rotation-tie.webp)
 and a [forfeit after game one](evidence/gym/rotation-stopped.webp).
+
+## Match Awards (phase 51)
+
+Tap **Awards** beside the recap after a live singles or doubles match.
+The gold button means you earned at least one award. Players on
+either side can earn any award. Spectators see the same leaders.
+Equal scores share the award, even if all four players tie.
+
+| Award | How to earn it |
+| --- | --- |
+| MVP | Get the highest total of returns, Perfect hits and defenses. A Perfect defense earns three MVP points. |
+| Perfect Shot Master | Make the most Perfect returns. |
+| Best Defender | Return the most smashes, dinks from deep or lobs while at the net. Each successful defense counts once, including a last-second save. |
+| Longest Combo | Make the longest run of consecutive Perfect returns, starting at two. |
+
+Only accepted returns count. A teammate's shot leaves your combo
+alone. Winning a point keeps it going. Lower timing grades, losing
+a point, a reconnect pause or the next game break the run. Your
+best run and totals carry through a Showdown or Round Robin.
+
+A player can lose the match and still earn MVP. In the singles
+example below, three returns, two Perfect hits and two defenses
+earn seven MVP points. These points apply only to this scorecard.
+Awards leave the score, championship, career records and XP alone.
+
+The room sends the leaders once at the end. Replays keep the
+same awards and a rematch starts fresh. A category stays hidden
+until someone qualifies. Games with no returns, forfeits, abandoned
+matches, solo and co-op play skip the awards panel.
+
+| [Result](evidence/gym/awards-result.webp) | [Shared combo](evidence/gym/awards-shared.webp) |
+| --- | --- |
+| ![Gold Awards button beside Coach on the Round Robin scorecard](evidence/gym/awards-result.webp) | ![All four players share Longest Combo](evidence/gym/awards-shared.webp) |
+| [Singles result](evidence/gym/awards-singles.webp) | [Losing MVP](evidence/gym/awards-mvp.webp) |
+| ![The runner-up gets the gold Awards button](evidence/gym/awards-singles.webp) | ![The runner-up earned all four awards](evidence/gym/awards-mvp.webp) |
+
+Chromium and WebKit checks used synthetic players and a spectator
+at nine emulated phone sizes per browser. See the
+[small phone](evidence/gym/awards-small.webp),
+[landscape awards](evidence/gym/awards-wide.webp),
+[landscape controls](evidence/gym/awards-controls.webp),
+[match winner](evidence/gym/awards-winner.webp),
+[spectator](evidence/gym/awards-watch.webp) and
+[spectator awards](evidence/gym/awards-fans.webp).
