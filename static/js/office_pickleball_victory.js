@@ -68,6 +68,7 @@ function pickleVictory() {
   function show(deficit = 0, title = false) {
     reset();
     const comeback = deficit >= 2;
+    $("gy-victory-cup").querySelector("use").setAttribute("href", title === "live" ? "#gy-prize-live" : "#gy-prize-cup");
     result.dataset.victory = title ? "title" : comeback ? "comeback" : "win";
     ribbon.hidden = !comeback;
     ribbon.textContent = comeback ? deficit + "-point comeback" : "";

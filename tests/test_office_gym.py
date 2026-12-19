@@ -5922,7 +5922,7 @@ def test_weekly_phone_championship_rewards_across_devices(gym_server, app_mod, m
         fresh.tap("#gy-week-close")
         fresh.tap("#gy-rank-open")
         fresh.tap("#gy-trophy-open")
-        expect(fresh.locator("#gy-trophy-total")).to_have_text("6/27")
+        expect(fresh.locator("#gy-trophy-total")).to_have_text("6/28")
         fresh.locator("#gy-trophy-tabs button").nth(1).tap()
         for prize in ("Weekly2", "Daily2"):
             fresh.tap(f"[data-prize={prize}]")
@@ -5955,7 +5955,7 @@ def test_trophy_room_collection_pins_and_shortcuts(gym_server, app_mod):
 
         cabinet()
         uid = int(page.locator("#gym").get_attribute("data-me"))
-        expect(page.locator("#gy-trophy-total")).to_have_text("0/27")
+        expect(page.locator("#gy-trophy-total")).to_have_text("0/28")
         expect(page.locator("#gy-trophy-pin")).to_be_hidden()
         expect(page.locator("#gy-trophy-hint")).to_contain_text("Win three")
         conn = st.connect(app_mod.DB)
@@ -5964,7 +5964,7 @@ def test_trophy_room_collection_pins_and_shortcuts(gym_server, app_mod):
         conn.close()
         page.evaluate("""uid=>{
             const save=(k,v)=>localStorage.setItem('office.gym.'+k+'.v1.'+uid,JSON.stringify(v));
-            save('progress',{xp:2010,matches:70,drills:16,wins:52,best:22,perfect:170,drillBest:8,
+            save('progress',{liveCups:1,xp:2010,matches:70,drills:16,wins:52,best:22,perfect:170,drillBest:8,
                 beaten:['wall','dinker','sniper','trickster','counter','banger'],
                 bosses:['volcano','reef','cosmos'],bossRush:9,teamRush:true});
             save('cup',Object.fromEntries(['beginner','intermediate','advanced','champion'].map((n,i)=>
@@ -5978,14 +5978,14 @@ def test_trophy_room_collection_pins_and_shortcuts(gym_server, app_mod):
         }""", uid)
         page.reload()
         cabinet()
-        expect(page.locator("#gy-trophy-total")).to_have_text("27/27")
-        expect(page.locator("#gy-trophy-records strong")).to_have_text(["52", "19", "22", "×11"])
+        expect(page.locator("#gy-trophy-total")).to_have_text("28/28")
+        expect(page.locator("#gy-trophy-records strong")).to_have_text(["52", "20", "22", "×11"])
         tabs = page.locator("#gy-trophy-tabs button")
         for w, h in [(320, 568), (568, 320)]:
             page.set_viewport_size({"width": w, "height": h})
             for i in range(3):
                 tabs.nth(i).tap()
-                expect(page.locator("#gy-cabinet button:not([data-locked])")).to_have_count(9)
+                expect(page.locator("#gy-cabinet button:not([data-locked])")).to_have_count(10 if i == 0 else 9)
                 assert page.locator("#gy-trophies").evaluate(
                     "el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1")
         page.tap("[data-prize=team]")
@@ -6001,7 +6001,7 @@ def test_trophy_room_collection_pins_and_shortcuts(gym_server, app_mod):
         page.tap("#gy-record-close")
 
         for shelf, prize, target in [
-            (0, "cup-champion", "cup"), (0, "duo", "doubles"), (0, "league-Gold", "league"),
+            (0, "cup-champion", "cup"), (0, "duo", "doubles"), (0, "league-Gold", "league"), (0, "live-cup", "tournament"),
             (1, "Weekly2", "week"), (1, "Daily2", "dboss"), (1, "Orbit", "signature-lab"),
             (2, "rally", "setup"), (2, "drill", "setup"), (2, "clutch", "clutch"),
             (2, "rush", "bosses"), (2, "team", "coop"),
@@ -6025,7 +6025,7 @@ def test_trophy_room_collection_pins_and_shortcuts(gym_server, app_mod):
         ctx.add_cookies([cookies[1]])
         page.reload()
         cabinet()
-        expect(page.locator("#gy-trophy-total")).to_have_text("0/27")
+        expect(page.locator("#gy-trophy-total")).to_have_text("0/28")
         expect(page.locator("#gy-trophy-pin")).to_be_hidden()
         assert not errors
         browser.close()
@@ -6307,5 +6307,170 @@ def test_showdown_live_decider_rematch_and_spectator(gym_server, monkeypatch):
         expect(b.locator("#gy-winner")).to_have_text("Showdown ended")
         expect(b.locator("#gy-victory")).to_be_hidden()
         expect(a.locator("[data-record=matches]")).to_have_text("1")
+        assert not errors
+        browser.close()
+
+
+def _draw():
+    return gym.snapshot()["tournament"]
+
+
+def _entry(uid, action="join"):
+    state = _draw()
+    return gym.tournament_action(uid, action, state["draw"], state["call"])
+
+
+def test_live_tournament_bracket_and_court_exclusion(monkeypatch):
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    for uid in range(1, 7):
+        enter(uid)
+    assert _entry(1) is None and _entry(1) is None
+    assert _entry(2) is None and _entry(2, "leave") is None
+    assert _draw()["seeds"] == [1]
+    assert gym.king_action(1, "join") == gym.challenge(5, 1) == "draw_busy"
+    for uid in range(2, 5):
+        assert _entry(uid) is None
+    original = _draw()
+    assert original["pair"] == [1, 2]
+    assert _entry(5) == "court_busy" and _entry(5, "ready") == "draw_stale"
+    assert gym.challenge(5, 6, showdown=True) == gym.king_action(5, "join") == "draw_busy"
+    observer = enter(7)
+    for stage, (a, b) in enumerate([(1, 2), (3, 4), (2, 4)], 1):
+        assert _draw()["pair"] == [a, b]
+        assert _entry(b, "ready") is None and _entry(b, "ready") is None
+        assert gym.match_state() is None
+        assert _entry(a, "ready") is None
+        match = gym.match_state()
+        assert match["tournament"] == stage and match["a"] == a and match["b"] == b
+        assert _entry(a, "leave") == "in_match"
+        assert gym.hit(b, match["id"], 0, shot=1) is None
+        for i in range(5):
+            assert gym.miss(a, match["id"], int(i == 0), shot=2 + i) is None
+        assert gym.match_state() is None
+        assert gym.tournament_action(a, "ready", original["draw"], original["call"]) == "draw_stale"
+    assert original["games"] == []
+    assert _draw()["status"] == "finished"
+    assert [g["winner"] for g in _draw()["games"]] == [2, 4, 4]
+    assert _draw()["games"][-1]["right"] == 5
+    assert sum(observer.get_nowait()["type"] == "match_end" for _ in range(observer.qsize())) == 3
+    assert _entry(5) is None and _draw()["seeds"] == [5]
+    assert gym.tournament_action(5, "leave", original["draw"]) == "draw_stale"
+    assert gym.challenge(2, 4) is None
+
+
+def test_live_tournament_ready_timeouts_and_walkovers(monkeypatch):
+    now = [100.]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    streams = {}
+    for uid in range(1, 5):
+        streams[uid] = enter(uid)
+        assert _entry(uid) is None
+    assert _entry(1, "ready") is None
+    now[0] += 31
+    assert _entry(2, "ready") == "draw_stale"
+    assert _draw()["games"][0]["reason"] == "timeout"
+    assert _entry(3, "ready") is None
+    gym.leave(3, streams[3])
+    assert not _draw()["ready"]
+    enter(3)
+    assert _entry(3, "ready") is None and _entry(4, "ready") is None
+    assert gym.forfeit(3, gym.match_state()["id"]) is None
+    assert _draw()["pair"] == [1, 4]
+    assert _entry(1, "ready") is None and _entry(4, "ready") is None
+    assert gym.forfeit(4, gym.match_state()["id"]) is None
+    assert _draw()["status"] == "cancelled" and len(_draw()["games"]) == 2
+    assert gym.king_action(4, "join") is None
+    assert _entry(4) == "king_busy"
+    gym.king_action(4, "leave")
+    for uid in range(1, 5):
+        assert _entry(uid) is None
+    gym._tournament.expire(_draw()["call"])
+    assert _draw()["status"] == "cancelled"
+    assert gym.challenge(1, 2) is None
+
+
+def test_live_tournament_reconnect_and_waiting_withdrawal():
+    import asyncio
+
+    async def play():
+        streams = {uid: enter(uid) for uid in range(1, 5)}
+        for uid in streams:
+            assert _entry(uid) is None
+        assert _entry(1, "ready") is None and _entry(2, "ready") is None
+        mid = gym.match_state()["id"]
+        assert _entry(4, "leave") is None
+        gym.leave(2, streams[2], reconnect=True)
+        assert gym.miss(2, mid, 0, shot=1) == "paused"
+        enter(2)
+        assert gym.match_state()["tournament"] == 1 and _draw()["pair"] == [1, 2]
+        assert gym.miss(2, mid, 0, shot=1) == "stale"
+        assert gym.forfeit(2, mid) is None
+        assert _entry(4, "ready") == "draw_stale"
+        assert _entry(3, "ready") is None
+        assert _draw()["games"][1]["reason"] == "withdrawn"
+        assert _draw()["pair"] == [1, 3]
+        assert _entry(1, "ready") is None and _entry(3, "leave") is None
+        assert _draw()["status"] == "cancelled" and gym.match_state() is None
+
+    asyncio.run(play())
+
+
+def test_live_tournament_on_phones(gym_server, app_mod, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+    import auth
+    import storage as st
+    origin, cookies = gym_server
+    conn = st.connect(app_mod.DB)
+    fourth = st.get_admin_user(conn, "manager@test.local")
+    st.set_user_avatar(conn, fourth["id"], "owl", "Pip")
+    conn.commit()
+    conn.close()
+    cookies = [*cookies, {"name": auth.COOKIE_NAME, "value": app_mod._issue_session(dict(fourth)), "url": origin}]
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages, errors = [], []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                      has_touch=True, reduced_motion="reduce")
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            page.tap("#gy-challenge")
+            page.tap("#gy-tournament-open")
+            page.tap("#gy-draw-join")
+            expect(page.locator("#gy-draw-leave")).to_be_visible()
+            pages.append(page)
+        a, b, c, d = pages
+        for i, (first, second) in enumerate(((a, b), (c, d), (a, c))):
+            for page in (first, second):
+                expect(page.locator("#gy-draw-ready")).to_be_enabled(timeout=9000)
+                page.tap("#gy-draw-ready")
+            expect(first.locator("#gy-live")).to_be_visible()
+            spectator = d if i != 1 else b
+            expect(spectator.locator("#gy-bracket-watch")).to_be_visible()
+            expect(spectator.locator("#gy-shots")).to_be_hidden()
+            expect(first.locator("#gy-result")).to_be_visible(timeout=8500)
+            expect(first.locator("#gy-rematch")).to_be_hidden()
+        expect(a.locator("#gy-winner")).to_have_text("Court Crown champion!")
+        expect(a.locator("#gy-victory-cup use")).to_have_attribute("href", "#gy-prize-live")
+        expect(a.locator("#gy-result")).to_have_attribute("data-victory", "title")
+        b.tap("#gy-bracket-next")
+        expect(b.locator("#gy-draw-status")).to_contain_text("Mingming · Champion")
+        expect(b.locator("#gy-draw section:last-child .gy-draw-won")).to_contain_text("Mingming")
+        for page, status in [(a, "earned"), (c, "locked")]:
+            page.reload()
+            page.tap("#gy-rank-open")
+            page.tap("#gy-trophy-open")
+            trophy = page.locator("[data-prize=live-cup]")
+            expect(trophy).to_have_attribute("aria-label", "Court Crown, " + status)
+            if page == a:
+                trophy.tap()
+                page.tap("#gy-trophy-pin")
+                page.tap("#gy-trophy-close")
+                page.tap("#gy-card-open")
+                expect(page.locator("#gy-card-preview")).to_contain_text("Court Crown")
         assert not errors
         browser.close()
