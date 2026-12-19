@@ -1,3 +1,33 @@
+## Rematch and Partner Shuffle — December 19, 2026
+
+[Doubles Showdowns #904](https://github.com/jongsky25/css-is/pull/904)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50432318197)
+on fc14956f and merged as 8450eaaa on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50434194227)
+verified a fresh backup and live version 12.82. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-partner-shuffle` adds
+[Rematch and Partner Shuffle with phone screenshots](OFFICE_GYM_PLAN.md#rematch-and-partner-shuffle-phase-49)
+in 442cbf02. After a completed game or Showdown, the four players
+have 60 seconds to agree on the previous teams or a single proposed
+shuffle. Four matching votes start a fresh match in the same format.
+The vote leaves the court available. Includes a release note and
+English and Filipino announcements.
+
+All 108 selected regression tests and 39 focused tests in shuffled
+order (seed 904) passed without skips. Starlette reported a test
+client deprecation warning. Chromium and WebKit each covered nine
+emulated sizes. Four synthetic players and a spectator completed a
+Showdown and started another series with new partners. The final
+checks covered both lineups, split votes and three matching votes.
+JUnit, release metadata, dependency locks, vendor, AI contract,
+two JavaScript syntax checks, ten screenshot links and diff checks passed.
+
+Next, review draft CI and try the split vote and switch to new
+partners on physical phones. The shared preview is unchanged.
+Partner Shuffle awaits separate merge authorization.
+
 ## Doubles Showdowns — December 19, 2026
 
 [Team Chemistry #903](https://github.com/jongsky25/css-is/pull/903)
