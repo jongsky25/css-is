@@ -75,7 +75,9 @@
   <script src="/static/js/office_pickleball_pairs.js?v=5" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_rotation.css?v=1">
   <script src="/static/js/office_pickleball_rotation.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=54" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_awards.css?v=1">
+  <script src="/static/js/office_pickleball_awards.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=55" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -373,6 +375,10 @@
         <div class="gy-recap">
           <p id="gy-summary"></p>
           <button type="button" id="gy-rival-result" aria-haspopup="dialog" hidden><b></b>Rivals</button>
+          <button type="button" id="gy-awards-open" aria-haspopup="dialog" hidden>
+            <svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-medal"/></svg>
+            Awards
+          </button>
           <button type="button" id="gy-coach-open" aria-label="Shot coach" aria-haspopup="dialog" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="3" stroke-linecap="round">
               <path d="M4 20v-7M12 20V4M20 20V9"/>
@@ -457,6 +463,7 @@
     </div>
   </div>
 
+  {% include "_gym_awards.html" %}
   <dialog id="gy-coach" aria-labelledby="gy-coach-title">
     <header>
       <h2 id="gy-coach-title">Shot coach</h2>

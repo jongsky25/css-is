@@ -1,3 +1,35 @@
+## Match Awards — December 19, 2026
+
+[Round Robin #907](https://github.com/jongsky25/css-is/pull/907)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50438215054)
+on c092ed96 and merged as d0e20d73 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50440021612)
+verified a fresh backup and live version 12.84. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-match-awards` adds
+[Match Awards and phone screenshots](OFFICE_GYM_PLAN.md#match-awards-phase-51)
+in f51b603b. Completed competitive live singles and doubles
+recognize MVP, Perfect Shot Master, Best Defender and Longest
+Combo. Players on either side can earn and share awards. The
+scorecard leaves points, XP and career records unchanged. Includes
+a release note and English and Filipino announcements.
+
+All 132 selected regression tests and 55 focused tests in shuffled
+order (seed 907) passed without skips. A final 10-test rerun checked
+the new landscape assertions, live awards and Round Robin. Starlette
+reported a test client deprecation warning. Four additional browser
+checks covered singles and Round Robin with synthetic players and
+a spectator at nine emulated sizes each in Chromium and WebKit.
+The first singles layout run exposed clipped buttons. The revised
+layout passed in both browsers. JUnit, release metadata, dependency
+locks, vendor, AI contract, two JavaScript syntax checks, ten
+screenshot links and diff checks passed.
+
+Next, review draft CI and try Awards and Rematch on physical
+phones. The shared preview is unchanged. Match Awards awaits
+separate merge authorization.
+
 ## Round Robin Challenge — December 19, 2026
 
 [Partner Shuffle #905](https://github.com/jongsky25/css-is/pull/905)

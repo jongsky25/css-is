@@ -640,6 +640,37 @@ def _opponent(uid):
     return _match["b"] if _side(uid) == _match["a"] else _match["a"]
 
 
+class _MatchAwards:
+    """Keep only counters during play. Publish tied leaders once, at the finish."""
+
+    def __init__(self, players):
+        self.run = dict.fromkeys(players, 0)
+        self.longest = self.run.copy()
+        self.defenses = self.run.copy()
+
+    def contact(self, uid, perfect, pressure):
+        self.defenses[uid] += int(pressure)
+        self.run[uid] = self.run[uid] + 1 if perfect else 0
+        self.longest[uid] = max(self.longest[uid], self.run[uid])
+
+    def reset_runs(self, keep=()):
+        # A won point preserves both partners' streaks until the game ends.
+        for uid in self.run:
+            if uid not in keep:
+                self.run[uid] = 0
+
+    def results(self, stats, perfect):
+        impact = {uid: sum(shots.values()) + perfect[uid] + self.defenses[uid]
+                  for uid, shots in stats.items()}
+        awards = {}
+        for key, counts in (("mvp", impact), ("perfect", perfect),
+                            ("defender", self.defenses), ("combo", self.longest)):
+            best = max(counts.values())
+            if best >= (2 if key == "combo" else 1):
+                awards[key] = dict(value=best, players=[uid for uid, n in counts.items() if n == best])
+        return awards
+
+
 def _standings():
     """Rank completed games only. Equal wins and point difference share a place."""
     rows = {uid: dict(id=uid, wins=0, diff=0) for uid in _match["stats"]}
@@ -731,6 +762,7 @@ def match_state() -> dict | None:
     if not _match:
         return None
     state = dict(_match, score={str(k): v for k, v in _match["score"].items()})
+    state.pop("awards", None)
     if "teams" in state:
         state["chemistry"] = {str(side): dict(meter) for side, meter in _match["chemistry"].items()}
         for key in ("misses", "forward"):
@@ -840,6 +872,8 @@ def leave(user_id: int, q: asyncio.Queue, *, reconnect: bool = False) -> None:
     if playing(user_id):
         if reconnect:
             _cancel_deadline()
+            if not _match["coop"]:
+                _match["awards"].reset_runs()
             if not _away and "rush" in _match:
                 left = _match.pop("rush_end") - max(_now(), _match.pop("rush_start"))
                 _match["rush_left"] = max(0, left)
@@ -1009,6 +1043,8 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
               "perfect": dict.fromkeys(players, 0), "energy": dict.fromkeys(players, 0),
               "stats": {uid: dict(normal=0, drive=0, smash=0, dink=0, lob=0) for uid in players},
               "shot": 0, "longest": 0, "cheers": 0}
+    if not coop:
+        _match["awards"] = _MatchAwards(players)
     if mode == "showdown":
         _match["series"] = []
     if teams:
@@ -1204,14 +1240,16 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
         return "quality"
     if type(lane) is not int or lane not in (-1, 0, 1):
         return "lane"
-    if quality == "save" and (choice != "auto" or not _match or not (
-            _match["style"] == "smash" or _stretched())):
+    pressure = _match is not None and (_match["style"] == "smash" or _stretched())
+    if quality == "save" and (choice != "auto" or not pressure):
         return "quality"
     if powered and (quality == "save" or not _match or _match["energy"].get(user_id) != _FULL_ENERGY):
         return "tactic"
     err = _check_turn(user_id, match_id, rally, shot)
     if err:
         return err
+    if not _match["coop"]:
+        _match["awards"].contact(user_id, fast, pressure)
     other = _opponent(user_id)
     # Only opponents looking down opposite sides of the court reverse lanes.
     # The browser reports timing and intent. Derive special hits here so clients
@@ -1338,7 +1376,10 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
         _match["misses"][user_id] += 1
     delay = READY_SECONDS
     server, receiver = other, user_id
-    if _match["score"][other] >= WIN_POINTS:
+    game_over = _match["score"][other] >= WIN_POINTS
+    winners = [uid for uid in _match["stats"] if _side(uid) == other]
+    _match["awards"].reset_runs(() if game_over else winners)
+    if game_over:
         if "rotation" in _match:
             _rotate_teams(other)
             return None
@@ -1376,6 +1417,8 @@ def _end(winner: int | None, reason: str) -> None:
     global _match
     _cancel_deadline()
     done = match_state()
+    if reason == "points" and not done["coop"]:
+        done["awards"] = _match["awards"].results(_match["stats"], _match["perfect"])
     for uid, p in _people.items():
         if playing(uid) or p["activity"] == "watching":
             p["activity"] = "rest"
