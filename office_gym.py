@@ -14,7 +14,7 @@ import time
 import uuid
 
 QUEUE_LIMIT = 100                 # a stalled browser drops events instead of growing memory
-WIN_POINTS = 5                    # first to 5 wins a match
+WIN_POINTS = 5                    # first to 5 wins a game
 # Contact depth belongs to the shot, so a reconnect can draw the same flight.
 _SERVE = dict(origin=0, lane=0, spin="flat", fast=False, quality="good", style="serve", source="deep", target="deep",
               net=False, receiver_net=False, special=None)
@@ -29,6 +29,7 @@ RUSH_SECONDS = 60
 TEAM_SYNC = 4  # consecutive Perfect returns, two per partner
 CHEER_SECONDS = 3
 READY_SECONDS = 1.8
+GAME_BREAK_SECONDS = 1.8          # show the game result before the next countdown
 KING_READY_SECONDS = 20
 RECONNECT_SECONDS = 6
 TURN_TIMEOUT = 8  # safety limit for a suspended browser, well beyond the local timing window
@@ -288,6 +289,8 @@ def match_state() -> dict | None:
     if not _match:
         return None
     state = dict(_match, score={str(k): v for k, v in _match["score"].items()})
+    if "series" in state:
+        state["series"] = [{str(uid): score for uid, score in game.items()} for game in _match["series"]]
     state["deficit"] = {str(uid): n for uid, n in _match["deficit"].items()}
     state["energy"] = {str(uid): n for uid, n in _match["energy"].items()}
     state["perfect"] = {str(uid): n for uid, n in _match["perfect"].items()}
@@ -455,11 +458,13 @@ def cheer(user_id: int, match_id: int) -> str | None:
     return None
 
 
-def _mode(coop, rush, boss, boss_rush):
-    if not all(type(flag) is bool for flag in (coop, rush, boss, boss_rush)):
+def _mode(coop, rush, boss, boss_rush, showdown):
+    if not all(type(flag) is bool for flag in (coop, rush, boss, boss_rush, showdown)):
         return None
-    if sum((rush, boss, boss_rush)) > int(coop):
+    if sum((rush, boss, boss_rush)) > int(coop) or (showdown and coop):
         return None
+    if showdown:
+        return "showdown"
     if boss_rush:
         return "boss_rush"
     return "boss" if boss else "rush" if rush else "rally" if coop else "singles"
@@ -483,8 +488,8 @@ def _player_card(data) -> dict | None:
 
 
 def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = False,
-              boss: bool = False, boss_rush: bool = False, card=None) -> str | None:
-    mode = _mode(coop, rush, boss, boss_rush)
+              boss: bool = False, boss_rush: bool = False, showdown: bool = False, card=None) -> str | None:
+    mode = _mode(coop, rush, boss, boss_rush, showdown)
     if not mode:
         return "kind"
     if from_id not in _people or to_id not in _people:
@@ -497,7 +502,7 @@ def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = Fals
         return "king_busy"
     _invites[from_id] = (to_id, _now(), mode)
     event = {"type": "challenge", "from": from_id, "to": to_id, "coop": coop}
-    if rush or boss or boss_rush:
+    if rush or boss or boss_rush or showdown:
         event[mode] = True
     if clean := _player_card(card):
         event["card"] = clean
@@ -506,13 +511,13 @@ def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = Fals
 
 
 def accept(user_id: int, from_id: int, *, coop: bool = False, rush: bool = False,
-           boss: bool = False, boss_rush: bool = False) -> str | None:
+           boss: bool = False, boss_rush: bool = False, showdown: bool = False) -> str | None:
     invite = _invites.get(from_id)
     if invite and _now() - invite[1] > INVITE_SECONDS:
         _invites.pop(from_id, None)                       # lapsed
         return "no_invite"
     # Accept only the mode displayed in the invitation.
-    if not invite or invite[0] != user_id or invite[2] != _mode(coop, rush, boss, boss_rush):
+    if not invite or invite[0] != user_id or invite[2] != _mode(coop, rush, boss, boss_rush, showdown):
         return "no_invite"
     if from_id not in _people or user_id not in _people:
         return "not_here"
@@ -528,14 +533,16 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
     global _match
     _invites.pop(from_id, None)
     _invites.pop(user_id, None)  # simultaneous rematch invitations
-    coop = mode != "singles"
+    coop = mode not in ("singles", "showdown")
     _match = {"id": next(_match_ids), "king": king, "coop": coop, "a": from_id, "b": user_id, "score": {from_id: 0, user_id: 0},
               "turn": user_id, "rally": 0, "server": from_id, **_SERVE,
               "deficit": {from_id: 0, user_id: 0},
               "perfect": {from_id: 0, user_id: 0}, "energy": {from_id: 0, user_id: 0},
               "stats": {uid: dict(normal=0, drive=0, smash=0, dink=0, lob=0) for uid in (from_id, user_id)},
               "shot": 0, "longest": 0, "cheers": 0}
-    if mode in ("boss", "boss_rush"):
+    if mode == "showdown":
+        _match["series"] = []
+    elif mode in ("boss", "boss_rush"):
         stage = 1 if mode == "boss_rush" else 0
         hp = BOSS_RUSH_HP[0] if stage else BOSS_HP
         _match.update(lives=COOP_LIVES, server=None,
@@ -682,6 +689,8 @@ def _check_turn(user_id, match_id, rally, shot):
     if _match["rally"] != rally or _match["shot"] != shot:
         return "stale"
     now = _now()
+    if "series" in _match and now < _match["launch_at"]:
+        return "too_fast"
     if "boss" in _match and now < _match["launch_at"] + _match["boss"]["flight_ms"] / 1000 - .35:
         return "too_fast"
     if "rush" in _match:
@@ -839,11 +848,23 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
     # Keep the largest deficit through reconnects, even if a player later ties the score.
     gap = _match["score"][other] - _match["score"][user_id]
     _match["deficit"][user_id] = max(_match["deficit"][user_id], gap)
+    delay = READY_SECONDS
+    server, receiver = other, user_id
     if _match["score"][other] >= WIN_POINTS:
-        _end(winner=other, reason="points")
-        return None
-    _match.update(rally=0, server=other, turn=user_id, **_SERVE)
-    _arm_shot(READY_SECONDS)
+        games = _match.get("series")
+        if games is not None:
+            games.append(_match["score"])
+        if games is None or sum(game[other] >= WIN_POINTS for game in games) == 2:
+            _end(winner=other, reason="points")
+            return None
+        # Keep the match, shot sequence, cumulative stats and court reservation.
+        # Opening service alternates independently of who won the previous game.
+        a, b = _match["a"], _match["b"]
+        server, receiver = (b, a) if len(games) == 1 else (a, b)
+        _match.update(score={a: 0, b: 0}, deficit={a: 0, b: 0}, energy={a: 0, b: 0})
+        delay += GAME_BREAK_SECONDS
+    _match.update(rally=0, server=server, turn=receiver, **_SERVE)
+    _arm_shot(delay)
     _publish({"type": "point", "match": match_state(), "to": other})
     return None
 

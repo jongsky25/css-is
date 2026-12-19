@@ -1,0 +1,69 @@
+#gy-singles { margin-top:20px; border-top:1px solid #bce4ff33; padding-top:12px }
+#gy-singles h3 { font-size:18px; margin:0 0 8px }
+#gy-singles div { display:flex; padding:4px; background:#071027; border:1px solid #486381; border-radius:17px }
+#gy-singles button { display:flex; justify-content:center; align-items:center; gap:5px; flex:1;
+  min-height:44px; border-radius:13px; font-size:16px; color:#e1e9ff }
+#gy-singles svg { color:#ffc645; width:23px }
+#gy-singles button[aria-pressed=true] { background:linear-gradient(#9ffff0,#40d3ca); color:#102942 }
+#gy-singles #gy-showdown[aria-pressed=true] { background:linear-gradient(#fff293,#ffba43); color:#461a34 }
+#gy-singles button[aria-pressed=true] svg { color:#6a2544 }
+#gy-singles button:disabled { opacity:.6 }
+#gy-format { display:block; margin:7px 0; text-align:center; color:#cff4ff }
+#gy-singles:has(#gy-showdown[aria-pressed=true]) + #gy-people button:enabled { color:#ffe185 }
+
+[data-showdown] #gy-live { gap:1.7cqw; border-color:#74fff2 }
+#gy-games { padding-inline:1.5cqw; border-inline:1px solid #ffffff55; color:#83fff1; font-variant-numeric:tabular-nums }
+[data-showdown] #gy-live.gy-decider #gy-games { color:#fff }
+[data-showdown=deciding] .gy-score,[data-showdown=deciding] #gy-countdown {
+  border-color:#ffdc67; box-shadow:0 0 14px #ffb642ad,inset 0 0 8px #f99a3840
+}
+[data-showdown=deciding] .gy-score strong,[data-showdown=deciding] #gy-tick {
+  background:linear-gradient(#fffba7,#ffb53a)
+}
+[data-showdown=deciding] #gy-live { background:linear-gradient(#7c284b,#40132e); border-color:#ffda6c }
+[data-showdown=deciding] :is(#gy-games,#gy-on-air) { color:#ffe881 }
+[data-showdown] #gy-countdown[data-break] { padding:2cqw 4cqw; background:linear-gradient(#432752,#151833) }
+#gy-countdown[data-break] #gy-tick { width:auto; aspect-ratio:auto; background:none; color:#ffe46e; font-size:1.25em }
+#gy-lines { grid-row:2; grid-column:1/-1; display:flex; justify-content:center; gap:4px; flex-wrap:wrap }
+#gy-lines b { padding:4px 7px; border-radius:8px; background:#050d2999; font-size:clamp(12px,3.6cqw,16px); color:#e4ebff }
+#gy-lines .gy-game-won { color:#82ffdf; background:#073d41 }
+#gym #gy-result[data-victory][data-series] { --shine:#87355f; --edge:#ffe276 }
+@media (prefers-reduced-motion:no-preference) {
+  [data-showdown=deciding] #gy-countdown:not([hidden]) { animation:gy-golden-serve .6s ease-out 3 }
+  @keyframes gy-golden-serve {
+    from { box-shadow:0 0 0 2px #fff3a9,0 0 25px #ffb859 }
+    to { box-shadow:0 0 0 12px #ffe39400,0 0 12px #ffb859aa }
+  }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  [data-showdown] #gy-games { border:0; padding:0; font-size:11px }
+  [data-showdown] #gy-live .gy-on-air { letter-spacing:0; text-align:center; white-space:normal }
+  #gy-lines b { padding:2px 4px; font-size:12px }
+  #gym #gy-frame:has(#gy-result[data-series]:not([hidden])) { width:min(98vw,690px) }
+  #gym #gy-result[data-series] #gy-finals { row-gap:2px; padding:2px 0; font-size:14px }
+  #gym #gy-result[data-series] #gy-finals strong { font-size:20px }
+  #gym #gy-result[data-series] #gy-stats { gap:1px }
+  #gym #gy-result[data-series] #gy-stats > div { font-size:13px; padding:0 }
+  #gym #gy-result[data-series]:not([data-victory]) {
+    grid-template-columns:repeat(2,minmax(0,1fr)); padding:8px; gap:5px 10px; font-size:15px; line-height:1.13
+  }
+  #gym #gy-result[data-series] #gy-stars { display:none }
+  #gym #gy-result[data-series]:not([data-victory]) :is(h2,#gy-finals) { grid-column:1/-1 }
+  #gym #gy-result[data-series]:not([data-victory]):has(#gy-stats:not([hidden])) #gy-stats { grid-area:2/1/5/2; align-content:center }
+  #gym #gy-result[data-series]:not([data-victory]):has(#gy-stats:not([hidden])) :is(#gy-finals,.gy-recap,#gy-award) { grid-column:2 }
+  #gym #gy-result[data-series] :is(button,#gy-summary,#gy-earned-note,#gy-earned-bonus) { font-size:14px }
+  #gym #gy-result[data-series] button { min-height:44px }
+  #gym #gy-result[data-series] #gy-award { padding:3px 8px; gap:1px 6px }
+}
+
+#gy-court-panel:has(#gy-result[data-series]:not([hidden])) :is(.gy-score,.gy-rally,#gy-audio) { visibility:hidden }
+#gy-result[data-series] #gy-finals span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+@media (orientation:portrait) and (max-height:760px) {
+  #gym #gy-result[data-series] { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7cqh 2cqw; padding:2cqw }
+  #gym #gy-result[data-series] :is(h2,#gy-finals,#gy-stats) { grid-column:1/-1 }
+  #gym #gy-result[data-series] #gy-podium { height:14cqh }
+  #gym #gy-result[data-series] #gy-finals { padding:3px 0; row-gap:3px }
+  #gym #gy-result[data-series] #gy-stats { gap:2px }
+  #gym #gy-result[data-series] #gy-stats > div { padding:0; font-size:14px }
+  #gym #gy-result[data-series]:has(#gy-rematch[hidden]) #gy-done { grid-column:1/-1 }
+}

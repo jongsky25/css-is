@@ -6171,3 +6171,141 @@ def test_player_card_storage_failure_and_account_switch(gym_server):
         expect(page.locator("#gy-card-stats")).to_be_checked()
         expect(page.locator("#gy-card-preview .gy-player-card")).to_have_attribute("data-theme", "Sunset")
         browser.close()
+
+
+def test_showdown_requires_matching_singles_invitation():
+    enter(1)
+    partner = enter(2)
+    spectator = enter(3)
+    for flags in ({"coop": True}, {"rush": True}, {"boss": True}, {"boss_rush": True}):
+        assert gym.challenge(1, 2, showdown=True, **flags) == "kind"
+    assert gym.challenge(1, 2, showdown=1) == "kind"
+    assert gym.challenge(1, 2) is None
+    assert gym.accept(2, 1, showdown=True) == "no_invite"
+    assert gym.challenge(1, 2, showdown=True, card={"name": "rookie", "theme": "Lagoon"}) is None
+    invitation = [partner.get_nowait() for _ in range(partner.qsize())][-1]
+    assert invitation["showdown"] and invitation["card"]["name"] == "rookie" and spectator.empty()
+    assert gym.accept(2, 1) == gym.accept(2, 1, coop=True, showdown=True) == "no_invite"
+    assert gym.accept(2, 1, showdown=True) is None
+    assert gym.match_state()["series"] == [] and not gym.match_state()["coop"]
+
+
+@pytest.mark.parametrize("winners", [(1, 1), (2, 2), (1, 2, 1), (2, 1, 2)])
+def test_showdown_score_service_and_one_result(monkeypatch, winners):
+    now = [100.]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    enter(1)
+    enter(2)
+    observer = enter(3)
+    gym.challenge(1, 2, showdown=True)
+    gym.accept(2, 1, showdown=True)
+    initial = gym.match_state()
+    mid = initial["id"]
+    last_shot = 0
+    for i, winner in enumerate(winners):
+        m = gym.match_state()
+        assert len(m["series"]) == i and m["server"] == 1 + i % 2
+        assert m["id"] == mid and m["shot"] > last_shot
+        assert m["score"] == m["deficit"] == m["energy"] == {"1": 0, "2": 0}
+        assert gym.challenge(3, 1) == "court_busy"
+        assert gym.miss(m["turn"], mid, 0, shot=m["shot"]) == "too_fast"
+        assert gym.hit(m["turn"], mid, 0, shot=m["shot"] - 1) == "stale"
+        for _ in range(5):
+            now[0] += 5
+            m = gym.match_state()
+            if m["turn"] == winner:
+                assert gym.hit(winner, mid, 0, fast=True, shot=m["shot"]) is None
+                m = gym.match_state()
+            last_shot = m["shot"]
+            assert gym.miss(m["turn"], mid, m["rally"], shot=m["shot"]) is None
+    assert gym.match_state() is None and initial["series"] == []
+    events = [observer.get_nowait() for _ in range(observer.qsize())]
+    assert sum(e["type"] == "match_end" for e in events) == 1
+    end = events[-1]
+    assert end["winner"] == winners[-1] and end["reason"] == "points"
+    assert end["match"]["series"] == [{str(w): 5, str(3-w): 0} for w in winners]
+    assert len([e for e in events if e["type"] == "point"][4]["match"]["series"]) == 1
+    assert sum(end["match"]["perfect"].values()) == sum(w != 1 + i % 2 for i, w in enumerate(winners))
+
+
+def test_showdown_reconnect_and_abandonment(monkeypatch):
+    import asyncio
+
+    async def play():
+        now = [200.]
+        monkeypatch.setattr(gym, "_now", lambda: now[0])
+        first = enter(1)
+        enter(2)
+        spectator = enter(3)
+        gym.challenge(1, 2, showdown=True)
+        gym.accept(2, 1, showdown=True)
+        mid = gym.match_state()["id"]
+        for shot in range(1, 6):
+            now[0] += 5
+            assert gym.miss(2, mid, 0, shot=shot) is None
+        gym.leave(1, first, reconnect=True)
+        assert gym.miss(1, mid, 0, shot=6) == "paused"
+        enter(1)
+        m = gym.snapshot()["match"]
+        assert m["shot"] == 7 and m["series"] == [{"1": 5, "2": 0}] and m["server"] == 2
+        assert gym.miss(1, mid, 0, shot=6) == "stale"
+        assert gym.forfeit(1, mid) is None
+        end = [spectator.get_nowait() for _ in range(spectator.qsize())][-1]
+        assert end["reason"] == "forfeit" and end["match"]["series"] == m["series"]
+        assert gym.challenge(1, 2) is None and gym.accept(2, 1) is None
+        assert "series" not in gym.match_state()
+
+    asyncio.run(play())
+
+
+def test_showdown_live_decider_rematch_and_spectator(gym_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages, errors = [], []
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                      has_touch=True, reduced_motion="reduce")
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(origin + "/office/gym")
+            pages.append(page)
+        a, b, watcher = pages
+        expect(a.locator("#gy-people li")).to_have_count(3)
+        a.tap("#gy-challenge")
+        a.tap("#gy-showdown")
+        a.get_by_role("button", name="Best of 3 Clover").tap()
+        expect(b.locator("#gy-invite-text")).to_contain_text("Showdown")
+        b.tap("#gy-accept")
+        expect(a.locator("#gy-games")).to_have_text("Games 0–0")
+        expect(a.locator("#gy-games")).to_have_text("Games 0–1", timeout=8000)
+        expect(b.locator("#gy-games")).to_have_text("Games 1–0")
+        expect(watcher.locator("#gy-games")).to_have_text("Games 1–0")
+        expect(b.locator("#gy-court-panel")).to_have_attribute("data-showdown", "deciding", timeout=9000)
+        expect(a.locator("#gy-games")).to_have_text("Games 1–1")
+        expect(watcher.locator("#gy-on-air")).to_have_text("SERIES POINT")
+        _return_when_ready(b)
+        _return_when_ready(a)
+        expect(a.locator("#gy-winner")).to_have_text("Showdown champion!", timeout=8000)
+        expect(a.locator("#gy-result")).to_have_attribute("data-victory", "title")
+        expect(a.locator("#gy-lines b")).to_have_text(["G1 · 0–1", "G2 · 1–0", "G3 · 0–1"])
+        for other in (b, watcher):
+            expect(other.locator("#gy-finals strong")).to_have_text("2 – 1")
+            expect(other.locator("#gy-victory")).to_be_hidden()
+        expect(watcher.locator("#gy-rematch")).to_be_hidden()
+        expect(a.locator("[data-record=matches]")).to_have_text("1")
+        expect(a.locator("#gy-rematch")).to_have_text("New series")
+        a.tap("#gy-rematch")
+        expect(b.locator("#gy-invite-text")).to_contain_text("Showdown")
+        b.tap("#gy-accept")
+        expect(a.locator("#gy-games")).to_have_text("Games 0–0")
+        a.tap("#gy-forfeit")
+        expect(b.locator("#gy-winner")).to_have_text("Showdown ended")
+        expect(b.locator("#gy-victory")).to_be_hidden()
+        expect(a.locator("[data-record=matches]")).to_have_text("1")
+        assert not errors
+        browser.close()

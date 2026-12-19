@@ -1823,3 +1823,47 @@ phone sizes from 320 × 568 through 844 × 390. See the
 [small landscape editor](evidence/gym/card-landscape.webp),
 [WebKit nickname picker](evidence/gym/card-webkit.webp) and
 [landscape team invitation](evidence/gym/card-team.webp).
+
+## Best-of-Three Showdowns (phase 44)
+
+Open **Challenge**, choose **Best of 3** under **Challenge a player**
+and tap the button beside a companion. One game is the default.
+The invitation names the format and uses the same optional Player
+Card settings as other challenges. The recipient must accept the
+format they saw. A Showdown is for two live singles players.
+
+| During play | What happens |
+| --- | --- |
+| Each game | First to five points wins. The scorer serves next within a game. The challenger opens games one and three. The invited player opens game two. |
+| Between games | The court stays reserved. A brief score banner precedes the usual countdown. Points, combo streak, signature energy and comeback deficit reset. |
+| At 1–1 | The scoreboard turns gold, the live label changes to Decider and the countdown pulses unless reduced motion is on. Series Point means a player can win the entire series on this rally. |
+| At two wins | Everyone sees the series tally and each game score in the same order as the two names. Your game wins are highlighted. The champion lifts the trophy after the automatic replay or skip. |
+| New series | A fresh best-of-three invitation requires acceptance. The series starts at 0–0. |
+
+Each series has one match ID, one increasing shot sequence and one
+result. The server snapshots completed scores for both players
+and spectators. Reconnects preserve the tally and invalidate old
+shot requests. A forfeit or expired reconnect ends the series and
+marks the interrupted game as stopped. Neither awards a trophy or XP.
+
+A completed series uses the usual live progression rules once,
+including the return requirement for XP. Shot Coach counts misses
+across all games. Returns, Perfect hits, cheers and longest rally
+span the series. The trophy lift is a celebration and adds no
+permanent title. No match history is stored on the server.
+
+| [Best of 3](evidence/gym/showdown-room.webp) | [Invitation](evidence/gym/showdown-invite.webp) |
+| --- | --- |
+| ![Choose the format and a companion](evidence/gym/showdown-room.webp) | ![Clover sends a Showdown invitation with a Player Card](evidence/gym/showdown-invite.webp) |
+| [Deciding game](evidence/gym/showdown-decider.webp) | [Series result](evidence/gym/showdown-winner.webp) |
+| ![A gold scoreboard and tied series before a serve](evidence/gym/showdown-decider.webp) | ![Clover lifts the trophy after a comeback](evidence/gym/showdown-winner.webp) |
+
+Chromium and WebKit checks used synthetic accounts on nine phone
+sizes. Two players and a spectator used one-point games to check
+live timing, scoring and rematches. The captures
+show a scripted series through the five-point rules, including
+the [game break](evidence/gym/showdown-break.webp),
+[series point](evidence/gym/showdown-live.webp),
+[small screen](evidence/gym/showdown-small.webp) and landscape
+results for [Clover](evidence/gym/showdown-compact.webp) and
+[Mingming](evidence/gym/showdown-recap.webp).
