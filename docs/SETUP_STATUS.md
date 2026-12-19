@@ -1,3 +1,34 @@
+## Medal Collection — December 19, 2026
+
+[Match Awards #908](https://github.com/jongsky25/css-is/pull/908)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50440874970)
+on e06ab320 and merged as 63abf10e on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50454354409)
+verified a fresh backup and live version 12.85. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-medal-collection` adds
+[Medal Collection and phone screenshots](OFFICE_GYM_PLAN.md#medal-collection-phase-52)
+in 2b6967c8. New awards count once per result. The best MVP
+score and counts stay with the account in this browser. They
+start with the first awards earned after the update. Players
+can feature up to two earned medals alongside a trophy. Invites
+include the picks only when the player shares the card. Includes
+a release note and English and Filipino announcements.
+
+All 133 selected regression tests and 59 focused tests in shuffled
+order (seed 908) passed without skips. These included shared awards,
+multiple tabs, account isolation, failed storage and card filtering.
+Starlette reported a test client deprecation warning. Four additional
+browser checks covered singles and Round Robin with synthetic players
+and spectators at nine emulated sizes each in Chromium and WebKit.
+JUnit, release metadata, dependency locks, vendor, AI contract, three
+JavaScript syntax checks, twelve screenshot links and diff checks passed.
+
+Next, review draft CI and try featuring and sharing medals on physical
+phones. The shared preview is unchanged. Medal Collection awaits
+separate merge authorization.
+
 ## Match Awards — December 19, 2026
 
 [Round Robin #907](https://github.com/jongsky25/css-is/pull/907)
