@@ -1,3 +1,35 @@
+## Live Rivalries — December 19, 2026
+
+[Medal Collection #910](https://github.com/jongsky25/css-is/pull/910)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50455247575)
+on 7bc60541 and merged as 19d14494 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50463373289)
+verified a fresh backup and live version 12.86. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-live-rivalries` adds
+[Live Rivalries and phone screenshots](OFFICE_GYM_PLAN.md#live-rivalries-phase-53)
+in 02d09208. Records appear in the Challenge list and on the
+results screen. Tap your level and choose Rivals → Live rivals for
+the last five scores, current streak and a rematch. A win after a
+loss to the same opponent earns a revenge win. Completed singles
+count once per match or Showdown series. Records start with new
+matches and stay with this account in this browser. Includes a
+release note and English and Filipino announcements.
+
+All 135 selected regression tests and 59 focused tests in shuffled
+order (seed 910) passed without skips. Coverage includes replay,
+forfeit, series rematch, multiple tabs, account isolation and storage
+failure. Starlette reported a test client deprecation warning. Two
+additional browser checks covered both players and a spectator
+through a Showdown and five singles at nine emulated phone sizes in
+Chromium and WebKit. JUnit, release metadata, dependency locks, vendor,
+AI contract, two JavaScript syntax checks, ten screenshot links and
+diff checks passed.
+
+Next, review draft CI and try rematches on physical phones. The shared
+preview is unchanged. Live Rivalries awaits separate merge authorization.
+
 ## Medal Collection — December 19, 2026
 
 [Match Awards #908](https://github.com/jongsky25/css-is/pull/908)

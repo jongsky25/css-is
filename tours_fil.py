@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-19-pickleball-live-rivals": ("Tingnan ang mga nakalaban mo",
+        "Pindutin ang level mo, saka piliin ang Rivals → Live rivals. Makikita mo ang rekord mo at ang "
+        "huli ninyong limang laban sa browser na ito. Manalo pagkatapos matalo para makabawi."),
     "2026-12-19-pickleball-medals": ("Ipakita ang mga medalya mo",
         "Makakuha ng mga medalya sa live pickleball. Pindutin ang level mo at piliin ang Medal Collection "
         "para makita ang bilang ng mga medalya at pinakamataas mong MVP score. "

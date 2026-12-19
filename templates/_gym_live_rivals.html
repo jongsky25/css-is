@@ -1,0 +1,26 @@
+<dialog id="gy-live-rivals" aria-labelledby="gy-live-rivals-title">
+  <header>
+    <h2 id="gy-live-rivals-title">Live Rivalries</h2>
+    <button type="button" id="gy-live-rivals-close" aria-label="Close live rivalries">×</button>
+  </header>
+  <p id="gy-live-rivals-empty">Finish a live singles match to start a rivalry. Your last five results against each player will appear here.</p>
+  <div id="gy-live-rivals-body" hidden>
+    <div class="gy-live-matchup">
+      <label for="gy-live-opponent">Opponent</label>
+      <select id="gy-live-opponent"></select>
+      <div class="gy-live-versus" aria-live="polite">
+        <div><i aria-hidden="true"></i><b>You</b><strong id="gy-live-wins"></strong></div>
+        <span>VS</span>
+        <div><i aria-hidden="true"></i><b id="gy-live-name"></b><strong id="gy-live-losses"></strong></div>
+        <p id="gy-live-streak"></p>
+      </div>
+      <button type="button" id="gy-live-challenge"></button>
+    </div>
+    <div class="gy-live-recent">
+      <h3>Recent matches</h3>
+      <p>Newest first · Your score on the left</p>
+      <ol id="gy-live-history"></ol>
+    </div>
+  </div>
+  <p id="gy-live-rivals-note"></p>
+</dialog>

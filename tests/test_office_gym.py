@@ -6305,7 +6305,13 @@ def test_showdown_live_decider_rematch_and_spectator(gym_server, monkeypatch):
         expect(watcher.locator("#gy-rematch")).to_be_hidden()
         expect(a.locator("[data-record=matches]")).to_have_text("1")
         expect(a.locator("#gy-rematch")).to_have_text("New series")
-        a.tap("#gy-rematch")
+        expect(watcher.locator("#gy-live-rival-result")).to_be_hidden()
+        a.tap("#gy-live-rival-result")
+        expect(a.locator("#gy-live-wins")).to_have_text("1")
+        expect(a.locator("#gy-live-history li")).to_have_count(1)
+        expect(a.locator("#gy-live-history strong")).to_have_text("2–1")
+        expect(a.locator("#gy-live-challenge")).to_have_text("New series")
+        a.tap("#gy-live-challenge")
         expect(b.locator("#gy-invite-text")).to_contain_text("Showdown")
         b.tap("#gy-accept")
         expect(a.locator("#gy-games")).to_have_text("Games 0–0")
@@ -6313,6 +6319,13 @@ def test_showdown_live_decider_rematch_and_spectator(gym_server, monkeypatch):
         expect(b.locator("#gy-winner")).to_have_text("Showdown ended")
         expect(b.locator("#gy-victory")).to_be_hidden()
         expect(a.locator("[data-record=matches]")).to_have_text("1")
+        expect(a.locator("#gy-live-rival-result")).to_be_hidden()
+        b.tap("#gy-done")
+        b.tap("#gy-rank-open")
+        b.tap("#gy-show-rivals")
+        b.tap("#gy-live-rivals-open")
+        expect(b.locator("#gy-live-history strong")).to_have_text(["1–2"])
+        expect(b.locator("#gy-live-losses")).to_have_text("1")
         assert not errors
         browser.close()
 
@@ -7380,7 +7393,10 @@ def test_match_awards_on_phones(gym_server, monkeypatch):
         expect(a.locator("#gy-awards-summary")).to_have_text("You earned 4 awards")
         a.tap("#gy-awards-close")
         b.tap("#gy-awards-close")
-        a.tap("#gy-rematch")
+        a.tap("#gy-live-rival-result")
+        expect(a.locator("#gy-live-history strong")).to_have_text(["0–1"])
+        expect(a.locator("#gy-live-challenge")).to_have_text("Revenge match")
+        a.tap("#gy-live-challenge")
         b.tap("#gy-accept")
         expect(watcher.locator("#gy-awards")).to_be_hidden()
         expect(b.locator("#gy-invite-card")).to_be_hidden()
@@ -7388,6 +7404,10 @@ def test_match_awards_on_phones(gym_server, monkeypatch):
         for page in pages:
             expect(page.locator("#gy-result")).to_be_visible()
             expect(page.locator("#gy-awards-open")).to_be_hidden()
+        expect(a.locator("#gy-live-rival-result")).to_contain_text("Revenge win!")
+        expect(a.locator("#gy-rematch")).to_be_in_viewport(ratio=1)
+        expect(b.locator("#gy-live-rival-result")).to_contain_text("1–1")
+        expect(watcher.locator("#gy-live-rival-result")).to_be_hidden()
         a.reload()
         a.tap("#gy-rank-open")
         a.tap("#gy-card-open")
@@ -7455,6 +7475,8 @@ def test_medal_collection_shared_awards_tabs_and_card(gym_server, monkeypatch):
                 expect(page.locator("#gy-result")).to_be_visible()
                 expect(page.locator("#gy-medals-total")).to_have_text("3" if n == 3 else "6")
                 expect(page.locator("#gy-medals-best")).to_have_text("6 pts")
+                record = ("0–1" if n == 3 else "0–2") if page == b else ("1–0" if n == 3 else "2–0")
+                expect(page.locator("#gy-live-rival-result")).to_contain_text(record)
             if n == 3:
                 a.tap("#gy-rematch")
                 b.tap("#gy-accept")
@@ -7517,4 +7539,72 @@ def test_medal_collection_storage_and_account_isolation(gym_server):
         expect(page.locator("#gy-medals-total")).to_have_text("0")
         expect(page.locator("#gy-medals-best")).to_have_text("—")
         expect(page.locator("#gy-medal-grid button:disabled")).to_have_count(4)
+        browser.close()
+
+
+def test_live_rival_history_and_storage(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[0]])
+        ctx.route("**/office_gym.js?*", lambda route: route.fulfill(body="", content_type="application/javascript"))
+        page = ctx.new_page()
+
+        def load(account=1):
+            page.goto(origin + "/office/gym")
+            page.evaluate("""me => {
+              window.people = new Map([[1,{pet:"Me"}],[2,{pet:"Clover"}],[3,{pet:"Sprig"}]]);
+              window.tracker = pickleLiveRivals(me,5,people,async () => "",() => null);
+              window.play = (n,a,b,opts={},id=2) => tracker.record({
+                match:{a:1,b:id,score:{1:a,[id]:b},...opts},result_id:String(n),
+                reason:"points",winner:a>b?1:id
+              });
+              window.showRivals = () => document.getElementById("gy-live-rivals-open").click();
+            }""", account)
+
+        load()
+        page.evaluate("""() => {
+          play(1,5,4);
+          play(2,5,1,{king:true});
+          play(3,5,2,{tournament:3});
+          play(4,3,5);
+          play(5,4,5);
+          play(6,5,0,{},3);
+          play(5,4,5);
+          play(7,5,0,{teams:[[1,2],[3,4]]});
+          play(8,5,0,{coop:true});
+          play(9,5,0,{a:3});
+          play(10,4,3);
+          showRivals();
+        }""")
+        expect(page.locator("#gy-live-name")).to_have_text("Sprig")
+        expect(page.locator("#gy-live-history strong")).to_have_text("5–0")
+        page.select_option("#gy-live-opponent", "2")
+        expect(page.locator("#gy-live-streak")).to_have_text("You lost 2 straight")
+        expect(page.locator("#gy-live-losses")).to_have_text("2")
+        page.tap("#gy-live-rivals-close")
+        page.evaluate("play(11,5,3)")
+        load(4)
+        page.evaluate("showRivals()")
+        expect(page.locator("#gy-live-rivals-empty")).to_be_visible()
+        load()
+        page.evaluate("people.delete(2); showRivals()")
+        expect(page.locator("#gy-live-name")).to_have_text("Clover")
+        expect(page.locator("#gy-live-challenge")).to_be_disabled()
+        expect(page.locator("#gy-live-wins")).to_have_text("4")
+        expect(page.locator("#gy-live-streak")).to_have_text("Revenge win!")
+        expect(page.locator("#gy-live-history strong")).to_have_text(["5–3", "4–5", "3–5", "5–2", "5–1"])
+        expect(page.locator("#gy-live-history li")).to_contain_text(["Revenge", "Tournament", "King of the Court"])
+        page.tap("#gy-live-rivals-close")
+        page.evaluate("""() => {
+          Storage.prototype.setItem = () => { throw new Error("quota"); };
+          play(12,5,2);
+          showRivals();
+        }""")
+        expect(page.locator("#gy-live-wins")).to_have_text("5")
+        expect(page.locator("#gy-live-streak")).to_have_text("You won 2 straight")
+        expect(page.locator("#gy-live-rivals-note")).to_contain_text("until reload")
         browser.close()
