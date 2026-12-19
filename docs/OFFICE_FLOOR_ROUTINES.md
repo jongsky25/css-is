@@ -38,6 +38,16 @@ The foreground slices use the existing paintings. Their stacking order follows t
 
 When moving a fixture, check its approach, final pose, tap target, walking obstacles, exit, seasonal lanterns and Places shortcut together. The route test takes its goals from the Python definitions. The minimap uses the active painting. Machine details, TV, workouts and desk screens are separate interactive layers.
 
+## Café and Field spacing
+
+Standing and walking companions use 80% of the button width with a 29 CSS pixel minimum. The button keeps the original 6:7 shape and the feet stay anchored. Seats, laptops, the jeep and other activities keep their own poses and sizes.
+
+The map shows fewer names from five companions when the map is at most 40rem wide, and from nine on wider maps. Your name stays visible. Focus, hover and greetings can reveal other names. The list shows the full roster.
+
+The toolbar sits above the map in both orientations. On the Café floor, Follow and Stop control the camera. In the Field, the watering target next to the survey table expands to the right on small maps so the two activities can be tapped separately.
+
+Standing positions use the rectangular space occupied by each companion. The areas marked `keepClear` in `office_terrain.js` reserve space around activities for automatic placement. Walking paths and deliberate taps still use the full reachable terrain.
+
 ## Companion routines
 
 Every map companion has a local visual routine, including offline companions.

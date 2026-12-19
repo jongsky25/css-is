@@ -8620,3 +8620,20 @@ again with #875 to e8b4846a; both entries are preserved and this AI handoff is
 now at the end of the document to avoid repeated top-entry conflicts. Next: require fresh full CI, merge normally, verify guarded deployment, and
 run one live Cloudflare JSON test to observe the actual failing phase. No
 live provider success or cause is inferred from synthetic tests.
+
+## Café and Field spacing — December 19, 2026
+
+Branch `review/cafe-field-spacing` reduces standing and walking artwork by up
+to 20% while keeping tap areas and activity poses intact. It reduces names on
+busy maps, reserves space around activities, moves Café Follow into the toolbar
+and keeps the toolbar above both maps. Field watering and survey taps are separate.
+
+The isolated 47-test regression run passed. Five focused Chromium tests and the
+WebKit spacing test passed after the final adjustments. In 32 synthetic Fit
+layouts with 4 to 25 companions, center hit tests reached each avatar and
+activity and visible names did not overlap. A physical phone remains untested.
+
+Keep this review in draft and check CI before release consideration. The owner
+has paused merging and deployment. No shared preview was deployed. If beach
+PR #899 lands first, reconcile the shared template and wandering clearance
+and rerun the floor tests.

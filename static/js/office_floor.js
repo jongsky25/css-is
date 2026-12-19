@@ -593,7 +593,7 @@ loadFieldArtWhenShown();
 
   function wanderGoal(el,a) {
     const neighbours = occupied(a.world,a);
-    const clearance = a.scene === "office" ? 6 : 3;
+    const clearance = a.scene === "leave" ? 3 : 6;
     const choices = a.world.areas[el.parentElement.dataset.spot].filter(p => {
       const gap = distance(a.position,p);
       return gap >= 5 && gap <= 24 && neighbours.every(other => distance(other,p) > clearance);

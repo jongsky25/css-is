@@ -233,6 +233,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     for (const button of followButtons) {
       button.setAttribute("aria-pressed", String(active));
       button.textContent = active ? "Stop following" : "Follow companion";
+      if (button === cafeFollow) button.setAttribute("aria-label", button.textContent);
     }
   }
   function returnToCompanion() {

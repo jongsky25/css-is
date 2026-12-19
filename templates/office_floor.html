@@ -3,7 +3,7 @@
 {% from "_office_scenery.html" import scenery, outdoor_item %}
 {% from "_office_pose.html" import equipment %}
 {% block title %}Office{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=garden-4"><script src="/static/js/office_terrain.js?v=garden-2" defer></script><script src="/static/js/office_routines.js?v=garden-9" defer></script><script src="/static/js/office_camera.js?v=office-garden-6" defer></script><script src="/static/js/office_floor.js?v=garden-11" defer></script><script src="/static/js/office_actions.js?v=backdrop-close-1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=night-fireworks-3"><script src="/static/js/office_beach.js?v=night-fireworks-3" defer></script><script src="/static/js/office_waves.js?v=night-fireworks-3" defer></script><link rel="stylesheet" href="/static/css/garden.css?v=11">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=cafe-field-1"><script src="/static/js/office_terrain.js?v=cafe-field-1" defer></script><script src="/static/js/office_routines.js?v=garden-9" defer></script><script src="/static/js/office_camera.js?v=cafe-field-1" defer></script><script src="/static/js/office_floor.js?v=cafe-field-1" defer></script><script src="/static/js/office_actions.js?v=backdrop-close-1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=night-fireworks-3"><script src="/static/js/office_beach.js?v=night-fireworks-3" defer></script><script src="/static/js/office_waves.js?v=night-fireworks-3" defer></script><link rel="stylesheet" href="/static/css/garden.css?v=11">{% endblock %}
 {% macro mate(p, scene, tile=false) %}
 {% set state = presence.get(p.id, "offline") %}
 <button type="button" class="of-mate{% if p.id in equipped %} christmas-outfit{% endif %}{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
@@ -92,9 +92,9 @@
     </button>
     <button type="button" id="of-places-open" aria-haspopup="dialog" aria-controls="of-places" hidden><svg class="garden-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22S4 14 4 9a8 8 0 1116 0c0 5-8 13-8 13ZM15 9a3 3 0 11-6 0 3 3 0 016 0"/></svg>Places</button>
     <button type="button" id="of-tools" aria-label="Room tools"><svg class="garden-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h10m4 0h4M8 4v6h4V4ZM13 14v6h4v-6Z"/></svg><span>Room </span>tools</button>
+    {% if home_scene == "cafe" %}<button type="button" class="cafe-follow" data-follow hidden aria-label="Follow companion" aria-pressed="false">Follow companion</button>{% endif %}
     <button type="button" id="of-exit" aria-label="Back to neighborhood map" autofocus><svg class="garden-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17"/></svg>Map</button>
   </div>
-  {% if home_scene == "cafe" %}<button type="button" class="cafe-follow" data-follow hidden aria-pressed="false">Follow companion</button>{% endif %}
   <button type="button" id="garden-restore" hidden aria-label="Show toolbar"><svg class="garden-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   {% include "_office_places.html" %}
   {% include "_garden_studio.html" %}

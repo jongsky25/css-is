@@ -2,6 +2,8 @@
 (() => {
   "use strict";
   const columns = 41, rows = 31;
+  // Standing room excludes controls and the space a head occupies above
+  // the feet. Paths and deliberate clicks still use all reachable cells.
   const paintings = {
     office: {
       outline: [[5,13],[95,13],[95,93],[5,93]],
@@ -19,7 +21,8 @@
       areas: {gym:[27,77,44,87], desks:[7,35,93,61], conference:[10,16,38,34], lounge:[6,60,26,90], pantry:[64,77,94,93]},
     },
     cafe: {
-      outline: [[8,27],[92,27],[92,91],[8,91]], obstacles: [[27,48,75,61]], areas: {cafe:[12,34,88,87]},
+      outline: [[8,27],[92,27],[92,91],[8,91]], obstacles: [[27,48,75,61]], areas: {cafe:[17,34,88,87]},
+      keepClear: [[29,60,73,69],[73,65,88,88]], // Laptops and side chair
     },
     field: {
       outline: [[44,18],[61,20],[87,21],[81,32],[85,44],[96,47],[95,51],[80,50],[79,63],
@@ -27,6 +30,9 @@
       obstacles: [[64,8,85,20],[79,21,86,27],[65,71,81,80],[70,42,75,47],[31,50,39,55],
                   [41,49,47,53],[58,67,65,71],[64,30,71,34]],
       areas: {site:[17,27,85,91]},
+      // Jeep and house, upper bed, coffee, striped chair, map and lower bed.
+      keepClear: [[48,15,77,30],[74,20,92,41],[61,25,75,47],[37,45,51,65],
+                  [55,63,69,84],[60,68,79,91]],
     },
     leave: {
       outline: [[6,22],[24,28],[43,30],[66,28],[77,23],[91,43],[92,57],[85,72],[70,82],
@@ -48,6 +54,9 @@
   }
   const inBox = (p, [l,t,r,b]) => p.x >= l && p.x <= r && p.y >= t && p.y <= b;
   const distance = (a,b) => Math.hypot(a.x - b.x, (a.y - b.y) * .75);
+
+  // Compare the rectangular footprints of 6:7 sprites on a 4:3 painting.
+  const standingGap = (a,b) => Math.max(Math.abs(a.x-b.x), Math.abs(a.y-b.y) * .75 * 6/7);
 
   const mix = (a, b, t) => ({x:a.x + (b.x-a.x)*t, y:a.y + (b.y-a.y)*t});
   // Treat near-collinear corners consistently when a rounded path splits a segment.
@@ -73,7 +82,7 @@
 
   class Terrain {
     constructor(key) {
-      const {outline, obstacles, areas} = paintings[key];
+      const {outline, obstacles, areas, keepClear = []} = paintings[key];
       this.edges = [];
       const rectangles = obstacles.map(([l,t,r,b]) => [[l,t],[r,t],[r,b],[l,b]]);
       for (const boundary of [outline,...rectangles]) {
@@ -103,7 +112,9 @@
       const accessible = new Set([this.nearest({x:50,y:50})]);
       for (const cell of accessible) for (const next of cell.neighbours) accessible.add(next);
       this.cells = this.cells.filter(cell => accessible.has(cell));
-      for (const [name,box] of Object.entries(areas)) this.areas[name] = this.cells.filter(p => inBox(p,box));
+      for (const [name,box] of Object.entries(areas)) {
+        this.areas[name] = this.cells.filter(p => inBox(p,box) && !keepClear.some(region => inBox(p,region)));
+      }
     }
 
     nearest(point, cells = this.cells) {
@@ -113,11 +124,12 @@
     // Spread the resting places across open ground, even with many offline colleagues.
     place(area, occupied, seed) {
       const choices = this.areas[area];
+      const gap = area === "cafe" || area === "site" ? standingGap : distance;
       let best = choices[0], high = -1;
       for (let i = 0; i < choices.length; i++) {
         const p = choices[(i + seed) % choices.length];
         let space = 100;
-        for (const other of occupied) space = Math.min(space,distance(p,other));
+        for (const other of occupied) space = Math.min(space,gap(p,other));
         if (space > high) { high = space; best = p; }
       }
       return best;
