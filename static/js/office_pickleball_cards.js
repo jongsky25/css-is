@@ -1,6 +1,6 @@
 "use strict";
 
-function picklePlayerCards(account, career, trophies, artFor) {
+function picklePlayerCards(account, career, trophies, artFor, medals) {
   const $ = id => document.getElementById(id);
   const key = "office.gym.card.v1." + account;
   const dialog = $("gy-card"), incoming = $("gy-invite-card"), nick = $("gy-card-name");
@@ -30,6 +30,8 @@ function picklePlayerCards(account, career, trophies, artFor) {
     const theme = themes.find(b => b.dataset.theme === preferences.theme) || themes[0];
     const card = {name:name.value, theme:theme.dataset.theme};
     if (pin) card.pin = pin;
+    const featured = medals.featured();
+    if (featured.length) card.medals = featured;
     if (preferences.share === true && preferences.stats === true) {
       const {wins, best, perfect} = scores;
       if (Math.max(wins, best, perfect) <= 999999) card.stats = {wins, best, perfect};
@@ -48,6 +50,7 @@ function picklePlayerCards(account, career, trophies, artFor) {
       trophies.drawPrize(badge, prize);
       badge.hidden = false;
     }
+    if (card.medals) medals.draw(node.querySelector(".gy-card-medals"), card.medals);
     if (card.stats) {
       node.querySelector(".gy-card-stats").hidden = false;
       for (const stat of node.querySelectorAll("[data-stat]")) stat.textContent = card.stats[stat.dataset.stat];
@@ -102,6 +105,7 @@ function picklePlayerCards(account, career, trophies, artFor) {
   $("gy-card-close").onclick = close;
   $("gy-card-pin").onclick = () => $("gy-trophy-open").click();
   $("gy-trophies").addEventListener("close", refresh);
+  $("gy-medals").addEventListener("close", refresh);
   window.addEventListener("storage", event => {
     if (event.key && !event.key.startsWith("office.gym.")) return;
     if (!event.key || event.key === key) load();

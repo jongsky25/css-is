@@ -40,7 +40,8 @@
   const doubles = pickleDoubles(court, beginSolo, myArt);
   const trophies = pickleTrophies(ME, {career, cup, league, doubles, combo, clutch, signatureLab,
     bosses, weekly, dailyBoss, menu});
-  const cards = picklePlayerCards(ME, career, trophies, artFor);
+  const medals = pickleMedals(ME);
+  const cards = picklePlayerCards(ME, career, trophies, artFor, medals);
   const highlights = pickleHighlights(court, sound);
   const victory = pickleVictory();
   const retry = pickleRetry();
@@ -829,6 +830,7 @@
   function clearLive() {
     showdown.clear();
     rotation.clear();
+    medals.close();
     awards.clear();
     pairs.clear();
     $("gy-bracket-next").hidden = true;
@@ -1058,6 +1060,8 @@
       $("gy-bosses").close();
       $("gy-dboss").close();
       weekly.close();
+      medals.close();
+      $("gy-awards").close();
       trophies.close();
       cards.close();
       $("gy-doubles").close();
@@ -1135,6 +1139,7 @@
     point(ev) { updateShot(ev.match, ev.to); },
     match_end(ev) {
       if (ev.match.id !== match?.id) return;
+      if (ev.reason === "points" && players(ev.match).includes(ME)) medals.record(ev.result_id, ev.match.awards);
       match = null;
       king.sync(ev.king);
       for (const p of people.values()) {

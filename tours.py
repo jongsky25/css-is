@@ -667,6 +667,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-19-pickleball-medals", "title": "Collect and feature your medals",
+     "body": "Earn medals in live pickleball. Tap your level, then Medal Collection to see your totals "
+             "and best MVP score. Choose up to two medals for your Player Card.",
+     "url": "/office/gym"},
     {"id": "2026-12-19-pickleball-match-awards", "title": "Who earned MVP?",
      "body": "Finish a live singles or doubles match, then tap Awards. See who made the most Perfect shots, "
              "defended the toughest returns and kept the longest combo going. Either side can earn an award.",

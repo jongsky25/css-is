@@ -6041,6 +6041,12 @@ def test_player_card_only_reaches_recipient_streams_and_filters_untrusted_fields
     assert gym.challenge(1, 2, coop=True, card={**card, "pet": "Fake", "stats": {**scores, "xp": 1}}) is None
     assert first.get_nowait()["card"] == second.get_nowait()["card"] == card
     assert sender.empty() and spectator.empty() and "card" not in str(gym.snapshot())
+    decorated = {**card, "medals": ["perfect", "defender"]}
+    assert gym.challenge(1, 2, card={**decorated, "counts": {"perfect": 45}, "mvp": 80}) is None
+    assert first.get_nowait()["card"] == second.get_nowait()["card"] == decorated
+    for invalid in ([], "combo", ["combo", "combo"], ["mvp", "combo", "defender"], ["unknown"], [{}]):
+        assert gym.challenge(1, 2, card={**card, "medals": invalid}) is None
+        assert first.get_nowait()["card"] == second.get_nowait()["card"] == card
     assert gym.challenge(1, 2, card={**card, "pin": [], "stats": {**scores, "wins": True}}) is None
     assert first.get_nowait()["card"] == {"name": "rally", "theme": "Sunset"}
     for malformed in ([], {"name": {}, "theme": "Lagoon"}, {**card, "theme": "<b>Fake</b>"}):
@@ -7357,6 +7363,15 @@ def test_match_awards_on_phones(gym_server, monkeypatch):
             expect(page.locator(".gy-award-players span")).to_have_text(["You" if page == a else "Mingming"] * 4)
         expect(a.locator("#gy-awards-summary")).to_have_text("You earned 4 awards")
         expect(watcher.locator("#gy-award")).to_be_hidden()
+        for page in (watcher, b):
+            expect(page.locator("#gy-medals-total")).to_have_text("0")
+        a.tap("#gy-awards-medals")
+        expect(a.locator("#gy-medals-total")).to_have_text("4")
+        expect(a.locator("#gy-medals-best")).to_have_text("7 pts")
+        a.tap("#gy-medal-grid [data-medal=mvp]")
+        a.tap("#gy-medal-grid [data-medal=combo]")
+        expect(a.locator("#gy-medal-grid [data-medal=perfect]")).to_be_disabled()
+        a.tap("#gy-medals-close")
         a.keyboard.press("Escape")
         expect(a.locator("#gy-awards-open")).to_be_focused()
         a.tap("#gy-replay-best")
@@ -7368,10 +7383,18 @@ def test_match_awards_on_phones(gym_server, monkeypatch):
         a.tap("#gy-rematch")
         b.tap("#gy-accept")
         expect(watcher.locator("#gy-awards")).to_be_hidden()
+        expect(b.locator("#gy-invite-card")).to_be_hidden()
         _award_miss()
         for page in pages:
             expect(page.locator("#gy-result")).to_be_visible()
             expect(page.locator("#gy-awards-open")).to_be_hidden()
+        a.reload()
+        a.tap("#gy-rank-open")
+        a.tap("#gy-card-open")
+        expect(a.locator("#gy-card-preview .gy-card-medals span")).to_have_text(["MVP", "Longest Combo"])
+        a.tap("#gy-card-medals")
+        expect(a.locator("#gy-medals-total")).to_have_text("4")
+        expect(a.locator("#gy-medal-grid button[aria-pressed=true]")).to_have_count(2)
         assert not errors
         browser.close()
 
@@ -7395,3 +7418,103 @@ def test_match_awards_reconnect_preserves_totals_but_breaks_streaks(monkeypatch)
         assert "combo" not in awards
 
     asyncio.run(play())
+
+
+def test_medal_collection_shared_awards_tabs_and_card(gym_server, monkeypatch):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages, sent = [], []
+        for cookie in cookies[:2]:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                      has_touch=True, reduced_motion="reduce")
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            for _ in range(2 if not pages else 1):
+                page = ctx.new_page()
+                page.goto(origin + "/office/gym")
+                pages.append(page)
+        a, other_tab, b = pages
+        a.on("request", lambda r: sent.append(r.post_data_json) if r.url.endswith("/gym/challenge") else None)
+        a.get_by_role("button", name="Challenge Clover").tap()
+        b.tap("#gy-accept")
+        expect(other_tab.locator("#gy-live")).to_be_visible()
+        # Both players earn the same three medals, with a lower MVP score in the rematch.
+        for n in (3, 2):
+            m = gym.match_state()
+            for _ in range(n):
+                _link_hit(m["b"])
+                _link_hit(m["a"])
+            _award_miss()
+            for page in pages:
+                expect(page.locator("#gy-result")).to_be_visible()
+                expect(page.locator("#gy-medals-total")).to_have_text("3" if n == 3 else "6")
+                expect(page.locator("#gy-medals-best")).to_have_text("6 pts")
+            if n == 3:
+                a.tap("#gy-rematch")
+                b.tap("#gy-accept")
+                expect(other_tab.locator("#gy-live")).to_be_visible()
+
+        a.tap("#gy-done")
+        b.tap("#gy-done")
+        a.tap("#gy-rank-open")
+        a.tap("#gy-medals-open")
+        expect(a.locator(".gy-medal-count")).to_have_text(["2 earned", "2 earned", "Most defenses", "2 earned"])
+        expect(a.locator("button[data-medal=defender]")).to_be_disabled()
+        a.tap("button[data-medal=mvp]")
+        a.tap("button[data-medal=combo]")
+        expect(other_tab.locator("button[data-medal=combo]")).to_have_attribute("aria-pressed", "true")
+        a.tap("button[data-medal=mvp]")
+        a.tap("button[data-medal=perfect]")
+        a.tap("#gy-medals-close")
+        a.tap("#gy-card-open")
+        expect(a.locator("#gy-card-preview .gy-card-medals span")).to_have_text(["Longest Combo", "Perfect Shot Master"])
+        a.tap("#gy-card-share")
+        a.tap("#gy-card-close")
+        a.tap("#gy-record-close")
+        a.get_by_role("button", name="Challenge Clover").tap()
+        expect(b.locator("#gy-invite-card .gy-card-medals span")).to_have_text(["Longest Combo", "Perfect Shot Master"])
+        assert sent[-1]["card"] == {"name": "rookie", "theme": "Lagoon", "medals": ["combo", "perfect"]}
+        b.tap("#gy-decline")
+        expect(b.locator("#gy-invite-card")).to_be_empty()
+        browser.close()
+
+
+def test_medal_collection_storage_and_account_isolation(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 320, "height": 568}, is_mobile=True, has_touch=True)
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        ctx.add_cookies([cookies[0]])
+        page = ctx.new_page()
+        page.goto(origin + "/office/gym")
+        page.evaluate("""() => localStorage.setItem('office.gym.medals.v1.' + document.querySelector('#gym').dataset.me,
+            JSON.stringify({counts:{mvp:2, combo:-1, perfect:true, defender:1.5}, best:8,
+              featured:['bad','perfect','combo','mvp','mvp']}))""")
+        page.reload()
+        page.tap("#gy-rank-open")
+        page.tap("#gy-card-open")
+        expect(page.locator("#gy-card-preview .gy-card-medals span")).to_have_text(["MVP"])
+        page.tap("#gy-card-medals")
+        expect(page.locator("#gy-medals-total")).to_have_text("2")
+        page.evaluate("() => { Storage.prototype.setItem = () => { throw new Error('quota'); }; }")
+        page.tap("button[data-medal=mvp]")
+        expect(page.locator("#gy-medals-note")).to_contain_text("until reload")
+        page.tap("#gy-medals-close")
+        expect(page.locator("#gy-card-preview .gy-card-medals")).to_be_hidden()
+        ctx.add_cookies([cookies[1]])
+        page.reload()
+        page.tap("#gy-rank-open")
+        page.tap("#gy-medals-open")
+        expect(page.locator("#gy-medals-total")).to_have_text("0")
+        expect(page.locator("#gy-medals-best")).to_have_text("—")
+        expect(page.locator("#gy-medal-grid button:disabled")).to_have_count(4)
+        browser.close()
