@@ -71,12 +71,13 @@
   const activity = value => post("activity", {activity:value, match:match?.id});
   const workouts = officeWorkouts(activity, sound.workout, myArt);
   const king = pickleKing(ME, nameOf, post);
+  const showdown = pickleShowdown(ME, WIN, nameOf, drawPeople);
   const coop = pickleCoop(ME, nameOf, challenge, court, bosses);
   let inviteMode = {}, rematchMode = {};
   async function challenge(id, mode = "singles") {
     $("gy-frame").scrollIntoView();
-    const payload = {to:id, coop:mode !== "singles"};
-    if (["rush", "boss", "boss_rush"].includes(mode)) payload[mode] = true;
+    const payload = {to:id, coop:mode !== "singles" && mode !== "showdown"};
+    if (["rush", "boss", "boss_rush", "showdown"].includes(mode)) payload[mode] = true;
     if (await post("challenge", {...payload, card:cards.outgoing()})) say("Waiting for " + nameOf(id) + " to accept…", 4500);
   }
   $("gy-challenge").onclick = event => {
@@ -96,6 +97,7 @@
   function drawPeople() {
     const busy = !!(solo || playing() || root.dataset.view === "workout");
     king.view(match, busy);
+    showdown.room(busy || !!match || king.blocked(ME));
     coop.room(people, busy || !!match || king.blocked(ME), king.blocked);
     const list = $("gy-people");
     list.replaceChildren();
@@ -116,14 +118,14 @@
       }
       if (p.id !== ME) {
         const btn = document.createElement("button");
-        btn.textContent = "Challenge";
-        btn.setAttribute("aria-label", "Challenge " + p.pet);
+        btn.textContent = showdown.selected() ? "Best of 3" : "Challenge";
+        btn.setAttribute("aria-label", btn.textContent + " " + p.pet);
         btn.disabled = !!(solo || match || workouts.active() || king.blocked(p.id));
-        btn.onclick = () => challenge(p.id);
+        btn.onclick = () => challenge(p.id, showdown.selected() ? "showdown" : "singles");
         li.append(btn);
         if (!btn.disabled && p.activity === "rest" && bench.childElementCount < 2) {
           const seat = document.createElement("button");
-          seat.title = "Play against " + p.pet;
+          seat.title = (showdown.selected() ? "Best of 3 against " : "Play against ") + p.pet;
           seat.setAttribute("aria-label", seat.title);
           seat.onclick = btn.onclick;
           bench.append(seat);
@@ -198,7 +200,7 @@
     $("gy-solo").className = solo ? "gy-pill" : "gy-gold";
     $("gy-solo").textContent = solo ? "‹ Stop" : match ? "Watch" : "Play solo";
     $("gy-forfeit").hidden = !match || !!solo;
-    $("gy-forfeit").textContent = playing() ? "Leave" : "‹ Map";
+    $("gy-forfeit").textContent = playing() ? match.series ? "Leave series" : "Leave" : "‹ Map";
     $("gy-shots").hidden = !(playing() || solo);
     $("gy-tactics").hidden = $("gy-shots").hidden || solo?.opponent === kitchen;
     say("");
@@ -644,7 +646,7 @@
     if (match.coop) coop.live(match, a, b);
     else score(label(a), label(b), match.score[a], match.score[b]);
     if (match.rush) rush.shared(match, receivedAt, b, match.turn === ME ? "" : nameOf(match.turn));
-    $("gy-on-air").textContent = liveLabel();
+    $("gy-on-air").textContent = match.series ? showdown.live(match, a, b) : liveLabel();
     $("gy-live").classList.toggle("gy-decider", matchPoint());
     $("gy-cheers").textContent = match.cheers;
     $("gy-turn").textContent = (match.turn === null ? coop.opponent(match).name : nameOf(match.turn)) + " to return";
@@ -698,12 +700,18 @@
       if (match?.id !== id || match.shot !== shot || $("gy-live").hidden) return;
       const elapsed = match.elapsed + performance.now() - receivedAt;
       if (elapsed < -5) {
+        if (match.series?.length && elapsed < -1800) {
+          showdown.intermission(match, bottomId());
+          serveTimer = setTimeout(launch, Math.ceil(-elapsed - 1800));
+          return;
+        }
+        $("gy-countdown").removeAttribute("data-break");
         const step = Math.min(3, Math.ceil(-elapsed / 600));
         $("gy-countdown").hidden = false;
         $("gy-tick").textContent = step;
         $("gy-serve").textContent = rally ? "Resume rally" :
           boss ? coop.opponent(match).name + " serves" : match.server === ME ? "You serve" : nameOf(match.server) + " serves";
-        sound.countdown(step, matchPoint());
+        sound.countdown(step, matchPoint() || match.series?.length === 2);
         serveTimer = setTimeout(launch, Math.ceil(-elapsed - (step - 1)*600));
         return;
       }
@@ -737,6 +745,7 @@
       if (m.boss) say("Take turns · Perfect hits deal 2!", 1600);
       else if (m.rush) say(m.previous_best ? "Beat " + m.previous_best + " pts together!" : "Aim for the glowing target!", 1600);
       else if (m.coop) say("Keep the rally going together!", 1400);
+      else if (m.series) say("Showdown · First to two games", 1400);
       else say(playing() ? "First to " + WIN + " · watch the ring" : nameOf(m.a) + " and " + nameOf(m.b) + " are playing.", 1400);
     }
     court.reset(playing() && (m.boss ? m.boss.forward[ME] : m.turn === ME ? m.receiver_net : m.net));
@@ -750,6 +759,7 @@
     cheerTimer = setTimeout(() => { cheerTimer = null; $("gy-cheer").disabled = false; }, 3200);
   };
   function clearLive() {
+    showdown.clear();
     localHit = null;
     $("gy-stats").hidden = $("gy-countdown").hidden = true;
     clearTimeout(cheerTimer);
@@ -767,7 +777,7 @@
     const btn = $("gy-rematch");
     btn.hidden = !rematchId || !people.has(rematchId) || !!match || king.blocked(rematchId);
     btn.disabled = false;
-    btn.textContent = rematchMode.coop ? "Team up again" : "Rematch";
+    btn.textContent = rematchMode.coop ? "Team up again" : rematchMode.showdown ? "New series" : "Rematch";
   }
   $("gy-rematch").onclick = async () => {
     const id = rematchId;
@@ -793,7 +803,7 @@
     $("gy-result").hidden = false;
     say("");
     if (!m.king && ev.reason !== "left" && [m.a,m.b].includes(ME)) rematchId = ME === m.a ? m.b : m.a;
-    rematchMode = {coop:m.coop, rush:!!m.rush, boss:!!m.boss && !m.boss.stage, boss_rush:!!m.boss?.stage};
+    rematchMode = {coop:m.coop, showdown:!!m.series, rush:!!m.rush, boss:!!m.boss && !m.boss.stage, boss_rush:!!m.boss?.stage};
     offerRematch();
     if (m.coop) {
       if (m.rush) {
@@ -817,6 +827,7 @@
     finals.firstElementChild.textContent = nameOf(top);
     finals.querySelector("strong").textContent = m.score[top] + " – " + m.score[bottom];
     finals.lastElementChild.textContent = nameOf(bottom);
+    if (m.series) showdown.result(ev, top, bottom);
     const stats = $("gy-stats");
     const count = (id, key) => key === "total" ? Object.values(m.stats[id]).reduce((a,b) => a+b, 0) : m.stats[id][key];
     for (const row of stats.children) {
@@ -843,13 +854,15 @@
       if ([m.a,m.b].includes(ME)) {
         combo.finish("live");
         const returns = count(ME, "total");
-        coach.report({attempts:returns + m.score[ME === m.a ? m.b : m.a], returns});
+        const rival = ME === m.a ? m.b : m.a;
+        const misses = (m.series || [m.score]).reduce((n, game) => n + game[rival], 0);
+        coach.report({attempts:returns + misses, returns});
         career.finish({liveId:ev.result_id, won:ME === ev.winner, returns,
           perfect:m.perfect?.[ME] ?? 0, best:m.longest});
         workshop.refresh();
       }
       highlights.finish(ME !== other, focus, () => {
-        if (ME === ev.winner) victory.show(m.deficit?.[ME]);
+        if (ME === ev.winner) victory.show(m.deficit?.[ME], !!m.series);
       });
     }
   }
@@ -937,16 +950,17 @@
       highlights.stop();
       workouts.pause();
       invite = ev.from;
-      inviteMode = {coop:!!ev.coop, rush:!!ev.rush, boss:!!ev.boss, boss_rush:!!ev.boss_rush};
+      inviteMode = {coop:!!ev.coop, showdown:!!ev.showdown, rush:!!ev.rush, boss:!!ev.boss, boss_rush:!!ev.boss_rush};
       $("gy-resume").close();
       pauseSolo();
-      $("gy-accept").textContent = ev.coop ? "Team up" : "Play";
-      $("gy-invite-text").textContent = nameOf(invite) + (ev.boss_rush ?
+      $("gy-accept").textContent = ev.coop ? "Team up" : ev.showdown ? "Play best of 3" : "Play";
+      $("gy-invite-text").textContent = nameOf(invite) + (ev.showdown ?
+        " challenges you to a Showdown. Win two games to " + WIN + " points." : ev.boss_rush ?
         " invites you to Co-op Boss Rush. Beat Ember, Pip and Astra with three shared lives!" : ev.boss ?
         " invites you to Co-op Boss Battle. Take turns against Ember with three shared lives!" : ev.rush ?
         " invites you to Co-op Target Rush. Hit glowing targets together for 60 seconds!" : ev.coop ?
         " invites you to Co-op Rally Challenge. Share three lives and beat the room record together!" :
-        invite === rematchId && !rematchMode.coop ? " wants a rematch." : " challenges you to pickleball.");
+        invite === rematchId && !rematchMode.coop && !rematchMode.showdown ? " wants a rematch." : " challenges you to pickleball.");
       cards.receive(ev.card, people.get(invite));
       $("gy-invite").hidden = false;
       $("gy-accept").focus();
@@ -1011,6 +1025,7 @@
   };
   function updateShot(m, scorer) {
     if (m.id !== match?.id || m.shot <= match.shot) return;
+    const newGame = m.series?.length > match.series?.length;
     const defeated = m.boss?.stage > match.boss?.stage ? coop.opponent(match) : null;
     const phaseUp = m.boss && m.boss.phase > match.boss.phase;
     const armed = m.coop && !m.rush && !m.boss && m.sync > match.sync && coop.charged(m);
@@ -1021,11 +1036,12 @@
     if (armed || m.rush?.earned >= 1000) sound.combo(3);
     if (m.team_save) sound.combo(2);
     if (scorer !== undefined) {
-      if (!defeated && scorer !== ME) combo.breakRun();
+      if (newGame || (!defeated && scorer !== ME)) combo.breakRun();
       highlights.point();
       court.reset();
       sound.point(!!defeated || (!m.coop && (!playing() || scorer === ME)));
-      if (defeated) say(defeated.name + " defeated! Next up · " + coop.opponent(m).name, 1600);
+      if (newGame) say(m.series.length === 2 ? "Deciding game · Winner takes all" : "Game 2 · Opening serve switches", 1600);
+      else if (defeated) say(defeated.name + " defeated! Next up · " + coop.opponent(m).name, 1600);
       else if (m.rush) say("Miss · multiplier reset", 1100);
       else if (m.coop) say(m.lives === 1 ? "Last life · keep it going!" : m.lives + " lives left", 1100);
       else say("Point to " + nameOf(scorer) + ".", 1000);

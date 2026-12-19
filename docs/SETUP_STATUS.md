@@ -1,21 +1,35 @@
-## On Leave beach — December 19, 2026
+## Best-of-Three Showdowns — December 19, 2026
 
-[Draft PR #899](https://github.com/jongsky25/css-is/pull/899) on
-`review/beach-avatar-spacing` includes the [beach layout changes](OFFICE_FLOOR_ROUTINES.md#on-leave-beach-spacing).
-The beach keeps its own night lighting, leaves room for activity taps,
-reduces name overlap on smaller maps and fits the sand on landscape phones.
-Zoom out for the entire bay. Kayaking opens it automatically.
+[Player Cards #898](https://github.com/jongsky25/css-is/pull/898)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50413037000)
+on f9c89c31 and merged as 5f704049 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50417228304)
+verified a fresh backup and live version 12.77. Post-deployment
+diagnostics passed.
 
-The isolated regression run passed 48 tests. WebKit identified two tight
-tap areas on the smallest screen. After adjusting the mat and treehouse,
-both WebKit journeys, three Chromium beach tests and a local check of 16
-synthetic layouts passed. The local WebKit run used the Playwright browser
-with Debian libraries in a temporary directory. JUnit, release note,
-version dry run, JavaScript syntax and diff checks passed.
+Branch `review/pickleball-showdowns` adds
+[Best-of-Three Showdowns and phone screenshots](OFFICE_GYM_PLAN.md#best-of-three-showdowns-phase-44)
+in 3a0bc4e6. Open Challenge → Best of 3 and choose a player.
+First to two five-point games wins. The opening serve alternates.
+The scoreboard turns gold at 1–1. The series stays on one court
+and grants one live result. A trophy lift celebrates the win
+without adding a permanent title. English and Filipino announcements
+are included.
 
-Next, review CI and try the layout on a physical phone. Keep the PR in
-draft and deployment on hold until the owner asks to proceed. The shared
-preview is unchanged.
+All 121 selected isolated tests passed with no skips and one
+Starlette test client deprecation warning. Seventeen focused checks
+passed in shuffled order with seed 898. Rules tests covered sweeps,
+deciding games, invitation mismatch, reconnect and stale requests.
+The phone test covered two players and a spectator, a fresh series
+and a forfeit. Chromium and WebKit checks on nine emulated phone
+sizes each covered five-point games, all shot stats and compact
+result buttons. JUnit, release metadata, lock and vendor checks,
+the AI evaluation contract, two JavaScript syntax checks, nine
+screenshot links and diff checks passed.
+
+Next, review draft CI and verify the game transition, deciding
+serve and results on physical phones. The shared preview is unchanged.
+Showdowns awaits separate merge authorization.
 
 ## Player Cards — December 19, 2026
 
@@ -8481,3 +8495,22 @@ again with #875 to e8b4846a; both entries are preserved and this AI handoff is
 now at the end of the document to avoid repeated top-entry conflicts. Next: require fresh full CI, merge normally, verify guarded deployment, and
 run one live Cloudflare JSON test to observe the actual failing phase. No
 live provider success or cause is inferred from synthetic tests.
+
+## On Leave beach — December 19, 2026
+
+[Draft PR #899](https://github.com/jongsky25/css-is/pull/899) on
+`review/beach-avatar-spacing` includes the [beach layout changes](OFFICE_FLOOR_ROUTINES.md#on-leave-beach-spacing).
+The beach keeps its own night lighting, leaves room for activity taps,
+reduces name overlap on smaller maps and fits the sand on landscape phones.
+Zoom out for the entire bay. Kayaking opens it automatically.
+
+The isolated regression run passed 48 tests. WebKit identified two tight
+tap areas on the smallest screen. After adjusting the mat and treehouse,
+both WebKit journeys, three Chromium beach tests and a local check of 16
+synthetic layouts passed. The local WebKit run used the Playwright browser
+with Debian libraries in a temporary directory. JUnit, release note,
+version dry run, JavaScript syntax and diff checks passed.
+
+Next, review CI and try the layout on a physical phone. Keep the PR in
+draft and deployment on hold until the owner asks to proceed. The shared
+preview is unchanged.
