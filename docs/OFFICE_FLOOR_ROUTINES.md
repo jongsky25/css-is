@@ -38,6 +38,18 @@ The foreground slices use the existing paintings. Their stacking order follows t
 
 When moving a fixture, check its approach, final pose, tap target, walking obstacles, exit, seasonal lanterns and Places shortcut together. The route test takes its goals from the Python definitions. The minimap uses the active painting. Machine details, TV, workouts and desk screens are separate interactive layers.
 
+## On Leave beach spacing
+
+On the sand, the artwork for a standing or walking companion is 80% of the tap target width, with a 29 CSS pixel minimum. The feet stay in place when zooming. The original button sizes still switch to the crowded layout at 13 companions. The kayak, mats, treehouse, BBQ and other activity poses keep their own sizes.
+
+From nine companions onward, the map prioritizes your name and companions you focus on, hover over or greet. On a map up to 40rem wide, that starts at five companions. Zooming in can reveal names again. The list keeps every name.
+
+The beach paints the sand on the layer other floors use for a night tint. Its own Manila lighting shades the painting, so the shared night tint skips this scene.
+
+On landscape screens up to 500 CSS pixels high, **Fit floor** fits the 4:3 sand below the toolbar. **Zoom out** shows the whole bay. Boarding a kayak fits the bay and returning fits the sand again.
+
+The viewer gets a spot first, then the other companions spread out on reachable sand. Automatic walks account for nearby companions, the viewer’s name and the activity buttons. These preferences only affect visual routines. They do not change a manual destination or a shared activity claim.
+
 ## Companion routines
 
 Every map companion has a local visual routine, including offline companions.

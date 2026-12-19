@@ -1,3 +1,23 @@
+/* Keep the original 120 × 140 button proportions and the foot position
+   while sizing only the artwork. Equipment has its own scale and anchors. */
+.map-mode .of-scene-leave .of-mate:not(.tile,[data-using],[data-afloat]) {
+  aspect-ratio:6/7;
+}
+.map-mode .of-scene-leave .of-mate:not(.tile,[data-using],[data-afloat]) > .of-seat {
+  position:absolute; left:50%; top:88%; width:max(29px,80%) !important;
+  transform:translate(-50%,-88%) skewX(var(--chat-skew,0deg)); transform-origin:50% 88%;
+}
+/* Names thin out before the existing 13-person crowd sizing takes effect. */
+.map-mode .beach-busy .of-mate:not(.me,.tile,.of-located,:hover,:focus-visible,[data-greeting]) .of-name {
+  display:none;
+}
+/* Fit and zoom change the map width independently of the viewport. */
+@container (max-width:40rem) {
+  .map-mode .of-scene-leave .of-spot:has(> .of-mate:nth-child(5))
+    > .of-mate:not(.me,.tile,.of-located,:hover,:focus-visible,[data-greeting]) .of-name { display:none; }
+}
+.map-mode .of-scene-leave.beach-busy .of-mate[data-greeting] .of-name { display:block; }
+
 .map-mode .beach-frame { position:relative; width:100%; isolation:isolate; overflow:hidden; }
 .map-mode.zoomed .beach-frame { width:max(160%,680px); }
 .map-mode .beach-frame .of-map, #of-stage .beach-frame .of-map { width:100%; overflow:visible; }
@@ -90,11 +110,14 @@
 .map-mode .of-mate[data-paddling]::before { opacity:.9; }
 .map-mode .of-scene-leave .beach-landmark { left:var(--beach-x);top:var(--beach-y);height:var(--hit-h,9%);width:var(--hit-w,10%);min-width:44px;min-height:44px;
   transform:translate(-50%,-50%);z-index:201; border-radius:40%; }
+/* Keep activities reachable when a walker crosses them, below the night shade. */
+.map-mode .of-scene-leave .of-item:is([data-item="sofa"],[data-item="coffee"]) { z-index:110; }
 .beach-landmark span { position:absolute;right:0;bottom:0;border-radius:50%;background:#164c49df;color:white;font:700 13px/18px sans-serif;width:18px;text-align:center; }
 .beach-landmark:disabled span { display:none; }
-.beach-landmark[data-item="mat"] { --beach-x:84%;--beach-y:61%;--hit-w:13%; }
+.beach-landmark[data-item="bbq"] { --beach-x:44%; --beach-y:45%; --hit-w:15%; }
+.beach-landmark[data-item="mat"] { --beach-x:85%;--beach-y:61%;--hit-w:13%; }
 .beach-landmark[data-item="umbrella-mat"] { --beach-x:16%;--beach-y:51%;--hit-w:13%; }
-.beach-landmark[data-item="treehouse"] { --beach-x:87%;--beach-y:27%;--hit-w:17%;--hit-h:23%; }
+.beach-landmark[data-item="treehouse"] { --beach-x:87%;--beach-y:25%;--hit-w:17%;--hit-h:23%; }
 .beach-landmark[data-item="kayak"] { --beach-x:16%;--beach-y:25%; }
 .beach-menu { border:0;border-radius:12px;padding:1rem;color:#204637;background:#fffaf0; }
 .beach-menu form { display:grid;gap:.5rem; }
@@ -158,6 +181,18 @@
 #of-viewer:has(.of-world[data-scene="leave"]) .of-controls {
   top:max(calc(env(safe-area-inset-top) + 6px),calc(var(--floor-top,0px) - 48px));
 }
+@media (max-width:30rem), (orientation:landscape) and (max-height:500px) {
+  #of-viewer:has(.of-world[data-scene="leave"]) .of-controls {
+    left:max(6px,env(safe-area-inset-left)); right:max(6px,env(safe-area-inset-right)); gap:4px;
+  }
+  #of-viewer:has(.of-world[data-scene="leave"]) .of-controls button { padding-inline:7px; }
+  #of-viewer:has(.of-world[data-scene="leave"]) #of-tools span { display:none; }
+  #of-viewer:has(.of-world[data-scene="leave"]) #of-tools { text-transform:capitalize; }
+  #of-viewer:has(.of-world[data-scene="leave"]) [data-scale="fit"] { font-size:0; }
+  #of-viewer:has(.of-world[data-scene="leave"]) [data-scale="fit"]::before {
+    content:attr(data-compact); font-size:.875rem;
+  }
+}
 .map-mode .of-map:has(.me[data-afloat][data-item="kayak"]) .beach-landmark[data-item="kayak"] {
   left:clamp(3.6rem,var(--kayak-x),calc(100% - 3.6rem)); top:var(--kayak-y);
   transform:translate(-50%,1.2rem); width:max-content; height:44px;
@@ -176,7 +211,6 @@
 #of-stage .of-map:has(.me[data-afloat][data-item="kayak"]) .beach-landmark[data-item="kayak"] { display:none; }
 
 .map-mode .of-scene-leave .beach-landmark[data-item="bbq"] {
-  --beach-x:44%; --beach-y:45%; --hit-w:15%;
   height:auto; aspect-ratio:92/67;
   background:transparent url("../img/beach-bbq.png") center / contain no-repeat;
   image-rendering:pixelated;

@@ -8559,3 +8559,28 @@ again with #875 to e8b4846a; both entries are preserved and this AI handoff is
 now at the end of the document to avoid repeated top-entry conflicts. Next: require fresh full CI, merge normally, verify guarded deployment, and
 run one live Cloudflare JSON test to observe the actual failing phase. No
 live provider success or cause is inferred from synthetic tests.
+
+## On Leave beach — December 19, 2026
+
+[Draft PR #899](https://github.com/jongsky25/css-is/pull/899) on
+`review/beach-avatar-spacing` includes the [beach layout changes](OFFICE_FLOOR_ROUTINES.md#on-leave-beach-spacing).
+The beach keeps its own night lighting, leaves room for activity taps,
+reduces name overlap on smaller maps and fits the sand on landscape phones.
+Zoom out for the entire bay. Kayaking opens it automatically.
+
+The isolated regression run passed 48 tests. WebKit identified two tight
+tap areas on the smallest screen. After adjusting the mat and treehouse,
+both WebKit journeys, three Chromium beach tests and a local check of 16
+synthetic layouts passed. The local WebKit run used the Playwright browser
+with Debian libraries in a temporary directory. JUnit, release note,
+version dry run, JavaScript syntax and diff checks passed.
+
+[CI on dd45e4dc](https://github.com/jongsky25/css-is/actions/runs/50424444436)
+failed the single-row toolbar assertion in both browsers. Wider text
+reproduced the wrap at 390px. The compact beach toolbar now applies up to
+30rem. Four Chromium and two WebKit tests passed locally, including the
+wider text and viewport bounds checks.
+
+Next, review CI and try the layout on a physical phone. Keep the PR in
+draft and deployment on hold until the owner asks to proceed. The shared
+preview is unchanged.
