@@ -1,3 +1,36 @@
+## Live Clutch — December 19, 2026
+
+[Live Rivalries #911](https://github.com/jongsky25/css-is/pull/911)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50464675882)
+on 34ccd8b3 and merged as f39300b3 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50496699848)
+verified a fresh backup and live version 12.87. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-live-clutch` adds
+[Live Clutch and phone screenshots](OFFICE_GYM_PLAN.md#live-clutch-phase-54)
+in 94f9dc3e. Choose Challenge → Clutch to play one rally at 4–4.
+Both players must agree to the format. Rematches preserve the mode.
+Completed games update Live Rivalries and can earn shot awards and
+live combo records. Quick games leave career match totals, XP, daily
+goals and solo stars unchanged. Includes a release note and English
+and Filipino announcements.
+
+All 143 selected regression tests, 15 additional singles and co-op
+checks and 67 shuffled tests (seed 911) passed without skips.
+Starlette reported a test client deprecation warning. Four additional
+checks with synthetic players in Chromium and WebKit covered nine
+emulated phone sizes per browser and timed returns with motion on.
+A first WebKit run missed the automatic replay check. Both engines
+passed with the receiver in front and the screenshot taken outside
+the shot window. JUnit, release metadata, dependency locks, vendor,
+AI contract, three JavaScript syntax checks, ten screenshot links
+and diff checks passed.
+
+Next, review draft CI and try the 4–4 serve and rematch on physical
+phones. The shared preview is unchanged. Live Clutch awaits separate
+merge authorization.
+
 ## Live Rivalries — December 19, 2026
 
 [Medal Collection #910](https://github.com/jongsky25/css-is/pull/910)
