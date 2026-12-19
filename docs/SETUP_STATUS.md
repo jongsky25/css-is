@@ -8681,3 +8681,26 @@ again with #875 to e8b4846a; both entries are preserved and this AI handoff is
 now at the end of the document to avoid repeated top-entry conflicts. Next: require fresh full CI, merge normally, verify guarded deployment, and
 run one live Cloudflare JSON test to observe the actual failing phase. No
 live provider success or cause is inferred from synthetic tests.
+
+## Four-floor consistency review — December 19, 2026
+
+Branch `review/four-floor-spacing` contains the combined changes from
+[Beach #899](https://github.com/jongsky25/css-is/pull/899) and
+[Café and Field #906](https://github.com/jongsky25/css-is/pull/906).
+It reconciles the shared assets and walking rules and adds a common toolbar,
+name thresholds and minimum artwork width. Office companions use aisle
+positions. Large groups on the other floors reserve space between tap centers.
+See [companion spacing](OFFICE_FLOOR_ROUTINES.md#companion-spacing).
+Use the combined draft for review. Both original drafts are preserved and
+would duplicate these changes if released separately.
+
+Ten focused Chromium checks and five WebKit checks passed, including phone
+interactions and the new four-floor spacing coverage. The walking route
+checks, JavaScript syntax, release note and version dry run passed. The
+isolated Fit layout audit covered 4, 8, 12, 25 and 35 synthetic companions
+at 320 and 390 pixels wide, in landscape at 844 × 390 and on desktop at
+1280 × 844. Center hit tests and visible name spacing passed. Artwork can
+still touch on narrow screens. Physical phone verification remains open.
+
+Next, review the combined draft's own CI. Keep all three drafts unmerged
+and leave the shared preview and production unchanged per the owner's hold.
