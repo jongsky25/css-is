@@ -8,9 +8,15 @@ The new office uses two 1448 × 1086 paintings with the same floor plan. The gla
 
 ### Companion spacing
 
-Standing and walking companions use 80% of their previous width and height. The artwork scales around the feet, so the walking path and tap area stay in place. Furniture and equipment retain their own poses and sizes.
+Across all four floors, standing and walking companions use 80% of the button width with a minimum of 29 CSS pixels. With 25 or more companions on a floor, those figures become 76% and 26 CSS pixels. The artwork scales around the feet, so the walking path and tap area stay in place. Furniture and equipment retain their own poses and sizes.
 
-With more than eight companions in the office, the map prioritizes your name, people you find or focus on, and greetings. The list still includes everyone. If more than eight companions would start at the desks, the floor distributes free companions among open areas. It preserves your starting spot, manual moves, breaks and scheduled activities. With 25 companions and all rooms available, 11 start around the desks, four in the lounge, four in the pantry, three in the gym and three in the conference room. A booked room is excluded from this distribution.
+From four companions on maps up to 40rem wide and nine on wider maps, the map prioritizes your name, people you find or focus on, and greetings. The list still includes everyone. If more than eight companions would start at the desks, the floor distributes free companions among open areas. It preserves your starting spot, manual moves, breaks and scheduled activities. With 25 companions and all rooms available, 11 start around the desks, four in the lounge, four in the pantry, three in the gym and three in the conference room. A booked room is excluded from this distribution.
+
+On narrow maps the signed-in person's label drops the “(you)” suffix to leave room for the name. The button's accessible name and the people list keep that detail. All four floors reserve one row for the toolbar above the painting.
+
+For four or more people, the Office uses preferred starting cells in the aisles beside each zone. These are walking grid columns and rows in `office_terrain.js`. On the other three floors, groups of 25 or more use staggered starting cells. The first 25 positions spread across the available ground. The next 10 fill gaps. Each pair of starts has at least three grid steps of separation on one axis. Once those fill, additional companions use the usual open-ground placement. Placement does not reserve an activity. Changes to furniture or walkable areas should pass `tests/js/office_walk_routes.js` and the Chromium and WebKit four-floor spacing tests.
+
+On floors with 25 or more companions, automatic walks and conversations take account of current positions, reserved destinations and seat positions. Walkers try two curved paths around nearby companions on long, straight stretches. They keep the original route if neither curve offers more room without crossing the scenery. The route is chosen at departure, so walkers can still cross in motion or share a narrow doorway. Manual destinations, activity contact points and walking speeds are unchanged.
 
 A companion returning from a break tries an available computer first. When all computers are occupied, the companion can return to its original standing area. These are local visual routines and have no effect on attendance or presence.
 
@@ -37,6 +43,20 @@ The foreground slices use the existing paintings. Their stacking order follows t
 - Paint the stationary object once per scene. Draw only the changing parts, such as paper, a filling glass or a screen, in the interactive layer. Check both views at full size and phone width.
 
 When moving a fixture, check its approach, final pose, tap target, walking obstacles, exit, seasonal lanterns and Places shortcut together. The route test takes its goals from the Python definitions. The minimap uses the active painting. Machine details, TV, workouts and desk screens are separate interactive layers.
+
+## On Leave beach spacing
+
+The beach paints the sand on the layer other floors use for a night tint. Its own Manila lighting shades the painting, so the shared night tint skips this scene.
+
+On landscape screens with up to 500 CSS pixels of map height, **Fit floor** fits the 4:3 sand below the toolbar. **Zoom out** shows the whole bay. Boarding a kayak fits the bay and returning fits the sand again.
+
+The viewer gets a spot first, then the other companions spread out on reachable sand. Automatic walks account for nearby companions, the viewer’s name and the activity buttons. These preferences only affect visual routines. They do not change a manual destination or a shared activity claim.
+
+## Café and Field spacing
+
+On the Café floor, Follow and Stop control the camera. In the Field, the watering target next to the survey table expands to the right on small maps so the two activities can be tapped separately.
+
+Standing positions use the rectangular space occupied by each companion. The areas marked `keepClear` in `office_terrain.js` reserve space around activities for automatic placement. Walking paths and deliberate taps still use the full reachable terrain.
 
 ## Companion routines
 

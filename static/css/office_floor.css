@@ -143,13 +143,20 @@
 .map-mode .of-seat,.map-mode .avwrap,.map-mode .av-tiltstage { display:block; width:100% !important; height:auto !important; line-height:0; }
 .map-mode .of-seat svg { width:100%; height:auto; }
 .map-mode .of-mate .of-name { position:absolute; top:95%; left:50%; transform:translateX(-50%); max-width:8rem; width:max-content; font-size:clamp(.65rem,1.65cqw,.85rem); font-weight:700; pointer-events:none; line-height:1.1; }
-.map-mode .crowded .of-mate:not(.me,.tile,.of-located,:hover,:focus-visible) .of-name { display:none; }
+/* Count the whole floor, including offices with more than one standing area.
+   Fit and zoom change the map width independently of the viewport. */
+.map-mode .fewer-names .of-mate:not(.me,.tile,.of-located,:hover,:focus-visible,[data-greeting]) .of-name { display:none; }
+@container (max-width:40rem) {
+  /* Keep the name itself legible. The button and roster still identify the viewer. */
+  .map-mode .of-mate.me:not(:hover,:focus-visible) .of-self { display:none; }
+  .map-mode .fewer-names-narrow .of-mate:not(.me,.tile,.of-located,:hover,:focus-visible,[data-greeting]) .of-name { display:none; }
+}
 .map-mode .crowded .of-mate:is([data-state="here"],[data-state="online"]) .of-seat::after { content:""; position:absolute; bottom:8%; right:6%; background:#219d5b; border:1px solid #fff; width:.45rem; height:.45rem; border-radius:50%; }
 .map-mode .of-mate:is(:hover,:focus-visible,:has(.of-bubble)) { z-index:200; }
 .map-mode .of-mate .of-bubble { top:4%; }
 .map-mode .of-scene-empty { position:absolute; bottom:5%; left:50%; transform:translateX(-50%); border-radius:.5rem; padding:.35rem .7rem; text-align:center; color:#234437; background:#fffdf1ed; width:max-content; max-width:90%; }
 .map-mode .of-map::before { content:""; position:absolute; inset:0; pointer-events:none; background:#393061; opacity:0; }
-.map-mode[data-time="night"] .of-scene:not(.of-scene-office) .of-map::before { opacity:.13; }
+.map-mode[data-time="night"] .of-scene:not(.of-scene-office,.of-scene-leave) .of-map::before { opacity:.13; }
 @media (min-width:960px) {
   .of-layout { grid-template-columns:minmax(0,1fr) minmax(14rem,22%); }
 }
@@ -398,10 +405,8 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 }
 #of-viewer[open] { display:flex; flex-direction:column; }
 .of-controls {
-  position:absolute; z-index:2; margin:0; align-items:center; justify-content:flex-start; pointer-events:none;
-  top:calc(max(var(--floor-top,0px),env(safe-area-inset-top)) + 6px);
-  left:calc(max(var(--floor-side,0px),env(safe-area-inset-left)) + 8px);
-  right:calc(max(var(--floor-side,0px),env(safe-area-inset-right)) + 8px);
+  flex:none; z-index:2; margin:0; align-items:center; justify-content:flex-start;
+  padding-block:max(6px,env(safe-area-inset-top)) 6px;
 }
 .of-controls button { min-width:44px; pointer-events:auto; }
 #of-me:not([hidden]) {
@@ -1229,11 +1234,6 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   border:1px solid #ae874e; border-radius:.5em; background:#483022; color:#fff0ca;
   font-size:clamp(.7rem,1.6cqw,1rem); cursor:pointer;
 }
-.cafe-follow:not([hidden]) {
-  position:absolute; z-index:3; bottom:max(12px,env(safe-area-inset-bottom)); left:50%;
-  transform:translateX(-50%); min-height:44px; padding:0 .85rem; border-radius:.6rem;
-  border:1px solid #b79669; background:#fff5e3; color:#29483a; cursor:pointer;
-}
 .of-world:not(.map-mode) [data-follow],#of-stage .of-setting-actions [data-follow] { display:none; }
 .cafe-taste { position:absolute; pointer-events:none; width:32%; left:51%; top:57%; z-index:3; }
 .map-mode .of-mate[data-pastry="plate"] .cafe-plate { background-image:url('/static/img/cafe-plate.webp'); }
@@ -1414,6 +1414,8 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .map-mode .of-scene-office .of-item:is([data-item="jump-rope"],[data-item="dumbbells"]) {
   --item-width:5%; height:10%; padding:0; z-index:72;
 }
+/* Keep free mats above walkers while occupied mats stay behind their users. */
+.map-mode .of-scene-office .of-item:is([data-item="jump-rope"],[data-item="dumbbells"]):not([data-workout]) { z-index:95; }
 .of-mat-art { width:100%; height:100%; display:block; pointer-events:none; }
 .of-set-check,.of-item[data-workout] .of-mat-kit,.of-exercise { display:none; }
 .of-item[data-workout="done"] .of-set-check { display:inline; }
@@ -1945,42 +1947,47 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .field-water-icon svg { display:block; margin:12%; width:76%; }
 .watered .field-water-icon { background:#126a78; }
 .field-bed:focus-visible { outline:2px solid #fff6b8; border-radius:5px; }
-.map-mode .of-scene-field .of-item[data-item="chair"] { z-index:52; }
 .map-mode .of-scene-field .of-item svg { filter:drop-shadow(.07cqw .15cqw .12cqw #61543d55); }
 .map-mode .of-scene-field .of-mate[data-using="chair"] { width:9.5cqw; }
-/* Keep the window and the field's upper landmarks clear of the controls. */
-#of-viewer:has(.of-world[data-scene="office"]) .of-controls {
-  position:static; flex:none;
-  padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));
+.map-mode .of-scene.dense { --walking-width:max(26px,76%); }
+/* Keep the full button and the foot anchor while reducing only on-foot art. */
+.map-mode .of-mate:not(.tile,[data-using],[data-driving],[data-afloat],[data-workout],[data-at-table="seated"]) {
+  aspect-ratio:6/7;
 }
+.map-mode .of-mate:not(.tile,[data-using],[data-driving],[data-afloat],[data-workout],[data-at-table="seated"]) > .of-seat {
+  /* Overflowing SVG details must not steal taps from adjacent buttons. */
+  pointer-events:none; position:absolute; left:50%; top:88%; width:var(--walking-width,max(29px,80%)) !important;
+  transform:translate(-50%,-88%) skewX(var(--chat-skew,0deg)); transform-origin:50% 88%;
+}
+/* Keep the controls above passing walkers. The path bed expands to the
+   right on small screens, away from the field map immediately to its left. */
+.map-mode .of-scene-field :is(.field-bed,.field-landmark,.of-item),
+.map-mode .of-scene-cafe .of-item:is([data-item="chair"],[data-item="sofa"]) { z-index:100; }
+.map-mode .field-bed[data-field-action="water-path"]::before { left:0; transform:translateY(-50%); }
+
 /* Keep Fit and Fill the same width. Wrapping the toolbar during a zoom
    resizes the camera and can displace the requested destination. */
-#of-viewer:has(.of-world[data-scene="office"]) [data-scale="fit"] { width:7.5rem; }
+#of-viewer [data-scale="fit"] { width:7.5rem; }
 @media (max-width:600px) {
-  #of-viewer:has(.of-world[data-scene="office"]) #of-tools span { display:none; }
-  #of-viewer:has(.of-world[data-scene="office"]) #of-tools { text-transform:capitalize; }
-  #of-viewer:has(.of-world[data-scene="office"]) .of-controls { gap:3px; padding-inline:4px; }
-  #of-viewer:has(.of-world[data-scene="office"]) .of-controls button { padding-inline:5px; font-size:.8125rem; }
-  #of-viewer:has(.of-world[data-scene="office"]) .of-controls [data-scale="fit"] {
+  #of-viewer .of-controls button.cafe-follow { font-size:0; }
+  #of-viewer .cafe-follow::before { content:"Follow"; font-size:.8125rem; }
+  #of-viewer .cafe-follow[aria-pressed="true"]::before { content:"Stop"; }
+  #of-viewer #of-tools span { display:none; }
+  #of-viewer #of-tools { text-transform:capitalize; }
+  #of-viewer .of-controls button { padding-inline:5px; font-size:.8125rem; }
+  #of-viewer .of-controls [data-scale="fit"] {
     width:44px; font-size:0; letter-spacing:0;
   }
-  #of-viewer:has(.of-world[data-scene="office"]) [data-compact]::before { content:attr(data-compact); font-size:.8125rem; }
-  #of-viewer:has(.of-world[data-scene="office"]) :is(#of-places-open,#of-tools) {
+  #of-viewer [data-compact]::before { content:attr(data-compact); font-size:.8125rem; }
+  #of-viewer :is(#of-places-open,#of-tools,.cafe-follow) {
     flex-grow:1; max-width:4.5rem;
   }
 }
 @media (max-width:349px) {
-  #of-viewer:has(.of-world[data-scene="office"]) .of-controls { gap:1px; padding-inline:2px; }
-  #of-viewer:has(.of-world[data-scene="office"]) .of-controls button { padding-inline:1px; font-size:.75rem; }
+  #of-viewer .of-controls button { padding-inline:1px; font-size:.75rem; }
 }
-#of-viewer:has(.of-world[data-scene="office"]) .of-controls :is([data-scale="up"],[data-scale="down"]) {
+#of-viewer .of-controls :is([data-scale="up"],[data-scale="down"]) {
   font-size:1.375rem; line-height:1; padding:0; width:44px;
-}
-@media (orientation:portrait) and (max-width:768px) {
-  #of-viewer:has(.of-world[data-scene="field"]) .of-controls {
-    position:static; flex:none; margin:0; justify-content:flex-start;
-    padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));
-  }
 }
 
 /* Blue-hour neighborhood. The existing SVG ferry travels above the open berth. */

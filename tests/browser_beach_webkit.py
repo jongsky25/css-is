@@ -14,8 +14,20 @@ def test_kayak_remains_visible_offshore(office_server):
     check_beach_landmarks_in_mobile_fullscreen(office_server, "webkit")
 
 
+def test_beach_spacing(office_server, monkeypatch, tmp_path):
+    from test_office_floor_browser import check_beach_spacing
+
+    check_beach_spacing(office_server, monkeypatch, tmp_path, "webkit")
+
+
 def test_gym_stations_on_phone(gym_server):
     check_gym_phone(gym_server, "webkit")
+
+
+def test_four_floor_spacing(office_server, monkeypatch, tmp_path):
+    from test_office_floor_browser import check_four_floor_spacing
+
+    check_four_floor_spacing(office_server, monkeypatch, tmp_path, "webkit")
 
 
 def test_walking_positions_and_redirect(office_server, monkeypatch):

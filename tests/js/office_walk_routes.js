@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 global.window = global;
 require("../../static/js/office_terrain.js");
-const {Terrain, distance} = window.OfficeTerrain;
+const {Terrain, distance, standingGap} = window.OfficeTerrain;
 
 for (const setting of ["office", "field", "leave", "cafe"]) {
   const world = new Terrain(setting);
@@ -27,10 +27,44 @@ assert(!office.clear({x:17,y:52}, {x:9,y:46}));
 assert(!office.clear({x:86,y:80}, {x:86,y:70}));
 for (const [name,cells] of Object.entries(office.areas)) assert(cells.length, name);
 
+// A changed wall must not strand an arrival or stack two companions
+// on the same narrow aisle. Each grid step spans 2.5% of the map width.
+for (const setting of ["office", "field", "leave", "cafe"]) {
+  const world = new Terrain(setting, true);
+  const starts = Object.values(world.starts).flat();
+  assert.equal(starts.length, 35, setting);
+  for (const [i,start] of starts.entries()) {
+    assert(world.cells.includes(start));
+    for (const other of starts.slice(i+1)) {
+      assert(Math.max(Math.abs(start.col-other.col), Math.abs(start.row-other.row)) >= 3);
+    }
+    const end = starts[(i+13)%starts.length];
+    const route = world.passAround(world.path(start,end),starts.filter(p => p !== start && p !== end));
+    assert(distance(route[0],start) < 1e-7);
+    assert(distance(route.at(-1),end) < 1e-7);
+    assert(route.every((p,j) => !j || world.clear(route[j-1],p)),setting);
+  }
+}
+
+// A companion in the open aisle should prompt a gentle bend. The counter
+// below the aisle rules out a bend in that direction.
+const cafe = new Terrain("cafe",true);
+const cross = [{x:30,y:44},{x:70,y:44}];
+assert.deepEqual(cafe.passAround(cross,[{x:50,y:30}]),cross);
+const walker = {x:50,y:44};
+const bend = cafe.passAround(cross,[walker]);
+assert(bend.length > 2 && bend.some(p => p.y < 44));
+assert(bend.every((p,i) => distance(p,walker) >= 5 && (!i || cafe.clear(bend[i-1],p))));
+const short = [{x:30,y:44},{x:38,y:44}];
+assert.deepEqual(cafe.passAround(short,[{x:34,y:44}]),short);
+
 // Exercise the server's real waypoints, including timed exits and seasonal visits.
 const goals = JSON.parse(process.argv[2] || "{}");
 for (const [name,[x,y]] of Object.entries(goals)) {
   const goal = {x,y};
+  if (name.startsWith("computer")) {
+    assert(office.areas.desks.every(p => standingGap(p,goal) >= 4), name);
+  }
   const path = office.path({x:50,y:55},goal);
   assert.deepEqual(path.at(-1),goal,name);
   assert(path.every((p,i) => !i || office.clear(path[i-1],p)),name);
