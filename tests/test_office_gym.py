@@ -6682,7 +6682,37 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
             expect(page.locator("[data-record=matches]")).to_have_text("0" if page == watcher else "1")
             expect(page.locator("[data-record=wins]")).to_have_text("1" if page in [a, b] else "0")
         expect(b.locator("[data-stat=total] b")).to_have_text(["2", "2"])
-        b.tap("#gy-pairs-next")
+        expect(watcher.locator("#gy-pairs-next")).to_have_text("Teams")
+        for page in pages[:4]:
+            expect(page.locator("#gy-pairs-next")).to_have_text("Rematch")
+            page.tap("#gy-pairs-next")
+            expect(page.locator("#gy-vote-format")).to_have_text("Best of 3" if showdown else "One game")
+            expect(page.locator("[data-lineup=keep] .gy-vote-player")).to_have_count(4)
+        if showdown:
+            a.tap("[data-lineup=keep]")
+            expect(b.locator("[data-lineup=keep] strong")).to_have_text("1/4")
+            b.tap("#gy-vote-new")
+            expect(a.locator("#gy-vote")).to_be_hidden()
+        else:
+            proposed = _pairs()["rematch"]["shuffle"]
+            a.tap("[data-lineup=keep]")
+            b.tap("[data-lineup=shuffle]")
+            expect(a.locator("#gy-vote-tip")).to_contain_text("Split vote")
+            b.tap("#gy-vote-back")
+            expect(a.locator("[data-lineup=shuffle] strong")).to_have_text("0/4")
+            b.tap("#gy-pairs-next")
+            for page in (b, c, d):
+                page.tap("[data-lineup=shuffle]")
+            expect(a.locator("[data-lineup=shuffle] strong")).to_have_text("3/4")
+            assert gym.match_state() is None
+            a.tap("[data-lineup=shuffle]")
+            expect(a.locator("#gy-live")).to_be_visible()
+            expect(watcher.locator("#gy-sideline")).to_be_visible()
+            assert gym.match_state()["teams"] == proposed
+            expect(a.locator("#gy-vote")).to_be_hidden()
+            a.tap("#gy-forfeit")
+            expect(b.locator("#gy-pairs-next")).to_have_text("Teams")
+            b.tap("#gy-pairs-next")
         expect(b.locator("#gy-pairs-showdown")).to_be_enabled()
         expect(b.locator("#gy-pairs-showdown")).to_have_attribute("aria-pressed", "false")
         expect(b.locator("#gy-pairs-status")).to_have_text("0/4 joined")
@@ -6932,5 +6962,109 @@ def test_doubles_showdown_resets_charges_and_keeps_stats_on_reconnect(monkeypatc
         end = [observer.get_nowait() for _ in range(observer.qsize())][-1]
         assert end["winner"] == 1 and end["reason"] == "forfeit" and end["match"]["series"] == m["series"]
         assert gym.match_state() is None
+
+    asyncio.run(play())
+
+
+def _finish_pairs_for_vote(monkeypatch, showdown=False):
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+    monkeypatch.setattr(gym, "GAME_BREAK_SECONDS", 0)
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    streams = _play_pairs(showdown=showdown)
+    for _ in range(3 if showdown else 1):
+        m = gym.match_state()
+        assert gym.miss(m["turn"], m["id"], 0, shot=m["shot"]) is None
+    assert gym.match_state() is None
+    return streams, m, _pairs()["rematch"]
+
+
+@pytest.mark.parametrize("choice,showdown", [("keep", False), ("shuffle", False), ("keep", True), ("shuffle", True)])
+def test_doubles_rematch_needs_four_matching_votes(monkeypatch, choice, showdown):
+    streams, old, ballot = _finish_pairs_for_vote(monkeypatch, showdown)
+    call = ballot["call"]
+    assert ballot["keep"] == old["teams"] and ballot["showdown"] is showdown
+    assert sorted(sum(ballot["shuffle"], ())) == [1, 2, 3, 4]
+    assert all(len(set(team) & {1, 2}) == 1 for team in ballot["shuffle"])
+    assert gym.pairs_action(5, choice, call=call) == "pairs_stale"
+    assert gym.pairs_action(2, choice, call="wrong") == "pairs_stale"
+    other = "keep" if choice == "shuffle" else "shuffle"
+    for uid in (1, 1, 2, 3):
+        assert gym.pairs_action(uid, choice, call=call) is None
+    assert gym.pairs_action(4, other, call=call) is None
+    assert gym.match_state() is None and not ballot["votes"]
+    assert _pairs()["rematch"]["votes"]["4"] == other
+    assert gym.pairs_action(4, "undo", call=call) is None
+    assert len(_pairs()["rematch"]["votes"]) == 3
+    assert gym.pairs_action(4, choice, call=call) is None
+    new = gym.match_state()
+    assert new["teams"] == ballot[choice] and new["id"] != old["id"]
+    assert ("series" in new) == showdown and not new.get("series")
+    assert new["shot"] == 1 and not any(new["score"].values()) and not _pairs()["rematch"]
+    assert gym.pairs_action(4, choice, call=call) == "in_match"
+    assert gym.miss(new["turn"], new["id"], 0, shot=1) is None
+    if showdown:
+        assert gym.forfeit(2, new["id"]) is None and not _pairs()["rematch"]
+    else:
+        fresh = _pairs()["rematch"]
+        assert fresh["call"] != call and fresh["votes"] == {}
+        assert gym.pairs_action(2, "pass", call=call) == "pairs_stale"
+        gym._pairs.expire_vote(call)
+        assert _pairs()["rematch"]["call"] == fresh["call"]
+    observer = streams[5]
+    events = [observer.get_nowait() for _ in range(observer.qsize())]
+    assert sum(e["type"] == "match" for e in events) == 2
+
+
+@pytest.mark.parametrize("exit_action", ["pass", "timeout", "leave", "activity", "king", "draw", "join", "singles"])
+def test_doubles_rematch_does_not_reserve_the_court(monkeypatch, exit_action):
+    now = [20.]
+    monkeypatch.setattr(gym, "_now", lambda: now[0])
+    streams, _, ballot = _finish_pairs_for_vote(monkeypatch)
+    call = ballot["call"]
+    for uid in (1, 2, 3):
+        assert gym.pairs_action(uid, "keep", call=call) is None
+    if exit_action == "pass":
+        assert gym.pairs_action(4, "pass", call=call) is None
+    elif exit_action == "timeout":
+        now[0] += gym.REMATCH_SECONDS
+        assert gym.pairs_action(4, "keep", call=call) == "pairs_stale"
+    elif exit_action == "leave":
+        gym.leave(2, streams[2])
+    elif exit_action == "activity":
+        assert gym.set_activity(3, "court") is None
+    elif exit_action == "king":
+        assert gym.king_action(2, "join") is None
+    elif exit_action == "draw":
+        assert _entry(2) is None
+    elif exit_action == "join":
+        assert gym.pairs_action(5, "join", 1) is None
+        assert _pairs()["teams"] == [[], [5]]
+    else:
+        enter(6)
+        assert gym.challenge(5, 6) is None and gym.accept(6, 5) is None
+        assert "teams" not in gym.match_state()
+    assert not _pairs()["rematch"]
+    assert gym.pairs_action(4, "keep", call=call) is not None
+    assert gym.match_state() is None or exit_action == "singles"
+
+
+def test_doubles_rematch_expires_without_another_request(monkeypatch):
+    import asyncio
+
+    async def play():
+        monkeypatch.setattr(gym, "REMATCH_SECONDS", .05)
+        streams, _, ballot = _finish_pairs_for_vote(monkeypatch)
+        # Closing a duplicate tab keeps the original player's seat.
+        extra = enter(2)
+        gym.leave(2, extra)
+        assert _pairs()["rematch"]["call"] == ballot["call"]
+        observer = streams[5]
+        while observer.get_nowait()["type"] != "match_end":
+            pass
+        expired = await asyncio.wait_for(observer.get(), timeout=2)
+        assert expired["type"] == "pairs" and not expired["pairs"]["rematch"]
+        assert gym.match_state() is None
+        assert gym.pairs_action(1, "join", 0) is None
 
     asyncio.run(play())

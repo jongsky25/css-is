@@ -33,6 +33,7 @@ GAME_BREAK_SECONDS = 1.8          # show the game result before the next countdo
 KING_READY_SECONDS = 20
 TOURNAMENT_READY_SECONDS = 30
 PAIR_READY_SECONDS = 30
+REMATCH_SECONDS = 60
 RECONNECT_SECONDS = 6
 TURN_TIMEOUT = 8  # safety limit for a suspended browser, well beyond the local timing window
 INVITE_SECONDS = 60               # an unanswered challenge lapses
@@ -191,6 +192,7 @@ class _KingCourt:
 
     def refresh(self, expired=False):
         if not _match and not self.call and len(self.line) >= 2:
+            _pairs.close_vote()
             _invites.clear()  # the pair now has exclusive use of the court
             self.call = uuid.uuid4().hex
             self.until = _now() + KING_READY_SECONDS
@@ -242,6 +244,7 @@ class _KingCourt:
                 for frm, (to, *_) in list(_invites.items()):
                     if uid in (frm, to):
                         del _invites[frm]
+                _pairs.close_vote(uid)
                 self.line.append(uid)
                 self.refresh()
         elif action == "ready":
@@ -402,12 +405,14 @@ class _LiveTournament:
                 return "court_busy"
             if self.status != "lobby":
                 self.new_draw()
+            _pairs.close_vote(uid)
             self.seeds.append(uid)
             self.names[str(uid)] = _people[uid]["pet"] or "Companion"
             for frm, (to, *_) in list(_invites.items()):
                 if uid in (frm, to):
                     del _invites[frm]
             if len(self.seeds) == 4:
+                _pairs.close_vote()
                 _invites.clear()
                 self.summon()
         elif action == "ready":
@@ -441,6 +446,7 @@ class _LiveDoubles:
     """Choose a team, then confirm the exact lineup before the serve."""
 
     def __init__(self):
+        self.rematch = None
         self.teams = [[], []]
         self.showdown = False
         self.ready = set()
@@ -454,8 +460,64 @@ class _LiveDoubles:
     def blocked(self, uid):
         return bool(self.call) or self.entered(uid)
 
+    def offer(self, match):
+        # Pick one of the two other partitions once, before anyone votes.
+        (a, b), (c, d) = match["teams"]
+        if random.choice((True, False)):
+            c, d = d, c
+        call = uuid.uuid4().hex
+        self.rematch = dict(call=call, keep=match["teams"], shuffle=((a, c), (b, d)),
+                            showdown="series" in match, votes={}, until=_now() + REMATCH_SECONDS)
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:  # synchronous tests advance the clock
+            pass
+        else:
+            self.timer = loop.call_later(REMATCH_SECONDS, self.expire_vote, call)
+        self.publish()
+
+    def expire_vote(self, call):
+        if self.rematch and self.rematch["call"] == call:
+            self.close_vote()
+
+    def eligible(self, uid):
+        return self.rematch and any(uid in team for team in self.rematch["keep"])
+
+    def close_vote(self, uid=None):
+        if self.rematch and (uid is None or self.eligible(uid)):
+            self.rematch = None
+            self.cancel()
+            self.publish()
+
+    def vote(self, uid, action, call):
+        ballot = self.rematch
+        if not self.eligible(uid) or call != ballot["call"]:
+            return "pairs_stale"
+        if _now() >= ballot["until"]:
+            self.close_vote()
+            return "pairs_stale"
+        if action == "pass":
+            self.close_vote()
+            return None
+        votes = ballot["votes"]
+        if action == "undo":
+            votes.pop(uid, None)
+        else:
+            votes[uid] = action
+        if len(votes) == 4 and len(set(votes.values())) == 1:
+            teams = ballot[action]
+            _invites.clear()
+            _start(teams[0][0], teams[1][0], teams=teams, mode="showdown" if ballot["showdown"] else "singles")
+        else:
+            self.publish()
+        return None
+
     def state(self):
-        return dict(teams=[team.copy() for team in self.teams], ready=sorted(self.ready), showdown=self.showdown,
+        rematch = None
+        if self.rematch:
+            rematch = dict(self.rematch, votes={str(uid): choice for uid, choice in self.rematch["votes"].items()})
+            rematch["remaining"] = max(0, round((rematch.pop("until") - _now()) * 1000))
+        return dict(rematch=rematch, teams=[team.copy() for team in self.teams], ready=sorted(self.ready), showdown=self.showdown,
                     call=self.call, remaining=max(0, round((self.until - _now()) * 1000)) if self.call else 0)
 
     def publish(self):
@@ -476,6 +538,7 @@ class _LiveDoubles:
             self.publish()
 
     def withdraw(self, uid):
+        self.close_vote(uid)
         for team in self.teams:
             if uid in team:
                 team.remove(uid)
@@ -489,7 +552,8 @@ class _LiveDoubles:
         if playing(uid):
             return "in_match"
         if action == "leave":
-            self.withdraw(uid)
+            if self.entered(uid):
+                self.withdraw(uid)
             return None
         if _match:
             return "court_busy"
@@ -497,6 +561,8 @@ class _LiveDoubles:
             return "draw_busy"
         if _people[uid]["activity"] not in ("rest", "watching") or uid in _king.line or _king.call:
             return "king_busy"
+        if action in ("keep", "shuffle", "undo", "pass"):
+            return self.vote(uid, action, call)
         # The first seat sets the format. A stale screen cannot sign up
         # for a different commitment, even if the requested seat is free.
         if type(showdown) is not bool:
@@ -524,6 +590,7 @@ class _LiveDoubles:
                 return "pairs_stale"
             if uid in self.teams[1 - side]:
                 self.teams[1 - side].remove(uid)
+            self.close_vote()
             self.showdown = showdown
             self.teams[side].append(uid)
             for frm, (to, *_) in list(_invites.items()):
@@ -842,6 +909,7 @@ def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = Fals
         return "draw_busy"
     if _king.call or from_id in _king.line or to_id in _king.line:
         return "king_busy"
+    _pairs.close_vote(from_id)
     _invites[from_id] = (to_id, _now(), mode)
     event = {"type": "challenge", "from": from_id, "to": to_id, "coop": coop}
     if rush or boss or boss_rush or showdown:
@@ -878,6 +946,7 @@ def accept(user_id: int, from_id: int, *, coop: bool = False, rush: bool = False
 def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singles",
            tournament: int = 0, teams: tuple[tuple[int, ...], ...] = ()) -> None:
     global _match
+    _pairs.close_vote()
     _invites.pop(from_id, None)
     _invites.pop(user_id, None)  # simultaneous rematch invitations
     players = teams[0] + teams[1] if teams else (from_id, user_id)
@@ -1261,6 +1330,8 @@ def _end(winner: int | None, reason: str) -> None:
         _rush_bests[_pair(done)] = done["rush"]["score"]
     if done["king"]:
         _king.finish(winner, reason)
+    if "teams" in done and reason == "points" and len(_king.line) < 2:
+        _pairs.offer(done)
     # One result across tabs, even when the process restarts and match numbers repeat.
     _publish({"type": "match_end", "match": done, "winner": winner, "reason": reason,
               "king": _king.state(), "result_id": uuid.uuid4().hex})
