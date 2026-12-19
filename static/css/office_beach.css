@@ -181,7 +181,7 @@
 #of-viewer:has(.of-world[data-scene="leave"]) .of-controls {
   top:max(calc(env(safe-area-inset-top) + 6px),calc(var(--floor-top,0px) - 48px));
 }
-@media (max-width:389px), (orientation:landscape) and (max-height:500px) {
+@media (max-width:30rem), (orientation:landscape) and (max-height:500px) {
   #of-viewer:has(.of-world[data-scene="leave"]) .of-controls {
     left:max(6px,env(safe-area-inset-left)); right:max(6px,env(safe-area-inset-right)); gap:4px;
   }

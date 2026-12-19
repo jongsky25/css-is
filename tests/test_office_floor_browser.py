@@ -2913,6 +2913,9 @@ def check_beach_spacing(office_server, monkeypatch, tmp_path, engine):
             for mode in ("fill", "fit", "desktop"):
                 if mode == "fit":
                     page.locator('[data-scale="fit"]').click()
+                    # Wider system fonts can push the last control to a second row.
+                    if count == 8:
+                        page.add_style_tag(content=".of-controls button { letter-spacing:1px; }")
                     for width in (390, 320):
                         page.set_viewport_size({"width": width, "height": 844})
                         expect(scene.locator(".of-map")).to_have_css("width", f"{width}px")
@@ -2923,8 +2926,13 @@ def check_beach_spacing(office_server, monkeypatch, tmp_path, engine):
                             return !el.contains(document.elementFromPoint(r.left+r.width/2, r.top+r.height/2));
                         }).map(el => el.dataset.item || el.dataset.id)""")
                         assert not blocked, (count, width, blocked)
-                        assert page.locator(".of-controls button:visible").evaluate_all("""buttons =>
-                            new Set(buttons.map(b => b.getBoundingClientRect().top)).size === 1""")
+                        controls = page.locator(".of-controls button:visible").evaluate_all("""buttons =>
+                            buttons.map(button => {
+                                const {left, right, top} = button.getBoundingClientRect();
+                                return [left, right, top];
+                            })""")
+                        assert len({top for _, _, top in controls}) == 1, (width, controls)
+                        assert all(0 <= left < right <= width for left, right, _ in controls), (width, controls)
                     page.set_viewport_size({"width": 390, "height": 844})
                     expect(scene.locator(".of-map")).to_have_css("width", "390px")
                 if mode == "desktop":

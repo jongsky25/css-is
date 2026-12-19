@@ -8511,6 +8511,12 @@ synthetic layouts passed. The local WebKit run used the Playwright browser
 with Debian libraries in a temporary directory. JUnit, release note,
 version dry run, JavaScript syntax and diff checks passed.
 
+[CI on dd45e4dc](https://github.com/jongsky25/css-is/actions/runs/50424444436)
+failed the single-row toolbar assertion in both browsers. Wider text
+reproduced the wrap at 390px. The compact beach toolbar now applies up to
+30rem. Four Chromium and two WebKit tests passed locally, including the
+wider text and viewport bounds checks.
+
 Next, review CI and try the layout on a physical phone. Keep the PR in
 draft and deployment on hold until the owner asks to proceed. The shared
 preview is unchanged.
