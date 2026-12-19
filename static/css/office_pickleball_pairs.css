@@ -100,11 +100,11 @@
 .gy-chem[aria-valuenow="2"] svg,.gy-chem[data-fired] svg {
   fill:#ffdf55; filter:drop-shadow(0 0 3px #ffca36)
 }
-#gy-chem-tip {
+#gy-chem-tip,#gy-rotation-tip {
   font-size:14px; font-weight:450; line-height:1.25; color:#ebf2ff; text-align:center;
   padding:8px 10px; background:#050e2a82; border-radius:12px; margin-bottom:10px
 }
-#gy-chem-tip b { color:#ffe17d }
+#gy-chem-tip b,#gy-rotation-tip b { color:#ffe17d }
 #gy-court-panel.gy-sync-ready #gy-shots button:enabled {
   border-color:#fffbce; background:linear-gradient(145deg,#adfff5,#50ebff 45%,#ceaeff);
   color:#16163c; box-shadow:0 4px #5540a3,0 0 13px #46fffaac
@@ -131,7 +131,7 @@
   @keyframes gy-sync-bolt { from { transform:scale(1.7) } to { transform:scale(1) } }
 }
 @media (max-height:540px) and (orientation:landscape) {
-  #gy-chem-tip { grid-column:1/-1; grid-row:2; margin:0; padding:3px 5px; font-size:13px }
+  #gy-chem-tip,#gy-rotation-tip { grid-column:1/-1; grid-row:2; margin:0; padding:3px 5px; font-size:13px }
   #gy-pairs:has(#gy-chem-tip) .gy-pairs-seat { height:42px }
   #gy-pairs:has(#gy-chem-tip) .gy-pairs-seat svg { height:36px }
   #gy-court-panel[data-special=sync]:has(#gy-shots:not([hidden])) #gy-flight-label {
@@ -172,7 +172,7 @@
   #gy-pairs-teams { margin:6px 0 }
   #gy-pairs h3 { margin:1px 0 4px; font-size:18px }
   #gy-pairs .gy-pairs-seat { height:46px; margin:4px 0 }
-  #gy-chem-tip { padding:4px 6px; margin-bottom:4px; font-size:13px }
+  #gy-chem-tip,#gy-rotation-tip { padding:4px 6px; margin-bottom:4px; font-size:13px }
   #gy-pairs-tip { font-size:14px; margin-bottom:4px }
   #gy-pairs-status { font-size:18px }
 }

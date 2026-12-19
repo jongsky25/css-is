@@ -5,10 +5,11 @@
     <button type="button" id="gy-pairs-close" aria-label="Close Live Doubles">×</button>
   </header>
   <div id="gy-pairs-format" role="group" aria-label="Doubles format" aria-describedby="gy-pairs-rule">
-    <button type="button" aria-pressed="true">One game</button>
-    <button type="button" id="gy-pairs-showdown" aria-pressed="false">
+    <button type="button" data-format="single" aria-pressed="true">One game</button>
+    <button type="button" id="gy-pairs-showdown" data-format="showdown" aria-pressed="false">
       <svg aria-hidden="true" viewBox="0 0 80 80"><use href="#gy-prize-cup"/></svg>Best of 3
     </button>
+    <button type="button" id="gy-round-robin" data-format="round" aria-pressed="false">Round Robin</button>
   </div>
   <div id="gy-pairs-teams">
     {% for team in ['Tide', 'Flare'] %}
@@ -24,6 +25,7 @@
     </section>
     {% endfor %}
   </div>
+  <p id="gy-rotation-tip" hidden><b>Round Robin</b> · Play once with each partner. Win the most games. Point difference breaks ties.</p>
   <p id="gy-chem-tip"><b>Team Chemistry</b> · Link two Perfect returns, one per partner. Your next clean Hit fires a Sync Drive.</p>
   <footer>
     <strong id="gy-pairs-status" role="status"></strong>

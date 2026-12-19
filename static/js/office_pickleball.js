@@ -356,6 +356,7 @@ function pickleHighlights(court, sound) {
   function stop() {
     if (bar.hidden) return;
     showBoss(last[0]?.boss);
+    last[0]?.lineup?.();
     clearTimeout(hold);
     court.stop();
     bar.hidden = true;
@@ -382,6 +383,7 @@ function pickleHighlights(court, sound) {
     result.hidden = true;
     bar.hidden = false;
     showBoss(clip[0].boss);
+    clip[0].lineup?.();
     $("gy-replay-title").textContent = title;
     skip.focus({preventScroll:true});
     court.reset();

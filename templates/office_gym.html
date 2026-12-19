@@ -22,7 +22,7 @@
   <script src="/static/js/office_pickleball_progress.js?v=12" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
   <script src="/static/js/office_pickleball_cup.js?v=4" defer></script>
-  <script src="/static/js/office_pickleball.js?v=19" defer></script>
+  <script src="/static/js/office_pickleball.js?v=20" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=1">
   <script src="/static/js/office_pickleball_coach.js?v=5" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_clutch.css?v=1">
@@ -71,9 +71,11 @@
   <script src="/static/js/office_pickleball_showdown.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_tournament.css?v=2">
   <script src="/static/js/office_pickleball_tournament.js?v=1" defer></script>
-  <link rel="stylesheet" href="/static/css/office_pickleball_pairs.css?v=4">
-  <script src="/static/js/office_pickleball_pairs.js?v=4" defer></script>
-  <script src="/static/js/office_gym.js?v=53" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_pairs.css?v=5">
+  <script src="/static/js/office_pickleball_pairs.js?v=5" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_rotation.css?v=1">
+  <script src="/static/js/office_pickleball_rotation.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=54" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -359,6 +361,10 @@
         <div id="gy-finals" hidden>
           <span></span><strong></strong><div id="gy-lines" hidden></div><span></span>
         </div>
+        <table id="gy-standings" aria-label="Round Robin standings" hidden>
+          <thead><tr><th>#</th><th>Player</th><th>G1</th><th>G2</th><th>G3</th><th>Wins</th><th title="Point differential">+/−</th></tr></thead>
+          <tbody></tbody>
+        </table>
         <div id="gy-stats" hidden>
           {% for key, label in [("total","Returns"), ("drive","Drives"), ("lob","Lobs"), ("dink","Dinks"), ("smash","Smashes"), ("sync","Sync drives")] %}
           <div data-stat="{{ key }}"><b></b><span>{{ label }}</span><b></b></div>
@@ -942,7 +948,7 @@
     <h2>In the room</h2>
     <button id="gy-pairs-open" type="button" aria-haspopup="dialog">
       {% include "_gym_pair_icon.html" %}
-      <span>Live Doubles<small id="gy-pairs-preview">One game or Best of 3</small></span>
+      <span>Live Doubles<small id="gy-pairs-preview">One game · Best of 3 · Round Robin</small></span>
     </button>
     <button id="gy-tournament-open" type="button" aria-haspopup="dialog">
       <svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-live"/></svg>

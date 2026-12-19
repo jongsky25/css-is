@@ -448,7 +448,7 @@ class _LiveDoubles:
     def __init__(self):
         self.rematch = None
         self.teams = [[], []]
-        self.showdown = False
+        self.mode = "singles"
         self.ready = set()
         self.call = None
         self.until = 0.0
@@ -467,7 +467,8 @@ class _LiveDoubles:
             c, d = d, c
         call = uuid.uuid4().hex
         self.rematch = dict(call=call, keep=match["teams"], shuffle=((a, c), (b, d)),
-                            showdown="series" in match, votes={}, until=_now() + REMATCH_SECONDS)
+                            showdown="series" in match, round_robin="rotation" in match,
+                            votes={}, until=_now() + REMATCH_SECONDS)
         try:
             loop = asyncio.get_running_loop()
         except RuntimeError:  # synchronous tests advance the clock
@@ -507,7 +508,8 @@ class _LiveDoubles:
         if len(votes) == 4 and len(set(votes.values())) == 1:
             teams = ballot[action]
             _invites.clear()
-            _start(teams[0][0], teams[1][0], teams=teams, mode="showdown" if ballot["showdown"] else "singles")
+            mode = _doubles_mode(ballot["showdown"], ballot["round_robin"])
+            _start(teams[0][0], teams[1][0], teams=teams, mode=mode)
         else:
             self.publish()
         return None
@@ -517,7 +519,8 @@ class _LiveDoubles:
         if self.rematch:
             rematch = dict(self.rematch, votes={str(uid): choice for uid, choice in self.rematch["votes"].items()})
             rematch["remaining"] = max(0, round((rematch.pop("until") - _now()) * 1000))
-        return dict(rematch=rematch, teams=[team.copy() for team in self.teams], ready=sorted(self.ready), showdown=self.showdown,
+        return dict(rematch=rematch, teams=[team.copy() for team in self.teams], ready=sorted(self.ready),
+                    showdown=self.mode == "showdown", round_robin=self.mode == "round_robin",
                     call=self.call, remaining=max(0, round((self.until - _now()) * 1000)) if self.call else 0)
 
     def publish(self):
@@ -529,7 +532,7 @@ class _LiveDoubles:
         self.timer = self.call = None
         self.ready.clear()
         if not any(self.teams):
-            self.showdown = False
+            self.mode = "singles"
 
     def expire(self, call):
         if call and call == self.call:
@@ -546,7 +549,7 @@ class _LiveDoubles:
                 self.publish()
                 return
 
-    def action(self, uid, action, side, call, showdown):
+    def action(self, uid, action, side, call, mode):
         if uid not in _people:
             return "not_here"
         if playing(uid):
@@ -565,9 +568,9 @@ class _LiveDoubles:
             return self.vote(uid, action, call)
         # The first seat sets the format. A stale screen cannot sign up
         # for a different commitment, even if the requested seat is free.
-        if type(showdown) is not bool:
+        if mode is None:
             return "kind"
-        if any(self.teams) and showdown != self.showdown:
+        if any(self.teams) and mode != self.mode:
             return "pairs_stale"
         if action == "ready":
             if not call or call != self.call or not self.entered(uid):
@@ -580,7 +583,7 @@ class _LiveDoubles:
                 teams = tuple(tuple(team) for team in self.teams)
                 self.teams = [[], []]
                 self.cancel()
-                _start(teams[0][0], teams[1][0], teams=teams, mode="showdown" if showdown else "singles")
+                _start(teams[0][0], teams[1][0], teams=teams, mode=mode)
         elif action == "join":
             if type(side) is not int or side not in (0, 1):
                 return "kind"
@@ -591,7 +594,7 @@ class _LiveDoubles:
             if uid in self.teams[1 - side]:
                 self.teams[1 - side].remove(uid)
             self.close_vote()
-            self.showdown = showdown
+            self.mode = mode
             self.teams[side].append(uid)
             for frm, (to, *_) in list(_invites.items()):
                 if uid in (frm, to):
@@ -615,9 +618,15 @@ class _LiveDoubles:
 _pairs = _LiveDoubles()
 
 
+def _doubles_mode(showdown, round_robin):
+    if type(showdown) is not bool or type(round_robin) is not bool or (showdown and round_robin):
+        return None
+    return "round_robin" if round_robin else "showdown" if showdown else "singles"
+
+
 def pairs_action(user_id: int, action: str, side: int | None = None, call: str = "",
-                 showdown: bool = False) -> str | None:
-    return _pairs.action(user_id, action, side, call, showdown)
+                 showdown: bool = False, round_robin: bool = False) -> str | None:
+    return _pairs.action(user_id, action, side, call, _doubles_mode(showdown, round_robin))
 
 
 def _side(uid):
@@ -629,6 +638,46 @@ def _side(uid):
 
 def _opponent(uid):
     return _match["b"] if _side(uid) == _match["a"] else _match["a"]
+
+
+def _standings():
+    """Rank completed games only. Equal wins and point difference share a place."""
+    rows = {uid: dict(id=uid, wins=0, diff=0) for uid in _match["stats"]}
+    for teams, scores in _match["rotation"]:
+        for side, team in enumerate(teams):
+            margin = scores[side] - scores[1 - side]
+            for uid in team:
+                rows[uid]["wins"] += int(margin > 0)
+                rows[uid]["diff"] += margin
+
+    def key(row):
+        return row["wins"], row["diff"]
+
+    ordered = sorted(rows.values(), key=key, reverse=True)
+    for i, row in enumerate(ordered):
+        row["rank"] = ordered[i-1]["rank"] if i and key(row) == key(ordered[i-1]) else i + 1
+    return ordered
+
+
+def _rotate_teams(scorer):
+    games = _match["rotation"]
+    teams = _match["teams"]
+    games.append((teams, tuple(_match["score"][team[0]] for team in teams)))
+    if len(games) == 3:
+        leaders = [row["id"] for row in _standings() if row["rank"] == 1]
+        _end(winner=leaders[0] if len(leaders) == 1 else None, reason="points")
+        return
+
+    # AB vs CD, AC vs DB, CB vs AD. Three different opening servers.
+    (a, b), (c, d) = games[0][0]
+    teams = ((a, c), (d, b)) if len(games) == 1 else ((c, b), (a, d))
+    sides = tuple(team[0] for team in teams)
+    _match.update(teams=teams, a=sides[0], b=sides[1], score=dict.fromkeys(sides, 0),
+                  deficit=dict.fromkeys(sides, 0), energy=dict.fromkeys(_match["stats"], 0),
+                  chemistry={uid: dict(links=(), drives=0) for uid in sides})
+    _doubles_serve(d if len(games) == 1 else c)
+    _arm_shot(READY_SECONDS + GAME_BREAK_SECONDS)
+    _publish({"type": "point", "match": match_state(), "to": scorer})
 
 
 def _doubles_serve(scoring_side):
@@ -686,6 +735,9 @@ def match_state() -> dict | None:
         state["chemistry"] = {str(side): dict(meter) for side, meter in _match["chemistry"].items()}
         for key in ("misses", "forward"):
             state[key] = {str(uid): val for uid, val in _match[key].items()}
+    if "rotation" in state:
+        state["rotation"] = dict(games=[dict(teams=t, scores=s) for t, s in _match["rotation"]],
+                                 standings=_standings())
     if "series" in state:
         state["series"] = [{str(uid): score for uid, score in game.items()} for game in _match["series"]]
     state["deficit"] = {str(uid): n for uid, n in _match["deficit"].items()}
@@ -950,7 +1002,7 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
     _invites.pop(from_id, None)
     _invites.pop(user_id, None)  # simultaneous rematch invitations
     players = teams[0] + teams[1] if teams else (from_id, user_id)
-    coop = mode not in ("singles", "showdown")
+    coop = mode not in ("singles", "showdown", "round_robin")
     _match = {"id": next(_match_ids), "king": king, "coop": coop, "a": from_id, "b": user_id, "score": {from_id: 0, user_id: 0},
               "turn": user_id, "rally": 0, "server": from_id, **_SERVE,
               "deficit": {from_id: 0, user_id: 0},
@@ -960,6 +1012,8 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
     if mode == "showdown":
         _match["series"] = []
     if teams:
+        if mode == "round_robin":
+            _match["rotation"] = []
         _match.update(teams=teams, misses=dict.fromkeys(players, 0),
                       chemistry={team[0]: dict(links=(), drives=0) for team in teams})
         _doubles_serve(from_id)
@@ -1285,6 +1339,9 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
     delay = READY_SECONDS
     server, receiver = other, user_id
     if _match["score"][other] >= WIN_POINTS:
+        if "rotation" in _match:
+            _rotate_teams(other)
+            return None
         games = _match.get("series")
         if games is not None:
             games.append(_match["score"])
@@ -1324,8 +1381,8 @@ def _end(winner: int | None, reason: str) -> None:
             p["activity"] = "rest"
     _last_cheer.clear()
     _match = None
-    if done["coop"]:
-        winner = None  # a departing partner never gives the other player a win
+    if done["coop"] or ("rotation" in done and reason != "points"):
+        winner = None  # A departing partner cannot award an individual title.
     if reason == "time" and done["rush"]["score"] > done["previous_best"]:
         _rush_bests[_pair(done)] = done["rush"]["score"]
     if done["king"]:

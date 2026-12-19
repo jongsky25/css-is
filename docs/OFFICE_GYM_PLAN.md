@@ -2084,3 +2084,57 @@ covered nine emulated phone sizes per browser. See the
 [landscape](evidence/gym/shuffle-wide.webp),
 [spectator result](evidence/gym/shuffle-watch.webp) and
 [sideline](evidence/gym/shuffle-sideline.webp).
+
+## Round Robin Challenge (phase 50)
+
+Choose **Challenge → Live Doubles → Round Robin** before taking
+the first seat. Pick a starting partner. All four players confirm
+once and play three games, each first to five. Everyone partners
+with each of the other players once.
+
+| Game | Tide | Flare | Opening serve |
+| --- | --- | --- | --- |
+| 1 | A and B | C and D | A |
+| 2 | A and C | D and B | D |
+| 3 | C and B | A and D | C |
+
+The court stays booked between games. The break shows the previous
+score and names your new partner. Points, energy and Team Chemistry
+reset. Your shot totals and best rally carry over. A replay shows
+the partners and court positions from the original rally.
+
+### How to win
+
+Each player on the winning team gets one win. The player with
+the most wins takes first place. Ties go to the higher point difference (points scored minus
+points conceded across all three games). For example, winning 5–2,
+losing 4–5 and winning 5–1 gives two wins and a difference of +6.
+Players still tied for first share the title. Each champion gets
+the trophy. As in Live Doubles, you must return the ball at least
+once for career records and XP. All three games count as one result.
+
+A reconnect restores the current partners and completed scores.
+Leaving or losing the connection beyond the grace period ends the
+challenge without a title, XP or rematch vote. After a full finish,
+**Keep teams** opens a fresh Round Robin with the final pairings.
+**Shuffle partners** proposes different opening teams. All four
+players must agree. Spectators can follow each game and the final
+standings.
+
+| [Choose the format](evidence/gym/rotation-open.webp) | [New partner](evidence/gym/rotation-change.webp) |
+| --- | --- |
+| ![Round Robin rules in Live Doubles](evidence/gym/rotation-open.webp) | ![The first game ends 5–2 and Pip becomes your partner](evidence/gym/rotation-change.webp) |
+| [Final standings](evidence/gym/rotation-win.webp) | [Rematch vote](evidence/gym/rotation-vote.webp) |
+| ![Three players win twice and the leader finishes at +6](evidence/gym/rotation-win.webp) | ![Choose the opening pairs for the next three games](evidence/gym/rotation-vote.webp) |
+
+Four synthetic players and a spectator completed three games in
+Chromium and WebKit. Layout checks covered nine emulated phone
+sizes per browser. See the [ready check](evidence/gym/rotation-ready.webp),
+[third game](evidence/gym/rotation-serve.webp),
+[sideline](evidence/gym/rotation-watch.webp),
+[spectator result](evidence/gym/rotation-spectator.webp),
+[small phone](evidence/gym/rotation-small.webp) and
+[landscape](evidence/gym/rotation-wide.webp).
+
+Additional checks covered a [three-way shared title](evidence/gym/rotation-tie.webp)
+and a [forfeit after game one](evidence/gym/rotation-stopped.webp).
