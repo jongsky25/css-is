@@ -1867,3 +1867,41 @@ the [game break](evidence/gym/showdown-break.webp),
 [small screen](evidence/gym/showdown-small.webp) and landscape
 results for [Clover](evidence/gym/showdown-compact.webp) and
 [Mingming](evidence/gym/showdown-recap.webp).
+
+## Live Tournaments (phase 45)
+
+Open **Challenge → Live Tournament** and tap **Join tournament**.
+Four players share one court. The first two arrivals play the first
+semifinal and the next two play the second. The winners meet in the
+final. Each game goes to five points. Waiting players and spectators
+can watch, cheer and open **Bracket** to check live scores.
+
+The fourth entry reserves the court. Each pair has 30 seconds to tap
+**Ready** before its game. Each call applies only to that pair and
+round. An account gets one spot across tabs. Closing the bracket
+keeps that spot. **Leave** gives it up. If a waiting player disconnects,
+they can reconnect and confirm again before their clock runs out.
+During play the usual six-second reconnect window applies.
+
+A lone ready semifinalist advances by walkover. If neither player
+confirms, the tournament ends. A forfeit can decide a semifinal,
+but the final must finish on points to award the **Court Crown**.
+The winner can pin it to their Player Card from the Trophy Room.
+Like other local titles, it stays in this browser for the current
+account. XP still requires a return. Starting a fresh bracket,
+emptying the room or restarting the server clears the old draw.
+
+| [Ready check](evidence/gym/tournament-ready.webp) | [Finalists](evidence/gym/tournament-final.webp) |
+| --- | --- |
+| ![First pair called to play](evidence/gym/tournament-ready.webp) | ![Both semifinal scores and the two winners](evidence/gym/tournament-final.webp) |
+| [Live scores](evidence/gym/tournament-live.webp) | [Court Crown](evidence/gym/tournament-winner.webp) |
+| ![A spectator follows the final at 4–3](evidence/gym/tournament-live.webp) | ![The winner lifts the Court Crown](evidence/gym/tournament-winner.webp) |
+
+Four synthetic accounts played scripted five-point games in Chromium
+and WebKit at nine emulated phone sizes each. See the
+[lobby](evidence/gym/tournament-lobby.webp),
+[sidelines](evidence/gym/tournament-watch.webp),
+[completed bracket](evidence/gym/tournament-bracket.webp),
+[landscape result](evidence/gym/tournament-compact.webp),
+[Trophy Room](evidence/gym/tournament-trophy.webp) and
+[Player Card](evidence/gym/tournament-card.webp).

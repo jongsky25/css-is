@@ -50,6 +50,7 @@ function pickleProgress(account, menu, league) {
       bosses:bossCourts.map(btn => btn.dataset.court).filter(id => Array.isArray(data?.bosses) && data.bosses.includes(id)),
       teamRush:data?.teamRush === true,
       bossRush:count("bossRush") <= 9 ? count("bossRush") : 0,
+      liveCups:count("liveCups"),
       lastLive:typeof data?.lastLive === "string" ? data.lastLive : "",
       court:"classic", daily:daily.restore(data?.daily), rivals:rivals.restore(data?.rivals),
     };
@@ -136,8 +137,12 @@ function pickleProgress(account, menu, league) {
       if (hits > state.drillBest) milestone = "Drill best " + hits + "/8";
       state.drillBest = Math.max(state.drillBest, hits);
     } else {
+      if (liveId && won && result.liveCup) {
+        state.liveCups++;
+        state.lastLive = liveId;
+      }
       if (!returns) {
-        if (result.score) save();
+        if (result.score || result.liveCup) save();
         return;
       }
       if (liveId) state.lastLive = liveId;
@@ -185,7 +190,7 @@ function pickleProgress(account, menu, league) {
 
   function trophyRecords() {
     load();
-    return {...skills(), weeklyPeak, dailyPeak, tour:state.beaten.length, opponents:styles.length,
+    return {...skills(), liveCups:state.liveCups, weeklyPeak, dailyPeak, tour:state.beaten.length, opponents:styles.length,
       teamRush:state.teamRush, bossRush:state.bossRush};
   }
 

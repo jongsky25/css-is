@@ -31,6 +31,9 @@ function pickleTrophies(account, {career, cup, league, doubles, combo, clutch, s
       id:"league-" + name, name:name + " League", icon:"shield", color:name, count,
       hint:"Finish first in the " + name + " division.", action:"League", go:league.open
     });
+    titles.push({id:"live-cup", name:"Court Crown", icon:"live", color:"Gold", count:r.liveCups,
+      hint:"Win the final of a four-player Live Tournament.", action:"Tournament",
+      go:() => $("gy-tournament-open").click()});
     const medals = [];
     for (const [kind, thresholds, best, mode, go] of [
       ["Weekly", [...$("gy-week-prizes").querySelectorAll("button")].map(b => Number(b.dataset.points)),

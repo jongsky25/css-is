@@ -31,6 +31,7 @@ CHEER_SECONDS = 3
 READY_SECONDS = 1.8
 GAME_BREAK_SECONDS = 1.8          # show the game result before the next countdown
 KING_READY_SECONDS = 20
+TOURNAMENT_READY_SECONDS = 30
 RECONNECT_SECONDS = 6
 TURN_TIMEOUT = 8  # safety limit for a suspended browser, well beyond the local timing window
 INVITE_SECONDS = 60               # an unanswered challenge lapses
@@ -47,7 +48,7 @@ CARD_NAMES = {
 }
 CARD_THEMES = ("Lagoon", "Sunset", "Cosmos")
 _CARD_PINS = {
-    "cup-beginner", "cup-intermediate", "cup-advanced", "cup-champion", "duo",
+    "cup-beginner", "cup-intermediate", "cup-advanced", "cup-champion", "duo", "live-cup",
     "league-Bronze", "league-Silver", "league-Gold", "league-Diamond",
     "Weekly0", "Weekly1", "Weekly2", "Daily0", "Daily1", "Daily2", "Comet", "Frost", "Orbit",
     "rally", "combo", "perfect", "tour", "drill", "clutch", "boss", "rush", "team",
@@ -230,6 +231,8 @@ class _KingCourt:
         if action == "leave":
             self.withdraw(uid)
         elif action == "join":
+            if _tournament.active or _tournament.entered(uid):
+                return "draw_busy"
             if _people[uid]["activity"] not in ("rest", "watching"):
                 return "king_busy"
             if uid not in self.line:
@@ -280,9 +283,159 @@ def king_action(user_id: int, action: str, call: str = "") -> str | None:
     return _king.action(user_id, action, call)
 
 
+class _LiveTournament:
+    """One four-player draw for the room. Only a played final awards the cup."""
+
+    def __init__(self):
+        self.new_draw()
+
+    def new_draw(self):
+        self.seeds: list[int] = []
+        self.names: dict[str, str] = {}
+        self.games: list[dict] = []
+        self.status = "lobby"
+        self.draw = uuid.uuid4().hex
+        self.withdrawn: set[int] = set()
+        self.ready: set[int] = set()
+        self.call = None
+        self.until = 0.0
+        self.timer: asyncio.TimerHandle | None = None
+
+    @property
+    def active(self):
+        return self.status in ("ready", "playing")
+
+    @property
+    def pair(self):
+        if not self.active:
+            return []
+        if len(self.games) == 2:
+            return [game["winner"] for game in self.games]
+        start = 2 * len(self.games)
+        return self.seeds[start:start + 2]
+
+    def entered(self, uid):
+        return (self.status == "lobby" or self.active) and uid in self.seeds and uid not in self.withdrawn and all(
+            uid != game["loser"] for game in self.games)
+
+    def state(self):
+        return dict(draw=self.draw, status=self.status, seeds=self.seeds.copy(), names=self.names.copy(),
+                    games=[game.copy() for game in self.games], pair=self.pair, ready=sorted(self.ready),
+                    withdrawn=sorted(self.withdrawn), call=self.call,
+                    remaining=max(0, round((self.until - _now()) * 1000)) if self.call else 0)
+
+    def publish(self):
+        _publish({"type": "tournament", "tournament": self.state()})
+
+    def cancel_timer(self):
+        if self.timer:
+            self.timer.cancel()
+        self.timer = self.call = None
+        self.ready.clear()
+
+    def summon(self):
+        self.status = "ready"
+        self.call = uuid.uuid4().hex
+        self.until = _now() + TOURNAMENT_READY_SECONDS
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:  # rules tests advance the clock explicitly
+            return
+        self.timer = loop.call_later(TOURNAMENT_READY_SECONDS, self.expire, self.call)
+
+    def expire(self, call):
+        if call and call == self.call:
+            self.finish(next(iter(self.ready), None), "timeout")
+
+    def finish(self, winner, reason, score=None):
+        a, b = self.pair
+        self.cancel_timer()
+        if winner is None or (len(self.games) == 2 and reason != "points"):
+            self.status = "cancelled"
+        else:
+            self.games.append(dict(a=a, b=b, winner=winner, loser=b if winner == a else a,
+                                   left=score[str(a)] if score else None, right=score[str(b)] if score else None,
+                                   reason=reason))
+            if len(self.games) == 3:
+                self.status = "finished"
+            else:
+                self.summon()
+        self.publish()
+
+    def leave(self, uid, *, disconnected=False):
+        if not self.entered(uid):
+            return
+        if self.status == "lobby":
+            self.seeds.remove(uid)
+            self.names.pop(str(uid))
+        else:
+            # An absent waiting player may rejoin until their ready clock expires.
+            self.ready.discard(uid)
+            if not disconnected:
+                self.withdrawn.add(uid)
+            if self.call and uid in self.pair and self.ready and not disconnected:
+                self.finish(next(iter(self.ready)), "withdrawn")
+                return
+        self.publish()
+
+    def action(self, uid, action, draw, call):
+        if uid not in _people:
+            return "not_here"
+        if draw != self.draw:
+            return "draw_stale"
+        if playing(uid):
+            return "in_match"
+        if action == "leave":
+            self.leave(uid)
+            return None
+        if _people[uid]["activity"] not in ("rest", "watching") or uid in _king.line or _king.call:
+            return "king_busy"
+        if action == "join":
+            if self.entered(uid):
+                return None
+            if self.active or _match:
+                return "court_busy"
+            if self.status != "lobby":
+                self.new_draw()
+            self.seeds.append(uid)
+            self.names[str(uid)] = _people[uid]["pet"] or "Companion"
+            for frm, (to, *_) in list(_invites.items()):
+                if uid in (frm, to):
+                    del _invites[frm]
+            if len(self.seeds) == 4:
+                _invites.clear()
+                self.summon()
+        elif action == "ready":
+            if not call or call != self.call or uid not in self.pair or uid in self.withdrawn:
+                return "draw_stale"
+            if _now() >= self.until:
+                self.expire(call)
+                return "draw_stale"
+            if self.withdrawn.intersection(self.pair):
+                self.finish(uid, "withdrawn")
+                return None
+            self.ready.add(uid)
+            if len(self.ready) == 2:
+                self.cancel_timer()
+                self.status = "playing"
+                _start(*self.pair, tournament=len(self.games) + 1)
+        else:
+            return "kind"
+        self.publish()
+        return None
+
+
+_tournament = _LiveTournament()
+
+
+def tournament_action(user_id: int, action: str, draw: str, call: str = "") -> str | None:
+    return _tournament.action(user_id, action, draw, call)
+
+
 def snapshot() -> dict:
     return {"type": "snapshot", "people": [_public(p) for p in _people.values()], "match": match_state(),
-            "king": _king.state(), "best": dict(_best_rally), "coop_best": dict(_coop_best)}
+            "king": _king.state(), "tournament": _tournament.state(),
+            "best": dict(_best_rally), "coop_best": dict(_coop_best)}
 
 
 def match_state() -> dict | None:
@@ -403,8 +556,12 @@ def leave(user_id: int, q: asyncio.Queue, *, reconnect: bool = False) -> None:
 
 
 def _depart(user_id: int) -> None:
+    global _tournament
     _people.pop(user_id, None)
+    _tournament.leave(user_id, disconnected=True)
     if not _people:
+        _tournament.cancel_timer()
+        _tournament = _LiveTournament()
         _king.best = {"pet": "", "wins": 0}
         _coop_best.update(rally=0, pair="")
         _rush_bests.clear()
@@ -437,6 +594,8 @@ def set_activity(user_id: int, activity: str, match_id: int | None = None) -> st
         return "no_match"
     if activity not in ("rest", "watching"):
         _king.withdraw(user_id)
+        if not playing(user_id):
+            _tournament.leave(user_id)
     if _people[user_id]["activity"] == activity:
         return None
     _people[user_id]["activity"] = activity
@@ -498,6 +657,8 @@ def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = Fals
         return "self"
     if _match:
         return "court_busy"
+    if _tournament.active or _tournament.entered(from_id) or _tournament.entered(to_id):
+        return "draw_busy"
     if _king.call or from_id in _king.line or to_id in _king.line:
         return "king_busy"
     _invites[from_id] = (to_id, _now(), mode)
@@ -523,13 +684,16 @@ def accept(user_id: int, from_id: int, *, coop: bool = False, rush: bool = False
         return "not_here"
     if _match:
         return "court_busy"
+    if _tournament.active or _tournament.entered(from_id) or _tournament.entered(user_id):
+        return "draw_busy"
     if _king.call or user_id in _king.line or from_id in _king.line:
         return "king_busy"
     _start(from_id, user_id, mode=invite[2])
     return None
 
 
-def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singles") -> None:
+def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singles",
+           tournament: int = 0) -> None:
     global _match
     _invites.pop(from_id, None)
     _invites.pop(user_id, None)  # simultaneous rematch invitations
@@ -540,7 +704,9 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
               "perfect": {from_id: 0, user_id: 0}, "energy": {from_id: 0, user_id: 0},
               "stats": {uid: dict(normal=0, drive=0, smash=0, dink=0, lob=0) for uid in (from_id, user_id)},
               "shot": 0, "longest": 0, "cheers": 0}
-    if mode == "showdown":
+    if tournament:
+        _match["tournament"] = tournament
+    elif mode == "showdown":
         _match["series"] = []
     elif mode in ("boss", "boss_rush"):
         stage = 1 if mode == "boss_rush" else 0
@@ -894,6 +1060,8 @@ def _end(winner: int | None, reason: str) -> None:
     # One result across tabs, even when the process restarts and match numbers repeat.
     _publish({"type": "match_end", "match": done, "winner": winner, "reason": reason,
               "king": _king.state(), "result_id": uuid.uuid4().hex})
+    if done.get("tournament"):
+        _tournament.finish(winner if winner not in _away else None, reason, done["score"])
     for uid, handle in _away.items():
         handle.cancel()
         _depart(uid)
@@ -904,7 +1072,9 @@ def _end(winner: int | None, reason: str) -> None:
 
 def reset() -> None:
     """Tests only."""
-    global _match, _king, daily_boss
+    global _match, _king, _tournament, daily_boss
+    _tournament.cancel_timer()
+    _tournament = _LiveTournament()
     daily_boss = DailyBoss()
     _king.cancel()
     _king = _KingCourt()
