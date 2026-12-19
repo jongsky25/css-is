@@ -1,0 +1,106 @@
+#gy-live-rivals-open {
+  margin-left:auto; flex:none; min-height:44px; padding:0 9px; border-radius:12px;
+  font-size:15px; color:#85fff2; background:#123e59; border:1px solid #71efec
+}
+#gy-rival-level { color-scheme:dark }
+#gy-people .gy-live-record { color:#8df6ef; font-size:13px }
+.gy-recap-text { display:contents }
+.gy-recap-text:has(#gy-live-rival-result:not([hidden])) {
+  display:grid; align-content:center; min-width:0; flex:1; position:relative; padding:3px;
+  background:#102c46; border:1px solid #61cecb; border-radius:12px; min-height:46px
+}
+#gym #gy-frame #gy-result #gy-live-rival-result { min-height:0; padding:0; color:#90fff2; font-size:clamp(14px,3.8cqw,18px); line-height:1.2 }
+#gy-live-rival-result::after { content:""; position:absolute; inset:0; border-radius:12px }
+#gym #gy-frame #gy-result #gy-live-rival-result.gy-revenge-win { color:#ffe279 }
+#gym #gy-frame #gy-result .gy-recap-text:has(#gy-live-rival-result:not([hidden])) #gy-summary {
+  font-size:clamp(12px,3.3cqw,15px); line-height:1.18; color:#e1ecff; font-weight:500
+}
+#gy-live-rivals {
+  width:min(94vw,414px); max-width:98vw; max-height:96dvh; padding:5px 14px 14px;
+  color:white; background:var(--night); border:2px solid #8af8ec; border-radius:24px;
+  box-shadow:0 14px 56px #01081bbf; overscroll-behavior:contain
+}
+#gy-live-rivals::backdrop { background:#020c24cc; backdrop-filter:blur(5px) }
+#gy-live-rivals header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px }
+#gy-live-rivals h2 { color:#95fff2; font-size:26px }
+#gy-live-rivals-close { font-size:30px; width:44px; height:44px; border-radius:50%; background:#101a38 }
+.gy-live-matchup { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; align-items:center }
+#gy-live-opponent {
+  width:100%; min-height:44px; background:#253761; color:white; border:1px solid #98aee7;
+  border-radius:12px; padding:0 8px; font:600 16px Fredoka,system-ui,sans-serif; color-scheme:dark
+}
+.gy-live-versus {
+  grid-column:1/-1; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center; border:1px solid #95a8e0; border-radius:18px; padding:10px;
+  background:linear-gradient(115deg,#0a626e,#192c54 47%,#582e58); text-align:center
+}
+.gy-live-versus > div { color:#7effea; overflow-wrap:anywhere }
+.gy-live-versus > div + span + div { color:#ffb4c4 }
+.gy-live-versus i {
+  display:grid; place-content:center; width:64px; height:64px; margin:0 auto 4px; overflow:hidden;
+  border:2px solid currentColor; border-radius:50%; background:#101a39; font:650 26px Fredoka,sans-serif
+}
+.gy-live-versus svg { width:60px; height:60px }
+.gy-live-versus svg[data-avatar-stage="1"] { transform:translateY(-18%) scale(1.4) }
+.gy-live-versus b { color:white; font-size:17px }
+.gy-live-versus strong { display:block; font-size:36px; line-height:1.05; font-variant-numeric:tabular-nums }
+.gy-live-versus > span { font-size:20px; font-style:italic; color:#ffde81; font-weight:700 }
+#gy-live-streak {
+  grid-column:1/-1; margin:8px auto 0; color:#ffe07b; background:#090f2cbd;
+  padding:4px 14px; border-radius:16px; font-weight:650; font-size:15px
+}
+#gy-live-challenge {
+  grid-column:1/-1; min-height:44px; padding:3px 8px; border-radius:14px; font-size:17px;
+  background:linear-gradient(#fff2a0,#ffbf31); color:#2c1c09
+}
+#gy-live-challenge:disabled { color:#cbd9f2; background:#293957 }
+.gy-live-recent h3 { margin:13px 0 0; font-size:19px }
+.gy-live-recent p,#gy-live-rivals-note { color:#c3d3f4; font-size:14px; font-weight:450 }
+#gy-live-history { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:4px }
+#gy-live-history li {
+  display:flex; align-items:center; gap:9px; font-size:15px;
+  padding:6px 10px 6px 6px; border-radius:10px; background:#ffffff0d
+}
+#gy-live-history b {
+  width:70px; border-radius:7px; text-align:center; font-size:14px;
+  padding:3px 0; color:#3f1234; background:#ffb2c3
+}
+#gy-live-history [data-won=true] b { color:#05373b; background:#82f5de }
+#gy-live-history strong { margin-left:auto; font-size:18px; font-variant-numeric:tabular-nums }
+#gy-live-rivals-note { margin-top:10px }
+@media (max-width:360px), (max-height:540px) and (orientation:landscape) {
+  #gy-live-rivals-open { font-size:13px; padding:0 6px }
+  #gy-rival-level { min-width:0; font-size:14px; padding:0 2px }
+}
+@media (max-height:700px) {
+  #gy-live-rivals { padding:4px 9px 8px }
+  #gy-live-rivals header { margin:0 }
+  #gy-live-rivals h2 { font-size:22px }
+  .gy-live-versus { padding:5px }
+  .gy-live-versus i { width:44px; height:44px; margin-bottom:0 }
+  .gy-live-versus svg { width:40px; height:40px }
+  .gy-live-versus b { font-size:15px }
+  .gy-live-versus strong { font-size:25px }
+  #gy-live-streak { margin-top:4px; font-size:14px; padding:2px 10px }
+  .gy-live-matchup { gap:6px }
+  .gy-live-recent h3 { margin-top:6px; font-size:17px }
+  #gy-live-history { gap:3px; margin-top:4px }
+  #gy-live-history li { padding:3px 6px; font-size:14px; gap:5px }
+  #gy-live-history strong { font-size:16px }
+  #gy-live-history b { font-size:13px; width:60px }
+  #gy-live-rivals-note { margin-top:6px; font-size:13px }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #gy-live-rivals:has(#gy-live-rivals-empty[hidden]) { width:min(96vw,760px) }
+  #gy-live-rivals-body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+  .gy-live-recent h3 { margin:0 }
+  .gy-live-recent p { font-size:13px }
+  #gy-live-rivals-note { margin-top:2px; font-size:12px }
+  #gy-live-rivals { padding-block:2px 4px }
+  #gym #gy-frame #gy-result:has(#gy-live-rival-result:not([hidden])) {
+    left:2%; right:2%; padding:5px; gap:3px 8px;
+    & #gy-live-rival-result { font-size:14px; line-height:1.12 }
+    & #gy-summary { font-size:12px; line-height:1.12 }
+    & .gy-combo-best { margin:0 auto; padding:0 3px; font-size:12px }
+  }
+}

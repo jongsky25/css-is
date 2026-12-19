@@ -83,6 +83,13 @@
   const pairs = pickleLiveDoubles(ME, people, artFor, post);
   const blocked = id => king.blocked(id) || tournament.blocked(id) || pairs.blocked(id);
   $("gy-bracket-watch").onclick = tournament.open;
+  const liveRivals = pickleLiveRivals(ME, WIN, people, artFor, id => {
+    if (match || solo || workouts.active() || blocked(id)) return null;
+    if (rematchId === id && !$("gy-rematch").hidden && !$("gy-rematch").disabled)
+      return {series:rematchMode.showdown, play:() => $("gy-rematch").click()};
+    if (root.dataset.view === "map") return {play:() => challenge(id)};
+    return null;
+  });
   const awards = pickleMatchAwards(ME, people, nameOf, artFor);
   const rotation = pickleRoundRobin(ME, WIN, nameOf);
   let replayLineup;
@@ -122,6 +129,7 @@
     pairs.view(match, busy, king.blocked(ME) || tournament.blocked(ME));
     showdown.room(busy || !!match || blocked(ME));
     coop.room(people, busy || !!match || blocked(ME), blocked);
+    liveRivals.refresh();
     const list = $("gy-people");
     list.replaceChildren();
     document.querySelectorAll(".gy-guest").forEach(el => el.replaceChildren());
@@ -141,6 +149,13 @@
         artFor(p).then(svg => { guest.innerHTML = svg; });
       }
       if (p.id !== ME) {
+        const record = liveRivals.summary(p.id);
+        if (record) {
+          const line = document.createElement("small");
+          line.className = "gy-live-record";
+          line.textContent = record;
+          li.querySelector(".gy-who").append(line);
+        }
         const btn = document.createElement("button");
         btn.textContent = showdown.selected() ? "Best of 3" : "Challenge";
         btn.setAttribute("aria-label", btn.textContent + " " + p.pet);
@@ -830,6 +845,7 @@
   function clearLive() {
     showdown.clear();
     rotation.clear();
+    liveRivals.clear();
     medals.close();
     awards.clear();
     pairs.clear();
@@ -953,6 +969,7 @@
     focus.focus({preventScroll:true});
     if (ev.reason === "points") {
       awards.show(m.awards);
+      liveRivals.result(ev);
       if (players(m).includes(ME)) {
         combo.finish("live");
         const returns = count(ME, "total");
@@ -1060,6 +1077,7 @@
       $("gy-bosses").close();
       $("gy-dboss").close();
       weekly.close();
+      liveRivals.close();
       medals.close();
       $("gy-awards").close();
       trophies.close();
@@ -1139,7 +1157,10 @@
     point(ev) { updateShot(ev.match, ev.to); },
     match_end(ev) {
       if (ev.match.id !== match?.id) return;
-      if (ev.reason === "points" && players(ev.match).includes(ME)) medals.record(ev.result_id, ev.match.awards);
+      if (ev.reason === "points" && players(ev.match).includes(ME)) {
+        medals.record(ev.result_id, ev.match.awards);
+        liveRivals.record(ev);
+      }
       match = null;
       king.sync(ev.king);
       for (const p of people.values()) {

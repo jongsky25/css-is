@@ -79,7 +79,9 @@
   <script src="/static/js/office_pickleball_awards.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_medals.css?v=1">
   <script src="/static/js/office_pickleball_medals.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=56" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_live_rivals.css?v=1">
+  <script src="/static/js/office_pickleball_live_rivals.js?v=1" defer></script>
+  <script src="/static/js/office_gym.js?v=57" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -375,7 +377,10 @@
           {% endfor %}
         </div>
         <div class="gy-recap">
-          <p id="gy-summary"></p>
+          <div class="gy-recap-text">
+            <button type="button" id="gy-live-rival-result" aria-haspopup="dialog" hidden></button>
+            <p id="gy-summary"></p>
+          </div>
           <button type="button" id="gy-rival-result" aria-haspopup="dialog" hidden><b></b>Rivals</button>
           <button type="button" id="gy-awards-open" aria-haspopup="dialog" hidden>
             <svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-medal"/></svg>
@@ -466,6 +471,7 @@
   </div>
 
   {% include "_gym_awards.html" %}
+  {% include "_gym_live_rivals.html" %}
   <dialog id="gy-coach" aria-labelledby="gy-coach-title">
     <header>
       <h2 id="gy-coach-title">Shot coach</h2>
@@ -705,8 +711,12 @@
         <p>Finish all eight balls in a drill for 3 XP per target hit. Pickleball XP doesn’t affect companion growth.</p>
       </details>
     </section>
-    <section id="gy-rivals" aria-label="Solo rivalries" hidden>
-      <label class="gy-rival-filter">Head to head <select id="gy-rival-level" aria-label="Rival difficulty"></select></label>
+    <section id="gy-rivals" aria-label="Rivalries" hidden>
+      <div class="gy-rival-filter">
+        <label for="gy-rival-level">Solo</label>
+        <select id="gy-rival-level" aria-label="Rival difficulty"></select>
+        <button type="button" id="gy-live-rivals-open" aria-haspopup="dialog">Live rivals ›</button>
+      </div>
       <div class="gy-rival-card">
         <div aria-live="polite" aria-atomic="true">
           <div class="gy-series">

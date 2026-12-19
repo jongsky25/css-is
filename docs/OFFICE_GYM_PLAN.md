@@ -2236,3 +2236,42 @@ In a separate Round Robin check, all four players shared
 credited the medal once at the end of game three. A player who
 earned only that award could [feature it](evidence/gym/medals-partial.webp)
 while the other choices stayed locked. The spectator earned none.
+
+## Live Rivalries (phase 53)
+
+Tap your level, then **Rivals → Live rivals**. Choose an opponent to
+see your head-to-head record, current streak and last five results.
+Your score is always on the left, even when you played on the other
+side of the court. The most recent match comes first. You can also
+tap the record on a match result or check the totals under each
+opponent's name in **Challenge**.
+
+- Beat someone who won your last meeting to earn a **Revenge win**.
+  Matches against other players leave that streak alone.
+- Singles, King of the Court and individual tournament matches count
+  when someone wins on points. A completed Showdown counts once with
+  the series score. Watching, replaying, forfeiting, playing doubles
+  or teaming up in co-op leaves the record unchanged.
+- From a singles result, invite the same player to a rematch. From a
+  Showdown, invite them to a new series. From the gym map you can
+  challenge an available rival to one game. You can still check the
+  scores when your opponent has left.
+- Records start with your first match after this update. They stay
+  with your account in this browser and use the opponent's account
+  to identify them, even if their companion changes. Clearing site
+  data clears your history. If the browser can't save a result,
+  the panel warns that changes last until reload.
+
+| [After a win](evidence/gym/live-rivals-win.webp) | [Recent matches](evidence/gym/live-rivals-revenge.webp) |
+| --- | --- |
+| ![A comeback win with a shortcut to the rivalry](evidence/gym/live-rivals-win.webp) | ![A 5–3 revenge win ties the rivalry at three wins each](evidence/gym/live-rivals-revenge.webp) |
+| [Other player's view](evidence/gym/live-rivals-loss.webp) | [Before the win](evidence/gym/live-rivals-streak.webp) |
+| ![The other player sees a 3–5 loss and can ask for a rematch](evidence/gym/live-rivals-loss.webp) | ![Two straight losses against Clover](evidence/gym/live-rivals-streak.webp) |
+
+Chromium and WebKit checks used two synthetic players and a spectator
+at nine emulated phone sizes per browser. See the [Rivals tab](evidence/gym/live-rivals-open.webp),
+[Challenge list](evidence/gym/live-rivals-room.webp),
+[Showdown result](evidence/gym/live-rivals-show.webp),
+[absent opponent](evidence/gym/live-rivals-offline.webp),
+[small phone](evidence/gym/live-rivals-small.webp) and
+[landscape view](evidence/gym/live-rivals-wide.webp).
