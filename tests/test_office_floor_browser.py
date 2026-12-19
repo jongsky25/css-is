@@ -2850,6 +2850,76 @@ def check_beach_landmarks_in_mobile_fullscreen(office_server, engine):
         browser.close()
 
 
+def test_beach_spacing(office_server, monkeypatch, tmp_path):
+    check_beach_spacing(office_server, monkeypatch, tmp_path, "chromium")
+
+
+def check_beach_spacing(office_server, monkeypatch, tmp_path, engine):
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, (ana, _) = office_server
+    floor = of.floor
+    ids = [ana, *range(100, 124)]
+
+    def beach_roster(conn):
+        base = next(p for p in floor(conn) if p["id"] == ana)
+        guests = [dict(base, id=i, name="Ana" if i == ana else f"Guest {i}", stage=7,
+                       kind=("rabbit", "cat", "owl", "bird", "dog")[j % 5])
+                  for j, i in enumerate(ids[:count])]
+        return guests[1:] + guests[:1]  # The viewer need not come first in the list.
+
+    monkeypatch.setattr(of, "floor", beach_roster)
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: dict.fromkeys(ids, "leave"))
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce",
+                                  timezone_id="Asia/Manila")
+        ctx.add_cookies([cookies[0]])
+        for count in (8, 9, 12, 25):
+            page = ctx.new_page()
+            page.clock.install(time="2026-12-07T04:00:00Z")
+            page.clock.pause_at("2026-12-07T04:01:00Z")
+            page.goto(origin + "/office")
+            enter_home_scene(page)
+            page.mouse.move(1, 1)
+            scene = page.locator("#of-scene-leave")
+            expect(scene.locator(".of-mate.me .of-name")).to_be_visible()
+            expect(scene.locator(".of-name:visible")).to_have_count(count if count <= 8 else 1)
+            for mode in ("fill", "fit", "desktop"):
+                if mode == "fit":
+                    page.locator('[data-scale="fit"]').click()
+                if mode == "desktop":
+                    page.set_viewport_size({"width": 1280, "height": 844})
+                metrics = scene.evaluate("""scene => {
+                    const rect = e => e.getBoundingClientRect();
+                    const map = rect(scene.querySelector('.of-map'));
+                    const target = scene.querySelectorAll('.of-mate').length > 12 ?
+                        Math.max(32, Math.min(70.4, map.width*.075)) :
+                        Math.max(43.2, Math.min(83.2, map.width*.1));
+                    const mates = [...scene.querySelectorAll('.of-mate')];
+                    const art = mates.map(el => rect(el.querySelector('.of-seat')));
+                    const errors = mates.map((el,i) => {
+                        const tap = rect(el), a = art[i];
+                        return Math.max(Math.abs(tap.width-target), Math.abs(tap.height-target*7/6),
+                            Math.abs(a.width-Math.max(29,target*.8)),
+                            Math.abs(a.top+.88*a.height-tap.top-.88*tap.height));
+                    });
+                    const pairs = art.reduce((sum,a,i) => sum + art.slice(i+1).filter(b =>
+                        b.left < a.right && a.left < b.right && b.top < a.bottom && a.top < b.bottom).length,0);
+                    return {error:Math.max(...errors), pairs, width:map.width, art:art[0].width};
+                }""")
+                page.screenshot(path=tmp_path / f"beach-{count}-{mode}.png")
+                assert metrics["error"] < 1, metrics
+                assert metrics["pairs"] <= (8 if count == 25 else 1), metrics
+            if count > 8:
+                guest = scene.locator(".of-mate:not(.me)").first
+                guest.hover()
+                expect(guest.locator(".of-name")).to_be_visible()
+            page.close()
+        browser.close()
+
+
 def test_beach_bbq_diner_has_clear_space_in_a_crowd(office_server, monkeypatch, tmp_path):
     from playwright.sync_api import expect, sync_playwright
     import storage as st

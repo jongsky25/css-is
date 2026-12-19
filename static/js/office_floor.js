@@ -155,6 +155,53 @@ loadFieldArtWhenShown();
     return Array.from(actors.values()).filter(a => a.world === world && a !== except).map(a => a.goal);
   }
 
+  // Anchor points are percentages of the 4:3 sand painting. Keep the body
+  // above the feet clear of landmark buttons as well as their walk-up points.
+  function prepareBeach(scene, world, approaches) {
+    const controls = Array.from(scene.querySelectorAll(".beach-landmark"), button => {
+      const style = getComputedStyle(button);
+      // The plus sign sits at the lower right of the button.
+      return {x:parseFloat(style.getPropertyValue("--beach-x")) + 2,
+              y:parseFloat(style.getPropertyValue("--beach-y")) + 6};
+    }).filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+    const grill = scene.querySelector('.beach-landmark[data-item="bbq"]');
+    const diner = {x:Number(grill.dataset.x), y:Number(grill.dataset.y)};
+    for (const p of world.areas.beach) {
+      // Reserve the diner's tap area, including space for heads below the stall.
+      if (Math.abs(p.x-diner.x) < 7 && Math.abs(p.y-diner.y) < 10) {
+        p.sandSpace = 0;
+        continue;
+      }
+      // Allow a closer approach to furniture than to another companion.
+      p.sandSpace = Math.min(...approaches.map(q => distance(p,q)+2),
+                             ...controls.map(q => distance(p,q)+1));
+    }
+  }
+
+  function beachSpace(p, neighbours, own) {
+    let space = p.sandSpace;
+    // Use the rectangular footprint of 6:7 artwork on a 4:3 map.
+    for (const q of neighbours) {
+      space = Math.min(space, Math.max(Math.abs(p.x-q.x), Math.abs(p.y-q.y)*.64));
+    }
+    // Leave room for the viewer's nameplate under their feet.
+    if (own) {
+      const dx = Math.max(0, Math.abs(p.x-own.x)-7);
+      const dy = Math.max(0, Math.abs(p.y-own.y-8)-4);
+      space = Math.min(space, Math.hypot(dx,dy*.75)+1);
+    }
+    return space;
+  }
+
+  function beachStart(world, neighbours, own) {
+    let best, high = -1;
+    for (const p of world.areas.beach) {
+      const space = beachSpace(p,neighbours,own);
+      if (space > high) { high = space; best = p; }
+    }
+    return best;
+  }
+
   for (const scene of room.querySelectorAll(".of-scene")) {
     const world = new Terrain(scene.dataset.scene);
     // Leave furniture approaches open when placing the initial standing roster.
@@ -166,10 +213,17 @@ loadFieldArtWhenShown();
     for (const lantern of scene.querySelectorAll(".of-parol:not([hidden])")) {
       approaches.push({x:Number(lantern.dataset.x), y:Number(lantern.dataset.y) + 5});
     }
-    const sprites = scene.querySelectorAll(".of-mate:not(.tile)");
+    const sprites = Array.from(scene.querySelectorAll(".of-mate:not(.tile)"));
+    const self = scene.querySelector(".of-mate.me:not(.tile)");
+    if (world.areas.beach) {
+      prepareBeach(scene,world,approaches);
+      // Place the viewer first without changing the list or keyboard order.
+      sprites.sort((a,b) => Number(b === self) - Number(a === self));
+    }
     for (const el of sprites) {
       const area = el.parentElement.dataset.spot;
-      const goal = world.place(area, [...approaches, ...occupied(world)], Number(el.dataset.id) * 79);
+      const goal = area === "beach" ? beachStart(world,occupied(world),actors.get(self)?.goal) :
+        world.place(area, [...approaches, ...occupied(world)], Number(el.dataset.id) * 79);
       const profile = scene.dataset.scene === "office" && window.OfficeRoutines.interest(el.dataset.id);
       if (profile) el.dataset.interest = profile.key;
       actors.set(el, {world, profile, scene:scene.dataset.scene, goal, area, position:goal, journey:0, nextAt:Date.now() + Math.random()*3500,
@@ -594,9 +648,13 @@ loadFieldArtWhenShown();
   function wanderGoal(el,a) {
     const neighbours = occupied(a.world,a);
     const clearance = a.scene === "office" ? 6 : 3;
+    const own = a.area === "beach" && !el.classList.contains("me") ?
+      actors.get(beachCompanion)?.goal : null;
     const choices = a.world.areas[el.parentElement.dataset.spot].filter(p => {
       const gap = distance(a.position,p);
-      return gap >= 5 && gap <= 24 && neighbours.every(other => distance(other,p) > clearance);
+      if (gap < 5 || gap > 24) return false;
+      if (a.area === "beach") return beachSpace(p,neighbours,own) >= 6;
+      return neighbours.every(other => distance(other,p) > clearance);
     });
     if (!choices.length) return null;
     // Mix small adjustments with longer strolls. Prefer an onward, open stretch
@@ -726,7 +784,7 @@ loadFieldArtWhenShown();
     const destinations = [a.position];
     const moves = [];
     const nearby = a.world.areas[a.area].filter(p => distance(a.position,p) <= 10 &&
-      a.world.clear(a.position,p));
+      (a.area !== "beach" || p.sandSpace >= 5) && a.world.clear(a.position,p));
     for (const [other,b] of partners) {
       // Prefer a trio. Fourth and fifth participants join from the immediate vicinity.
       if (chat.members.length >= 3 && distance(a.position,b.position) > 15) break;
