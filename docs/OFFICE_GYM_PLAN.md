@@ -172,9 +172,12 @@ while the tab is hidden.
 
 `static/js/office_gym_audio.js` synthesizes the sounds locally. It reuses short audio buffers
 and its own noise generator, so enabling sound does not change the opponent's random choices.
-A serve has a hollow pop, dinks are muted and a lob has a rising rush of air.
-Drives and smashes add a lower knock. A smash also has stronger reflections.
-The floor bounce varies with the shot. A Perfect return adds a short snap.
+Paddle hits have a hollow pop with a short plastic snap. The hit follows the ball
+while the gym echo spreads across both speakers and fades over about two seconds.
+Dinks have a softer echo and a lob has a rising rush of air. Drives and smashes
+add a lower knock. A smash also has stronger reflections. The Effects slider
+controls both the hit and its echo. Try it with **Test mix** in Sound settings.
+Floor bounces keep their shorter reflections. A Perfect return adds a short snap.
 Only the local returning player gets vibration, with stronger pulses for smashes and Perfect hits.
 
 ### Impact and match-point lighting
