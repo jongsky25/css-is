@@ -1,23 +1,3 @@
-## Pickleball rally audio review
-
-Branch `feature/pickleball-rally-audio` at `c6df7041` adds
-[shot effects, vibration and rally sound](OFFICE_GYM_PLAN.md#rally-sound)
-on top of Training History #918. The crowd follows the ball glow
-from five shots and the heartbeat starts at ten. All layers use
-the existing court Sound setting. Vibration remains optional.
-
-All 19 selected gym tests passed without skips, including the 30-shot
-rally, pause, mute, live play, doubles, replays and arcade modes.
-The JUnit check, five JavaScript syntax checks, release note, version
-dry run, dependency locks, vendor and diff checks passed. A scripted
-32-shot audio render stayed below clipping in Chromium and WebKit.
-Separate browser checks covered pulse speed, visibility, bonus cues,
-view changes and simulated vibration.
-
-Review the mix on physical phone speakers and headphones. The shared
-preview and production are unchanged. The owner has requested that
-this work remain unmerged.
-
 ## Training History — December 20, 2026
 
 [Smart Training Coach #917](https://github.com/jongsky25/css-is/pull/917)
@@ -51,6 +31,37 @@ passed.
 Next, review draft CI and check the controls on physical phones.
 The shared preview is unchanged. Merging Training History needs
 separate authorization.
+
+## Pickleball rally audio review
+
+Branch `feature/pickleball-rally-audio` at `c6df7041` adds
+[shot effects, vibration and rally sound](OFFICE_GYM_PLAN.md#rally-sound)
+on top of Training History #918. The crowd follows the ball glow
+from five shots and the heartbeat starts at ten. All layers use
+the existing court Sound setting. Vibration remains optional.
+
+All 19 selected gym tests passed without skips, including the 30-shot
+rally, pause, mute, live play, doubles, replays and arcade modes.
+The JUnit check, five JavaScript syntax checks, release note, version
+dry run, dependency locks, vendor and diff checks passed. A scripted
+32-shot audio render stayed below clipping in Chromium and WebKit.
+Separate browser checks covered pulse speed, visibility, bonus cues,
+view changes and simulated vibration.
+
+Phase 3 in `2688490e` adds [match sounds](OFFICE_GYM_PLAN.md#match-sounds)
+to [draft #919](https://github.com/jongsky25/css-is/pull/919). Includes
+a match entrance, countdown, early heartbeat on match point, signature
+shot cues, a short pause after a winning smash, and distinct comeback
+and title celebrations.
+
+The two Phase 3 runs covered 30 distinct tests (19 and 14 with overlap).
+Both passed the JUnit gate without skips. Chromium and WebKit rendered
+a scripted 27-second sequence without clipping. Countdown, pressure,
+pause, charge cancellation and audio interruption checks passed in both.
+
+Review the mix on physical phone speakers and headphones. The shared
+preview and production are unchanged. The owner has requested that
+this work remain unmerged.
 
 ## Smart Training Coach — December 20, 2026
 
