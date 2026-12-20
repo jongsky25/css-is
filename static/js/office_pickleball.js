@@ -323,6 +323,9 @@ function pickleHighlights(court, sound) {
   const $ = id => document.getElementById(id);
   const bar = $("gy-playback"), result = $("gy-result"), skip = $("gy-skip");
   const progress = $("gy-replay-progress");
+  const controls = $("gy-replay-controls"), toggle = $("gy-replay-toggle");
+  const previous = $("gy-replay-prev"), next = $("gy-replay-next");
+  let clip = [], cursor = 0;
   const bestButton = $("gy-replay-best"), lastButton = $("gy-replay-last");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let current = [], best = [], last = [], hold, returnFocus, celebrate, shared = false;
@@ -338,8 +341,7 @@ function pickleHighlights(court, sound) {
       else if (ball.battleShot !== prior.battleShot + 1) current = [];
     } else if (prior && ball.rally === prior.rally && !!ball.teamSave === !!prior.teamSave) current.pop();
     else if (prior && ball.rally !== prior.rally + (ball.teamSave ? 0 : 1)) current = [];
-    const receiver = $("gy-player-" + (ball.receiver ?? (ball.from === "top" ? "bottom" : "top")));
-    current.push({...ball, previous:parseFloat(receiver.style.left)});
+    current.push({...ball, stances:court.stances()});
     if (current.length > 64) current.shift();
   }
   function point() {
@@ -359,7 +361,9 @@ function pickleHighlights(court, sound) {
     last[0]?.lineup?.();
     clearTimeout(hold);
     court.stop();
-    bar.hidden = true;
+    bar.hidden = controls.hidden = true;
+    controls.removeAttribute("data-paused");
+    clip = [];
     $("gy-finish").hidden = true;
     result.hidden = false;
     $("gy-rally").textContent = last.at(-1)?.rally ?? 0;
@@ -377,34 +381,62 @@ function pickleHighlights(court, sound) {
     shared = false;
     bestButton.hidden = lastButton.hidden = true;
   }
-  function play(clip, title, focus) {
-    if (!clip.length || !bar.hidden) return;
+  function setPaused(paused) {
+    controls.toggleAttribute("data-paused", paused);
+    toggle.querySelector("span").textContent = paused ? "Play" : "Pause";
+  }
+  function showShot(index, paused = false) {
+    const ball = clip[index];
+    if (!ball) return;
+    cursor = index;
+    progress.value = index;
+    if ((!index && document.activeElement === previous) ||
+        (index === clip.length - 1 && document.activeElement === next)) toggle.focus({preventScroll:true});
+    previous.disabled = !index;
+    next.disabled = index === clip.length - 1;
+    $("gy-replay-count").textContent = "Shot " + (index + 1) + " of " + clip.length;
+    const grade = !ball.rally ? ball.kitchen ? "feed" : "serve" :
+      ball.teamSave ? "save" : ball.quality || "feed";
+    const label = $("gy-replay-grade");
+    label.textContent = grade[0].toUpperCase() + grade.slice(1);
+    label.dataset.grade = grade;
+    setPaused(paused);
+    if (paused) court.reset();
+    court.launch({...ball, mine:false, elapsed:0, alreadyHit:false,
+      playback:{next:advance, last:index === clip.length - 1, stances:ball.stances, atContact:paused,
+        update:t => { progress.value = index + t; }}});
+  }
+  function advance() {
+    if (cursor + 1 < clip.length) { showShot(cursor + 1); return; }
+    const finish = $("gy-finish");
+    finish.textContent = shared ? "Team rally!" : clip === best && best !== last ? "Point!" : "Game!";
+    finish.hidden = false;
+    controls.hidden = true;
+    hold = setTimeout(stop, 620);
+  }
+  function play(shots, title, focus) {
+    if (!shots.length || !bar.hidden) return;
+    clip = shots;
     returnFocus = focus;
     result.hidden = true;
-    bar.hidden = false;
+    bar.hidden = controls.hidden = false;
+    previous.hidden = next.hidden = clip.length === 1;
     showBoss(clip[0].boss);
     clip[0].lineup?.();
     $("gy-replay-title").textContent = title;
-    skip.focus({preventScroll:true});
-    court.reset();
-    let index = 0;
-    function next() {
-      if (index === clip.length) {
-        const finish = $("gy-finish");
-        finish.textContent = shared ? "Team rally!" : clip === best && best !== last ? "Point!" : "Game!";
-        finish.hidden = false;
-        hold = setTimeout(stop, 620);
-        return;
-      }
-      const ball = clip[index++];
-      progress.value = index - 1;
-      court.launch({...ball, mine:false, elapsed:0, alreadyHit:false,
-        playback:{next, last:index === clip.length, previous:ball.previous,
-          update:t => { progress.value = index - 1 + t; }}});
-    }
     progress.max = clip.length;
-    next();
+    toggle.focus({preventScroll:true});
+    court.reset();
+    showShot(0);
   }
+  previous.onclick = () => showShot(cursor - 1, true);
+  next.onclick = () => showShot(cursor + 1, true);
+  toggle.onclick = () => {
+    const pause = !controls.hasAttribute("data-paused");
+    if (pause) court.pause();
+    else court.resume();
+    setPaused(pause);
+  };
   function finish(won, focus, onReveal) {
     point();
     const winner = last.at(-1);
@@ -422,7 +454,15 @@ function pickleHighlights(court, sound) {
   bestButton.onclick = () => play(best, best[0].rally ? "Best rally · final shots" : "Best rally", bestButton);
   lastButton.onclick = () => play([last.at(-1)], "Winning shot", lastButton);
   skip.onclick = stop;
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !bar.hidden) stop(); });
+  document.addEventListener("keydown", e => {
+    if (bar.hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "Escape") { stop(); return; }
+    if (controls.hidden) return;
+    const action = {ArrowLeft:previous, ArrowRight:next, Space:toggle}[e.code];
+    if (!action || action.hidden || (e.code === "Space" && e.target.matches("button") && e.target !== toggle)) return;
+    e.preventDefault();
+    if (!e.repeat) action.click();
+  });
   document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
   function team() {
     point();

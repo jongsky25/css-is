@@ -6,13 +6,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gym room — Office Connect</title>
-  <link rel="stylesheet" href="/static/css/office_gym.css?v=15">
+  <link rel="stylesheet" href="/static/css/office_gym.css?v=16">
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
   <script src="/static/js/office_gym_audio.js?v=8" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_spin.css?v=1">
   <script src="/static/js/office_pickleball_spin.js?v=3" defer></script>
   <script src="/static/js/office_pickleball_signatures.js?v=2" defer></script>
-  <script src="/static/js/office_court.js?v=20" defer></script>
+  <script src="/static/js/office_court.js?v=21" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_progress.css?v=2">
@@ -22,7 +22,7 @@
   <script src="/static/js/office_pickleball_progress.js?v=12" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
   <script src="/static/js/office_pickleball_cup.js?v=4" defer></script>
-  <script src="/static/js/office_pickleball.js?v=20" defer></script>
+  <script src="/static/js/office_pickleball.js?v=21" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=1">
   <script src="/static/js/office_pickleball_coach.js?v=5" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_clutch.css?v=1">
@@ -325,6 +325,22 @@
         <strong id="gy-replay-title"></strong>
         <progress id="gy-replay-progress" aria-label="Replay progress"></progress>
         <button type="button" id="gy-skip" aria-keyshortcuts="Escape">Skip »</button>
+      </div>
+      <div id="gy-replay-controls" role="group" aria-label="Replay controls" hidden>
+        <div id="gy-replay-info" role="status" aria-atomic="true">
+          <span id="gy-replay-count"></span>
+          <strong id="gy-replay-grade"></strong>
+        </div>
+        <button type="button" id="gy-replay-prev" aria-label="Previous shot" aria-keyshortcuts="ArrowLeft">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h3v16H4zm16 0v16L9 12Z"/></svg>
+        </button>
+        <button type="button" id="gy-replay-toggle" aria-keyshortcuts="Space">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h5v18H5zm9 0h5v18h-5z"/><path d="M5 2v20l16-10Z"/></svg>
+          <span>Pause</span>
+        </button>
+        <button type="button" id="gy-replay-next" aria-label="Next shot" aria-keyshortcuts="ArrowRight">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 4h3v16h-3zM4 4v16l11-8Z"/></svg>
+        </button>
       </div>
       <div id="gy-finish" hidden></div>
       <section class="gy-sheet" id="gy-retry-result" aria-labelledby="gy-retry-title" hidden>
