@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-20-pickleball-mastery": ("Makakuha ng badge sa bawat uri ng tira sa pickleball",
+        "Sa Training history, pindutin ang Mastery. Makakuha ng Bronze, Silver o Gold kapag apat "
+        "ang Perfect sa isang drill. Kapag lima ang Perfect sa Fast, may bagong sagisag para sa court mo."),
     "2026-12-20-pickleball-adaptive": ("Sanayin ang pinakamahirap mong balik",
         "Buksan ang Training history sa Records. Subukan ang limang tira o magsanay sa pinakamahirap mong ibalik. "
         "Bibilis ang susunod na set kapag apat o lima ang Perfect. Babagal ito kapag isa o wala."),

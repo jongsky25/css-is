@@ -1,0 +1,74 @@
+#gy-mastery-open { min-height:44px; margin-left:auto; color:#ffda80; padding:0 8px; font-size:15px }
+#gy-mastery {
+  width:min(95vw,440px); max-width:98vw; max-height:96dvh; padding:0 14px 14px;
+  color:white; border:2px solid #ffdf8c; border-radius:23px; background:var(--night);
+  scroll-padding-top:56px; overscroll-behavior:contain
+}
+#gy-mastery::backdrop { background:#030e27db; backdrop-filter:blur(4px) }
+#gy-mastery header { display:flex; align-items:center; justify-content:space-between;
+  padding:6px 0; background:#202b51; position:sticky; top:0; z-index:1 }
+#gy-mastery-title { font-size:25px; color:#ffdf84 }
+#gy-mastery-close { font-size:29px; width:44px; height:44px; border-radius:50%; background:#101d40 }
+#gy-mastery-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px }
+#gy-mastery-grid button,#gy-mastery-grid div {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:15px;
+  background:linear-gradient(#233863,#122343); border:1px solid #495b84; padding:7px 0; border-radius:15px
+}
+#gy-mastery-grid button[aria-pressed=true] {
+  background:linear-gradient(#155873,#124363); border-color:#90fff1; box-shadow:inset 0 0 0 1px #90fff1
+}
+#gy-mastery-grid svg { width:78%; max-width:72px; filter:drop-shadow(0 3px 2px #02091999) }
+#gy-mastery-grid small { font-weight:500; font-size:13px }
+#gy-mastery-grid div { color:#d5e0f9; border-style:dashed; background:#0b1c3a }
+#gy-crest-count { font-size:20px; color:#ffdf84 }
+#gy-mastery-grid [data-rank="4"] { background:radial-gradient(ellipse at top,#725022,#322459); border-color:#ffd86c }
+#gy-mastery-grid [data-rank="4"][aria-pressed=true] { box-shadow:inset 0 0 0 2px #90fff1 }
+#gy-mastery-grid [data-rank="4"] svg { filter:drop-shadow(0 0 6px #ffbf58aa) }
+#gy-mastery-grid button,#gy-mastery-award { --metal:#95adcf }
+#gy-mastery-grid [data-rank="1"],#gy-mastery-award[data-rank="1"] { --metal:#ffaf74 }
+#gy-mastery-grid [data-rank="2"],#gy-mastery-award[data-rank="2"] { --metal:#e1f6ff }
+#gy-mastery-grid :is([data-rank="3"],[data-rank="4"]),#gy-mastery-award:is([data-rank="3"],[data-rank="4"]) { --metal:#ffdb61 }
+#gy-mastery-grid :is(svg,small),#gy-mastery-award :is(svg,b) { color:var(--metal) }
+#gy-mastery-detail { margin:12px 0 0; padding:12px; border:1px solid #46d8cc; border-radius:16px;
+  background:linear-gradient(115deg,#104b59,#153455) }
+#gy-mastery-name { font-size:19px; color:#a5fff7; margin:0 0 3px }
+#gy-mastery-goal { font-size:15px; color:#e1eeff }
+#gy-mastery-play,#gy-crest-equip {
+  width:100%; min-height:44px; font-size:17px; margin-top:8px; border-radius:13px;
+  color:#271309; background:linear-gradient(#fff291,#ffbf25); border:2px solid #fff7bf
+}
+#gy-crest-equip { color:#bafffa; background:#0b2941; border-color:#76f5e8 }
+#gy-mastery-note { margin:9px 4px 0; color:#c6d6f3; font-size:13px }
+#gy-mastery-award {
+  display:flex; align-items:center; gap:2cqw; text-align:left; color:white;
+  background:linear-gradient(120deg,#42315e,#1b2c56); border:1px solid var(--metal); border-radius:3cqw;
+  padding:1cqw 3cqw; min-height:46px; width:100%
+}
+#gy-mastery-award svg { width:13cqw; flex:none }
+#gy-mastery-award span { flex:1 }
+#gy-mastery-award small { display:block; font-size:max(13px,3.65cqw); color:#e7e7ff }
+#gy-result:has(#gy-mastery-award:not([hidden])) #gy-stars { display:none }
+#gy-court-crest { position:absolute; top:59%; left:50%; width:21%; transform:translate(-50%,-50%) scaleY(.68);
+  pointer-events:none; color:#ffdf72; opacity:.72 }
+#gy-court-panel:not([data-personal]) #gy-court-crest { display:none }
+@media(max-width:350px) {
+  #gy-training-log:has(#gy-mastery-open) #gy-log-title { font-size:19px }
+  #gy-mastery-open { font-size:14px; padding:0 4px }
+  #gy-mastery { padding-inline:8px }
+  #gy-mastery-grid { gap:4px }
+  #gy-mastery-grid button { font-size:14px }
+  #gy-mastery-grid small { font-size:12px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-mastery[open] { display:grid; grid-template-columns:1.1fr 1fr; gap:0 10px; width:min(97vw,800px); padding:0 9px 9px }
+  #gy-mastery header { grid-column:1/-1; padding:2px 0 }
+  #gy-mastery-grid { gap:4px }
+  #gy-mastery-grid button { padding:2px 0; font-size:14px }
+  #gy-mastery-grid svg { max-width:48px }
+  #gy-mastery-grid small { font-size:12px }
+  #gy-mastery-detail { margin:0; padding:8px; align-self:center }
+  #gy-mastery-goal { font-size:14px }
+  #gy-mastery-note { grid-column:1/-1 }
+  #gy-result:has(#gy-mastery-award:not([hidden])) { grid-template-columns:1fr 1fr; padding:3cqw; gap:2cqh 2cqw }
+  #gy-result:has(#gy-mastery-award:not([hidden])) :is(h2,#gy-mastery-award,#gy-again) { grid-column:1/-1 }
+}

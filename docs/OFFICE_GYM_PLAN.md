@@ -2554,3 +2554,49 @@ browser. See [Fast pace](evidence/gym/adaptive-fast.webp),
 [landscape play](evidence/gym/adaptive-wide.webp),
 [a dink drill after a Kitchen match](evidence/gym/adaptive-dink.webp)
 and [the updated history](evidence/gym/adaptive-progress.webp).
+
+## Shot Mastery (phase 61)
+
+Open **Records → Training history → Mastery**. Pick the incoming ball
+you want to practice. You can start any of the seven drills, even
+before your first five-shot check. A new type starts at Easy. If
+you've faced it before, the drill uses its current adaptive pace.
+
+| Perfect returns in one five-ball drill | Reward |
+| --- | --- |
+| 4 or 5 at Easy | Bronze |
+| 4 or 5 at Match | Silver |
+| 4 at Fast | Gold |
+| 5 at Fast | Gold and a court crest for that shot |
+
+The pace you **played** determines the award. For example, four
+Perfect drives at Easy earn Bronze even though the next set is at
+Match pace. Starting at a faster pace lets you earn the higher badge
+directly. The best badge stays earned even if your pace drops.
+
+Tap a new award on the result screen to see the next goal. After
+a perfect Fast set, tap **Equip crest** to place the shot's emblem
+on your side of the court. Select another unlocked crest to switch
+or tap **Remove crest**. The emblem is cosmetic and visible locally
+when you play. It disappears when you watch other players.
+
+Only completed single-type adaptive drills earn badges. The mixed
+check and replay sets still count in training history. Existing
+training records keep their scores and pace. Badges start with
+new drills because older records lack the pace played in each set.
+The collection and chosen crest belong to this account in this
+browser. A warning appears if saving fails.
+
+| [Choose a shot](evidence/gym/mastery-collection.webp) | [Earn Bronze](evidence/gym/mastery-bronze.webp) |
+| --- | --- |
+| ![Seven incoming shot types and two unlocked crests](evidence/gym/mastery-collection.webp) | ![Four Perfect drives at Easy earn Bronze](evidence/gym/mastery-bronze.webp) |
+| [Equip a crest](evidence/gym/mastery-equip.webp) | [See it in play](evidence/gym/mastery-court.webp) |
+| ![Gold drive badge and the Equip crest button](evidence/gym/mastery-equip.webp) | ![Lightning bolt on the near side of the court](evidence/gym/mastery-court.webp) |
+
+Chromium and WebKit checks covered nine emulated phone sizes per
+browser. See the [first visit](evidence/gym/mastery-empty.webp),
+[Silver result](evidence/gym/mastery-silver.webp),
+[Gold goal](evidence/gym/mastery-gold.webp),
+[crest unlock](evidence/gym/mastery-unlock.webp),
+[small phone](evidence/gym/mastery-small.webp)
+and [landscape controls](evidence/gym/mastery-wide.webp).
