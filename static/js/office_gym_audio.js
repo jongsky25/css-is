@@ -30,7 +30,10 @@ function officeGymAudio() {
   const Audio = window.AudioContext || window.webkitAudioContext;
   let ctx, effects, distant, crowdBus, music, background, view = "map", seed = 91;
   let confirmUntil = 0;
-  const running = () => ctx?.state === "running";
+  const recoveryWindow = 1500;
+  let previewUntil = 0, stalled = false, clockTimer, resumeStarted;
+  const running = () => ctx?.state === "running" && !stalled;
+  const wantsAudio = () => prefs.effects || prefs.music || prefs.workout;
   const enabled = () => view === "workout" ? prefs.workout : prefs.effects;
   const audible = () => running() && enabled() && !document.hidden;
   const nextSound = {foot:0, shoe:0, claps:0, wind:0, reaction:0, save:0};
@@ -678,11 +681,37 @@ function officeGymAudio() {
       btn.disabled = !Audio;
     }
     renderMixer();
-    retry.hidden = !Audio || running() || !(prefs.effects || prefs.music || prefs.workout);
+    retry.hidden = !Audio || running() || !wantsAudio();
+  }
+  // Some mobile browsers still report "running" when the audio clock
+  // has stopped after an interruption. Only check while visible.
+  function watchClock() {
+    if (clockTimer) return;
+    const start = ctx.currentTime;
+    clockTimer = setTimeout(() => {
+      clockTimer = null;
+      if (!running() || document.hidden || !wantsAudio()) return;
+      if (ctx.currentTime > start) return watchClock();
+      stalled = true;
+      sync();
+    }, 1200);
   }
   function sync() {
+    if (document.hidden || !wantsAudio() || !running()) {
+      clearTimeout(clockTimer);
+      clockTimer = null;
+    } else {
+      resumeStarted = null;
+      watchClock();
+    }
+    if (document.hidden || !prefs.effects || view !== "map") previewUntil = 0;
     render();
     if (ctx && ctx.state !== "closed") mix();
+    if (running() && previewUntil) {
+      const timely = performance.now() < previewUntil;
+      previewUntil = 0;
+      if (timely && panel.open && !test.disabled) playPreview();
+    }
     if (running() && confirmUntil) {
       const timely = performance.now() < confirmUntil;
       confirmUntil = 0;
@@ -692,9 +721,19 @@ function officeGymAudio() {
   }
   // A browser can leave resume() pending indefinitely. Trust the actual state
   // and skip missed shots rather than playing a backlog after an interruption.
-  function unlock() {
-    if (!Audio || document.hidden || running() || !(prefs.effects || prefs.music || prefs.workout)) return;
+  function unlock(gesture = true) {
+    if (!Audio || document.hidden || running() || !wantsAudio()) return;
     try {
+      // A stuck context cannot be repaired by scheduling more sources.
+      // Replace it on a gesture, never in a background timer.
+      if (stalled || (resumeStarted != null && performance.now() - resumeStarted > recoveryWindow)) {
+        if (!gesture) return;
+        ctx.onstatechange = null;
+        ctx.close().catch(() => {});
+        ctx = null;
+        stalled = false;
+        resumeStarted = null;
+      }
       if (!ctx || ctx.state === "closed") {
         const audio = new Audio({latencyHint:"interactive"});
         effects = audio.createGain();
@@ -715,10 +754,15 @@ function officeGymAudio() {
         melody = rhythm = answer = null;
         audience = heartbeat = charge = flightAir = ambience = null;
         for (const kind of Object.keys(nextSound)) nextSound[kind] = 0;
+        resumeStarted = null;
         ctx = audio;
         ctx.onstatechange = sync;
       }
-      if (!running()) ctx.resume().catch(render);
+      if (!running()) {
+        resumeStarted ??= performance.now();
+        const audio = ctx;
+        audio.resume().then(() => { if (ctx === audio) sync(); }, render);
+      }
     } catch { /* The retry control stays available if initialization fails. */ }
     sync();
   }
@@ -767,17 +811,23 @@ function officeGymAudio() {
     adjust(presets[btn.dataset.preset]);
     save();
   };
+  function playPreview() {
+    cancelCues();
+    clearForHit(true);
+    trackCue(strike("smash", .68, -.65, 1.16));
+    trackCue(strike("floor", .29, .6, 1, .34, true));
+    ovation(false, false, 3, .43);
+  }
+  function requestPreview() {
+    confirmUntil = 0;
+    previewUntil = performance.now() + recoveryWindow;
+    if (running()) sync();
+    else unlock();
+  }
   if (test) {
-    test.onclick = () => {
-      unlock();
-      if (!audible() || view !== "map") return;
-      cancelCues();
-      clearForHit(true);
-      trackCue(strike("smash", .68, -.65, 1.16));
-      trackCue(strike("floor", .29, .6, 1, .34, true));
-      ovation(false, false, 3, .43);
-    };
+    test.onclick = requestPreview;
     panel.addEventListener("close", () => {
+      previewUntil = 0;
       if (view === "map") cancelCues();
     });
   }
@@ -808,20 +858,29 @@ function officeGymAudio() {
       } else set(name, !prefs[name]);
     };
   }
-  retry.onclick = unlock;
+  retry.onclick = () => {
+    if (test && !test.disabled) requestPreview();
+    else unlock();
+  };
   $("gy-mix-open").onclick = () => panel.showModal();
   render();
   function gesture(event) {
     // A successful automatic resume must not turn a retry tap into a mute.
     const activating = event.type === "click" || event.key === " " || event.key === "Enter";
-    if (activating && (event.target === retry || Object.values(quick).includes(event.target))) return;
+    if (activating && (event.target === retry || test?.contains(event.target) ||
+        Object.values(quick).includes(event.target))) return;
     unlock();
   }
   document.addEventListener("click", gesture, true);
   document.addEventListener("keydown", gesture, true);
   // Swipes can finish without a click.
   $("gy-court").addEventListener("pointerup", gesture, true);
-  document.addEventListener("visibilitychange", sync);
+  function restore() {
+    if (ctx && !document.hidden) unlock(false);
+    sync();
+  }
+  document.addEventListener("visibilitychange", restore);
+  window.addEventListener("pageshow", restore);
   return {
     view(which) {
       view = which;

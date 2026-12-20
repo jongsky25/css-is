@@ -705,8 +705,15 @@ def test_sound_mixer_presets_and_custom_levels_on_phone(gym_server):
         expect(mixer.locator("output")).to_have_text(["100%", "100%", "100%"])
         page.tap("#gy-mix-test")
         page.wait_for_function("courtSounds.filter(s => !s.loop).length >= 3")
-        page.tap("#gy-mix-test")
-        assert page.evaluate("courtSounds.slice(0,3).every(s => s.stopped)")
+        # Exercise overlap in one task. Between separate taps the first
+        # smash can finish naturally and disappear from the active set.
+        assert page.locator("#gy-mix-test").evaluate("""button => {
+            const first = courtSounds.length;
+            button.click();
+            button.click();
+            return courtSounds.length === first + 6 &&
+                courtSounds.slice(first, first + 3).every(s => s.stopped);
+        }""")
         for width, height in [(320, 568), (568, 320), (844, 390), (390, 844)]:
             page.set_viewport_size({"width": width, "height": height})
             assert mixer.evaluate("el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight")
@@ -736,6 +743,70 @@ def test_sound_mixer_presets_and_custom_levels_on_phone(gym_server):
             JSON.stringify({volume:{effects:-1, crowd:0, music:"50"}}))""")
         page.reload()
         expect(mixer.locator("output")).to_have_text(["100%", "0%", "100%"])
+        browser.close()
+
+
+def test_sound_preview_waits_for_audio_and_recovers_a_frozen_clock(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        _track_match_sounds(page)
+        page.add_init_script("""
+            window.blocked = true;
+            window.contexts = [];
+            window.AudioContext = class extends AudioContext {
+                constructor(options) {
+                    super(options);
+                    contexts.push(this);
+                    this.meter = this.createAnalyser();
+                    this.meter.fftSize = 16384;
+                }
+                get state() { return blocked ? "interrupted" : super.state; }
+                get currentTime() { return this.frozen ? 0 : super.currentTime; }
+                resume() { return blocked ? new Promise(() => {}) : super.resume(); }
+            };
+            // Measure the mixed signal after volume controls, before the device.
+            const connect = AudioNode.prototype.connect;
+            AudioNode.prototype.connect = function(dest, ...args) {
+                if (dest === this.context.destination) connect.call(this, this.context.meter);
+                return connect.call(this, dest, ...args);
+            };
+            window.signal = () => {
+                const data = new Float32Array(16384);
+                contexts.at(-1).meter.getFloatTimeDomainData(data);
+                return data.some(value => Math.abs(value) > .01);
+            };
+            window.recover = () => {
+                blocked = false;
+                contexts.at(-1).dispatchEvent(new Event("statechange"));
+            };
+        """)
+        page.goto(origin + "/office/gym")
+        page.tap("#gy-mix-open")
+        page.tap("#gy-mix-test")
+        expect(page.locator("#gy-retry")).to_be_visible()
+        assert page.evaluate("courtSounds.length") == 0
+        page.evaluate("recover()")
+        page.wait_for_function("signal()")
+        assert page.evaluate("courtSounds.map(s => s.ms)") == [320, 320, 1050]
+
+        page.evaluate("contexts[0].frozen = true")
+        expect(page.locator("#gy-retry")).to_be_visible()
+        page.tap("#gy-retry")
+        expect(page.locator("#gy-retry")).to_be_hidden()
+        page.wait_for_function("contexts.length === 2 && signal()")
+        assert page.evaluate("contexts[0].state") == "closed"
+
+        # Closing settings while waiting must discard the pending preview.
+        page.evaluate("blocked = true")
+        page.tap("#gy-mix-test")
+        page.tap("#gy-mixer .gy-gold")
+        page.evaluate("recover()")
+        assert page.evaluate("courtSounds.length") == 6
         browser.close()
 
 
@@ -814,6 +885,11 @@ def test_court_audio_retries_blocked_and_interrupted_playback(gym_server):
         page.evaluate("audio.suspend()")
         expect(sound).to_have_text("Retry sound")
         page.keyboard.press("ArrowLeft")
+        expect(sound).to_have_text("Sound on")
+        # Returning to the foreground can resume without another tap.
+        page.evaluate("audio.suspend()")
+        expect(sound).to_have_text("Retry sound")
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
         expect(sound).to_have_text("Sound on")
         page.evaluate("audio.close()")
         expect(sound).to_have_text("Retry sound")

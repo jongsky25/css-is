@@ -154,11 +154,21 @@ heartbeat and court ambience. The pickleball switch mutes both together. On cont
 the crowd and music briefly dip together, then return to their chosen levels. Smashes
 get a deeper, longer dip. Workout tones and vibration are independent of these sliders.
 
-A click, key press or court swipe can unlock Web Audio. Playback follows the browser's audio
-state. While suspended, [Retry sound](evidence/gym/retry-sound.webp) replaces Sound on.
-Another game gesture can resume playback too. Missed hits do not queue while suspended.
-The browser cannot tell whether the phone's physical output is muted. Music plays softly on
-court and stops during workouts. Playback is muted while the tab is hidden.
+A click, key press or court swipe can unlock Web Audio. Returning to the page
+also tries to resume an existing session. **Test mix** waits up to 1.5 seconds
+for playback. Closing settings, hiding the page or muting effects cancels the
+pending sample. Missed hits do not queue while suspended.
+
+While the page is visible and sound is enabled, the gym checks the audio clock
+every 1.2 seconds. If the browser pauses audio or the clock stops advancing,
+[Retry sound](evidence/gym/retry-sound.webp) replaces Sound on. A tap or game
+gesture can replace a frozen session or one still waiting to resume after
+1.5 seconds. In settings, retry also plays the sample when Test mix is enabled.
+
+The browser cannot verify the phone speaker. If **Test mix** stays silent
+without a retry prompt, check media volume, Silent Mode and Bluetooth output.
+Music plays softly on court and stops during workouts. Playback is muted
+while the tab is hidden.
 
 `static/js/office_gym_audio.js` synthesizes the sounds locally. It reuses short audio buffers
 and its own noise generator, so enabling sound does not change the opponent's random choices.
