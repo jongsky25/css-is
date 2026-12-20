@@ -28,7 +28,7 @@ function officeGymAudio() {
   const quick = {effects:$("gy-audio"), workout:$("gy-music")};
   const retry = $("gy-retry");
   const Audio = window.AudioContext || window.webkitAudioContext;
-  let ctx, effects, distant, crowdBus, music, background, loop, view = "map", seed = 91;
+  let ctx, effects, distant, crowdBus, music, background, view = "map", seed = 91;
   let confirmUntil = 0;
   const running = () => ctx?.state === "running";
   const enabled = () => view === "workout" ? prefs.workout : prefs.effects;
@@ -356,6 +356,7 @@ function officeGymAudio() {
     if (pressure || n >= 2) {
       heartbeat = layer(heartbeat, pulseBuffer(), Math.max(.019*n, pressure ? .06 : 0), speed, true);
     } else { fade(heartbeat); heartbeat = null; }
+    mixMusic();
   }
   function rally(heat, style) {
     lastSmash = style === "smash";
@@ -531,21 +532,90 @@ function officeGymAudio() {
     if (!audible()) cancelCues();
     mixRally();
     balance();
-    if (running() && prefs.music && volume.music && !document.hidden && view !== "workout") {
-      if (loop) return;
-      const score = sample("theme", 8, data => {
-        const tune = [659,0,784,880,0,784,0,587, 523,0,659,0,0,587,0,0,
-                      494,0,587,784,0,659,0,587, 440,0,523,0,587,0,0,0];
-        tune.forEach((hz,i) => {
-          if (hz) pluck(data, i*rate/4, hz, .65);
-          if (i%4 === 0) pluck(data, i*rate/4, [165,131,196,147][i>>3], 1);
-        });
+  }
+  let melody, rhythm, answer;
+  // Four bars at 120 BPM. The two-second drum pattern and the eight-second
+  // answer share the theme's clock, even when the map tune is already playing.
+  function themeBuffer() {
+    return sample("theme", 8, data => {
+      const tune = [659,0,784,880,0,784,0,587, 523,0,659,0,0,587,0,0,
+                    494,0,587,784,0,659,0,587, 440,0,523,0,587,0,0,0];
+      tune.forEach((hz,i) => {
+        if (hz) pluck(data, i*rate/4, hz, .65);
+        if (i%4 === 0) pluck(data, i*rate/4, [165,131,196,147][i>>3], 1);
       });
-      loop = play(score, 1, 1, 0, true, 0, music);
-    } else if (loop) {
-      loop.stop();
-      loop = null;
+    });
+  }
+  function rhythmBuffer() {
+    return sample("rhythm", 2, data => {
+      // A rounded kick, a hollow backbeat and a quiet offbeat shaker.
+      for (let step = 0; step < 8; step++) {
+        const offbeat = step % 2, kick = step % 4 === 0;
+        const decay = kick ? .052 : offbeat ? .014 : .031;
+        const offset = step*rate/4;
+        let last = 0;
+        for (let i = 0; i < rate*.24; i++) {
+          const t = i/rate;
+          let tone;
+          if (offbeat) {
+            const hiss = noise();
+            tone = .32*(hiss-last);
+            last = hiss;
+          } else if (kick) {
+            const phase = tau*(76*t + 1.8*(1-Math.exp(-t/.016)));
+            tone = Math.sin(phase) + .42*Math.sin(2*phase) + .2*Math.sin(3*phase);
+          } else tone = .52*Math.sin(tau*214*t) + .29*Math.sin(tau*339*t);
+          data[offset+i] = tone*(1-Math.exp(-t/.002))*Math.exp(-t/decay);
+        }
+      }
+    });
+  }
+  function answerBuffer() {
+    return sample("answer", 8, data => {
+      // Syncopated fifths and octaves over the same Em, C, G, D bass line.
+      [165,131,196,147].forEach((root, bar) => {
+        const start = bar*rate*2;
+        for (const [step, multiple] of [[1,1.5],[3,2],[4,3],[7,2],[9,1.5],[11,3],[13,2]]) {
+          pluck(data, start + step*rate/8, root*multiple, step === 4 ? .48 : .72);
+        }
+      });
+    });
+  }
+  function musicPart(buffer) {
+    const source = ctx.createBufferSource(), gain = ctx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    gain.gain.value = 0;
+    source.connect(gain).connect(music);
+    const now = ctx.currentTime, start = melody?.start ?? now;
+    source.start(now, (now-start) % buffer.duration);
+    return {source, level:gain.gain, start};
+  }
+  function mixMusic() {
+    const playing = running() && prefs.music && volume.music && !document.hidden && view !== "workout";
+    const court = playing && view === "court";
+    if (!court && rhythm) {
+      rhythm.source.stop();
+      answer.source.stop();
+      rhythm = answer = null;
     }
+    if (!playing) {
+      melody?.source.stop();
+      melody = null;
+      return;
+    }
+    melody ??= musicPart(themeBuffer());
+    // Change gains in place. A point or pause releases the tension without
+    // restarting the phrase. Muting court effects leaves Music independent.
+    const now = ctx.currentTime;
+    const level = court && !paused ? Math.max(intensity, deciding ? 2 : 0) : 0;
+    melody.level.setTargetAtTime(paused ? 0 : 1 - .05*level, now, .09);
+    if (!court) return;
+    rhythm ??= musicPart(rhythmBuffer());
+    answer ??= musicPart(answerBuffer());
+    const rise = level ? .16 : .045;
+    rhythm.level.setTargetAtTime(level ? 1 + .3*level : 0, now, rise);
+    answer.level.setTargetAtTime(level >= 2 ? .36*level : 0, now, rise);
   }
   function render() {
     for (const [name, btn] of Object.entries(quick)) {
@@ -591,7 +661,8 @@ function officeGymAudio() {
         music.connect(background);
         background.connect(audio.destination);
         cues.clear();
-        loop = audience = heartbeat = charge = flightAir = ambience = null;
+        melody = rhythm = answer = null;
+        audience = heartbeat = charge = flightAir = ambience = null;
         for (const kind of Object.keys(nextSound)) nextSound[kind] = 0;
         ctx = audio;
         ctx.onstatechange = sync;

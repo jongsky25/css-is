@@ -1,3 +1,31 @@
+## Adaptive pickleball music — December 20, 2026
+
+[Pickleball sound and impact #919](https://github.com/jongsky25/css-is/pull/919)
+merged as `baa5abec` on the owner's instruction. The first CI run
+timed out in the seasonal beach check. That check and eleven gym
+tests passed locally after integrating main through `a35422a6` and
+refreshing the game script URL. All ten [CI checks](https://github.com/jongsky25/css-is/actions/runs/50593655684)
+passed on `b798ca99`. The [deployment](https://github.com/jongsky25/css-is/actions/runs/50595392430)
+reused the same tested tree, verified a fresh live backup and
+confirmed version 12.97. Post-deployment diagnostics passed.
+
+Branch `feature/pickleball-adaptive-music` adds [adaptive rally music](OFFICE_GYM_PLAN.md#adaptive-rally-music)
+in `491e09a1`. Turn on Music in Sound settings. Drums join at five shots
+and a second melody at ten. Both enter before a match-point serve.
+Includes a release note and English and Filipino announcements.
+
+All 42 distinct tests across two overlapping runs (18 and 30) passed
+without skips. Two further browser checks in Chromium and WebKit
+covered the volume slider, match point with effects muted, pause,
+resume, tab visibility and leaving play. The mixer fit six emulated
+screen sizes per browser. Both browsers rendered a 32-second rally
+and music-only sample without clipping. JUnit, JavaScript syntax,
+release note, version dry run, screenshot links and diff checks passed.
+The full suite was not run locally for the music change.
+
+Next, check draft CI and listen on phone speakers and headphones.
+The adaptive music change remains separate from the live release.
+
 ## Mastery Gauntlet — December 20, 2026
 
 [Shot Mastery #921](https://github.com/jongsky25/css-is/pull/921)
@@ -201,9 +229,8 @@ A dry run against `a35422a6` found no conflicts. JUnit, JavaScript
 syntax, release note, screenshot links and diff checks passed.
 The full suite was not run locally.
 
-Review the mix on physical phone speakers and headphones. The shared
-preview and production are unchanged. The owner has requested that
-this work remain unmerged.
+The owner subsequently authorized the merge. PR #919 shipped in
+12.97. See the adaptive music entry for the checks and deployment.
 
 ## Smart Training Coach — December 20, 2026
 
