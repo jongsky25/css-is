@@ -2313,3 +2313,43 @@ browser. See the [countdown](evidence/gym/live-clutch-countdown.webp),
 [Live Rivalries rematch](evidence/gym/live-clutch-rival.webp),
 [small phone](evidence/gym/live-clutch-small.webp) and
 [landscape result](evidence/gym/live-clutch-wide.webp).
+
+## Live Kitchen Battles (phase 55)
+
+Open **Challenge**, choose **Kitchen** under **Challenge a player**
+and tap a player's Kitchen button. Both players start at the kitchen
+line. Each point begins with a short feed. First to three wins.
+
+- Tap a corner with Good timing or better. On your next dink, follow
+  **Switch** to the opposite corner. Your opponent has to reach.
+  A repeated corner or a dink up the middle gives them a drive.
+- When you see **Reach!**, time a Great or Perfect return to keep
+  the ball low. A Good reach pops the ball up. Weak and Save shots
+  also give the other player a smash.
+- Aim a smash at the highlighted open corner for a faster shot.
+  Block a drive or smash with any aim button. A clean block resets
+  the exchange. The game picks the stroke so you can focus on
+  placement and timing.
+- Reconnecting preserves the setup. Spectators can watch, and
+  players can replay the rally, review Shot Coach or ask for a
+  Kitchen rematch from the result or Live Rivalries.
+- Completed games count toward Live Rivalries, match awards and
+  live combo records. Career match totals, XP, daily goals and
+  solo Kitchen progress stay unchanged.
+
+| [Switch corners](evidence/gym/live-kitchen-switch.webp) | [Defend the switch](evidence/gym/live-kitchen-reach.webp) |
+| --- | --- |
+| ![The right corner lights up after a left dink](evidence/gym/live-kitchen-switch.webp) | ![Reach calls for Great or Perfect timing](evidence/gym/live-kitchen-reach.webp) |
+| [Attack](evidence/gym/live-kitchen-smash.webp) | [Block](evidence/gym/live-kitchen-block.webp) |
+| ![Smash to the open left corner](evidence/gym/live-kitchen-smash.webp) | ![All three buttons can block the smash](evidence/gym/live-kitchen-block.webp) |
+
+Checks used two synthetic players and a spectator in Chromium and
+WebKit at nine emulated phone sizes per browser. See the
+[format picker](evidence/gym/live-kitchen-pick.webp),
+[invitation](evidence/gym/live-kitchen-invite.webp),
+[spectator view](evidence/gym/live-kitchen-watch.webp),
+[drive](evidence/gym/live-kitchen-drive.webp),
+[replay](evidence/gym/live-kitchen-replay.webp),
+[rivalry rematch](evidence/gym/live-kitchen-rival.webp),
+[small phone](evidence/gym/live-kitchen-small.webp) and
+[landscape result](evidence/gym/live-kitchen-wide.webp).

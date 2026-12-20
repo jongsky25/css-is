@@ -5,10 +5,7 @@ function pickleShowdown(me, goal, nameOf, redraw, pairs) {
   const $ = id => document.getElementById(id);
   const choices = [...$("gy-singles").querySelectorAll("button")];
   const panel = $("gy-court-panel"), games = $("gy-games"), lines = $("gy-lines");
-  function selected() {
-    if ($("gy-live-clutch").getAttribute("aria-pressed") === "true") return "clutch";
-    return $("gy-showdown").getAttribute("aria-pressed") === "true" ? "showdown" : "singles";
-  }
+  const selected = () => choices.find(button => button.getAttribute("aria-pressed") === "true").dataset.mode;
   const tie = (goal - 1) + "–" + (goal - 1);
   for (const button of choices) button.onclick = () => {
     for (const option of choices) option.setAttribute("aria-pressed", String(option === button));
@@ -17,7 +14,9 @@ function pickleShowdown(me, goal, nameOf, redraw, pairs) {
   function room(busy) {
     for (const option of choices) option.disabled = busy;
     const mode = selected();
-    $("gy-format").textContent = mode === "clutch" ? "Live Clutch · " + tie + " · One rally wins" :
+    $("gy-format").textContent = mode === "kitchen" ?
+      "Kitchen Battles · First to " + $("gym").dataset.kitchenPoints + " · Switch corners" :
+      mode === "clutch" ? "Live Clutch · " + tie + " · One rally wins" :
       mode === "showdown" ? "Showdown · Win two games to " + goal : "First to " + goal + " points";
   }
   function wins(m, id) {

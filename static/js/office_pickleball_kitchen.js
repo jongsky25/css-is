@@ -4,6 +4,15 @@
 // the stroke, leaving the player free to aim and time a single press.
 function pickleKitchenShot(ball, quality) {
   const weak = quality === "weak" || quality === "save";
+  // A live feed carries the action assigned to this receiver by the room.
+  if (typeof ball.kitchen === "string") {
+    const action = ball.kitchen;
+    const pop = weak || (action === "reach" && quality === "good");
+    const attack = action === "smash" || action === "drive";
+    const style = pop || action === "block" ? "normal" : attack ? action : "dink";
+    return {style, quality, source:ball.target, target:pop ? "pop" : attack ? "volley" : "short",
+      net:true, receiver_net:true};
+  }
   const overhead = ball.target === "pop";
   const block = ball.target === "volley";
   const style = weak || block ? "normal" : overhead ? "smash" : "dink";
@@ -27,6 +36,32 @@ function pickleKitchen(account, start) {
     guide.dataset.lane = lane;
     $("gy-kitchen-call").textContent = action;
     $("gy-kitchen-aim").textContent = lane === 1 ? "Right →" : lane === -1 ? "← Left" : fallback;
+  }
+  // Use the same pace for an immediate local animation, the room echo and replays.
+  function flight(ball, state, local = false) {
+    const {style, target, rally, lane, quality} = ball;
+    const angled = local ? lane && lane === state.open : state.angled;
+    const extra = quality === "perfect" ? 0 : quality === "great" ? 40 : 80;
+    const flightMs = !rally ? 1300 : target === "pop" ? 1050 : style === "smash" ?
+      (angled ? 640 : 790) + extra : style === "drive" ? 760 + extra :
+      Math.max(800, 1090 - rally * 22) + extra;
+    const signature = target === "pop" ? "Pop-up" : style === "normal" ? "Block" : "";
+    return {kitchen:state.action, flightMs, signature};
+  }
+  function live(m, me) {
+    const {action, corner, other, open} = m.kitchen;
+    if (m.turn !== me) {
+      if (action === "reach") cue("Forced reach", 0, 2, "Get ready");
+      else if (action === "smash" || action === "drive") cue("Get ready", 0, 0, "Block next");
+      else if (other) cue("Dink placed", -other, 1);
+      else cue("Get ready", 0, 0, "At the net");
+      return;
+    }
+    if (action === "reach") cue("Reach!", 0, 0, "Great or Perfect");
+    else if (action === "smash") cue("Smash!", open, 2);
+    else if (action === "drive") cue("Drive!", 0, 2);
+    else if (action === "block") cue("Block!", 0, 0, "Any lane");
+    else cue(corner ? "Switch" : "Dink", -corner, corner ? 1 : 0);
   }
   function serve() {
     corner = 0;
@@ -86,6 +121,6 @@ function pickleKitchen(account, start) {
   }
   $("gy-kitchen-open").onclick = () => dialog.showModal();
   $("gy-kitchen-play").onclick = play;
-  const opponent = {reset, serve, chase, reply, point, finish};
+  const opponent = {reset, serve, chase, reply, point, finish, live, flight};
   return opponent;
 }

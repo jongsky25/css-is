@@ -92,3 +92,14 @@
   #gy-kitchen-guide b { margin:0 }
   #gy-kitchen-guide i { height:2cqw }
 }
+
+/* Keep all four singles formats within thumb reach, even on narrow phones. */
+#gy-room #gy-singles div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px }
+#gy-room #gy-live-kitchen svg { width:23px; fill:none; stroke:currentColor; stroke-width:2; color:#69f6d9 }
+#gy-live-kitchen circle { fill:currentColor }
+#gy-room #gy-live-kitchen[aria-pressed=true] { color:#072d3e; background:linear-gradient(#abffed,#27d4a2) }
+#gy-room #gy-live-kitchen[aria-pressed=true] svg { color:inherit }
+#gy-singles:has(#gy-live-kitchen[aria-pressed=true]) + #gy-people button:enabled { color:#74ffdb }
+#gy-court-panel:has(#gy-live:not([hidden])) #gy-kitchen-guide[data-charge="2"] {
+  background:linear-gradient(110deg,#733746,#271737)
+}

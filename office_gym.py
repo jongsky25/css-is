@@ -14,6 +14,7 @@ import time
 import uuid
 
 QUEUE_LIMIT = 100                 # a stalled browser drops events instead of growing memory
+KITCHEN_POINTS = 3
 WIN_POINTS = 5                    # first to 5 wins a game
 # Contact depth belongs to the shot, so a reconnect can draw the same flight.
 _SERVE = dict(origin=0, lane=0, spin="flat", fast=False, quality="good", style="serve", source="deep", target="deep",
@@ -949,11 +950,13 @@ def cheer(user_id: int, match_id: int) -> str | None:
     return None
 
 
-def _mode(coop, rush, boss, boss_rush, showdown, clutch):
-    if not all(type(flag) is bool for flag in (coop, rush, boss, boss_rush, showdown, clutch)):
+def _mode(coop, rush, boss, boss_rush, showdown, clutch, kitchen):
+    if not all(type(flag) is bool for flag in (coop, rush, boss, boss_rush, showdown, clutch, kitchen)):
         return None
-    if sum((rush, boss, boss_rush)) > int(coop) or sum((coop, showdown, clutch)) > 1:
+    if sum((rush, boss, boss_rush)) > int(coop) or sum((coop, showdown, clutch, kitchen)) > 1:
         return None
+    if kitchen:
+        return "kitchen"
     if clutch:
         return "clutch"
     if showdown:
@@ -987,8 +990,8 @@ def _player_card(data) -> dict | None:
 
 def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = False,
               boss: bool = False, boss_rush: bool = False, showdown: bool = False,
-              clutch: bool = False, card=None) -> str | None:
-    mode = _mode(coop, rush, boss, boss_rush, showdown, clutch)
+              clutch: bool = False, kitchen: bool = False, card=None) -> str | None:
+    mode = _mode(coop, rush, boss, boss_rush, showdown, clutch, kitchen)
     if not mode:
         return "kind"
     if from_id not in _people or to_id not in _people:
@@ -1006,7 +1009,7 @@ def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = Fals
     _pairs.close_vote(from_id)
     _invites[from_id] = (to_id, _now(), mode)
     event = {"type": "challenge", "from": from_id, "to": to_id, "coop": coop}
-    if rush or boss or boss_rush or showdown or clutch:
+    if mode not in ("rally", "singles"):
         event[mode] = True
     if clean := _player_card(card):
         event["card"] = clean
@@ -1016,13 +1019,13 @@ def challenge(from_id: int, to_id: int, *, coop: bool = False, rush: bool = Fals
 
 def accept(user_id: int, from_id: int, *, coop: bool = False, rush: bool = False,
            boss: bool = False, boss_rush: bool = False, showdown: bool = False,
-           clutch: bool = False) -> str | None:
+           clutch: bool = False, kitchen: bool = False) -> str | None:
     invite = _invites.get(from_id)
     if invite and _now() - invite[1] > INVITE_SECONDS:
         _invites.pop(from_id, None)                       # lapsed
         return "no_invite"
     # Accept only the mode displayed in the invitation.
-    if not invite or invite[0] != user_id or invite[2] != _mode(coop, rush, boss, boss_rush, showdown, clutch):
+    if not invite or invite[0] != user_id or invite[2] != _mode(coop, rush, boss, boss_rush, showdown, clutch, kitchen):
         return "no_invite"
     if from_id not in _people or user_id not in _people:
         return "not_here"
@@ -1045,7 +1048,7 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
     _invites.pop(from_id, None)
     _invites.pop(user_id, None)  # simultaneous rematch invitations
     players = teams[0] + teams[1] if teams else (from_id, user_id)
-    coop = mode not in ("singles", "showdown", "clutch", "round_robin")
+    coop = mode not in ("singles", "showdown", "clutch", "kitchen", "round_robin")
     start = WIN_POINTS - 1 if mode == "clutch" else 0
     _match = {"id": next(_match_ids), "king": king, "coop": coop, "a": from_id, "b": user_id,
               "score": {from_id: start, user_id: start},
@@ -1056,7 +1059,9 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
               "shot": 0, "longest": 0, "cheers": 0}
     if not coop:
         _match["awards"] = _MatchAwards(players)
-    if mode == "clutch":
+    if mode == "kitchen":
+        _kitchen_feed()
+    elif mode == "clutch":
         _match["clutch"] = True
     elif mode == "showdown":
         _match["series"] = []
@@ -1215,7 +1220,7 @@ def _check_turn(user_id, match_id, rally, shot):
     if _match["rally"] != rally or _match["shot"] != shot:
         return "stale"
     now = _now()
-    if ("series" in _match or "teams" in _match) and now < _match["launch_at"]:
+    if ("series" in _match or "teams" in _match or "kitchen" in _match) and now < _match["launch_at"]:
         return "too_fast"
     if "boss" in _match and now < _match["launch_at"] + _match["boss"]["flight_ms"] / 1000 - .35:
         return "too_fast"
@@ -1229,6 +1234,27 @@ def _check_turn(user_id, match_id, rally, shot):
         return "too_fast"
     _last_action[user_id] = now
     return None
+
+
+def _kitchen_feed():
+    _match.update(style="dink", source="volley", target="short", net=True, receiver_net=True,
+                  kitchen=dict(action="dink", corner=0, other=0))
+
+
+def _kitchen_return(state, lane, quality):
+    """Each corner is in its hitter's coordinates. Swap roles after every return."""
+    action, corner = state["action"], state["corner"]
+    if quality in ("weak", "save") or (action == "reach" and quality == "good"):
+        return "normal", "pop", dict(action="smash", corner=0, other=0)
+    if action in ("drive", "smash"):
+        return action, "volley", dict(action="block", corner=0, other=0)
+    if action == "block":
+        return "normal", "short", dict(action="dink", corner=0, other=0)
+    if not lane or lane == corner:
+        return "dink", "short", dict(action="drive", corner=0, other=0)
+    # A corner switch puts the receiver under pressure. A clean dig starts a new setup.
+    next_action = "reach" if corner else "dink"
+    return "dink", "short", dict(action=next_action, corner=state["other"], other=0 if corner else lane)
 
 
 def _stretched() -> bool:
@@ -1253,6 +1279,9 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
         return "quality"
     if type(lane) is not int or lane not in (-1, 0, 1):
         return "lane"
+    kitchen = _match.get("kitchen") if _match else None
+    if kitchen and (choice != "auto" or spin != "flat" or powered):
+        return "tactic"
     pressure = _match is not None and (_match["style"] == "smash" or _stretched())
     if quality == "save" and (choice != "auto" or not pressure):
         return "quality"
@@ -1262,13 +1291,22 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     if err:
         return err
     if not _match["coop"]:
-        _match["awards"].contact(user_id, fast, pressure)
+        defending = kitchen and kitchen["action"] in ("reach", "block")
+        _match["awards"].contact(user_id, fast, pressure or bool(defending))
     other = _opponent(user_id)
     # Only opponents looking down opposite sides of the court reverse lanes.
     # The browser reports timing and intent. Derive special hits here so clients
     # cannot call a smash on a low ball or change the other player's position.
     style, special = choice, None
-    if powered:
+    if kitchen:
+        net = True
+        style, target, _match["kitchen"] = _kitchen_return(kitchen, lane, quality)
+        # A pop-up leaves its hitter on the previous side, viewed in reverse by the attacker.
+        if target == "pop":
+            _match["kitchen"]["open"] = -_match["lane"]
+        elif style == "smash":
+            _match["kitchen"]["angled"] = bool(lane and lane == kitchen["open"])
+    elif powered:
         special, style, spin = _SPECIALS[choice]
         _match["energy"][user_id] = 0
     elif choice == "auto":
@@ -1287,14 +1325,15 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
         receiver_net = _match["forward"][other]
     else:
         receiver_net = _match["net"]
-    target = "deep"
-    if style == "dink":
-        target = "short"
-    elif _match["rally"] >= 1:  # the serve and first return always bounce
-        if (style == "lob" and not receiver_net) or (style == "normal" and quality in ("weak", "save")):
-            target = "high"
-        elif receiver_net and style != "lob":
-            target = "volley"
+    if not kitchen:
+        target = "deep"
+        if style == "dink":
+            target = "short"
+        elif _match["rally"] >= 1:  # the serve and first return always bounce
+            if (style == "lob" and not receiver_net) or (style == "normal" and quality in ("weak", "save")):
+                target = "high"
+            elif receiver_net and style != "lob":
+                target = "volley"
     # A last-second rescue has no controlled spin.
     if "boss" in _match:
         # A smash finishes the setup instead of chaining unlimited pop-ups.
@@ -1310,7 +1349,7 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     if quality == "perfect":
         _match["perfect"][user_id] += 1
     # Match the solo meter. The fifth and later contacts earn a rally bonus.
-    if not powered and quality != "save":
+    if not kitchen and not powered and quality != "save":
         gain = (2 if fast else 0) + int(rally >= 4)
         _match["energy"][user_id] = min(_FULL_ENERGY, _match["energy"][user_id] + gain)
     _match["rally"] += 1
@@ -1389,7 +1428,8 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
         _match["misses"][user_id] += 1
     delay = READY_SECONDS
     server, receiver = other, user_id
-    game_over = _match["score"][other] >= WIN_POINTS
+    goal = KITCHEN_POINTS if "kitchen" in _match else WIN_POINTS
+    game_over = _match["score"][other] >= goal
     winners = [uid for uid in _match["stats"] if _side(uid) == other]
     _match["awards"].reset_runs(() if game_over else winners)
     if game_over:
@@ -1414,6 +1454,8 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
         _doubles_serve(server)
     else:
         _match.update(rally=0, server=server, turn=receiver, **_SERVE)
+        if "kitchen" in _match:
+            _kitchen_feed()
     _arm_shot(delay)
     _publish({"type": "point", "match": match_state(), "to": other})
     return None

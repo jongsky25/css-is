@@ -44,8 +44,8 @@
   <script src="/static/js/office_pickleball_frenzy.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_lab.css?v=1">
   <script src="/static/js/office_pickleball_lab.js?v=2" defer></script>
-  <link rel="stylesheet" href="/static/css/office_pickleball_kitchen.css?v=1">
-  <script src="/static/js/office_pickleball_kitchen.js?v=1" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_kitchen.css?v=2">
+  <script src="/static/js/office_pickleball_kitchen.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_retry.css?v=1">
   <script src="/static/js/office_pickleball_retry.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_league.css?v=1">
@@ -68,7 +68,7 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_cards.css?v=1">
   <script src="/static/js/office_pickleball_cards.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_showdown.css?v=2">
-  <script src="/static/js/office_pickleball_showdown.js?v=3" defer></script>
+  <script src="/static/js/office_pickleball_showdown.js?v=4" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_tournament.css?v=2">
   <script src="/static/js/office_pickleball_tournament.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_pairs.css?v=5">
@@ -80,12 +80,12 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_medals.css?v=1">
   <script src="/static/js/office_pickleball_medals.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_live_rivals.css?v=1">
-  <script src="/static/js/office_pickleball_live_rivals.js?v=2" defer></script>
-  <script src="/static/js/office_gym.js?v=58" defer></script>
+  <script src="/static/js/office_pickleball_live_rivals.js?v=3" defer></script>
+  <script src="/static/js/office_gym.js?v=59" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
-<main class="gy" id="gym" data-week-peak="{{ weekly_peak }}" data-daily-peak="{{ daily_peak }}" data-me="{{ me }}" data-win="{{ win_points }}" data-today="{{ today }}" data-office-now="{{ office_now }}"
+<main class="gy" id="gym" data-week-peak="{{ weekly_peak }}" data-daily-peak="{{ daily_peak }}" data-me="{{ me }}" data-win="{{ win_points }}" data-kitchen-points="{{ kitchen_points }}" data-today="{{ today }}" data-office-now="{{ office_now }}"
       data-kind="{{ mine.kind }}" data-pet="{{ mine.pet }}" data-view="map">
   <template id="gy-me-art">{{ avatar_svg(mine.kind, mine.stage) }}</template>
   <div id="gy-frame" tabindex="-1">
@@ -1019,12 +1019,18 @@
     <section id="gy-singles" aria-label="Singles challenges">
       <h3>Challenge a player</h3>
       <div role="group" aria-label="Singles format">
-        <button type="button" aria-pressed="true">One game</button>
-        <button type="button" id="gy-showdown" aria-pressed="false">
+        <button type="button" data-mode="singles" aria-pressed="true">One game</button>
+        <button type="button" id="gy-showdown" data-mode="showdown" aria-pressed="false">
           <svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-cup"/></svg>Best of 3
         </button>
-        <button type="button" id="gy-live-clutch" aria-pressed="false">
+        <button type="button" id="gy-live-clutch" data-mode="clutch" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 1 3 14h7l-1 9 12-14h-8Z"/></svg>Clutch
+        </button>
+        <button type="button" id="gy-live-kitchen" data-mode="kitchen" aria-pressed="false">
+          <svg viewBox="0 0 30 26" aria-hidden="true">
+            <path d="M2 24V12h26v12M2 21h26M8 13v8m7-8v8m7-8v8M2 16h26M4 8q11-13 21-2"/>
+            <circle cx="25" cy="6" r="3"/>
+          </svg>Kitchen
         </button>
       </div>
       <small id="gy-format" role="status"></small>
@@ -1033,6 +1039,7 @@
     <p id="gy-nobody">Here on your own? Play {{ mine.pet }} or invite a coworker when they arrive.</p>
     <p id="gy-best" hidden></p>
     <div id="gy-guide">
+      <p>Pick Kitchen for a battle at the net. First to {{ kitchen_points }} wins. Dink to one corner and switch to the other to force a reach. Time a reach Great or Perfect to keep it low. Center or repeat dinks invite a drive. Smash a pop-up into the open corner for extra speed.</p>
       <p>Pick Clutch for one deciding rally at {{ win_points - 1 }}–{{ win_points - 1 }}. The challenger serves. Results count toward Live Rivalries and shot awards. Quick matches leave XP, daily goals and solo stars unchanged.</p>
       <p>For a Showdown, pick Best of 3 and challenge a player. Win two games to take the series. Each game goes to {{ win_points }} points. The opening serve alternates and signature energy resets between games. A completed series counts as one match. Leaving ends the entire series.</p>
       <p>Open Challenge → Co-op Rally Challenge to invite a partner. Take turns serving after a miss. Land {{ team_sync }} Perfect shots in a row together to charge Team Sync. Other shots reset a partial charge. A full shield saves the next miss automatically. The save keeps the rally going without adding a return. Try to beat the room record before you run out of lives. The record resets when everyone leaves. Co-op games don’t affect singles stats or XP.</p>
