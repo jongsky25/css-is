@@ -17,12 +17,14 @@ function pickleTrainingHistory(account, startDrill) {
   const plural = kind => kind === "smash" ? "smashes" : kinds[kind][0].toLowerCase() + "s";
   const rate = row => row.perfect / row.total;
   function pace(row) {
+    if (!row) return 0;
     return row.level ?? (rate(row) >= .8 ? 2 : rate(row) >= .4 ? 1 : 0);
   }
   function ranked() {
     return Object.entries(state.shots).sort(([, a], [, b]) => rate(a) - rate(b) || b.total - a.total);
   }
   let state, temporary = false;
+  const mastery = pickleShotMastery({kinds, plural, pace, start, equip});
   const empty = () => ({sets:0, improved:0, best:0, most:0, shots:{}, recent:[]});
   const count = (n, max) => Number.isSafeInteger(n) && n >= 0 && n <= max;
   function valid(data) {
@@ -46,6 +48,7 @@ function pickleTrainingHistory(account, startDrill) {
     try {
       const saved = JSON.parse(localStorage.getItem(key));
       state = valid(saved) ? saved : empty();
+      mastery.restore(state);
     } catch (error) {
       temporary = !(error instanceof SyntaxError);
       state ??= empty();
@@ -68,7 +71,9 @@ function pickleTrainingHistory(account, startDrill) {
       set.drill = drill.kind || "check";
       if (drill.kind) {
         const step = set.perfect >= 4 ? 1 : set.perfect <= 1 ? -1 : 0;
-        state.shots[drill.kind].level = Math.max(0, Math.min(2, drill.level + step));
+        const row = state.shots[drill.kind];
+        row.level = Math.max(0, Math.min(2, drill.level + step));
+        mastery.earn(row, drill, set.perfect);
       }
     }
     state.sets++;
@@ -77,12 +82,20 @@ function pickleTrainingHistory(account, startDrill) {
     state.most = Math.max(state.most, set.improved);
     state.recent.push(set);
     if (state.recent.length > 5) state.recent.shift();
+    save();
+    return set;
+  }
+  function equip(kind) {
+    load();
+    state.crest = state.crest === kind ? null : kind;
+    save();
+  }
+  function save() {
     if (!temporary) {
       try { localStorage.setItem(key, JSON.stringify(state)); }
       catch { temporary = true; }
     }
     refresh();
-    return set;
   }
 
   function chart() {
@@ -136,6 +149,7 @@ function pickleTrainingHistory(account, startDrill) {
       "Focus on " + plural(kind) + ". " + kinds[kind][1];
   }
   function refresh() {
+    mastery.refresh(state, temporary);
     const rows = ranked();
     const perfect = rows.reduce((sum, [, row]) => sum + row.perfect, 0);
     const rate = state.sets ? Math.round(100 * perfect / (5 * state.sets)) + "%" : "—";
@@ -162,7 +176,7 @@ function pickleTrainingHistory(account, startDrill) {
   }
   function start(kind) {
     load();
-    const focus = kind && state.shots[kind] ? kind : ranked()[0]?.[0];
+    const focus = kind || ranked()[0]?.[0];
     const level = focus ? pace(state.shots[focus]) : 1;
     close();
     startDrill(pickleAdaptiveDrill(focus, level));
@@ -180,7 +194,10 @@ function pickleTrainingHistory(account, startDrill) {
     $("gy-reselect").textContent = "History";
     $("gy-reselect").onclick = open;
   }
-  const close = () => dialog.close();
+  function close() {
+    mastery.close();
+    dialog.close();
+  }
   $("gy-adaptive-start").onclick = $("gy-adaptive-check").onclick = () => start();
   $("gy-training-open").onclick = $("gy-set-history").onclick = $("gy-coach-log").onclick = open;
   $("gy-log-close").onclick = close;

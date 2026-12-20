@@ -8285,18 +8285,22 @@ def test_adaptive_training_check_pace_and_exit_on_phone(gym_server):
         page.tap("#gy-adaptive-check")
         play_set([("serve", 1520), ("drive", 1200), ("dink", 1480), ("lob", 1740), ("smash", 980)], 4)
         expect(page.locator("#gy-again")).to_have_text("Train smashes · Easy")
+        expect(page.locator("#gy-mastery-award")).to_be_hidden()
         page.tap("#gy-reselect")
         expect(page.locator("#gy-adaptive-start")).to_have_text("Train smashes ›")
         expect(page.locator("#gy-adaptive-pace")).to_have_text("Easy")
         page.tap("#gy-adaptive-start")
         play_set([("smash", 1240)] * 5, 4)
+        expect(page.locator("#gy-mastery-award b")).to_have_text("Smash · Bronze")
         expect(page.locator("#gy-winner")).to_have_text("Pace up!")
         expect(page.locator("#gy-again")).to_have_text("Train smashes · Match")
         page.tap("#gy-again")
         play_set([("smash", 980)] * 5, 5)
+        expect(page.locator("#gy-mastery-award b")).to_have_text("Smash · Silver")
         expect(page.locator("#gy-again")).to_have_text("Train smashes · Fast")
         page.tap("#gy-again")
         play_set([("smash", 800)] * 5, 1)
+        expect(page.locator("#gy-mastery-award")).to_be_hidden()
         expect(page.locator("#gy-winner")).to_have_text("Slower pace")
         expect(page.locator("#gy-again")).to_have_text("Train smashes · Match")
         page.tap("#gy-again")
@@ -8316,6 +8320,9 @@ def test_adaptive_training_check_pace_and_exit_on_phone(gym_server):
         expect(page.locator("#gy-log-selection")).to_contain_text("Smash · 1/5 Perfect")
         expect(page.locator("#gy-adaptive-pace")).to_have_text("Match")
         expect(page.locator("#gy-log-shots li").first).to_have_text("Smash 10 / 16")
+        page.tap("#gy-mastery-open")
+        expect(page.locator("#gy-mastery-grid [data-kind=smash] small")).to_have_text("Silver")
+        expect(page.locator("#gy-crest-count")).to_have_text("0 / 7")
         expect(page.locator("#gy-rank-total")).to_have_text("0 XP")
         expect(page.locator("#gy-combo-records b")).to_have_text(["—"] * 4)
         assert not errors
@@ -8370,4 +8377,135 @@ def test_adaptive_training_weakest_type_and_independent_paces(gym_server):
         page.evaluate("train(5)")
         expect(page.locator("#gy-again")).to_have_text("Train lobs · Fast")
         assert page.evaluate("start()") == ["drive", 2, 1020]
+        browser.close()
+
+
+def test_shot_mastery_fast_unlock_equip_and_account_switch(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        advance = page.clock.fast_forward
+
+        def collection():
+            page.tap("#gy-rank-open")
+            page.tap("#gy-training-open")
+            page.tap("#gy-mastery-open")
+            expect(page.locator("#gy-mastery-grid button")).to_have_count(7)
+            page.tap("#gy-mastery-grid [data-kind=drive]")
+
+        def drive(ms, hits):
+            for i in range(5):
+                advance(420 if i else 1200)
+                expect(page.locator("#gy-court-panel")).to_have_attribute("data-flight", "drive")
+                if i < hits:
+                    advance(ms)
+                    page.tap("#gy-hit")
+                    advance(1450)
+                else:
+                    advance(ms + 500)
+                advance(1050)
+            expect(page.locator("#gy-result")).to_be_visible()
+
+        collection()
+        expect(page.locator("#gy-mastery-play")).to_have_text("Train drives · Easy")
+        page.tap("#gy-mastery-play")
+        drive(1460, 3)
+        expect(page.locator("#gy-mastery-award")).to_be_hidden()
+        for ms, rank in [(1460, "Bronze"), (1200, "Silver"), (1020, "Gold")]:
+            page.tap("#gy-again")
+            drive(ms, 4)
+            expect(page.locator("#gy-mastery-award b")).to_have_text("Drive · " + rank)
+        page.tap("#gy-mastery-award")
+        expect(page.locator("#gy-mastery-goal")).to_contain_text("5/5 Perfect")
+        expect(page.locator("#gy-crest-equip")).to_be_hidden()
+        page.keyboard.press("Escape")
+        expect(page.locator("#gy-mastery-award")).to_be_focused()
+        page.tap("#gy-again")
+        drive(1020, 5)
+        expect(page.locator("#gy-mastery-award small")).to_have_text("Court crest unlocked")
+        page.tap("#gy-mastery-award")
+        expect(page.locator("#gy-crest-count")).to_have_text("1 / 7")
+        page.tap("#gy-crest-equip")
+        expect(page.locator("#gy-crest-equip")).to_have_text("Remove crest")
+        page.tap("#gy-mastery-play")
+        expect(page.locator("#gy-court-crest")).to_be_visible()
+        expect(page.locator("#gy-court-crest .gy-crest-mark")).to_have_attribute("href", "#gy-mark-drive")
+        drive(1020, 5)
+        expect(page.locator("#gy-mastery-award")).to_be_hidden()
+        page.reload()
+        collection()
+        expect(page.locator("#gy-crest-equip")).to_have_text("Remove crest")
+        page.tap("#gy-crest-equip")
+        expect(page.locator("#gy-crest-equip")).to_have_text("Equip crest")
+        page.tap("#gy-mastery-play")
+        expect(page.locator("#gy-court-crest")).to_be_hidden()
+        page.tap("#gy-solo")
+        ctx.add_cookies([cookies[1]])
+        page.reload()
+        collection()
+        expect(page.locator("#gy-mastery-name")).to_have_text("Drive · Unranked")
+        expect(page.locator("#gy-crest-count")).to_have_text("0 / 7")
+        assert not errors
+        browser.close()
+
+
+def test_shot_mastery_all_kinds_legacy_records_and_storage_failure(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[0]])
+        ctx.route("**/office_gym.js?*", lambda route: route.fulfill(body="", content_type="application/javascript"))
+        page = ctx.new_page()
+        page.goto(origin + "/office/gym")
+        page.evaluate("""() => {
+          const key = "office.gym.training.v1.1";
+          localStorage.setItem(key, JSON.stringify({sets:1, best:5, most:2, improved:2, crest:"drive",
+            recent:[{at:1, perfect:5, returned:5, improved:2}],
+            shots:{serve:{perfect:4,total:4}, drive:{perfect:1,total:1,mastery:4}}}));
+          const log = pickleTrainingHistory(1, drill => window.drill = drill);
+          window.show = () => {
+            document.getElementById("gy-training-open").click();
+            document.getElementById("gy-mastery-open").click();
+          };
+          window.play = hits => {
+            for (let i=0; i<5; i++) drill.judge(i<hits ? {perfect:true, play:{quality:"perfect"}} : null);
+            log.finish(drill);
+          };
+          show();
+        }""")
+        expect(page.locator("#gy-log-count")).to_have_text("1")
+        expect(page.locator("#gy-crest-count")).to_have_text("0 / 7")
+        expect(page.locator("#gy-mastery-play")).to_have_text("Train serves · Fast")
+        page.evaluate("() => { Storage.prototype.setItem = () => { throw new Error('quota'); }; }")
+        # First-try Fast starts from the saved pace. Unseen types start at Easy.
+        for kind in ("serve", "drive", "dink", "lob", "smash", "normal", "feed"):
+            page.tap(f"#gy-mastery-grid [data-kind={kind}]")
+            for level in ([2] if kind in ("serve", "drive") else [0, 1, 2]):
+                page.tap("#gy-mastery-play")
+                assert page.evaluate("[drill.kind, drill.level]") == [kind, level]
+                page.evaluate("play(5); show()")
+            expect(page.locator("#gy-mastery-name")).to_contain_text("Gold")
+            page.tap("#gy-crest-equip")
+            expect(page.locator("#gy-court-crest .gy-crest-mark")).to_have_attribute("href", "#gy-mark-" + kind)
+        expect(page.locator("#gy-mastery-note")).to_contain_text("until reload")
+        expect(page.locator("#gy-crest-count")).to_have_text("7 / 7")
+        expect(page.locator("#gy-mastery-grid [data-rank='4']")).to_have_count(7)
+        expect(page.locator("#gy-mastery-grid small", has_text="Equipped")).to_have_count(1)
         browser.close()
