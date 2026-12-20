@@ -40,6 +40,15 @@
   </g>
 {% endif %}
 {% if scene == 'field' %}
+  <g class="of-sprout" stroke="#32593e" stroke-width="2.5" fill="#92cc59">
+    <path d="M93 118q-3-14 6-25M94 110q-16-2-16-14 15 0 16 14ZM96 101q-1-15 16-16-1 13-16 16Z"/>
+    <path d="M84 119q10-9 20 0Z" fill="#ac7545" stroke="#69482c"/>
+  </g>
+  <g class="of-cloth" stroke="#286979" stroke-width="1.7">
+    <path d="M83 39q9 1 17 6l-5 21q-8 0-17-5Z" fill="#ecfcf9"/>
+    <path d="M80 57l15 5m-14-9 7 2" stroke="#53acaf"/>
+  </g>
+  <path class="of-sweat" d="M94 43q-15 19 0 20 15-1 0-20Z" fill="#a0ebfa" stroke="#367c97" stroke-width="2"/>
   <g class="of-survey-sheet">
     <path d="M43 86l12-3 10 3 13-3-2 17-12 3-10-3-12 3Z" fill="#ffedbc" stroke="#795b33" stroke-width="1.8"/>
     <path d="M55 85l-1 13m12-10-2 13" fill="none" stroke="#c5a775"/>
@@ -49,6 +58,7 @@
     <g class="of-survey-pencil"><path d="M65 95l11-13 3 2-11 13-4 1Z" fill="#efb14d" stroke="#6e5438"/><path d="M65 95l3 2-4 1Z" fill="#3f4440"/></g>
   </g>
 {% elif scene == 'leave' %}
+  <path class="of-wind" d="M11 68h27q11 0 8-8-2-5-8-2m-17 18h33q8 0 6 6" fill="none" stroke="#fffee8" stroke-width="3"/>
   {% set eyes = 95 if plant else (88 if kind in ('fish','turtle','dolphin') else 77) %}
   <g transform="translate({{ 79 if kind in ('fish','turtle','dolphin') else 60 }} {{ eyes }})">
     <g class="of-binoculars" stroke="#394942" stroke-width="1.5">

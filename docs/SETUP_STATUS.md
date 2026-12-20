@@ -9201,3 +9201,184 @@ again with #875 to e8b4846a; both entries are preserved and this AI handoff is
 now at the end of the document to avoid repeated top-entry conflicts. Next: require fresh full CI, merge normally, verify guarded deployment, and
 run one live Cloudflare JSON test to observe the actual failing phase. No
 live provider success or cause is inferred from synthetic tests.
+
+## Four-floor consistency review — December 19, 2026
+
+Branch `review/four-floor-spacing` contains the combined changes from
+[Beach #899](https://github.com/jongsky25/css-is/pull/899) and
+[Café and Field #906](https://github.com/jongsky25/css-is/pull/906).
+It reconciles the shared assets and walking rules and adds a common toolbar,
+name thresholds and minimum artwork width. Office companions use aisle
+positions. Large groups on the other floors reserve space between tap centers.
+See [companion spacing](OFFICE_FLOOR_ROUTINES.md#companion-spacing).
+Use the combined draft for review. Both original drafts are preserved and
+would duplicate these changes if released separately.
+
+Ten focused Chromium checks and five WebKit checks passed, including phone
+interactions and the new four-floor spacing coverage. The walking route
+checks, JavaScript syntax, release note and version dry run passed. The
+isolated Fit layout audit covered 4, 8, 12, 25 and 35 synthetic companions
+at 320 and 390 pixels wide, in landscape at 844 × 390 and on desktop at
+1280 × 844. Center hit tests and visible name spacing passed. Artwork can
+still touch on narrow screens. Physical phone verification remains open.
+
+Next, review the combined draft's own CI. Keep all three drafts unmerged
+and leave the shared preview and production unchanged per the owner's hold.
+
+### Meeting sign clearance on small screens
+
+[Draft #909](https://github.com/jongsky25/css-is/pull/909) had one WebKit
+failure on bd6291eb. At 320 pixels with 35 companions, the meeting sign
+could cover a companion's center depending on the system font. The revised
+Office layout moves that arrival to the open right aisle. The four-floor
+test now checks the meeting button as well and exercises the sign at its
+full allowed width. The new test reproduced the original failure locally.
+The revised layout passed a WebKit hit test at four widths from 320 to 428
+pixels with four font settings. Walking routes and syntax checks passed.
+
+Check the new CI run before review. A physical device is still needed for
+phone acceptance. Keep #899 and #906 open pending approval of the combined
+draft. Merging and deployment remain on hold.
+
+### Crowded arrivals and walks on all four floors
+
+The combined [draft #909](https://github.com/jongsky25/css-is/pull/909)
+on `review/four-floor-spacing` now staggers arrivals. At 25 companions or
+more, on-foot art uses 76% of the button width with a 26 px minimum. The
+buttons and foot anchors retain their sizes and positions relative to the
+walk. Automatic routines consider occupied seats, current positions and
+reserved destinations. Long walks can bend around people when the scenery
+allows it. The [routine guide](OFFICE_FLOOR_ROUTINES.md#companion-spacing)
+describes the limits.
+
+Across 80 synthetic Chromium Fit layouts, all 1,344 avatar centers and
+1,080 activity centers were reachable. For 35 companions per floor, the
+combined number of intersecting artwork boxes at 320 px went from 242 to
+122. At 390 px it went from 79 to 38. These counts include transparent
+edges. Both engines passed the simulated touch checks for the meeting sign
+and the adjacent Office arrival at three screen sizes.
+
+A one-minute Chromium run on each floor with 35 companions at 390 px
+sampled positions every 400 ms. No stationary pair was closer than 4% of
+the map width. Close passes still occur. Automatic trips can be less
+frequent when few destinations are free, particularly on the beach.
+All four computers filled in 20 seeded Office routine runs after clearing
+the aisle for desk approaches.
+
+Next, check the new commit's CI and review the four floors on a physical
+phone. Keep #899 and #906 open until #909 is approved. Merging, shared
+preview publishing and production deployment remain on hold.
+
+### Walking flow and activity frequency — December 20, 2026
+
+Branch `review/four-floor-spacing` continues [draft #909](https://github.com/jongsky25/css-is/pull/909).
+On the beach, in the Café and in the Field, groups of 25 or more now
+compare open routes before starting optional walks. A missed seat no
+longer gives a stroll the long rest intended for a seated activity.
+A short walk on clear sand can use one grid step. The Office keeps its
+room-based choices so walkers can get around desks. All four busy floors
+try narrower turns when passing another companion. Speeds, tap areas,
+artwork sizes, manual destinations and the four-walker limit are unchanged.
+
+Compared with 06d7b57c, three one-minute Chromium simulations with 35
+companions on the beach averaged 46.7 seconds with someone walking, up
+from 30.3 seconds. The average number of distinct walkers went from 14.7
+to 28.7. At 25 companions, time with motion rose from 41.3 to 54 seconds.
+These are local observations at 390 px in Fit mode with a controlled clock,
+400 ms samples and seeds 123456, 428 and 23. They do not predict every
+visit. Companions can still cross in motion. The shared browser test
+checks participation and time with motion on the crowded beach, and
+the route test covers narrow turns, furniture and blocked strolls.
+
+Next, review this commit's CI and verify the flow on a physical phone.
+Keep #899 and #906 pending approval of #909. The shared preview, merge
+and production deployment remain on hold.
+
+### Idle gestures on four floors — December 20, 2026
+
+Branch `review/four-floor-spacing` continues [draft #909](https://github.com/jongsky25/css-is/pull/909).
+The [routine guide](OFFICE_FLOOR_ROUTINES.md#companion-interests) covers
+the existing Office hobbies. Each floor now rotates through three local
+gestures between walks, starting with watching the waves on the beach.
+Floor gestures use the existing routine clock and leave travel, tap targets,
+activity claims, spacing and avatar sizes unchanged. The extra head turns,
+blinks and ear movements are limited to the active floor gesture.
+
+All 23 focused suite checks passed without skips. Chromium and WebKit
+at 390 × 844 verified all twelve turns, including
+the existing Office stretch. The checks cover rotation, a beach head turn,
+props, reduced motion, interruptions and the people list. A separate local
+Chromium check covered quiet mode and live Café tray changes using a simulated
+event stream. The review clip uses staged close-ups with shortened pauses.
+
+Next, verify this commit's CI and check the timing and readability of
+gestures on a physical phone. Keep #899 and #906 pending approval of
+#909. Shared preview publishing, merging and deployment remain on hold.
+
+### Beach stops and kayak boarding — December 20, 2026
+
+Branch `review/four-floor-spacing` continues [draft #909](https://github.com/jongsky25/css-is/pull/909).
+The [beach routines](OFFICE_FLOOR_ROUTINES.md#beach-activities) now use
+open sand near the surf, palm shadows and BBQ. Companions can lie down
+under the umbrella when the mat is free. A real visit takes priority.
+The rider walks to the painted kayak and settles before paddling.
+Reconnecting preserves the paddle destination for an existing claim.
+The artwork determines whether a companion can show its back or uses
+a profile or lean. Sizes, tap areas, walking speeds and existing spacing
+thresholds are unchanged.
+
+All 32 Office floor tests, 12 Chromium checks and seven WebKit checks
+passed locally without skips. Both engines also passed the repeated
+320-pixel test after the final BBQ speech adjustment. It covers the
+grill and diner targets, the shade handoff, boarding, a replayed claim
+and returning before the first stroke. The review video stages synthetic
+visitors on a 390-pixel map and shortens the waits between activities.
+
+Next, verify GitHub CI on this commit and review the beach on a physical
+phone. Keep #899 and #906 open pending approval of #909. Shared preview
+publishing, merging and deployment remain on hold.
+
+### Shoreline strolls and walking pairs — December 20, 2026
+
+Branch `review/four-floor-spacing` continues [draft #909](https://github.com/jongsky25/css-is/pull/909).
+The [beach routines](OFFICE_FLOOR_ROUTINES.md#beach-activities) now
+include short shoreline walks, occasional pairs and a pause for the view.
+Each pair uses two walking slots. Either companion can be redirected.
+Companions remember their last three stops and check for clear approaches
+to seats and conversations. Sizes, tap areas, speeds and standing gaps
+are unchanged.
+
+All 32 Office floor tests, 14 Chromium checks and eight WebKit checks
+passed locally without skips. Both browsers exercised single and paired
+walks, the pause, returning to the same starting point, redirecting one
+walker and avoiding a stationary guest at 320 pixels. The staged review
+clip uses synthetic guests on a 390-pixel map and shortens the waits.
+
+Compared with `5b7d178a`, ten matched 90-second Chromium simulations
+at 390 pixels used 8, 12, 20, 25 and 35 guests with two seeds per size.
+At 400 ms intervals, 7 of 2,545 walking samples were within three map
+width percentage points of a stationary guest by the standing gap
+measure, down from 97 of 2,944. Returns to one of the last three sampled
+stops fell from 75 of 558 arrivals to 38 of 522. In both 35-guest runs,
+28 companions walked in the first minute, with fewer active samples
+than before and no room for pairs. These are synthetic observations.
+Moving companions can still pass close together.
+
+Next, check CI on the pushed commit and verify walks and tap redirects
+on a physical phone. Keep #899 and #906 open pending approval of #909.
+Shared preview publishing, merging and deployment remain on hold.
+
+#### Moonlit surf check on the same draft
+
+[CI on 2453efd3](https://github.com/jongsky25/css-is/actions/runs/50590615942)
+timed out waiting for the surf glow to change. A local check confirmed
+that a refresh from the appearance service can overwrite the test's
+browser-only toggle and restore the original canvas. The test now
+publishes each change through the isolated admin fixture and checks the
+open beach after a focus refresh. It still verifies the surf pixels,
+kayak and daylight fallback. The updated test passed locally both under
+normal conditions and with appearance responses delayed by 1.2 seconds.
+No production lighting code changed.
+
+Next, verify CI on this follow-up and review the beach on a physical
+phone. Keep the same draft, preview, merge and deployment holds.

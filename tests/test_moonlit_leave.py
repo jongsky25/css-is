@@ -7,8 +7,12 @@ from tests.test_office_floor_browser import office_server, enter_home_scene
 
 def test_moonlit_shore_and_live_fallback(office_server, admin, tmp_path):
     origin, cookies, _ = office_server
-    assert submit(admin, 'publish', theme='newyear', outfit='default', artwork_present='1',
-                  artwork='1', effects='1').status_code == 303
+
+    def publish(**options):
+        assert submit(admin, 'publish', theme='newyear', outfit='default', artwork_present='1',
+                      **options).status_code == 303
+
+    publish(artwork='1', effects='1')
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, reduced_motion='reduce')
@@ -44,16 +48,29 @@ def test_moonlit_shore_and_live_fallback(office_server, admin, tmp_path):
         assert url in terrain.evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
         page.evaluate('async src=>{const img=new Image();img.src=src;await img.decode()}', url)
         foam = beach.locator('.beach-surf')
-        read_pixels = 'el=>el.toDataURL()'
-        glowing = foam.evaluate(read_pixels)
-        page.evaluate("document.documentElement.dataset.seasonEffects='0'")
+
+        # A visibility refresh can still be in flight after the clock changes.
+        # Publish the real settings and refocus until the page picks them up.
+        def wait_for_switch_off(key):
+            page.wait_for_function("""key => {
+                if (document.documentElement.dataset[key] === '0') return true;
+                window.dispatchEvent(new Event('focus'));
+                return false;
+            }""", arg=key, polling=250)
+
+        expect(page.locator("html")).to_have_attribute("data-season-effects", "1")
+        glowing = foam.evaluate('el=>el.toDataURL()')
+        publish(artwork='1')
+        wait_for_switch_off('seasonEffects')
+        expect(page.locator('html')).to_have_attribute('data-season-artwork', '1')
         page.wait_for_function('previous=>document.querySelector(".beach-surf").toDataURL()!==previous', arg=glowing)
         beach.locator('[data-item="kayak"].beach-landmark').tap()
         expect(beach.locator('.of-mate.me .beach-paddle')).to_be_visible()
         beach.get_by_role('button', name='Return to shore', exact=True).tap()
         page.set_viewport_size({'width': 1080, 'height': 1000})
         beach.locator('.beach-frame').screenshot(path=tmp_path/'moonlit-beach.png')
-        page.evaluate("document.documentElement.dataset.seasonArtwork='0'")
+        publish()
+        wait_for_switch_off('seasonArtwork')
         expect(sea).to_have_attribute('data-sky-body', 'sun')
         assert 'map-leave.webp' in terrain.evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
         browser.close()
