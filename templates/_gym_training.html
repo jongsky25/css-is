@@ -5,8 +5,9 @@
   </header>
   <section id="gy-log-empty">
     <svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-cup"/></svg>
-    <h3>Play your first set</h3>
-    <p>After a match, open Coach and start a 5-shot session. Finish all five shots to see your progress here.</p>
+    <h3>Find your training focus</h3>
+    <p>Try a serve, drive, dink, lob and smash. Aim as the ring turns gold. Your results pick your first drill.</p>
+    <button id="gy-adaptive-check" type="button">Start 5-shot check ›</button>
   </section>
   <div id="gy-log-data" hidden>
     <section id="gy-log-totals" aria-label="All training sets">
@@ -16,6 +17,11 @@
       <p><svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-cup"/></svg>
         <span>Personal bests</span><strong id="gy-log-best"></strong>
       </p>
+    </section>
+    <section id="gy-adaptive" aria-label="Adaptive training">
+      <h3>Adaptive training <small id="gy-adaptive-pace"></small></h3>
+      <p id="gy-adaptive-rule"></p>
+      <button id="gy-adaptive-start" type="button"></button>
     </section>
     <section id="gy-log-trend">
       <h3>Recent sets <small>Perfect rate</small></h3>
