@@ -375,11 +375,14 @@
     else soloDelay(launch, lab ? 800 : number === 1 ? 1200 : 420);
   }
   function drillFeedback() {
-    court.stop();
     const result = solo.attempt;
+    if (solo.drill === frenzy && solo.outgoing && !result.complete) {
+      serveFrenzy(solo.outgoing);
+      return;
+    }
+    court.stop();
     if (solo.drill === frenzy) {
       if (result.complete) soloDelay(finishArcade, 550);
-      else if (solo.outgoing) serveFrenzy(solo.outgoing);
       else soloDelay(serveFrenzy, 750);
       return;
     }
@@ -619,7 +622,7 @@
         choice:input?.choice, spin:input?.play.spin, net:input?.play.net, powered:!!input?.play.special});
     }
   }
-  function arrival(unreachable, scrambling) {
+  function arrival(unreachable, scrambling, lane) {
     if (!solo) return; // live returns are driven by the room stream
     if (solo.drill === survival) {
       court.launch({...survival.feed(solo.outgoing), from:"top", rally:++solo.rally, mine:true});
@@ -630,7 +633,7 @@
       return;
     }
     if (solo.drill) { drillFeedback(); return; }
-    if (unreachable) { sound.swish(); soloPoint(true); return; }
+    if (unreachable) { sound.miss(true, lane); soloPoint(true); return; }
     if (solo.team) { soloFlight(solo.team.next(scrambling)); return; }
     soloFlight({...solo.opponent.reply(scrambling), from:"top", rally:++solo.rally, mine:true});
   }

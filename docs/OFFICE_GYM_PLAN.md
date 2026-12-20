@@ -147,10 +147,30 @@ court and stops during workouts. Playback is muted while the tab is hidden.
 
 `static/js/office_gym_audio.js` synthesizes the sounds locally. It reuses short audio buffers
 and its own noise generator, so enabling sound does not change the opponent's random choices.
-Dinks have less high-frequency attack, lobs ring longer, drives add higher frequencies and
-smashes include a lower knock. The floor bounce has its own lower resonance. Shoe squeaks accompany longer
-runs. Applause accompanies cheers, rally milestones and wins. Short cooldowns limit overlapping
-sounds. Only the returning player gets a haptic pulse at contact.
+A serve has a hollow pop, dinks are muted and a lob has a rising rush of air.
+Drives and smashes add a lower knock. A smash also has stronger reflections.
+The floor bounce varies with the shot. A Perfect return adds a short snap.
+Only the local returning player gets vibration, with stronger pulses for smashes and Perfect hits.
+
+### Rally sound
+
+The court sends the same `pickleHeat` value to the audio engine and the ball glow.
+Both loops follow the court Sound switch independently of music. They change level
+and speed in place so that a new shot does not restart the heartbeat.
+
+| Rally | Sound |
+| --- | --- |
+| 0–4 | Court sounds, with a crowd gasp on a save or smash |
+| 5–9 · Gold | A low crowd murmur |
+| 10–14 · Orange | A double heartbeat at 80 beats per minute |
+| 15–19 · Fire | Deeper contact on firm shots, gasps on Perfect returns and a faster pulse |
+| 20–29 · Blue | A louder crowd and a pulse at 116 beats per minute |
+| 30+ · Electric | The fullest crowd and a pulse at 134 beats per minute |
+
+The loops fade on pause, mute, interruption, leaving the court and the end of a point.
+The score cue uses the last rally level for a cheer or groan. A bonus during Survival or
+Rally Frenzy can play a chime without ending either loop. Replays and single-shot
+practice keep their contact sounds without starting the loops.
 
 ## Pickleball shots and movement (phase 3)
 

@@ -38,7 +38,7 @@ function pickleSurvival(account, sound) {
     if (bonus) {
       lives++;
       earned++;
-      sound.point(true);
+      sound.feedback(true);
     }
     draw(combo);
     return bonus;

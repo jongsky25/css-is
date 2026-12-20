@@ -116,6 +116,10 @@ function officeCourt(onReturn, onArrival, say, sound) {
     el.onanimationend = () => el.classList.remove("gy-swing", "gy-smashing", "gy-saving");
   }
   function stop() {
+    sound.quiet();
+    clearFlight();
+  }
+  function clearFlight() {
     cancelAnimationFrame(frame); clearTimeout(deadline);
     if (flight?.playback || flight?.practice) {
       spark.classList.remove("gy-flash");
@@ -210,7 +214,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
                    chase = null, cover = 0, pace = 1, extra = 0, quality = "good", flightMs, signature, kitchen = false,
                    spin:rotation = "flat", special, teamSave = false, syncReady = false,
                    hitter = from, receiver, playback = null, practice = null, stances:setup}) {
-    stop();
+    clearFlight();
     if (setup) {
       for (const {id, left, transform} of setup) {
         Object.assign(players[id].style, {left, transform});
@@ -257,6 +261,9 @@ function officeCourt(onReturn, onArrival, say, sound) {
     root.dataset.quality = quality;
     const heat = pickleHeat(rally);
     if (heat) root.dataset.heat = heat;
+    // Single-shot practice holds the last frame indefinitely. Only a
+    // continuous rally owns sustained audio.
+    if (!playback && !practice) sound.rally(heat);
     if (teamSave) root.dataset.teamSave = "";
     label.textContent = teamSave ? "Team save!" : pickleSpecials[special]?.name || signature || (quality === "save" && !alreadyHit ? "Clutch save" : target === "high" && style === "normal" ? "Pop-up" :
       labels[style] || (volley ? "Volley" : ""));
@@ -276,7 +283,6 @@ function officeCourt(onReturn, onArrival, say, sound) {
     flight.squeak = elapsed < .48 * dur && (close(target) !== receiver_net ||
       Math.abs(stance(to, lane, target) - flight.previous) > 20);
     controls();
-    if (!playback && rally && rally % 6 === 0 && elapsed < 100) sound.crowd();
     $("gy-rally").textContent = rally;
     trail.toggleAttribute("data-bottom", hitter === "bottom");
     trail.style.width = "0";
@@ -332,7 +338,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
         const impact = picklePath(f, bounce);
         position(splash, impact.x, impact.ground);
         animate(splash, "gy-ripple");
-        sound.bounce(to === "top", (impact.x - 50) / 31);
+        sound.bounce(to === "top", (impact.x - 50) / 31, f.style);
       }
     }
     const run = f.chase ? clamp((t*f.dur - f.chase.reaction) / (f.chase.required - f.chase.reaction)) :
@@ -379,19 +385,21 @@ function officeCourt(onReturn, onArrival, say, sound) {
     if (t < 1 || (f.mine && !f.input)) frame = requestAnimationFrame(step);
     else if (f.playback) f.playback.next();
     else if (f.input) finish(f.input);
-    else if (!f.mine && !f.practice) onArrival(f.unreachable, f.chase && f.dur - f.chase.required < 80);
+    else if (!f.mine && !f.practice) onArrival(f.unreachable, f.chase && f.dur - f.chase.required < 80, f.lane);
   }
   function miss() {
     const f = flight;
     if (f.input) { finish(f.input); return; }
-    sound.swish();
+    // In doubles the partner may still reach this ball.
+    if (formation) sound.swish();
+    else sound.miss(false, f.lane);
     picker.take();
     stop();
     (f.practice ?? onReturn)(null, f.rally, f.lane);
   }
   function finish(input) {
     const f = flight;
-    stop();
+    clearFlight();
     // Give local feedback at contact even if a live echo takes a round trip.
     contact("bottom", f.lane, f.target, input.play.style, true, input.play.quality, f.receiver);
     (f.practice ?? onReturn)(input, f.rally, f.lane);
@@ -451,6 +459,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
   function pause(now = performance.now()) {
     if (!flight || flight.pausedAt !== undefined) return;
     flight.pausedAt = now;
+    sound.quiet();
     cancelAnimationFrame(frame);
     clearTimeout(deadline);
     drag = null;
@@ -459,6 +468,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     if (flight?.pausedAt === undefined) return;
     const gap = performance.now() - flight.pausedAt;
     delete flight.pausedAt;
+    if (!flight.playback && !flight.practice) sound.rally(pickleHeat(flight.rally));
     if (flight.playback) flight.playback.paused = false;
     flight.start += gap;
     if (flight.playback?.atContact) {

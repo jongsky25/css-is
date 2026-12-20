@@ -781,7 +781,7 @@ def test_pickleball_press_timing_recovery_and_sound(gym_server):
         cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
         expect(page.locator("#gy-status")).to_have_text("Perfect!")
         expect(page.locator("#gy-rally")).to_have_text("1")
-        assert page.evaluate("pulses") == [24]
+        assert page.evaluate("pulses") == [32]
         # Serve, floor contact and return. No extra impact from launching the return.
         assert page.evaluate("sounds.filter(s => s[1] === .32 && s[2]).length") == 3
 
@@ -794,7 +794,7 @@ def test_pickleball_press_timing_recovery_and_sound(gym_server):
         advance(260)
         expect(page.locator("#gy-status")).to_have_text("Early")
         expect(page.locator("#gy-court-panel")).to_have_attribute("data-quality", "weak")
-        assert page.evaluate("pulses") == [24, 12]
+        assert page.evaluate("pulses") == [32, 12]
         assert page.evaluate("sounds.length") == count
 
         page.tap("#gy-solo")
@@ -808,7 +808,7 @@ def test_pickleball_press_timing_recovery_and_sound(gym_server):
         page.keyboard.press("ArrowRight")
         advance(60)
         expect(page.locator("#gy-status")).to_have_text("Perfect!")
-        assert page.evaluate("pulses") == [24, 12, 24]
+        assert page.evaluate("pulses") == [32, 12, 32]
         assert not errors
         browser.close()
 
@@ -1311,6 +1311,21 @@ def test_pickleball_rally_glow_and_timing_on_phone(gym_server):
         page = ctx.new_page()
         now = datetime(2026, 12, 17, tzinfo=timezone.utc)
         page.clock.install(time=now)
+        # Track real sources, including any duplicate loops started between tiers.
+        page.add_init_script("""
+            window.layers = new Set();
+            window.started = 0;
+            const proto = AudioBufferSourceNode.prototype;
+            const start = proto.start, stop = proto.stop;
+            proto.start = function(...args) {
+                if (this.loop) { layers.add(this); started++; }
+                return start.apply(this, args);
+            };
+            proto.stop = function(...args) {
+                layers.delete(this);
+                return stop.apply(this, args);
+            };
+        """)
         page.goto(origin + "/office/gym")
         expect(page.locator("#gy-people li")).to_have_count(1)
         page.clock.pause_at(now + timedelta(minutes=1))
@@ -1344,13 +1359,25 @@ def test_pickleball_rally_glow_and_timing_on_phone(gym_server):
                 advance(90)
             assert current == count
             assert panel.get_attribute("data-heat") == heat
+            expected = int(count >= 5) + int(count >= 10)
+            assert page.evaluate("[layers.size, started]") == [expected, expected]
+            assert page.evaluate("[...layers].every(s => s.buffer.getChannelData(0).some(v => v !== 0))")
             colors.add(ball.evaluate("el => getComputedStyle(el).boxShadow"))
             advance(340)
         assert len(colors) == 6
+        page.tap("#gy-hold")
+        assert page.evaluate("layers.size") == 0
+        page.tap("#gy-continue")
+        assert page.evaluate("layers.size") == 2
+        page.tap("#gy-audio")
+        assert page.evaluate("layers.size") == 0
+        page.tap("#gy-audio")
+        assert page.evaluate("layers.size") == 2
         page.emulate_media(reduced_motion="reduce")
         expect(page.locator("#gy-trail")).to_be_hidden()
         assert panel.get_attribute("data-heat") == "electric"
         advance(2100)
+        assert page.evaluate("layers.size") == 0
         assert panel.get_attribute("data-heat") is None
         browser.close()
 

@@ -22,7 +22,7 @@ function officeGymAudio() {
   const running = () => ctx?.state === "running";
   const enabled = () => view === "workout" ? prefs.workout : prefs.effects;
   const audible = () => running() && enabled() && !document.hidden;
-  const nextSound = {shoe:0, claps:0, wind:0};
+  const nextSound = {shoe:0, claps:0, wind:0, reaction:0};
   const samples = new Map();
   function noise() {
     seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
@@ -30,15 +30,15 @@ function officeGymAudio() {
   }
   const rate = 24000, tau = 2 * Math.PI;
 
-  function sample(id, duration, fill) {
+  function sample(id, duration, fill, hz = rate) {
     if (!samples.has(id)) {
-      const buffer = ctx.createBuffer(1, Math.round(rate * duration), rate);
+      const buffer = ctx.createBuffer(1, Math.round(hz * duration), hz);
       fill(buffer.getChannelData(0));
       samples.set(id, buffer);
     }
     return samples.get(id);
   }
-  function play(buffer, level, pitch = 1, delay = 0, repeat = false, pan = 0) {
+  function play(buffer, level, pitch = 1, delay = 0, repeat = false, pan = 0, output = effects) {
     const source = ctx.createBufferSource(), gain = ctx.createGain();
     source.buffer = buffer;
     source.playbackRate.value = pitch;
@@ -48,14 +48,20 @@ function officeGymAudio() {
     if (pan && ctx.createStereoPanner) {
       const panner = ctx.createStereoPanner();
       panner.pan.value = pan;
-      gain.connect(panner).connect(effects);
-    } else gain.connect(repeat ? music : effects);
+      gain.connect(panner).connect(output);
+    } else gain.connect(output);
     source.start(ctx.currentTime + delay);
     return source;
   }
+  function normalize(data) {
+    let peak = 0;
+    for (const value of data) peak = Math.max(peak, Math.abs(value));
+    if (peak) for (let i = 0; i < data.length; ++i) data[i] /= peak;
+  }
+
   // Short attack, decaying resonances and softer gym reflections. The ball
   // hitting the floor has a lower, duller sound than a paddle strike.
-  function strike(kind, level, lane = 0, pitch = 1) {
+  function strike(kind, level, lane = 0, pitch = 1, delay = 0) {
     if (!audible()) return;
     const buffer = sample(kind, .32, data => {
       const floor = kind === "floor", soft = kind === "dink" || kind === "lob";
@@ -65,8 +71,9 @@ function officeGymAudio() {
       const modes = floor ? [[310,.027,.48],[648,.021,.45],[1070,.014,.23],[1800,.006,.18]]
         : [[415,.021,.32],[853,.028,.45],[1133,.017,.33],[1702,.019,.23]];
       if (!floor && !soft) modes.push([2610,.009,.23],[3395,.007,.12]);
-      if (hard) modes.push([2030,.030,.19],[3010,.024,.12]);
-      if (kind === "smash") modes.push([284,.034,.43]);
+      if (kind === "serve") modes.push([585,.038,.32],[1930,.012,.21]);
+      if (hard) modes.push([2030,.030,.19],[3010,.024,.12],[223,.042,.38]);
+      if (kind === "smash") modes.push([142,.065,.65],[284,.048,.49]);
       if (kind === "lob") modes.push([1220,.033,.24]);
       const attack = floor || soft ? .24 : hard ? .64 : .45;
       for (let i = 0; i < .18 * rate; i++) {
@@ -79,10 +86,11 @@ function officeGymAudio() {
       }
       for (const [ms, gain] of [[19,.085],[36,.073],[52,.043],[87,.038],[109,.029]]) {
         const shift = ms * rate / 1000;
-        for (let i = data.length - 1; i >= shift; --i) data[i] += gain * data[i-shift];
+        for (let i = data.length - 1; i >= shift; --i) data[i] += gain * data[i-shift] * (kind === "smash" ? 1.55 : 1);
       }
+      normalize(data);
     });
-    play(buffer, level, pitch + noise()*.029, 0, false, .44 * lane);
+    play(buffer, level, pitch + noise()*.029, delay, false, .44 * lane);
   }
   function movement(kind) {
     if (!audible()) return;
@@ -105,6 +113,133 @@ function officeGymAudio() {
     });
     play(buffer, shoe ? .018 : claps ? .07 : .19, 1 + noise()*.06);
   }
+  // Sweep filtered air up for a lob, down for a fast swing. A clean
+  // contact gets a very short rim accent, separate from the combo notes.
+  function accent(style, quality, level, lane) {
+    const lob = style === "lob";
+    if (lob || style === "serve" || style === "smash") {
+      const air = sample(lob ? "lift" : "swing", lob ? .29 : .14, data => {
+        let low = 0;
+        for (let i = 0; i < data.length; ++i) {
+          const t = i/data.length;
+          low += (.04 + .32*(lob ? t : 1-t)) * (noise()-low);
+          data[i] = low * Math.sin(Math.PI*t);
+        }
+      });
+      play(air, level * (style === "smash" ? .37 : .21), 1 + noise()*.08, 0, false, .44*lane);
+    }
+    if (intensity >= 3 && style !== "dink" && style !== "lob") {
+      const body = sample("body", .14, data => {
+        for (let i = 0; i < data.length; ++i) {
+          const t = i/rate;
+          data[i] = Math.sin(tau*(152*t + .61*(1-Math.exp(-t/.013)))) * Math.exp(-t/.026);
+        }
+      });
+      play(body, level*.045*intensity, 1 + noise()*.06, 0, false, .44*lane);
+    }
+    if (quality === "perfect") {
+      const snap = sample("snap", .065, data => {
+        for (let i = 0; i < data.length; ++i) {
+          const t = i/rate;
+          data[i] = (noise() + Math.sin(tau*2410*t) + .6*Math.sin(tau*3615*t)) * Math.exp(-t/.009);
+        }
+      });
+      play(snap, level*.16, 1 + noise()*.04, .006, false, .44*lane);
+    }
+  }
+
+  // Use the court's existing heat names. Both sustained layers belong to
+  // effects, so there is no dependency on the optional music track.
+  const levels = {gold:1, orange:2, fire:3, blue:4, electric:5};
+  let intensity = 0, lastLevel = 0, audience, heartbeat;
+  function crowdBuffer() {
+    const voiceRate = 12000;
+    return sample("stands", 2.7, data => {
+      // Overlap soft vowel-like calls. Wrap each voice across the loop
+      // boundary so there is no gap or click when a long rally continues.
+      const voices = 48;
+      for (let j = 0; j < voices; ++j) {
+        const start = Math.floor((j + .5 + noise()*.45)*data.length/voices);
+        const length = Math.floor(voiceRate*(.37 + noise()*.16));
+        const hz = 365 + noise()*155, bend = 90*noise();
+        let phase = 0, breath = 0;
+        for (let i = 0; i < length; ++i) {
+          const t = i/length;
+          phase += tau*(hz + bend*t)/voiceRate;
+          breath += .42*(noise()-breath);
+          data[(start+i)%data.length] += t*(1-t) *
+            (.46*Math.sin(phase) + .29*Math.sin(2*phase) + breath);
+        }
+      }
+      normalize(data);
+    }, voiceRate);
+  }
+  function pulseBuffer() {
+    return sample("pulse", .6, data => {
+      for (const [offset, gain] of [[0, 1], [.145, .57]]) {
+        for (let i = 0; i < rate*.2; ++i) {
+          const t = i/rate, phase = tau*(93*t + .85*(1-Math.exp(-t/.019)));
+          data[i + Math.round(offset*rate)] += gain * (Math.sin(phase)+.57*Math.sin(2*phase)) *
+            (1-Math.exp(-t/.003))*Math.exp(-t/.033);
+        }
+      }
+    });
+  }
+  function layer(current, buffer, volume, speed) {
+    if (!current) {
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.connect(effects);
+      current = {source:play(buffer, 1, speed, 0, true, 0, gain), gain};
+    }
+    current.gain.gain.setTargetAtTime(volume, ctx.currentTime, .12);
+    current.source.playbackRate.setTargetAtTime(speed, ctx.currentTime, .14);
+    return current;
+  }
+  function fade(channel) {
+    if (!channel) return;
+    channel.gain.gain.setTargetAtTime(0, ctx.currentTime, .012);
+    channel.source.stop(ctx.currentTime + .065);
+  }
+  function mixRally() {
+    const n = view === "court" && audible() ? intensity : 0;
+    if (n) audience = layer(audience, crowdBuffer(), .022*n, .84 + .047*n);
+    else { fade(audience); audience = null; }
+    if (n >= 2) heartbeat = layer(heartbeat, pulseBuffer(), .019*n, .8 + .18*(n-2));
+    else { fade(heartbeat); heartbeat = null; }
+  }
+  function rally(heat) {
+    const next = levels[heat] || 0;
+    lastLevel = next;
+    if (intensity === next) return;
+    intensity = next;
+    mixRally();
+  }
+  function quiet() {
+    // Court cleanup precedes the score event. Keep its level for the
+    // point reaction, even if the winning shot is replayed first.
+    intensity = 0;
+    mixRally();
+  }
+  function reaction(kind, level) {
+    if (!audible() || (!level && kind !== "gasp")) return;
+    const now = ctx.currentTime, gasp = kind === "gasp", cheer = kind === "cheer";
+    if (gasp && now < nextSound.reaction) return;
+    nextSound.reaction = now + (gasp ? 1.15 : .7);
+    const length = gasp ? .38 : cheer ? .64 + level*.13 : .61;
+    const gain = ctx.createGain();
+    gain.connect(effects);
+    const buffer = crowdBuffer();
+    const delay = gasp ? .06 : .035, start = ctx.currentTime + delay;
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(.07 + .03*level, start + (gasp ? .09 : .16));
+    gain.gain.exponentialRampToValueAtTime(.0001, start + length);
+    const voice = play(buffer, 1, (gasp ? 1.05 : cheer ? .97 : .83) + noise()*.06,
+      delay, false, 0, gain);
+    voice.playbackRate.linearRampToValueAtTime(gasp ? 1.55 : cheer ? 1.28 : .52, start + length*.7);
+    voice.stop(start + length);
+  }
+
   function pluck(data, offset, hz, gain) {
     for (let i = 0; i < .55*rate && i + offset < data.length; ++i) {
       const t = i / rate, phase = tau*hz*t;
@@ -117,11 +252,16 @@ function officeGymAudio() {
     const bell = sample("bell", .55, data => pluck(data, 0, 660, 1));
     frequencies.forEach((hz, i) => play(bell, level, hz/660, i*.094));
   }
+  function feedback(won) {
+    if (won) notes([659,988,1319]);
+    else notes([440,330], .048);
+  }
   function buzz(ms) {
     if (prefs.vibration && !document.hidden) navigator.vibrate?.(ms);
   }
   function mix() {
     if (!ctx) return;
+    mixRally();
     effects.gain.setTargetAtTime(enabled() && !document.hidden ? 1 : 0, ctx.currentTime, .008);
     music.gain.setTargetAtTime(view === "court" ? .018 : .044, ctx.currentTime, .18);
     if (running() && prefs.music && !document.hidden && view !== "workout") {
@@ -134,7 +274,7 @@ function officeGymAudio() {
           if (i%4 === 0) pluck(data, i*rate/4, [165,131,196,147][i>>3], 1);
         });
       });
-      loop = play(score, 1, 1, 0, true);
+      loop = play(score, 1, 1, 0, true, 0, music);
     } else if (loop) {
       loop.stop();
       loop = null;
@@ -173,7 +313,8 @@ function officeGymAudio() {
         music.gain.value = .044;
         effects.connect(audio.destination);
         music.connect(audio.destination);
-        loop = null;
+        loop = audience = heartbeat = null;
+        for (const kind of Object.keys(nextSound)) nextSound[kind] = 0;
         ctx = audio;
         ctx.onstatechange = sync;
       }
@@ -223,17 +364,41 @@ function officeGymAudio() {
   $("gy-court").addEventListener("pointerup", gesture, true);
   document.addEventListener("visibilitychange", sync);
   return {
-    view(which) { view = which; sync(); },
+    view(which) {
+      view = which;
+      if (view !== "court") intensity = lastLevel = 0;
+      // Build the shared crowd during the opening break, off the contact path.
+      else if (ctx && prefs.effects && !samples.has("stands")) {
+        if (window.requestIdleCallback) window.requestIdleCallback(crowdBuffer);
+        else setTimeout(crowdBuffer, 0);
+      }
+      sync();
+    },
+    rally, quiet, feedback,
     impact(style, far, local, lane, quality) {
       const smash = style === "smash", fast = style === "drive" || smash;
       const strength = smash ? 1.10 : style === "dink" ? .58 : style === "lob" ? .81 : 1;
-      if (smash) movement("wind");
+      const level = (far ? .46 : .62) * strength;
+      if (quality === "save") movement("shoe");
       const pitch = {smash:1.16, drive:1.09, lob:1.04, dink:.89}[style] || 1;
       const tone = {perfect:1.08, great:1.04, weak:.89, save:.8}[quality] || 1;
-      strike(style, (far ? .41 : .56) * strength, lane, pitch * tone);
-      if (local) buzz(smash ? 32 : fast ? 24 : 12);
+      strike(style, level, lane, pitch * tone);
+      if (audible()) {
+        accent(style, quality, level, lane);
+        if (quality === "save" || smash || (intensity >= 3 && quality === "perfect")) {
+          reaction("gasp", intensity);
+        }
+      }
+      if (local) buzz((smash ? 40 : fast ? 24 : 12) + (quality === "perfect" ? 8 : 0));
     },
-    bounce:(far, lane) => strike("floor", far ? .26 : .34, lane),
+    bounce(far, lane, style) {
+      const weight = {dink:.65, lob:1.12, smash:1.22, drive:1.08}[style] || 1;
+      strike("floor", (far ? .24 : .32)*weight, lane, .8 + .2*weight);
+    },
+    miss(far, lane) {
+      movement("wind");
+      strike("floor", far ? .12 : .18, lane, .83, .16);
+    },
     swish:() => movement("wind"),
     squeak:() => movement("shoe"),
     crowd:() => movement("claps"),
@@ -243,11 +408,14 @@ function officeGymAudio() {
       notes(chimes[tier - 1], .047);
     },
     point(won, final = false) {
+      quiet();
+      reaction(won ? "cheer" : "groan", lastLevel);
+      if (won && lastLevel >= 2 && !final) movement("claps");
+      lastLevel = 0;
       if (won && final) {
         notes([523,659,784,1047,1319]);
         movement("claps");
-      } else if (won) notes([659,988,1319]);
-      else notes([440,330], .048);
+      } else feedback(won);
     },
     workout(hz, vibrate) { notes([hz], .055); if (vibrate) buzz(16); },
   };
