@@ -1,3 +1,24 @@
+## Gym audio recovery — December 20, 2026
+
+Branch `review/pickleball-audio-recovery`, implementation `69fb8b95`, based
+on `11a8092c`. Simulated delayed audio startup dropped Test mix, and a
+frozen Web Audio clock left Sound on visible. The [gym audio guide](OFFICE_GYM_PLAN.md)
+describes the bounded preview, foreground resume and recovery on a gesture.
+
+All 16 selected gym tests passed across runs. One repeat caught a timing
+assumption in the mixer test. A short smash can finish between automated
+taps, so the overlap assertion now starts two previews in one JavaScript
+task. The final three targeted checks passed. JavaScript syntax, release
+note and diff checks passed. Isolated Chromium and WebKit 26.5 tests
+measured the mixed signal after a delayed start and frozen clock recovery,
+and through ten suspend/resume cycles per engine using Competitive with
+music on. Both discarded an expired sample and recovered a stuck resume.
+
+Next, check Test mix and paddle hits on a physical iPhone after locking
+and unlocking, switching apps and changing audio outputs. Tests cannot
+verify the physical speaker or identify the phone's actual cause. The owner authorized merging #927. The integration with #926 retains
+the indoor echo and clears it on preview restart or dismissal.
+
 ## Indoor pickleball sound
 
 Branch `feature/pickleball-indoor-pop` adds the hollow paddle pop and
