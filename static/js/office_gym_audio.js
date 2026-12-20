@@ -33,7 +33,7 @@ function officeGymAudio() {
   const running = () => ctx?.state === "running";
   const enabled = () => view === "workout" ? prefs.workout : prefs.effects;
   const audible = () => running() && enabled() && !document.hidden;
-  const nextSound = {foot:0, shoe:0, claps:0, wind:0, reaction:0};
+  const nextSound = {foot:0, shoe:0, claps:0, wind:0, reaction:0, save:0};
   const samples = new Map();
   function noise() {
     seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
@@ -123,7 +123,9 @@ function officeGymAudio() {
       }
     });
     const level = shoe ? .041 : claps ? .07 : .19;
-    play(buffer, level * (far ? .65 : 1), 1 + noise()*.06, 0, false, .6*lane, claps ? crowdBus : far ? distant : effects);
+    const sound = play(buffer, level * (far ? .65 : 1), 1 + noise()*.06, 0, false, .6*lane,
+      claps ? crowdBus : far ? distant : effects);
+    if (claps) trackCue(sound);
   }
   // Sweep filtered air up for a lob, down for a fast swing. A clean
   // contact gets a very short rim accent, separate from the combo notes.
@@ -399,6 +401,55 @@ function officeGymAudio() {
       delay, false, 0, gain);
     voice.playbackRate.linearRampToValueAtTime(gasp ? 1.55 : cheer ? 1.28 : .52, start + length*.7);
     voice.stop(start + length);
+    trackCue(voice);
+  }
+
+  // Count only consecutive, confirmed points. A score jump after a reconnect
+  // cannot tell us who won the missing points. A spectator's "won" is always
+  // true, so the scoring side identifies the team on a run.
+  let run;
+  function scoreReaction(board) {
+    if (!board) { run = null; return ""; }
+    const {scorer, a, b} = board;
+    const continues = run && run.scorer === scorer &&
+      ((a === run.a + 1 && b === run.b) || (b === run.b + 1 && a === run.a));
+    const count = continues ? run.count + 1 : 1;
+    run = {scorer, a, b, count};
+    if (count === 3) return "streak";
+    if (Math.min(a,b) < 2) return "";
+    return a === b ? "tie" : Math.abs(a-b) === 1 ? "close" : "";
+  }
+
+  // Shape the same stands into a rising save, two waves on a tie, or
+  // three rhythmic claps. Each response occupies one cancellable voice.
+  function crowdCall(kind, level, delay, won = true) {
+    if (!audible() || !volume.crowd || paused) return;
+    const now = ctx.currentTime, save = kind === "save", streak = kind === "streak";
+    if (save && now < nextSound.save) return;
+    if (save) nextSound.save = now + .8;
+    nextSound.reaction = now + .7;
+    const duration = save ? .64 : streak ? .96 : .88;
+    const buffer = sample("crowd-" + kind, duration, data => {
+      const voices = crowdBuffer().getChannelData(0);
+      let phase = 0, air = 0;
+      for (let i = 0; i < data.length; i++) {
+        const t = i/rate, u = t/duration;
+        // Read the 12 kHz voices at a changing speed for a pitch sweep.
+        phase += save ? .44 + .43*u : .48 + .19*Math.sin(Math.PI*u);
+        const swell = save ? Math.sin(Math.PI*u) : streak ? .52 :
+          .32 + .68*Math.sin(2*Math.PI*u)**2;
+        const envelope = Math.min(1, t/.065, (duration-t)/.19);
+        let voice = swell*voices[Math.floor(phase)];
+        // Let the stands fade in before the first clap so all three cut through.
+        if (streak && t >= .08) {
+          const hiss = noise();
+          air += .23*(hiss-air);
+          voice += .8*Math.exp(-((t-.08) % .32)/.062)*(hiss-air);
+        }
+        data[i] = envelope*voice;
+      }
+    });
+    cue(buffer, (save ? .12 : .17) + .012*level, won ? 1 : .92, delay, 0, crowdBus);
   }
 
   function pluck(data, offset, hz, gain) {
@@ -774,6 +825,7 @@ function officeGymAudio() {
   return {
     view(which) {
       view = which;
+      run = null;
       cancelCues();
       venue = null;
       endFlight();
@@ -815,7 +867,8 @@ function officeGymAudio() {
       if (audible()) {
         accent(style, quality, level, lane);
         if (special) release(special, lane);
-        if (quality === "save" || smash || (intensity >= 3 && quality === "perfect")) {
+        if (quality === "save") crowdCall("save", intensity, .065);
+        else if (smash || (intensity >= 3 && quality === "perfect")) {
           reaction("gasp", intensity);
         }
       }
@@ -838,22 +891,26 @@ function officeGymAudio() {
       const chimes = [[784], [880,1109], [988,1245,1480], [1175,1480,1760,2349]];
       notes(chimes[tier - 1], .047);
     },
-    point(won, final = false) {
+    point(won, final = false, board = null) {
       quiet();
-      const smash = lastSmash;
+      const response = scoreReaction(board);
+      const level = response === "close" ? Math.max(2, lastLevel) : lastLevel;
+      const smash = won && lastSmash && !final;
       lastSmash = false;
-      if (won && smash && !final) {
-        if (audible()) {
-          cue(phrase("smash-point", [659,988,1319], .094), .078, 1, smashGap);
-          ovation(false, true, lastLevel, smashGap);
-        }
-        lastLevel = 0;
-        return;
-      }
-      reaction(won ? "cheer" : "groan", lastLevel);
-      if (won && lastLevel >= 2 && !final) movement("claps");
       lastLevel = 0;
-      if (won && final) {
+      // Save the pause after a winning smash and keep one crowd response
+      // even when a streak, tie and smash coincide.
+      if (response === "streak" || response === "tie") {
+        crowdCall(response, level, smash ? smashGap : .035, won);
+      } else if (smash) {
+        if (audible()) ovation(false, true, level, smashGap);
+      } else {
+        reaction(won ? "cheer" : "groan", level);
+        if (won && level >= 2 && !final) movement("claps");
+      }
+      if (smash) {
+        if (audible()) cue(phrase("smash-point", [659,988,1319], .094), .078, 1, smashGap);
+      } else if (won && final) {
         notes([523,659,784,1047,1319]);
         movement("claps");
       } else feedback(won);

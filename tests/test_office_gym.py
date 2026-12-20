@@ -2307,6 +2307,81 @@ def test_spatial_court_sound_and_mono_fallback():
         browser.close()
 
 
+def test_crowd_follows_the_actual_scoring_side_and_resets():
+    from playwright.sync_api import sync_playwright, expect
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page()
+        _track_match_sounds(page)
+        _open_court_audio(page)
+        expect(page.locator("#gy-audio")).to_have_attribute("aria-pressed", "true")
+        # Spectators hear a positive score cue for either side. Alternate sides
+        # and check that a tie and a narrow lead don't count as a streak.
+        page.evaluate("""window.score = (scorer,a,b) => {
+            courtSounds.length = 0;
+            audio.point(true, false, {scorer,a,b});
+            return courtSounds.map(s => s.ms);
+        }""")
+        assert 960 not in page.evaluate("score(1,1,0); score(2,1,1); score(1,2,1)")
+        assert 880 in page.evaluate("score(2,2,2)")
+        assert 760 in page.evaluate("score(1,3,2)")  # Applause even on a short point.
+        assert 880 in page.evaluate("score(2,3,3)")
+        # Missing scores on reconnect and starting a new game both break runs.
+        assert 960 not in page.evaluate("audio.view('court'); score(1,1,0); score(1,2,0); score(1,4,0)")
+        assert 960 not in page.evaluate("score(1,1,0); score(1,2,0); audio.view('court'); score(1,3,0)")
+        # A different scoreboard (3-0 to 1-3) cannot continue a run just
+        # because its total is one higher. The new run starts at 1-3.
+        # When a third straight point also ties the score on a winning smash,
+        # preserve the short silence and play just one crowd response.
+        calls = page.evaluate("""score(1,1,3); score(1,2,3); audio.rally('', 'smash'); score(1,3,3)""")
+        assert calls.count(960) == 1 and 880 not in calls and 1450 not in calls
+        assert page.evaluate("courtSounds.every(s => s.delay > .15)")
+        page.evaluate("audio.pause(true)")
+        assert page.evaluate("courtSounds.every(s => s.stopped)")
+        page.evaluate("audio.pause(false)")
+        assert 960 not in page.evaluate("score(1,4,3)")
+        page.click("#gy-audio")
+        assert page.evaluate("score(2,4,4)") == []
+        browser.close()
+
+
+def test_clutch_save_has_its_own_crowd_response_after_a_smash():
+    from playwright.sync_api import sync_playwright, expect
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page()
+        _track_match_sounds(page)
+        _open_court_audio(page)
+        expect(page.locator("#gy-audio")).to_have_attribute("aria-pressed", "true")
+        page.evaluate("""audio.impact('smash', true, false, 1, 'great');
+            window.saveShot = () => audio.impact('normal', false, true, -1, 'save');
+            saveShot(); saveShot()""")
+        assert page.evaluate("courtSounds.filter(s => s.ms === 640).length") == 1
+        assert page.evaluate("courtSounds.find(s => s.ms === 640).source.buffer.getChannelData(0).some(v => v)")
+        page.evaluate("audio.view('map')")
+        assert page.evaluate("courtSounds.find(s => s.ms === 640).stopped")
+        browser.close()
+
+
+def test_muting_the_crowd_keeps_paddle_contact_on_a_save():
+    from playwright.sync_api import sync_playwright, expect
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page()
+        page.add_init_script("""Object.defineProperty(window, "localStorage", {
+            value: {getItem: () => JSON.stringify({volume: {crowd: 0}})}
+        })""")
+        _track_match_sounds(page)
+        _open_court_audio(page)
+        expect(page.locator("#gy-audio")).to_have_attribute("aria-pressed", "true")
+        calls = page.evaluate("""audio.impact('normal', false, true, 0, 'save');
+            for (const a of [2, 3, 4]) audio.point(true, false, {scorer:1, a, b:2});
+            courtSounds.map(s => s.ms)""")
+        assert 320 in calls
+        assert not {640, 760, 880, 960}.intersection(calls)
+        browser.close()
+
+
 def test_smash_celebration_waits_and_can_be_cancelled():
     from playwright.sync_api import sync_playwright, expect
     with sync_playwright() as pw:
@@ -2734,6 +2809,8 @@ def test_clutch_comeback_and_retry_on_phone(gym_server):
             expect(page.locator("#gy-result")).to_have_attribute("data-victory", "comeback" if points == 5 else "win")
             assert page.evaluate(active) == 0
             assert page.evaluate("courtSounds.some(s => s.ms === 754)") == (points == 5)
+            assert page.evaluate("courtSounds.filter(s => s.ms === 960).length") == int(points == 5)
+            assert page.evaluate("courtSounds.filter(s => s.ms === 880).length") == [1, 2, 5].index(points)
             if points == 5:
                 expect(page.locator("#gy-comeback")).to_have_text("4-point comeback")
             expect(page.locator("#gy-summary")).to_contain_text("Star earned!")

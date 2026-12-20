@@ -194,7 +194,7 @@ and speed in place so that a new shot does not restart the heartbeat.
 
 | Rally | Sound |
 | --- | --- |
-| 0–4 | Court sounds, with a crowd gasp on a save or smash |
+| 0–4 | Court sounds, with a gasp on a smash and a rising cheer on a save |
 | 5–9 · Gold | A low crowd murmur |
 | 10–14 · Orange | A double heartbeat at 80 beats per minute |
 | 15–19 · Fire | Deeper contact on firm shots, gasps on Perfect returns and a faster pulse |
@@ -224,6 +224,21 @@ changes their volumes without restarting the tune or scheduling gameplay events.
 Solo pause fades the music out. Leaving the court drops the two additional parts.
 Workouts, hiding the tab, turning Music off and setting its level to zero stop
 all three parts.
+
+### Crowd reactions
+
+A clutch save gets its own rising cheer even if the crowd just gasped at a smash.
+In solo and live games, once both sides have at least two points, a tie brings
+two waves of cheering and a one-point lead brings out a stronger response
+even after a short rally.
+
+The third straight point for either side gets three claps. This takes priority
+over a tie. Spectators follow the same scoring side as the players. Only points
+seen in sequence count toward a run. Starting a game or skipping scores breaks
+the count. Match wins keep their own celebration.
+
+The Crowd slider controls these reactions independently of paddle sounds.
+Pausing, muting or leaving the court cancels scheduled applause.
 
 ### Match sounds
 
