@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-20-pickleball-music": ("Pakinggan ang ritmo ng rally",
+        "Pindutin ang mga slider sa mapa ng Gym at i-on ang Music. Papasok ang tambol sa ikalimang tira "
+        "at ang pangalawang himig sa ikasampu. Sa match point, maririnig ang ritmo bago pa ang serve."),
     "2026-12-20-pickleball-gauntlet": ("Subukan ang Mastery Gauntlet",
         "Sa Training history, pindutin ang Mastery at piliin ang Gauntlet. Harapin ang pitong uri ng tira "
         "sa pabago-bagong ayos. Higitan ang rekord mo at makuha ang sagisag na All-Rounder kapag lahat ay Perfect."),

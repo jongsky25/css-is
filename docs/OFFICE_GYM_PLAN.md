@@ -206,6 +206,25 @@ The score cue uses the last rally level for a cheer or groan. A bonus during Sur
 Rally Frenzy can play a chime without ending either loop. Replays and single-shot
 practice keep their contact sounds without starting the loops.
 
+### Adaptive rally music
+
+On the Gym map tap the sliders, turn on [Music in Sound settings](evidence/gym/rally-music.webp)
+and set **Music level**. Music starts off for new players. The setting and volume stay
+independent of pickleball effects and the crowd.
+
+The map melody continues on court at a lower volume. At five shots a kick drum,
+backbeat and shaker join in. A second melody answers the first at ten shots.
+The mix builds through the Fire, Blue and Electric rally tiers. On match point
+both parts start at the ten-shot level before the serve. After each point
+the arrangement returns to the original melody.
+
+All three parts share a 120 BPM clock. When you enter the court partway through
+the map tune, each new loop starts at the corresponding beat. The audio engine
+changes their volumes without restarting the tune or scheduling gameplay events.
+Solo pause fades the music out. Leaving the court drops the two additional parts.
+Workouts, hiding the tab, turning Music off and setting its level to zero stop
+all three parts.
+
 ### Match sounds
 
 A short entrance cue introduces each solo or live match. The live countdown

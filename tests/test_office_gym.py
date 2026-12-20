@@ -2183,7 +2183,7 @@ def _track_match_sounds(page):
         const start = proto.start, stop = proto.stop;
         proto.start = function(when) {
             courtSounds.push({source:this, ms:Math.round(this.buffer.duration*1000),
-                loop:this.loop, delay:when-this.context.currentTime});
+                loop:this.loop, start:when, offset:arguments[1] ?? 0, delay:when-this.context.currentTime});
             return start.apply(this, arguments);
         };
         proto.stop = function() {
@@ -2202,6 +2202,63 @@ def _open_court_audio(page):
     page.add_script_tag(path=Path(__file__).resolve().parents[1] / "static/js/office_gym_audio.js")
     page.evaluate("window.audio = officeGymAudio(); audio.view('court')")
     page.keyboard.press("ArrowLeft")
+
+
+def test_adaptive_music_stays_in_time_and_follows_match_state():
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page()
+        _track_match_sounds(page)
+        page.add_init_script("""
+            const connect = AudioBufferSourceNode.prototype.connect;
+            AudioBufferSourceNode.prototype.connect = function(output) {
+                this.level = output.gain;
+                return connect.apply(this, arguments);
+            };
+            window.playing = () => courtSounds.filter(s => s.loop && !s.stopped);
+            window.levels = () => playing().map(s => s.source.level.value);
+            window.musicSwitch = value => {
+                const toggle = document.getElementById("gy-music-switch");
+                toggle.checked = value;
+                toggle.dispatchEvent(new Event("change"));
+            };
+        """)
+        _open_court_audio(page)
+        page.click("#gy-audio")  # Music must work even with the other sounds muted.
+        page.evaluate("audio.rally('electric', 'drive')")
+        assert page.evaluate("playing().length") == 0
+        page.evaluate("audio.view('map'); musicSwitch(true)")
+        page.wait_for_function("levels().length === 1 && levels()[0] > .95")
+        page.evaluate("audio.view('court'); audio.rally('', 'serve')")
+        assert page.evaluate("playing().map(s => s.ms)") == [8000, 2000, 8000]
+        assert page.evaluate("levels().slice(1)") == [0, 0]
+        # Each part joins at the same beat even when entering mid-phrase.
+        assert page.evaluate("""playing().every(({source, start, offset}) =>
+            source.buffer.getChannelData(0).some(v => v !== 0) &&
+            Math.abs(offset - (start-playing()[0].start) % source.buffer.duration) < .001)""")
+        page.evaluate("audio.rally('gold', 'dink')")
+        page.wait_for_function("levels()[1] > .9 && levels()[2] === 0")
+        page.evaluate("audio.rally('orange', 'drive')")
+        page.wait_for_function("levels()[2] > .35")
+        page.evaluate("audio.rally('electric', 'smash')")
+        page.wait_for_function("levels()[1] > 1.9 && levels()[2] > 1")
+        page.evaluate("audio.pause(true)")
+        page.wait_for_function("levels().every(v => v < .01)")
+        page.evaluate("audio.pause(false)")
+        page.wait_for_function("levels()[2] > 1")
+        page.evaluate("audio.point(true)")
+        page.wait_for_function("levels()[0] > .95 && levels().slice(1).every(v => v < .01)")
+        page.evaluate("audio.pressure(true)")
+        page.wait_for_function("levels()[1] > 1 && levels()[2] > .35")
+        assert page.evaluate("courtSounds.filter(s => s.loop).length") == 3
+        page.evaluate("audio.view('map')")
+        assert page.evaluate("playing().map(s => s.ms)") == [8000]
+        page.evaluate("audio.view('workout')")
+        assert page.evaluate("playing().length") == 0
+        page.evaluate("audio.view('court'); musicSwitch(false)")
+        assert page.evaluate("playing().length") == 0
+        browser.close()
 
 
 def test_spatial_court_sound_and_mono_fallback():
