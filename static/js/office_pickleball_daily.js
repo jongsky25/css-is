@@ -2,17 +2,13 @@
 
 // The server supplies the office wall clock. Use UTC arithmetic on that clock
 // so calendar days don't depend on the phone's time zone.
-function pickleDaily(menu, styles, refresh) {
+function pickleOfficeClock(refresh) {
   const $ = id => document.getElementById(id);
   const dayMs = 86400000;
   const office = Date.parse($("gym").dataset.officeNow + "Z");
   const offset = Number.isFinite(office) ? office - Date.now() : 0;
   const now = () => Date.now() + offset;
   const day = () => Math.floor(now() / dayMs);
-  // Keep the established daily rotation stable as optional drills are added.
-  const targets = {timing:4, aim:6, touch:5, smash:6};
-  const exercises = [...document.querySelectorAll("#gy-drills input")].filter(el => el.value in targets);
-  const cards = [...$("gy-daily").querySelectorAll(".gy-mission")];
   const dateLabel = new Intl.DateTimeFormat("en", {month:"short", day:"numeric", timeZone:"UTC"});
 
   function scheduleReset() {
@@ -25,6 +21,17 @@ function pickleDaily(menu, styles, refresh) {
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) refresh();
   });
+
+  return {day, label:d => dateLabel.format(d * dayMs)};
+}
+
+function pickleDaily(menu, styles, refresh) {
+  const $ = id => document.getElementById(id);
+  const {day, label} = pickleOfficeClock(refresh);
+  // Keep the established daily rotation stable as optional drills are added.
+  const targets = {timing:4, aim:6, touch:5, smash:6};
+  const exercises = [...document.querySelectorAll("#gy-drills input")].filter(el => el.value in targets);
+  const cards = [...$("gy-daily").querySelectorAll(".gy-mission")];
 
   // Each choice rotates independently. All difficulties share the same board.
   let board, boardDay;
@@ -111,7 +118,7 @@ function pickleDaily(menu, styles, refresh) {
     $("gy-daily-help").textContent = done === cards.length ?
       "All three complete! You earned 45 bonus XP today." :
       "Choose a goal to play. Finish matches and drills to earn bonus XP.";
-    $("gy-daily-reset").textContent = dateLabel.format(daily.day * dayMs) + " · Resets at midnight, office time";
+    $("gy-daily-reset").textContent = label(daily.day) + " · Resets at midnight, office time";
   }
   return {restore, draw, credit};
 }

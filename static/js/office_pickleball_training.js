@@ -176,17 +176,18 @@ function pickleTrainingHistory(account, startDrill) {
   }
   function start(kind) {
     load();
-    const focus = kind || ranked()[0]?.[0];
+    const day = kind === "daily" ? mastery.today() : null;
+    const focus = day != null ? "gauntlet" : kind || ranked()[0]?.[0];
     const level = !focus || focus === "gauntlet" ? 1 : pace(state.shots[focus]);
     close();
-    startDrill(pickleAdaptiveDrill(focus, level));
+    startDrill(pickleAdaptiveDrill(focus, level, day));
   }
   function finish(drill) {
     // Seven-ball runs have their own best and never enter five-shot totals.
     if (drill.kind === "gauntlet") {
       if (drill.results.length !== 7) return;
       load();
-      mastery.finishGauntlet(state, drill.results);
+      mastery.finishGauntlet(state, drill);
       save();
       return;
     }

@@ -667,6 +667,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-20-pickleball-daily-gauntlet", "title": "Try today's Daily Gauntlet",
+     "body": "Choose Daily Gauntlet in Training history under Mastery. Everyone gets the same seven shots. "
+             "Finish a run each day to build a streak, then retry to beat your daily best.",
+     "url": "/office/gym"},
     {"id": "2026-12-20-pickleball-gauntlet", "title": "Take the Mastery Gauntlet",
      "body": "Open Training history, tap Mastery and choose Gauntlet. Face all seven shots in random order, "
              "beat your best and hit seven Perfect returns to earn the All-Rounder court crest.",
