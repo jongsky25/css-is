@@ -693,7 +693,7 @@
       return;
     }
     highlights.point();
-    sound.point(won);
+    sound.point(won, false, solo.bossRush ? null : {scorer:won, a:solo.me, b:solo.pet});
     if (solo.bossRush) say(bosses.point(solo, won));
     else say(won ? (solo.team ? "Team point!" : "Point to you!") : "Late · point to " + solo.opponentName);
     soloDelay(soloServe, 1100);
@@ -1262,7 +1262,8 @@
       if (newGame || (!defeated && !ourPoint)) combo.breakRun();
       highlights.point();
       court.reset(!!m.kitchen, !!m.kitchen);
-      sound.point(!!defeated || (!m.coop && (!playing() || ourPoint)));
+      const board = m.coop || newGame ? null : {scorer, a:m.score[m.a], b:m.score[m.b]};
+      sound.point(!!defeated || (!m.coop && (!playing() || ourPoint)), false, board);
       if (newGame) say(m.series.length === 2 ? "Deciding game · Winner takes all" : "Game 2 · Opening serve switches", 1600);
       else if (defeated) say(defeated.name + " defeated! Next up · " + coop.opponent(m).name, 1600);
       else if (m.rush) say("Miss · multiplier reset", 1100);

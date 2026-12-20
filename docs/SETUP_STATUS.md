@@ -1,3 +1,29 @@
+## Pickleball crowd reactions — December 20, 2026
+
+[Adaptive music #924](https://github.com/jongsky25/css-is/pull/924)
+passed all ten [CI checks](https://github.com/jongsky25/css-is/actions/runs/50596033515)
+on `512bde3e` and merged as `aa2110c7` on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50598124777)
+reused the tested tree, verified a fresh backup and confirmed live version
+12.98. Post-deployment diagnostics passed.
+
+Branch `feature/pickleball-crowd-reactions` adds [crowd reactions](OFFICE_GYM_PLAN.md#crowd-reactions)
+in `fa85b28a`. Listen for a rising cheer on a clutch save, two swells
+at 2–2 and three claps on the third straight point. A score jump or a
+change of game interrupts the run. The Crowd slider can silence all
+three while keeping paddle sounds.
+
+All 29 distinct tests across overlapping runs of 23, 10 and 4 passed
+without skips. Two additional live match checks on emulated phones
+in Chromium and WebKit confirmed that each player and the spectator
+heard one streak cue, pitched lower for the losing side. Both browsers
+rendered the 15-second sample without clipping. JUnit, JavaScript
+syntax, release note, version dry run and diff checks passed.
+The full suite was not run locally for this change.
+
+Next, review draft CI and listen on phone speakers and headphones.
+The crowd change remains separate from the live release.
+
 ## Adaptive pickleball music — December 20, 2026
 
 [Pickleball sound and impact #919](https://github.com/jongsky25/css-is/pull/919)
@@ -23,8 +49,7 @@ and music-only sample without clipping. JUnit, JavaScript syntax,
 release note, version dry run, screenshot links and diff checks passed.
 The full suite was not run locally for the music change.
 
-Next, check draft CI and listen on phone speakers and headphones.
-The adaptive music change remains separate from the live release.
+The adaptive music release is recorded above.
 
 ## Mastery Gauntlet — December 20, 2026
 
