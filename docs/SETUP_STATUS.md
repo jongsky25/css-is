@@ -83,6 +83,22 @@ Both rendered the same rally with each preset over 24 seconds without
 clipping. JUnit, JavaScript syntax, evidence links, release note and
 diff checks passed. The full regression suite was not run locally.
 
+Phase 6 in `c2bd68f7` and `9d35c60f` adds [visual feedback](OFFICE_GYM_PLAN.md#impact-and-match-point-lighting)
+to the same draft. The court shakes briefly on a smash, Perfect
+hits sparkle and the trail and court lighting build with the rally.
+The match-point pulse tracks the heartbeat. The winning replay
+highlights the last shot and comeback wins lift the podium.
+
+All 23 distinct targeted tests passed without skips across three runs
+(18, 11 and 7 with overlap). Chromium and WebKit also checked a
+scripted Perfect smash at three phone sizes, the highest pulse rate
+and reduced motion. The browser check used a controlled clock to
+keep a scheduled serve from replacing the scripted smash. An initial
+template overlap with the Mastery crest was resolved on this branch.
+A dry run against `a35422a6` found no conflicts. JUnit, JavaScript
+syntax, release note, screenshot links and diff checks passed.
+The full suite was not run locally.
+
 Review the mix on physical phone speakers and headphones. The shared
 preview and production are unchanged. The owner has requested that
 this work remain unmerged.
