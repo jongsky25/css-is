@@ -134,6 +134,77 @@ Next, review draft CI and check the controls on physical phones.
 The shared preview is unchanged. Merging Training History needs
 separate authorization.
 
+## Pickleball rally audio review
+
+Branch `feature/pickleball-rally-audio` at `c6df7041` adds
+[shot effects, vibration and rally sound](OFFICE_GYM_PLAN.md#rally-sound)
+on top of Training History #918. The crowd follows the ball glow
+from five shots and the heartbeat starts at ten. All layers use
+the existing court Sound setting. Vibration remains optional.
+
+All 19 selected gym tests passed without skips, including the 30-shot
+rally, pause, mute, live play, doubles, replays and arcade modes.
+The JUnit check, five JavaScript syntax checks, release note, version
+dry run, dependency locks, vendor and diff checks passed. A scripted
+32-shot audio render stayed below clipping in Chromium and WebKit.
+Separate browser checks covered pulse speed, visibility, bonus cues,
+view changes and simulated vibration.
+
+Phase 3 in `2688490e` adds [match sounds](OFFICE_GYM_PLAN.md#match-sounds)
+to [draft #919](https://github.com/jongsky25/css-is/pull/919). Includes
+a match entrance, countdown, early heartbeat on match point, signature
+shot cues, a short pause after a winning smash, and distinct comeback
+and title celebrations.
+
+The two Phase 3 runs covered 30 distinct tests (19 and 14 with overlap).
+Both passed the JUnit gate without skips. Chromium and WebKit rendered
+a scripted 27-second sequence without clipping. Countdown, pressure,
+pause, charge cancellation and audio interruption checks passed in both.
+
+Phase 4 in `363668cd` adds [court ambience and movement](OFFICE_GYM_PLAN.md#court-ambience-and-movement).
+The ball follows its on-screen path in stereo. Distant impacts are
+softer, long reaches have footfalls and a Perfect smash has a second
+optional vibration pulse.
+
+Across two runs (18 and 12 with overlap), all 21 distinct tests
+passed without skips. Chromium and WebKit played separate loops for
+all 18 courts and rendered a 24-second stereo comparison of Lagoon,
+Orchid and Volcano without clipping. The mono fallback and simulated
+vibration were tested in Chromium. Both JUnit checks, JavaScript syntax,
+release note and diff checks passed.
+
+Phase 5 in `165d0495` adds [sound presets and volume controls](OFFICE_GYM_PLAN.md#sound-and-vibration).
+Immersive keeps the original levels. Competitive emphasizes paddle
+contact and Casual softens the whole mix. Test mix plays a smash,
+bounce and crowd response. Music and crowd briefly dip on contact.
+
+All 17 distinct tests across two runs (15 and 6 with overlap) passed
+without skips. Chromium and WebKit verified the mixer at six screen
+sizes, saved a custom mix and restored its levels after a smash.
+Both rendered the same rally with each preset over 24 seconds without
+clipping. JUnit, JavaScript syntax, evidence links, release note and
+diff checks passed. The full regression suite was not run locally.
+
+Phase 6 in `c2bd68f7` and `9d35c60f` adds [visual feedback](OFFICE_GYM_PLAN.md#impact-and-match-point-lighting)
+to the same draft. The court shakes briefly on a smash, Perfect
+hits sparkle and the trail and court lighting build with the rally.
+The match-point pulse tracks the heartbeat. The winning replay
+highlights the last shot and comeback wins lift the podium.
+
+All 23 distinct targeted tests passed without skips across three runs
+(18, 11 and 7 with overlap). Chromium and WebKit also checked a
+scripted Perfect smash at three phone sizes, the highest pulse rate
+and reduced motion. The browser check used a controlled clock to
+keep a scheduled serve from replacing the scripted smash. An initial
+template overlap with the Mastery crest was resolved on this branch.
+A dry run against `a35422a6` found no conflicts. JUnit, JavaScript
+syntax, release note, screenshot links and diff checks passed.
+The full suite was not run locally.
+
+Review the mix on physical phone speakers and headphones. The shared
+preview and production are unchanged. The owner has requested that
+this work remain unmerged.
+
 ## Smart Training Coach — December 20, 2026
 
 [Practice This Shot #916](https://github.com/jongsky25/css-is/pull/916)

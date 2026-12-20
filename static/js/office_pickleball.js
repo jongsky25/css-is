@@ -466,13 +466,13 @@ function pickleHighlights(court, sound, say, recordSet) {
     else court.resume();
     setPaused(pause);
   };
-  function finish(won, focus, onReveal) {
+  function finish(won, focus, onReveal, outcome) {
     point();
     const winner = last.at(-1);
     lastButton.hidden = !winner?.rally;
     bestButton.hidden = !best.length;
     const reveal = () => {
-      sound.point(won, true);
+      sound.result(won, {...outcome, smash:winner?.style === "smash"});
       onReveal?.();
     };
     if (winner?.rally && !reduced.matches && !document.hidden) {

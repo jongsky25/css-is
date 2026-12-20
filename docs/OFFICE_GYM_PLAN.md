@@ -134,10 +134,25 @@ The following changes build on that release.
 
 Use the sliders icon on the map for [Sound settings](evidence/gym/sound-settings.webp).
 On a fresh visit only pickleball sounds start enabled. Workout cues, music and vibration
-are opt-in. The in-game Sound button controls just the current activity. The four preferences
+are opt-in. The in-game Sound button controls just the current activity. The switches and volume levels
 live in `office.gym.audio.v1` in this browser. A saved value for the previous shared effects
 switch applies to both pickleball and workouts until the player sets them separately.
 If storage is blocked, settings last for this page.
+
+Choose a preset or adjust each slider, then tap **Test mix** to hear a smash, a bounce
+and the crowd. Changing levels leaves the four switches alone. Music plays only if enabled.
+A custom mix is saved automatically. Selecting a preset restores its three levels.
+
+| Preset | Effects | Crowd | Music |
+| --- | ---: | ---: | ---: |
+| Immersive (default) | 100% | 100% | 100% |
+| Competitive | 100% | 15% | 20% |
+| Casual | 65% | 45% | 55% |
+
+Effects controls paddle hits, bounces, footwork and game cues. Crowd controls the stands,
+heartbeat and court ambience. The pickleball switch mutes both together. On contact,
+the crowd and music briefly dip together, then return to their chosen levels. Smashes
+get a deeper, longer dip. Workout tones and vibration are independent of these sliders.
 
 A click, key press or court swipe can unlock Web Audio. Playback follows the browser's audio
 state. While suspended, [Retry sound](evidence/gym/retry-sound.webp) replaces Sound on.
@@ -147,10 +162,100 @@ court and stops during workouts. Playback is muted while the tab is hidden.
 
 `static/js/office_gym_audio.js` synthesizes the sounds locally. It reuses short audio buffers
 and its own noise generator, so enabling sound does not change the opponent's random choices.
-Dinks have less high-frequency attack, lobs ring longer, drives add higher frequencies and
-smashes include a lower knock. The floor bounce has its own lower resonance. Shoe squeaks accompany longer
-runs. Applause accompanies cheers, rally milestones and wins. Short cooldowns limit overlapping
-sounds. Only the returning player gets a haptic pulse at contact.
+A serve has a hollow pop, dinks are muted and a lob has a rising rush of air.
+Drives and smashes add a lower knock. A smash also has stronger reflections.
+The floor bounce varies with the shot. A Perfect return adds a short snap.
+Only the local returning player gets vibration, with stronger pulses for smashes and Perfect hits.
+
+### Impact and match-point lighting
+
+A [Perfect smash at match point](evidence/gym/pickleball-impact.webp) combines the gold
+smash burst with white glints for a Perfect hit. They fire at the same paddle contact
+as sound and optional vibration. A smash moves the court by up to three pixels for
+150 ms. The controls and scoreboard stay still. A local hit gets immediate feedback
+and its live echo does not repeat it.
+
+The ball trail grows from 24% to 39% of the court width over the five rally tiers.
+Light at the edges matches the ball glow. At match point the surroundings darken
+and the edges pulse twice per heartbeat. The visual cue continues with sound muted.
+Pausing solo play hides it until play resumes.
+
+The slow part of the winning replay adds a bright outline around the ball and dims
+the edges. Players who overcome a deficit of at least two points see the podium dip
+and rise into a shower of confetti. None of these effects changes the rally clock
+or hit windows. Reduced motion keeps the match-point shading and rally colors static,
+suppresses bursts, shake and confetti, and skips the automatic replay.
+
+### Rally sound
+
+The court sends the same `pickleHeat` value to the audio engine and the ball glow.
+Both loops follow the court Sound switch independently of music. They change level
+and speed in place so that a new shot does not restart the heartbeat.
+
+| Rally | Sound |
+| --- | --- |
+| 0–4 | Court sounds, with a crowd gasp on a save or smash |
+| 5–9 · Gold | A low crowd murmur |
+| 10–14 · Orange | A double heartbeat at 80 beats per minute |
+| 15–19 · Fire | Deeper contact on firm shots, gasps on Perfect returns and a faster pulse |
+| 20–29 · Blue | A louder crowd and a pulse at 116 beats per minute |
+| 30+ · Electric | The fullest crowd and a pulse at 134 beats per minute |
+
+The loops fade on pause, mute, interruption, leaving the court and the end of a point.
+The score cue uses the last rally level for a cheer or groan. A bonus during Survival or
+Rally Frenzy can play a chime without ending either loop. Replays and single-shot
+practice keep their contact sounds without starting the loops.
+
+### Match sounds
+
+A short entrance cue introduces each solo or live match. The live countdown
+adds a low double beat under each number. On match point the heartbeat starts
+at 70 beats per minute before the serve, even when the rally count is zero.
+The crowd plays more quietly and the same heartbeat picks up speed at Orange.
+Pausing before the serve also silences the heartbeat.
+
+Arming a signature shot plays a rising cue. Comet descends quickly, Frost rings
+high and Orbit rises and falls more slowly. The release follows paddle contact.
+The doubles player hears Sync Drive when the local prediction spends the team
+charge. A matching server confirmation never repeats it.
+
+A winning smash gives the crowd a 180 ms pause before it cheers. The game clock,
+controls and score display continue during this gap. The match celebration starts
+when the result appears, including after skipping the winning replay. A comeback
+from two or more points down adds a rising phrase. A championship adds a second
+melody and a longer ovation. A manual replay plays the shots without repeating
+the prize music. Muting sound or leaving the court cancels scheduled cues.
+
+### Court ambience and movement
+
+The moving ball uses the same horizontal position and depth as its shadow,
+including the curve from spin. Air noise moves across the stereo field,
+gets brighter as the ball approaches and softens after the bounce.
+Distant paddle hits and floor contacts lose some high frequencies. The
+distance and speed cues also work without stereo panning.
+
+The receiver makes two footfalls on a long reach or a run to or from the
+net. The second step adds a short shoe squeak when the player plants a foot.
+A late join or a paused replay skips steps the viewer missed. A Perfect
+smash gives the local player a second short vibration on supported devices
+when vibration is on.
+
+The equipped court supplies one quiet background loop during play. It follows
+the court Sound switch, independently of music. It softens on match point
+and stops at the end of a point, on pause or mute, when the tab is hidden,
+and when leaving the court. Manual replays and individual shots from
+Shot Coach keep movement sounds without starting a background loop.
+
+| Court themes | Background |
+| --- | --- |
+| Classic | Indoor air and a low hum |
+| Gold, Trinity | Distant stands |
+| Lagoon, Reef | Water washing in and out |
+| Orchid, Sunset, Sunburst | Birds over rustling air |
+| Midnight, Dusk | Insects at night |
+| Blaze, Volcano | Crackles and a low rumble |
+| Glacier, Polar | Wind and high ringing tones |
+| Eclipse, Cosmos, Aurora, Solstice | Slowly shifting tones |
 
 ## Pickleball shots and movement (phase 3)
 

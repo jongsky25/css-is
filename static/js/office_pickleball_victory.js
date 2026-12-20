@@ -48,9 +48,9 @@ function pickleVictory() {
   document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
   new MutationObserver(() => { if (result.hidden) stop(); }).observe(result, {attributeFilter:["hidden"]});
 
-  function confetti() {
+  function confetti(count) {
     const colors = ["#ffda48", "#ff7ba6", "#a48aff", "#5fffe0", "#fffad1"];
-    for (let i = 0; i < 32; i++) {
+    for (let i = 0; i < count; i++) {
       const piece = document.createElement("i");
       const side = i % 2 ? -1 : 1, reach = 12 + (i * 17 % 39), height = 45 + (i * 19 % 49);
       piece.style.background = colors[i % colors.length];
@@ -87,16 +87,25 @@ function pickleVictory() {
       transform:"translate(" + x + "%," + -y + "%) rotate(" + angle + "deg) scale(" + 1/scale + "," + scale + ")",
       easing:"ease-in-out"
     })), 1150);
-    if (comeback) animate(ribbon, [
-      {transform:"translateY(50%) scale(.65)", opacity:0}, {transform:"scale(1.09)"}, {transform:"none"}
-    ], 440, 150);
+    if (comeback) {
+      // Dip into the first note, then lift the whole podium into the fanfare.
+      animate($("gy-podium"), [
+        {transform:"translateY(12%) scale(.88)", opacity:.55},
+        {transform:"translateY(17%) scale(.95,.8)", offset:.2},
+        {transform:"translateY(-9%) scale(1.06)", offset:.54, opacity:1},
+        {transform:"translateY(2%) scale(1,.97)", offset:.8}, {transform:"none"}
+      ], 620);
+      animate(ribbon, [
+        {transform:"translateY(50%) scale(.65)", opacity:0}, {transform:"scale(1.09)"}, {transform:"none"}
+      ], 440, 150);
+    }
+    if (title || comeback) confetti(title ? 32 : 16);
     if (title) {
       animate($("gy-victory-cup"), [
         {transform:"translate(135%,170%) rotate(20deg) scale(.45)", opacity:0},
         {transform:"translate(98%,75%) rotate(12deg) scale(.85)", opacity:1, offset:.32},
         {transform:"translateY(-10%) scale(1.1)", offset:.78}, {transform:"none"}
       ], 760, 220);
-      confetti();
     }
   }
   return {show, reset};

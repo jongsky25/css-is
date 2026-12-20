@@ -198,22 +198,62 @@ h1,h2,p { margin:0 }
 /* Separate opt-ins on the map. The in-game button remains a one-tap effects switch. */
 #gy-mix-open { margin-left:auto; display:grid; place-items:center; min-width:44px; min-height:44px }
 #gy-mix-open svg { width:6.4cqw; color:#afffff }
-#gy-mixer { width:min(91vw,390px); color:white; background:var(--night); border:var(--border);
-  border-radius:26px; padding:22px; box-shadow:0 16px 56px #020f24a6 }
+#gy-mixer { width:min(95vw,418px); max-width:none; max-height:95dvh; overflow:auto; overscroll-behavior:contain;
+  color:white; background:var(--night); border:var(--border); border-radius:26px; padding:clamp(12px,4vw,20px);
+  box-shadow:0 16px 56px #020f24a6 }
 #gy-mixer::backdrop { background:#04132abb; backdrop-filter:blur(4px) }
-#gy-mixer h2 { color:var(--lime); text-align:center; font-size:26px; margin-bottom:14px }
-#gy-mixer label { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer;
-  border-top:1px solid #b1c9ff3d; padding:14px 0; font-size:19px; font-weight:650 }
-#gy-mixer small { display:block; font-size:15px; font-weight:450; color:#dceaff }
-#gy-mixer input { appearance:none; flex:none; margin:0; border:2px solid #adbcdd; border-radius:24px;
+#gy-mixer header,#gy-mixer .gy-switch { display:flex; align-items:center; justify-content:space-between; gap:8px }
+#gy-mixer h2 { color:var(--lime); font-size:clamp(20px,6.4vw,26px) }
+#gy-mix-test { display:flex; align-items:center; justify-content:center; gap:4px; min-height:44px;
+  color:#91fff4; font-size:16px; padding:0 10px; border:1px solid #72e8e2; border-radius:16px; background:#143455 }
+#gy-mix-test svg { width:14px }
+#gy-mix-test:disabled { opacity:.5 }
+#gy-mix-test:active:not(:disabled) { background:#20576c }
+.gy-presets { display:grid; grid-template-columns:1fr 1.18fr .8fr; gap:3px; padding:4px; margin-top:12px;
+  background:#091533; border-radius:18px; box-shadow:inset 0 0 0 1px #6f94d449 }
+.gy-presets button { min-height:44px; font-size:clamp(14px,4.2vw,17px); color:#dbe7ff; border-radius:14px }
+.gy-presets button[aria-pressed=true] { background:#7ff4e5; color:#073340; box-shadow:inset 0 -3px #3ac8cb }
+#gy-mix-summary { color:#cfdef8; text-align:center; font-size:14px; margin:8px 0 12px }
+#gy-mixer .gy-switch { min-height:48px; padding:7px 0; border-top:1px solid #b1c9ff3d; font-size:18px; font-weight:650; cursor:pointer }
+#gy-mixer small { display:block; font-size:14px; font-weight:450; color:#cfdef8 }
+#gy-mixer [role=switch] { appearance:none; flex:none; margin:0; border:2px solid #adbcdd; border-radius:24px;
   background:#354568; width:48px; height:28px; cursor:pointer }
-#gy-mixer input::before { content:""; display:block; background:white; width:18px; height:18px; border-radius:50%; margin:3px }
-#gy-mixer input:checked { background:#0a7970; border-color:#70fff2 }
-#gy-mixer input:checked::before { transform:translateX(20px); background:#94fff4 }
-#gy-mixer label:has(:disabled) { opacity:.72; cursor:default }
-#gy-mixer label:has(:disabled) small { display:none }
-#gy-mixer label:has(:disabled) span::after { content:"Unavailable on this device"; display:block; font:450 15px Fredoka,sans-serif }
-#gy-mixer button { width:100%; border-radius:18px; margin:10px 0 6px; font-size:21px; min-height:50px }
+#gy-mixer [role=switch]::before { content:""; display:block; background:white; width:18px; height:18px; border-radius:50%; margin:3px }
+#gy-mixer [role=switch]:checked { background:#0a7970; border-color:#70fff2 }
+#gy-mixer [role=switch]:checked::before { transform:translateX(20px); background:#94fff4 }
+#gy-mixer .gy-switch:has(:disabled) { opacity:.72; cursor:default }
+#gy-mixer .gy-switch:has(:disabled) small { display:none }
+#gy-mixer .gy-switch:has(:disabled) span::after { content:"Unavailable on this device"; display:block; font-size:14px; font-weight:450 }
+.gy-volume { display:grid; grid-template-columns:5.25em minmax(0,1fr) 3em; align-items:center; gap:6px; color:#e3ecff; font-size:16px }
+.gy-volume input { width:100%; min-width:0; margin:0; height:44px; cursor:pointer; accent-color:#74f5e8 }
+.gy-volume output { color:#97fff5; text-align:right; font-variant-numeric:tabular-nums }
+.gy-mix-controls > div { padding-bottom:5px }
+#gy-mixer .gy-gold,#gy-mixer .gy-pill { width:100%; border-radius:18px; margin:10px 0 6px; font-size:21px; min-height:46px }
+@media (max-height:650px) {
+  #gy-mixer { padding:10px 14px }
+  .gy-presets { margin-top:6px }
+  #gy-mix-summary { margin:4px 0 7px }
+  #gy-mixer .gy-switch { padding:3px 0; font-size:17px }
+  #gy-mixer .gy-gold { margin:4px 0 }
+  .gy-mix-controls > div { padding-bottom:1px }
+}
+@media (max-height:500px) and (min-width:540px) {
+  #gy-mixer { width:min(95vw,720px) }
+  #gy-mixer form { display:grid; grid-template-columns:1fr 1fr; gap:0 18px }
+  #gy-mixer header,.gy-presets,#gy-mix-summary,.gy-mix-controls { grid-column:1/-1 }
+  .gy-mix-controls { display:grid; grid-template-columns:1fr 1fr; gap:18px }
+  #gy-mixer header { grid-row:1; padding-right:100px }
+  #gy-mixer .gy-gold { grid-area:1/2; justify-self:end; width:88px; margin:0 }
+  #gy-mixer .gy-pill { grid-column:1/-1 }
+  .gy-volume { font-size:14px }
+}
+
+@media (max-height:355px) and (min-width:540px) {
+  #gy-mixer { padding:6px 12px }
+  #gy-mixer .gy-switch { min-height:44px }
+  #gy-mix-summary { display:none }
+  .gy-presets { margin:4px 0 }
+}
 
 /* Reserve space below the baseline for the two thumb controls. */
 #gy-court-panel:has(#gy-shots:not([hidden])) #gy-court { bottom:7% }
@@ -256,6 +296,50 @@ h1,h2,p { margin:0 }
   height:calc(2.5% + var(--halo)); background:linear-gradient(90deg,white,var(--heat) 28%,transparent) }
 #gy-court-panel[data-heat=electric] #gy-trail {
   clip-path:polygon(0 8%,45% 37%,36% 12%,100% 50%,56% 49%,72% 81%,0 92%) }
+/* Light the edges behind the players. Timing targets, scores and buttons
+   remain at full contrast. Preserve the workshop and combo spark layers. */
+#gy-light,#gy-pressure,#gy-pressure i { position:absolute; inset:0; pointer-events:none }
+#gy-court-panel[data-heat] #gy-light {
+  box-shadow:inset 0 0 calc(9 * var(--halo)) var(--heat); opacity:.47 }
+#gy-pressure { background:radial-gradient(ellipse 70% 56% at 50% 57%,transparent 53%,#0e043980 100%) }
+#gy-pressure i { box-shadow:inset 0 0 6cqw 1cqw #ff8456; opacity:.36 }
+#gy-spark :is(svg,path) { display:none }
+@media (prefers-reduced-motion:no-preference) {
+  #gy-spark.gy-flash:is([data-smash],[data-quality=perfect]) {
+    animation:gy-contact .32s ease-out }
+  #gy-spark:is([data-smash],[data-quality=perfect]) svg {
+    display:block; position:absolute; width:420%; left:-160%; top:-160%; color:#ffaf24;
+    filter:drop-shadow(0 0 2px #ff7021) }
+  #gy-spark[data-smash] .gy-shards,#gy-spark[data-quality=perfect] .gy-glints { display:block }
+  #gy-spark[data-smash] { border-color:#fff; background:#fffcca; box-shadow:0 0 12px 5px #ff7b18 }
+  #gy-spark[data-quality=perfect] svg { color:#ffdc3e }
+  #gy-court.gy-kick { animation:gy-kick .15s ease-out }
+  #gy-pressure i { animation:gy-beat .6s linear infinite }
+  #gy-court-panel #gy-court[data-slow] #gy-light {
+    background:radial-gradient(ellipse at center,transparent 37%,#080e38aa);
+    box-shadow:inset 0 0 5cqw #ffbe36; opacity:1 }
+  #gy-court[data-slow] #gy-ball {
+    outline:2px solid white; outline-offset:4px; filter:drop-shadow(0 0 6px #ffce32) }
+  #gy-court-panel:has(#gy-replay-controls[data-paused]) #gy-court { animation-play-state:paused }
+}
+@keyframes gy-contact {
+  from { opacity:1; scale:.52 }
+  24% { opacity:1; scale:1.36 }
+  to { opacity:0; scale:2.3 }
+}
+@keyframes gy-kick {
+  14% { translate:-1px 3px }
+  42% { translate:1px -2px }
+  72% { translate:0 1px }
+}
+/* The two transients in the 600 ms pulse sample are 145 ms apart. */
+@keyframes gy-beat {
+  0%,60%,100% { opacity:.13 }
+  3% { opacity:.74 }
+  23% { opacity:.23 }
+  27% { opacity:.52 }
+}
+
 #gy-court-panel.gy-perfect #gy-window {
   border-color:white; background:#ffcf3080; box-shadow:0 0 0 3px #ffae00,0 0 15px 5px #ffdf37 }
 #gy-spark[data-quality=perfect] {
