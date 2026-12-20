@@ -1,3 +1,23 @@
+## Pickleball rally audio review
+
+Branch `feature/pickleball-rally-audio` at `c6df7041` adds
+[shot effects, vibration and rally sound](OFFICE_GYM_PLAN.md#rally-sound)
+on top of Training History #918. The crowd follows the ball glow
+from five shots and the heartbeat starts at ten. All layers use
+the existing court Sound setting. Vibration remains optional.
+
+All 19 selected gym tests passed without skips, including the 30-shot
+rally, pause, mute, live play, doubles, replays and arcade modes.
+The JUnit check, five JavaScript syntax checks, release note, version
+dry run, dependency locks, vendor and diff checks passed. A scripted
+32-shot audio render stayed below clipping in Chromium and WebKit.
+Separate browser checks covered pulse speed, visibility, bonus cues,
+view changes and simulated vibration.
+
+Review the mix on physical phone speakers and headphones. The shared
+preview and production are unchanged. The owner has requested that
+this work remain unmerged.
+
 ## Training History — December 20, 2026
 
 [Smart Training Coach #917](https://github.com/jongsky25/css-is/pull/917)
