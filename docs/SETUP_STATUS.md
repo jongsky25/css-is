@@ -1,3 +1,105 @@
+## Mastery Gauntlet — December 20, 2026
+
+[Shot Mastery #921](https://github.com/jongsky25/css-is/pull/921)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50584381116)
+on 1a5c46c4 and merged as 093a8e73 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50586176241)
+verified a fresh live backup and version 12.95. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-mastery-gauntlet` adds
+[Mastery Gauntlet and phone screenshots](OFFICE_GYM_PLAN.md#mastery-gauntlet-phase-62)
+in 5045e618. Choose Gauntlet in Shot mastery for one of each
+shot in shuffled order at Match pace. Review all seven grades
+and retry to beat your personal best. A perfect run unlocks the
+All-Rounder court crest. The record stays with this account in
+this browser. Runs leave XP, five-shot training totals, adaptive
+paces and individual shot crests unchanged. Includes one release
+note and English and Filipino announcements.
+
+All 108 selected regression tests, 26 related gameplay checks
+and 75 shuffled tests (seed 921) passed without skips. Selections
+overlap. Starlette reported a test client deprecation warning.
+Two additional checks covered nine emulated phone sizes per
+browser in Chromium and WebKit. Verified scoring, reshuffling,
+first and repeat wins, pause, stop, storage fallback, reload and
+account switching. JUnit, release metadata, dependency locks,
+vendor, AI contract, three JavaScript syntax checks, ten
+screenshot links and diff checks passed.
+
+Next, review draft CI and try the controls on physical phones.
+The shared preview is unchanged. Merging the Gauntlet needs
+separate authorization.
+
+## Shot Mastery — December 20, 2026
+
+[Adaptive Training #920](https://github.com/jongsky25/css-is/pull/920)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50577749079)
+on 4e2b9714 and merged as 4ee40dc1 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50583269568)
+verified a fresh live backup and version 12.94. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-shot-mastery` adds
+[Shot Mastery and phone screenshots](OFFICE_GYM_PLAN.md#shot-mastery-phase-61)
+in b5b0e163. In Training history, tap Mastery to select any
+of seven shot types. Four Perfect hits in one focused five-ball
+set earn Bronze at Easy, Silver at Match or Gold at Fast. All
+five at Fast also unlock that shot's court crest. The highest
+badge and equipped crest stay with this account in this browser.
+Existing records keep their scores and paces. Awards start with
+new drills because past summaries lack the pace played. Includes
+one release note and English and Filipino announcements.
+
+All 106 selected regression tests, 26 related checks and 73
+shuffled tests (seed 920) passed without skips. Runs overlap.
+Starlette reported a test client deprecation warning. Two
+additional checks covered nine emulated phone sizes per browser
+in Chromium and WebKit. Verified badge thresholds, duplicate
+wins, all seven crests, equipment changes, reload, account
+isolation and storage fallback. JUnit, release metadata,
+dependency locks, vendor, AI contract, two JavaScript syntax
+checks, ten screenshot links and diff checks passed.
+
+Next, review draft CI and try the controls on physical phones.
+The shared preview is unchanged. Merging Shot Mastery needs
+separate authorization.
+
+## Adaptive Training — December 20, 2026
+
+[Training History #918](https://github.com/jongsky25/css-is/pull/918)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50574797623)
+on d2b0ca1b and merged as cdaf6325 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50576691945)
+verified a fresh live backup and version 12.93. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-adaptive-training` adds
+[Adaptive Training and phone screenshots](OFFICE_GYM_PLAN.md#adaptive-training-phase-60)
+in 3a620ba3. Open Training history in Records or tap History
+after a five-shot set. New players can try five different balls.
+The coach recommends the shot with the lowest Perfect rate.
+Each type keeps its own Easy, Match or Fast pace on this browser.
+Four or five Perfect hits move the next set up one step. Zero or
+one move it down. Completed sets update training history without
+affecting XP, match scores or combo records. Includes a release
+note and English and Filipino announcements.
+
+All 104 selected regression tests, 24 related checks and 71
+shuffled tests (seed 918) passed without skips. Runs overlap.
+Starlette reported a test client deprecation warning. Four
+additional checks covered nine emulated phone sizes per browser
+and the transition from a Kitchen match into adaptive dink
+training in Chromium and WebKit. Centering the celebration
+stars resolved a five-pixel overflow at 568 × 320. JUnit,
+release metadata, dependency locks, vendor, AI contract, three
+JavaScript syntax checks, ten screenshot links and diff checks
+passed.
+
+Next, review draft CI and check timing on physical phones.
+The shared preview is unchanged. Merging Adaptive Training
+needs separate authorization.
+
 ## Training History — December 20, 2026
 
 [Smart Training Coach #917](https://github.com/jongsky25/css-is/pull/917)

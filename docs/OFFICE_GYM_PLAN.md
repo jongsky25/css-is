@@ -2610,3 +2610,135 @@ browser. See [Records](evidence/gym/training-history-records.webp),
 [a small phone](evidence/gym/training-history-small.webp),
 [landscape results](evidence/gym/training-history-finish.webp)
 and [the landscape chart](evidence/gym/training-history-wide.webp).
+
+## Adaptive Training (phase 60)
+
+Open **Records → Training history** in the gym. You can also tap
+**History** in Shot Coach or after a five-shot set.
+
+1. If you're new, tap **Start 5-shot check**. You'll face a serve,
+   drive, dink, lob and smash. Aim when the ring turns gold.
+   If you already have a record, you can start the recommended
+   drill straight away.
+2. The coach picks the incoming shot with the lowest Perfect rate.
+   A tie goes to the type you've faced more often. In this example
+   the player returned four balls perfectly and missed the smash,
+   so the next button says **Train smashes · Easy**.
+3. Play five balls of the same type from different angles. The
+   header shows your pace and Perfect count. The result button
+   repeats this shot type at the new pace. Open **History** for
+   a fresh recommendation across all shot types.
+
+| Perfect hits in a set | Next set of the same shot |
+| --- | --- |
+| 4 or 5 | Move up one step, up to Fast |
+| 2 or 3 | Keep the current pace |
+| 0 or 1 | Move down one step, down to Easy |
+
+Each shot type starts at Easy below 40% Perfect, Match from 40%
+to below 80%, or Fast at 80% and above. Easy gives you 260 ms
+more flight time and a wider timing window. Fast drops 180 ms
+from Match pace. The game remembers the pace separately for each
+shot type for your account in this browser.
+
+Completed sets count toward your training chart and Perfect rates.
+Only retries of original match shots can add to **Improved**.
+Stopping early leaves your record untouched. These drills do not
+award XP or change match scores or combo records.
+
+| [First check](evidence/gym/adaptive-check.webp) | [Focus on smashes](evidence/gym/adaptive-focus.webp) |
+| --- | --- |
+| ![Five different incoming shots for a new player](evidence/gym/adaptive-check.webp) | ![Easy smash drill after missing a smash](evidence/gym/adaptive-focus.webp) |
+| [Block a smash](evidence/gym/adaptive-smash.webp) | [Move to Match pace](evidence/gym/adaptive-up.webp) |
+| ![Incoming smash approaching the ring](evidence/gym/adaptive-smash.webp) | ![Four Perfect blocks move the next set to Match](evidence/gym/adaptive-up.webp) |
+
+Chromium and WebKit checks used nine emulated phone sizes per
+browser. See [Fast pace](evidence/gym/adaptive-fast.webp),
+[a slower set](evidence/gym/adaptive-down.webp),
+[the saved pace](evidence/gym/adaptive-saved.webp),
+[landscape play](evidence/gym/adaptive-wide.webp),
+[a dink drill after a Kitchen match](evidence/gym/adaptive-dink.webp)
+and [the updated history](evidence/gym/adaptive-progress.webp).
+
+## Shot Mastery (phase 61)
+
+Open **Records → Training history → Mastery**. Pick the incoming ball
+you want to practice. You can start any of the seven drills, even
+before your first five-shot check. A new type starts at Easy. If
+you've faced it before, the drill uses its current adaptive pace.
+
+| Perfect returns in one five-ball drill | Reward |
+| --- | --- |
+| 4 or 5 at Easy | Bronze |
+| 4 or 5 at Match | Silver |
+| 4 at Fast | Gold |
+| 5 at Fast | Gold and a court crest for that shot |
+
+The pace you **played** determines the award. For example, four
+Perfect drives at Easy earn Bronze even though the next set is at
+Match pace. Starting at a faster pace lets you earn the higher badge
+directly. The best badge stays earned even if your pace drops.
+
+Tap a new award on the result screen to see the next goal. After
+a perfect Fast set, tap **Equip crest** to place the shot's emblem
+on your side of the court. Select another unlocked crest to switch
+or tap **Remove crest**. The emblem is cosmetic and visible locally
+when you play. It disappears when you watch other players.
+
+Only completed single-type adaptive drills earn badges. The mixed
+check and replay sets still count in training history. Existing
+training records keep their scores and pace. Badges start with
+new drills because older records lack the pace played in each set.
+The collection and chosen crest belong to this account in this
+browser. A warning appears if saving fails.
+
+| [Choose a shot](evidence/gym/mastery-collection.webp) | [Earn Bronze](evidence/gym/mastery-bronze.webp) |
+| --- | --- |
+| ![Seven incoming shot types and two unlocked crests](evidence/gym/mastery-collection.webp) | ![Four Perfect drives at Easy earn Bronze](evidence/gym/mastery-bronze.webp) |
+| [Equip a crest](evidence/gym/mastery-equip.webp) | [See it in play](evidence/gym/mastery-court.webp) |
+| ![Gold drive badge and the Equip crest button](evidence/gym/mastery-equip.webp) | ![Lightning bolt on the near side of the court](evidence/gym/mastery-court.webp) |
+
+Chromium and WebKit checks covered nine emulated phone sizes per
+browser. See the [first visit](evidence/gym/mastery-empty.webp),
+[Silver result](evidence/gym/mastery-silver.webp),
+[Gold goal](evidence/gym/mastery-gold.webp),
+[crest unlock](evidence/gym/mastery-unlock.webp),
+[small phone](evidence/gym/mastery-small.webp)
+and [landscape controls](evidence/gym/mastery-wide.webp).
+
+## Mastery Gauntlet (phase 62)
+
+Open **Records → Training history → Mastery → Gauntlet** and tap
+**Start Gauntlet**. You face one serve, drive, dink, lob, smash,
+return and kitchen feed in random order. Every ball comes at
+Match pace. Watch the shot name and time your tap to the ring.
+
+Each Perfect return earns one point. The recap shows all seven
+shots in the order you faced them. A **✓** means Perfect, a **•**
+means another successful return and a **×** means a miss. Tap
+**Shuffle & retry** for a fresh order or **Mastery** to practice
+a specific shot.
+
+Hit **7/7 Perfect** to unlock the **All-Rounder** crest. Tap the
+award and choose **Equip crest** to put a gold crown on your side
+of the court. You can switch crests or remove it in Mastery.
+
+Your best completed run stays with your account in this browser.
+Stopping early leaves the record alone. The Gauntlet awards no XP
+and keeps five-ball training totals, adaptive paces and the seven
+individual shot crests separate. If saving fails, new records
+last until reload.
+
+| [Start a run](evidence/gym/gauntlet-choose.webp) | [Review your shots](evidence/gym/gauntlet-best.webp) |
+| --- | --- |
+| ![Gauntlet selected in Shot mastery](evidence/gym/gauntlet-choose.webp) | ![Five Perfect returns, one other return and one miss](evidence/gym/gauntlet-best.webp) |
+| [Unlock All-Rounder](evidence/gym/gauntlet-unlock.webp) | [Equip the crown](evidence/gym/gauntlet-reward.webp) |
+| ![Seven Perfect returns unlock a new court crest](evidence/gym/gauntlet-unlock.webp) | ![Gold crown and the Equip crest button](evidence/gym/gauntlet-reward.webp) |
+
+Chromium and WebKit checks covered nine emulated phone sizes per
+browser. See the [small phone](evidence/gym/gauntlet-smaller.webp),
+[landscape controls](evidence/gym/gauntlet-wide.webp),
+[crown on court](evidence/gym/gauntlet-court.webp),
+[repeat perfect run](evidence/gym/gauntlet-repeat.webp),
+[lower score](evidence/gym/gauntlet-lower.webp)
+and [saved crest](evidence/gym/gauntlet-saved.webp).

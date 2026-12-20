@@ -42,7 +42,7 @@
     bosses, weekly, dailyBoss, menu});
   const medals = pickleMedals(ME);
   const cards = picklePlayerCards(ME, career, trophies, artFor, medals);
-  const training = pickleTrainingHistory(ME);
+  const training = pickleTrainingHistory(ME, drill => beginSolo({title:"Aim for gold", drill, adaptive:true}));
   const highlights = pickleHighlights(court, sound, say, training.record);
   const coach = pickleCoach(menu, highlights.train);
   const victory = pickleVictory();
@@ -238,6 +238,7 @@
     $("gy-rally-label").hidden = !!(solo?.drill || solo?.boss);
     $("gy-target").hidden = true;
     $("gy-drill-bar").hidden = $("gy-progress").hidden;
+    $("gy-court-panel").toggleAttribute("data-adaptive", !!solo?.adaptive);
     document.querySelector(".gy-score").hidden = !!(solo?.drill || solo?.bossRush);
     $("gy-reselect").hidden = true;
     sound.view(which);
@@ -323,7 +324,8 @@
 
   // Match and practice share the same input, flight and cancellation paths.
   function drillHits(hits) {
-    $("gy-hits").textContent = solo.drill === dailyBoss ? hits + " pts" : hits + (hits === 1 ? " hit" : " hits");
+    const unit = solo.drill === dailyBoss ? " pts" : solo.adaptive ? " Perfect" : hits === 1 ? " hit" : " hits";
+    $("gy-hits").textContent = hits + unit;
   }
   function serveSurvival(message) {
     court.reset();
@@ -354,7 +356,7 @@
     }
     const shot = solo.drill.feed();
     const signature = solo.drill === signatureLab;
-    court.reset(shot.startNet);
+    court.reset(shot.startNet, !!shot.ball.kitchen);
     if (signature) court.star.sync(shot.attack ? 6 : null);
     const {ball, goal, number, total, hits, target} = shot;
     const progress = $("gy-progress");
@@ -369,7 +371,7 @@
     const lab = solo.exercise === "lab";
     function launch() {
       say("");
-      court.launch({...ball, from:"top", rally:0, mine:true});
+      court.launch({...ball, from:"top", rally:solo.adaptive ? ball.rally : 0, mine:true});
     }
     say(number === 1 && !lab && !signature ? solo.title : "");
     if (signature) signatureLab.lesson(launch);
@@ -401,6 +403,7 @@
     sound.point(result.ok);
     soloDelay(() => {
       if (!result.complete) { serveDrill(); return; }
+      if (solo.adaptive) { soloResults(result.hits === result.total); return; }
       if (solo.drill === signatureLab || solo.drill === dailyBoss) { soloResults(false); return; }
       $("gy-winner").textContent = result.hits === result.total ? "Clean sweep!" : "Drill complete";
       $("gy-summary").textContent = solo.title + " · " + result.hits + " of " + result.total +
@@ -416,7 +419,9 @@
     replayDrill = !!solo.drill;
     $("gy-stars").hidden = !stars;
     $("gy-reselect").hidden = !!solo.round;
-    if (solo.drill === dailyBoss) {
+    if (solo.adaptive) {
+      training.finish(solo.drill);
+    } else if (solo.drill === dailyBoss) {
       dailyBoss.finish();
     } else if (solo.drill === signatureLab) {
       coach.report({attempts:signatureLab.finish()});
@@ -439,7 +444,8 @@
       $("gy-reselect").textContent = replayDrill ? "Choose drill" : "Match setup";
       $("gy-reselect").onclick = () => menu.open(replayDrill);
     }
-    combo.finish(solo.drill || solo.restartArcade ? "drill" : solo.clutch ? "clutch" : "solo");
+    if (solo.adaptive) combo.reset();
+    else combo.finish(solo.drill || solo.restartArcade ? "drill" : solo.clutch ? "clutch" : "solo");
     workshop.refresh();
     $("gy-result").hidden = false;
     $("gy-again").focus({preventScroll:true});
@@ -580,8 +586,8 @@
     }
     if (solo) {
       if (solo.drill === rush && !rush.inTime()) { finishArcade(); return; }
-      const run = combo.contact(input);
-      if (!solo.retry) coach.record(input, solo.drill ? null : highlights.latest());
+      const run = solo.adaptive ? 0 : combo.contact(input);
+      if (!solo.retry && !solo.adaptive) coach.record(input, solo.drill ? null : highlights.latest());
       if (solo.drill === survival) {
         if (!input) {
           const remaining = survival.miss();

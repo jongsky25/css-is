@@ -93,3 +93,32 @@
   #gy-training-log section { padding:9px }
   #gy-training-log h3 { font-size:16px }
 }
+
+#gy-training-log #gy-adaptive {
+  background:linear-gradient(115deg,#104b59,#153455); border-color:#56d7ce
+}
+#gy-training-log #gy-adaptive h3 { color:#9efff2; margin:0 0 3px }
+#gy-training-log #gy-adaptive-pace {
+  display:flex; align-items:center; gap:7px; color:white; font-size:15px
+}
+#gy-adaptive-pace::before {
+  content:""; width:20px; height:15px;
+  background:linear-gradient(to right,var(--lime) var(--fill,30%),#61839a var(--fill,30%));
+  clip-path:polygon(0 65%,25% 65%,25% 100%,37% 100%,37% 32%,62% 32%,62% 100%,75% 100%,75% 0,100% 0,100% 100%,0 100%)
+}
+#gy-adaptive-pace[data-level="1"] { --fill:65% }
+#gy-adaptive-pace[data-level="2"] { --fill:100% }
+#gy-adaptive-rule { color:#d1ebff; font-size:14px }
+#gy-adaptive-start,#gy-adaptive-check {
+  width:100%; min-height:44px; margin-top:9px; border:2px solid #fff7be; border-radius:13px;
+  background:linear-gradient(#ffef95,#ffbe23); color:#231a02; font-size:17px; font-weight:700
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-adaptive { grid-column:2; grid-row:1 }
+  #gy-log-breakdown { grid-row:2 }
+  #gy-log-trend { grid-column:1; grid-row:2 }
+  #gy-adaptive-start { margin-top:4px }
+}
+/* Keep the celebration inside the result sheet even at peak scale. */
+[data-adaptive] #gy-stars { justify-self:center }
+[data-adaptive]:has(#gy-result:not([hidden])) #gy-drill-bar { visibility:hidden }

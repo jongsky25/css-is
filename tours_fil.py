@@ -464,6 +464,15 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-20-pickleball-gauntlet": ("Subukan ang Mastery Gauntlet",
+        "Sa Training history, pindutin ang Mastery at piliin ang Gauntlet. Harapin ang pitong uri ng tira "
+        "sa pabago-bagong ayos. Higitan ang rekord mo at makuha ang sagisag na All-Rounder kapag lahat ay Perfect."),
+    "2026-12-20-pickleball-mastery": ("Makakuha ng badge sa bawat uri ng tira sa pickleball",
+        "Sa Training history, pindutin ang Mastery. Makakuha ng Bronze, Silver o Gold kapag apat "
+        "ang Perfect sa isang drill. Kapag lima ang Perfect sa Fast, may bagong sagisag para sa court mo."),
+    "2026-12-20-pickleball-adaptive": ("Sanayin ang pinakamahirap mong balik",
+        "Buksan ang Training history sa Records. Subukan ang limang tira o magsanay sa pinakamahirap mong ibalik. "
+        "Bibilis ang susunod na set kapag apat o lima ang Perfect. Babagal ito kapag isa o wala."),
     "2026-12-20-pickleball-training-history": ("Subaybayan ang pagsasanay sa pickleball",
         "Tapusin ang limang tira at pindutin ang History. Ihambing ang porsiyento ng mga Perfect, "
         "tingnan kung aling mga tira ang mahirap ibalik at alamin ang mga rekord mo. "
