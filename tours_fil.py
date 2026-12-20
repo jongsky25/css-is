@@ -464,6 +464,10 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-20-pickleball-training-history": ("Subaybayan ang pagsasanay sa pickleball",
+        "Tapusin ang limang tira at pindutin ang History. Ihambing ang porsiyento ng mga Perfect, "
+        "tingnan kung aling mga tira ang mahirap ibalik at alamin ang mga rekord mo. "
+        "Makikita rin ang Training history sa Records sa browser na ito."),
     "2026-12-20-pickleball-smart-training": ("Sanayin ang mahihirap na tira",
         "Buksan ang Coach pagkatapos ng laro sa pickleball. Pipili ang Smart training ng limang bola "
         "mula sa mga hindi mo naibalik o nahirapan kang ibalik. Subukan ulit at tingnan kung ilan ang napahusay mo."),

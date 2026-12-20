@@ -1,0 +1,95 @@
+#gy-training-open {
+  display:flex; width:100%; align-items:center; gap:10px; text-align:left; font-size:18px;
+  padding:7px 12px; margin-block:8px; border:1px solid #67eee3; border-radius:14px;
+  background:linear-gradient(115deg,#104c58,#12324f); color:#98fff4
+}
+#gy-training-open span { flex:1 }
+#gy-training-open svg { width:36px }
+#gy-training-status { display:block; color:#d2edff; font-size:13px }
+#gy-coach-log { margin-left:auto; color:#98fff4; min-height:44px; padding-inline:8px }
+#gy-set-history:enabled {
+  background:#143752; border:1px solid #7ce6fa; border-radius:3cqw; min-height:44px
+}
+#gy-set-history span { display:block; color:#a4f4ff; font-size:max(13px,3.5cqw) }
+#gy-set-history:disabled span { display:none }
+
+#gy-training-log {
+  width:min(95vw,420px); max-width:97vw; max-height:95dvh; padding:0 14px 14px;
+  color:white; background:var(--night); border:2px solid #9bfdf3; border-radius:24px;
+  overscroll-behavior:contain; scroll-padding-top:58px; font-size:15px
+}
+#gy-training-log::backdrop { background:#03102ac9; backdrop-filter:blur(5px) }
+#gy-training-log header {
+  position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between;
+  padding:6px 0; background:#202b51
+}
+#gy-log-title { font-size:clamp(22px,6vw,26px); color:var(--lime) }
+#gy-log-close { font-size:29px; width:44px; height:44px; border-radius:50%; background:#101d40 }
+#gy-log-data { display:grid; gap:11px }
+#gy-training-log section { padding:12px; border:1px solid #415580; background:#112344; border-radius:17px }
+#gy-training-log h3 { display:flex; align-items:center; justify-content:space-between; margin:0 0 9px; font-size:18px }
+#gy-training-log small { font-size:13px; font-weight:500; color:#bcd0f3 }
+#gy-log-empty { text-align:center }
+#gy-log-empty svg { width:68px }
+#gy-log-empty h3 { justify-content:center; color:#ffdf80 }
+#gy-log-note { margin:10px 3px 0; font-size:13px; font-weight:450; color:#c1d2f1 }
+#gy-training-log #gy-log-totals {
+  display:grid; grid-template-columns:repeat(3,1fr); text-align:center; gap:10px 0;
+  border-color:#57cfcb; background:linear-gradient(125deg,#155b65,#10375b 90%);
+  color:#e1fcff; font-size:14px
+}
+#gy-log-totals b { display:block; font-size:26px; color:white; overflow-wrap:anywhere }
+#gy-log-totals div + div { border-left:1px solid #64919e }
+#gy-log-totals #gy-log-rate { color:var(--lime) }
+#gy-log-totals p {
+  grid-column:1/-1; display:grid; grid-template-columns:auto 1fr; align-items:center;
+  column-gap:9px; text-align:left; background:#0b203cc9; padding:7px 11px; border-radius:11px
+}
+#gy-log-totals svg { grid-row:span 2; width:37px }
+#gy-log-totals span { color:#ffda75 }
+#gy-log-totals strong { font-size:16px }
+#gy-log-bars { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px }
+#gy-log-bars p { grid-column:2/-1; padding:10px; align-self:center; color:#bed6f8 }
+#gy-log-bars button {
+  display:flex; flex-direction:column; align-items:center; gap:4px; padding:5px 0; font-size:14px;
+  border:1px solid transparent; border-radius:11px; color:#bcdcff; background:#0b1a36
+}
+#gy-log-bars button::before {
+  content:""; order:1; width:50%; height:54px; border-radius:6px;
+  background:linear-gradient(to top,#59dfdc var(--rate),#233959 var(--rate))
+}
+#gy-log-bars span { order:2; font-size:13px; overflow-wrap:anywhere; max-width:100% }
+#gy-log-bars button[aria-pressed=true] { color:var(--lime); border-color:currentColor; background:#204557 }
+#gy-log-bars button[aria-pressed=true]::before { background:linear-gradient(to top,currentColor var(--rate),#0f2945 var(--rate)) }
+#gy-log-selection { color:#e0ecff; margin-top:9px; text-align:center; font-size:14px }
+#gy-log-shots { margin:0; padding:0 }
+#gy-log-shots li {
+  display:grid; grid-template-columns:54px 1fr auto; gap:8px; align-items:center;
+  margin-top:6px; font-size:14px; font-variant-numeric:tabular-nums
+}
+#gy-log-shots i { height:9px; border-radius:6px; background:linear-gradient(to right,#70eee4 var(--rate),#2c4468 var(--rate)) }
+#gy-log-tip { color:#ffdf92; margin-top:11px; font-size:15px }
+@media(max-width:350px) {
+  #gy-training-log { padding-inline:9px }
+  #gy-training-log section { padding:9px }
+  #gy-training-log h3 { font-size:16px }
+  #gy-log-bars { gap:3px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-training-log { width:min(96vw,780px); padding-inline:9px }
+  #gy-training-log header { padding:2px 0 }
+  #gy-log-data { grid-template-columns:1fr 1fr; gap:6px; align-items:start }
+  #gy-training-log #gy-log-totals { gap:4px; padding:5px }
+  #gy-log-totals b { font-size:20px }
+  #gy-log-totals svg { width:28px }
+  #gy-log-totals p { padding:2px 9px; font-size:13px }
+  #gy-log-totals strong { font-size:14px }
+  #gy-training-log #gy-log-trend { padding:5px 9px }
+  #gy-log-trend h3,#gy-log-selection { margin-block:2px }
+  #gy-log-bars { gap:4px }
+  #gy-log-bars button { gap:2px; padding:2px 0 }
+  #gy-log-bars button::before { height:30px }
+  #gy-log-breakdown { grid-column:2; grid-row:1/3; align-self:start }
+  #gy-training-log section { padding:9px }
+  #gy-training-log h3 { font-size:16px }
+}

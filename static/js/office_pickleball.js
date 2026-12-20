@@ -319,14 +319,14 @@ function pickleSoloMenu(start) {
 
 // Keep only court inputs in this tab. Playback runs the same trajectories without
 // entering the scoring, opponent, input deadline or network paths.
-function pickleHighlights(court, sound, say) {
+function pickleHighlights(court, sound, say, recordSet) {
   const $ = id => document.getElementById(id);
   const bar = $("gy-playback"), result = $("gy-result"), skip = $("gy-skip");
   const progress = $("gy-replay-progress");
   const controls = $("gy-replay-controls"), toggle = $("gy-replay-toggle");
   const previous = $("gy-replay-prev"), next = $("gy-replay-next");
   let clip = [], cursor = 0, frameMs = 0;
-  const practice = pickleShotPractice(court, say, showBoss, training => {
+  const practice = pickleShotPractice(court, say, showBoss, recordSet, training => {
     if (training) {
       stop();
       $("gy-coach-open").click();

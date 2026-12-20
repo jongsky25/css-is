@@ -1,0 +1,32 @@
+<dialog id="gy-training-log" aria-labelledby="gy-log-title">
+  <header>
+    <h2 id="gy-log-title">Training history</h2>
+    <button type="button" id="gy-log-close" aria-label="Close training history">×</button>
+  </header>
+  <section id="gy-log-empty">
+    <svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-cup"/></svg>
+    <h3>Play your first set</h3>
+    <p>After a match, open Coach and start a 5-shot session. Finish all five shots to see your progress here.</p>
+  </section>
+  <div id="gy-log-data" hidden>
+    <section id="gy-log-totals" aria-label="All training sets">
+      <div><b id="gy-log-rate"></b>Perfect</div>
+      <div><b id="gy-log-count"></b>Sets</div>
+      <div><b id="gy-log-improved"></b>Improved</div>
+      <p><svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-cup"/></svg>
+        <span>Personal bests</span><strong id="gy-log-best"></strong>
+      </p>
+    </section>
+    <section id="gy-log-trend">
+      <h3>Recent sets <small>Perfect rate</small></h3>
+      <div id="gy-log-bars" role="group" aria-label="Select a training set"></div>
+      <p id="gy-log-selection" aria-live="polite"></p>
+    </section>
+    <section id="gy-log-breakdown">
+      <h3>Incoming shots <small>Perfect / attempts</small></h3>
+      <ul id="gy-log-shots"></ul>
+      <p id="gy-log-tip"></p>
+    </section>
+  </div>
+  <p id="gy-log-note"></p>
+</dialog>
