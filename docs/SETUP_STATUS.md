@@ -1,3 +1,19 @@
+## Indoor pickleball sound
+
+Branch `feature/pickleball-indoor-pop` adds the hollow paddle pop and
+stereo gym echo in `6110d471`. [PR #926](https://github.com/jongsky25/css-is/pull/926)
+targets main at `11a8092c`. The owner requested implementation and merge.
+Use **Sound settings → Test mix** to compare the smash with the short
+bounce. The [gym sound guide](OFFICE_GYM_PLAN.md#sound-and-vibration) describes the mix.
+
+An eight-shot Chromium render peaked at 0.57. A new browser test checks
+stereo decay, bounces, pause, mute and leaving the court. The phone mixer
+test now restarts playback twice in one browser task because the emulated
+second tap arrived after the hit and bounce ended. All 14 targeted tests
+passed across the two runs, including the corrected phone test.
+Local WebKit lacks system libraries. Check the required CI results before
+merging and verify the guarded deployment afterwards.
+
 ## Pickleball crowd reactions — December 20, 2026
 
 [Adaptive music #924](https://github.com/jongsky25/css-is/pull/924)

@@ -705,8 +705,15 @@ def test_sound_mixer_presets_and_custom_levels_on_phone(gym_server):
         expect(mixer.locator("output")).to_have_text(["100%", "100%", "100%"])
         page.tap("#gy-mix-test")
         page.wait_for_function("courtSounds.filter(s => !s.loop).length >= 3")
-        page.tap("#gy-mix-test")
-        assert page.evaluate("courtSounds.slice(0,3).every(s => s.stopped)")
+        # A second emulated tap can take longer than the short paddle sound.
+        # Restart twice in one browser task so all three cues are still active.
+        assert page.locator("#gy-mix-test").evaluate("""button => {
+            const first = courtSounds.length;
+            button.click();
+            button.click();
+            return courtSounds.length === first + 6 &&
+                courtSounds.slice(first, first + 3).every(s => s.stopped);
+        }""")
         for width, height in [(320, 568), (568, 320), (844, 390), (390, 844)]:
             page.set_viewport_size({"width": width, "height": height})
             assert mixer.evaluate("el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight")
@@ -2258,6 +2265,45 @@ def test_adaptive_music_stays_in_time_and_follows_match_state():
         assert page.evaluate("playing().length") == 0
         page.evaluate("audio.view('court'); musicSwitch(false)")
         assert page.evaluate("playing().length") == 0
+        browser.close()
+
+
+def test_paddle_pop_has_a_stereo_gym_tail_but_bounces_stay_short():
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page()
+        page.add_init_script("""
+            window.AudioContext = function() {
+                const ctx = new OfflineAudioContext(2, 48000 * 2, 48000);
+                // Let the gesture unlock the mixer before offline rendering.
+                Object.defineProperty(ctx, 'state', {value:'running'});
+                window.renderCourt = () => ctx.startRendering();
+                return ctx;
+            };
+        """)
+        for action in ("hit", "bounce", "pause", "leave", "mute"):
+            _open_court_audio(page)
+            result = page.evaluate("""async action => {
+                if (action === 'bounce') audio.bounce(false, 0, 'drive');
+                else audio.impact('normal', false, true, 0);
+                if (action === 'pause') audio.pause(true);
+                if (action === 'leave') audio.view('map');
+                if (action === 'mute') document.getElementById('gy-audio').click();
+                const buffer = await renderCourt();
+                const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
+                const peak = start => left.subarray(start, start+4800)
+                    .reduce((m,v) => Math.max(m, Math.abs(v)), 0);
+                return {attack:peak(0), tail:peak(19200), late:peak(72000),
+                    stereo:left.subarray(19200,24000).some((v,i) => Math.abs(v-right[i+19200]) > .001)};
+            }""", action)
+            if action == "hit":
+                assert result["stereo"] and .005 < result["tail"] < result["attack"] < 1
+                assert result["late"] < result["tail"] / 10
+            else:
+                assert result["tail"] < .0001, action
+                if action == "bounce":
+                    assert result["attack"] > .01
         browser.close()
 
 
