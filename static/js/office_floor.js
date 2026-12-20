@@ -60,7 +60,7 @@ loadFieldArtWhenShown();
     const d = mate(id);
     if (!d) return;
     actors.get(d)?.endPass?.();
-    stopPastime(d);
+    stopIdle(d);
     const old = d.querySelector(".of-bubble");
     if (old) old.remove();
     const b = document.createElement("span");
@@ -96,6 +96,7 @@ loadFieldArtWhenShown();
   let selectedParol = null;
   let approachAccepted = false;
   let collecting = false;
+  const idleSelector = '[data-motion="pastime"],[data-motion="stretch"],[data-motion^="idle-"]';
   const actors = new Map();
   let floorCamera;
   // Companions change spots within a scene. Reading offsetParent between
@@ -258,7 +259,7 @@ loadFieldArtWhenShown();
       if (profile) el.dataset.interest = profile.key;
       actors.set(el, {world, profile, scene:scene.dataset.scene, goal, area, position:goal, journey:0, nextAt:Date.now() + Math.random()*3500,
                       gait:gait(el), pace:.9 + Math.random()*.2,
-                      idleSince:Date.now(), stretchAfter:0, manualUntil:0});
+                      idleSince:Date.now(), idleAfter:0, manualUntil:0});
       draw(el,goal);
       if (el.classList.contains("christmas-outfit")) beachLight(el,true);
     }
@@ -269,6 +270,7 @@ loadFieldArtWhenShown();
   const neighborhood = document.getElementById("of-neighborhood");
   const mapButton = document.getElementById("of-open-map");
   function openMap() {
+    stopIdles();
     neighborhood.showModal();
     neighborhood.querySelector(`[data-scene="${room.dataset.scene}"]`).focus({preventScroll:true});
   }
@@ -284,6 +286,7 @@ loadFieldArtWhenShown();
   });
 
   function setList(active) {
+    if (active) stopIdles();
     room.classList.toggle("map-mode", !active);
     list.setAttribute("aria-pressed", String(active));
     zoom.hidden = document.getElementById("of-expand").hidden = active;
@@ -462,7 +465,9 @@ loadFieldArtWhenShown();
   function endMotion(event) {
     if (!event.target.classList.contains("of-seat")) return;
     const el = event.target.closest(".of-mate");
-    if (el && event.animationName === "of-" + el.dataset.motion) delete el.dataset.motion;
+    if (!el) return;
+    const motion = el.dataset.motion;
+    if (event.animationName === "of-" + (motion?.startsWith("idle-") ? "idle" : motion)) delete el.dataset.motion;
   }
   room.addEventListener("animationend", endMotion);
   room.addEventListener("animationcancel", endMotion);
@@ -507,7 +512,7 @@ loadFieldArtWhenShown();
       quiet = true;
       light.classList.add("of-quiet");
       settleChairs();
-      room.querySelectorAll('[data-motion="pastime"]').forEach(stopPastime);
+      stopIdles();
     }
     samples = frameTime = 0;
   }
@@ -810,7 +815,7 @@ loadFieldArtWhenShown();
     nextPass = now + 5500;
     for (const member of pair) {
       const actor = actors.get(member);
-      stopPastime(member);
+      stopIdle(member);
       actor.waveAfter = now + actor.profile.waveDelay*1000;
       actor.endPass = finish;
       member.dataset.passing = member === el ? "wave" : "reply";
@@ -881,8 +886,7 @@ loadFieldArtWhenShown();
     for (const member of chat.members) {
       const actor = actors.get(member);
       actor.endPass?.();
-      stopPastime(member);
-      if (member.dataset.motion === "stretch") delete member.dataset.motion;
+      stopIdle(member);
       actor.chat = chat;
     }
     let pending = moves.length;
@@ -899,33 +903,62 @@ loadFieldArtWhenShown();
     return moves.length;
   }
 
-  function stopPastime(el) {
-    if (el.dataset.motion === "pastime") delete el.dataset.motion;
+  function stopIdle(el) {
+    if (el.matches(idleSelector)) delete el.dataset.motion;
   }
 
-  // A single turn on the routine clock. Idle gestures never delay a trip.
-  let nextStretch = 0, nextPastime = 0, pastimeCursor = 0;
+  function stopIdles() {
+    room.querySelectorAll(idleSelector).forEach(stopIdle);
+  }
+
+  // Keep gesture selection independent of the random choices for walks.
+  const idleMoves = {
+    leave: ["idle-shore", "idle-rest", "idle-breeze"],
+    office: ["stretch", "idle-notes", "idle-glance"],
+    cafe: ["idle-sip", "idle-read", "idle-window"],
+    field: ["idle-inspect", "idle-write", "idle-wipe"],
+  };
+  const idleTurns = {};
+  let nextIdle = 0, nextPastime = 0, pastimeCursor = 0;
   function idleGesture(roster, now) {
-    const hobbies = room.dataset.scene === "office" && !quiet && now >= nextPastime;
-    if ((!hobbies && now < nextStretch) || neighborhood.open || still()) return;
-    // Rotate the first choice so a crowded floor gives everyone a turn.
-    for (let i=0; i<roster.length; i++) {
-      const index = hobbies ? (pastimeCursor+i) % roster.length : i;
-      const [el,a] = roster[index];
-      if (a.walking || a.chat || a.pantry || a.endPass || el.dataset.greeting || el.dataset.using || el.dataset.item ||
-          el.dataset.motion || el.hasAttribute("data-assigned") || el.dataset.carrying) continue;
-      const age = now - a.idleSince;
-      if (hobbies && a.profile && age >= 3000 && !(a.pastimeAfter > now) && !el.querySelector(".of-bubble,.of-gesture")) {
+    const scene = room.dataset.scene;
+    const moves = idleMoves[scene];
+    const hobbies = scene === "office" && !quiet && now >= nextPastime;
+    if (!moves || (!hobbies && now < nextIdle) || neighborhood.open || still() || (quiet && scene !== "office")) return;
+    function resting(el,a) {
+      return !a.walking && !a.chat && !a.pantry && !a.endPass && !el.dataset.motion &&
+        !el.matches("[data-greeting],[data-using],[data-item],[data-assigned],[data-carrying],[data-afloat]," +
+                    "[data-driving],[data-hut-place],[data-at-table],[data-coffee],[data-empty-cup],[data-pastry]") &&
+        !el.querySelector(".of-bubble,.of-gesture");
+    }
+    // Hobbies keep their own cadence and first choice of companion.
+    if (hobbies) {
+      for (let i=0; i<roster.length; i++) {
+        const index = (pastimeCursor + i) % roster.length;
+        const [el,a] = roster[index];
+        if (!a.profile || now - a.idleSince < 3000 || a.pastimeAfter > now || !resting(el,a)) continue;
         el.dataset.motion = "pastime";
         a.pastimeAfter = now + 60000;
+        a.idleAfter = Math.max(a.idleAfter, now + 6000);
         pastimeCursor = index + 1;
         nextPastime = now + 4800;
+        nextIdle = Math.max(nextIdle, now + 3000);
         return;
       }
-      if (now < nextStretch || now < a.stretchAfter || age < 6000) continue;
-      el.dataset.motion = "stretch";
-      a.stretchAfter = now + 55000;
-      nextStretch = now + 9000;
+    }
+    if (now < nextIdle || roster.some(([el]) => el.matches(idleSelector))) return;
+    const turn = idleTurns[scene] ??= {cursor:0, step:0};
+    for (let i=0; i<roster.length; i++) {
+      const index = (turn.cursor + i) % roster.length;
+      const [el,a] = roster[index];
+      if (now < a.idleAfter || now - a.idleSince < 6000 || !resting(el,a)) continue;
+      // With a multiple of three companions, avoid assigning the same pose forever.
+      if (moves[turn.step] === a.lastIdle) turn.step = (turn.step + 1) % moves.length;
+      el.dataset.motion = a.lastIdle = quiet ? "stretch" : moves[turn.step];
+      turn.step = (turn.step + 1) % moves.length;
+      turn.cursor = index + 1;
+      a.idleAfter = now + (quiet ? 55000 : 24000);
+      nextIdle = now + 9000;
       return;
     }
   }
@@ -1172,7 +1205,7 @@ loadFieldArtWhenShown();
     for (const chair of rollers.values()) chair.removeAttribute("data-rolling");
   }
   window.matchMedia(reducedMotion).addEventListener("change", event => {
-    if (event.matches) settleChairs();
+    if (event.matches) { settleChairs(); stopIdles(); }
   });
 
   function startService(el,station) {
@@ -1881,6 +1914,7 @@ loadFieldArtWhenShown();
 
   function showTray(el, tray) {
     if (!el) return;
+    if (tray) stopIdle(el);
     if (tray?.pastry) el.dataset.pastry = tray.pastry;
     else delete el.dataset.pastry;
     el.toggleAttribute("data-coffee", tray?.drink === "coffee");
@@ -2176,7 +2210,7 @@ loadFieldArtWhenShown();
   setInterval(refreshSettings, 15000);
   // Presence follows the page: drop the stream while the tab is hidden, reopen on return.
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) { if (es) { es.close(); es = null; } }
+    if (document.hidden) { stopIdles(); if (es) { es.close(); es = null; } }
     else { if (!es) connect(); refreshSettings(); }
   });
 

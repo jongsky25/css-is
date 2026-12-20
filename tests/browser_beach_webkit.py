@@ -1,7 +1,7 @@
 """Run shared Office floor mobile journeys in the WebKit release job."""
 from test_office_floor_browser import (check_beach_landmarks_in_mobile_fullscreen, check_character_motion,
                                        check_companion_conversation, check_companion_interests,
-                                       check_garden_guide, check_garden_reception,
+                                       check_floor_idle_gestures, check_garden_guide, check_garden_reception,
                                        check_group_meeting, check_office_camera_glide, check_office_desk_work, check_office_machine_visits,
                                        check_office_exercise_mats, check_office_light, check_office_me, check_office_pantry,
                                        check_office_people, check_office_people_keyboard, check_office_places,
@@ -32,6 +32,10 @@ def test_four_floor_spacing(office_server, monkeypatch, tmp_path):
 
 def test_walking_positions_and_redirect(office_server, monkeypatch):
     check_walker_redirect(office_server, monkeypatch, "webkit")
+
+
+def test_floor_idle_gestures(office_server, monkeypatch):
+    check_floor_idle_gestures(office_server, monkeypatch, "webkit")
 
 
 def test_character_motion(office_server, monkeypatch):

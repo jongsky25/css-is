@@ -457,6 +457,86 @@ def check_office_light(office_server, monkeypatch, engine):
         browser.close()
 
 
+def test_floor_idle_gestures(office_server, monkeypatch):
+    check_floor_idle_gestures(office_server, monkeypatch, "chromium")
+
+
+def check_floor_idle_gestures(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, ids = office_server
+    floor = of.floor
+    monkeypatch.setattr(of, "floor", lambda conn: [
+        dict(p, kind="rabbit", stage=7) for p in floor(conn) if p["id"] in ids])
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: dict.fromkeys(ids, setting))
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script(FLOOR_MOVES + """
+            Object.defineProperty(navigator,'hardwareConcurrency',{value:8});
+            Object.defineProperty(navigator,'deviceMemory',{value:8});
+        """)
+        ctx.clock.install(time="2026-12-07T08:00:00")
+        ctx.clock.pause_at("2026-12-07T08:01:00")
+        errors = []
+        for setting, spot, motions, detail in (
+            ("leave", "beach", ["idle-shore", "idle-rest", "idle-breeze"], ".of-wind"),
+            ("wfh", "cafe", ["idle-sip", "idle-read", "idle-window"], ".cafe-cup"),
+            ("field", "site", ["idle-inspect", "idle-write", "idle-wipe"], ".of-sprout"),
+            ("onsite", "desks", ["stretch", "idle-notes", "idle-glance"], ".of-book"),
+        ):
+            page = ctx.new_page()
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(origin + "/office")
+            enter_home_scene(page)
+            page.mouse.move(1, 1)
+            # Park both companions without a chair or an automatic destination.
+            page.evaluate("""([ids,spot]) => {
+                window.park = (id,x) => receive({type:'move', id, spot, point:{x,y:60}});
+                ids.forEach((id,i) => park(id,40+i*15));
+            }""", [ids, spot])
+            idle = page.locator('[data-motion^="idle-"],[data-motion="stretch"],[data-motion="pastime"]')
+            page.clock.fast_forward(7200)
+            assert idle.count() == 0
+            page.emulate_media(reduced_motion="no-preference")
+            seen = []
+            # CSS runs on the renderer's clock. Finish each animation before
+            # advancing the routine clock to the next eligible turn.
+            for _ in range(5):
+                page.clock.fast_forward(12600)
+                assert idle.count() == 1, (setting, seen, errors)
+                motion = idle.get_attribute("data-motion")
+                if motion != "pastime":
+                    assert motion == motions[len(seen)]
+                    seen.append(idle.get_attribute("data-id"))
+                    if motion == "idle-shore":
+                        expect(idle.locator(".rabbit-head")).to_have_css("animation-name", "of-horizon")
+                    if motion in ("idle-breeze", "idle-sip", "idle-inspect", "idle-notes"):
+                        expect(idle.locator(detail)).to_be_visible()
+                    if len(seen) == 3:
+                        break
+                idle.locator(".of-seat").evaluate("seat => seat.getAnimations().forEach(a => a.finish())")
+                expect(idle).to_have_count(0)
+                if setting != "onsite":
+                    page.clock.fast_forward(1200)
+                    assert idle.count() == 0
+            assert len(seen) == 3 and seen[0] != seen[1] and seen[0] == seen[2]
+            if setting == "leave":
+                page.evaluate("id => park(Number(id),65)", seen[-1])
+            elif setting == "field":
+                page.evaluate("id => receive({type:'say',from:Number(id),text:'Hello'})", seen[-1])
+            elif setting == "wfh":
+                page.locator("#of-list").evaluate("button => button.click()")
+            else:
+                page.emulate_media(reduced_motion="reduce")
+            expect(idle).to_have_count(0)
+            page.close()
+        assert not errors
+        browser.close()
+
+
 def test_character_motion(office_server, monkeypatch):
     check_character_motion(office_server, monkeypatch, "chromium")
 

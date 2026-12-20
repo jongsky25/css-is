@@ -173,10 +173,25 @@ it shifts its weight and switches sides 90 milliseconds into the turn. The seat
 layer handles the movement so the tap target stays anchored to the map.
 The SVG underneath keeps the companion’s own stride, wings, ears and tail.
 
-A resting companion can stretch after six seconds. At most one stretch starts
-every nine seconds across the visible roster, with at least 55 seconds
-between stretches for the same companion. A new walk interrupts the stretch.
-These visual changes have no effect on recorded activity or presence.
+After six seconds at rest, a companion can take a short turn that fits
+the floor. On the beach, companions watch the waves, lean back or feel the
+breeze. In the Office, they stretch, check notes or look around. In the Café,
+they sip coffee, read or glance toward the window. In the Field, they inspect
+a sprout, mark a survey sheet or cool off with a cloth. Some portraits have
+separate heads, eyelids and ears. Others use the same gesture with a small
+shift in posture.
+
+The routine clock rotates through companions and gestures, allowing a new
+floor gesture at most every nine seconds and at most once every 24 seconds
+for the same companion. Office [interests](#companion-interests) have their
+own timing. A walk, conversation or message can interrupt a gesture.
+Companions skip these turns while using equipment, sitting or carrying
+refreshments. The local animations leave activity, presence, tray contents,
+walking speeds, spacing and tap targets unchanged.
+
+Reduced motion skips all idle gestures. In quiet mode the Office keeps a
+simple stretch with at least 55 seconds between turns for one companion.
+Opening the people list or neighborhood map stops the gestures.
 
 A live greeting shows its bubble immediately. Where space permits, the
 companions approach side by side and shift their names apart. A wave gets

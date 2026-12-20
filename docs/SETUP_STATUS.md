@@ -8773,3 +8773,24 @@ the route test covers narrow turns, furniture and blocked strolls.
 Next, review this commit's CI and verify the flow on a physical phone.
 Keep #899 and #906 pending approval of #909. The shared preview, merge
 and production deployment remain on hold.
+
+### Idle gestures on four floors — December 20, 2026
+
+Branch `review/four-floor-spacing` continues [draft #909](https://github.com/jongsky25/css-is/pull/909).
+The [routine guide](OFFICE_FLOOR_ROUTINES.md#companion-interests) covers
+the existing Office hobbies. Each floor now rotates through three local
+gestures between walks, starting with watching the waves on the beach.
+Floor gestures use the existing routine clock and leave travel, tap targets,
+activity claims, spacing and avatar sizes unchanged. The extra head turns,
+blinks and ear movements are limited to the active floor gesture.
+
+All 23 focused suite checks passed without skips. Chromium and WebKit
+at 390 × 844 verified all twelve turns, including
+the existing Office stretch. The checks cover rotation, a beach head turn,
+props, reduced motion, interruptions and the people list. A separate local
+Chromium check covered quiet mode and live Café tray changes using a simulated
+event stream. The review clip uses staged close-ups with shortened pauses.
+
+Next, verify this commit's CI and check the timing and readability of
+gestures on a physical phone. Keep #899 and #906 pending approval of
+#909. Shared preview publishing, merging and deployment remain on hold.

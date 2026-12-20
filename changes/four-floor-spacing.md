@@ -7,3 +7,4 @@ The Office, Café, Field and On Leave beach have more room for companions and ac
 - All four floors keep the controls above the map. Café visitors can reach the counters, and Café companions can use Follow in the toolbar.
 - Companions spread out around furniture and activities. In the Field, the seedlings and survey map are easier to tap separately.
 - The beach stays visible after dark. Turn your phone sideways to fit the sand, then zoom out or board a kayak to see the whole bay.
+- Between walks, companions take turns watching the waves on the beach, checking notes in the Office, sipping coffee in the Café or inspecting a sprout in the Field. Reduced motion turns these gestures off.
