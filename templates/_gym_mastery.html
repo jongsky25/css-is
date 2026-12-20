@@ -28,14 +28,19 @@
     <g id="gy-mark-feed" fill="none" stroke="currentColor" stroke-width="4">
       <circle cx="40" cy="34" r="12"/><circle cx="40" cy="34" r="4"/>
     </g>
+    <g id="gy-mark-gauntlet" fill="currentColor">
+      <path d="M23 26l10 7 7-13 7 13 10-7-5 15H28zm6 17h22v4H29z"/>
+      <circle cx="23" cy="25" r="2"/><circle cx="40" cy="19" r="2.5"/><circle cx="57" cy="25" r="2"/>
+    </g>
   </defs>
 </svg>
 <dialog id="gy-mastery" aria-labelledby="gy-mastery-title">
   <header>
     <h2 id="gy-mastery-title">Shot mastery</h2>
+    <span id="gy-shot-crests">Shot crests <b id="gy-crest-count"></b></span>
     <button type="button" id="gy-mastery-close" aria-label="Close shot mastery">×</button>
   </header>
-  <div id="gy-mastery-grid" role="group" aria-label="Choose an incoming shot">
+  <div id="gy-mastery-grid" role="group" aria-label="Choose a shot or play the Gauntlet">
     {% for kind in ['serve','drive','dink','lob','smash','normal','feed'] %}
     <button type="button" data-kind="{{ kind }}">
       <svg viewBox="0 0 80 80" aria-hidden="true">
@@ -44,7 +49,12 @@
       <span></span><small></small>
     </button>
     {% endfor %}
-    <div><b id="gy-crest-count"></b> Crests</div>
+    <button id="gy-gauntlet" type="button" aria-pressed="false">
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <use href="#gy-mastery-shield"/><use href="#gy-mark-gauntlet"/>
+      </svg>
+      <span>Gauntlet</span><small></small>
+    </button>
   </div>
   <section id="gy-mastery-detail">
     <div aria-live="polite">

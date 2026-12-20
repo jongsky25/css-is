@@ -8404,7 +8404,7 @@ def test_shot_mastery_fast_unlock_equip_and_account_switch(gym_server):
             page.tap("#gy-rank-open")
             page.tap("#gy-training-open")
             page.tap("#gy-mastery-open")
-            expect(page.locator("#gy-mastery-grid button")).to_have_count(7)
+            expect(page.locator("#gy-mastery-grid button[data-kind]")).to_have_count(7)
             page.tap("#gy-mastery-grid [data-kind=drive]")
 
         def drive(ms, hits):
@@ -8508,4 +8508,153 @@ def test_shot_mastery_all_kinds_legacy_records_and_storage_failure(gym_server):
         expect(page.locator("#gy-crest-count")).to_have_text("7 / 7")
         expect(page.locator("#gy-mastery-grid [data-rank='4']")).to_have_count(7)
         expect(page.locator("#gy-mastery-grid small", has_text="Equipped")).to_have_count(1)
+        browser.close()
+
+
+def test_mastery_gauntlet_incomplete_run_and_storage_failure(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context()
+        ctx.add_cookies([cookies[0]])
+        ctx.route("**/office_gym.js?*", lambda route: route.fulfill(body="", content_type="application/javascript"))
+        page = ctx.new_page()
+        page.goto(origin + "/office/gym")
+        page.evaluate("""() => {
+          const key = "office.gym.training.v1.1";
+          localStorage.setItem(key, JSON.stringify({sets:1, best:5, most:0, improved:0,
+            recent:[{at:1, perfect:5, returned:5, improved:0}],
+            shots:{drive:{perfect:5,total:5,mastery:4,level:2}}, gauntletBest:8, crest:"gauntlet"}));
+          const log = pickleTrainingHistory(1, drill => window.drill = drill);
+          window.show = () => {
+            document.getElementById("gy-training-open").click();
+            document.getElementById("gy-mastery-open").click();
+          };
+          window.finish = hits => {
+            for (let i=0; i<hits; i++) drill.judge({perfect:true, play:{quality:"perfect"}});
+            log.finish(drill);
+          };
+          show();
+        }""")
+        page.click("#gy-gauntlet")
+        expect(page.locator("#gy-gauntlet small")).to_have_text("7 shots")
+        expect(page.locator("#gy-crest-equip")).to_be_hidden()
+        expect(page.locator("#gy-court-crest .gy-crest-mark")).not_to_have_attribute("href", "#gy-mark-gauntlet")
+        page.click("#gy-mastery-play")
+        page.evaluate("finish(6)")
+        expect(page.locator("#gy-gauntlet small")).to_have_text("7 shots")
+        page.evaluate("""() => {
+          Storage.prototype.setItem = () => { throw new Error("quota"); };
+          finish(1);
+          show();
+        }""")
+        expect(page.locator("#gy-mastery-note")).to_contain_text("until reload")
+        expect(page.locator("#gy-gauntlet small")).to_have_text("Best 7/7")
+        expect(page.locator("#gy-crest-equip")).to_be_visible()
+        expect(page.locator("#gy-log-count")).to_have_text("1")
+        expect(page.locator("#gy-crest-count")).to_have_text("1 / 7")
+        page.click("#gy-mastery-grid [data-kind=drive]")
+        expect(page.locator("#gy-mastery-play")).to_have_text("Train drives · Fast")
+        browser.close()
+
+
+def test_mastery_gauntlet_shuffles_scores_and_unlocks_on_phone(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        advance = page.clock.fast_forward
+        times = {"Serve": 1520, "Drive": 1200, "Dink": 1480, "Lob": 1740, "Smash": 980,
+                 "Return": 1420, "Feed": 1300}
+
+        def choose():
+            page.tap("#gy-rank-open")
+            page.tap("#gy-training-open")
+            page.tap("#gy-mastery-open")
+            page.tap("#gy-gauntlet")
+            expect(page.locator("#gy-mastery-name")).to_have_text("Mastery Gauntlet")
+
+        def run(perfect):
+            order = []
+            for i in range(7):
+                expect(page.locator("#gy-ball-count")).to_have_text(f"Ball {i + 1}/7")
+                name, pace = page.locator("#gy-goal").inner_text().split(" · ")
+                assert pace == "Match"
+                order.append(name)
+                advance(420 if i else 1200)
+                ms = times[name]
+                if i <= perfect:
+                    advance(ms if i < perfect else ms + 115)
+                    page.tap("#gy-hit")
+                    advance(1450)
+                else:
+                    advance(ms + 550)
+                advance(1050)
+            assert sorted(order) == sorted(times)
+            expect(page.locator("#gy-gauntlet-recap span")).to_have_count(7)
+            expect(page.locator("#gy-gauntlet-recap [data-grade=perfect]")).to_have_count(perfect)
+            expect(page.locator("#gy-award")).to_be_hidden()
+            return order
+
+        choose()
+        expect(page.locator("#gy-crest-equip")).to_be_hidden()
+        # Pin opposite ends of the shuffle so this never relies on chance.
+        page.evaluate("() => { Math.random = () => 0.99; }")
+        page.tap("#gy-mastery-play")
+        first = run(5)
+        expect(page.locator("#gy-summary")).to_have_text("5/7 Perfect · Best 5/7")
+        expect(page.locator("#gy-gauntlet-recap [data-grade=miss]")).to_have_count(1)
+        expect(page.locator("#gy-mastery-award")).to_be_hidden()
+        page.evaluate("() => { Math.random = () => 0; }")
+        page.tap("#gy-again")
+        assert run(7) != first
+        expect(page.locator("#gy-winner")).to_have_text("Perfect run!")
+        expect(page.locator("#gy-mastery-award b")).to_have_text("All-Rounder")
+        page.tap("#gy-mastery-award")
+        expect(page.locator("#gy-crest-count")).to_have_text("0 / 7")
+        page.tap("#gy-crest-equip")
+        page.tap("#gy-mastery-play")
+        expect(page.locator("#gy-court-crest")).to_be_visible()
+        expect(page.locator("#gy-court-crest .gy-crest-mark")).to_have_attribute("href", "#gy-mark-gauntlet")
+        run(7)
+        expect(page.locator("#gy-mastery-award")).to_be_hidden()
+        page.tap("#gy-again")
+        run(2)
+        expect(page.locator("#gy-summary")).to_have_text("2/7 Perfect · Best 7/7")
+        page.tap("#gy-again")
+        advance(1500)
+        page.tap("#gy-hold")
+        advance(5000)
+        page.tap("#gy-continue")
+        page.tap("#gy-solo")
+        advance(5000)
+        expect(page.locator("#gy-map")).to_be_visible()
+        page.reload()
+        choose()
+        expect(page.locator("#gy-crest-equip")).to_have_text("Remove crest")
+        page.tap("#gy-crest-equip")
+        expect(page.locator("#gy-gauntlet small")).to_have_text("Best 7/7")
+        expect(page.locator("#gy-log-empty")).to_be_visible()
+        expect(page.locator("#gy-rank-total")).to_have_text("0 XP")
+        ctx.add_cookies([cookies[1]])
+        page.reload()
+        choose()
+        expect(page.locator("#gy-gauntlet small")).to_have_text("7 shots")
+        expect(page.locator("#gy-crest-equip")).to_be_hidden()
+        assert not errors
         browser.close()

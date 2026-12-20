@@ -10,7 +10,7 @@
 #gy-mastery-title { font-size:25px; color:#ffdf84 }
 #gy-mastery-close { font-size:29px; width:44px; height:44px; border-radius:50%; background:#101d40 }
 #gy-mastery-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px }
-#gy-mastery-grid button,#gy-mastery-grid div {
+#gy-mastery-grid button {
   display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:15px;
   background:linear-gradient(#233863,#122343); border:1px solid #495b84; padding:7px 0; border-radius:15px
 }
@@ -19,8 +19,22 @@
 }
 #gy-mastery-grid svg { width:78%; max-width:72px; filter:drop-shadow(0 3px 2px #02091999) }
 #gy-mastery-grid small { font-weight:500; font-size:13px }
-#gy-mastery-grid div { color:#d5e0f9; border-style:dashed; background:#0b1c3a }
-#gy-crest-count { font-size:20px; color:#ffdf84 }
+#gy-shot-crests { font-size:13px; text-align:center; margin-left:auto; margin-right:10px; color:#c8d9f2 }
+#gy-crest-count { display:block; font-size:16px; color:#ffdf84 }
+#gy-mastery-grid #gy-gauntlet {
+  --metal:#dcc2ff; background:radial-gradient(ellipse at top,#704890,#241c51); border-color:#d5a6ff
+}
+#gy-mastery-grid #gy-gauntlet[aria-pressed=true] { border-color:#90fff1 }
+#gy-mastery-grid #gy-gauntlet[data-won] { --metal:#ffdf76 }
+#gy-gauntlet-recap { display:grid; grid-template-columns:repeat(7,1fr); gap:.5cqw; grid-column:1/-1 }
+#gy-gauntlet-recap span {
+  padding-block:1cqw; background:#0d1938; border-radius:2cqw; line-height:1; color:#8beaff
+}
+#gy-gauntlet-recap svg { display:block; width:100%; margin-bottom:.5cqw }
+#gy-gauntlet-recap [data-grade=perfect] { color:var(--lime) }
+#gy-gauntlet-recap [data-grade=miss] { color:#ff978c }
+#gy-result:has(#gy-gauntlet-recap:not([hidden])) { gap:1.5cqh; padding:3cqw }
+#gy-result:has(#gy-gauntlet-recap:not([hidden])) #gy-stars { display:none }
 #gy-mastery-grid [data-rank="4"] { background:radial-gradient(ellipse at top,#725022,#322459); border-color:#ffd86c }
 #gy-mastery-grid [data-rank="4"][aria-pressed=true] { box-shadow:inset 0 0 0 2px #90fff1 }
 #gy-mastery-grid [data-rank="4"] svg { filter:drop-shadow(0 0 6px #ffbf58aa) }
@@ -55,6 +69,7 @@
   #gy-training-log:has(#gy-mastery-open) #gy-log-title { font-size:19px }
   #gy-mastery-open { font-size:14px; padding:0 4px }
   #gy-mastery { padding-inline:8px }
+  #gy-mastery-title { font-size:21px }
   #gy-mastery-grid { gap:4px }
   #gy-mastery-grid button { font-size:14px }
   #gy-mastery-grid small { font-size:12px }
@@ -69,6 +84,8 @@
   #gy-mastery-detail { margin:0; padding:8px; align-self:center }
   #gy-mastery-goal { font-size:14px }
   #gy-mastery-note { grid-column:1/-1 }
-  #gy-result:has(#gy-mastery-award:not([hidden])) { grid-template-columns:1fr 1fr; padding:3cqw; gap:2cqh 2cqw }
-  #gy-result:has(#gy-mastery-award:not([hidden])) :is(h2,#gy-mastery-award,#gy-again) { grid-column:1/-1 }
+  #gy-result:has(:is(#gy-mastery-award,#gy-gauntlet-recap):not([hidden])) { grid-template-columns:1fr 1fr; padding:3cqw; gap:2cqh 2cqw }
+  #gy-result:has(:is(#gy-mastery-award,#gy-gauntlet-recap):not([hidden])) :is(h2,#gy-mastery-award,#gy-again) { grid-column:1/-1 }
+  #gy-result:has(#gy-gauntlet-recap:not([hidden])) { gap:1.2cqh 2cqw }
+  #gy-gauntlet-recap svg { max-height:8cqh }
 }
