@@ -1,3 +1,36 @@
+## Smart Training Coach — December 20, 2026
+
+[Practice This Shot #916](https://github.com/jongsky25/css-is/pull/916)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50569097029)
+on 703d6acd and merged as daabd64d on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50571181583)
+verified a fresh live backup and version 12.91. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-smart-training-coach` adds
+[Smart Training Coach and phone screenshots](OFFICE_GYM_PLAN.md#smart-training-coach-phase-58)
+in 22d37057. From Coach, start a five-shot session
+using your own missed balls and lowest graded returns from the
+match. Short sets repeat shots. Compare grades, timing and aim,
+review the totals, then repeat or return to Coach. Training stays
+in this tab and leaves the score, XP and history unchanged.
+Includes a release note and English and Filipino announcements.
+
+All 100 selected regression tests, 17 related gameplay checks,
+67 shuffled tests (seed 916) and five focused coach tests passed
+without skips. Runs overlap. Starlette reported a test client
+deprecation warning. Two additional checks passed in Chromium
+and WebKit at nine emulated phone sizes per browser. They covered
+individual sets for two players, improved and missed attempts,
+early exit, repeating the set and unchanged results. JUnit,
+release metadata, dependency locks, vendor, AI contract,
+four JavaScript syntax checks, ten screenshot links and diff
+checks passed.
+
+Next, review draft CI and check training on physical phones.
+The shared preview is unchanged. Merging Smart Training Coach
+requires separate authorization.
+
 ## Practice This Shot — December 20, 2026
 
 [Interactive Replays #914](https://github.com/jongsky25/css-is/pull/914)
