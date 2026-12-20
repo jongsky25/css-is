@@ -8847,3 +8847,18 @@ Moving companions can still pass close together.
 Next, check CI on the pushed commit and verify walks and tap redirects
 on a physical phone. Keep #899 and #906 open pending approval of #909.
 Shared preview publishing, merging and deployment remain on hold.
+
+#### Moonlit surf check on the same draft
+
+[CI on 2453efd3](https://github.com/jongsky25/css-is/actions/runs/50590615942)
+timed out waiting for the surf glow to change. A local check confirmed
+that a refresh from the appearance service can overwrite the test's
+browser-only toggle and restore the original canvas. The test now
+publishes each change through the isolated admin fixture and checks the
+open beach after a focus refresh. It still verifies the surf pixels,
+kayak and daylight fallback. The updated test passed locally both under
+normal conditions and with appearance responses delayed by 1.2 seconds.
+No production lighting code changed.
+
+Next, verify CI on this follow-up and review the beach on a physical
+phone. Keep the same draft, preview, merge and deployment holds.
