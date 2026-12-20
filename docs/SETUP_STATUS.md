@@ -1,3 +1,37 @@
+## Shot Mastery — December 20, 2026
+
+[Adaptive Training #920](https://github.com/jongsky25/css-is/pull/920)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50577749079)
+on 4e2b9714 and merged as 4ee40dc1 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50583269568)
+verified a fresh live backup and version 12.94. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-shot-mastery` adds
+[Shot Mastery and phone screenshots](OFFICE_GYM_PLAN.md#shot-mastery-phase-61)
+in b5b0e163. In Training history, tap Mastery to select any
+of seven shot types. Four Perfect hits in one focused five-ball
+set earn Bronze at Easy, Silver at Match or Gold at Fast. All
+five at Fast also unlock that shot's court crest. The highest
+badge and equipped crest stay with this account in this browser.
+Existing records keep their scores and paces. Awards start with
+new drills because past summaries lack the pace played. Includes
+one release note and English and Filipino announcements.
+
+All 106 selected regression tests, 26 related checks and 73
+shuffled tests (seed 920) passed without skips. Runs overlap.
+Starlette reported a test client deprecation warning. Two
+additional checks covered nine emulated phone sizes per browser
+in Chromium and WebKit. Verified badge thresholds, duplicate
+wins, all seven crests, equipment changes, reload, account
+isolation and storage fallback. JUnit, release metadata,
+dependency locks, vendor, AI contract, two JavaScript syntax
+checks, ten screenshot links and diff checks passed.
+
+Next, review draft CI and try the controls on physical phones.
+The shared preview is unchanged. Merging Shot Mastery needs
+separate authorization.
+
 ## Adaptive Training — December 20, 2026
 
 [Training History #918](https://github.com/jongsky25/css-is/pull/918)
