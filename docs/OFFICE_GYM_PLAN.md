@@ -192,6 +192,37 @@ from two or more points down adds a rising phrase. A championship adds a second
 melody and a longer ovation. A manual replay plays the shots without repeating
 the prize music. Muting sound or leaving the court cancels scheduled cues.
 
+### Court ambience and movement
+
+The moving ball uses the same horizontal position and depth as its shadow,
+including the curve from spin. Air noise moves across the stereo field,
+gets brighter as the ball approaches and softens after the bounce.
+Distant paddle hits and floor contacts lose some high frequencies. The
+distance and speed cues also work without stereo panning.
+
+The receiver makes two footfalls on a long reach or a run to or from the
+net. The second step adds a short shoe squeak when the player plants a foot.
+A late join or a paused replay skips steps the viewer missed. A Perfect
+smash gives the local player a second short vibration on supported devices
+when vibration is on.
+
+The equipped court supplies one quiet background loop during play. It follows
+the court Sound switch, independently of music. It softens on match point
+and stops at the end of a point, on pause or mute, when the tab is hidden,
+and when leaving the court. Manual replays and individual shots from
+Shot Coach keep movement sounds without starting a background loop.
+
+| Court themes | Background |
+| --- | --- |
+| Classic | Indoor air and a low hum |
+| Gold, Trinity | Distant stands |
+| Lagoon, Reef | Water washing in and out |
+| Orchid, Sunset, Sunburst | Birds over rustling air |
+| Midnight, Dusk | Insects at night |
+| Blaze, Volcano | Crackles and a low rumble |
+| Glacier, Polar | Wind and high ringing tones |
+| Eclipse, Cosmos, Aurora, Solstice | Slowly shifting tones |
+
 ## Pickleball shots and movement (phase 3)
 
 The three gold buttons still aim a return. A player can leave both shot options off throughout

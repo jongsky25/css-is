@@ -5,3 +5,5 @@ Pickleball rallies now sound more intense as they build.
 - Hear an entrance cue, heavier countdown beats and a low heartbeat before a match-point serve.
 - Comet, Frost and Orbit have distinct charge and release sounds. A winning smash leaves a short pause before the crowd erupts.
 - Comeback wins add a rising melody, and champions get a longer fanfare and ovation.
+- Follow the ball across the court on headphones. Distant hits sound softer, and you can hear footsteps and a shoe squeak on a difficult reach.
+- Each of the 18 court themes has its own quiet background sound. A Perfect smash gives a double pulse when vibration is enabled on supported phones.

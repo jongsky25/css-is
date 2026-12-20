@@ -122,6 +122,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     clearFlight();
   }
   function clearFlight() {
+    sound.endFlight();
     cancelAnimationFrame(frame); clearTimeout(deadline);
     if (flight?.playback || flight?.practice) {
       spark.classList.remove("gy-flash");
@@ -282,8 +283,8 @@ function officeCourt(onReturn, onArrival, say, sound) {
     if (!playback?.paused && elapsed < 100 && !alreadyHit) contact(from, origin, source, style, false, quality, hitter, special);
     if (special === "sync" && elapsed < 100 && !reduced.matches) animate(players[teammate[hitter]], "gy-swing");
     flight.bounced = airborne || elapsed >= bounce * dur;
-    flight.squeak = elapsed < .48 * dur && (close(target) !== receiver_net ||
-      Math.abs(stance(to, lane, target) - flight.previous) > 20);
+    flight.stretch = close(target) !== receiver_net ||
+      Math.abs(reach(to, lane, target, receiver) - flight.previous) > 20;
     controls();
     $("gy-rally").textContent = rally;
     trail.toggleAttribute("data-bottom", hitter === "bottom");
@@ -330,10 +331,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
       trail.style.width = (t < 1 ? Math.min(24, t * 90) : 0) + "%";
     }
     f.last = {x,y};
-    if (f.squeak && t >= .48) {
-      f.squeak = false;
-      if (t < bounce && !f.playback?.paused) sound.squeak();
-    }
+    if (!f.playback?.paused) sound.track(t, x, near, f.style, t >= bounce);
     if (!f.bounced && t >= bounce) {
       f.bounced = true;
       if (t < .9 && !f.playback?.paused) {
@@ -345,12 +343,25 @@ function officeCourt(onReturn, onArrival, say, sound) {
     }
     const run = f.chase ? clamp((t*f.dur - f.chase.reaction) / (f.chase.required - f.chase.reaction)) :
       clamp((t - .13) / .72);
-    const progress = reduced.matches ? Number(run > .55) : run * run * (3 - 2 * run);
+    const travel = run * run * (3 - 2 * run);
+    const progress = reduced.matches ? Number(run > .55) : travel;
     // Leave a visible gap between the paddle and a ball the companion misses.
     const end = reach(to, lane, f.target, f.receiver) - (f.unreachable ? (lane < 0 ? -9 : 9) : 0);
     if (run > .3) face(players[f.receiver], facing(f.receiver, lane));
     const jump = !f.unreachable && high(f.target) && !reduced.matches ? 6*clamp((t-.85)/.15) : 0;
-    move(to, f.previous + (end - f.previous)*progress,
+    const runnerX = f.previous + (end - f.previous)*progress;
+    // Trigger on distance travelled, even with reduced visual motion.
+    // A seek, late spectator join or skipped frame cannot queue old steps.
+    if (f.stretch && !f.playback?.paused && t < .9) {
+      const landing = run >= .73;
+      const crossing = landing ? .73 : .22;
+      if (f.lastRun < crossing && run >= crossing && run - crossing < .15) {
+        const footX = f.previous + (end - f.previous)*travel;
+        sound.footstep(to === "top", (footX - 50)/31, landing);
+      }
+      f.lastRun = run;
+    }
+    move(to, runnerX,
       Number(f.receiver_net)*(1-progress) + Number(close(f.target))*progress, jump, f.receiver);
     // Recover toward center after the follow-through. The receiver has to cover
     // the actual depth of this ball before recovering on their own turn.

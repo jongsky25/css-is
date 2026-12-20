@@ -657,7 +657,7 @@ def test_court_audio_default_mute_and_legacy_settings(gym_server):
             window.hits = [];
             const start = AudioBufferSourceNode.prototype.start;
             AudioBufferSourceNode.prototype.start = function(...args) {
-                hits.push([this.loop, this.buffer.getChannelData(0).some(v => v !== 0)]);
+                hits.push([this.loop, this.buffer.getChannelData(0).some(v => v !== 0), this.buffer.duration]);
                 return start.apply(this, args);
             };
         """)
@@ -669,8 +669,9 @@ def test_court_audio_default_mute_and_legacy_settings(gym_server):
         assert page.evaluate("hits") == []
         page.tap("#gy-solo")
         expect(sound).to_have_text("Sound on")
-        page.wait_for_function("hits.length >= 2")
-        assert page.evaluate("hits.every(([loop, signal]) => !loop && signal)")
+        page.wait_for_function("hits.some(([loop]) => loop)")
+        # Court ambience follows effects even with music disabled.
+        assert page.evaluate("hits.every(([loop, signal, duration]) => signal && (!loop || duration === 6))")
         sound.tap()
         page.reload()
         page.tap("#gy-solo")
@@ -861,6 +862,7 @@ def test_tactical_shots_and_swipes_on_phone(gym_server, serve):
         page = ctx.new_page()
         now = datetime(2026, 10, 20, tzinfo=timezone.utc)
         page.clock.install(time=now)
+        _track_match_sounds(page)
         page.goto(origin + "/office/gym")
         expect(page.locator("#gy-people li")).to_have_count(1)
         page.clock.pause_at(now + timedelta(minutes=1))
@@ -895,6 +897,10 @@ def test_tactical_shots_and_swipes_on_phone(gym_server, serve):
 
         page.tap("#gy-solo")
         advance(1400 + 1580)
+        # The receiver starts left of center. Only the right serve
+        # forces a run. Both flights should end before paddle contact.
+        assert page.evaluate("courtSounds.some(s => s.ms === 120)") == (serve == "right")
+        assert page.evaluate("courtSounds.filter(s => s.ms === 3600 && s.stopped).length") == 1
         page.tap("#gy-left")
         wait_for_style("drive")
         wait_for_style("lob")
@@ -1359,7 +1365,7 @@ def test_pickleball_rally_glow_and_timing_on_phone(gym_server):
                 advance(90)
             assert current == count
             assert panel.get_attribute("data-heat") == heat
-            expected = int(count >= 5) + int(count >= 10)
+            expected = 1 + int(count >= 5) + int(count >= 10)  # Court, crowd, heartbeat.
             assert page.evaluate("[layers.size, started]") == [expected, expected]
             assert page.evaluate("[...layers].every(s => s.buffer.getChannelData(0).some(v => v !== 0))")
             colors.add(ball.evaluate("el => getComputedStyle(el).boxShadow"))
@@ -1368,11 +1374,11 @@ def test_pickleball_rally_glow_and_timing_on_phone(gym_server):
         page.tap("#gy-hold")
         assert page.evaluate("layers.size") == 0
         page.tap("#gy-continue")
-        assert page.evaluate("layers.size") == 2
+        assert page.evaluate("layers.size") == 3
         page.tap("#gy-audio")
         assert page.evaluate("layers.size") == 0
         page.tap("#gy-audio")
-        assert page.evaluate("layers.size") == 2
+        assert page.evaluate("layers.size") == 3
         page.emulate_media(reduced_motion="reduce")
         expect(page.locator("#gy-trail")).to_be_hidden()
         assert panel.get_attribute("data-heat") == "electric"
@@ -2080,19 +2086,69 @@ def _track_match_sounds(page):
     """)
 
 
-def test_smash_celebration_waits_and_can_be_cancelled():
+def _open_court_audio(page):
     from pathlib import Path
+    controls = ("mixer audio music retry court mix-open effects-switch music-switch "
+                "vibration-switch workout-switch").split()
+    page.goto("data:text/html," + "".join(f"<button id='gy-{name}'>test</button>" for name in controls))
+    page.add_script_tag(path=Path(__file__).resolve().parents[1] / "static/js/office_gym_audio.js")
+    page.evaluate("window.audio = officeGymAudio(); audio.view('court')")
+    page.keyboard.press("ArrowLeft")
+
+
+def test_spatial_court_sound_and_mono_fallback():
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page()
+        _track_match_sounds(page)
+        page.add_init_script("""
+            window.pulses = [];
+            navigator.vibrate = ms => pulses.push(ms);
+            window.panners = [];
+            const create = AudioContext.prototype.createStereoPanner;
+            AudioContext.prototype.createStereoPanner = function() {
+                const node = create.call(this);
+                panners.push(node);
+                return node;
+            };
+        """)
+        _open_court_audio(page)
+        page.wait_for_function("document.getElementById('gy-audio').ariaPressed === 'true'")
+        page.evaluate("""audio.rally('', 'drive'); audio.track(.15, 20, .2, 'drive', false)""")
+        page.wait_for_function("panners[0].pan.value < -.55")
+        page.evaluate("audio.track(.7, 80, .8, 'drive', false)")
+        page.wait_for_function("panners[0].pan.value > .55")
+        assert page.evaluate("courtSounds.length === 2 && courtSounds[0].loop && !courtSounds[1].loop")
+        page.evaluate("audio.pause(true)")
+        assert page.evaluate("courtSounds.every(s => s.stopped)")
+        page.evaluate("""audio.pause(false);
+            document.getElementById('gy-court').dataset.court = 'lagoon';
+            audio.rally('', 'serve')""")
+        assert page.evaluate("""courtSounds[2].stopped &&
+            courtSounds[2].source.buffer !== courtSounds[3].source.buffer""")
+        page.evaluate("""AudioContext.prototype.createStereoPanner = undefined;
+            const vib = document.getElementById('gy-vibration-switch');
+            vib.checked = true; vib.onchange(); pulses.length = 0;
+            audio.impact('smash',true,false,1,'perfect');
+            audio.impact('smash',false,true,-1,'perfect');
+            audio.track(.35, 70, .4, 'smash', false);
+            audio.footstep(false, .6, true);
+            audio.view('map')""")
+        assert page.evaluate("panners.length") == 1
+        assert page.evaluate("pulses") == [[40, 24, 12]]
+        assert page.evaluate("courtSounds.some(s => s.ms === 120)")
+        assert page.evaluate("courtSounds.filter(s => s.ms === 3600 || s.loop).every(s => s.stopped)")
+        browser.close()
+
+
+def test_smash_celebration_waits_and_can_be_cancelled():
     from playwright.sync_api import sync_playwright, expect
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         page = browser.new_page()
         _track_match_sounds(page)
-        controls = ("mixer audio music retry court mix-open effects-switch music-switch "
-                    "vibration-switch workout-switch").split()
-        page.goto("data:text/html," + "".join(f"<button id='gy-{name}'>test</button>" for name in controls))
-        page.add_script_tag(path=Path(__file__).resolve().parents[1] / "static/js/office_gym_audio.js")
-        page.evaluate("window.audio = officeGymAudio(); audio.view('court')")
-        page.keyboard.press("ArrowLeft")
+        _open_court_audio(page)
         expect(page.locator("#gy-audio")).to_have_attribute("aria-pressed", "true")
         # The audio clock schedules the gap without blocking a new serve.
         page.evaluate("""audio.rally('fire', 'smash'); courtSounds.length = 0;

@@ -17,12 +17,12 @@ function officeGymAudio() {
   const quick = {effects:$("gy-audio"), workout:$("gy-music")};
   const retry = $("gy-retry");
   const Audio = window.AudioContext || window.webkitAudioContext;
-  let ctx, effects, music, loop, view = "map", seed = 91;
+  let ctx, effects, distant, music, loop, view = "map", seed = 91;
   let confirmUntil = 0;
   const running = () => ctx?.state === "running";
   const enabled = () => view === "workout" ? prefs.workout : prefs.effects;
   const audible = () => running() && enabled() && !document.hidden;
-  const nextSound = {shoe:0, claps:0, wind:0, reaction:0};
+  const nextSound = {foot:0, shoe:0, claps:0, wind:0, reaction:0};
   const samples = new Map();
   function noise() {
     seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
@@ -61,7 +61,7 @@ function officeGymAudio() {
 
   // Short attack, decaying resonances and softer gym reflections. The ball
   // hitting the floor has a lower, duller sound than a paddle strike.
-  function strike(kind, level, lane = 0, pitch = 1, delay = 0) {
+  function strike(kind, level, lane = 0, pitch = 1, delay = 0, far = false) {
     if (!audible()) return;
     const buffer = sample(kind, .32, data => {
       const floor = kind === "floor", soft = kind === "dink" || kind === "lob";
@@ -90,13 +90,13 @@ function officeGymAudio() {
       }
       normalize(data);
     });
-    play(buffer, level, pitch + noise()*.029, delay, false, .44 * lane);
+    play(buffer, level, pitch + noise()*.029, delay, false, (far ? .49 : .64)*lane, far ? distant : effects);
   }
-  function movement(kind) {
+  function movement(kind, far = false, lane = 0) {
     if (!audible()) return;
     const shoe = kind === "shoe", claps = kind === "claps";
     if (ctx.currentTime < nextSound[kind]) return;
-    nextSound[kind] = ctx.currentTime + (shoe ? 2.6 : claps ? 1.5 : .25);
+    nextSound[kind] = ctx.currentTime + (shoe ? 1.2 : claps ? 1.5 : .25);
     const buffer = sample(kind, claps ? .76 : .115, data => {
       let phase = 0, wind = 0, pulse = 0;
       for (let i = 0; i < data.length; ++i) {
@@ -111,7 +111,8 @@ function officeGymAudio() {
         } else data[i] = wind * envelope;
       }
     });
-    play(buffer, shoe ? .018 : claps ? .07 : .19, 1 + noise()*.06);
+    const level = shoe ? .041 : claps ? .07 : .19;
+    play(buffer, level * (far ? .65 : 1), 1 + noise()*.06, 0, false, .6*lane, far ? distant : effects);
   }
   // Sweep filtered air up for a lob, down for a fast swing. A clean
   // contact gets a very short rim accent, separate from the combo notes.
@@ -148,8 +149,119 @@ function officeGymAudio() {
     }
   }
 
-  // Use the court's existing heat names. Both sustained layers belong to
-  // effects, so there is no dependency on the optional music track.
+  // One air sound follows the same position the renderer uses for the
+  // shadow. No audio clock drives the ball, including in slow replays.
+  let flightAir;
+  function endFlight() {
+    fade(flightAir);
+    flightAir = null;
+  }
+  function track(t, x, near, style, bounced) {
+    if (t >= .94) { endFlight(); return; }
+    if (t < .045 || paused || !audible() || view !== "court") return;
+    if (!flightAir) {
+      const wash = sample("flight", 3.6, data => {
+        let low = 0, high = 0;
+        for (let i = 0; i < data.length; ++i) {
+          low += .23*(noise()-low);
+          high += .05*(low-high);
+          data[i] = low-high;
+        }
+      }, 12000);
+      const gain = ctx.createGain(), pan = ctx.createStereoPanner?.();
+      gain.gain.value = 0;
+      if (pan) gain.connect(pan).connect(effects);
+      else gain.connect(effects);
+      const speed = {smash:1.45, drive:1.24, lob:.75, dink:.68}[style] || 1;
+      const source = play(wash, 1, speed, 0, false, 0, gain);
+      flightAir = {gain, pan, source, speed, next:0};
+    }
+    const now = ctx.currentTime;
+    if (now < flightAir.next) return;
+    flightAir.next = now + .025;
+    const side = Math.max(-1, Math.min(1, (x-50)/34));
+    const level = .112 * flightAir.speed * (.55 + .45*near) * Math.sin(Math.PI*t);
+    flightAir.pan?.pan.setTargetAtTime(side, now, .023);
+    flightAir.gain.gain.setTargetAtTime(level*(bounced ? .42 : 1), now, .024);
+    flightAir.source.playbackRate.setTargetAtTime(flightAir.speed*(.84 + .27*near)*(bounced ? .78 : 1), now, .035);
+  }
+
+  function footstep(far, lane, landing) {
+    if (!audible() || ctx.currentTime < nextSound.foot) return;
+    nextSound.foot = ctx.currentTime + .11;
+    const sole = sample("foot", .12, data => {
+      let rub = 0;
+      for (let i = 0; i < data.length; ++i) {
+        const t = i/rate;
+        rub += .22*(noise()-rub);
+        data[i] = (rub*1.5 + .62*Math.sin(tau*(132*t + .5*(1-Math.exp(-t/.008))))) *
+          (1-Math.exp(-t/.002))*Math.exp(-t/.023);
+      }
+    });
+    play(sole, (far ? .073 : .117)*(landing ? 1 : .77), (landing ? .94 : 1.11) + noise()*.04,
+      0, false, .62*lane, far ? distant : effects);
+    if (landing) movement("shoe", far, lane);
+  }
+
+  // Air brightness, swells per loop, local detail and its pitch in Hz.
+  // Only the equipped court is built. None of these textures use music.
+  const courts = {
+    classic:[.12,1,"room",120], gold:[.21,2,"stands",330], trinity:[.32,3,"stands",420],
+    lagoon:[.28,2,"surf"], reef:[.46,3,"surf"],
+    orchid:[.19,2,"birds",1720], sunset:[.13,1,"birds",1170], sunburst:[.31,3,"birds",2110],
+    midnight:[.09,2,"insects",2980], dusk:[.16,3,"insects",2300],
+    blaze:[.26,3,"embers",220], volcano:[.08,2,"embers",110],
+    glacier:[.24,2,"ice",1530], polar:[.13,1,"ice",1120],
+    eclipse:[.08,1,"space",165], cosmos:[.14,2,"space",247],
+    aurora:[.20,3,"space",392], solstice:[.18,2,"space",294]
+  };
+  let venue, ambience;
+  function environment(id) {
+    const hz = 12000, [brightness, swells, detail, pitch] = courts[id];
+    return sample("court-" + id, 6, data => {
+      const stands = detail === "stands" ? crowdBuffer().getChannelData(0) : null;
+      let air = 0, rumble = 0, crackle = 0;
+      for (let i = 0; i < data.length; ++i) {
+        const t = i/hz, n = noise();
+        air += brightness*(n-air);
+        rumble += .038*(air-rumble);
+        const wave = .5 - .5*Math.cos(tau*swells*t/6);
+        let v = (air + rumble) * (.4 + .6*wave);
+        if (detail === "room") v += .075*Math.sin(tau*pitch*t);
+        if (detail === "surf") v = (air + 1.8*rumble + .21*n*wave)*(.17 + wave);
+        if (detail === "embers") {
+          crackle = n > .999 ? 1 : crackle*.974;
+          v += .23*crackle*(n + Math.sin(tau*pitch*t));
+        }
+        if (stands) v += (.7 + .5*wave)*stands[Math.floor(i*pitch/365) % stands.length];
+        if (detail === "space") {
+          v += (.07 + .13*wave)*Math.sin(tau*pitch*t + 3*Math.sin(tau*t/3));
+        }
+        // Taper the filtered noise through the loop boundary.
+        data[i] = v * Math.min(1, i/144, (data.length-1-i)/144);
+      }
+      // Brief calls separated by quiet air, well away from the loop seam.
+      if (["birds", "insects", "ice"].includes(detail)) {
+        for (const start of [.62, 3.85]) {
+          const ice = detail === "ice", bird = detail === "birds";
+          for (let i = 0; i < hz*.7; ++i) {
+            const t = i/hz;
+            const trill = bird ? 3 : 11;
+            const shape = ice ? Math.exp(-t*6) : Math.sin(Math.PI*trill*t)**4;
+            const bend = bird ? 29*Math.sin(tau*3*t) : 0;
+            data[Math.round(start*hz)+i] += .4*Math.sin(Math.PI*t/.7)*shape*Math.sin(tau*pitch*t+bend);
+          }
+        }
+      }
+      normalize(data);
+    }, hz);
+  }
+  function courtTheme() {
+    const id = $("gy-court").dataset.court;
+    return Object.hasOwn(courts, id) ? id : "classic";
+  }
+
+  // Use the court's existing heat names. All sustained layers follow Sound.
   const levels = {gold:1, orange:2, fire:3, blue:4, electric:5};
   let intensity = 0, lastLevel = 0, audience, heartbeat;
   function crowdBuffer() {
@@ -204,7 +316,11 @@ function officeGymAudio() {
   let deciding = false, paused = false, lastSmash = false;
   function mixRally() {
     const active = view === "court" && audible() && !paused;
+    if (!active) endFlight();
     const n = active ? intensity : 0;
+    if (active && venue) {
+      ambience = layer(ambience, environment(venue), deciding ? .022 : .039, 1);
+    } else { fade(ambience); ambience = null; }
     // Leave space for the first heartbeat on match point. Bring the
     // stands back as the return count builds, using the same two loops.
     const pressure = active && deciding;
@@ -219,7 +335,13 @@ function officeGymAudio() {
     lastSmash = style === "smash";
     const next = levels[heat] || 0;
     lastLevel = next;
-    if (intensity === next) return;
+    const theme = courtTheme();
+    if (intensity === next && venue === theme) return;
+    if (venue !== theme) {
+      fade(ambience);
+      ambience = null;
+      venue = theme;
+    }
     intensity = next;
     mixRally();
   }
@@ -227,6 +349,8 @@ function officeGymAudio() {
     // Court cleanup precedes the score event. Keep its level for the
     // point reaction, even if the winning shot is replayed first.
     intensity = 0;
+    venue = null;
+    endFlight();
     deciding = false;
     cancelCues();
     mixRally();
@@ -407,12 +531,17 @@ function officeGymAudio() {
       if (!ctx || ctx.state === "closed") {
         const audio = new Audio({latencyHint:"interactive"});
         effects = audio.createGain();
+        distant = audio.createBiquadFilter();
+        distant.type = "lowpass";
+        distant.frequency.value = 2850;
+        distant.Q.value = -.5;
+        distant.connect(effects);
         music = audio.createGain();
         music.gain.value = .044;
         effects.connect(audio.destination);
         music.connect(audio.destination);
         cues.clear();
-        loop = audience = heartbeat = charge = null;
+        loop = audience = heartbeat = charge = flightAir = ambience = null;
         for (const kind of Object.keys(nextSound)) nextSound[kind] = 0;
         ctx = audio;
         ctx.onstatechange = sync;
@@ -466,16 +595,23 @@ function officeGymAudio() {
     view(which) {
       view = which;
       cancelCues();
+      venue = null;
+      endFlight();
       paused = deciding = lastSmash = false;
       intensity = lastLevel = 0;
-      // Build the shared crowd during the opening break, off the contact path.
-      if (view === "court" && ctx && prefs.effects && !samples.has("stands")) {
-        if (window.requestIdleCallback) window.requestIdleCallback(crowdBuffer);
-        else setTimeout(crowdBuffer, 0);
+      // Prepare ambience while waiting for the first serve.
+      if (view === "court" && ctx && prefs.effects) {
+        const prepare = () => {
+          if (view !== "court" || !audible()) return;
+          crowdBuffer();
+          environment(courtTheme());
+        };
+        if (window.requestIdleCallback) window.requestIdleCallback(prepare);
+        else setTimeout(prepare, 0);
       }
       sync();
     },
-    rally, quiet, feedback, opening, countdown, arm, release, result,
+    track, endFlight, footstep, rally, quiet, feedback, opening, countdown, arm, release, result,
     pressure(value) {
       if (deciding === value) return;
       deciding = value;
@@ -491,10 +627,10 @@ function officeGymAudio() {
       const strength = smash ? 1.10 : style === "dink" ? .58 : style === "lob" ? .81 : 1;
       const level = (far ? .46 : .62) * strength;
       if (local && charge) arm(null);
-      if (quality === "save") movement("shoe");
+      if (quality === "save") movement("shoe", far, lane);
       const pitch = {smash:1.16, drive:1.09, lob:1.04, dink:.89}[style] || 1;
       const tone = {perfect:1.08, great:1.04, weak:.89, save:.8}[quality] || 1;
-      strike(style, level, lane, pitch * tone);
+      strike(style, level, lane, pitch * tone, 0, far);
       if (audible()) {
         accent(style, quality, level, lane);
         if (special) release(special, lane);
@@ -502,18 +638,20 @@ function officeGymAudio() {
           reaction("gasp", intensity);
         }
       }
-      if (local) buzz((smash ? 40 : fast ? 24 : 12) + (quality === "perfect" ? 8 : 0));
+      if (local) {
+        const perfect = quality === "perfect";
+        buzz(smash && perfect ? [40,24,12] : (smash ? 40 : fast ? 24 : 12) + (perfect ? 8 : 0));
+      }
     },
     bounce(far, lane, style) {
       const weight = {dink:.65, lob:1.12, smash:1.22, drive:1.08}[style] || 1;
-      strike("floor", (far ? .24 : .32)*weight, lane, .8 + .2*weight);
+      strike("floor", (far ? .24 : .32)*weight, lane, .8 + .2*weight, 0, far);
     },
     miss(far, lane) {
-      movement("wind");
-      if (!lastSmash) strike("floor", far ? .12 : .18, lane, .83, .16);
+      movement("wind", far, lane);
+      if (!lastSmash) strike("floor", far ? .12 : .18, lane, .83, .16, far);
     },
     swish:() => movement("wind"),
-    squeak:() => movement("shoe"),
     crowd:() => movement("claps"),
     combo(tier) {
       const chimes = [[784], [880,1109], [988,1245,1480], [1175,1480,1760,2349]];
