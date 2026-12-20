@@ -68,3 +68,36 @@
   #gy-coach-history { grid-row:4; grid-column:2 }
   #gy-coach h3 { margin:0 0 5px }
 }
+
+/* Five-shot practice shares the replay court and the single-shot comparison. */
+#gy-training {
+  margin-bottom:12px; padding:12px; border-radius:16px; border:1px solid #5ef2df;
+  background:linear-gradient(115deg,#104c58,#12324f); box-shadow:inset 0 1px #a3fff622
+}
+#gy-training > div { display:flex; gap:8px; align-items:center; color:#93fff0 }
+#gy-training svg { width:26px; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round }
+#gy-coach #gy-training-title { margin:0; font-size:19px }
+#gy-training-first { display:block; margin:6px 0 2px; font-size:17px }
+#gy-training-note { color:#d8eeff; font-weight:450; font-size:14px }
+#gy-training-start {
+  width:100%; min-height:44px; margin-top:10px; border:2px solid #fff7be; border-radius:13px;
+  background:linear-gradient(#ffef95,#ffbe23); color:#231a02; font-size:16px; font-weight:700
+}
+#gy-training-progress { flex:1; display:flex; gap:1cqw; max-width:30cqw; margin:auto }
+#gy-training-progress i { flex:1; height:2cqw; border-radius:1em; background:#465778 }
+#gy-training-progress [data-grade] { background:#7de4ff }
+#gy-training-progress [data-grade=active] { background:white; box-shadow:0 0 7px #77eaff }
+#gy-training-progress [data-grade=perfect] { background:var(--lime) }
+#gy-training-progress [data-grade=miss] { background:#ff9880 }
+#gy-training-summary { grid-column:1/-1; color:#95fbff }
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-coach[open]:has(#gy-training:not([hidden])) {
+    display:grid; width:min(96vw,820px); grid-template-columns:1fr 1fr; gap:6px 14px
+  }
+  #gy-coach:has(#gy-training:not([hidden])) #gy-coach-sample { grid-column:1/-1 }
+  #gy-coach:has(#gy-training:not([hidden])) #gy-coach-timing { grid-row:4; grid-column:1 }
+  #gy-coach:has(#gy-training:not([hidden])) #gy-coach-aim { grid-row:4; grid-column:2 }
+  #gy-coach:has(#gy-training:not([hidden])) #gy-coach-history { grid-row:5; grid-column:1/-1 }
+  #gy-training { margin:0; padding:8px }
+  #gy-training-start { margin-top:6px }
+}

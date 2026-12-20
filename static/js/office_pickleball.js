@@ -326,7 +326,13 @@ function pickleHighlights(court, sound, say) {
   const controls = $("gy-replay-controls"), toggle = $("gy-replay-toggle");
   const previous = $("gy-replay-prev"), next = $("gy-replay-next");
   let clip = [], cursor = 0, frameMs = 0;
-  const practice = pickleShotPractice(court, say, () => {
+  const practice = pickleShotPractice(court, say, showBoss, training => {
+    if (training) {
+      stop();
+      $("gy-coach-open").click();
+      $("gy-training-start").focus({preventScroll:true});
+      return;
+    }
     controls.hidden = false;
     showShot(cursor, true, frameMs);
     toggle.focus({preventScroll:true});
@@ -430,6 +436,13 @@ function pickleHighlights(court, sound, say) {
     controls.hidden = true;
     hold = setTimeout(stop, 620);
   }
+  function train(session) {
+    if (!session.length || !bar.hidden) return;
+    returnFocus = $("gy-coach-open");
+    result.hidden = true;
+    bar.hidden = false;
+    practice.train(session);
+  }
   function play(shots, title, focus) {
     if (!shots.length || !bar.hidden) return;
     clip = shots;
@@ -473,7 +486,7 @@ function pickleHighlights(court, sound, say) {
   document.addEventListener("keydown", e => {
     if (bar.hidden || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === "Escape") {
-      if (practice.active()) practice.back();
+      if (practice.active()) { e.preventDefault(); practice.back(); }
       else stop();
       return;
     }
@@ -490,5 +503,5 @@ function pickleHighlights(court, sound, say) {
     bestButton.hidden = !best.length;
     lastButton.hidden = true;
   }
-  return {record, point, reset, finish, team, stop, active:() => !bar.hidden};
+  return {record, point, reset, finish, team, stop, train, latest:() => current.at(-1), active:() => !bar.hidden};
 }

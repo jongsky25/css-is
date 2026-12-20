@@ -1,18 +1,45 @@
 "use strict";
 
-// Keep totals and just the last six contacts in this tab. The game decides
+// Retain only five incoming flights in this tab, even in a long match.
+// Lower grades come first. Break ties by distance from ideal contact.
+function pickleGradeRank(quality) {
+  return ["miss", "save", "weak", "good", "great", "perfect"].indexOf(quality ?? "miss");
+}
+
+function pickleTrainingPlan() {
+  const toughest = [];
+  function capture(incoming, input) {
+    if (incoming?.from !== "top" || (incoming.receiver && incoming.receiver !== "bottom")) return;
+    const reply = input && {lane:input.lane, quality:input.play.quality};
+    toughest.unshift({incoming, reply, delta:input?.delta ?? 0});
+    toughest.sort((a, b) => pickleGradeRank(a.reply?.quality) - pickleGradeRank(b.reply?.quality) ||
+      Math.abs(b.delta) - Math.abs(a.delta));
+    if (toughest.length > 5) toughest.pop();
+  }
+  function session() {
+    if (!toughest.length) return [];
+    const needsWork = toughest.filter(pair => pair.reply?.quality !== "perfect");
+    const pool = needsWork.length ? needsWork : toughest;
+    return Array.from({length:5}, (_, i) => pool[i % pool.length]);
+  }
+  return {capture, session, reset:() => { toughest.length = 0; }};
+}
+
+// Keep totals and the last six contacts for the report. The game decides
 // the quality, including the wider windows on Beginner and in practice.
-function pickleCoach(menu) {
+function pickleCoach(menu, train) {
   const $ = id => document.getElementById(id);
   const dialog = $("gy-coach"), open = $("gy-coach-open"), practice = $("gy-coach-practice");
   const lanes = ["Left", "Center", "Right"];
   const styles = {normal:"Return", drive:"Drive", smash:"Smash", lob:"Lob", dink:"Dink"};
   const grades = {perfect:"Perfect", great:"Great", good:"Good", weak:"Weak", save:"Clutch save"};
+  const plan = pickleTrainingPlan(), training = $("gy-training");
   let timing, aim, recent, count, popups;
 
   function reset() {
     dialog.close();
-    open.hidden = true;
+    open.hidden = training.hidden = true;
+    plan.reset();
     timing = {early:0, perfect:0, late:0, save:0};
     aim = [0, 0, 0];
     recent = [];
@@ -21,7 +48,10 @@ function pickleCoach(menu) {
     $("gy-coach-detail").textContent = "";
   }
 
-  function record({delta, lane, play}) {
+  function record(input, incoming) {
+    plan.capture(incoming, input);
+    if (!input) return;
+    const {delta, lane, play} = input;
     const {quality, style, target} = play;
     const grade = quality === "save" || quality === "perfect" ? quality : delta < 0 ? "early" : "late";
     timing[grade]++;
@@ -91,6 +121,25 @@ function pickleCoach(menu) {
     }
   }
 
+  function preview() {
+    const [first] = plan.session();
+    training.hidden = !first;
+    if (!first) return;
+    const {incoming, reply, delta} = first;
+    const name = !incoming.rally ? (incoming.kitchen ? "Feed" : "Serve") :
+      incoming.signature || pickleSpecials[incoming.special]?.name || styles[incoming.style] || "Return";
+    const spin = incoming.spin && incoming.spin !== "flat" ? " · " + pickleSpinNames[incoming.spin] : "";
+    const grade = reply ? grades[reply.quality] : "Miss";
+    $("gy-training-first").textContent = name + spin + " · " + grade;
+    $("gy-training-note").textContent = !reply ? "Start with a ball you missed. Watch the ring at your paddle." :
+      reply.quality === "perfect" ? "All recorded returns were Perfect. Repeat the closest calls." :
+      "You tapped " + Math.round(Math.abs(delta)) + " ms " + (delta < 0 ? "early. Wait for gold." : "late. Aim sooner.");
+  }
+  $("gy-training-start").onclick = () => {
+    dialog.close();
+    train(plan.session());
+  };
+
   function report({attempts, returns = count, exercise, hits, lostToSpinMaster}) {
     const misses = attempts - returns;
     const partial = count !== returns;
@@ -109,6 +158,7 @@ function pickleCoach(menu) {
       cell.classList.toggle("gy-favorite", aim[i] > count / 2);
     });
     history();
+    preview();
     const [focus, advice, drill] = lostToSpinMaster ?
       ["Read the bounce", "Topspin kicks forward. Wait a beat for backspin and follow the curve on sidespin. Try the three counters in Spin Lab.", "lab"] :
       recommend(misses, hits < attempts ? exercise : null, partial);
