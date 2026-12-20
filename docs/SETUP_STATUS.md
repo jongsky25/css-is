@@ -1,3 +1,37 @@
+## Training History — December 20, 2026
+
+[Smart Training Coach #917](https://github.com/jongsky25/css-is/pull/917)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50571862324)
+on 9fa67547 and merged as a526813f on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50573638270)
+verified a fresh live backup and version 12.92. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-training-history` adds
+[Training History and phone screenshots](OFFICE_GYM_PLAN.md#training-history-phase-59)
+in 0e012b92. Open History from a completed set or Coach,
+or find Training history in Records. Tap one of the five recent
+bars to review a set. Personal bests, totals and Perfect rates
+by incoming shot type cover all completed sets for this account
+in this browser. A warning explains when storage is unavailable.
+Includes a release note and English and Filipino announcements.
+
+All 102 selected regression tests, 21 related checks and 69
+shuffled tests (seed 917) passed without skips. Runs overlap.
+Starlette reported a test client deprecation warning. Four
+additional checks covered a live match and training history at
+nine emulated phone sizes per browser in Chromium and WebKit.
+Tighter spacing kept the chart buttons in view at 568 × 320.
+Reruns included the Records dialog setup in the storage test
+and corrected expectations for spacing in shot labels. JUnit,
+release metadata, dependency locks, vendor, AI contract, four
+JavaScript syntax checks, ten screenshot links and diff checks
+passed.
+
+Next, review draft CI and check the controls on physical phones.
+The shared preview is unchanged. Merging Training History needs
+separate authorization.
+
 ## Smart Training Coach — December 20, 2026
 
 [Practice This Shot #916](https://github.com/jongsky25/css-is/pull/916)
