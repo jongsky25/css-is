@@ -549,3 +549,40 @@ h1,h2,p { margin:0 }
   .gy-style-pick svg { display:none }
   #gy-style { font-size:15px }
 }
+
+/* A paused replay becomes a one-ball drill on the same court. */
+#gy-playback:not(.gy-practicing) #gy-shot-try,
+#gy-playback.gy-practicing :is(#gy-skip,#gy-replay-title) { display:none }
+#gy-playback:has(#gy-practice-shot:not([hidden])) #gy-replay-title {
+  min-width:0; overflow:hidden; text-overflow:ellipsis; font-size:4cqw
+}
+#gy-practice-shot,#gy-shot-back {
+  flex:none; display:flex; align-items:center; gap:1cqw; min-height:44px; padding:0 2.6cqw;
+  margin-left:auto; background:linear-gradient(#acfff0,#29dacb); border:2px solid #c3fff6;
+  border-radius:3em; color:#082434; font-size:max(14px,4cqw); outline-offset:-3px
+}
+#gy-playback #gy-practice-shot svg { color:inherit; width:5cqw; stroke:currentColor; stroke-width:2; fill:none }
+#gy-shot-try { color:var(--lime); font-size:4.6cqw }
+#gy-shot-feedback {
+  left:2%; right:2%; top:auto; transform:none; bottom:max(2%,env(safe-area-inset-bottom));
+  padding:2.6cqw; grid-template-columns:1fr 1fr; align-items:center; gap:1.3cqh 2cqw;
+  border-color:#95fbff; border-radius:5cqw; font-size:max(14px,4.2cqw)
+}
+#gy-shot-feedback [role=status] { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; row-gap:1cqh }
+#gy-shot-feedback [role=status] div { color:#c3d8ef; font-size:max(13px,3.7cqw) }
+#gy-shot-feedback [role=status] div + div { border-left:1px solid #6384a1 }
+#gy-shot-feedback strong { display:block; color:white; font-size:max(15px,4.6cqw) }
+#gy-shot-feedback #gy-shot-new { color:#90fcff }
+#gy-shot-feedback[data-grade=perfect] #gy-shot-new,#gy-shot-perfect { color:var(--lime) }
+#gy-shot-feedback:is([data-grade=miss],[data-grade=weak]) #gy-shot-new { color:#ffb28d }
+#gy-shot-offset { grid-column:1/-1; font-weight:500 }
+#gy-shot-again { font-size:4.7cqw; padding:.3em; border-radius:3cqw }
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-shot-feedback { padding:1.3cqw 2cqw; font-size:3.5cqw; gap:1cqh }
+  #gy-shot-feedback [role=status] { row-gap:.5cqh }
+  #gy-shot-feedback [role=status] div { font-size:3cqw }
+  #gy-shot-feedback strong,#gy-shot-again { font-size:3.7cqw }
+  #gy-frame:has(#gy-playback.gy-practicing) #gy-status.gy-cue {
+    left:1%; top:17%; transform:none; width:18%; font-size:3cqw
+  }
+}

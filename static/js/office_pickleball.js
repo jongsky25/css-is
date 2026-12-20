@@ -319,13 +319,18 @@ function pickleSoloMenu(start) {
 
 // Keep only court inputs in this tab. Playback runs the same trajectories without
 // entering the scoring, opponent, input deadline or network paths.
-function pickleHighlights(court, sound) {
+function pickleHighlights(court, sound, say) {
   const $ = id => document.getElementById(id);
   const bar = $("gy-playback"), result = $("gy-result"), skip = $("gy-skip");
   const progress = $("gy-replay-progress");
   const controls = $("gy-replay-controls"), toggle = $("gy-replay-toggle");
   const previous = $("gy-replay-prev"), next = $("gy-replay-next");
-  let clip = [], cursor = 0;
+  let clip = [], cursor = 0, frameMs = 0;
+  const practice = pickleShotPractice(court, say, () => {
+    controls.hidden = false;
+    showShot(cursor, true, frameMs);
+    toggle.focus({preventScroll:true});
+  });
   const bestButton = $("gy-replay-best"), lastButton = $("gy-replay-last");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let current = [], best = [], last = [], hold, returnFocus, celebrate, shared = false;
@@ -357,6 +362,7 @@ function pickleHighlights(court, sound) {
   }
   function stop() {
     if (bar.hidden) return;
+    practice.close();
     showBoss(last[0]?.boss);
     last[0]?.lineup?.();
     clearTimeout(hold);
@@ -383,9 +389,18 @@ function pickleHighlights(court, sound) {
   }
   function setPaused(paused) {
     controls.toggleAttribute("data-paused", paused);
+    practice.offer(paused ? practicePair() : null);
     toggle.querySelector("span").textContent = paused ? "Play" : "Pause";
   }
-  function showShot(index, paused = false) {
+  // A one-shot highlight still has its preceding feed in the final rally.
+  function practicePair() {
+    const rally = clip === best ? best : last;
+    const index = clip === best ? cursor : last.length - 1;
+    const feed = rally[index].from === "top" ? index : index - 1;
+    if (rally[feed]?.from !== "top") return null;
+    return {incoming:rally[feed], reply:rally[feed + 1]};
+  }
+  function showShot(index, paused = false, elapsed = 0) {
     const ball = clip[index];
     if (!ball) return;
     cursor = index;
@@ -402,9 +417,10 @@ function pickleHighlights(court, sound) {
     label.dataset.grade = grade;
     setPaused(paused);
     if (paused) court.reset();
-    court.launch({...ball, mine:false, elapsed:0, alreadyHit:false,
-      playback:{next:advance, last:index === clip.length - 1, stances:ball.stances, atContact:paused,
-        update:t => { progress.value = index + t; }}});
+    frameMs = elapsed;
+    court.launch({...ball, mine:false, elapsed, alreadyHit:false,
+      playback:{next:advance, last:index === clip.length - 1, paused, atContact:paused && !elapsed,
+        update:(t, ms) => { progress.value = index + t; frameMs = ms; }}});
   }
   function advance() {
     if (cursor + 1 < clip.length) { showShot(cursor + 1); return; }
@@ -456,7 +472,11 @@ function pickleHighlights(court, sound) {
   skip.onclick = stop;
   document.addEventListener("keydown", e => {
     if (bar.hidden || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === "Escape") { stop(); return; }
+    if (e.key === "Escape") {
+      if (practice.active()) practice.back();
+      else stop();
+      return;
+    }
     if (controls.hidden) return;
     const action = {ArrowLeft:previous, ArrowRight:next, Space:toggle}[e.code];
     if (!action || action.hidden || (e.code === "Space" && e.target.matches("button") && e.target !== toggle)) return;

@@ -2387,3 +2387,42 @@ at nine emulated phone sizes per browser. See the [opening feed](evidence/gym/re
 [doubles Sync Drive](evidence/gym/review-sync.webp),
 [paused winning shot on a small phone](evidence/gym/review-small.webp)
 and [landscape controls](evidence/gym/review-wide.webp).
+
+## Practice This Shot (phase 57)
+
+Pause **Best rally** or **Winning shot** and tap **Practice shot**.
+You control the near side of the court. On an incoming ball, try
+returning it yourself. On a near-side return, the game sends you the
+ball that led to that return. You can even practice a ball that ended
+the point when nobody reached it.
+
+1. Watch the ring and tap Left, Center or Right. Each attempt starts
+   with the recorded feed at game speed, including its spin, angle
+   and bounce. The game chooses the stroke so you can work on timing
+   and aim.
+2. Compare **Original** and **This try**. The feedback shows your grade,
+   aim and how early or late you tapped. For example, the return below
+   changed from Good down the middle to Perfect on the right.
+3. Tap **Try again** for the same ball. The Perfect count covers your
+   attempts in this drill. **Back to replay** or Escape restores the
+   paused shot. You can leave during the countdown or mid-flight.
+
+The button appears when the incoming ball is in the recorded rally.
+An opening serve from the near side has no previous feed. The same
+limit applies to a return at the start of a partial recording.
+Practice is local, including for spectators. The match result, XP,
+Shot Coach and rivalry history stay unchanged.
+
+| [Pick a return](evidence/gym/practice-shot-pause.webp) | [Face the same ball](evidence/gym/practice-shot-return.webp) |
+| --- | --- |
+| ![Pause on a Good return and tap Practice shot](evidence/gym/practice-shot-pause.webp) | ![The original dink approaches the timing ring](evidence/gym/practice-shot-return.webp) |
+| [Change the placement](evidence/gym/practice-shot-perfect.webp) | [Compare the timing](evidence/gym/practice-shot-late.webp) |
+| ![Perfect to the right on the first attempt](evidence/gym/practice-shot-perfect.webp) | ![Aiming left with a tap 140 milliseconds late](evidence/gym/practice-shot-late.webp) |
+
+Chromium and WebKit checks used synthetic players and a spectator at
+nine emulated phone sizes per browser. See a [miss](evidence/gym/practice-shot-miss.webp),
+[smash to block](evidence/gym/practice-shot-smash.webp),
+[doubles return](evidence/gym/practice-shot-doubles.webp),
+[return to the replay](evidence/gym/practice-shot-back.webp),
+[small phone](evidence/gym/practice-shot-small.webp) and
+[landscape controls](evidence/gym/practice-shot-wide.webp).

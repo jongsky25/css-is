@@ -1428,6 +1428,17 @@ def test_solo_save_and_match_replays(gym_server):
         advance(3200)
         assert page.locator("#gy-ball").get_attribute("style") == frozen
         expect(page.locator("#gy-result")).to_be_hidden()
+        # A one-shot clip still has the original serve. Rehearsing it cannot
+        # change the score or skip the pending celebration.
+        page.tap("#gy-practice-shot")
+        advance(900 + 1959)
+        page.tap("#gy-left")
+        advance(40)
+        expect(page.locator("#gy-shot-original")).to_have_text("Perfect · Right")
+        expect(page.locator("#gy-shot-new")).to_have_text("Perfect · Left")
+        page.tap("#gy-shot-back")
+        expect(page.locator("#gy-replay-toggle")).to_be_focused()
+        assert page.locator("#gy-ball").get_attribute("style") == frozen
         page.keyboard.press("Space")
         advance(1400)
         expect(page.locator("#gy-ball")).to_be_visible()
@@ -1531,9 +1542,14 @@ def test_live_finish_replay_is_local_and_optional(gym_server, monkeypatch):
         expect(b.locator("[data-record=best]")).to_have_text("1")
         b.click("#gy-record-close")
         b.click("#gy-replay-last")
+        b.click("#gy-replay-toggle")
+        b.click("#gy-practice-shot")
+        expect(b.locator("#gy-window")).to_be_visible()
         a.click("#gy-rematch")
         expect(b.locator("#gy-invite")).to_be_visible()
         expect(b.locator("#gy-playback")).to_be_hidden()
+        expect(b.locator("#gy-window")).to_be_hidden()
+        expect(b.locator("#gy-shots")).to_be_hidden()
         b.click("#gy-decline")
         assert len([url for url in actions if url.endswith(("/hit", "/miss"))]) == 2
         browser.close()
@@ -3464,6 +3480,19 @@ def test_live_spin_reaches_both_players_spectators_coach_and_replay(gym_server, 
         b.click("#gy-replay-last")
         expect(b.locator("#gy-flight-label")).to_have_text("Drive Sidespin")
         expect(b.locator("#gy-spin")).to_be_hidden()
+
+        # Practice the deciding miss at full speed, including the recorded spin.
+        a.click("#gy-replay-last")
+        a.click("#gy-replay-toggle")
+        a.click("#gy-practice-shot")
+        expect(a.locator("#gy-window")).to_be_visible()
+        expect(a.locator("#gy-court-panel")).to_have_attribute("data-spin", "side")
+        expect(a.locator("#gy-shot-original")).to_have_text("Miss")
+        a.click("#gy-shot-back")
+        expect(a.locator("#gy-window")).to_be_hidden()
+        expect(a.locator("#gy-replay-toggle")).to_have_text("Play")
+        a.click("#gy-skip")
+        expect(a.locator("#gy-replay-last")).to_be_focused()
         browser.close()
 
 
@@ -6923,6 +6952,16 @@ def test_live_doubles_chemistry_on_phone_and_spectator_replay(gym_server, monkey
         assert seats.evaluate_all(positions) != at_contact
         watcher.tap("#gy-replay-next")
         assert seats.evaluate_all(positions) == at_contact
+        watcher.tap("#gy-practice-shot")
+        expect(watcher.locator("#gy-window")).to_be_visible()
+        watcher.wait_for_function("""() => {
+            if (!document.querySelector(".gy-perfect")) return false;
+            document.querySelector("#gy-right").click();
+            return true;
+        }""")
+        expect(watcher.locator("#gy-shot-new")).to_have_text("Perfect · Right")
+        watcher.tap("#gy-shot-back")
+        assert seats.evaluate_all(positions) == at_contact
         watcher.keyboard.press("Escape")
         expect(watcher.locator("#gy-replay-best")).to_be_focused()
         player.tap("#gy-coach-open")
@@ -7950,6 +7989,51 @@ def test_live_kitchen_on_phones(gym_server, monkeypatch):
         expect(watcher.locator("#gy-flight-label")).to_have_text("Smash")
         watcher.clock.fast_forward(2500)
         assert watcher.locator("#gy-replay-progress").evaluate("el => el.value") == 5
+        requests = []
+        watcher.on("request", lambda req: requests.append(req.url) if req.method == "POST" else None)
+        watcher.tap("#gy-practice-shot")
+        expect(watcher.locator("#gy-shot-try")).to_have_text("Practice · Try 1")
+        watcher.clock.fast_forward(900)
+        # The spectator sees the smasher on the near side, so they get the pop-up.
+        expect(watcher.locator("#gy-flight-label")).to_have_text("Pop-up")
+        expect(watcher.locator("#gy-window")).to_be_visible()
+        watcher.clock.fast_forward(1050 + 140)
+        watcher.tap("#gy-left")
+        expect(watcher.locator("#gy-shot-original")).to_have_text("Perfect · Left")
+        expect(watcher.locator("#gy-shot-new")).to_have_text("Good · Left")
+        expect(watcher.locator("#gy-shot-offset")).to_have_text("140 ms late")
+        watcher.tap("#gy-shot-again")
+        watcher.clock.fast_forward(900)
+        watcher.clock.fast_forward(1300)
+        expect(watcher.locator("#gy-shot-new")).to_have_text("Miss")
+        watcher.tap("#gy-shot-again")
+        watcher.clock.fast_forward(900)
+        watcher.clock.fast_forward(1050)
+        # Releasing the right aim button over Try again must not start try 4.
+        watcher.tap("#gy-right")
+        expect(watcher.locator("#gy-shot-feedback")).to_be_visible()
+        expect(watcher.locator("#gy-shot-new")).to_have_text("Perfect · Right")
+        expect(watcher.locator("#gy-shot-perfect")).to_have_text("1 / 3 Perfect")
+        watcher.tap("#gy-shot-again")
+        watcher.keyboard.press("Escape")
+        watcher.clock.fast_forward(2500)
+        expect(watcher.locator("#gy-replay-count")).to_have_text("Shot 6 of 9")
+        expect(watcher.locator("#gy-shots")).to_be_hidden()
+        expect(watcher.locator("#gy-window")).to_be_hidden()
+        assert not requests
+
+        # On the other side, the same shot is a 640 ms smash to block.
+        a.tap("#gy-replay-best")
+        for _ in range(5):
+            a.tap("#gy-replay-next")
+        a.tap("#gy-practice-shot")
+        a.clock.fast_forward(900)
+        expect(a.locator("#gy-flight-label")).to_have_text("Smash")
+        a.clock.fast_forward(640)
+        a.keyboard.press("Space")
+        expect(a.locator("#gy-shot-new")).to_have_text("Perfect · Center")
+        a.tap("#gy-shot-back")
+        a.tap("#gy-skip")
         watcher.keyboard.press("ArrowLeft")
         expect(watcher.locator("#gy-replay-toggle")).to_have_text("Play")
         watcher.tap("#gy-replay-toggle")
