@@ -152,15 +152,17 @@ loadFieldArtWhenShown();
     el.style.setProperty("--depth", String(Math.round(point.y)));
   }
 
-  function occupied(world, except) {
+  function occupied(world, except, partner) {
     const points = [];
     for (const a of actors.values()) {
-      if (a.world !== world || a === except) continue;
+      if (a.world !== world || a === except || a === partner) continue;
       points.push(a.goal);
       // Reserve the destination immediately, while still allowing room to
       // pass a walker or a companion already seated beyond the approach.
-      if (world.dense && a.position !== a.goal) points.push(a.position);
-      if (world.dense && a.walking && a.contact) points.push(a.contact);
+      if (world.dense || a.area === "beach") {
+        if (a.position !== a.goal) points.push(a.position);
+        if (a.walking && a.contact) points.push(a.contact);
+      }
     }
     return points;
   }
@@ -575,7 +577,7 @@ loadFieldArtWhenShown();
   roadSurface.lineWidth = 24;
   roadSurface.lineJoin = "round";
 
-  function travel(el, goal, arrived, wandering = false, contact = null) {
+  function travel(el, goal, arrived, {wandering = false, contact = null, planned = false} = {}) {
     const a = actors.get(el);
     el.removeAttribute("data-paddling");
     el.removeAttribute("data-boarding");
@@ -595,7 +597,13 @@ loadFieldArtWhenShown();
     const exit = a.approach;
     let path = a.world.path(exit || a.position,goal,bend);
     if (!path.length) return;
-    if (a.world.dense && !a.entering && !still() && onMap(el) && !document.hidden &&
+    if (a.area === "beach") {
+      a.scenicUntil = 0;
+      if (distance(exit || a.position,goal) + 1e-6 >= 2.5) {
+        a.recentSand = [exit || a.position, ...(a.recentSand || [])].slice(0,3);
+      }
+    }
+    if (!planned && (a.world.dense || a.area === "beach") && !a.entering && !still() && onMap(el) && !document.hidden &&
         el.dataset.using !== "jeep" && !el.hasAttribute("data-afloat")) {
       path = a.world.passAround(path,occupied(a.world,a));
     }
@@ -721,6 +729,89 @@ loadFieldArtWhenShown();
         (p.x >= 40 && p.x <= 58 && p.y >= 66 && p.y <= 70)) return "grill";
   }
 
+  // Recent stops are per companion. Manual destinations always take priority.
+  function recentlyVisited(a,p,radius = 5) {
+    return a.recentSand?.some(q => distance(p,q) < radius);
+  }
+
+  // Parallel trips use the ordinary gait and pace of each walker. Look for
+  // two clear lanes across the sand, or room to follow along the narrow surf.
+  function beachRoute(walkers) {
+    const [,a] = walkers[0], b = walkers[1]?.[1];
+    const shore = walkers.every(([,actor]) => beachZone(actor.position) === "shore");
+    const reserved = occupied(a.world,a,b);
+    const own = walkers.findIndex(([el]) => el === beachCompanion);
+    const viewer = actors.get(beachCompanion)?.goal;
+    const sign = a.position.x < 50 ? 1 : -1;
+    const steps = [[15*sign,0],[-15*sign,0],[10*sign,0],[-10*sign,0]];
+    if (!shore) steps.push([0,40/3],[0,-40/3]);
+    steps.push([7.5*sign,0],[-7.5*sign,0]);
+    for (const [dx,dy] of steps) {
+      // Snap each endpoint to reachable sand, keeping the two paths parallel.
+      const goals = walkers.map(([,actor]) => a.world.areas.beach.find(p =>
+        Math.abs(p.x-actor.position.x-dx) <= 1.25 && Math.abs(p.y-actor.position.y-dy) <= 5/3));
+      const nameplate = own >= 0 ? goals[own] : viewer;
+      if (goals.some((p,i) => !p || (shore && beachZone(p) !== "shore") ||
+          recentlyVisited(walkers[i][1],p) ||
+          beachSpace(p,reserved,i === own ? null : nameplate) < 6.4)) continue;
+      if (b) {
+        // Even at different points in their strides, side-by-side walkers
+        // have a full standing gap across the path. Along the water allow
+        // a short staggered walk with extra space for the faster follower.
+        const across = (p,q) => dx ? Math.abs(p.y-q.y)*.75*6/7 : Math.abs(p.x-q.x);
+        const separate = [a.position,goals[0]].every(p =>
+          [b.position,goals[1]].every(q => across(p,q) >= 6.4));
+        const follow = shore && Math.abs(dx) <= 10 &&
+          Math.min(Math.abs(a.position.x-b.position.x),Math.abs(goals[0].x-goals[1].x)) >= 11;
+        if (!separate && !follow) continue;
+      }
+      if (goals.every((p,i) => a.world.strollCost(walkers[i][1].position,p,reserved) === 0)) return goals;
+    }
+  }
+
+  let nextPair = 0, nextShore = 0;
+  function beachStroll(el,a,roster,now,budget) {
+    if (neighborhood.open || still() || a.approach || el.dataset.motion || a.strollAfter > now ||
+        beachZone(a.position) === "grill") return 0;
+    const walkers = [[el,a]];
+    let goals;
+    if (budget >= 2 && now >= nextPair) {
+      const speed = a.gait.speed*a.pace;
+      for (const [other,b] of roster) {
+        if (other === el || b.nextAt > now + 3500 || b.strollAfter > now || b.approach ||
+            other.dataset.ambient || other.dataset.motion || beachZone(b.position) === "grill" ||
+            distance(a.position,b.position) > 16 || !roomToStand(a.position,b.position) ||
+            !available(other,b,now)) continue;
+        const partnerSpeed = b.gait.speed*b.pace;
+        if (Math.min(speed,partnerSpeed) < .86*Math.max(speed,partnerSpeed)) continue;
+        const partner = [other,b];
+        goals = beachRoute([...walkers,partner]);
+        if (goals) {
+          walkers.push(partner);
+          nextPair = now + 22000;
+          break;
+        }
+      }
+    }
+    if (!goals && now >= nextShore && beachZone(a.position) === "shore") {
+      goals = beachRoute(walkers);
+      if (goals) nextShore = now + 10000;
+    }
+    if (!goals) return 0;
+    // Reserve both destinations in this turn. Each walk remains independent
+    // so a tap, greeting or live claim can redirect one without moving the other.
+    walkers.forEach(([member,actor],i) => {
+      actor.initialized = true;
+      actor.strollAfter = now + 45000;
+      member.dataset.activity = walkers.length === 2 ? "Walking together" : "Walking along the shore";
+      travel(member,goals[i],() => {
+        actor.scenicUntil = actor.nextAt = Date.now() + 4800 + Math.random()*1800;
+        member.dataset.activity = beachZone(actor.position) === "shore" ? "Watching the waves" : "Taking in the view";
+      },{planned:true});
+    });
+    return walkers.length;
+  }
+
   function wanderGoal(el,a,neighbours) {
     const own = a.area === "beach" && !el.classList.contains("me") ?
       actors.get(beachCompanion)?.goal : null;
@@ -751,7 +842,7 @@ loadFieldArtWhenShown();
     let best, high = -Infinity;
     // Office trips often need to round desks or pass through a door.
     // Requiring a straight line there funnels walkers into the center aisle.
-    const openFloor = a.world.dense && a.scene !== "office";
+    const openFloor = a.area === "beach" || (a.world.dense && a.scene !== "office");
     // Sample different parts of the candidate list on a busy floor.
     // Avoid repeating the same choice when only a few cells are open.
     const count = openFloor ? Math.min(12,choices.length) : 8;
@@ -781,6 +872,12 @@ loadFieldArtWhenShown();
       if (a.area === "beach") {
         const zone = beachZone(p);
         if (zone && zone !== fromZone) score += 3;
+        if (recentlyVisited(a,p)) {
+          // On packed sand wait for a new opening before retracing a step.
+          // Never hold a seat just because the only exit leads back.
+          if (!a.approach && Date.now()-a.idleSince < 30000 && recentlyVisited(a,p,2)) continue;
+          score -= 12;
+        }
       }
       if (score > high) { high = score; best = p; }
     }
@@ -805,7 +902,7 @@ loadFieldArtWhenShown();
 
   function available(el,a,now) {
     return !el.hasAttribute("data-assigned") && !el.dataset.item && !a.walking &&
-      !a.chat && now >= a.manualUntil && !el.matches(":hover,:focus-visible,:has(.of-bubble,.of-gesture)");
+      !a.chat && !(a.scenicUntil > now) && now >= a.manualUntil && !el.matches(":hover,:focus-visible,:has(.of-bubble,.of-gesture)");
   }
 
   // Change poses on a handoff, not on every routine tick. One listener
@@ -914,11 +1011,12 @@ loadFieldArtWhenShown();
       if (b.approach || distance(a.position,goal) > 10 || !fits(goal)) {
         if (moves.length >= budget) continue;
         const reserved = occupied(a.world,b);
-        const choices = nearby.filter(p => fits(p) && (grill ?
+        const choices = nearby.filter(p => fits(p) && (a.area === "beach" ?
           beachSpace(p,reserved,other === beachCompanion ? null : actors.get(beachCompanion)?.goal) >= 6.4 :
           reserved.every(q => a.world.dense ? roomToStand(p,q) : distance(q,p) >= 3)));
         if (!choices.length) continue;
         goal = a.world.nearest(b.position,choices);
+        if (a.area === "beach" && !a.world.openVisit(b.position,goal,reserved)) continue;
         moves.push([other,goal]);
       }
       destinations.push(goal);
@@ -1002,7 +1100,7 @@ loadFieldArtWhenShown();
     for (let i=0; i<roster.length; i++) {
       const index = (turn.cursor + i) % roster.length;
       const [el,a] = roster[index];
-      if (now < a.idleAfter || now - a.idleSince < 6000 || !resting(el,a)) continue;
+      if (now < a.idleAfter || now - a.idleSince < (a.scenicUntil > now ? 1200 : 6000) || !resting(el,a)) continue;
       // With a multiple of three companions, avoid assigning the same pose forever.
       if (moves[turn.step] === a.lastIdle) turn.step = (turn.step + 1) % moves.length;
       let motion = quiet ? "stretch" : moves[turn.step];
@@ -1389,6 +1487,13 @@ loadFieldArtWhenShown();
       const leavingStation = Boolean(el.dataset.ambient);
       const desk = office && el.dataset.ambient?.startsWith("computer") && el.dataset.ambient;
       clearAmbient(el);
+      if (a.area === "beach" && !settled && !leavingStation) {
+        const strolling = beachStroll(el,a,roster,now,limit-moving);
+        if (strolling) {
+          moving += strolling;
+          continue;
+        }
+      }
       if (!settled && !scheduled && !leavingStation && !(a.socialAfter > now) &&
           groups < Math.min(2,Math.ceil(roster.length/10))) {
         const joined = startChat(el,a,now,limit-moving);
@@ -1530,7 +1635,7 @@ loadFieldArtWhenShown();
         el.classList.toggle("left", actor.facingLeft);
         return;
       }
-    },false,seat);
+    },{contact:seat});
   }
 
   function stationOwner(world, item) {
@@ -1558,11 +1663,12 @@ loadFieldArtWhenShown();
       if (item !== key && !item.startsWith(key + "-")) continue;
       if (stationOwner(world,item)) continue;
       const goal = {x:Number(station.dataset.x),y:Number(station.dataset.y)};
-      if (automatic && item === "umbrella-mat") {
-        const shade = stationContact(actor.scene,item,station);
-        if (occupied(world,actor).some(q => !roomToStand(shade,q) || !roomToStand(goal,q))) continue;
-      }
-      if (automatic && world.dense) {
+      if (automatic && spot === "beach") {
+        const reserved = occupied(world,actor);
+        const seat = stationContact(actor.scene,item,station) || goal;
+        if (recentlyVisited(actor,goal) || reserved.some(q => !roomToStand(seat,q) || !roomToStand(goal,q)) ||
+            !world.openVisit(actor.position,goal,reserved)) continue;
+      } else if (automatic && world.dense) {
         // An unclaimed chair can still have someone standing on it or
         // walking away. Check the actual seat, including pending arrivals.
         const seat = stationContact(actor.scene,item,station) || goal;

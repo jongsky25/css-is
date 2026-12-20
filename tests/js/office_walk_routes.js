@@ -60,6 +60,7 @@ assert(cafe.strollCost(cross[0],{x:30,y:75},[]) > 4);
 assert.equal(cafe.strollCost(walker,walker,[walker]),25);
 assert(cafe.strollCost(...cross,[{x:50,y:39}]) < 4);
 const bend = cafe.passAround(cross,[walker]);
+assert(cafe.openVisit(...cross,[walker]));
 assert(bend.length > 2 && bend.some(p => p.y < 44));
 assert(bend.every((p,i) => distance(p,walker) >= 5 && (!i || cafe.clear(bend[i-1],p))));
 // A smaller bend fits between the walker and the counter when another
@@ -69,6 +70,7 @@ assert(narrow.length > 2);
 assert(narrow.every(p => p.y >= 44 && p.y < 48));
 const short = [{x:30,y:44},{x:38,y:44}];
 assert.deepEqual(cafe.passAround(short,[{x:34,y:44}]),short);
+assert(!cafe.openVisit(...short,[{x:34,y:44}]));
 
 // Exercise the server's real waypoints, including timed exits and seasonal visits.
 const goals = JSON.parse(process.argv[2] || "{}");

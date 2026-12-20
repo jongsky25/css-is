@@ -2983,6 +2983,107 @@ def test_office_furniture_submissions_stay_on_floor(office_server):
         browser.close()
 
 
+def test_beach_strolls(office_server, monkeypatch):
+    check_beach_strolls(office_server, monkeypatch, "chromium")
+
+
+def check_beach_strolls(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, ids = office_server
+    floor = of.floor
+
+    def roster(conn):
+        base = floor(conn)[0]
+        return [dict(base, id=uid, name=f"Guest {uid}", kind="rabbit", stage=7) for uid in ids]
+
+    monkeypatch.setattr(of, "floor", roster)
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: dict.fromkeys(ids, "leave"))
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 320, "height": 700}, is_mobile=True,
+                                  has_touch=True, reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script(FLOOR_MOVES + """
+            Math.random = () => .5;
+            Object.defineProperty(navigator,'hardwareConcurrency',{value:8});
+            Object.defineProperty(navigator,'deviceMemory',{value:8});
+        """)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.clock.install(time="2026-12-07T04:00:00Z")
+        page.clock.pause_at("2026-12-07T04:01:00Z")
+        page.goto(origin + "/office")
+        enter_home_scene(page)
+        page.locator('[data-scale="fit"]').tap()
+        page.mouse.move(1, 1)
+        scene = page.locator("#of-scene-leave")
+        pair = scene.locator('.of-walking[data-activity="Walking together"]')
+        page.evaluate("""ids => {
+            window.park = (i,x,y) => receive({type:'move',id:ids[i],spot:'beach',point:{x,y}});
+            window.positions = () => ids.map(id => {
+                const el = document.querySelector('.of-mate[data-id="'+id+'"]');
+                return ['--x','--y'].map(k => parseFloat(el.style.getPropertyValue(k)));
+            });
+        }""", ids)
+
+        def start(points):
+            page.emulate_media(reduced_motion="reduce")
+            page.evaluate(points)
+            page.emulate_media(reduced_motion="no-preference")
+            page.clock.fast_forward(601200)  # Expire the manual walking hold.
+            expect(pair).to_have_count(2)
+
+        shore = "park(0,40,100/3); park(1,52.5,100/3)"
+        start(shore)
+        page.clock.fast_forward(640)
+        (x, y), (u, v) = page.evaluate("positions()")
+        assert 40 < x < 50 and 52.5 < u < 62.5 and u - x >= 6.4
+        assert abs(y-100/3) < .1 and abs(v-y) < .1
+        page.clock.fast_forward(2200)
+        waves = scene.locator('[data-activity="Watching the waves"]')
+        expect(waves).to_have_count(2)
+        resting = page.evaluate("positions()")
+        page.clock.fast_forward(3000)
+        expect(waves).to_have_count(2)
+        assert page.evaluate("positions()") == resting
+
+        # Returning to the same starting points should lead away from the
+        # previous destinations. Redirecting one walker leaves the other free.
+        start(shore)
+        page.clock.fast_forward(640)
+        (x, _), (u, _) = page.evaluate("positions()")
+        assert x < 40 and u < 52.5
+        page.evaluate("park(0,40,90)")
+        expect(pair).to_have_count(1)
+        page.clock.fast_forward(3000)
+        expect(waves).to_have_count(1)
+        assert page.evaluate("positions()")[1][0] < u
+
+        start("park(0,32.5,90); park(1,32.5,80)")
+        page.clock.fast_forward(2600)
+        expect(scene.locator('[data-activity="Taking in the view"]')).to_have_count(2)
+        (x, y), (u, v) = page.evaluate("positions()")
+        assert (y, v) == (90, 80) and x == u == 40
+
+        # One guest stays put in the eastbound lane. A solo walker should
+        # turn west even when there is a free destination beyond the guest.
+        page.emulate_media(reduced_motion="reduce")
+        page.evaluate("park(0,42.5,100/3); park(1,50,100/3)")
+        page.clock.fast_forward(590000)
+        page.evaluate("park(1,50,100/3)")
+        page.emulate_media(reduced_motion="no-preference")
+        page.clock.fast_forward(12000)
+        expect(scene.locator('.of-walking[data-activity="Walking along the shore"]')).to_have_count(1)
+        page.clock.fast_forward(640)
+        (x, y), (u, v) = page.evaluate("positions()")
+        assert x < 42.5 and u == 50 and abs(v-y) < .1
+        assert not errors
+        browser.close()
+
+
 def test_beach_stops_and_boarding(office_server, monkeypatch):
     check_beach_stops_and_boarding(office_server, monkeypatch, "chromium")
 

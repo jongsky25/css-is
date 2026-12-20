@@ -8817,3 +8817,33 @@ visitors on a 390-pixel map and shortens the waits between activities.
 Next, verify GitHub CI on this commit and review the beach on a physical
 phone. Keep #899 and #906 open pending approval of #909. Shared preview
 publishing, merging and deployment remain on hold.
+
+### Shoreline strolls and walking pairs — December 20, 2026
+
+Branch `review/four-floor-spacing` continues [draft #909](https://github.com/jongsky25/css-is/pull/909).
+The [beach routines](OFFICE_FLOOR_ROUTINES.md#beach-activities) now
+include short shoreline walks, occasional pairs and a pause for the view.
+Each pair uses two walking slots. Either companion can be redirected.
+Companions remember their last three stops and check for clear approaches
+to seats and conversations. Sizes, tap areas, speeds and standing gaps
+are unchanged.
+
+All 32 Office floor tests, 14 Chromium checks and eight WebKit checks
+passed locally without skips. Both browsers exercised single and paired
+walks, the pause, returning to the same starting point, redirecting one
+walker and avoiding a stationary guest at 320 pixels. The staged review
+clip uses synthetic guests on a 390-pixel map and shortens the waits.
+
+Compared with `5b7d178a`, ten matched 90-second Chromium simulations
+at 390 pixels used 8, 12, 20, 25 and 35 guests with two seeds per size.
+At 400 ms intervals, 7 of 2,545 walking samples were within three map
+width percentage points of a stationary guest by the standing gap
+measure, down from 97 of 2,944. Returns to one of the last three sampled
+stops fell from 75 of 558 arrivals to 38 of 522. In both 35-guest runs,
+28 companions walked in the first minute, with fewer active samples
+than before and no room for pairs. These are synthetic observations.
+Moving companions can still pass close together.
+
+Next, check CI on the pushed commit and verify walks and tap redirects
+on a physical phone. Keep #899 and #906 open pending approval of #909.
+Shared preview publishing, merging and deployment remain on hold.

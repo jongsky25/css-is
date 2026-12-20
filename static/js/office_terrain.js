@@ -205,6 +205,13 @@
       return this.clear(from,to) ? crowdCost([from,to],neighbours) : 25;
     }
 
+    // A seat or a conversation can be around a corner. Test the complete
+    // approach, including bends, before accepting a voluntary visit.
+    openVisit(from,to,neighbours) {
+      const path = this.path(from,to);
+      return path.length > 0 && crowdCost(this.passAround(path,neighbours),neighbours) <= 4;
+    }
+
     // Plan once per trip. Leave tight corners, doorways and the final
     // contact step alone. Prefer the original line when the aisle is clear.
     passAround(path, neighbours) {

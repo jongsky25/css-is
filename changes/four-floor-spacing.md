@@ -9,3 +9,4 @@ The Office, Café, Field and On Leave beach have more room for companions and ac
 - The beach stays visible after dark. Turn your phone sideways to fit the sand, then zoom out or board a kayak to see the whole bay.
 - Between walks, companions take turns watching the waves on the beach, checking notes in the Office, sipping coffee in the Café or inspecting a sprout in the Field. Reduced motion turns these gestures off.
 - Beach companions watch the surf, relax by the palms or under the umbrella, and chat beside the BBQ. Kayak riders now board at the water’s edge. Tap × to cancel the approach.
+- On the beach, companions sometimes walk along the shore or in pairs and pause to enjoy the view. They look for new places to stop and give resting companions more room.

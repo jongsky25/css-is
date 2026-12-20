@@ -62,6 +62,19 @@ palm shadows, companions can pause for a short rest. A companion on the
 western half of the beach can recline on the umbrella mat when its approach
 and the mat are clear. A person's tap takes priority over this local visit.
 
+Companions sometimes walk parallel to the water. Two nearby companions
+with similar walking speeds can use two of the usual walking slots when
+both routes are clear. They walk side by side on open sand or follow one
+another along the surf. Each stops for about five to seven seconds to take
+in the view. A tap or live claim can redirect either walker independently.
+Reduced motion skips these strolls.
+
+Each companion remembers the last three places they left on this page.
+When space is tight, a walker can wait up to 30 seconds after arrival
+before considering the same spot again. Leaving a seat takes priority.
+Automatic visits to chairs, the umbrella mat and conversations also check
+the route around nearby companions. A manual destination stays available.
+
 Groups starting beside the grill have two or three participants. They
 gather to the right or below the stall, leaving its button and the diner's
 position open. Their short conversation stays local to the page.
