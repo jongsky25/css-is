@@ -10,6 +10,12 @@ from test_office_floor_browser import (check_beach_landmarks_in_mobile_fullscree
 from test_office_gym import check_gym_phone, gym_server
 
 
+def test_beach_stops_and_boarding(office_server, monkeypatch):
+    from test_office_floor_browser import check_beach_stops_and_boarding
+
+    check_beach_stops_and_boarding(office_server, monkeypatch, "webkit")
+
+
 def test_kayak_remains_visible_offshore(office_server):
     check_beach_landmarks_in_mobile_fullscreen(office_server, "webkit")
 

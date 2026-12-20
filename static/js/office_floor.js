@@ -485,7 +485,7 @@ loadFieldArtWhenShown();
     office:{computer:[35.2,55.5],"computer-west":[24.8,55.5],"computer-east":[62.5,55.5],
             "computer-window":[72.9,55.5],coffee:[73,79.5],chair:[26,30.2],"chair-window":[20,19.8],sofa:[17,71]},
     field:{hut:[70.6,18.6],"water-hut":[88.1,27.1],"water-path":[73.7,77.9],computer:[62,76],coffee:[66.4,40],chair:[44,52.8]},
-    leave:{treehouse:[88,26],kayak:[25,11],mat:[85,64],"umbrella-mat":[18,54],coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
+    leave:{treehouse:[88,26],kayak:[16,30],mat:[85,64],"umbrella-mat":[18,54],coffee:[47.4,82],chair:[64,54],sofa:[34,62]},
     cafe:{coffee:[47,25],pastry:[69,25],muffin:[72,25],booth:[5.6,35],"booth-inner":[12.2,33],chair:[80,76],sofa:[7.1,55],computer:[37.4,65],"computer-middle":[51.1,65],"computer-right":[64.8,65]},
   };
 
@@ -537,25 +537,36 @@ loadFieldArtWhenShown();
     }
   }
 
-  // Water is outside the walking mesh. Keep the shore approach so the next
-  // ordinary walk disembarks via the launch point, even mid-paddle.
-  function paddle(el, target) {
-    const actor = actors.get(el);
-    motions.delete(actor);
-    const start = actor.position;
+  function paddleHeading(el,start,target) {
     el.toggleAttribute("data-paddle-left", target.x < start.x);
     const heading = Math.atan2((target.y-start.y)*.75, target.x-start.x);
     el.style.setProperty("--wake-angle", heading + "rad");
-    const duration = still() ? 0 : distance(start,target) * 140;
-    el.toggleAttribute("data-paddling", duration > 0);
-    const began = performance.now();
+  }
+
+  // Water is outside the walking mesh. Keep the shore approach so the next
+  // ordinary walk disembarks via the launch point, even mid-paddle.
+  function paddle(el, target, boarding = false) {
+    const actor = actors.get(el);
+    motions.delete(actor);
+    const start = actor.position;
+    paddleHeading(el,start,target);
+    const duration = still() || !onMap(el) || document.hidden ? 0 : distance(start,target) * 140;
+    const settle = boarding && duration && !quiet ? 540 : 0;
+    const began = performance.now() + settle;
+    el.toggleAttribute("data-boarding", settle > 0);
+    el.toggleAttribute("data-paddling", duration > 0 && !settle);
     const step = (now, animate) => {
+      if (animate && now < began) return schedule(actor,step);
+      if (el.hasAttribute("data-boarding")) {
+        el.removeAttribute("data-boarding");
+        el.toggleAttribute("data-paddling", animate);
+      }
       const t = animate && duration ? Math.max(0,Math.min(1,(now-began)/duration)) : 1;
       draw(el, {x:start.x+(target.x-start.x)*t, y:start.y+(target.y-start.y)*t});
       if (t < 1) schedule(actor, step);
       else el.removeAttribute("data-paddling");
     };
-    step(began, true);
+    step(performance.now(), true);
   }
 
   // Tire contact follows the dirt loop and entrance traced on the 480 × 360 painting.
@@ -567,6 +578,7 @@ loadFieldArtWhenShown();
   function travel(el, goal, arrived, wandering = false, contact = null) {
     const a = actors.get(el);
     el.removeAttribute("data-paddling");
+    el.removeAttribute("data-boarding");
     el.removeAttribute("data-driving");
     el.removeAttribute("data-on-dirt");
     delete el.dataset.motion;
@@ -587,6 +599,10 @@ loadFieldArtWhenShown();
         el.dataset.using !== "jeep" && !el.hasAttribute("data-afloat")) {
       path = a.world.passAround(path,occupied(a.world,a));
     }
+    // Return to the hull painted on the sand before walking up the beach.
+    // The dock lies outside the walking mesh, like a seat beyond its approach.
+    const landing = exit && el.hasAttribute("data-afloat") && el.dataset.item !== "kayak";
+    if (landing) path.unshift(stationContact("leave","kayak"));
     if (exit) path.unshift(a.position);
     if (contact) path.push(contact);
     a.goal = goal;
@@ -595,6 +611,7 @@ loadFieldArtWhenShown();
       a.endPass?.();
       el.removeAttribute("data-driving");
       el.removeAttribute("data-on-dirt");
+      el.removeAttribute("data-paddling");
       el.toggleAttribute("data-afloat", el.dataset.item === "kayak");
       el.classList.remove("of-walking");
       a.approach = contact ? goal : null;
@@ -630,7 +647,10 @@ loadFieldArtWhenShown();
     sprite.style.setProperty("--of-step", step/playback + "s");
     el.toggleAttribute("data-driving", driving);
     const onFoot = !driving && !el.hasAttribute("data-afloat");
-    if (!driving) sprite.classList.add(gait.name, "of-travelling");
+    if (landing) {
+      paddleHeading(el,a.position,path[1]);
+      el.setAttribute("data-paddling","");
+    } else if (onFoot) sprite.classList.add(gait.name, "of-travelling");
     if (onFoot) el.dataset.motion = exit ? "rise" : "push";
     el.classList.add("of-walking");
     a.walking = true;
@@ -652,9 +672,13 @@ loadFieldArtWhenShown();
       if (time < ramp) along = speed * rampDistance(time,ramp);
       else if (time > duration-ramp) along = length - speed * rampDistance(duration-time,ramp);
       while (index < path.length-1 && lengths[index] <= along) index++;
-      a.approach = contact && index === path.length-1 ? goal : (exit && index === 1 ? exit : null);
-      if (el.dataset.item === "kayak" && contact && index === path.length-1) el.setAttribute("data-afloat","");
-      if (exit && index > 1 && el.dataset.item !== "kayak") el.removeAttribute("data-afloat");
+      a.approach = contact && index === path.length-1 ? goal : (exit && index <= (landing ? 2 : 1) ? exit : null);
+      if (landing && index > 1 && el.hasAttribute("data-afloat")) {
+        el.removeAttribute("data-afloat");
+        el.removeAttribute("data-paddling");
+        sprite.classList.add(gait.name, "of-travelling");
+        el.dataset.motion = "rise";
+      }
       const p = path[index-1], q = path[index];
       const span = lengths[index]-lengths[index-1];
       // A delayed frame can predate the segment already reached. Never extrapolate
@@ -688,6 +712,15 @@ loadFieldArtWhenShown();
   // Three vertical grid steps span 6.43% of the map width in sprite space.
   const roomToStand = (p,q) => standingGap(p,q) >= 6.4;
 
+  // Map percentages describe the surf, the two palm shadows and the clear
+  // sides of the stall. Keep the diner and the grill button outside the group.
+  function beachZone(p) {
+    if (p.y <= 37 && p.x >= 27 && p.x <= 70) return "shore";
+    if ((p.y >= 70 && p.x <= 30) || (p.y >= 80 && p.x >= 59)) return "palms";
+    if ((p.x >= 56 && p.x <= 60 && p.y >= 40 && p.y <= 60) ||
+        (p.x >= 40 && p.x <= 58 && p.y >= 66 && p.y <= 70)) return "grill";
+  }
+
   function wanderGoal(el,a,neighbours) {
     const own = a.area === "beach" && !el.classList.contains("me") ?
       actors.get(beachCompanion)?.goal : null;
@@ -713,6 +746,7 @@ loadFieldArtWhenShown();
     if (!choices.length) return null;
     // Mix small adjustments with longer strolls. Prefer an onward, open stretch
     // over doubling back or cutting straight through someone else's resting place.
+    const fromZone = a.area === "beach" && beachZone(a.position);
     const reach = 5 + Math.random()**(a.profile?.reach ?? 1.4) * 19;
     let best, high = -Infinity;
     // Office trips often need to round desks or pass through a door.
@@ -742,6 +776,11 @@ loadFieldArtWhenShown();
           const t = (x*dx + y*dy)/(gap*gap);
           if (t > 0 && t < 1 && Math.hypot(x-t*dx,y-t*dy) < 3) score -= 4;
         }
+      }
+      // A nearby destination can win a close choice, never a blocked one.
+      if (a.area === "beach") {
+        const zone = beachZone(p);
+        if (zone && zone !== fromZone) score += 3;
       }
       if (score > high) { high = score; best = p; }
     }
@@ -787,9 +826,17 @@ loadFieldArtWhenShown();
       member.toggleAttribute("data-speaking",member === speaker);
       delete member.dataset.response;
     }
-    const x = actors.get(speaker).position.x;
+    const {area,position} = actors.get(speaker);
+    const {x,y} = position;
     const bubble = speaker.querySelector(".of-small-talk");
-    bubble.style.setProperty("--bubble-shift", x < 14 ? "0%" : x > 86 ? "-100%" : "-50%");
+    // Keep the speech on the speaker's side of the grill and its plus sign.
+    const besideGrill = area === "beach" && beachZone(position) === "grill";
+    const below = besideGrill && y >= 66;
+    bubble.classList.toggle("below-grill",below);
+    let shift = x < 14 || besideGrill ? "0%" : x > 86 ? "-100%" : "-50%";
+    // Below the stall, leave the coffee pot at x=47 clear on narrow maps.
+    if (below) shift = x < 46 ? `calc(-100% + ${43-x}cqw)` : (54-x) + "cqw";
+    bubble.style.setProperty("--bubble-shift",shift);
     bubble.textContent = line;
     if (!still()) listener.dataset.response = turn === lines.length-2 ? "laugh" : "nod";
   }
@@ -852,6 +899,7 @@ loadFieldArtWhenShown();
       available(other,b,now) && !(b.socialAfter > now) && distance(a.position,b.position) <= (a.profile?.chatRange ?? 32));
     partners.sort(([,b],[,c]) => distance(a.position,b.position)-distance(a.position,c.position));
     const chat = {members:[el], turn:0, until:now + 30000};
+    const grill = a.area === "beach" && beachZone(a.position) === "grill";
     const destinations = [a.position];
     const moves = [];
     const nearby = a.world.areas[a.area].filter(p => distance(a.position,p) <= 10 &&
@@ -859,28 +907,31 @@ loadFieldArtWhenShown();
     for (const [other,b] of partners) {
       // Prefer a trio. Fourth and fifth participants join from the immediate vicinity.
       if (chat.members.length >= 3 && distance(a.position,b.position) > 15) break;
-      const fits = p => destinations.every(q =>
-        (a.world.dense ? roomToStand(p,q) : distance(p,q) >= 5) &&
+      const fits = p => (!grill || beachZone(p) === "grill") && destinations.every(q =>
+        (grill || a.world.dense ? roomToStand(p,q) : distance(p,q) >= 5) &&
         distance(p,q) <= 15 && a.world.clear(q,p));
       let goal = b.position;
       if (b.approach || distance(a.position,goal) > 10 || !fits(goal)) {
         if (moves.length >= budget) continue;
         const reserved = occupied(a.world,b);
-        const choices = nearby.filter(p => fits(p) &&
-          reserved.every(q => a.world.dense ? roomToStand(p,q) : distance(q,p) >= 3));
+        const choices = nearby.filter(p => fits(p) && (grill ?
+          beachSpace(p,reserved,other === beachCompanion ? null : actors.get(beachCompanion)?.goal) >= 6.4 :
+          reserved.every(q => a.world.dense ? roomToStand(p,q) : distance(q,p) >= 3)));
         if (!choices.length) continue;
         goal = a.world.nearest(b.position,choices);
         moves.push([other,goal]);
       }
       destinations.push(goal);
       chat.members.push(other);
-      if (chat.members.length === 5) break;
+      if (chat.members.length === (grill ? 3 : 5)) break;
     }
     if (chat.members.length < 2) return null;
     const hour = new Date(now).getHours();
     if (a.profile && !a.saidMorning && hour >= 6 && hour < 10) {
       chat.lines = ["Magandang umaga!", "Good morning!", a.profile.invitation, "Sure!", "See you later!"];
       for (const member of chat.members) actors.get(member).saidMorning = true;
+    } else if (grill) {
+      chat.lines = ["Smells good!", "Grilled skewers?", "Save me one!", "Of course!", "Thanks!"];
     } else chat.lines = window.OfficeRoutines.topic(a.profile,a.lastTopic);
     a.lastTopic = chat.lines;
     for (const member of chat.members) {
@@ -954,7 +1005,14 @@ loadFieldArtWhenShown();
       if (now < a.idleAfter || now - a.idleSince < 6000 || !resting(el,a)) continue;
       // With a multiple of three companions, avoid assigning the same pose forever.
       if (moves[turn.step] === a.lastIdle) turn.step = (turn.step + 1) % moves.length;
-      el.dataset.motion = a.lastIdle = quiet ? "stretch" : moves[turn.step];
+      let motion = quiet ? "stretch" : moves[turn.step];
+      if (scene === "leave") {
+        const zone = beachZone(a.position);
+        if (zone === "shore" && a.lastIdle !== "idle-shore") motion = "idle-shore";
+        else if (zone === "palms" && a.lastIdle !== "idle-palm") motion = "idle-palm";
+        else if (motion === "idle-shore") motion = a.lastIdle === "idle-breeze" ? "idle-rest" : "idle-breeze";
+      }
+      el.dataset.motion = a.lastIdle = motion;
       turn.step = (turn.step + 1) % moves.length;
       turn.cursor = index + 1;
       a.idleAfter = now + (quiet ? 55000 : 24000);
@@ -1367,6 +1425,10 @@ loadFieldArtWhenShown();
       } else if (!office && !leavingStation && roll < .65) {
         key = {site:"computer", cafe:roll < .4 ? "computer" : "booth", beach:"chair"}[spot];
         label = key === "computer" ? "Working" : "Taking a break";
+        if (spot === "beach" && roll >= .42 && a.position.x < 48) {
+          key = "umbrella-mat";
+          label = "Resting in the shade";
+        }
       }
       if (key === "computer") pause = 120000 + Math.random()*180000;
       a.entering = settled;
@@ -1458,7 +1520,7 @@ loadFieldArtWhenShown();
         if (scene === "cafe" && el === mate(me) && pastryNotes[item]) note(pastryNotes[item]);
         if (scene === "cafe" && el === mate(me) && el.dataset.item === "coffee") note("Your cup is ready.");
         if (item === "kayak") {
-          paddle(el, {x:34, y:-13});
+          paddle(el, {x:34, y:-13},true);
           if (el === mate(me)) note("Tap open water to paddle. Tap Return to shore to land.");
         }
 
@@ -1496,6 +1558,10 @@ loadFieldArtWhenShown();
       if (item !== key && !item.startsWith(key + "-")) continue;
       if (stationOwner(world,item)) continue;
       const goal = {x:Number(station.dataset.x),y:Number(station.dataset.y)};
+      if (automatic && item === "umbrella-mat") {
+        const shade = stationContact(actor.scene,item,station);
+        if (occupied(world,actor).some(q => !roomToStand(shade,q) || !roomToStand(goal,q))) continue;
+      }
       if (automatic && world.dense) {
         // An unclaimed chair can still have someone standing on it or
         // walking away. Check the actual seat, including pending arrivals.
@@ -1531,6 +1597,9 @@ loadFieldArtWhenShown();
   function floorMove(id, spot, point, item) {
     const actor = actors.get(mate(id));
     if (!actor || mate(id).hasAttribute("data-assigned") || !actor.world.areas[spot]) return;
+    // Reconnecting can replay the same launch claim. Preserve local progress,
+    // including a paddle target that only exists in this browser.
+    if (item === "kayak" && mate(id).dataset.item === "kayak") return;
     const previousItem = mate(id).dataset.using;
     const paper = mate(id).dataset.carrying === "paper";
     const cup = actor.scene === "office" && (mate(id).dataset.carrying === "cup" ||
@@ -1560,8 +1629,12 @@ loadFieldArtWhenShown();
         const other = actors.get(previous);
         if (other.pantry) leaveStation(previous);
         else clearAmbient(previous);
-        const waiting = other.world.place(other.area,[point,...occupied(other.world,other)],Number(previous.dataset.id)*79);
-        previous.dataset.waiting = previous.dataset.activity || "";
+        const reserved = [point,...occupied(other.world,other)];
+        const waiting = other.area === "beach" ?
+          beachStart(other.world.areas.beach,reserved,previous === beachCompanion ? null : actors.get(beachCompanion)?.goal) :
+          other.world.place(other.area,reserved,Number(previous.dataset.id)*79);
+        if (other.area === "beach") delete previous.dataset.activity;
+        else previous.dataset.waiting = previous.dataset.activity || "";
         goTo(previous.dataset.id,other.area,true,waiting);
       }
       mate(id).dataset.item = item;
@@ -1619,13 +1692,14 @@ loadFieldArtWhenShown();
       }
       for (const button of landmarks) {
         const exit = beachCompanion.dataset.item === button.dataset.item && exitLabels[button.dataset.item];
-        button.title = exit || button.dataset.enterLabel;
+        const approaching = exit && button.dataset.item === "kayak" && !beachCompanion.hasAttribute("data-afloat");
+        button.title = approaching ? "Cancel launch" : exit || button.dataset.enterLabel;
         button.setAttribute("aria-label", button.title);
-        button.firstElementChild.textContent = exit || "+";
-        button.firstElementChild.classList.toggle("beach-exit", Boolean(exit));
+        button.firstElementChild.textContent = approaching ? "×" : exit || "+";
+        button.firstElementChild.classList.toggle("beach-exit", Boolean(exit && !approaching));
       }
     };
-    new MutationObserver(updateLabels).observe(beachCompanion, {attributes:true, attributeFilter:["data-item"]});
+    new MutationObserver(updateLabels).observe(beachCompanion, {attributes:true, attributeFilter:["data-item","data-afloat"]});
     updateLabels();
   }
 

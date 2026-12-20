@@ -52,6 +52,28 @@ On landscape screens with up to 500 CSS pixels of map height, **Fit floor** fits
 
 The viewer gets a spot first, then the other companions spread out on reachable sand. Automatic walks account for nearby companions, the viewer’s name and the activity buttons. These preferences only affect visual routines. They do not change a manual destination or a shared activity claim.
 
+### Beach activities
+
+On a stroll, companions give nearby open sand along the surf, by the
+palms or beside the BBQ a small preference. The same walking mesh, clearance
+checks and speed limits apply. Along the surf, layered portraits turn away
+to watch the waves. Other artwork uses a profile or a slight lean. Near the
+palm shadows, companions can pause for a short rest. A companion on the
+western half of the beach can recline on the umbrella mat when its approach
+and the mat are clear. A person's tap takes priority over this local visit.
+
+Groups starting beside the grill have two or three participants. They
+gather to the right or below the stall, leaving its button and the diner's
+position open. Their short conversation stays local to the page.
+
+The kayak still uses the shared walk-up point at (23, 32). The rider walks
+to the painted boat at (16, 30), settles for 540 ms and paddles out. Tap
+**Cancel launch** during the approach or **Return to shore** after boarding.
+The boat returns to its starting position before the companion walks onto
+the sand. Replaying an existing kayak claim after a reconnect preserves
+the local paddle destination. Reduced motion skips the animated trip.
+Quiet mode skips the boarding pause.
+
 ## Café and Field spacing
 
 On the Café floor, Follow and Stop control the camera. In the Field, the watering target next to the survey table expands to the right on small maps so the two activities can be tapped separately.

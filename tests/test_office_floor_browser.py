@@ -494,8 +494,9 @@ def check_floor_idle_gestures(office_server, monkeypatch, engine):
             page.mouse.move(1, 1)
             # Park both companions without a chair or an automatic destination.
             page.evaluate("""([ids,spot]) => {
-                window.park = (id,x) => receive({type:'move', id, spot, point:{x,y:60}});
-                ids.forEach((id,i) => park(id,40+i*15));
+                window.park = (id,x,y=60) => receive({type:'move', id, spot, point:{x,y}});
+                park(ids[0],40,spot==='beach' ? 33 : 60);
+                park(ids[1],55);
             }""", [ids, spot])
             idle = page.locator('[data-motion^="idle-"],[data-motion="stretch"],[data-motion="pastime"]')
             page.clock.fast_forward(7200)
@@ -513,6 +514,11 @@ def check_floor_idle_gestures(office_server, monkeypatch, engine):
                     seen.append(idle.get_attribute("data-id"))
                     if motion == "idle-shore":
                         expect(idle.locator(".rabbit-head")).to_have_css("animation-name", "of-horizon")
+                        idle.evaluate("""el => el.getAnimations({subtree:true}).forEach(a => {
+                            a.pause(); a.currentTime = 1400;
+                        })""")
+                        expect(idle.locator(".rabbit-back")).to_have_css("opacity", "1")
+                        expect(idle.locator(".av-face-front")).to_have_css("opacity", "0")
                     if motion in ("idle-breeze", "idle-sip", "idle-inspect", "idle-notes"):
                         expect(idle.locator(detail)).to_be_visible()
                     if len(seen) == 3:
@@ -2974,6 +2980,122 @@ def test_office_furniture_submissions_stay_on_floor(office_server):
         gym.get_by_role("button", name="Request wellness break").click()
         expect(status).to_contain_text("Break requested")
         expect(page).to_have_url(origin + "/office")
+        browser.close()
+
+
+def test_beach_stops_and_boarding(office_server, monkeypatch):
+    check_beach_stops_and_boarding(office_server, monkeypatch, "chromium")
+
+
+def check_beach_stops_and_boarding(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, (ana, ben) = office_server
+    floor = of.floor
+    ids = (ana, ben, 100)
+
+    def roster(conn):
+        base = floor(conn)[0]
+        return [dict(base, id=uid, name=f"Guest {uid}", kind="rabbit", stage=7) for uid in ids]
+
+    monkeypatch.setattr(of, "floor", roster)
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: dict.fromkeys(ids, "leave"))
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 320, "height": 700}, is_mobile=True,
+                                  has_touch=True, reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script(FLOOR_MOVES + """
+            Object.defineProperty(navigator,'hardwareConcurrency',{value:8});
+            Object.defineProperty(navigator,'deviceMemory',{value:8});
+        """)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.clock.install(time="2026-12-07T04:00:00Z")
+        page.clock.pause_at("2026-12-07T04:01:00Z")
+        page.goto(origin + "/office")
+        enter_home_scene(page)
+        page.locator('[data-scale="fit"]').tap()
+        page.mouse.move(1, 1)
+        scene = page.locator("#of-scene-leave")
+        me = scene.locator(".of-mate.me")
+        guest = scene.locator(f'.of-mate[data-id="{ben}"]')
+        page.evaluate("""ids => {
+            Math.random = () => .5;
+            window.visit = (i,x,y,item) => receive({type:'move', id:ids[i], spot:'beach', point:{x,y}, item});
+            visit(0,25,73); visit(1,40,67); visit(2,52.5,67);
+        }""", ids)
+        page.emulate_media(reduced_motion="no-preference")
+        page.clock.fast_forward(6600)
+        expect(me).to_have_attribute("data-motion", "idle-palm")
+        page.emulate_media(reduced_motion="reduce")
+        page.evaluate("visit(0,30,47,'bbq')")
+        # Expire the manual walking hold. The other two can gather beside
+        # the stall, without occupying the diner or covering the grill.
+        page.clock.fast_forward(601200)
+        expect(scene.locator('[data-activity="Chatting"]')).to_have_count(2)
+        speech = scene.locator('[data-speaking] .of-small-talk')
+        expect(speech).to_have_text("Smells good!")
+        grill = scene.locator('.beach-landmark[data-item="bbq"]').bounding_box()
+        label = speech.bounding_box()
+        assert label["y"] >= grill["y"] + grill["height"]
+        pot = scene.locator('.of-item[data-item="coffee"]').bounding_box()
+        assert label["x"] + label["width"] < pot["x"] + pot["width"]/2 or label["x"] > pot["x"] + pot["width"]/2
+        expect(me).to_have_attribute("data-using", "bbq")
+        for button in (me, scene.locator('.beach-landmark[data-item="bbq"]')):
+            assert button.evaluate("""el => {
+                const r = el.getBoundingClientRect();
+                return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+            }""")
+
+        # A real claim takes priority over a local rest in the shade.
+        page.evaluate("visit(1,27.5,67); visit(2,64,54,'chair')")
+        page.clock.fast_forward(601200)
+        expect(guest).to_have_attribute("data-ambient", "umbrella-mat")
+        expect(guest).to_have_attribute("data-using", "umbrella-mat")
+        page.evaluate("visit(0,24,59,'umbrella-mat')")
+        expect(me).to_have_attribute("data-using", "umbrella-mat")
+        expect(guest).not_to_have_attribute("data-ambient", "umbrella-mat")
+        assert guest.get_attribute("data-activity") is None
+
+        # Walk to the painted boat, settle in the hull, then paddle out.
+        page.evaluate("visit(0,27.5,33)")
+        page.emulate_media(reduced_motion="no-preference")
+        page.evaluate("visit(0,23,32,'kayak')")
+        page.clock.fast_forward(480)
+        expect(me).to_have_class(re.compile(r"\bof-walking\b"))
+        assert me.get_attribute("data-afloat") is None
+        cancel = scene.get_by_role("button", name="Cancel launch")
+        expect(cancel).to_have_text("×")
+        page.clock.fast_forward(3000)
+        expect(me).to_have_attribute("data-boarding", "")
+        expect(me.locator(".beach-boat").first).to_be_visible()
+        expect(scene.get_by_role("button", name="Return to shore")).to_be_visible()
+        assert me.get_attribute("data-paddling") is None
+        assert me.evaluate("el => el.style.getPropertyValue('--x')") == "16%"
+        page.clock.fast_forward(900)
+        expect(me).to_have_attribute("data-paddling", "")
+        assert me.get_attribute("data-boarding") is None
+        position = me.evaluate("el => parseFloat(el.style.getPropertyValue('--y'))")
+        assert position < 30
+        page.evaluate("visit(0,23,32,'kayak')")  # The live stream replays its claim.
+        page.clock.fast_forward(600)
+        assert me.evaluate("el => parseFloat(el.style.getPropertyValue('--y'))") < position
+        page.evaluate("visit(0,23,32)")
+        page.clock.fast_forward(4000)
+        assert me.get_attribute("data-afloat") is None
+        assert me.evaluate("el => el.style.getPropertyValue('--x')") == "23%"
+        # Return during the boarding pause. No late paddle may restart.
+        page.evaluate("visit(0,23,32,'kayak')")
+        page.clock.fast_forward(3000)
+        expect(me).to_have_attribute("data-boarding", "")
+        page.evaluate("visit(0,23,32)")
+        page.clock.fast_forward(5000)
+        expect(scene.locator("[data-afloat],[data-boarding],[data-paddling]")).to_have_count(0)
+        assert me.evaluate("el => el.style.getPropertyValue('--x')") == "23%"
+        assert not errors
         browser.close()
 
 

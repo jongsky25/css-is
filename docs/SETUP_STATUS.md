@@ -8794,3 +8794,26 @@ event stream. The review clip uses staged close-ups with shortened pauses.
 Next, verify this commit's CI and check the timing and readability of
 gestures on a physical phone. Keep #899 and #906 pending approval of
 #909. Shared preview publishing, merging and deployment remain on hold.
+
+### Beach stops and kayak boarding — December 20, 2026
+
+Branch `review/four-floor-spacing` continues [draft #909](https://github.com/jongsky25/css-is/pull/909).
+The [beach routines](OFFICE_FLOOR_ROUTINES.md#beach-activities) now use
+open sand near the surf, palm shadows and BBQ. Companions can lie down
+under the umbrella when the mat is free. A real visit takes priority.
+The rider walks to the painted kayak and settles before paddling.
+Reconnecting preserves the paddle destination for an existing claim.
+The artwork determines whether a companion can show its back or uses
+a profile or lean. Sizes, tap areas, walking speeds and existing spacing
+thresholds are unchanged.
+
+All 32 Office floor tests, 12 Chromium checks and seven WebKit checks
+passed locally without skips. Both engines also passed the repeated
+320-pixel test after the final BBQ speech adjustment. It covers the
+grill and diner targets, the shade handoff, boarding, a replayed claim
+and returning before the first stroke. The review video stages synthetic
+visitors on a 390-pixel map and shortens the waits between activities.
+
+Next, verify GitHub CI on this commit and review the beach on a physical
+phone. Keep #899 and #906 open pending approval of #909. Shared preview
+publishing, merging and deployment remain on hold.
