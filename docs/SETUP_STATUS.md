@@ -1,3 +1,38 @@
+## Adaptive Training — December 20, 2026
+
+[Training History #918](https://github.com/jongsky25/css-is/pull/918)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50574797623)
+on d2b0ca1b and merged as cdaf6325 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50576691945)
+verified a fresh live backup and version 12.93. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-adaptive-training` adds
+[Adaptive Training and phone screenshots](OFFICE_GYM_PLAN.md#adaptive-training-phase-60)
+in 3a620ba3. Open Training history in Records or tap History
+after a five-shot set. New players can try five different balls.
+The coach recommends the shot with the lowest Perfect rate.
+Each type keeps its own Easy, Match or Fast pace on this browser.
+Four or five Perfect hits move the next set up one step. Zero or
+one move it down. Completed sets update training history without
+affecting XP, match scores or combo records. Includes a release
+note and English and Filipino announcements.
+
+All 104 selected regression tests, 24 related checks and 71
+shuffled tests (seed 918) passed without skips. Runs overlap.
+Starlette reported a test client deprecation warning. Four
+additional checks covered nine emulated phone sizes per browser
+and the transition from a Kitchen match into adaptive dink
+training in Chromium and WebKit. Centering the celebration
+stars resolved a five-pixel overflow at 568 × 320. JUnit,
+release metadata, dependency locks, vendor, AI contract, three
+JavaScript syntax checks, ten screenshot links and diff checks
+passed.
+
+Next, review draft CI and check timing on physical phones.
+The shared preview is unchanged. Merging Adaptive Training
+needs separate authorization.
+
 ## Training History — December 20, 2026
 
 [Smart Training Coach #917](https://github.com/jongsky25/css-is/pull/917)
