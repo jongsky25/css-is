@@ -117,6 +117,11 @@ function officeCourt(onReturn, onArrival, say, sound) {
   }
   function stop() {
     cancelAnimationFrame(frame); clearTimeout(deadline);
+    if (flight?.playback) {
+      spark.classList.remove("gy-flash");
+      splash.classList.remove("gy-ripple");
+      for (const el of Object.values(players)) el.classList.remove("gy-swing", "gy-smashing", "gy-saving");
+    }
     flight = drag = null;
     $("gy-flight-label").hidden = true;
     delete root.dataset.flight;
@@ -192,12 +197,25 @@ function officeCourt(onReturn, onArrival, say, sound) {
     animate(spark, "gy-flash");
     sound.impact(style, side === "top", local, lane, quality);
   }
+  // A jump can skip the flight that moved a doubles partner into position.
+  function stances() {
+    const seats = formation ? Object.keys(players) : ["top", "bottom"];
+    return seats.map(id => {
+      const {left, transform} = players[id].style;
+      return {id, left, transform};
+    });
+  }
   function launch({from, origin = 0, lane, rally, mine, style = "serve", source = "deep", target = "deep",
                    net:forward = false, receiver_net = false, elapsed = 0, alreadyHit = false,
                    chase = null, cover = 0, pace = 1, extra = 0, quality = "good", flightMs, signature, kitchen = false,
                    spin:rotation = "flat", special, teamSave = false, syncReady = false,
                    hitter = from, receiver, playback = null}) {
     stop();
+    if (playback) {
+      for (const {id, left, transform} of playback.stances) {
+        Object.assign(players[id].style, {left, transform});
+      }
+    }
     const to = from === "top" ? "bottom" : "top";
     receiver ??= to;
     if (root.hasAttribute("data-team-boss") && to === "bottom") root.dataset.battleTurn = receiver;
@@ -229,7 +247,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     flight = {from, to, kitchen, hitter, receiver, syncReady, spin, start, dur, lead, mine, rally, lane, unreachable, recover:0, bounce, arc, airborne,
       style, source, target, net:forward, receiver_net, origin, chase, cover, extra, rescue, playback,
       ground0:groundY(from, source), ground1:groundY(to, target),
-      x0:contactX(from, origin, source), x1:contactX(to, lane, target), previous:playback?.previous ?? parseFloat(players[receiver].style.left)};
+      x0:contactX(from, origin, source), x1:contactX(to, lane, target), previous:parseFloat(players[receiver].style.left)};
     if (formation) {
       flight.coverStart = parseFloat(players[teammate[receiver]].style.left);
       flight.restStart = parseFloat(players[teammate[hitter]].style.left);
@@ -252,7 +270,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     label.hidden = !label.textContent;
     move(from, reach(from, origin, source, hitter), Number(close(source)), 0, hitter);
     face(players[hitter], facing(hitter, origin));
-    if (elapsed < 100 && !alreadyHit) contact(from, origin, source, style, false, quality, hitter);
+    if (!playback?.atContact && elapsed < 100 && !alreadyHit) contact(from, origin, source, style, false, quality, hitter);
     if (special === "sync" && elapsed < 100 && !reduced.matches) animate(players[teammate[hitter]], "gy-swing");
     flight.bounced = airborne || elapsed >= bounce * dur;
     flight.squeak = elapsed < .48 * dur && (close(target) !== receiver_net ||
@@ -268,7 +286,11 @@ function officeCourt(onReturn, onArrival, say, sound) {
     zone.style.removeProperty("--approach");
     shots.forEach(btn => { btn.disabled = !mine; });
     if (mine) deadline = setTimeout(miss, dur + late + extra + rescue - elapsed);
-    frame = requestAnimationFrame(step);
+    if (playback?.atContact) {
+      // Draw the selected contact immediately, with no sound or elapsed flight time.
+      step(start);
+      pause(start);
+    } else frame = requestAnimationFrame(step);
   }
   // A parabola to the bounce, then the shorter rise to the receiver's paddle.
   function step(now) {
@@ -426,9 +448,9 @@ function officeCourt(onReturn, onArrival, say, sound) {
     const lane = {ArrowLeft:-1, Space:0, ArrowRight:1}[e.code];
     if (lane !== undefined) { e.preventDefault(); swing(lane); }
   });
-  function pause() {
+  function pause(now = performance.now()) {
     if (!flight || flight.pausedAt !== undefined) return;
-    flight.pausedAt = performance.now();
+    flight.pausedAt = now;
     cancelAnimationFrame(frame);
     clearTimeout(deadline);
     drag = null;
@@ -438,6 +460,10 @@ function officeCourt(onReturn, onArrival, say, sound) {
     const gap = performance.now() - flight.pausedAt;
     delete flight.pausedAt;
     flight.start += gap;
+    if (flight.playback?.atContact) {
+      flight.playback.atContact = false;
+      contact(flight.from, flight.origin, flight.source, flight.style, false, root.dataset.quality, flight.hitter);
+    }
     flight.recover = 0;
     if (flight.mine && !flight.input) {
       // Give a returning player time to find the ball again, even mid-swing.
@@ -452,5 +478,5 @@ function officeCourt(onReturn, onArrival, say, sound) {
     }
     frame = requestAnimationFrame(step);
   }
-  return {player, launch, stop, reset, pause, resume, doubles, star};
+  return {player, launch, stop, reset, pause, resume, doubles, star, stances};
 }

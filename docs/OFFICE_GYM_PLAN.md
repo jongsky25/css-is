@@ -2353,3 +2353,37 @@ WebKit at nine emulated phone sizes per browser. See the
 [rivalry rematch](evidence/gym/live-kitchen-rival.webp),
 [small phone](evidence/gym/live-kitchen-small.webp) and
 [landscape result](evidence/gym/live-kitchen-wide.webp).
+
+## Interactive Replays (phase 56)
+
+Choose **Best rally** on the results screen. Tap **Pause** to freeze
+the ball in flight. The arrows take you to the previous or next paddle
+contact and keep the replay paused. **Play** continues from that spot.
+**Winning shot** shows just the final shot, with Pause and Play.
+
+- Compare the grades under the shot count. For example, in the Kitchen
+  Battle below, a **Good** reach pops up and gives the opponent a
+  **Perfect** smash. The labels come from the recorded shots. A serve
+  or practice feed has no timing grade.
+- The counter includes the opening ball. A team save has its own step
+  even when the rally count stays the same. Long highlights retain the
+  last 64 shots. The first and last steps disable the corresponding
+  arrow.
+- On a keyboard, use the left and right arrows to step through shots.
+  Press Space on the playback toggle to pause or play. **Skip** or
+  Escape returns to the results. Reduced motion keeps replays optional.
+- Players and spectators can review locally. Stepping through a replay
+  never sends another hit, changes Shot Coach, or earns rewards.
+
+| [A reach that popped up](evidence/gym/review-popup.webp) | [The next shot](evidence/gym/review-smash.webp) |
+| --- | --- |
+| ![Shot 5 of 9 shows a Good return and a pop-up](evidence/gym/review-popup.webp) | ![Shot 6 of 9 shows a Perfect smash at contact](evidence/gym/review-smash.webp) |
+| [Playing the smash](evidence/gym/review-playing.webp) | [Last shot](evidence/gym/review-last.webp) |
+| ![The ball crosses the court with the yellow Pause button available](evidence/gym/review-playing.webp) | ![The next arrow is disabled at shot 9 of 9](evidence/gym/review-last.webp) |
+
+Chromium and WebKit checks used two synthetic players and a spectator
+at nine emulated phone sizes per browser. See the [opening feed](evidence/gym/review-feed.webp),
+[Great return](evidence/gym/review-great.webp),
+[doubles Sync Drive](evidence/gym/review-sync.webp),
+[paused winning shot on a small phone](evidence/gym/review-small.webp)
+and [landscape controls](evidence/gym/review-wide.webp).

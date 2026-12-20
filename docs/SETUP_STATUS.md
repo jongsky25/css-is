@@ -1,3 +1,36 @@
+## Interactive Replays — December 20, 2026
+
+[Live Kitchen Battles #913](https://github.com/jongsky25/css-is/pull/913)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50560411518)
+on 18f34d0b and merged as e6b9f990 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50562407808)
+verified a fresh live backup and version 12.89. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-interactive-replays` adds
+[Interactive Replays and phone screenshots](OFFICE_GYM_PLAN.md#interactive-replays-phase-56)
+in ef945c08. Pause a winning shot or a rally. In Best rally, use
+the arrows to stop at a paddle contact and compare timing grades.
+The replay restores player positions, including doubles partners.
+Team saves have their own step. Playback stays on the device and
+leaves scores, rewards and Shot Coach unchanged. Includes a release
+note and English and Filipino announcements.
+
+All 100 selected regression tests, 13 additional gameplay checks
+and 67 shuffled tests (seed 913) passed without skips. Starlette
+reported a test client deprecation warning. Four additional browser
+checks covered nine phone sizes in Chromium and WebKit, timed
+Kitchen returns and doubles playback. The first landscape check
+found four pixels of overflow in the replay bar. Both engines
+passed after the bar was resized and the rally counter moved.
+JUnit, release metadata, dependency locks, vendor, AI contract,
+two JavaScript syntax checks, nine screenshot links and diff checks
+passed.
+
+Next, review draft CI and try the playback controls on physical
+phones. The shared preview is unchanged. Merging Interactive
+Replays requires separate authorization.
+
 ## Live Kitchen Battles — December 20, 2026
 
 [Live Clutch #912](https://github.com/jongsky25/css-is/pull/912)
