@@ -71,6 +71,18 @@ Orchid and Volcano without clipping. The mono fallback and simulated
 vibration were tested in Chromium. Both JUnit checks, JavaScript syntax,
 release note and diff checks passed.
 
+Phase 5 in `165d0495` adds [sound presets and volume controls](OFFICE_GYM_PLAN.md#sound-and-vibration).
+Immersive keeps the original levels. Competitive emphasizes paddle
+contact and Casual softens the whole mix. Test mix plays a smash,
+bounce and crowd response. Music and crowd briefly dip on contact.
+
+All 17 distinct tests across two runs (15 and 6 with overlap) passed
+without skips. Chromium and WebKit verified the mixer at six screen
+sizes, saved a custom mix and restored its levels after a smash.
+Both rendered the same rally with each preset over 24 seconds without
+clipping. JUnit, JavaScript syntax, evidence links, release note and
+diff checks passed. The full regression suite was not run locally.
+
 Review the mix on physical phone speakers and headphones. The shared
 preview and production are unchanged. The owner has requested that
 this work remain unmerged.
