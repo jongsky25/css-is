@@ -1,3 +1,36 @@
+## Mastery Gauntlet — December 20, 2026
+
+[Shot Mastery #921](https://github.com/jongsky25/css-is/pull/921)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50584381116)
+on 1a5c46c4 and merged as 093a8e73 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50586176241)
+verified a fresh live backup and version 12.95. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-mastery-gauntlet` adds
+[Mastery Gauntlet and phone screenshots](OFFICE_GYM_PLAN.md#mastery-gauntlet-phase-62)
+in 5045e618. Choose Gauntlet in Shot mastery for one of each
+shot in shuffled order at Match pace. Review all seven grades
+and retry to beat your personal best. A perfect run unlocks the
+All-Rounder court crest. The record stays with this account in
+this browser. Runs leave XP, five-shot training totals, adaptive
+paces and individual shot crests unchanged. Includes one release
+note and English and Filipino announcements.
+
+All 108 selected regression tests, 26 related gameplay checks
+and 75 shuffled tests (seed 921) passed without skips. Selections
+overlap. Starlette reported a test client deprecation warning.
+Two additional checks covered nine emulated phone sizes per
+browser in Chromium and WebKit. Verified scoring, reshuffling,
+first and repeat wins, pause, stop, storage fallback, reload and
+account switching. JUnit, release metadata, dependency locks,
+vendor, AI contract, three JavaScript syntax checks, ten
+screenshot links and diff checks passed.
+
+Next, review draft CI and try the controls on physical phones.
+The shared preview is unchanged. Merging the Gauntlet needs
+separate authorization.
+
 ## Shot Mastery — December 20, 2026
 
 [Adaptive Training #920](https://github.com/jongsky25/css-is/pull/920)
