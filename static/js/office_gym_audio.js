@@ -49,13 +49,18 @@ function officeGymAudio() {
     }
     return samples.get(id);
   }
-  function play(buffer, level, pitch = 1, delay = 0, repeat = false, pan = 0, output = effects) {
+  function play(buffer, level, pitch = 1, delay = 0, repeat = false, pan = 0, output = effects, echo = 0) {
     const source = ctx.createBufferSource(), gain = ctx.createGain();
     source.buffer = buffer;
     source.playbackRate.value = pitch;
     source.loop = repeat;
     gain.gain.value = level;
     source.connect(gain);
+    if (echo && volume.effects) {
+      const send = ctx.createGain();
+      send.gain.value = echo;
+      gain.connect(send).connect(gymEcho());
+    }
     if (pan && ctx.createStereoPanner) {
       const panner = ctx.createStereoPanner();
       panner.pan.value = pan;
@@ -70,38 +75,80 @@ function officeGymAudio() {
     if (peak) for (let i = 0; i < data.length; ++i) data[i] /= peak;
   }
 
-  // Short attack, decaying resonances and softer gym reflections. The ball
-  // hitting the floor has a lower, duller sound than a paddle strike.
+  // One stereo room for all paddles. Send the mono hit before panning so
+  // the direct sound follows the ball while reflections fill both sides.
+  let impulse, room;
+  function gymEcho() {
+    if (room) return room;
+    const hz = ctx.sampleRate;
+    if (impulse?.sampleRate !== hz) {
+      impulse = ctx.createBuffer(2, Math.round(2.2*hz), hz);
+      const walls = [[1.8,.43,0],[23,.29,.13],[32,.32,-.95],[46,.26,.85],
+        [61,.22,-.5],[79,.19,.65],[96,.15,-.84],[119,.13,.76],[153,.09,-.4]];
+      for (const side of [-1, 1]) {
+        const data = impulse.getChannelData(side < 0 ? 0 : 1);
+        for (const [ms, gain, pan] of walls) {
+          data[Math.round((ms + side*pan*.32)*hz/1000)] = gain*(1-side*pan*.24);
+        }
+        // Diffuse reflections build up behind the first wall return.
+        // Scale the noise energy for the device rate and damp treble faster.
+        const scale = .03*Math.sqrt(48000/hz);
+        const smoothing = 1-Math.exp(-tau*2400/hz);
+        let low = 0;
+        for (let i = Math.ceil(.028*hz); i < data.length; i++) {
+          const t = i/hz-.028, n = noise();
+          low += smoothing*(n-low);
+          data[i] += scale*(1-Math.exp(-t/.037))*
+            (low*Math.exp(-t/.32) + (n-low)*Math.exp(-t/.20));
+        }
+      }
+    }
+    room = ctx.createConvolver();
+    room.normalize = false;
+    room.buffer = impulse;
+    room.connect(effects);
+    return room;
+  }
+  function clearEcho() {
+    room?.disconnect();
+    room = null;
+  }
+
   function strike(kind, level, lane = 0, pitch = 1, delay = 0, far = false) {
     if (!audible()) return;
+    const floor = kind === "floor", soft = kind === "dink" || kind === "lob";
     const buffer = sample(kind, .32, data => {
-      const floor = kind === "floor", soft = kind === "dink" || kind === "lob";
       const hard = kind === "drive" || kind === "smash";
-      // Hollow plastic ring over a short, lower paddle knock. A dink loses
-      // the sharp rim frequencies, while a smash adds a deeper body hit.
+      // A quick plastic snap over a hollow 1 kHz pop. Keep the bounce lower.
       const modes = floor ? [[310,.027,.48],[648,.021,.45],[1070,.014,.23],[1800,.006,.18]]
-        : [[415,.021,.32],[853,.028,.45],[1133,.017,.33],[1702,.019,.23]];
-      if (!floor && !soft) modes.push([2610,.009,.23],[3395,.007,.12]);
-      if (kind === "serve") modes.push([585,.038,.32],[1930,.012,.21]);
-      if (hard) modes.push([2030,.030,.19],[3010,.024,.12],[223,.042,.38]);
-      if (kind === "smash") modes.push([142,.065,.65],[284,.048,.49]);
-      if (kind === "lob") modes.push([1220,.033,.24]);
-      const attack = floor || soft ? .24 : hard ? .64 : .45;
-      for (let i = 0; i < .18 * rate; i++) {
+        : [[310,.005,.16],[544,.006,.27],[768,.005,.42],[1015,.0072,.87],
+           [1170,.0046,.62],[1460,.0037,.31],[1930,.0032,.39]];
+      if (!floor && !soft) modes.push([2610,.0027,.31],[3270,.0024,.20],[4160,.0018,.22]);
+      if (kind === "serve") modes.push([585,.008,.25]);
+      if (hard) modes.push([2030,.006,.19],[3010,.004,.12],[223,.010,.29]);
+      if (kind === "smash") modes.push([142,.015,.32],[284,.012,.27]);
+      if (kind === "lob") modes.push([1220,.009,.24]);
+      const attack = floor || soft ? .24 : hard ? 1.2 : .95;
+      for (let i = 0; i < (floor ? .18 : .09) * rate; i++) {
         const t = i / rate;
         let v = noise() * attack * Math.exp(-t/.003);
+        const phase = floor ? 0 : t + .000125*(1-Math.exp(-t/.0015));
         for (const [hz, decay, gain] of modes) {
-          v += gain * Math.sin(tau * (hz*t + .68*(1-Math.exp(-t/.008)))) * Math.exp(-t/decay);
+          const cycles = floor ? hz*t + .68*(1-Math.exp(-t/.008)) : hz*phase;
+          v += gain * Math.sin(tau*cycles) * Math.exp(-t/decay);
         }
-        data[i] = v * (1-Math.exp(-t/.00016));
+        data[i] = floor ? v*(1-Math.exp(-t/.00016)) : Math.tanh(.54*v)*(1-Math.exp(-t/.00009));
       }
-      for (const [ms, gain] of [[19,.085],[36,.073],[52,.043],[87,.038],[109,.029]]) {
+      const reflections = floor ? [[19,.085],[36,.073],[52,.043],[87,.038],[109,.029]] : [[1.5,.34]];
+      for (const [ms, gain] of reflections) {
         const shift = ms * rate / 1000;
-        for (let i = data.length - 1; i >= shift; --i) data[i] += gain * data[i-shift] * (kind === "smash" ? 1.55 : 1);
+        for (let i = data.length - 1; i >= shift; --i) data[i] += gain * data[i-shift];
       }
       normalize(data);
     });
-    return play(buffer, level, pitch + noise()*.029, delay, false, (far ? .49 : .64)*lane, far ? distant : effects);
+    const echo = floor ? 0 : soft ? .72 : kind === "smash" ? 1.1 : 1;
+    return play(buffer, level, pitch + noise()*.029, delay, false, (far ? .49 : .64)*lane,
+      far ? distant : effects, echo);
   }
   function movement(kind, far = false, lane = 0) {
     if (!audible()) return;
@@ -581,6 +628,7 @@ function officeGymAudio() {
   function mix() {
     if (!ctx) return;
     if (!audible()) cancelCues();
+    if (!audible() || !volume.effects) clearEcho();
     mixRally();
     balance();
   }
@@ -711,6 +759,7 @@ function officeGymAudio() {
         crowdBus.connect(background);
         music.connect(background);
         background.connect(audio.destination);
+        clearEcho();
         cues.clear();
         melody = rhythm = answer = null;
         audience = heartbeat = charge = flightAir = ambience = null;
@@ -772,13 +821,14 @@ function officeGymAudio() {
       unlock();
       if (!audible() || view !== "map") return;
       cancelCues();
+      clearEcho();
       clearForHit(true);
       trackCue(strike("smash", .68, -.65, 1.16));
       trackCue(strike("floor", .29, .6, 1, .34, true));
       ovation(false, false, 3, .43);
     };
     panel.addEventListener("close", () => {
-      if (view === "map") cancelCues();
+      if (view === "map") { cancelCues(); clearEcho(); }
     });
   }
   function set(name, value) {
@@ -827,6 +877,7 @@ function officeGymAudio() {
       view = which;
       run = null;
       cancelCues();
+      clearEcho();
       venue = null;
       endFlight();
       paused = deciding = lastSmash = false;
@@ -851,7 +902,7 @@ function officeGymAudio() {
     },
     pause(value) {
       paused = value;
-      if (paused) cancelCues();
+      if (paused) { cancelCues(); clearEcho(); }
       mixRally();
     },
     impact(style, far, local, lane, quality, special) {

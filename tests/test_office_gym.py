@@ -2261,6 +2261,45 @@ def test_adaptive_music_stays_in_time_and_follows_match_state():
         browser.close()
 
 
+def test_paddle_pop_has_a_stereo_gym_tail_but_bounces_stay_short():
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page()
+        page.add_init_script("""
+            window.AudioContext = function() {
+                const ctx = new OfflineAudioContext(2, 48000 * 2, 48000);
+                // Let the gesture unlock the mixer before offline rendering.
+                Object.defineProperty(ctx, 'state', {value:'running'});
+                window.renderCourt = () => ctx.startRendering();
+                return ctx;
+            };
+        """)
+        for action in ("hit", "bounce", "pause", "leave", "mute"):
+            _open_court_audio(page)
+            result = page.evaluate("""async action => {
+                if (action === 'bounce') audio.bounce(false, 0, 'drive');
+                else audio.impact('normal', false, true, 0);
+                if (action === 'pause') audio.pause(true);
+                if (action === 'leave') audio.view('map');
+                if (action === 'mute') document.getElementById('gy-audio').click();
+                const buffer = await renderCourt();
+                const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
+                const peak = start => left.subarray(start, start+4800)
+                    .reduce((m,v) => Math.max(m, Math.abs(v)), 0);
+                return {attack:peak(0), tail:peak(19200), late:peak(72000),
+                    stereo:left.subarray(19200,24000).some((v,i) => Math.abs(v-right[i+19200]) > .001)};
+            }""", action)
+            if action == "hit":
+                assert result["stereo"] and .005 < result["tail"] < result["attack"] < 1
+                assert result["late"] < result["tail"] / 10
+            else:
+                assert result["tail"] < .0001, action
+                if action == "bounce":
+                    assert result["attack"] > .01
+        browser.close()
+
+
 def test_spatial_court_sound_and_mono_fallback():
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
