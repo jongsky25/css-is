@@ -247,7 +247,7 @@ def make_router(templates, get_conn):
         data = await _json(request)
         return _gym_reply(gym.challenge(request.state.user["id"], _int(data.get("to")),
                                         card=data.get("card"), coop=data.get("coop", False), rush=data.get("rush", False),
-                                        showdown=data.get("showdown", False),
+                                        showdown=data.get("showdown", False), clutch=data.get("clutch", False),
                                         boss=data.get("boss", False), boss_rush=data.get("boss_rush", False)))
 
     @router.post("/office/gym/accept")
@@ -255,7 +255,7 @@ def make_router(templates, get_conn):
         data = await _json(request)
         return _gym_reply(gym.accept(request.state.user["id"], _int(data.get("from")),
                                      coop=data.get("coop", False), rush=data.get("rush", False),
-                                     showdown=data.get("showdown", False),
+                                     showdown=data.get("showdown", False), clutch=data.get("clutch", False),
                                      boss=data.get("boss", False), boss_rush=data.get("boss_rush", False)))
 
     @router.post("/office/gym/decline")

@@ -67,8 +67,8 @@
   <script src="/static/js/office_pickleball_victory.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cards.css?v=1">
   <script src="/static/js/office_pickleball_cards.js?v=2" defer></script>
-  <link rel="stylesheet" href="/static/css/office_pickleball_showdown.css?v=1">
-  <script src="/static/js/office_pickleball_showdown.js?v=2" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_showdown.css?v=2">
+  <script src="/static/js/office_pickleball_showdown.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_tournament.css?v=2">
   <script src="/static/js/office_pickleball_tournament.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_pairs.css?v=5">
@@ -80,8 +80,8 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_medals.css?v=1">
   <script src="/static/js/office_pickleball_medals.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_live_rivals.css?v=1">
-  <script src="/static/js/office_pickleball_live_rivals.js?v=1" defer></script>
-  <script src="/static/js/office_gym.js?v=57" defer></script>
+  <script src="/static/js/office_pickleball_live_rivals.js?v=2" defer></script>
+  <script src="/static/js/office_gym.js?v=58" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -1023,6 +1023,9 @@
         <button type="button" id="gy-showdown" aria-pressed="false">
           <svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-cup"/></svg>Best of 3
         </button>
+        <button type="button" id="gy-live-clutch" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 1 3 14h7l-1 9 12-14h-8Z"/></svg>Clutch
+        </button>
       </div>
       <small id="gy-format" role="status"></small>
     </section>
@@ -1030,6 +1033,7 @@
     <p id="gy-nobody">Here on your own? Play {{ mine.pet }} or invite a coworker when they arrive.</p>
     <p id="gy-best" hidden></p>
     <div id="gy-guide">
+      <p>Pick Clutch for one deciding rally at {{ win_points - 1 }}–{{ win_points - 1 }}. The challenger serves. Results count toward Live Rivalries and shot awards. Quick matches leave XP, daily goals and solo stars unchanged.</p>
       <p>For a Showdown, pick Best of 3 and challenge a player. Win two games to take the series. Each game goes to {{ win_points }} points. The opening serve alternates and signature energy resets between games. A completed series counts as one match. Leaving ends the entire series.</p>
       <p>Open Challenge → Co-op Rally Challenge to invite a partner. Take turns serving after a miss. Land {{ team_sync }} Perfect shots in a row together to charge Team Sync. Other shots reset a partial charge. A full shield saves the next miss automatically. The save keeps the rally going without adding a return. Try to beat the room record before you run out of lives. The record resets when everyone leaves. Co-op games don’t affect singles stats or XP.</p>
       <p>In Co-op Target Rush, take turns aiming for Left, Hit or Right. Each target starts at 100 points. Keep hitting targets to raise your shared multiplier to ×5. Every fifth target pays double. Missing a target resets the multiplier. The clock keeps running between serves. Your pair’s best completed score lasts until the room empties.</p>

@@ -6,7 +6,7 @@ function pickleLiveRivals(me, goal, people, artFor, invitation) {
   const key = "office.gym.live-rivals.v1." + me;
   const dialog = $("gy-live-rivals"), shortcut = $("gy-live-rival-result");
   const picker = $("gy-live-opponent"), play = $("gy-live-challenge");
-  const formats = {single:"Singles", series:"Showdown", king:"King of the Court", cup:"Tournament"};
+  const formats = {single:"Singles", clutch:"Live Clutch", series:"Showdown", king:"King of the Court", cup:"Tournament"};
   const records = new Map();
   const count = n => Number.isSafeInteger(n) && n >= 0;
   const name = id => people.get(id)?.pet || records.get(id)?.pet || "Companion";
@@ -42,7 +42,7 @@ function pickleLiveRivals(me, goal, people, artFor, invitation) {
   function record({match:m, result_id, winner, reason}) {
     const id = opponent(m);
     if (!id || !result_id || reason !== "points" || (winner !== me && winner !== id)) return;
-    const mode = m.series ? "series" : m.king ? "king" : m.tournament ? "cup" : "single";
+    const mode = m.clutch ? "clutch" : m.series ? "series" : m.king ? "king" : m.tournament ? "cup" : "single";
     const score = uid => m.series ? m.series.filter(game => game[uid] === goal).length : m.score[uid];
     const line = {mode, mine:score(me), theirs:score(id)};
     if (!validScore(line) || (winner === me) !== (line.mine > line.theirs)) return;
@@ -109,7 +109,7 @@ function pickleLiveRivals(me, goal, people, artFor, invitation) {
     const here = people.has(id), action = here && invitation(id);
     play.disabled = !action;
     play.textContent = !here ? "Out of the gym" : !action ? "Challenge unavailable" :
-      action.series ? row.run < 0 ? "Revenge series" : "New series" :
+      action.clutch ? "Clutch rematch" : action.series ? row.run < 0 ? "Revenge series" : "New series" :
       row.run < 0 ? "Revenge match" : "Challenge again";
   }
   function refresh(id = Number(picker.value)) {
