@@ -2,12 +2,13 @@
 
 // Practice one recorded ball on the local court. Only this attempt consumes
 // the return, so a replay cannot start a rally or submit a hit to the room.
-function pickleShotPractice(court, say, restore) {
+function pickleShotPractice(court, say, showBoss, restore) {
   const $ = id => document.getElementById(id);
   const start = $("gy-practice-shot"), backButton = $("gy-shot-back");
   const shots = $("gy-shots"), feedback = $("gy-shot-feedback"), retry = $("gy-shot-again");
   const bar = $("gy-playback"), controls = $("gy-replay-controls");
-  let pair, tries, perfect, timer;
+  const progress = $("gy-training-progress"), summary = $("gy-training-summary");
+  let pair, tries, perfect, timer, session, improved, returned;
 
   function offer(selection) {
     pair = selection;
@@ -21,15 +22,33 @@ function pickleShotPractice(court, say, restore) {
     return grade ? grade[0].toUpperCase() + grade.slice(1) + " · " + aim : aim;
   }
   function attempt() {
+    if (session) {
+      if (tries === session.length) tries = 0;
+      if (!tries) {
+        perfect = improved = returned = 0;
+        for (const dot of progress.children) delete dot.dataset.grade;
+      }
+      pair = session[tries];
+      showBoss(pair.incoming.boss);
+      pair.incoming.lineup?.();
+      progress.children[tries].dataset.grade = "active";
+      summary.hidden = true;
+    }
     const ball = pair.incoming;
     tries++;
-    $("gy-shot-try").textContent = "Practice · Try " + tries;
+    $("gy-shot-try").textContent = session ? "Shot " + tries + " of " + session.length : "Practice · Try " + tries;
     $("gy-shot-original").textContent = describe(pair.reply);
     feedback.hidden = true;
     shots.hidden = false;
     court.reset(ball.receiver_net, !!ball.kitchen);
     $("gy-frame").focus({preventScroll:true});
-    say("Get ready", 900, true);
+    let cue = "Get ready";
+    if (session) {
+      if (!pair.reply) cue = "Watch the ring";
+      else if (pair.reply.quality === "perfect") cue = "Match it!";
+      else cue = pair.delta < 0 ? "Wait a beat" : "Swing sooner";
+    }
+    say(cue, 900, true);
     timer = setTimeout(() => {
       court.launch({...ball, mine:true, elapsed:0, alreadyHit:false, practice:score});
     }, 900);
@@ -53,17 +72,37 @@ function pickleShotPractice(court, say, restore) {
     $("gy-shot-new").textContent = describe(input && {...input.play, lane:input.lane});
     $("gy-shot-offset").textContent = timing;
     $("gy-shot-perfect").textContent = perfect + " / " + tries + " Perfect";
+    if (session) {
+      const grade = input?.play.quality;
+      if (input) returned++;
+      if (pickleGradeRank(grade) > pickleGradeRank(pair.reply?.quality)) improved++;
+      progress.children[tries - 1].dataset.grade = grade || "miss";
+      const done = tries === session.length;
+      retry.textContent = done ? "Train again" : "Next shot";
+      if (done) {
+        $("gy-shot-try").textContent = "Set complete";
+        summary.textContent = returned + " returned · " + improved + " improved";
+        summary.hidden = false;
+      }
+    }
     retry.focus({preventScroll:true});
   }
-  start.onclick = () => {
-    if (!pair) return;
+  function begin() {
     controls.hidden = start.hidden = true;
     controls.removeAttribute("data-paused");
     bar.classList.add("gy-practicing");
     backButton.hidden = false;
     tries = perfect = 0;
     attempt();
-  };
+  }
+  start.onclick = () => { if (pair) begin(); };
+  function train(plan) {
+    session = plan;
+    progress.hidden = false;
+    $("gy-replay-progress").hidden = true;
+    backButton.textContent = "‹ Coach";
+    begin();
+  }
   const active = () => !backButton.hidden;
   function close() {
     if (active()) {
@@ -72,12 +111,19 @@ function pickleShotPractice(court, say, restore) {
       say("");
       shots.hidden = feedback.hidden = backButton.hidden = true;
       bar.classList.remove("gy-practicing");
+      if (session) {
+        session = null;
+        progress.hidden = summary.hidden = true;
+        backButton.textContent = "‹ Back to replay";
+        retry.textContent = "Try again";
+      }
     }
     offer(null);
   }
   function back() {
+    const training = !!session;
     close();
-    restore();
+    restore(training);
   }
   backButton.onclick = back;
   // A late aim press can reveal Try again directly under the same finger.
@@ -86,5 +132,5 @@ function pickleShotPractice(court, say, restore) {
     if (e.isPrimary && e.button === 0) attempt();
   };
   retry.onclick = e => { if (e.detail === 0) attempt(); };
-  return {offer, active, back, close};
+  return {offer, active, back, close, train};
 }

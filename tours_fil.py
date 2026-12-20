@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-20-pickleball-smart-training": ("Sanayin ang mahihirap na tira",
+        "Buksan ang Coach pagkatapos ng laro sa pickleball. Pipili ang Smart training ng limang bola "
+        "mula sa mga hindi mo naibalik o nahirapan kang ibalik. Subukan ulit at tingnan kung ilan ang napahusay mo."),
     "2026-12-20-pickleball-practice-shot": ("Sanayin ang pagtira mula sa replay",
         "I-pause ang replay ng pickleball at pindutin ang Practice shot. Ibalik ang parehong bola at "
         "ihambing ang timing at direksiyon sa unang tira. Subukan ulit o bumalik sa replay."),

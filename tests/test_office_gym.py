@@ -374,6 +374,15 @@ def test_solo_final_score_replay_and_stopping_the_serve(gym_server):
         expect(page.locator("#gy-summary")).to_contain_text("0–5")
         page.click("#gy-coach-open")
         expect(page.locator("#gy-coach-sample")).to_have_text("0 returns · 5 misses")
+        expect(page.locator("#gy-training-first")).to_have_text("Serve · Miss")
+        # Even without a playable highlight, the coach kept the incoming serves.
+        page.click("#gy-training-start")
+        expect(page.locator("#gy-window")).to_be_visible()
+        page.clock.run_for(2400)
+        expect(page.locator("#gy-shot-new")).to_have_text("Miss")
+        page.click("#gy-shot-back")
+        expect(page.locator("#gy-training-start")).to_be_focused()
+        expect(page.locator("#gy-coach-sample")).to_have_text("0 returns · 5 misses")
         expect(page.locator("#gy-coach-timing")).to_be_hidden()
         page.click("#gy-coach-practice")
         expect(page.locator("[name=drill][value=timing]")).to_be_checked()
@@ -1474,6 +1483,7 @@ def test_solo_save_and_match_replays(gym_server):
         page.tap("#gy-coach-open")
         expect(page.locator("#gy-coach-focus")).to_have_text("Switch corners")
         expect(page.locator("#gy-coach-sample")).to_have_text("5 returns · 0 misses")
+        expect(page.locator("#gy-training-note")).to_contain_text("All recorded returns were Perfect")
         expect(page.locator("#gy-coach-shots button")).to_have_count(5)
         expect(page.locator("#gy-coach-detail")).to_contain_text("Dink · Right · Perfect")
         page.tap("#gy-coach-close")
@@ -2191,6 +2201,23 @@ def test_coach_recommendations_and_partial_live_sample(gym_server):
         expect(page.locator("#gy-coach-shots button")).to_have_count(0)
         page.evaluate("contact(14, 'perfect'); coach.report({attempts:10, returns:6})")
         expect(page.locator("#gy-coach-sample")).to_have_text("6 returns · 4 misses · 1 return recorded in this tab")
+        expect(page.locator("#gy-training")).to_be_hidden()
+        # Look beyond the recent six returns. Keep misses, then the poorest
+        # grades, then the largest absolute timing offset within a grade.
+        assert page.evaluate("""() => {
+          const plan = pickleTrainingPlan();
+          const input = (quality, delta) => ({play:{quality}, lane:1, delta});
+          plan.capture({from:"top", id:1}, null);
+          plan.capture({from:"top", id:2}, input("weak", 170));
+          plan.capture({from:"top", id:3}, input("save", 201));
+          plan.capture({from:"top", id:4}, input("good", -147));
+          plan.capture({from:"top", id:5}, input("good", 131));
+          plan.capture({from:"top", id:6}, input("good", 143));
+          for (let i = 7; i < 80; i++) plan.capture({from:"top", id:i}, input("perfect", 0));
+          plan.capture({from:"bottom", id:80}, null);
+          plan.capture({from:"top", receiver:"partner", id:81}, null);
+          return plan.session().map(item => item.incoming.id);
+        }""") == [1, 3, 2, 4, 6]
         expect(page.locator(".gy-coach-counts b")).to_have_text(["0", "1", "0", "0"])
         browser.close()
 
@@ -3493,6 +3520,13 @@ def test_live_spin_reaches_both_players_spectators_coach_and_replay(gym_server, 
         expect(a.locator("#gy-replay-toggle")).to_have_text("Play")
         a.click("#gy-skip")
         expect(a.locator("#gy-replay-last")).to_be_focused()
+        a.click("#gy-coach-open")
+        expect(a.locator("#gy-training-first")).to_have_text("Drive · Sidespin · Miss")
+        a.click("#gy-training-start")
+        expect(a.locator("#gy-window")).to_be_visible()
+        expect(a.locator("#gy-court-panel")).to_have_attribute("data-spin", "side")
+        a.click("#gy-shot-back")
+        a.click("#gy-coach-close")
         browser.close()
 
 
@@ -8044,6 +8078,53 @@ def test_live_kitchen_on_phones(gym_server, monkeypatch):
         expect(watcher.locator("#gy-replay-best")).to_be_focused()
         expect(watcher.locator("#gy-replay-controls")).to_be_hidden()
         expect(a.locator("#gy-coach-sample")).to_have_text("4 returns · 0 misses")
+        # The winner's only non-Perfect return was 140 ms late on a 1024 ms dink.
+        # The other player missed two opening feeds and a drive. Each player's
+        # session must stay local, even while both have the result open.
+        posts = []
+        a.on("request", lambda req: posts.append(req.url) if req.method == "POST" else None)
+        a.tap("#gy-coach-open")
+        b.tap("#gy-coach-open")
+        expect(a.locator("#gy-training-first")).to_have_text("Dink · Good")
+        expect(a.locator("#gy-training-note")).to_contain_text("140 ms late")
+        expect(b.locator("#gy-training-first")).to_have_text("Feed · Miss")
+        b.tap("#gy-training-start")
+        b.clock.fast_forward(900)
+        b.clock.fast_forward(1300)
+        b.tap("#gy-hit")
+        expect(b.locator("#gy-shot-original")).to_have_text("Miss")
+        expect(b.locator("#gy-shot-new")).to_have_text("Perfect · Center")
+        b.tap("#gy-shot-again")
+        b.keyboard.press("Escape")
+        b.clock.fast_forward(3000)
+        expect(b.locator("#gy-shots")).to_be_hidden()
+        expect(b.locator("#gy-coach-sample")).to_have_text("4 returns · 3 misses")
+        b.tap("#gy-coach-close")
+        a.tap("#gy-training-start")
+        for i, delay in enumerate([1024, 1164, 1400, 1164, 1024], 1):
+            expect(a.locator("#gy-shot-try")).to_have_text(f"Shot {i} of 5")
+            a.clock.fast_forward(900)
+            expect(a.locator("#gy-window")).to_be_visible()
+            a.clock.fast_forward(delay)
+            if delay < 1400:
+                a.tap("#gy-right")
+            expect(a.locator("#gy-shot-feedback")).to_be_visible()
+            expect(a.locator("#gy-shot-original")).to_have_text("Good · Center")
+            if i < 5:
+                expect(a.locator("#gy-shot-again")).to_have_text("Next shot")
+                a.tap("#gy-shot-again")
+        expect(a.locator("#gy-shot-try")).to_have_text("Set complete")
+        expect(a.locator("#gy-training-summary")).to_have_text("4 returned · 2 improved")
+        expect(a.locator("#gy-shot-perfect")).to_have_text("2 / 5 Perfect")
+        expect(a.locator("#gy-shot-again")).to_have_text("Train again")
+        a.tap("#gy-shot-again")
+        expect(a.locator("#gy-shot-try")).to_have_text("Shot 1 of 5")
+        a.tap("#gy-shot-back")
+        expect(a.locator("#gy-training-start")).to_be_focused()
+        a.tap("#gy-coach-close")
+        expect(a.locator("#gy-coach-sample")).to_have_text("4 returns · 0 misses")
+        expect(a.locator("#gy-finals strong")).to_have_text("0 – 3")
+        assert not posts
         a.tap("#gy-live-rival-result")
         expect(a.locator("#gy-live-history li")).to_contain_text("Kitchen")
         expect(a.locator("#gy-live-history strong")).to_have_text("3–0")

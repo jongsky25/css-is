@@ -2426,3 +2426,41 @@ nine emulated phone sizes per browser. See a [miss](evidence/gym/practice-shot-m
 [return to the replay](evidence/gym/practice-shot-back.webp),
 [small phone](evidence/gym/practice-shot-small.webp) and
 [landscape controls](evidence/gym/practice-shot-wide.webp).
+
+## Smart Training Coach (phase 58)
+
+After a match, open **Coach** and tap **Start 5-shot session**.
+In this Kitchen match, the winner tapped a dink 140 ms late.
+The other player missed an opening feed. Each starts with their
+own shot, at its original speed and spin.
+
+1. Watch for the timing cue, then aim left, center or right.
+   Compare the grade and placement with your original return.
+2. Tap **Next shot** to continue. The five marks track your results.
+   A higher grade counts as an improvement, including returning a
+   ball you missed. A different aim alone does not count.
+3. After five attempts, check the totals for returns, improvements
+   and Perfect hits. Tap **Train again** for the same set, or
+   **‹ Coach** or Escape to leave at any time.
+
+The coach keeps up to five incoming balls from this match in
+this tab. It prioritizes misses, saves, Weak, Good and Great
+returns in that order. A larger timing error breaks ties, then
+the most recent shot goes first. Short sets repeat the selected
+balls. Perfect returns appear only if every recorded return was
+Perfect. Without a recorded ball for you, the coach skips the
+session. Training leaves the score, XP and match history unchanged.
+
+| [Winner's first shot](evidence/gym/smart-training-coach.webp) | [Other player's first shot](evidence/gym/smart-training-missed.webp) |
+| --- | --- |
+| ![The coach identifies a dink hit 140 ms late](evidence/gym/smart-training-coach.webp) | ![The coach starts with a missed feed](evidence/gym/smart-training-missed.webp) |
+| [Time the dink](evidence/gym/smart-training-hit.webp) | [Review the set](evidence/gym/smart-training-complete.webp) |
+| ![A dink approaches the timing ring](evidence/gym/smart-training-hit.webp) | ![Four returns with two improved grades](evidence/gym/smart-training-complete.webp) |
+
+Chromium and WebKit checks covered nine emulated phone sizes per
+browser. See a [Good return improved to Perfect](evidence/gym/smart-training-better.webp),
+[a missed feed returned](evidence/gym/smart-training-fix.webp),
+[a miss in practice](evidence/gym/smart-training-miss.webp),
+[small phone controls](evidence/gym/smart-training-small.webp),
+[landscape coach](evidence/gym/smart-training-landscape.webp)
+and [landscape results](evidence/gym/smart-training-wide.webp).

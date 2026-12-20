@@ -16,7 +16,6 @@
   const league = pickleLeague(ME, startSolo);
   const career = pickleProgress(ME, menu, league);
   const cup = pickleCup(ME, startSolo);
-  const coach = pickleCoach(menu);
   const clutch = pickleClutch(ME, challenge => startSolo(false, null, challenge));
   const players = m => m.teams ? m.teams.flat() : [m.a, m.b];
   const playing = () => match && players(match).includes(ME);
@@ -44,6 +43,7 @@
   const medals = pickleMedals(ME);
   const cards = picklePlayerCards(ME, career, trophies, artFor, medals);
   const highlights = pickleHighlights(court, sound, say);
+  const coach = pickleCoach(menu, highlights.train);
   const victory = pickleVictory();
   const retry = pickleRetry();
   let localHit = null;
@@ -572,7 +572,7 @@
     if (solo) {
       if (solo.drill === rush && !rush.inTime()) { finishArcade(); return; }
       const run = combo.contact(input);
-      if (input && !solo.retry) coach.record(input);
+      if (!solo.retry) coach.record(input, solo.drill ? null : highlights.latest());
       if (solo.drill === survival) {
         if (!input) {
           const remaining = survival.miss();
@@ -760,11 +760,12 @@
         flightMs:bottom ? boss.return_ms : boss.flight_ms, signature:bottom ? "" : boss.attack});
     }
     // Record confirmed shots, including a local return whose animation already started.
+    const incoming = highlights.latest();
     highlights.record(ball);
     const confirmed = match.teams ? {...match, hitter:ball.hitter, receiver:ball.receiver} : match;
     if (own && Object.keys(predicted).every(key => predicted[key] === confirmed[key])) {
       if (match.special === "sync") Object.assign(input.play, {special:"sync", style:"drive"});
-      coach.record(input);
+      coach.record(input, match.coop ? null : incoming);
       combo.contact(input);
       return;
     }
@@ -1191,6 +1192,7 @@
     match_end(ev) {
       if (ev.match.id !== match?.id) return;
       if (ev.reason === "points" && players(ev.match).includes(ME)) {
+        if (ev.match.shot === match.shot && ev.match.turn === ME) coach.record(null, highlights.latest());
         medals.record(ev.result_id, ev.match.awards);
         liveRivals.record(ev);
       }
@@ -1205,6 +1207,11 @@
   };
   function updateShot(m, scorer) {
     if (m.id !== match?.id || m.shot <= match.shot) return;
+    // A point confirms the previous receiver missed. Never attribute a gap
+    // in the stream or a partner's miss to this player's training session.
+    if (scorer != null && match.turn === ME && m.shot === match.shot + 1) {
+      coach.record(null, highlights.latest());
+    }
     const rotated = m.rotation?.games.length > match.rotation?.games.length;
     const newGame = m.series?.length > match.series?.length;
     const ourPoint = m.teams ? pairs.same(match, scorer, ME) : scorer === ME;

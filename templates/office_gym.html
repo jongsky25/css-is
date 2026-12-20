@@ -22,10 +22,10 @@
   <script src="/static/js/office_pickleball_progress.js?v=12" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
   <script src="/static/js/office_pickleball_cup.js?v=4" defer></script>
-  <script src="/static/js/office_pickleball_practice.js?v=1" defer></script>
-  <script src="/static/js/office_pickleball.js?v=22" defer></script>
-  <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=1">
-  <script src="/static/js/office_pickleball_coach.js?v=5" defer></script>
+  <script src="/static/js/office_pickleball_practice.js?v=2" defer></script>
+  <script src="/static/js/office_pickleball.js?v=23" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=2">
+  <script src="/static/js/office_pickleball_coach.js?v=6" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_clutch.css?v=1">
   <script src="/static/js/office_pickleball_clutch.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_combos.css?v=1">
@@ -82,7 +82,7 @@
   <script src="/static/js/office_pickleball_medals.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_live_rivals.css?v=1">
   <script src="/static/js/office_pickleball_live_rivals.js?v=3" defer></script>
-  <script src="/static/js/office_gym.js?v=60" defer></script>
+  <script src="/static/js/office_gym.js?v=61" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -330,6 +330,9 @@
           Practice shot
         </button>
         <strong id="gy-shot-try"></strong>
+        <span id="gy-training-progress" aria-hidden="true" hidden>
+          {% for i in range(5) %}<i></i>{% endfor %}
+        </span>
         <button type="button" id="gy-shot-back" aria-keyshortcuts="Escape" hidden>‹ Back to replay</button>
         <button type="button" id="gy-skip" aria-keyshortcuts="Escape">Skip »</button>
       </div>
@@ -354,6 +357,7 @@
           <div>Original<strong id="gy-shot-original"></strong></div>
           <div>This try<strong id="gy-shot-new"></strong></div>
           <span id="gy-shot-offset"></span>
+          <span id="gy-training-summary" hidden></span>
         </div>
         <b id="gy-shot-perfect"></b>
         <button type="button" class="gy-gold" id="gy-shot-again">Try again</button>
@@ -510,6 +514,18 @@
       <button type="button" id="gy-coach-close" aria-label="Close shot coach">×</button>
     </header>
     <p id="gy-coach-sample"></p>
+    <section id="gy-training" aria-labelledby="gy-training-title" hidden>
+      <div>
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="15" cy="17" r="13"/><circle cx="15" cy="17" r="7"/>
+          <path d="M15 17 29 3m-5 0v5h5"/>
+        </svg>
+        <h3 id="gy-training-title">Smart training</h3>
+      </div>
+      <strong id="gy-training-first"></strong>
+      <p id="gy-training-note"></p>
+      <button type="button" id="gy-training-start">Start 5-shot session ›</button>
+    </section>
     <section class="gy-coach-tip">
       <strong id="gy-coach-focus"></strong>
       <p id="gy-coach-advice"></p>
