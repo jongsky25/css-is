@@ -8748,3 +8748,28 @@ the aisle for desk approaches.
 Next, check the new commit's CI and review the four floors on a physical
 phone. Keep #899 and #906 open until #909 is approved. Merging, shared
 preview publishing and production deployment remain on hold.
+
+### Walking flow and activity frequency — December 20, 2026
+
+Branch `review/four-floor-spacing` continues [draft #909](https://github.com/jongsky25/css-is/pull/909).
+On the beach, in the Café and in the Field, groups of 25 or more now
+compare open routes before starting optional walks. A missed seat no
+longer gives a stroll the long rest intended for a seated activity.
+A short walk on clear sand can use one grid step. The Office keeps its
+room-based choices so walkers can get around desks. All four busy floors
+try narrower turns when passing another companion. Speeds, tap areas,
+artwork sizes, manual destinations and the four-walker limit are unchanged.
+
+Compared with 06d7b57c, three one-minute Chromium simulations with 35
+companions on the beach averaged 46.7 seconds with someone walking, up
+from 30.3 seconds. The average number of distinct walkers went from 14.7
+to 28.7. At 25 companions, time with motion rose from 41.3 to 54 seconds.
+These are local observations at 390 px in Fit mode with a controlled clock,
+400 ms samples and seeds 123456, 428 and 23. They do not predict every
+visit. Companions can still cross in motion. The shared browser test
+checks participation and time with motion on the crowded beach, and
+the route test covers narrow turns, furniture and blocked strolls.
+
+Next, review this commit's CI and verify the flow on a physical phone.
+Keep #899 and #906 pending approval of #909. The shared preview, merge
+and production deployment remain on hold.

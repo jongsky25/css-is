@@ -686,9 +686,12 @@ loadFieldArtWhenShown();
   function wanderGoal(el,a,neighbours) {
     const own = a.area === "beach" && !el.classList.contains("me") ?
       actors.get(beachCompanion)?.goal : null;
+    // On packed sand allow a single clear grid step when a longer walk
+    // would cross another companion. Keep the same clearance at the goal.
+    const minWalk = a.world.dense && a.area === "beach" ? 2.5 : 5;
     let choices = a.world.areas[el.parentElement.dataset.spot].filter(p => {
       const gap = distance(a.position,p);
-      if (gap < 5 || gap > 24) return false;
+      if (gap + 1e-6 < minWalk || gap > 24) return false;
       if (a.world.dense && neighbours.some(q => standingGap(p,q) < 5)) return false;
       if (a.area === "beach") return beachSpace(p,neighbours,own) >= 6;
       return neighbours.every(other => distance(other,p) > 6);
@@ -707,16 +710,33 @@ loadFieldArtWhenShown();
     // over doubling back or cutting straight through someone else's resting place.
     const reach = 5 + Math.random()**(a.profile?.reach ?? 1.4) * 19;
     let best, high = -Infinity;
-    for (let i = 0; i < 8; i++) {
-      const p = choices[Math.floor(Math.random()*choices.length)];
+    // Office trips often need to round desks or pass through a door.
+    // Requiring a straight line there funnels walkers into the center aisle.
+    const openFloor = a.world.dense && a.scene !== "office";
+    // Sample different parts of the candidate list on a busy floor.
+    // Avoid repeating the same choice when only a few cells are open.
+    const count = openFloor ? Math.min(12,choices.length) : 8;
+    const offset = openFloor ? Math.random() : 0;
+    for (let i = 0; i < count; i++) {
+      const fraction = openFloor ? (i + offset)/count : Math.random();
+      const p = choices[Math.floor(fraction*choices.length)];
       const dx = p.x-a.position.x, dy = (p.y-a.position.y)*.75;
       const gap = Math.hypot(dx,dy);
       const onward = a.heading ? (dx*a.heading.x + dy*a.heading.y)/gap : 0;
       let score = onward*3 - Math.abs(reach-gap)*.5 + Math.random()*2;
-      for (const other of neighbours) {
-        const x = other.x-a.position.x, y = (other.y-a.position.y)*.75;
-        const t = (x*dx + y*dy)/(gap*gap);
-        if (t > 0 && t < 1 && Math.hypot(x-t*dx,y-t*dy) < 3) score -= 4;
+      if (openFloor) {
+        const cost = a.world.strollCost(a.approach || a.position,p,neighbours);
+        // A companion leaving a seat still needs a way out. For an
+        // optional stroll, wait for a clearer route if everyone is close.
+        if (!a.approach && cost > 4) continue;
+        score -= cost;
+        if (gap < 5) score -= 5;
+      } else {
+        for (const other of neighbours) {
+          const x = other.x-a.position.x, y = (other.y-a.position.y)*.75;
+          const t = (x*dx + y*dy)/(gap*gap);
+          if (t > 0 && t < 1 && Math.hypot(x-t*dx,y-t*dy) < 3) score -= 4;
+        }
       }
       if (score > high) { high = score; best = p; }
     }
@@ -1332,8 +1352,16 @@ loadFieldArtWhenShown();
           a.nextAt = now + 5000;
           continue;
         }
+        // A stroll after missing a chair should not inherit the long
+        // pause reserved for a seated break or a work session.
+        if (a.world.dense && a.scene !== "office" && label) {
+          label = null;
+          a.entering = false;
+          pause = (spot === "beach" ? 10000 : 25000) + Math.random()*20000;
+        } else if (!label) {
+          pause = 5000 + Math.random()*(spot === "beach" ? 25000 : 12000);
+        }
         el.dataset.activity = label || "Strolling";
-        if (!label) pause = 5000 + Math.random()*(spot === "beach" ? 25000 : 12000);
         goTo(el.dataset.id,spot,true,goal);
       }
       a.entering = false;

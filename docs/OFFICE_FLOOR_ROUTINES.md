@@ -16,7 +16,7 @@ On narrow maps the signed-in person's label drops the “(you)” suffix to leav
 
 For four or more people, the Office uses preferred starting cells in the aisles beside each zone. These are walking grid columns and rows in `office_terrain.js`. On the other three floors, groups of 25 or more use staggered starting cells. The first 25 positions spread across the available ground. The next 10 fill gaps. Each pair of starts has at least three grid steps of separation on one axis. Once those fill, additional companions use the usual open-ground placement. Placement does not reserve an activity. Changes to furniture or walkable areas should pass `tests/js/office_walk_routes.js` and the Chromium and WebKit four-floor spacing tests.
 
-On floors with 25 or more companions, automatic walks and conversations take account of current positions, reserved destinations and seat positions. Walkers try two curved paths around nearby companions on long, straight stretches. They keep the original route if neither curve offers more room without crossing the scenery. The route is chosen at departure, so walkers can still cross in motion or share a narrow doorway. Manual destinations, activity contact points and walking speeds are unchanged.
+On floors with 25 or more companions, automatic walks and conversations take account of current positions, reserved destinations and seat positions. Walkers try wide and narrow curves on either side of nearby companions on long, straight stretches. They keep the original route if no curve offers more room without crossing the scenery. The route is chosen at departure, so walkers can still cross in motion or share a narrow doorway. Manual destinations, activity contact points and walking speeds are unchanged.
 
 A companion returning from a break tries an available computer first. When all computers are occupied, the companion can return to its original standing area. These are local visual routines and have no effect on attendance or presence.
 
@@ -66,6 +66,10 @@ windows draw people into the corresponding rooms. Between them, office companion
 work at computers, stroll and take breaks. Field companions visit the survey
 station, café companions use laptops and booths, and beach companions visit the
 lookout and take longer pauses between walks.
+
+With 25 or more companions on the beach, in the Café or in the Field, optional strolls compare up to 12 destinations across the available ground. They avoid routes blocked by scenery or close to a group. A companion leaving a seat can still take a detour. The Office keeps its room-based destination choices because walkers often need to round a desk or pass through a doorway. On crowded sand, one clear grid step is enough for a short walk. The same checks for space near other companions, landmarks and the viewer’s name still apply.
+
+When a busy floor has no free seat for a planned visit, a companion who takes a stroll instead uses a shorter pause. The next activity normally comes due after 10–30 seconds on the beach or 25–45 seconds in the Café and Field. The first round of activities starts at staggered times. The Office schedule and actual seated visits keep their own timing.
 
 Idle companions gather on nearby open tiles for a 24-second conversation.
 They aim for three participants, welcome up to five when space permits, and

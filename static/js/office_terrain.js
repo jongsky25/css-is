@@ -107,7 +107,8 @@
         const a = route[i-1], b = route[i];
         const dx = b.x-a.x, dy = (b.y-a.y)*.75;
         const x = p.x-a.x, y = (p.y-a.y)*.75;
-        const t = Math.max(0,Math.min(1,(x*dx+y*dy)/(dx*dx+dy*dy)));
+        const length2 = dx*dx+dy*dy;
+        const t = length2 ? Math.max(0,Math.min(1,(x*dx+y*dy)/length2)) : 0;
         nearest = Math.min(nearest,Math.hypot(x-t*dx,y-t*dy));
       }
       cost += (5-nearest)**2;
@@ -198,6 +199,12 @@
       return !this.edges.some(([c,d]) => intersects(a,b,c,d));
     }
 
+    // A blocked line needs a detour. Score it like a direct collision
+    // (5 squared) so a stroll prefers open ground.
+    strollCost(from,to,neighbours) {
+      return this.clear(from,to) ? crowdCost([from,to],neighbours) : 25;
+    }
+
     // Plan once per trip. Leave tight corners, doorways and the final
     // contact step alone. Prefer the original line when the aisle is clear.
     passAround(path, neighbours) {
@@ -208,11 +215,12 @@
         let cost = length >= 10 ? crowdCost(best,neighbours) : 0;
         if (cost > 0) {
           const bend = Math.min(.42, 11/length);
-          for (const turn of [bend,-bend]) {
+          for (const turn of [bend,-bend,bend/2,-bend/2]) {
             const arc = this.path(a,b,turn);
             if (arc.length <= 2) continue;
             const score = crowdCost(arc,neighbours);
             if (score < cost) { best = arc; cost = score; }
+            if (cost === 0) break;
           }
         }
         route.push(...best.slice(1));

@@ -52,9 +52,21 @@ const cafe = new Terrain("cafe",true);
 const cross = [{x:30,y:44},{x:70,y:44}];
 assert.deepEqual(cafe.passAround(cross,[{x:50,y:30}]),cross);
 const walker = {x:50,y:44};
+// A stroll should prefer an open route to walking through someone or
+// crossing the counter. An exit can coincide with a candidate grid cell.
+assert.equal(cafe.strollCost(...cross,[]),0);
+assert(cafe.strollCost(...cross,[walker]) > 4);
+assert(cafe.strollCost(cross[0],{x:30,y:75},[]) > 4);
+assert.equal(cafe.strollCost(walker,walker,[walker]),25);
+assert(cafe.strollCost(...cross,[{x:50,y:39}]) < 4);
 const bend = cafe.passAround(cross,[walker]);
 assert(bend.length > 2 && bend.some(p => p.y < 44));
 assert(bend.every((p,i) => distance(p,walker) >= 5 && (!i || cafe.clear(bend[i-1],p))));
+// A smaller bend fits between the walker and the counter when another
+// companion blocks the wide turn on the other side.
+const narrow = cafe.passAround(cross,[walker,{x:50,y:44-5.5/.75}]);
+assert(narrow.length > 2);
+assert(narrow.every(p => p.y >= 44 && p.y < 48));
 const short = [{x:30,y:44},{x:38,y:44}];
 assert.deepEqual(cafe.passAround(short,[{x:34,y:44}]),short);
 

@@ -935,23 +935,32 @@ def check_four_floor_spacing(office_server, monkeypatch, tmp_path, engine):
                     room.evaluate("""room => {
                         const mates = [...room.querySelectorAll('.of-mate')];
                         window.stacked = [];
-                        window.sawWalk = false;
+                        window.walkers = new Set();
+                        window.activeSamples = 0;
                         setInterval(() => {
                             const seen = new Set();
+                            let moving = 0;
                             for (const el of mates) {
                                 if (el.classList.contains('of-walking')) {
-                                    window.sawWalk = true;
+                                    window.walkers.add(el);
+                                    moving++;
                                     continue;
                                 }
                                 const spot = ['--x','--y'].map(k => el.style.getPropertyValue(k)).join(',');
                                 if (seen.has(spot)) window.stacked.push(spot);
                                 seen.add(spot);
                             }
+                            if (moving) window.activeSamples++;
                         },400);
                     }""")
                     for _ in range(150):
                         page.clock.fast_forward(400)
-                    assert page.evaluate("window.sawWalk"), scene
+                    walkers, active = page.evaluate("[window.walkers.size, window.activeSamples]")
+                    assert walkers, scene
+                    if scene == "leave":
+                        # In this seeded minute, the beach should have motion for
+                        # at least half the samples, shared across the group.
+                        assert walkers >= 20 and active >= 75, (walkers, active)
                     assert not page.evaluate("window.stacked"), scene
                     page.emulate_media(reduced_motion="reduce")
                 guest = room.locator(".of-mate:not(.me)").first
