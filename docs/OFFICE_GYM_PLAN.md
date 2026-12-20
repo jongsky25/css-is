@@ -2600,3 +2600,40 @@ browser. See the [first visit](evidence/gym/mastery-empty.webp),
 [crest unlock](evidence/gym/mastery-unlock.webp),
 [small phone](evidence/gym/mastery-small.webp)
 and [landscape controls](evidence/gym/mastery-wide.webp).
+
+## Mastery Gauntlet (phase 62)
+
+Open **Records → Training history → Mastery → Gauntlet** and tap
+**Start Gauntlet**. You face one serve, drive, dink, lob, smash,
+return and kitchen feed in random order. Every ball comes at
+Match pace. Watch the shot name and time your tap to the ring.
+
+Each Perfect return earns one point. The recap shows all seven
+shots in the order you faced them. A **✓** means Perfect, a **•**
+means another successful return and a **×** means a miss. Tap
+**Shuffle & retry** for a fresh order or **Mastery** to practice
+a specific shot.
+
+Hit **7/7 Perfect** to unlock the **All-Rounder** crest. Tap the
+award and choose **Equip crest** to put a gold crown on your side
+of the court. You can switch crests or remove it in Mastery.
+
+Your best completed run stays with your account in this browser.
+Stopping early leaves the record alone. The Gauntlet awards no XP
+and keeps five-ball training totals, adaptive paces and the seven
+individual shot crests separate. If saving fails, new records
+last until reload.
+
+| [Start a run](evidence/gym/gauntlet-choose.webp) | [Review your shots](evidence/gym/gauntlet-best.webp) |
+| --- | --- |
+| ![Gauntlet selected in Shot mastery](evidence/gym/gauntlet-choose.webp) | ![Five Perfect returns, one other return and one miss](evidence/gym/gauntlet-best.webp) |
+| [Unlock All-Rounder](evidence/gym/gauntlet-unlock.webp) | [Equip the crown](evidence/gym/gauntlet-reward.webp) |
+| ![Seven Perfect returns unlock a new court crest](evidence/gym/gauntlet-unlock.webp) | ![Gold crown and the Equip crest button](evidence/gym/gauntlet-reward.webp) |
+
+Chromium and WebKit checks covered nine emulated phone sizes per
+browser. See the [small phone](evidence/gym/gauntlet-smaller.webp),
+[landscape controls](evidence/gym/gauntlet-wide.webp),
+[crown on court](evidence/gym/gauntlet-court.webp),
+[repeat perfect run](evidence/gym/gauntlet-repeat.webp),
+[lower score](evidence/gym/gauntlet-lower.webp)
+and [saved crest](evidence/gym/gauntlet-saved.webp).
