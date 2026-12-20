@@ -1,3 +1,38 @@
+## Practice This Shot — December 20, 2026
+
+[Interactive Replays #914](https://github.com/jongsky25/css-is/pull/914)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50563311559)
+on 27f287cc and merged as c09ccd3a on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50568000167)
+verified a fresh backup and live version 12.90. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-practice-shot` adds
+[Practice This Shot and phone screenshots](OFFICE_GYM_PLAN.md#practice-this-shot-phase-57)
+in 4d314cfb. Pause a replay and select Practice shot to face the
+incoming ball at game speed. Compare your timing and aim with
+the original return. Repeat the shot or go back to the paused
+frame. A return needs its incoming flight in the recording.
+Practice is local and leaves results, rewards and Shot Coach
+unchanged. Includes a release note and English and Filipino
+announcements.
+
+All 100 selected regression tests, 14 related gameplay checks
+and 67 shuffled tests (seed 914) passed without skips. Starlette
+reported a test client deprecation warning. Four additional checks
+covered nine phone sizes per browser in Chromium and WebKit and
+timed Kitchen and doubles attempts in WebKit. The initial spectator
+test expected the opposite perspective. Tests now cover both sides.
+The phone checks also caught a right aim tap carrying through to
+Try again. Requiring a fresh press fixed it in both engines.
+JUnit, release metadata, dependency locks, vendor, AI contract,
+four JavaScript syntax checks, ten screenshot links and diff
+checks passed.
+
+Next, review draft CI and try the drill on physical phones.
+The shared preview is unchanged. Merging Practice This Shot
+requires separate authorization.
+
 ## Interactive Replays — December 20, 2026
 
 [Live Kitchen Battles #913](https://github.com/jongsky25/css-is/pull/913)

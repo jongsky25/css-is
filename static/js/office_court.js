@@ -117,7 +117,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
   }
   function stop() {
     cancelAnimationFrame(frame); clearTimeout(deadline);
-    if (flight?.playback) {
+    if (flight?.playback || flight?.practice) {
       spark.classList.remove("gy-flash");
       splash.classList.remove("gy-ripple");
       for (const el of Object.values(players)) el.classList.remove("gy-swing", "gy-smashing", "gy-saving");
@@ -209,10 +209,10 @@ function officeCourt(onReturn, onArrival, say, sound) {
                    net:forward = false, receiver_net = false, elapsed = 0, alreadyHit = false,
                    chase = null, cover = 0, pace = 1, extra = 0, quality = "good", flightMs, signature, kitchen = false,
                    spin:rotation = "flat", special, teamSave = false, syncReady = false,
-                   hitter = from, receiver, playback = null}) {
+                   hitter = from, receiver, playback = null, practice = null, stances:setup}) {
     stop();
-    if (playback) {
-      for (const {id, left, transform} of playback.stances) {
+    if (setup) {
+      for (const {id, left, transform} of setup) {
         Object.assign(players[id].style, {left, transform});
       }
     }
@@ -245,7 +245,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     // A final, defensive reach only on smashes and wrong-footed returns.
     const rescue = style === "smash" || pickleStretched({style, receiver_net}) ? 100 : 0;
     flight = {from, to, kitchen, hitter, receiver, syncReady, spin, start, dur, lead, mine, rally, lane, unreachable, recover:0, bounce, arc, airborne,
-      style, source, target, net:forward, receiver_net, origin, chase, cover, extra, rescue, playback,
+      style, source, target, net:forward, receiver_net, origin, chase, cover, extra, rescue, playback, practice,
       ground0:groundY(from, source), ground1:groundY(to, target),
       x0:contactX(from, origin, source), x1:contactX(to, lane, target), previous:parseFloat(players[receiver].style.left)};
     if (formation) {
@@ -270,7 +270,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     label.hidden = !label.textContent;
     move(from, reach(from, origin, source, hitter), Number(close(source)), 0, hitter);
     face(players[hitter], facing(hitter, origin));
-    if (!playback?.atContact && elapsed < 100 && !alreadyHit) contact(from, origin, source, style, false, quality, hitter);
+    if (!playback?.paused && elapsed < 100 && !alreadyHit) contact(from, origin, source, style, false, quality, hitter);
     if (special === "sync" && elapsed < 100 && !reduced.matches) animate(players[teammate[hitter]], "gy-swing");
     flight.bounced = airborne || elapsed >= bounce * dur;
     flight.squeak = elapsed < .48 * dur && (close(target) !== receiver_net ||
@@ -286,10 +286,10 @@ function officeCourt(onReturn, onArrival, say, sound) {
     zone.style.removeProperty("--approach");
     shots.forEach(btn => { btn.disabled = !mine; });
     if (mine) deadline = setTimeout(miss, dur + late + extra + rescue - elapsed);
-    if (playback?.atContact) {
-      // Draw the selected contact immediately, with no sound or elapsed flight time.
-      step(start);
-      pause(start);
+    if (playback?.paused) {
+      // Seeking and returning from practice both draw a silent, stationary frame.
+      step(start + elapsed);
+      pause(start + elapsed);
     } else frame = requestAnimationFrame(step);
   }
   // A parabola to the bounce, then the shorter rise to the receiver's paddle.
@@ -301,7 +301,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     if (f.playback && !reduced.matches) {
       t = f.playback.last ? clamp(elapsed - .5 * Math.max(0, elapsed - .56)) : clamp(elapsed * 1.45);
     }
-    if (f.playback) f.playback.update(t);
+    if (f.playback) f.playback.update(t, now - f.start);
     const {from, to, lane, spin, bounce} = f;
     const {x, ground, near} = picklePath(f, t);
     const u = t <= bounce ? t / bounce : (t - bounce) / (1 - bounce);
@@ -324,11 +324,11 @@ function officeCourt(onReturn, onArrival, say, sound) {
     f.last = {x,y};
     if (f.squeak && t >= .48) {
       f.squeak = false;
-      if (t < bounce) sound.squeak();
+      if (t < bounce && !f.playback?.paused) sound.squeak();
     }
     if (!f.bounced && t >= bounce) {
       f.bounced = true;
-      if (t < .9) {
+      if (t < .9 && !f.playback?.paused) {
         const impact = picklePath(f, bounce);
         position(splash, impact.x, impact.ground);
         animate(splash, "gy-ripple");
@@ -379,7 +379,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     if (t < 1 || (f.mine && !f.input)) frame = requestAnimationFrame(step);
     else if (f.playback) f.playback.next();
     else if (f.input) finish(f.input);
-    else if (!f.mine) onArrival(f.unreachable, f.chase && f.dur - f.chase.required < 80);
+    else if (!f.mine && !f.practice) onArrival(f.unreachable, f.chase && f.dur - f.chase.required < 80);
   }
   function miss() {
     const f = flight;
@@ -387,14 +387,14 @@ function officeCourt(onReturn, onArrival, say, sound) {
     sound.swish();
     picker.take();
     stop();
-    onReturn(null, f.rally, f.lane);
+    (f.practice ?? onReturn)(null, f.rally, f.lane);
   }
   function finish(input) {
     const f = flight;
     stop();
     // Give local feedback at contact even if a live echo takes a round trip.
-    contact("bottom", f.lane, f.target, input.play.style, true, input.play.quality);
-    onReturn(input, f.rally, f.lane);
+    contact("bottom", f.lane, f.target, input.play.style, true, input.play.quality, f.receiver);
+    (f.practice ?? onReturn)(input, f.rally, f.lane);
   }
   function swing(lane) {
     const f = flight, now = performance.now();
@@ -459,6 +459,7 @@ function officeCourt(onReturn, onArrival, say, sound) {
     if (flight?.pausedAt === undefined) return;
     const gap = performance.now() - flight.pausedAt;
     delete flight.pausedAt;
+    if (flight.playback) flight.playback.paused = false;
     flight.start += gap;
     if (flight.playback?.atContact) {
       flight.playback.atContact = false;

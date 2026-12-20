@@ -43,7 +43,7 @@
     bosses, weekly, dailyBoss, menu});
   const medals = pickleMedals(ME);
   const cards = picklePlayerCards(ME, career, trophies, artFor, medals);
-  const highlights = pickleHighlights(court, sound);
+  const highlights = pickleHighlights(court, sound, say);
   const victory = pickleVictory();
   const retry = pickleRetry();
   let localHit = null;
