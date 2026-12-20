@@ -172,6 +172,26 @@ The score cue uses the last rally level for a cheer or groan. A bonus during Sur
 Rally Frenzy can play a chime without ending either loop. Replays and single-shot
 practice keep their contact sounds without starting the loops.
 
+### Match sounds
+
+A short entrance cue introduces each solo or live match. The live countdown
+adds a low double beat under each number. On match point the heartbeat starts
+at 70 beats per minute before the serve, even when the rally count is zero.
+The crowd plays more quietly and the same heartbeat picks up speed at Orange.
+Pausing before the serve also silences the heartbeat.
+
+Arming a signature shot plays a rising cue. Comet descends quickly, Frost rings
+high and Orbit rises and falls more slowly. The release follows paddle contact.
+The doubles player hears Sync Drive when the local prediction spends the team
+charge. A matching server confirmation never repeats it.
+
+A winning smash gives the crowd a 180 ms pause before it cheers. The game clock,
+controls and score display continue during this gap. The match celebration starts
+when the result appears, including after skipping the winning replay. A comeback
+from two or more points down adds a rising phrase. A championship adds a second
+melody and a longer ovation. A manual replay plays the shots without repeating
+the prize music. Muting sound or leaving the court cancels scheduled cues.
+
 ## Pickleball shots and movement (phase 3)
 
 The three gold buttons still aim a return. A player can leave both shot options off throughout

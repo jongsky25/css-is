@@ -2062,6 +2062,55 @@ def test_victory_moves_titles_and_motion_preferences(gym_server):
         browser.close()
 
 
+def _track_match_sounds(page):
+    page.add_init_script("""
+        window.courtSounds = [];
+        const proto = AudioBufferSourceNode.prototype;
+        const start = proto.start, stop = proto.stop;
+        proto.start = function(when) {
+            courtSounds.push({source:this, ms:Math.round(this.buffer.duration*1000),
+                loop:this.loop, delay:when-this.context.currentTime});
+            return start.apply(this, arguments);
+        };
+        proto.stop = function() {
+            const entry = courtSounds.find(s => s.source === this);
+            if (entry) entry.stopped = true;
+            return stop.apply(this, arguments);
+        };
+    """)
+
+
+def test_smash_celebration_waits_and_can_be_cancelled():
+    from pathlib import Path
+    from playwright.sync_api import sync_playwright, expect
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page()
+        _track_match_sounds(page)
+        controls = ("mixer audio music retry court mix-open effects-switch music-switch "
+                    "vibration-switch workout-switch").split()
+        page.goto("data:text/html," + "".join(f"<button id='gy-{name}'>test</button>" for name in controls))
+        page.add_script_tag(path=Path(__file__).resolve().parents[1] / "static/js/office_gym_audio.js")
+        page.evaluate("window.audio = officeGymAudio(); audio.view('court')")
+        page.keyboard.press("ArrowLeft")
+        expect(page.locator("#gy-audio")).to_have_attribute("aria-pressed", "true")
+        # The audio clock schedules the gap without blocking a new serve.
+        page.evaluate("""audio.rally('fire', 'smash'); courtSounds.length = 0;
+            audio.quiet(); audio.point(true)""")
+        assert page.evaluate("courtSounds.length === 2 && courtSounds.every(s => s.delay > .15)")
+        page.evaluate("audio.view('map')")
+        assert page.evaluate("courtSounds.every(s => s.stopped)")
+        page.evaluate("""audio.view('court'); courtSounds.length = 0;
+            audio.result(true, {title:true, deficit:2, smash:true})""")
+        assert page.evaluate("courtSounds.length === 4 && courtSounds.every(s => s.delay > .15)")
+        page.evaluate("document.getElementById('gy-audio').click()")
+        assert page.evaluate("courtSounds.every(s => s.stopped)")
+        page.evaluate("""courtSounds.length = 0; audio.opening(); audio.countdown(1,true);
+            audio.arm('comet'); audio.release('comet',1); audio.result(true,{title:true})""")
+        assert page.evaluate("courtSounds.length") == 0
+        browser.close()
+
+
 def test_solo_cup_on_phone(gym_server, monkeypatch):
     from datetime import datetime, timedelta, timezone
     from playwright.sync_api import sync_playwright, expect
@@ -2076,6 +2125,7 @@ def test_solo_cup_on_phone(gym_server, monkeypatch):
         page.on("pageerror", lambda e: errors.append(str(e)))
         now = datetime(2026, 12, 17, tzinfo=timezone.utc)
         page.clock.install(time=now)
+        _track_match_sounds(page)
         page.goto(origin + "/office/gym")
         expect(page.locator("#gy-people li")).to_have_count(1)
         page.clock.pause_at(now + timedelta(minutes=1))
@@ -2102,6 +2152,9 @@ def test_solo_cup_on_phone(gym_server, monkeypatch):
             page.clock.run_for(5000)
             expect(page.locator("#gy-winner")).to_have_text(stage + " won!" if i < 2 else "Bronze Cup champion!")
             expect(page.locator("#gy-result")).to_have_attribute("data-victory", "title" if i == 2 else "win")
+            # The extended ovation belongs only to the final. Manually replaying
+            # the last shot must not trigger a second celebration.
+            assert page.evaluate("courtSounds.filter(s => s.ms === 2350).length") == int(i == 2)
             expect(page.locator("#gy-victory-pet svg")).to_have_attribute("data-avatar-kind", "rabbit")
             if i < 2:
                 expect(page.locator("#gy-victory-cup")).to_be_hidden()
@@ -2113,6 +2166,7 @@ def test_solo_cup_on_phone(gym_server, monkeypatch):
                 page.tap("#gy-coach-close")
                 page.tap("#gy-replay-last")
                 page.tap("#gy-skip")
+                assert page.evaluate("courtSounds.filter(s => s.ms === 2350).length") == 1
                 expect(page.locator("#gy-victory-cup")).to_be_visible()
                 expect(page.locator("#gy-streamers i")).to_have_count(0)
             page.tap("#gy-again")
@@ -2389,6 +2443,7 @@ def test_clutch_comeback_and_retry_on_phone(gym_server):
         page.on("pageerror", lambda error: errors.append(str(error)))
         now = datetime(2026, 12, 17, tzinfo=timezone.utc)
         page.clock.install(time=now)
+        _track_match_sounds(page)
         page.goto(origin + "/office/gym")
         expect(page.locator("#gy-people li")).to_have_count(1)
         page.clock.pause_at(now + timedelta(minutes=1))
@@ -2412,9 +2467,14 @@ def test_clutch_comeback_and_retry_on_phone(gym_server):
         expect(page.locator("#gy-top-score")).to_have_text("4")
         expect(page.locator("#gy-bottom-score")).to_have_text("4")
         expect(page.locator("#gy-status")).to_have_text("Deciding point!")
+        active = "courtSounds.filter(s => s.loop && !s.stopped).length"
+        assert page.evaluate(active) == 1  # Heartbeat before the first serve.
+        assert page.evaluate("courtSounds.some(s => s.ms === 889)")  # Entrance.
         page.tap("#gy-hold")
+        assert page.evaluate(active) == 0
         advance(6000)
         page.tap("#gy-continue")
+        assert page.evaluate(active) == 1
         advance(5000)
         expect(page.locator("#gy-winner")).to_have_text("Try again")
         expect(page.locator("#gy-retry-play")).to_be_hidden()
@@ -2441,6 +2501,8 @@ def test_clutch_comeback_and_retry_on_phone(gym_server):
             page.tap("#gy-skip")
             expect(page.locator("#gy-winner")).to_have_text("Comeback complete!" if points == 5 else "Clutch win!")
             expect(page.locator("#gy-result")).to_have_attribute("data-victory", "comeback" if points == 5 else "win")
+            assert page.evaluate(active) == 0
+            assert page.evaluate("courtSounds.some(s => s.ms === 754)") == (points == 5)
             if points == 5:
                 expect(page.locator("#gy-comeback")).to_have_text("4-point comeback")
             expect(page.locator("#gy-summary")).to_contain_text("Star earned!")
@@ -4336,6 +4398,7 @@ def test_signature_shots_on_phone(gym_server):
         page.on("pageerror", lambda e: errors.append(str(e)))
         now = datetime(2026, 12, 18, tzinfo=timezone.utc)
         page.clock.install(time=now)
+        _track_match_sounds(page)
         page.goto(origin + "/office/gym")
         expect(page.locator("#gy-people li")).to_have_count(1)
         page.clock.pause_at(now + timedelta(minutes=1))
@@ -4385,8 +4448,10 @@ def test_signature_shots_on_phone(gym_server):
                         return Math.round(width) >= 44 && height >= 44 &&
                           b.contains(document.elementFromPoint(x + width/2, y + height/2));
                       })""")
+            page.evaluate("courtSounds.length = 0")
             page.keyboard.press("e")
             expect(star).to_have_text("Comet")
+            assert page.evaluate("courtSounds.some(s => s.ms === 706)")  # Charge.
             star.tap()
             expect(star).to_have_text("Ready")
             star.tap()
@@ -4397,8 +4462,11 @@ def test_signature_shots_on_phone(gym_server):
             page.tap("#gy-hold")
             skip(5000)
             page.tap("#gy-continue")
+            page.evaluate("courtSounds.length = 0")
             perfect("right")
             expect(page.locator("#gy-flight-label")).to_have_text(name + " " + spin)
+            release = 793 if choice == "lob" else 667
+            assert page.evaluate("ms => courtSounds.filter(s => s.ms === ms).length", release) == 1
             expect(panel).to_have_attribute("data-special", name.lower())
             expect(page.locator("#gy-trail")).to_be_hidden()
             expect(star).to_have_text("0/6")

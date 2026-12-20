@@ -201,14 +201,22 @@ function officeGymAudio() {
     channel.gain.gain.setTargetAtTime(0, ctx.currentTime, .012);
     channel.source.stop(ctx.currentTime + .065);
   }
+  let deciding = false, paused = false, lastSmash = false;
   function mixRally() {
-    const n = view === "court" && audible() ? intensity : 0;
-    if (n) audience = layer(audience, crowdBuffer(), .022*n, .84 + .047*n);
+    const active = view === "court" && audible() && !paused;
+    const n = active ? intensity : 0;
+    // Leave space for the first heartbeat on match point. Bring the
+    // stands back as the return count builds, using the same two loops.
+    const pressure = active && deciding;
+    if (n) audience = layer(audience, crowdBuffer(), .022*n*(pressure ? .55 : 1), .84 + .047*n);
     else { fade(audience); audience = null; }
-    if (n >= 2) heartbeat = layer(heartbeat, pulseBuffer(), .019*n, .8 + .18*(n-2));
-    else { fade(heartbeat); heartbeat = null; }
+    if (pressure || n >= 2) {
+      const speed = n >= 2 ? .8 + .18*(n-2) : .7;
+      heartbeat = layer(heartbeat, pulseBuffer(), Math.max(.019*n, pressure ? .06 : 0), speed);
+    } else { fade(heartbeat); heartbeat = null; }
   }
-  function rally(heat) {
+  function rally(heat, style) {
+    lastSmash = style === "smash";
     const next = levels[heat] || 0;
     lastLevel = next;
     if (intensity === next) return;
@@ -219,6 +227,8 @@ function officeGymAudio() {
     // Court cleanup precedes the score event. Keep its level for the
     // point reaction, even if the winning shot is replayed first.
     intensity = 0;
+    deciding = false;
+    cancelCues();
     mixRally();
   }
   function reaction(kind, level) {
@@ -247,6 +257,93 @@ function officeGymAudio() {
         (Math.sin(phase) + .31*Math.sin(2*phase)*Math.exp(-t/.05));
     }
   }
+  // Schedule the short sequences on the audio clock. Dropping the court
+  // or muting it cancels even a source waiting for the post-smash gap.
+  const cues = new Set();
+  let charge;
+  function cue(buffer, volume, pitch = 1, delay = 0, lane = 0) {
+    const source = play(buffer, volume, pitch, delay, false, .44*lane);
+    cues.add(source);
+    source.onended = () => cues.delete(source);
+    return source;
+  }
+  function cancelCues() {
+    for (const source of cues) source.stop();
+    cues.clear();
+    charge = null;
+  }
+  function phrase(id, pitches, spacing) {
+    return sample(id, .55 + spacing*(pitches.length-1), data => {
+      pitches.forEach((hz, i) => pluck(data, Math.round(i*spacing*rate), hz, 1));
+    });
+  }
+  function opening() {
+    if (!audible()) return;
+    cue(phrase("entrance", [196,294,392,587], .113), .092);
+  }
+  function countdown(step, urgent) {
+    if (!audible()) return;
+    const speed = [0,1.35,1.12,.96][step];
+    cue(pulseBuffer(), (urgent ? .14 : .105) * (1.15 - step*.1), speed);
+    notes([(urgent ? 1.5 : 1) * [660,554,440][step-1]], .045);
+  }
+
+  // The arming cue belongs to the local control. The release belongs
+  // to the actual contact, including an opponent or a replay.
+  const motifs = {
+    comet:[1175,784,392,196], frost:[1568,2349,1976,2637],
+    orbit:[392,659,1047,784], sync:[392,784,392,784]
+  };
+  function arm(id) {
+    if (charge) charge.stop();
+    charge = null;
+    if (id && audible()) {
+      charge = cue(phrase("charge", [262,392,523,784], .052), .05,
+        {comet:1, frost:1.5, orbit:.8}[id]);
+    }
+  }
+  function release(id, lane) {
+    if (!audible() || !motifs[id]) return;
+    cue(phrase("shot-" + id, motifs[id], id === "orbit" ? .081 : .039), .068, 1, .015, lane);
+  }
+  const smashGap = .18;
+  function result(won, {title, deficit, smash}) {
+    quiet();
+    const level = lastLevel;
+    lastLevel = 0;
+    lastSmash = false;
+    if (!audible()) return;
+    if (!won && !title) {
+      reaction("groan", level);
+      feedback(false);
+      return;
+    }
+    const gap = smash ? smashGap : 0;
+    const comeback = deficit >= 2;
+    if (comeback) cue(phrase("rally-back", [294,370,440,587], .068), .074, 1, gap);
+    const start = gap + (comeback ? .29 : 0);
+    const fanfare = title ? [392,523,659,784,1047,784,1047,1319,1568] : [523,659,784,1047,1319];
+    cue(phrase(title ? "champion" : "winner", fanfare, title ? .138 : .094), .09, 1, start);
+    if (title) cue(phrase("brass", [196,262,330,392,523], .276), .074, 1, start);
+    ovation(title, smash, level, gap);
+  }
+  function ovation(title, smash, level, gap) {
+    // Shape a separate crowd swell, so even a short winning rally can
+    // draw a full response without extending play or delaying the UI.
+    const duration = title ? 2.35 : smash ? 1.45 : 1.05;
+    const crowd = sample("ovation-" + duration, duration, data => {
+      const voices = crowdBuffer().getChannelData(0);
+      let clap = 0;
+      for (let i = 0; i < data.length; ++i) {
+        const t = i/rate;
+        clap = noise() > .993 ? 1 : clap*.991;
+        const envelope = Math.min(1, t/.095, (duration-t)/(duration*.55));
+        data[i] = envelope * (voices[i >> 1] + .43*clap*noise());
+      }
+    });
+    cue(crowd, (title || smash ? .22 : .13) + level*.012, 1, gap);
+  }
+
   function notes(frequencies, level = .078) {
     if (!audible()) return;
     const bell = sample("bell", .55, data => pluck(data, 0, 660, 1));
@@ -261,6 +358,7 @@ function officeGymAudio() {
   }
   function mix() {
     if (!ctx) return;
+    if (!audible()) cancelCues();
     mixRally();
     effects.gain.setTargetAtTime(enabled() && !document.hidden ? 1 : 0, ctx.currentTime, .008);
     music.gain.setTargetAtTime(view === "court" ? .018 : .044, ctx.currentTime, .18);
@@ -313,7 +411,8 @@ function officeGymAudio() {
         music.gain.value = .044;
         effects.connect(audio.destination);
         music.connect(audio.destination);
-        loop = audience = heartbeat = null;
+        cues.clear();
+        loop = audience = heartbeat = charge = null;
         for (const kind of Object.keys(nextSound)) nextSound[kind] = 0;
         ctx = audio;
         ctx.onstatechange = sync;
@@ -366,25 +465,39 @@ function officeGymAudio() {
   return {
     view(which) {
       view = which;
-      if (view !== "court") intensity = lastLevel = 0;
+      cancelCues();
+      paused = deciding = lastSmash = false;
+      intensity = lastLevel = 0;
       // Build the shared crowd during the opening break, off the contact path.
-      else if (ctx && prefs.effects && !samples.has("stands")) {
+      if (view === "court" && ctx && prefs.effects && !samples.has("stands")) {
         if (window.requestIdleCallback) window.requestIdleCallback(crowdBuffer);
         else setTimeout(crowdBuffer, 0);
       }
       sync();
     },
-    rally, quiet, feedback,
-    impact(style, far, local, lane, quality) {
+    rally, quiet, feedback, opening, countdown, arm, release, result,
+    pressure(value) {
+      if (deciding === value) return;
+      deciding = value;
+      mixRally();
+    },
+    pause(value) {
+      paused = value;
+      if (paused) cancelCues();
+      mixRally();
+    },
+    impact(style, far, local, lane, quality, special) {
       const smash = style === "smash", fast = style === "drive" || smash;
       const strength = smash ? 1.10 : style === "dink" ? .58 : style === "lob" ? .81 : 1;
       const level = (far ? .46 : .62) * strength;
+      if (local && charge) arm(null);
       if (quality === "save") movement("shoe");
       const pitch = {smash:1.16, drive:1.09, lob:1.04, dink:.89}[style] || 1;
       const tone = {perfect:1.08, great:1.04, weak:.89, save:.8}[quality] || 1;
       strike(style, level, lane, pitch * tone);
       if (audible()) {
         accent(style, quality, level, lane);
+        if (special) release(special, lane);
         if (quality === "save" || smash || (intensity >= 3 && quality === "perfect")) {
           reaction("gasp", intensity);
         }
@@ -397,18 +510,27 @@ function officeGymAudio() {
     },
     miss(far, lane) {
       movement("wind");
-      strike("floor", far ? .12 : .18, lane, .83, .16);
+      if (!lastSmash) strike("floor", far ? .12 : .18, lane, .83, .16);
     },
     swish:() => movement("wind"),
     squeak:() => movement("shoe"),
     crowd:() => movement("claps"),
-    countdown:(step, matchPoint) => notes([(matchPoint ? 1.5 : 1) * [660, 554, 440][step-1]], .055),
     combo(tier) {
       const chimes = [[784], [880,1109], [988,1245,1480], [1175,1480,1760,2349]];
       notes(chimes[tier - 1], .047);
     },
     point(won, final = false) {
       quiet();
+      const smash = lastSmash;
+      lastSmash = false;
+      if (won && smash && !final) {
+        if (audible()) {
+          cue(phrase("smash-point", [659,988,1319], .094), .078, 1, smashGap);
+          ovation(false, true, lastLevel, smashGap);
+        }
+        lastLevel = 0;
+        return;
+      }
       reaction(won ? "cheer" : "groan", lastLevel);
       if (won && lastLevel >= 2 && !final) movement("claps");
       lastLevel = 0;

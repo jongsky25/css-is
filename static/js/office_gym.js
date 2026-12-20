@@ -285,6 +285,7 @@
     if (!solo) return;
     if (!solo.paused) {
       solo.paused = true;
+      sound.pause(true);
       court.pause();
       if (solo.drill === rush) rush.pause();
       clearTimeout(serveTimer);
@@ -302,6 +303,7 @@
     $("gy-resume").close();
     solo.paused = false;
     if (solo.next) soloDelay(solo.next.callback, solo.next.remaining);
+    sound.pause(false);
     court.resume();
     if (solo.drill === rush) rush.resume();
     const next = $("gy-lab-card").hidden ? $("gy-frame") : $("gy-lab-feed");
@@ -450,7 +452,9 @@
     court.reset(atNet, atNet);
     solo.rally = 0;
     const points = solo.me + solo.pet;
+    sound.pressure(!solo.bossRush && Math.max(solo.me, solo.pet) === (solo.goal ?? WIN) - 1);
     let first = solo.clutch ? solo.me === solo.clutch.me : points === 0;
+    if (first) sound.opening();
     if (atNet) {
       say(first ? "Kitchen Battles · first to " + solo.goal : "Dink to either corner");
     } else if (solo.team) {
@@ -612,7 +616,11 @@
       // Start the return at contact. The room still decides whether the hit counts.
       if (input) {
         const ball = {...input.play, origin, lane:input.lane, rally:rally + 1};
-        if (match.teams) Object.assign(ball, pairs.predict(match, input.lane, input.play));
+        if (match.teams) {
+          Object.assign(ball, pairs.predict(match, input.lane, input.play));
+          // Only the team prediction knows whether contact spent a shared drive.
+          if (ball.special === "sync") sound.release("sync", origin);
+        }
         localHit = {input, ball:{id:match.id, shot:match.shot + 1, ...ball}};
         const timing = match.kitchen ? kitchen.flight(ball, match.kitchen, true) : {flightMs:match.boss?.return_ms};
         court.launch({...ball, from:"bottom", alreadyHit:true, ...timing});
@@ -675,7 +683,7 @@
       const title = game.round?.champion || game.pairCup?.champion;
       highlights.finish(won, $("gy-again"), () => {
         if (won || title) victory.show(won ? game.deficit : 0, title);
-      });
+      }, {title, deficit:won ? game.deficit : 0});
       return;
     }
     highlights.point();
@@ -733,6 +741,7 @@
     $("gy-turn").textContent = "Match paused";
     say(message);
   }
+  let introducedMatch;
   function liveShot() {
     court.star.sync(match.energy?.[ME] ?? null);
     $("gy-rally").textContent = match.rally;
@@ -741,6 +750,11 @@
       return;
     }
     const {id, shot, rally, turn, origin, lane, style, source, target, net, receiver_net} = match;
+    if (shot === 1 && id !== introducedMatch && match.elapsed + performance.now() < receivedAt) {
+      introducedMatch = id;
+      sound.opening();
+    }
+    sound.pressure(matchPoint());
     const boss = match.boss;
     const bottom = match.teams ? pairs.same(match, match.hitter, bottomId()) :
       boss ? turn === null : turn !== bottomId();
@@ -1015,11 +1029,12 @@
           workshop.refresh();
         }
       }
+      const title = !!(m.rotation || m.series || m.tournament === 3);
+      const deficit = m.rotation ? 0 : m.deficit?.[ev.winner];
       highlights.finish(!lost, focus, () => {
         if (won && m.clutch) $("gy-clutch-sparks").hidden = false;
-        if (won && m.rotation) victory.show(0, true);
-        else if (won) victory.show(m.deficit?.[ev.winner], m.tournament === 3 ? "live" : !!m.series);
-      });
+        if (won) victory.show(deficit, m.tournament === 3 ? "live" : title);
+      }, {title:!lost && title, deficit});
     }
   }
   function closeInvite() {
