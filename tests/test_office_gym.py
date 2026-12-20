@@ -689,6 +689,97 @@ def test_court_audio_default_mute_and_legacy_settings(gym_server):
         browser.close()
 
 
+def test_sound_mixer_presets_and_custom_levels_on_phone(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        _track_match_sounds(page)
+        page.goto(origin + "/office/gym")
+        page.tap("#gy-mix-open")
+        mixer = page.locator("#gy-mixer")
+        expect(mixer.locator("[data-preset=immersive]")).to_have_attribute("aria-pressed", "true")
+        expect(mixer.locator("output")).to_have_text(["100%", "100%", "100%"])
+        page.tap("#gy-mix-test")
+        page.wait_for_function("courtSounds.filter(s => !s.loop).length >= 3")
+        page.tap("#gy-mix-test")
+        assert page.evaluate("courtSounds.slice(0,3).every(s => s.stopped)")
+        for width, height in [(320, 568), (568, 320), (844, 390), (390, 844)]:
+            page.set_viewport_size({"width": width, "height": height})
+            assert mixer.evaluate("el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight")
+        page.tap("[data-preset=competitive]")
+        expect(mixer.locator("output")).to_have_text(["100%", "15%", "20%"])
+        for option in ("music", "workout", "vibration"):
+            expect(page.locator(f"#gy-{option}-switch")).not_to_be_checked()
+        page.tap("#gy-music-switch")
+        page.tap("#gy-workout-switch")
+        page.focus("#gy-crowd-volume")
+        page.keyboard.press("ArrowLeft")
+        expect(page.locator("#gy-mix-summary")).to_contain_text("Custom mix")
+        expect(mixer.locator("[data-preset][aria-pressed=true]")).to_have_count(0)
+        page.tap("#gy-mixer .gy-gold")
+        expect(mixer).not_to_be_visible()
+        page.reload()
+        page.tap("#gy-mix-open")
+        expect(mixer.locator("output")).to_have_text(["100%", "14%", "20%"])
+        page.tap("#gy-effects-switch")
+        page.tap("[data-preset=casual]")
+        expect(mixer.locator("output")).to_have_text(["65%", "45%", "55%"])
+        expect(page.locator("#gy-effects-switch")).not_to_be_checked()
+        expect(page.locator("#gy-mix-test")).to_be_disabled()
+        expect(page.locator("#gy-music-switch")).to_be_checked()
+        expect(page.locator("#gy-workout-switch")).to_be_checked()
+        page.evaluate("""localStorage.setItem('office.gym.audio.v1',
+            JSON.stringify({volume:{effects:-1, crowd:0, music:"50"}}))""")
+        page.reload()
+        expect(mixer.locator("output")).to_have_text(["100%", "0%", "100%"])
+        browser.close()
+
+
+def test_sound_mixer_restores_background_after_repeated_hits():
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page()
+        # Track automation on the shared background output and its inputs.
+        page.add_init_script("""
+            window.inputs = new Map();
+            const connect = AudioNode.prototype.connect;
+            AudioNode.prototype.connect = function(dest, ...args) {
+                if (dest instanceof GainNode && this instanceof GainNode) {
+                    if (!inputs.has(dest)) inputs.set(dest, []);
+                    inputs.get(dest).push(this);
+                }
+                if (dest instanceof AudioDestinationNode && inputs.has(this)) window.background = this;
+                return connect.call(this, dest, ...args);
+            };
+            window.dips = [];
+            const target = AudioParam.prototype.setTargetAtTime;
+            AudioParam.prototype.setTargetAtTime = function(value, time, tau) {
+                if (this === window.background?.gain) {
+                    dips.push(value);
+                    window.recoverAt = time + .4;
+                }
+                return target.call(this, value, time, tau);
+            };
+        """)
+        _open_court_audio(page)
+        page.wait_for_function("window.background?.context.state === 'running'")
+        assert page.evaluate("inputs.get(background).length") == 2
+        page.evaluate("""audio.impact('drive', true, false, 1, 'great');
+                         audio.impact('smash', false, true, -1, 'perfect')""")
+        assert page.evaluate("dips") == [.38, 1, .23, 1]
+        page.wait_for_function("background.context.currentTime > recoverAt")
+        assert page.evaluate("background.gain.value") > .99
+        page.click("#gy-audio")
+        page.evaluate("audio.impact('smash', false, true, 1, 'great')")
+        assert page.evaluate("dips.length") == 4
+        browser.close()
+
+
 def test_court_audio_retries_blocked_and_interrupted_playback(gym_server):
     from playwright.sync_api import sync_playwright, expect
     origin, cookies = gym_server

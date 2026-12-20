@@ -7,3 +7,4 @@ Pickleball rallies now sound more intense as they build.
 - Comeback wins add a rising melody, and champions get a longer fanfare and ovation.
 - Follow the ball across the court on headphones. Distant hits sound softer, and you can hear footsteps and a shoe squeak on a difficult reach.
 - Each of the 18 court themes has its own quiet background sound. A Perfect smash gives a double pulse when vibration is enabled on supported phones.
+- Choose Immersive, Competitive or Casual in Sound settings, adjust effects, crowd and music separately, and tap Test mix. The crowd and music briefly soften on contact so you can hear each hit.

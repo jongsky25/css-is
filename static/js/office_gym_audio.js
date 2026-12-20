@@ -5,6 +5,12 @@ function officeGymAudio() {
   const $ = id => document.getElementById(id);
   const key = "office.gym.audio.v1";
   const prefs = {effects:true, workout:false, music:false, vibration:false};
+  const presets = {
+    immersive:{effects:100, crowd:100, music:100},
+    competitive:{effects:100, crowd:15, music:20},
+    casual:{effects:65, crowd:45, music:55}
+  };
+  const volume = {...presets.immersive};
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     // Older versions shared one switch for the court and workouts.
@@ -12,12 +18,16 @@ function officeGymAudio() {
     for (const name of Object.keys(prefs)) {
       if (typeof saved?.[name] === "boolean") prefs[name] = saved[name];
     }
+    for (const name of Object.keys(volume)) {
+      const level = saved?.volume?.[name];
+      if (Number.isInteger(level) && level >= 0 && level <= 100) volume[name] = level;
+    }
   } catch { /* Private browsing may disallow storage. */ }
   const panel = $("gy-mixer");
   const quick = {effects:$("gy-audio"), workout:$("gy-music")};
   const retry = $("gy-retry");
   const Audio = window.AudioContext || window.webkitAudioContext;
-  let ctx, effects, distant, music, loop, view = "map", seed = 91;
+  let ctx, effects, distant, crowdBus, music, background, loop, view = "map", seed = 91;
   let confirmUntil = 0;
   const running = () => ctx?.state === "running";
   const enabled = () => view === "workout" ? prefs.workout : prefs.effects;
@@ -90,12 +100,12 @@ function officeGymAudio() {
       }
       normalize(data);
     });
-    play(buffer, level, pitch + noise()*.029, delay, false, (far ? .49 : .64)*lane, far ? distant : effects);
+    return play(buffer, level, pitch + noise()*.029, delay, false, (far ? .49 : .64)*lane, far ? distant : effects);
   }
   function movement(kind, far = false, lane = 0) {
     if (!audible()) return;
     const shoe = kind === "shoe", claps = kind === "claps";
-    if (ctx.currentTime < nextSound[kind]) return;
+    if ((claps && !volume.crowd) || ctx.currentTime < nextSound[kind]) return;
     nextSound[kind] = ctx.currentTime + (shoe ? 1.2 : claps ? 1.5 : .25);
     const buffer = sample(kind, claps ? .76 : .115, data => {
       let phase = 0, wind = 0, pulse = 0;
@@ -112,7 +122,7 @@ function officeGymAudio() {
       }
     });
     const level = shoe ? .041 : claps ? .07 : .19;
-    play(buffer, level * (far ? .65 : 1), 1 + noise()*.06, 0, false, .6*lane, far ? distant : effects);
+    play(buffer, level * (far ? .65 : 1), 1 + noise()*.06, 0, false, .6*lane, claps ? crowdBus : far ? distant : effects);
   }
   // Sweep filtered air up for a lob, down for a fast swing. A clean
   // contact gets a very short rim accent, separate from the combo notes.
@@ -158,7 +168,7 @@ function officeGymAudio() {
   }
   function track(t, x, near, style, bounced) {
     if (t >= .94) { endFlight(); return; }
-    if (t < .045 || paused || !audible() || view !== "court") return;
+    if (!volume.effects || t < .045 || paused || !audible() || view !== "court") return;
     if (!flightAir) {
       const wash = sample("flight", 3.6, data => {
         let low = 0, high = 0;
@@ -301,7 +311,7 @@ function officeGymAudio() {
     if (!current) {
       const gain = ctx.createGain();
       gain.gain.value = 0;
-      gain.connect(effects);
+      gain.connect(crowdBus);
       current = {source:play(buffer, 1, speed, 0, true, 0, gain), gain};
     }
     current.gain.gain.setTargetAtTime(volume, ctx.currentTime, .12);
@@ -316,14 +326,15 @@ function officeGymAudio() {
   let deciding = false, paused = false, lastSmash = false;
   function mixRally() {
     const active = view === "court" && audible() && !paused;
-    if (!active) endFlight();
-    const n = active ? intensity : 0;
-    if (active && venue) {
+    if (!active || !volume.effects) endFlight();
+    const atmosphere = active && volume.crowd > 0;
+    const n = atmosphere ? intensity : 0;
+    if (atmosphere && venue) {
       ambience = layer(ambience, environment(venue), deciding ? .022 : .039, 1);
     } else { fade(ambience); ambience = null; }
     // Leave space for the first heartbeat on match point. Bring the
     // stands back as the return count builds, using the same two loops.
-    const pressure = active && deciding;
+    const pressure = atmosphere && deciding;
     if (n) audience = layer(audience, crowdBuffer(), .022*n*(pressure ? .55 : 1), .84 + .047*n);
     else { fade(audience); audience = null; }
     if (pressure || n >= 2) {
@@ -356,13 +367,13 @@ function officeGymAudio() {
     mixRally();
   }
   function reaction(kind, level) {
-    if (!audible() || (!level && kind !== "gasp")) return;
+    if (!audible() || !volume.crowd || (!level && kind !== "gasp")) return;
     const now = ctx.currentTime, gasp = kind === "gasp", cheer = kind === "cheer";
     if (gasp && now < nextSound.reaction) return;
     nextSound.reaction = now + (gasp ? 1.15 : .7);
     const length = gasp ? .38 : cheer ? .64 + level*.13 : .61;
     const gain = ctx.createGain();
-    gain.connect(effects);
+    gain.connect(crowdBus);
     const buffer = crowdBuffer();
     const delay = gasp ? .06 : .035, start = ctx.currentTime + delay;
     gain.gain.setValueAtTime(0, start);
@@ -385,8 +396,10 @@ function officeGymAudio() {
   // or muting it cancels even a source waiting for the post-smash gap.
   const cues = new Set();
   let charge;
-  function cue(buffer, volume, pitch = 1, delay = 0, lane = 0) {
-    const source = play(buffer, volume, pitch, delay, false, .44*lane);
+  function cue(buffer, level, pitch = 1, delay = 0, lane = 0, output = effects) {
+    return trackCue(play(buffer, level, pitch, delay, false, .44*lane, output));
+  }
+  function trackCue(source) {
     cues.add(source);
     source.onended = () => cues.delete(source);
     return source;
@@ -452,6 +465,7 @@ function officeGymAudio() {
     ovation(title, smash, level, gap);
   }
   function ovation(title, smash, level, gap) {
+    if (!volume.crowd) return;
     // Shape a separate crowd swell, so even a short winning rally can
     // draw a full response without extending play or delaying the UI.
     const duration = title ? 2.35 : smash ? 1.45 : 1.05;
@@ -465,7 +479,7 @@ function officeGymAudio() {
         data[i] = envelope * (voices[i >> 1] + .43*clap*noise());
       }
     });
-    cue(crowd, (title || smash ? .22 : .13) + level*.012, 1, gap);
+    cue(crowd, (title || smash ? .22 : .13) + level*.012, 1, gap, 0, crowdBus);
   }
 
   function notes(frequencies, level = .078) {
@@ -480,13 +494,29 @@ function officeGymAudio() {
   function buzz(ms) {
     if (prefs.vibration && !document.hidden) navigator.vibrate?.(ms);
   }
+  // The two volume controls stay independent. Only their shared output
+  // dips around contact, so restoring it cannot change the player's mix.
+  function clearForHit(smash) {
+    if (!audible() || !volume.effects) return;
+    const gain = background.gain, now = ctx.currentTime;
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(smash ? .23 : .38, now, .003);
+    gain.setTargetAtTime(1, now + (smash ? .115 : .075), .066);
+  }
+  function balance() {
+    const court = prefs.effects && !document.hidden && view !== "workout";
+    const workout = prefs.workout && !document.hidden && view === "workout";
+    const now = ctx.currentTime;
+    effects.gain.setTargetAtTime(workout ? 1 : court ? volume.effects/100 : 0, now, .008);
+    crowdBus.gain.setTargetAtTime(court ? volume.crowd/100 : 0, now, .008);
+    music.gain.setTargetAtTime((view === "court" ? .018 : .044)*volume.music/100, now, .045);
+  }
   function mix() {
     if (!ctx) return;
     if (!audible()) cancelCues();
     mixRally();
-    effects.gain.setTargetAtTime(enabled() && !document.hidden ? 1 : 0, ctx.currentTime, .008);
-    music.gain.setTargetAtTime(view === "court" ? .018 : .044, ctx.currentTime, .18);
-    if (running() && prefs.music && !document.hidden && view !== "workout") {
+    balance();
+    if (running() && prefs.music && volume.music && !document.hidden && view !== "workout") {
       if (loop) return;
       const score = sample("theme", 8, data => {
         const tune = [659,0,784,880,0,784,0,587, 523,0,659,0,0,587,0,0,
@@ -511,6 +541,7 @@ function officeGymAudio() {
       btn.setAttribute("aria-pressed", String(prefs[name] && running()));
       btn.disabled = !Audio;
     }
+    renderMixer();
     retry.hidden = !Audio || running() || !(prefs.effects || prefs.music || prefs.workout);
   }
   function sync() {
@@ -536,10 +567,14 @@ function officeGymAudio() {
         distant.frequency.value = 2850;
         distant.Q.value = -.5;
         distant.connect(effects);
+        crowdBus = audio.createGain();
         music = audio.createGain();
-        music.gain.value = .044;
+        background = audio.createGain();
+        effects.gain.value = crowdBus.gain.value = music.gain.value = 0;
         effects.connect(audio.destination);
-        music.connect(audio.destination);
+        crowdBus.connect(background);
+        music.connect(background);
+        background.connect(audio.destination);
         cues.clear();
         loop = audience = heartbeat = charge = flightAir = ambience = null;
         for (const kind of Object.keys(nextSound)) nextSound[kind] = 0;
@@ -550,10 +585,69 @@ function officeGymAudio() {
     } catch { /* The retry control stays available if initialization fails. */ }
     sync();
   }
+  // The preset is derived from the levels, so a custom mix needs no
+  // extra saved flag and restoring a preset keeps all four opt-ins.
+  const sliders = [...panel.querySelectorAll("[data-volume]")];
+  const choices = [...panel.querySelectorAll("[data-preset]")];
+  const test = $("gy-mix-test");
+  const descriptions = {
+    immersive:"Full crowd, court ambience and impact.",
+    competitive:"Clear paddle hits with a quieter crowd.",
+    casual:"Softer impacts and background sound.",
+    custom:"Custom mix · Choose a preset to reset."
+  };
+  function renderMixer() {
+    if (!test) return;
+    const preset = Object.keys(presets).find(id =>
+      Object.keys(volume).every(name => presets[id][name] === volume[name]));
+    for (const btn of choices) {
+      btn.disabled = !Audio;
+      btn.setAttribute("aria-pressed", String(btn.dataset.preset === preset));
+    }
+    $("gy-mix-summary").textContent = descriptions[preset || "custom"];
+    for (const input of sliders) {
+      const value = volume[input.dataset.volume];
+      input.disabled = !Audio;
+      input.value = value;
+      input.nextElementSibling.value = value + "%";
+      input.setAttribute("aria-valuetext", value + " percent");
+    }
+    test.disabled = !Audio || !prefs.effects || (!volume.effects && !volume.crowd);
+  }
+  function save() {
+    try { localStorage.setItem(key, JSON.stringify({...prefs, volume})); } catch { /* Tab only. */ }
+  }
+  function adjust(levels) {
+    Object.assign(volume, levels);
+    renderMixer();
+    if (ctx && ctx.state !== "closed") mix();
+  }
+  for (const input of sliders) {
+    input.oninput = () => adjust({[input.dataset.volume]:input.valueAsNumber});
+    input.onchange = save;
+  }
+  for (const btn of choices) btn.onclick = () => {
+    adjust(presets[btn.dataset.preset]);
+    save();
+  };
+  if (test) {
+    test.onclick = () => {
+      unlock();
+      if (!audible() || view !== "map") return;
+      cancelCues();
+      clearForHit(true);
+      trackCue(strike("smash", .68, -.65, 1.16));
+      trackCue(strike("floor", .29, .6, 1, .34, true));
+      ovation(false, false, 3, .43);
+    };
+    panel.addEventListener("close", () => {
+      if (view === "map") cancelCues();
+    });
+  }
   function set(name, value) {
     prefs[name] = value;
     $("gy-" + name + "-switch").checked = value;
-    try { localStorage.setItem(key, JSON.stringify(prefs)); } catch { /* Tab only. */ }
+    save();
     if (value && (name === "effects" || (name === "workout" && view === "workout"))) {
       confirmUntil = performance.now() + 900;
     }
@@ -600,7 +694,7 @@ function officeGymAudio() {
       paused = deciding = lastSmash = false;
       intensity = lastLevel = 0;
       // Prepare ambience while waiting for the first serve.
-      if (view === "court" && ctx && prefs.effects) {
+      if (view === "court" && ctx && prefs.effects && volume.crowd) {
         const prepare = () => {
           if (view !== "court" || !audible()) return;
           crowdBuffer();
@@ -630,6 +724,7 @@ function officeGymAudio() {
       if (quality === "save") movement("shoe", far, lane);
       const pitch = {smash:1.16, drive:1.09, lob:1.04, dink:.89}[style] || 1;
       const tone = {perfect:1.08, great:1.04, weak:.89, save:.8}[quality] || 1;
+      clearForHit(smash);
       strike(style, level, lane, pitch * tone, 0, far);
       if (audible()) {
         accent(style, quality, level, lane);

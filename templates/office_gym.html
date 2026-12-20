@@ -6,9 +6,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gym room — Office Connect</title>
-  <link rel="stylesheet" href="/static/css/office_gym.css?v=17">
+  <link rel="stylesheet" href="/static/css/office_gym.css?v=18">
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
-  <script src="/static/js/office_gym_audio.js?v=9" defer></script>
+  <script src="/static/js/office_gym_audio.js?v=10" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_spin.css?v=1">
   <script src="/static/js/office_pickleball_spin.js?v=3" defer></script>
   <script src="/static/js/office_pickleball_signatures.js?v=2" defer></script>
@@ -1005,19 +1005,46 @@
 
   <dialog id="gy-mixer" aria-labelledby="gy-mix-title">
     <form method="dialog">
-      <h2 id="gy-mix-title">Sound settings</h2>
-      {% for option, name, hint in [
-        ("effects", "Pickleball sounds", "Paddle hits, bounces and scoring"),
-        ("workout", "Workout cues", "Timing tones for exercises"),
-        ("music", "Music", "Softer on court, silent during workouts"),
-        ("vibration", "Vibration", "A short pulse on a good hit or rep")
-      ] %}
-      <label><span>{{ name }}<small>{{ hint }}</small></span>
+      <header>
+        <h2 id="gy-mix-title">Sound settings</h2>
+        <button type="button" id="gy-mix-test">
+          <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 1.5 14 8 3 14.5Z" fill="currentColor"/></svg>
+          Test mix
+        </button>
+      </header>
+      <div class="gy-presets" role="group" aria-label="Sound presets">
+        {% for name in ["Immersive", "Competitive", "Casual"] %}
+        <button type="button" data-preset="{{ name|lower }}">{{ name }}</button>
+        {% endfor %}
+      </div>
+      <p id="gy-mix-summary" role="status"></p>
+      {% macro sound_switch(option, name, hint="") -%}
+      <label class="gy-switch"><span>{{ name }}{% if hint %}<small>{{ hint }}</small>{% endif %}</span>
         <input type="checkbox" role="switch" id="gy-{{ option }}-switch" aria-label="{{ name }}">
       </label>
-      {% endfor %}
-      <button class="gy-gold">Done</button>
+      {%- endmacro %}
+      {% macro sound_level(channel, name) -%}
+      <div class="gy-volume">
+        <label for="gy-{{ channel }}-volume">{{ name }}</label>
+        <input type="range" id="gy-{{ channel }}-volume" data-volume="{{ channel }}" min="0" max="100" step="1">
+        <output for="gy-{{ channel }}-volume"></output>
+      </div>
+      {%- endmacro %}
+      <div class="gy-mix-controls">
+        <div>
+          {{ sound_switch("effects", "Pickleball sounds") }}
+          {{ sound_level("effects", "Effects") }}
+          {{ sound_level("crowd", "Crowd") }}
+        </div>
+        <div>
+          {{ sound_switch("music", "Music") }}
+          {{ sound_level("music", "Music level") }}
+        </div>
+      </div>
+      {{ sound_switch("workout", "Workout cues", "Timing tones for exercises") }}
+      {{ sound_switch("vibration", "Vibration", "On hits and workout reps") }}
       <button type="button" class="gy-pill gy-blocked" id="gy-retry" hidden>Retry sound</button>
+      <button class="gy-gold">Done</button>
     </form>
   </dialog>
 

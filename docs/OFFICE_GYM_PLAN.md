@@ -134,10 +134,25 @@ The following changes build on that release.
 
 Use the sliders icon on the map for [Sound settings](evidence/gym/sound-settings.webp).
 On a fresh visit only pickleball sounds start enabled. Workout cues, music and vibration
-are opt-in. The in-game Sound button controls just the current activity. The four preferences
+are opt-in. The in-game Sound button controls just the current activity. The switches and volume levels
 live in `office.gym.audio.v1` in this browser. A saved value for the previous shared effects
 switch applies to both pickleball and workouts until the player sets them separately.
 If storage is blocked, settings last for this page.
+
+Choose a preset or adjust each slider, then tap **Test mix** to hear a smash, a bounce
+and the crowd. Changing levels leaves the four switches alone. Music plays only if enabled.
+A custom mix is saved automatically. Selecting a preset restores its three levels.
+
+| Preset | Effects | Crowd | Music |
+| --- | ---: | ---: | ---: |
+| Immersive (default) | 100% | 100% | 100% |
+| Competitive | 100% | 15% | 20% |
+| Casual | 65% | 45% | 55% |
+
+Effects controls paddle hits, bounces, footwork and game cues. Crowd controls the stands,
+heartbeat and court ambience. The pickleball switch mutes both together. On contact,
+the crowd and music briefly dip together, then return to their chosen levels. Smashes
+get a deeper, longer dip. Workout tones and vibration are independent of these sliders.
 
 A click, key press or court swipe can unlock Web Audio. Playback follows the browser's audio
 state. While suspended, [Retry sound](evidence/gym/retry-sound.webp) replaces Sound on.
