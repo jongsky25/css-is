@@ -7740,3 +7740,176 @@ def test_live_clutch_on_phones(gym_server, monkeypatch):
         expect(b.locator("[data-live-clutch]")).to_have_count(0)
         assert not errors
         browser.close()
+
+
+def test_live_kitchen_needs_two_players_and_matching_format():
+    enter(1)
+    receiver = enter(2)
+    spectator = enter(3)
+    for flag in ("coop", "boss", "boss_rush", "rush", "showdown", "clutch"):
+        assert gym.challenge(1, 2, kitchen=True, **{flag: True}) == "kind"
+    assert gym.challenge(1, 2, kitchen="yes") == "kind"
+    assert gym.challenge(1, 2) is None
+    assert gym.accept(2, 1, kitchen=True) == "no_invite"
+    assert gym.challenge(1, 2, kitchen=True) is None
+    event = [receiver.get_nowait() for _ in range(receiver.qsize())][-1]
+    assert event["kitchen"] and not event["coop"] and spectator.empty()
+    assert gym.accept(2, 1) == gym.accept(3, 1, kitchen=True) == "no_invite"
+    assert gym.accept(2, 1, kitchen=True) is None
+    m = gym.match_state()
+    assert m["net"] and m["receiver_net"] and m["target"] == "short"
+    assert m["turn"] == 2 and m["kitchen"]["action"] == "dink"
+    assert gym.challenge(3, 1) == "court_busy"
+    for extra in ({"choice": "lob"}, {"spin": "side"}, {"powered": True}):
+        assert gym.hit(2, m["id"], 0, shot=m["shot"], **extra) == "tactic"
+    assert gym.miss(2, m["id"], 0, shot=m["shot"]) == "too_fast"
+
+
+@pytest.mark.parametrize("corner", [-1, 1])
+def test_live_kitchen_switch_smash_block_and_counter(monkeypatch, corner):
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    enter(1)
+    enter(2)
+    spectator = enter(3)
+    gym.challenge(1, 2, kitchen=True)
+    gym.accept(2, 1, kitchen=True)
+    first = _link_hit(2, lane=corner)
+    assert first["style"] == "dink" and first["kitchen"]["corner"] == 0
+    assert _link_hit(1, lane=corner)["kitchen"]["corner"] == corner
+    reach = _link_hit(2, lane=-corner)
+    assert reach["kitchen"]["action"] == "reach"
+    pop = _link_hit(1, lane=0, grade="good")
+    assert pop["target"] == "pop" and pop["kitchen"]["open"] == corner
+    smash = _link_hit(2, lane=corner)
+    assert smash["style"] == "smash" and smash["kitchen"]["angled"]
+    assert smash["kitchen"]["action"] == "block"
+    block = _link_hit(1, lane=corner, grade="good")
+    assert block["style"] == "normal" and block["target"] == "short"
+    assert block["kitchen"] == {"action": "dink", "corner": 0, "other": 0}
+    assert _link_hit(2, lane=0)["kitchen"]["action"] == "drive"
+    assert _link_hit(1, lane=corner)["style"] == "drive"
+    assert _link_hit(2, lane=0, grade="weak")["target"] == "pop"
+    assert not _link_hit(1, lane=corner)["kitchen"]["angled"]
+    assert _link_hit(2, grade="save")["target"] == "pop"
+    _award_miss()
+    m = gym.match_state()
+    assert m["rally"] == 0 and m["turn"] == 1 and m["kitchen"] == block["kitchen"]
+    assert m["energy"] == {"1": 0, "2": 0} and first["kitchen"]["other"] == corner
+    _award_miss()
+    _award_miss()
+    assert gym.match_state() is None
+    end = [spectator.get_nowait() for _ in range(spectator.qsize())][-1]
+    assert end["winner"] == 2 and end["match"]["score"] == {"1": 0, "2": 3}
+    assert end["match"]["stats"]["2"]["smash"] == 1
+    assert end["match"]["awards"]["defender"]["value"] == 2
+
+
+def test_live_kitchen_reconnect_and_dig(monkeypatch):
+    import asyncio
+
+    async def play():
+        monkeypatch.setattr(gym, "READY_SECONDS", 0)
+        monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+        stream = enter(1)
+        enter(2)
+        gym.challenge(1, 2, kitchen=True)
+        gym.accept(2, 1, kitchen=True)
+        _link_hit(2, lane=1)
+        _link_hit(1, lane=1)
+        m = _link_hit(2, lane=-1)
+        gym.leave(1, stream, reconnect=True)
+        assert gym.miss(1, m["id"], 3, shot=m["shot"]) == "paused"
+        enter(1)
+        assert gym.snapshot()["match"]["kitchen"] == m["kitchen"]
+        assert gym.miss(1, m["id"], 3, shot=m["shot"]) == "stale"
+        dig = _link_hit(1, lane=-1, grade="great")
+        assert dig["style"] == "dink" and dig["kitchen"]["action"] == "reach"
+        assert _link_hit(2, lane=1)["target"] == "short"
+        _link_hit(1, lane=-1)
+        assert _link_hit(2, lane=1)["kitchen"]["action"] == "drive"
+        assert gym.forfeit(1, m["id"]) is None
+        assert gym.challenge(1, 2) is None and gym.accept(2, 1) is None
+        assert "kitchen" not in gym.match_state() and not gym.match_state()["net"]
+
+    asyncio.run(play())
+
+
+def test_live_kitchen_on_phones(gym_server, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+    monkeypatch.setattr(gym, "TURN_TIMEOUT", 60)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        pages, errors = [], []
+        now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+        for cookie in cookies:
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
+                                      has_touch=True, reduced_motion="reduce")
+            ctx.add_cookies([cookie])
+            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.clock.install(time=now)
+            page.goto(origin + "/office/gym")
+            expect(page.locator("#gy-people li").first).to_be_visible()
+            page.clock.pause_at(now + timedelta(minutes=1))
+            pages.append(page)
+        a, b, watcher = pages
+        expect(a.locator("#gy-people li")).to_have_count(3)
+        a.tap("#gy-challenge")
+        a.tap("#gy-live-kitchen")
+        a.get_by_role("button", name="Kitchen Clover").tap()
+        expect(b.locator("#gy-invite-text")).to_contain_text("Kitchen Battle")
+        b.tap("#gy-accept")
+        expect(watcher.locator("#gy-on-air")).to_have_text("KITCHEN")
+        expect(watcher.locator("#gy-kitchen-guide")).to_be_hidden()
+        expect(b.locator("#gy-tactics")).to_be_hidden()
+
+        def hit(page, cue, lane, delay):
+            expect(page.locator("#gy-kitchen-call")).to_have_text(cue)
+            expect(page.locator("#gy-window")).to_be_visible()
+            page.clock.fast_forward(delay)
+            page.tap("#gy-" + lane)
+
+        hit(b, "Dink", "left", 1300)
+        hit(a, "Dink", "right", 1068)
+        expect(b.locator("#gy-kitchen-aim")).to_contain_text("Right")
+        hit(b, "Switch", "right", 1046)
+        # Good but outside Great on a stretch. Only this return floats up.
+        hit(a, "Reach!", "hit", 1024 + 140)
+        expect(b.locator("#gy-kitchen-aim")).to_contain_text("Left")
+        hit(b, "Smash!", "left", 1050)
+        hit(a, "Block!", "hit", 640)
+        hit(b, "Dink", "hit", 958)
+        hit(a, "Drive!", "left", 936)
+        expect(b.locator("#gy-kitchen-call")).to_have_text("Block!")
+        b.clock.fast_forward(1500)
+        for point in (1, 2):
+            expect(b.locator("#gy-top-score")).to_have_text(str(point))
+            expect(b.locator("#gy-kitchen-call")).to_have_text("Dink")
+            expect(b.locator("#gy-window")).to_be_visible()
+            b.clock.fast_forward(1800)
+        expect(a.locator("#gy-winner")).to_have_text("Kitchen victory!")
+        expect(a.locator("#gy-finals strong")).to_have_text("0 – 3")
+        expect(b.locator("#gy-coach-sample")).to_have_text("4 returns · 3 misses")
+        expect(a.locator("#gy-coach-sample")).to_have_text("4 returns · 0 misses")
+        expect(a.locator("#gy-kitchen-guide")).to_be_hidden()
+        expect(a.locator("#gy-award")).to_be_hidden()
+        expect(watcher.locator("#gy-live-rival-result")).to_be_hidden()
+        a.tap("#gy-live-rival-result")
+        expect(a.locator("#gy-live-history li")).to_contain_text("Kitchen")
+        expect(a.locator("#gy-live-history strong")).to_have_text("3–0")
+        a.tap("#gy-live-challenge")
+        expect(b.locator("#gy-accept")).to_have_text("Play Kitchen")
+        b.tap("#gy-accept")
+        expect(a.locator("#gy-live")).to_be_visible()
+        a.tap("#gy-forfeit")
+        expect(b.locator("#gy-winner")).to_have_text("Kitchen Battle ended")
+        expect(b.locator("#gy-live-rival-result")).to_be_hidden()
+        assert not errors
+        browser.close()

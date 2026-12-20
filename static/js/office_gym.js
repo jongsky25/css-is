@@ -3,6 +3,7 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const root = $("gym"), ME = Number(root.dataset.me), WIN = Number(root.dataset.win);
+  const KITCHEN = Number(root.dataset.kitchenPoints);
   const people = new Map(), art = new Map();
   const myArt = $("gy-me-art").innerHTML;
   const activityNames = {rest:"Resting", watching:"Watching pickleball", court:"On the court", "workout:stretch":"Stretching",
@@ -86,7 +87,7 @@
   const liveRivals = pickleLiveRivals(ME, WIN, people, artFor, id => {
     if (match || solo || workouts.active() || blocked(id)) return null;
     if (rematchId === id && !$("gy-rematch").hidden && !$("gy-rematch").disabled)
-      return {series:rematchMode.showdown, clutch:rematchMode.clutch, play:() => $("gy-rematch").click()};
+      return {series:rematchMode.showdown, clutch:rematchMode.clutch, kitchen:rematchMode.kitchen, play:() => $("gy-rematch").click()};
     if (root.dataset.view === "map") return {play:() => challenge(id)};
     return null;
   });
@@ -96,10 +97,14 @@
   const showdown = pickleShowdown(ME, WIN, nameOf, drawPeople, pairs);
   const coop = pickleCoop(ME, nameOf, challenge, court, bosses);
   let inviteMode = {}, rematchMode = {};
+  const singlesLabels = {singles:"Challenge", showdown:"Best of 3", clutch:"Clutch", kitchen:"Kitchen"};
+  function singlesFlags(mode) {
+    return {kitchen:!!mode.kitchen, clutch:!!mode.clutch, showdown:!!(mode.showdown || mode.series)};
+  }
   async function challenge(id, mode = "singles") {
     $("gy-frame").scrollIntoView();
-    const payload = {to:id, coop:!["singles", "showdown", "clutch"].includes(mode)};
-    if (["rush", "boss", "boss_rush", "showdown", "clutch"].includes(mode)) payload[mode] = true;
+    const payload = {to:id, coop:!Object.hasOwn(singlesLabels, mode)};
+    if (["rush", "boss", "boss_rush", "showdown", "clutch", "kitchen"].includes(mode)) payload[mode] = true;
     if (await post("challenge", {...payload, card:cards.outgoing()})) say("Waiting for " + nameOf(id) + " to accept…", 4500);
   }
   $("gy-challenge").onclick = event => {
@@ -158,7 +163,7 @@
           li.querySelector(".gy-who").append(line);
         }
         const btn = document.createElement("button");
-        btn.textContent = format === "clutch" ? "Clutch" : format === "showdown" ? "Best of 3" : "Challenge";
+        btn.textContent = singlesLabels[format];
         btn.setAttribute("aria-label", btn.textContent + " " + p.pet);
         btn.disabled = !!(solo || match || workouts.active() || blocked(p.id));
         btn.onclick = () => challenge(p.id, format);
@@ -213,7 +218,6 @@
     rush.reset();
     survival.reset();
     frenzy.reset();
-    kitchen.reset();
     signatureLab.reset();
     retry.reset();
     $("gy-lab-card").hidden = true;
@@ -244,7 +248,7 @@
     $("gy-forfeit").hidden = !match || !!solo;
     $("gy-forfeit").textContent = playing() ? match.series || match.rotation ? "Leave series" : "Leave" : "‹ Map";
     $("gy-shots").hidden = !(playing() || solo);
-    $("gy-tactics").hidden = $("gy-shots").hidden || solo?.opponent === kitchen;
+    $("gy-tactics").hidden = $("gy-shots").hidden || solo?.opponent === kitchen || !!(playing() && match.kitchen);
     say("");
     drawPeople();
     $("gy-frame").focus({preventScroll:true});
@@ -605,7 +609,8 @@
         const ball = {...input.play, origin, lane:input.lane, rally:rally + 1};
         if (match.teams) Object.assign(ball, pairs.predict(match, input.lane, input.play));
         localHit = {input, ball:{id:match.id, shot:match.shot + 1, ...ball}};
-        court.launch({...ball, from:"bottom", alreadyHit:true, flightMs:match.boss?.return_ms});
+        const timing = match.kitchen ? kitchen.flight(ball, match.kitchen, true) : {flightMs:match.boss?.return_ms};
+        court.launch({...ball, from:"bottom", alreadyHit:true, ...timing});
       }
       post(input ? "hit" : "miss", {match:match.id, shot:match.shot, rally,
         lane:input?.lane ?? 0, fast:!!input?.perfect, quality:input?.play.quality,
@@ -683,7 +688,7 @@
     match = m;
     receivedAt = performance.now();
   }
-  const matchPoint = () => !match.coop && Math.max(match.score[match.a], match.score[match.b]) === WIN - 1;
+  const matchPoint = () => !match.coop && Math.max(match.score[match.a], match.score[match.b]) === (match.kitchen ? KITCHEN : WIN) - 1;
   function liveLabel() {
     if (match.boss) {
       if (match.turn === null) return coop.opponent(match).name;
@@ -691,6 +696,7 @@
       return match.turn === match.a ? "Left" : "Right";
     }
     if (match.coop) return match.rush ? "RUSH" : "CO-OP";
+    if (match.kitchen) return matchPoint() ? "MATCH POINT" : "KITCHEN";
     if (match.clutch) return "LIVE CLUTCH";
     if (matchPoint()) return "MATCH POINT";
     if (match.tournament) return match.tournament === 3 ? "FINAL" : "SEMI " + match.tournament;
@@ -706,6 +712,7 @@
     if (match.rush) rush.shared(match, receivedAt, b, match.turn === ME ? "" : nameOf(match.turn));
     $("gy-on-air").textContent = match.rotation ? rotation.live(match) : match.series ? showdown.live(match, a, b) : liveLabel();
     if (match.teams) pairs.cue(match);
+    if (match.kitchen && playing()) kitchen.live(match, ME);
     $("gy-live").classList.toggle("gy-decider", matchPoint());
     $("gy-cheers").textContent = match.cheers;
     $("gy-turn").textContent = (match.turn === null ? coop.opponent(match).name : nameOf(match.turn)) + " to return";
@@ -741,6 +748,7 @@
     const ball = {from:bottom ? "bottom" : "top", origin:origin * sign, lane:lane * sign,
       rally, style, quality:match.quality, spin:match.spin, special:match.special, source, target, net, receiver_net,
       teamSave:match.team_save};
+    if (match.kitchen) Object.assign(ball, kitchen.flight(ball, match.kitchen));
     if (match.teams) {
       if (match.rotation) ball.lineup = replayLineup;
       ball.hitter = pairs.role(match, match.hitter);
@@ -834,10 +842,11 @@
       else if (m.coop) say("Keep the rally going together!", 1400);
       else if (m.tournament) say((m.tournament === 3 ? "Final" : "Semifinal " + m.tournament) + " · First to " + WIN, 1400);
       else if (m.series) say("Showdown · First to two games", 1400);
+      else if (m.kitchen) say("Kitchen Battles · First to " + KITCHEN, 1300);
       else if (m.clutch) say("One rally wins!", 1300);
       else say(playing() ? "First to " + WIN + " · watch the ring" : nameOf(m.a) + " and " + nameOf(m.b) + " are playing.", 1400);
     }
-    court.reset(myPosition(m));
+    court.reset(myPosition(m), !!m.kitchen);
     liveShot();
   }
   $("gy-forfeit").onclick = () => playing() ? post("forfeit", {match:match.id}) : home();
@@ -848,6 +857,7 @@
     cheerTimer = setTimeout(() => { cheerTimer = null; $("gy-cheer").disabled = false; }, 3200);
   };
   function clearLive() {
+    kitchen.reset();
     showdown.clear();
     rotation.clear();
     liveRivals.clear();
@@ -873,7 +883,7 @@
     btn.hidden = !rematchId || !people.has(rematchId) || !!match || blocked(rematchId);
     btn.disabled = false;
     btn.textContent = rematchMode.coop ? "Team up again" : rematchMode.showdown ? "New series" :
-      rematchMode.clutch ? "Clutch rematch" : "Rematch";
+      rematchMode.kitchen ? "Kitchen rematch" : rematchMode.clutch ? "Clutch rematch" : "Rematch";
   }
   $("gy-rematch").onclick = async () => {
     const id = rematchId;
@@ -902,7 +912,8 @@
     $("gy-result").hidden = false;
     say("");
     if (!m.king && !m.tournament && !m.teams && ev.reason !== "left" && [m.a,m.b].includes(ME)) rematchId = ME === m.a ? m.b : m.a;
-    rematchMode = {coop:m.coop, clutch:!!m.clutch, showdown:!!m.series, rush:!!m.rush, boss:!!m.boss && !m.boss.stage, boss_rush:!!m.boss?.stage};
+    rematchMode = {...singlesFlags(m), coop:m.coop, rush:!!m.rush,
+      boss:!!m.boss && !m.boss.stage, boss_rush:!!m.boss?.stage};
     offerRematch();
     if (m.coop) {
       if (m.rush) {
@@ -927,6 +938,10 @@
     finals.firstElementChild.textContent = label(top);
     finals.querySelector("strong").textContent = m.score[top] + " – " + m.score[bottom];
     finals.lastElementChild.textContent = label(bottom);
+    if (m.kitchen) {
+      $("gy-winner").textContent = ev.reason !== "points" ? "Kitchen Battle ended" :
+        won ? "Kitchen victory!" : nameOf(ev.winner) + " wins at the net!";
+    }
     if (m.clutch) {
       $("gy-winner").textContent = ev.reason !== "points" ? "Live Clutch ended" :
         won ? "Clutch win!" : nameOf(ev.winner) + " wins Clutch!";
@@ -988,7 +1003,7 @@
         const misses = m.clutch ? Number(lost) : m.teams ? m.misses[ME] :
           (m.series || [m.score]).reduce((n, game) => n + game[rival], 0);
         coach.report({attempts:returns + misses, returns});
-        if (!m.clutch) {
+        if (!m.clutch && !m.kitchen) {
           career.finish({liveId:ev.result_id, liveCup:m.tournament === 3, won, returns,
             perfect:m.perfect?.[ME] ?? 0, best:m.longest});
           workshop.refresh();
@@ -1106,18 +1121,20 @@
       highlights.stop();
       workouts.pause();
       invite = ev.from;
-      inviteMode = {coop:!!ev.coop, clutch:!!ev.clutch, showdown:!!ev.showdown, rush:!!ev.rush, boss:!!ev.boss, boss_rush:!!ev.boss_rush};
+      inviteMode = {...singlesFlags(ev), coop:!!ev.coop, rush:!!ev.rush, boss:!!ev.boss, boss_rush:!!ev.boss_rush};
       $("gy-resume").close();
       pauseSolo();
-      $("gy-accept").textContent = ev.coop ? "Team up" : ev.clutch ? "Play Clutch" : ev.showdown ? "Play best of 3" : "Play";
-      $("gy-invite-text").textContent = nameOf(invite) + (ev.clutch ?
+      $("gy-accept").textContent = ev.coop ? "Team up" : ev.kitchen ? "Play Kitchen" :
+        ev.clutch ? "Play Clutch" : ev.showdown ? "Play best of 3" : "Play";
+      $("gy-invite-text").textContent = nameOf(invite) + (ev.kitchen ?
+        " challenges you to a Kitchen Battle. First to " + KITCHEN + ". Switch corners to set up a smash." : ev.clutch ?
         " challenges you to Live Clutch at " + showdown.tie + ". One rally wins. You receive." : ev.showdown ?
         " challenges you to a Showdown. Win two games to " + WIN + " points." : ev.boss_rush ?
         " invites you to Co-op Boss Rush. Beat Ember, Pip and Astra with three shared lives!" : ev.boss ?
         " invites you to Co-op Boss Battle. Take turns against Ember with three shared lives!" : ev.rush ?
         " invites you to Co-op Target Rush. Hit glowing targets together for 60 seconds!" : ev.coop ?
         " invites you to Co-op Rally Challenge. Share three lives and beat the room record together!" :
-        invite === rematchId && !rematchMode.coop && !rematchMode.showdown && !rematchMode.clutch ? " wants a rematch." : " challenges you to pickleball.");
+        invite === rematchId && !Object.values(rematchMode).some(Boolean) ? " wants a rematch." : " challenges you to pickleball.");
       cards.receive(ev.card, people.get(invite));
       $("gy-invite").hidden = false;
       $("gy-accept").focus();
@@ -1150,7 +1167,7 @@
       if ($("gy-live").hidden) return;
       say("");
       liveScore();
-      court.reset(myPosition(match));
+      court.reset(myPosition(match), !!match.kitchen);
       liveShot();
     },
     cheer(ev) {
@@ -1210,7 +1227,7 @@
     if (scorer !== undefined) {
       if (newGame || (!defeated && !ourPoint)) combo.breakRun();
       highlights.point();
-      court.reset();
+      court.reset(!!m.kitchen, !!m.kitchen);
       sound.point(!!defeated || (!m.coop && (!playing() || ourPoint)));
       if (newGame) say(m.series.length === 2 ? "Deciding game · Winner takes all" : "Game 2 · Opening serve switches", 1600);
       else if (defeated) say(defeated.name + " defeated! Next up · " + coop.opponent(m).name, 1600);
