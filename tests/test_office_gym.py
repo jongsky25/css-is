@@ -705,8 +705,15 @@ def test_sound_mixer_presets_and_custom_levels_on_phone(gym_server):
         expect(mixer.locator("output")).to_have_text(["100%", "100%", "100%"])
         page.tap("#gy-mix-test")
         page.wait_for_function("courtSounds.filter(s => !s.loop).length >= 3")
-        page.tap("#gy-mix-test")
-        assert page.evaluate("courtSounds.slice(0,3).every(s => s.stopped)")
+        # A second emulated tap can take longer than the short paddle sound.
+        # Restart twice in one browser task so all three cues are still active.
+        assert page.locator("#gy-mix-test").evaluate("""button => {
+            const first = courtSounds.length;
+            button.click();
+            button.click();
+            return courtSounds.length === first + 6 &&
+                courtSounds.slice(first, first + 3).every(s => s.stopped);
+        }""")
         for width, height in [(320, 568), (568, 320), (844, 390), (390, 844)]:
             page.set_viewport_size({"width": width, "height": height})
             assert mixer.evaluate("el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight")
