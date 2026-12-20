@@ -2,7 +2,7 @@
 
 // Store totals and five short recaps per account. Court frames, player names
 // and original match results stay out of the training record.
-function pickleTrainingHistory(account) {
+function pickleTrainingHistory(account, startDrill) {
   const $ = id => document.getElementById(id);
   const dialog = $("gy-training-log"), key = "office.gym.training.v1." + account;
   const kinds = {
@@ -14,6 +14,14 @@ function pickleTrainingHistory(account) {
     lob:["Lob", "Wait for the ball to drop before you swing."],
     smash:["Smash", "Pick a lane early so you can block the fast ball."]
   };
+  const plural = kind => kind === "smash" ? "smashes" : kinds[kind][0].toLowerCase() + "s";
+  const rate = row => row.perfect / row.total;
+  function pace(row) {
+    return row.level ?? (rate(row) >= .8 ? 2 : rate(row) >= .4 ? 1 : 0);
+  }
+  function ranked() {
+    return Object.entries(state.shots).sort(([, a], [, b]) => rate(a) - rate(b) || b.total - a.total);
+  }
   let state, temporary = false;
   const empty = () => ({sets:0, improved:0, best:0, most:0, shots:{}, recent:[]});
   const count = (n, max) => Number.isSafeInteger(n) && n >= 0 && n <= max;
@@ -25,11 +33,12 @@ function pickleTrainingHistory(account) {
     let attempts = 0;
     for (const [kind, row] of Object.entries(data.shots)) {
       if (!Object.hasOwn(kinds, kind) || !count(row?.total, data.sets * 5) || !row.total ||
-          !count(row.perfect, row.total)) return false;
+          !count(row.perfect, row.total) || (row.level !== undefined && !count(row.level, 2))) return false;
       attempts += row.total;
     }
     return attempts === data.sets * 5 && data.recent.every(set =>
-      count(set?.returned, 5) && count(set.perfect, Math.min(set.returned, data.best)) &&
+      count(set?.returned, 5) && (set.drill === undefined || set.drill === "check" || Object.hasOwn(kinds, set.drill)) &&
+      count(set.perfect, Math.min(set.returned, data.best)) &&
       count(set.improved, Math.min(set.returned, data.most)) && count(set.at, 8640000000000000));
   }
   function load() {
@@ -42,7 +51,7 @@ function pickleTrainingHistory(account) {
       state ??= empty();
     }
   }
-  function record(results) {
+  function record(results, drill) {
     if (results.length !== 5) return;
     load();
     const set = {at:Date.now(), returned:0, perfect:0, improved:0};
@@ -54,6 +63,13 @@ function pickleTrainingHistory(account) {
       if (grade && grade !== "miss") set.returned++;
       if (grade === "perfect") { row.perfect++; set.perfect++; }
       if (improved) set.improved++;
+    }
+    if (drill) {
+      set.drill = drill.kind || "check";
+      if (drill.kind) {
+        const step = set.perfect >= 4 ? 1 : set.perfect <= 1 ? -1 : 0;
+        state.shots[drill.kind].level = Math.max(0, Math.min(2, drill.level + step));
+      }
     }
     state.sets++;
     state.improved += set.improved;
@@ -86,7 +102,10 @@ function pickleTrainingHistory(account) {
       button.onclick = () => {
         for (const bar of bars.querySelectorAll("button")) bar.setAttribute("aria-pressed", String(bar === button));
         const date = new Date(set.at).toLocaleDateString("en", {month:"short", day:"numeric"});
-        $("gy-log-selection").textContent = date + " · " + set.returned + " returned · " + set.improved + " improved";
+        const label = set.drill === "check" ? "Check" : kinds[set.drill]?.[0];
+        $("gy-log-selection").textContent = label ?
+          date + " · " + label + " · " + set.perfect + "/5 Perfect" :
+          date + " · " + set.returned + " returned · " + set.improved + " improved";
       };
       bars.append(button);
     });
@@ -100,8 +119,6 @@ function pickleTrainingHistory(account) {
   function breakdown(rows) {
     const list = $("gy-log-shots");
     list.replaceChildren();
-    const rate = row => row.perfect / row.total;
-    rows.sort(([, a], [, b]) => rate(a) - rate(b) || b.total - a.total);
     for (const [kind, row] of rows) {
       const item = document.createElement("li"), meter = document.createElement("i");
       meter.style.setProperty("--rate", rate(row) * 100 + "%");
@@ -109,18 +126,24 @@ function pickleTrainingHistory(account) {
       list.append(item);
     }
     const [kind, weakest] = rows[0];
+    const level = pace(weakest);
+    $("gy-adaptive-start").textContent = "Train " + plural(kind) + " ›";
+    $("gy-adaptive-pace").textContent = picklePaces[level];
+    $("gy-adaptive-pace").dataset.level = level;
+    $("gy-adaptive-rule").textContent = level === 2 ? "5 balls · Keep the pace with 2 Perfect" :
+      "5 balls · Hit 4 Perfect to speed up";
     $("gy-log-tip").textContent = weakest.perfect === weakest.total ? "Every shot was Perfect. Keep it up!" :
-      "Focus on " + (kind === "smash" ? "smashes" : kinds[kind][0].toLowerCase() + "s") + ". " + kinds[kind][1];
+      "Focus on " + plural(kind) + ". " + kinds[kind][1];
   }
   function refresh() {
-    const rows = Object.entries(state.shots);
+    const rows = ranked();
     const perfect = rows.reduce((sum, [, row]) => sum + row.perfect, 0);
     const rate = state.sets ? Math.round(100 * perfect / (5 * state.sets)) + "%" : "—";
     $("gy-training-status").textContent = state.sets ?
-      state.sets + (state.sets === 1 ? " set" : " sets") + " · " + rate + " Perfect" : "Start a 5-shot session in Coach";
+      state.sets + (state.sets === 1 ? " set" : " sets") + " · " + rate + " Perfect" : "Try a 5-shot check";
     $("gy-log-note").textContent = temporary ? "Storage unavailable. New sets last until reload." :
       "Saved for your account in this browser. Only completed sets count.";
-    if (state.sets) $("gy-log-note").textContent += " Improved means a higher grade than in the match.";
+    if (state.sets) $("gy-log-note").textContent += " Improved counts higher grades on shots from a match.";
     $("gy-log-empty").hidden = !!state.sets;
     $("gy-log-data").hidden = !state.sets;
     if (!state.sets || !dialog.open) return;
@@ -137,7 +160,28 @@ function pickleTrainingHistory(account) {
     refresh();
     dialog.scrollTop = 0;
   }
+  function start(kind) {
+    load();
+    const focus = kind && state.shots[kind] ? kind : ranked()[0]?.[0];
+    const level = focus ? pace(state.shots[focus]) : 1;
+    close();
+    startDrill(pickleAdaptiveDrill(focus, level));
+  }
+  function finish(drill) {
+    const set = record(drill.results, drill);
+    const kind = drill.kind || ranked()[0][0];
+    const next = pace(state.shots[kind]);
+    const change = !drill.kind ? "Next up" : next > drill.level ? "Pace up!" :
+      next < drill.level ? "Slower pace" : set.perfect === 5 ? "Clean sweep!" : "Set complete";
+    $("gy-winner").textContent = change;
+    $("gy-summary").textContent = set.returned + " returned · " + set.perfect + "/5 Perfect";
+    $("gy-again").textContent = "Train " + plural(kind) + " · " + picklePaces[next];
+    $("gy-again").onclick = () => start(kind);
+    $("gy-reselect").textContent = "History";
+    $("gy-reselect").onclick = open;
+  }
   const close = () => dialog.close();
+  $("gy-adaptive-start").onclick = $("gy-adaptive-check").onclick = () => start();
   $("gy-training-open").onclick = $("gy-set-history").onclick = $("gy-coach-log").onclick = open;
   $("gy-log-close").onclick = close;
   // Escape closes this dialog without also backing out of the completed set.
@@ -147,5 +191,5 @@ function pickleTrainingHistory(account) {
   });
   load();
   refresh();
-  return {record, close};
+  return {record, close, finish};
 }

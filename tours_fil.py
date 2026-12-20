@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-20-pickleball-adaptive": ("Sanayin ang pinakamahirap mong balik",
+        "Buksan ang Training history sa Records. Subukan ang limang tira o magsanay sa pinakamahirap mong ibalik. "
+        "Bibilis ang susunod na set kapag apat o lima ang Perfect. Babagal ito kapag isa o wala."),
     "2026-12-20-pickleball-training-history": ("Subaybayan ang pagsasanay sa pickleball",
         "Tapusin ang limang tira at pindutin ang History. Ihambing ang porsiyento ng mga Perfect, "
         "tingnan kung aling mga tira ang mahirap ibalik at alamin ang mga rekord mo. "

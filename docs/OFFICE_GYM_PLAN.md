@@ -2505,3 +2505,52 @@ browser. See [Records](evidence/gym/training-history-records.webp),
 [a small phone](evidence/gym/training-history-small.webp),
 [landscape results](evidence/gym/training-history-finish.webp)
 and [the landscape chart](evidence/gym/training-history-wide.webp).
+
+## Adaptive Training (phase 60)
+
+Open **Records → Training history** in the gym. You can also tap
+**History** in Shot Coach or after a five-shot set.
+
+1. If you're new, tap **Start 5-shot check**. You'll face a serve,
+   drive, dink, lob and smash. Aim when the ring turns gold.
+   If you already have a record, you can start the recommended
+   drill straight away.
+2. The coach picks the incoming shot with the lowest Perfect rate.
+   A tie goes to the type you've faced more often. In this example
+   the player returned four balls perfectly and missed the smash,
+   so the next button says **Train smashes · Easy**.
+3. Play five balls of the same type from different angles. The
+   header shows your pace and Perfect count. The result button
+   repeats this shot type at the new pace. Open **History** for
+   a fresh recommendation across all shot types.
+
+| Perfect hits in a set | Next set of the same shot |
+| --- | --- |
+| 4 or 5 | Move up one step, up to Fast |
+| 2 or 3 | Keep the current pace |
+| 0 or 1 | Move down one step, down to Easy |
+
+Each shot type starts at Easy below 40% Perfect, Match from 40%
+to below 80%, or Fast at 80% and above. Easy gives you 260 ms
+more flight time and a wider timing window. Fast drops 180 ms
+from Match pace. The game remembers the pace separately for each
+shot type for your account in this browser.
+
+Completed sets count toward your training chart and Perfect rates.
+Only retries of original match shots can add to **Improved**.
+Stopping early leaves your record untouched. These drills do not
+award XP or change match scores or combo records.
+
+| [First check](evidence/gym/adaptive-check.webp) | [Focus on smashes](evidence/gym/adaptive-focus.webp) |
+| --- | --- |
+| ![Five different incoming shots for a new player](evidence/gym/adaptive-check.webp) | ![Easy smash drill after missing a smash](evidence/gym/adaptive-focus.webp) |
+| [Block a smash](evidence/gym/adaptive-smash.webp) | [Move to Match pace](evidence/gym/adaptive-up.webp) |
+| ![Incoming smash approaching the ring](evidence/gym/adaptive-smash.webp) | ![Four Perfect blocks move the next set to Match](evidence/gym/adaptive-up.webp) |
+
+Chromium and WebKit checks used nine emulated phone sizes per
+browser. See [Fast pace](evidence/gym/adaptive-fast.webp),
+[a slower set](evidence/gym/adaptive-down.webp),
+[the saved pace](evidence/gym/adaptive-saved.webp),
+[landscape play](evidence/gym/adaptive-wide.webp),
+[a dink drill after a Kitchen match](evidence/gym/adaptive-dink.webp)
+and [the updated history](evidence/gym/adaptive-progress.webp).

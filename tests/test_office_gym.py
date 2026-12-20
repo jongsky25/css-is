@@ -8194,6 +8194,10 @@ def test_training_history_records_and_account_isolation(gym_server):
         expect(page.locator("#gy-log-shots li").first).to_have_text("Return 1 / 6")
         expect(page.locator("#gy-log-tip")).to_contain_text("Focus on returns")
         assert page.locator("#gy-training-log").evaluate("d => d.scrollWidth <= d.clientWidth")
+        # An existing record goes straight to the weakest type without a check.
+        page.tap("#gy-adaptive-start")
+        expect(page.locator("#gy-goal")).to_have_text("Return · Easy")
+        page.tap("#gy-solo")
         ctx.add_cookies([cookies[1]])
         page.reload()
         records()
@@ -8236,4 +8240,134 @@ def test_training_history_storage_errors_and_invalid_data(gym_server):
         expect(page.locator("#gy-log-rate")).to_have_text("100%")
         expect(page.locator("#gy-log-shots li")).to_have_text("Feed 10 / 10")
         expect(page.locator("#gy-log-tip")).to_contain_text("Every shot was Perfect")
+        browser.close()
+
+
+def test_adaptive_training_check_pace_and_exit_on_phone(gym_server):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+        advance = page.clock.fast_forward
+
+        def play_set(balls, perfect):
+            for i, (style, ms) in enumerate(balls):
+                expect(page.locator("#gy-ball-count")).to_have_text(f"Ball {i+1}/5")
+                advance(420 if i else 1200)
+                expect(page.locator("#gy-court-panel")).to_have_attribute("data-flight", style)
+                if i < perfect:
+                    advance(ms)
+                    page.tap("#gy-hit")
+                    advance(1450)
+                    expect(page.locator("#gy-status")).to_have_text("Perfect!")
+                else:
+                    advance(ms + 550)
+                    expect(page.locator("#gy-status")).to_have_text("Watch the ring")
+                advance(1050)
+            expect(page.locator("#gy-summary")).to_have_text(f"{perfect} returned · {perfect}/5 Perfect")
+            expect(page.locator("#gy-award")).to_be_hidden()
+
+        page.tap("#gy-rank-open")
+        page.tap("#gy-training-open")
+        page.tap("#gy-adaptive-check")
+        play_set([("serve", 1520), ("drive", 1200), ("dink", 1480), ("lob", 1740), ("smash", 980)], 4)
+        expect(page.locator("#gy-again")).to_have_text("Train smashes · Easy")
+        page.tap("#gy-reselect")
+        expect(page.locator("#gy-adaptive-start")).to_have_text("Train smashes ›")
+        expect(page.locator("#gy-adaptive-pace")).to_have_text("Easy")
+        page.tap("#gy-adaptive-start")
+        play_set([("smash", 1240)] * 5, 4)
+        expect(page.locator("#gy-winner")).to_have_text("Pace up!")
+        expect(page.locator("#gy-again")).to_have_text("Train smashes · Match")
+        page.tap("#gy-again")
+        play_set([("smash", 980)] * 5, 5)
+        expect(page.locator("#gy-again")).to_have_text("Train smashes · Fast")
+        page.tap("#gy-again")
+        play_set([("smash", 800)] * 5, 1)
+        expect(page.locator("#gy-winner")).to_have_text("Slower pace")
+        expect(page.locator("#gy-again")).to_have_text("Train smashes · Match")
+        page.tap("#gy-again")
+        advance(1500)
+        page.tap("#gy-hold")
+        advance(5000)
+        page.tap("#gy-continue")
+        page.tap("#gy-solo")
+        advance(5000)
+        expect(page.locator("#gy-map")).to_be_visible()
+        page.reload()
+        page.tap("#gy-rank-open")
+        page.tap("#gy-training-open")
+        expect(page.locator("#gy-log-count")).to_have_text("4")
+        expect(page.locator("#gy-log-improved")).to_have_text("0")
+        expect(page.locator("#gy-log-rate")).to_have_text("70%")
+        expect(page.locator("#gy-log-selection")).to_contain_text("Smash · 1/5 Perfect")
+        expect(page.locator("#gy-adaptive-pace")).to_have_text("Match")
+        expect(page.locator("#gy-log-shots li").first).to_have_text("Smash 10 / 16")
+        expect(page.locator("#gy-rank-total")).to_have_text("0 XP")
+        expect(page.locator("#gy-combo-records b")).to_have_text(["—"] * 4)
+        assert not errors
+        browser.close()
+
+
+def test_adaptive_training_weakest_type_and_independent_paces(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context()
+        ctx.add_cookies([cookies[0]])
+        ctx.route("**/office_gym.js?*", lambda route: route.fulfill(body="", content_type="application/javascript"))
+        page = ctx.new_page()
+        page.goto(origin + "/office/gym")
+        page.evaluate("""() => {
+          const log = pickleTrainingHistory(1, drill => window.drill = drill);
+          const sample = (style, perfect) => log.record(Array.from({length:5}, (_,i) =>
+            ({incoming:{style, rally:1}, grade:i<perfect ? "perfect" : "good"})));
+          sample("drive", 1);
+          sample("lob", 2);
+          window.train = hits => {
+            for (let i=0; i<5; i++) {
+              const perfect = i<hits;
+              drill.judge({perfect, delta:perfect ? 0 : 120, play:{quality:perfect ? "perfect" : "good"}});
+            }
+            log.finish(drill);
+          };
+          window.start = () => {
+            document.getElementById("gy-training-open").click();
+            document.getElementById("gy-adaptive-start").click();
+            return [drill.kind, drill.level, drill.feed().ball.flightMs];
+          };
+        }""")
+        assert page.evaluate("start()") == ["drive", 0, 1460]
+        page.evaluate("train(0)")
+        # At the floor a missed set stays Easy. Then two good sets move
+        # drives above lobs and the next recommendation switches to lobs.
+        assert page.evaluate("start()") == ["drive", 0, 1460]
+        page.evaluate("train(5)")
+        assert page.evaluate("start()") == ["drive", 1, 1200]
+        page.evaluate("train(5)")
+        assert page.evaluate("start()") == ["lob", 1, 1740]
+        for hits in (2, 3):
+            page.evaluate("train(" + str(hits) + ")")
+            expect(page.locator("#gy-again")).to_have_text("Train lobs · Match")
+            page.evaluate("document.getElementById('gy-again').click()")
+        page.evaluate("train(5)")
+        page.evaluate("document.getElementById('gy-again').click()")
+        page.evaluate("train(5)")
+        expect(page.locator("#gy-again")).to_have_text("Train lobs · Fast")
+        assert page.evaluate("start()") == ["drive", 2, 1020]
         browser.close()
