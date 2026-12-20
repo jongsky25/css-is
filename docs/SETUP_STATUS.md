@@ -1,3 +1,35 @@
+## Live Kitchen Battles — December 20, 2026
+
+[Live Clutch #912](https://github.com/jongsky25/css-is/pull/912)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50497668155)
+on 22c26d2e and merged as 3506474c on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50559344603)
+verified a fresh backup and live version 12.88. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-live-kitchen` adds
+[Live Kitchen Battles and phone screenshots](OFFICE_GYM_PLAN.md#live-kitchen-battles-phase-55)
+in 6aac846e. Choose Challenge → Kitchen for a race to three
+points at the net. Switch corners to force a reach, smash a pop-up
+or block the attack to reset play. Reconnects preserve the setup.
+Completed games count toward Live Rivalries, awards and live combo
+records. Career match totals, XP, daily goals and solo progress
+stay unchanged. Includes a release note and English and Filipino
+announcements.
+
+All 149 selected regression tests, eight additional singles and
+co-op checks and 83 shuffled tests (seed 912) passed without skips.
+Starlette reported a test client deprecation warning. Timed taps
+with synthetic players and a spectator covered an eight-shot rally,
+Shot Coach, a rematch and a forfeit in Chromium and WebKit. Layout
+checks covered nine emulated phone sizes per browser. JUnit, release
+metadata, dependency locks, vendor, AI contract, four JavaScript
+syntax checks, twelve screenshot links and diff checks passed.
+
+Next, review draft CI and try the switch, smash and block on physical
+phones. The shared preview is unchanged. Merging Kitchen Battles
+requires separate authorization.
+
 ## Live Clutch — December 19, 2026
 
 [Live Rivalries #911](https://github.com/jongsky25/css-is/pull/911)
