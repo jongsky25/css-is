@@ -59,6 +59,18 @@ Both passed the JUnit gate without skips. Chromium and WebKit rendered
 a scripted 27-second sequence without clipping. Countdown, pressure,
 pause, charge cancellation and audio interruption checks passed in both.
 
+Phase 4 in `363668cd` adds [court ambience and movement](OFFICE_GYM_PLAN.md#court-ambience-and-movement).
+The ball follows its on-screen path in stereo. Distant impacts are
+softer, long reaches have footfalls and a Perfect smash has a second
+optional vibration pulse.
+
+Across two runs (18 and 12 with overlap), all 21 distinct tests
+passed without skips. Chromium and WebKit played separate loops for
+all 18 courts and rendered a 24-second stereo comparison of Lagoon,
+Orchid and Volcano without clipping. The mono fallback and simulated
+vibration were tested in Chromium. Both JUnit checks, JavaScript syntax,
+release note and diff checks passed.
+
 Review the mix on physical phone speakers and headphones. The shared
 preview and production are unchanged. The owner has requested that
 this work remain unmerged.
