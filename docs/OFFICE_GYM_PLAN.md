@@ -167,6 +167,25 @@ Drives and smashes add a lower knock. A smash also has stronger reflections.
 The floor bounce varies with the shot. A Perfect return adds a short snap.
 Only the local returning player gets vibration, with stronger pulses for smashes and Perfect hits.
 
+### Impact and match-point lighting
+
+A [Perfect smash at match point](evidence/gym/pickleball-impact.webp) combines the gold
+smash burst with white glints for a Perfect hit. They fire at the same paddle contact
+as sound and optional vibration. A smash moves the court by up to three pixels for
+150 ms. The controls and scoreboard stay still. A local hit gets immediate feedback
+and its live echo does not repeat it.
+
+The ball trail grows from 24% to 39% of the court width over the five rally tiers.
+Light at the edges matches the ball glow. At match point the surroundings darken
+and the edges pulse twice per heartbeat. The visual cue continues with sound muted.
+Pausing solo play hides it until play resumes.
+
+The slow part of the winning replay adds a bright outline around the ball and dims
+the edges. Players who overcome a deficit of at least two points see the podium dip
+and rise into a shower of confetti. None of these effects changes the rally clock
+or hit windows. Reduced motion keeps the match-point shading and rally colors static,
+suppresses bursts, shake and confetti, and skips the automatic replay.
+
 ### Rally sound
 
 The court sends the same `pickleHeat` value to the audio engine and the ball glow.

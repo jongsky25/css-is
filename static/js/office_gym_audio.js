@@ -24,6 +24,7 @@ function officeGymAudio() {
     }
   } catch { /* Private browsing may disallow storage. */ }
   const panel = $("gy-mixer");
+  const glow = $("gy-pressure");
   const quick = {effects:$("gy-audio"), workout:$("gy-music")};
   const retry = $("gy-retry");
   const Audio = window.AudioContext || window.webkitAudioContext;
@@ -307,7 +308,7 @@ function officeGymAudio() {
       }
     });
   }
-  function layer(current, buffer, volume, speed) {
+  function layer(current, buffer, volume, speed, syncBeat = false) {
     if (!current) {
       const gain = ctx.createGain();
       gain.gain.value = 0;
@@ -315,7 +316,9 @@ function officeGymAudio() {
       current = {source:play(buffer, 1, speed, 0, true, 0, gain), gain};
     }
     current.gain.gain.setTargetAtTime(volume, ctx.currentTime, .12);
-    current.source.playbackRate.setTargetAtTime(speed, ctx.currentTime, .14);
+    // A single clock rate keeps both beats aligned with the court light.
+    if (syncBeat) current.source.playbackRate.value = speed;
+    else current.source.playbackRate.setTargetAtTime(speed, ctx.currentTime, .14);
     return current;
   }
   function fade(channel) {
@@ -325,7 +328,8 @@ function officeGymAudio() {
   }
   let deciding = false, paused = false, lastSmash = false;
   function mixRally() {
-    const active = view === "court" && audible() && !paused;
+    const visible = view === "court" && !paused && !document.hidden;
+    const active = visible && audible();
     if (!active || !volume.effects) endFlight();
     const atmosphere = active && volume.crowd > 0;
     const n = atmosphere ? intensity : 0;
@@ -337,9 +341,20 @@ function officeGymAudio() {
     const pressure = atmosphere && deciding;
     if (n) audience = layer(audience, crowdBuffer(), .022*n*(pressure ? .55 : 1), .84 + .047*n);
     else { fade(audience); audience = null; }
+    const speed = intensity >= 2 ? .8 + .18*(intensity-2) : .7;
+    // Keep a visual match-point cue even with sound off or unavailable.
+    if (glow) {
+      glow.hidden = !visible || !deciding;
+      if (!glow.hidden) {
+        const beat = glow.firstElementChild.getAnimations()[0];
+        if (beat) {
+          if (!heartbeat && pressure) beat.currentTime = 0;
+          beat.updatePlaybackRate(speed);
+        }
+      }
+    }
     if (pressure || n >= 2) {
-      const speed = n >= 2 ? .8 + .18*(n-2) : .7;
-      heartbeat = layer(heartbeat, pulseBuffer(), Math.max(.019*n, pressure ? .06 : 0), speed);
+      heartbeat = layer(heartbeat, pulseBuffer(), Math.max(.019*n, pressure ? .06 : 0), speed, true);
     } else { fade(heartbeat); heartbeat = null; }
   }
   function rally(heat, style) {

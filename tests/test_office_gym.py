@@ -994,12 +994,16 @@ def test_tactical_shots_and_swipes_on_phone(gym_server, serve):
         assert page.evaluate("courtSounds.filter(s => s.ms === 3600 && s.stopped).length") == 1
         page.tap("#gy-left")
         wait_for_style("drive")
+        expect(page.locator("#gy-spark[data-local][data-quality=perfect] .gy-glints")).to_be_visible()
+        expect(page.locator("#gy-spark .gy-shards")).to_be_hidden()
         wait_for_style("lob")
         expect(page.locator("#gy-hit")).to_have_text("Smash")
         page.keyboard.press("KeyW")
         expect(page.locator('[data-position="net"]')).to_have_attribute("aria-pressed", "true")
         aim("right")
         wait_for_style("smash")
+        expect(page.locator("#gy-spark[data-smash] .gy-shards")).to_be_visible()
+        assert page.locator("#gy-court").evaluate("el => getComputedStyle(el).animationName") == "gy-kick"
         # A same-lane smash leaves the companion only 24 ms to spare. The
         # cross-court smash gives it another 64 ms to set up a tactical dink.
         if serve == "right":
@@ -1443,6 +1447,8 @@ def test_pickleball_rally_glow_and_timing_on_phone(gym_server):
         # Hold the middle against a predictable opponent. Keep dinks short
         # once it advances, so even at the speed cap it can reach the ball.
         colors = set()
+        lengths = []
+        lighting = page.locator("#gy-light")
         for count, heat in [(4, None), (5, "gold"), (10, "orange"), (15, "fire"),
                             (20, "blue"), (30, "electric")]:
             for _ in range(180):
@@ -1460,8 +1466,11 @@ def test_pickleball_rally_glow_and_timing_on_phone(gym_server):
             assert page.evaluate("[layers.size, started]") == [expected, expected]
             assert page.evaluate("[...layers].every(s => s.buffer.getChannelData(0).some(v => v !== 0))")
             colors.add(ball.evaluate("el => getComputedStyle(el).boxShadow"))
+            assert (lighting.evaluate("el => getComputedStyle(el).boxShadow") != "none") == bool(heat)
             advance(340)
+            lengths.append(page.locator("#gy-trail").evaluate("el => parseFloat(el.style.width)"))
         assert len(colors) == 6
+        assert all(a < b for a, b in zip(lengths, lengths[1:]))
         page.tap("#gy-hold")
         assert page.evaluate("layers.size") == 0
         page.tap("#gy-continue")
@@ -1476,6 +1485,7 @@ def test_pickleball_rally_glow_and_timing_on_phone(gym_server):
         advance(2100)
         assert page.evaluate("layers.size") == 0
         assert panel.get_attribute("data-heat") is None
+        expect(lighting).to_have_css("box-shadow", "none")
         browser.close()
 
 
@@ -1575,10 +1585,12 @@ def test_solo_save_and_match_replays(gym_server):
         page.keyboard.press("Space")
         advance(1400)
         expect(page.locator("#gy-ball")).to_be_visible()
+        expect(page.locator("#gy-court[data-slow]")).to_have_count(1)
         assert .8 < page.locator("#gy-replay-progress").evaluate("el => el.position") < 1
         advance(520)
         expect(page.locator("#gy-finish")).to_have_text("Game!")
         advance(650)
+        expect(page.locator("#gy-court[data-slow]")).to_have_count(0)
         expect(page.locator("#gy-summary")).to_contain_text("5–0")
         expect(page.locator("#gy-retry-play")).to_be_hidden()
         expect(page.locator("#gy-earned")).to_have_text("+45 XP")
@@ -2143,6 +2155,11 @@ def test_victory_moves_titles_and_motion_preferences(gym_server):
         assert len(set(moves)) == len(st.AVATAR_KEYS)
         expect(page.locator("#gy-comeback")).to_be_hidden()
         assert page.evaluate("""() => {
+            podium.show(2);
+            return document.querySelector('#gy-podium').getAnimations().length === 1 &&
+                document.querySelectorAll('#gy-streamers i').length === 16;
+        }""")
+        assert page.evaluate("""() => {
             podium.show(2, true);
             return document.querySelectorAll('#gy-streamers i').length > 0 &&
                 document.querySelector('#gy-victory-cup').getAnimations().length === 1;
@@ -2616,14 +2633,24 @@ def test_clutch_comeback_and_retry_on_phone(gym_server):
         expect(page.locator("#gy-status")).to_have_text("Deciding point!")
         active = "courtSounds.filter(s => s.loop && !s.stopped).length"
         assert page.evaluate(active) == 1  # Heartbeat before the first serve.
+        glow = page.locator("#gy-pressure")
+        expect(glow).to_be_visible()
+        expect(glow.locator("i")).to_have_css("animation-name", "gy-beat")
+        page.tap("#gy-audio")
+        assert page.evaluate(active) == 0
+        expect(glow).to_be_visible()
+        page.tap("#gy-audio")
         assert page.evaluate("courtSounds.some(s => s.ms === 889)")  # Entrance.
         page.tap("#gy-hold")
         assert page.evaluate(active) == 0
+        expect(glow).to_be_hidden()
         advance(6000)
         page.tap("#gy-continue")
+        expect(glow).to_be_visible()
         assert page.evaluate(active) == 1
         advance(5000)
         expect(page.locator("#gy-winner")).to_have_text("Try again")
+        expect(glow).to_be_hidden()
         expect(page.locator("#gy-retry-play")).to_be_hidden()
         page.tap("#gy-coach-open")
         expect(page.locator("#gy-coach-sample")).to_have_text("0 returns · 1 miss")
