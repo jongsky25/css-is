@@ -42,7 +42,8 @@
     bosses, weekly, dailyBoss, menu});
   const medals = pickleMedals(ME);
   const cards = picklePlayerCards(ME, career, trophies, artFor, medals);
-  const highlights = pickleHighlights(court, sound, say);
+  const training = pickleTrainingHistory(ME);
+  const highlights = pickleHighlights(court, sound, say, training.record);
   const coach = pickleCoach(menu, highlights.train);
   const victory = pickleVictory();
   const retry = pickleRetry();
@@ -193,6 +194,7 @@
     $("gy-court-label").textContent = match ? "Watch live" : "Pickleball";
   }
   function view(which, keepRally = false) {
+    training.close();
     victory.reset();
     if (!keepRally) {
       highlights.reset();
@@ -1095,6 +1097,7 @@
     },
     challenge(ev) {
       if (ev.to !== ME || match) return;
+      training.close();
       king.close();
       tournament.close();
       pairs.close();

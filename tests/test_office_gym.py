@@ -8099,6 +8099,9 @@ def test_live_kitchen_on_phones(gym_server, monkeypatch):
         b.clock.fast_forward(3000)
         expect(b.locator("#gy-shots")).to_be_hidden()
         expect(b.locator("#gy-coach-sample")).to_have_text("4 returns · 3 misses")
+        b.tap("#gy-coach-log")
+        expect(b.locator("#gy-log-empty")).to_be_visible()
+        b.tap("#gy-log-close")
         b.tap("#gy-coach-close")
         a.tap("#gy-training-start")
         for i, delay in enumerate([1024, 1164, 1400, 1164, 1024], 1):
@@ -8117,10 +8120,20 @@ def test_live_kitchen_on_phones(gym_server, monkeypatch):
         expect(a.locator("#gy-training-summary")).to_have_text("4 returned · 2 improved")
         expect(a.locator("#gy-shot-perfect")).to_have_text("2 / 5 Perfect")
         expect(a.locator("#gy-shot-again")).to_have_text("Train again")
+        a.tap("#gy-set-history")
+        expect(a.locator("#gy-log-rate")).to_have_text("40%")
+        expect(a.locator("#gy-log-selection")).to_contain_text("4 returned · 2 improved")
+        expect(a.locator("#gy-log-shots li")).to_have_text("Dink 2 / 5")
+        a.keyboard.press("Escape")
+        expect(a.locator("#gy-training-log")).to_be_hidden()
+        expect(a.locator("#gy-set-history")).to_be_focused()
         a.tap("#gy-shot-again")
         expect(a.locator("#gy-shot-try")).to_have_text("Shot 1 of 5")
         a.tap("#gy-shot-back")
         expect(a.locator("#gy-training-start")).to_be_focused()
+        a.tap("#gy-coach-log")
+        expect(a.locator("#gy-log-count")).to_have_text("1")
+        a.tap("#gy-log-close")
         a.tap("#gy-coach-close")
         expect(a.locator("#gy-coach-sample")).to_have_text("4 returns · 0 misses")
         expect(a.locator("#gy-finals strong")).to_have_text("0 – 3")
@@ -8136,4 +8149,91 @@ def test_live_kitchen_on_phones(gym_server, monkeypatch):
         expect(b.locator("#gy-winner")).to_have_text("Kitchen Battle ended")
         expect(b.locator("#gy-live-rival-result")).to_be_hidden()
         assert not errors
+        browser.close()
+
+
+def test_training_history_records_and_account_isolation(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 320, "height": 568}, is_mobile=True, has_touch=True)
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        ctx.add_cookies([cookies[0]])
+        page = ctx.new_page()
+        page.goto(origin + "/office/gym")
+
+        def records():
+            page.tap("#gy-rank-open")
+            page.tap("#gy-training-open")
+            expect(page.locator("#gy-training-log")).to_be_visible()
+
+        records()
+        expect(page.locator("#gy-log-empty")).to_be_visible()
+        page.tap("#gy-log-close")
+        expect(page.locator("#gy-training-open")).to_be_focused()
+        # The first set holds both records even after it rolls off the chart.
+        page.evaluate("""() => {
+          const log = pickleTrainingHistory(document.getElementById("gym").dataset.me);
+          const play = n => log.record(["drive","lob","dink","smash","normal"].map((style,i) => ({
+            incoming:{style, rally:1}, grade:i<n ? "perfect" : i===4 ? undefined : "good", improved:i<n
+          })));
+          [5, 1, 3, 2, 0, 4].forEach(play);
+        }""")
+        page.reload()
+        records()
+        expect(page.locator("#gy-training-status")).to_have_text("6 sets · 50% Perfect")
+        expect(page.locator("#gy-log-best")).to_have_text("5 Perfect · 5 improved")
+        expect(page.locator("#gy-log-improved")).to_have_text("15")
+        expect(page.locator("#gy-log-bars button")).to_have_count(5)
+        expect(page.locator("#gy-log-bars button[aria-pressed=true]")).to_have_text("80%Latest")
+        expect(page.locator("#gy-log-selection")).to_contain_text("4 returned · 4 improved")
+        page.get_by_role("button", name="Set 2, 20% Perfect").tap()
+        expect(page.locator("#gy-log-selection")).to_contain_text("4 returned · 1 improved")
+        expect(page.locator("#gy-log-shots li").first).to_have_text("Return 1 / 6")
+        expect(page.locator("#gy-log-tip")).to_contain_text("Focus on returns")
+        assert page.locator("#gy-training-log").evaluate("d => d.scrollWidth <= d.clientWidth")
+        ctx.add_cookies([cookies[1]])
+        page.reload()
+        records()
+        expect(page.locator("#gy-log-empty")).to_be_visible()
+        expect(page.locator("#gy-log-data")).to_be_hidden()
+        browser.close()
+
+
+def test_training_history_storage_errors_and_invalid_data(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context()
+        ctx.add_cookies([cookies[0]])
+        ctx.route("**/office_gym.js?*", lambda route: route.fulfill(body="", content_type="application/javascript"))
+        page = ctx.new_page()
+        page.goto(origin + "/office/gym")
+        page.evaluate("""() => {
+          const key = "office.gym.training.v1.1";
+          localStorage.setItem(key, JSON.stringify({sets:1, improved:2, best:5, most:2,
+            recent:[{at:1, perfect:5, returned:2, improved:2}], shots:{drive:{perfect:5,total:5}}}));
+          const log = pickleTrainingHistory(1);
+          window.finish = n => log.record(Array(n).fill({incoming:{rally:0, kitchen:true}, grade:"perfect", improved:false}));
+          finish(4);
+          document.getElementById("gy-records").showModal();
+        }""")
+        page.click("#gy-training-open")
+        expect(page.locator("#gy-log-empty")).to_be_visible()
+        page.click("#gy-log-close")
+        page.evaluate("""() => {
+          Storage.prototype.setItem = () => { throw new Error("quota"); };
+          finish(5);
+          finish(5);
+        }""")
+        page.click("#gy-training-open")
+        expect(page.locator("#gy-log-note")).to_contain_text("until reload")
+        expect(page.locator("#gy-log-count")).to_have_text("2")
+        expect(page.locator("#gy-log-rate")).to_have_text("100%")
+        expect(page.locator("#gy-log-shots li")).to_have_text("Feed 10 / 10")
+        expect(page.locator("#gy-log-tip")).to_contain_text("Every shot was Perfect")
         browser.close()

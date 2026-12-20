@@ -2464,3 +2464,44 @@ browser. See a [Good return improved to Perfect](evidence/gym/smart-training-bet
 [small phone controls](evidence/gym/smart-training-small.webp),
 [landscape coach](evidence/gym/smart-training-landscape.webp)
 and [landscape results](evidence/gym/smart-training-wide.webp).
+
+## Training History (phase 59)
+
+After the fifth shot, tap **History** beside **Train again**.
+You can also open **History** in Shot Coach or tap your level
+in the gym and choose **Records → Training history**.
+
+1. Check your Perfect rate across all completed sets. A miss
+   counts as an attempt. **Improved** counts returns graded
+   higher than in the original match, including a successful
+   return of a ball you missed. The two personal bests can come
+   from different sets.
+2. Tap any of the last five bars to see that set's date, returns
+   and improvements. In the example, the player went from 40%
+   Perfect in set three to 80% in set five.
+3. Check **Incoming shots** for the lowest Perfect rate. The
+   example player hit all five drives perfectly but missed the
+   Perfect window on all five smashes. The coach suggests picking
+   a lane early to prepare for the fast block.
+
+Each completed five-shot set counts once, including a repeat.
+Leaving early and practicing one shot from a replay have no
+effect. Training history keeps totals by shot type, personal
+bests and the last five set summaries for this account in this
+browser. Clearing site data clears the history. If saving fails,
+the screen warns that new sets last only until reload. Match
+scores, XP and shared player cards stay unchanged.
+
+| [Finish a set](evidence/gym/training-history-set.webp) | [Review the first set](evidence/gym/training-history-first.webp) |
+| --- | --- |
+| ![History and Train again after five shots](evidence/gym/training-history-set.webp) | ![Two Perfect dinks in five attempts](evidence/gym/training-history-first.webp) |
+| [Compare recent sets](evidence/gym/training-history-trend.webp) | [Select set three](evidence/gym/training-history-third.webp) |
+| ![The latest set reached 80 percent Perfect](evidence/gym/training-history-trend.webp) | ![The third set reached 40 percent Perfect](evidence/gym/training-history-third.webp) |
+
+Chromium and WebKit checks covered nine emulated phone sizes per
+browser. See [Records](evidence/gym/training-history-records.webp),
+[Shot Coach](evidence/gym/training-history-coach.webp),
+[before the first set](evidence/gym/training-history-empty.webp),
+[a small phone](evidence/gym/training-history-small.webp),
+[landscape results](evidence/gym/training-history-finish.webp)
+and [the landscape chart](evidence/gym/training-history-wide.webp).

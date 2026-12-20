@@ -22,10 +22,12 @@
   <script src="/static/js/office_pickleball_progress.js?v=12" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
   <script src="/static/js/office_pickleball_cup.js?v=4" defer></script>
-  <script src="/static/js/office_pickleball_practice.js?v=2" defer></script>
-  <script src="/static/js/office_pickleball.js?v=23" defer></script>
+  <script src="/static/js/office_pickleball_practice.js?v=3" defer></script>
+  <script src="/static/js/office_pickleball.js?v=24" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=2">
   <script src="/static/js/office_pickleball_coach.js?v=6" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_training.css?v=1">
+  <script src="/static/js/office_pickleball_training.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_clutch.css?v=1">
   <script src="/static/js/office_pickleball_clutch.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_combos.css?v=1">
@@ -82,7 +84,7 @@
   <script src="/static/js/office_pickleball_medals.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_live_rivals.css?v=1">
   <script src="/static/js/office_pickleball_live_rivals.js?v=3" defer></script>
-  <script src="/static/js/office_gym.js?v=61" defer></script>
+  <script src="/static/js/office_gym.js?v=62" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -359,7 +361,9 @@
           <span id="gy-shot-offset"></span>
           <span id="gy-training-summary" hidden></span>
         </div>
-        <b id="gy-shot-perfect"></b>
+        <button type="button" id="gy-set-history" aria-haspopup="dialog" disabled>
+          <b id="gy-shot-perfect"></b><span>History ›</span>
+        </button>
         <button type="button" class="gy-gold" id="gy-shot-again">Try again</button>
       </section>
       <div id="gy-finish" hidden></div>
@@ -508,9 +512,11 @@
 
   {% include "_gym_awards.html" %}
   {% include "_gym_live_rivals.html" %}
+  {% include "_gym_training.html" %}
   <dialog id="gy-coach" aria-labelledby="gy-coach-title">
     <header>
       <h2 id="gy-coach-title">Shot coach</h2>
+      <button type="button" id="gy-coach-log" aria-haspopup="dialog" aria-label="Training history">History ›</button>
       <button type="button" id="gy-coach-close" aria-label="Close shot coach">×</button>
     </header>
     <p id="gy-coach-sample"></p>
@@ -705,6 +711,12 @@
       <button type="button" id="gy-shop-open" aria-haspopup="dialog">
         <span class="gy-bat" aria-hidden="true"></span>Paddle Workshop
         <span id="gy-shop-count"></span>›
+      </button>
+      <button type="button" id="gy-training-open" aria-haspopup="dialog">
+        <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 34h28M9 26v-6m11 6V12m11 14V5"/>
+        </svg>
+        <span>Training history<small id="gy-training-status"></small></span>›
       </button>
       <div class="gy-record-grid">
         {% for key, label in [('wins','Wins'),('matches','Matches'),('best','Best rally'),

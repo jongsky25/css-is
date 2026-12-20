@@ -2,13 +2,14 @@
 
 // Practice one recorded ball on the local court. Only this attempt consumes
 // the return, so a replay cannot start a rally or submit a hit to the room.
-function pickleShotPractice(court, say, showBoss, restore) {
+function pickleShotPractice(court, say, showBoss, recordSet, restore) {
   const $ = id => document.getElementById(id);
   const start = $("gy-practice-shot"), backButton = $("gy-shot-back");
   const shots = $("gy-shots"), feedback = $("gy-shot-feedback"), retry = $("gy-shot-again");
   const bar = $("gy-playback"), controls = $("gy-replay-controls");
   const progress = $("gy-training-progress"), summary = $("gy-training-summary");
-  let pair, tries, perfect, timer, session, improved, returned;
+  const history = $("gy-set-history");
+  let pair, tries, perfect, timer, session, results;
 
   function offer(selection) {
     pair = selection;
@@ -25,7 +26,9 @@ function pickleShotPractice(court, say, showBoss, restore) {
     if (session) {
       if (tries === session.length) tries = 0;
       if (!tries) {
-        perfect = improved = returned = 0;
+        perfect = 0;
+        results = [];
+        history.disabled = true;
         for (const dot of progress.children) delete dot.dataset.grade;
       }
       pair = session[tries];
@@ -74,13 +77,14 @@ function pickleShotPractice(court, say, showBoss, restore) {
     $("gy-shot-perfect").textContent = perfect + " / " + tries + " Perfect";
     if (session) {
       const grade = input?.play.quality;
-      if (input) returned++;
-      if (pickleGradeRank(grade) > pickleGradeRank(pair.reply?.quality)) improved++;
+      results.push({incoming:ball, grade, improved:pickleGradeRank(grade) > pickleGradeRank(pair.reply?.quality)});
       progress.children[tries - 1].dataset.grade = grade || "miss";
       const done = tries === session.length;
       retry.textContent = done ? "Train again" : "Next shot";
       if (done) {
         $("gy-shot-try").textContent = "Set complete";
+        const {returned, improved} = recordSet(results);
+        history.disabled = false;
         summary.textContent = returned + " returned · " + improved + " improved";
         summary.hidden = false;
       }
@@ -112,7 +116,8 @@ function pickleShotPractice(court, say, showBoss, restore) {
       shots.hidden = feedback.hidden = backButton.hidden = true;
       bar.classList.remove("gy-practicing");
       if (session) {
-        session = null;
+        session = results = null;
+        history.disabled = true;
         progress.hidden = summary.hidden = true;
         backButton.textContent = "‹ Back to replay";
         retry.textContent = "Try again";
