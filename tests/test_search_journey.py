@@ -23,7 +23,11 @@ def test_phone_shortcut_to_record_and_back(grid_browser, deadlines, app_mod, mon
             expect(page.locator("#cmdkResults a")).to_have_count(2)
             tools = page.locator("#cmdk .search-tools")
             tools.locator("select").select_option("travel")
-            expect(page.locator("#cmdk .search-filter-message")).to_have_text("Overdue travel claims")
+            # The previous message stays in the DOM, hidden, during the new lookup.
+            message = page.locator("#cmdk .search-filter-message")
+            expect(message).to_be_visible()
+            expect(message).to_have_text("Overdue travel claims")
+            expect(page.locator("#cmdkResults a")).to_have_count(2)
             tools.locator("a").tap()
             expect(page.locator(".search-categories [aria-current]")).to_have_text("Travel")
             expect(page.locator("#full-search-query")).to_have_value("my overdue claims")
