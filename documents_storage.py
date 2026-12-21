@@ -42,11 +42,42 @@ def install(conn):
       revision INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
       archived_at TEXT, archived_by INTEGER REFERENCES admin_user(id));
     CREATE INDEX IF NOT EXISTS document_due ON document(status,due_date);
+    CREATE TABLE IF NOT EXISTS document_understanding (
+      document_id INTEGER PRIMARY KEY REFERENCES document(id), values_json TEXT NOT NULL,
+      actor_id INTEGER NOT NULL REFERENCES admin_user(id), created_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS document_understanding_revision (
+      document_id INTEGER NOT NULL REFERENCES document(id), revision INTEGER NOT NULL,
+      values_json TEXT NOT NULL, actor_id INTEGER NOT NULL REFERENCES admin_user(id),
+      created_at TEXT NOT NULL, reason TEXT NOT NULL,
+      PRIMARY KEY(document_id,revision));
+    CREATE TABLE IF NOT EXISTS document_request_work (
+      document_id INTEGER NOT NULL REFERENCES document(id), request_index INTEGER NOT NULL CHECK(request_index BETWEEN 0 AND 4),
+      source_json TEXT NOT NULL, source_hash TEXT NOT NULL, payload_hash TEXT NOT NULL,
+      case_id INTEGER NOT NULL REFERENCES work_case(id), task_id INTEGER NOT NULL REFERENCES work_task(id),
+      actor_id INTEGER NOT NULL REFERENCES admin_user(id), created_at TEXT NOT NULL,
+      PRIMARY KEY(document_id,request_index));
+    CREATE INDEX IF NOT EXISTS document_request_work_task ON document_request_work(task_id);
+    -- Append-only record that an authorized person reviewed a specific change to a request
+    -- source. It never changes the work, the document or any formal review.
+    CREATE TABLE IF NOT EXISTS document_request_work_review (
+      id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL, request_index INTEGER NOT NULL CHECK(request_index BETWEEN 0 AND 4),
+      source_hash TEXT NOT NULL, understanding_revision INTEGER NOT NULL, task_revision INTEGER NOT NULL,
+      case_id INTEGER NOT NULL REFERENCES work_case(id), task_id INTEGER NOT NULL REFERENCES work_task(id),
+      actor_id INTEGER NOT NULL REFERENCES admin_user(id), note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL,
+      FOREIGN KEY(document_id,request_index) REFERENCES document_request_work(document_id,request_index),
+      UNIQUE(document_id,request_index,source_hash));
+    CREATE TRIGGER IF NOT EXISTS document_request_work_review_no_update BEFORE UPDATE ON document_request_work_review
+      BEGIN SELECT RAISE(ABORT,'Request source acknowledgements are append-only.'); END;
+    CREATE TRIGGER IF NOT EXISTS document_request_work_review_no_delete BEFORE DELETE ON document_request_work_review
+      BEGIN SELECT RAISE(ABORT,'Request source acknowledgements are append-only.'); END;
     CREATE TABLE IF NOT EXISTS document_registration (
       actor_id INTEGER NOT NULL REFERENCES admin_user(id), submission_id TEXT NOT NULL,
       payload_hash TEXT NOT NULL, document_id INTEGER NOT NULL REFERENCES document(id),
       case_id INTEGER REFERENCES work_case(id), created_at TEXT NOT NULL,
       PRIMARY KEY(actor_id,submission_id));
+    CREATE TABLE IF NOT EXISTS document_pending_work (
+      document_id INTEGER PRIMARY KEY REFERENCES document(id), actor_id INTEGER NOT NULL REFERENCES admin_user(id),
+      payload_json TEXT NOT NULL, error TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS document_role_grant (
       id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES admin_user(id),
       role TEXT NOT NULL CHECK(role IN ('records','workflow_admin','grant_admin','signatory')),
@@ -178,6 +209,10 @@ def install(conn):
       directive_id INTEGER NOT NULL REFERENCES document_directive(id),
       user_id INTEGER NOT NULL REFERENCES admin_user(id),
       read_at TEXT NOT NULL, PRIMARY KEY(directive_id,user_id));
+    CREATE TABLE IF NOT EXISTS document_routing_keyword (
+      id INTEGER PRIMARY KEY, unit_id INTEGER NOT NULL REFERENCES org_unit(id), keyword TEXT NOT NULL,
+      created_by INTEGER REFERENCES admin_user(id), created_at TEXT NOT NULL, removed_at TEXT);
+    CREATE INDEX IF NOT EXISTS document_routing_keyword_unit ON document_routing_keyword(unit_id);
     """)
     email_columns={row[1] for row in conn.execute('PRAGMA table_info(document_intake_email)')}
     directive_columns={row[1] for row in conn.execute('PRAGMA table_info(document_directive)')}
@@ -185,6 +220,26 @@ def install(conn):
         conn.execute("ALTER TABLE document_directive ADD COLUMN kind TEXT NOT NULL DEFAULT 'directive'")
     if 'body_text' not in email_columns:
         conn.execute("ALTER TABLE document_intake_email ADD COLUMN body_text TEXT NOT NULL DEFAULT ''")
+    if 'thread_key' not in email_columns:
+        conn.execute("ALTER TABLE document_intake_email ADD COLUMN thread_key TEXT NOT NULL DEFAULT ''")
+        conn.execute('ALTER TABLE document_intake_email ADD COLUMN thread_head_id INTEGER REFERENCES document_intake_email(id)')
+    conn.execute('CREATE INDEX IF NOT EXISTS document_intake_email_thread ON document_intake_email(thread_key)')
+    conn.execute('CREATE INDEX IF NOT EXISTS document_intake_email_head ON document_intake_email(thread_head_id)')
+    if 'labels_json' not in email_columns:
+        conn.execute("ALTER TABLE document_intake_email ADD COLUMN labels_json TEXT NOT NULL DEFAULT ''")
+    if 'ai_json' not in email_columns:
+        conn.execute("ALTER TABLE document_intake_email ADD COLUMN ai_json TEXT NOT NULL DEFAULT ''")
+    if 'routing_json' not in email_columns:
+        # Stage 6: the routing suggestion as it stood when the email was registered.
+        conn.execute("ALTER TABLE document_intake_email ADD COLUMN routing_json TEXT NOT NULL DEFAULT ''")
+    # Stage 3 item 11: daily Inbox digest choices and at-most-once email deliveries.
+    conn.execute("""CREATE TABLE IF NOT EXISTS document_intake_digest_pref(user_id INTEGER PRIMARY KEY REFERENCES admin_user(id),
+        bell TEXT NOT NULL DEFAULT 'show' CHECK(bell IN ('show','hide')), email TEXT NOT NULL DEFAULT 'off' CHECK(email IN ('off','daily')),
+        revision INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS document_intake_digest(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES admin_user(id),
+        delivery_date TEXT NOT NULL, state TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(user_id,delivery_date))""")
+    # Stage 6: open emails at day end (the last count written on each day).
+    conn.execute('CREATE TABLE IF NOT EXISTS document_intake_daily(day TEXT PRIMARY KEY, open_count INTEGER NOT NULL, recorded_at TEXT NOT NULL)')
     intake_columns={row[1] for row in conn.execute('PRAGMA table_info(document_intake)')}
     for name, definition in (
         ('filing_attempts','INTEGER NOT NULL DEFAULT 0'),
@@ -256,3 +311,38 @@ def event(conn, doc_id, actor, action, detail):
     st.audit(conn, actor['username'], 'document_' + action, target_type='document', target_id=doc_id,
              after=payload, commit=False)
     return eid
+
+
+def install_step_generation(conn):
+    """Invalidate actor-specific read indexes atomically with every dependency write.
+
+    Random generations prevent reuse after rollback/replacement; indexes contain
+    only IDs/order/state bits and live in bounded process memory, never SQLite.
+    Broad table families deliberately over-invalidate rather than miss a policy input.
+    """
+    conn.execute("CREATE TABLE IF NOT EXISTS document_step_generation (id INTEGER PRIMARY KEY CHECK(id=1), token TEXT NOT NULL)")
+    conn.execute("INSERT OR IGNORE INTO document_step_generation VALUES (1,lower(hex(randomblob(24))))")
+    names=[r[1] for r in conn.execute("PRAGMA table_list")
+           if r[0]=='main' and r[2]=='table'
+           and (r[1]=='document' or r[1].startswith(('document_', 'work_', 'advisory_'))
+               or r[1] in ('admin_user','resource_person','org_unit','section_oic','app_setting'))
+           and r[1]!='document_step_generation']
+    installed=dict(conn.execute("SELECT name,sql FROM sqlite_master WHERE type='trigger'"))
+    changed=False
+    for table in names:
+        quoted='"'+table.replace('"','""')+'"'
+        columns=['"'+r[1].replace('"','""')+'"' for r in conn.execute(f'PRAGMA table_info({quoted})')]
+        differences=' OR '.join(f'(OLD.{col} IS NOT NEW.{col} COLLATE BINARY OR typeof(OLD.{col})<>typeof(NEW.{col}))' for col in columns)
+        for action in ('INSERT','UPDATE','DELETE'):
+            name='step_generation_'+table+'_'+action.lower()
+            condition=f' WHEN {differences}' if action=='UPDATE' else ''
+            sql=(f'CREATE TRIGGER "{name}" AFTER {action} ON {quoted}{condition} BEGIN '
+                 "UPDATE document_step_generation SET token=lower(hex(randomblob(24))) WHERE id=1; END")
+            if installed.get(name)!=sql:
+                conn.execute(f'DROP TRIGGER IF EXISTS "{name}"')
+                conn.execute(sql)
+                changed=True
+    # New dependency coverage/columns invalidate indexes. A no-op restart is
+    # byte-for-byte idempotent; real migration writes also fire existing triggers.
+    if changed:
+        conn.execute("UPDATE document_step_generation SET token=lower(hex(randomblob(24))) WHERE id=1")

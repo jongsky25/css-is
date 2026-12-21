@@ -1,0 +1,154 @@
+#gy-boss-open,#gy-boss-link {
+  display:inline-flex; gap:5px; align-items:center; color:#ffde74;
+  font-size:15px; padding:0 10px; min-height:40px; border:1px solid #ffcf69;
+  border-radius:15px; background:#452758
+}
+#gy-boss-open { margin-left:auto; margin-right:6px }
+#gy-boss-open svg { width:21px; fill:currentColor }
+#gy-boss-link { margin-left:6px; min-height:36px }
+#gy-bosses {
+  width:min(94vw,450px); color:white; border:var(--border); border-radius:24px;
+  background:radial-gradient(ellipse at 50% 0,#542d78,transparent 60%),var(--night);
+  max-height:96dvh; padding:10px 14px 16px; overscroll-behavior:contain
+}
+#gy-bosses::backdrop { background:#061329c7; backdrop-filter:blur(4px) }
+#gy-bosses header { display:flex; align-items:center; justify-content:space-between }
+#gy-bosses h2 { color:#ffdf77; font-size:27px }
+#gy-boss-close { width:44px; height:44px; margin-right:-6px; font-size:30px }
+#gy-bosses p { font-size:16px; margin:6px 0 12px }
+#gy-boss-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+[data-boss=fox] { --accent:#ffb76f; --jersey:#e6382a; --fur:#ff9140; --arena:#863226 }
+[data-boss=frog] { --accent:#79ffda; --jersey:#027e87; --fur:#53d9a5; --arena:#03555f }
+[data-boss=owl] { --accent:#e2b7ff; --jersey:#7148db; --fur:#bd92f5; --arena:#522790 }
+#gy-boss-options button {
+  position:relative; display:grid; padding:8px 2px; border:2px solid #495884;
+  border-radius:15px; background:#132044; color:#e4e8ff; font-size:clamp(12px,3.2vw,14px)
+}
+#gy-boss-options [aria-pressed=true] {
+  border-color:var(--accent); background:linear-gradient(var(--arena),#151433);
+  box-shadow:0 0 9px #ffffff36
+}
+#gy-boss-options strong { color:var(--accent); font-size:clamp(17px,5vw,22px) }
+#gy-boss-options svg { width:96%; margin:auto }
+#gy-boss-options .gy-defeated::after {
+  content:"✓"; position:absolute; right:3px; top:4px; border-radius:50%; padding:0 .25em;
+  background:#ffda6a; color:#181232; font-weight:700; font-size:16px
+}
+#gy-boss-info p { color:#e0ecff; min-height:2.7em; margin:14px 0 8px }
+#gy-boss-info div,#gy-boss-equip {
+  display:flex; align-items:center; justify-content:center; gap:9px; padding:8px 4px;
+  border:1px solid #87c9eb; background:#101b3b; border-radius:14px; font-size:15px
+}
+#gy-boss-info i,#gy-boss-equip::before {
+  content:""; flex:none; width:42px; height:24px; border:2px solid white; border-radius:4px;
+  background:linear-gradient(90deg,transparent 47%,#fff 48% 52%,transparent 53%),var(--surface)
+}
+#gy-boss-play { width:100%; min-height:52px; font-size:22px; margin:12px 0; border-radius:18px }
+#gy-bosses small { display:block; text-align:center; color:#ccdaf5 }
+#gy-boss-equip { grid-column:1/-1; min-height:44px; color:#89fff6 }
+#gy-boss-equip:disabled { opacity:1 }
+[data-court=volcano] { --surface:linear-gradient(120deg,#ffd03e,#ff5721 40%,#da1750 80%) }
+[data-court=reef] { --surface:linear-gradient(45deg,#0057bc,#19f5d8 55%,#70dc22) }
+[data-court=cosmos] { --surface:linear-gradient(125deg,#3f54ff,#d738ff 45%,#6042fc 75%,#37b7ff) }
+#gy-courts button[data-boss-name] i {
+  border-color:#28355c;
+  background:linear-gradient(90deg,transparent 49%,#15233a 49% 51%,transparent 51%),
+    linear-gradient(transparent 48%,white 48% 52%,transparent 52%),var(--surface)
+}
+#gy-court-panel[data-boss] #gy-player-top::before { display:none }
+#gy-court-panel[data-boss] #gy-player-top svg { width:100%; height:100%; margin:0 }
+.gy-boss-racket { transform-origin:86px 84px; transition:transform .15s ease }
+:is(.gy-swing,.gy-smashing) .gy-boss-racket { transform:rotate(45deg) }
+#gy-boss-intro {
+  position:absolute; top:49%; left:4%; right:4%; transform:translateY(-50%);
+  display:flex; align-items:center; justify-content:center; border-block:3px solid var(--accent);
+  background:linear-gradient(105deg,#0c1232f5,var(--arena),#131430f5); gap:3%; padding:3% 0;
+  border-radius:6cqw; box-shadow:0 5px 20px #0009; pointer-events:none;
+  font-weight:700; text-shadow:0 3px #181334
+}
+#gy-boss-intro div { width:38%; filter:drop-shadow(0 4px 5px #0c102f88) }
+#gy-boss-intro span { display:grid; line-height:1.15 }
+#gy-boss-intro small { text-transform:uppercase; letter-spacing:.11em; font-size:4cqw }
+#gy-boss-intro strong { font-size:11cqw; color:var(--accent) }
+#gy-boss-intro b { font-size:5.5cqw; color:#fff3c3 }
+#gy-court-panel[data-boss] #gy-boss-phase { color:var(--accent) }
+#gy-court-panel[data-boss] .gy-score { border-color:var(--accent) }
+@media(prefers-reduced-motion:no-preference) {
+  #gy-boss-intro:not([hidden]) { animation:gy-boss-enter .44s ease-out }
+  #gy-boss-intro:not([hidden]) svg { animation:gy-boss-rise .65s ease-out }
+}
+@keyframes gy-boss-enter { from { opacity:0; translate:-15% 0 } }
+@keyframes gy-boss-rise { from { scale:.5; rotate:-12deg } 70% { scale:1.1 } }
+@media(prefers-reduced-motion:reduce) { .gy-boss-racket { transition:none } }
+@media(max-width:355px) {
+  #gy-bosses { padding:6px 9px 12px }
+  #gy-bosses p { font-size:14px }
+  #gy-boss-info div { font-size:14px }
+  #gy-boss-link { font-size:13px; padding:0 6px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-bosses[open] {
+    display:grid; grid-template-columns:1.15fr 1fr; align-items:center; column-gap:12px;
+    width:min(96vw,720px); padding:4px 10px 8px
+  }
+  #gy-bosses header,#gy-bosses small { grid-column:1/-1 }
+  #gy-boss-options { grid-column:1; grid-row:2/5 }
+  #gy-bosses p { font-size:14px; margin:3px 0 5px }
+  #gy-boss-play { margin:7px 0; min-height:44px; font-size:19px }
+  #gy-boss-info div { padding:5px; font-size:13px }
+  #gy-boss-options button { font-size:12px }
+  #gy-boss-intro { left:23%; right:23%; padding:1% 0 }
+  #gy-boss-intro small { font-size:2.5cqw }
+  #gy-boss-intro strong { font-size:6.5cqw }
+  #gy-boss-intro b { font-size:3.2cqw }
+  #gy-court-panel[data-boss]:has(#gy-result:not([hidden])) .gy-score { visibility:hidden }
+  #gy-frame:has(#gy-boss-equip:not([hidden])):has(#gy-result:not([hidden])) { width:min(94vw,max(420px,86dvh)) }
+  #gy-result:has(#gy-boss-equip:not([hidden])) { font-size:14px; line-height:1.15; gap:1cqh; padding:6px }
+  #gy-result:has(#gy-boss-equip:not([hidden])) #gy-summary { font-size:14px }
+}
+
+/* Boss Rush shares the boss portraits, but every run follows the same order. */
+#gy-boss-toggle {
+  display:flex; gap:3px; align-items:center; margin-left:auto; padding:0 10px;
+  color:#ffe79d; border:1px solid #ffc86a; background:linear-gradient(115deg,#823550,#492363);
+  font-size:16px; border-radius:15px; min-height:44px
+}
+#gy-boss-toggle svg { width:18px; fill:currentColor }
+#gy-bosses[data-rush] {
+  background:radial-gradient(ellipse at 0 0,#75303c,transparent 58%),var(--night);
+  border-color:#ffd082
+}
+#gy-bosses[data-rush] #gy-boss-options { counter-reset:stage }
+#gy-bosses[data-rush] #gy-boss-options button {
+  opacity:1; color:white; border-color:var(--accent); counter-increment:stage;
+  background:linear-gradient(150deg,var(--arena),#131534 90%)
+}
+#gy-bosses[data-rush] #gy-boss-options button::after {
+  content:counter(stage); position:absolute; left:3px; top:3px; right:auto;
+  background:#081130; color:var(--accent); width:20px; line-height:20px;
+  font-size:14px; border-radius:50%; padding:0
+}
+#gy-bosses[data-rush] #gy-boss-info div { color:#ffdc8c; border-color:#ffb266 }
+#gy-boss-bar { justify-content:space-between; border-color:var(--accent); font-size:5cqw }
+#gy-boss-name { color:var(--accent) }
+#gy-boss-lives { display:flex; gap:.5cqw }
+#gy-boss-lives svg { width:6cqw; stroke:#ffe7dc; fill:#ff456d; stroke-width:1.2 }
+#gy-boss-lives .gy-lost { fill:#172246; stroke:#8491b3 }
+[data-court=eclipse] {
+  --surface:radial-gradient(circle at 50% 59%,#3c1d85 0 17%,#fff498 18%,#ffb320 20%,#ff572b 23%,transparent 45%),
+    linear-gradient(130deg,#2e2586,#b02777 55%,#5535cc)
+}
+#gy-courts [data-boss-rush] i {
+  border-color:#29183a;
+  background:linear-gradient(90deg,transparent 49%,#fff 49% 51%,transparent 51%),var(--surface)
+}
+@media(max-width:389px) {
+  #gy-bosses h2 { font-size:clamp(19px,6vw,23px) }
+  #gy-boss-toggle { font-size:14px; padding:0 6px }
+  #gy-boss-toggle svg { width:14px }
+  #gy-boss-options svg { max-width:21vw }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-boss-bar { left:21%; right:21%; font-size:3.1cqw; padding:0 2% }
+  #gy-boss-lives svg { width:3.5cqw }
+}

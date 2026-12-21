@@ -124,6 +124,24 @@ def test_cash_advance_needs_more_than_a_week(viewer, conn):
     assert f["deadline_date"] is None and f["deadline_rule"] == "none"
 
 
+def test_urgent_travel_allows_a_cash_advance_inside_the_week(viewer, conn):
+    """DM 2026-0521 expedited window (owner decision 3): inside the week only as urgent travel, with a justification."""
+    r = blank(viewer, "ca", start=days(3), end=days(4), urgent_travel="1")
+    assert r.status_code == 303
+    f = travel.get_by_ref(conn, ref_of(r))
+    codes = {it["code"]: it for it in travel.view_items(conn, f)}
+    assert codes["urgent_justification"]["requirement"] == "required"
+    page = viewer.get(f"/travel/f/{f['ref_code']}").text
+    assert "Urgent travel: hand in to FMS as soon as possible" in page
+    r = blank(viewer, "ca", start=days(0), end=days(1), urgent_travel="1", title="TRAVELTEST Started")
+    assert r.status_code == 400 and "before the activity starts" in r.text
+
+
+def test_an_ordinary_cash_advance_has_no_urgent_justification(viewer, conn):
+    f = travel.get_by_ref(conn, ref_of(blank(viewer, "ca", start=days(20), end=days(21))))
+    assert "urgent_justification" not in {it["code"] for it in travel.view_items(conn, f)}
+
+
 def test_liquidation_needs_a_cash_advance_or_an_amount(viewer, conn):
     r = blank(viewer, advance_amount="")
     assert r.status_code == 400 and "cash advance" in r.text
@@ -284,12 +302,12 @@ def test_unknown_rows_and_wrong_kinds_of_input_are_refused(viewer, conn):
 
 def test_ready_needs_everything_then_submit_then_calendar_label(viewer, conn):
     ref = ref_of(blank(viewer))
-    r = post(viewer, f"/travel/f/{ref}/ready")
+    r = post(viewer, f"/travel/f/{ref}/ready", attest="1")
     assert "err=" in r.headers["location"] and travel.get_by_ref(conn, ref)["status"] == "open"
     fill(viewer, conn, ref)
     assert travel.missing_for(conn, travel.get_by_ref(conn, ref)) == []
     assert "err=" in post(viewer, f"/travel/f/{ref}/submit").headers["location"]       # not ready yet
-    assert "ok=" in post(viewer, f"/travel/f/{ref}/ready").headers["location"]
+    assert "ok=" in post(viewer, f"/travel/f/{ref}/ready", attest="1").headers["location"]
     page = viewer.get(f"/travel/f/{ref}/ready").text
     assert "Mark submitted" in page and "sign in ink" in page.lower() or "✎" in page
     assert "ok=" in post(viewer, f"/travel/f/{ref}/submit").headers["location"]
@@ -303,10 +321,20 @@ def test_ready_needs_everything_then_submit_then_calendar_label(viewer, conn):
     assert {"travel_ready", "travel_submit"} <= acts
 
 
+def test_mark_ready_needs_the_dm_2026_0521_confirmation(viewer, conn):
+    ref = ref_of(blank(viewer))
+    fill(viewer, conn, ref)
+    assert 'name="attest"' in viewer.get(f"/travel/f/{ref}/ready").text
+    r = post(viewer, f"/travel/f/{ref}/ready")
+    assert "err=" in r.headers["location"] and travel.get_by_ref(conn, ref)["status"] == "open"
+    assert "ok=" in post(viewer, f"/travel/f/{ref}/ready", attest="1").headers["location"]
+    assert travel.get_by_ref(conn, ref)["status"] == "ready"
+
+
 def test_editing_a_ready_filing_sends_it_back_to_open(viewer, conn):
     ref = ref_of(blank(viewer))
     fill(viewer, conn, ref)
-    post(viewer, f"/travel/f/{ref}/ready")
+    post(viewer, f"/travel/f/{ref}/ready", attest="1")
     assert travel.get_by_ref(conn, ref)["status"] == "ready"
     post(viewer, f"/travel/f/{ref}/answers", role="secretariat", flew="1", cert_of_appearance_available="1")
     f = travel.get_by_ref(conn, ref)
@@ -554,3 +582,25 @@ def test_saving_a_row_redirects_with_the_message_before_the_fragment(viewer, con
     assert r.status_code == 303
     assert r.headers["location"] == f"/travel/f/{ref}?ok=Saved.#item-dpo"
     assert "Saved." in viewer.get(r.headers["location"].split("#")[0]).text
+
+
+def test_an_activity_can_be_marked_no_claim_needed_and_put_back(viewer, manager, conn):
+    """Spot feedback #228: an activity that needs no travel claim can be hidden from the waiting list."""
+    u = {"id": uid(conn, "viewer@test.local"), "username": "viewer@test.local"}
+    eid = st.cal_create(conn, "TRAVELTEST Courtesy call", days(5), kind="travel",
+                        audience="bureau", people=[(u["id"], "attending")], by="x@x")
+    key = f"entry:{eid}:{days(5)}"
+    try:
+        assert "TRAVELTEST Courtesy call" in viewer.get("/travel").text.split("Marked")[0]
+        r = post(viewer, "/travel/not-needed", key=key)
+        assert r.status_code == 303 and "ok=" in r.headers["location"]
+        page = viewer.get("/travel").text
+        waiting, _, marked = page.partition('Marked "no claim needed"')
+        assert "TRAVELTEST Courtesy call" not in waiting and "TRAVELTEST Courtesy call" in marked
+        assert travel.not_needed(conn, uid(conn, "manager@test.local")) == []          # only this person's list
+        assert "err=" in post(viewer, "/travel/not-needed", key="entry:1; DROP").headers["location"]
+        post(viewer, "/travel/not-needed", key=key, on="0")
+        assert 'Marked "no claim needed"' not in viewer.get("/travel").text
+    finally:
+        conn.execute("DELETE FROM calendar_entry WHERE id=?", (eid,))
+        st.set_setting(conn, f"travel.not_needed.{u['id']}", "[]"); conn.commit()

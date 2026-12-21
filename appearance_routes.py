@@ -8,6 +8,7 @@ from urllib.parse import parse_qsl
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
+import companion_wardrobe as wardrobe
 import appearance as rules
 import appearance_storage as store
 import auth
@@ -29,29 +30,42 @@ def install_context(app, get_conn):
             return await call_next(request)
 
         def read():
+            def load(conn):
+                active = rules.resolve(store.load(conn))
+                actor = st.get_admin_user_by_id(conn, request.state.user['id']) or {}
+                kind = actor.get('avatar_kind') or st.AVATAR_DEFAULT
+                personal = {'kind': kind,
+                            'preferences': wardrobe.normalize(kind, actor.get('avatar_appearance_mode'), actor.get('avatar_equipment'), actor.get(f"{kind}_coat"))}
+                return active, personal
             conn = get_conn()
             try:
-                return rules.resolve(store.load(conn))
+                return load(conn)
             finally:
                 conn.close()
 
-        active = await asyncio.to_thread(read)
-        if request.query_params.get("appearance_preview") == "1" and auth.can(request.state.user["role"], "manage_users"):
+        active, personal = await asyncio.to_thread(read)
+        if request.query_params.get("appearance_preview") == "1" and auth.can(request.state.user["role"], "operate"):
             try:
                 active.update(rules.selection(request.query_params.get("theme", "default"),
                                               request.query_params.get("outfit", "monthly"),
                                               request.query_params.get("effects") == "1",
                                               request.query_params.get("artwork") == "1" if "artwork" in request.query_params else None,
-                                              request.query_params.get("banner", "")))
+                                              request.query_params.get("banner", ""),
+                                              request.query_params.get("target_year", "2027")))
+                active["newyear_target"] = rules.newyear_target(active["target_year"])
                 active.update(month=rules.accessory_month(active["outfit"]), preview=True)
             except ValueError:
                 return HTMLResponse("Choose a valid preview theme and outfit.", status_code=400, headers=PRIVATE)
+        if active.get("preview"):
+            personal["preferences"] = {"mode": "seasonal", "items": []}
         request.state.appearance = active
         token = rules.current.set(active)
+        personal_token = wardrobe.current.set(personal)
         try:
             return await call_next(request)
         finally:
             rules.current.reset(token)
+            wardrobe.current.reset(personal_token)
 
 
 def make_router(templates, get_conn):
@@ -90,6 +104,7 @@ def make_router(templates, get_conn):
                        "upcoming": upcoming[0] if upcoming else None,
                        "events": sorted(config["events"], key=lambda e: e["start"]),
                        "themes": rules.THEMES, "outfits": rules.OUTFITS, "date_label": rules.date_label,
+                       "sample_kind": (wardrobe.current.get() or {}).get("kind", "cat"),
                        "history": store.history(conn), "csrf": csrf(request), "error": error,
                        "override_expires": submitted.get("expires", "") if submitted else "",
                        "saved": request.query_params.get("saved") == "1"}
@@ -139,9 +154,9 @@ def make_router(templates, get_conn):
 
     @router.get("/appearance/avatar/{kind}/{stage}", response_class=HTMLResponse)
     def avatar(request: Request, kind: str, stage: int):
-        if not st.valid_avatar_kind(kind) or not 1 <= stage <= 6:
+        if not st.valid_avatar_kind(kind) or not 1 <= stage <= len(st.avatar_thresholds(kind)):
             return HTMLResponse("Unknown avatar.", status_code=404, headers=PRIVATE)
         module = templates.env.get_template("_avatars.html").module
-        return HTMLResponse(str(module.avatar_svg(kind, stage)), headers=PRIVATE)
+        return HTMLResponse(str(module.avatar_svg(kind, stage, preferences=False)), headers=PRIVATE)
 
     return router

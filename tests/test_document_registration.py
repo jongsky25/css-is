@@ -32,11 +32,12 @@ def fields(user, unit, **extra):
 def test_retries_return_original_result_without_any_business_write(workspace, mode):
     conn, users, unit, _ = workspace
     payload = fields(users[0], unit)
+    # Shared work starts at registration for outgoing drafts; incoming mail waits for the Director.
     if mode == 'new':
-        payload.update(work_mode='new', scenario='activity', outcome='Hold the activity', propose_steps='yes')
+        payload.update(direction='OUT', work_mode='new', scenario='activity', outcome='Hold the activity', propose_steps='yes')
     elif mode == 'existing':
         case = work.create(conn, users[0], {'title': 'Existing work', 'outcome': 'A supported result', 'unit_id': unit})
-        payload.update(work_mode='existing', scenario='inputs', case_selection=f"{case['id']}:{case['revision']}")
+        payload.update(direction='OUT', work_mode='existing', scenario='inputs', case_selection=f"{case['id']}:{case['revision']}")
     elif mode == 'legacy':
         payload.pop('intake')
     first = registration.register(conn, users[0], payload)
@@ -78,7 +79,7 @@ def test_invalid_attempt_can_be_corrected_with_the_same_key(workspace):
 
 def test_failed_work_or_receipt_rolls_back_everything_then_recovers(workspace, monkeypatch):
     conn, users, unit, _ = workspace
-    payload = fields(users[0], unit, work_mode='new', scenario='activity', outcome='Coordinate activity', propose_steps='yes')
+    payload = fields(users[0], unit, direction='OUT', work_mode='new', scenario='activity', outcome='Coordinate activity', propose_steps='yes')
     before = counts(conn)
     original = work_tasks.create_in_transaction
     def fail(*args, **kwargs): raise RuntimeError('synthetic task failure')
@@ -97,7 +98,7 @@ def test_failed_work_or_receipt_rolls_back_everything_then_recovers(workspace, m
 
 def test_independent_concurrent_connections_create_only_one_document_and_work(workspace):
     conn, users, unit, path = workspace
-    payload = fields(users[0], unit, work_mode='new', scenario='activity', outcome='Coordinate activity', propose_steps='yes')
+    payload = fields(users[0], unit, direction='OUT', work_mode='new', scenario='activity', outcome='Coordinate activity', propose_steps='yes')
     start = threading.Barrier(2)
     def submit():
         other = st.connect(path)
@@ -119,7 +120,7 @@ def test_independent_concurrent_connections_create_only_one_document_and_work(wo
 
 def test_inflight_result_is_unconfirmed_until_atomic_commit(workspace, monkeypatch):
     conn, users, unit, path = workspace
-    payload = fields(users[0], unit, work_mode='new', scenario='activity', outcome='Coordinate activity', propose_steps='yes')
+    payload = fields(users[0], unit, direction='OUT', work_mode='new', scenario='activity', outcome='Coordinate activity', propose_steps='yes')
     entered, release = threading.Event(), threading.Event()
     original = work_tasks.create_in_transaction
     def wait(*args, **kwargs):

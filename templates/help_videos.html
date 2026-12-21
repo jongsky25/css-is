@@ -1,0 +1,40 @@
+{% extends "dash_layout.html" %}
+{% from "_components.html" import page_header, empty_state %}
+{% block title %}Tutorial videos{% endblock %}
+{% block page_width %}narrow{% endblock %}
+
+{% block head %}
+<style>
+  .vid-wrap { max-width: 820px; }
+  .vid-sec { margin-bottom:1rem; scroll-margin-top:5rem; }
+  .vid-sec h2 { font-size:1.1rem; margin:0 0 .3rem; color:var(--ink); }
+  .vid-sec > p { margin:0 0 .6rem; font-size:.85rem; }
+  .vid-lang { border:1px solid var(--line); border-radius:var(--r2); margin:.5rem 0; scroll-margin-top:5rem; }
+  .vid-lang h3 { font-size:.95rem; margin:0; padding:.6rem .9rem; }
+  .vid-frame { position:relative; width:100%; max-width:360px; margin:0 auto .8rem; aspect-ratio:780/1988; }
+  .vid-frame iframe { position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:var(--r2); background:#10141c; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="vid-wrap">
+  {{ page_header("Tutorial videos", "One-minute videos of a page's tour, in English and Filipino, with captions. They play right here.") }}
+  <p class="vid-back"><a href="/help">← Help Center</a></p>
+  {% for v in videos %}
+  <section class="card vid-sec" id="{{ v.key }}">
+    <h2>{{ v.label }}</h2>
+    <p><a href="{{ v.tour }}">Take the tour on the page instead →</a></p>
+    {% for l in v.langs %}
+    <div class="vid-lang" id="{{ v.key }}-{{ l.code }}">
+      <h3>{{ l.name }}</h3>
+      <div class="vid-frame">
+        <iframe src="{{ l.player }}" title="{{ v.label }} video ({{ l.name }})" loading="lazy" allow="autoplay; fullscreen" allowfullscreen></iframe>
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+  {% else %}
+  {{ empty_state("No tutorial videos are available for your account yet.") }}
+  {% endfor %}
+</div>
+{% endblock %}

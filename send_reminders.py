@@ -151,12 +151,14 @@ _ALL_JOBS = {"events", "wellness_expiry", "digest", "csm_rp", "csm_activity",
             "wellness_file", "awa_file", "whereabouts",
             "whereabouts_nudge", "whereabouts_rollup", "calendar_css_nudge",
             "birthday_coordinators", "birthday_month", "birthday_greeting",
-            "calendar_day_before", "travel_filing_due", "documents", "work_updates"}
+            "calendar_day_before", "travel_filing_due", "documents", "work_updates", "intake_digest",
+            "supplies_digest"}
 
 # job name -> the admin toggle that can switch it off (see /admin/email).
 JOB_FEATURE = {
     "documents": "job_documents",
     "work_updates": "job_work_updates",
+    "intake_digest": "job_intake_digest",
     "events": "job_events",
     "wellness_expiry": "job_wellness_expiry",
     "digest": "job_digest",
@@ -173,6 +175,7 @@ JOB_FEATURE = {
     "birthday_greeting": "job_birthday_greeting",
     "calendar_day_before": "job_calendar_day_before",
     "travel_filing_due": "job_travel_filing_due",
+    "supplies_digest": "job_supplies_digest",
 }
 
 import email_params
@@ -547,6 +550,18 @@ def send_travel_filing_due(conn, base, dry_run=False):
                                 "AND deadline_date IS NOT NULL AND deadline_date<=? "
                                 "ORDER BY deadline_date, id", (horizon,)):
         per_user.setdefault(f["user_id"], {"due": [], "cas": []})["due"].append(f)
+    import travel_rules
+    import travel_checklist
+    for f in travel._rows(conn, "SELECT * FROM travel_filing WHERE kind='ca' AND status IN ('open','ready') "
+                                "AND deadline_date IS NULL AND act_start>? ORDER BY act_start, id", (today.isoformat(),)):
+        hand_in = travel_rules.ca_hand_in_by(conn, f["act_start"])
+        if hand_in.isoformat() <= horizon:                  # DM 2026-0521: at FMS 3 working days before departure
+            urgent = travel_checklist.truthy(travel.answers_of(f).get("urgent_travel"))
+            when = ("Urgent: hand in to FMS as soon as possible" if urgent else
+                    "Hand in to FMS today" if hand_in == today else
+                    f"Hand in to FMS by {hand_in:%b} {hand_in.day}" if hand_in > today else
+                    f"Late for FMS (was due {hand_in:%b} {hand_in.day})")
+            per_user.setdefault(f["user_id"], {"due": [], "cas": []})["due"].append({**f, "_when": when})
     for (uid,) in conn.execute("SELECT DISTINCT user_id FROM travel_filing WHERE kind='ca' "
                                "AND status='submitted' AND act_end<?", (today.isoformat(),)).fetchall():
         cas = travel.unliquidated_cas(conn, uid, today)
@@ -559,7 +574,7 @@ def send_travel_filing_due(conn, base, dry_run=False):
             continue
         to = _travel_recipient(conn, acct)
         items = [{"title": f["act_title"], "kind": f["kind"], "url": f"{base}/travel/f/{f['ref_code']}",
-                  "when": travel.deadline_words(f, today)[0] or ""} for f in got["due"]]
+                  "when": f.get("_when") or travel.deadline_words(f, today)[0] or ""} for f in got["due"]]
         owed = [{"title": f["act_title"], "url": f"{base}/travel/f/{f['ref_code']}"} for f in got["cas"]]
         subj, body, html = mailer.travel_filing_due_message(
             _person_name(conn, uid) or acct["username"], items, owed, f"{base}/travel")
@@ -570,6 +585,37 @@ def send_travel_filing_due(conn, base, dry_run=False):
             print(f"[dry-run] travel filing due -> {to} ({len(items)} due, {len(owed)} to liquidate)")
         else:
             _send(conn, JOB_FEATURE["travel_filing_due"], to, subj, body, html=html)
+        sent += 1
+    return sent
+
+
+def send_supplies_digest(conn, base, dry_run=False):
+    """A weekly summary to each supply custodian: open stock warnings and approved requests still to hand
+    over or waiting for stock. Stock warnings stay in-app all week; this is the one email about them.
+    Nothing is sent when there is nothing to chase."""
+    import supplies as supplies_mod
+    import supplies_mail
+    if not supplies_mod.enabled(conn) or tz.today_local().weekday() != _param(conn, "supplies_digest_weekday"):
+        return 0
+    digest = supplies_mail.digest_for(conn)
+    if not digest:
+        return 0
+    today = tz.today_local()
+    week_label = f"{today.strftime('%B')} {today.day}"
+    sent = 0
+    for custodian in supplies_mail.custodians(conn):
+        to = custodian.get("username")
+        if not to or "@" not in to:
+            continue
+        subj, body, html = mailer.supply_digest_message(
+            _person_name(conn, custodian["id"]), week_label, digest, f"{base}/supplies/warnings")
+        if _already_sent(conn, JOB_FEATURE["supplies_digest"], to, subj):
+            continue
+        if dry_run:
+            print(f"[dry-run] supplies digest -> {to} ({digest['warning_count']} warnings, "
+                  f"{digest['to_issue']} to hand over, {digest['awaiting_stock']} waiting)")
+        else:
+            _send(conn, JOB_FEATURE["supplies_digest"], to, subj, body, html=html)
         sent += 1
     return sent
 
@@ -837,11 +883,16 @@ def run(db_path="css_is.db", dry_run=False, jobs=None):
         if "work_updates" in jobs:
             import work_digests
             report["work_updates"] = work_digests.deliver(conn, base, dry_run=dry_run)
+        if "intake_digest" in jobs:
+            import documents_intake_digest
+            report["intake_digest"] = documents_intake_digest.deliver(conn, base, dry_run=dry_run)
         if "documents" in jobs:
             import documents_notify
             report["documents"] = documents_notify.deliver(conn, base, dry_run=dry_run)
         if "travel_filing_due" in jobs:
             report["travel_filing_due"] = send_travel_filing_due(conn, base, dry_run=dry_run)
+        if "supplies_digest" in jobs:
+            report["supplies_digest"] = send_supplies_digest(conn, base, dry_run=dry_run)
         if "birthday_greeting" in jobs:
             report["birthday_greeting"] = send_birthday_greetings(conn, base, dry_run=dry_run)
         if "birthday_coordinators" in jobs:
@@ -885,6 +936,8 @@ def main():
                     help="Remind people on a calendar entry that starts tomorrow.")
     ap.add_argument("--travel-filing-due", action="store_true",
                     help="Remind people of travel claims that are due soon or overdue.")
+    ap.add_argument("--supplies-digest", action="store_true",
+                    help="Email each supply custodian the weekly summary of warnings and requests to hand over.")
     ap.add_argument("--birthday-greeting", action="store_true",
                     help="Greet people on their birthday (or the working day before a weekend one).")
     ap.add_argument("--birthday-coordinators", action="store_true",
@@ -907,6 +960,7 @@ def main():
                               ("calendar_css_nudge", args.calendar_css_nudge),
                               ("calendar_day_before", args.calendar_day_before),
                               ("travel_filing_due", args.travel_filing_due),
+                              ("supplies_digest", args.supplies_digest),
                               ("birthday_greeting", args.birthday_greeting),
                               ("birthday_coordinators", args.birthday_coordinators),
                               ("birthday_month", args.birthday_month)) if flag}

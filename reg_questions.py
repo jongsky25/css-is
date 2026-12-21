@@ -70,7 +70,13 @@ PRESETS = {  # key -> list of question dicts (label, kind, options, required, he
                      "Region XII", "Region XIII", "BARMM", "Other"]},
     ],
 }
-PRESET_LABELS = {"food": "Food restrictions", "arrival": "Arrival details",
+# Spot feedback #213: the details a registration usually needs. "Name of office" comes first so the button is
+# still offered when Region was added on its own; questions already on the form are skipped.
+PRESETS["standard"] = [{"label": "Name of office", "kind": "text", "required": True},
+                       {"label": "Designation", "kind": "text", "required": True},
+                       dict(PRESETS["region"][0])]
+PRESET_LABELS = {"standard": "Standard details (office, designation, region, contact number)",
+                 "food": "Food restrictions", "arrival": "Arrival details",
                  "accommodation": "Accommodation", "shirt": "Shirt size",
                  "emergency": "Emergency contact", "region": "Region"}
 

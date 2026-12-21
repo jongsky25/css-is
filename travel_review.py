@@ -11,6 +11,7 @@ review_state on the filing: ''  nothing asked yet
                             'changes'    the reviewer sent notes back
                             'approved'   the papers are complete"""
 from __future__ import annotations
+import logging
 
 import storage as st
 import tzutil as tz
@@ -62,6 +63,28 @@ def can_review(conn, user, filing) -> bool:
     return is_reviewer(user, filing) and rooms.is_room_admin(conn, user)
 
 
+_shared: set = set()     # (ref, email) pairs this process has shared; the relay call is safe to repeat anyway
+
+
+def share_papers(ref, email) -> bool:
+    """Give the chosen reviewer view access to the claim's Drive folder, which holds the forms made for it and every
+    uploaded file. Without it the review page lists the documents but Google refuses to open them for the reviewer.
+    Links the traveller pasted from elsewhere stay as the traveller shared them. Best effort; never raises."""
+    import gdocs_relay
+    if not ref or not email or (ref, email) in _shared or not gdocs_relay.configured():
+        return False
+    try:
+        res = gdocs_relay.get_relay().share_folder(folder_key=ref, email=email)
+    except Exception:                                      # noqa: BLE001 - a background task must not crash
+        res = None
+    if res is not None and res.ok:
+        _shared.add((ref, email))
+        return True
+    logging.getLogger(__name__).warning("Travel papers not shared with the reviewer: filing=%s error=%s",
+                                        ref, res.error if res is not None else "exception")
+    return False
+
+
 def _get(conn, filing_id):
     return travel.get_filing(conn, filing_id)
 
@@ -79,8 +102,10 @@ def notes_of(conn, filing_id, states=None) -> list:
     return travel._rows(conn, sql + " ORDER BY id", tuple(args))
 
 
-def request_review(conn, filing, reviewer_id, by):
+def request_review(conn, filing, reviewer_id, by, *, commit=True):
     """The traveller asks (or asks again after fixing notes). Needs a complete claim and a reviewer from the section."""
+    if not commit and not conn.in_transaction:
+        raise RuntimeError("A caller-owned travel review transaction is required.")
     filing = _get(conn, filing["id"])
     _need_state(filing, "", "changes", why="This claim cannot be sent for review right now.")
     missing = tr.readiness(filing, travel.view_items(conn, filing), travel.flags_of(conn, filing["id"]))
@@ -99,7 +124,8 @@ def request_review(conn, filing, reviewer_id, by):
     conn.execute("UPDATE travel_filing SET review_state='requested', reviewer_id=?, review_round=review_round+1, "
                  "review_requested_at=?, review_decided_at=NULL, updated_at=? WHERE id=?",
                  (reviewer_id, now, now, filing["id"]))
-    conn.commit()
+    if commit:
+        conn.commit()
     return _get(conn, filing["id"])
 
 
@@ -127,8 +153,10 @@ def delete_note(conn, filing, note_id):
     conn.commit()
 
 
-def send_feedback(conn, filing, by):
+def send_feedback(conn, filing, by, *, commit=True):
     """Send the drafted notes back to the traveller."""
+    if not commit and not conn.in_transaction:
+        raise RuntimeError("A caller-owned travel review transaction is required.")
     filing = _get(conn, filing["id"])
     _need_state(filing, "requested", why="This claim is not waiting for a review.")
     drafts = notes_of(conn, filing["id"], ("draft",))
@@ -138,11 +166,14 @@ def send_feedback(conn, filing, by):
     conn.execute("UPDATE travel_review_note SET state='sent' WHERE filing_id=? AND state='draft'", (filing["id"],))
     conn.execute("UPDATE travel_filing SET review_state='changes', review_decided_at=?, updated_at=? WHERE id=?",
                  (now, now, filing["id"]))
-    conn.commit()
+    if commit:
+        conn.commit()
     return _get(conn, filing["id"]), drafts
 
 
-def approve(conn, filing, by):
+def approve(conn, filing, by, *, commit=True):
+    if not commit and not conn.in_transaction:
+        raise RuntimeError("A caller-owned travel review transaction is required.")
     filing = _get(conn, filing["id"])
     _need_state(filing, "requested", why="This claim is not waiting for a review.")
     if notes_of(conn, filing["id"], ("draft",)):
@@ -150,7 +181,8 @@ def approve(conn, filing, by):
     now = tz.now_iso()
     conn.execute("UPDATE travel_filing SET review_state='approved', review_decided_at=?, updated_at=? WHERE id=?",
                  (now, now, filing["id"]))
-    conn.commit()
+    if commit:
+        conn.commit()
     return _get(conn, filing["id"])
 
 

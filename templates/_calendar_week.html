@@ -1,4 +1,4 @@
-{# Week layout: people down the side (grouped by section), Monday-Friday across. Each person's
+{# People layout (view=week): people down the side (grouped by section), Monday-Friday across. Each person's
    row is where they are (a dot + a word for anything but "in office"; leave never carries a
    reason) with their calendar items laid over it as bars. Items that name nobody in this
    team sit in a band at the top. #}
@@ -17,12 +17,45 @@
 {% endmacro %}
 
 {% if week.kind == "none" %}
-  <div class="cal-flash warn">Your account isn't linked to a directory record yet, so there is no team to show. Use Agenda or Month, or <a href="/me">complete your profile</a>.</div>
+  <div class="cal-flash warn">Your account isn't linked to a directory record yet, so there is no team to show. Use List or Month, or <a href="/me">complete your profile</a>.</div>
 {% elif not week.n_people %}
   <p class="cal-wk-empty">There is nobody in your team to show for this week.</p>
 {% else %}
 <p class="cal-range">Showing {{ week.team_label }} · {{ week.n_people }} {{ "person" if week.n_people == 1 else "people" }}. Where people are comes from their weekly report and filed arrangement (a pale dot is the filed plan, not yet confirmed by them).</p>
 <p class="cal-scrollhint" aria-hidden="true">← Swipe sideways to see more days →</p>
+{#-- On a phone a five-column table cannot hold names and items, so the same week is read day by day:
+     one fold per day (today open), each person with where they are and what they have on. Only one of the
+     two is ever displayed, so nothing is announced twice. --#}
+{% set today_in_week = week.days|selectattr("iso", "equalto", today.isoformat())|list|length %}
+<div class="cal-pwd-list" aria-label="Who is where, day by day, {{ week.label }}">
+  {% for d in week.days %}{% set di = loop.index0 %}
+  <details class="cal-pwd {{ 'today' if d.iso == today.isoformat() }}" {% if d.iso == today.isoformat() or (not today_in_week and loop.first) %}open{% endif %}>
+    <summary><b>{{ d.name }}</b> <span>{{ d.short }}</span>{% if d.iso == today.isoformat() %} <span class="cal-today-tag">Today</span>{% endif %}{% if d.holiday %} <em>★ {{ d.holiday.name }}</em>{% endif %}</summary>
+    {% if week.has_band %}{% set ns = namespace(any=false) %}
+    {% for b in week.band.bars if b.col - 1 <= di < b.col - 1 + b.span %}{% set i = b.item %}
+    {% if not ns.any %}<p class="cal-pwd-band">The whole team</p>{% set ns.any = true %}{% endif %}
+    <a class="cal-pwd-item" href="{{ i.url or '#' }}" data-tone="{{ i.tone }}" data-status="{{ i.status }}">{% if b.timed %}<b>{{ i.start_time }}</b> {% endif %}{{ i.title }}{% if i.status == "tentative" %} <em>(tentative)</em>{% elif i.status == "postponed" %} <em>(postponed)</em>{% endif %}</a>
+    {% endfor %}
+    {% if week.band.more[di] %}<a class="cal-more" href="{{ qs(layout='', month='', day=d.iso) }}">+{{ week.band.more[di] }} more</a>{% endif %}
+    {% endif %}
+    {% for sec in week.sections %}
+    <p class="cal-pwd-sec">{{ sec.section }}</p>
+    <ul>
+      {% for p in sec.people %}{% set c = p.cells[di] %}
+      <li class="st-{{ c.state }} {{ 'plotted' if c.plotted }}">
+        <span class="cal-pwd-who"><span class="cal-pwd-name">{{ p.name }}</span>
+          <span class="cal-pwd-state">{% if c.state in ("onsite", "wfh", "dayoff", "field", "leave") %}<i aria-hidden="true"></i>{% endif %}{{ c.text }}{% if c.note and c.state != "noawa" %}: {{ c.note }}{% endif %}</span></span>
+        {% for b in p.bars if b.col - 1 <= di < b.col - 1 + b.span %}{% set i = b.item %}
+        <a class="cal-pwd-item" href="{{ i.url or '#' }}" data-tone="{{ i.tone }}" data-status="{{ i.status }}">{% if b.timed %}<b>{{ i.start_time }}</b> {% endif %}{{ i.title }}{% if i.status == "tentative" %} <em>(tentative)</em>{% elif i.status == "postponed" %} <em>(postponed)</em>{% endif %}</a>
+        {% endfor %}
+        {% if p.more[di] %}<a class="cal-more" href="{{ qs(layout='', month='', day=d.iso) }}">+{{ p.more[di] }} more</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endfor %}
+  </details>
+  {% endfor %}
+</div>
 <div class="cal-people-week" role="table" aria-label="Who is where, {{ week.label }}">
   <div class="cal-pw-head" role="row">
     <div role="columnheader" class="cal-pw-name"><span class="cal-sr">Person</span></div>

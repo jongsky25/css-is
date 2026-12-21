@@ -98,7 +98,7 @@ def test_messages_route_non_creator_blocked(manager, db_path):
         r = manager.post(f"/activities/{tok}/messages",
                          data={"welcome_message": "hax", "ending_message": ""},
                          follow_redirects=False)
-        assert r.status_code == 303 and r.headers["location"] == f"/e/{tok}"
+        assert r.status_code == 303 and r.headers["location"] == f"/e/{tok}?nm=1"
         assert st.get_event(conn, tok)["welcome_message"] is None   # nothing written
     finally:
         _cleanup(conn, ev, fids); conn.close()

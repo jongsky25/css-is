@@ -27,7 +27,9 @@
       <label>From <span class="opt">(optional)</span> <input type="time" name="start_time"></label>
       <label>To <span class="opt">(optional)</span> <input type="time" name="end_time"></label>
     </div>
+    <label>Where <span class="opt">(optional)</span> <input name="venue" maxlength="200" placeholder="Room or address" autocomplete="off"></label>
     <p class="cal-range" data-who hidden></p>
+    <p class="cal-overlaps" data-overlaps role="status" hidden></p>
     <div class="cf-actions">
       <button class="cal-btn primary" type="submit">Add to the calendar</button>
       <button class="cal-btn" type="button" data-quick-close>Cancel</button>
@@ -45,4 +47,5 @@
   </div>
   <div class="cal-sheet-body" data-sheet-body></div>
 </dialog>
+<script src="/static/js/calendar_times.js?v={{ APP_VERSION }}" defer></script>
 <script src="/static/js/calendar.js?v={{ APP_VERSION }}" data-me="{{ quick.me }}" defer></script>

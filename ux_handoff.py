@@ -290,6 +290,8 @@ def build_handoff(rows, feedback, *, window_days, now, app_version, generated_at
         "failed_searches": digest["failed_searches"],
         "errors": digest["errors"],
         "outcomes": digest["outcomes"],
+        "server_errors": digest["server_errors"],
+        "rejections": digest["rejections"],
         "search": digest["search"],
         "speed": digest["speed"],
         "devices": digest["devices"],
@@ -348,6 +350,13 @@ def render_handoff_markdown(payload):
         f"window: last {w['days']} day(s) ({w['from'] or '—'} → {w['to'] or '—'}) · "
         f"{p['totals']['events']} event(s) from {p['totals']['sessions']} session(s) / "
         f"{p['totals']['users']} signed-in user(s) · retention {p['retention_days']} day(s).")
+    if p.get("coverage"):
+        c = p["coverage"]
+        add(f"\nRequested dates (Asia/Manila): {c['requested_from']} → {c['requested_to']}. "
+            f"Observed events: {c['observed_from'] or 'none'} → {c['observed_to'] or 'none'}. "
+            f"Version filter: {c['version']}. {c['note']}")
+        if c['retention_may_limit']:
+            add("\n> Requested period exceeds current retention; older events may have been deleted.")
     if p["truncated"]:
         add("\n> **Note:** the window holds more events than one read returns — "
             "everything below is computed from the most recent "
@@ -523,6 +532,24 @@ def render_handoff_markdown(payload):
                     for o in p["outcomes"]]))
     else:
         add("None recorded in this window.")
+    blocked = [o for o in p["outcomes"] if o.get("abandons_blocked")]
+    if blocked:
+        add("\nLeft while the form showed an error: " + "; ".join(
+            f"{o['route']} {o['abandons_blocked']} of {o['abandons']}" for o in blocked) + ".\n")
+    if p.get("server_errors"):
+        add("\n### Server errors (500) by cause\n")
+        add("The exception class and the app file:line it was raised from, as the "
+            "server recorded it. \"not recorded\" rows predate this detail.\n")
+        add(_table(["route", "method", "error", "count"],
+                   [[e["route"], e["method"], e["error"], e["count"]]
+                    for e in p["server_errors"]]))
+    if p.get("rejections"):
+        add("\n### Why forms were turned back\n")
+        add("The message the person saw when the app refused a form, most frequent "
+            "first. A rule that trips many people may need clearer wording on the "
+            "form, or a check before they submit.\n")
+        add(_table(["route", "message shown", "count"],
+                   [[e["route"], e["reason"], e["count"]] for e in p["rejections"]]))
 
     add("\n## 11. Search\n")
     sr = p["search"]

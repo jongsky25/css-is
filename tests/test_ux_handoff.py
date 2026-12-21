@@ -272,3 +272,42 @@ def test_handoff_answers_the_new_measurement_questions():
     assert "phone 1 (50%)" in md and "desktop 1 (50%)" in md
     assert "section_manager" in md and "## 14. Events by app version" in md
     assert "| 3.26 |" in md
+
+
+def test_server_errors_are_grouped_by_recorded_cause():
+    """UX telemetry, December 2026: 500s on /me and wellness decisions could not
+    be traced because the report kept only the status. The server now records the
+    exception class and app line; older rows say "not recorded"."""
+    crash = {"status": 500, "method": "POST", "error": "KeyError at app.py:42"}
+    rows = [_ev("http_error", route="/me", meta=crash),
+            _ev("http_error", route="/me", meta=crash),
+            _ev("http_error", route="/me", meta={"status": 500, "method": "POST"}),
+            _ev("http_error", route="/admin/users", meta={"status": 403, "method": "GET"})]
+    md = uxh.render_handoff_markdown(_handoff(rows))
+    assert "### Server errors (500) by cause" in md
+    assert "| /me | POST | KeyError at app.py:42 | 2 |" in md
+    assert "| /me | POST | not recorded | 1 |" in md
+    assert "/admin/users | GET" not in md                          # a 403 is not a crash
+
+
+def test_no_server_errors_section_without_crashes():
+    md = uxh.render_handoff_markdown(_handoff([_ev("pageview", route="/")]))
+    assert "Server errors (500)" not in md
+
+
+def test_turned_back_forms_are_grouped_by_the_message_shown():
+    why = "Pick a valid start time."
+    rows = [_ev("http_error", route="/wellness/apply", meta={"status": 400, "method": "POST", "reason": why}),
+            _ev("http_error", route="/wellness/apply", meta={"status": 400, "method": "POST", "reason": why}),
+            _ev("http_error", route="/wellness/apply", meta={"status": 400, "method": "POST"})]
+    md = uxh.render_handoff_markdown(_handoff(rows))
+    assert "### Why forms were turned back" in md
+    assert "| /wellness/apply | Pick a valid start time. | 2 |" in md
+
+
+def test_abandons_left_while_an_error_showed_are_counted():
+    rows = [_ev("form_abandon", route="/wellness/apply", meta={"fields": 2, "blocked": True}),
+            _ev("form_abandon", route="/wellness/apply", meta={"fields": 1}),
+            _ev("form_submit", route="/wellness/apply")]
+    md = uxh.render_handoff_markdown(_handoff(rows))
+    assert "Left while the form showed an error: /wellness/apply 1 of 2." in md

@@ -53,12 +53,12 @@ def officer(conn, user, case):
     return permissions.officer(conn, user, {'unit_id': case['unit_id'], 'matches_json': '{}'})
 
 
-def resolved_document(conn, document_id):
+def resolved_document(conn, document_id, *, _load=None):
     """Follow a merge without displaying metadata from an obsolete source record."""
     seen = set()
     while document_id and document_id not in seen:
         seen.add(document_id)
-        doc = docs.raw(conn, document_id)
+        doc = (_load or docs.raw)(conn, document_id)
         if not doc or not doc['canonical_id']:
             return doc
         document_id = doc['canonical_id']
@@ -71,7 +71,8 @@ def _can_view(conn, user, case):
     tasks = rows(conn, 'SELECT owner_id,unit_id,status FROM work_task WHERE case_id=?', (case['id'],))
     participant = any((t['owner_id'] == user['id'] and t['status'] != 'cancelled') or officer(conn, user, t) for t in tasks)
     if not (user['id'] in (case['creator_id'], case['lead_id']) or officer(conn, user, case) or participant):
-        return False
+        if not conn.execute('SELECT 1 FROM advisory_record a JOIN document_access access ON access.document_id=a.document_id WHERE a.case_id=? AND access.user_id=?',(case['id'],user['id'])).fetchone():
+            return False
     for (doc_id,) in conn.execute('SELECT document_id FROM work_document WHERE case_id=?', (case['id'],)):
         if not permissions.can_view(conn, user, resolved_document(conn, doc_id)):
             return False
@@ -153,7 +154,7 @@ def create_in_transaction(conn, user, fields):
     title = _text(fields.get('title'), 'Title', 250)
     outcome = _text(fields.get('outcome'), 'Expected outcome', 4000)
     unit_id = int(fields.get('unit_id') or 0)
-    if not conn.execute('SELECT 1 FROM org_unit WHERE id=?', (unit_id,)).fetchone():
+    if not st.unit_is_active(conn, unit_id):
         raise ValueError('Choose the concerned unit.')
     proposed = _account(conn, fields['proposed_lead_id'])['id'] if fields.get('proposed_lead_id') else None
     due = date.fromisoformat(fields['due_date']).isoformat() if fields.get('due_date') else None

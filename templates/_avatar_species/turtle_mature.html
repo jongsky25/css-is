@@ -1,0 +1,32 @@
+{% from "_avatar_wardrobe.html" import wear %}
+{% from "_avatars_shared.html" import accessory, costume_back, costume_front %}
+{% from "_midnight_gala.html" import neck %}
+{% macro mature(month, costume, preferences, static_preview=false) %}
+{% set jade = preferences and preferences.get('coat') == 'jadestream' %}
+{% set form = 'jadestream' if jade else 'ambervault' %}
+{% set path = '/static/avatars/turtle/' ~ form %}
+{% set crown, collar = (84,99) if jade else (73,94) %}
+<g class="av-v2 turtle-mature" data-form="{{ form }}">
+  <g data-anchor="back" transform="translate(60 92) scale(.65)"><g transform="translate(-60 -96)">{{ costume_back('turtle',7,costume) }}</g>{{ wear(preferences,'back') }}</g>
+  <image class="turtle-rest" href="{{ path }}.webp" x="0" y="54" width="120" height="69"/>
+  {% if not static_preview %}
+  {% if preferences and (preferences.get('floor_walker') or preferences.get('office_skin')) %}
+  <svg class="turtle-floor-gait" y="54" width="120" height="69" viewBox="0 0 120 69" style="overflow:hidden;width:120px;height:69px">
+    <image class="turtle-stride" width="1920" height="69" href="{{ path }}-stride.webp"/>
+  </svg>
+  {% else %}
+  <svg class="turtle-frames" y="54" width="120" height="69" viewBox="0 0 120 69" style="display:none;overflow:hidden;width:120px;height:69px">
+    <image data-src="{{ path }}-motion.webp" width="1440" height="1035"/>
+  </svg>
+  {% endif %}
+  {% endif %}
+  <g data-anchor="neck" transform="translate(61 {{ collar }}) scale(.58)">
+    <g transform="translate(-60 -98)">{{ costume_front('turtle',7,costume,scaled=true) }}</g>
+    {{ wear(preferences,'neck') }}{{ neck(costume,'') }}
+  </g>
+  <g data-anchor="head" transform="translate(61 {{ crown }}) scale(.6)">
+    {{ wear(preferences,'head') }}{{ accessory(month,0,0,1,costume=costume) }}
+  </g>
+  {% if not static_preview %}<g class="av-food"><path d="M91 32q8-9 16-2-1 11-11 12Z" fill="url(#avg-leaf)"/></g>{% endif %}
+</g>
+{% endmacro %}

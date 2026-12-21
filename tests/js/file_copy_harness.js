@@ -11,6 +11,7 @@ function makeDoc(children) {
     const o = Object.assign({}, c);
     o.getType = () => o.type; o.asParagraph = () => o; o.asTable = () => o; o.asListItem = () => o;
     o.copy = () => Object.assign({}, c);
+    o.getText = () => o.text || '';
     o.setBold = () => o; o.editAsText = () => ({ setBold() { return this; }, setFontFamily() { return this; }, setFontSize() { return this; } });
     o.setColumnWidth = () => o;
     return o;
@@ -62,7 +63,7 @@ function run(opts) {
                    openById: () => doc.api }, Docs };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(root, 'apps_script', 'travel_docs.gs'), 'utf8'), ctx, { filename: 'travel_docs.gs' });
-  const status = ctx.addFileCopy_('DOC1');
+  const status = ctx.addFileCopy_('DOC1', opts.extras);
   return { status, calls: doc.calls, children: doc.children, sectionBreaks: doc.sectionBreaks, marksRemoved: doc.marksRemoved,
            pure: { mark: ctx.findMarkIndex_(doc.json(), '[[FILE COPY]]'), last: ctx.lastSectionBreakIndex_(doc.json()) } };
 }
@@ -71,8 +72,21 @@ const original = [{ type: 'PARAGRAPH', text: 'DEPARTMENT PERSONNEL ORDER' }, { t
                   { type: 'TABLE', cells: [['Name', 'Position']] }, { type: 'PARAGRAPH', text: 'By Authority of the Secretary of Health:' }];
 console.log(JSON.stringify({
   ok: run({ children: original }),
+  slip: run({ children: original, extras: { boxes: ['slip'] } }),
+  both: run({ children: original, extras: { boxes: ['slip', 'keys'] } }),
+  empty: run({ children: original, extras: { boxes: [] } }),
   off: run({ children: original, noDocs: true }),
   fail: run({ children: original, fail: true }),
+  signed: run({ children: [{ type: 'PARAGRAPH', text: 'NOTICE OF MEETING' }, { type: 'PARAGRAPH', text: '{{OFFICE_CONNECT_SIGNATURE}}' },
+                           { type: 'PARAGRAPH', text: 'FROM:\tDIRECTOR' }], extras: { boxes: [] } }),
+  tables: (function () {
+    const ctx = { PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) }, console };
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(path.join(root, 'apps_script', 'travel_docs.gs'), 'utf8'), ctx);
+    return { none: ctx.fileCopyTables_(undefined),
+             full: ctx.fileCopyTables_({ reviewer: { name: 'KATHRINE JOYCE FLORES, MD, MPM', title: 'Medical Officer V' },
+                                         keywords: 'BHWs', issuances: 'RA 7883' }) };
+  })(),
   pure: (function () {
     const ctx = { PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) }, console };
     vm.createContext(ctx);

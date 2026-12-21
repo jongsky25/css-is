@@ -365,6 +365,8 @@ def send_status(result):
 # _note_box_html) IS escaped internally — pass those as plain, unescaped text.
 
 _ACCENT = "#1040a0"
+_GREEN = "#1a7f37"
+_RED = "#b42318"
 _INK = "#1b2230"
 _SOFT = "#5a6473"
 _BORDER = "#e2e8f0"
@@ -376,9 +378,9 @@ def _e(value):
     return htmlmod.escape(str(value)) if value is not None else ""
 
 
-def _button_html(label, link):
+def _button_html(label, link, color=None):
     return (f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0;">'
-            f'<tr><td style="border-radius:8px; background:{_ACCENT};">'
+            f'<tr><td style="border-radius:8px; background:{color or _ACCENT};">'
             f'<a href="{link}" target="_blank" style="display:inline-block; padding:13px 28px; '
             f'font-family:Arial,Helvetica,sans-serif; font-size:15px; font-weight:700; '
             f'color:#ffffff; text-decoration:none; border-radius:8px;">{htmlmod.escape(label)}</a>'
@@ -408,10 +410,18 @@ def _note_box_html(label, text):
             f'color:{_INK};">{htmlmod.escape(text)}</p></td></tr></table>')
 
 
-def _email_html(greeting, heading, intro, cta_label, link, footnote="", extra_html=""):
-    button = _button_html(cta_label, link)
+def _email_html(greeting, heading, intro, cta_label=None, link=None, footnote="", extra_html=""):
+    """`cta_label`/`link` are the shell's own single call-to-action button — most
+    composers pass both. Omit them (leave both None) when `extra_html` already
+    supplies its own action button(s) and no further "click here" / "paste this
+    link" fallback should be shown (e.g. the wellness decide-by-email buttons,
+    which are the only thing this recipient should be able to click)."""
+    button = _button_html(cta_label, link) if (cta_label and link) else ""
     footnote_html = (f'<p style="margin:0; font-family:Arial,Helvetica,sans-serif; font-size:13px; '
                       f'line-height:1.6; color:{_SOFT};">{htmlmod.escape(footnote)}</p>') if footnote else ""
+    paste_link_html = (f'<p style="margin:22px 0 0; font-family:Arial,Helvetica,sans-serif; font-size:12px; '
+                        f'line-height:1.5; color:{_SOFT}; word-break:break-all;">Or paste this link into your '
+                        f'browser:<br><a href="{link}" style="color:{_ACCENT};">{link}</a></p>') if link else ""
     return f"""<!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
@@ -430,7 +440,7 @@ def _email_html(greeting, heading, intro, cta_label, link, footnote="", extra_ht
   {extra_html}
   {button}
   {footnote_html}
-  <p style="margin:22px 0 0; font-family:Arial,Helvetica,sans-serif; font-size:12px; line-height:1.5; color:{_SOFT}; word-break:break-all;">Or paste this link into your browser:<br><a href="{link}" style="color:{_ACCENT};">{link}</a></p>
+  {paste_link_html}
 </td></tr>
 <tr><td style="padding:16px 32px; background:{_BG}; border-top:1px solid {_BORDER}; border-radius:0 0 12px 12px;">
   <p style="margin:0; font-family:Arial,Helvetica,sans-serif; font-size:12px; color:{_SOFT};">This is an automated message from Office Connect. Please do not reply to this email.</p>
@@ -662,6 +672,39 @@ def event_dates_changed_message(name, title, old_when, new_when, venue, link):
     return subject, body, html
 
 
+def meeting_notice_message(name, title, when, where, meeting_link, agenda, others, sender, link):
+    """Returns (subject, plain_text_body, html_body). The notice of meeting a person sends from a calendar item:
+    what, when, where, the online link if any, the agenda they typed, and who else is expected from other offices."""
+    subject = f"Notice of meeting — {title}"
+    agenda_lines = [l for l in str(agenda or "").split("\n") if l.strip()]
+    rows = [("When", when), ("Where", where)] + ([("Link", meeting_link)] if meeting_link else [])
+    body = (f"Hello {name or 'there'},\n\n{sender} is inviting you to a meeting.\n\n  {title}\n"
+            + "".join(f"  {k}: {v}\n" for k, v in rows)
+            + ("\nAgenda:\n" + "\n".join(f"  {l}" for l in agenda_lines) + "\n" if agenda_lines else "")
+            + ("\nAlso expected:\n" + "\n".join(f"  {o}" for o in others) + "\n" if others else "")
+            + f"\nSee it on the calendar:\n  {link}\n")
+    cells = "".join(
+        f'<tr><td style="padding:6px 12px 6px 0; font-family:Arial,Helvetica,sans-serif; font-size:13px; '
+        f'color:{_SOFT}; vertical-align:top;">{_e(k)}</td>'
+        f'<td style="padding:6px 0; font-family:Arial,Helvetica,sans-serif; font-size:14px; color:{_INK};">{_e(v)}</td></tr>'
+        for k, v in rows)
+    extra = (f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 4px;">{cells}</table>')
+    if agenda_lines:
+        extra += (f'<p style="font-family:Arial,Helvetica,sans-serif; font-size:13px; color:{_SOFT}; margin:12px 0 4px;">Agenda</p>'
+                  f'<p style="font-family:Arial,Helvetica,sans-serif; font-size:14px; color:{_INK}; margin:0;">'
+                  + "<br>".join(_e(l) for l in agenda_lines) + "</p>")
+    if others:
+        extra += (f'<p style="font-family:Arial,Helvetica,sans-serif; font-size:13px; color:{_SOFT}; margin:12px 0 4px;">Also expected</p>'
+                  f'<p style="font-family:Arial,Helvetica,sans-serif; font-size:14px; color:{_INK}; margin:0;">'
+                  + "<br>".join(_e(o) for o in others) + "</p>")
+    html = _email_html(
+        greeting=f"Hi {name or 'there'},",
+        heading="Notice of meeting",
+        intro=f"{_e(sender)} is inviting you to <strong>{_e(title)}</strong>.",
+        extra_html=extra, cta_label="See it on the calendar", link=link)
+    return subject, body, html
+
+
 def calendar_css_nudge_message(name, title, when, link):
     """Returns (subject, plain_text_body, html_body). Sent once, the day after a
     training that was only on the calendar, to ask the organiser if they want to
@@ -854,7 +897,8 @@ def travel_filing_due_message(name, items, owed, link):
     if owed:
         if lines:
             lines.append("")
-        lines.append("Cash advances that still need a liquidation (the activity is over):")
+        lines.append("Cash advances that still need a liquidation (the activity is over). Under DM 2026-0521 a late "
+                     "liquidation gets a Notice to Liquidate and lower priority at FMS, and blocks any new cash advance:")
         for o in owed:
             lines.append(f"  • {o['title']}\n    {o['url']}")
     body = (f"Hello {name or 'there'},\n\nThese travel claims are waiting on you:\n\n" + "\n".join(lines)
@@ -865,7 +909,8 @@ def travel_filing_due_message(name, items, owed, link):
                 f'<span style="font-size:13px; color:{_SOFT};">{_e(sub)}</span></td></tr>')
     cells = "".join(row(i["title"], f"{_TRAVEL_KIND.get(i['kind'], i['kind']).capitalize()} · {i['when']}", i["url"])
                     for i in items)
-    cells += "".join(row(o["title"], "Cash advance · liquidation still to file", o["url"]) for o in owed)
+    cells += "".join(row(o["title"], "Cash advance · liquidation still to file (late: Notice to Liquidate, lower FMS priority)",
+                         o["url"]) for o in owed)
     html = _email_html(
         greeting=f"Hi {name or 'there'},", heading="Travel claims waiting on you",
         intro="These travel claims are waiting on you:",
@@ -955,35 +1000,42 @@ def wellness_pending_message(approver_name, claimant_name, break_date, start_tim
                               approve_link=None, deny_link=None):
     """`approve_link`/`deny_link` are optional one-click decide-by-email links
     (see auth.make_wellness_decide_token) that open a confirm page and require
-    no login; `link` is always included as the dashboard fallback."""
+    no login. When given, they're the only thing this email asks the approver
+    to click — `link` (the approvals dashboard) is dropped entirely rather than
+    shown as a second, redundant link. `link` is used as the sole call to
+    action only when approve_link/deny_link aren't given."""
     subject = f"Wellness break needs your approval — {claimant_name}"
-    action_block = ""
+    intro = (f"{claimant_name} requested a {hours}-hour wellness break on "
+             f"{break_date} at {start_time}. It's waiting on your decision.")
     if approve_link and deny_link:
-        action_block = (f"Approve:\n  {approve_link}\n\n"
-                        f"Deny:\n  {deny_link}\n\n"
-                        f"(These links expire in 14 days and ask you to confirm before "
-                        f"deciding anything.)\n\n")
-    body = (f"Hello {approver_name or 'there'},\n\n"
-            f"{claimant_name} requested a {hours}-hour wellness break on "
-            f"{break_date} at {start_time}. It's waiting on your decision.\n\n"
-            f"{action_block}"
-            f"Or review it in the dashboard:\n  {link}\n")
-    extra_html = ""
-    if approve_link and deny_link:
+        body = (f"Hello {approver_name or 'there'},\n\n{intro}\n\n"
+                f"Approve:\n  {approve_link}\n\n"
+                f"Deny:\n  {deny_link}\n\n"
+                f"(These links expire in 14 days and ask you to confirm before "
+                f"deciding anything.)\n")
         extra_html = (
-            _button_html("Approve", approve_link) + _button_html("Deny", deny_link)
+            _button_html("Approve", approve_link, color=_GREEN)
+            + _button_html("Deny", deny_link, color=_RED)
             + f'<p style="margin:0 0 4px; font-family:Arial,Helvetica,sans-serif; font-size:12px; '
               f'color:{_SOFT};">These links expire in 14 days and ask you to confirm before deciding anything.</p>'
         )
-    html = _email_html(
-        greeting=f"Hi {approver_name or 'there'},",
-        heading="Wellness break needs your approval",
-        intro=(f"{_e(claimant_name)} requested a {_e(hours)}-hour wellness break on "
-               f"{_e(break_date)} at {_e(start_time)}. It's waiting on your decision."),
-        cta_label="Review in the dashboard" if extra_html else "Review request",
-        link=link,
-        extra_html=extra_html,
-    )
+        html = _email_html(
+            greeting=f"Hi {approver_name or 'there'},",
+            heading="Wellness break needs your approval",
+            intro=(f"{_e(claimant_name)} requested a {_e(hours)}-hour wellness break on "
+                   f"{_e(break_date)} at {_e(start_time)}. It's waiting on your decision."),
+            extra_html=extra_html,
+        )
+    else:
+        body = f"Hello {approver_name or 'there'},\n\n{intro}\n\n  {link}\n"
+        html = _email_html(
+            greeting=f"Hi {approver_name or 'there'},",
+            heading="Wellness break needs your approval",
+            intro=(f"{_e(claimant_name)} requested a {_e(hours)}-hour wellness break on "
+                   f"{_e(break_date)} at {_e(start_time)}. It's waiting on your decision."),
+            cta_label="Review request",
+            link=link,
+        )
     return subject, body, html
 
 
@@ -992,29 +1044,34 @@ def wellness_pending_reminder_message(approver_name, claimant_name, break_date, 
     """Returns (subject, plain_text_body, html_body). A follow-up to
     wellness_pending_message for a claim that's still undecided as its
     one-click decide link nears expiry — the links here are freshly minted
-    (a new 14-day window), not the original ones."""
+    (a new 14-day window), not the original ones. Like the original message,
+    the dashboard link is dropped when approve_link/deny_link are given, so
+    Approve and Deny are the only things to click."""
     subject = f"Reminder: wellness break still needs your approval — {claimant_name}"
-    action_block = ""
+    intro = (f"{claimant_name}'s {hours}-hour wellness break on {break_date} at "
+             f"{start_time} is still waiting on your decision.")
+    html_intro = (f"{_e(claimant_name)}'s {_e(hours)}-hour wellness break on "
+                  f"{_e(break_date)} at {_e(start_time)} is still waiting on your decision.")
     if approve_link and deny_link:
-        action_block = (f"Approve:\n  {approve_link}\n\n"
-                        f"Deny:\n  {deny_link}\n\n")
-    body = (f"Hello {approver_name or 'there'},\n\n"
-            f"{claimant_name}'s {hours}-hour wellness break on {break_date} at "
-            f"{start_time} is still waiting on your decision.\n\n"
-            f"{action_block}"
-            f"Or review it in the dashboard:\n  {link}\n")
-    extra_html = ""
-    if approve_link and deny_link:
-        extra_html = _button_html("Approve", approve_link) + _button_html("Deny", deny_link)
-    html = _email_html(
-        greeting=f"Hi {approver_name or 'there'},",
-        heading="Still waiting on your decision",
-        intro=(f"{_e(claimant_name)}'s {_e(hours)}-hour wellness break on "
-               f"{_e(break_date)} at {_e(start_time)} is still waiting on your decision."),
-        cta_label="Review in the dashboard" if extra_html else "Review request",
-        link=link,
-        extra_html=extra_html,
-    )
+        body = (f"Hello {approver_name or 'there'},\n\n{intro}\n\n"
+                f"Approve:\n  {approve_link}\n\n"
+                f"Deny:\n  {deny_link}\n")
+        html = _email_html(
+            greeting=f"Hi {approver_name or 'there'},",
+            heading="Still waiting on your decision",
+            intro=html_intro,
+            extra_html=(_button_html("Approve", approve_link, color=_GREEN)
+                        + _button_html("Deny", deny_link, color=_RED)),
+        )
+    else:
+        body = f"Hello {approver_name or 'there'},\n\n{intro}\n\n  {link}\n"
+        html = _email_html(
+            greeting=f"Hi {approver_name or 'there'},",
+            heading="Still waiting on your decision",
+            intro=html_intro,
+            cta_label="Review request",
+            link=link,
+        )
     return subject, body, html
 
 
@@ -1318,6 +1375,106 @@ def feedback_update_message(submitter_name, status, reply, link):
     return subject, body, html
 
 
+def _supply_email(name, subject, heading, intro, link, cta, *, note=None, rows=None, footnote=""):
+    """Shared shape for the Supplies emails: plain text, plus the standard HTML shell."""
+    lines = [f"Hello {name or 'there'},", "", intro]
+    if rows:
+        lines += [""] + [f"  • {r}" for r in rows]
+    if note:
+        lines += ["", f"{note[0]}: {note[1]}"]
+    lines += ["", f"{cta}:", f"  {link}"]
+    if footnote:
+        lines += ["", footnote]
+    extra = (_note_box_html(*note) if note else "") + (_list_html(rows) if rows else "")
+    html = _email_html(greeting=f"Hi {name or 'there'},", heading=heading, intro=_e(intro),
+                       cta_label=cta, link=link, footnote=footnote, extra_html=extra)
+    return subject, "\n".join(lines) + "\n", html
+
+
+def supply_request_pending_message(approver_name, requester_name, control_number, unit, purpose, link):
+    """To a request approver: a supply request in their unit is waiting for a decision."""
+    return _supply_email(
+        approver_name, f"Supply request to decide: {control_number}", "Supply request to decide",
+        f"{requester_name or 'A staff member'} ({unit}) submitted supply request {control_number} and it is waiting for your decision.",
+        link, "Review the request", note=("Purpose", purpose),
+        footnote="You get this because you are a supply request approver for this unit.")
+
+
+_SUPPLY_DECISION = {"approved": "approved", "returned": "returned for correction", "rejected": "rejected"}
+
+
+def supply_request_decided_message(name, control_number, decision, reason, link):
+    """To the requester: their supply request was approved, returned for correction, or rejected."""
+    verdict = _SUPPLY_DECISION.get(decision, decision)
+    intro = f"Your supply request {control_number} was {verdict}."
+    if decision == "approved":
+        intro += " The custodian will tell you when the supplies are ready to collect."
+    elif decision == "returned":
+        intro += " Fix the points below, then submit it again."
+    return _supply_email(
+        name, f"Supply request {verdict}: {control_number}", f"Supply request {verdict}", intro, link,
+        "Open the request", note=("Approver's note", reason) if reason else None)
+
+
+def supply_replenishment_pending_message(approver_name, preparer_name, control_number, purpose, link):
+    """To a replenishment approver: a custodian submitted a purchase request for decision."""
+    return _supply_email(
+        approver_name, f"Replenishment to decide: {control_number}", "Replenishment to decide",
+        f"{preparer_name or 'A custodian'} submitted replenishment {control_number} and it is waiting for your decision.",
+        link, "Review the replenishment", note=("Purpose", purpose),
+        footnote="You get this because you are a replenishment approver.")
+
+
+def supply_replenishment_decided_message(name, control_number, decision, reason, link):
+    """To the custodian who prepared it: approved, returned for correction, or rejected."""
+    verdict = _SUPPLY_DECISION.get(decision, decision)
+    intro = f"Replenishment {control_number} was {verdict}."
+    if decision == "approved":
+        intro += " You can now record the order."
+    elif decision == "returned":
+        intro += " Fix the points below, then submit it again."
+    return _supply_email(
+        name, f"Replenishment {verdict}: {control_number}", f"Replenishment {verdict}", intro, link,
+        "Open the replenishment", note=("Approver's note", reason) if reason else None)
+
+
+def supply_issue_recorded_message(name, release_number, control_number, lines, link):
+    """To the recipient: the custodian recorded a handover of supplies to them and they should confirm it."""
+    return _supply_email(
+        name, f"Supplies released to you: {release_number}", "Please confirm you received your supplies",
+        f"The custodian recorded release {release_number} for your supply request {control_number}. "
+        "Please confirm you received it, or report a problem.",
+        link, "Confirm receipt", rows=lines,
+        footnote="You get this because supplies were released to you in Office Connect.")
+
+
+def supply_stock_ready_message(name, control_number, lines, link):
+    """To the requester: stock is now set aside for an approved request (first time, or more after a delivery)."""
+    return _supply_email(
+        name, f"Supplies ready for your request {control_number}", "Your supplies are ready",
+        f"Stock is now set aside for your approved supply request {control_number}. "
+        "Please arrange to collect it with the custodian.",
+        link, "Open the request", rows=lines,
+        footnote="Any part still short will follow when more stock arrives.")
+
+
+def supply_digest_message(name, week_label, digest, link):
+    """Monday to each custodian: unresolved stock warnings and approved requests still to hand over."""
+    parts = []
+    if digest["to_issue"]:
+        parts.append(f"{digest['to_issue']} approved request(s) ready to hand over")
+    if digest["awaiting_stock"]:
+        parts.append(f"{digest['awaiting_stock']} approved request(s) waiting for stock")
+    rows = list(digest["warnings"])
+    intro = ("This is your Supplies summary for the week of " + week_label + ". "
+             + ("; ".join(parts).capitalize() + ". " if parts else "")
+             + (f"{digest['warning_count']} item(s) have an open stock warning." if digest["warning_count"] else ""))
+    subject, body, html = _supply_email(
+        name, f"Supplies summary: week of {week_label}", "Supplies summary", intro.strip(), link, "Open Supplies",
+        rows=rows, footnote="You get this on Mondays because you are a supply custodian and something needs your attention.")
+    return subject, body, html
+
+
 def travel_review_request_message(reviewer_name, traveller_name, ref, title, link, again=False):
     """To the chosen reviewer: a travel claim's papers are waiting for their check (spot feedback #174)."""
     subject = f"{'Travel papers ready to check again' if again else 'Travel papers to review'}: {ref}"
@@ -1546,6 +1703,30 @@ FEATURES = {
         "Filing reopened",
         "Staff who missed a deadline are told an admin reopened it.",
         "transactional"),
+    "supplies_request_pending": (
+        "Supply request to decide",
+        "A request approver is told a supply request from their unit was submitted and is waiting for a decision.",
+        "transactional"),
+    "supplies_request_decided": (
+        "Supply request decision result",
+        "The requester is told their supply request was approved, returned for correction, or rejected.",
+        "transactional"),
+    "supplies_replenishment_pending": (
+        "Replenishment to decide",
+        "A replenishment approver is told a custodian submitted a purchase request that needs a decision.",
+        "transactional"),
+    "supplies_replenishment_decided": (
+        "Replenishment decision result",
+        "The custodian who prepared a replenishment is told it was approved, returned for correction, or rejected.",
+        "transactional"),
+    "supplies_issue_recorded": (
+        "Supplies released — confirm receipt",
+        "The person supplies were handed to is asked to confirm they received them, or report a problem.",
+        "transactional"),
+    "supplies_stock_ready": (
+        "Supplies ready for an approved request",
+        "A requester is told stock is set aside for their approved request, including when a delivery fills a shortage.",
+        "transactional"),
     "travel_review_request": (
         "Travel papers to review",
         "The chosen reviewer is told a traveller asked them to check a claim's papers (or asked again after fixing notes).",
@@ -1562,6 +1743,11 @@ FEATURES = {
         "Activity re-dated",
         "A registrant is told when an organiser moves an activity they signed up for "
         "(the organiser chooses whether to notify).",
+        "transactional"),
+    "meeting_notice": (
+        "Notice of meeting",
+        "The people on a calendar item (and any extra addresses) get the meeting's date, place and agenda when "
+        "someone presses Send notice of meeting.",
         "transactional"),
     "calendar_changes": (
         "Calendar — added / changed / cancelled",
@@ -1636,6 +1822,12 @@ FEATURES = {
         "scheduled"),
     "job_work_updates": ("Shared work — discussion digests", "Optional daily or Monday digests chosen by each user; required workflow alerts stay separate.", "scheduled"),
     "job_documents": ("Documents — workflow notices", "Access-checked document workflow notices and deadline reminders.", "scheduled"),
+    "job_intake_digest": ("Documents — daily Inbox digest", "Optional daily counts of Inbox emails due soon, for action and new, chosen by each records officer. Counts and a sign-in link only.", "scheduled"),
+    "job_supplies_digest": (
+        "Supplies — weekly custodian summary",
+        "Each supply custodian gets one email on Mondays listing open stock warnings and approved requests still to "
+        "hand over or waiting for stock. Nothing is sent when there is nothing to chase.",
+        "scheduled"),
     "job_travel_filing_due": (
         "Travel claims — due soon or overdue",
         "Each person gets one email a day while a travel claim of theirs is due within the lead time "
@@ -1756,6 +1948,18 @@ _PREVIEWS = {
         "Juan Reyes", "approved", "October 1-15, 2026", None, _SAMPLE_LINK),
     "awa_reopened": lambda: work_arrangement_reopened_message(
         "Juan Reyes", "October 1-15, 2026", _SAMPLE_LINK),
+    "supplies_request_pending": lambda: supply_request_pending_message(
+        "Maria Santos", "Juan Reyes", "SUP-2026-00012", "Planning Unit", "Bond paper for the section report", _SAMPLE_LINK),
+    "supplies_request_decided": lambda: supply_request_decided_message(
+        "Juan Reyes", "SUP-2026-00012", "returned", "Please reduce the quantity of folders.", _SAMPLE_LINK),
+    "supplies_replenishment_pending": lambda: supply_replenishment_pending_message(
+        "Maria Santos", "Gilbert Cruz", "REP-2026-00003", "Restock bond paper and folders", _SAMPLE_LINK),
+    "supplies_replenishment_decided": lambda: supply_replenishment_decided_message(
+        "Gilbert Cruz", "REP-2026-00003", "approved", "", _SAMPLE_LINK),
+    "supplies_issue_recorded": lambda: supply_issue_recorded_message(
+        "Juan Reyes", "ISS-2026-00007", "SUP-2026-00012", ["3 ream Bond paper A4", "2 box Folders"], _SAMPLE_LINK),
+    "supplies_stock_ready": lambda: supply_stock_ready_message(
+        "Juan Reyes", "SUP-2026-00012", ["3 of 5 ream Bond paper A4"], _SAMPLE_LINK),
     "travel_review_request": lambda: travel_review_request_message(
         "Gilbert", "Ana Reyes", "TF-2610-0007", "Regional Planning Workshop", _SAMPLE_LINK),
     "travel_review_result": lambda: travel_review_result_message(
@@ -1787,6 +1991,9 @@ _PREVIEWS = {
         "Juan Reyes", "Friday", _SAMPLE_LINK),
     "job_awa_file": lambda: work_arrangement_file_reminder_message(
         "Juan Reyes", "October 1-15, 2026", "Friday", _SAMPLE_LINK),
+    "meeting_notice": lambda: meeting_notice_message(
+        "Juan", "Meeting with Central Luzon CHD", "Thursday, October 29, 2026, 09:00 to 11:00", "Conference room",
+        "", "1. Opening\n2. Updates from the regions", ["Maria Santos, Central Luzon CHD"], "Rey Ventura", _SAMPLE_LINK),
     "calendar_changes": lambda: calendar_changes_message(
         "Juan Reyes",
         [{"kind": "added", "title": "Orientation for new staff", "when": "Tue, Oct 14 · 9:00–10:00",
@@ -1807,6 +2014,10 @@ _PREVIEWS = {
         _SAMPLE_LINK),
     "job_work_updates": lambda: work_digest_message(_SAMPLE_LINK),
     "job_documents": lambda: document_notice_message(_SAMPLE_LINK),
+    "job_intake_digest": lambda: intake_digest_message(_SAMPLE_LINK, {"open": 14, "due": 3, "action": 5, "new": 6, "attention": 1}),
+    "job_supplies_digest": lambda: supply_digest_message(
+        "Gilbert Cruz", "October 26", {"warnings": ["PPR-A4 Bond paper A4: out of stock (0 ream available, 0 on hand)"],
+                                       "warning_count": 1, "to_issue": 2, "awaiting_stock": 1}, _SAMPLE_LINK),
     "job_travel_filing_due": lambda: travel_filing_due_message(
         "Juan Reyes",
         [{"title": "Basic Life Support Training", "kind": "reimbursement", "when": "Due in 2 days", "url": _SAMPLE_LINK}],
@@ -1869,6 +2080,19 @@ def work_digest_message(url):
     return ('Your shared-work discussion digest',
             'You have unread discussion updates in Office Connect. '
             'Sign in to see the updates you currently have access to.\n\n' + url)
+
+
+def intake_digest_message(link, counts):
+    """Daily Inbox digest: counts only (no subjects, senders or deadlines) and a sign-in link."""
+    from html import escape
+    lines = [f"Due soon: {counts.get('due', 0)}", f"For action: {counts.get('action', 0)}",
+             f"New in the last day: {counts.get('new', 0)}", f"Waiting in total: {counts.get('open', 0)}"]
+    if counts.get('attention'):
+        lines.append(f"Needs attention: {counts['attention']}")
+    body = "Your Office Connect Inbox today:\n" + "\n".join(lines) + "\n\nSign in to review: " + link
+    html = ('<p>Your Office Connect Inbox today:</p><ul>' + ''.join('<li>' + escape(x) + '</li>' for x in lines)
+            + '</ul><a href="' + escape(link, quote=True) + '">Sign in to review</a>')
+    return "Your Inbox digest", body, html
 
 
 def document_notice_message(link):

@@ -2,23 +2,23 @@
 {% if filing_rows %}{% for item in filing_rows if item.filing_state!='complete' %}<div class="doc-alert" role="status"><p>{{ item.original_name }} · {{ 'Drive filing needs attention. The document is registered.' if item.filing_state=='error' else 'Registered. Drive filing is pending the next check.' }}{% if item.filing_last_at %} Last attempt: {{ item.filing_last_at }}.{% endif %}{% if item.filing_next_at and item.filing_state!='running' %} Next attempt due: {{ item.filing_next_at }}.{% endif %}{% if intake_access %} <a href="/documents/intake?state=registered">View filing status</a>{% endif %}</p>
 {% if enabled and intake_access and item.filing_state in ['error','running'] %}<form method="post" action="/documents/intake/{{ item.id }}/filing/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Retry filing check</button></form>{% endif %}</div>{% endfor %}{% endif %}
 <div class="doc-workspace">
-<section class="doc-preview"><h3>Document</h3>
-{% for email in email_bodies %}<section class="doc-card"><h3>Email body</h3><p><strong>No attachment</strong></p><div class="doc-email-body" role="region" aria-label="Email body">{{ email.body_text }}</div></section>{% endfor %}
-{% if source %}<nav class="doc-tabs" aria-label="Document files">{% for v in versions %}<a href="?file={{ v.id }}" {% if v.id==source.id %}aria-current="page"{% endif %}>{{ v.role|capitalize }} {{ loop.index }}</a>{% endfor %}</nav>
-<p><a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">Open in Drive</a> if the preview asks you to sign in.</p>
-<iframe src="https://drive.google.com/file/d/{{ source.file_id }}/preview" title="Document preview" loading="lazy" referrerpolicy="no-referrer" allow="fullscreen"></iframe>
-{% elif not email_bodies %}<p>No source file is attached yet.</p>{% endif %}</section>
+
+<div class="doc-action-workspace">
+{% include 'documents/next_step.html' %}
+<div id="document-current-action"></div>
 <section class="doc-card"><h3>Routing slip</h3>
-<p>{{ doc.sender or 'Sender not recorded' }} · Received {{ doc.received_at or 'not recorded' }}{% if doc.due_date %} · Document deadline {{ doc.due_date }}{% endif %}</p>
+<p>{{ doc.sender or 'Sender not recorded' }} · Received {{ doc.received_at|humandt or 'not recorded' }}{% if doc.due_date %} · Document deadline {{ doc.due_date|humandate }}{% endif %}</p>
 {% for directive in directives %}<article id="instruction-{{ directive.id }}"><p><strong>{{ names.get(directive.actor_id,'Former staff member') }}</strong> · {{ directive.created_at }} · {{ 'Instruction note' if directive.kind=='note' else 'Director directive' }}</p><p class="doc-instruction">{{ directive.text }}</p>
 {% for tag in instruction_tags if tag.directive_id==directive.id %}<span class="doc-tag">@{{ tag.name or 'Former staff member' }} ({{ tag.target_type }})</span> {% endfor %}
 {% if instruction_recipients %}<p>{% for recipient in instruction_recipients if recipient.directive_id==directive.id %}{{ names.get(recipient.user_id,'Former staff member') }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
-{% if directive.id in unread_instructions %}<form method="post" action="/documents/{{ doc.id }}/instruction_read"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ doc.revision }}"><input type="hidden" name="directive_id" value="{{ directive.id }}"><button type="submit">Mark instruction read</button></form>{% endif %}</article>{% else %}<p>{{ 'Waiting for the Director’s instruction.' if doc.instruction_state=='pending' else 'No Director instruction recorded.' }}</p>{% endfor %}
+{% if directive.id in unread_instructions %}<form method="post" action="{{ document_url('/documents/' ~ doc.id ~ '/instruction_read') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ doc.revision }}"><input type="hidden" name="directive_id" value="{{ directive.id }}"><button type="submit">Mark instruction read</button></form>{% endif %}</article>{% else %}<p>{{ 'Waiting for the Director’s instruction.' if doc.instruction_state=='pending' else 'No Director instruction recorded.' }}</p>{% endfor %}
 {% if enabled and is_director and doc.instruction_state=='pending' and not doc.archived_at %}
-<form id="document-action-route_instruction" tabindex="-1" method="post" action="/documents/{{ doc.id }}/route_instruction" data-ux-ignore data-telemetry-ignore>
+<form id="document-action-route_instruction" tabindex="-1" method="post" action="{{ document_url('/documents/' ~ doc.id ~ '/route_instruction') }}" data-ux-ignore data-telemetry-ignore>
 <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ doc.revision }}">
-{{ person('lead_id','Lead person',people) }}
-<label>Lead office or division<select name="unit_id" required><option value="">Choose office or division</option>{% for unit in units %}<option value="{{ unit.id }}">{{ unit.name }}</option>{% endfor %}</select></label>
+{% include 'documents/routing_suggestion.html' %}
+{% set suggested_lead = (routing.focal.id if routing and routing.foi and routing.focal else routing.lead.id if routing and routing.lead else None) %}
+{{ person('lead_id','Lead person' ~ (' (suggested)' if suggested_lead else ''),people,suggested_lead) }}
+<label>Lead office or division{% if routing and routing.unit %} (suggested){% endif %}<select name="unit_id" required><option value="">Choose office or division</option>{% for unit in units %}<option value="{{ unit.id }}" {% if routing and routing.unit and routing.unit.id==unit.id %}selected{% endif %}>{{ unit.name }}</option>{% endfor %}</select></label>
 {{ text('reason','Instruction',value=submitted.get('reason','')) }}
 {% include 'documents/instruction_mentions.html' %}
 {{ field('action_due','Action due (optional)','date',required=false) }}
@@ -27,7 +27,7 @@
 <button>Send instruction</button></form>
 {% endif %}
 {% if enabled and can_work and doc.instruction_state!='pending' and doc.status not in ['closed','cancelled'] and not doc.archived_at %}
-<details><summary>Write an instruction or update</summary><form method="post" action="/documents/{{ doc.id }}/instruction_note">
+<details><summary>Write an instruction or update</summary><form method="post" action="{{ document_url('/documents/' ~ doc.id ~ '/instruction_note') }}">
 <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ doc.revision }}">
 {{ text('reason','Instruction or update',value=submitted.get('reason','')) }}
 {% include 'documents/instruction_mentions.html' %}
@@ -35,8 +35,16 @@
 <button>Post instruction</button></form></details>
 {% endif %}
 {% if doc.lead_id %}<p>Lead: <strong>{{ names.get(doc.lead_id,'Former staff member') }}</strong></p>{% endif %}
-{% if assignments %}<h3>Assigned work</h3><ul>{% for assignment in assignments %}<li>{{ names.get(assignment.user_id,'Former staff member') }} · {{ assignment.status|replace('_',' ') }}<p>{{ assignment.action }}</p></li>{% endfor %}</ul>{% endif %}
-{% if work_cases %}<h3>Shared work</h3>{% for item in work_cases %}<p><a href="/work/{{ item.id }}">{{ item.title }}</a></p>{% endfor %}
-{% elif work_enabled and can_work and doc.instruction_state!='pending' %}<p><a href="/work/new?source_document_id={{ doc.id }}">Coordinate tasks in shared work</a></p>{% endif %}
-{% if enabled and can_work and doc.instruction_state!='pending' and not doc.archived_at %}<details><summary>Link a draft Google Doc</summary><form method="post" action="/documents/{{ doc.id }}/attach"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ doc.revision }}"><input type="hidden" name="classification" value="material">{{ field('url','Draft Drive link','url') }}{{ text('reason','What this draft is for') }}<button>Link draft</button></form><p>Use a separately registered outgoing document for formal approval and dispatch, linked to this incoming record.</p></details>{% endif %}
+
 </section></div>
+{#- The record's next step comes first; the source is one full-width, collapsed
+    preview below it, so no column is left empty when there is no file. -#}
+{% if source or email_bodies %}<details class="doc-preview doc-source-preview" id="document-source"{% if request.query_params.get('file') %} open{% endif %}>
+<summary><span>Document</span> <span class="doc-source-name">{% if source %}{{ source.role|capitalize }}{% if versions|length>1 %} · {{ versions|length }} files{% endif %}{% else %}Email body{% endif %}</span></summary>
+{% for email in email_bodies %}<section class="doc-card"><h3>Email body</h3><p><strong>No attachment</strong></p><div class="doc-email-body" role="region" aria-label="Email body">{{ email.body_text }}</div></section>{% endfor %}
+{% if source %}<nav class="doc-tabs" aria-label="Document files">{% for v in versions %}<a href="{{ document_url('/documents/' ~ doc.id ~ '?file=' ~ v.id) }}" {% if v.id==source.id %}aria-current="page"{% endif %}>{{ v.role|capitalize }} {{ loop.index }}</a>{% endfor %}</nav>
+<p><a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">Open in Drive</a> if the preview asks you to sign in.</p>
+<iframe src="https://drive.google.com/file/d/{{ source.file_id }}/preview" title="Document preview" loading="lazy" referrerpolicy="no-referrer" allow="fullscreen"></iframe>{% endif %}
+</details>
+{% else %}<section class="doc-preview doc-source-preview" id="document-source" tabindex="-1"><p><strong>Document</strong> · No source file is attached yet.</p></section>{% endif %}
+</div>

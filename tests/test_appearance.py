@@ -128,7 +128,9 @@ def test_editor_draft_publish_preview_isolation_and_public_payload(admin, viewer
     avatar = viewer.get('/appearance/avatar/cat/3')
     assert avatar.status_code == 200 and 'data-avatar-month="12"' in avatar.text
     assert viewer.get('/appearance/avatar/dragon/3').status_code == 404
-    assert viewer.get('/appearance/avatar/cat/7').status_code == 404
+    mature = viewer.get('/appearance/avatar/cat/7')
+    assert mature.status_code == 200 and 'data-form="ochre"' in mature.text
+    assert viewer.get('/appearance/avatar/cat/8').status_code == 404
     assert submit(admin, 'resume').status_code == 303
     assert viewer.get('/appearance/current').json()['source'] == 'default'
     assert st.verify_audit_chain(conn) == (True, None)

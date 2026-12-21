@@ -32,23 +32,25 @@
   .reg-dl button { font:inherit; font-weight:800; cursor:pointer; padding:.4rem .8rem; color:var(--ink-soft);
                   border:1px solid var(--line); border-radius:10px; background:var(--surface); }
   .reg-dl button:hover { border-color:var(--accent); color:var(--accent); }
+  .weekbar a.reg-late { font-weight:700; font-size:.85rem; color:var(--accent); }
 </style>
 
 {{ page_header("Wellness utilization", "How the bureau is using its 2-hour weekly wellness break — the live view behind the monitoring register.") }}
 
-<div class="weekbar">
+<div class="weekbar" data-tour="wteam-week">
   <a class="nav" href="/wellness/dashboard?week={{ prev_week }}" aria-label="Previous week">‹</a>
   <span class="cur">Week of {{ week_start }} – {{ week_end }}{% if is_current %} <span class="muted">(this week)</span>{% endif %}</span>
   <a class="nav" href="/wellness/dashboard?week={{ next_week }}" aria-label="Next week">›</a>
-  <form class="reg-dl" method="get" action="/wellness/export.xlsx"
+  <form class="reg-dl" data-tour="wteam-export" method="get" action="/wellness/export.xlsx"
         title="Downloads the Annex A register of consumed breaks. Clear both dates to export the full register.">
     <label>From <input type="date" name="date_from" value="{{ week_start }}"></label>
     <label>To <input type="date" name="date_to" value="{{ week_end }}"></label>
     <button type="submit">⬇ Download the register (Excel)</button>
   </form>
+  <a class="reg-late" href="/wellness/late">File a late break</a>
 </div>
 
-<div class="tiles">
+<div class="tiles" data-tour="wteam-tiles">
   <div class="tile"><div class="n">{{ data.week_pct }}%</div><div class="l">Entitlement used</div>
     <div class="muted" style="font-size:.78rem;">{{ data.week_used }} of {{ data.week_entitled }} h</div></div>
   <div class="tile"><div class="n">{{ data.queue|length }}</div><div class="l">Pending requests</div></div>
@@ -57,7 +59,7 @@
     <div class="muted" style="font-size:.78rem;">of all completed breaks</div></div>
 </div>
 
-<div class="panel">
+<div class="panel" data-tour="wteam-sections">
   <h2>By section</h2>
   <table class="t">
     <thead><tr><th>Section</th><th class="num">People</th><th class="num">Hours used</th>
@@ -76,7 +78,7 @@
   </table>
 </div>
 
-<div class="panel">
+<div class="panel" data-tour="wteam-people">
   <h2>By person</h2>
   <table class="t">
     <thead><tr><th>Employee</th><th>Section</th><th class="num">Pending</th>
@@ -96,7 +98,7 @@
   </table>
 </div>
 
-<div class="panel">
+<div class="panel" data-tour="wteam-queue">
   <h2>Pending queue (all weeks)</h2>
   {% if data.queue %}
   <table class="t">

@@ -12,12 +12,14 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 import auth
 import storage as st
+import documents_navigation as navigation
 import documents as d
 import documents_permissions as p
 import documents_operations as ops
 import documents_rules as rules
 import documents_calendar as cal
 import documents_actions as actions
+import documents_intake as intake_queue
 import documents_memo as memo
 import documents_annotations as annotations
 import documents_file_text as file_text
@@ -30,6 +32,8 @@ import documents_dashboard as dashboard
 import dashboard_pdf
 import work
 import work_intake
+import documents_request_work as request_work
+import documents_understanding as understanding
 import work_readiness
 import work_review
 from documents_storage import rows
@@ -48,8 +52,11 @@ def make_router(templates,get_conn):
         page_ids=sorted({card['owner_id'] for card in values.get('cards',[]) if card['owner_id']})
         person_filter=' WHERE u.id IN (SELECT value FROM json_each(?))' if compact else ''
         person_params=(json.dumps(page_ids),) if compact else ()
-        return {'nav_active':'documents','enabled':d.enabled(conn),'csrf':csrf(request),'error':'',
-                'submitted':{},'intake_access':p.has_role(conn,user,'records'),'is_director':p.director(conn,user),'workflow_admin':p.has_role(conn,user,'workflow_admin'),
+        intake_access=p.has_role(conn,user,'records')
+        nav_counts={'for_me':actions.badge_count(conn,user),
+                    'inbox':intake_queue.lane_counts(conn,user).get('all') if intake_access else None}
+        return {**navigation.context(request),'nav_active':'documents','nav_counts':nav_counts,'enabled':d.enabled(conn),'csrf':csrf(request),'error':'',
+                'focus_areas':understanding.FOCUS_AREAS,'submitted':{},'intake_access':intake_access,'is_director':p.director(conn,user),'workflow_admin':p.has_role(conn,user,'workflow_admin'),
                 'archive_admin':bool(conn.execute("SELECT 1 FROM document_role_grant WHERE user_id=? AND role='workflow_admin' AND revoked_at IS NULL",(user['id'],)).fetchone()),
                 'people':[] if compact else rows(conn,"SELECT u.id,u.username,COALESCE(NULLIF(r.name,''),u.username) AS name FROM admin_user u LEFT JOIN resource_person r ON r.id=u.rp_id WHERE u.active=1 ORDER BY name"),
                 'names':{r['id']:r['name'] for r in rows(conn,"SELECT u.id,COALESCE(NULLIF(r.name,''),u.username) AS name FROM admin_user u LEFT JOIN resource_person r ON r.id=u.rp_id"+person_filter,person_params)},
@@ -110,7 +117,8 @@ def make_router(templates,get_conn):
         values={'doc':doc,**details,'policy':policy,'duplicates':d.duplicate_candidates(conn,user,doc_id),
                 'file_indexes':{row['version_id']:row for row in rows(conn,
                     'SELECT version_id,indexed_at,chars FROM document_file_index WHERE document_id=?',(doc_id,))},
-                'email_bodies':rows(conn,"SELECT body_text FROM document_intake_email WHERE document_id=? AND body_text<>''",(doc_id,)),
+                'request_overview':request_work.overview(conn,user,doc_id),
+                'understanding_values':understanding.read(conn,doc_id),'email_bodies':rows(conn,"SELECT body_text FROM document_intake_email WHERE document_id=? AND body_text<>''",(doc_id,)),
                 'filing_rows':rows(conn,"SELECT id,original_name,filing_state,filing_attempts,filing_next_at,filing_last_at,filing_blocked,error FROM document_intake WHERE document_id=? AND filing_state<>'none'",(doc_id,)),
                 'instruction_recipients':rows(conn,'SELECT r.directive_id,r.user_id FROM document_instruction_recipient r JOIN document_directive d ON d.id=r.directive_id WHERE d.document_id=?',(doc_id,)),
                 'unread_instructions':{r['id'] for r in rows(conn,'''SELECT x.id FROM document_directive x
@@ -132,7 +140,16 @@ def make_router(templates,get_conn):
                 'recipient_outcomes':rows(conn,'SELECT r.* FROM document_dispatch_recipient r JOIN document_dispatch x ON x.id=r.dispatch_id WHERE x.document_id=?',(doc_id,)),
                 'related': [x for x in rows(conn,'SELECT * FROM document WHERE id IN (SELECT target_id FROM document_relation WHERE source_id=? UNION SELECT source_id FROM document_relation WHERE target_id=?)',(doc_id,doc_id)) if p.can_view(conn,user,x)]}
 
+        import documents_routing as routing
+        values['routing']=(routing.for_document(conn,doc) if doc['instruction_state']=='pending' and doc['direction']=='IN'
+                           and p.director(conn,user) else None)
         values['next_step']=guidance.build(conn,user,values)
+        values['fits']=lambda action:d.fits(doc,action)
+        values['calendar_link']=cal.linked_entry(conn,user,doc_id)
+        values['calendar_day']=cal.event_date_hint(conn,doc_id) if not values['calendar_link'] else ''
+        values['calendar_draft_url']=cal.draft_reference(conn,doc) if values['calendar_link'] else ''
+        waiting=conn.execute('SELECT error FROM document_pending_work WHERE document_id=?',(doc_id,)).fetchone()
+        values['pending_work']={'error':waiting[0]} if waiting else None
         return values
 
     @router.get('/documents',response_class=HTMLResponse)
@@ -145,6 +162,8 @@ def make_router(templates,get_conn):
             linked={}
             if linked_view:
                 linked={'queue':queue,'q':query, 'interactive':'1',
+                        'sort':request.query_params.get('sort','registered'),
+                        'dir':request.query_params.get('dir','desc'),
                         **{field:request.query_params.get(field,'') for field in
                            ('status','verification','deadline',*grid.LEAD_DATE_FIELDS,'group_by')}}
                 data=grid.page(conn,request.state.user,{**linked,'page':request.query_params.get('page','1')})
@@ -267,22 +286,59 @@ def make_router(templates,get_conn):
         finally:
             conn.close()
 
+    def quick_done(conn,user,query):
+        """The notice after a one-tap step, with an Undo form while one applies."""
+        done=query.get('done','')
+        if done not in navigation.DONE:
+            return None
+        notice={'message':navigation.DONE[done],'undo':None}
+        undo_action={'read':'instruction_unread','contribution':'contribution_undo'}.get(done)
+        try:
+            doc_id=int(query.get('doc','')); ident=int(query.get('undo',''))
+            doc=d.get(conn,user,doc_id)
+        except (ValueError,TypeError,p.Denied):
+            return notice
+        if undo_action:
+            field='directive_id' if done=='read' else 'event_id'
+            notice['undo']={'action':undo_action,'doc_id':doc_id,'revision':doc['revision'],'fields':{field:ident}}
+        return notice
+
     @router.get('/documents/actions',response_class=HTMLResponse)
     def action_screen(request:Request):
         conn=get_conn()
         try:
             user=p.actor(conn,request.state.user)
             view=request.query_params.get('view','mine')
-            if view not in ('mine','division'):
+            if view not in ('mine','division','work'):
                 return HTMLResponse('Unknown action view.',status_code=400)
+            if view=='work':
+                # Shared work, folded into For me: the same items as /work/mine.
+                work_view=request.query_params.get('work','action')
+                before=request.query_params.get('before')
+                if work_view not in ('action','waiting') or (before is not None and not before.isdigit()):
+                    return HTMLResponse('Invalid shared work page. Open For me and try again.',status_code=400)
+                page=actions.work_page(conn,user,waiting=work_view=='waiting',before=int(before) if before else None)
+                base='/documents/actions?'+urlencode({'view':'work','work':work_view})
+                response=render(request,conn,'actions',view='work',work_view=work_view,page_people=False,
+                                division_access=bool(p.RegistryScope(conn,user).division_units),
+                                first_url=base,older_url=base+'&before='+str(page['work_next']) if page['work_next'] else '',
+                                has_before=bool(before),**page)
+                response.headers['Cache-Control']='private, no-store'
+                return response
+            filters=({'step_state':request.query_params.get('step_state','all'),
+                      'overdue':request.query_params.get('overdue','0')})
             page=actions.page(conn,user,view,before=request.query_params.get('before','0'),
-                              before_due=request.query_params.get('due',''))
-            page['first_url']='/documents/actions?'+urlencode({'view':view})
-            page['older_url']=('/documents/actions?'+urlencode({'view':view,'before':page['next_before'],
+                              before_due=request.query_params.get('due',''),**filters)
+            page['first_url']='/documents/actions?'+urlencode({'view':view,**filters})
+            page['older_url']=('/documents/actions?'+urlencode({'view':view,**filters,'before':page['next_before'],
                                'due':page['next_due']}) if page['more'] else '')
-            return render(request,conn,'actions',view=view,page_people=True,**page)
+            response=render(request,conn,'actions',view=view,page_people=True,
+                            done=quick_done(conn,user,request.query_params),**page)
+            response.headers['Cache-Control']='private, no-store'
+            return response
         except (p.Denied,ValueError) as e:
-            return HTMLResponse(str(e),status_code=403 if isinstance(e,p.Denied) else 400)
+            return HTMLResponse('Unable to open these document steps. <a href="/documents/actions">Reset My next steps</a>.',
+                                status_code=403 if isinstance(e,p.Denied) else 400)
         finally:
             conn.close()
 
@@ -314,8 +370,19 @@ def make_router(templates,get_conn):
                     cases.append(chosen)
             except (ValueError,TypeError):
                 pass
+        reply_doc=None
+        if data.get('reply_to'):
+            try:
+                reply_doc=registration.reply_target(conn,p.actor(conn,request.state.user),{**data,'direction':'OUT'})
+            except (ValueError,p.Denied):
+                reply_doc=None
+        calendar_item=None
+        if str(data.get('calendar_entry') or '').isdigit():
+            import office_calendar
+            found=office_calendar.viewable_entry(conn,request.state.user,int(data['calendar_entry']))
+            calendar_item={'id':found['id'],'title':found['title']} if found else None
         return templates.TemplateResponse(request,'documents/new.html',context(request,conn,
-            values=data,work_enabled=work.enabled(conn),cases=cases,scenarios=work_intake.SCENARIOS,
+            values=data,reply_doc=reply_doc,calendar_item=calendar_item,work_enabled=work.enabled(conn),cases=cases,scenarios=work_intake.SCENARIOS,
             submission_id=data.get('submission_id') or registration.issue(p.actor(conn,request.state.user)),
             preview=preview,error=error),status_code=status_code)
 
@@ -427,18 +494,26 @@ def make_router(templates,get_conn):
             conn.close()
 
     @router.get('/documents/new',response_class=HTMLResponse)
-    def new(request:Request,case_id:int|None=None):
+    def new(request:Request,case_id:int|None=None,reply_to:int|None=None,calendar_entry:int|None=None,calendar_doc:str=''):
         conn=get_conn()
         try:
             data={}
+            if calendar_entry:
+                try:
+                    data=cal.prefill(conn,request.state.user,calendar_entry,calendar_doc)
+                except p.Denied as exc:
+                    return HTMLResponse(str(exc),status_code=404)
+            if reply_to:
+                answered=d.get(conn,p.actor(conn,request.state.user),reply_to)
+                data={'direction':'OUT','reply_to':str(answered['id']),'subject':('Re: '+answered['subject'])[:500]}
             if case_id:
                 chosen=work.get(conn,request.state.user,case_id)
                 if not work.can_link(conn,request.state.user,chosen):
                     raise p.Denied('Work item unavailable for linking.')
-                data={'case_selection':str(chosen['id'])+':'+str(chosen['revision']),'work_mode':'existing','scenario':'response'}
+                data={**data,'case_selection':str(chosen['id'])+':'+str(chosen['revision']),'work_mode':'existing','scenario':'response'}
             return intake_page(request,conn,data)
         except p.Denied:
-            return HTMLResponse('Work item unavailable for linking.',status_code=404)
+            return HTMLResponse('Record or work item unavailable.' if reply_to else 'Work item unavailable for linking.',status_code=404)
         finally:
             conn.close()
 
@@ -472,13 +547,158 @@ def make_router(templates,get_conn):
         finally:
             conn.close()
 
+    def understanding_page(request, conn, doc_id, data=None, error='', status=200):
+        user=p.actor(conn,request.state.user)
+        doc=d.get(conn,user,doc_id)
+        cursor=request.query_params.get('before','0')
+        if not cursor.isascii() or not cursor.isdigit() or len(cursor)>10:
+            raise ValueError('Invalid review history cursor.')
+        before=int(cursor)
+        if before > 2147483647: raise ValueError('Invalid review history cursor.')
+        entries,more=understanding.history(conn,doc_id,before)
+        values={key:value for key,value in (data if data is not None else understanding.read(conn,doc_id)).items()
+                if key in understanding.FIELDS}
+        if data is None:
+            for key in values:
+                if key.endswith('_confirmed'): values[key]=''
+        response=templates.TemplateResponse(request,'documents/understanding_review.html',context(request,conn,
+            doc=doc,values=values,error=error,understanding_review_mode=True,form_revision=data.get('revision',doc['revision']) if data is not None else doc['revision'],
+            review_reason=data.get('reason','') if data is not None else '',
+            editable=d.enabled(conn) and understanding.can_edit(conn,user,doc),
+            stale_reviews=work_review.stale_if_source_edited(conn,user,doc_id) if d.enabled(conn) and understanding.can_edit(conn,user,doc) else [],
+            review_history=entries,history_more=more, request_overview=request_work.overview(conn,user,doc_id)),status_code=status)
+        response.headers.update({'Cache-Control':'no-store','Pragma':'no-cache'})
+        return response
+
+    @router.get('/documents/{doc_id}/understanding',response_class=HTMLResponse)
+    def understanding_review(request:Request,doc_id:int):
+        conn=get_conn()
+        try:
+            return understanding_page(request,conn,doc_id)
+        except p.Denied:
+            return HTMLResponse('Document not found.',status_code=404,headers={'Cache-Control':'no-store'})
+        except ValueError as exc:
+            return HTMLResponse(str(exc),status_code=400,headers={'Cache-Control':'no-store'})
+        finally: conn.close()
+
+    @router.post('/documents/{doc_id}/understanding',response_class=HTMLResponse)
+    async def understanding_save(request:Request,doc_id:int):
+        try:
+            data=await posted(request)
+        except (p.Denied,ValueError) as exc:
+            return HTMLResponse(str(exc),status_code=403 if isinstance(exc,p.Denied) else 400,headers={'Cache-Control':'no-store'})
+        return await asyncio.to_thread(understanding_submit,request,doc_id,data)
+
+    def understanding_submit(request,doc_id,data):
+        conn=get_conn()
+        try:
+            revision=data.get('revision',0)
+            if not isinstance(revision,(int,str)) or isinstance(revision,bool):
+                raise ValueError('Invalid document revision. Reload the review.')
+            understanding.revise(conn,request.state.user,doc_id,int(revision),data)
+            return RedirectResponse(navigation.return_to_record(request,f'/documents/{doc_id}/understanding?saved=1'),status_code=303,headers={'Cache-Control':'no-store'})
+        except p.Denied:
+            return HTMLResponse('This document review is unavailable to this account or document state.',status_code=403,headers={'Cache-Control':'no-store'})
+        except ValueError as exc:
+            try:
+                return understanding_page(request,conn,doc_id,data,str(exc),409 if isinstance(exc,d.Conflict) else 400)
+            except p.Denied:
+                return HTMLResponse('Document not found.',status_code=404,headers={'Cache-Control':'no-store'})
+        finally: conn.close()
+
+    def request_work_page(request,conn,doc_id,index,data=None,error='',status=200):
+        user=p.actor(conn,request.state.user)
+        doc=d.get(conn,user,doc_id)
+        snapshot=request_work.source(conn,doc_id,index)
+        saved=request_work.existing(conn,user,doc_id,index)
+        prefix=f'need_{index}_'
+        values=data if data is not None else {
+            'title':snapshot.get(prefix+'action','')[:250],
+            'expected_output':snapshot.get(prefix+'output',''),
+            'due_date':snapshot.get(prefix+'deadline',''), 'unit_id':str(doc['unit_id'] or ''),
+            'source_hash':request_work.digest(snapshot),'revision':str(doc['revision'])}
+        response=templates.TemplateResponse(request,'documents/request_work.html',context(request,conn,
+            doc=doc,index=index,values=values,snapshot=snapshot,saved=saved,error=error,
+            comparison=request_work.comparison(conn,user,doc_id,index) if saved else None,
+            acknowledge_form=request_work.acknowledgement_state(conn,user,saved) if saved and saved['changed'] else None,
+            target_suggestion=request_work.suggested_target(conn,user,saved) if saved else None,
+            acknowledgement_history=request_work.acknowledgement_history(conn,saved, before=request.query_params.get('review_before') if request.method=='GET' else None) if saved else None,
+            acknowledge_values=data if data is not None and 'task_revision' in data else {},
+            editable=work.enabled(conn) and understanding.can_edit(conn,user,doc)),status_code=status)
+        response.headers['Cache-Control']='no-store'
+        return response
+
+    @router.get('/documents/{doc_id}/requests/{index}/work',response_class=HTMLResponse)
+    def request_work_review(request:Request,doc_id:int,index:int):
+        conn=get_conn()
+        try:
+            return request_work_page(request,conn,doc_id,index)
+        except p.Denied:
+            return HTMLResponse('Document or work not found.',status_code=404,headers={'Cache-Control':'no-store'})
+        except ValueError as exc:
+            return HTMLResponse(str(exc),status_code=400,headers={'Cache-Control':'no-store'})
+        finally: conn.close()
+
+    @router.post('/documents/{doc_id}/requests/{index}/work',response_class=HTMLResponse)
+    async def request_work_save(request:Request,doc_id:int,index:int):
+        try:
+            data=await posted(request)
+        except (p.Denied,ValueError) as exc:
+            return HTMLResponse(str(exc),status_code=403 if isinstance(exc,p.Denied) else 400)
+        return await asyncio.to_thread(request_work_submit,request,doc_id,index,data)
+
+    def request_work_submit(request,doc_id,index,data):
+        conn=get_conn()
+        try:
+            request_work.propose(conn,request.state.user,doc_id,index,data)
+            return RedirectResponse(navigation.return_to_record(request,f'/documents/{doc_id}/requests/{index}/work'),status_code=303,headers={'Cache-Control':'no-store'})
+        except p.Denied:
+            return HTMLResponse('Document or work unavailable.',status_code=403,headers={'Cache-Control':'no-store'})
+        except ValueError as exc:
+            try:
+                return request_work_page(request,conn,doc_id,index,data,str(exc),409 if isinstance(exc,d.Conflict) else 400)
+            except p.Denied:
+                return HTMLResponse('Document or work not found.',status_code=404,headers={'Cache-Control':'no-store'})
+            except ValueError:
+                return HTMLResponse('Invalid request.',status_code=400,headers={'Cache-Control':'no-store'})
+        finally: conn.close()
+
+    @router.post('/documents/{doc_id}/requests/{index}/work/acknowledge',response_class=HTMLResponse)
+    async def request_work_acknowledge(request:Request,doc_id:int,index:int):
+        try:
+            data=await posted(request)
+        except (p.Denied,ValueError) as exc:
+            return HTMLResponse(str(exc),status_code=403 if isinstance(exc,p.Denied) else 400)
+        return await asyncio.to_thread(request_work_acknowledge_submit,request,doc_id,index,data)
+
+    def request_work_acknowledge_submit(request,doc_id,index,data):
+        conn=get_conn()
+        try:
+            request_work.acknowledge(conn,request.state.user,doc_id,index,data)
+            return RedirectResponse(navigation.return_to_record(request,f'/documents/{doc_id}/requests/{index}/work'),status_code=303,headers={'Cache-Control':'no-store'})
+        except p.Denied:
+            return HTMLResponse('Document or work unavailable, or you cannot acknowledge this change.',status_code=403,headers={'Cache-Control':'no-store'})
+        except ValueError as exc:
+            try:
+                return request_work_page(request,conn,doc_id,index,data,str(exc),409 if isinstance(exc,d.Conflict) else 400)
+            except p.Denied:
+                return HTMLResponse('Document or work not found.',status_code=404,headers={'Cache-Control':'no-store'})
+            except ValueError:
+                return HTMLResponse('Invalid request.',status_code=400,headers={'Cache-Control':'no-store'})
+        finally: conn.close()
+
     @router.get('/documents/{doc_id}',response_class=HTMLResponse)
     def detail(request:Request,doc_id:int):
         conn=get_conn()
         try:
+            import advisory_workflow
+            managed=advisory_workflow.for_document(conn,doc_id)
+            if managed:
+                advisory_workflow.get_visible(conn,request.state.user,managed['id'])
+                return RedirectResponse('/advisories/'+str(managed['id']),status_code=303)
             values=detail_context(conn,request.state.user,doc_id)
             if 'redirect' in values:
-                return RedirectResponse('/documents/'+str(values['redirect']),status_code=303)
+                return RedirectResponse(navigation.return_to_record(request,'/documents/'+str(values['redirect'])),status_code=303)
             selected=request.query_params.get('file','')
             values['preview_file']=next((v for v in values['versions'] if str(v['id'])==selected),
                                         next((v for v in values['versions'] if v['id']==values['doc']['current_version']),
@@ -579,7 +799,7 @@ def make_router(templates,get_conn):
                 await external.run(save)
             else:
                 await asyncio.to_thread(save)
-            return RedirectResponse(f'/documents/{doc_id}/annotate/{version_id}', status_code=303)
+            return RedirectResponse(navigation.return_to_record(request,f'/documents/{doc_id}/annotate/{version_id}'), status_code=303)
         except p.Denied as exc:
             return HTMLResponse(str(exc), status_code=403)
         except (external.Busy, external.Unconfirmed) as exc:
@@ -600,7 +820,7 @@ def make_router(templates,get_conn):
                 finally:
                     conn.close()
             await external.run(index)
-            return RedirectResponse(f'/documents/{doc_id}?file={version_id}', status_code=303)
+            return RedirectResponse(navigation.return_to_record(request,f'/documents/{doc_id}?file={version_id}'), status_code=303)
         except p.Denied as exc:
             return HTMLResponse(str(exc), status_code=403)
         except (external.Busy, external.Unconfirmed) as exc:
@@ -615,7 +835,7 @@ def make_router(templates,get_conn):
             data = await posted(request)
             version_id = int(data.get('version_id'))
             file_text.remove(conn, request.state.user, doc_id, version_id, data.get('revision'))
-            return RedirectResponse(f'/documents/{doc_id}', status_code=303)
+            return RedirectResponse(navigation.return_to_record(request,f'/documents/{doc_id}'), status_code=303)
         except p.Denied as exc:
             return HTMLResponse(str(exc), status_code=403)
         except (ValueError, TypeError) as exc:
@@ -727,6 +947,13 @@ def make_router(templates,get_conn):
         finally:
             conn.close()
 
+    def attach_calendar_draft(user,doc_id):
+        conn=get_conn()
+        try:
+            return cal.attach_draft(conn,user,doc_id)
+        finally:
+            conn.close()
+
     @router.post('/documents/new')
     async def create(request:Request):
         import asyncio
@@ -736,6 +963,9 @@ def make_router(templates,get_conn):
         try:
             data=await posted(request)
             result=await asyncio.to_thread(save_registration,request.state.user,data)
+            if data.get('calendar_entry') and not result.get('replayed'):
+                # A calendar draft becomes the record's draft version, so it can be approved and signed.
+                await asyncio.to_thread(attach_calendar_draft,request.state.user,result['document_id'])
             return JSONResponse(result,headers=headers) if json_reply else RedirectResponse(result['url'],status_code=303)
         except (ValueError,sqlite3.IntegrityError) as exc:
             code=403 if isinstance(exc,p.Denied) else 409 if isinstance(exc,d.Conflict) else 400
@@ -822,10 +1052,12 @@ def make_router(templates,get_conn):
                 raise parse_error
             user=request.state.user
             revision=int(data['revision'])
-            if action not in ('restore','instruction_read') and d.get(conn,user,doc_id)['archived_at']:
+            if action not in ('restore','instruction_read','instruction_unread') and d.get(conn,user,doc_id)['archived_at']:
                 raise ValueError('Restore this document before changing it.')
             if action=='instruction_read':
                 d.mark_instruction_read(conn,user,doc_id,int(data['directive_id']))
+            elif action=='instruction_unread':
+                d.unmark_instruction_read(conn,user,doc_id,int(data['directive_id']))
             elif action in ('archive','restore'):
                 d.set_archived(conn,user,doc_id,revision,action=='archive',data['reason'])
             elif action=='attach':
@@ -892,7 +1124,18 @@ def make_router(templates,get_conn):
                 d.merge(conn,user,data['preview'],data['reason'])
             else:
                 d.mutate(conn,user,doc_id,revision,action,data)
-            return RedirectResponse('/documents/'+str(doc_id),status_code=303)
+            if data.get('after')=='queue' and action in navigation.QUICK_ACTIONS:
+                # A one-tap card on For me returns to the feed it came from, with
+                # what its notice needs to offer an undo.
+                undo=''
+                if action=='instruction_read':
+                    undo=str(int(data['directive_id']))
+                elif action=='contribution':
+                    undo=str(conn.execute("SELECT MAX(id) FROM document_event WHERE document_id=? AND actor_id=? AND action='contribution'",
+                                          (doc_id,p.actor(conn,user)['id'])).fetchone()[0] or '')
+                return RedirectResponse(navigation.return_to_queue(request,'/documents/'+str(doc_id),
+                                        navigation.QUICK_ACTIONS[action],doc_id,undo),status_code=303)
+            return RedirectResponse(navigation.return_to_record(request,'/documents/'+str(doc_id)),status_code=303)
         except (ValueError,KeyError,sqlite3.IntegrityError,http_error(),TimeoutError) as e:
             status=403 if isinstance(e,p.Denied) else 409 if isinstance(e,d.Conflict) else 400
             message = ('The external service did not confirm the result. Check this document before retrying.'

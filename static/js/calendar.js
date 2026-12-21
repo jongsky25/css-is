@@ -1,3 +1,7 @@
+function tappedOutside(dialog, e) {
+  var r = dialog.getBoundingClientRect();
+  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+}
 /* Calendar toolbar (Phase 1 of docs/CALENDAR_UX_PLAN.md). Progressive enhancement: the form works
    without it (an Apply button submits it); with it, choosing a scope or a filter applies at once and
    the two menus close when you click elsewhere, press Escape, or pick something. */
@@ -11,6 +15,13 @@
         if (typeof form.requestSubmit === "function") form.requestSubmit(); else form.submit();
       });
     });
+  }
+  var key = document.querySelector("details[data-key]");
+  if (key && window.matchMedia("(min-width:641px)").matches) key.open = true;
+  // On a phone the layout switch scrolls sideways; keep the chosen one in sight.
+  var views = document.querySelector(".cal-views"), chosen = views && views.querySelector('[aria-current="true"]');
+  if (chosen && views.scrollWidth > views.clientWidth) {
+    views.scrollLeft = Math.max(0, chosen.offsetLeft - (views.clientWidth - chosen.offsetWidth) / 2);
   }
   // "Swipe sideways" only where the Week / Timeline box really is wider than the screen.
   var scrollers = Array.prototype.slice.call(document.querySelectorAll(".cal-people-week, .cal-timeline"));
@@ -120,7 +131,7 @@
       finishClose(false);
     };
     closeBtn.addEventListener("click", closeSheet);
-    sheet.addEventListener("click", function (ev) { if (ev.target === sheet) closeSheet(); });   // the backdrop
+    sheet.addEventListener("click", function (ev) { if (ev.target === sheet && tappedOutside(sheet, ev)) closeSheet(); });   // the backdrop, not the sheet's own padding
     // Clean up synchronously: a queued native close event can arrive AFTER history
     // navigation has reopened this same dialog. It must not clear the new preview.
     var finishClose = function (fromHistory) {
@@ -256,7 +267,7 @@
   form.querySelector("[data-more]").addEventListener("click", function () {
     var p = [];
     function add(k, v) { if (v) p.push(encodeURIComponent(k) + "=" + encodeURIComponent(v)); }
-    ["title", "kind", "audience", "owner_org_id", "start_date", "end_date", "start_time", "end_time"].forEach(function (n) {
+    ["title", "kind", "audience", "owner_org_id", "start_date", "end_date", "start_time", "end_time", "venue"].forEach(function (n) {
       var el = form.elements[n];
       add(n === "start_date" ? "day" : n, el && el.value);
     });
@@ -267,6 +278,13 @@
   document.addEventListener("click", function (ev) {
     var t = ev.target;
     var btn = t.closest && t.closest("[data-quick]");
+    // On a phone "+ Add" opens this short sheet first; the full form is its "More options…" link.
+    var add = !btn && t.closest && t.closest("a.cal-add");
+    if (add && window.matchMedia("(max-width:640px)").matches && !(ev.ctrlKey || ev.metaKey || ev.shiftKey)) {
+      ev.preventDefault();
+      open((/[?&]day=(\d{4}-\d{2}-\d{2})/.exec(add.getAttribute("href")) || [])[1]);
+      return;
+    }
     if (btn) {
       ev.preventDefault();
       open(btn.dataset.date, btn.dataset.uid, btn.dataset.person);
@@ -278,7 +296,7 @@
       open(cell.dataset.date, row && row.dataset.uid, row && row.dataset.person);
       return;
     }
-    if (t === dlg) dlg.close();                                      // a click on the backdrop
+    if (t === dlg && tappedOutside(dlg, ev)) dlg.close();             // a click on the backdrop
     if (t.closest && t.closest("[data-quick-close]")) dlg.close();
   });
 
@@ -286,4 +304,5 @@
     var end = form.querySelector("[data-end]");
     if (end.value && end.value < this.value) end.value = "";
   });
+  if (window.CalendarTimes) CalendarTimes.wire(form, function () { return ""; });
 })();

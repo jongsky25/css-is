@@ -12,6 +12,8 @@ import storage as st
 from test_documents import registry
 from test_documents_email import payload, signed
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 SECRET = 'test-only-secret-with-at-least-32-characters'
 
 
@@ -113,7 +115,7 @@ def test_http_settings_csrf_validation_and_pause(app_mod, admin, viewer, monkeyp
     original = dict(c.execute("SELECT key,value FROM app_setting WHERE key LIKE 'documents.%'"))
     url = '/documents/intake/settings'
     try:
-        assert admin.get(url).status_code == 403  # General admin alone is insufficient.
+        assert admin.get(url).status_code == 200  # The Super Administrator manages Documents settings.
         for role in ('records','workflow_admin'):
             c.execute('INSERT INTO document_role_grant(user_id,role,created_at) VALUES (?,?,?)', (user['id'],role,'gmail-settings-test'))
         c.commit()
@@ -148,6 +150,109 @@ def test_http_settings_csrf_validation_and_pause(app_mod, admin, viewer, monkeyp
         assert settings.settings(c)['intake_enabled'] == '0'
     finally:
         c.execute("DELETE FROM document_role_grant WHERE created_at='gmail-settings-test'")
+        c.execute("DELETE FROM app_setting WHERE key LIKE 'documents.%'")
+        c.executemany('INSERT INTO app_setting(key,value) VALUES (?,?)', original.items())
+        c.commit()
+        c.close()
+
+
+def test_http_clear_queue_and_restore(app_mod, admin, viewer, monkeypatch):
+    from test_documents_routes import token
+    c = st.connect(app_mod.DB)
+    user = st.get_admin_user(c, 'admin@test.local')
+    original = dict(c.execute("SELECT key,value FROM app_setting WHERE key LIKE 'documents.%'"))
+    url = '/documents/intake/settings'
+    try:
+        for role in ('records','workflow_admin'):
+            c.execute('INSERT INTO document_role_grant(user_id,role,created_at) VALUES (?,?,?)', (user['id'],role,'clear-queue-test'))
+        c.commit()
+        st.set_setting(c, 'documents.enabled', '1')
+        ready(c, user, monkeypatch)
+        files=[{'id':f'clear_file_{i:06}','name':f'clear {i}.pdf','fingerprint':f'v{i}','content_key':f'ck{i}',
+                'mime_type':'application/pdf','size':10} for i in range(2)]
+        intake.discover(c, intake.settings(c), {'inbox':'inbox_folder_123','files':files})
+        page = admin.get(url)
+        assert page.status_code == 200 and 'Clear the queue' in page.text and '<strong>2</strong>' in page.text
+        csrf = token(page)
+        assert viewer.post('/documents/intake/clear', data={'csrf':csrf,'confirm':'yes'}).status_code == 403
+        unconfirmed = admin.post('/documents/intake/clear', data={'csrf':csrf})
+        assert unconfirmed.status_code == 400 and 'Tick the box' in unconfirmed.text
+        cleared = admin.post('/documents/intake/clear', data={'csrf':csrf,'confirm':'yes','reason':'Test reset'})
+        assert cleared.status_code == 200 and '2 queue items dismissed' in cleared.text
+        assert 'Return them to Waiting' in cleared.text
+        event_id = intake.bulk_status(c, user)['last']['event_id']
+        restored = admin.post('/documents/intake/clear', data={'csrf':csrf,'action':'restore','event_id':str(event_id)})
+        assert restored.status_code == 200 and '2 queue items returned' in restored.text
+        assert c.execute("SELECT COUNT(*) FROM document_intake WHERE state='waiting'").fetchone()[0] == 2
+    finally:
+        c.execute("DELETE FROM document_intake WHERE file_id LIKE 'clear_file_%'")
+        c.execute("DELETE FROM document_role_grant WHERE created_at='clear-queue-test'")
+        c.execute("DELETE FROM app_setting WHERE key LIKE 'documents.%'")
+        c.executemany('INSERT INTO app_setting(key,value) VALUES (?,?)', original.items())
+        c.commit()
+        c.close()
+
+
+def test_http_automatic_sorting_controls(app_mod, admin, viewer, monkeypatch):
+    from test_documents_routes import token
+    import documents_intake_sort as sorting
+    c = st.connect(app_mod.DB)
+    user = st.get_admin_user(c, 'admin@test.local')
+    original = dict(c.execute("SELECT key,value FROM app_setting WHERE key LIKE 'documents.%'"))
+    url = '/documents/intake/settings'
+    try:
+        for role in ('records','workflow_admin'):
+            c.execute('INSERT INTO document_role_grant(user_id,role,created_at) VALUES (?,?,?)', (user['id'],role,'sort-test'))
+        c.commit()
+        st.set_setting(c, 'documents.enabled', '1')
+        ready(c, user, monkeypatch)
+        page = admin.get(url)
+        assert page.status_code == 200 and 'Automatic sorting is <strong>on</strong>' in page.text
+        csrf = token(page)
+        assert viewer.post('/documents/intake/sort', data={'csrf':csrf,'action':'off'}).status_code == 403
+        off = admin.post('/documents/intake/sort', data={'csrf':csrf,'action':'off'})
+        assert off.status_code == 200 and 'Automatic sorting is <strong>off</strong>' in off.text
+        assert not sorting.enabled(c)
+        done = admin.post('/documents/intake/sort', data={'csrf':csrf,'action':'sort'})
+        assert done.status_code == 200 and 'Sorted the queue: 0 dismissed' in done.text
+    finally:
+        c.execute("DELETE FROM document_role_grant WHERE created_at='sort-test'")
+        c.execute("DELETE FROM app_setting WHERE key LIKE 'documents.%'")
+        c.executemany('INSERT INTO app_setting(key,value) VALUES (?,?)', original.items())
+        c.commit()
+        c.close()
+
+
+def test_http_review_page_lists_conversation_replies(app_mod, admin, monkeypatch):
+    from test_documents_routes import token
+    c = st.connect(app_mod.DB)
+    user = st.get_admin_user(c, 'admin@test.local')
+    original = dict(c.execute("SELECT key,value FROM app_setting WHERE key LIKE 'documents.%'"))
+    try:
+        for role in ('records','workflow_admin'):
+            c.execute('INSERT INTO document_role_grant(user_id,role,created_at) VALUES (?,?,?)', (user['id'],role,'conv-test'))
+        c.commit()
+        st.set_setting(c, 'documents.enabled', '1')
+        ready(c, user, monkeypatch)
+        settings.configure(c, user, fields(user))
+        st.set_setting(c, 'documents.gmail_review_queue_enabled', '1')
+        base = {'mailbox':'office@example.test','sender':'Region <r@example.test>','attachments':[],'body_text':'Hello.'}
+        head = email.ingest(c, {**base,'message_id':'c0ffee01','subject':'Request for inputs on the plan','received_at':'2026-11-02T09:00:00+08:00'})['intake_id']
+        reply = email.ingest(c, {**base,'message_id':'c0ffee02','subject':'Re: Request for inputs on the plan','received_at':'2026-11-03T09:00:00+08:00'})['intake_id']
+        page = admin.get('/documents/intake/%d' % head)
+        assert page.status_code == 200 and 'Replies in this conversation (1)' in page.text
+        assert 'Suggested from the email' in page.text and 'Request for inputs or comments' in page.text
+        child = admin.get('/documents/intake/%d' % reply)
+        assert child.status_code == 200 and 'Review it separately' in child.text
+        queue = admin.get('/documents/intake')
+        assert '1 reply' in queue.text and 'Re: Request for inputs' not in queue.text
+        separated = admin.post('/documents/intake/%d' % reply, data={'csrf':token(child),'revision':'1','action':'separate'})
+        assert separated.status_code == 200 and 'Review it separately' not in separated.text
+    finally:
+        c.execute("UPDATE document_intake_email SET primary_intake_id=NULL,thread_head_id=NULL")
+        c.execute("DELETE FROM document_intake")
+        c.execute("DELETE FROM document_intake_email")
+        c.execute("DELETE FROM document_role_grant WHERE created_at='conv-test'")
         c.execute("DELETE FROM app_setting WHERE key LIKE 'documents.%'")
         c.executemany('INSERT INTO app_setting(key,value) VALUES (?,?)', original.items())
         c.commit()

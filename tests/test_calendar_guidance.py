@@ -130,3 +130,29 @@ def test_legacy_or_unknown_display_fails_without_granting_restore():
     assert guidance.entry({'status':'other'},**args)['can_restore'] is False
     g=guidance.entry({'status':'cancelled','cancelled_at':'unparseable'},**args)
     assert not g['can_restore'] and 'could not be checked' in g['step']
+
+
+# ------------------------------------------------- refinement phase 1 (docs/CALENDAR_REFINEMENT_PLAN.md) ---
+
+def test_when_label_reads_as_a_date_not_a_database_value():
+    import calendar_guidance as cg
+    assert cg.when_label({"start_date": "2026-10-20", "start_time": "09:30", "end_time": "11:30"}) == "Tue, Oct 20, 2026 · 09:30–11:30"
+    assert cg.when_label({"start_date": "2026-10-20", "end_date": "2026-10-23"}) == "Tue, Oct 20 – Fri, Oct 23, 2026 · All day"
+    assert cg.when_label({"start_date": "2026-12-30", "end_date": "2027-01-02", "time_note": "AM"}) == "Wed, Dec 30, 2026 – Sat, Jan 2, 2027 · AM"
+
+
+def test_save_refusals_do_not_show_field_names():
+    import calendar_guidance as cg
+    assert cg.plain_error("end_date cannot be before start_date") == "The end date can't be before the start date."
+    assert cg.plain_error("A trip can't repeat. Add each trip on its own.") == "A trip can't repeat. Add each trip on its own."
+    for raw in ("title is required", "start_date must be a YYYY-MM-DD date", "end_time must be HH:MM"):
+        assert "_" not in cg.plain_error(raw) and "YYYY" not in cg.plain_error(raw)
+
+
+def test_calendar_pages_share_the_release_version_and_the_sheet_has_its_styles(viewer):
+    import pathlib
+    import re
+    for page in pathlib.Path(__file__).resolve().parents[1].glob("templates/calendar_*.html"):
+        assert not re.search(r'/static/(css|js)/[\w.-]+\?v=\d', page.read_text()), page.name
+    for path in ("/calendar", "/?view=calendar"):
+        assert "/static/css/calendar_entry.css?v=" in viewer.get(path).text, path

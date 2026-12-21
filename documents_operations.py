@@ -70,6 +70,8 @@ def get_adapter():
 
 
 def version(conn,doc):
+    import advisory_workflow
+    advisory_workflow.require_unmanaged(conn, doc['id'])
     found=rows(conn,'SELECT * FROM document_file_version WHERE id=? AND document_id=?',(doc['current_version'],doc['id']))
     if not found or not found[0]['fingerprint']:
         raise ValueError('A confirmed exact Drive version is required.')
@@ -256,6 +258,9 @@ def execute(conn,operation,adapter=None,*,reconcile=False,recovery=False):
     with exclusive_operation(operation):
         token=jobs.claim(conn,operation,reconcile=reconcile,recovery=recovery)
         try:
+            if conn.execute('SELECT 1 FROM advisory_delivery WHERE job_id=?',(operation,)).fetchone():
+                import advisory_distribution
+                return advisory_distribution.execute(conn,operation,token=token,reconcile=reconcile)
             return _execute(conn, operation, adapter, reconcile=reconcile,token=token)
         except BaseException:
             jobs.validation_failed(conn,operation,token,recovery=recovery)
@@ -352,7 +357,14 @@ def sanitize_extraction(result):
     allowed={'subject','sender','references','type','document_date','due_date','keywords'}
     if not isinstance(fields,dict):
         raise ValueError('Extraction returned invalid suggestions.')
-    return {'suggestions':{k:str(v)[:1000] for k,v in fields.items() if k in allowed},
+    import documents_understanding
+    text=result.get('understanding_text','')
+    if not isinstance(text,str) or len(text)>100000:
+        raise ValueError('Invalid document understanding text.')
+    understanding=documents_understanding.suggest([text], ['Source (page unavailable)'])
+    if not text:
+        understanding['warning']='Request analysis unavailable from this relay. Enter requests manually or update the Docs relay and read again.'
+    return {'understanding':understanding,'suggestions':{k:str(v)[:1000] for k,v in fields.items() if k in allowed},
             'excerpts':[str(v)[:1000] for v in result.get('excerpts',[])[:10]],
             'warnings':[str(v)[:500] for v in result.get('warnings',[])[:10]],
             'notice':'Untrusted suggestions only. Check the source and confirm each value before applying.'}
@@ -370,6 +382,8 @@ def _reconcile(conn,user,operation,outcome,evidence):
         if not job or job[0]['state'] not in ('running','unknown','failed','pending'):
             raise ValueError('This operation does not need reconciliation.')
         job=job[0]; doc=d.get(conn,user,job['document_id'])
+        import advisory_workflow
+        advisory_workflow.require_unmanaged(conn,doc['id'])
         if jobs.active(job):
             raise d.Conflict('This operation is still in progress. Wait and check its status again.')
         d.require(p.officer(conn,user,doc) or (job['actor_id']==user['id'] and job['kind']!='dispatch'))

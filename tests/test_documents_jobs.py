@@ -47,6 +47,10 @@ def test_additive_migration_preserves_legacy_jobs(registry):
     c,u,unit,path=registry
     doc,operation,_=queued(registry)
     before=job(c,operation)
+    # A legacy database predates the step-generation triggers; SQLite refuses to
+    # drop a column a trigger references. init_db below reinstalls them.
+    for trigger in ('insert','update','delete'):
+        c.execute(f'DROP TRIGGER IF EXISTS step_generation_document_job_{trigger}')
     for name in ('lease_owner','lease_until','attempts','next_check_at','last_checked_at','recovery_blocked','recovery_note'):
         # Remove the recovery index before simulating the previous table shape.
         c.execute('DROP INDEX IF EXISTS document_job_recovery')
@@ -241,7 +245,7 @@ def test_interrupted_extraction_requires_new_preview_without_replaying(registry,
     assert 'Extract again' in jobs.describe(current)['message']
 
 
-def test_status_api_is_private_minimal_and_live(app_mod,viewer,admin):
+def test_status_api_is_private_minimal_and_live(app_mod,viewer,admin,outsider):
     c=app_mod.get_conn()
     try:
         st.set_setting(c,'documents.enabled','1')
@@ -253,7 +257,7 @@ def test_status_api_is_private_minimal_and_live(app_mod,viewer,admin):
         assert response.status_code==200 and response.headers['cache-control']=='no-store'
         assert response.json()['status']=='pending'
         assert not any(x in response.text for x in ('payload_json','sourcefile12345','lease_owner','signature_hash'))
-        assert admin.get(url).status_code==404
+        assert outsider.get(url).status_code==404
         assert viewer.get(f"/documents/{doc['id']+1}/operations/{operation}").status_code==404
         token=jobs.claim(c,operation)
         assert viewer.get(url).json()['status']=='running'

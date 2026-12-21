@@ -14,7 +14,40 @@ import storage as st
 import telegram_storage as switches
 import telegram_transport as transport
 
-SCOPES = {'calendar.read': 'Read permitted calendar entries', 'rooms.read': 'Read room availability and own requests', 'calendar.create':'Create one meeting after an exact private preview and confirmation', 'rooms.request':'Request a room for my permitted meeting after private confirmation'}
+SCOPES = {'calendar.read': 'Read permitted calendar entries', 'rooms.read': 'Read room availability and own requests', 'calendar.create':'Create one meeting after an exact private preview and confirmation', 'rooms.request':'Request a room for my permitted meeting after private confirmation', 'travel.read': 'Read my travel filing checklist and status in private', 'meals.read': 'Read my meal request status in private', 'arrangements.read': 'Read my work-arrangement filing status in private', 'supplies.read': 'Read my supply request approval and collection status in private', 'documents.read': 'Read permitted document metadata and status in private', 'work.read': 'Read my tasks and permitted work status in private', 'tasks.acknowledge': 'Acknowledge my task after private confirmation', 'tasks.submit': 'Submit my task for review after private confirmation'}
+SCOPES['supplies.draft']='Create my supply draft'
+SCOPES['supplies.submit']='Submit my supply request'
+SCOPES.update({'calendar.reschedule':'Reschedule my own meeting after private preview and confirmation',
+               'calendar.cancel':'Cancel my own meeting after private preview and confirmation'})
+SCOPES.update({'rooms.withdraw':'Withdraw my own room request after private preview and confirmation',
+               'rooms.move':'Move my own room request date after private preview and confirmation'})
+SCOPES['tasks.create']='Propose a task in permitted work after private preview and confirmation'
+SCOPES['tasks.deadline']='Change permitted task deadlines after private preview and confirmation'
+SCOPES['tasks.assign']='Confirm proposed task ownership after private preview and confirmation'
+SCOPES['tasks.reassign']='Reassign active tasks after private preview and confirmation'
+SCOPES['tasks.reopen']='Reopen accepted tasks after private preview and confirmation'
+SCOPES['tasks.cancel']='Cancel unfinished tasks after private preview and confirmation'
+SCOPES['tasks.review.read']='Read tasks I can review: task, work, owner and deadline metadata'
+SCOPES['tasks.blockers.read']='Read permitted blocker flags, prerequisites and follow-up owner/date metadata'
+SCOPES['work.discussion.read']='Read discussion text'
+SCOPES['work.discussion.search']='Search discussion text'
+SCOPES['work.follows.read']='Read my followed discussions'
+SCOPES['work.follow']='Manage my discussion follows'
+SCOPES['work.updates.acknowledge']='Mark one of my discussion notices read after private confirmation'
+SCOPES['work.updates.read']='Read my unread discussion notice metadata and links'
+SCOPES['work.mentions']='Mention eligible colleagues in my comments and replies'
+SCOPES.update({'work.comment_edit':'Edit my own work comment',
+               'tasks.comment_edit':'Edit my own task comment',
+               'work.reply':'Reply to a work discussion comment',
+               'tasks.reply':'Reply to a task discussion comment',
+               'work.comment':'Post a work discussion comment',
+               'tasks.comment':'Post a task discussion comment',
+               'tasks.dependency_add':'Add a task prerequisite after private confirmation',
+               'tasks.dependency_remove':'Remove a task prerequisite after private confirmation',
+               'tasks.block':'Record a task blocker with reason and follow-up after private confirmation',
+               'tasks.unblock':'Clear a recorded task blocker with resolution reason after private confirmation'})
+SCOPES.update({'tasks.accept':'Accept submitted tasks after private preview and confirmation',
+               'tasks.return':'Return submitted tasks for changes after private preview and confirmation'})
 
 
 def stamp(now):
@@ -87,10 +120,25 @@ def start(conn, sender, bot, now):
 def claim(conn, payload, raw_code, scopes, now):
     if not re.fullmatch(r'[a-f0-9]{64}', raw_code) or not set(scopes) <= SCOPES.keys():
         raise ValueError('That code or permission choice is invalid. Start again in your private bot chat.')
+    if 'supplies.draft' in scopes and ('supplies.read' not in scopes or not switches.enabled('supplies_draft') or not switches.enabled('supplies_read')):
+        raise ValueError('Supply drafts require their pilot and separate supplies read consent/pilot.')
+    if 'supplies.submit' in scopes and ('supplies.read' not in scopes or not switches.enabled('supplies_submit') or not switches.enabled('supplies_read')):
+        raise ValueError('Submission requires its pilot and separate supplies read consent/pilot.')
     if 'calendar.create' in scopes and ('calendar.read' not in scopes or not switches.enabled('calendar_create')):
         raise ValueError('Meeting creation requires its pilot and separate calendar read consent.')
+    for action in ('calendar.reschedule','calendar.cancel'):
+        if action in scopes and ('calendar.read' not in scopes or not switches.enabled(action.replace('.','_'))):
+            raise ValueError('Meeting management requires its separate pilot and calendar read consent.')
+    for action in ('rooms.withdraw','rooms.move'):
+        if action in scopes and ('rooms.read' not in scopes or not switches.enabled(action.replace('.','_'))):
+            raise ValueError('Room management requires its separate pilot and room read consent.')
     if 'rooms.request' in scopes and (not {'calendar.read','rooms.read'}<=set(scopes) or not switches.enabled('rooms_request')):
         raise ValueError('Room requests require their pilot and separate calendar and room read consent.')
+    for action in ('tasks.acknowledge','tasks.submit','tasks.create','tasks.deadline','tasks.accept','tasks.return','tasks.assign','tasks.reassign','tasks.reopen','tasks.cancel','tasks.block','tasks.unblock','tasks.dependency_add','tasks.dependency_remove','work.comment','tasks.comment','work.reply','tasks.reply','work.comment_edit','tasks.comment_edit','work.updates.acknowledge','work.follow','work.follows.read','work.discussion.search','work.discussion.read','work.mentions','work.updates.read','tasks.review.read','tasks.blockers.read'):
+        if action in scopes and ('work.read' not in scopes or not switches.enabled(action.replace('.','_'))):
+            raise ValueError('Task actions require their pilot and separate work read consent.')
+    if 'work.updates.acknowledge' in scopes and ('work.updates.read' not in scopes or not switches.enabled('work_updates_read')):
+        raise ValueError('Read acknowledgement requires separate discussion inbox consent and pilot.')
     with transaction(conn):
         user = current(conn, payload)
         found = rows(conn, 'SELECT * FROM telegram_link_challenge WHERE token_hash=?', (digest(raw_code),))
@@ -104,10 +152,11 @@ def claim(conn, payload, raw_code, scopes, now):
         conn.execute("UPDATE telegram_link_challenge SET state='claimed',account_id=?,session_id=?,scopes_json=?,claimed_at=? WHERE id=?",
                      (user['id'], payload['sid'], json.dumps(sorted(set(scopes))), stamp(now), ch['id']))
         projection = {'kind': 'link_confirm', 'challenge': ch['id'], 'bot': bot[0], 'fingerprint': bot[2]}
-        conn.execute('''INSERT INTO telegram_delivery
-            (dedupe_key,event_key,chat_id,projection_json,expires_at,created_at,updated_at)
-            VALUES (?,?,?,?,?,?,?)''', ('link-confirm:'+ch['id'], str(bot[0]), ch['private_chat_id'],
-                json.dumps(projection), ch['expires_at'], stamp(now), stamp(now)))
+        if os.environ.get('CSS_TELEGRAM_REPLY_TRANSPORT') == 'direct':
+            conn.execute('''INSERT INTO telegram_delivery
+                (dedupe_key,event_key,chat_id,projection_json,expires_at,created_at,updated_at)
+                VALUES (?,?,?,?,?,?,?)''', ('link-confirm:'+ch['id'], str(bot[0]), ch['private_chat_id'],
+                    json.dumps(projection), ch['expires_at'], stamp(now), stamp(now)))
         st.audit(conn, user['username'], 'telegram_link_claim', summary='Requested a private Telegram account link.', commit=False)
 
 
@@ -126,9 +175,15 @@ def confirm(conn, sender, argument_hash, bot, now):
     if conn.execute('SELECT 1 FROM telegram_connection WHERE revoked_at IS NULL AND (account_id=? OR telegram_user_id=?)',
                     (user['id'], sender)).fetchone():
         return None
+    if 'supplies.draft' in json.loads(ch['scopes_json']) and (not switches.enabled('supplies_draft') or not switches.enabled('supplies_read')):
+        return None
+    if 'supplies.submit' in json.loads(ch['scopes_json']) and (not switches.enabled('supplies_submit') or not switches.enabled('supplies_read')):
+        return None
     if 'calendar.create' in json.loads(ch['scopes_json']) and not switches.enabled('calendar_create'):
         return None
     if 'rooms.request' in json.loads(ch['scopes_json']) and not switches.enabled('rooms_request'):
+        return None
+    if any(scope in json.loads(ch['scopes_json']) and not switches.enabled(scope.replace('.','_')) for scope in ('calendar.reschedule','calendar.cancel','rooms.withdraw','rooms.move','tasks.create','tasks.deadline','tasks.accept','tasks.return','tasks.assign','tasks.reassign','tasks.reopen','tasks.cancel','tasks.block','tasks.unblock','tasks.dependency_add','tasks.dependency_remove','work.comment','tasks.comment','work.reply','tasks.reply','work.comment_edit','tasks.comment_edit','work.updates.acknowledge','work.follow','work.follows.read','work.discussion.search','work.discussion.read','work.mentions','work.updates.read','tasks.review.read','tasks.blockers.read')):
         return None
     cid, generation = conn.execute('''INSERT INTO telegram_connection
         (account_id,telegram_user_id,private_chat_id,bot_identity,bot_fingerprint,state,created_at,updated_at)
@@ -194,7 +249,7 @@ def authorized(conn, account_id, action):
         return False
     return bool(conn.execute('''SELECT 1 FROM telegram_connection c JOIN admin_user u ON u.id=c.account_id
         JOIN telegram_grant g ON g.connection_id=c.id AND g.account_id=c.account_id AND g.generation=c.generation
-        WHERE c.account_id=? AND c.state='active' AND u.active=1 AND u.must_change=0 AND u.role IN ('viewer','encoder','section_manager','admin') AND g.action=? AND g.revoked_at IS NULL AND g.bot_identity=? AND g.bot_fingerprint=?''', (account_id, action, bot[0], bot[2])).fetchone())
+        WHERE c.account_id=? AND c.state='active' AND u.active=1 AND u.must_change=0 AND u.role IN ('''+auth.role_sql_list()+''') AND g.action=? AND g.revoked_at IS NULL AND g.bot_identity=? AND g.bot_fingerprint=?''', (account_id, action, bot[0], bot[2])).fetchone())
 
 
 def render(conn, projection, sender, bot, now):
@@ -220,3 +275,14 @@ def render(conn, projection, sender, bot, now):
         labels = ', '.join(SCOPES[s] for s in json.loads(ch['scopes_json'])) or 'No business access'
         return 'Confirm linking to Office Connect account '+user['username']+' with '+labels+'. Only if this is your account, send:\n/confirm '+code(ch,'confirm')+'\nOtherwise send /disconnect. This code expires with the original 10-minute request.'
     return None
+
+
+def pending_confirmation(conn, sender, bot, now):
+    """Only the original Telegram sender can retrieve a current browser claim."""
+    found = rows(conn, '''SELECT id FROM telegram_link_challenge
+        WHERE telegram_user_id=? AND private_chat_id=? AND state='claimed' AND expires_at>?
+        ORDER BY created_at DESC,id DESC LIMIT 1''', (sender, sender, stamp(now)))
+    if not found:
+        return None
+    projection = {'kind': 'link_confirm', 'challenge': found[0]['id'], 'bot': bot[0], 'fingerprint': bot[2]}
+    return projection if render(conn, projection, sender, bot, now) else None

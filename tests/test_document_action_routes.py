@@ -12,7 +12,7 @@ from tests.test_document_registry_pagination import seed_many
 from tests.test_documents import Adapter
 
 
-def test_action_pages_keep_scope_in_navigation_and_never_call_provider(detail_record,viewer,admin,monkeypatch):
+def test_action_pages_keep_scope_in_navigation_and_never_call_provider(detail_record,viewer,admin,monkeypatch,outsider):
     c,user,doc,url=detail_record
     seed_many(c,user,None,actions.PAGE_SIZE+2,subject='Paged response')
     def no_provider(*args,**kwargs):raise AssertionError('GET contacted a provider')
@@ -26,7 +26,8 @@ def test_action_pages_keep_scope_in_navigation_and_never_call_provider(detail_re
     second=viewer.get(href)
     assert second.status_code==200 and 'First page' in second.text
     assert '3 documents on this page' in second.text
-    assert 'Paged response' not in admin.get('/documents/actions').text
+    assert 'Paged response' not in outsider.get('/documents/actions').text
+    assert admin.get('/documents/actions').status_code==200
     assert [tuple(x) for x in c.execute('SELECT id,revision FROM document')]==before
     assert viewer.get('/documents/actions?view=division').status_code==403
     for query in ['before=-1','before=no','before=1','before=1&due=bad','due=2026-10-20','view=invalid']:
@@ -71,3 +72,58 @@ def test_stale_review_card_loses_its_form_after_authority_revocation(detail_reco
     result=viewer.post(url+'/review',data={'csrf':csrf,'revision':doc['revision'],'decision':'approved','reason':'Old form'},follow_redirects=False)
     assert result.status_code==403
     assert d.raw(c,doc['id'])['approved_version'] is None
+
+
+def test_setup_gaps_reach_only_workflow_administrators(detail_record,viewer):
+    c,user,doc,url=detail_record
+    c.execute("UPDATE document SET direction='IN',policy_json='{}' WHERE id=?",(doc['id'],))
+    c.execute("UPDATE document_assignment SET status='completed' WHERE document_id=?",(doc['id'],));c.commit()
+    actions.clear_step_indexes()
+    # A records officer sees no desk task and no banner for a missing type policy.
+    page=actions.page(c,user)
+    assert all(card['document_id']!=doc['id'] for card in page['cards']) and page['setup_gaps']==[]
+    desk=viewer.get('/documents/actions').text
+    assert 'Needs workflow setup' not in desk and 'configure closure' not in desk
+    record=viewer.get(url).text
+    assert 'Waiting for workflow setup' in record and 'Nothing is needed from you now.' in record
+    assert 'Open routing rules' not in record
+    # A workflow administrator for the unit gets one banner and a setup link.
+    c.execute("INSERT INTO document_role_grant(user_id,role,created_at) VALUES (?,'workflow_admin','2026-10-21')",(user['id'],));c.commit()
+    page=actions.page(c,user)
+    assert all(card['document_id']!=doc['id'] for card in page['cards'])
+    assert page['setup_gaps']==[{'type':doc['type'],'records':1}]
+    desk=viewer.get('/documents/actions').text
+    assert desk.count('Needs workflow setup')==1 and '1 open record cannot' in desk
+    assert '<a href="/documents/rules">Open routing rules</a>' in desk
+    record=viewer.get(url).text
+    assert 'Set up closure evidence for this document type' in record and 'href="/documents/rules"' in record
+    # A configured policy removes the gap.
+    c.execute("UPDATE document SET policy_json=? WHERE id=?",('{"closure":[]}',doc['id']));c.commit()
+    assert actions.page(c,user)['setup_gaps']==[]
+
+
+def test_one_card_per_document_leads_with_the_step_to_act_on():
+    def step(doc,kind,state,due=None,overdue=False):
+        return {'document_id':doc,'kind':kind,'state':state,'due':due,'overdue':overdue}
+    cards=[step(1,'Contribution','ready','2026-10-01'),step(2,'Review','waiting'),
+           step(1,'Lead follow-up','ready','2026-10-05'),step(1,'Instruction','waiting'),
+           step(2,'Contribution','attention','2026-12-01'),step(1,'Review','ready','2026-09-01',overdue=True)]
+    groups=actions.group_cards(cards)
+    assert [g['lead']['document_id'] for g in groups]==[1,2]
+    first=groups[0]
+    assert first['lead']['kind']=='Review'
+    assert [s['kind'] for s in first['more']]==['Lead follow-up','Contribution','Instruction']
+    assert groups[1]['lead']['state']=='attention' and len(groups[1]['more'])==1
+
+
+def test_desk_shows_each_document_once_with_its_other_steps_folded(detail_record,viewer):
+    c,user,doc,url=detail_record
+    iid=c.execute("INSERT INTO document_directive(document_id,actor_id,text,created_at) VALUES (?,?,?,'2026-10-21')",(doc['id'],user['id'],'Check the annex')).lastrowid
+    c.execute('INSERT INTO document_instruction_recipient VALUES (?,?)',(iid,user['id']))
+    c.execute("INSERT INTO document_instruction_tag VALUES (?,'person',?)",(iid,user['id']));c.commit()
+    text=viewer.get('/documents/actions').text
+    assert text.count('doc-shared-card doc-action-card')==1
+    more=re.search(r'<details class="doc-card-more"><summary>\+(\d+) more steps?</summary>(.*?)</details>',text,re.S)
+    assert more and int(more.group(1))>=1
+    assert f'-instruction-{iid}"' in more.group(2) and 'Check the annex' in more.group(2)
+    assert 'shown on 1 card.' in text

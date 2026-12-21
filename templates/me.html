@@ -7,6 +7,7 @@
 {% block page_width %}narrow{% endblock %}
 {% block content %}
 {{ avatar_defs() }}
+<script src="/static/js/companion-customizer.js?v=companion-coats-2" defer></script>
 {{ growth_defs() }}
 {{ photo_crop_styles() }}
 <style>
@@ -20,6 +21,11 @@
                             border-radius:10px; background:var(--bg); color:var(--ink); box-sizing:border-box; }
   #calendar-feed { overflow-wrap:anywhere; }
   #calendar-feed p > a { display:inline-block; min-height:24px; padding:.2rem 0; }
+  /* Fieldsets size to their widest content by default, and a long option would widen
+     a select, and buttons kept their one-line width: all pushed /me past a 320–390 px screen at 200% text. */
+  fieldset { min-width:0; }
+  select { max-width:100%; }
+  .feed-actions .btn { min-width:0; max-width:100%; white-space:normal; text-align:center; }
   .feed-settings, .feed-actions { display:flex; flex-wrap:wrap; gap:.7rem; align-items:center; margin:.8rem 0; }
   .feed-settings label { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; min-width:0; }
   .feed-settings select { max-width:100%; min-width:0; }
@@ -165,9 +171,9 @@
       <div class="avgrid" role="radiogroup" aria-label="Choose your companion">
         {% for a in catalog %}
         <label class="avcard" title="{{ a.label }}">
-          <input type="radio" name="avatar_kind" value="{{ a.key }}"
+          <input type="radio" name="avatar_kind" data-preview-stage="{{ preview_stages[a.key] }}" value="{{ a.key }}"
                  {{ 'checked' if a.key == profile.avatar_kind }} required>
-          <span class="{{ 'av-sway-c' if a.family == 'plant' else '' }}" style="display:inline-block;">{{ avatar_svg(a.key, 2) }}</span>
+          <span style="display:inline-block;">{{ avatar_svg(a.key, 2, static_preview=true) }}</span>
           <div class="nm">{{ a.label }}</div>
           <div class="fam">{{ a.family }}</div>
           <div class="blurb">{{ a.blurb }}</div>
@@ -180,10 +186,12 @@
                value="{{ profile.avatar_name }}" required>
         <p class="hint">Up to {{ name_maxlen }} characters.</p>
       </div>
+      {% include '_companion_customizer.html' %}
     </div>
 
     <section class="panel" aria-labelledby="companion-growth-title">
-      <h2 id="companion-growth-title">How your companion grows</h2>
+      {#-- scroll-margin: the sticky top bar covered this heading when the Home shortcut opened it (spot feedback #243) --#}
+      <h2 id="companion-growth-title" style="scroll-margin-top:calc(var(--topnav-h,53px) + 2.5rem)">How your companion grows</h2>
       {{ growth(profile.avatar_kind if profile and profile.avatar_kind else "plant",
                 ladder, growth_how, wstats, pet_name=(profile.avatar_name if profile else "")) }}
     </section>

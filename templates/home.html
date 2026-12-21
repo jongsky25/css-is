@@ -266,7 +266,7 @@
         <div class="feed-scroll">
           <ul>
             {% for a in upcoming %}
-            {% set linkable = can_monitor and a.event_token %}
+            {% set linkable = can_monitor and a.event_token and a.can_open %}
             <li>
               {% if linkable %}<a class="feed-item" href="/monitor/{{ a.event_token }}" title="See who registered">{% else %}<div class="feed-item">{% endif %}
                 <span class="fi-date">{{ a.event_date|humandate }}</span>
@@ -301,7 +301,7 @@
           <ul>
             {% for a in ongoing %}
             {% set href = a.link if a.standalone else ('/monitor/' ~ a.event_token if a.event_token else none) %}
-            {% set linkable = can_monitor and href %}
+            {% set linkable = can_monitor and href and a.can_open %}
             <li>
               {% if mine_all %}<div class="mine-row">{% endif %}
               {% if linkable %}<a class="feed-item" href="{{ href }}" title="{{ a.tip if a.standalone else 'See who answered the CSS' }}">{% else %}<div class="feed-item">{% endif %}
@@ -552,7 +552,7 @@
     </div>
     {% endif %}
 
-    {% if u and can(u.role, 'directory') %}
+    {% if u and can(u.role, 'directory_edit') %}
     <div class="modcard">
       <div class="ic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M3 8h2M3 12h2M3 16h2"/><circle cx="12" cy="10" r="2"/><path d="M9 16c0-1.7 1.3-3 3-3s3 1.3 3 3"/></svg></div>
       <a class="title" href="/directory">Directory &amp; people</a>
@@ -560,20 +560,26 @@
       <div class="subs">
         <a href="/directory">Org tree</a>
         <a href="/directory/cleanup">Name cleanup</a>
+        {% if can(u.role, 'users_edit') and not can(u.role, 'operate') %}<a href="/admin/users">Users</a>{% endif %}
       </div>
     </div>
     {% endif %}
 
-    {% if u and can(u.role, 'manage_users') %}
+    {% if u and can(u.role, 'operate') %}
     <div class="modcard">
       <div class="ic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7.7 1.6 1.6 0 0 0-1.2 1.5v.2a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H1.5a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H7a1.6 1.6 0 0 0 1-1.5V1.5a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V7a1.6 1.6 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></div>
-      <a class="title" href="/admin/users">Administration</a>
+      <a class="title" href="{{ '/admin/users' if can(u.role, 'manage_users') else '/admin/email' }}">Administration</a>
       <p class="desc">User accounts &amp; roles, the audit trail, backups, sharing, user feedback and system health.</p>
       <div class="subs">
+        {% if can(u.role, 'manage_users') %}
         <a href="/admin/users">Users</a>
         <a href="/admin/audit">Audit log</a>
         <a href="/admin/backups">Backups</a>
         <a href="/admin/sharing">Sharing</a>
+        {% else %}
+        <a href="/admin/email">Email</a>
+        <a href="/admin/holidays">Holidays</a>
+        {% endif %}
         {% if can(u.role, 'triage_feedback') %}<a href="/admin/feedback">Feedback</a>{% endif %}
         <a href="/ops">Health</a>
       </div>

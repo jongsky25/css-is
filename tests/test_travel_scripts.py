@@ -12,7 +12,7 @@ node = pytest.mark.skipif(shutil.which("node") is None, reason="node is not inst
 
 
 @node
-@pytest.mark.parametrize("name", ["travel_docs.gs", "travel_templates.gs"])
+@pytest.mark.parametrize("name", ["travel_docs.gs", "travel_templates.gs", "activity_office_templates.gs"])
 def test_the_scripts_parse(name, tmp_path):
     copy = tmp_path / (name + ".js")
     copy.write_text((ROOT / "apps_script" / name).read_text())
@@ -62,15 +62,16 @@ def test_cenrr_with_no_rows_leaves_no_placeholders(harness):
 
 def test_rer_template_and_fill(harness):
     tpl = flat(harness["rerTemplate"])
-    for k in ("payee_name", "payee_designation", "amount_words", "amount_figures", "ride_from", "ride_to", "ride_date",
+    for k in ("payee_name", "payee_designation", "amount_words", "amount_figures", "ride_mode", "ride_from", "ride_to", "ride_date",
               "activity_title", "dpo_ref"):
         assert "{{%s}}" % k in tpl, k
     assert "RALIE" not in tpl and "5451" not in tpl
     assert "Fund Cluster : ______" in tpl and "RER No. : ______" in tpl            # the blanks left for handwriting stay
     filled = flat(harness["rerFilled"])
     assert "RECEIVED from MR. RALIE" not in filled and "Juan" in filled
-    assert "of Five Hundred Pesos (P500)" in filled
-    assert "fare from Home to Airport" in filled and "on September 1, 2026" in filled
+    assert "the amount of Five Hundred Pesos (P500)" in filled                       # spot feedback #203
+    assert "Taxi fare from Home to Airport" in filled and "on September 1, 2026" in filled
+    assert "Rental or transportation should show inclusive dates, purpose, distance, inclusive points of travel, etc." in filled
     assert "in attendance to Workshop as per DPO No. 2026-123" in filled and "{{" not in filled
 
 
@@ -165,3 +166,29 @@ def test_every_sheet_made_for_a_row_gets_a_link():
     import travel
     assert travel.extra_doc_urls("More: https://x/1 https://x/2") == ["https://x/1", "https://x/2"]
     assert travel.extra_doc_urls(None) == [] and travel.extra_doc_urls("a paper note") == []
+
+
+def test_activity_document_titles_keep_their_capitals(formatted):
+    for key, title in {
+        "memoTitle": "MEMORANDUM", "conceptTitle": "CONCEPT NOTE",
+        "noticeTitle": "NOTICE OF MEETING", "minutesTitle": "MINUTES OF THE MEETING",
+        "brieferTitle": "EXECUTIVE BRIEFER",
+    }.items():
+        assert formatted["doc"][key]["text"] == title
+        assert formatted["doc"][key]["bold"] is True
+
+
+def test_template_unit_patterns_cover_every_unit_in_the_structure_reference():
+    """Source templates may name any current division or section; the converter's
+    alternations must cover the interim structure reference (docs/org)."""
+    import json, re
+    src = (ROOT / "apps_script" / "travel_templates.gs").read_text()
+    plan = json.loads((ROOT / "docs" / "org" / "blhsd_interim_structure_2026.json").read_text())
+    codes = re.search(r"TM_DIVISION_CODES = \[(.*?)\];", src, re.S).group(1)
+    names = re.search(r"TM_SECTION_NAMES = \[(.*?)\];", src, re.S).group(1)
+    for unit in plan["units"]:
+        if unit["level"] == "division":
+            assert f"'{unit['key']}'" in codes, unit["key"]
+        elif unit["key"].startswith("S"):
+            base = unit["name"].removesuffix(" Section")
+            assert any(re.fullmatch(p, base) for p in re.findall(r"'([^']+)'", names)), base

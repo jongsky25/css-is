@@ -1,0 +1,28 @@
+#gy-arcade #gy-survival-play {
+  background:linear-gradient(120deg,#74304f,#3c2048); color:#ffaeb7
+}
+#gy-survival-bar {
+  display:grid; grid-template-columns:1fr auto 1fr; font-size:4.8cqw; white-space:nowrap;
+  font-variant-numeric:tabular-nums
+}
+#gy-survival-score { color:var(--lime); font-size:1.1em }
+#gy-survival-pace { color:#8ffaff; text-align:right }
+#gy-survival-hearts,#gy-survival-charge { display:flex; align-items:center; gap:.55cqw }
+#gy-survival-hearts svg {
+  width:5.5cqw; fill:#384368; stroke:#8994b4; stroke-width:1.4
+}
+#gy-survival-hearts .gy-full,#gy-survival-charge svg {
+  fill:#ff4868; stroke:#ffd1cc; stroke-width:1.4; filter:drop-shadow(0 1px 3px #d01e53)
+}
+#gy-survival-bar.gy-last-life { border-color:#ff8c99; background:linear-gradient(#742449,#34162f) }
+#gy-survival-charge i { width:2.3cqw; height:2.8cqw; background:#586080; border-radius:.5cqw; transform:skewX(-12deg) }
+#gy-survival-charge i.gy-full { background:#ffdc66; box-shadow:0 0 4px #ffba22 }
+#gy-survival-charge svg { width:4cqw; margin-left:1cqw }
+.gy-survival-best { display:block; color:#ffdf69; margin-top:4px }
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-survival-bar { left:21%; right:21%; font-size:2.9cqw; padding:0 1.5% }
+  #gy-survival-hearts svg { width:3.4cqw }
+  #gy-survival-charge { gap:.3cqw }
+  #gy-survival-charge i { width:1.35cqw; height:2cqw }
+  #gy-survival-charge svg { width:2.8cqw; margin-left:.25cqw }
+}

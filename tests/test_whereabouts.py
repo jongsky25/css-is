@@ -421,12 +421,12 @@ def test_roster_week_plots_everyone_and_marks_plotted_vs_confirmed(org):
     data = st.whereabouts_roster_week(c, MONDAY, _u(org["wfh"]))
     assert data["kind"] == "unit" and data["people"] == 2
     _, plain = _cells(data, "WB Plain")
-    assert [x["label"] for x in plain] == ["Field", "Leave", "Office", "Not filed", "Not filed"]
+    assert [x["label"] for x in plain] == ["Field", "Leave", "Office/Onsite", "Not filed", "Not filed"]
     assert plain[0]["note"] == "Brgy. Poblacion" and not plain[0]["plotted"]
     assert plain[1]["note"] == ""                       # leave never carries a reason
     assert plain[3]["plotted"]                          # unreported -> faded
     _, wfh = _cells(data, "WB Wfh")
-    assert [x["label"] for x in wfh] == ["Office", "Office", "WFH", "Office", "Office"]
+    assert [x["label"] for x in wfh] == ["Office/Onsite", "Office/Onsite", "WFH", "Office/Onsite", "Office/Onsite"]
     assert all(x["plotted"] for x in wfh)
     # "AWA" explicitly confirmed is a confirmed (not faded) WFH
     st.save_whereabouts_week(c, org["wfh"], MONDAY, {WED: ("awa", "")})
@@ -463,6 +463,31 @@ def test_roster_week_is_limited_to_the_viewers_level(org):
     # an unlinked account gets NO roster, never the whole bureau
     none = st.whereabouts_roster_week(c, MONDAY, _u(org["loner"]))
     assert none["kind"] == "none" and none["people"] == 0 and none["sections"] == []
+
+
+def test_whole_bureau_week_shows_everyone_with_basic_status_only(org, client_for=None):
+    """Spot feedback #215: all staff can see where everyone is for the week; outside their own team, only the basic
+    status (no field place, no "not reported" mark). Only while the colleague-status switch is "Everyone"."""
+    c = org["conn"]
+    other = c.execute("INSERT INTO org_unit(name, short_name, level, path) "
+                      "VALUES ('Other','OTH','section','TEST/OTHER2')").lastrowid
+    rp = c.execute("INSERT INTO resource_person(name, is_internal, org_unit_id) "
+                   "VALUES ('WB Far Away',1,?)", (other,)).lastrowid
+    far = st.create_admin_user(c, "wb-faraway@test.local", "x", "y", "viewer", rp_id=rp)
+    st.save_whereabouts_week(c, far, MONDAY, {"2026-09-21": ("field", "Cebu City hospital visit")})
+    c.commit()
+    st.set_colleague_status_scope(c, "bureau")
+    wide = st.whereabouts_roster_week(c, MONDAY, _u(org["plain"]), whole_bureau=True)
+    names = {p["name"] for s in wide["sections"] for p in s["people"]}
+    assert {"WB Wfh", "WB Plain", "WB Far Away"} <= names and wide["kind"] == "bureau"
+    _, cells = _cells(wide, "WB Far Away")
+    assert cells[0]["state"] == "field" and cells[0]["note"] == ""            # the place stays private
+    narrow = st.whereabouts_roster_week(c, MONDAY, _u(org["plain"]))
+    assert "WB Far Away" not in {p["name"] for s in narrow["sections"] for p in s["people"]}
+    st.set_colleague_status_scope(c, "team")
+    off = st.whereabouts_roster_week(c, MONDAY, _u(org["plain"]), whole_bureau=True)
+    assert "WB Far Away" not in {p["name"] for s in off["sections"] for p in s["people"]}
+    st.set_colleague_status_scope(c, "bureau")
 
 
 def test_roster_week_holiday_and_undeclared(org, sent):

@@ -161,11 +161,11 @@ def test_the_week_page_renders_for_everyone_and_keeps_to_its_own_links(app_mod, 
     for client in (viewer, admin):
         r = client.get("/calendar?view=week&day=2026-10-14")
         assert r.status_code == 200 and ("cal-people-week" in r.text or "isn't linked" in r.text or "nobody in your team" in r.text)
-        assert 'aria-current="true">Week' in r.text and "Last week" in r.text and "Next week" in r.text
+        assert 'aria-current="true">People' in r.text and "Last week" in r.text and "Next week" in r.text
         assert "day=2026-10-05" in r.text and "day=2026-10-19" in r.text
         assert 'aria-label="Whose calendar"' not in r.text            # the scope pills do not apply here
     tab = viewer.get("/?view=calendar&layout=week&day=2026-10-14").text
-    assert 'aria-current="true">Week' in tab and "view=calendar" in tab and "layout=week" in tab
+    assert 'aria-current="true">People' in tab and "view=calendar" in tab and "layout=week" in tab
 
 
 def test_an_unlinked_viewer_is_told_why_there_is_no_team(viewer):
@@ -192,6 +192,11 @@ def test_the_page_shows_a_team_with_bars_and_no_leave_reason(app_mod, viewer):
         assert "cal-pw-row" in html and "CALWK Trip &lt;b&gt;x&lt;/b&gt;" in html and "<b>x</b>" not in html
         assert "secret reason" not in html and "On leave" in html
         assert f'href="/calendar/entries/{eid}"' in html
+        # the same week, day by day, for a phone: five folds, the trip under Tuesday and Wednesday only
+        phone = html.split('class="cal-pwd-list"')[1].split('class="cal-people-week"')[0]
+        folds = phone.split("<details")[1:]
+        assert len(folds) == 5 and [f'href="/calendar/entries/{eid}"' in f for f in folds] == [False, True, True, False, False]
+        assert "On leave" in folds[3] and "secret reason" not in phone and "<b>x</b>" not in phone
         flt = viewer.get("/calendar?view=week&day=2026-10-12&kind=meeting").text
         assert f'href="/calendar/entries/{eid}"' not in flt        # the bar is filtered away; the roster
         assert "Field" in flt                                      # still plots the trip as Field (E1)

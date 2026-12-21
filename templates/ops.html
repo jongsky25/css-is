@@ -69,6 +69,55 @@
   </div>
 </div>
 
+<div class="panel" id="telegram-health">
+  <h2>Telegram</h2>
+  <script type="application/json" id="telegram-diagnostics">{{ {'version': build.version, 'commit': build.commit, 'worker': telegram, 'audit': audit_health}|tojson }}</script>
+  {% if telegram.reply_transport == 'webhook' %}
+  <p>Private linking, help, status, calendar and room lookup commands reply through Telegram's incoming connection. Responses handed to Telegram: {{ telegram.webhook_responses }}. Telegram provides no delivery confirmation for these responses; their delivery state remains uncertain.</p>
+  <p>Scheduled messages and group commands still require the outgoing Telegram connection shown below.</p>
+  {% endif %}
+  <p><a href="/ops?telegram_probe=1">Check Telegram connection</a> (reads bot status without sending a message).</p>
+  {% if telegram.network %}
+  <ul>{% for client, outcome in telegram.network.items() %}
+    <li>{{ client }}: {{ outcome.state }}{% if outcome.http_status %} · HTTP {{ outcome.http_status }}{% endif %}{% if outcome.error %} · {{ outcome.error }}{% endif %}</li>
+  {% endfor %}</ul>
+  {% endif %}
+  {% if telegram.scheduler_disabled %}
+  <p role="status">Background jobs are disabled (CSS_NO_SCHEDULER=1). Queued messages will not be processed.{% if telegram.reply_transport == 'webhook' %} Supported private commands can still reply through the webhook.{% endif %}</p>
+  {% elif telegram.state == 'not_started' %}
+  <p role="status">The Telegram worker has not run since this process started.</p>
+  {% elif telegram.state == 'failed' %}
+  <p role="status">The Telegram worker failed during {{ telegram.stage }} ({{ telegram.error }}).{% if telegram.location %} Source: {{ telegram.location }}.{% endif %} Check the application logs for the matching safe error category.</p>
+  {% elif telegram.stale %}
+  <p role="status">The Telegram worker has not started a new run for over three minutes. An earlier background job or this worker may be stalled.</p>
+  {% else %}
+  <p role="status">Worker: {{ telegram.state }}. Last run processed {{ telegram.processed }} updates and attempted {{ telegram.sent }} sends. A send attempt does not prove delivery.</p>
+  {% endif %}
+  <p class="note">Last started: {{ telegram.started_at or 'not observed' }} · Last finished: {{ telegram.finished_at or 'not observed' }} (UTC). Worker observations reset when the process restarts.</p>
+  {% if telegram.provider %}
+  <p>Last send attempt since restart: {{ telegram.provider.state }}{% if telegram.provider.http_status %} · HTTP {{ telegram.provider.http_status }}{% endif %}{% if telegram.provider.error %} · {{ telegram.provider.error }}{% endif %}. Observed {{ telegram.provider.observed_at }} (UTC).</p>
+  {% else %}
+  <p>No provider send attempt observed since restart.</p>
+  {% endif %}
+  <div class="signals">
+    <div class="sig neutral">
+      <div class="h">Receive / reply / linking</div>
+      <div class="sub">Inbound {{ 'on' if telegram.switches.inbound else 'off' }} · Delivery {{ 'on' if telegram.switches.delivery else 'off' }} · Linking {{ 'on' if telegram.switches.link else 'off' }}</div>
+    </div>
+    <div class="sig neutral">
+      <div class="h">Configuration format checks</div>
+      <div class="sub">Bot token: {{ 'valid format' if telegram.bot_configured else 'missing or invalid' }} · Webhook secret: {{ 'valid format' if telegram.webhook_configured else 'missing or invalid' }} · Linking origin: {{ 'valid format' if telegram.link_origin_configured else 'missing or invalid' }}. These checks do not verify provider credentials or webhook registration.</div>
+    </div>
+  </div>
+  {% if telegram.queue_available %}
+  <p>Updates: {{ telegram.updates.get('queued', 0) }} queued · {{ telegram.updates.get('processing', 0) }} processing · {{ telegram.updates.get('ignored', 0) }} ignored · {{ telegram.updates.get('cancelled', 0) }} cancelled.</p>
+  <p>Replies: {{ telegram.deliveries.get('queued', 0) }} queued · {{ telegram.deliveries.get('claimed', 0) }} claimed · {{ telegram.deliveries.get('sending', 0) }} sending · {{ telegram.deliveries.get('retry_wait', 0) }} waiting to retry · {{ telegram.deliveries.get('accepted', 0) }} accepted by Telegram · {{ telegram.deliveries.get('failed', 0) }} failed · {{ telegram.deliveries.get('uncertain', 0) }} uncertain · {{ telegram.deliveries.get('cancelled', 0) }} cancelled.</p>
+  <p class="note">Counts cover retained queue records across configured bots. Accepted does not mean read. Uncertain sends are not automatically retried.</p>
+  {% else %}
+  <p role="status">Telegram queue status is unavailable. Check database health and migrations.</p>
+  {% endif %}
+</div>
+
 <div class="panel">
   <h2>Right now <span class="note" style="color:var(--soft); font-weight:400; font-size:.82rem;">· last 5 minutes</span></h2>
   <div class="signals">
@@ -81,6 +130,46 @@
     {% endfor %}
   </div>
 </div>
+
+<details class="panel" id="performance-diagnostics">
+  <summary>Performance details</summary>
+  <p class="note">Last five minutes, limited to the most recent 2,000 requests and
+    2,000 operation samples since restart. Server timings exclude browser rendering
+    and network transfer. Small samples may reflect a single slow request.</p>
+  <script type="application/json" id="performance-data">{{ snap.diagnostics|tojson }}</script>
+  <h2>Slow requests by route</h2>
+  <p class="note">Ranked by requests taking at least one second, then p95.
+    Routes use placeholders instead of record IDs. Requests rejected before routing
+    share one label. The current refresh appears after it finishes.</p>
+  <div style="overflow-x:auto" role="region" aria-label="Request timing table" tabindex="0">
+    <table>
+      <thead><tr><th scope="col">Route</th><th scope="col">Requests</th><th scope="col">Slow</th><th scope="col">p50 (ms)</th><th scope="col">p95 (ms)</th><th scope="col">Max (ms)</th><th scope="col">Server errors</th></tr></thead>
+      <tbody>
+      {% for r in snap.diagnostics.routes %}
+        <tr><th scope="row">{{ r.method }} {{ r.path }}</th><td>{{ r.n }}</td><td>{{ r.slow }}</td><td>{{ r.p50 }}</td><td>{{ r.p95 }}</td><td>{{ r.max }}</td><td>{{ r.errs }}</td></tr>
+      {% else %}
+        <tr><td colspan="7">No completed requests measured in this window.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <h2>Time spent inside requests</h2>
+  <p class="note">Session lookup and signed-in navigation cover ordinary browser requests.
+    Health-page operations include this refresh. Operation samples cover different
+    requests and can overlap, so their percentiles should not be added together.</p>
+  <div style="overflow-x:auto" role="region" aria-label="Operation timing table" tabindex="0">
+    <table>
+      <thead><tr><th scope="col">Operation</th><th scope="col">Samples</th><th scope="col">p50 (ms)</th><th scope="col">p95 (ms)</th><th scope="col">Max (ms)</th><th scope="col">Failures</th></tr></thead>
+      <tbody>
+      {% for r in snap.diagnostics.phases %}
+        <tr><th scope="row">{{ r.label }}</th><td>{{ r.n }}</td><td>{{ r.p50 }}</td><td>{{ r.p95 }}</td><td>{{ r.max }}</td><td>{{ r.failed }}</td></tr>
+      {% else %}
+        <tr><td colspan="6">No operations measured in this window.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>
 
 <div class="panel">
   <h2>What's in the system <span class="note" style="color:var(--soft); font-weight:400; font-size:.82rem;">· totals to date</span></h2>

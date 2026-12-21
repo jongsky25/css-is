@@ -346,7 +346,7 @@ def test_bad_question_forms_redirect_with_code(manager, db_path):
 def test_viewer_cannot_add_question(viewer, manager, db_path):
     tok = _make_event(manager, db_path)
     r = _add_q(viewer, tok, label="Sneaky")
-    assert r.status_code == 303 and r.headers["location"] == f"/e/{tok}"
+    assert r.status_code == 303 and r.headers["location"] == f"/e/{tok}?nm=1"
     assert _questions(db_path, tok) == []
 
 
@@ -718,3 +718,43 @@ def test_export_with_questions_and_no_registrants(manager, db_path):
     ws = load_workbook(io.BytesIO(manager.get(f"/monitor/{tok}/export").content))["Registration"]
     assert ws.cell(6, 9).value == "Diet"
     assert any(str(m) == "A7:I7" for m in ws.merged_cells.ranges)   # "No one has registered"
+
+
+def test_standard_details_preset_requires_office_designation_region_and_contact(client, manager, db_path):
+    """Spot feedback #213: one click asks for office, designation and region (required) and makes the contact
+    number required too; questions already on the form are not added twice."""
+    tok = _make_event(manager, db_path)
+    manager.post(f"/activities/{tok}/questions/preset", data={"preset": "region"})
+    page = manager.get(f"/activities/{tok}/manage").text
+    assert 'name="preset" value="standard"' in page and "Contact number: <strong>optional</strong>" in page
+    r = manager.post(f"/activities/{tok}/questions/preset", data={"preset": "standard"}, follow_redirects=False)
+    assert "qok=1" in r.headers["location"]
+    qs = _questions(db_path, tok)
+    assert [q["label"] for q in qs] == ["Region", "Name of office", "Designation"] and all(q["required"] for q in qs)
+    page = manager.get(f"/activities/{tok}/manage").text
+    assert "Contact number: <strong>required</strong>" in page and 'name="preset" value="standard"' not in page
+    form = client.get(f"/e/{tok}").text
+    assert 'data-phone required' in form
+    before = _n_attendees(db_path, tok)
+    missing = _post_pairs(client, f"/e/{tok}", [("name", "Rey"), ("email", "rey@example.com"), ("sex", "M"),
+                                                ("affiliation", "DOH"), ("consent", "on")])
+    assert "Your contact number is required." in missing.text and _n_attendees(db_path, tok) == before
+    # The organiser can make it optional again.
+    manager.post(f"/activities/{tok}/contact-required", data={"on": "0"})
+    assert 'data-phone required' not in client.get(f"/e/{tok}").text
+
+
+def test_the_create_form_starts_with_the_creators_own_section(manager, db_path):
+    """Spot feedback #224/#225: a new activity defaults to the creator's section, not "Bureau-wide"."""
+    conn = st.connect(db_path)
+    try:
+        sec = conn.execute("SELECT id FROM org_unit WHERE level='section' ORDER BY id LIMIT 1").fetchone()
+        if not sec:
+            sec = (st.add_org_unit(conn, "Create test section", "section", "CRT/S1", "CS1"),)
+        rp = st.add_rp(conn, "Create Tester", True, sec[0], email="creator-sec@test.local")
+        before = conn.execute("SELECT rp_id FROM admin_user WHERE username='manager@test.local'").fetchone()[0]
+        conn.execute("UPDATE admin_user SET rp_id=? WHERE username='manager@test.local'", (rp,)); conn.commit()
+        page = manager.get("/create").text
+        assert f'<option value="{sec[0]}" selected>' in page
+    finally:
+        conn.execute("UPDATE admin_user SET rp_id=? WHERE username='manager@test.local'", (before,)); conn.commit(); conn.close()

@@ -1,0 +1,36 @@
+{% extends "dash_layout.html" %}
+{% block title %}Advisory {{ record.number }}: details{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/advisory.css">{% endblock %}
+{% block content %}
+<div class="adv">
+<p><a href="/advisories/{{ record.id }}">← Back to the advisory</a></p>
+<h1>Edit the details</h1>
+<p class="lead">Advisory {{ record.number }}. Change what was typed when it was started, or pick another design.</p>
+{% if error %}<p class="adv-alert" role="alert">{{ error }}{% if field %} <a href="#{{ field }}">Go to it ↓</a>{% endif %}</p>{% endif %}
+<p class="adv-note">Saving changes these details in Office Connect only. To see them on the slide, choose <strong>Save and make the slide again</strong>: it makes a new Google Slides file with the same number. Changes you made directly in the current slide are not copied, but that file stays in Drive.</p>
+<form method="post" action="/advisories/{{ record.id }}/details">
+<div class="adv-field"><label for="title">Title</label><input type="text" id="title" name="title" maxlength="200" required value="{{ v.title }}"></div>
+{% if kind != 'general' %}
+<div class="adv-field"><label for="dates">Dates</label><input type="text" id="dates" name="dates" maxlength="200" value="{{ v.dates }}"></div>
+{% endif %}
+<div class="adv-field"><label for="venue">Venue <span class="hint">Or "Online". Leave empty if it does not apply.</span></label><input type="text" id="venue" name="venue" maxlength="240" value="{{ v.venue }}"></div>
+<div class="adv-field"><label for="message">Main message</label><textarea id="message" name="message" rows="5" maxlength="2000">{{ v.message }}</textarea></div>
+<div class="adv-field"><label for="attention">Attention</label><textarea id="attention" name="attention" rows="2" maxlength="600">{{ v.attention }}</textarea></div>
+<div class="adv-field"><label for="contact">Contact person</label><textarea id="contact" name="contact" rows="3" maxlength="600">{{ v.contact }}</textarea></div>
+<div class="adv-field"><label for="link">Main link <span class="hint">Optional. A QR code for it goes on the advisory.</span></label><input type="url" id="link" name="link" maxlength="500" value="{{ v.link }}" placeholder="https://"></div>
+<fieldset class="adv-field" id="designs" style="border:0;padding:0">
+<legend>Design</legend>
+{% if designs %}
+<div class="adv-designs">{% for d in designs %}
+<label class="adv-design"><input type="radio" name="variant" value="{{ d.variant }}" {% if v.variant|string == d.variant|string %}checked{% endif %} required>
+{% if d.has_png %}<img src="/advisories/designs/{{ d.variant }}.png" alt="" loading="lazy" width="320" height="453">{% endif %}
+<span>Design {{ d.variant }}<br><small class="hint">{{ 'Filled in for you' if d.fills_in else 'Blank layout: your text is added in the middle to start' }}</small></span></label>{% endfor %}</div>
+{% else %}<input type="hidden" name="variant" value="{{ v.variant }}"><p class="hint">The designs could not be loaded just now, so the design stays as it is.</p>{% endif %}
+</fieldset>
+<div class="adv-main">
+<button class="btn" type="submit" name="then" value="remake">Save and make the slide again</button>
+<button class="btn ghost" type="submit" name="then" value="save">Save details only</button>
+</div>
+</form>
+</div>
+{% endblock %}

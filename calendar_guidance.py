@@ -2,7 +2,50 @@
 
 No queries, mutations, notification claims or new authority live here.
 """
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+import re
+
+_PLAIN = (
+    (r"title is required", "Give the item a name."),
+    (r"end_date cannot be before start_date", "The end date can't be before the start date."),
+    (r"start_date must be a YYYY-MM-DD date", "Pick the date it starts."),
+    (r"(end_date|until) must be a YYYY-MM-DD date", "That end date was not understood. Pick it again."),
+    (r"start_time must be HH:MM", "Enter the start time as hours and minutes, like 14:30."),
+    (r"end_time must be HH:MM", "Enter the end time as hours and minutes, like 16:00."),
+    (r"meeting link must start with", "The meeting link must start with http:// or https://"),
+)
+
+
+def plain_error(message):
+    """A save refusal in the reader's words: storage names fields the way the database
+    does ("end_date cannot be before start_date"); the form should not."""
+    text = str(message or "")
+    for pattern, plain in _PLAIN:
+        if re.search(pattern, text):
+            return plain
+    return text
+
+
+def _day(iso, year=True):
+    try:
+        d = date.fromisoformat(str(iso)[:10])
+    except ValueError:
+        return str(iso or "")
+    return d.strftime("%a, %b ") + str(d.day) + (f", {d.year}" if year else "")
+
+
+def when_label(e):
+    """'Tue, Oct 20, 2026 · 09:30–11:30' / 'Tue, Oct 20 – Fri, Oct 23, 2026 · All day'."""
+    start, end = e.get("start_date"), e.get("end_date")
+    if end and end != start:
+        days = f"{_day(start, year=str(start)[:4] != str(end)[:4])} – {_day(end)}"
+    else:
+        days = _day(start)
+    if e.get("start_time"):
+        hours = e["start_time"] + (f"–{e['end_time']}" if e.get("end_time") else "")
+    else:
+        hours = e.get("time_note") or "All day"
+    return f"{days} · {hours}"
 
 
 def entry(e, *, now, restore_days, owner="", linked=False, series=None):

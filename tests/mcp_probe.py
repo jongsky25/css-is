@@ -47,6 +47,7 @@ with tempfile.TemporaryDirectory(prefix='office-mcp-probe-') as directory:
                             ('Synthetic owner', unit)).lastrowid
     other_rp = conn.execute('INSERT INTO resource_person(name,is_internal,org_unit_id) VALUES (?,1,?)',
                             ('Synthetic other', unit)).lastrowid
+    conn.execute('UPDATE admin_user SET rp_id=? WHERE id=?', (owner_rp, owner))
     own_supply = conn.execute('''INSERT INTO supply_request(requester_id,requester_rp_id,requester_snapshot,
         unit_id,unit_snapshot,purpose,date_needed,created_at,updated_at)
         VALUES (?,?,?,?,?,?,?,?,?)''', (owner, owner_rp, 'Synthetic owner', unit, 'MCP Unit',
@@ -89,14 +90,14 @@ with tempfile.TemporaryDirectory(prefix='office-mcp-probe-') as directory:
     conn.execute("INSERT INTO supply_role_grant(user_id,role,granted_by,created_at) VALUES (?,'custodian',?,?)",
                  (manager, owner, '2026-10-20'))
     item = conn.execute('''INSERT INTO supply_item(code,description,unit,critical_level,created_by,created_at,updated_at)
-        VALUES (?,?,?,?,?,?,?)''', ('MCP-LOW', 'Synthetic low stock', 'pieces', 5, manager,
+        VALUES (?,?,?,?,?,?,?)''', ('MCP-LOW', 'Synthetic low stock', 'pieces', 20, manager,
                                    '2026-10-20', '2026-10-20')).lastrowid
     key = 'synthetic-opening-operation'
     conn.execute('''INSERT INTO supply_operation(operation_key,actor_id,action,payload_sha256,result_json,created_at)
         VALUES (?,?,?,?,?,?)''', (key, manager, 'opening', '0' * 64, '{}', '2026-10-20'))
     conn.execute('''INSERT INTO supply_stock_movement(item_id,kind,quantity_delta,effective_date,posted_at,
         posted_by,actor_snapshot,source_type,source_id,code_snapshot,description_snapshot,unit_snapshot,operation_key)
-        VALUES (?,'opening',1,?,?,?,?,?,?,?,?,?,?)''',
+        VALUES (?,'opening',10,?,?,?,?,?,?,?,?,?,?)''',
         (item, '2026-10-20', '2026-10-20', manager, 'Synthetic manager', 'item', item,
          'MCP-LOW', 'Synthetic low stock', 'pieces', key))
     owned_doc = conn.execute('''INSERT INTO document
@@ -146,7 +147,7 @@ with tempfile.TemporaryDirectory(prefix='office-mcp-probe-') as directory:
         assert metadata.json()['resource'] == 'https://office.example/mcp'
         scopes = {'surveys:person_activities:read', 'surveys:resource_person_trends:read', 'surveys:csm_trends:read', 'surveys:unit_trends:read', 'surveys:units:read', 'activities:read', 'calendar:read', 'documents:read',
                   'supplies:read', 'travel:read', 'work:read', 'notifications:read', 'surveys:csm:read', 'surveys:activities:read', 'surveys:resource_persons:read', 'surveys:activity_details:read'}
-        assert set(metadata.json()['scopes_supported']) == scopes
+        assert set(metadata.json()['scopes_supported']) == scopes | {'notifications:mark_read', 'supplies:request:draft', 'work:comment:draft', 'reports:view:save', 'calendar:entry:create', 'travel:filing:draft', 'work:task:acknowledge', 'work:task:submit', 'supplies:request:submit', 'travel:review:request', 'travel:filing:submit', 'rooms:request', 'meals:request', 'work_arrangements:request', 'activities:dates:update', 'activities:draft:save', 'activities:draft:create', 'activities:announcement:publish', 'work:task:accept', 'supplies:request:approve', 'rooms:request:approve', 'travel:review:decide'}
         denied = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 1, 'method': 'initialize',
                                           'params': {'protocolVersion': '2025-06-18',
                                                      'capabilities': {}, 'clientInfo': {'name': 'probe', 'version': '1'}}},
@@ -164,7 +165,7 @@ with tempfile.TemporaryDirectory(prefix='office-mcp-probe-') as directory:
             'grant_types': ['authorization_code', 'refresh_token'],
             'response_types': ['code']})
         assert registered.status_code == 201, registered.text
-        assert set(registered.json()['scope'].split()) == scopes
+        assert set(registered.json()['scope'].split()) == scopes | {'notifications:mark_read', 'supplies:request:draft', 'work:comment:draft', 'reports:view:save', 'calendar:entry:create', 'travel:filing:draft', 'work:task:acknowledge', 'work:task:submit', 'supplies:request:submit', 'travel:review:request', 'travel:filing:submit', 'rooms:request', 'meals:request', 'work_arrangements:request', 'activities:dates:update', 'activities:draft:save', 'activities:draft:create', 'activities:announcement:publish', 'work:task:accept', 'supplies:request:approve', 'rooms:request:approve', 'travel:review:decide'}
         client_id = registered.json()['client_id']
         auth_url = client.get('/authorize', params={
             'response_type': 'code', 'client_id': client_id, 'redirect_uri': callback,
@@ -227,7 +228,7 @@ with tempfile.TemporaryDirectory(prefix='office-mcp-probe-') as directory:
         assert listed.status_code == 200, listed.text
         names = {tool['name'] for tool in listed.json()['result']['tools']}
         assert {'my_work', 'find_documents', 'get_document'} <= names
-        assert names == {'get_resource_person_activity_survey', 'find_survey_resource_persons', 'compare_resource_person_surveys', 'compare_csm_months', 'compare_unit_activity_surveys', 'find_survey_units', 'get_unit_activity_survey_summary', 'my_work', 'find_documents', 'get_document',
+        assert names == {'get_travel_review_decision_context', 'prepare_travel_review_decision', 'get_travel_review_decision_operation', 'get_room_approval_context', 'prepare_room_request_approval', 'get_room_approval_operation', 'get_supply_approval_context', 'prepare_supply_request_approval', 'get_supply_approval_operation', 'get_task_acceptance_context', 'prepare_task_acceptance', 'get_task_acceptance_operation', 'get_activity_announcement_context', 'prepare_activity_announcement', 'get_activity_announcement_operation', 'get_activity_creation_context', 'prepare_activity_from_draft', 'get_activity_creation_operation', 'get_activity_draft_context', 'prepare_activity_draft', 'get_activity_draft_operation', 'get_activity_date_context', 'prepare_activity_date_update', 'get_activity_date_operation', 'get_my_work_arrangement_context', 'prepare_work_arrangement_request', 'get_work_arrangement_operation', 'get_my_meal_request_context', 'prepare_meal_request', 'get_meal_request_operation', 'get_my_room_request_context', 'prepare_room_request', 'get_room_request_operation', 'get_my_travel_submission_context', 'prepare_travel_filing_submission', 'get_travel_submission_operation', 'get_my_travel_review_context', 'prepare_travel_review_request', 'get_travel_review_request_operation', 'prepare_supply_request_submission', 'get_supply_submission_operation', 'prepare_task_submission', 'get_task_submission_operation', 'prepare_task_acknowledgement', 'get_task_acknowledgement_operation', 'prepare_travel_reimbursement_draft', 'get_travel_draft_operation', 'prepare_personal_calendar_entry', 'get_personal_calendar_operation', 'prepare_saved_report_view', 'get_saved_report_view_operation', 'prepare_task_comment_draft', 'get_task_comment_draft_operation', 'prepare_supply_request_draft', 'get_supply_draft_operation', 'mark_my_notification_read', 'get_mcp_operation', 'get_resource_person_activity_survey', 'find_survey_resource_persons', 'compare_resource_person_surveys', 'compare_csm_months', 'compare_unit_activity_surveys', 'find_survey_units', 'get_unit_activity_survey_summary', 'my_work', 'find_documents', 'get_document',
                          'list_work_items', 'get_work_item', 'list_work_tasks', 'list_calendar_events',
                          'list_supply_queue', 'list_my_travel_filings', 'list_activity_progress',
                          'my_office_overview', 'list_my_notifications', 'get_room_availability', 'get_csm_summary', 'get_activity_survey_summary', 'get_resource_person_survey_summary', 'find_survey_activities', 'get_activity_survey_detail'}
@@ -566,7 +567,32 @@ with tempfile.TemporaryDirectory(prefix='office-mcp-probe-') as directory:
         assert stale.status_code == 401
         # Reproduce a client requesting only work, despite registering all reads.
         # Optional consent must be explicit, and token/refresh must reflect it.
-        for choose_calendar in (False, True):
+        # No optional grant, then each optional permission independently.
+        for choice in range(24):
+            (choose_calendar, choose_write, choose_supply, choose_comment, choose_view,
+             choose_personal, choose_travel, choose_ack, choose_submit, choose_supply_submit,
+             choose_review, choose_paper, choose_room, choose_meal, choose_wa, choose_dates, choose_activity_draft, choose_creation, choose_announcement, choose_accept, choose_supply_approval, choose_room_approval, choose_decision) = [choice == i for i in range(1, 24)]
+            if choose_activity_draft or choose_creation:
+                # A role change revokes sessions/grants: issue a current fixture
+                # session BEFORE starting this case's fresh OAuth authorization.
+                conn=st.connect(os.environ['CSS_DB'])
+                conn.execute("UPDATE admin_user SET role='section_manager' WHERE id=?",(owner,));conn.commit()
+                draft_actor=st.get_admin_user_by_id(conn,owner);conn.close()
+                browser.cookies.set(auth.COOKIE_NAME,app._issue_session(draft_actor))
+            if choose_room_approval:
+                # Directory relinking revokes old credentials. Set up authority
+                # before this case obtains fresh OAuth consent and a session.
+                conn=st.connect(os.environ['CSS_DB'])
+                admin_unit=conn.execute("SELECT id FROM org_unit WHERE path='BLHSD/ADMIN'").fetchone()
+                if not admin_unit:
+                    admin_unit=(st.add_org_unit(conn,'Administrative Section','section','BLHSD/ADMIN'),)
+                approver_rp=st.add_rp(conn,'Synthetic room approval operator',True,admin_unit[0])
+                conn.execute('UPDATE admin_user SET rp_id=? WHERE id=?',(approver_rp,owner));conn.commit()
+                room_approval_actor=st.get_admin_user_by_id(conn,owner);conn.close()
+                browser.cookies.set(auth.COOKIE_NAME,app._issue_session(room_approval_actor))
+            # Each case tests a separate authorization choice, not rate limits.
+            import ratelimit
+            ratelimit.reset()
             narrow = client.get('/authorize', params={
                 'response_type': 'code', 'client_id': client_id, 'redirect_uri': callback,
                 'code_challenge': challenge, 'code_challenge_method': 'S256',
@@ -581,6 +607,50 @@ with tempfile.TemporaryDirectory(prefix='office-mcp-probe-') as directory:
             values.update(decision='approve', password='Synthetic123!')
             if choose_calendar:
                 values['scope_calendar:read'] = '1'
+            if choose_write:
+                values['scope_notifications:mark_read'] = '1'
+            if choose_supply:
+                values['scope_supplies:request:draft'] = '1'
+            if choose_comment:
+                values['scope_work:comment:draft'] = '1'
+            if choose_view:
+                values['scope_reports:view:save'] = '1'
+            if choose_personal:
+                values['scope_calendar:entry:create'] = '1'
+            if choose_travel:
+                values['scope_travel:filing:draft'] = '1'
+            if choose_ack:
+                values['scope_work:task:acknowledge'] = '1'
+            if choose_submit:
+                values['scope_work:task:submit'] = '1'
+            if choose_supply_submit:
+                values['scope_supplies:request:submit'] = '1'
+            if choose_review:
+                values['scope_travel:review:request'] = '1'
+            if choose_paper:
+                values['scope_travel:filing:submit'] = '1'
+            if choose_room:
+                values['scope_rooms:request'] = '1'
+            if choose_meal:
+                values['scope_meals:request'] = '1'
+            if choose_wa:
+                values['scope_work_arrangements:request'] = '1'
+            if choose_dates:
+                values['scope_activities:dates:update'] = '1'
+            if choose_activity_draft:
+                values['scope_activities:draft:save'] = '1'
+            if choose_creation:
+                values['scope_activities:draft:create'] = '1'
+            if choose_announcement:
+                values['scope_activities:announcement:publish'] = '1'
+            if choose_accept:
+                values['scope_work:task:accept'] = '1'
+            if choose_supply_approval:
+                values['scope_supplies:request:approve'] = '1'
+            if choose_room_approval:
+                values['scope_rooms:request:approve'] = '1'
+            if choose_decision:
+                values['scope_travel:review:decide'] = '1'
             consent = browser.post('/mcp-consent', data=values,
                 headers={'Origin': 'https://office.example'}, follow_redirects=False)
             assert consent.status_code == 303, consent.text
@@ -590,6 +660,50 @@ with tempfile.TemporaryDirectory(prefix='office-mcp-probe-') as directory:
                 'resource': 'https://office.example/mcp'})
             assert token.status_code == 200, token.text
             expected = {'work:read', 'calendar:read'} if choose_calendar else {'work:read'}
+            if choose_write:
+                expected.add('notifications:mark_read')
+            if choose_supply:
+                expected.add('supplies:request:draft')
+            if choose_comment:
+                expected.add('work:comment:draft')
+            if choose_view:
+                expected.add('reports:view:save')
+            if choose_personal:
+                expected.add('calendar:entry:create')
+            if choose_travel:
+                expected.add('travel:filing:draft')
+            if choose_ack:
+                expected.add('work:task:acknowledge')
+            if choose_submit:
+                expected.add('work:task:submit')
+            if choose_supply_submit:
+                expected.add('supplies:request:submit')
+            if choose_review:
+                expected.add('travel:review:request')
+            if choose_paper:
+                expected.add('travel:filing:submit')
+            if choose_room:
+                expected.add('rooms:request')
+            if choose_meal:
+                expected.add('meals:request')
+            if choose_wa:
+                expected.add('work_arrangements:request')
+            if choose_dates:
+                expected.add('activities:dates:update')
+            if choose_activity_draft:
+                expected.add('activities:draft:save')
+            if choose_creation:
+                expected.add('activities:draft:create')
+            if choose_announcement:
+                expected.add('activities:announcement:publish')
+            if choose_accept:
+                expected.add('work:task:accept')
+            if choose_supply_approval:
+                expected.add('supplies:request:approve')
+            if choose_room_approval:
+                expected.add('rooms:request:approve')
+            if choose_decision:
+                expected.add('travel:review:decide')
             assert set(token.json()['scope'].split()) == expected
             narrow_headers = dict(headers, Authorization='Bearer ' + token.json()['access_token'])
             calendar_call = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 100, 'method': 'tools/call',
@@ -597,18 +711,1039 @@ with tempfile.TemporaryDirectory(prefix='office-mcp-probe-') as directory:
                     'start_date': '2026-10-24', 'end_date': '2026-10-24'}}}, headers=narrow_headers)
             assert calendar_call.status_code == 200
             assert bool(calendar_call.json()['result'].get('isError')) == (not choose_calendar)
+            if choose_write:
+                # Full remote journey: real OAuth bearer -> MCP preview ->
+                # browser confirmation -> receipt using the rotated token.
+                previous_flags = {name: os.environ.get(name) for name in
+                    ('CSS_MCP_NOTIFICATIONS_ENABLED', 'CSS_MCP_NOTIFICATION_WRITES_ENABLED')}
+                for name in previous_flags:
+                    os.environ[name] = '1'
+                conn = st.connect(os.environ['CSS_DB'])
+                st.set_setting(conn, 'work.enabled', '1')
+                st.set_setting(conn, 'documents.enabled', '1')
+                write_case = conn.execute('INSERT INTO work_case(title,outcome,unit_id,creator_id,created_at,updated_at) '
+                    'VALUES (?,?,?,?,?,?)', ('Synthetic notice work', 'Outcome', unit, owner, '2026-10-20', '2026-10-20')).lastrowid
+                write_comment = conn.execute('INSERT INTO work_comment(case_id,author_id,created_at) VALUES (?,?,?)',
+                    (write_case, other, '2026-10-20')).lastrowid
+                conn.execute('INSERT INTO work_comment_revision VALUES (?,1,?,?)',
+                    (write_comment, 'Private synthetic message body', '2026-10-20'))
+                write_notice = conn.execute("INSERT INTO work_notice(comment_id,user_id,revision,reason,created_at) VALUES (?,?,1,'mention',?)",
+                    (write_comment, owner, '2026-10-20')).lastrowid
+                conn.commit()
+                write_args = {'notification_id': write_notice, 'operation_id': 'remote-notice-write-operation-001'}
+                prepared = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 101, 'method': 'tools/call',
+                    'params': {'name': 'mark_my_notification_read', 'arguments': write_args}}, headers=narrow_headers)
+                assert prepared.status_code == 200 and not prepared.json()['result'].get('isError'), prepared.text
+                preview = json.loads(prepared.json()['result']['content'][0]['text'])
+                assert preview['status'] == 'awaiting_confirmation'
+                assert conn.execute('SELECT COUNT(*) FROM work_comment_read WHERE comment_id=?', (write_comment,)).fetchone()[0] == 0
+                conn.close()
+            if choose_supply:
+                os.environ['CSS_MCP_SUPPLY_DRAFTS_ENABLED'] = '1'
+                conn = st.connect(os.environ['CSS_DB'])
+                st.set_setting(conn, 'supplies.enabled', '1')
+                stock_before = conn.execute('SELECT * FROM supply_stock_movement').fetchall()
+                supply_count = conn.execute('SELECT COUNT(*) FROM supply_request').fetchone()[0]
+                conn.close()
+                supply_args = {'purpose': 'Synthetic draft only', 'date_needed': '2026-11-02',
+                    'lines': [{'item_id': item, 'requested_quantity': 2}], 'operation_id': 'remote-supply-draft-operation-001'}
+                prepared = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 103, 'method': 'tools/call',
+                    'params': {'name': 'prepare_supply_request_draft', 'arguments': supply_args}}, headers=narrow_headers)
+                assert prepared.status_code == 200 and not prepared.json()['result'].get('isError'), prepared.text
+                supply_preview = json.loads(prepared.json()['result']['content'][0]['text'])
+                assert supply_preview['status'] == 'awaiting_confirmation'
+                confirmation = browser.get(supply_preview['confirmation_url'])
+                assert confirmation.status_code == 200, confirmation.text
+                supply_confirm_values = {name: re.search(r'name="' + name + r'" value="([^\"]+)"', confirmation.text).group(1)
+                                         for name in ('csrf', 'preview_digest')}
+                supply_confirm_values['confirm'] = 'yes'
+                conn = st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM supply_request').fetchone()[0] == supply_count
+                conn.close()
+            if choose_comment:
+                os.environ['CSS_MCP_COMMENT_DRAFTS_ENABLED'] = '1'
+                conn = st.connect(os.environ['CSS_DB'])
+                st.set_setting(conn, 'work.enabled', '1')
+                st.set_setting(conn, 'documents.enabled', '1')
+                comment_case = conn.execute('INSERT INTO work_case(title,outcome,unit_id,creator_id,created_at,updated_at) '
+                    'VALUES (?,?,?,?,?,?)', ('Synthetic comment draft work', 'Outcome', unit, owner, '2026-10-20', '2026-10-20')).lastrowid
+                comment_task = conn.execute('INSERT INTO work_task(case_id,title,expected_output,unit_id,creator_id,status,created_at,updated_at) '
+                    'VALUES (?,?,?,?,?,?,?,?)', (comment_case, 'Synthetic task', 'An output', unit, owner, 'proposed', '2026-10-20', '2026-10-20')).lastrowid
+                conn.commit()
+                message_count = conn.execute('SELECT COUNT(*) FROM work_comment').fetchone()[0]
+                notice_count = conn.execute('SELECT COUNT(*) FROM work_notice').fetchone()[0]
+                conn.close()
+                comment_args = {'work_item_id': comment_case, 'task_id': comment_task,
+                    'body': 'Synthetic private task draft', 'operation_id': 'remote-comment-draft-operation-001'}
+                prepared = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 105, 'method': 'tools/call',
+                    'params': {'name': 'prepare_task_comment_draft', 'arguments': comment_args}}, headers=narrow_headers)
+                assert prepared.status_code == 200 and not prepared.json()['result'].get('isError'), prepared.text
+                comment_preview = json.loads(prepared.json()['result']['content'][0]['text'])
+                assert comment_preview['status'] == 'awaiting_confirmation'
+                assert 'Synthetic private task draft' not in prepared.text
+                confirmation = browser.get(comment_preview['confirmation_url'])
+                assert confirmation.status_code == 200, confirmation.text
+                comment_confirm_values = {name: re.search(r'name="' + name + r'" value="([^\"]+)"', confirmation.text).group(1)
+                                          for name in ('csrf', 'preview_digest')}
+                comment_confirm_values['confirm'] = 'yes'
+            if choose_view:
+                os.environ['CSS_MCP_REPORT_VIEWS_ENABLED'] = '1'
+                conn = st.connect(os.environ['CSS_DB'])
+                before_views = conn.execute('SELECT COUNT(*) FROM report_saved_view').fetchone()[0]
+                before_responses = conn.execute('SELECT COUNT(*) FROM response').fetchone()[0]
+                conn.close()
+                view_args = {'name': 'Synthetic saved CSM selection', 'report_type': 'csm_month',
+                    'year': 2026, 'month': 9, 'operation_id': 'remote-report-view-operation-001'}
+                prepared = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 107, 'method': 'tools/call',
+                    'params': {'name': 'prepare_saved_report_view', 'arguments': view_args}}, headers=narrow_headers)
+                assert prepared.status_code == 200 and not prepared.json()['result'].get('isError'), prepared.text
+                view_preview = json.loads(prepared.json()['result']['content'][0]['text'])
+                assert view_preview['status'] == 'awaiting_confirmation'
+                confirmation = browser.get(view_preview['confirmation_url'])
+                assert confirmation.status_code == 200, confirmation.text
+                assert 'date_from=2026-09-01' in confirmation.text and 'date_to=2026-09-30' in confirmation.text
+                view_confirm_values = {name: re.search(r'name="' + name + r'" value="([^\"]+)"', confirmation.text).group(1)
+                                       for name in ('csrf', 'preview_digest')}
+                view_confirm_values['confirm'] = 'yes'
+                conn = st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM report_saved_view').fetchone()[0] == before_views
+                conn.close()
+            if choose_personal:
+                os.environ['CSS_MCP_PERSONAL_CALENDAR_ENABLED'] = '1'
+                conn = st.connect(os.environ['CSS_DB'])
+                before_entries = conn.execute('SELECT COUNT(*) FROM calendar_entry').fetchone()[0]
+                before_outbox = conn.execute('SELECT COUNT(*) FROM calendar_outbox').fetchone()[0]
+                conn.close()
+                personal_args = {'title': 'Synthetic personal plan', 'start_date': '2026-11-02',
+                    'start_time': '09:00', 'end_time': '10:00', 'note': 'Private synthetic planning note',
+                    'operation_id': 'remote-personal-calendar-001'}
+                prepared = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 109, 'method': 'tools/call',
+                    'params': {'name': 'prepare_personal_calendar_entry', 'arguments': personal_args}}, headers=narrow_headers)
+                assert prepared.status_code == 200 and not prepared.json()['result'].get('isError'), prepared.text
+                personal_preview = json.loads(prepared.json()['result']['content'][0]['text'])
+                assert personal_preview['status'] == 'awaiting_confirmation'
+                assert 'Private synthetic planning note' not in prepared.text
+                confirmation = browser.get(personal_preview['confirmation_url'])
+                assert confirmation.status_code == 200 and '09:00 to 10:00' in confirmation.text, confirmation.text
+                personal_confirm_values = {name: re.search(r'name="' + name + r'" value="([^\"]+)"', confirmation.text).group(1)
+                                           for name in ('csrf', 'preview_digest')}
+                personal_confirm_values['confirm'] = 'yes'
+                conn = st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM calendar_entry').fetchone()[0] == before_entries
+                conn.close()
+            if choose_travel:
+                os.environ['CSS_MCP_TRAVEL_DRAFTS_ENABLED'] = '1'
+                conn = st.connect(os.environ['CSS_DB'])
+                before_filings = conn.execute('SELECT COUNT(*) FROM travel_filing').fetchone()[0]
+                conn.close()
+                travel_args = {'title': 'Synthetic reimbursement draft', 'start_date': '2026-10-14',
+                    'end_date': '2026-10-16', 'dpo_no': 'DPO-SYNTHETIC', 'role': 'participant',
+                    'answers': {'flew': True}, 'operation_id': 'remote-travel-draft-operation-001'}
+                prepared = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 111, 'method': 'tools/call',
+                    'params': {'name': 'prepare_travel_reimbursement_draft', 'arguments': travel_args}}, headers=narrow_headers)
+                assert prepared.status_code == 200 and not prepared.json()['result'].get('isError'), prepared.text
+                travel_preview = json.loads(prepared.json()['result']['content'][0]['text'])
+                assert travel_preview['status'] == 'awaiting_confirmation'
+                assert 'DPO-SYNTHETIC' not in prepared.text
+                confirmation = browser.get(travel_preview['confirmation_url'])
+                assert confirmation.status_code == 200 and 'DPO-SYNTHETIC' in confirmation.text, confirmation.text
+                assert 'Admin Unit' in confirmation.text and 'reminders' in confirmation.text
+                travel_confirm_values = {name: re.search(r'name="' + name + r'" value="([^\"]+)"', confirmation.text).group(1)
+                                         for name in ('csrf', 'preview_digest')}
+                travel_confirm_values['confirm'] = 'yes'
+                conn = st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM travel_filing').fetchone()[0] == before_filings
+                conn.close()
+            if choose_ack:
+                os.environ['CSS_MCP_TASK_ACKNOWLEDGEMENTS_ENABLED'] = '1'
+                conn = st.connect(os.environ['CSS_DB'])
+                import work
+                ack_case = work.create(conn, st.get_admin_user_by_id(conn, owner),
+                    {'title': 'Synthetic acknowledgement work', 'outcome': 'Synthetic output', 'unit_id': unit})['id']
+                ack_task = conn.execute('INSERT INTO work_task(case_id,title,expected_output,unit_id,creator_id,owner_id,status,created_at,updated_at) '
+                    'VALUES (?,?,?,?,?,?,?,?,?)', (ack_case, 'Synthetic assigned task', 'An output', unit, owner, owner,
+                    'todo', '2026-10-20', '2026-10-20')).lastrowid
+                ack_revision = conn.execute('SELECT revision FROM work_task WHERE id=?', (ack_task,)).fetchone()[0]
+                conn.commit()
+                conn.close()
+                ack_args = {'work_item_id': ack_case, 'task_id': ack_task, 'revision': ack_revision,
+                    'reason': 'Synthetic shared progress note', 'operation_id': 'remote-task-acknowledgement-001'}
+                prepared = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 113, 'method': 'tools/call',
+                    'params': {'name': 'prepare_task_acknowledgement', 'arguments': ack_args}}, headers=narrow_headers)
+                assert prepared.status_code == 200 and not prepared.json()['result'].get('isError'), prepared.text
+                ack_preview = json.loads(prepared.json()['result']['content'][0]['text'])
+                assert ack_preview['status'] == 'awaiting_confirmation'
+                assert 'Synthetic shared progress note' not in prepared.text
+                confirmation = browser.get(ack_preview['confirmation_url'])
+                assert confirmation.status_code == 200 and 'Synthetic shared progress note' in confirmation.text, confirmation.text
+                ack_confirm_values = {name: re.search(r'name="' + name + r'" value="([^\"]+)"', confirmation.text).group(1)
+                                      for name in ('csrf', 'preview_digest')}
+                ack_confirm_values['confirm'] = 'yes'
+                conn = st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT status,revision FROM work_task WHERE id=?', (ack_task,)).fetchone() == ('todo', ack_revision)
+                conn.close()
+            if choose_submit:
+                os.environ['CSS_MCP_TASK_SUBMISSIONS_ENABLED'] = '1'
+                conn = st.connect(os.environ['CSS_DB'])
+                import work
+                submission_case = work.create(conn, st.get_admin_user_by_id(conn, owner),
+                    {'title': 'Synthetic submission work', 'outcome': 'Synthetic output', 'unit_id': unit})['id']
+                submission_task = conn.execute('INSERT INTO work_task(case_id,title,expected_output,unit_id,creator_id,owner_id,status,created_at,updated_at) '
+                    'VALUES (?,?,?,?,?,?,?,?,?)', (submission_case, 'Synthetic assigned output', 'An output', unit, owner, owner,
+                    'in_progress', '2026-10-20', '2026-10-20')).lastrowid
+                submission_revision = conn.execute('SELECT revision FROM work_task WHERE id=?', (submission_task,)).fetchone()[0]
+                conn.commit()
+                conn.close()
+                submission_args = {'work_item_id': submission_case, 'task_id': submission_task, 'revision': submission_revision,
+                    'reason': 'Synthetic review note', 'submission': 'Synthetic exact output and evidence',
+                    'operation_id': 'remote-task-submission-001'}
+                prepared = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 115, 'method': 'tools/call',
+                    'params': {'name': 'prepare_task_submission', 'arguments': submission_args}}, headers=narrow_headers)
+                assert prepared.status_code == 200 and not prepared.json()['result'].get('isError'), prepared.text
+                submission_preview = json.loads(prepared.json()['result']['content'][0]['text'])
+                assert submission_preview['status'] == 'awaiting_confirmation'
+                assert 'Synthetic exact output and evidence' not in prepared.text
+                confirmation = browser.get(submission_preview['confirmation_url'])
+                assert confirmation.status_code == 200 and 'Synthetic exact output and evidence' in confirmation.text, confirmation.text
+                assert 'In progress → For review' in confirmation.text
+                submission_confirm_values = {name: re.search(r'name="' + name + r'" value="([^\"]+)"', confirmation.text).group(1)
+                                             for name in ('csrf', 'preview_digest')}
+                submission_confirm_values['confirm'] = 'yes'
+                conn = st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT status,revision FROM work_task WHERE id=?', (submission_task,)).fetchone() == ('in_progress', submission_revision)
+                conn.close()
+            if choose_supply_submit:
+                os.environ['CSS_MCP_SUPPLY_SUBMISSIONS_ENABLED'] = '1'
+                conn = st.connect(os.environ['CSS_DB'])
+                supply_target = conn.execute("SELECT id,revision FROM supply_request WHERE requester_id=? AND approval_status='draft' AND purpose='Synthetic draft only' ORDER BY id LIMIT 1", (owner,)).fetchone()
+                assert supply_target
+                submission_stock_before = conn.execute('SELECT * FROM supply_stock_movement').fetchall()
+                submission_reservations_before = conn.execute('SELECT * FROM supply_reservation').fetchall()
+                control_before = conn.execute('SELECT * FROM supply_sequence').fetchall()
+                conn.close()
+                supply_submit_args = {'request_id': supply_target[0], 'revision': supply_target[1],
+                    'operation_id': 'remote-supply-submission-001'}
+                prepared = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 117, 'method': 'tools/call',
+                    'params': {'name': 'prepare_supply_request_submission', 'arguments': supply_submit_args}}, headers=narrow_headers)
+                assert prepared.status_code == 200 and not prepared.json()['result'].get('isError'), prepared.text
+                supply_submit_preview = json.loads(prepared.json()['result']['content'][0]['text'])
+                assert supply_submit_preview['status'] == 'awaiting_confirmation'
+                assert 'Synthetic draft only' not in prepared.text
+                confirmation = browser.get(supply_submit_preview['confirmation_url'])
+                assert confirmation.status_code == 200 and 'Synthetic draft only' in confirmation.text, confirmation.text
+                assert 'No eligible approver is configured' in confirmation.text
+                supply_submit_values = {name: re.search(r'name="' + name + r'" value="([^\"]+)"', confirmation.text).group(1)
+                                        for name in ('csrf', 'preview_digest')}
+                supply_submit_values['confirm'] = 'yes'
+                conn = st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT approval_status,control_number FROM supply_request WHERE id=?', (supply_target[0],)).fetchone() == ('draft', None)
+                assert conn.execute('SELECT * FROM supply_sequence').fetchall() == control_before
+                conn.close()
+            if choose_review:
+                os.environ['CSS_MCP_TRAVEL_REVIEW_REQUESTS_ENABLED'] = '1'
+                conn = st.connect(os.environ['CSS_DB'])
+                import travel
+                reviewer_uid = st.create_admin_user(conn, 'reviewer@example.invalid', hashed, salt, 'viewer', active=True)
+                st.mark_onboarded(conn, reviewer_uid)
+                admin_unit = st.add_org_unit(conn, 'Administrative Section', 'section', 'BLHSD/ADMIN')
+                reviewer_rp = st.add_rp(conn, 'Synthetic reviewer', True, admin_unit)
+                conn.execute('UPDATE admin_user SET rp_id=? WHERE id=?', (reviewer_rp, reviewer_uid)); conn.commit()
+                review_filing = travel.create_filing(conn, st.get_admin_user_by_id(conn, owner), kind='reimbursement',
+                    source={'source_kind':'blank','title':'Synthetic papers to review','start':'2026-10-14','end':'2026-10-16','venue':'Palo'},
+                    answers={}, role='participant', dpo_no='DPO-SYNTHETIC', today='2026-10-27')
+                for review_item in travel.view_items(conn, review_filing):
+                    conn.execute("UPDATE travel_item SET drive_url=?,doc_url=?,state='present' WHERE filing_id=? AND item_code=?",
+                        ('https://docs.google.com/document/d/private/edit', 'https://docs.google.com/document/d/private/edit', review_filing['id'], review_item['code']))
+                conn.commit(); conn.close()
+                current = client.post('/mcp', json={'jsonrpc':'2.0','id':121,'method':'tools/call',
+                    'params':{'name':'get_my_travel_review_context','arguments':{'filing_id':review_filing['id']}}}, headers=narrow_headers)
+                assert current.status_code==200 and not current.json()['result'].get('isError'),current.text
+                review_context=json.loads(current.json()['result']['content'][0]['text'])
+                assert review_context['ready_to_request'] and 'reviewer@example.invalid' not in current.text
+                assert str(reviewer_uid) in {r['id'] for r in review_context['reviewers']}
+                review_args = {'filing_id':review_filing['id'], 'reviewer_id':reviewer_uid,
+                    'expected_updated_at':review_context['expected_updated_at'], 'operation_id':'remote-travel-review-001'}
+                prepared = client.post('/mcp', json={'jsonrpc':'2.0','id':119,'method':'tools/call',
+                    'params':{'name':'prepare_travel_review_request','arguments':review_args}}, headers=narrow_headers)
+                assert prepared.status_code == 200 and not prepared.json()['result'].get('isError'), prepared.text
+                review_preview = json.loads(prepared.json()['result']['content'][0]['text'])
+                assert review_preview['status'] == 'awaiting_confirmation' and 'Synthetic papers to review' not in prepared.text
+                confirmation = browser.get(review_preview['confirmation_url'])
+                assert confirmation.status_code == 200 and 'reviewer@example.invalid' in confirmation.text, confirmation.text
+                review_values = {name:re.search(r'name="'+name+r'" value="([^\"]+)"',confirmation.text).group(1) for name in ('csrf','preview_digest')}
+                review_values['confirm']='yes'
+            if choose_paper:
+                os.environ['CSS_MCP_TRAVEL_SUBMISSIONS_ENABLED']='1'
+                conn=st.connect(os.environ['CSS_DB'])
+                import travel_review
+                approved=travel_review.approve(conn,travel.get_filing(conn,review_filing['id']),'reviewer@example.invalid')
+                paper_filing=travel.mark_ready(conn,approved)
+                paper_items_before=conn.execute('SELECT * FROM travel_item WHERE filing_id=?',(paper_filing['id'],)).fetchall()
+                mail_before=conn.execute('SELECT * FROM mcp_travel_review_mail').fetchall()
+                conn.close()
+                current=client.post('/mcp',json={'jsonrpc':'2.0','id':122,'method':'tools/call',
+                    'params':{'name':'get_my_travel_submission_context','arguments':{'filing_id':paper_filing['id']}}},headers=narrow_headers)
+                assert current.status_code==200 and not current.json()['result'].get('isError'),current.text
+                paper_context=json.loads(current.json()['result']['content'][0]['text'])
+                assert paper_context['ready_to_record'] and 'private/edit' not in current.text
+                paper_args={'filing_id':paper_filing['id'],'expected_updated_at':paper_context['expected_updated_at'],
+                            'operation_id':'remote-paper-submission-001'}
+                prepared=client.post('/mcp',json={'jsonrpc':'2.0','id':123,'method':'tools/call',
+                    'params':{'name':'prepare_travel_filing_submission','arguments':paper_args}},headers=narrow_headers)
+                assert prepared.status_code==200 and not prepared.json()['result'].get('isError'),prepared.text
+                paper_preview=json.loads(prepared.json()['result']['content'][0]['text'])
+                assert paper_preview['status']=='awaiting_confirmation' and paper_preview['paper_handover_attested'] is None
+                confirmation=browser.get(paper_preview['confirmation_url'])
+                assert confirmation.status_code==200 and 'physically handed in' in confirmation.text,confirmation.text
+                paper_values={name:re.search(r'name="'+name+r'" value="([^\"]+)"',confirmation.text).group(1) for name in ('csrf','preview_digest')}
+                paper_values['confirm']='yes'
+                conn=st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT status,submitted_at FROM travel_filing WHERE id=?',(paper_filing['id'],)).fetchone()==('ready',None)
+                conn.close()
+            if choose_room:
+                os.environ['CSS_MCP_ROOM_REQUESTS_ENABLED']='1'
+                conn=st.connect(os.environ['CSS_DB'])
+                room_entry=st.cal_create(conn,'Synthetic MCP room meeting','2026-10-27',kind='meeting',status='tentative',
+                    audience='people',people=[owner],start_time='09:00',end_time='10:00',by='mcp@example.invalid')
+                conn.close()
+                current=client.post('/mcp',json={'jsonrpc':'2.0','id':125,'method':'tools/call',
+                    'params':{'name':'get_my_room_request_context','arguments':{'entry_id':room_entry}}},headers=narrow_headers)
+                assert current.status_code==200 and not current.json()['result'].get('isError'),current.text
+                room_context=json.loads(current.json()['result']['content'][0]['text'])
+                assert not room_context['has_live_request'] and room_context['expected_revision']
+                room_args={'entry_id':room_entry,'expected_revision':room_context['expected_revision'],
+                           'from_time':'09:00','to_time':'10:00','operation_id':'remote-linked-room-001'}
+                prepared=client.post('/mcp',json={'jsonrpc':'2.0','id':126,'method':'tools/call',
+                    'params':{'name':'prepare_room_request','arguments':room_args}},headers=narrow_headers)
+                assert prepared.status_code==200 and not prepared.json()['result'].get('isError'),prepared.text
+                room_preview=json.loads(prepared.json()['result']['content'][0]['text'])
+                assert room_preview['status']=='awaiting_confirmation' and 'Synthetic MCP room meeting' not in prepared.text
+                confirmation=browser.get(room_preview['confirmation_url'])
+                assert confirmation.status_code==200 and 'no booking' in confirmation.text,confirmation.text
+                room_values={name:re.search(r'name="'+name+r'" value="([^\"]+)"',confirmation.text).group(1) for name in ('csrf','preview_digest')}
+                room_values['confirm']='yes'
+                conn=st.connect(os.environ['CSS_DB'])
+                assert not conn.execute('SELECT 1 FROM room_reservation WHERE calendar_entry_id=?',(room_entry,)).fetchone()
+                conn.close()
+            if choose_meal:
+                os.environ['CSS_MCP_MEAL_REQUESTS_ENABLED']='1'
+                current=client.post('/mcp',json={'jsonrpc':'2.0','id':128,'method':'tools/call',
+                    'params':{'name':'get_my_meal_request_context','arguments':{}}},headers=narrow_headers)
+                assert current.status_code==200 and not current.json()['result'].get('isError'),current.text
+                assert json.loads(current.json()['result']['content'][0]['text'])['earliest_day']=='2026-10-26'
+                meal_args={'title':'Synthetic private meal request','day':'2026-10-27','venue':'Synthetic location',
+                           'pax':25,'special_request':'Synthetic private instruction',
+                           'meals':[{'meal':'lunch','deliver_at':'12:15'}],'operation_id':'remote-meal-request-001'}
+                prepared=client.post('/mcp',json={'jsonrpc':'2.0','id':129,'method':'tools/call',
+                    'params':{'name':'prepare_meal_request','arguments':meal_args}},headers=narrow_headers)
+                assert prepared.status_code==200 and not prepared.json()['result'].get('isError'),prepared.text
+                meal_preview=json.loads(prepared.json()['result']['content'][0]['text'])
+                assert meal_preview['status']=='awaiting_confirmation' and 'Synthetic private' not in prepared.text
+                confirmation=browser.get(meal_preview['confirmation_url'])
+                assert confirmation.status_code==200 and 'Awaiting order' in confirmation.text,confirmation.text
+                meal_values={name:re.search(r'name="'+name+r'" value="([^\"]+)"',confirmation.text).group(1) for name in ('csrf','preview_digest')}
+                meal_values['confirm']='yes'
+                conn=st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM meal_request').fetchone()[0]==0
+                conn.close()
+            if choose_wa:
+                os.environ['CSS_MCP_WORK_ARRANGEMENTS_ENABLED']='1'
+                conn=st.connect(os.environ['CSS_DB'])
+                chief_rp=st.add_rp(conn,'Synthetic filing approver',True,unit)
+                conn.execute("UPDATE resource_person SET designation='Section Head' WHERE id=?",(chief_rp,));conn.commit()
+                chief=st.create_admin_user(conn,'mcp-wa-chief@example.invalid',hashed,salt,'viewer',rp_id=chief_rp,active=True)
+                st.mark_onboarded(conn,chief);conn.close()
+                current=client.post('/mcp',json={'jsonrpc':'2.0','id':131,'method':'tools/call',
+                    'params':{'name':'get_my_work_arrangement_context','arguments':{'period_start':'2026-11-01'}}},headers=narrow_headers)
+                assert current.status_code==200 and not current.json()['result'].get('isError'),current.text
+                filing_context=json.loads(current.json()['result']['content'][0]['text'])
+                assert filing_context['is_open'] and filing_context['initial_notice_recipient_count']==1
+                filing_args={'period_start':'2026-11-01','arrangement':'REG','note':'Synthetic private filing note','operation_id':'remote-wa-filing-001'}
+                prepared=client.post('/mcp',json={'jsonrpc':'2.0','id':132,'method':'tools/call',
+                    'params':{'name':'prepare_work_arrangement_request','arguments':filing_args}},headers=narrow_headers)
+                assert prepared.status_code==200 and not prepared.json()['result'].get('isError'),prepared.text
+                filing_preview=json.loads(prepared.json()['result']['content'][0]['text'])
+                assert filing_preview['status']=='awaiting_confirmation' and 'Synthetic private filing note' not in prepared.text
+                confirmation=browser.get(filing_preview['confirmation_url'])
+                assert confirmation.status_code==200 and 'Synthetic private filing note' in confirmation.text and 'mcp-wa-chief@example.invalid' in confirmation.text,confirmation.text
+                filing_values={name:re.search(r'name="'+name+r'" value="([^\"]+)"',confirmation.text).group(1) for name in ('csrf','preview_digest')}
+                filing_values['confirm']='yes'
+                conn=st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM work_arrangement').fetchone()[0]==0
+                assert conn.execute('SELECT COUNT(*) FROM mcp_work_arrangement_mail').fetchone()[0]==0
+                conn.close()
+            if choose_dates:
+                os.environ['CSS_MCP_ACTIVITY_DATES_ENABLED']='1'
+                conn=st.connect(os.environ['CSS_DB'])
+                date_form=st.create_form_instance(conn,2,'F2','2026-10-27',topic='Synthetic private date source',lead_org_id=unit,created_by='mcp@example.invalid')
+                date_event=st.create_event(conn,'Synthetic private date source','2026-10-27',lead_org_id=unit,form_instance_ids=[date_form],created_by='mcp@example.invalid')
+                conn.close()
+                current=client.post('/mcp',json={'jsonrpc':'2.0','id':134,'method':'tools/call',
+                    'params':{'name':'get_activity_date_context','arguments':{'event_token':date_event['event_token']}}},headers=narrow_headers)
+                assert current.status_code==200 and not current.json()['result'].get('isError'),current.text
+                date_context=json.loads(current.json()['result']['content'][0]['text'])
+                assert date_context['event_date']=='2026-10-27' and 'Synthetic private date source' not in current.text
+                date_args={'event_id':int(date_context['event_id']),'expected_revision':date_context['expected_revision'],
+                           'event_date':'2026-11-05','operation_id':'remote-activity-date-001'}
+                prepared=client.post('/mcp',json={'jsonrpc':'2.0','id':135,'method':'tools/call',
+                    'params':{'name':'prepare_activity_date_update','arguments':date_args}},headers=narrow_headers)
+                assert prepared.status_code==200 and not prepared.json()['result'].get('isError'),prepared.text
+                date_preview=json.loads(prepared.json()['result']['content'][0]['text'])
+                assert date_preview['status']=='awaiting_confirmation' and 'Synthetic private date source' not in prepared.text
+                confirmation=browser.get(date_preview['confirmation_url'])
+                assert confirmation.status_code==200 and 'Synthetic private date source' in confirmation.text and '2026-11-05' in confirmation.text,confirmation.text
+                date_values={name:re.search(r'name="'+name+r'" value="([^\"]+)"',confirmation.text).group(1) for name in ('csrf','preview_digest')}
+                date_values['confirm']='yes'
+                conn=st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT event_date FROM event WHERE id=?',(date_event['id'],)).fetchone()[0]=='2026-10-27'
+                conn.close()
+            if choose_activity_draft:
+                os.environ['CSS_MCP_ACTIVITY_DRAFTS_ENABLED']='1'
+                current=client.post('/mcp',json={'jsonrpc':'2.0','id':137,'method':'tools/call',
+                    'params':{'name':'get_activity_draft_context','arguments':{}}},headers=narrow_headers)
+                assert current.status_code==200 and not current.json()['result'].get('isError'),current.text
+                draft_context=json.loads(current.json()['result']['content'][0]['text'])
+                assert any(s['id']==str(unit) for s in draft_context['sections'])
+                draft_args={'activity_name':'Synthetic private activity draft','event_date':'2026-11-03','section_id':unit,
+                            'venue':'Synthetic private draft venue','operation_id':'remote-private-activity-001'}
+                prepared=client.post('/mcp',json={'jsonrpc':'2.0','id':138,'method':'tools/call',
+                    'params':{'name':'prepare_activity_draft','arguments':draft_args}},headers=narrow_headers)
+                assert prepared.status_code==200 and not prepared.json()['result'].get('isError'),prepared.text
+                activity_draft_preview=json.loads(prepared.json()['result']['content'][0]['text'])
+                assert activity_draft_preview['status']=='awaiting_confirmation' and 'Synthetic private activity draft' not in prepared.text
+                confirmation=browser.get(activity_draft_preview['confirmation_url'])
+                assert confirmation.status_code==200 and 'Synthetic private activity draft' in confirmation.text and 'Synthetic private draft venue' in confirmation.text,confirmation.text
+                activity_draft_values={name:re.search(r'name="'+name+r'" value="([^\"]+)"',confirmation.text).group(1) for name in ('csrf','preview_digest')}
+                activity_draft_values['confirm']='yes'
+                conn=st.connect(os.environ['CSS_DB'])
+                before_draft_counts=[conn.execute('SELECT COUNT(*) FROM '+table).fetchone()[0] for table in ('event','form_instance','attendee','response','calendar_entry','room_reservation')]
+                assert conn.execute('SELECT COUNT(*) FROM activity_draft').fetchone()[0]==0
+                conn.close()
+            if choose_creation:
+                import activity_drafts
+                from documents_storage import transaction
+                from uuid import uuid4
+                os.environ['CSS_MCP_ACTIVITY_CREATION_ENABLED']='1'
+                conn=st.connect(os.environ['CSS_DB'])
+                with transaction(conn):
+                    live_draft=activity_drafts.save_in_transaction(conn,st.get_admin_user_by_id(conn,owner),
+                        {'activity_name':'Synthetic unpublished conversion','event_date':'2026-11-06','section_id':unit,'venue':'Synthetic public venue'},operation_key=str(uuid4()))
+                initial_live_counts=[conn.execute('SELECT COUNT(*) FROM '+table).fetchone()[0] for table in ('event','form_instance','attendee','response')]
+                conn.close()
+                current=client.post('/mcp',json={'jsonrpc':'2.0','id':140,'method':'tools/call',
+                    'params':{'name':'get_activity_creation_context','arguments':{'draft_key':live_draft['operation_key']}}},headers=narrow_headers)
+                assert current.status_code==200 and not current.json()['result'].get('isError'),current.text
+                live_context=json.loads(current.json()['result']['content'][0]['text'])
+                assert live_context['form_count']==1 and live_context['initial_notice_recipient_count']==2 and 'Synthetic unpublished conversion' not in current.text
+                live_args={'draft_key':live_draft['operation_key'],'expected_revision':live_context['expected_revision'],'operation_id':'remote-live-creation-001'}
+                prepared=client.post('/mcp',json={'jsonrpc':'2.0','id':141,'method':'tools/call',
+                    'params':{'name':'prepare_activity_from_draft','arguments':live_args}},headers=narrow_headers)
+                assert prepared.status_code==200 and not prepared.json()['result'].get('isError'),prepared.text
+                live_preview=json.loads(prepared.json()['result']['content'][0]['text'])
+                assert live_preview['status']=='awaiting_confirmation' and live_preview['public_url'] is None and 'Synthetic unpublished conversion' not in prepared.text
+                confirmation=browser.get(live_preview['confirmation_url'])
+                assert confirmation.status_code==200 and 'Synthetic unpublished conversion' in confirmation.text and 'public registration/feedback' in confirmation.text,confirmation.text
+                live_values={name:re.search(r'name="'+name+r'" value="([^\"]+)"',confirmation.text).group(1) for name in ('csrf','preview_digest')}
+                live_values['confirm']='yes'
+                conn=st.connect(os.environ['CSS_DB'])
+                assert [conn.execute('SELECT COUNT(*) FROM '+table).fetchone()[0] for table in ('event','form_instance','attendee','response')]==initial_live_counts
+                conn.close()
+            if choose_announcement:
+                os.environ['CSS_MCP_ACTIVITY_ANNOUNCEMENTS_ENABLED']='1'
+                conn=st.connect(os.environ['CSS_DB'])
+                ann_form=st.create_form_instance(conn,2,'F2','2026-11-08',topic='Synthetic update review')
+                ann_event=st.create_event(conn,'Synthetic pinned update activity','2026-11-08',form_instance_ids=[ann_form],created_by='mcp@example.invalid')
+                conn.close()
+                current=client.post('/mcp',json={'jsonrpc':'2.0','id':150,'method':'tools/call',
+                    'params':{'name':'get_activity_announcement_context','arguments':{'event_token':ann_event['event_token']}}},headers=narrow_headers)
+                assert current.status_code==200 and not current.json()['result'].get('isError'),current.text
+                ann_context=json.loads(current.json()['result']['content'][0]['text'])
+                assert ann_context['registered_count']==0 and 'Synthetic pinned update activity' not in current.text
+                ann_args={'event_id':int(ann_context['event_id']),'expected_revision':ann_context['expected_revision'],
+                          'announcement':'Synthetic reviewed participant update','operation_id':'remote-pinned-update-001'}
+                prepared=client.post('/mcp',json={'jsonrpc':'2.0','id':151,'method':'tools/call',
+                    'params':{'name':'prepare_activity_announcement','arguments':ann_args}},headers=narrow_headers)
+                assert prepared.status_code==200 and not prepared.json()['result'].get('isError'),prepared.text
+                ann_preview=json.loads(prepared.json()['result']['content'][0]['text'])
+                assert ann_preview['status']=='awaiting_confirmation' and 'Synthetic reviewed participant update' not in prepared.text
+                confirmation=browser.get(ann_preview['confirmation_url'])
+                assert confirmation.status_code==200 and 'Synthetic reviewed participant update' in confirmation.text,confirmation.text
+                ann_values={name:re.search(r'name="'+name+r'" value="([^\"]+)"',confirmation.text).group(1) for name in ('csrf','preview_digest')}
+                ann_values['confirm']='yes'
+                conn=st.connect(os.environ['CSS_DB'])
+                assert st.get_event(conn,ann_event['event_token'])['announcement'] is None
+                conn.close()
+            if choose_accept:
+                import work_tasks
+                os.environ['CSS_MCP_TASK_ACCEPTANCES_ENABLED']='1'
+                conn=st.connect(os.environ['CSS_DB'])
+                st.set_setting(conn,'documents.enabled','1');st.set_setting(conn,'work.enabled','1')
+                conn.execute("INSERT INTO document_role_grant(user_id,role,unit_id,created_at) VALUES (?,'records',?,'2026-10-24')",(manager,unit));conn.commit()
+                accept_lead=st.get_admin_user_by_id(conn,owner);accept_officer=st.get_admin_user_by_id(conn,manager);accept_contributor=st.get_admin_user_by_id(conn,other)
+                accept_case=work.create(conn,accept_lead,{'title':'Synthetic acceptance work','outcome':'Reviewed contribution','unit_id':unit})
+                accept_case=work.confirm_lead(conn,accept_officer,accept_case['id'],accept_case['revision'],owner,'Confirmed accountable lead')
+                accept_task=work_tasks.create(conn,accept_lead,accept_case['id'],{'title':'Synthetic evidence contribution','expected_output':'Validated inputs','unit_id':unit,'proposed_owner_id':other})
+                accept_task=work_tasks.mutate(conn,accept_officer,accept_case['id'],accept_task['id'],accept_task['revision'],'confirm',{'owner_id':other,'reason':'Confirm owner'})
+                accept_task=work_tasks.mutate(conn,accept_contributor,accept_case['id'],accept_task['id'],accept_task['revision'],'acknowledge',{'reason':'Started work'})
+                accept_task=work_tasks.mutate(conn,accept_contributor,accept_case['id'],accept_task['id'],accept_task['revision'],'submit',{'reason':'Ready for exact review','submission':'Synthetic saved acceptance evidence'})
+                conn.close()
+                current=client.post('/mcp',json={'jsonrpc':'2.0','id':160,'method':'tools/call',
+                    'params':{'name':'get_task_acceptance_context','arguments':{'work_item_id':accept_case['id'],'task_id':accept_task['id']}}},headers=narrow_headers)
+                assert current.status_code==200 and not current.json()['result'].get('isError'),current.text
+                accept_context=json.loads(current.json()['result']['content'][0]['text'])
+                assert accept_context['result_status_if_confirmed']=='done' and 'Synthetic saved acceptance evidence' not in current.text
+                accept_args={'work_item_id':accept_case['id'],'task_id':accept_task['id'],'revision':accept_context['revision'],
+                             'expected_revision':accept_context['expected_revision'],'reason':'Synthetic reviewed acceptance decision','operation_id':'remote-task-acceptance-001'}
+                prepared=client.post('/mcp',json={'jsonrpc':'2.0','id':161,'method':'tools/call',
+                    'params':{'name':'prepare_task_acceptance','arguments':accept_args}},headers=narrow_headers)
+                assert prepared.status_code==200 and not prepared.json()['result'].get('isError'),prepared.text
+                accept_preview=json.loads(prepared.json()['result']['content'][0]['text'])
+                assert accept_preview['status']=='awaiting_confirmation' and 'Synthetic reviewed acceptance decision' not in prepared.text
+                confirmation=browser.get(accept_preview['confirmation_url'])
+                assert confirmation.status_code==200 and 'Synthetic saved acceptance evidence' in confirmation.text and 'For review → Done' in confirmation.text,confirmation.text
+                accept_values={name:re.search(r'name="'+name+r'" value="([^\"]+)"',confirmation.text).group(1) for name in ('csrf','preview_digest')}
+                accept_values['confirm']='yes'
+                conn=st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT status,revision FROM work_task WHERE id=?',(accept_task['id'],)).fetchone()==('for_review',accept_task['revision'])
+                conn.close()
+            if choose_supply_approval:
+                import supplies_requests as supply_requests
+                import supplies
+                from uuid import uuid4
+                os.environ['CSS_MCP_SUPPLY_APPROVALS_ENABLED']='1'
+                conn=st.connect(os.environ['CSS_DB'])
+                st.set_setting(conn,'supplies.enabled','1')
+                # A current independent module grant, not the operator's technical role.
+                conn.execute("INSERT INTO supply_role_grant(user_id,role,unit_id,granted_by,created_at) VALUES (?,'request_approver',?,?,?)",(owner,unit,manager,'2026-10-24'));conn.commit()
+                approval_requester_rp=st.add_rp(conn,'Synthetic independent approval requester',True,unit)
+                conn.execute('UPDATE admin_user SET rp_id=? WHERE id=?',(approval_requester_rp,other));conn.commit()
+                supply_actor=st.get_admin_user_by_id(conn,other)
+                supply_item=conn.execute("SELECT id FROM supply_item WHERE code='MCP-LOW'").fetchone()[0]
+                approval_draft=supply_requests.save_draft(conn,supply_actor,
+                    {'purpose':'Synthetic full approval purpose','date_needed':'2026-11-09','lines':[{'item_id':supply_item,'requested_quantity':3}]},operation_key=str(uuid4()))
+                approval_request=supply_requests.submit(conn,supply_actor,approval_draft['id'],expected_revision=approval_draft['revision'],operation_key=str(uuid4()))
+                conn.close()
+                current=client.post('/mcp',json={'jsonrpc':'2.0','id':170,'method':'tools/call',
+                    'params':{'name':'get_supply_approval_context','arguments':{'request_id':approval_request['id']}}},headers=narrow_headers)
+                assert current.status_code==200 and not current.json()['result'].get('isError'),current.text
+                approval_context=json.loads(current.json()['result']['content'][0]['text'])
+                assert approval_context['line_count']==1 and 'Synthetic full approval purpose' not in current.text
+                approval_args={'request_id':approval_request['id'],'revision':approval_context['revision'],
+                               'expected_revision':approval_context['expected_revision'],'reason':'Synthetic scoped full approval','operation_id':'remote-supply-approval-001'}
+                prepared=client.post('/mcp',json={'jsonrpc':'2.0','id':171,'method':'tools/call',
+                    'params':{'name':'prepare_supply_request_approval','arguments':approval_args}},headers=narrow_headers)
+                assert prepared.status_code==200 and not prepared.json()['result'].get('isError'),prepared.text
+                approval_preview=json.loads(prepared.json()['result']['content'][0]['text'])
+                assert approval_preview['status']=='awaiting_confirmation' and 'Synthetic scoped full approval' not in prepared.text
+                confirmation=browser.get(approval_preview['confirmation_url'])
+                assert confirmation.status_code==200 and 'Synthetic full approval purpose' in confirmation.text and '3 / 3 pieces' in confirmation.text,confirmation.text
+                approval_values={name:re.search(r'name="'+name+r'" value="([^\"]+)"',confirmation.text).group(1) for name in ('csrf','preview_digest')}
+                approval_values['confirm']='yes'
+                conn=st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT approval_status FROM supply_request WHERE id=?',(approval_request['id'],)).fetchone()[0]=='submitted'
+                approval_movements=conn.execute('SELECT * FROM supply_stock_movement').fetchall()
+                conn.close()
+            if choose_room_approval:
+                import rooms
+                os.environ['CSS_MCP_ROOM_APPROVALS_ENABLED']='1'
+                conn=st.connect(os.environ['CSS_DB'])
+                rooms.ensure_slots(conn)
+                approval_slot=next(s['id'] for s in rooms.list_slots(conn) if s['start_time']=='10:00')
+                room_target=rooms.request(conn,title='Synthetic exact room approval',day='2026-11-10',slot_ids=[approval_slot],
+                    requester_user_id=other,actor=st.get_admin_user_by_id(conn,other)['username'],quiet=True)
+                conn.close()
+                current=client.post('/mcp',json={'jsonrpc':'2.0','id':180,'method':'tools/call',
+                    'params':{'name':'get_room_approval_context','arguments':{'room_request_id':room_target['id']}}},headers=narrow_headers)
+                assert current.status_code==200 and not current.json()['result'].get('isError'),current.text
+                room_approval_context=json.loads(current.json()['result']['content'][0]['text'])
+                assert room_approval_context['slot_count']==1 and 'Synthetic exact room approval' not in current.text
+                room_approval_args={'room_request_id':room_target['id'],'expected_revision':room_approval_context['expected_revision'],
+                                    'reason':'Synthetic reviewed room decision','operation_id':'remote-room-approval-001'}
+                prepared=client.post('/mcp',json={'jsonrpc':'2.0','id':181,'method':'tools/call',
+                    'params':{'name':'prepare_room_request_approval','arguments':room_approval_args}},headers=narrow_headers)
+                assert prepared.status_code==200 and not prepared.json()['result'].get('isError'),prepared.text
+                room_approval_preview=json.loads(prepared.json()['result']['content'][0]['text'])
+                assert room_approval_preview['status']=='awaiting_confirmation' and 'Synthetic reviewed room decision' not in prepared.text
+                confirmation=browser.get(room_approval_preview['confirmation_url'])
+                assert confirmation.status_code==200 and 'Synthetic exact room approval' in confirmation.text and '10:00' in confirmation.text,confirmation.text
+                room_approval_values={name:re.search(r'name="'+name+r'" value="([^\"]+)"',confirmation.text).group(1) for name in ('csrf','preview_digest')}
+                room_approval_values['confirm']='yes'
+                conn=st.connect(os.environ['CSS_DB'])
+                assert rooms.get_reservation(conn,room_target['id'])['status']=='requested'
+                conn.close()
+            if choose_decision:
+                os.environ['CSS_MCP_TRAVEL_REVIEW_DECISIONS_ENABLED']='1'
+                import travel_review
+                decision_previews=[]
+                for decision in ('approve','return_notes'):
+                    conn=st.connect(os.environ['CSS_DB'])
+                    decision_filing=travel.create_filing(conn,st.get_admin_user_by_id(conn,other),kind='reimbursement',
+                        source={'source_kind':'blank','title':'Synthetic reviewer decision '+decision,'start':'2026-10-14','end':'2026-10-16','venue':'Palo'},
+                        answers={},role='participant',dpo_no='DPO-SYNTHETIC',today='2026-10-27')
+                    for item in travel.view_items(conn,decision_filing):
+                        conn.execute("UPDATE travel_item SET drive_url=?,doc_url=?,state='present' WHERE filing_id=? AND item_code=?",
+                            ('https://docs.google.com/document/d/private/edit','https://docs.google.com/document/d/private/edit',decision_filing['id'],item['code']))
+                    conn.commit()
+                    decision_filing=travel_review.request_review(conn,decision_filing,owner,'other@example.invalid')
+                    if decision=='return_notes':
+                        travel_review.add_note(conn,decision_filing,'','incorrect','Exact saved private reviewer note','mcp@example.invalid')
+                    conn.close()
+                    current=client.post('/mcp',json={'jsonrpc':'2.0','id':190,'method':'tools/call',
+                        'params':{'name':'get_travel_review_decision_context','arguments':{'filing_id':decision_filing['id']}}},headers=narrow_headers)
+                    assert current.status_code==200 and not current.json()['result'].get('isError'),current.text
+                    decision_context=json.loads(current.json()['result']['content'][0]['text'])
+                    assert decision_context['can_approve_papers' if decision=='approve' else 'can_return_notes']
+                    assert 'Exact saved private reviewer note' not in current.text
+                    decision_args={'filing_id':decision_filing['id'],'decision':decision,
+                        'expected_revision':decision_context['expected_revision'],'operation_id':'remote-travel-decision-'+decision}
+                    prepared=client.post('/mcp',json={'jsonrpc':'2.0','id':191,'method':'tools/call',
+                        'params':{'name':'prepare_travel_review_decision','arguments':decision_args}},headers=narrow_headers)
+                    assert prepared.status_code==200 and not prepared.json()['result'].get('isError'),prepared.text
+                    preview=json.loads(prepared.json()['result']['content'][0]['text'])
+                    assert preview['status']=='awaiting_confirmation' and 'Exact saved private reviewer note' not in prepared.text
+                    confirmation=browser.get(preview['confirmation_url'])
+                    assert confirmation.status_code==200 and 'Synthetic reviewer decision' in confirmation.text,confirmation.text
+                    assert ('Exact saved private reviewer note' in confirmation.text)==(decision=='return_notes')
+                    decision_values={name:re.search(r'name="'+name+r'" value="([^\"]+)"',confirmation.text).group(1) for name in ('csrf','preview_digest')}
+                    decision_values['confirm']='yes'
+                    decision_previews.append((decision,decision_args,preview,decision_values))
             rotated = client.post('/token', data={'grant_type': 'refresh_token', 'client_id': client_id,
                 'refresh_token': token.json()['refresh_token'], 'resource': 'https://office.example/mcp'})
             assert rotated.status_code == 200
             assert set(rotated.json()['scope'].split()) == expected
+            if choose_write:
+                confirmation = browser.get(preview['confirmation_url'])
+                assert confirmation.status_code == 200, confirmation.text
+                assert 'Private synthetic message body' not in confirmation.text
+                confirm_values = {name: re.search(r'name="' + name + r'" value="([^\"]+)"', confirmation.text).group(1)
+                                  for name in ('csrf', 'preview_digest')}
+                confirm_values['confirm'] = 'yes'
+                confirmed = browser.post(preview['confirmation_url'], data=confirm_values,
+                    headers={'Origin': 'https://office.example'})
+                assert confirmed.status_code == 200 and 'Work notice marked read' in confirmed.text, confirmed.text
+                recovered = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 102, 'method': 'tools/call',
+                    'params': {'name': 'get_mcp_operation', 'arguments': {'operation_id': write_args['operation_id']}}},
+                    headers=dict(headers, Authorization='Bearer ' + rotated.json()['access_token']))
+                assert recovered.status_code == 200 and not recovered.json()['result'].get('isError'), recovered.text
+                receipt = json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status'] == 'completed' and receipt['completed_at']
+                conn = st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT revision FROM work_comment_read WHERE comment_id=? AND user_id=?',
+                    (write_comment, owner)).fetchone()[0] == 1
+                conn.close()
+                for name, previous in previous_flags.items():
+                    if previous is None:
+                        os.environ.pop(name, None)
+                    else:
+                        os.environ[name] = previous
 
+            if choose_supply:
+                confirmed = browser.post(supply_preview['confirmation_url'], data=supply_confirm_values,
+                    headers={'Origin': 'https://office.example'})
+                assert confirmed.status_code == 200 and 'Supply request draft saved' in confirmed.text, confirmed.text
+                recovery_args = {'name': 'get_supply_draft_operation', 'arguments': {'operation_id': supply_args['operation_id']}}
+                recovered = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 104, 'method': 'tools/call', 'params': recovery_args},
+                    headers=dict(headers, Authorization='Bearer ' + rotated.json()['access_token']))
+                assert recovered.status_code == 200 and not recovered.json()['result'].get('isError'), recovered.text
+                receipt = json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status'] == 'completed' and receipt['draft']['saved_status'] == 'draft'
+                conn = st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM supply_request').fetchone()[0] == supply_count + 1
+                assert conn.execute('SELECT * FROM supply_stock_movement').fetchall() == stock_before
+                assert conn.execute('SELECT approval_status,requester_id FROM supply_request WHERE id=?',
+                    (receipt['draft']['id'],)).fetchone() == ('draft', owner)
+                conn.close()
+                os.environ.pop('CSS_MCP_SUPPLY_DRAFTS_ENABLED', None)
+
+            if choose_comment:
+                confirmed = browser.post(comment_preview['confirmation_url'], data=comment_confirm_values,
+                    headers={'Origin': 'https://office.example'})
+                assert confirmed.status_code == 200 and 'Private task comment draft saved' in confirmed.text, confirmed.text
+                recovered = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 106, 'method': 'tools/call',
+                    'params': {'name': 'get_task_comment_draft_operation', 'arguments': {'operation_id': comment_args['operation_id']}}},
+                    headers=dict(headers, Authorization='Bearer ' + rotated.json()['access_token']))
+                assert recovered.status_code == 200 and not recovered.json()['result'].get('isError'), recovered.text
+                receipt = json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status'] == 'completed' and receipt['draft_id']
+                assert 'Synthetic private task draft' not in recovered.text
+                source = browser.get(receipt['web_url'])
+                assert source.status_code == 200 and 'Synthetic private task draft' in source.text
+                compose = browser.get(f'/work/{comment_case}/discussion',
+                    params={'task_id': comment_task, 'draft_id': receipt['draft_id']})
+                assert compose.status_code == 200 and 'Synthetic private task draft' in compose.text
+                conn = st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM work_comment').fetchone()[0] == message_count
+                assert conn.execute('SELECT COUNT(*) FROM work_notice').fetchone()[0] == notice_count
+                conn.close()
+                os.environ.pop('CSS_MCP_COMMENT_DRAFTS_ENABLED', None)
+
+            if choose_view:
+                confirmed = browser.post(view_preview['confirmation_url'], data=view_confirm_values,
+                    headers={'Origin': 'https://office.example'})
+                assert confirmed.status_code == 200 and 'Personal report view saved' in confirmed.text, confirmed.text
+                recovered = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 108, 'method': 'tools/call',
+                    'params': {'name': 'get_saved_report_view_operation', 'arguments': {'operation_id': view_args['operation_id']}}},
+                    headers=dict(headers, Authorization='Bearer ' + rotated.json()['access_token']))
+                assert recovered.status_code == 200 and not recovered.json()['result'].get('isError'), recovered.text
+                receipt = json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status'] == 'completed' and receipt['view_id']
+                source = browser.get(receipt['web_url'])
+                assert source.status_code == 200 and 'Synthetic saved CSM selection' in source.text
+                assert 'date_from=2026-09-01' in source.text and 'date_to=2026-09-30' in source.text
+                collection = browser.get('/reports/saved')
+                assert collection.status_code == 200 and 'Synthetic saved CSM selection' in collection.text
+                conn = st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM report_saved_view').fetchone()[0] == before_views + 1
+                assert conn.execute('SELECT COUNT(*) FROM response').fetchone()[0] == before_responses
+                conn.close()
+                os.environ.pop('CSS_MCP_REPORT_VIEWS_ENABLED', None)
+
+            if choose_personal:
+                confirmed = browser.post(personal_preview['confirmation_url'], data=personal_confirm_values,
+                    headers={'Origin': 'https://office.example'})
+                assert confirmed.status_code == 200 and 'Personal calendar entry saved' in confirmed.text, confirmed.text
+                recovered = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 110, 'method': 'tools/call',
+                    'params': {'name': 'get_personal_calendar_operation', 'arguments': {'operation_id': personal_args['operation_id']}}},
+                    headers=dict(headers, Authorization='Bearer ' + rotated.json()['access_token']))
+                assert recovered.status_code == 200 and not recovered.json()['result'].get('isError'), recovered.text
+                receipt = json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status'] == 'completed' and receipt['entry_id']
+                source = browser.get(receipt['web_url'])
+                assert source.status_code == 200 and 'Synthetic personal plan' in source.text, source.text
+                conn = st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM calendar_entry').fetchone()[0] == before_entries + 1
+                assert conn.execute('SELECT COUNT(*) FROM calendar_outbox').fetchone()[0] == before_outbox
+                entry = st.cal_get(conn, int(receipt['entry_id']))
+                assert entry['audience'] == 'people' and entry['status'] == 'tentative'
+                assert [p['user_id'] for p in entry['people']] == [owner]
+                conn.close()
+                os.environ.pop('CSS_MCP_PERSONAL_CALENDAR_ENABLED', None)
+
+            if choose_travel:
+                confirmed = browser.post(travel_preview['confirmation_url'], data=travel_confirm_values,
+                    headers={'Origin': 'https://office.example'})
+                assert confirmed.status_code == 200 and 'Reimbursement draft opened' in confirmed.text, confirmed.text
+                recovered = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 112, 'method': 'tools/call',
+                    'params': {'name': 'get_travel_draft_operation', 'arguments': {'operation_id': travel_args['operation_id']}}},
+                    headers=dict(headers, Authorization='Bearer ' + rotated.json()['access_token']))
+                assert recovered.status_code == 200 and not recovered.json()['result'].get('isError'), recovered.text
+                receipt = json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status'] == 'completed' and receipt['filing_id']
+                source = browser.get(receipt['web_url'])
+                assert source.status_code == 200 and 'Synthetic reimbursement draft' in source.text, source.text
+                conn = st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM travel_filing').fetchone()[0] == before_filings + 1
+                row = conn.execute('SELECT user_id,kind,status,gen_state,review_state,advance_amount,submitted_at FROM travel_filing WHERE id=?',
+                                   (receipt['filing_id'],)).fetchone()
+                assert row == (owner, 'reimbursement', 'open', 'idle', '', None, None)
+                conn.close()
+                os.environ.pop('CSS_MCP_TRAVEL_DRAFTS_ENABLED', None)
+
+            if choose_ack:
+                confirmed = browser.post(ack_preview['confirmation_url'], data=ack_confirm_values,
+                    headers={'Origin': 'https://office.example'})
+                assert confirmed.status_code == 200 and 'Task acknowledged' in confirmed.text, confirmed.text
+                recovered = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 114, 'method': 'tools/call',
+                    'params': {'name': 'get_task_acknowledgement_operation', 'arguments': {'operation_id': ack_args['operation_id']}}},
+                    headers=dict(headers, Authorization='Bearer ' + rotated.json()['access_token']))
+                assert recovered.status_code == 200 and not recovered.json()['result'].get('isError'), recovered.text
+                receipt = json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status'] == 'completed' and receipt['result_status'] == 'in_progress'
+                assert receipt['result_revision'] == ack_revision + 1 and receipt['next_actor']['user_id'] == str(owner)
+                canonical = browser.get(receipt['api_receipt_url'])
+                assert canonical.status_code == 200 and canonical.json()['id'] == receipt['api_operation_id'], canonical.text
+                conn = st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT status,revision FROM work_task WHERE id=?', (ack_task,)).fetchone() == ('in_progress', ack_revision + 1)
+                assert conn.execute('SELECT COUNT(*) FROM work_api_operation WHERE operation_id=?', (receipt['api_operation_id'],)).fetchone()[0] == 1
+                conn.close()
+                os.environ.pop('CSS_MCP_TASK_ACKNOWLEDGEMENTS_ENABLED', None)
+
+            if choose_submit:
+                confirmed = browser.post(submission_preview['confirmation_url'], data=submission_confirm_values,
+                    headers={'Origin': 'https://office.example'})
+                assert confirmed.status_code == 200 and 'Task submitted for review' in confirmed.text, confirmed.text
+                recovered = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 116, 'method': 'tools/call',
+                    'params': {'name': 'get_task_submission_operation', 'arguments': {'operation_id': submission_args['operation_id']}}},
+                    headers=dict(headers, Authorization='Bearer ' + rotated.json()['access_token']))
+                assert recovered.status_code == 200 and not recovered.json()['result'].get('isError'), recovered.text
+                receipt = json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status'] == 'completed' and receipt['result_status'] == 'for_review'
+                assert receipt['result_revision'] == submission_revision + 1
+                assert receipt['next_actor'] == {'role': 'work_item_lead_or_authorized_officer', 'lead_id': None, 'unit_id': str(unit)}
+                assert 'Synthetic exact output and evidence' not in recovered.text
+                canonical = browser.get(receipt['api_receipt_url'])
+                assert canonical.status_code == 200 and canonical.json()['id'] == receipt['api_operation_id'], canonical.text
+                assert canonical.json()['action'] == 'submit' and canonical.json()['result_status'] == 'for_review'
+                conn = st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT status,revision,submission FROM work_task WHERE id=?', (submission_task,)).fetchone() == (
+                    'for_review', submission_revision + 1, submission_args['submission'])
+                assert conn.execute('SELECT COUNT(*) FROM work_api_operation WHERE operation_id=?', (receipt['api_operation_id'],)).fetchone()[0] == 1
+                conn.close()
+                os.environ.pop('CSS_MCP_TASK_SUBMISSIONS_ENABLED', None)
+
+            if choose_supply_submit:
+                confirmed = browser.post(supply_submit_preview['confirmation_url'], data=supply_submit_values,
+                    headers={'Origin': 'https://office.example'})
+                assert confirmed.status_code == 200 and 'Supply request submitted for approval' in confirmed.text, confirmed.text
+                recovered = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 118, 'method': 'tools/call',
+                    'params': {'name': 'get_supply_submission_operation', 'arguments': {'operation_id': supply_submit_args['operation_id']}}},
+                    headers=dict(headers, Authorization='Bearer ' + rotated.json()['access_token']))
+                assert recovered.status_code == 200 and not recovered.json()['result'].get('isError'), recovered.text
+                receipt = json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status'] == 'completed' and receipt['submitted']['approval_status'] == 'submitted'
+                assert receipt['submitted']['revision'] == supply_target[1] + 1
+                assert receipt['submitted']['control_number'] and receipt['next_actor']['routing_warning']
+                assert 'Synthetic draft only' not in recovered.text
+                source = browser.get(receipt['web_url'])
+                assert source.status_code == 200 and receipt['submitted']['control_number'] in source.text, source.text
+                conn = st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT * FROM supply_stock_movement').fetchall() == submission_stock_before
+                assert conn.execute('SELECT * FROM supply_reservation').fetchall() == submission_reservations_before
+                assert conn.execute("SELECT COUNT(*) FROM supply_operation WHERE operation_key=? AND action='request_submit'", (receipt['domain_operation_id'],)).fetchone()[0] == 1
+                conn.close()
+                os.environ.pop('CSS_MCP_SUPPLY_SUBMISSIONS_ENABLED', None)
+
+            if choose_review:
+                confirmed=browser.post(review_preview['confirmation_url'],data=review_values,headers={'Origin':'https://office.example'})
+                assert confirmed.status_code==200 and 'Travel review requested' in confirmed.text,confirmed.text
+                recovered=client.post('/mcp',json={'jsonrpc':'2.0','id':120,'method':'tools/call',
+                    'params':{'name':'get_travel_review_request_operation','arguments':{'operation_id':review_args['operation_id']}}},
+                    headers=dict(headers,Authorization='Bearer '+rotated.json()['access_token']))
+                assert recovered.status_code==200 and not recovered.json()['result'].get('isError'),recovered.text
+                receipt=json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status']=='completed' and receipt['review_state']=='requested' and receipt['review_round']==1
+                assert receipt['next_actor']['user_id']==str(reviewer_uid) and receipt['notification_status']=='queued'
+                assert 'private/edit' not in recovered.text
+                source=browser.get(receipt['web_url']);assert source.status_code==200,source.text
+                conn=st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM mcp_travel_review_mail').fetchone()[0]==1
+                assert conn.execute('SELECT review_state,reviewer_id,review_round,status FROM travel_filing WHERE id=?',
+                    (review_filing['id'],)).fetchone()==('requested',reviewer_uid,1,'open')
+                conn.close();os.environ.pop('CSS_MCP_TRAVEL_REVIEW_REQUESTS_ENABLED',None)
+
+            if choose_paper:
+                confirmed=browser.post(paper_preview['confirmation_url'],data=paper_values,headers={'Origin':'https://office.example'})
+                assert confirmed.status_code==200 and 'Paper submission recorded' in confirmed.text,confirmed.text
+                recovered=client.post('/mcp',json={'jsonrpc':'2.0','id':124,'method':'tools/call',
+                    'params':{'name':'get_travel_submission_operation','arguments':{'operation_id':paper_args['operation_id']}}},
+                    headers=dict(headers,Authorization='Bearer '+rotated.json()['access_token']))
+                assert recovered.status_code==200 and not recovered.json()['result'].get('isError'),recovered.text
+                receipt=json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status']=='completed' and receipt['recorded_status']=='submitted' and receipt['paper_handover_attested']
+                assert receipt['next_actor']['user_id']==str(owner) and receipt['submitted_at']
+                source=browser.get(receipt['web_url']);assert source.status_code==200 and 'Paper submission recorded' in source.text,source.text
+                conn=st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT status,review_state FROM travel_filing WHERE id=?',(paper_filing['id'],)).fetchone()==('submitted','approved')
+                assert conn.execute('SELECT * FROM travel_item WHERE filing_id=?',(paper_filing['id'],)).fetchall()==paper_items_before
+                assert conn.execute('SELECT * FROM mcp_travel_review_mail').fetchall()==mail_before
+                conn.close();os.environ.pop('CSS_MCP_TRAVEL_SUBMISSIONS_ENABLED',None)
+
+            if choose_room:
+                confirmed=browser.post(room_preview['confirmation_url'],data=room_values,headers={'Origin':'https://office.example'})
+                assert confirmed.status_code==200 and 'Room request recorded' in confirmed.text,confirmed.text
+                recovered=client.post('/mcp',json={'jsonrpc':'2.0','id':127,'method':'tools/call',
+                    'params':{'name':'get_room_request_operation','arguments':{'operation_id':room_args['operation_id']}}},
+                    headers=dict(headers,Authorization='Bearer '+rotated.json()['access_token']))
+                assert recovered.status_code==200 and not recovered.json()['result'].get('isError'),recovered.text
+                receipt=json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status']=='completed' and receipt['requested_status']=='requested' and receipt['booking_held'] is False
+                source=browser.get(receipt['web_url']);assert source.status_code==200 and receipt['reference'] in source.text,source.text
+                conn=st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT status,requester_user_id,calendar_entry_id,meals_requested,standby FROM room_reservation WHERE id=?',
+                    (receipt['room_request_id'],)).fetchone()==('requested',owner,room_entry,0,0)
+                assert conn.execute('SELECT SUM(is_approved) FROM room_reservation_slot WHERE reservation_id=?',(receipt['room_request_id'],)).fetchone()[0]==0
+                assert conn.execute('SELECT COUNT(*) FROM mcp_room_notice').fetchone()[0]==1
+                conn.close();os.environ.pop('CSS_MCP_ROOM_REQUESTS_ENABLED',None)
+
+            if choose_meal:
+                confirmed=browser.post(meal_preview['confirmation_url'],data=meal_values,headers={'Origin':'https://office.example'})
+                assert confirmed.status_code==200 and 'Meal request submitted' in confirmed.text,confirmed.text
+                recovered=client.post('/mcp',json={'jsonrpc':'2.0','id':130,'method':'tools/call',
+                    'params':{'name':'get_meal_request_operation','arguments':{'operation_id':meal_args['operation_id']}}},
+                    headers=dict(headers,Authorization='Bearer '+rotated.json()['access_token']))
+                assert recovered.status_code==200 and not recovered.json()['result'].get('isError'),recovered.text
+                receipt=json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status']=='completed' and receipt['submitted_status']=='submitted' and receipt['meal_status']=='pending'
+                assert receipt['notification_status']=='none_created' and 'Synthetic private' not in recovered.text
+                source=browser.get(receipt['web_url']);assert source.status_code==200 and 'Synthetic private meal request' in source.text,source.text
+                assert browser.post(meal_preview['confirmation_url'],data=meal_values,headers={'Origin':'https://office.example'}).status_code==200
+                conn=st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM meal_request').fetchone()[0]==1
+                assert conn.execute('SELECT requester_user_id,status FROM meal_request').fetchone()==(owner,'submitted')
+                assert conn.execute('SELECT meal,deliver_at,status FROM meal_request_item').fetchone()==('lunch','12:15','pending')
+                conn.close();os.environ.pop('CSS_MCP_MEAL_REQUESTS_ENABLED',None)
+
+            if choose_wa:
+                confirmed=browser.post(filing_preview['confirmation_url'],data=filing_values,headers={'Origin':'https://office.example'})
+                assert confirmed.status_code==200 and 'Work arrangement filed' in confirmed.text,confirmed.text
+                recovered=client.post('/mcp',json={'jsonrpc':'2.0','id':133,'method':'tools/call',
+                    'params':{'name':'get_work_arrangement_operation','arguments':{'operation_id':filing_args['operation_id']}}},
+                    headers=dict(headers,Authorization='Bearer '+rotated.json()['access_token']))
+                assert recovered.status_code==200 and not recovered.json()['result'].get('isError'),recovered.text
+                receipt=json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status']=='completed' and receipt['filed_status']=='pending' and receipt['notification_status_counts']=={'queued':1}
+                assert 'Synthetic private filing note' not in recovered.text
+                source=browser.get(receipt['web_url']);assert source.status_code==200 and 'Synthetic private filing note' in source.text,source.text
+                assert browser.post(filing_preview['confirmation_url'],data=filing_values,headers={'Origin':'https://office.example'}).status_code==200
+                conn=st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM work_arrangement').fetchone()[0]==1
+                assert conn.execute('SELECT user_id,status,supersedes_id FROM work_arrangement').fetchone()==(owner,'pending',None)
+                assert conn.execute('SELECT state FROM mcp_work_arrangement_mail').fetchone()==('queued',)
+                conn.close();os.environ.pop('CSS_MCP_WORK_ARRANGEMENTS_ENABLED',None)
+
+            if choose_dates:
+                confirmed=browser.post(date_preview['confirmation_url'],data=date_values,headers={'Origin':'https://office.example'})
+                assert confirmed.status_code==200 and 'Activity date updated' in confirmed.text,confirmed.text
+                recovered=client.post('/mcp',json={'jsonrpc':'2.0','id':136,'method':'tools/call',
+                    'params':{'name':'get_activity_date_operation','arguments':{'operation_id':date_args['operation_id']}}},
+                    headers=dict(headers,Authorization='Bearer '+rotated.json()['access_token']))
+                assert recovered.status_code==200 and not recovered.json()['result'].get('isError'),recovered.text
+                receipt=json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status']=='completed' and receipt['change_status']=='date_updated' and receipt['updated_forms']==1
+                assert receipt['old_event_date']=='2026-10-27' and receipt['event_date']=='2026-11-05'
+                assert 'Synthetic private date source' not in recovered.text
+                source=browser.get(receipt['web_url']);assert source.status_code==200 and '2026-11-05' in source.text,source.text
+                assert browser.post(date_preview['confirmation_url'],data=date_values,headers={'Origin':'https://office.example'}).status_code==200
+                conn=st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT event_date FROM event WHERE id=?',(date_event['id'],)).fetchone()[0]=='2026-11-05'
+                assert conn.execute('SELECT event_date FROM form_instance WHERE id=?',(date_form,)).fetchone()[0]=='2026-11-05'
+                conn.close();os.environ.pop('CSS_MCP_ACTIVITY_DATES_ENABLED',None)
+
+            if choose_activity_draft:
+                confirmed=browser.post(activity_draft_preview['confirmation_url'],data=activity_draft_values,headers={'Origin':'https://office.example'})
+                assert confirmed.status_code==200 and 'Private activity draft saved' in confirmed.text,confirmed.text
+                recovered=client.post('/mcp',json={'jsonrpc':'2.0','id':139,'method':'tools/call',
+                    'params':{'name':'get_activity_draft_operation','arguments':{'operation_id':draft_args['operation_id']}}},
+                    headers=dict(headers,Authorization='Bearer '+rotated.json()['access_token']))
+                assert recovered.status_code==200 and not recovered.json()['result'].get('isError'),recovered.text
+                receipt=json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status']=='completed' and receipt['saved_status']=='private_draft' and receipt['notification_status']=='none_created'
+                assert 'Synthetic private activity draft' not in recovered.text and 'Synthetic private draft venue' not in recovered.text
+                source=browser.get(receipt['web_url']);assert source.status_code==200 and 'Synthetic private activity draft' in source.text,source.text
+                draft_key=urlsplit(receipt['web_url']).path.rsplit('/',1)[-1]
+                loaded=browser.get('/create',params={'activity_draft':draft_key})
+                assert loaded.status_code==200 and 'Loaded a private draft for review' in loaded.text and 'Synthetic private activity draft' in loaded.text,loaded.text
+                assert browser.post(activity_draft_preview['confirmation_url'],data=activity_draft_values,headers={'Origin':'https://office.example'}).status_code==200
+                conn=st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM activity_draft').fetchone()[0]==1
+                assert conn.execute('SELECT COUNT(*) FROM activity_draft_save').fetchone()[0]==1
+                assert [conn.execute('SELECT COUNT(*) FROM '+table).fetchone()[0] for table in ('event','form_instance','attendee','response','calendar_entry','room_reservation')]==before_draft_counts
+                conn.close();os.environ.pop('CSS_MCP_ACTIVITY_DRAFTS_ENABLED',None)
+
+            if choose_creation:
+                confirmed=browser.post(live_preview['confirmation_url'],data=live_values,headers={'Origin':'https://office.example'})
+                assert confirmed.status_code==200 and 'Live activity created' in confirmed.text,confirmed.text
+                recovered=client.post('/mcp',json={'jsonrpc':'2.0','id':142,'method':'tools/call',
+                    'params':{'name':'get_activity_creation_operation','arguments':{'operation_id':live_args['operation_id']}}},
+                    headers=dict(headers,Authorization='Bearer '+rotated.json()['access_token']))
+                assert recovered.status_code==200 and not recovered.json()['result'].get('isError'),recovered.text
+                receipt=json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['status']=='completed' and receipt['created_status']=='live_activity' and receipt['notification_status_counts']=={'queued':2}
+                assert 'Synthetic unpublished conversion' not in recovered.text and 'mcp-wa-chief@example.invalid' not in recovered.text
+                source=browser.get(receipt['web_url']);assert source.status_code==200 and 'Synthetic unpublished conversion' in source.text,source.text
+                public=browser.get(receipt['public_url']);assert public.status_code==200 and 'Synthetic unpublished conversion' in public.text,public.text
+                assert browser.post(live_preview['confirmation_url'],data=live_values,headers={'Origin':'https://office.example'}).status_code==200
+                conn=st.connect(os.environ['CSS_DB'])
+                assert [conn.execute('SELECT COUNT(*) FROM '+table).fetchone()[0] for table in ('event','form_instance','attendee','response')]==[initial_live_counts[0]+1,initial_live_counts[1]+1,*initial_live_counts[2:]]
+                assert conn.execute('SELECT COUNT(*) FROM activity_draft_creation').fetchone()[0]==1
+                assert conn.execute('SELECT COUNT(*) FROM mcp_activity_creation_mail').fetchone()[0]==2
+                conn.close();os.environ.pop('CSS_MCP_ACTIVITY_CREATION_ENABLED',None)
+
+            if choose_announcement:
+                confirmed=browser.post(ann_preview['confirmation_url'],data=ann_values,headers={'Origin':'https://office.example'})
+                assert confirmed.status_code==200 and 'Pinned update published' in confirmed.text,confirmed.text
+                recovered=client.post('/mcp',json={'jsonrpc':'2.0','id':152,'method':'tools/call',
+                    'params':{'name':'get_activity_announcement_operation','arguments':{'operation_id':ann_args['operation_id']}}},
+                    headers=dict(headers,Authorization='Bearer '+rotated.json()['access_token']))
+                assert recovered.status_code==200 and not recovered.json()['result'].get('isError'),recovered.text
+                receipt=json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['publication_status']=='published' and receipt['notification_status']=='none_created'
+                assert 'Synthetic reviewed participant update' not in recovered.text
+                assert browser.post(ann_preview['confirmation_url'],data=ann_values,headers={'Origin':'https://office.example'}).status_code==200
+                conn=st.connect(os.environ['CSS_DB'])
+                assert st.get_event(conn,ann_event['event_token'])['announcement']=='Synthetic reviewed participant update'
+                assert conn.execute('SELECT COUNT(*) FROM activity_announcement_publication').fetchone()[0]==1
+                conn.close();os.environ.pop('CSS_MCP_ACTIVITY_ANNOUNCEMENTS_ENABLED',None)
+
+            if choose_accept:
+                confirmed=browser.post(accept_preview['confirmation_url'],data=accept_values,headers={'Origin':'https://office.example'})
+                assert confirmed.status_code==200 and 'Submitted task accepted' in confirmed.text,confirmed.text
+                recovered=client.post('/mcp',json={'jsonrpc':'2.0','id':162,'method':'tools/call',
+                    'params':{'name':'get_task_acceptance_operation','arguments':{'operation_id':accept_args['operation_id']}}},
+                    headers=dict(headers,Authorization='Bearer '+rotated.json()['access_token']))
+                assert recovered.status_code==200 and not recovered.json()['result'].get('isError'),recovered.text
+                receipt=json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['result_status']=='done' and receipt['result_revision']==accept_task['revision']+1
+                assert 'Synthetic saved acceptance evidence' not in recovered.text and 'Synthetic reviewed acceptance decision' not in recovered.text
+                assert browser.post(accept_preview['confirmation_url'],data=accept_values,headers={'Origin':'https://office.example'}).status_code==200
+                conn=st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT status,revision FROM work_task WHERE id=?',(accept_task['id'],)).fetchone()==('done',accept_task['revision']+1)
+                assert conn.execute("SELECT COUNT(*) FROM work_event WHERE action='task_accept'").fetchone()[0]==1
+                assert work.raw(conn,accept_case['id'])['status']=='open'
+                conn.close();os.environ.pop('CSS_MCP_TASK_ACCEPTANCES_ENABLED',None)
+
+            if choose_supply_approval:
+                confirmed=browser.post(approval_preview['confirmation_url'],data=approval_values,headers={'Origin':'https://office.example'})
+                assert confirmed.status_code==200 and 'Supply request approved' in confirmed.text,confirmed.text
+                recovered=client.post('/mcp',json={'jsonrpc':'2.0','id':172,'method':'tools/call',
+                    'params':{'name':'get_supply_approval_operation','arguments':{'operation_id':approval_args['operation_id']}}},
+                    headers=dict(headers,Authorization='Bearer '+rotated.json()['access_token']))
+                assert recovered.status_code==200 and not recovered.json()['result'].get('isError'),recovered.text
+                receipt=json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['approval_status']=='approved' and receipt['result_revision']==approval_request['revision']+1
+                assert 'Synthetic full approval purpose' not in recovered.text and 'Synthetic scoped full approval' not in recovered.text
+                assert browser.post(approval_preview['confirmation_url'],data=approval_values,headers={'Origin':'https://office.example'}).status_code==200
+                conn=st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM supply_request_decision WHERE request_id=?',(approval_request['id'],)).fetchone()[0]==1
+                reservation=conn.execute('SELECT reserved_quantity FROM supply_reservation WHERE request_id=?',(approval_request['id'],)).fetchone()[0]
+                assert 0<=reservation<=3
+                assert conn.execute('SELECT * FROM supply_stock_movement').fetchall()==approval_movements
+                conn.close();os.environ.pop('CSS_MCP_SUPPLY_APPROVALS_ENABLED',None)
+
+            if choose_room_approval:
+                confirmed=browser.post(room_approval_preview['confirmation_url'],data=room_approval_values,headers={'Origin':'https://office.example'})
+                assert confirmed.status_code==200 and 'Room request approved' in confirmed.text,confirmed.text
+                recovered=client.post('/mcp',json={'jsonrpc':'2.0','id':182,'method':'tools/call',
+                    'params':{'name':'get_room_approval_operation','arguments':{'operation_id':room_approval_args['operation_id']}}},
+                    headers=dict(headers,Authorization='Bearer '+rotated.json()['access_token']))
+                assert recovered.status_code==200 and not recovered.json()['result'].get('isError'),recovered.text
+                receipt=json.loads(recovered.json()['result']['content'][0]['text'])
+                assert receipt['approval_status']=='approved' and receipt['booking_held_at_approval'] is True
+                assert 'Synthetic exact room approval' not in recovered.text and 'Synthetic reviewed room decision' not in recovered.text
+                assert browser.post(room_approval_preview['confirmation_url'],data=room_approval_values,headers={'Origin':'https://office.example'}).status_code==200
+                conn=st.connect(os.environ['CSS_DB'])
+                assert rooms.get_reservation(conn,room_target['id'])['status']=='approved'
+                assert conn.execute('SELECT COUNT(*) FROM mcp_room_approval_identity').fetchone()[0]==1
+                assert conn.execute('SELECT COUNT(*) FROM mcp_room_approval_notice').fetchone()[0]==1
+                conn.close();os.environ.pop('CSS_MCP_ROOM_APPROVALS_ENABLED',None)
+
+            if choose_decision:
+                for decision,decision_args,preview,decision_values in decision_previews:
+                    confirmed=browser.post(preview['confirmation_url'],data=decision_values,headers={'Origin':'https://office.example'})
+                    assert confirmed.status_code==200 and 'Travel papers decision recorded' in confirmed.text,confirmed.text
+                    recovered=client.post('/mcp',json={'jsonrpc':'2.0','id':192,'method':'tools/call',
+                        'params':{'name':'get_travel_review_decision_operation','arguments':{'operation_id':decision_args['operation_id']}}},
+                        headers=dict(headers,Authorization='Bearer '+rotated.json()['access_token']))
+                    assert recovered.status_code==200 and not recovered.json()['result'].get('isError'),recovered.text
+                    receipt=json.loads(recovered.json()['result']['content'][0]['text'])
+                    assert receipt['recorded_review_state']==('approved' if decision=='approve' else 'changes')
+                    assert receipt['next_actor']=={'role':'traveller','user_id':str(other)}
+                    assert 'Exact saved private reviewer note' not in recovered.text and 'Synthetic reviewer decision' not in recovered.text
+                    assert browser.post(preview['confirmation_url'],data=decision_values,headers={'Origin':'https://office.example'}).status_code==200
+                conn=st.connect(os.environ['CSS_DB'])
+                assert conn.execute('SELECT COUNT(*) FROM mcp_travel_decision_mail').fetchone()[0]==2
+                conn.close();os.environ.pop('CSS_MCP_TRAVEL_REVIEW_DECISIONS_ENABLED',None)
+
+        # Start a new synthetic operator session after the consent matrix.
+        import ratelimit
+        ratelimit.reset()
         # Legacy stored registrations must also offer choices, without changing grants.
         restricted = client.post('/register', json={
             'redirect_uris': [callback], 'client_name': 'Legacy ChatGPT', 'scope': 'work:read',
             'token_endpoint_auth_method': 'none', 'grant_types': ['authorization_code', 'refresh_token'],
             'response_types': ['code']})
         assert restricted.status_code == 201
-        assert set(restricted.json()['scope'].split()) == scopes
+        assert set(restricted.json()['scope'].split()) == scopes | {'notifications:mark_read', 'supplies:request:draft', 'work:comment:draft', 'reports:view:save', 'calendar:entry:create', 'travel:filing:draft', 'work:task:acknowledge', 'work:task:submit', 'supplies:request:submit', 'travel:review:request', 'travel:filing:submit', 'rooms:request', 'meals:request', 'work_arrangements:request', 'activities:dates:update', 'activities:draft:save', 'activities:draft:create', 'activities:announcement:publish', 'work:task:accept', 'supplies:request:approve', 'rooms:request:approve', 'travel:review:decide'}
         restricted_id = restricted.json()['client_id']
         import json
         conn = st.connect(os.environ['CSS_DB'])

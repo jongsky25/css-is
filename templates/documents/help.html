@@ -1,0 +1,4 @@
+{# One collapsed "How this works" disclosure per Documents screen (plan item 1.1). #}
+{% macro how_it_works(title='How this works') -%}
+<details class="doc-how"><summary><span aria-hidden="true">ⓘ</span> {{ title }}</summary><div class="doc-how-body">{{ caller() }}</div></details>
+{%- endmacro %}

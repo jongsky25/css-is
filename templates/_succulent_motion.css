@@ -1,0 +1,39 @@
+.avwrap[data-kind="succulent"][data-stage="7"] .av-play-btn { touch-action:pan-y; }
+.succulent-plump { opacity:0; }
+.succulent-mature svg.succulent-eyes { display:none; overflow:hidden; filter:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .succulent-lean { transform-origin:60px 105px; transition:transform .28s ease-out; }
+  .succulent-crown { transform-origin:60px 110px; }
+  .succulent-stalk { transform-origin:82px 101px; }
+  [data-reaction-side="left"] { --succulent-tilt:-3deg; --succulent-hold:-9deg; --succulent-gaze:0px; }
+  [data-reaction-side="right"] { --succulent-tilt:3deg; --succulent-hold:9deg; --succulent-gaze:-400px; }
+  .succulent-pressed .succulent-lean { transform:rotate(var(--succulent-tilt)); }
+  .succulent-held .succulent-lean { transform:rotate(var(--succulent-hold)); }
+  .succulent-pressed .succulent-mature svg.succulent-eyes, .av-do-slowblink .succulent-mature svg.succulent-eyes { display:inline; }
+  .succulent-pressed .succulent-lids { transform:translateX(var(--succulent-gaze)); }
+  .av-do-slowblink:not(.succulent-pressed) .succulent-lids { animation:succulent-blink .25s steps(4) both; }
+  @keyframes succulent-blink {
+    0%,100% { transform:translate(0,-100px); }
+    48%,55% { transform:translate(-400px,-100px); }
+  }
+  .avwrap[data-kind="succulent"][data-stage="7"]:is(.av-caring-water,.av-do-plump,.av-petting) .avstage { animation:none; }
+  :is(.av-caring-water,.av-do-plump) .succulent-crown { animation:succulent-swell 1.9s ease-in-out var(--succulent-delay,0s); }
+  :is(.av-caring-water,.av-do-plump) .succulent-plump { animation:succulent-full 1.9s ease-in-out var(--succulent-delay,0s); }
+  :is(.av-caring-water,.av-do-plump) .succulent-stalk { animation:succulent-sway 2.7s ease-in-out var(--succulent-delay,0s); }
+  .av-caring-water { --succulent-delay:.65s; }
+  @keyframes succulent-swell { 50% { transform:scale(1.044,1.059); } }
+  @keyframes succulent-full { 50% { opacity:1; } }
+  @keyframes succulent-sway {
+    22% { transform:rotate(7deg) skewX(-2deg); }
+    48% { transform:rotate(-4deg) skewX(1.5deg); }
+    73% { transform:rotate(1.5deg); }
+  }
+  .av-do-plod .succulent-mature { transform-origin:60px 130px; animation:succulent-step .74s ease-in-out infinite; }
+  .av-do-plod .succulent-mature[data-form="rose_spire"] { animation-duration:.63s; }
+  @keyframes succulent-step {
+    0%,100% { transform:translateY(-3px) rotate(-1.5deg); }
+    50% { transform:translateY(-5px) rotate(1.5deg); }
+  }
+  .succulent-walking .av-tiltstage { animation:succulent-walk 3s ease-in-out; }
+  @keyframes succulent-walk { 50% { transform:translateX(16px); } }
+}

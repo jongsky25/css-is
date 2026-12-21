@@ -31,8 +31,11 @@ def authenticate(body, timestamp, signature):
 
 
 def normalize(payload):
-    if not isinstance(payload, dict) or set(payload) not in ({'mailbox','message_id','subject','sender','received_at','attachments'}, {'mailbox','message_id','subject','sender','received_at','attachments','body_text'}):
+    base={'mailbox','message_id','subject','sender','received_at','attachments'}
+    if not isinstance(payload, dict) or not base <= set(payload) <= base | {'body_text','thread_id'}:
         raise ValueError('Invalid intake fields.')
+    if 'thread_id' in payload and (not isinstance(payload['thread_id'],str) or not re.fullmatch(r'[a-fA-F0-9]{1,64}',payload['thread_id'])):
+        raise ValueError('Invalid thread_id.')
     for field, limit in [('mailbox',254),('message_id',128),('subject',500),('sender',500),('received_at',40)]:
         value = payload[field]
         if not isinstance(value,str) or not value.strip() or len(value)>limit or any(ord(c)<32 for c in value):
@@ -44,6 +47,7 @@ def normalize(payload):
     if not re.fullmatch(r'[a-fA-F0-9]+',payload['message_id']):
         raise ValueError('Use the Gmail API message ID.')
     payload['message_id'] = payload['message_id'].lower()
+    if 'thread_id' in payload: payload['thread_id'] = payload['thread_id'].lower()
     received = datetime.fromisoformat(payload['received_at'])
     if received.tzinfo is None:
         raise ValueError('Received date requires a timezone.')

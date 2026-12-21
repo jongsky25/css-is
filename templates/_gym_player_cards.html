@@ -1,0 +1,46 @@
+<template id="gy-card-template">
+  <div class="gy-player-card">
+    <div class="gy-card-face">
+      <div class="gy-card-art" aria-hidden="true"></div>
+      <div class="gy-card-info">
+        <strong></strong><b></b>
+        <div class="gy-card-prize" hidden></div>
+      </div>
+    </div>
+    <div class="gy-card-medals" hidden></div>
+    <div class="gy-card-stats" hidden>
+      {% for key, label in [('wins', 'Wins'), ('best', 'Best rally'), ('perfect', 'Perfect hits')] %}
+      <span><b data-stat="{{ key }}"></b>{{ label }}</span>
+      {% endfor %}
+    </div>
+  </div>
+</template>
+<dialog id="gy-card" aria-labelledby="gy-card-title">
+  <header>
+    <h2 id="gy-card-title">Player Card</h2>
+    <button type="button" id="gy-card-close" aria-label="Close player card">×</button>
+  </header>
+  <div class="gy-card-design">
+    <div id="gy-card-preview"></div>
+    <div id="gy-card-themes" role="group" aria-label="Card color">
+      {% for theme in card_themes %}
+      <button type="button" data-theme="{{ theme }}">{{ theme }}</button>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="gy-card-options">
+    <label for="gy-card-name">Court nickname</label>
+    <select id="gy-card-name">
+      {% for key, (title, stat, goal) in card_names.items() %}
+      <option value="{{ key }}" data-title="{{ title }}" data-stat="{{ stat }}" data-goal="{{ goal }}">{{ title }}</option>
+      {% endfor %}
+    </select>
+    <div class="gy-card-pins">
+      <button type="button" id="gy-card-pin"></button>
+      <button type="button" id="gy-card-medals" aria-haspopup="dialog">Medals ›</button>
+    </div>
+    <label><input type="checkbox" id="gy-card-share">Attach to my invites</label>
+    <label><input type="checkbox" id="gy-card-stats">Include career stats</label>
+    <p id="gy-card-note" role="status"></p>
+  </div>
+</dialog>

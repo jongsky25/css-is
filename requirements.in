@@ -3,7 +3,7 @@
 fastapi==0.150.0
 starlette==1.9.0
 uvicorn[standard]==0.54.0
-pypdf==6.21.2
+pypdf==6.21.4
 pypdfium2==5.14.0
 python-multipart==0.0.32
 jinja2==3.1.6
@@ -20,7 +20,11 @@ python-docx==1.2.0
 reportlab==5.0.1
 httpx==0.28.1
 mcp==1.30.0
+# Fix trace-context ReDoS in FastAPI's transitive dependency (CVE-2026-126360).
+opentelemetry-api==1.45.2
 apprise==2.0.1
+# Security floor for Apprise/requests-oauthlib (CVE-2026-49272).
+oauthlib==4.0.1
 rapidfuzz==3.14.6
 # Pin the packaging tools bundled into the runtime image, too.
 pip==26.2.1

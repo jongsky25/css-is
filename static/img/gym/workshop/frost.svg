@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g id="ray">
+    <path d="M50 32 42 15 50 1 58 15ZM31 24 33 9 39 22Z" fill="#91f7ff" stroke="#fff" stroke-width="2"/>
+    <path d="M50 26 47 12 53 12Z" fill="white"/>
+  </g>
+  <use href="#ray" transform="rotate(45 50 50)"/>
+  <use href="#ray" transform="rotate(90 50 50)"/>
+  <use href="#ray" transform="rotate(135 50 50)"/>
+  <use href="#ray" transform="rotate(180 50 50)"/>
+  <use href="#ray" transform="rotate(225 50 50)"/>
+  <use href="#ray" transform="rotate(270 50 50)"/>
+  <use href="#ray" transform="rotate(315 50 50)"/>
+</svg>

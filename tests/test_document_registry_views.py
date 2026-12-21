@@ -10,6 +10,8 @@ import documents_permissions as permissions
 import storage as st
 from tests.test_documents import registry, register
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 def state(**changes):
     return {'schema': 1, 'queue': 'all', 'q': '', 'status': '', 'verification': '',

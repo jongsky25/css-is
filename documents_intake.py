@@ -1,4 +1,5 @@
 """Unnumbered Drive intake and retry-safe filing. No binary files are stored."""
+import documents_understanding as understanding
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import json
@@ -17,7 +18,8 @@ from documents_storage import rows, transaction, event
 import storage as st
 import tzutil as tz
 
-FIELDS = ('direction','subject','type','sender','document_date','received_at','references','due_date','priority')
+BASE_FIELDS = ('direction','subject','type','sender','document_date','received_at','references','due_date','priority')
+FIELDS = BASE_FIELDS + understanding.FIELDS
 OCR_MIMES = {'application/pdf', 'image/png', 'image/jpeg', 'image/gif', 'text/plain'}
 MIMES = OCR_MIMES | {'application/msword','application/vnd.ms-excel','application/vnd.ms-powerpoint',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -107,8 +109,16 @@ def get(conn, user, item_id):
             if not w.startswith('Confirm Incoming or Outgoing')]
     item['email'] = None
     item['email_files'] = []
+    item['labels'] = {}
+    item['ai'] = {}
+    item['body_understanding'] = None
     if item['email_id']:
         item['email'] = rows(conn,'SELECT * FROM document_intake_email WHERE id=?',(item['email_id'],))[0]
+        item['labels'] = json.loads(item['email'].get('labels_json') or '{}')
+        item['ai'] = json.loads(item['email'].get('ai_json') or '{}')
+        if not (item['suggestions'] or {}).get('understanding'):
+            import documents_intake_label as labelling
+            item['body_understanding'] = labelling.body_requests(item['email'].get('body_text'))
         item['email_files'] = rows(conn,"SELECT id,file_id,current_name,revision FROM document_intake WHERE email_id=? AND file_id NOT LIKE 'email-body:%' ORDER BY id",(item['email_id'],))
     return item
 
@@ -154,27 +164,134 @@ def stage_email(conn, actor, payload, digest):
         if index==0: primary=iid
     conn.execute('UPDATE document_intake_email SET primary_intake_id=? WHERE id=?',(primary,eid))
     event(conn,None,actor,'gmail_queued',{'intake_id':primary,'message_id':payload['message_id'],'attachment_count':len(payload['attachments'])})
+    import documents_intake_sort as sorting
+    sorting.on_staged(conn,actor,eid,payload.get('thread_id',''))
     return {'intake_id':primary,'state':'queued','duplicate':False}
 
 
-def list_page(conn, user, state='waiting', page=1):
+QUEUE_VISIBLE="""i.email_primary=1 AND NOT (i.state IN ('waiting','attention') AND EXISTS(SELECT 1 FROM document_intake_email reply
+        JOIN document_intake_email head ON head.id=reply.thread_head_id JOIN document_intake hi ON hi.id=head.primary_intake_id
+        WHERE reply.id=i.email_id AND hi.state IN ('waiting','attention') AND hi.document_id IS NULL)) AND (i.document_id IS NULL OR (d.canonical_id IS NULL AND
+        (d.visibility<>'restricted' OR EXISTS(SELECT 1 FROM document_access a WHERE a.document_id=d.id AND a.user_id=:viewer))))"""
+
+
+QUEUE_SEARCH="""(:query='' OR instr(lower(i.original_name),lower(:query))>0 OR
+    EXISTS(SELECT 1 FROM document_intake_email search_email WHERE search_email.id=i.email_id
+        AND instr(lower(search_email.subject),lower(:query))>0))"""
+
+
+def queue_query(value):
+    return str(value or '').strip()[:120]
+
+
+def review_filter(state, review):
+    return review if state in ('waiting','attention') and review in ('ready','mine','others') else 'all'
+
+
+# Stage 3 lanes (docs/DOCUMENT_INTAKE_AGENT_PLAN.md): one lane per item, first match wins.
+LANES=(('all','All'),('due','Due soon'),('action','For action'),('invitations','Invitations'),
+       ('information','For information'),('other','Other'))
+LANE_JOIN=' LEFT JOIN document_intake_email lane_e ON lane_e.id=i.email_id '
+_LABELS="(CASE WHEN json_valid(lane_e.labels_json) THEN lane_e.labels_json ELSE '{}' END)"
+_DRAFT="(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END)"
+LANE_SQL=f"""(CASE WHEN lane_e.id IS NULL THEN 'other'
+    WHEN json_extract({_DRAFT},'$.priority')='urgent'
+        OR COALESCE(NULLIF(json_extract({_DRAFT},'$.due_date'),''),'9999-12-31')<=:soon THEN 'due'
+    WHEN json_extract({_LABELS},'$.action.value') IN ('for action','for comments') THEN 'action'
+    WHEN json_extract({_LABELS},'$.action.value')='for attendance' THEN 'invitations'
+    WHEN json_extract({_LABELS},'$.action.value')='for information' THEN 'information'
+    ELSE 'other' END)"""
+DUE_SOON_DAYS=7
+
+
+def lane_filter(state, lane):
+    return lane if state in ('waiting','attention') and lane in dict(LANES) and lane!='all' else 'all'
+
+
+def _lane_sql(lane):
+    return '1=1' if lane=='all' else LANE_SQL+'=:lane'
+
+
+def _soon(now):
+    return (datetime.fromisoformat(now).date()+timedelta(days=DUE_SOON_DAYS)).isoformat()
+
+
+def lane_counts(conn, user, state='waiting', *, now=None, query=''):
+    user=reviewer(conn,user)
+    if state not in ('waiting','attention'): return {}
+    now=now or tz.now_iso()
+    params={'viewer':user['id'],'now':now,'soon':_soon(now),'state':state,'query':queue_query(query)}
+    counts=dict(conn.execute('SELECT '+LANE_SQL+',COUNT(*) FROM document_intake i LEFT JOIN document d ON d.id=i.document_id'+LANE_JOIN+
+        'WHERE '+QUEUE_VISIBLE+' AND '+QUEUE_SEARCH+' AND i.state=:state GROUP BY 1',params))
+    counts['all']=sum(counts.values())
+    return counts
+
+
+def _review_sql(review):
+    active="(i.claimed_by IS NOT NULL AND COALESCE(i.claim_until,'')>:now)"
+    return {'ready':f'NOT {active}', 'mine':f'{active} AND i.claimed_by=:viewer',
+            'others':f'{active} AND i.claimed_by<>:viewer'}.get(review,'1=1')
+
+
+def review_counts(conn, user, state='waiting', *, now=None, query='', lane='all'):
+    user=reviewer(conn,user)
+    now=now or tz.now_iso()
+    lane=lane_filter(state,lane)
+    params={'viewer':user['id'],'now':now,'soon':_soon(now),'lane':lane,'state':state,'query':queue_query(query)}
+    columns=', '.join('SUM(CASE WHEN '+_review_sql(key)+' THEN 1 ELSE 0 END) AS '+key
+                     for key in ('ready','mine','others'))
+    row=conn.execute('SELECT COUNT(*) AS total,'+columns+
+        ' FROM document_intake i LEFT JOIN document d ON d.id=i.document_id'+LANE_JOIN+'WHERE '+
+        QUEUE_VISIBLE+' AND '+QUEUE_SEARCH+' AND i.state=:state AND '+_lane_sql(lane),params).fetchone()
+    return dict(zip(('all','ready','mine','others'),(value or 0 for value in row)))
+
+
+def next_review(conn, user, state='waiting', review='all', query='', lane='all'):
+    """Select one claimable match across the full scope; claiming remains a POST check."""
+    user=reviewer(conn,user)
+    state=state if state in ('waiting','attention') else 'waiting'
+    review=review_filter(state,review)
+    lane=lane_filter(state,lane)
+    now=tz.now_iso()
+    params={'viewer':user['id'],'state':state,'query':queue_query(query),'now':now,'soon':_soon(now),'lane':lane}
+    row=conn.execute('SELECT i.id,i.revision FROM document_intake i LEFT JOIN document d ON d.id=i.document_id'+LANE_JOIN+'WHERE '+
+        QUEUE_VISIBLE+' AND '+QUEUE_SEARCH+' AND i.state=:state AND i.document_id IS NULL AND '+_lane_sql(lane)+' AND ('+
+        _review_sql(review)+") AND (i.claimed_by IS NULL OR i.claimed_by=:viewer OR COALESCE(i.claim_until,'')<=:now) ORDER BY i.id LIMIT 1",params).fetchone()
+    return {'id':row[0],'revision':row[1]} if row else None
+
+
+def list_page(conn, user, state='waiting', page=1, review='all', *, now=None, query='', lane='all'):
     user=reviewer(conn,user)
     if state not in ('waiting','attention','registered','dismissed'):
         state='waiting'
     page=max(1,min(int(page),100000))
     # Only small metadata is loaded; drafts/OCR do not travel with queue listings.
-    visible="""i.email_primary=1 AND (i.document_id IS NULL OR (d.canonical_id IS NULL AND
-        (d.visibility<>'restricted' OR EXISTS(SELECT 1 FROM document_access a WHERE a.document_id=d.id AND a.user_id=?))))"""
-    items=rows(conn,'''SELECT i.id,i.original_name,i.discovered_at,i.state,i.revision,i.claimed_by,
+    review=review_filter(state,review)
+    lane=lane_filter(state,lane)
+    now=now or tz.now_iso()
+    params={'viewer':user['id'],'state':state,'offset':(page-1)*30,'now':now,'soon':_soon(now),'lane':lane,'query':queue_query(query)}
+    items=rows(conn,'''SELECT e.labels_json,json_extract(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END,'$.due_date') AS draft_due,
+        json_extract(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END,'$.type') AS draft_type,
+        json_extract(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END,'$.subject') AS draft_subject,
+        json_extract(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END,'$.sender') AS draft_sender,
+        json_extract(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END,'$.document_date') AS draft_date,
+        json_extract(CASE WHEN json_valid(i.draft_json) THEN i.draft_json ELSE '{}' END,'$.priority') AS draft_priority,i.id,i.original_name,i.discovered_at,i.state,i.revision,i.claimed_by,
         i.claim_until,i.document_id,i.filing_state,i.filing_attempts,i.filing_next_at,i.filing_last_at,i.filing_blocked,i.error,i.email_id,e.subject AS email_subject,u.username AS reviewer,
+        (SELECT COUNT(*) FROM document_intake_email r JOIN document_intake ri ON ri.id=r.primary_intake_id
+            WHERE r.thread_head_id=i.email_id AND ri.state IN ('waiting','attention')) AS reply_count,
         (SELECT COUNT(*) FROM document_intake sibling WHERE sibling.email_id=i.email_id
             AND sibling.filing_state IN ('pending','running','error')) AS filing_remaining,
         (SELECT COUNT(*) FROM document_intake sibling WHERE sibling.email_id=i.email_id
             AND sibling.filing_state IN ('pending','running','error') AND sibling.filing_blocked=1) AS filing_review
         FROM document_intake i LEFT JOIN admin_user u ON u.id=i.claimed_by
-        LEFT JOIN document_intake_email e ON e.id=i.email_id LEFT JOIN document d ON d.id=i.document_id WHERE ''' + visible +
-        ' AND i.state=? ORDER BY i.id LIMIT 31 OFFSET ?',(user['id'],state,(page-1)*30))
-    counts=dict(conn.execute('SELECT i.state,COUNT(*) FROM document_intake i LEFT JOIN document d ON d.id=i.document_id WHERE '+visible+' GROUP BY i.state',(user['id'],)))
+        LEFT JOIN document_intake_email e ON e.id=i.email_id LEFT JOIN document d ON d.id=i.document_id''' + LANE_JOIN + 'WHERE ' + QUEUE_VISIBLE +
+        ' AND '+QUEUE_SEARCH+' AND i.state=:state AND '+_lane_sql(lane)+' AND ('+_review_sql(review)+') ORDER BY i.id LIMIT 31 OFFSET :offset',params)
+    for item in items:
+        try: item['labels']=json.loads(item.pop('labels_json') or '{}')
+        except ValueError: item['labels']={}
+        item['one_tap']=bool(item['email_id']) and one_tap_ready(item['labels'],{'type':item['draft_type'],
+            'due_date':item['draft_due'],'priority':item['draft_priority']})
+    counts=dict(conn.execute('SELECT i.state,COUNT(*) FROM document_intake i LEFT JOIN document d ON d.id=i.document_id WHERE '+QUEUE_VISIBLE+' AND '+QUEUE_SEARCH+' GROUP BY i.state',params))
 
     return items[:30],len(items)>30,counts
 
@@ -221,6 +338,10 @@ def discover(conn, config, result, *, owner=None):
                     conn.execute('''UPDATE document_intake SET current_name=?,mime_type=?,fingerprint=?,content_key=?,
                         suggestions_json='{}',suggestion_key=NULL,revision=revision+1,updated_at=?,
                         state=?,error=? WHERE id=?''',(name,mime,fp,key,now,'attention',error or 'The source scan changed. Recheck saved details against the new file.',old[0]))
+                    draft_row=conn.execute('SELECT draft_json FROM document_intake WHERE id=?',(old[0],)).fetchone()
+                    draft=json.loads(draft_row[0] or '{}')
+                    for field in understanding.FIELDS: draft.pop(field,None)
+                    conn.execute('UPDATE document_intake SET draft_json=? WHERE id=?',(json.dumps(draft),old[0]))
                     event(conn,None,actor,'intake_source_changed',{'intake_id':old[0],'file_id':fid})
                 else:
                     conn.execute('UPDATE document_intake SET current_name=?,fingerprint=? WHERE id=?',(name,fp,old[0]))
@@ -229,6 +350,11 @@ def discover(conn, config, result, *, owner=None):
                 note='Attachment details loaded. Check all attachments before registering.' if old[3]=='pending' else 'An email attachment changed. Recheck all attachments before registering.'
                 conn.execute('''UPDATE document_intake SET revision=revision+1,error=?
                     WHERE email_primary=1 AND id<>? AND email_id=(SELECT email_id FROM document_intake WHERE id=?)''',(note,old[0],old[0]))
+                for parent in rows(conn,'SELECT id,draft_json FROM document_intake WHERE email_primary=1 AND id<>? AND email_id=(SELECT email_id FROM document_intake WHERE id=?)',(old[0],old[0])):
+                    draft=json.loads(parent['draft_json'] or '{}')
+                    for field in understanding.FIELDS:
+                        if field.endswith('_confirmed'): draft[field]=''
+                    conn.execute('UPDATE document_intake SET draft_json=? WHERE id=?',(json.dumps(draft),parent['id']))
         cursor=str(result.get('next_cursor') or '')
         if len(cursor)>4096: raise ValueError('Invalid Drive continuation token.')
         _setting(conn,'cursor',cursor)
@@ -274,12 +400,81 @@ def requeue(conn,user,item_id,revision):
         if item['email_id']:
             conn.execute("UPDATE document_intake SET state='waiting',error='',revision=revision+1 WHERE email_id=? AND id<>?",(item['email_id'],item_id))
         event(conn,None,user,'intake_restored',{'intake_id':item_id})
+        import documents_intake_sort as sorting
+        sorting.follow_head(conn,user,item['email_id'],'restored')
+
+
+BULK_OPEN="""state IN ('waiting','attention') AND document_id IS NULL AND filing_state='none'"""
+
+
+def _bulk_admin(conn,user):
+    user=reviewer(conn,user)
+    d.require(p.has_role(conn,user,'workflow_admin'),'Only a workflow administrator can clear the intake queue.')
+    return user
+
+
+def bulk_status(conn,user):
+    """Counts for the bulk clear form and the latest batch that can still be restored."""
+    _bulk_admin(conn,user)
+    open_count=conn.execute('SELECT COUNT(*) FROM document_intake WHERE email_primary=1 AND '+BULK_OPEN).fetchone()[0]
+    import documents_intake_sort as sorting
+    return {'open':open_count,'last':_last_batch(conn),'autosort':sorting.enabled(conn),
+            'rules':[label for _,label,_,_ in sorting.NOISE_RULES]}
+
+
+def _last_batch(conn):
+    row=conn.execute("""SELECT id,detail_json,occurred_at FROM document_event WHERE action='intake_bulk_dismissed'
+        AND document_id IS NULL ORDER BY id DESC LIMIT 1""").fetchone()
+    if not row: return None
+    detail=json.loads(row[1])
+    if conn.execute("SELECT 1 FROM document_event WHERE action='intake_bulk_restored' AND id>? AND document_id IS NULL",(row[0],)).fetchone():
+        return None
+    still=conn.execute("""SELECT COUNT(*) FROM document_intake WHERE email_primary=1 AND state='dismissed' AND error=?
+        AND id IN (SELECT value FROM json_each(?))""",(detail.get('reason',''),json.dumps(detail.get('intake_ids',[])))).fetchone()[0]
+    return {'event_id':row[0],'at':row[2],'reason':detail.get('reason',''),'before':detail.get('before',''),
+            'count':detail.get('count',0),'restorable':still}
+
+
+def bulk_dismiss(conn,user,reason='',before='',confirm=''):
+    """Dismiss every open, unfiled intake item at once (optionally only those found before a date).
+    History is kept and the batch can be restored with bulk_restore."""
+    with transaction(conn):
+        user=_bulk_admin(conn,user);d.writable(conn)
+        if confirm!='yes': raise ValueError('Tick the box to confirm clearing the queue.')
+        reason=str(reason or '').strip()[:200] or 'Test reset'
+        before=str(before or '').strip()
+        if before and not re.fullmatch(r'\d{4}-\d{2}-\d{2}',before): raise ValueError('Choose a valid date.')
+        where=BULK_OPEN+(' AND discovered_at<?' if before else '')
+        ids=[r[0] for r in conn.execute('SELECT id FROM document_intake WHERE '+where+' ORDER BY id',(before,) if before else ())]
+        if not ids: raise ValueError('There is nothing waiting to clear.')
+        now=tz.now_iso()
+        conn.execute("UPDATE document_intake SET state='dismissed',error=?,revision=revision+1,updated_at=?,claimed_by=NULL,claim_until=NULL WHERE "+where,
+                     (reason,now,before) if before else (reason,now))
+        primary=conn.execute('SELECT COUNT(*) FROM document_intake WHERE email_primary=1 AND id IN (SELECT value FROM json_each(?))',(json.dumps(ids),)).fetchone()[0]
+        event(conn,None,user,'intake_bulk_dismissed',{'intake_ids':ids,'count':primary,'reason':reason,'before':before})
+    return primary
+
+
+def bulk_restore(conn,user,event_id):
+    """Return the latest bulk-cleared batch to Waiting; items handled since then are left alone."""
+    with transaction(conn):
+        user=_bulk_admin(conn,user);d.writable(conn)
+        last=_last_batch(conn)
+        if not last or last['event_id']!=int(event_id):
+            raise d.Conflict('That cleared batch can no longer be restored. Reload the page.')
+        ids=json.loads(conn.execute('SELECT detail_json FROM document_event WHERE id=?',(last['event_id'],)).fetchone()[0])['intake_ids']
+        conn.execute("""UPDATE document_intake SET state='waiting',error='',revision=revision+1,updated_at=?
+            WHERE state='dismissed' AND document_id IS NULL AND error=? AND id IN (SELECT value FROM json_each(?))""",
+                     (tz.now_iso(),last['reason'],json.dumps(ids)))
+        event(conn,None,user,'intake_bulk_restored',{'batch_event_id':last['event_id'],'count':last['restorable']})
+    return last['restorable']
 
 
 def clean_fields(fields):
-    clean={key:str(fields.get(key,'')).strip() for key in FIELDS}
+    clean={key:str(fields.get(key,'')).strip() for key in BASE_FIELDS}
     if any(len(v)>4000 for v in clean.values()):
         raise ValueError('A review field is too long.')
+    clean.update(understanding.clean(fields))
     clean['direction']=direction_from_sender(clean['sender']) or clean['direction']
     return clean
 
@@ -301,21 +496,35 @@ def save(conn,user,item_id,revision,fields,action='save'):
             conn.execute('UPDATE document_intake SET state=?,error=?,revision=revision+1 WHERE email_id=? AND id<>?',
                          (state,note,item['email_id'],item_id))
         event(conn,None,user,'intake_'+action,{'intake_id':item_id,'reason':note})
+        if state=='dismissed' and item['email_primary']:
+            import documents_intake_sort as sorting
+            sorting.follow_head(conn,user,item['email_id'],'dismissed')
     return get(conn,user,item_id)
 
 
-def extract(conn,user,item_id,revision,adapter=None,force=False):
+def fill_empty_fields(draft, suggestions):
+    """Prefill source metadata only; preserve corrections and request interpretations."""
+    values=dict(draft)
+    for key in BASE_FIELDS:
+        if not values.get(key) and suggestions.get(key):
+            values[key]=suggestions[key]
+    return clean_fields(values)
+
+
+def extract(conn,user,item_id,revision,adapter=None,force=False,fill_empty=False):
     user,item=_editable(conn,user,item_id,revision)
     if item['mime_type'] not in OCR_MIMES:
         raise ValueError('OCR supports PDFs, images and text. Review this attachment in Drive and enter details manually.')
     if item['fingerprint']=='pending':
         raise ValueError('Check Drive to load attachment metadata before OCR.')
     if not force and item['suggestion_key']==item['content_key'] and item['suggestions']:
+        if fill_empty:
+            return save(conn,user,item_id,revision,fill_empty_fields(item['draft'],item['suggestions'].get('suggestions',{})))
         return item
     adapter=adapter or ops.get_adapter()
     config=_active(conn)
     result=adapter.call('extract',{'file_id':item['file_id'],'fingerprint':item['fingerprint'],
-                                  'intake':True,'inbox':config['inbox'],'content_key':item['content_key'],
+                                  'intake':True,'understanding':True,'inbox':config['inbox'],'content_key':item['content_key'],
                                   'actor_id':user['id']},str(uuid.uuid4()))
     if result.get('state')!='confirmed': raise ValueError('OCR was not confirmed. Enter details manually or retry.')
     if result.get('file_id') is None or result.get('content_key') is None or not result.get('fingerprint'):
@@ -323,19 +532,33 @@ def extract(conn,user,item_id,revision,adapter=None,force=False):
     if result['file_id']!=item['file_id'] or result['content_key']!=item['content_key']:
         raise d.Conflict('The OCR source does not match this intake file. Refresh Drive and review its contents again.')
     sanitized=ops.sanitize_extraction(result)
-    # Persist suggestions only: no full text, excerpts, or binary copies.
-    cached={'suggestions':sanitized['suggestions'],'warnings':sanitized['warnings']}
+    # Persist bounded suggestions and their evidence only; never full extracted text or binary copies.
+    cached={'suggestions':sanitized['suggestions'],'warnings':sanitized['warnings'],
+            'understanding':sanitized['understanding']}
     with transaction(conn):
         user,current=_editable(conn,user,item_id,revision)
         if _active(conn)['inbox']!=config['inbox']: raise d.Conflict('The intake folder changed during reading. Reload this review.')
         if current['content_key']!=item['content_key']: raise d.Conflict('The scan changed during reading.')
         conn.execute('''UPDATE document_intake SET suggestions_json=?,suggestion_key=?,fingerprint=?,revision=revision+1
                         WHERE id=?''',(json.dumps(cached),item['content_key'],str(result['fingerprint'])[:500],item_id))
+        draft=(fill_empty_fields(current['draft'],cached['suggestions']) if fill_empty else current['draft'])
+        for field in understanding.FIELDS:
+            if field.endswith('_confirmed'): draft[field]=''
+        conn.execute('UPDATE document_intake SET draft_json=? WHERE id=?',(json.dumps(draft),item_id))
         event(conn,None,user,'intake_read',{'intake_id':item_id})
+    if item['email_id']:
+        # Optional AI reading of the email with this attachment's OCR text (`intake_attach`, opt-in).
+        # The text is passed once and never stored; an AI problem never undoes the OCR result.
+        import documents_intake_ai as intake_ai
+        try:
+            fresh=get(conn,user,item_id)
+            intake_ai.read_attachment(conn,fresh['email'],fresh,result.get('understanding_text',''),user,force=force)
+        except Exception:
+            if conn.in_transaction: conn.rollback()
     return get(conn,user,item_id)
 
 
-def register(conn,user,item_id,revision,fields,attachments=(),adapter=None):
+def register(conn,user,item_id,revision,fields,attachments=(),adapter=None,one_tap=False):
     user=reviewer(conn,user); d.writable(conn)
     prior=get(conn,user,item_id)
     if prior['document_id']:
@@ -375,8 +598,7 @@ def register(conn,user,item_id,revision,fields,attachments=(),adapter=None):
         doc=d.register_in_transaction(conn,user,{**values,'drive_url':'' if body_only else f"https://drive.google.com/file/d/{items[0]['file_id']}/view",
                                                 'channel':'gmail' if prior['email_id'] else 'office_drive',
                                                 'evidence':'Gmail message '+prior['email']['message_id'] if prior['email_id'] else ''},suppress_assignments=True,defer_rules=values['direction']=='IN')
-        conn.execute("UPDATE document SET verification='verified',instruction_state=? WHERE id=?",
-                     ('pending' if doc['direction']=='IN' else 'not_required',doc['id']))
+        doc=d.receive(conn,user,doc)
         for index,item in enumerate(items):
             if body_only:
                 conn.execute('''UPDATE document_intake SET state='registered',document_id=?,draft_json=?,
@@ -396,11 +618,40 @@ def register(conn,user,item_id,revision,fields,attachments=(),adapter=None):
         if prior['email_id']:
             email=prior['email']
             conn.execute('UPDATE document_intake_email SET document_id=? WHERE id=?',(doc['id'],email['id']))
+            if doc['direction']=='IN':
+                import documents_intake_learning as learning
+                learning.remember_routing(conn,email['id'],email['subject'],email['body_text'],doc['type'])
             conn.execute('''INSERT INTO document_email_import(mailbox,message_id,payload_hash,document_id,received_at,attachments_json,created_at)
                 VALUES (?,?,?,?,?,?,?)''',(email['mailbox'],email['message_id'],email['payload_hash'],doc['id'],email['received_at'],email['attachments_json'],tz.now_iso()))
             event(conn,doc['id'],user,'gmail_imported',{'message_id':email['message_id'],'attachment_count':len(prior['email_files'])})
-        event(conn,doc['id'],user,'intake_confirmed',{'intake_ids':[i['id'] for i in items],'director_first':doc['direction']=='IN'})
+            import documents_intake_sort as sorting
+            sorting.follow_head(conn,user,email['id'],'registered',doc['number'])
+        event(conn,doc['id'],user,'intake_confirmed',{'intake_ids':[i['id'] for i in items],'director_first':doc['direction']=='IN','one_tap':bool(one_tap)})
         return d.raw(conn,doc['id'])
+
+
+def one_tap_ready(labels, draft):
+    """Mail that may get its number in one tap (owner's decision, December 9, 2026).
+
+    Only For-information mail with a suggested type, no deadline and no urgency: mail that
+    needs action keeps the full review of requests and focus area before its number."""
+    return bool((labels.get('type') and str(draft.get('type') or '') not in ('','Unclassified'))
+                and (labels.get('action') or {}).get('value')=='for information'
+                and draft.get('priority')!='urgent' and not draft.get('due_date'))
+
+
+def confirm_suggestions(conn,user,item_id,revision,adapter=None):
+    """Stage 3 one-tap confirm: claim the email and register it with its prefilled review.
+
+    Only for For-information emails (one_tap_ready); anything else needs the full review.
+    The same checks as a manual registration apply (source files, direction, received date)."""
+    item=get(conn,user,item_id)
+    if not item['email_id'] or not item['labels'].get('type') or item['draft'].get('type','') in ('','Unclassified'):
+        raise ValueError('This item has no suggested type to confirm. Open the review and enter the details.')
+    if not one_tap_ready(item['labels'],item['draft']):
+        raise ValueError('Only For-information mail can be registered in one tap. Open the review to check what it asks for.')
+    item=claim(conn,user,item_id,revision)
+    return register(conn,user,item_id,item['revision'],{**item['draft'],'confirmed':'yes'},adapter=adapter,one_tap=True)
 
 
 def file_pending(conn, adapter):

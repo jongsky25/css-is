@@ -20,7 +20,7 @@ import logging
 import re
 import zipfile
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, BackgroundTasks, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 
@@ -32,6 +32,8 @@ import calendar_ics as cics
 import calendar_guidance
 import calendar_schedule
 import calendar_actions
+import calendar_notice
+from documents_storage import transaction
 import gdocs_relay
 import ratelimit
 import mailer
@@ -39,6 +41,7 @@ import meet_relay
 import calendar_import as ci
 import calendar_import_apply as cia
 import calendar_import_suggest as cis
+import calendar_tones as ctones
 import calendar_people as cp
 import office_calendar as oc
 import recurrence
@@ -62,6 +65,7 @@ KIND_LABELS = {**FORM_KIND_LABELS, "activity": "CSS activity", "leave": "On leav
                "room": "Conference room"}
 STATUS_LABELS = {"confirmed": "Confirmed", "tentative": "Tentative",
                  "postponed": "Postponed", "cancelled": "Cancelled"}
+QUICK_STATUSES = ("confirmed", "tentative", "postponed")          # what the item page can switch between
 MODALITY_LABELS = {"": "Not set", "f2f": "Face to face", "online": "Online", "hybrid": "Hybrid"}
 AUDIENCE_LABELS = {"unit": "Everyone in the owning unit",
                    "bureau": "Everyone in the bureau",
@@ -86,7 +90,8 @@ def _filters(kind, status, tag, unit, text=""):
 
 # ── preferred layout and whose calendar ──────────────────────────────────────
 # A cookie, read on the server, so a bare visit opens the saved view immediately.
-# Explicit links still mean exactly what they say, and browsing does not replace the preference.
+# Explicit links still mean exactly what they say. Choosing a layout or whose calendar remembers
+# it (every link the toolbar writes carries `scope`); a link that only names a date does not.
 PREF_COOKIE = "cal_pref"
 _PREF_PARAMS = ("scope", "day", "month", "kind", "status", "tag", "unit", "q")
 PREF_LAYOUTS = ("agenda", "week", "timeline", "month", "schedule")
@@ -118,6 +123,17 @@ def with_pref(q, request, layout_key):
 
 def preferred_matches(request, page):
     return read_pref(request) == (page["layout"], page["scope"])
+
+
+def remember_view(resp, request, q, page, layout_key):
+    """Keep the layout and scope this person just chose, so the next plain visit opens there.
+    Only a visit that names a layout or a scope counts, and only values the page accepted."""
+    if not page or not (q.get(layout_key) or q.get("scope")) or preferred_matches(request, page):
+        return resp
+    if page["layout"] in PREF_LAYOUTS and re.fullmatch(r"[a-z_]{1,20}", page["scope"] or ""):
+        resp.set_cookie(PREF_COOKIE, f"{page['layout']}:{page['scope']}", max_age=365 * 24 * 3600,
+                        httponly=True, samesite="lax", path="/")
+    return resp
 
 
 def entry_calendar_back(request, start_date):
@@ -200,7 +216,7 @@ def build_calendar_page(conn, user, today, q, *, base="/calendar", layout_key="v
 
     n = sum(1 for i in items if i["layer"] != "holidays")
     page = {
-        "layout": layout, "can_import": auth.can(user["role"], "manage_users"),
+        "layout": layout, "can_import": auth.can(user["role"], "operate"),
         "scope": scope, "scopes": choices, "today": today, "start": start, "end": end,
         "n_items": n, "f": clean, "filtered": any(clean.values()),
         "kinds": KIND_LABELS,
@@ -347,8 +363,40 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                                            **page, "preferred": preferred_matches(request, page)})
         if page['layout'] == 'schedule':
             resp.headers.update({'Cache-Control': 'no-store', 'Pragma': 'no-cache'})
-        return resp
+        return remember_view(resp, request, q, page, "view")
 
+    @router.get("/calendar/overlaps")
+    def calendar_overlaps(request: Request):
+        """What the people being added already have at that time, asked by the add forms before
+        saving. It reads through `items_between`, so it can only name items this person may see."""
+        q = request.query_params
+        try:
+            day = date.fromisoformat(q.get("date", ""))
+            people = {int(v) for v in q.getlist("people")[:60]}
+            skip = int(q.get("exclude") or 0)
+        except ValueError:
+            return JSONResponse({"overlaps": []})
+        t1, t2 = q.get("start", ""), q.get("end", "")
+        if not people or not all(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t) for t in (t1, t2)) or t2 <= t1:
+            return JSONResponse({"overlaps": []})
+        conn = get_conn()
+        try:
+            items = oc.items_between(conn, request.state.user, day, day, scope="bureau", layers=("entries", "leave"))
+        finally:
+            conn.close()
+        out = []
+        for i in items:
+            names = sorted(p.get("name") or "Someone you added" for p in i.get("people") or [] if p.get("user_id") in people)
+            if not names or i.get("status") == "cancelled" or i["key"].split(":")[:2] == ["entry", str(skip)]:
+                continue
+            if i["layer"] == "leave":
+                out.append({"title": "On leave", "when": "all day", "names": names})
+            elif i.get("start_time") and i.get("end_time") and i["start_time"][:5] < t2 and t1 < i["end_time"][:5]:
+                out.append({"title": i["title"], "when": f"{i['start_time'][:5]}–{i['end_time'][:5]}", "names": names})
+        return JSONResponse({"overlaps": out[:8], "more": max(0, len(out) - 8)},
+                            headers={"Cache-Control": "no-store"})
+
+    # Kept for pages opened before the view was remembered automatically; nothing links here now.
     @router.post("/calendar/preference")
     async def save_calendar_preference(request: Request):
         form = await request.form()
@@ -419,18 +467,41 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
         except Exception:  # noqa: BLE001 - report failed cleanup without exposing file contents
             return False
 
-    def _documents_block(conn, e):
+    def _meals_tagged(conn, entry_id):
+        """Whether a live conference-room request tied to this item asks for meals (spot feedback #190)."""
+        return any(r["meals_requested"] and r["status"] in ("requested", "approved")
+                   for r in rooms.reservations_for_entry(conn, entry_id))
+
+    def _notice_block(conn, user, e):
+        """What the notice-of-meeting panel shows: whether this person may send, who it would go to, what was already
+        sent, and whether the meeting changed since the last send. Never raises (the page must open regardless)."""
+        try:
+            sent = calendar_notice.history(conn, e["id"])
+            to = calendar_notice.people_recipients(conn, e)
+            return {"can_send": calendar_notice.can_send(user, e, conn), "to": [{"name": n, "email": em} for _u, n, em in to],
+                    "sent": sent, "agenda_max": calendar_notice.AGENDA_MAX,
+                    "changed": bool(sent) and sent[0]["fingerprint"] != calendar_notice.fingerprint(conn, e),
+                    "others": [l for l in activity_docs.get_visitors(conn, e["id"]).split("\n") if l and l.lower() != "none"]}
+        except Exception:                                   # noqa: BLE001
+            return None
+
+    def _documents_block(conn, e, user=None):
         """The "Documents for this activity" block, or None. Never raises: the page must open regardless."""
         try:
             if e["status"] == "cancelled" or e["kind"] not in DOC_KINDS:
                 return None
+            import documents_calendar                          # the Documents module's links back to this item
             return {"items": activity_docs.state_for(conn, e, KIND_LABELS.get(e["kind"], "")),
                     "relay": gdocs_relay.configured(),
                     "outside": activity_docs.get_outside(conn, e["id"]),
                     "dpo_cites": activity_docs.get_dpo_cites(conn, e["id"]),
                     "dpo_people": activity_docs.dpo_travellers(conn, e),
+                    "visitors": activity_docs.get_visitors(conn, e["id"]),
+                    "meals": _meals_tagged(conn, e["id"]),
                     "invited_as": activity_docs.INVITED_AS,
-                    "uploads_ready": _uploads_ready(conn)}
+                    "uploads_ready": _uploads_ready(conn),
+                    "notice": _notice_block(conn, user, e),
+                    "records": documents_calendar.for_entry(conn, user, e) if user else None}
         except Exception:                                   # noqa: BLE001
             return None
 
@@ -446,13 +517,13 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                          and can_manage_event(request.state.user, activity, conn)
                          and check_dates)
         return templates.TemplateResponse(request, "calendar_entry_form.html", {
-            "nav_active": "calendar", "f": f, "entry": entry, "error": error,
+            "nav_active": "calendar", "f": f, "entry": entry, "error": calendar_guidance.plain_error(error),
             "activity": activity, "can_dates": can_dates, "confirm": confirm,
             "repeats": recurrence.REPEATS, "detach": detach,
             "conflict": conflict, "kinds": FORM_KIND_LABELS, "statuses": STATUS_LABELS,
             "modalities": MODALITY_LABELS, "audiences": AUDIENCE_LABELS,
             "units": oc.unit_choices(conn), "people": oc.people_choices(conn),
-            "room_slots": rooms.list_slots(conn), "noun": "calendar item",
+            "room_slots": rooms.list_slots(conn), "noun": "calendar item", "visitors_field": True,
             "show_room_chip": not (entry and entry.get("event_id")) and not (
                 entry and any(r["status"] in ("requested", "approved") for r in rooms.reservations_for_entry(conn, entry["id"]))),
             "room_link": _room_link(request, conn, entry) if entry else None,
@@ -539,9 +610,12 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                 "venue": "", "modality": "", "meeting_url": "", "note": "",
                 "owner_org_id": "", "extra_org_ids": [], "audience": "unit", "tags": "", "updated_at": "",
                 "repeat": "none", "until": "", "reserve_room": "", "room_from": "", "room_to": "",
-                "room_meals": "", "room_standby": ""}
+                "room_meals": "", "room_standby": "", "visitors": ""}
 
     # ── the conference room line on the form (rooms R8, for calendar items) ─────
+
+    VISITORS_REQUIRED = ("Meals are requested, so list the people expected from other offices (names and offices, one per "
+                         "line). Write \u201cNone\u201d if nobody is coming from outside.")
 
     def _room_precheck(conn, f):
         """An error for a room choice that can't work, or "" — caught BEFORE the item is saved."""
@@ -554,6 +628,8 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             return f"Conference room: {e} Untick the room line to save the item without it."
         except ValueError:
             return ""                                       # the date check reports a bad date
+        if f.get("room_meals") and not activity_docs.clean_visitors(f.get("visitors")):
+            return VISITORS_REQUIRED                        # spot feedback #190
         return ""
 
     def _room_after_save(conn, user, entry_id, title, f):
@@ -779,7 +855,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             f = _blank_form(conn, request.state.user, day)
             # "More options…" on the quick-add sheet hands over what was already typed there.
             q = request.query_params
-            for k in ("title", "kind", "audience", "owner_org_id", "end_date", "start_time", "end_time"):
+            for k in ("title", "kind", "audience", "owner_org_id", "end_date", "start_time", "end_time", "venue"):
                 if q.get(k):
                     f[k] = q[k][:200]
             if q.getlist("people"):
@@ -814,7 +890,11 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                     eid = calendar_actions.create(conn, request.state.user, fields, people, tags)
                 except ValueError as e:
                     error = str(e)
+                else:
+                    activity_docs.set_visitors(conn, eid, f.get("visitors"), request.state.user["username"])
             if error:
+                if request.headers.get("accept") == "application/json":
+                    return JSONResponse({"error": error}, status_code=400)
                 detach = ({"id": series["id"], "date": f["detach_date"], "date_label": f["detach_date"]}
                           if series else None)
                 return _form_page(request, conn, f, error=error, status_code=400, detach=detach)
@@ -824,6 +904,8 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                     + meet_relay.sync(conn, eid, by=request.state.user["username"]))
         finally:
             conn.close()
+        if request.headers.get("accept") == "application/json":
+            return JSONResponse({"message": said, "id": eid})
         back = _safe_back(f.get("next", ""))
         if back:                                              # the quick-add sheet returns to the page it came from
             return RedirectResponse(back + ("&" if "?" in back else "?") + "ok=" + quote(said),
@@ -949,11 +1031,16 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             can_css = auth.can(user["role"], "create_activity")
             linked = st.get_event_by_id(conn, e["event_id"]) if e["event_id"] else None
             eligible = can_css and oc.entry_can_collect_feedback(e)
+            try:                                # the advisory lives on the linked activity; same guard as its own routes
+                adv_ok = bool(linked and can_manage_event and can_manage_event(user, linked, conn))
+            except Exception:                   # noqa: BLE001 - the page must open regardless
+                adv_ok = False
             css = {"linked": linked, "eligible": eligible, "manage": auth.can(user["role"], "manage_event"),
+                   "advisory": adv_ok,
                    "candidates": oc.activity_candidates_for_entry(conn, e) if eligible else []}
             room_link = _room_link(request, conn, e)
             filing = _travel_block(conn, user, e, request.query_params.get("date", ""))
-            documents = _documents_block(conn, e)
+            documents = _documents_block(conn, e, user)
             # A requested or booked conference room makes the venue the office: no travel to claim.
             if filing and not filing["chip"] and room_link and room_link.get("state") in (
                     "requested", "booked", "move_pending", "mismatch", "archived_holds"):
@@ -964,6 +1051,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
         return templates.TemplateResponse(request, "calendar_entry.html", {
             "nav_active": "calendar", "e": e, "ok": ok, "err": err, "css": css, "heads_up": heads_up, "series": series,
             "calendar_back": entry_calendar_back(request, e["start_date"]),
+            "when_label": calendar_guidance.when_label(e),
             "room_link": room_link, "filing": filing, "documents": documents,
             "guidance": calendar_guidance.entry(e, now=tz.now_local(), restore_days=st.CAL_RESTORE_DAYS,
                 owner=" + ".join(owners), linked=bool(linked), series=series),
@@ -981,6 +1069,124 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                         for r in revs],
         })
 
+    # ── a room booking seen from the calendar ───────────────────────────────────
+
+    def _booking_for(conn, user, rid):
+        """The reservation a calendar card stands for, if this person may see it (the layer's own rule: an approved
+        booking is bureau-wide, a pending one only for its requester and the people who decide), else None."""
+        res = rooms.get_reservation(conn, rid)
+        if res is None or res["status"] not in ("requested", "approved"):
+            return None
+        mine = res["requester_user_id"] is not None and res["requester_user_id"] == user["id"]
+        if res["status"] == "requested" and not (mine or rooms.is_room_admin(conn, user)):
+            return None
+        return res
+
+    def _make_booking_item(conn, user, res, rid):
+        """Make the calendar item for a booking that has none and link the booking to it; returns the item's id."""
+        slots = {s["id"]: s for s in rooms.list_slots(conn, active_only=False)}
+        held = [slots[i] for i in res["slot_ids"] if i in slots]
+        ctx = oc.viewer_context(conn, user)
+        owner = ""
+        if ctx["section_path"]:
+            r = conn.execute("SELECT id FROM org_unit WHERE path=?", (ctx["section_path"],)).fetchone()
+            owner = r[0] if r else None
+        fields = {"title": res["title"], "start_date": res["day"], "kind": "meeting", "status": "confirmed",
+                  "start_time": held[0]["start_time"] if held else None, "end_time": held[-1]["end_time"] if held else None,
+                  "venue": "Conference room", "modality": res["modality"], "audience": "people" if not owner else "unit",
+                  "owner_org_id": owner or None, "extra_org_ids": []}
+        people = [(res["requester_user_id"] or user["id"], "attending")]
+        with transaction(conn):
+            eid = calendar_actions.create_in_transaction(conn, user, fields, people, [])
+            conn.execute("UPDATE room_reservation SET calendar_entry_id=? WHERE id=? AND calendar_entry_id IS NULL",
+                         (eid, rid))
+            st.audit(conn, user["username"], "room_calendar_item", target_type="room_reservation", target_id=rid,
+                     summary=f"calendar item {eid} made for booking {res['ref_code']}", commit=False)
+        return eid
+
+    def _may_start_item(conn, user, res):
+        """Who may make the calendar item for a booking that has none: the person who booked it, the Administrative
+        Section, the Super Administrator, and a manager level whose unit reach covers the booking's unit."""
+        mine = res["requester_user_id"] is not None and res["requester_user_id"] == user["id"]
+        return (mine or rooms.is_room_admin(conn, user) or user.get("role") == "admin"
+                or calendar_notice.manages_unit(conn, user, res.get("org_unit_id") or _requester_unit(conn, res)))
+
+    def _requester_unit(conn, res):
+        row = conn.execute("SELECT rp.org_unit_id FROM admin_user a JOIN resource_person rp ON rp.id=a.rp_id "
+                           "WHERE a.id=?", (res["requester_user_id"],)).fetchone() if res.get("requester_user_id") else None
+        return row[0] if row else None
+
+    @router.get("/calendar/rooms/{rid}", response_class=HTMLResponse)
+    def calendar_room(request: Request, rid: int, ok: str = "", err: str = ""):
+        """Where a conference-room card on the calendar leads. If the booking belongs to a calendar item the person can
+        open, that item (notice of meeting, minutes, people); otherwise the booking's details with a way to start the item."""
+        user = request.state.user
+        conn = get_conn()
+        try:
+            res = _booking_for(conn, user, rid)
+            if res is None:
+                return _not_found(request)
+            if res["calendar_entry_id"] and oc.viewable_entry(conn, user, res["calendar_entry_id"]) is not None:
+                return RedirectResponse(f"/calendar/entries/{res['calendar_entry_id']}", status_code=303)
+            activity = st.get_event_by_id(conn, res["event_id"]) if res["event_id"] else None
+            if activity:                       # a CSS activity's own page manages it (people who can't manage it get its public page)
+                return RedirectResponse(f"/activities/{activity['event_token']}/manage", status_code=303)
+            # Spot feedback #199: a person opening their own live booking wants the meeting page (notice of meeting,
+            # minutes, DPO), not a booking summary, so the item is made for them on the way in. Others still see the page.
+            if (not res["calendar_entry_id"] and res["status"] in ("requested", "approved")
+                    and res["requester_user_id"] is not None and res["requester_user_id"] == user["id"]):
+                try:
+                    eid = _make_booking_item(conn, user, res, rid)
+                except ValueError:
+                    eid = None
+                if eid:
+                    return RedirectResponse(f"/calendar/entries/{eid}?ok={quote('Calendar item made for this booking. You can now draft the notice of meeting and the minutes.')}",
+                                            status_code=303)
+            can_act = _may_start_item(conn, user, res)
+            mine = res["requester_user_id"] is not None and res["requester_user_id"] == user["id"]
+            room_act = mine or rooms.is_room_admin(conn, user)          # the people the room's own features allow
+            live = res["status"] in ("requested", "approved")
+            upcoming = live and res["day"] >= today_local().isoformat()
+            req_name = ""
+            if res["requester_user_id"] is not None:
+                req_name = oc.display_names(conn, [conn.execute("SELECT username FROM admin_user WHERE id=?",
+                                                                (res["requester_user_id"],)).fetchone()[0]]).popitem()[1]
+            elif res["ext_org"]:
+                req_name = f"Guest · {res['ext_org']}"
+            return templates.TemplateResponse(request, "calendar_room.html", {
+                "nav_active": "calendar", "res": res, "ok": ok, "err": err, "requester": req_name,
+                "when": rooms.queue_when(res), "hours": rooms.hours_text(conn, res),
+                "can_make_item": can_act and not res["calendar_entry_id"],
+                "can_meals": room_act and live,
+                "can_activity": room_act and upcoming and auth.can(user["role"], "create_activity"),
+                "can_withdraw": mine and live,
+                "mine": mine,
+            })
+        finally:
+            conn.close()
+
+    @router.post("/calendar/rooms/{rid}/make-item")
+    def calendar_room_make_item(request: Request, rid: int):
+        """Start the calendar item for a booking that has none, so its notice of meeting and minutes can be done."""
+        user = request.state.user
+        conn = get_conn()
+        try:
+            res = _booking_for(conn, user, rid)
+            if res is None:
+                return _not_found(request)
+            if not _may_start_item(conn, user, res):
+                return RedirectResponse(f"/calendar/rooms/{rid}?err={quote('Only the person who booked it, an administrator, a section manager or the Administrative Section can do this.')}", status_code=303)
+            if res["calendar_entry_id"] or res["event_id"]:
+                return RedirectResponse(f"/calendar/rooms/{rid}", status_code=303)
+            try:
+                eid = _make_booking_item(conn, user, res, rid)
+            except ValueError as ex:
+                return RedirectResponse(f"/calendar/rooms/{rid}?err={quote(str(ex))}", status_code=303)
+        finally:
+            conn.close()
+        return RedirectResponse(f"/calendar/entries/{eid}?ok={quote('Calendar item made for this booking. You can now draft the notice of meeting and the minutes.')}",
+                                status_code=303)
+
     @router.get("/calendar/entries/{entry_id}/edit", response_class=HTMLResponse)
     def calendar_edit_form(request: Request, entry_id: int):
         conn = get_conn()
@@ -992,13 +1198,15 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                 return RedirectResponse(
                     f"/calendar/entries/{entry_id}?err={quote('Restore it before editing.')}",
                     status_code=303)
-            return _form_page(request, conn, _entry_form(e, _activity_of(conn, e)), entry=e)
+            return _form_page(request, conn, {**_entry_form(e, _activity_of(conn, e)),
+                                              "visitors": activity_docs.get_visitors(conn, entry_id)}, entry=e)
         finally:
             conn.close()
 
     @router.post("/calendar/entries/{entry_id}/edit")
     async def calendar_edit(request: Request, entry_id: int):
         f = await _posted_form(request)
+        visitors_posted = "visitors" in f                  # a form without the field must not wipe what was saved
         for k, v in _blank_form_defaults().items():
             f.setdefault(k, v)
         user = request.state.user
@@ -1066,6 +1274,8 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                 return _form_page(request, conn, f, entry=e, error=str(ex), status_code=400)
             if redate:
                 _redate_activity(request, conn, activity, redate, notify == "yes", user)
+            if visitors_posted:
+                activity_docs.set_visitors(conn, entry_id, f.get("visitors"), user["username"])
             said = ("Saved." + (_room_after_save(conn, user, entry_id, f["title"], f) if f.get("reserve_room") else "")
                     + meet_relay.sync(conn, entry_id, by=user["username"]))
         finally:
@@ -1104,6 +1314,33 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             return f"{a:%B} {a.day}, {a.year}"
         b = date.fromisoformat(end)
         return f"{a:%B} {a.day} – {b:%B} {b.day}, {b.year}"
+
+    @router.post("/calendar/entries/{entry_id}/notice/send")
+    async def calendar_notice_send(request: Request, entry_id: int, background: BackgroundTasks):
+        """Send the notice of meeting by email to the people on the item (and any extra addresses), then say who."""
+        user = request.state.user
+        f = await _posted_form(request)
+        agenda = calendar_notice.clean_agenda(f.get("agenda"))
+        extra, bad = calendar_notice.parse_extra(f.get("extra"))
+        conn = get_conn()
+        try:
+            e = oc.viewable_entry(conn, user, entry_id)
+            if e is None:
+                return _not_found(request)
+            if not calendar_notice.can_send(user, e, conn):
+                return RedirectResponse(f"/calendar/entries/{entry_id}?err={quote('Only the person who made this item, the people on it, or a manager of its unit can send the notice.')}", status_code=303)
+            try:
+                if bad:
+                    raise ValueError(bad)
+                nid = calendar_notice.queue(conn, e, user, agenda, extra, base_url(request) if base_url else "")
+            except ValueError as ex:
+                return RedirectResponse(f"/calendar/entries/{entry_id}?err={quote(str(ex))}", status_code=303)
+            n = conn.execute("SELECT COUNT(*) FROM calendar_entry_notice_to WHERE notice_id=?", (nid,)).fetchone()[0]
+        finally:
+            conn.close()
+        background.add_task(calendar_notice.deliver, get_conn, nid)
+        said = f"Notice of meeting is being sent to {n} {'person' if n == 1 else 'people'}. Who got it is listed under the notice below."
+        return RedirectResponse(f"/calendar/entries/{entry_id}?ok={quote(said)}#doc-notice_of_meeting", status_code=303)
 
     @router.post("/calendar/entries/{entry_id}/documents/{key}/needed")
     async def calendar_document_needed(request: Request, entry_id: int, key: str):
@@ -1175,6 +1412,60 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                 st.audit(conn, user["username"], "activity_dpo_cites", target_type="calendar_entry", target_id=entry_id,
                          summary="DPO cites saved")
                 note = f"ok={quote('Saved. The next DPO draft will cite it.')}"
+            except ValueError as ex:
+                note = f"err={quote(str(ex))}"
+        finally:
+            conn.close()
+        return RedirectResponse(f"/calendar/entries/{entry_id}?{note}#documents", status_code=303)
+
+    @router.post("/calendar/entries/{entry_id}/status")
+    async def calendar_quick_status(request: Request, entry_id: int):
+        """Change only the status (tentative, confirmed, postponed) from the item page (spot feedback #194)."""
+        raw = parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
+        user = request.state.user
+        status = (raw.get("status") or [""])[0].strip()
+        conn = get_conn()
+        try:
+            e = oc.viewable_entry(conn, user, entry_id)
+            if e is None:
+                return _not_found(request)
+            if e["status"] == "cancelled" or e.get("event_id") or status not in QUICK_STATUSES:
+                note = f"err={quote('That status cannot be changed here. Use Edit.')}"
+            elif status == e["status"]:
+                note = f"ok={quote('It is already ' + STATUS_LABELS[status].lower() + '.')}"
+            else:
+                try:
+                    st.cal_update(conn, entry_id, by=user["username"], expected_updated_at=(raw.get("updated_at") or [""])[0] or None,
+                                  status=status)
+                    note = f"ok={quote('Marked ' + STATUS_LABELS[status].lower() + '.' + meet_relay.sync(conn, entry_id, by=user['username']))}"
+                except st.CalendarConflict:
+                    note = f"err={quote('Someone changed this item while you were looking. Reload it and try again.')}"
+                except ValueError as ex:
+                    note = f"err={quote(str(ex))}"
+        finally:
+            conn.close()
+        return RedirectResponse(f"/calendar/entries/{entry_id}?{note}", status_code=303)
+
+    @router.post("/calendar/entries/{entry_id}/visitors")
+    async def calendar_visitors(request: Request, entry_id: int):
+        """Who is expected from other offices (spot feedback #188); required once the item asks for meals (#190)."""
+        raw = parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
+        user = request.state.user
+        conn = get_conn()
+        try:
+            e = oc.viewable_entry(conn, user, entry_id)
+            if e is None:
+                return _not_found(request)
+            try:
+                if e["status"] == "cancelled" or e["kind"] not in DOC_KINDS:
+                    raise ValueError("That cannot be set for this item.")
+                text = (raw.get("visitors") or [""])[0]
+                if _meals_tagged(conn, entry_id) and not activity_docs.clean_visitors(text):
+                    raise ValueError(VISITORS_REQUIRED)
+                activity_docs.set_visitors(conn, entry_id, text, user["username"])
+                st.audit(conn, user["username"], "activity_visitors", target_type="calendar_entry", target_id=entry_id,
+                         summary="Expected participants from other offices saved")
+                note = f"ok={quote('Saved. A notice of meeting will list them.')}"
             except ValueError as ex:
                 note = f"err={quote(str(ex))}"
         finally:
@@ -1410,7 +1701,7 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
     # ── Word import (admin only) ────────────────────────────────────────────
 
     def _admin_only(request):
-        if not auth.can(request.state.user["role"], "manage_users"):
+        if not auth.can(request.state.user["role"], "operate"):
             return templates.TemplateResponse(
                 request, "forbidden.html",
                 {"capability": "importing the calendar", "show_scope": False}, status_code=403)
@@ -1420,6 +1711,49 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
         return templates.TemplateResponse(request, "calendar_import.html", {
             "nav_active": "calendar", "error": error, "batches": st.cal_import_list(conn),
         }, status_code=status_code)
+
+    # ── unit colours: chosen by each section head, first come, first served ──
+
+    def _colours_page(request, conn, error="", ok="", status_code=200):
+        user = request.state.user
+        units, palette = ctones.board(conn)
+        for u in units:
+            u["mine"] = ctones.may_choose(conn, user, u["id"])
+        return templates.TemplateResponse(request, "calendar_colours.html", {
+            "nav_active": "calendar", "units": units, "palette": palette,
+            "error": error, "ok": ok, "any_mine": any(u["mine"] for u in units),
+            "is_admin": (user or {}).get("role") == "admin",
+        }, status_code=status_code)
+
+    @router.get("/calendar/colours", response_class=HTMLResponse)
+    def calendar_colours(request: Request):
+        conn = get_conn()
+        try:
+            return _colours_page(request, conn)
+        finally:
+            conn.close()
+
+    @router.post("/calendar/colours")
+    async def calendar_colours_choose(request: Request):
+        raw = parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
+        f = {k: (v[0] if v else "").strip() for k, v in raw.items()}
+        unit = int(f["unit_id"]) if f.get("unit_id", "").isdigit() else 0
+        conn = get_conn()
+        try:
+            try:
+                if f.get("tone") == "release":
+                    ctones.release(conn, request.state.user, unit)
+                    msg = "Back on the default colour."
+                else:
+                    tone = ctones.choose(conn, request.state.user, unit, f.get("tone", ""))
+                    msg = f"{ctones.PALETTE[tone]['label']} is now your calendar colour."
+            except PermissionError as e:
+                return _colours_page(request, conn, error=str(e), status_code=403)
+            except ValueError as e:
+                return _colours_page(request, conn, error=str(e), status_code=409)
+            return _colours_page(request, conn, ok=msg)
+        finally:
+            conn.close()
 
     @router.get("/calendar/import", response_class=HTMLResponse)
     def calendar_import_form(request: Request):
@@ -1460,7 +1794,8 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             batch_id = st.cal_import_create(conn, up.filename, request.state.user["username"], {
                 "drafts": [d.to_dict() for d in res.drafts], "holidays": res.holidays,
                 "warnings": res.warnings, "stats": res.stats, "unmapped_colors": res.unmapped_colors,
-                "suggestions": {"owners": cis.suggest_owners([d.to_dict() for d in res.drafts]),
+                "suggestions": {"owners": cis.suggest_owners([d.to_dict() for d in res.drafts],
+                                                             ctones.section_number_tones(conn)),
                                 "series": cis.suggest_series([d.to_dict() for d in res.drafts])}})
         finally:
             conn.close()
@@ -1475,18 +1810,20 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
                    if posted is not None else cia.guess_mapping(conn))
         n_names = (sum(1 for r in cia.people_state(conn, batch)[0] if r["decision"] is None and not r["ignored"])
                    if batch["imported_at"] else 0)
+        held = {t: u["name"] for u in ctones.board(conn)[0] for t in [u["tone"]] if t}
+        labels = {k: ci.OWNER_LABELS[k] + (f" ({held[k]})" if k in held else "") for k in ci.OWNERS}
         return templates.TemplateResponse(request, "calendar_import_review.html", {
             "n_names": n_names,
             "nav_active": "calendar", "batch": batch, "errors": list(errors),
             "rows": cia.review_rows(drafts, existing, posted, batch["payload"].get("suggestions")),
-            "unit_labels": dict(ci.OWNER_LABELS),
+            "unit_labels": labels,
             "stats": batch["payload"]["stats"], "file_warnings": batch["payload"]["warnings"],
             "holidays": cia.holiday_choices(batch, have_hol),
             "hol_ticked": {k[4:] for k in (posted or {}) if k.startswith("hol_")},
             "hol_kinds": dict(st.HOLIDAY_KINDS),
             "undo": cia.undo_preview(conn, batch) if batch["imported_at"] else None,
             "undone": undone,
-            "owners": [(k, ci.OWNER_LABELS[k], cia.OWNER_TONES[k]) for k in ci.OWNERS],
+            "owners": [(k, labels[k], cia.OWNER_TONES[k]) for k in ci.OWNERS],
             "mapping": mapping, "units": oc.unit_choices(conn),
             "audience": (posted or {}).get("audience", "bureau"),
             "kinds": dict(FORM_KIND_LABELS),

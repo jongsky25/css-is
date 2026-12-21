@@ -4,6 +4,7 @@ as the signed-in person, so the checks here are mostly "search never shows more 
 """
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 
 import pytest
@@ -131,7 +132,23 @@ def test_room_lists_own_upcoming_reservations_only(app_mod, monkeypatch):
 def test_help_finds_a_page_guide_with_the_tour_link(admin):
     rows = admin.get("/api/search?q=jump").json()
     h = [r for r in rows if r["section"] == "Help"]
-    assert h and all(r["url"].endswith("tour=1") for r in h)
+    assert h and all(re.search(r"[?&]tour=1(&step=\d+)?$", r["url"]) for r in h)
+
+
+@pytest.mark.parametrize("q,url,step", [
+    ("meal delivery time", "/meals/new?tour=1&step=3", "Choose the meals"),
+    ("how do I download annex c", "/work-arrangement/schedule?tour=1&step=3", "Download ANNEX C"),
+    ("check in break", "/wellness?tour=1&step=4", "My break requests"),
+    ("cash advance", "/travel?tour=1&step=2", "Something needs liquidating"),
+    ("how do I request supplies?", "/supplies?tour=1&step=2", "Request supplies"),
+    ("new advisory", "/advisories?tour=1&step=2", "Start an advisory"),
+])
+def test_help_answers_with_the_step_and_opens_the_tour_there(admin, q, url, step):
+    rows = [r for r in admin.get("/api/search", params={"q": q}).json() if r["section"] == "Help"]
+    hit = next((r for r in rows if r["url"] == url), None)
+    assert hit, (q, [r["url"] for r in rows])
+    assert hit["hint"].startswith(step + ": ") and len(hit["hint"]) <= len(step) + 2 + ss.HELP_HINT_CHARS
+    assert rows[0] is hit, "the best-answering guide comes first"
 
 
 # ── scope + length ────────────────────────────────────────────────────────────

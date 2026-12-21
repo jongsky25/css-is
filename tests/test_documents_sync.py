@@ -44,6 +44,9 @@ def test_migration_preserves_registered_payloads_and_operations(registry):
     c,u,unit,path=registry;filing(registry)
     previous=item(c)
     c.execute('DROP INDEX document_intake_retry')
+    # A legacy database predates the step-generation triggers; init_db reinstalls them.
+    for trigger in ('insert','update','delete'):
+        c.execute(f'DROP TRIGGER IF EXISTS step_generation_document_intake_{trigger}')
     for name in ('filing_attempts','filing_next_at','filing_last_at','filing_blocked'):
         c.execute('ALTER TABLE document_intake DROP COLUMN '+name)
     c.execute('DROP TABLE document_intake_sync');c.commit()
@@ -298,7 +301,7 @@ def test_unified_scheduler_alternates_recovery_and_intake_without_starvation(reg
     assert called==['recovery','intake','recovery','intake']
 
 
-def test_sync_route_queues_durably_without_provider_io_and_checks_csrf(app_mod,viewer,admin,monkeypatch):
+def test_sync_route_queues_durably_without_provider_io_and_checks_csrf(app_mod,viewer,admin,monkeypatch,outsider):
     c=app_mod.get_conn()
     try:
         st.set_setting(c,'documents.enabled','1')
@@ -310,7 +313,7 @@ def test_sync_route_queues_durably_without_provider_io_and_checks_csrf(app_mod,v
         monkeypatch.setattr(intake.ops,'get_adapter',lambda:pytest.fail('request must not call provider'))
         page=viewer.get('/documents/intake');csrf=token(page)
         assert viewer.post('/documents/intake/sync',data={},follow_redirects=False).status_code==403
-        assert admin.post('/documents/intake/sync',data={'csrf':token(admin.get('/documents/new'))},follow_redirects=False).status_code==403
+        assert outsider.post('/documents/intake/sync',data={'csrf':token(outsider.get('/documents/new'))},follow_redirects=False).status_code==403
         response=viewer.post('/documents/intake/sync',data={'csrf':csrf},follow_redirects=False)
         assert response.status_code==303
         assert sync.state(c)['state']=='pending' and not sync.state(c)['lease_owner']
@@ -318,7 +321,7 @@ def test_sync_route_queues_durably_without_provider_io_and_checks_csrf(app_mod,v
     finally:c.close()
 
 
-def test_filing_retry_route_requires_records_access_and_preserves_operation(app_mod,viewer,admin):
+def test_filing_retry_route_requires_records_access_and_preserves_operation(app_mod,viewer,admin,outsider):
     c=app_mod.get_conn()
     try:
         st.set_setting(c,'documents.enabled','1')
@@ -336,7 +339,7 @@ def test_filing_retry_route_requires_records_access_and_preserves_operation(app_
         assert 'Retry filing check' in page.text and 'needs review' in page.text
         url='/documents/intake/1/filing/retry'
         assert viewer.post(url,data={},follow_redirects=False).status_code==403
-        assert admin.post(url,data={'csrf':token(admin.get('/documents/new'))},follow_redirects=False).status_code==403
+        assert outsider.post(url,data={'csrf':token(outsider.get('/documents/new'))},follow_redirects=False).status_code==403
         response=viewer.post(url,data={'csrf':csrf},follow_redirects=False)
         assert response.status_code==303
         assert item(c)['filing_operation']==before['filing_operation'] and item(c)['filing_payload']==before['filing_payload']

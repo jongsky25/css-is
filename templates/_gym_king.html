@@ -1,0 +1,26 @@
+<dialog id="gy-king" aria-labelledby="gy-king-title">
+  <header>
+    <h2 id="gy-king-title">King of the Court</h2>
+    <button id="gy-king-close" type="button" aria-label="Close queue">×</button>
+  </header>
+  <section id="gy-king-leader">
+    <svg viewBox="0 0 68 55" aria-hidden="true" stroke="#ffeb98" stroke-linejoin="round" stroke-width="3">
+      <path fill="#ffb631" d="m5 12 17 12L34 5l12 19 17-12-7 30H12Z"/>
+      <path fill="#ffde63" d="M13 48h42v4H13z"/>
+      <path fill="#92374e" d="m34 21 5 7-5 7-5-7Z"/>
+      <g fill="#ffda59"><circle cx="5" cy="12" r="3"/><circle cx="34" cy="5" r="3"/><circle cx="63" cy="12" r="3"/></g>
+    </svg>
+    <div><strong id="gy-king-holder"></strong><span id="gy-king-record"></span></div>
+  </section>
+  <p id="gy-king-rules">First to {{ win_points }}. Winner stays. Lose and rejoin at the back. Only wins on points build a streak.</p>
+  <section id="gy-king-line" aria-label="Queue order">
+    <h3>Up next <span id="gy-king-count"></span></h3>
+    <ol id="gy-king-list"></ol>
+  </section>
+  <div id="gy-king-actions">
+    <div><p id="gy-king-note" role="status"></p><time id="gy-king-time" hidden></time></div>
+    <button type="button" id="gy-king-join" class="gy-gold">Join queue</button>
+    <button type="button" id="gy-king-ready" class="gy-gold" hidden>Ready to play</button>
+    <button type="button" id="gy-king-leave" hidden>Leave queue</button>
+  </div>
+</dialog>

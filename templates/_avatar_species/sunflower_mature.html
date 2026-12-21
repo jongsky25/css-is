@@ -1,0 +1,36 @@
+{% from "_avatar_wardrobe.html" import wear %}
+{% from "_avatars_shared.html" import illustrated_pot, accessory, costume_front %}
+{% from "_avatar_species/blossom_mature.html" import eyes, feet %}
+
+{% macro mature(month, costume, preferences, static_preview) %}
+{% set copper = preferences and preferences.get('coat') == 'copper_chorus' %}
+{% set path = '/static/avatars/sunflower/' ~ ('copper' if copper else 'golden') %}
+{% set blooms = [(29,56,15.7,15,-19), (90,61,15.5,14,9), (62,36,20.2,19,-7)] if copper else [(62,34,31,27,-12)] %}
+<g class="av-v2 av-body sunflower-mature" data-form="{{ 'copper_chorus' if copper else 'golden_mantle' }}" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(60 108)">{{ wear(preferences,'back') }}</g>
+  <ellipse cx="60" cy="135" rx="29" ry="3" fill="#302f3c" opacity=".12"/>
+  {{ feet() }}
+  {{ illustrated_pot(ground_shadow=false) }}
+  <g class="sunflower-lean"><g class="sunflower-stalk">
+    <image href="{{ path }}-stalk.webp" width="120" height="140"/>
+    {% for x,y,rx,ry,angle in blooms %}
+    <g transform="translate({{ x }} {{ y }})"><g class="sunflower-nod"><g class="sunflower-head">
+      <image class="sunflower-front" href="{{ path }}.webp" x="{{ -rx }}" y="{{ -ry }}" width="{{ 2*rx }}" height="{{ 2*ry }}" transform="rotate({{ angle }})" preserveAspectRatio="none"/>
+      {% if not static_preview %}
+      {% set half = ry*(0.58 if copper else 0.63) %}
+      {% for side,sign in [('left',-1),('right',1)] %}
+      <g class="sunflower-profile sunflower-{{ side }}" transform="scale({{ sign }} 1) rotate({{ angle/2 }})" opacity="0">
+        <image href="{{ path }}-turn.webp" x="{{ -half }}" y="{{ -0.98*ry }}" width="{{ 2*half }}" height="{{ 1.96*ry }}" preserveAspectRatio="none"/>
+      </g>
+      {% endfor %}
+      {% endif %}
+      {% if loop.last %}{{ accessory(month,0,-ry*0.54,0.5,costume=costume) }}{% endif %}
+    </g></g></g>
+    {% endfor %}
+  </g></g>
+  <g class="av-anchor-pot" data-anchor="pot" transform="translate(60 121)">{{ wear(preferences,'pot') }}</g>
+  <g transform="translate(60 108)">{{ wear(preferences,'ornament') }}</g>
+  {{ costume_front('sunflower',7,costume,scaled=true) }}
+  {{ eyes() }}
+</g>
+{% endmacro %}

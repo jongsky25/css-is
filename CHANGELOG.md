@@ -1,7 +1,1105 @@
-## 8.78 — October 25, 2026
+## 11.05 — December 8, 2026
 
-- Reconcile the confirmed T4.3.2 merge and prepare the T4.4 hosted pilot runbook, acceptance/evidence ledger and rollback procedure. Record 218 passing local mocked rehearsal checks separately from hosted proof.
-- Mark T4.4 blocked on supported hosted access, configured pilot credentials and an approved synthetic staff/group audience. No live activation, configuration change, webhook registration, provider message or business write is claimed; downstream work remains dependent on actual T4.4 verification.
+- Tap the conference table to choose a time and request the room inside Office.
+- Tap the exercise equipment to choose a wellness activity and request a break.
+- Open the TV calendar to browse the week and schedule an activity.
+
+## 11.04 — December 8, 2026
+
+- The deeper nightly check of the system starts correctly each night.
+
+## 11.03 — December 8, 2026
+
+- Advisories made in Google Slides can carry the UNA para sa Kalusugan logo after the DOH seal and Bagong Pilipinas logo, once an administrator runs the new setup step.
+- Advisory pictures made in Office Connect show the UNA para sa Kalusugan logo as tall as the Bagong Pilipinas logo, lined up top and bottom.
+
+## 11.02 — December 8, 2026
+
+- Ask for a named activity’s survey response count or satisfaction score, including by organizing unit.
+- Choose between activities with the same title and ask a follow-up about the selected activity.
+
+## 11.01 — December 8, 2026
+
+- The automatic checks reuse one prepared test database instead of building a new one for each check.
+
+## 11.00 — December 8, 2026
+
+- Each update runs its full checks once instead of twice, and a deeper mixed-order check runs every night.
+
+## 10.99 — December 8, 2026
+
+- The full set of automatic checks now runs in six parts at once, so an update is ready to go live sooner.
+
+## 10.98 — December 8, 2026
+
+- An approved update goes live about an hour sooner, because checks it already passed are not repeated.
+
+## 10.97 — December 8, 2026
+
+- Visit the wellness gym to request a break and see your companion there during an approved break.
+- Find colleagues together during shared activities and open the meeting from the floor.
+
+## 10.96 — December 7, 2026
+
+- The full-screen Office floor fills your screen, with zoom, Fit floor and close buttons on the artwork.
+
+## 10.95 — December 7, 2026
+
+- Appendix A and B no longer fail with "Cannot insert an empty text element" when the explanation is empty.
+
+## 10.94 — December 7, 2026
+
+- The advisory letterhead shows the UNA para sa Kalusugan logo after the DOH seal and Bagong Pilipinas logo.
+
+## 10.93 — December 7, 2026
+
+- Administrators, not only Super Administrators, see the form service's reason under a travel form that did not finish.
+- Administrators and Super Administrators can check any travel filing's form status by its reference.
+- The travel forms page loads its newest version after an update.
+
+## 10.92 — December 7, 2026
+
+- Administrators see the form service's own reason under a travel form that did not finish.
+
+## 10.91 — December 7, 2026
+
+- The Christmas Parol Hunt now awards a glowing midnight-blue cape and a matching office lounge.
+- Anyone who already collected the twelve parols can equip the upgraded reward.
+
+## 10.90 — December 6, 2026
+
+- The saved Christmas parol hunt and scarf share the office floor with meeting seats, coffee turns and setting-specific decorations.
+
+## 10.89 — December 6, 2026
+
+- Two companions can sit across from each other at the office meeting table. Each drink station has room for one waiting companion who takes the next turn automatically. Christmas adds a palm-frond drinks stand on the beach and a bamboo stand in the field.
+
+## 10.88 — December 6, 2026
+
+- Companions read on sofas, mark survey maps and watch seabirds through binoculars. Potted companions water their soil. Halloween and New Year displays are specific to each setting.
+
+- Office companions sit at individual computers and pour and sip coffee at the pantry. Christmas decorations follow the beach lookout, field hut, office windows and café shelves.
+
+## 10.87 — December 6, 2026
+
+Collect 12 parols on the Office Floor to unlock a festive scarf and Christmas decorations. Your collection and skin choice are saved.
+
+## 10.86 — December 6, 2026
+
+- The Office floor follows the selected seasonal theme, places remote coworkers in the Neighborhood Café, and shares furniture activities within each reported setting.
+
+## 10.85 — December 6, 2026
+
+- Intake sorting optional item (docs/DOCUMENT_INTAKE_AGENT_PLAN.md, stage 5 follow-up, owner request Dec 6): attachment text for AI. New AI feature `intake_attach` (opt-in at /admin/ai, off by default, Gemini only via `ai_core.GEMINI_ONLY`, metadata-only interaction log, daily cap 20). When an email attachment is read (OCR via the existing extract step) and the feature is on, the email's first 4,000 characters plus the attachment's OCR text (up to 30,000 characters in all) get the full reading (`documents_intake_ai.read_attachment`): summary, type, action, unit and requests, each with a quote found word for word in the source. The reading is stored on the email (`document_intake_email.ai_json`, with `source: attachment` and the file name) and is reused for the same file content unless "read again" is used; the OCR text itself is never stored. An AI failure leaves the OCR result in place and is not retried by the background worker (reading the attachment again retries it). New `tests/test_documents_intake_attach_ai.py`.
+
+## 10.84 — December 6, 2026
+
+- Intake sorting stage 3 item 11 (docs/DOCUMENT_INTAKE_AGENT_PLAN.md, owner request Dec 6): daily Inbox digest. New `documents_intake_digest.py`. For records officers (`records` grant): a live bell line (`documents_notify.bell_rows`) with emails due soon and for action and how many arrived in the last 24 hours, linking to the matching lane; shown by default and hidden per person. Opt-in daily email (`job_intake_digest`, new switch at /admin/email) sent by the daily reminder sweep (`send_reminders` job `intake_digest`) only when something is due soon or new; it carries counts and a sign-in link only (no subjects, senders or deadlines), at most once a day per person, with the day claimed before sending and an uncertain send never retried. Choices and recent deliveries at `/documents/intake/digest` (linked from the Inbox). New tables `document_intake_digest_pref` and `document_intake_digest`. Telegram is not used: the Telegram daily brief has no scheduled delivery. Offline check on a read-only copy of the live data (counts only, copy deleted): 1 records officer; 10 emails waiting, none due soon or for action, 1 new in the last day, so no bell line today and an opted-in email would go out.
+
+## 10.83 — December 6, 2026
+
+- Intake sorting stage 6 (docs/DOCUMENT_INTAKE_AGENT_PLAN.md, items 16–17): learning report at `/documents/intake/learning` (records or workflow administrator grant; linked from the Inbox and Routing keywords). New `documents_intake_learning.py`. Per month: emails each noise rule sorted out (`intake_auto_dismissed` events) and how many were returned to the queue (`intake_restored`), plus emails dismissed by a person; the rules' type, priority and deadline (`labels_json`) and the AI's type and unit (`ai_json`) against the registered document as it stands, with the most corrected label pairs; the suggested lead unit against the unit the Director chose, with the keywords behind changed suggestions; median and 90th-percentile hours from arrival to registration; open emails at day end. Additive column `document_intake_email.routing_json` keeps the routing suggestion as it stood at registration (earlier documents are scored with current keywords and counted as such); new table `document_intake_daily(day, open_count, recorded_at)` is written by the background worker only when the open count changes, so the last value of a day is its day-end size. No new external call. Release tooling and deployment locks pin filelock 4.3.0 (30 advisories against 4.2.4; docs/DEPENDENCIES.md). Offline check against a read-only copy of the live data (counts only): 55 emails sorted out in December, none returned; no email-registered documents yet (the queue was cleared in bulk, 11 waiting), so label, routing and speed figures fill as email is registered.
+
+## 10.82 — December 5, 2026
+
+- Intake sorting stage 5 (docs/DOCUMENT_INTAKE_AGENT_PLAN.md, items 14–15; owner decision 3, owner chose Dec 5 to reuse the existing Gemini key). New `documents_intake_ai.py`; additive column `document_intake_email.ai_json`. An open first email (not noise, not a grouped reply) is sent only when the rules left it without a type or an action, or without a confident unit (none, or a tie). Both readings use the existing Gemini key (`CSS_GEMINI_API_KEY`; owner decision Dec 5: no separate paid key). Simple work is the quick reading (new AI feature `intake_label`, first 4,000 characters: two-line summary, type, action, unit). Long emails (over 4,000 characters) and unsure routing get the full reading (new feature `intake_read`, up to 30,000 characters, plus the requests with deadlines); `ai_core.ask` serves `intake_read` from Gemini only, never Groq (`ai_core.GEMINI_ONLY`). With `intake_read` off, those emails get the quick reading. Both features are opt-in at /admin/ai (like `harmonize`), keep metadata-only interaction logs, and have daily caps (60 quick, 30 full). Type, action and unit must be one of the allowed choices and come with a quote found word for word in the subject or text; anything else is dropped. The summary is shown as AI text. Results fill only an empty or "Unclassified" type of an unclaimed review; the review page shows "AI reading" (summary, quoted labels, requests) with "Read with AI"; the Director's instruction form uses the AI unit when the keywords found none. The background worker reads up to two emails per 30-second tick when enabled; a failed reading is retried the next day. Attachments are not sent: their reading still uses OCR. Offline check against a read-only copy of the live queue (counts only): of 248 open non-noise emails, 197 would be read (61 without a type, 110 without an action, 170 without a confident unit); 171 would get the full reading.
+
+## 10.81 — December 5, 2026
+
+- Open the Office floor full screen, zoom and pan for detail, and tap open ground to walk your companion in the Office, Field, or Beach view.
+
+## 10.80 — December 5, 2026
+
+- Logbook (owner request, Dec 5): the per-month assignee is replaced by one standing list of scanners (`app_setting` `logbook.scanners`, JSON admin_user ids, Admin Unit members only, at least one). `POST /logbook/scanners` (Admin Unit/Administrators, same-origin, audited `logbook_scanners`) saves it and makes the current month's Drive folder if missing; `POST /logbook/{month}/assign` is removed. Every scanner (and the Admin Unit) may mark a month scanned, which now creates the month row if needed; every scanner gets the bell from the 25th and for earlier unscanned months since the list was first saved (`logbook.scanners_since`) or with a row. Folder editors are the scanners plus the Admin Unit. Until the list is saved, it starts from assignees of the current or later months, so the existing December assignment carries over. `logbook_month.assignee_id` is kept but no longer written. No schema change.
+
+## 10.79 — December 5, 2026
+
+- Intake sorting stage 4 (docs/DOCUMENT_INTAKE_AGENT_PLAN.md, items 12–13; owner decision 4). New `documents_routing.py` and additive table `document_routing_keyword` (unit, keyword, removed_at). The owner-reviewed draft (`docs/org/intake_routing_draft_2026.json`, now shipped with the app) loads once, for the interim units present in the directory (Sections 1–10, MSU, AU; setting `documents.routing_seeded`). Suggestion: each keyword matches once, as a whole word, case-insensitive except short acronyms with two or more capitals; a subject match scores 2 and a body match 1; the highest-scoring unit wins (directory order on a tie, other matches listed); confidence high with a subject match or a score of 3 or more. Lead: the unit's OIC, else its single chief. FOI requests (type FOI request, or eFOI/FOI-REQ/freedom of information wording) are suggested first to the FOI focal person (`documents.foi_focal_id`, chosen in the app), then to the matching unit. Shown on Inbox rows ("→ unit", "FOI focal person"), on the intake review page ("Suggested routing", with keyword evidence) and on the Director's pending instruction form, which preselects the suggested unit and lead. New `/documents/intake/routing` (workflow administrators): FOI focal person, try a subject line, keywords per unit with how often each matched the latest 500 non-noise emails and how often registered documents went to another unit than suggested, add/remove/move, and recent changes with Undo. Every change is a document event (`routing_keyword_added`, `_removed`, `_moved`, `routing_focal_set`, `routing_change_undone`) and audit entry; undo is refused when a later change to the same keyword or setting stands. Sender, DTRAK and past-registration signals are not used yet. Offline check against a read-only copy of the live queue (counts only): 248 open non-noise emails, 87 with a suggested unit (68 high confidence, 9 ties), 11 FOI requests; most often Section 3 (20), AU (16), Section 6 (14).
+
+## 10.78 — December 5, 2026
+
+- Intake sorting stage 3 (docs/DOCUMENT_INTAKE_AGENT_PLAN.md, items 9–10). The Waiting and Needs attention tabs of `/documents/intake` gain lanes (`lane` query parameter, kept in return links): Due soon (draft priority urgent, or draft due date within 7 days, including overdue), For action (suggested action "for action" or "for comments"), Invitations ("for attendance"), For information, and Other (Drive uploads and mail with no action found); first match wins (`documents_intake.LANES`, `LANE_SQL`, `lane_counts`; `list_page`, `review_counts` and `next_review` take `lane`). Each email row shows its suggested type, action, due date, event date and urgency, with the evidence under "Why these labels". "Confirm and register" (`action=confirm` on the review POST, run through the document-service worker) claims the email and registers it with its prefilled review, using the same checks as a manual registration (Drive source check, direction, received date); it is offered only when the labels set a type, and a failure opens the review with the error. In the For information lane, `POST /documents/intake/confirm` registers up to 10 ticked items (CSRF; `item:<id>=<revision>`), skipping any that fail and releasing their claim; owner decision 2 applies (each gets a number). No schema change. The optional daily digest (item 11) is not built. Offline check against a read-only copy of the live queue (counts only, labels computed as on arrival): 247 open non-noise emails would sort 13 due soon, 45 for action, 69 invitations, 12 for information, 108 other; 186 could be confirmed in one tap. The live queue had no labels yet (9 waiting): use "Sort the queue now" after release to label them.
+
+## 10.77 — December 5, 2026
+
+- Office companions follow staggered coffee, lunch, meeting and social routines using your local time, then return to regular desk positions. Manual moves take priority for ten minutes, and reduced motion pauses automatic trips. These visual routines do not change real online status.
+
+## 10.76 — December 4, 2026
+
+- Intake sorting stage 2 (docs/DOCUMENT_INTAKE_AGENT_PLAN.md, items 4–8). New `documents_intake_label.py`: rule-based labels from subject (high confidence) and email body (medium): type (FOI request, invitation or notice of meeting, order or circular, request for inputs or comments, advisory, memorandum, report, request, for information), action (for comments, for attendance, for action, for information; subject wording, else implied by type, else the body opening), references (FOI-REQ and #DOH eFOI numbers, DTRAK numbers, numbered memoranda/advisories/orders/circulars), deadline (explicit date after "on or before"/"not later than"/"no later than"/"by"/"deadline:", or month and day with the year of receipt; earliest future date), event date for invitations, and urgent priority from [URGENT]/urgent wording or a deadline within 3 working days of receipt. Each label stores its evidence snippet, source and confidence in `document_intake_email.labels_json` (additive). Labels are computed when an email is staged (automatic sorting on; noise and grouped replies excluded), by "Sort the queue now" for unlabelled waiting emails, and when a reply is separated; they prefill only empty or default review fields (type "Unclassified", due date, references, priority) of unclaimed open items. The review page shows "Suggested from the email" with each label's source text. The request finder (`documents_understanding.suggest`) now also reads the email body when no scan reading exists. Offline check against a read-only copy of the live queue (413 non-noise emails, counts only): 348 typed, 294 with an action, 54 with references, 29 with a deadline, 33 with an event date, 22 urgent, 127 with body request or focus suggestions.
+
+## 10.75 — December 4, 2026
+
+- Explore three top-down maps. Online companions follow curved routes at different paces, slow down as they arrive, visit a colleague for a greeting, and return. Zoom and pan the map or use the people list to find someone in a crowd.
+
+## 10.74 — December 4, 2026
+
+- Office scenes (owner request, Dec 4: a single office where companions walk, no personal desks; places for the office with a conference room, pantry and desks, a field view and an on-leave view; people working from home on a video-call screen in the office; day off with leave; offline companions do not walk and stay where they are; people may walk their own companion to another spot). `/office` now shows three scenes instead of team pods and desks. Office: conference room (still lit for the current approved booking), desks, a lounge, the pantry (approved breaks start there) and a video-call screen holding "Working from home" companions as tiles. Field: "In the field". On leave: "On leave" and "Off today" (beach). Phones show one scene at a time with tabs and counts; desktop shows the office with the two outdoor scenes below. Each page walks the companions itself (online ones stroll inside their spot every few seconds, at most 30 per scene, paused when the tab is hidden or reduced motion is on, using the companions' own gaits); the server never streams positions. A poke, wave or high-five walks the sender's companion over to the person in the same scene, then back. Tapping yourself offers "Walk to" desks, conference room, pantry or lounge (`POST /office/move`, one move per person per 3 s; only office people who are not on the video call move). The chosen spot is broadcast and kept in process memory while the person is online (`office_floor.moved`), so new pages show it; offline, the companion returns to its place. Still nothing is stored: no table, audit entry or log line. Removed the team pods, the jump chips and own-team-first ordering (team stays on the tap card). Fixed: the tap card for yourself showed the poke buttons, because the `hidden` attribute lost to `display:flex`. No schema change.
+## 10.73 — December 4, 2026
+
+- Intake sorting stage 1 (docs/DOCUMENT_INTAKE_AGENT_PLAN.md; owner decisions Dec 4: noise straight to Dismissed, Gmail thread ID approved). New `documents_intake_sort.py`: rule-based noise filter (Office Connect messages, Google notifications, automatic replies/delivery notices, system maintenance notices, promotions) dismisses on arrival with "Sorted out: <rule>" and an `intake_auto_dismissed` event; conversation grouping by Gmail thread ID, else cleaned subject (Re/Fwd/[EXTERNAL] removed, 12+ characters) within 30 days, into the first email still open (`document_intake_email.thread_key`, `thread_head_id`, additive). Grouped replies are hidden from the queue while the first email is open, listed on its review page, dismissed with it or with "Reply in the conversation registered as <number>", restored with it, and can be separated. Repeated attachments (same content key) are flagged on the review page. Intake settings: automatic sorting switch (`documents.intake_autosort`, default on) and "Sort the queue now" (workflow administrators; audited). Gmail importer scripts send `thread_id` (`gmail_documents.gs`, `gmail_documents_import.gs`); the app accepts it as optional. Paste the scripts only after 10.73 is live: earlier versions reject the new field.
+
+## 10.72 — December 4, 2026
+
+- Owner request (Dec 4): bulk reset of the Documents intake queue for testing. `documents_intake.bulk_dismiss` / `bulk_restore` / `bulk_status` and `POST /documents/intake/clear` (workflow administrators, CSRF, confirm box). Dismisses every waiting/attention item that is unregistered and not filing (optionally only those discovered before a date) with a reason (default "Test reset"), clears claims, and records one `intake_bulk_dismissed` event listing the item ids. "Return them to Waiting" restores the latest batch, skipping items handled since. No schema change; nothing deleted; Drive and Gmail untouched. Queue review findings: docs/DOCUMENT_INTAKE_REVIEW_2026_12_04.md.
+
+## 10.71 — December 4, 2026
+
+- Virtual office floor (owner request, Dec 4: online status always shown with no way to turn it off; free text plus preset reactions; chat not recorded). New `office_floor.py`, `office_floor_routes.py`, `/office` (Office menu, every signed-in account) and `static/js/office_floor.js`. Every active account's companion sits at a desk, grouped into team pods by directory section, on a drawn office floor with a pantry corner (name from nickname or directory name; login emails never shown). The chat panel sits beside the room on desktop and is pinned to the bottom on phones. Outside the building, today's basic colleague status (`st.colleague_status_for`, so the colleague-status scope still applies) places companions in scenes: "In the field" at a field site, "On leave" on a beach, "Working from home" at homes, "Off today" in a park; their desk shows an empty chair with a small sign. Nothing new is shown beyond the existing basic status. Tapping a colleague opens a card (team, today's status, online state) with Poke, Wave and High-five (`/office/poke` takes `kind`); nothing is sent by the tap itself. `office_floor.today_extras` adds: the conference room lit with the approved booking for the current hour (titles the Rooms board already shows to everyone); people on an approved wellness break this hour sit in the pantry, shown only as "On a break" (the activity is never read); a party hat on birthdays shared with the viewer. The viewer's own team pod comes first, chips jump to each team and outside area, and the room is lit for the viewer's time of day. Online = any signed-in request in the last 5 minutes (`office_floor.touch` in the auth gate); "here" = the office page is open (live stream `/office/stream`). Tapping a desk pokes that person (one poke per pair per 10 s); `/office/say` shows a bubble of up to 140 characters (one per person per 2 s). Pokes, bubbles and presence live in process memory only: no table, audit entry or log line holds them, and a restart forgets them. No schema change.
+
+## 10.70 — December 4, 2026
+
+- Spot feedback #230 (owner, Dec 4: any Admin Unit member can be assigned; one Google Drive folder per month in the existing Workspace; a page listing all months). New `logbook_month` table (additive), `logbook.py`, `logbook_routes.py` and `/logbook` (Office menu, every signed-in account). Admin Unit members and Administrators assign a member per month (current month plus two ahead) and the app asks the documents relay for the month's folder, ROOT/Logbook/`YYYY-MM Month`: every office account becomes a viewer of the Logbook folder, the assignee and the Admin Unit editors of the month's folder (access is only added). The assignee or the Admin Unit marks the month scanned (undo allowed; all audited). Bell reminder for the assignee from the 25th and for earlier months not yet marked. Scans stay in Drive and are never deleted by the app. Relay script version 5 (`logbook_folder` action) must be pasted and deployed; until then assignments save and the page says the folder waits for the script.
+
+## 10.69 — December 3, 2026
+
+- Spot feedback #214 (owner: both the traveller and the Admin Unit). The traveller's "marked submitted" step already existed; the Admin Unit now confirms receipt. New `travel_filing.received_at` / `received_by` columns (additive), `travel.mark_received` / `receipt_list`, and an Admin Unit page `/travel/receive` ("Claims to receive": mark received, undo; audited). The claim page says whether the Admin Unit has received it.
+- Spot feedback #215 (owner: label "In the office/Onsite"; all staff). The onsite label reads "In the office/Onsite" on the home card, the day and week views and the week grid. The week roster (`/work-arrangement/roster`) gains "My team / Whole bureau" (`whereabouts_roster_week(..., whole_bureau=True)`), offered only while the colleague-status switch is "Everyone signed in"; outside the viewer's team only the basic status is shown (no field place, no "not reported" mark). The default stays the viewer's team.
+- Spot feedback #230: plan for a monthly scanned logbook, docs/LOGBOOK_PLAN.md (three owner decisions open).
+
+## 10.68 — December 3, 2026
+
+- Spot feedback #216 ("names of the respondents in table form instead of timeline"): the roster uses `resp-table`, which turns each row into a stacked card under 640 px, so on phones it read like a timeline. `/monitor/<token>?layout=list` adds a compact name list (#, name, affiliation, CSS status) sorted by name with blank names last, in a horizontally scrollable plain table that stays a table on phones; the "Show only the people who responded" filter keeps the view. No schema change.
+- Spot feedback #212 (festive look; seasonal themes already live) closed Done and #222 (not a system request) closed with replies.
+
+## 10.67 — December 3, 2026
+
+- Spot feedback #218: per-participant Excel. The Monitor's registration export (`/monitor/<token>/export`) gains a "Responses" sheet (`_monitor_response_sheet`): one row per registrant (name, email, contact, sex, affiliation), one column per item of each of the activity's forms in link-tree order with the item wording the rater saw (rating as a number, or N/A), then that form's comments and suggestions (overall remark plus item notes). A resubmission replaces the earlier answer. Same gate (`_can_manage_event`) and audit as the existing roster export; purged identities and anonymous walk-in / QR / paper responses are not included. No schema change.
+
+## 10.66 — December 3, 2026
+
+- Spot feedback #220 (flagged on the claim's Appendix A item): align the Director's name with the 3-inch ruler mark and make it bold. Travel relay script version 4 (`apps_script/travel_docs.gs`) adds the claim templates `claim_liq` and `claim_rei` to `SIGNATORY_FIELDS_` (the 216 pt alignment already used for the MC 114 justification and JO certification) and bolds the name (`SIGNATORY_BOLD_`, `boldName_`). If the template puts the name inside a table, only the bold is applied, so the table keeps its layout. Needs the owner to paste the script and deploy a new version (docs/TRAVEL_DOCS_RELAY_SETUP.md). No schema change.
+
+## 10.65 — December 3, 2026
+
+- Spot feedback #233 ("I haven't claimed yet for this week"): the person had a 2-hour break pending approval for later that day, so the apply page correctly showed 0 hours left (pending requests count toward the week), but did not say why; the wellness dashboard's "Left" column ignored pending requests and showed 2. The apply page now lists the week's requests with their status and how to withdraw one (`st.wellness_week_claims`), and the dashboard's `left` subtracts pending hours. No schema change.
+
+## 10.64 — December 3, 2026
+
+- Spot feedback #232 (advisory 4's preparer: "make it again" and a way back to the page where its content is typed). New `/advisories/{id}/details` page for preparers while the advisory is a draft or returned: edit title, dates, venue, message, attention, contact, link and design (`advisory_new.update_details`; audience, recipients and reviewing division stay as they are; event `advisory_details_edited`). "Save and make the slide again" (`remake_file`) asks the relay for a fresh copy with request id `advisory-<id>-remake-<n>`, keeps the number, swaps `slides_file_id`, lists earlier files on the page (they stay in Drive) and re-applies sharing. File creation is factored into `_create_file`. No schema change, no Apps Script change.
+
+## 10.63 — December 2, 2026
+
+- Spot feedback #224/#225: the Monitor keeps an activity for a team only when its organising unit is in the team or one of the team spoke at it. An activity created without a section is organised by the bureau, so it vanished once its last section speaker was removed. `st.list_events(..., also_created_by=)` now keeps a bureau activity that no section owns (not outside, lead not a section) on its creator's Monitor and Outside list; activities filed for a section, and invited ones, still follow their section. The Create form preselects the creator's own section instead of "Bureau-wide".
+- Spot feedback #210/#211 (not reproducible on the current version): every refused activity-management action now redirects to `/e/<token>?nm=1`, and the public page says the change was not saved and whom to ask, instead of silently showing the registration page.
+- Spot feedback #217: the scope bar's "Save view" used `window.prompt`, which some phone browsers block, and "Copy link" reported success even when copying failed. Both now use an inline box (`.sv-inline`); Enter in the name box never submits the filter form. Browser-checked at phone width.
+
+## 10.62 — December 2, 2026
+
+- Owner decision (Dec 2): live "Document sending" was Disabled and the app has no control to enable it (deliberately off until delivery testing), so neither 10.60's step emails nor issued-advisory copies could go out. New Super-Administrator-only switch `advisory.emails_enabled` on /admin/email ("Advisory emails"), enabled only after "Send me a test" (`/admin/email/advisory-test`, records `advisory.emails_test_at`). `advisory_review.sending_allowed` gates advisory step notices (`documents_notify.deliver`) and issued-copy dispatch (`advisory_distribution.execute`); other Documents notices still need `documents.sending_enabled`. A scheduler tick (`_advisory_email_tick`) sends pending advisory notices within minutes instead of at the 7 a.m. sweep. Both switches are audited. No schema change.
+
+## 10.61 — December 2, 2026
+
+- Spot feedback #223: the Post Travel Report's day lines are refilled from the itinerary when emptied, so a day could not be dropped. Each day now has "Leave this day out of the report" (`texts.day_skip`, ISO dates, validated in `travel_docs`; `_report_days` skips them and never returns an empty report). Itinerary entries were already removable.
+- Spot feedback #228: the Travel page's waiting list has "No claim needed" per activity and a "Marked no claim needed" list to put it back (`POST /travel/not-needed`; per-person keys in the `travel.not_needed.<user>` setting, capped at 300). No schema change.
+- Spot feedback #213: a "Standard details" preset adds required "Name of office", "Designation" and "Region" questions (skipping any already on the form) and makes the contact number required for that activity (`event.require_contact.<id>` setting; organisers can switch it back on the manage page). Contact stays optional elsewhere, as decided earlier.
+
+## 10.60 — December 2, 2026
+
+- Spot Feedback #226/#227 and owner decisions (Dec 2): advisory 4 opened blank because Designs 2–4 in the master have only `{{number}}`. All designs are kept. Relay script version 2 (`apps_script/advisory_slides.gs`) takes `body_text` on `advisory_create` and adds a new `advisory_fill` action, which put the details that a design has no `{{space}}` for into one titled text box (`office-connect-text`; replaced, not duplicated, if run again). `advisory_new.body_text`/`placeholders_of`/`fills_in` decide what goes in; the picker labels designs "Filled in for you" or "Blank layout"; `/advisories/{id}/fill` ("Fill in my text") serves files made without it, for preparers, while a draft. Needs the owner to paste script version 2 and deploy a new version (docs/ADVISORY_SLIDES_SETUP.md); until then blank designs still open blank.
+- Named reviewers: `advisory_review.reviewers` gives the packet's (or else the current) Division Chief and Director by name. The advisory page, its history and emails name them and who approved, returned or issued, with dates. `people_for` gives them comment access from creation (approval still happens on the frozen copy after sending; owner chose this).
+- Emails: `advisory_review.notify` adds `advisory_fyi:<step>` notices for everyone involved (preparer, section, Chief, Director; not the actor or the person who must act) at creation, send, endorse, return, approve, issue, withdraw and cancel. `notice_email` writes the number, title, who acted, who is next and the link; delivery accepts any active account for advisory notices. Emails still go out only when the Documents sending switch is on. No schema change.
+
+## 10.59 — December 1, 2026
+
+- Spot Feedback #231 (owner's verbal comment) and owner instruction (Dec 1): everyone can view draft and final advisories. New `advisory_workflow.get_readable` lets any active signed-in account read an advisory, its saved copies and its history; `list_visible` and `advisory_distribution.issued_for_user` no longer filter by Documents access, and any live issued file opens for everyone. `get_visible` (Documents access) still gates every action, and the old-editor edit form at `/activities/{token}/advisory/draft` keeps it too. People without Documents access do not see the review discussion or delivery details (`can_view_workings`), and get the "Open in Google Slides" button only when the file is shared with them. A draft with no review copy shows its details instead. Owner answer (Dec 1): the Slides file is shared too. `advisory_new.people_for` adds every active account with an office-domain address as a reader (stage editors and commenters unchanged; capped at the relay's 200), and the new-advisory and "Try again" routes call `sync_access` right after the file is made. The relay's `advisory_access` already shares without notification emails, so no Apps Script change. Files made before this release show their preparers a "Share with everyone" button (`slides_json.everyone` unset) until shared once. No schema change. Plan: `docs/ADVISORY_VIEW_ALL_PLAN.md`.
+
+## 10.58 — November 26, 2026
+
+- Field report (Nov 26): a section manager clicked another section's activity on the home "Ongoing — CSS collecting" feed and landed on an empty Monitor. The home feeds list every bureau activity, but the roster opens only for its creator, an admin or the organising team (`activity_permissions.can_manage`). Upcoming/Ongoing rows now link only when the viewer may open them (`can_open`, computed in `home()`; `ongoing_invited` rows now carry `event_id`). The roster redirect goes to `/monitor?flash=not_yours`, which says why. No schema change.
+- Owner decision (Nov 26): Administrators (`system_admin`) manage activities bureau-wide. `activity_scope_for_user` returns the whole bureau for them, so the Monitor, rosters, Manage pages, home feeds and calendar notices cover every section's activities. Settings, directory and other Super Administrator powers are unchanged. `docs/USER_LEVELS_ASSESSMENT.md` updated.
+
+## 10.57 — November 25, 2026
+
+- New Year enhanced appearance, mirroring the Christmas Paskong Pinoy layer. New `static/css/bagong-taon.css` (scoped to `data-season="newyear"`): fireworks hero (`static/img/seasonal/newyear-fireworks.svg`), gold countdown tiles, lights strip (`newyear-lights.svg`) under the top bar and footer, and a midnight rooftop companion room with the twelve round fruits (`newyear-rooftop.svg`). `christmas-companions.css` now applies to both seasons. Countdown logic (`newyear-countdown.js`, `appearance.py`) unchanged. Contrast, forced colours, reduced motion and print behave as at Christmas. No schema change.
+
+## 10.56 — November 25, 2026
+
+- Owner report (Nov 25): reviewers of travel claims could not open the papers. The review page links straight to Drive, but the relay shared each form and upload folder only with the traveller. New relay action `share_filing` (script version 3, `apps_script/travel_docs.gs`) gives one office-domain account view access to the claim's folder `ROOT/<ref>`, which holds the generated forms and the upload sub-folders. `travel_review.share_papers` calls it (`gdocs_relay.Relay.share_folder`) as a background task when the traveller asks for a review and when the chosen reviewer opens `/travel/review/{ref}` while it is waiting (covers MCP requests and a relay that was down or not yet updated). Best effort: a failed share never blocks the request and is logged with the claim ref only. Admin travel settings say when the relay has not answered as version 3. Pasted links outside the folder are unchanged. No schema change.
+
+## 10.55 — November 25, 2026
+
+- Spot feedback (Nov 25): the advisory on a calendar item was only under Related actions, and its button opened "Create activity survey" with no mention of the advisory. `templates/calendar_entry.html` now lists an Advisory card (macro `advisory_card`) last in "Documents for this activity": Open advisory / Advisory register when the item is linked and the person can manage the activity, otherwise "Create the activity, then the advisory" (`/create?from_entry=…&then=advisory`). Items without a documents block (e.g. cancelled) keep the card under Related actions. `create_screen` accepts `then=advisory` for a calendar item; `form_create.html` shows an "Advisory next" note and carries `then` through the form; after a bureau activity is created, `result.html` shows "Continue to the advisory" (`/activities/{token}/advisory`) in place of the usual saved note. No schema change.
+
+## 10.54 — November 25, 2026
+
+- Administrator powers (`docs/ADMINISTRATOR_POWERS_PLAN.md`, owner answers Nov 25). New capabilities `users_edit` and `directory_edit` for `system_admin` (and `admin`). `_required_cap`: `/admin/users/*` needs `users_edit` except `*/bureau-access` (`manage_users`); `/directory/*` needs `directory_edit` except unit delete, person archive/restore, signature image, clear-sample and cleanup archive-low/merge/split/ai-suggest (`directory`). Cleanup quick-fix archive/unarchive needs `directory`.
+- Accounts: `auth.can_manage_account` / `assignable_roles`. An Administrator may invite, reset, re-role and (de)activate only accounts below Administrator, and may not assign `system_admin` or `admin`. Users page shows only the allowed controls ("Super Administrator only" otherwise).
+- Directory: an Administrator cannot edit the entry of a person linked to an Administrator or Super Administrator account (its email is the login email), and cannot upload, remove or view signatures; delete/archive/merge/split controls are hidden for them. Nav and Home show Directory and Users to the Administrator. No schema change.
+
+## 10.53 — November 25, 2026
+
+- Owner decisions (Nov 25): the Super Administrator (`auth.is_super_admin`) can view every advisory: `documents_permissions.can_view` and `RegistryScope._base_view_sql` (`:registry_super`) admit advisory documents only; review authority is unchanged (Chief/Director, three different people). Old trial advisories: new `advisory_purge.py` (`preview`, `purge`) deletes every old-editor advisory (`advisory_record.kind IS NULL`) with its revisions, artifacts, packets, decisions, comment links, issues, deliveries, publication and receipts, plus all `event_advisory` posters, in one transaction with the append-only triggers lifted and restored; unsent dispatch jobs are cancelled; linked Documents records are archived with an `advisory_trial_removed` event (audit history kept). Super Administrator page `/advisories/trials` previews and runs it after `backups.make_backup`; nothing is deleted if the backup fails. Tests updated for the new access rule.
+- Advisory wording polish (owner request after 10.52): `advisory_review.py` action labels; `templates/advisory_review.html` (plain status and history sentences, `humandt` dates, friendly email states), `templates/advisory_distribution.html` (sent/attention counts per issue, per-person list opens on trouble, Publish/Remove only when they apply, rare actions under "More actions"), `templates/advisory_issue.html` (plain confirmation page); `advisory_draft.html` loads `static/css/advisory.css`. Routing and issuing error messages in `advisory_review.py` / `advisory_distribution.py` say what to do. Browser tests updated for the new labels. No behaviour change.
+
+## 10.52 — November 24, 2026
+
+- Advisory Google Slides, increment 1 of `docs/ADVISORY_SLIDES_PLAN.md`: new relay companion `apps_script/advisory_slides.gs` (`advisory_info`, `advisory_create`, `advisory_snapshot`, `advisory_access`; files only under `ROOT/advisories/`, office-domain sharing without notification emails, request-id idempotent create, snapshot refused if the file changes while it is copied) and the `doPost` hand-off in `travel_docs.gs`. New client `advisory_slides.py` (placeholder fields, QR PNG, digest-checked snapshots, plain-language errors). Setup: `docs/ADVISORY_SLIDES_SETUP.md`.
+- New advisory flow, increment 2: `advisory_new.py`, routes `/advisories/new`, `/advisories/new/details`, `POST /advisories/new`, `POST /advisories/{id}/slides`, `/advisories/designs/{n}.png`; templates `advisory_new.html`, `advisory_new_details.html`, `advisory_home.html`; `static/css/advisory.css`. Kinds: existing activity, new activity (`activity_creation.create_bureau_in_transaction`), general (no `event_id`). Additive columns on `advisory_record` (`kind`, `details_json`, `section_id`, `slides_file_id`, `slides_json`, `slides_error`) and tables `advisory_start_request`, `advisory_template_cache`. One transaction reserves the number (continuing the day's count across old and new records), registers the restricted Documents record, grants section accounts `advisory_editor` access; the relay call happens after commit with a stable request id and a Try again button on failure. `advisory_workflow.get_visible/list_visible` accept records without a revision or activity. The activity's advisory entry goes to the new flow only when the relay is configured. Submitting a Slides advisory for review is refused with a plain message until increment 3.
+- Send for review, increment 3: `POST /advisories/{id}/send` (`advisory_new.send_for_review`) checks routing, takes `advisory_snapshot`, stores it as the next immutable `advisory_revision` with PDF/PNG artifacts and the Slides version and open comments in the payload (`capture`), then runs the existing `advisory_submit`. The generic submit action is refused for Slides advisories. After every review action `sync_access` applies `people_for` (draft: section edits, reviewers comment; in review: everyone comments; afterwards: read-only); a failure is shown with an Update access button (`POST /advisories/{id}/access`) and never undoes the decision. Issue is refused when `advisory_version` differs from the approved snapshot's version. The advisory page shows the reviewed copy, the comments at the time, and the existing review and distribution sections. New relay action `advisory_version`.
+- Issue and share, increment 4: the issue preview and the issue action refuse a Slides advisory whose file changed after approval; access becomes read-only after issue. `advisory_new.share_info` builds the caption (number, title, dates, activity page or link) for the latest live issue; the advisory page shows a Share card (`static/js/advisory-share.js`: Web Share API with the issued PNG, clipboard copy, download link; buttons stay hidden without a secure context). Publishing is refused for advisories without an activity, and the distribution section only offers Publish/Remove public copy when they apply.
+
+## 10.51 — November 24, 2026
+
+- User levels (owner decisions on `docs/USER_LEVELS_ASSESSMENT.md`). Stored code `admin` is now the Super Administrator (every power and override). One-time switch on first start (`storage._split_admin_levels`, marker `user_levels_admin_split_10_51`): every other `admin` account becomes `system_admin` (Administrator), each change audited as `change_role` by `system`. The account(s) named with the admin role in `BUREAU_ACCESS_SEED` stay Super Administrator. If none is active with that role, the switch waits for a later start, so the system is never left without one. A role change signs the person out and revokes their MCP/integration grants (existing triggers), so the demoted accounts sign in again once.
+- New `system_admin` (Administrator, narrowed on owner instruction): Section Manager capabilities plus `manage_walkin_entries` and `merge_activity` (survey data fixes). No settings, directory, hide, feedback triage or accounts, and no overrides. New capability `operate` (`/ops` and `/admin/*` except `/admin/users`, `/admin/audit`, `/admin/sharing`, `/admin/integrations`, `/admin/backups`, `/admin/restructure`, `/admin/documents`, which stay `manage_users`) is Super Administrator only for now, kept separate so operations can later be granted without accounts.
+- New `division_manager`: Section Manager capabilities with reach over the whole division (`storage.activity_scope_for_user`).
+- Section Manager (and Administrator) activity reach: their own unit. At division/office/bureau level this is that unit alone (`exact`) unless they are its chief (rank 2+) or acting OIC. The management feeds (`event_feed_scope`, `list_events`, home strips) use the same rule.
+- Calendar notice of meeting (`calendar_notice.can_send`) and starting an item for a room booking no longer admit every Section Manager bureau-wide; they need the unit reach above.
+- Labels: Viewer → Staff, Encoder → Staff + survey encoding. Unused capability `wipe` removed. Hard-coded role lists in travel drafts, calendar actions and four Telegram queries now use `auth.valid_role` / `auth.role_sql_list()`, so the new levels can use Telegram.
+
+## 10.50 — November 24, 2026
+
+- Calendar item page (`templates/calendar_entry.html`, `calendar_routes.py`): when the item is linked to a CSS activity the viewer can manage (`can_manage_event`), "Related actions" shows an Advisory card linking to `/activities/{token}/advisory` and `/advisories`. Unlinked items that can collect feedback get a "Create the activity to prepare an advisory" button (the existing `/create?from_entry=` form), since an advisory is stored against a CSS activity.
+- Advisory pages (`advisory_routes.py`, new `templates/advisory_error.html`): a browser that opens an advisory page it may not see (404/409/422) now gets an HTML page with links back; requests that do not ask for HTML still get the plain-text message. Private drafts stay visible only to those the document rules allow (the initiator and reviewers); an Administrator is not given access. No change to the advisory routes or workflow.
+
+## 10.49 — November 24, 2026
+
+- Turn on the optional "Who served you?" question (`ask_served_by`) on the Type 1 (walk-in / CSM) forms: the public QR form and the paper-entry form. It lists current internal staff; the submit handlers already validated and stored `response.served_by_rp_id`, and an unknown, external or blank pick still stores nothing. In the one-question-at-a-time mode it is its own optional step after "About you". Activity (Type 2) and resource-person (Type 3) forms are unchanged.
+
+## 10.48 — November 24, 2026
+
+- Travel filing, increment DM1 of `docs/TRAVEL_DM_2026_0521_SCOPE.md` (owner decisions 2026-11-24): liquidation/reimbursement deadline is the earlier of 5 working days and 7 calendar days after the last day (`travel_rules.due_after`; a non-working 7th day moves back). Existing filings keep their stored deadline until their activity dates change.
+- Cash advances show "Hand in to FMS by" (3 working days before departure, `travel_rules.ca_hand_in_by`) and the `travel_filing_due` job reminds it within the lead days; display and reminder only, nothing is blocked.
+- "Mark ready" requires a falsification/accuracy confirmation (`attest`); the unliquidated cash advance warning and reminder cite FMS denial and the Notice to Liquidate.
+- DM6: Admin Unit pre-audit page `/travel/preaudit` (Administrative Section only; nav "Pre-audit before FMS"): every claim marked ready with the memo's points worked out by `travel.preaudit_points` from checklist rows, flags and readings. Read-only.
+- DM5: baggage per flight. New liquidation/reimbursement answers `baggage_outbound` and `baggage_return` bring the extra-expense rows; return-only baggage requires `return_baggage_justification` and raises the new flag kind `return_baggage` at generate (added to the same `travel_flag` rebuild). `extra_expenses` is relabelled "other extra expenses".
+- DM4: AI pre-audit checks. `travel_scan` reads optional, validated details (`stops`, `passengers`, `fare_split`, `receipt_source`, `fare_brand`, `cabin`, `round_trip`, `booked_at`; kind `fare_screenshot` with `captured_at`; `plane_fare_proof` uploads are now read). `travel_reading` gains the columns; `travel_flag.kind` adds `receipt_mismatch`, `shared_ride`, `fare_class`, `fare_proof` via a row-preserving rebuild (`storage._travel_dm_2026_0521`). `travel_rules.reading_flags` raises them at generate for the Admin Unit. AI evaluation suite 1.12.0 unchanged and passing.
+- DM2: urgent cash advance inside the owner's 7-day window (DM 2026-0521 expedited processing): new CA-only answer `urgent_travel` lets `travel_rules.ca_lead_error(..., urgent=True)` pass from 7 days to 1 day before the start (never once it has started) and adds the required upload `urgent_justification`. The filing page and reminder say "hand in to FMS as soon as possible". No Admin Unit flag (the flag table allows four kinds); FMS decides the expedited window.
+- DM3: per diem days start with meals and lodging "provided" (`travel_docs.blank_row`, upload drafts, `travel_prepare.js`; pre-10.48 browser drafts are reset with a notice). Unticked days set the derived answer `meals_not_provided` at generate and drive a generated Certificate of Non-Provision of Meals and Accommodation (`meals_lodging_cert`, template key `meals_lodging_cert`, one row per day, approver signs). Its Google template is created by `makeNonProvisionTemplate()` in `apps_script/travel_templates.gs`; until a person runs it, the person's own copy can be linked.
+- Checklist notes for ride-hailing receipts, plane ticket, lowest-fare proof, extra expenses and the meals/lodging certificate follow the memo. `travel.css` cache key moves to 10.48.
+
+## 10.47 — November 24, 2026
+
+- Restructure mapping entries may carry an `email`: set only on records the switch creates or on existing records not yet in use (no email, no active account); never overwritten, never duplicated across current records; invalid addresses stop the run.
+- Record the owner's decision that Division 3 keeps the order's name (LHSIID), not Annex A's "HSIKCDD".
+- Fix a date-dependent Telegram notice test that blocked the 10.46 deploy from November 24: change events are stamped by SQLite's real clock, which the frozen test clock cannot reach, so the test now steps past the actual handoff expiry. Test-only; 10.46 ships with this release.
+
+## 10.46 — November 23, 2026
+
+- Raise the full-suite job limit from 75 to 100 minutes: ~10,660 tests take 48–65 min of test time on identical code depending on the hosted runner (~45% spread); one run reached 75 min at 98% with no failures. Per-test setup is 20–50 ms; the time is test work spread across the suite.
+- Save Annex A (proposed organizational chart) beside the structure reference and note its Division 3 naming difference from the order's text.
+- Update the setup status with the 10.43–10.45 releases and the restructure switch-on steps. No application behavior changes.
+
+## 10.45 — November 23, 2026
+
+- Add section-chosen calendar colours (`calendar_tones.py`, `/calendar/colours`): first come, first served, from an 11-colour palette kept at least 20 CIE76 apart in light and dark themes; the Word import maps colours through this registry.
+- Official CSM report "Approved by" follows the head of office setting, else the top Director; Teams/dashboards show every Director office.
+- Travel certifier for units outside divisions is the unit lead; template converter matches old and new DPO unit names.
+- `apply_directory.py` refuses to rebuild the superseded two-division tree without `--legacy-structure`.
+- Division 5 short name confirmed as LHSSD. The restructure script matches DPO names to directory records tolerantly (order, accents, titles, initials, small typos), reports unknown/ambiguous names together, and clears lead titles from former leads placed as members. "Ma." matches "Maria"; an opt-in `create_missing` adds directory records for DPO staff who have none.
+- People who share a first name ("Ma." counts as "Maria") show both first names in the who's-in grid, birthday lists and office answers ("Maria Teresa", "Maria Lourdes"); anyone still alike gets a surname initial.
+- Add Admin → Restructure directory (`/admin/restructure`): upload the private mapping, preview against live data (rolled back), then apply after a backup in one transaction. The restructure engine moves to `directory_restructure.py`; `calendar_tones.py` and the new modules/plan join the deploy bundle.
+
+## 10.44 — November 23, 2026
+
+- Add `org_unit.retired_at`; retired units stay for history and are refused for new staff, documents, routing rules, Work cases and advisories.
+- Add unit move/retire/restore helpers and a deletion guard covering every table that references a unit.
+- Add `scripts/restructure_directory.py` (plan + private mapping; dry run by default; backup and single transaction on apply; routing-rule re-map report) and its runbook.
+
+## 10.43 — November 23, 2026
+
+- Resolve "the Director" per unit: the Director heading the nearest office above it, else the top Director (highest grade).
+- Route division chiefs, MSU/office staff, the AU lead and the Director III's own requests to the right Director; only the top Director auto-approves.
+- Make advisory Director review, Documents Director-class review, signatures and Director III team views follow the owning unit.
+- List every Director office in the directory; save the interim structure reference and restructure assessment. No schema or data changes.
+
+## 10.42 — November 20, 2026
+
+- Confirm and freeze approved advisory PDFs, internal rosters, external recipients and actual issue dates.
+- Reuse Documents jobs/dispatch records and configured email for independent recipient delivery; guard retries and uncertain outcomes.
+- Add scoped releasing-staff access, internal issued-copy access, explicit publication, replacement and cancellation history.
+- Add advisory navigation, status/month/division/audience filters and permission-consistent counts/queues.
+
+## 10.41 — November 20, 2026
+
+- Route exact advisory revisions through Division Chief endorsement and Director approval.
+- Preserve return/resubmission decisions, revision-linked comments, replies and concern resolution.
+- Recheck current OIC authority, prevent self-review and retain explicit rerouting history.
+- Queue deduplicated stage notices through existing document delivery and link My desk to the advisory.
+
+## 10.40 — November 20, 2026
+
+- Add private activity advisory drafts, owning division and internal/external audience intent.
+- Keep immutable saved PDF/image revisions and a permission-filtered advisory register/history.
+- Preserve existing public copies and block managed drafts from generic approval, publishing and dispatch paths.
+- Review, approval, issuance and notifications remain for later increments; no automatic sending is enabled.
+
+## 10.39 — November 18, 2026
+
+- Count all permitted Division follow-up exceptions by current workflow state.
+- Apply state and overdue filters before pagination and preserve queue return context.
+
+## 10.38 — November 18, 2026
+
+- Fix enlarged-text overflow in shared-work grids, controls and the Documents new-correspondence link.
+
+- Add a required WebKit Documents acceptance job with locked dependencies and a no-failure/no-skip report gate.
+- Exercise request navigation, source review, target-date edits and history pagination on phone/desktop with scripts enabled/disabled, plus emulated touch and 320-pixel reflow with 200% text.
+- Isolate passive telemetry in the synthetic browser harness while retaining business-write and persistence assertions.
+
+## 10.37 — November 18, 2026
+
+- Add bounded, newest-first source-review history pages with Older reviews and Latest reviews links, keeping the Documents queue and opening older history automatically.
+- Preserve current access checks, distinguish the actual latest review on every page, and reject malformed cursors without changing any records.
+
+## 10.36 — November 18, 2026
+
+- Preserve validated reviewed-request and Documents queue context across consolidation, decisions, message actions, blocker forms and team/manager views, including save redirects and validation errors.
+- Retain context through aggregate filters and pagination without attaching it to unrelated cases or external links.
+- Enlarge request return links for touch and verify keyboard, phone reflow and synthetic browser journeys.
+
+## 10.35 — November 16, 2026
+
+- Record successful 10.34 deployment, closure of monitoring test #576 at the owner's request, and owner-confirmed multiple backups.
+- Mark backup-separation review and full recovery testing deferred, with recovery targets undecided and Telegram feature work still deferred.
+- Direct future sessions to await the owner's selected task instead of reopening completed release work or deferred investigations. Documentation and synchronized release metadata only.
+
+## 10.34 — November 16, 2026
+
+- Correct two cleanup tests to measure the 180-day retention boundary from SQLite event timestamps instead of a fixed calendar date; production retention and Telegram features are unchanged.
+
+- Patch opentelemetry-api to 1.45.2 for CVE-2026-126360, found by the required dependency audit; regenerate runtime/test locks without advisory exclusions.
+
+- Reconcile project status with deployed 10.33, completed Documents phases and the already deployed audit fix and historical acknowledgment.
+- Record observed scheduled monitoring, private backup access and the verified storage mount; distinguish phone receipt and full recovery readiness from these checks.
+- Prioritize remaining historical exposure evidence, independent recovery retention and owner recovery targets. Application workflows remain unchanged.
+
+## 10.33 — November 13, 2026
+
+- Add a public advisory poster for each activity. From Manage, open Public advisory to get the BLHSD advisory image (headline, message, deadlines and links table, QR code and contact person) filled in from the activity and its link tree.
+- Each advisory receives a number like 2026-1113-001 when first saved; editing keeps the number and raises a revision. Managers can preview it and download it as a PNG image or a one-page PDF.
+- Publishing shows the image on the activity's public link tree with download links; withdrawing hides it again. A draft is never public, and invited (outside) activities cannot publish one.
+- Adds an `event_advisory` table and bundled open-licence fonts and logos under `assets/advisory/`; no new dependency. The poster contains no attendee data.
+
+## 10.32 — November 13, 2026
+
+- Add the respondent's title, sex, DOH / Non-DOH affiliation and answers to the activity's own registration questions (office, designation, etc.) to each row of the Responses sheet in the Type 2 and Type 3 raw Excel download, so each score can be read alongside who it came from in demographic terms. Anonymous responses leave these cells blank.
+- Names, emails and contact numbers are never exported.
+
+## 10.31 — November 12, 2026
+
+- Add the research into outside tools that could improve Office Connect: three candidate catalogs (51 GitHub repositories, 26 Hugging Face Spaces and a 23-item feature backlog), the license findings and the decision log of what was chosen and delivered.
+- Documentation only; nothing changes in how the application works.
+
+## 10.30 — November 11, 2026
+
+- Make the comment-raffle duck race about 20 seconds long (was about 8): a 3-2-1-GO countdown, a 13.5-second race with smoothly varying pace, lead changes and stumbles, a 3-second slow-motion photo finish, then medals for the first three.
+- Add a live commentary line, a crown on the current leader, a shared start line, and up to eight distinct entries per race (padded with "Pace duck" lanes when fewer than four entries exist). The race no longer waits the usual 3.2-second suspense hold before starting, because it has its own countdown.
+- Display only: the server still picks the winner before the race starts, and no losing duck can reach the finish flag. No database change.
+
+## 10.29 — November 11, 2026
+
+- Ask the assistant "where is Mimi today?" and it answers whether that colleague is in the office, working from home, in the field, on leave or off, with a link to their card. The model only supplies the name as typed; the server checks every word appears in the question, finds the person in the directory and shows the directory's own name and basic status.
+- If a name could be more than one person, or none, the assistant says it cannot tell who you mean and links the possible matches instead of guessing. The administrator's bureau/team setting for colleague status still applies. Never a note, place or reason.
+- Needs AI in answers mode or higher; with AI off nothing changes. No database change.
+
+## 10.28 — November 11, 2026
+
+- Add up to ten account-private Travel claims saved views for applied filters and sorting, with native create/open/replace/rename/delete forms and no-JavaScript support.
+- Recheck current registered sessions and Travel availability; serialize preference writes, protect owner scope, casefold duplicate names and reject stale revisions. Opening starts at page one and reuses existing table/CSV selection validation.
+- Add an isolated preference table and atomic metadata-only audit events; preserve claim records, deadlines, approvals and payments. No provider request or new dependency is introduced.
+
+## 10.27 — November 11, 2026
+
+- When a wellness approval email has the one-click Approve and Deny links, drop the extra "Review in the dashboard" button and the "paste this link" line, so there are only two links to click. Approve is green and Deny is red.
+- The same applies to the reminder sent when the decide links near expiry. Emails without those links are unchanged.
+- This changes the message content only. Whether Gmail shows the formatted card depends on the mail relay script also sending the HTML part (see the mail relay setup guide).
+
+## 10.26 — November 11, 2026
+
+- Update the companion GovMail scripts to pull only the current Asia/Manila day without labels, keeping the configured start instant as a lower bound.
+- Exclude earlier-day saved retries and recheck eligibility before attachment processing and submission; existing files, receipts and queue entries are preserved.
+- Activation requires replacing the three scripts in the existing mail Apps Script project; the application deployment does not update that project.
+
+## 10.25 — November 11, 2026
+
+- Bring the Documents next-phase handoff and the setup status up to date through release 10.24: which phases are done, every release with its merge and deployment, what remains open, and how to compare older pull requests now that the main branch history appears to have been rewritten.
+- Documentation and release metadata only; nothing changes in how the application works.
+
+## 10.24 — November 10, 2026
+
+- Add automated real-browser checks (phone and desktop, with and without scripts, using the keyboard) for marking a changed request as reviewed, following the target-date link and applying it, opening the review history, and moving between the request, work item, discussion, draft and completion screens.
+- Tests and documentation only; nothing changes in how the application works.
+
+## 10.23 — November 10, 2026
+
+- Keep the "Back to reviewed request and comparison" and "Back to Documents queue" links, and the source-change note, on the work item's discussion, working draft and handoff, and release and completion screens when they are opened from a request's work.
+- The context is kept by the links between these screens and the work item, and through posting a message, following a discussion, saving a draft or handoff and completion actions. It grants no access: the request is re-checked on every page and a forged link shows nothing.
+
+## 10.22 — November 10, 2026
+
+- Show the history of reviews of source changes on the request comparison once a request has been reviewed more than once: newest first, with who checked it, when, the saved review it followed, and any note.
+- Read-only. The full record is kept; up to 20 entries are listed and a notice says how many earlier ones are not shown.
+
+## 10.21 — November 10, 2026
+
+- Add a "Review the internal target" link on the request comparison when the incoming request's deadline changed. It opens the work's existing "Adjust internal target" form with the new date filled in and a short note.
+- Nothing is applied by the link: the person still adds a reason and saves, and the existing permission, revision and official-deadline checks apply. The date is recomputed from the saved request, not taken from the link.
+
+## 10.20 — November 10, 2026
+
+- Let the work lead or an authorized unit officer mark a changed incoming request as reviewed, with an optional note and confirmation.
+- The "request changed" warning on the request comparison, the document's request overview and the work item now compares against the last reviewed change, and returns if the request changes again.
+- Marking a change as reviewed is a record only: it does not change work, deadlines, documents or formal reviews.
+
+## 10.19 — November 10, 2026
+
+- Show a notice on the incoming-request review screen listing linked outgoing documents whose consolidation review is current and will need renewal if the review is saved.
+- Only documents the person may read are listed. The notice is read-only; saving behaves as before.
+
+## 10.18 — November 10, 2026
+
+- Add the private record and checks for acknowledging a changed request source, with no visible change yet.
+- Existing work, documents and formal reviews are unaffected; the new record is append-only.
+
+## 10.17 — November 10, 2026
+
+- Record a design proposal for acknowledging changed request sources, for owner review.
+- Documentation and release metadata only; document workflows are unchanged.
+
+## 10.16 — November 10, 2026
+
+- Record a measured comparison of the request-to-work journey before and after 10.15, and the screens still to be covered.
+- Documentation and release metadata only; document workflows are unchanged.
+
+## 10.15 — November 8, 2026
+
+- Preserve reviewed-request and filtered Documents queue context when opening existing work and returning from standard contribution actions.
+- Show source-change guidance beside the return link; existing source, access and action checks remain authoritative.
+
+## 10.14 — November 7, 2026
+
+- Filter My next steps by ready, waiting or needs attention with full-scope permitted document counts.
+- Combine states with overdue steps and retain filters when returning from a document.
+- Reuse validated personal step membership between unchanged snapshots while refreshing displayed actions and invalidating on authority or workflow changes.
+
+## 10.13 — November 7, 2026
+
+- Record the shipped Documents baseline and the next-phase plan for counts, request follow-up and usability testing.
+- Add test names and browser lifecycle diagnostics to investigate intermittent CI stalls; document workflows are unchanged.
+
+## 10.12 — November 7, 2026
+
+- Keep Register and review next within the current Inbox search and filters.
+- Return to that view when no matching review can be opened.
+
+## 10.11 — November 7, 2026
+
+- Search Inbox file names and email subjects with matching counts and retained review filters.
+
+## 10.10 — November 7, 2026
+
+- Find available Inbox reviews or resume your active reviews with full-queue counts.
+
+## 10.09 — November 7, 2026
+
+- Choose incoming or outgoing correspondence first and enter details without a file-reading step.
+- Open optional source reading when needed; existing review and registration confirmations remain.
+
+## 10.08 — November 7, 2026
+
+- Return from a document to your queue, search and page, including after saving an action.
+
+## 10.07 — November 7, 2026
+
+- Add request forms on demand while keeping populated requests visible.
+- Reveal suggested requests without overwriting partial entries or renumbering saved requests.
+- Preserve all five native request forms when JavaScript is unavailable.
+
+## 10.06 — November 7, 2026
+
+- Start or resume an intake review directly from the Inbox.
+- Read a source and fill empty document details in one action, preserving existing entries and requiring human review.
+- Show document details before request interpretation and keep completion choices together.
+
+## 10.05 — November 7, 2026
+
+- Open Documents at My desk and use a shorter navigation for Inbox, Register and Overview.
+- Choose register queues in one place and jump directly to source, requests and work, files or history.
+- Bring the existing authorized next-action form beside the source without duplicating or submitting it.
+
+## 10.04 — November 6, 2026
+
+- Recognize explicit request deadlines using common English month abbreviations, including dotted and wrapped dates.
+- Preserve the original evidence and keep requests together across date abbreviation periods.
+- Leave invalid, incomplete, relative, ambiguous and conflicting dates for human review.
+
+## 10.03 — November 6, 2026
+
+- Show saved requests, review needs, missing details and focus-area gaps on incoming document pages.
+- Display accessible contribution status and source-change warnings with links to the existing comparison.
+- Keep cleared requests discoverable for authorized work readers without exposing work to other document readers.
+
+## 10.02 — November 6, 2026
+
+- Compare changed request details and focus areas with the source preserved when work was proposed.
+- See current contribution details and removed requests without changing work or acknowledging source changes.
+- Read the comparison on a phone with or without JavaScript.
+
+## 10.01 — November 6, 2026
+
+- Turn a confirmed incoming request into a shared work item and an unassigned proposed contribution.
+- Preserve the reviewed source and focus area, prevent duplicate proposals, and flag later source changes.
+- Review the expected output, unit and target date before creating work; existing routing and officer confirmation still apply.
+
+## 10.00 — November 6, 2026
+
+- Correct saved requests and focus areas on active incoming documents with individual confirmation.
+- Keep the original intake and each later review with its reviewer, time and reason.
+- Prevent older forms from overwriting newer reviews and flag changed interpretations for reconciliation.
+
+## 9.99 — November 6, 2026
+
+- Suggest deliverables, named recipients, explicit deadlines and submission instructions from each request passage.
+- Show evidence for suggested details and leave ambiguous, conflicting or relative dates for review.
+- Keep multiple requests in one sentence separate so their deadlines are not mixed.
+
+## 9.98 — November 6, 2026
+
+- Capture and individually confirm incoming requests, deliverables, deadlines and supporting passages.
+- Review suggested focus areas and retain confirmed details with the registered document.
+- Keep uncertain readings visible and require renewed review after source changes.
+- Update an authentication dependency to its patched release.
+
+## 9.97 — November 5, 2026
+
+- Give companions a festive room with garlands, warm lamps, gifts and a woven rug.
+- Adapt the scene to phones and wider screens while keeping sound controls below the artwork.
+
+## 9.96 — November 5, 2026
+
+- Replace the Christmas home illustration with original capiz-parol artwork, cranberry ribbons and warm lighting.
+- Add an evergreen and ivory composition with responsive artwork, matching light strands and a coordinated companion setting.
+- Retain custom greetings, companion controls, artwork opt-out, high contrast, reduced motion and print behaviour.
+
+## 9.95 — November 5, 2026
+
+- System health includes administrator-only timings for slow routes, session lookup, navigation and individual health checks.
+- The speed card accurately describes its 95th-percentile server response measurement.
+
+## 9.94 — November 5, 2026
+
+- Use the activity's team management permissions when adding registration questions, applying presets, editing, removing and reordering questions.
+- Keep authorized section managers on the question list after saving instead of redirecting them to the participant page.
+
+## 9.93 — November 4, 2026
+
+- Separate calendar-month answers from rolling 30-day statistics and conservatively upgrade untouched monthly FAQ seeds.
+- Restore encoding help with a Paper entry guide and add focused wellness, room, AWA and supplies phrases.
+- Reject vague, cross-scope and conflicting matcher results; preserve administrator edits, paused rules and later deletions during the one-time seed repair.
+
+## 9.92 — November 4, 2026
+
+- Include all retained UX events in the selected date range, with a version filter and explicit observed coverage across dashboard, exports and AI analysis.
+- Clarify exact wellness time selection, explain unavailable slots on touch and keyboard, and preflight filing through the same authoritative validation without saving or notifying.
+
+## 9.91 — November 3, 2026
+
+- Add independently consented own draft/returned supplies submission with exact request/line/requester/routing previews, native atomic numbering/version/mail/outcome and non-replaying historical receipts; approval and inventory remain separate.
+
+- Add independently consented own supplies-draft creation through a bounded catalog form, exact private preview and native atomic draft/receipt save; submission, numbering, approval, stock reservation and approver notifications remain separate.
+
+- Offer author-only edit form shortcuts in discussion browsing, threads and message parts with source IDs/current revision prefill, empty replacement text and existing independent edit permission/private confirmation.
+
+- Offer an independently permitted acknowledgement shortcut from unread update details with notice ID/revision prefill; opening the form marks nothing read and existing exact private confirmation remains required.
+
+- Open current discussion threads from private inbox metadata and browse comments from saved follows with current independent reading consent; all lookups preserve read and follow state.
+
+- Browse current top-level work/task discussion comments with bounded seek pages and existing thread/message/reply navigation under independent reading consent; no read state changes.
+
+- Add permission-checked Reply form shortcuts for selected comments, displayed direct replies and current message parts, prefilled with source IDs only; existing private-origin, preview, source and confirmation checks remain authoritative.
+
+- Add independently consented selected discussion comment/direct-reply views with bounded previews, nested/parent navigation, current-revision message parts and exact source links; reading changes no read state, follows or records.
+
+- Add independently consented exact-thread discussion text search with current native source checks, literal Unicode matching, bounded excerpts/current revisions and source links; queries/excerpts stay ephemeral and no read state or records change.
+
+- Add independently consented saved discussion follow lookup with current own/source checks, explicit work-wide versus task coverage, bounded composite-key seek pages and conditional source-prefilled follow controls; listing and opening links change no follows or read markers.
+
+- Add independently consented own work-wide or task-specific discussion follow/unfollow changes with exact private previews, native future-notice coverage, atomic source/receipt writes and current-state recovery; existing notices, read markers, other accounts and delivery preferences stay unchanged.
+
+- Add independently consented own-notice read acknowledgement with exact notice/current revision previews, current source checks, atomic native monotonic read markers and replay-safe receipts; lookup itself remains read-only.
+
+- Add an independently consented private discussion inbox for own unread mention/reply/following notice metadata, bounded current-access paging and source links; stored discussion and read-state changes stay in Office Connect.
+
+- Add separately consented colleague mentions in existing work/task comment and reply flows, with current source-scoped choices, exact message/recipient previews and native atomic mention/notices; selection grants no access and changes no task or approval.
+
+- Add independently consented author-only work/task comment edits with exact revision/replacement previews, retained immutable history/mentions and atomic native edit/receipt writes; newer edits, source permissions and approvals remain protected.
+
+- Add separately consented work/task discussion replies with exact parent number/revision previews, current thread/source checks and atomic native reply/receipt writes; parent text stays in Office Connect and progress/approvals remain unchanged.
+
+- Add separately consented work/task discussion posts through exact private previews and atomic native comment/receipt writes; current discussion visibility, immutable history and normal follower notices are preserved without changing task progress or approvals.
+
+- Add separately consented prerequisite addition and removal with current coordinator authority, exact dependency direction previews, cycle prevention and atomic native source/receipt writes; task progress, blockers, submissions and deadlines remain unchanged.
+
+- Add independently consented blocker recording and clearing with actor-entered reasons, eligible follow-up person/date, native participant/coordinator permissions and atomic source/receipt writes; deadlines, dependencies and formal-review protections remain preserved.
+
+- Add separately consented private blocker/prerequisite metadata lookup with current source visibility, permitted follow-up owner/date, bounded paging and source resolution links; notes, submissions and workflow changes remain in Office Connect.
+
+- Add a separately consented private task review queue with current officer/work-lead eligibility, bounded metadata paging, owner/deadline details and independently permitted accept/return guidance; stored submissions remain in Office Connect.
+
+- Add separately consented officer task cancellation with exact state/reason previews, visible contribution/dependency effects and atomic native cancellation/receipt writes; history, submissions and formal-review protections remain enforced.
+
+- Add separately consented task reopening through current case-officer/work-lead authority, exact Done-to-In-progress previews and atomic native task/receipt writes; ownership, submissions and deadlines remain preserved.
+
+- Add separately consented officer task reassignment with exact old/new owner and status previews, current contributor-access checks and atomic native transfer/receipt writes; existing submissions and deadlines remain preserved.
+
+- Add separately consented initial task assignment through contributing-unit officer authority, exact private previews and atomic native assignment/receipt writes; contributor access, source deadlines and formal-review protections remain enforced.
+
+- Add separately consented private task acceptance and return for changes through current officer/work-lead authority, exact expiring previews and atomic native review/receipt writes; blockers and formal approvals retain source rules.
+
+- Add separately consented internal task deadline setting/explicit clearing through officer/work-lead authority, exact private previews and atomic native milestone/receipt writes; official dates and formal-review amendments remain in Office Connect.
+
+- Add separately consented /new_task proposals through signed-in forms and exact private confirmation, preserving source deadlines/access/open-work rules and officer-only assignment; atomic task/event/audit/receipt and deletion recovery remain protected.
+
+- Add separately consented private room withdrawal and date moves with exact previews, ownership/current-source checks and atomic source/notice/audit/receipt writes; approved moves retain the old booking until normal approval.
+
+- Add separately consented private meeting rescheduling/cancellation with signed-in forms, exact expiring previews, stale-source checks and atomic source/audit/receipt handling; linked room/managed video/recurring cases stay in Office Connect.
+
+- Add private /find metadata search across independently permitted tasks, work titles, document numbers/subjects and meetings within the next 31 days, with bounded detail commands and no retained search text.
+
+- Add an on-demand private /brief combining permitted calendar, task and request summaries, with per-account section choices and staged reminder preferences; scheduled delivery stays inactive.
+
+- Add a private personalized /menu and /help, availability explanations in /status, and record-specific detail/back/allowed-action guidance.
+
+- Complete private guided meeting/room actions through webhook guide, preview, confirmation and recovery replies, including partial room failure without recreating the saved meeting.
+
+- Add separately consented private travel checklist/status, standalone and room-linked meal status, and work-arrangement filing lookup.
+
+- Add separately consented private supplies-request lookup with source approval, collection and receipt-confirmation stages.
+
+- Add separately consented private document number/subject search and workflow/routing/review status lookup.
+- Add a private work summary combining overdue tasks, upcoming deadlines and work awaiting review.
+
+- Add optional private Telegram task and work-status lookups with separate consent and current record access checks.
+- Support bounded pages, overdue/upcoming/review filters, deadlines, task progress and signed-in source links through private webhook replies.
+- With separate consent, preview and confirm task acknowledgement or output submission for review; no automatic notifications.
+
+## 9.62 — November 3, 2026
+
+- Provision 1 GiB shared memory for native companion browser acceptance and retain crash diagnostics.
+- Install the browser revision selected by the hashed Playwright lock instead of an unavailable Debian Chromium pin.
+- Companion behavior and Telegram features are unchanged; no unreleased Telegram code is included.
+
+## 9.61 — November 2, 2026
+
+- Add five Christmas companion outfits across existing species/growth stages, preserving personal accessory choices and the existing Santa outfit ID.
+- Make the Home companion panel fill available content width and centre the actual artwork across phone, tablet and desktop sizes.
+- Use a separate tree-free parol courtyard, remove the pale wash and place sound/edit controls below the scenery.
+- Group the outfit gallery by season with actor-aware samples, selection buttons and an explicit theme/outfit mismatch hint.
+- Preserve play, audio and drag behaviour; no automatic appearance publication or new sounds.
+
+## 9.60 — November 1, 2026
+
+- Add full Christmas and New Year appearances with local parol/tree/firework artwork, garlands, phone-visible scenes, companion settings and festive footers.
+- Add a server-synchronized Home countdown to a validated January 1 target year in Asia/Manila, a static midnight greeting and optional brief confetti.
+- Generalize Appearance copy and preserve independent artwork, effects and outfits, with contrast, reduced-motion, print and no-script date support.
+- No sound or automatic seasonal schedule activation; existing saved choices remain intact.
+
+## 9.59 — November 1, 2026
+
+- Refresh the monitor schedule registration with explicit minutes, retaining the existing five-minute cadence and main-only credential guard.
+- Record that scheduled execution remains unverified until GitHub creates a schedule-triggered run; manual success alone does not establish automatic coverage.
+
+## 9.58 — November 1, 2026
+
+- Add independent five-minute GitHub checks for app/database availability, periodic durability, scheduled backups and unacknowledged audit failures.
+- Open one generic incident per confirmed problem, assign it to the repository owner, and close after confirmed recovery; preserve the acknowledged historical audit incident.
+- Add a private read-only monitoring status endpoint and a clearly marked GitHub notification test. GitHub schedules and phone delivery depend on provider/account settings.
+
+## 9.57 — November 1, 2026
+
+- Acknowledge the owner-reviewed historical audit incident with an exact fingerprint of all original fields through #9452; do not rewrite any records or hashes.
+- System health and the audit viewer distinguish acknowledged history from active failures; changed reviewed history and new chain failures reopen the warning.
+- Preserve the strict full-chain verifier and show that the original chain remains broken at #8949.
+
+## 9.56 — November 1, 2026
+
+- Serialize audit appends before reading the previous hash, preserving caller-owned transactions.
+- Hash target IDs in their stored text representation, including numeric zero.
+- Preserve existing audit history and warnings; document the read-only investigation of #8949 and later chain forks.
+
+## 9.55 — October 31, 2026
+
+- Add a repeatable cloud development workflow, saved session handoffs and the repository-based “office connect” startup shorthand.
+- Add an isolated private phone preview with synthetic data, restricted Hugging Face framing and preview-only cross-site login cookies.
+- Add work request/review templates and document monitoring coverage and operational limits; production authentication and security policies are unchanged.
+
+## 9.54 — October 31, 2026
+
+- After submitting a Telegram linking code in Office Connect, send /status to the bot to retrieve the final confirmation command.
+- Pending links show awaiting confirmation until you finish that command.
+
+## 9.53 — October 31, 2026
+
+- Private Telegram linking, help, status, calendar and room lookups can reply through the incoming webhook connection.
+- Operations shows these responses separately because Telegram does not confirm their delivery.
+
+## 9.52 — October 31, 2026
+
+- Add an administrator-requested, read-only Telegram connection check using `getMe` with the sending client and the existing alternative HTTPS client. Keep TLS verification, environment proxy settings, fixed destinations, bounded responses, a one-minute cache and one probe at a time. Never send or retry a message from this check.
+- Classify connection failures without retaining exception text, tokens, bot identities or response bodies. The existing read-only deployment diagnostic job requests this check after release and can be rerun without a restart or another private test command. Outbound delivery remains unverified until the hosted connection failure is diagnosed.
+
+## 9.51 — October 31, 2026
+
+- Show Telegram worker freshness, receive/reply/link gates, configuration-format checks and aggregate queue outcomes on the administrator-only Operations page. Report failures by processing stage and source location without logging credentials, identifiers or message content.
+- Collect read-only queue totals from the verified pre-deploy backup and allowlisted worker metadata from Operations using the existing deployment identity. Preserve backup gates, feature switches, permissions and delivery retry rules; live reply verification remains pending.
+
+## 9.50 — October 31, 2026
+
+- Relabel the button on a disputed supplies release (Spot Feedback #205): under "The problem is sorted out. Say how (required)" it now reads "The problem is resolved" instead of "Yes, I received it". Only the label changes; it still records receipt with the explanation. No route, database or permission change.
+
+## 9.49 — October 31, 2026
+
+- Log the relay's error code (entry, document, revision) when an activity document draft fails. The person still sees the plain sentence; the raw code goes only to the server log so a generic "document service refused" failure can be diagnosed. No database, relay or template change.
+
+## 9.48 — October 31, 2026
+
+- Fix companion sounds that could not be heard on a phone speaker (they worked in earbuds). Two causes: on iPhones, Web Audio is muted on the speaker while the ringer switch is on silent, so `play()` now sets `navigator.audioSession.type = "playback"` inside the tap, before `resume()`, and returns it to `"auto"` when sound is turned off (idle voices never touch it; iOS before 16.4 has no such API and is unchanged); and the recordings are mastered at about -22 LUFS and were played at a default 35%, so the default is now 80% of a mixer that lifts the clips by 1.5 (+3.5 dB at the slider's maximum) followed by a limiter (`DynamicsCompressor`, -3 dB threshold, 20:1) for peaks. The idle ambient voices keep their quiet level. People who never moved the slider hear the louder default; a saved slider value is unchanged but also gets the lift. The sound script is now cache-busted with `APP_VERSION` (defaulting to `0` where a template is rendered without it, as the avatar release harness does). The recordings, manifest and credits are untouched. New tests cover the default, the limiter wiring, setting and releasing the audio session inside the tap, idle voices leaving it alone, and a throwing `audioSession`. Not verifiable here: that an iPhone speaker is audible with the silent switch on; that needs a device.
+
+## 9.47 — October 31, 2026
+
+- Rebuild the 9.44 workspace browser test (`tests/test_calendar_workspace_browser.py`). The normal-order release check stalled at that test in three runs (the 9.46 pull request's first run and the 9.46 deploy run among them): the `faulthandler_timeout` dump showed the test's Playwright driver never answering, with no application code involved. The test started its own Playwright and answered every request itself. It now uses the shared local-server browser fixture of the other calendar browser tests, intercepts only the final notice send so no real notice is delivered, and runs as six separate viewport/theme cases instead of one long test. It no longer saves preview screenshots. Assertions are unchanged and now use waiting checks. Also raise `pypdf` from 6.21.2 to 6.21.4 (requirements locks regenerated with the pinned `uv`): seven advisories published against 6.21.2 (CVE-2026-119203 to CVE-2026-119209) made the dependency audit fail for every change. No application, template or database change.
+
+## 9.46 — October 30, 2026
+
+- Fix the calendar guidance browser tests for the 9.44 layout. 9.44 moved the "Calendar next step" guidance into the collapsed "Schedule status and next steps" card, which closed content hides from the accessibility tree, so seven tests in `tests/test_calendar_guidance_browser.py` could not find it and the release checks failed (9.44 was cancelled at the 75-minute limit, 9.45 failed), leaving 9.43 live. The tests now open that card through a shared `next_step()` helper without moving focus. The 9.44 workspace browser test now sets explicit Playwright timeouts and always closes its browser, and `pytest.ini` sets `faulthandler_timeout = 300` so a stalled test dumps every thread's stack instead of silently running to the 75-minute job limit (the normal-order job stalled at that test in two runs; not reproduced locally). No application, template or database change; 9.44 and 9.45 ship with this release.
+
+## 9.45 — October 30, 2026
+
+- Replace both previous cat voice clips with a separate CC0 real cat recording (qubodup, from tuberatanka's cat meow II), preserving its complete call and original pitch. The two-meow variant repeats only that recording. New filenames, manifest URL, and service-worker cache version avoid serving previous cat clips. Real purr and feeding sounds remain unchanged.
+
+## 9.44 — October 30, 2026
+
+- Calendar activity pages now use stacked, full-width fields on phones and a wider document workspace with a context sidebar on desktop, with solid form surfaces and existing light, dark and contrast themes preserved.
+- Organizer invitation fields appear only for another office; document background and draft options collapse, recommendations are separated from the chosen requirement, and meeting notices appear first for meetings.
+- Meeting email has an expandable recipient list and a local review step showing meeting details, recipients and agenda before the final send. Editing invalidates the review; extra addresses are checked before review. Existing permissions, document drafts, send routes and delivery history are preserved.
+- Verified with the integrity preflight, calendar/document/notice tests, and browser checks at 360, 390, 768, 1280 and 1440 pixels across light, dark and contrast themes, including overflow, organizer disclosure and review-before-send behavior.
+
+## 9.43 — October 30, 2026
+
+- Replace the short and cut-off cat voice excerpts with a complete meow and a two-meow recording from the same credited source. New clip filenames and a refreshed manifest URL prevent reuse of cached excerpts. Petting retains the purr. All 26 avatar audio tests passed, covering decoding, playback, controls and cancellation.
+
+## 9.42 — October 30, 2026
+
+- Fix the DPO/minutes frame check: the Docs API names the paper size `pageSize`, not `documentSize`, so the check found no paper size and refused to build. The check and the test fakes now use `pageSize` (found by running a diagnostic on the real memo Blank; margins, header/footer distances and first-page flag were already as expected). Administrators replace `activity_office_templates.gs` and re-run `makeOfficeDpoMinutesTemplates()`.
+
+## 9.41 — October 30, 2026
+
+- Fix the concept note/program flow and executive briefer makers after the first real Google run. The office Blank keeps the program page in a second Docs *tab*, not a second section, so the splitter now asks the Docs API for tab content and deletes the other tab (`deleteTab`), then checks the kept tab's page setup, headers, footers and artwork are unchanged. The briefer check accepts the extra empty cell Docs reports for the merged title row and now lists what it saw if the labels differ. Test fakes model tabs. Administrators replace `activity_office_templates.gs` and re-run the failed makers.
+
+## 9.40 — October 30, 2026
+
+- Fix the office template makers for the memo, notice of meeting and external letter: Google Docs refuses to remove a body's last paragraph, so the makers now remove the embedded duplicate except for that paragraph and empty it (`ao_trimTail_`). The test fake now enforces the same rule, so the earlier code fails its tests. Administrators replace `activity_office_templates.gs` and re-run the failed makers.
+
+## 9.39 — October 29, 2026
+
+- Activity template refresh, Increment 7: build the existing DPO/minutes bodies into copies of the office's memo Blank, retaining its Letter paper, one-inch margins, half-inch header/footer distances, first-page letterhead and source footer variants/artwork. The body builders accept `officeFrame=true` to skip their old drawn header/footer; ordinary two-argument calls retain the legacy behavior. The office maker validates the memo source and frame before clearing both embedded bodies, draws only the existing DPO/minutes content, then verifies the frame again before publishing the ID and formatting marker. Changed paper/margins/first-page settings, header/footer content or image layout, missing images, extra sections and missing placeholders keep the old pointer selected. `makeOfficeDpoMinutesTemplates()` / `rebuildOfficeDpoMinutesTemplates()` target these two keys. Existing payloads/placeholders and DPO file-copy behavior are unchanged. No application logic, relay, email or database changes. Administrator rollout/rollback and pending Google DOCX/PDF checks are in `docs/ACTIVITY_DOCS_SETUP.md`.
+
+## 9.38 — October 29, 2026
+
+- Activity template refresh, Increment 6: add `executive_briefer` to the existing document card/choice/draft flows, manual by default. The office converter validates the Blank's nine rows, merged title, exact labels and signature paragraph slots, then fills cells without changing the 2445/8475-twip grid, source offset or repeated VI numbering (D4). Subject, participant/stakeholder lines, date/venue and explicitly saved references come from the item; requested action, background and unknown outputs remain editable prompts. Prepared/Noted/Approved use the drafter profile, existing section-reviewer rules and configured head, leaving unknown names blank. No file copy is requested. `makeOfficeBrieferTemplate()` / `rebuildOfficeBrieferTemplate()` select only this template. Failed candidates preserve the active pointer; missing-template messages explain the setup need. No relay, email or database changes. Administrator rollout, rollback and pending real DOCX/PDF checks are in `docs/ACTIVITY_DOCS_SETUP.md`.
+
+## 9.37 — October 29, 2026
+
+- Activity template refresh, Increment 5: add `invitation_external` to the activity-document cards and existing Yes/No/Auto and draft routes. Its optional suggestion uses the saved outside host or external visitor list, without mining private notes or assuming that an incoming invitation requires an outgoing letter. The payload fills the host as the agency, leaves unknown recipient name/title/address/salutation blank, keeps activity-purpose/representative prompts editable, and uses the configured head and existing reviewer rules. The office converter maps the external-letter Blank, preserves the bold addressee name separately from plain agency/address runs, removes the embedded duplicate, validates all placeholders before activation and requests an initials-only file copy. `makeOfficeExternalLetterTemplate()` and its rebuild helper target only this new template. Missing-template errors explain the setup need. No relay, email or database change. Setup/rollback and pending Google DOCX/PDF checks are in `docs/ACTIVITY_DOCS_SETUP.md`.
+
+## 9.36 — October 29, 2026
+
+- Activity template refresh, Increment 4: split the office's combined Concept Note and Program Blank into separate `concept_note` and `program_flow` converted templates. The Docs API split restores the selected section's paper/margins/first-page settings, including the concept note's 0.3-inch footer and program flow's 0.5-inch footer, and refuses activation when inspected header/footer content, image layout, section count or page settings differ. The concept converter maps its prose prompts, participant/count table and total, operational details, Day/Activity rows and four signature positions. The program converter removes all source schedule content and retains the three-column prototype for current activity days and editable rows. Prepared/Noted/Recommended resolve from profile, own-section directory supervisor and configured head; Approved remains blank because there is no configured authority for the source's role. Legacy participant blocks and AM/PM fields remain for rollback. `makeOfficeConceptTemplates()` and `rebuildOfficeConceptTemplates()` target these two forms only. No database or email changes. Stacked on Increment 3 (#551); administrator conversion, section-split verification, real drafts and DOCX/PDF checks remain pending.
+
+## 9.35 — October 29, 2026
+
+- Activity template refresh, Increment 3: the office converter now supports `Blank [NOM] .docx`. It validates the original/duplicate structure, invitee table and five-row details grid before modifying a candidate; preserves the source A4 setup, header/footer, artwork, grids and paragraph/list styles; replaces the source head details; keeps one repeatable invitee row; removes the embedded duplicate and its page break; and uses a bulleted agenda in the existing cell. `makeOfficeNoticeTemplate()` and `rebuildOfficeNoticeTemplate()` target only the NOM. The payload sends invitee names from the item's people and office names from their directory units, followed by intact free-text visitor lines with blank offices. Separate meeting date/time fields fill the grid; FROM uses `head_of_office`. Its file copy has no routing boxes. Legacy fields and the invited block remain for old-template rollout/rollback. Calendar email notices and the database are unchanged. Release 9.35 is stacked on Increment 2 (#550); administrator conversion and real DOCX/PDF checks remain pending as described in `docs/ACTIVITY_DOCS_SETUP.md`.
+
+## 9.34 — October 29, 2026
+
+- Activity template refresh, Increment 2: `activity_office_templates.gs` copies the office's Blank internal memo into `_templates`, maps its labels and bracketed paragraphs to placeholders, removes its embedded file-copy body and named initials table, and activates `TPL_invitation`/`TPLF_invitation` together only after all placeholders validate. Unexpected source structures and missing placeholders leave the active template unchanged. `makeOfficeTemplates`, `rebuildOfficeMemoTemplate` and `checkOfficeTemplates` provide creation, forced rebuild and inspection. The old activity maker preserves office-managed templates, even on a forced rebuild. The invitation payload fills the office memo's prose and request bullets, takes FROM from `head_of_office`, requests a file copy with only the initials box and selects its reviewer from the existing section rules. It retains legacy fields/request-table rows for rollback to the drawn template. The relay repeats formatted three-paragraph addressee groups through `extras.addressees` and disables inherited first-page headers/footers on file-copy sections. No database change. Administrator setup and rollback steps, the approved request-table layout and pending live Google checks are in `docs/ACTIVITY_DOCS_SETUP.md`.
+
+## 9.33 — October 29, 2026
+
+- Wellness late filing: new `GET`/`POST /wellness/late` lets a staff member's chain approver (section chief, or acting OIC, per `get_approvers_for`) or an admin file a break the staff member already took (`storage.file_late_wellness_claim`). It skips only the timing rules of `create_wellness_claim` (no past dates, 30-minute lead time, current-week window); Mon–Fri, the 2-hour weekly entitlement and the no-overlap rule still apply (now shared through `_wellness_parse_claim` and `_wellness_check_room`). The break date may go back to the 1st of the previous month (`wellness_late_earliest_date`); a start the ordinary form would still accept is refused. A reason is required. When the filer may decide the claim (`is_approver_for`), it is stored as approved and the staff member is emailed; otherwise (an admin outside the chain) it is pending and the approvers get the usual pending email with decide links. Nobody files their own. New nullable columns `wellness_claim.late_filed_by` and `late_reason` (added on start-up for existing databases); `get_wellness_claim` returns them with `late_filed_by_name`. The approvals queue and the staff member's wellness list show "Filed late by …: reason"; links on the wellness hub (chiefs), the approvals inbox, the utilization dashboard and the Wellness menu. Each filing is audited as `wellness_late_file`. The Annex A register is unchanged.
+
+## 9.32 — October 29, 2026
+
+- Plan only: `docs/ACTIVITY_TEMPLATE_REFRESH_PLAN.md` maps the office's Documents Templates folder (concept note and program, executive briefer, external letter, internal memo, notice of meeting) onto our activity documents and records the samples' page, margin, type, letterhead and footer measurements; `docs/ACTIVITY_TEMPLATE_HANDOFF.md` is the phased plan the template refresh follows (Increment 0 shipped in 9.30, Increment 1 in 9.31). No code, template or database change.
+
+## 9.31 — October 29, 2026
+
+- Activity template refresh, Increment 1: `travel_docs.gs` keeps MEMORANDUM, CONCEPT NOTE, NOTICE OF MEETING, MINUTES OF THE MEETING and EXECUTIVE BRIEFER headings in capitals. A `TPLF_<key>` Script Property equal to the current `TPL_<key>` document ID skips `formatDoc_` for that converted template; absent or stale markers retain the existing formatter, including after rollback. Block expansion supports list items, copying list settings and membership for every inserted line. File-copy `extras.boxes` selects `slip` and/or `keys`, with both still the default for the DPO. Following the handoff default, later converters must retain only the original body; the relay fills that body once and creates its file copy afterwards. No converter, application payload, database or placeholder changes. Administrator action: replace `travel_docs.gs` and deploy a new relay web-app version; no template rebuild and no office-format markers should be set yet. Local verification and pending Google checks are recorded in `docs/ACTIVITY_DOCS_SETUP.md`.
+
+## 9.30 — October 29, 2026
+
+- Activity template refresh, Increment 0 (measurement tooling): `tools/docx_layout.py` reads DOCX files using the Python standard library and emits deterministic JSON containing section page sizes, margins and header/footer distances, first-page and even-page settings, style defaults and formatting profiles, paragraph indents/alignment/spacing, table grids/borders/cell properties, floating/inline image extents and header/footer text. Body wording is excluded; `--omit-header-footer-text` also removes header/footer wording. Generated OOXML fixtures exercise measurement and the standalone CLI. No app, Apps Script, database or placeholder changes. The five-Blank reference is measured from the office exports, with source hashes and Blank/Sample distinctions recorded in `docs/templates/README.md`.
+
+## 9.29 — October 29, 2026
+
+- Spot feedback #199, #200, #201, #202 and #203. Opening `/calendar/rooms/{id}` as the requester of a live booking that has no calendar item (and no activity) now makes the item (`_make_booking_item`, shared with `POST /calendar/rooms/{id}/make-item`) and redirects to it, so the calendar link never lands on the booking summary. Times on Appendix A, the Post Travel Report day lines and the prepare page's day text are shown as `2:30 PM` (`travel_docs.clock_text`, `clock()` in `travel_prepare.js`); the stored `HH:MM` is unchanged. In `apps_script/travel_docs.gs`, `dropEmptyReportSections_` removes the title and text of an empty Key points / Contributions / Support needed / Recommendations / Conclusion section from the Post Travel Report, and `alignSignatory_` indents the head's name and designation to 216 pt (the 3-inch mark) on the MC 114 justification and the Job Order certification. The RER payload gains `ride_mode`; `tm_rer_` now writes "the amount of", `{{ride_mode}} fare from … to …` and the form's rental / transportation instruction, so the RER template must be remade with `rebuildRerTemplate()` after the script is redeployed. #204 (document format per a template given to the admin) is not done: the template is not in the repository. No database change.
+
+## 9.28 — October 29, 2026
+
+- Supplies Phase 5, polish: an axe-core audit (WCAG 2.0/2.1 A and AA plus best practice) of ten requester screens (home, grid, My requests Active and All, the request page as sent, returned, approved, rejected and draft, and the edit cart) in the light, dark and high-contrast themes at 375 px and 1280 px found 22 colour-contrast failures and nothing else; all came from fixed colours in the new styles (and a `--muted` token that does not exist). `static/css/supplies.css` now takes every colour of the `.shop-*`, `.req-*`, `.cart-*` and `.supply-big-button` rules from the theme tokens (`--ink`, `--soft`, `--accent`, `--on-accent`, `--green`/`--amber`/`--red` and their `-bg`, `--blue-bg`, `--line-strong`); an out-of-stock card dims only its picture instead of the whole card. The progress bar marks the current step with `aria-current="step"` and each step carries hidden text ("(done)", "(this is where your request is)", "(not reached yet)"); the grid's instant search announces "N items shown" or "No items match what you typed" through a polite live region; the Active / Completed / All tabs are at least 2.75 rem tall. Re-run after the fixes: no findings in any screen, theme or width. New tests: a keyboard-only walk of the grid (Tab to the + button, Enter and Space, visible focus ring), tap-target sizes, the live search message, the progress bar markup on three pages, and a guard that fails if a fixed colour returns to those rules. No database change.
+
+## 9.27 — October 29, 2026
+
+- Supplies 4.2, stock numbers only for the people who manage supplies (permission change): new `supplies_permissions.can_read_stock_numbers` / `require_stock_numbers` allow custodians, auditors, request approvers, replenishment approvers and administrators. `supplies_grid.require_scope` and `supplies_grid.units` now require it for every read, so `/supplies/inventory-data`, `/supplies/inventory-export.csv`, `/supplies/inventory-views`, `/supplies/stock-dashboard` (page, `export.pdf`, `presentation-data`) and the interactive catalog answer 403 to anyone else; the inactive-item rule is unchanged (custodian or auditor only). `GET /supplies/stock-dashboard` redirects a requester-only user to the request grid like the other management pages. A requester still sees the Available / Limited / Out of stock badge and the largest number they may ask for on the grid. Replenishment approvers and administrators are included beyond the plan's three roles so that they are not locked out of pages they could already read. Tests that read stock as plain staff now use an approver; the two stock browser tests check the refusals through the data endpoints. No database change. Checked: no MCP read, e-mail or tour exposes on-hand quantities to a requester.
+
+## 9.26 — October 29, 2026
+
+- Supplies 4.1, close the side doors: for a user with no management role (not an admin, custodian, auditor, request approver or replenishment approver, the same test the navigation uses), `GET /supplies/items` redirects (303) to `/supplies/requests/new` carrying `q`, `GET /supplies/items/{id}` to `/supplies/requests/new`, `GET /supplies/issues` to `/supplies/requests`, and `GET /supplies/awaiting-stock` to `/supplies/requests?status=active`. `GET /supplies/issues/{id}`, the request pages and every POST are unchanged, so release links in emails keep working. Everyone else is unaffected. The stock endpoints (`/supplies/inventory-*`, the stock dashboard) are not changed here; that is 4.2. Tests that read these pages as plain staff now assert the redirect; the dashboard test checks the cards a requester can no longer open, and the inventory grid browser test refreshes the table instead of reloading a page that now redirects. No database change.
+
+## 9.25 — October 29, 2026
+
+- Supplies 3.4, the Supplies home: `GET /supplies` now leads, for everyone, with a large **Request supplies** button, **Needs your action** (up to five requests in the `needs_action` state) and **Your latest requests** (the three most recent others), both as the same cards as My requests (the card is now the shared `templates/supplies/_request_card.html`), then a link to all requests. The role cards and counts are shown only to users who are not requester-only, and the heading is "Supplies" for requesters and "Supplies overview" for the rest; the old "My recent requests" list is replaced by the cards. No database change.
+
+## 9.24 — October 29, 2026
+
+- Supplies 3.3, one-tap receipt confirmation: the release page (`/supplies/issues/{id}`) replaces the status drop-down for the recipient with **Yes, I received it** (pending) and a **Report a problem** panel with a required reason (pending or acknowledged); a disputed release offers a resolution note and the same Yes button. The request page's owner header shows the same two answers for each pending release whose recorded recipient is the viewer (`get_request` now returns `recipient_id` and `acknowledgment_revision` per release). Both post to the existing `POST /supplies/issues/{id}/acknowledge` with the same fields (`status`, `note`, `revision`, `operation_key`); an optional `back` of the form `/supplies/requests/{n}` returns the requester to the request page, any other value is ignored. Rules, revisions, idempotency and the append-only history are unchanged; the paper-acknowledgment form is untouched. No database change.
+
+## 9.23 — October 29, 2026
+
+- Supplies 3.2, the owner's request page: `GET /supplies/requests/{id}` for the requester now leads with a header (status pill, the four-step tracker and one-sentence status from `supplies_dashboard.request_stage`, purpose and date, each item as "asked N · approved N · received N unit" with the unit made plural, and the actions that apply: Review and send / Fix and resend, Confirm receipt linking to the first pending release, Print the request form, Request again, and the Withdraw panel). The existing detail view (table, revisions, decision history, timeline) is kept unchanged inside a closed `Full details` section. Approvers, the custodian and anyone else who is not the owner get the same page as before (asserted in tests). No database change.
+
+## 9.22 — October 29, 2026
+
+- Supplies 3.1, My requests as cards: `GET /supplies/requests` now renders each request as a card (up to three item pictures with names from `supplies_shop.items_for`, the control number, a status pill and the four-step tracker from `supplies_status.requester_stage`, its one-sentence status, the updated date and the action button). New queue states for `requests` in `supplies_dashboard._filter`: `needs_action` (draft, returned, or approved with a receipt to confirm), `active` (submitted, or approved with stock outstanding or a receipt pending) and `completed` (rejected, withdrawn, or approved with nothing outstanding and no receipt pending); the old states stay valid for the dashboard's links. The page lists `needs_action` first (page 1, no search) and removes those entries from the list below so nothing appears twice, then offers Active, Completed and All tabs (`?status=`, `all` for everything; opens on Active). The count line keeps its "N matching requests" text, adjusted for the entries moved to the first section. No database change.
+
+## 9.21 — October 29, 2026
+
+- Supplies 2.3, edit, fix and repeat in the cart: `GET /supplies/requests/{id}/edit` for the owner's draft or returned request now opens the cart (`request_cart.html` with `request_id` and `revision`), the approver's reason from the latest `returned` decision shown on top and inactive items left out with a note; the plain 20-line form stays at `?view=list`. Choose more from an edit goes back to the grid carrying `request_id`/`revision`, and the grid's Save draft then posts to `/supplies/requests/{id}/save` (the grid's Search button is left out in that case so a no-script search cannot drop the edit). New `GET /supplies/requests/{id}/again` (owner only, any request with a submitted revision, linked as **Request again** on the request page) renders a cart with a new request's items capped to `supplies_shop.shop_items(...)['max']` (rule R1) and notes for items out of stock or no longer in the catalog; it writes nothing, so the request is only created when sent or saved. No database change.
+
+## 9.20 — October 29, 2026
+
+- Supplies 2.2, cart review and one-step send: the grid's primary button is now **Review** (`POST /supplies/requests/review`, writes nothing), which shows the chosen items with pictures, editable quantities (0 removes an item), purpose and date needed; **Choose more** returns to the grid with everything kept. **Send request** and **Save for later** post to `POST /supplies/requests/send`: it runs `save_draft` and, for Send, `submit` in one request with two operation keys (`operation_key`, `submit_operation_key`), so a repeated POST does nothing new. If the save is refused (rule R1 or a stale revision) the cart is shown again with the message and nothing is created; if only the submit is refused, the saved draft is kept, the cart carries its `request_id` and `revision` with fresh keys, and the message says it was saved but not sent. Lines are the existing `qty_<item id>` mapping, so the 20-line limit and R1 are still enforced by the service. The grid's old Save draft stays as a secondary button. New template `templates/supplies/request_cart.html`; no database change.
+
+## 9.19 — October 29, 2026
+
+- Calendar: "Send notice of meeting" on a meeting's page (under its Notice of meeting document). `POST /calendar/entries/<id>/notice/send` emails the item's people, plus up to 20 extra addresses typed by the sender, the when / where / online link, the typed agenda and the "expected from other offices" list (`mailer.meeting_notice_message`, email feature `meeting_notice`, switchable on the admin email page). It is allowed to the item's creator, anyone on it, and section managers and admins. Each send is stored in `calendar_entry_notice` / `calendar_entry_notice_to` with a result per recipient (queued, sent, failed, not_configured, skipped_off), delivered after the response one email at a time, and audited as `meeting_notice_sent`. The page lists who was sent what, and warns when the date, time, venue, link, status or live room booking changed after the last notice (a fingerprint compare). A second send by the same person within a minute is refused. Telegram is not used.
+- Calendar: administrators and section managers can now press "Make the calendar item for this booking" on any visible booking (the requester's own name goes on the item), so a booking made from the Conference room page can be managed without waiting for its requester.
+- Calendar: the booking page (`/calendar/rooms/<id>`) is now a hub for the room's existing features instead of a dead end. For a booking with no calendar item it offers, to the people each feature already allows, the calendar item (people, notice of meeting and its email, minutes, documents), the meal form, "Create a CSS activity" (section managers and administrators), and withdrawing the booking (its requester only). A booking tied to a CSS activity now opens that activity's management page (people who cannot manage it get its public page).
+
+## 9.18 — October 29, 2026
+
+- CI: the `functional` job of `.github/workflows/avatar-release.yml` pinned Chromium `156.0.8078.47-1~deb13u1`, which Debian's security archive no longer serves for amd64 (it now carries only `156.0.8078.73-1~deb13u1`), so the job failed at `apt-get install` before any test ran. The pin is now `156.0.8078.73-1~deb13u1` (checked against `security.debian.org/debian-security/dists/trixie-security/main/binary-amd64/Packages.xz`). The pin will go stale again at the next Chromium security update; refresh both package versions on that line then.
+
+## 9.17 — October 29, 2026
+
+- Calendar: clicking a conference-room card no longer drops you on the room board. It opens the booking's page (`/calendar/rooms/<id>`), which goes straight to the linked calendar item when you can see it, and otherwise shows the booking's details. The person who booked it, or the Administrative Section, can press "Make the calendar item for this booking" to create the item (title, date, hours and conference room pre-filled, booking linked, audited as `room_calendar_item`) and get to the notice of meeting and minutes.
+
+## 9.16 — October 29, 2026
+
+- Supplies 2.1, the requester's picture grid: `GET /supplies/requests/new` now renders one card per active catalog item (picture or initials tile, name, unit, an Available / Limited / Out of stock badge and a `qty_<item id>` box whose `max` is the requestable amount of rule R1; disabled when Out of stock), with a search box (`q`, plus instant filtering in `static/js/supplies-shop.js`), + / - buttons and a sticky "N items chosen / Save draft" bar. The classic 20-line form stays at `?view=list` and for editing a saved draft. Saving reuses `POST /supplies/requests`: `qty_<item id>` boxes are mapped to request lines (`supplies_shop.quantities_from`), the field limit for the save is raised from 180 to 500 for a long catalog, and R1 is still enforced by the service. Search: the box stays pinned under the site header while scrolling; matching is by every word typed, inside an item's name, code or alternative names (`supplies_shop.ALIASES`, e.g. ballpoint for ballpen, copy paper for bond paper, the office list's own misspellings) and tolerates one typo in words of four letters or more (a letter added, dropped, changed or two neighbours swapped), the same rules on the server and in `supplies-shop.js`. The plain list has a search box too (`?view=list&q=`, plus live filtering of its drop-downs; items already chosen stay). Pictures come from `supplies_pictures` (Supplies 1.4) when that module exists, else a tinted initials tile.
+
+## 9.15 — October 28, 2026
+
+- Supplies increment 1.4: 49 flat 96×96 SVG pictures plus `generic.svg` in `static/img/supplies/`, and `supplies_pictures.py` with `picture_for(description, code) -> {src, tint, initials}`. Ordered regex rules (specific before general, tolerant of the office's spellings) match 98 of the 99 real catalog names; a colour word in the name sets the tile tint; anything unmatched (today only "Epson 0442") gets an initials tile whose colour is hashed from the code. No database change and no screen uses it yet.
+
+## 9.14 — October 28, 2026
+
+- My meal requests and the meal request page now carry a short explanation for the requester: meal requests are not approved, the Administrative Section orders them, and "Ordered" is the confirmation; each status is defined, and the date each meal was marked is shown beside it (spot feedback #197). The Administrative Section's own pages do not show it. Requesters are still not notified when a meal is ordered.
+
+## 9.13 — October 28, 2026
+
+- Home page leaderboard card: still the top 5 by default, now with period (month, quarter, all time), group (section, division, bureau) and show-more (top 10, everyone) links, kept in the URL as `lb_period`, `lb_scope` and `lb_top` and anchored to the card; unknown values fall back to the defaults. The viewer's own row is always shown (spot feedback #196).
+
+## 9.12 — October 28, 2026
+
+- Supplies increment 1.3, rule R1 (business-rule change): `supplies_allocations.requestable()` = on hand − reserved − quantities in other requests that are `submitted` (never below 0), plus `badge()` (Out of stock / Limited / Available). `supplies_requests.save_draft` and `submit` (and so the web form and the MCP draft/submit paths) refuse quantities above it with "Only N <units> of <item> can be requested right now.", including on resubmitting a returned request. Items with no stock recorded are requestable 0. Approval, reservations and backorders are unchanged. Tests: `request_db` now stocks 10 units; shortage/backorder tests use the new `unlimited_requests` fixture to build demand above stock.
+
+## 9.11 — October 28, 2026
+
+- Supplies increment 1.2: new `supplies_status.py` with `requester_stage(entry)` returning `{step, label, tone, sentence, action}` for every request state (Sent → Approved → Ready for pickup → Received, plus the exception states). `supplies_dashboard.queue()` for the `requests` kind now adds read-only `issue_count`, `ack_pending`, `ack_disputed`, `approver_names` and `stage`; the approver lookup is shared with `_next_action`. No screen uses it yet; no behaviour or permission change.
+
+## 9.10 — October 28, 2026
+
+- Supplies increment 1.1: `render()` adds a `requester_only` flag (no approver, custodian, auditor, replenishment-approver or admin role). Requester-only users see a three-link Supplies nav (Home · Request supplies · My requests); everyone else's nav is unchanged. Navigation only; no permission changes.
+
+## 9.09 — October 28, 2026
+
+- Add `docs/plans/supplies-requester-ux.md`, a phased plan to simplify Supplies for requesters (requester-only navigation, status tracker, one-step send, picture-based catalog). Docs only; no behaviour change.
+
+## 9.08 — October 28, 2026
+
+- Add the companion leaderboard (spot feedback #196): `companion_leaderboard.py`, the full page `/wellness/leaderboard` (period: month, quarter, all time; compare: section, division, bureau; full list, ranks shared on ties) and a home-page card with the top five plus the viewer's own row. People appear by pet name only. Points use the pet's own formula (break +10, reflection +5, full week +5); all time adds the current streak bonus so it matches the hub. Ties go to the care streak, then badges. Read-only; nothing new is stored.
+
+## 9.07 — October 28, 2026
+
+- Calendar: a room booking tied to the requester's own calendar item now links to that item, not the room board, so its notice of meeting and minutes are one click away (spot feedback #195). Other viewers still go to the room board.
+- Calendar item page: quick Confirmed / Tentative / Postponed buttons (`POST /calendar/entries/{id}/status`, stale-page and activity-linked items refused) and an "Add or remove people" shortcut to the edit form's people list (#194).
+
+## 9.06 — October 28, 2026
+
+- Add Supplies email through a durable `supply_mail` outbox queued inside each business transaction from `supplies_storage.record()` (and the allocator for stock set aside). A worker in the scheduler loop composes from current data at send time, rechecks the recipient's active account and current role, and cancels anything no longer relevant (decided, withdrawn, acknowledged, cancelled). Delivery is at-most-once: attempts are committed before network I/O, ambiguous sends become `uncertain` and are never resent, only definite failures are retried up to the existing send-retry setting, and messages unsent after three days are cancelled. Mail failure cannot undo stock or approval work.
+- New switchable email features on /admin/email: `supplies_request_pending`, `supplies_request_decided`, `supplies_replenishment_pending`, `supplies_replenishment_decided`, `supplies_issue_recorded`, `supplies_stock_ready`, and the scheduled `job_supplies_digest` with a weekday setting (default Monday). Switch-offs and the global pause are logged as `skipped_off`; every attempt appears in the send log. The console explains when Supplies itself is switched off.
+- Stock-warning notices stay in-app; custodians get the one weekly digest of open warnings and approved requests to hand over or awaiting stock, nothing when there is nothing to chase. Add `tests/test_supplies_mail.py`.
+
+## 9.05 — October 28, 2026
+
+- Bring the complete sixteen-species illustrated companion catalog onto current main, preserving six-stage growth, care, saved identities and opt-in sounds.
+- Add thirteen compatible accessories, seasonal/personal/none modes and read-only preview with explicit Save/Cancel/reset at `/me#companion`.
+- Share motion visibility/reduced-motion handling and action priority; update service-worker caching and include the wardrobe module in the release payload.
+- Preserve the newer v9.03 application changes and the existing production database reader. Historical avatar performance evidence remains scoped to its recorded source; archived GC/native diagnostics are not imported or resumed.
+
+## 9.04 — October 28, 2026
+
+- Apps Script `activity_templates.gs`: `at_dropLeadingBlank_` shrinks the header's blank first line instead of deleting it. Docs accepted the deletion but refused to save the document afterwards, which made `makeActivityTemplates()` fail for any newly built template ("Service Documents failed while accessing document"). Templates already built are unaffected.
+
+## 9.03 — October 28, 2026
+
+- DPO: use the venue named in the invitation (or DPO-cites) when the item has none (spot feedback #184, #187). File-copy page: pre-fill the reviewer's name and title in row 2 of the first box (S4/S5 and S1–S3 reviewers, from the traveller's section; blank if unknown or mixed), centre column 2, size both boxes to their text, and suggest keywords and related issuances read from the invitation (#185, #186). The relay `extras` carry `reviewer`, `keywords` and `issuances`; an older relay ignores them.
+- Add the `notice_of_meeting` document (draft in Google Docs, suggested for meetings; run `makeActivityTemplates()` to create its template) (#189, #192).
+- Add "Expected participants from other offices" to calendar items and the entry page; required when the item's room request asks for meals (#188, #190).
+- Supply request form explains an empty item catalog (#191). Spot feedback #193 is covered by 9.02: that request is still pending in the app because the approver has not decided it there.
+
+## 9.02 — October 28, 2026
+
+- Show a "break time has passed and your approver hasn't decided yet" note on a still-pending wellness break request in My break requests, so an undecided request is not mistaken for an approved one that failed to appear. Display only: approval routing, expiry and notifications are unchanged.
+
+## 9.01 — October 28, 2026
+
+- Disable live lifespan scheduler loops by default in the shared pytest fixtures, so native/MCP delivery tests own their worker calls and queued notices. Startup tests explicitly opt back in; production scheduler behavior is unchanged.
+- Anchor Telegram change-route expiry coverage to the immutable SQL-trigger event timestamp plus its TTL, rather than a fixed Python date that drifts from SQLite's real clock.
+- Increase full normal/shuffled test-job budgets from 45 to 75 minutes to include OCR/browser setup, both complete suites and mandatory JUnit/evaluation/artifact gates. Preserve dependency, release metadata, full-test and backup requirements before deployment.
+
+## 9.00 — October 27, 2026
+
+- Add default-off `travel:review:decide` context/preview/recovery for the current selected Administrative Section reviewer: approve complete papers with no draft notes, or return exact notes already drafted in Office Connect. Refuse self-review and technical-only authority; do not accept model note text or recipient overrides.
+- Bind full filing/checklist/raw document metadata/flags/notes, review round, directory/account recipient identity and mail policy to a ten-minute browser preview. Share caller-owned native decision transactions and commit decision, domain/integration audits, permanent round identity, minimal receipt and single-attempt notice together. Old receipts preserve later Ready, edits and review rounds.
+- Add a bounded current-grant/source/reviewer/recipient worker using native travel-result mail and logs. Disabled-at-confirmation notices remain skipped; expired queues cancel, ambiguous/crashed/result-write attempts become uncertain without automatic resend, and no files/attachments, Ready/submission, signing/dispatch or claim approval/payment occur. Include native, OAuth, phone without scripts, race, rollback, delivery, retention, packaging and deferred hosted acceptance coverage.
+
+## 8.99 — October 27, 2026
+
+- Add default-off `rooms:request:approve` context/preview/recovery for current Administrative Section approval of another person's plain internal room request. Exact browser review shows requested hours, requester, reason, pending-rival count and email/preference/quiet-hour/ICS policy; self/filing-actor and technical-only approval are refused.
+- Share a caller-owned native booking/audit transaction, preserving ordinary Rooms rival/move/series/meal behavior outside the pilot. Commit held slots, decision/domain audit, requester bell/notice, retained identity, delivery marker and MCP receipt together; reject stale/conflicting/unsupported sources and preserve later ordinary withdrawal or edits on recovery.
+- Add gated single-attempt requester email with current source/authority/recipient/preferences, quiet-hour waiting, reviewed ICS settings and native mail-loop exclusion. Disabled-at-confirmation skips remain terminal; ambiguous/crashed/result-write failures never resend. Include native/OAuth/mobile, booking/worker races, rollback, stale policy, cleanup, packaging and deferred hosted acceptance coverage. Travel reviewer decisions remain the next separate increment.
+
+## 8.98 — October 27, 2026
+
+- Add default-off `supplies:request:approve` context/preview/recovery for scoped non-requester approval at exact submitted quantities. Exact browser review shows submitted requester/unit/purpose/date, every full approved quantity, initial reserved/awaiting-stock effects and decision reason; reductions, displacement and earlier reservation cycles use ordinary Supplies.
+- Share a caller-owned native decision transaction and oldest-first allocation arithmetic. Recompute actual post-insert allocation against the reviewed plan before applying it; atomically commit decision, initial reservations, domain events/audit, durable warning snapshots and minimal MCP receipt. Refuse changed existing reservations, stale stock/catalog/queues and self/technical-only authority.
+- Verify original immutable submission/decision/domain receipts, preserve later ordinary issuance/stock changes on recovery, and retain normal post-commit custodian warning reconciliation. Include OAuth, mobile, separation, stock equations, older-demand fairness, races, rollback, warning failure, cleanup, packaging and named pilot go/no-go coverage. No physical movement, issuance, purchase/payment, signature/dispatch or direct email is exposed.
+
+## 8.97 — October 27, 2026
+
+- Add default-off `work:task:accept` context/preview/recovery for a first M4 decision pilot: the current confirmed work-item lead accepts another person's exact canonical For review contribution as Done. Separate consent and exact signed-in output/reason review are required; owner, actual submitting actor, proposed lead and technical/officer authority alone cannot accept through the pilot.
+- Reuse the native transactional Work task service for status/revision, preserved output/owner/due date, immutable history/audit, review invalidation and legacy notice cancellation. Bind current source/submission/identities/linked access/dependents/notices; commit the decision, minimal MCP receipt and integration audit atomically.
+- Preserve later ordinary reopen/resubmit flows on recovery, verify original source/history identities, clear preview copies, and cover OAuth, separation of duties, rollback/races, dependent effects, access withdrawal, mobile, packaging and operator go/no-go. No whole-work-item completion, official approval/signature/dispatch, direct email or financial/stock posting is exposed.
+
+## 8.96 — October 27, 2026
+
+- Add default-off `activities:announcement:publish` context/preview/recovery for first pinned-update publication on a current/upcoming bureau activity with active forms. Exact signed-in review shows activity, escaped text, registration count and current/future participant-page visibility; no registrant email, invitation or approval is added.
+- Share the ordinary Manage pinned-update save/audit service using caller-owned transactions. Commit text, retained original publication identity, audits and receipt atomically; preserve later ordinary edits/clear on recovery and prevent another key from republishing the same original activity.
+- Recheck current management, directory/team scope, event/form metadata and audience-count revision; retain bounded previews and permanent operation identities. Include OAuth, mobile, participant-page, ordinary UI/email, race, rollback, source identity, retention, packaging and operator acceptance coverage.
+
+## 8.95 — October 27, 2026
+
+- Add default-off `activities:draft:create` context/preview/recovery for one live bureau activity plus Form 2 from an own private draft. Exact signed-in review shows public-link effects, current fields/section and creator/section-chief mail recipients; no participant invitations, bookings, approval or signature is added.
+- Share an atomic plain-bureau creation helper with supported ordinary Create submissions, allowing the existing event/form services to join caller-owned transactions. Retain one draft-to-activity identity across keys, reject strong duplicates, and commit event/form, mapping, audits, receipt and initial notice states together.
+- Deliver enabled internal notices through durable single-attempt claims with current authority/source/routing/mail checks. Disabled-at-confirmation notices skip permanently, ambiguous/crashed attempts never resend, original receipts preserve later edits, and private sources show an existing confirmed creation. Include concurrency, rollback, OAuth, public/ordinary UI, mail, mobile, packaging and operator acceptance coverage.
+
+## 8.94 — October 27, 2026
+
+- Add owner-private single-day bureau activity drafts with a shared strict save service, ordinary new/list/source screens and guarded Create prefill. Saving/loading creates no event, survey, public registration/link, calendar/room/travel record or notification; later manual Create submission stays separate and is not tracked as draft consumption.
+- Add default-off `activities:draft:save` section-choice/preparation/recovery tools and exact signed-in confirmation under current Create capability. Bind requester/section/date policy, commit source/tombstone/audits/receipt atomically, retain stable save-key identities and clear completed/expired preview copies.
+- Enforce owner-only access even for other managers/admins, current role/section checks on loading, CSRF/Origin/bounded forms, replay/race/rollback protection and bounded source/preview collections. Include OAuth refresh, real UI save/load/creation parity, mobile, runtime packaging and operator acceptance coverage.
+
+## 8.93 — October 27, 2026
+
+- Add default-off `activities:dates:update` context, exact signed-in preview and recoverable original date-change receipts for upcoming unused single-day bureau activities with one Form 2.
+- Share ordinary creator/admin/team management authority and date-horizon policy; require a fresh full-metadata revision and reject registrations, responses, entry windows, attendance, extra/shared forms and linked calendar/room/travel records. Atomically update the event/form through the canonical date service with domain/integration audits and receipt.
+- Invalidate existing application caches after confirmed HTTP commits, preserve later ordinary edits and original event identity on recovery, and add OAuth, permission, race, rollback, cache-failure, mobile, packaging and operator acceptance coverage. No new activity, invitation, rescheduling mail, response edit, approval or cancellation is exposed.
+
+## 8.92 — October 27, 2026
+
+- Add default-off `work_arrangements:request` preparation context, signed-in exact preview, pending-only new filing and historical receipt/current notice counts with an owner-only operation-bound source page.
+- Reuse canonical filing rules inside a caller-owned transaction, preserving period/reopen deadlines, No AWA and live-filing guards, boundary-week effectivity, advisory coverage and chain/OIC routing. Director auto-approved filings remain on the ordinary screen; no change/replacement or decision is exposed.
+- Commit filing, audits, source identity, receipt and initial approval-email queue atomically. Deliver normal `awa_approval` messages with durable single-attempt claims, current authority/recipient checks and explicit uncertainty; preserve ordinary digests and later decision emails. Add security, concurrency, mail, OAuth, mobile, packaging and operator acceptance coverage.
+
+## 8.91 — October 27, 2026
+
+- Add default-off `meals:request` consent with preparation context, browser-confirmed standalone meal submission and owner-only original receipt recovery.
+- Reuse the normal meal validation/creation service under a caller-owned transaction so request, lines, audit, source identity and receipt commit atomically; bind current requester, queue membership, policy and exact fields.
+- Preserve two-calendar-day notice, Administrative Section queue visibility and Awaiting order semantics; no room, calendar, supplier order, email, delivery or payment. Add strict input, security, rollback, concurrency, OAuth and mobile confirmation coverage and an operator runbook.
+
+## 8.90 — October 27, 2026
+
+- Add default-off rooms:request context/preparation/recovery for one self-owned pending room request linked to a permitted plain one-day calendar meeting. Browser review binds exact meeting revision, continuous configured hours, current requester and initial Administrative Section recipients; Requested holds no booking and changes no calendar schedule.
+- Reuse the existing transactional room/link/notice services to atomically create request, unapproved slots, initial notices, original identity mapping and receipt. Recheck visibility/participation, duplicate live links, closures/horizon/availability, slot configuration and routing; recover across refresh/replay/races without repeating creation or later approval.
+- Protect mapped MCP initial notices from the legacy retry loop and deliver through a bounded single-attempt worker with committed claims, current recipient/authority/feature checks, explicit uncertainty and normal logging. Preserve ordinary non-MCP and separate summary/reminder behavior. Include runtime packaging, OAuth/MCP/room/mail/mobile checks and the operator runbook; no approval, meals, standby, repeats, calendar edits or financial action. Hosted acceptance remains pending.
+
+## 8.89 — October 27, 2026
+
+- Add default-off own travel paper-submission context/preparation/recovery with separate travel:filing:submit consent excluded from default scopes. Browser review requires the owner to attest an already completed physical handover before changing an existing Ready filing to Submitted; it does not establish office receipt, claim approval or payment.
+- Bind current stamp and full filing/paper/flag/review snapshot, and recheck Ready state, complete checklist and current required-review approval under the writer lock. Allow the existing mark_submitted service to join the caller's transaction while preserving normal UI behavior; atomically commit status/timestamps, handover/audit and receipt.
+- Return original recorded state/time and traveller follow-up responsibility without document URLs or financial fields. Recover safely across refresh/replay/races, clear completed/expired previews, and add runtime packaging, OAuth/MCP/travel/browser/mobile checks plus the operator runbook. No automatic Ready step, signing, sending, uploads, review decisions, email, stock or payment; hosted acceptance remains pending.
+
+## 8.88 — October 27, 2026
+
+- Add scoped own-review preparation context (fresh update stamp, readiness and paginated eligible account IDs/names), plus default-off own travel review request preparation/recovery with separate travel:review:request consent excluded from default scopes. Browser review binds the full filing/paper/note snapshot, current update stamp, eligible reviewer and selected email recipient before setting review Requested and incrementing the round.
+- Allow the existing review domain service to join the caller's writer transaction while preserving ordinary UI behavior. Atomically commit filing/note changes, audits, receipt and one notification keyed to the review round; report original reviewer responsibility and current mail status separately.
+- Add scheduler-driven durable single-attempt mail delivery with committed claim markers, current recipient/authority/feature checks, payload integrity, bounded cleanup and explicit queued/uncertain/skipped/unconfigured states. Never automatically retry ambiguous/crashed attempts. Include runtime packaging, OAuth/MCP/browser/mobile/travel/delivery checks and the operator runbook. No paper approval, ready/submitted transition, document generation or payment; hosted acceptance remains pending.
+
+## 8.87 — October 27, 2026
+
+- Add default-off own supply request submission preparation/recovery with separate supplies:request:submit consent excluded from default scopes. Signed-in browser review binds an existing draft/returned request, every purpose/date/item/quantity/catalog field, current requester/unit, approver routing and numbering year.
+- Extract a caller-owned transactional submission entry point while preserving the normal Supply operation contract, immutable snapshots, numbering, audit and post-commit warning reconciliation. Atomically save one submitted version, number and canonical/MCP receipts; report actual original submitted state and next-party role/count, including the normal zero-approver warning.
+- Recheck catalog, identity, unit, routing, revisions, session and grant; clear completed/expired preview copies and recover across refresh/races/replay without overwriting later return/edit decisions. Add runtime packaging, OAuth/MCP/Supplies/browser/mobile checks and the operator runbook. No approval, reservations, stock issuance, purchases, payments, withdrawals or external relay; hosted acceptance remains pending.
+
+## 8.86 — October 27, 2026
+
+- Add default-off assigned-task submission preparation and recovery with separate work:task:submit consent excluded from default scopes. Browser confirmation binds exact output, review note, task/work-item revisions and lead/unit routing before moving In progress to For review; explain replacement of saved output and normal history visibility/effects.
+- Reuse the canonical API submission fingerprint, session/authority checks, task service and immutable receipt through a caller-owned transactional entry point. Atomically commit task/output/history/audit/review/notice effects with API/MCP receipts and historical next-review-party metadata; preserve one UUID v4 key across replay and refresh.
+- Recheck current blockers, unfinished prerequisites, changed decisions, routing, ownership, linked access and workflow state. Clear completed/expired preview copies, preserve later UI/API review decisions and add runtime packaging, OAuth/MCP/API/browser/mobile checks and the pilot runbook. No acceptance, approval, completion, owner/deadline changes, uploads, evidence fetching or external relay; hosted acceptance remains pending.
+
+## 8.85 — October 27, 2026
+
+- Add default-off own assigned-task acknowledgement preparation and recovery with separate work:task:acknowledge consent excluded from default scopes. Browser review binds exact IDs, current task/work-item revisions, progress note and normal shared-work history/review/notice effects before moving To do to In progress.
+- Extract a caller-owned transactional acknowledgement entry point from the existing API operation service while preserving canonical fingerprints, current session/authority checks, immutable receipts and API behavior. Persist a canonical UUID v4 key and atomically commit task/history/audit effects with both API and MCP receipts; report original status/revision, next actor and source links.
+- Reject stale, reassigned, unavailable, revoked, changed and cross-account requests; recover safely across rotation, duplicate confirmations, API replay and later UI/API work. Clear completed/expired preview copies and add runtime packaging, operator acceptance/rollback and OAuth/MCP/API/browser/mobile coverage. No output submission, approval, ownership/deadline changes or external relay; hosted write acceptance remains pending.
+
+## 8.84 — October 27, 2026
+
+- Add default-off travel reimbursement draft preparation and receipt tools with separate travel:filing:draft consent excluded from default scopes. Limit the pilot to own standalone unsubmitted reimbursement checklists with bounded exact activity/DPO/role fields and strict boolean answers.
+- Require actor/grant/payload/policy-bound browser review of every answer, normal deadline, Admin Unit visibility and ordinary reminder behavior. Recheck working-day policy and checklist before the existing domain service atomically creates the filing, missing-item checklist, original identity, receipt and content-free audit.
+- Add safe recovery through token rotation, duplicate confirmations and later UI changes; clear completed/expired preview and derived checklist copies. No linked activity/calendar, cash advance, liquidation, amounts, generation, review request, submission, approval or payment. Include runtime packaging, OAuth/MCP/mobile/browser checks and the operator runbook; hosted acceptance remains pending.
+
+## 8.83 — October 27, 2026
+
+- Add default-off personal calendar preparation and receipt tools with separate calendar:entry:create consent excluded from default scopes. Constrain creation to one tentative meeting, current owner as sole participant, people-only visibility and bounded exact text/date/time inputs.
+- Require actor/grant/payload-bound signed-in browser confirmation and current Calendar eligibility. Reuse the existing transactional creation service and atomically store original entry identity, receipt and content-free integration audit; recover safely across rotation/races/replays without overwriting later UI changes.
+- Make the existing Telegram retention test advance from the actual database cancellation timestamp, avoiding fixed-date failures as the real clock advances.
+- Add explicit review, source links, runtime packaging, OAuth/MCP/mobile/browser checks and the pilot runbook. No invitations, room booking, Meet links, recurrence, travel, sharing or MCP edit/delete actions. Hosted acceptance remains pending.
+
+## 8.82 — October 27, 2026
+
+- Add default-off personal saved-report-view preparation and receipt tools with separate reports:view:save consent excluded from default scopes. Limit selections to a named Type 1 CSM month or Type 2 activity quarter and generate exact local source links without loading survey results.
+- Require actor/grant/payload-bound browser confirmation, current report authority, name uniqueness and capacity rechecks. Atomically save one private selection with its receipt and body-free audit; reject revoked, expired, changed and cross-account requests and recover safely across rotation/races/replays.
+- Add owner-only Reports collection/source pages, strict period validation, runtime packaging and OAuth/MCP/browser/mobile coverage. No report content, changes, exports, sharing, overwrites or deletes; hosted acceptance remains pending.
+
+## 8.81 — October 27, 2026
+
+- Add default-off private task comment draft preparation and receipt tools with separate work:comment:draft consent excluded from default scopes; preserve old grants and refresh scope parity.
+- Require an exact owner/grant/target/revision-bound preview and signed-in browser confirmation. Atomically save the private draft, receipt and body-free audit; reject stale/revoked/cross-account requests and recover one draft across races/replays.
+- Add owner-only source pages, bounded task draft links and exact-task compose prefill without posting, notices or workflow changes. Clear completed/expired preview copies, preserve source access checks, and add OAuth/MCP/browser/mobile coverage plus the pilot runbook. Hosted write acceptance remains pending.
+- Include the new private-comment modules in the hosting runtime allowlist and verify transitive import closure.
+
+## 8.80 — October 27, 2026
+
+- Add mcp_actions.py and mcp_supply_drafts.py to the hosting runtime allowlist. They are required imports of the merged v8.78/v8.79 pilots; the deployment import-closure guard otherwise rejects the incomplete package.
+- Preserve default-off switches, grants, business behavior and pending hosted acceptance. Verify the actual deployment import-closure tests alongside release metadata.
+
+## 8.79 — October 27, 2026
+
+- Add independent default-off new personal supply draft preparation and receipt tools with optional supplies:request:draft consent excluded from server defaults; preserve old grants and refresh scope parity.
+- Require exact requester/catalog/payload previews and signed-in browser confirmation. Share the UI draft service, recheck staff/unit/item authority and revisions, and atomically save the draft, receipt and audit. Do not submit, allocate stock, assign control numbers or notify approvers.
+- Preserve one draft across replay/races and later UI edits; clear completed/expired preview text while retaining operation tombstones. Add strict line validation, no-script mobile confirmation, OAuth/MCP/browser recovery tests and the activation/rollback runbook. Hosted write acceptance remains pending.
+
+## 8.78 — October 27, 2026
+
+- Add a default-off MCP pilot to prepare marking one own shared-work notice read, with separate optional notifications:mark_read consent excluded from server default scopes; preserve existing grants and refresh scope parity.
+- Require an expiring actor/grant/target/revision-bound preview and explicit signed-in browser confirmation. Share the existing UI service and atomically commit the read marker, durable receipt and audit; reject stale, revoked and cross-user requests and serialize replays.
+- Preserve the connection ID during atomic OAuth token rotation so pending previews, receipts and owner revocation links remain bound to the same grant; old tokens remain invalid.
+- Add same-key recovery, readiness/consent controls, bounded preparation and mobile no-script confirmation. Record operator-reported read acceptance and the write contract/activation runbook; hosted write acceptance remains pending.
 
 ## 8.77 — October 25, 2026
 

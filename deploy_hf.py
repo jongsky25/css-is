@@ -30,6 +30,9 @@ What it does:
 Auth: HF token cached at ~/.cache/huggingface/token (user equityinhealth).
 """
 import os, sys, time, glob, shutil, sqlite3, subprocess, json, urllib.error, urllib.request
+import re
+from html.parser import HTMLParser
+from pathlib import Path
 
 # Silence huggingface_hub's tqdm progress bars. When stdout is a pipe/file (every
 # backgrounded deploy), the upload bars don't get a carriage-return TTY — each
@@ -65,34 +68,186 @@ REPO_ID = "equityinhealth/office-connect"
 LIVE_BASE = f"https://{REPO_ID.replace('/', '-')}.hf.space"
 LOCAL_DB = "css_is.db"
 
+
+def telegram_snapshot_summary(path):
+    """Read only queue-state totals from the already verified pre-deploy backup."""
+    conn = None
+    try:
+        conn = sqlite3.connect(Path(path).resolve().as_uri() + '?mode=ro', uri=True)
+        result = {}
+        for table, states in (
+            ('telegram_update', {'queued', 'processing', 'processed', 'ignored', 'cancelled'}),
+            ('telegram_delivery', {'queued', 'claimed', 'sending', 'retry_wait', 'accepted', 'failed', 'uncertain', 'cancelled'}),
+            ('telegram_link_challenge', {'issued', 'claimed', 'confirmed', 'cancelled'}),
+        ):
+            result[table] = {state: count for state, count in conn.execute('SELECT state,count(*) FROM ' + table + ' GROUP BY state')
+                             if state in states}
+        return result
+    except (OSError, sqlite3.Error):
+        return {'available': False}
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+def telegram_ops_summary(html):
+    """Extract only typed operational fields; never print an admin page or raw JSON."""
+    class Parser(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.active = False
+            self.parts = []
+        def handle_starttag(self, tag, attrs):
+            if tag == 'script' and dict(attrs).get('id') == 'telegram-diagnostics':
+                self.active = True
+        def handle_endtag(self, tag):
+            if tag == 'script':
+                self.active = False
+        def handle_data(self, data):
+            if self.active:
+                self.parts.append(data)
+    parser = Parser()
+    parser.feed(html)
+    value = json.loads(''.join(parser.parts))
+    worker = value['worker']
+    result = {}
+    # Bounded, content-free audit evidence in the existing authenticated
+    # post-deploy diagnostics. Never log records, identities or original hashes.
+    audit = value.get('audit')
+    if isinstance(audit, dict):
+        result['audit'] = {key: audit[key] for key in
+            ('ok', 'raw_ok', 'acknowledged', 'checkpoint_changed')
+            if type(audit.get(key)) is bool}
+        for key in ('bad_id', 'through_id'):
+            if audit.get(key) is None or (type(audit.get(key)) is int
+                                         and 0 < audit[key] < 2**63):
+                result['audit'][key] = audit.get(key)
+    for key, pattern in (('version', r'\d+\.\d{2}'), ('commit', r'[a-f0-9]{7,40}')):
+        item = value.get(key)
+        if isinstance(item, str) and re.fullmatch(pattern, item):
+            result[key] = item
+    for key in ('scheduler_disabled', 'stale', 'bot_configured', 'webhook_configured',
+                'link_origin_configured', 'queue_available'):
+        if type(worker.get(key)) is bool:
+            result[key] = worker[key]
+    for key in ('processed', 'sent', 'webhook_responses'):
+        if type(worker.get(key)) is int and 0 <= worker[key] < 2**63:
+            result[key] = worker[key]
+    if worker.get('reply_transport') in ('webhook', 'direct'):
+        result['reply_transport'] = worker['reply_transport']
+    if isinstance(worker.get('location'), str) and re.fullmatch(r'[a-z_]+\.py:[0-9]{1,6}', worker['location']):
+        result['location'] = worker['location']
+    for key, allowed in (
+        ('state', {'not_started', 'running', 'finished', 'failed'}),
+        ('stage', {'connect', 'updates', 'change_routes', 'change_notices', 'reminders', 'delivery', 'cleanup'}),
+        ('error', {'database_error', 'configuration_error', 'worker_error'}),
+    ):
+        if isinstance(worker.get(key), str) and worker[key] in allowed:
+            result[key] = worker[key]
+    result['switches'] = {key: worker.get('switches', {}).get(key) for key in ('inbound', 'delivery', 'link')
+                          if type(worker.get('switches', {}).get(key)) is bool}
+    for key, states in (
+        ('updates', {'queued', 'processing', 'processed', 'ignored', 'cancelled'}),
+        ('deliveries', {'queued', 'claimed', 'sending', 'retry_wait', 'accepted', 'failed', 'uncertain', 'cancelled'}),
+    ):
+        result[key] = {state: count for state, count in worker.get(key, {}).items()
+                       if state in states and type(count) is int and 0 <= count < 2**63}
+    provider = worker.get('provider')
+    if isinstance(provider, dict):
+        safe = {}
+        for key, allowed in (
+            ('state', {'accepted', 'failed', 'retry_wait', 'uncertain'}),
+            ('error', {'provider_rejected', 'rate_limited', 'transport_failure', 'response_unverified'}),
+            ('transport_error', {'tls_certificate', 'tls', 'dns', 'proxy', 'connect_timeout',
+                                 'read_timeout', 'timeout', 'connection', 'protocol',
+                                 'client_error', 'transport_failure'}),
+        ):
+            if isinstance(provider.get(key), str) and provider[key] in allowed:
+                safe[key] = provider[key]
+        status = provider.get('http_status')
+        if type(status) is int and 100 <= status <= 599:
+            safe['http_status'] = status
+        result['provider'] = safe
+    network = worker.get('network')
+    if isinstance(network, dict):
+        result['network'] = {}
+        for name in ('requests', 'httpx'):
+            item = network.get(name)
+            if not isinstance(item, dict):
+                continue
+            safe = {}
+            for key, allowed in (
+                ('state', {'ok', 'http_error', 'invalid_response', 'failed', 'not_configured'}),
+                ('error', {'tls_certificate', 'tls', 'dns', 'proxy', 'connect_timeout',
+                           'read_timeout', 'timeout', 'connection', 'protocol',
+                           'client_error', 'transport_failure'}),
+            ):
+                if isinstance(item.get(key), str) and item[key] in allowed:
+                    safe[key] = item[key]
+            status = item.get('http_status')
+            if type(status) is int and 100 <= status <= 599:
+                safe['http_status'] = status
+            result['network'][name] = safe
+    return result
+
+
+def report_live_telegram_status():
+    """Use the existing deployment admin identity for read-only, sanitized health."""
+    if not os.environ.get('CSS_ADMIN_USER') or not os.environ.get('CSS_ADMIN_PASS'):
+        print('Telegram diagnostics: unavailable (deployment admin credentials not configured).')
+        return False
+    try:
+        import pull_backup as pb
+        opener, _ = pb._opener()
+        pb.login(opener, LIVE_BASE, os.environ['CSS_ADMIN_USER'], os.environ['CSS_ADMIN_PASS'])
+        for attempt in range(3):
+            suffix = '?telegram_probe=1' if attempt == 0 else ''
+            request = urllib.request.Request(LIVE_BASE + '/ops' + suffix, headers={'User-Agent': 'deploy-hf-telegram-health'})
+            with opener.open(request, timeout=60 if attempt == 0 else 30) as response:
+                body = response.read(2 * 1024 * 1024 + 1)
+            if len(body) > 2 * 1024 * 1024:
+                raise ValueError('Oversized page')
+            summary = telegram_ops_summary(body.decode('utf-8'))
+            print('Telegram diagnostics: ' + json.dumps(summary, sort_keys=True), flush=True)
+            if attempt < 2:
+                time.sleep(35)  # Three observations cover the one-minute worker cadence.
+        return True
+    except (Exception, SystemExit):
+        # Login/network exceptions and HTML can contain secrets, cookies or staff data.
+        print('Telegram diagnostics: unavailable (login, response or network check failed).')
+        return False
+
 RUNTIME_PY = [
     "app.py", "css_is_engine.py", "storage.py", "tzutil.py", "fix_timezone_history.py",
     "dashboard_insights.py", "dashboard_export.py", "dashboard_docs.py", "report_docs.py",
     "csm_report.py", "auth.py", "request_security.py", "request_reads.py", "browser_security.py", "mailer.py", "backups.py", "retention.py", "monitoring.py",
     "name_cleanup.py", "apply_speakers.py", "harmonize.py", "activity_admin.py",
-    "activity_messages.py", "reg_questions.py", "certificate.py", "ratelimit.py", "i18n.py",
+    "activity_messages.py", "reg_questions.py", "certificate.py", "advisory.py", "activity_advisory.py", "activity_advisory_routes.py", "advisory_workflow.py", "advisory_storage.py", "advisory_routes.py", "advisory_new.py", "advisory_purge.py", "advisory_review.py", "advisory_distribution.py", "ratelimit.py", "i18n.py",
     "realtime.py", "short_links.py",
-    "appearance.py", "appearance_storage.py", "appearance_routes.py",
-    "tours.py", "ui_telemetry.py", "ux_handoff.py", "ai_core.py", "ai_facts.py", "ai_report_drafts.py", "qa_rules.py",
+    "appearance.py", "appearance_storage.py", "appearance_routes.py", "companion_wardrobe.py", "companion_leaderboard.py",
+    "tours.py", "tours_fil.py", "ui_telemetry.py", "ux_handoff.py", "ai_core.py", "ai_facts.py", "ai_report_drafts.py", "qa_rules.py",
     "wellness_register.py", "work_arrangement_annex.py",
     "work_arrangement_backfill.py", "office_connect.py",
     "calendar_schedule.py",
-    "telegram_storage.py", "telegram_changes.py", "telegram_notices.py", "telegram_preferences.py", "telegram_reminders.py", "telegram_preference_routes.py", "telegram_bot.py", "telegram_transport.py", "telegram_links.py", "telegram_link_routes.py", "telegram_groups.py", "telegram_group_routes.py", "telegram_calendar.py", "telegram_rooms.py", "telegram_group_reads.py", "telegram_actions.py", "calendar_actions.py", "telegram_meetings.py", "telegram_meeting_rooms.py", "telegram_meeting_routes.py", "telegram_room_requests.py", "telegram_room_request_routes.py", "room_actions.py",
+    "telegram_storage.py", "telegram_changes.py", "telegram_notices.py", "telegram_preferences.py", "telegram_reminders.py", "telegram_preference_routes.py", "telegram_bot.py", "telegram_menu.py", "telegram_brief.py", "telegram_brief_preferences.py", "telegram_search.py", "telegram_transport.py", "telegram_links.py", "telegram_link_routes.py", "telegram_groups.py", "telegram_group_routes.py", "telegram_calendar.py", "telegram_rooms.py", "telegram_work.py", "telegram_documents.py", "telegram_supplies.py", "telegram_supply_draft.py", "telegram_supply_draft_routes.py", "telegram_supply_submit.py", "telegram_supply_submit_routes.py", "telegram_personal.py", "telegram_tasks.py", "telegram_task_routes.py", "telegram_task_create.py", "telegram_task_create_routes.py", "telegram_task_deadline.py", "telegram_task_deadline_routes.py", "telegram_task_review.py", "telegram_task_review_routes.py", "telegram_task_assign.py", "telegram_task_assign_routes.py", "telegram_task_reassign.py", "telegram_task_reassign_routes.py", "telegram_task_reopen.py", "telegram_task_reopen_routes.py", "telegram_task_cancel.py", "telegram_task_cancel_routes.py", "telegram_review_queue.py", "telegram_task_blockers.py", "telegram_blocker_manage.py", "telegram_blocker_manage_routes.py", "telegram_dependency_manage.py", "telegram_dependency_manage_routes.py", "telegram_comment_manage.py", "telegram_comment_manage_routes.py", "telegram_reply_manage.py", "telegram_reply_manage_routes.py", "telegram_comment_edit.py", "telegram_comment_edit_routes.py", "telegram_mentions.py", "telegram_discussion_updates.py", "telegram_update_read.py", "telegram_update_read_routes.py", "telegram_discussion_follow.py", "telegram_discussion_follow_routes.py", "telegram_followed_discussions.py", "telegram_discussion_search.py", "telegram_discussion_read.py", "telegram_work_actions.py", "telegram_group_reads.py", "telegram_actions.py", "calendar_actions.py", "telegram_meetings.py", "telegram_meeting_webhook.py", "telegram_meeting_rooms.py", "telegram_meeting_routes.py", "telegram_meeting_manage.py", "telegram_meeting_manage_routes.py", "telegram_room_manage.py", "telegram_room_manage_routes.py", "telegram_room_requests.py", "telegram_room_request_routes.py", "room_actions.py",
 
     "integration_api.py", "integration_operations.py", "integration_access.py", "integration_access_routes.py", "integration_changes.py", "work_reads.py", "search_typo.py",
-    "mcp_auth.py", "mcp_read.py", "survey_reports.py",
+    "mcp_auth.py", "mcp_read.py", "mcp_actions.py", "mcp_supply_drafts.py", "mcp_comment_drafts.py", "mcp_report_views.py", "mcp_personal_calendar.py", "mcp_travel_drafts.py", "mcp_task_acknowledgements.py", "task_acceptance.py", "mcp_task_acceptances.py", "mcp_task_submissions.py", "supply_approval.py", "mcp_supply_approvals.py", "mcp_supply_submissions.py", "mcp_travel_reviews.py", "mcp_travel_decisions.py", "travel_decision_delivery.py", "mcp_travel_submissions.py", "room_approval.py", "room_approval_delivery.py", "mcp_room_approvals.py", "mcp_room_requests.py", "mcp_meal_requests.py", "mcp_work_arrangements.py", "mcp_activity_dates.py", "mcp_activity_drafts.py", "mcp_activity_creation.py", "activity_announcements.py", "mcp_activity_announcements.py", "activity_creation.py", "activity_creation_delivery.py", "activity_drafts.py", "activity_draft_routes.py", "activity_permissions.py", "activity_scheduling.py", "work_arrangement_delivery.py", "room_request_delivery.py", "travel_review_delivery.py", "travel_drafts.py", "personal_calendar.py", "report_views.py", "survey_reports.py",
+    "work_comment_drafts.py",
     "work.py", "work_inbox.py", "work_intake.py", "work_readiness.py", "work_discussion.py", "work_updates.py", "work_digests.py", "work_channels.py", "apprise_transport.py", "work_blockers.py", "work_decisions.py", "work_handoff.py", "work_team.py", "work_support.py", "work_review.py", "work_completion.py", "work_routes.py", "work_compat.py", "work_tasks.py", "work_storage.py",
-    "documents.py", "documents_registry.py", "documents_registration.py", "documents_actions.py", "documents_external.py", "documents_jobs.py", "documents_guidance.py", "documents_annotations.py", "documents_file_text.py", "documents_memo.py", "documents_instruction_tags.py", "documents_search.py", "documents_intake.py", "documents_sync.py", "documents_intake_routes.py", "documents_email.py", "documents_gmail_settings.py", "documents_storage.py", "documents_permissions.py", "documents_rules.py", "documents_operations.py", "documents_workspace.py", "documents_notify.py", "documents_routes.py", "documents_calendar.py", "documents_reader.py", "pdf_reader_process.py", "pdf_reader_worker.py", "documents_ocr.py", "bounded_pipes.py", "ocr_process.py", "ocr_worker.py", "ocr_engine.py", "ocr_tesseract.py", "documents_dtrak.py", "documents_page_reader.py",
+    "documents.py", "documents_navigation.py", "documents_registry.py", "documents_registration.py", "documents_actions.py", "documents_external.py", "documents_jobs.py", "documents_guidance.py", "documents_annotations.py", "documents_file_text.py", "documents_memo.py", "documents_instruction_tags.py", "documents_search.py", "documents_intake.py", "documents_sync.py", "documents_intake_routes.py", "documents_intake_sort.py", "documents_intake_label.py", "documents_routing.py", "documents_intake_ai.py", "documents_intake_learning.py", "documents_intake_digest.py", "documents_measures.py", "documents_study_seed.py", "documents_email.py", "documents_gmail_settings.py", "documents_storage.py", "documents_permissions.py", "documents_rules.py", "documents_operations.py", "documents_workspace.py", "documents_notify.py", "documents_routes.py", "documents_calendar.py", "documents_reader.py", "documents_understanding.py", "documents_request_work.py", "pdf_reader_process.py", "pdf_reader_worker.py", "documents_ocr.py", "bounded_pipes.py", "ocr_process.py", "ocr_worker.py", "ocr_engine.py", "ocr_tesseract.py", "documents_dtrak.py", "documents_page_reader.py",
     "documents_grid.py", "documents_dashboard.py", "dashboard_pdf.py",
-    "office_calendar.py", "calendar_routes.py", "calendar_guidance.py", "activity_docs.py", "activity_invitation.py", "rooms.py", "rooms_guidance.py", "rooms_routes.py", "rooms_notify.py", "travel.py", "travel_guidance.py", "travel_grid.py", "travel_routes.py", "travel_submissions.py", "travel_notify.py", "travel_review.py", "gdocs_relay.py", "meet_relay.py", "travel_rules.py", "travel_checklist.py", "travel_docs.py", "travel_rates.py", "travel_scan.py", "travel_readings.py", "meals.py", "meals_routes.py", "rooms_meals.py", "rooms_meals_routes.py", "room_meal_form.py", "calendar_import.py", "calendar_import_apply.py", "calendar_import_suggest.py", "calendar_people.py", "birthdays.py", "birthday_cards.py", "calendar_ics.py", "recurrence.py", "calendar_answers.py", "search_sources.py", "office_answers.py",
+    "office_calendar.py", "calendar_routes.py", "calendar_notice.py", "calendar_guidance.py", "activity_docs.py", "activity_invitation.py", "rooms.py", "rooms_guidance.py", "rooms_routes.py", "rooms_notify.py", "travel.py", "travel_guidance.py", "travel_grid.py", "travel_routes.py", "logbook.py", "logbook_routes.py", "office_floor.py", "office_floor_routes.py", "office_gym.py", "office_championship.py", "travel_submissions.py", "travel_notify.py", "travel_review.py", "gdocs_relay.py", "advisory_slides.py", "meet_relay.py", "travel_rules.py", "travel_checklist.py", "travel_docs.py", "travel_rates.py", "travel_scan.py", "travel_readings.py", "meals.py", "meals_routes.py", "rooms_meals.py", "rooms_meals_routes.py", "room_meal_form.py", "calendar_import.py", "calendar_import_apply.py", "calendar_import_suggest.py", "calendar_people.py", "birthdays.py", "birthday_cards.py", "growth_points.py", "calendar_ics.py", "recurrence.py", "calendar_answers.py", "search_sources.py", "office_answers.py",
     "supplies.py", "supplies_storage.py", "supplies_permissions.py", "supplies_stock.py", "supplies_grid.py", "supplies_stock_dashboard.py",
-    "supplies_import.py", "supplies_import_review.py", "supplies_requests.py", "supplies_approvals.py",
+    "supplies_import.py", "supplies_import_review.py", "supplies_requests.py", "supplies_shop.py", "supplies_pictures.py", "supplies_approvals.py",
     "supplies_allocations.py", "supplies_backorders.py", "supplies_issues.py", "supplies_acknowledgments.py",
-    "supplies_print.py", "supplies_corrections.py", "supplies_notify.py", "supplies_dashboard.py",
+    "supplies_print.py", "supplies_corrections.py", "supplies_notify.py", "supplies_mail.py", "supplies_dashboard.py", "supplies_status.py",
     "supplies_replenishment.py", "supplies_replenishment_flow.py", "supplies_deliveries.py",
     "supplies_reports.py", "supplies_routes.py",
     # Imported by app.py for the daily reminder sweep the scheduler loop fires.
     "send_reminders.py", "email_params.py",
+    # Interim BLHSD restructure (docs/ORG_RESTRUCTURE_ASSESSMENT.md).
+    "calendar_tones.py", "directory_restructure.py", "restructure_routes.py",
 ]
 ALLOW = RUNTIME_PY + [
     "version.py",            # drives the login version string
@@ -100,6 +255,8 @@ ALLOW = RUNTIME_PY + [
     "build_info.json",       # build telemetry for the /ops admin dashboard
     "Dockerfile", ".dockerignore", "requirements.txt", "README.md",
     "templates/**", "static/**", "assets/**",
+    "docs/org/blhsd_interim_structure_2026.json",   # the restructure plan (no names)
+    "docs/org/intake_routing_draft_2026.json",     # routing keyword seed (no names)
 ]
 IGNORE = ["**/__pycache__/**"]
 
@@ -237,6 +394,7 @@ def secure_predeploy_backup():
         info = pb.verify(dst)   # raises SystemExit if the file is corrupt
         print(f"  ✅ fresh live snapshot secured + verified: {name} ({info})")
         print(f"     local copy: {dst}\n")
+        print('Telegram pre-deploy queue totals: ' + json.dumps(telegram_snapshot_summary(dst), sort_keys=True))
     except SystemExit:
         raise
     except Exception as e:
@@ -290,8 +448,9 @@ def guard_version_bump(want):
         # that every deploy bumps APP_VERSION. In strict mode (set by the GitHub
         # Action) a stale version is a hard abort instead.
         if os.environ.get("CSS_DEPLOY_STRICT_VERSION") == "1":
-            sys.exit(f"ABORT — the live site already shows v{want}. Bump APP_VERSION in "
-                     "version.py and add a CHANGELOG entry before deploying (strict mode).")
+            sys.exit(f"ABORT — the live site already shows v{want}. Merge a change with a "
+                     "changes/<topic>.md release note (or run scripts/release_notes.py stamp) "
+                     "before deploying (strict mode).")
         print(f"\n⚠️  The live site ALREADY shows v{want} — looks like APP_VERSION wasn't "
               f"bumped for this deploy. Bump version.py + add a CHANGELOG line first.")
         if not _confirm("  Deploy anyway (e.g. you only changed the DB/assets)?"):

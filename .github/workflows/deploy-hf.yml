@@ -5,7 +5,8 @@ name: Deploy to Hugging Face
 # been confirmed cleared). Runs deploy_hf.py, which still hard-aborts
 # (CSS_DEPLOY_STRICT_VERSION below) if a merge forgot to bump APP_VERSION in
 # version.py, so a wedge or a missed version bump fails loudly instead of
-# silently shipping nothing / shipping unversioned.
+# silently shipping nothing / shipping unversioned. Since 11.06 the version is
+# assigned here from release notes (scripts/release_notes.py stamp), not by PRs.
 #
 # Manual runs use the same verification and backup gates as automatic releases.
 on:
@@ -22,11 +23,44 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A push whose exact code already passed the complete suite on its pull request
+  # (same Git tree, built on the previous main) reuses that run instead of testing
+  # it again. Manual runs and anything unproven run the complete suite.
+  evidence:
+    name: Reuse passing PR checks
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      verified: ${{ steps.find.outputs.verified }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: find
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          result="verified=false"
+          if [ "$EVENT" = push ]; then
+            result="$(python scripts/ci_evidence.py --sha "$SHA" --previous "$BEFORE")"
+          fi
+          echo "$result" | tee -a "$GITHUB_OUTPUT" >> "$GITHUB_STEP_SUMMARY"
+
   verification:
+    needs: evidence
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/release-checks.yml
     with:
       base_sha: ${{ github.event.before || 'HEAD^' }}
+      run_suite: ${{ needs.evidence.outputs.verified != 'true' }}
 
   deploy:
     needs: verification
@@ -35,10 +69,19 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # release notes on main's history assign the version
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      # One release per merge that added changes/<topic>.md since APP_VERSION was
+      # last committed; written into version.py, CHANGELOG.md and sw.js for upload only.
+      - name: Assign the release version
+        run: |
+          version="$(python scripts/release_notes.py stamp)"
+          echo "Release version: $version" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Same reviewed client and transitive packages on every deployment.
       - name: Install deploy dependency
@@ -53,3 +96,21 @@ jobs:
           CSS_DEPLOY_STRICT_VERSION: "1"             # hard-abort if APP_VERSION wasn't bumped
         run: |
           python deploy_hf.py --yes
+
+  telegram-diagnostics:
+    name: Read Telegram worker diagnostics
+    needs: deploy
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Read sanitized Operations metadata
+        env:
+          CSS_ADMIN_USER: ${{ secrets.CSS_ADMIN_USER }}
+          CSS_ADMIN_PASS: ${{ secrets.CSS_ADMIN_PASS }}
+        run: |
+          python -c "import deploy_hf; raise SystemExit(0 if deploy_hf.report_live_telegram_status() else 1)"

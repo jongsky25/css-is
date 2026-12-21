@@ -58,7 +58,7 @@ Documents operations have been deployed or live-tested.
    `documents.sending_enabled=0` until deliberately testing delivery with authorized recipients.
    Both settings default to `0`, including on repeat migration. Never enable the production
    module solely because the local tests passed.
-   **Collaborative work:** after Documents is enabled, the same `/admin/documents/setup#collaborative-work` page provides an explicit **Enable Collaborative work** form. Enabling requires a current system administrator with all-unit Documents `grant_admin` authority, a reason and confirmation. A current system administrator can disable it for emergency pause. Controls share `documents.settings_revision`, reject stale submissions and audit actor/before/after/reason atomically. They do not enable document sending, grant roles or change personal notification preferences. Both module switches default off; deployment does not change them. Shared-work discussion digests require both switches on.
+   **Collaborative work:** after Documents is enabled, the same `/admin/documents/setup#collaborative-work` page provides an explicit **Enable Collaborative work** form. Enabling requires the current Super Administrator (who holds all-unit `grant_admin` authority without a grant since December 11, 2026), a reason and confirmation. A current system administrator can disable it for emergency pause. Controls share `documents.settings_revision`, reject stale submissions and audit actor/before/after/reason atomically. They do not enable document sending, grant roles or change personal notification preferences. Both module switches default off; deployment does not change them. Shared-work discussion digests require both switches on.
 
 5. Run the application with `CSS_DB` pointing at the copy. Office → Documents shows the registry.
    All authenticated write forms carry a session-bound CSRF token. Service actions reload active
@@ -417,3 +417,9 @@ Page-image responses carry transient `subject_reading` metadata: status, method,
 No original PDF, crop or OCR text is persisted by these readers. Original request byte/pixel bounds and the OCR lock remain enforced. Page requests allow 45 seconds in the browser for the existing page OCR, routing-table pass and the new bounded subject pass. NumPy is now an explicit dependency and `documents_dtrak.py` is in the deployment manifest.
 
 Validation includes synthetic scaled/skewed routing slips; the provided PDF at three rendering scales, compressed JPEGs, added margins and small rotations; and full Chromium and WebKit browser tests with actual PDF.js rendering, Tesseract, visible dates, subject-crop evidence, approval invalidation and retained manual edits. Physical iPhone validation remains outstanding.
+
+## Request and focus-area review (candidate 9.98)
+
+See [Document understanding](DOCUMENT_UNDERSTANDING.md) for request capture,
+individual confirmation, topic suggestions, bounded evidence retention, and the
+required Drive relay update. Full extracted text remains transient.

@@ -38,6 +38,8 @@ import ai_core
 import auth
 
 _REF = re.compile(r"^TF-\d{4}-\d{4,}$")
+ATTEST_ERROR = ("Tick the confirmation that your receipts and supporting documents are genuine and your "
+                "certifications are accurate before marking the filing ready.")
 STATUS_BADGE = {"open": "amber", "ready": "blue", "submitted": "green", "withdrawn": "grey"}
 _OPERATION_PATH = {'parameters': [{'name': 'operation_id', 'in': 'path', 'required': True,
                                   'schema': {'type': 'string', 'format': 'uuid'}}]}
@@ -117,9 +119,13 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
             notify(conn, to, subject, body, html=html, feature=feature)
 
 
-    def _decorate(f, today):
+    def _decorate(f, today, conn=None):
         words, tone = travel.deadline_words(f, today) if f["status"] in ("open", "ready") else (None, None)
-        return {**f, "deadline_text": words, "deadline_tone": tone}
+        hand_in = None
+        urgent = f["kind"] == "ca" and tc.truthy(travel.answers_of(f).get("urgent_travel"))
+        if conn is not None and f["kind"] == "ca" and f["status"] in ("open", "ready") and f.get("act_start"):
+            hand_in = tr.ca_hand_in_by(conn, f["act_start"]).isoformat()
+        return {**f, "deadline_text": words, "deadline_tone": tone, "ca_hand_in": hand_in, "ca_urgent": urgent}
 
     # ------------------------------------------------------- policy rates (T9) ---
 
@@ -161,12 +167,37 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
             near = [c for c in choices if lo <= c["end"] and c["start"] <= hi]
             filed = travel.filing_summaries(conn, user["id"], [c["entry_id"] for c in near if c["entry_id"]],
                                             [c["event_id"] for c in near if c["event_id"]], today)
-            todo = [c for c in near if ("entry", c["entry_id"]) not in filed and ("event", c["event_id"]) not in filed][:12]
+            waiting = [c for c in near if ("entry", c["entry_id"]) not in filed and ("event", c["event_id"]) not in filed]
+            hidden_keys = set(travel.not_needed(conn, user["id"]))
+            for c in waiting:
+                c["key"] = travel.choice_key(c)
+            todo = [c for c in waiting if c["key"] not in hidden_keys][:12]
+            hidden = [c for c in waiting if c["key"] in hidden_keys]
             warnings = [{"filing": f, "text": f"{f['ref_code']} ({f['act_title']}) was submitted, but there is no liquidation yet."}
                         for f in travel.unliquidated_cas(conn, user["id"], today)]
             return templates.TemplateResponse(request, "travel_index.html", {
-                "nav_active": "travel_mine", "tab": "mine", "filings": filings, "todo": todo, "warnings": warnings,
+                "nav_active": "travel_mine", "tab": "mine", "filings": filings, "todo": todo, "hidden": hidden, "warnings": warnings,
                 "msg": (q.get("ok") or "")[:200] or None, "err": (q.get("err") or "")[:200] or None, "off": False})
+        finally:
+            conn.close()
+
+    @router.post("/travel/not-needed")
+    async def travel_not_needed(request: Request):
+        """Spot feedback #228: mark an activity as needing no travel claim, or put it back on the list."""
+        if not _same_origin(request):
+            return _forbidden(request, "this request (it came from another site)")
+        f = await _posted(request)
+        conn = get_conn()
+        try:
+            if not travel.enabled(conn):
+                return _off(request)
+            try:
+                travel.set_not_needed(conn, request.state.user["id"], f.get("key", ""), f.get("on") != "0")
+            except travel.TravelError as e:
+                return _go("/travel", err=str(e))
+            audit(request, conn, "travel_not_needed", target_type="travel_activity", target_id=f.get("key", "")[:40],
+                  summary=("Marked no travel claim needed" if f.get("on") != "0" else "Put back on the travel claim list"))
+            return _go("/travel", msg="Marked as no travel claim needed." if f.get("on") != "0" else "Put back on the list.")
         finally:
             conn.close()
 
@@ -187,7 +218,12 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
                 response.headers.update(headers)
                 return response
             try:
-                selection = travel_grid.parse(dict(request.query_params))
+                raw = dict(request.query_params)
+                if raw.get('view'):
+                    # Opening a view selects only stored filters/order and starts at page one.
+                    # Extra query fields cannot change that selection or its owner scope.
+                    raw = travel_grid.open_view(conn, user['id'], raw['view'])
+                selection = travel_grid.parse(raw)
                 if is_csv:
                     content, count = travel_grid.export_csv(conn, user['id'], selection)
                     return Response(content, media_type='text/csv', headers={**headers,
@@ -209,7 +245,46 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
                 'previous': travel_grid.url(current, page=current['page']-1) if current['page']>1 else None,
                 'following': travel_grid.url(current, page=current['page']+1) if current['page']<result['last_page'] else None,
                 'data_url': travel_grid.url(current, format='json'),
-                'export_url': travel_grid.url(current, format='csv')}, headers=headers)
+                'export_url': travel_grid.url(current, format='csv'),
+                'saved_views': travel_grid.views(conn, user['id']),
+                'saved_state': {'schema': 1, **{key: current[key] for key in travel_grid.VIEW_FIELDS}},
+                'view_message': 'Saved views updated.' if request.query_params.get('views_updated')=='1' else ''}, headers=headers)
+        finally:
+            conn.close()
+
+    @router.post('/travel/table/views')
+    async def travel_claim_view_save(request: Request):
+        headers = {'Cache-Control': 'no-store'}
+        def failure(message, status=400):
+            return templates.TemplateResponse(request, 'travel_table.html', {
+                'nav_active': 'travel_mine', 'tab': 'table', 'error': message,
+                'back': '/travel/table'}, status_code=status, headers=headers)
+        if not _same_origin(request):
+            return failure('This request could not be verified. Reload the table and try again.', 403)
+        if request.headers.get('content-type', '').split(';')[0] != 'application/x-www-form-urlencoded':
+            return failure('Submit the saved view form from the claims table.')
+        raw = bytearray()
+        async for chunk in request.stream():
+            raw.extend(chunk)
+            if len(raw) > 8192:
+                return failure('Saved view request is too large.', 413)
+        conn = get_conn()
+        try:
+            try:
+                fields = parse_qs(raw.decode('utf-8'), keep_blank_values=True)
+                if any(len(values) != 1 for values in fields.values()):
+                    raise ValueError('Submit one saved view action at a time.')
+                data = {key: values[0] for key, values in fields.items()}
+                token = auth.parse_token(request.cookies.get(auth.COOKIE_NAME))
+                def record_preference(identifier, action):
+                    audit(request, conn, 'travel_view_save', target_type='travel_claim_view',
+                          target_id=identifier, summary=action + ' private filter/sort preference', commit=False)
+                state = travel_grid.save_view(conn, token, data, audit=record_preference)
+            except (ValueError, PermissionError) as error:
+                return failure(str(error), 403 if isinstance(error, PermissionError) else
+                               409 if isinstance(error, travel_grid.ViewConflict) else 400)
+            target = travel_grid.url({key: state[key] for key in travel_grid.VIEW_FIELDS}, views_updated='1') if state else '/travel/table?views_updated=1'
+            return RedirectResponse(target + '#claims-saved-views', status_code=303, headers=headers)
         finally:
             conn.close()
 
@@ -219,7 +294,8 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
         today = today_local()
         live = travel.live_ca(conn, user["id"], source["entry_id"], source["event_id"])
         has_dates = bool(source["start"] and source["end"])
-        ca_msg = tr.ca_lead_error(source["start"], today) if has_dates else None
+        ca_msg = tr.ca_lead_error(source["start"], today, urgent=True) if has_dates else None   # hard block: started
+        ca_urgent = bool(has_dates and tr.ca_urgent_window(source["start"], today))
         cas = [c for c in travel.list_for_user(conn, user["id"])
                if c["kind"] == "ca" and c["status"] == "submitted" and not travel.liquidations_of(conn, c["id"])]
         jo_default = False
@@ -230,7 +306,8 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
         operation_id = operation_id or submissions.issue(conn, user['id'])
         return {"nav_active": "travel_mine", "tab": "new", "source": source, "f": f, "error": error, "ack": ack,
                 "operation_id": operation_id, "submission_status_url": f'/travel/submissions/{operation_id}',
-                "live_ca": live, "ca_msg": ca_msg if has_dates else None, "cas": cas, "jo_default": jo_default,
+                "live_ca": live, "ca_msg": ca_msg if has_dates else None, "ca_urgent": ca_urgent,
+                "cas": cas, "jo_default": jo_default,
                 "kinds": [(k, travel.KIND_LABELS[k]) for k in travel.KINDS
                           if not (k == "reimbursement" and live)],
                 "questions": tc.ANSWER_KEYS, "roles": tc.ROLES, "mc114": travel.MC114_FORMATS,
@@ -480,7 +557,7 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
         ca = travel.get_filing(conn, filing["ca_filing_id"]) if filing["ca_filing_id"] else None
         questions = [q_ for q_ in tc.ANSWER_KEYS if filing["kind"] in q_[2]]
         return templates.TemplateResponse(request, "travel_filing.html", {
-            "nav_active": "travel_mine", "tab": "mine", "missing": False, "f": _decorate(filing, today),
+            "nav_active": "travel_mine", "tab": "mine", "missing": False, "f": _decorate(filing, today, conn),
             "items": items, "flags": flags, "missing_list": missing, "ans": ans, "owner": owner,
             "guidance":guidance, "review":rv, "answer_values":answer_values, "draft_answers":draft_answers, "draft_item":draft_item,
             "unmatched_item_draft":bool(draft_item and not any(it["code"] == draft_item["code"] for it in items)),
@@ -563,13 +640,16 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
         finally:
             conn.close()
 
+    def _relay_version(conn):
+        """The script version the relay last answered a test with (0 when never tested)."""
+        try:
+            return int(st.get_setting(conn, "travel.relay_version", "0") or 0)
+        except ValueError:
+            return 0
+
     def _uploads_ready(conn):
         """Upload to Drive is offered only once the relay has answered a test with the version that has it."""
-        try:
-            v = int(st.get_setting(conn, "travel.relay_version", "0") or 0)
-        except ValueError:
-            v = 0
-        return gdocs_relay.configured() and v >= gdocs_relay.UPLOAD_VERSION
+        return gdocs_relay.configured() and _relay_version(conn) >= gdocs_relay.UPLOAD_VERSION
 
     def _trash(file_id):
         try:
@@ -811,7 +891,7 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
             for pl in payloads:
                 by_code.setdefault(pl.item_code, []).append(pl)
             for code, docs in by_code.items():
-                rev, urls, err = revs[code], [], ""
+                rev, urls, err, detail = revs[code], [], "", ""
                 also = [c for pl in docs for c in pl.also if c != code]            # one document, several checklist rows
                 for pl in docs:
                     res = relay.generate_doc(request_id=f"{ref}:{code}:{rev}:{pl.index}", template_key=pl.template_key,
@@ -821,21 +901,28 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
                         urls.append(res.data["url"])
                     else:
                         err = gdocs_relay.describe_for_filer(res.error)
+                        # Administrators see what the relay actually said (spot check, Dec 2026).
+                        said = gdocs_relay.describe(res.error) if res.error else "The relay answered without a link."
+                        detail = f"{said} (template {pl.template_key})"
                         break
                 if err or not urls:
-                    travel.finish_item(conn, filing_id, code, rev, error=err or "No document came back.")
+                    travel.finish_item(conn, filing_id, code, rev, error=err or "No document came back.",
+                                       detail=detail or "The relay answered without a link.")
                     for c in also:
-                        travel.finish_item(conn, filing_id, c, revs[c], error=err or "No document came back.")
+                        travel.finish_item(conn, filing_id, c, revs[c], error=err or "No document came back.",
+                                           detail=detail or "The relay answered without a link.")
                 else:
                     travel.finish_item(conn, filing_id, code, rev, url=urls[0],
                                        extra=("More: " + " ".join(urls[1:])) if len(urls) > 1 else None)
                     for c in also:
                         travel.finish_item(conn, filing_id, c, revs[c], url=urls[0])
             travel.finish_generation(conn, filing_id)
-        except Exception:                                   # noqa: BLE001 - never leave a run 'running'
+        except Exception as exc:                            # noqa: BLE001 - never leave a run 'running'
             try:
                 conn.execute("UPDATE travel_item SET doc_state=REPLACE(doc_state,'pending:','failed:'), "
-                             "note='Something went wrong. Try again.' WHERE filing_id=? AND doc_state LIKE 'pending:%'", (filing_id,))
+                             "note='Something went wrong. Try again.', gen_detail=? "
+                             "WHERE filing_id=? AND doc_state LIKE 'pending:%'",
+                             (f"Office Connect stopped while making forms ({type(exc).__name__}).", filing_id))
                 travel.finish_generation(conn, filing_id)
             except Exception:                               # noqa: BLE001
                 pass
@@ -873,9 +960,11 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
             norm = travel_docs.normalize(body)
             ceilings = travel.ceilings(conn)
             opts = _rate_opts(filing, norm["rates"])
-            filing = travel.set_derived_answers(conn, filing, travel_docs.ride_answers(norm["rows"], ceilings, opts))
+            filing = travel.set_derived_answers(conn, filing, {**travel_docs.ride_answers(norm["rows"], ceilings, opts),
+                                                               **travel_docs.meals_answers(norm["rows"])})
             travel.sync_flags(conn, filing, tr.flags_for(filing, norm["rows"], travel.answers_of(filing), ceilings,
-                                                         opts, _working(conn)))
+                                                         opts, _working(conn))
+                              + tr.reading_flags(travel_readings.for_filing(conn, filing["id"]), norm["rows"]))
             items = _generate_items(conn, filing)
             wanted = body.get("codes") if isinstance(body.get("codes"), list) else None
             codes = [it["code"] for it in items if (not wanted or it["code"] in wanted)]
@@ -960,6 +1049,12 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
             ip = request.client.host if request.client else None
             try:
                 found = await travel_scan.read(conn, user, ip, raw, mime)
+            except ai_core.AIBadResponse:
+                # The reader answered but its reading did not pass the checks: the service is up, the file was the
+                # problem (spot feedback #234 was told "not available right now" for this).
+                return JSONResponse({"ok": False, "ai": True,
+                                     "error": "That file could not be read reliably. Try a clearer photo or the original "
+                                              "PDF, or type the amount in."})
             except ai_core.AIError:
                 return JSONResponse({"ok": False, "ai": False,
                                      "error": "Reading documents is not available right now. Type the amount in."})
@@ -978,9 +1073,20 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
             if not travel.enabled(conn):
                 return _jerr("Travel filing is not switched on.", 403)
             filing = travel.get_by_ref(conn, ref) if _REF.match(ref) else None
-            if not travel.can_view(conn, request.state.user, filing):
+            user = request.state.user
+            viewer = travel.can_view(conn, user, filing)
+            # Administrators and Super Administrators may read any filing's form status to diagnose a failure
+            # (owner request, Dec 7, 2026). Without the filing's own access they get no links to its documents.
+            sys_admin = bool(filing) and user["role"] in auth.ADMIN_ROLES
+            if not viewer and not sys_admin:
                 return _jerr("Not found.", 404)
-            return JSONResponse({"ok": True, **travel.generation_status(conn, filing)}, headers={"Cache-Control":"no-store"})
+            # Filers are told to "tell the Admin Unit"; the Admin Unit and administrators see the relay's own reason.
+            admin = sys_admin or rooms.is_room_admin(conn, user)
+            status = travel.generation_status(conn, filing, admin=admin)
+            if not viewer:
+                for it in status["items"]:
+                    it["url"], it["more"] = "", []
+            return JSONResponse({"ok": True, **status}, headers={"Cache-Control":"no-store"})
         finally:
             conn.close()
 
@@ -1013,6 +1119,24 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
         finally:
             conn.close()
 
+    @router.get("/travel/preaudit", response_class=HTMLResponse)
+    def travel_preaudit(request: Request):
+        """DM 2026-0521: before papers go to FMS, where each of the memo's points stands for every claim marked
+        ready. Read-only; Administrative Section members only, like the verify queue."""
+        conn = get_conn()
+        try:
+            bad = _admin_unit(request, conn)
+            if bad:
+                return bad
+            claims = travel.preaudit_list(conn, today_local())
+            return templates.TemplateResponse(request, "travel_preaudit.html", {
+                "nav_active": "travel_preaudit", "claims": claims,
+                "to_check": sum(1 for c in claims if c["to_check"]),
+                "state_labels": {"ok": "Nothing outstanding", "check": "Check", "na": "Not applicable"}},
+                headers={"Cache-Control": "no-store"})
+        finally:
+            conn.close()
+
     @router.post("/travel/verify/{flag_id}")
     async def travel_verify_decide(request: Request, flag_id: int):
         if not _same_origin(request):
@@ -1035,6 +1159,48 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
             audit(request, conn, "travel_flag_decide", target_type="travel_flag", target_id=str(flag_id),
                   summary=f"{done['state']} {flag['kind']} on filing {flag['filing_id']}")
             return _go("/travel/verify", msg=f"Recorded {done['state']}. The traveller can review the current checklist; this does not record claim approval or payment.")
+        finally:
+            conn.close()
+
+    # ------------------------------------- spot feedback #214: papers received ---
+
+    @router.get("/travel/receive", response_class=HTMLResponse)
+    def travel_receive(request: Request):
+        """Admin Unit: submitted claims whose papers are still to be received, and the ones already received."""
+        conn = get_conn()
+        try:
+            bad = _admin_unit(request, conn)
+            if bad:
+                return bad
+            q = dict(request.query_params)
+            return templates.TemplateResponse(request, "travel_receive.html", {
+                "nav_active": "travel_receive", **travel.receipt_list(conn),
+                "msg": (q.get("ok") or "")[:200] or None, "err": (q.get("err") or "")[:200] or None},
+                headers={"Cache-Control": "no-store"})
+        finally:
+            conn.close()
+
+    @router.post("/travel/receive/{ref}")
+    async def travel_receive_mark(request: Request, ref: str):
+        if not _same_origin(request):
+            return _forbidden(request, "this request (it came from another site)")
+        f = await _posted(request)
+        conn = get_conn()
+        try:
+            bad = _admin_unit(request, conn)
+            if bad:
+                return bad
+            filing = travel.get_by_ref(conn, ref)
+            if not filing:
+                return _go("/travel/receive", err="That claim is no longer available.")
+            undo = f.get("undo") == "1"
+            try:
+                travel.mark_received(conn, filing, request.state.user["id"], received=not undo)
+            except travel.TravelError as e:
+                return _go("/travel/receive", err=str(e))
+            audit(request, conn, "travel_received", target_type="travel_filing", target_id=filing["id"],
+                  summary=("undid received for " if undo else "marked received ") + filing["ref_code"])
+            return _go("/travel/receive", msg=(f"{ref}: received mark removed." if undo else f"{ref} marked received."))
         finally:
             conn.close()
 
@@ -1160,7 +1326,9 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
                 f"{base_url(request)}/travel/review/{done['ref_code']}", again=again), "travel_review_request")
             audit(request, conn, "travel_review_request", target_type="travel_filing", target_id=done["id"],
                   summary=f"asked {rname or to} to review {done['ref_code']}")
-            return _go(f"/travel/f/{ref}#travel-review", msg=f"Sent to {rname or to} to check. You will get an email with their answer.")
+            resp = _go(f"/travel/f/{ref}#travel-review", msg=f"Sent to {rname or to} to check. You will get an email with their answer.")
+            resp.background = BackgroundTask(review.share_papers, done["ref_code"], to)   # so the reviewer can open the files
+            return resp
         finally:
             conn.close()
 
@@ -1210,7 +1378,12 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
         conn = get_conn()
         try:
             filing, bad = _reviewer_load(request, conn, ref)
-            return bad or _review_page(request, conn, filing)
+            if bad:
+                return bad
+            resp = _review_page(request, conn, filing)
+            if filing["review_state"] == "requested":     # also covers requests made through MCP or before the relay could share
+                resp.background = BackgroundTask(review.share_papers, filing["ref_code"], request.state.user.get("username") or "")
+            return resp
         finally:
             conn.close()
 
@@ -1311,7 +1484,7 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
             flags = travel.flags_of(conn, filing["id"])
             printed = [i for i in items if i["requirement"] == "required" and i["state"] != "na"]
             return templates.TemplateResponse(request, "travel_ready.html", {
-                "nav_active": "travel_mine", "tab": "mine", "f": _decorate(filing, today_local()),
+                "nav_active": "travel_mine", "tab": "mine", "f": _decorate(filing, today_local(), conn),
                 "printed": printed, "missing_list": tr.readiness(filing, items, flags),
                 "guidance":travel_guidance.filing(filing, items, flags, owner=travel.is_owner(request.state.user, filing),
                     review_required=review.required(conn), reviewer=_person(conn, filing.get("reviewer_id"))[1]),
@@ -1333,6 +1506,10 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
                 if bad:
                     return bad
                 back = f"/travel/f/{ref}/ready" if name in ("ready", "submit") else f"/travel/f/{ref}"
+                if name == "ready" and filing["status"] == "open":
+                    form = await request.form()
+                    if not tc.truthy(form.get("attest")):
+                        return _go(back, err=ATTEST_ERROR)
                 try:
                     fn(conn, filing)
                 except travel.TravelError as e:
@@ -1357,6 +1534,7 @@ def make_router(templates, get_conn, today_local, *, audit, base_url, notify=Non
         return {"nav_active": "admin_travel", "enabled": travel.enabled(conn),
                 "relay_ready": gdocs_relay.configured(),
                 "relay_host": urlparse(os.environ.get(gdocs_relay.ENV_URL, "")).netloc,
+                "relay_shares": _relay_version(conn) >= gdocs_relay.REVIEW_SHARE_VERSION,
                 "holiday_notice": travel.holiday_notice(conn, today_local()),
                 "sig": {k: st.get_setting(conn, f"travel.sig.{k}", "") for k in keys},
                 "template_admins": st.get_setting(conn, "travel.template_admins", ""),

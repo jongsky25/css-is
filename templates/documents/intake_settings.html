@@ -32,4 +32,39 @@ Review queue and first Drive check: <strong>{{ 'Ready' if gmail.review_ready els
 </form>
 {% if gmail.intake_enabled=='1' %}<form method="post" action="/documents/intake/settings/gmail"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="pause"><button>Pause Gmail intake</button></form>{% endif %}
 </section>
+<section id="sorting">
+<h3>Automatic sorting</h3>
+<p>Routing suggestions use the <a href="/documents/intake/routing">routing keywords</a> and the FOI focal person set there.</p>
+{% if request.query_params.get('sorted_noise') %}<p role="status">Sorted the queue: {{ request.query_params.get('sorted_noise') }} dismissed as not documents, {{ request.query_params.get('sorted_grouped') }} grouped as replies{% if request.query_params.get('sorted_labelled') %}, {{ request.query_params.get('sorted_labelled') }} labelled{% endif %}.</p>{% endif %}
+{% if request.query_params.get('autosort') %}<p role="status">Automatic sorting is {{ 'on' if request.query_params.get('autosort')=='on' else 'off' }}.</p>{% endif %}
+<p>Automatic sorting is <strong>{{ 'on' if bulk.autosort else 'off' }}</strong>. When on, each new email is checked as it arrives:</p>
+<ol>
+<li>Emails that are not documents are dismissed, with the reason shown under Dismissed: {{ bulk.rules|join(', ') }}. Return any of them to the queue if it was wrong.</li>
+<li>A reply or forward in the same Gmail conversation (or, for older mail, with the same subject within 30 days) as an email still in the queue is kept with that first email instead of becoming a new item. Registering or dismissing the first email does the same for its replies.</li>
+<li>Every other email is labelled from its subject and text: type, action needed, deadline, references and priority. Empty review fields are filled from these, with the source text shown on the review page. Nothing is registered or assigned automatically.</li>
+</ol>
+<form method="post" action="/documents/intake/sort" class="doc-card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="action" value="{{ 'off' if bulk.autosort else 'on' }}"><button>{{ 'Turn automatic sorting off' if bulk.autosort else 'Turn automatic sorting on' }}</button></form>
+<form method="post" action="/documents/intake/sort" class="doc-card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="action" value="sort"><p>Apply the same rules to emails already waiting (items someone is reviewing are skipped).</p><button {% if not bulk.open %}disabled{% endif %}>Sort the queue now</button></form>
+</section>
+<section id="clear">
+<h3>Clear the queue</h3>
+{% if request.query_params.get('cleared') %}<p role="status">{{ request.query_params.get('cleared') }} queue items dismissed.</p>{% endif %}
+{% if request.query_params.get('restored') %}<p role="status">{{ request.query_params.get('restored') }} queue items returned to Waiting.</p>{% endif %}
+{% if clear_error %}<p role="alert">{{ clear_error }}</p>{% endif %}
+<p>Dismiss every waiting item at once, for example to start testing from an empty queue. Nothing is deleted: dismissed items keep their history, Drive files are not touched, and the Gmail importer does not bring older mail back. Items being filed or already registered are left alone.</p>
+<p>Open now: <strong>{{ bulk.open }}</strong> {{ 'item' if bulk.open==1 else 'items' }}.</p>
+<form method="post" action="/documents/intake/clear" class="doc-card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Reason<input name="reason" maxlength="200" value="Test reset"></label>
+<label>Only items found before (optional)<input type="date" name="before"></label>
+<label class="doc-check"><input type="checkbox" name="confirm" value="yes" required> I understand every matching item leaves the queue</label>
+<button {% if not bulk.open %}disabled{% endif %}>Dismiss all</button>
+</form>
+{% if bulk.last %}<form method="post" action="/documents/intake/clear" class="doc-card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="action" value="restore"><input type="hidden" name="event_id" value="{{ bulk.last.event_id }}">
+<p>Last cleared {{ bulk.last.at[:16]|replace('T',' ') }}: {{ bulk.last.count }} items, reason “{{ bulk.last.reason }}”{% if bulk.last.before %}, found before {{ bulk.last.before }}{% endif %}. {{ bulk.last.restorable }} can still be returned.</p>
+<button {% if not bulk.last.restorable %}disabled{% endif %}>Return them to Waiting</button>
+</form>{% endif %}
+</section>
 {% endblock %}

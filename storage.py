@@ -25,6 +25,8 @@ import hashlib
 import recurrence
 import short_links
 import json
+import os
+import companion_wardrobe as wardrobe
 import sqlite3
 import uuid
 import re
@@ -78,6 +80,45 @@ def _calendar_entry_doc_any_key(conn):
     INSERT INTO calendar_entry_doc (entry_id, doc_key, needed, doc_url, doc_state, note, rev, updated_by, updated_at)
         SELECT entry_id, doc_key, needed, doc_url, doc_state, note, rev, updated_by, updated_at FROM calendar_entry_doc_old;
     DROP TABLE calendar_entry_doc_old;
+    COMMIT;
+    """)
+
+
+TRAVEL_READING_DM_COLS = (("stops", "INTEGER"), ("passengers", "INTEGER"), ("fare_split", "INTEGER"),
+                          ("receipt_source", "TEXT"), ("fare_brand", "TEXT"), ("cabin", "TEXT"),
+                          ("booked_at", "TEXT"), ("captured_at", "TEXT"), ("round_trip", "INTEGER"))
+
+
+def _travel_dm_2026_0521(conn):
+    """10.48: the DM 2026-0521 pre-audit checks. Add the reading columns and widen travel_flag's kind CHECK (a table
+    rebuild keeping every row; nothing references travel_flag). A no-op on a new or already-migrated database."""
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(travel_reading)")}
+    for col, typ in TRAVEL_READING_DM_COLS:
+        if cols and col not in cols:
+            conn.execute(f"ALTER TABLE travel_reading ADD COLUMN {col} {typ}")
+    row = conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='travel_flag'").fetchone()
+    if not row or "return_baggage" in (row[0] or ""):
+        conn.commit()
+        return
+    conn.commit()
+    conn.executescript("""
+    BEGIN;
+    ALTER TABLE travel_flag RENAME TO travel_flag_old;
+    CREATE TABLE travel_flag (
+        id INTEGER PRIMARY KEY,
+        filing_id INTEGER NOT NULL REFERENCES travel_filing(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK (kind IN ('over_ceiling','unlisted_route','no_receipt_over_1000','participant_only','receipt_mismatch','shared_ride','fare_class','fare_proof','return_baggage')),
+        sig TEXT NOT NULL, detail TEXT,
+        state TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open','verified','rejected')),
+        supervisor_confirmed INTEGER NOT NULL DEFAULT 0, note TEXT, decided_by TEXT, decided_at TEXT,
+        created_at TEXT,
+        UNIQUE (filing_id, sig)
+    );
+    INSERT INTO travel_flag (id, filing_id, kind, sig, detail, state, supervisor_confirmed, note, decided_by, decided_at,
+                             created_at)
+        SELECT id, filing_id, kind, sig, detail, state, supervisor_confirmed, note, decided_by, decided_at, created_at
+        FROM travel_flag_old;
+    DROP TABLE travel_flag_old;
     COMMIT;
     """)
 
@@ -265,11 +306,39 @@ def init_db(conn):
         bureau_access TEXT NOT NULL DEFAULT ''   -- '' / 'awa' / 'all' (BUREAU_ACCESS_LEVELS)
     );
 
+    CREATE TABLE IF NOT EXISTS office_gym_week (
+        user_id INTEGER PRIMARY KEY REFERENCES admin_user(id) ON DELETE CASCADE,
+        week_start TEXT NOT NULL,
+        bests TEXT NOT NULL,  -- seven daily scores (Mon-Sun), null for unplayed
+        peak INTEGER NOT NULL CHECK (peak BETWEEN 0 AND 168),
+        daily_peak INTEGER NOT NULL DEFAULT 0 CHECK (daily_peak BETWEEN 0 AND 24)
+    );
+    CREATE TABLE IF NOT EXISTS office_parol (
+        user_id INTEGER NOT NULL REFERENCES admin_user(id) ON DELETE CASCADE,
+        parol TEXT NOT NULL,
+        PRIMARY KEY (user_id, parol)
+    );
+    CREATE TABLE IF NOT EXISTS office_christmas_skin (
+        user_id INTEGER PRIMARY KEY REFERENCES admin_user(id) ON DELETE CASCADE
+    );
+
     CREATE TABLE IF NOT EXISTS app_setting (     -- small key/value store for app config
         key   TEXT PRIMARY KEY,                  -- e.g. 'backup_enabled', 'backup_freq'
         value TEXT
     );
     """)
+    # Preserve the best Daily Boss medal when a new week replaces the scorecard.
+    def needs_daily_peak():
+        return not any(row[1] == "daily_peak" for row in conn.execute("PRAGMA table_info(office_gym_week)"))
+
+    if needs_daily_peak():
+        with conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if needs_daily_peak():  # Another worker may have migrated while we waited.
+                conn.execute("ALTER TABLE office_gym_week ADD COLUMN daily_peak INTEGER NOT NULL DEFAULT 0 "
+                             "CHECK (daily_peak BETWEEN 0 AND 24)")
+                conn.execute("UPDATE office_gym_week SET daily_peak=COALESCE("
+                             "(SELECT MAX(value) FROM json_each(office_gym_week.bests)), 0)")
     # --- Wellness module (DOH DM 2025-0135: the 2-hour weekly wellness break) ---
     conn.executescript("""
     CREATE TABLE IF NOT EXISTS wellness_claim (  -- one row per requested 1-hour break
@@ -287,7 +356,9 @@ def init_db(conn):
         decided_at  TEXT,
         decide_note TEXT,                        -- approver's remark (e.g. reason for denial)
         cancel_reason TEXT,                      -- claimant's own remark when withdrawing (optional)
-        created_at  TEXT
+        created_at  TEXT,
+        late_filed_by INTEGER REFERENCES admin_user(id),  -- chief/admin who filed it after the fact
+        late_reason TEXT                         -- why it was filed late (required for a late filing)
     );
     CREATE INDEX IF NOT EXISTS idx_wellness_claim_user_week ON wellness_claim(user_id, week_start);
     CREATE INDEX IF NOT EXISTS idx_wellness_claim_status    ON wellness_claim(status);
@@ -313,6 +384,20 @@ def init_db(conn):
         badge      TEXT NOT NULL,                -- key into WELLNESS_BADGES
         awarded_at TEXT,
         UNIQUE(user_id, badge)
+    );
+
+    CREATE TABLE IF NOT EXISTS avatar_care_day (  -- one row per day a care counted (growth points, 2027)
+        user_id INTEGER NOT NULL REFERENCES admin_user(id),
+        day     TEXT NOT NULL,                    -- 'YYYY-MM-DD', local
+        PRIMARY KEY (user_id, day)
+    );
+
+    CREATE TABLE IF NOT EXISTS tour_rating (      -- "Was this tour helpful?": one answer per person per tour
+        user_id  INTEGER NOT NULL REFERENCES admin_user(id),
+        page_key TEXT NOT NULL,                   -- tours.TOURS key, or 'welcome' / 'whats_new'
+        helpful  INTEGER NOT NULL,                -- 1 yes, 0 no
+        rated_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, page_key)
     );
     """)
     # --- Work arrangement module (ANNEX C: the semi-monthly internal work
@@ -404,6 +489,21 @@ def init_db(conn):
                    CHECK (kind IN ('regular','special','suspension')),
         created_by TEXT,
         created_at TEXT
+    );
+
+    -- Monthly scanned logbook (docs/LOGBOOK_PLAN.md). One row per month: the
+    -- Admin Unit member assigned to scan it and the month's Google Drive folder.
+    -- The scans live in Drive, never in this database.
+    CREATE TABLE IF NOT EXISTS logbook_month (
+        month       TEXT PRIMARY KEY,      -- YYYY-MM
+        assignee_id INTEGER REFERENCES admin_user(id),
+        assigned_by INTEGER REFERENCES admin_user(id),
+        assigned_at TEXT,
+        folder_id   TEXT,
+        folder_url  TEXT,
+        scanned_at  TEXT,
+        scanned_by  INTEGER REFERENCES admin_user(id),
+        note        TEXT
     );
 
     -- Conference room (docs/ROOM_RESERVATION_PLAN.md). One room, fixed one-hour
@@ -702,6 +802,31 @@ def init_db(conn):
         updated_by TEXT, updated_at TEXT
     );
 
+    -- Who is expected from other offices (Spot Feedback #188): names and offices typed by the person; required once meals are requested (#190).
+    CREATE TABLE IF NOT EXISTS calendar_entry_visitors (
+        entry_id INTEGER PRIMARY KEY REFERENCES calendar_entry(id) ON DELETE CASCADE,
+        text TEXT NOT NULL DEFAULT '',
+        updated_by TEXT, updated_at TEXT
+    );
+
+    -- Notices of meeting sent by email from a calendar item, and who each went to with what happened to it.
+    CREATE TABLE IF NOT EXISTS calendar_entry_notice (
+        id INTEGER PRIMARY KEY,
+        entry_id INTEGER NOT NULL REFERENCES calendar_entry(id) ON DELETE CASCADE,
+        sent_by TEXT NOT NULL, sent_at TEXT NOT NULL,
+        agenda TEXT NOT NULL DEFAULT '',
+        fingerprint TEXT NOT NULL DEFAULT '',       -- the when / where / room it told people, to spot a later change
+        base_url TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS ix_cal_notice_entry ON calendar_entry_notice(entry_id, id);
+    CREATE TABLE IF NOT EXISTS calendar_entry_notice_to (
+        id INTEGER PRIMARY KEY,
+        notice_id INTEGER NOT NULL REFERENCES calendar_entry_notice(id) ON DELETE CASCADE,
+        user_id INTEGER, name TEXT NOT NULL DEFAULT '', email TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'queued',      -- queued / sent / failed / not_configured / skipped_off
+        detail TEXT, done_at TEXT
+    );
+
     -- What the DPO cites as the reason for an activity (Spot Feedback #170): the law, memo or invitation, typed by the person.
     CREATE TABLE IF NOT EXISTS calendar_entry_dpo_cites (
         entry_id INTEGER PRIMARY KEY REFERENCES calendar_entry(id) ON DELETE CASCADE,
@@ -743,8 +868,15 @@ def init_db(conn):
     );
 
     -- Travel filing (docs/TRAVEL_FILING_PLAN.md). Only the checklist drivers, links and
-    -- status are stored; the contents of generated forms are never saved. All writes go
-    -- through travel.py.
+    -- status are stored; the contents of generated forms are never saved. Claim writes
+    -- go through travel.py; private list preferences use travel_grid.py.
+    CREATE TABLE IF NOT EXISTS travel_claim_view (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES admin_user(id) ON DELETE CASCADE,
+        name TEXT NOT NULL, name_key TEXT NOT NULL, state_json TEXT NOT NULL,
+        revision INTEGER NOT NULL DEFAULT 1,
+        UNIQUE(user_id,name_key)
+    );
     CREATE TABLE IF NOT EXISTS travel_filing (
         id INTEGER PRIMARY KEY, ref_code TEXT UNIQUE,
         user_id INTEGER NOT NULL REFERENCES admin_user(id),
@@ -785,7 +917,7 @@ def init_db(conn):
         handling TEXT NOT NULL CHECK (handling IN ('generate','upload','fmis','carry')),
         state TEXT NOT NULL DEFAULT 'missing' CHECK (state IN ('missing','present','na')),
         drive_url TEXT, drive_file_id TEXT, doc_url TEXT, doc_state TEXT, fmis_ref TEXT, note TEXT,
-        updated_at TEXT, drive_source TEXT,
+        updated_at TEXT, drive_source TEXT, gen_detail TEXT,
         PRIMARY KEY (filing_id, item_code)
     );
     CREATE TABLE IF NOT EXISTS travel_reading (
@@ -795,13 +927,16 @@ def init_db(conn):
         doc TEXT NOT NULL CHECK (doc IN ('receipt','appearance')),
         kind TEXT, amount REAL, currency TEXT, day TEXT, origin TEXT, destination TEXT,
         vendor TEXT, reference TEXT, dep_time TEXT, arr_time TEXT, date_from TEXT, date_to TEXT,
-        created_at TEXT
+        created_at TEXT,
+        -- DM 2026-0521 (10.48): what the pre-audit checks read; NULL when the document does not show it
+        stops INTEGER, passengers INTEGER, fare_split INTEGER, receipt_source TEXT, fare_brand TEXT, cabin TEXT,
+        booked_at TEXT, captured_at TEXT, round_trip INTEGER
     );
     CREATE INDEX IF NOT EXISTS ix_travel_reading_filing ON travel_reading(filing_id);
     CREATE TABLE IF NOT EXISTS travel_flag (
         id INTEGER PRIMARY KEY,
         filing_id INTEGER NOT NULL REFERENCES travel_filing(id) ON DELETE CASCADE,
-        kind TEXT NOT NULL CHECK (kind IN ('over_ceiling','unlisted_route','no_receipt_over_1000','participant_only')),
+        kind TEXT NOT NULL CHECK (kind IN ('over_ceiling','unlisted_route','no_receipt_over_1000','participant_only','receipt_mismatch','shared_ride','fare_class','fare_proof','return_baggage')),
         sig TEXT NOT NULL, detail TEXT,
         state TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open','verified','rejected')),
         supervisor_confirmed INTEGER NOT NULL DEFAULT 0, note TEXT, decided_by TEXT, decided_at TEXT,
@@ -851,6 +986,9 @@ def init_db(conn):
     supplies_storage.install(conn)
     import telegram_storage
     telegram_storage.install(conn)
+    import advisory_storage
+    advisory_storage.install(conn)
+    documents_storage.install_step_generation(conn)
     conn.commit()
 
 
@@ -997,6 +1135,15 @@ def _add_missing_columns(conn):
     # so each person sees at most one celebration card per phase per year. NULL = never.
     if au0 and "bday_greeted" not in au0:
         conn.execute("ALTER TABLE admin_user ADD COLUMN bday_greeted INTEGER")
+    # companion_promo_seen: when the account closed the year-end companion promotion notice. NULL = not yet.
+    if au0 and "companion_promo_seen" not in au0:
+        conn.execute("ALTER TABLE admin_user ADD COLUMN companion_promo_seen TEXT")
+    # welcome_tour_seen: when the account finished or skipped the welcome tour on Home. NULL = not yet.
+    if au0 and "welcome_tour_seen" not in au0:
+        conn.execute("ALTER TABLE admin_user ADD COLUMN welcome_tour_seen TEXT")
+    # whats_new_seen: the id of the newest "What's new" entry the account has seen (tours.WHATS_NEW). NULL = none.
+    if au0 and "whats_new_seen" not in au0:
+        conn.execute("ALTER TABLE admin_user ADD COLUMN whats_new_seen TEXT")
     for col in ("cal_feed_token", "cal_feed_scope"):
         if au0 and col not in au0:
             conn.execute(f"ALTER TABLE admin_user ADD COLUMN {col} TEXT")
@@ -1013,12 +1160,15 @@ def _add_missing_columns(conn):
     tf_cols = {row[1] for row in conn.execute("PRAGMA table_info(travel_filing)")}
     for col, ddl in (("review_state", "TEXT NOT NULL DEFAULT ''"), ("reviewer_id", "INTEGER"),   # admin review (spot feedback #174)
                      ("review_round", "INTEGER NOT NULL DEFAULT 0"), ("review_requested_at", "TEXT"),
-                     ("review_decided_at", "TEXT")):
+                     ("review_decided_at", "TEXT"),
+                     ("received_at", "TEXT"), ("received_by", "INTEGER")):     # Admin Unit confirmed the papers (#214)
         if tf_cols and col not in tf_cols:
             conn.execute(f"ALTER TABLE travel_filing ADD COLUMN {col} {ddl}")
     ti_cols = {row[1] for row in conn.execute("PRAGMA table_info(travel_item)")}
     if ti_cols and "drive_source" not in ti_cols:     # 'upload' = a folder the office made; 'link' = pasted by the person
         conn.execute("ALTER TABLE travel_item ADD COLUMN drive_source TEXT")
+    if ti_cols and "gen_detail" not in ti_cols:       # the relay's own reason a form failed, for administrators only
+        conn.execute("ALTER TABLE travel_item ADD COLUMN gen_detail TEXT")
     ce_cols = {row[1] for row in conn.execute("PRAGMA table_info(calendar_entry)")}
     if ce_cols and "css_nudged_at" not in ce_cols:
         conn.execute("ALTER TABLE calendar_entry ADD COLUMN css_nudged_at TEXT")
@@ -1078,6 +1228,11 @@ def _add_missing_columns(conn):
     ou_cols = {row[1] for row in conn.execute("PRAGMA table_info(org_unit)")}
     if "short_name" not in ou_cols:
         conn.execute("ALTER TABLE org_unit ADD COLUMN short_name TEXT")
+    if "retired_at" not in ou_cols:
+        # A restructured-away unit is RETIRED, never deleted: past events,
+        # documents, Work and supplies keep pointing at it (and its name), while
+        # pickers and new assignments skip it. docs/ORG_RESTRUCTURE_ASSESSMENT.md.
+        conn.execute("ALTER TABLE org_unit ADD COLUMN retired_at TEXT")
     resp_cols = {row[1] for row in conn.execute("PRAGMA table_info(response)")}
     if "remarks" not in resp_cols:
         conn.execute("ALTER TABLE response ADD COLUMN remarks TEXT")
@@ -1142,6 +1297,42 @@ def _add_missing_columns(conn):
         # "not yet onboarded" and sees it once after this update ships.
         if "avatar_kind" not in au_cols:
             conn.execute("ALTER TABLE admin_user ADD COLUMN avatar_kind TEXT")
+        if "avatar_appearance_mode" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN avatar_appearance_mode TEXT NOT NULL DEFAULT 'seasonal'")
+        if "succulent_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN succulent_coat TEXT NOT NULL DEFAULT 'blue_saucer'")
+        if "cactus_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN cactus_coat TEXT NOT NULL DEFAULT 'apricot_spire'")
+        if "sunflower_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN sunflower_coat TEXT NOT NULL DEFAULT 'golden_mantle'")
+        if "fern_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN fern_coat TEXT NOT NULL DEFAULT 'tideglass_fan'")
+        if "plant_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN plant_coat TEXT NOT NULL DEFAULT 'rose_posy'")
+        if "bonsai_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN bonsai_coat TEXT NOT NULL DEFAULT 'ember_stair'")
+        if "turtle_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN turtle_coat TEXT NOT NULL DEFAULT 'ambervault'")
+        if "cat_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN cat_coat TEXT NOT NULL DEFAULT 'ochre'")
+        if "mushroom_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN mushroom_coat TEXT NOT NULL DEFAULT 'honeyfold'")
+        if "dolphin_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN dolphin_coat TEXT NOT NULL DEFAULT 'suncrest'")
+        if "fish_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN fish_coat TEXT NOT NULL DEFAULT 'marigold'")
+        if "bird_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN bird_coat TEXT NOT NULL DEFAULT 'cloverfan'")
+        if "owl_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN owl_coat TEXT NOT NULL DEFAULT 'honeyruff'")
+        if "dog_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN dog_coat TEXT NOT NULL DEFAULT 'farmdog'")
+        if "bat_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN bat_coat TEXT NOT NULL DEFAULT 'plum'")
+        if "rabbit_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN rabbit_coat TEXT NOT NULL DEFAULT 'cream'")
+        if "avatar_equipment" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN avatar_equipment TEXT NOT NULL DEFAULT '[]'")
         if "avatar_name" not in au_cols:
             conn.execute("ALTER TABLE admin_user ADD COLUMN avatar_name TEXT")
         if "onboarded_at" not in au_cols:
@@ -1384,6 +1575,33 @@ def _add_missing_columns(conn):
     el_cols = {row[1] for row in conn.execute("PRAGMA table_info(event_link)")}
     if el_cols and "visible_after_done" not in el_cols:
         conn.execute("ALTER TABLE event_link ADD COLUMN visible_after_done INTEGER NOT NULL DEFAULT 0")
+    # Public advisory poster for an activity (advisory.py draws it from these fields and the activity's own
+    # link-tree details). One row per activity. `number` is "YYYY-MMDD-NNN", allocated once when the advisory is
+    # first saved (seq_date + seq are unique, so two people saving at once never share a number); editing keeps the
+    # number and raises `revision`. `published` shows it on the activity's public link tree. No attendee data.
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS event_advisory (
+               event_id      INTEGER PRIMARY KEY REFERENCES event(id),
+               number        TEXT NOT NULL UNIQUE,
+               seq_date      TEXT NOT NULL,
+               seq           INTEGER NOT NULL,
+               headline      TEXT NOT NULL,
+               attention     TEXT NOT NULL DEFAULT '',
+               body          TEXT NOT NULL DEFAULT '',
+               rows_json     TEXT NOT NULL DEFAULT '[]',
+               qr_url        TEXT NOT NULL DEFAULT '',
+               contact_name  TEXT NOT NULL DEFAULT '',
+               contact_phone TEXT NOT NULL DEFAULT '',
+               contact_email TEXT NOT NULL DEFAULT '',
+               revision      INTEGER NOT NULL DEFAULT 1,
+               published     INTEGER NOT NULL DEFAULT 0,
+               published_at  TEXT,
+               created_by    TEXT,
+               created_at    TEXT,
+               updated_by    TEXT,
+               updated_at    TEXT,
+               UNIQUE (seq_date, seq)
+           )""")
     # Custom registration questions — extra questions an organizer adds to ONE
     # activity's public form (food restrictions, arrival details, …), and each
     # registrant's answers. A question that already has answers is archived
@@ -1435,6 +1653,7 @@ def _add_missing_columns(conn):
                updated_at       TEXT
            )""")
     _calendar_entry_doc_any_key(conn)
+    _travel_dm_2026_0521(conn)
     sf_cols = {row[1] for row in conn.execute("PRAGMA table_info(spot_feedback)")}
     # submitter_seen_at: when the person who left the feedback last looked at their
     # "My feedback" page. Drives the unread badge (any newer update = unread).
@@ -1665,6 +1884,11 @@ def _add_missing_columns(conn):
         # Spot Feedback #77: a documented reason when the claimant withdraws
         # their own request (mirrors decide_note, the approver's side of it).
         conn.execute("ALTER TABLE wellness_claim ADD COLUMN cancel_reason TEXT")
+    if wc_cols and "late_filed_by" not in wc_cols:
+        # A break filed after the fact by the staff member's chief or an admin
+        # (file_late_wellness_claim): who filed it, and the reason they gave.
+        conn.execute("ALTER TABLE wellness_claim ADD COLUMN late_filed_by INTEGER")
+        conn.execute("ALTER TABLE wellness_claim ADD COLUMN late_reason TEXT")
     wr_cols = {row[1] for row in conn.execute("PRAGMA table_info(wellness_reflection)")}
     if wr_cols:
         if "usefulness" not in wr_cols:
@@ -1692,6 +1916,7 @@ def _add_missing_columns(conn):
         conn.commit()
 
     _seed_bureau_access(conn)
+    _split_admin_levels(conn)
     seed_holidays(conn)
 
 
@@ -1730,7 +1955,7 @@ def create_form_instance(conn, survey_type, form, event_date, *, end_date=None,
                          serving_staff=None, serving_staff_org_id=None, service=None,
                          lead_org_id=None, rp_id=None, topic=None,
                          organizer_external_id=None, venue=None, modality=None,
-                         created_by=None):
+                         created_by=None, commit=True):
     """
     The section manager creates this; it bakes in the context. The returned
     qr_token is what the QR code points to -- each scan inherits this context,
@@ -1740,6 +1965,8 @@ def create_form_instance(conn, survey_type, form, event_date, *, end_date=None,
     end_date (optional) marks the last day of a multi-day activity; NULL means a
     single-day activity. The reporting period always keys off event_date (start).
     """
+    if not commit and not conn.in_transaction:
+        raise RuntimeError('Form creation requires a caller-owned transaction.')
     token = uuid.uuid4().hex[:12]
     cur = conn.execute("""
         INSERT INTO form_instance(survey_type, form, qr_token, event_date, end_date, venue, modality,
@@ -1750,7 +1977,8 @@ def create_form_instance(conn, survey_type, form, event_date, *, end_date=None,
          serving_staff, serving_staff_org_id,
          service, lead_org_id, rp_id, topic, organizer_external_id,
          tz.now_iso(), created_by))
-    conn.commit()
+    if commit:
+        conn.commit()
     return cur.lastrowid
 
 
@@ -1960,7 +2188,7 @@ def purge_stale_email_log(conn, cutoff_iso):
 
 def create_event(conn, title, event_date, *, end_date=None, venue=None, organizer=None,
                  lead_org_id=None, form_instance_ids=None, created_by=None,
-                 modality=None, event_kind="bureau"):
+                 modality=None, event_kind="bureau", commit=True):
     """Persist an event that groups the forms created together, and return
     {id, event_token}. The token is the public /e/<token> link-tree slug.
     form_instance_ids are linked in the order given (the F2 event review first,
@@ -1969,6 +2197,8 @@ def create_event(conn, title, event_date, *, end_date=None, venue=None, organize
     manage the activity's curated links).
     event_kind = 'bureau' (default, public link tree + registration) or 'outside'
     (an invited activity: grouping + name only, no link tree, no registration)."""
+    if not commit and not conn.in_transaction:
+        raise RuntimeError('Event creation requires a caller-owned transaction.')
     token = uuid.uuid4().hex[:12]
     cur = conn.execute(
         """INSERT INTO event(event_token, title, event_date, end_date, venue, modality, organizer,
@@ -1980,7 +2210,8 @@ def create_event(conn, title, event_date, *, end_date=None, venue=None, organize
         conn.execute(
             "INSERT OR IGNORE INTO event_form(event_id, form_instance_id, ordinal) VALUES (?,?,?)",
             (event_id, fid, i))
-    conn.commit()
+    if commit:
+        conn.commit()
     return {"id": event_id, "event_token": token}
 
 
@@ -2124,9 +2355,11 @@ def set_event_messages(conn, event_id, welcome, ending):
 ANNOUNCEMENT_MAX = 1000
 
 
-def set_event_announcement(conn, event_id, text, now_iso):
+def set_event_announcement(conn, event_id, text, now_iso, *, commit=True):
     """Post (or clear) the organizer's pinned update. Blank clears both columns.
     The posted-at stamp only moves when the text actually changes."""
+    if not commit and not conn.in_transaction:
+        raise RuntimeError('Pinned updates require a caller-owned transaction.')
     text = (text or "").strip()[:ANNOUNCEMENT_MAX]
     if not text:
         conn.execute("UPDATE event SET announcement=NULL, announcement_at=NULL WHERE id=?",
@@ -2136,7 +2369,8 @@ def set_event_announcement(conn, event_id, text, now_iso):
             "UPDATE event SET announcement_at = CASE WHEN COALESCE(announcement,'') = ? "
             "THEN announcement_at ELSE ? END, announcement = ? WHERE id = ?",
             (text, now_iso, text, event_id))
-    conn.commit()
+    if commit:
+        conn.commit()
 
 
 def last_email_send_at(conn, feature, recipient):
@@ -2938,6 +3172,70 @@ def demographics_for_responses(conn, response_ids):
     return out
 
 
+def respondent_demographics_for_ids(conn, response_ids):
+    """Per-response demographics for the raw-data export: {response_id: {"sex",
+    "affiliation", "honorific"}}. Only the NON-PII fields (never name/email/contact).
+    Source is the consented attendee a Type-2 response is linked to; a response
+    with no attendee falls back to its own SEX / AFFIL items (Type 1/3). Values
+    are normalised to Male/Female and DOH/Non-DOH; unknown stays ""."""
+    ids = [int(r) for r in response_ids]
+    out = {}
+    CHUNK = 900
+    for i in range(0, len(ids), CHUNK):
+        chunk = ids[i:i + CHUNK]
+        ph = ",".join("?" * len(chunk))
+        for rid, sex, affil, hon in conn.execute(
+                f"""SELECT r.id, a.sex, a.affiliation, a.honorific FROM response r
+                    JOIN attendee a ON a.id = r.attendee_id
+                    WHERE r.id IN ({ph})""", chunk).fetchall():
+            out[rid] = {"sex": sex, "affiliation": affil, "honorific": hon}
+        for rid, item, text in conn.execute(
+                f"SELECT response_id, item_id, text FROM item_remark "
+                f"WHERE item_id IN ('SEX','AFFIL') AND response_id IN ({ph})", chunk).fetchall():
+            d = out.setdefault(rid, {"sex": None, "affiliation": None, "honorific": None})
+            key = "sex" if item == "SEX" else "affiliation"
+            if not d.get(key):
+                d[key] = text
+    for d in out.values():
+        s = (d.get("sex") or "").strip().upper()
+        d["sex"] = "Male" if s in ("M", "MALE") else "Female" if s in ("F", "FEMALE") else ""
+        a = (d.get("affiliation") or "").strip().upper().replace("-", "").replace(" ", "")
+        d["affiliation"] = "DOH" if a == "DOH" else "Non-DOH" if a == "NONDOH" else ""
+        d["honorific"] = (d.get("honorific") or "").strip()
+    return out
+
+
+def respondent_registration_answers(conn, response_ids):
+    """Each respondent's answers to their activity's own registration questions
+    (office, designation, etc. -- whatever the organizer asked), for the raw-data
+    export. Returns (questions, by_response): `questions` is the ordered list of
+    distinct question dicts seen (archived ones included), `by_response` maps
+    response_id -> {question_id: stored_value}. Identity fields (name, email,
+    contact) are never read here."""
+    ids = [int(r) for r in response_ids]
+    by_resp, events = {}, {}
+    CHUNK = 900
+    for i in range(0, len(ids), CHUNK):
+        chunk = ids[i:i + CHUNK]
+        ph = ",".join("?" * len(chunk))
+        for rid, aid, ev in conn.execute(
+                f"""SELECT r.id, a.id, a.event_id FROM response r
+                    JOIN attendee a ON a.id = r.attendee_id
+                    WHERE r.id IN ({ph})""", chunk).fetchall():
+            events[rid] = (aid, ev)
+    answers = {}
+    for ev in {e for _, e in events.values()}:
+        answers[ev] = event_answers(conn, ev)
+    questions, seen = [], set()
+    for ev in sorted(answers):
+        for q in list_event_questions(conn, ev, include_archived=True):
+            if q["id"] not in seen:
+                seen.add(q["id"]); questions.append(q)
+    for rid, (aid, ev) in events.items():
+        by_resp[rid] = answers[ev].get(aid, {})
+    return questions, by_resp
+
+
 def get_activity_demographics(conn, event_id):
     """Manual demographic override for one activity, or {} if none set."""
     row = conn.execute(
@@ -3243,13 +3541,69 @@ def event_feed_scope(conn, user):
     an account the directory does not place ("none"): `_path_in_scope(path, None)`
     is True for everything, so scoping it would hand it the whole bureau — it
     falls back to what it created instead."""
-    scope_path, kind = team_scope_for_user(conn, user)
+    scope_path, kind, exact = activity_scope_for_user(conn, user)
     if kind == "none":
         return user["username"], None, kind
-    return None, (scope_path, kind), kind
+    return None, (scope_path, kind, exact), kind
 
 
-def event_in_team_scope(ev, scope_path):
+def _scope_exact(team_scope):
+    return bool(team_scope) and len(team_scope) > 2 and bool(team_scope[2])
+
+
+def _division_ancestor(conn, path):
+    """The nearest unit at or above `path` whose level is 'division', or None."""
+    parts = (path or "").split("/")
+    for n in range(len(parts), 0, -1):
+        candidate = "/".join(parts[:n])
+        if candidate and _unit_level(conn, candidate) == "division":
+            return candidate
+    return None
+
+
+def activity_scope_for_user(conn, user):
+    """(scope_path, kind, exact) of the activities an account may MANAGE and
+    sees in the management feeds (docs/USER_LEVELS_ASSESSMENT.md).
+
+    Starts from team_scope_for_user (the directory decides), then applies the
+    account's level:
+      * Division Manager -> the whole division their unit sits in.
+      * Administrator -> the whole bureau (every section's activities).
+      * Section Manager -> their own unit. A unit at section
+        level keeps its subtree; at division/office/bureau level the reach is
+        that unit alone (exact) unless they are its chief or acting OIC.
+      * Super Administrator, Directors and bureau-wide sight grants are as
+        team_scope_for_user says. Staff never manage, so their answer only
+        shapes feeds they cannot open."""
+    role = (user or {}).get("role")
+    # Administrators manage activities bureau-wide (owner decision, Nov 26 2026):
+    # they monitor and open every section's activity, not only their own unit's.
+    if role == "system_admin":
+        return None, "bureau", False
+    scope_path, kind = team_scope_for_user(conn, user)
+    if kind != "unit" or not scope_path or role == "admin":
+        return scope_path, kind, False
+    if role == "division_manager":
+        return (_division_ancestor(conn, scope_path) or scope_path), kind, False
+    if role != "section_manager":
+        return scope_path, kind, False
+    if _unit_level(conn, scope_path) not in ("division", "office", "bureau"):
+        return scope_path, kind, False
+    row = conn.execute("""
+        SELECT rp.designation, rp.position, ou.id FROM admin_user a
+        JOIN resource_person rp ON rp.id = a.rp_id
+        LEFT JOIN org_unit ou ON ou.id = rp.org_unit_id
+        WHERE a.id = ? LIMIT 1""", (user["id"],)).fetchone()
+    if row and _org_rank(row[0], row[1]) >= 2:
+        return scope_path, kind, False
+    if row and row[2] is not None and conn.execute(
+            "SELECT 1 FROM section_oic WHERE org_unit_id=? AND admin_user_id=?",
+            (row[2], user["id"])).fetchone():
+        return scope_path, kind, False
+    return scope_path, kind, True
+
+
+def event_in_team_scope(ev, scope_path, exact=False):
     """Is this activity the viewer's team's, for the MANAGEMENT feeds?
 
     The same rule the landing card uses: the ORGANISING unit is inside the
@@ -3265,10 +3619,13 @@ def event_in_team_scope(ev, scope_path):
     section that owns the engagement, which is also the right answer.
 
     A None scope_path is bureau-wide and lets everything through (_path_in_scope).
+    `exact` limits the match to that one unit, not the units under it (a Section
+    Manager placed at division level -- see activity_scope_for_user).
     """
-    if _path_in_scope(ev.get("lead_path"), scope_path):
+    inside = (lambda p: p == scope_path) if (exact and scope_path) else (lambda p: _path_in_scope(p, scope_path))
+    if inside(ev.get("lead_path")):
         return True
-    return any(_path_in_scope(p, scope_path) for p in (ev.get("rp_paths") or ()))
+    return any(inside(p) for p in (ev.get("rp_paths") or ()))
 
 
 def event_scope_paths(conn, event_id):
@@ -3292,7 +3649,7 @@ def event_scope_paths(conn, event_id):
 
 
 def list_events(conn, created_by=None, lifecycles=None, team_scope=None,
-                start_date=None, end_date=None):
+                start_date=None, end_date=None, also_created_by=None):
     """Events newest-first for the monitor index, each enriched with its form count,
     registration funnel (registered / completed / in progress / not started) and its
     `lifecycle` (upcoming / ongoing / concluded — see lifecycle_of).
@@ -3305,7 +3662,9 @@ def list_events(conn, created_by=None, lifecycles=None, team_scope=None,
     event_in_team_scope. It is applied BEFORE the per-event rollups, so the
     expensive work stays proportional to what is actually shown. Per-event
     rollups reuse event_registration_summary — fine at the bureau's event volume
-    and keeps the 'completed' rule in one place."""
+    and keeps the 'completed' rule in one place.
+    also_created_by (spot feedback #224/#225): a bureau activity that no section owns stays on its creator's
+    list even when it falls outside team_scope, e.g. once its last section speaker was removed."""
     where, args = [], []
     if created_by:
         where.append('e.created_by = ?')
@@ -3333,7 +3692,8 @@ def list_events(conn, created_by=None, lifecycles=None, team_scope=None,
                       JOIN form_instance fi2 ON fi2.id = ef2.form_instance_id
                       JOIN resource_person rp ON rp.id = fi2.rp_id
                       JOIN org_unit ou ON ou.id = rp.org_unit_id
-                     WHERE ef2.event_id = e.id AND COALESCE(rp.is_internal, 0) = 1)
+                     WHERE ef2.event_id = e.id AND COALESCE(rp.is_internal, 0) = 1),
+                   olead.level
             FROM event e
             LEFT JOIN org_unit olead ON olead.id = e.lead_org_id
             {clause}
@@ -3353,7 +3713,11 @@ def list_events(conn, created_by=None, lifecycles=None, team_scope=None,
             "lead_path": r[11],
             "rp_paths": [p for p in (r[12] or "").split(",") if p],
         }
-        if team_scope and not event_in_team_scope(ev, team_scope[0]):
+        # A bureau activity no section owns (no section picked) stays with whoever created it; one filed
+        # for a section belongs to that section, and an invited one to its speakers' section.
+        unowned = ev["event_kind"] != "outside" and r[13] != "section"
+        if (team_scope and not event_in_team_scope(ev, team_scope[0], _scope_exact(team_scope))
+                and not (also_created_by and r[7] == also_created_by and unowned)):
             continue
         out.append({**ev, **event_registration_summary(conn, r[0])})
     return out
@@ -3430,17 +3794,33 @@ def get_or_create_walkin_form(conn):
     return {"id": fid, "qr_token": token, "form_id": f"F1-WALKIN-{fid:04d}"}
 
 
-def list_org_units(conn, level=None):
+def list_org_units(conn, level=None, include_retired=True):
     """Org units for the section pickers (e.g. the ARTA 'who served' section).
-    Pass level='section' to list only sections."""
-    sql = "SELECT id, name, short_name, level, path FROM org_unit"
-    args = ()
+    Pass level='section' to list only sections. Retired units are included by
+    default (history and rollups still need them); each row carries `retired`."""
+    sql = "SELECT id, name, short_name, level, path, retired_at FROM org_unit"
+    where, args = [], []
     if level is not None:
-        sql += " WHERE level=?"
-        args = (level,)
+        where.append("level=?")
+        args.append(level)
+    if not include_retired:
+        where.append("retired_at IS NULL")
+    if where:
+        sql += " WHERE " + " AND ".join(where)
     sql += " ORDER BY path"
-    return [{"id": r[0], "name": r[1], "short_name": r[2], "level": r[3], "path": r[4]}
+    return [{"id": r[0], "name": r[1], "short_name": r[2], "level": r[3], "path": r[4],
+             "retired": r[5] is not None}
             for r in conn.execute(sql, args).fetchall()]
+
+
+def unit_is_active(conn, unit_id, level=None):
+    """Does `unit_id` exist, unretired (and at `level`, a string or tuple, when
+    given)? The check for anything NEW being assigned to a unit."""
+    row = conn.execute("SELECT level, retired_at FROM org_unit WHERE id=?",
+                       (unit_id,)).fetchone() if unit_id else None
+    if not row or row[1] is not None:
+        return False
+    return level is None or row[0] in ((level,) if isinstance(level, str) else tuple(level))
 
 
 def update_org_unit(conn, unit_id, name=None, short_name=None):
@@ -3462,7 +3842,13 @@ def org_structure(conn):
     units = list_org_units(conn)
     by_path = {u["path"]: u for u in units}
     bureau = next((u for u in units if u["level"] == "bureau"), None)
-    directorate = next((u for u in units if u["level"] == "office"), None)
+    # Several Directors can each head an office. `offices` lists them all, the
+    # top Director's office first; `directorate` stays that first office so
+    # single-office consumers keep working.
+    top_paths = {d["path"] for d in _top_directors(_director_people(conn))}
+    offices = sorted((u for u in units if u["level"] == "office"),
+                     key=lambda u: (u["path"] not in top_paths, u["path"]))
+    directorate = offices[0] if offices else None
 
     def parent(u):
         return by_path.get(u["path"].rsplit("/", 1)[0]) if "/" in u["path"] else None
@@ -3477,8 +3863,10 @@ def org_structure(conn):
         if par and par["path"] in div_by_path:
             div_by_path[par["path"]]["sections"].append(u)
         else:
-            admin_sections.append(u)        # directly under bureau => administrative
-    return {"bureau": bureau, "directorate": directorate,
+            # Directly under the bureau (the Administrative Unit) or under an
+            # office (e.g. the Management Support Unit): outside any division.
+            admin_sections.append(dict(u, office_name=par["name"] if par and par["level"] == "office" else None))
+    return {"bureau": bureau, "directorate": directorate, "offices": offices,
             "divisions": divisions, "admin_sections": admin_sections}
 
 
@@ -3497,7 +3885,92 @@ def org_unit_deletable(conn, unit_id):
                        WHERE serving_staff_org_id=? OR lead_org_id=? LIMIT 1""",
                     (unit_id, unit_id)).fetchone():
         return False, "used by a survey"
+    refs = org_unit_references(conn, unit_id)
+    if refs:
+        # Documents, Work, supplies, advisories, events... still point at it:
+        # deleting would orphan history. Retire it instead.
+        return False, "used by " + ", ".join(sorted(refs)) + " (retire it instead)"
     return True, ""
+
+
+def org_unit_references(conn, unit_id):
+    """{table: rows} of every row anywhere that points at `unit_id` through a
+    foreign key to org_unit -- found by introspection, so a new table is covered
+    without anyone remembering to list it here."""
+    out = {}
+    tables = [r[0] for r in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
+    for table in tables:
+        quoted = '"' + table.replace('"', '""') + '"'
+        for fk in conn.execute(f"PRAGMA foreign_key_list({quoted})").fetchall():
+            if fk[2] != "org_unit":
+                continue
+            col = '"' + fk[3].replace('"', '""') + '"'
+            n = conn.execute(f"SELECT COUNT(*) FROM {quoted} WHERE {col}=?", (unit_id,)).fetchone()[0]
+            if n:
+                out[table] = out.get(table, 0) + n
+    return out
+
+
+def move_org_unit(conn, unit_id, new_parent_id, segment=None, *, commit=True):
+    """Re-parent a unit (and everything under it) beneath `new_parent_id`,
+    optionally renaming its own path segment (e.g. OD -> OD4). Ids never change,
+    so staff, history and references follow the unit. Returns the new path."""
+    row = conn.execute("SELECT path FROM org_unit WHERE id=?", (unit_id,)).fetchone()
+    parent = conn.execute("SELECT path, retired_at FROM org_unit WHERE id=?", (new_parent_id,)).fetchone()
+    if not row or not parent:
+        raise ValueError("Unknown unit.")
+    old, ppath = row[0], parent[0]
+    if parent[1] is not None:
+        raise ValueError("A unit cannot be moved under a retired unit.")
+    if ppath == old or ppath.startswith(old + "/"):
+        raise ValueError("A unit cannot be moved under itself.")
+    seg = (segment or old.rsplit("/", 1)[-1]).strip()
+    if not seg or "/" in seg:
+        raise ValueError("Path segment must be non-empty and contain no '/'.")
+    new = f"{ppath}/{seg}"
+    if new == old:
+        return new
+    if conn.execute("SELECT 1 FROM org_unit WHERE path=? OR path LIKE ? LIMIT 1",
+                    (new, new + "/%")).fetchone():
+        raise ValueError(f"Path {new} is already in use.")
+    descendants = conn.execute("SELECT id, path FROM org_unit WHERE path=? OR path LIKE ?",
+                               (old, old + "/%")).fetchall()
+    for uid, path in descendants:
+        conn.execute("UPDATE org_unit SET path=? WHERE id=?", (new + path[len(old):], uid))
+    if commit:
+        conn.commit()
+    return new
+
+
+def retire_org_unit(conn, unit_id, *, commit=True):
+    """Retire a unit: kept for history, hidden from new assignments. Refused
+    while current staff, an acting OIC or an unretired child unit remain."""
+    row = conn.execute("SELECT path, retired_at FROM org_unit WHERE id=?", (unit_id,)).fetchone()
+    if not row:
+        raise ValueError("Unknown unit.")
+    if row[1] is not None:
+        return row[1]
+    path = row[0]
+    if conn.execute("SELECT 1 FROM org_unit WHERE path LIKE ? AND retired_at IS NULL LIMIT 1",
+                    (path + "/%",)).fetchone():
+        raise ValueError("Retire or move its child units first.")
+    if conn.execute("SELECT 1 FROM resource_person WHERE org_unit_id=? AND is_internal=1 "
+                    "AND archived_at IS NULL LIMIT 1", (unit_id,)).fetchone():
+        raise ValueError("Move its current staff to their new units first.")
+    if conn.execute("SELECT 1 FROM section_oic WHERE org_unit_id=?", (unit_id,)).fetchone():
+        raise ValueError("Clear its acting OIC first.")
+    when = tz.now_iso()
+    conn.execute("UPDATE org_unit SET retired_at=? WHERE id=?", (when, unit_id))
+    if commit:
+        conn.commit()
+    return when
+
+
+def restore_org_unit(conn, unit_id, *, commit=True):
+    conn.execute("UPDATE org_unit SET retired_at=NULL WHERE id=?", (unit_id,))
+    if commit:
+        conn.commit()
 
 
 def delete_org_unit(conn, unit_id):
@@ -3685,21 +4158,32 @@ def _ui_event_row(r):
             "meta": meta}
 
 
-def list_ui_events(conn, since=None, limit=500):
+def list_ui_events(conn, since=None, limit=500, *, until=None, version=""):
     """UX telemetry events, newest first. `since` (an ISO timestamp, same naive
     local format as created_at) scopes to a rolling window — the ux_insights
     digest passes one; a plain read-back for debugging omits it. meta_json is
     parsed back into `meta`."""
     sql = ("SELECT id, created_at, user_id, role, session_id, event_type, route, "
            "component, element_selector, element_text, meta_json FROM ui_event")
-    params = []
+    params, filters = [], []
     if since:
-        sql += " WHERE created_at >= ?"
+        filters.append("created_at >= ?")
         params.append(since)
-    sql += " ORDER BY id DESC LIMIT ?"
-    params.append(limit)
-    rows = conn.execute(sql, params).fetchall()
-    return [_ui_event_row(r) for r in rows]
+    if until:
+        filters.append("created_at <= ?")
+        params.append(until)
+    if version:
+        filters.append("COALESCE(CASE WHEN json_valid(meta_json) THEN "
+                       "json_extract(meta_json, '$.v') END, '') = ?")
+        params.append("" if version == "unknown" else version)
+    if filters:
+        sql += " WHERE " + " AND ".join(filters)
+    sql += " ORDER BY id DESC"
+    # Reports read the full bounded date range; debug callers retain a limit.
+    if limit is not None:
+        sql += " LIMIT ?"
+        params.append(limit)
+    return [_ui_event_row(r) for r in conn.execute(sql, params)]
 
 
 def purge_stale_ui_events(conn, cutoff_iso):
@@ -3736,7 +4220,7 @@ def create_ai_interaction(conn, *, user_id=None, role=None, feature, mode, model
 
 
 def update_ai_interaction_outcome(conn, interaction_id, outcome, *, destination=None,
-                                  confidence=None, feature=None, commit=True):
+                                  confidence=None, feature=None, error=None, commit=True):
     """Let a feature backfill router-only columns (destination/confidence) and/or
     override the outcome ai_core.ask() already logged — used by the NL router
     (docs/AI_INTEGRATION_PLAN.md Phase 1) when its own server-side validation
@@ -3752,8 +4236,8 @@ def update_ai_interaction_outcome(conn, interaction_id, outcome, *, destination=
     apart from a plain navigation."""
     conn.execute(
         "UPDATE ai_interaction SET outcome=?, destination=COALESCE(?, destination), "
-        "confidence=COALESCE(?, confidence), feature=COALESCE(?, feature) WHERE id=?",
-        (outcome, destination, confidence, feature, interaction_id))
+        "confidence=COALESCE(?, confidence), feature=COALESCE(?, feature), error=COALESCE(?, error) WHERE id=?",
+        (outcome, destination, confidence, feature, error, interaction_id))
     if commit:
         conn.commit()
 
@@ -3863,6 +4347,41 @@ def purge_stale_ai_budget(conn, cutoff_day):
 _LEARNED_RULE_COLS = ("SELECT id, pattern, keywords, sample_query, kind, target_key, "
                       "enabled, source, hits, last_hit_at, notes, created_by, "
                       "created_at, updated_at FROM learned_rule")
+
+
+def repair_learned_rules_20261104(conn, month_repairs, additions):
+    """Upgrade untouched system seeds once, without resurrecting later deletions.
+
+    Existing patterns of any source win over additions. Edited, paused and
+    manually authored rules are deliberately preserved for administrator review.
+    """
+    marker = "learned_rules_review_20261104"
+    if get_setting(conn, marker, "") == "1":
+        return
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if get_setting(conn, marker, "") == "1":
+            return
+        now = tz.now_iso()
+        for pattern, old_target, old_keywords, target, keywords in month_repairs:
+            conn.execute("""UPDATE learned_rule SET target_key=?, keywords=?, updated_at=?
+                WHERE pattern=? AND kind='answer' AND target_key=? AND keywords=?
+                AND source='seed' AND created_by='system' AND enabled=1
+                AND notes IS NULL AND (sample_query IS NULL OR sample_query=pattern)
+                AND updated_at=created_at
+                AND NOT EXISTS (SELECT 1 FROM learned_rule other
+                    WHERE other.pattern=? AND other.kind='answer' AND other.target_key=?)""",
+                (target, keywords, now, pattern, old_target, old_keywords, pattern, target))
+        for kind, target, pattern, alternatives in additions:
+            if conn.execute("SELECT 1 FROM learned_rule WHERE pattern=?", (pattern,)).fetchone():
+                continue
+            conn.execute("""INSERT INTO learned_rule
+                (pattern, keywords, sample_query, kind, target_key, enabled, source,
+                 hits, created_by, created_at, updated_at)
+                VALUES (?,?,?,?,?,1,'seed',0,'system',?,?)""",
+                (pattern, " ".join([pattern] + list(alternatives)), pattern, kind, target, now, now))
+        conn.execute("INSERT INTO app_setting(key,value) VALUES (?, '1') "
+                     "ON CONFLICT(key) DO UPDATE SET value='1'", (marker,))
 
 
 def _learned_rule_row(r):
@@ -4082,6 +4601,14 @@ def audit(conn, actor, action, *, target_type=None, target_id=None,
     failed audit write should surface loudly in logs, not break the action…
     except that silent-loss is worse for an audit trail, so we DO raise: the
     surrounding transaction simply fails with it, which is the safer default."""
+    # Hash exactly the representation persisted in the TEXT column (notably
+    # integer 0 must not hash as an empty value and then be stored as "0").
+    target_id = str(target_id) if target_id is not None else None
+    # Reserve SQLite's writer before reading the tail. Otherwise two idle
+    # connections can read the same parent and append a fork. Existing write
+    # transactions already hold the reservation; leave their ownership intact.
+    if not conn.in_transaction:
+        conn.execute("BEGIN IMMEDIATE")
     ts = tz.now_iso()
     row = conn.execute("SELECT row_hash FROM audit_log ORDER BY id DESC LIMIT 1").fetchone()
     prev_hash = row[0] if row else "genesis"
@@ -4091,7 +4618,7 @@ def audit(conn, actor, action, *, target_type=None, target_id=None,
         """INSERT INTO audit_log(ts, actor, action, target_type, target_id,
                summary, before_text, after_text, ip, prev_hash, row_hash)
            VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
-        (ts, actor, action, target_type, str(target_id) if target_id is not None else None,
+        (ts, actor, action, target_type, target_id,
          summary, before, after, ip, prev_hash, row_hash))
     if commit:
         conn.commit()
@@ -4158,7 +4685,13 @@ def audit_insights(conn):
 # form of the code itself (see audit_label / audit_category), so a NEW action type
 # is never blank — it just isn't categorised until added here.
 _AUDIT_ACTIONS = {
-    "integration_issue": ("Connected a read-only tool", "Accounts"),
+    "integration_issue": ("Connected an external tool", "Accounts"),
+    "integration_travel_draft_save": ("Opened an unsubmitted reimbursement checklist", "Travel"),
+    "integration_personal_calendar_save": ("Saved a personal calendar entry", "Calendar"),
+    "report_view_save": ("Saved a personal report view", "Reports"),
+    "work_comment_draft_save": ("Saved a private task comment draft", "Shared work"),
+    "integration_action_prepare": ("Prepared a connected-tool action", "Accounts"),
+    "integration_action_complete": ("Confirmed a connected-tool action", "Accounts"),
     "integration_revoke": ("Revoked a tool credential", "Accounts"),
     "integration_read": ("Read through a connected tool", "Accounts"),
     # Sign-in
@@ -4197,6 +4730,7 @@ _AUDIT_ACTIONS = {
     "travel_ceiling_save": ("Saved travel ceilings or routes", "Travel filing"),
     "travel_library_save": ("Saved the MC 114 justification library", "Travel filing"),
     "travel_settings_save": ("Saved travel filing settings", "Travel filing"),
+    "travel_view_save": ("Changed a private travel table view", "Travel filing"),
     "travel_purge":        ("Removed old travel filing details", "Travel filing"),
     "travel_item_everyone": ("Applied a travel checklist answer to everyone on the DPO", "Travel filing"),
     "room_meal_tag":       ("Tagged a room meal order", "Conference room"),
@@ -4230,10 +4764,13 @@ _AUDIT_ACTIONS = {
     "event_link_add":      ("Added an activity resource link", "Activities"),
     "event_link_edit":     ("Edited an activity resource link", "Activities"),
     "event_link_delete":   ("Removed an activity resource link", "Activities"),
+    "advisory_save":       ("Saved an activity's public advisory", "Activities"),
+    "advisory_publish":    ("Published or withdrew an activity's public advisory", "Activities"),
     "event_message_set":   ("Set an activity's welcome/ending note", "Activities"),
     "event_certificate_set": ("Set an activity's certificate", "Activities"),
     "event_window_set":    ("Set an activity's response window", "Activities"),
     "event_dates_set":     ("Changed an activity's dates", "Activities"),
+    "event_venue_set":     ("Changed an activity's venue", "Activities"),
     "raffle_settings":     ("Changed raffle settings", "Activities"),
     "raffle_draw":         ("Drew a raffle winner", "Activities"),
     "raffle_reset":        ("Reset a raffle", "Activities"),
@@ -4323,6 +4860,57 @@ def verify_audit_chain(conn):
             return False, r[0]
         prev = r[10]
     return True, None
+
+
+# Owner-acknowledged incident, 2026-11-01. This fingerprint commits to every
+# stored field (including original hashes and IPs) through the reviewed boundary.
+# It never repairs history. See docs/operations/audit-2026-11-01.md.
+_AUDIT_INCIDENT = {
+    "through_id": 9452,
+    "row_count": 9411,
+    "prefix_sha256": "ad94f9fc92da35ab963eeafd9cd0322b4e5f50b009faecdd0fe763d910725b41",
+    "bad_ids": [8949, 9406, 9452],
+}
+
+
+def _audit_prefix_digest(rows):
+    return hashlib.sha256(json.dumps(
+        rows, ensure_ascii=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def audit_health(conn):
+    """Operational verdict with an exact, code-reviewed historical exception.
+
+    The strict verifier above remains unchanged. A changed prefix or any new
+    inconsistency fails closed; an acknowledged incident is never called intact.
+    Read the whole table in one SELECT for a consistent SQLite snapshot.
+    """
+    rows = conn.execute("""SELECT id, ts, actor, action, target_type, target_id,
+        summary, before_text, after_text, ip, prev_hash, row_hash
+        FROM audit_log ORDER BY id""").fetchall()
+    previous, bad_ids = "genesis", []
+    for row in rows:
+        if row[10] != previous or _audit_hash(row[10], *row[1:9]) != row[11]:
+            bad_ids.append(row[0])
+        previous = row[11]
+    incident = _AUDIT_INCIDENT
+    prefix = [r for r in rows if r[0] <= incident["through_id"]]
+    acknowledged = (
+        len(prefix) == incident["row_count"]
+        and _audit_prefix_digest(prefix) == incident["prefix_sha256"]
+        and [rid for rid in bad_ids if rid <= incident["through_id"]] == incident["bad_ids"]
+    )
+    active = [rid for rid in bad_ids
+              if not acknowledged or rid > incident["through_id"]]
+    checkpoint_changed = bool(rows and rows[-1][0] >= incident["through_id"]
+                              and not acknowledged)
+    if checkpoint_changed and not active:
+        active = [incident["through_id"]]
+    return {"ok": not active, "bad_id": active[0] if active else None,
+            "raw_ok": not bad_ids, "acknowledged": acknowledged,
+            "checkpoint_changed": checkpoint_changed,
+            "through_id": incident["through_id"] if acknowledged else None,
+            "historical_bad_ids": incident["bad_ids"] if acknowledged else []}
 
 
 # ---------------------------------------------------------------------
@@ -4638,6 +5226,14 @@ def _admin_row(r):
             "designation": r[15], "has_account_photo": bool(r[16]),
             "bureau_access": r[17] or "", "has_account_signature": bool(r[18]),
             "nickname": r[19] or "", "employee_no": r[20] or "",
+            "avatar_appearance_mode": r[21] or "seasonal", "avatar_equipment": r[22] or "[]",
+            "rabbit_coat": r[23] or "cream", "bat_coat": r[24] or "plum", "dog_coat": r[25] or "farmdog",
+            "owl_coat": r[26] or "honeyruff", "bird_coat": r[27] or "cloverfan", "fish_coat": r[28] or "marigold",
+            "dolphin_coat": r[29] or "suncrest", "mushroom_coat": r[30] or "honeyfold", "cat_coat": r[31] or "ochre",
+            "succulent_coat": r[32] or "blue_saucer",
+            "turtle_coat": r[33] or "ambervault", "bonsai_coat": r[34] or "ember_stair",
+            "cactus_coat": r[35] or "apricot_spire", "plant_coat": r[36] or "rose_posy",
+            "fern_coat": r[37] or "tideglass_fan", "sunflower_coat": r[38] or "golden_mantle",
             "pending": (r[2] == "")}      # no password set yet => still invited
 
 
@@ -4651,7 +5247,7 @@ _ADMIN_COLS = ("id, username, pw_hash, salt, role, active, must_change, rp_id, "
                "(photo IS NOT NULL) AS has_account_photo, "
                "COALESCE(bureau_access, ''), "
                "(signature IS NOT NULL) AS has_account_signature, "
-               "nickname, employee_no")
+               "nickname, employee_no, avatar_appearance_mode, avatar_equipment, rabbit_coat, bat_coat, dog_coat, owl_coat, bird_coat, fish_coat, dolphin_coat, mushroom_coat, cat_coat, succulent_coat, turtle_coat, bonsai_coat, cactus_coat, plant_coat, fern_coat, sunflower_coat")
 
 
 def get_admin_user(conn, username):
@@ -4715,6 +5311,10 @@ def set_user_avatar(conn, user_id, kind, name):
     ValueError on an unknown species. Leaves onboarded_at alone."""
     if not valid_avatar_kind(kind):
         raise ValueError("Pick one of the available companions.")
+    saved = get_admin_user_by_id(conn, user_id)
+    if saved and saved.get("avatar_kind") != kind:
+        preferences = wardrobe.normalize(kind, saved.get("avatar_appearance_mode"), saved.get("avatar_equipment"))
+        conn.execute("UPDATE admin_user SET avatar_equipment=? WHERE id=?", (json.dumps(preferences['items']), user_id))
     conn.execute("UPDATE admin_user SET avatar_kind=?, avatar_name=? WHERE id=?",
                  (kind, clean_avatar_name(name), user_id))
     conn.commit()
@@ -4752,6 +5352,9 @@ def record_avatar_care(conn, user_id, now=None):
     stamp = now_dt.isoformat(timespec="seconds")
     conn.execute("UPDATE admin_user SET avatar_last_care_at=?, avatar_care_streak=? "
                  "WHERE id=?", (stamp, streak, user_id))
+    # One row a day for growth points (growth_points.py: a point a day from 2027).
+    conn.execute("INSERT OR IGNORE INTO avatar_care_day(user_id, day) VALUES (?,?)",
+                 (user_id, now_dt.date().isoformat()))
     badge = _award_badge(conn, user_id, "avatar_care_7",
                          when=stamp) if streak >= 7 else None
     conn.commit()
@@ -4793,14 +5396,17 @@ def get_user_profile(conn, user_id):
         photo_url = None
     # Same linked-first precedence for the signature the account signs with, so
     # /me can show what is currently on file (the bytes are never returned here).
+    kind = acct.get("avatar_kind") or AVATAR_DEFAULT
     has_signature = bool((rp or {}).get("has_signature")) or bool(acct.get("has_account_signature"))
     return {
         "user_id": acct["id"],
         "username": acct["username"],
         "role": acct["role"],
         "rp_id": acct.get("rp_id"),
-        "avatar_kind": acct.get("avatar_kind") or AVATAR_DEFAULT,
+        "avatar_kind": kind,
         "avatar_name": acct.get("avatar_name") or "",
+        "companion_coats": {species: acct.get(f"{species}_coat") for species in wardrobe.COATS},
+        "avatar_wardrobe": wardrobe.normalize(kind, acct.get("avatar_appearance_mode"), acct.get("avatar_equipment"), acct.get(f"{kind}_coat")),
         "avatar_last_care_at": acct.get("avatar_last_care_at"),
         "avatar_mood": avatar_mood(acct.get("avatar_last_care_at")),
         "avatar_care_streak": acct.get("avatar_care_streak") or 0,
@@ -4945,6 +5551,40 @@ def _seed_bureau_access(conn):
             conn.execute("UPDATE admin_user SET role=? WHERE id=?", (role, uid))
         set_setting(conn, marker, tz.now_iso())
         conn.commit()
+
+
+SUPER_ADMIN_SPLIT_MARKER = "user_levels_admin_split_10_51"
+
+
+def _split_admin_levels(conn):
+    """One-time 10.51 switch (owner instruction, docs/USER_LEVELS_ASSESSMENT.md):
+    every account holding the old full-power `admin` role becomes the new
+    Administrator (`system_admin`), except the account(s) the bureau seed names
+    with the admin role (BUREAU_ACCESS_SEED), which stay Super Administrator.
+
+    Runs once. If no such account exists, is active and still holds `admin`, it
+    does nothing and tries again on the next start, so the system can never be
+    left without a Super Administrator. A role change revokes that account's
+    sessions and tool grants through the existing triggers, as any demotion does.
+    Each change is written to the audit log."""
+    if get_setting(conn, SUPER_ADMIN_SPLIT_MARKER):
+        return
+    keep = tuple(u.lower() for u, _level, role in BUREAU_ACCESS_SEED if role == "admin")
+    if not keep:
+        return
+    qs = ",".join("?" * len(keep))
+    if not conn.execute(f"SELECT 1 FROM admin_user WHERE lower(username) IN ({qs}) "
+                        "AND role='admin' AND active=1 AND must_change=0", keep).fetchone():
+        return
+    rows = conn.execute(f"SELECT id, username FROM admin_user WHERE role='admin' "
+                        f"AND lower(username) NOT IN ({qs}) ORDER BY id", keep).fetchall()
+    for uid, username in rows:
+        conn.execute("UPDATE admin_user SET role='system_admin' WHERE id=?", (uid,))
+        audit(conn, "system", "change_role", target_type="user", target_id=username,
+              summary=f"Role of {username}: admin → system_admin (10.51 level split)",
+              before="admin", after="system_admin", commit=False)
+    set_setting(conn, SUPER_ADMIN_SPLIT_MARKER, tz.now_iso())
+    conn.commit()
 
 
 def user_sees_whole_bureau(conn, user, area=None):
@@ -5914,7 +6554,7 @@ def ongoing_invited(conn, limit=20):
             # `id` is a representative form of the event; the inline-archive route
             # expands any event-bound form id to the whole event, so the admin
             # Archive button on this row archives the entire invited activity.
-            "id": r[7], "event_date": r[3], "venue": r[4], "topic": r[2],
+            "id": r[7], "event_id": event_id, "event_date": r[3], "venue": r[4], "topic": r[2],
             "modality": r[5] or "f2f", "close_at": r[6],
             "kind": "Invited activity", "responses": r[8],
             "speakers": event_speaker_names(conn, event_id),
@@ -6001,8 +6641,10 @@ def activities_by_creator(conn, created_by, limit=6, archived=0, all_creators=Fa
                 if r[14] is not None:
                     if r[14] not in ev_in_scope:
                         ev_in_scope[r[14]] = event_in_team_scope(
-                            event_scope_paths(conn, r[14]), team_scope[0])
+                            event_scope_paths(conn, r[14]), team_scope[0], _scope_exact(team_scope))
                     mine = ev_in_scope[r[14]]
+                elif _scope_exact(team_scope):
+                    mine = bool(r[15]) and r[15] == team_scope[0]
                 else:
                     mine = bool(r[15]) and _path_in_scope(r[15], team_scope[0])
                 if not mine:
@@ -6232,13 +6874,15 @@ def set_event_respondent_target(conn, event_id, value):
     return stored
 
 
-def set_event_dates(conn, event_id, event_date, end_date):
+def set_event_dates(conn, event_id, event_date, end_date, *, commit=True):
     """Re-date a whole activity after creation: update the event row AND every
     (non-archived) form of it, so the link tree header and the reporting atoms
     never disagree. event_date is the START (and must be a real 'YYYY-MM-DD');
     end_date marks a multi-day activity (None/blank = single-day). Returns the
     number of forms updated. NOTE: changing the start date moves the reporting
     period, so the CALLER must invalidate the atoms cache afterwards."""
+    if not commit and not conn.in_transaction:
+        raise RuntimeError('Activity date changes require a caller-owned transaction.')
     end_date = end_date or None
     conn.execute("UPDATE event SET event_date=?, end_date=? WHERE id=?",
                  (event_date, end_date, event_id))
@@ -6247,6 +6891,23 @@ def set_event_dates(conn, event_id, event_date, end_date):
         WHERE COALESCE(archived, 0) = 0
           AND id IN (SELECT form_instance_id FROM event_form WHERE event_id = ?)
     """, (event_date, end_date, event_id))
+    if commit:
+        conn.commit()
+    return cur.rowcount
+
+
+def set_event_venue(conn, event_id, venue):
+    """Correct an activity's venue (or platform link) after creation, on the
+    event row AND every non-archived form of it, so the participant page, the
+    link tree and the reports show the same place. Blank clears it. Returns the
+    number of forms updated."""
+    venue = (venue or "").strip()[:300] or None
+    conn.execute("UPDATE event SET venue=? WHERE id=?", (venue, event_id))
+    cur = conn.execute("""
+        UPDATE form_instance SET venue=?
+        WHERE COALESCE(archived, 0) = 0
+          AND id IN (SELECT form_instance_id FROM event_form WHERE event_id = ?)
+    """, (venue, event_id))
     conn.commit()
     return cur.rowcount
 
@@ -7118,9 +7779,41 @@ def clean_avatar_name(name):
     return (name or "").strip()[:AVATAR_NAME_MAXLEN]
 
 
-def avatar_stage_name(kind, stage):
-    """The growth-stage label (e.g. 'In bloom') for a species at a 1..6 stage.
+def avatar_stage_name(kind, stage, coat=None):
+    """The growth-stage label, including the selected mature form where available.
     Clamps out-of-range stages so gamification drift can never index-error."""
+    if kind == "succulent" and int(stage or 1) >= 7:
+        return wardrobe.SUCCULENT_FORMS.get(coat, wardrobe.SUCCULENT_FORMS["blue_saucer"])
+    if kind == "cactus" and int(stage or 1) >= 7:
+        return wardrobe.CACTUS_FORMS.get(coat, wardrobe.CACTUS_FORMS["apricot_spire"])
+    if kind == "sunflower" and int(stage or 1) >= 7:
+        return wardrobe.SUNFLOWER_FORMS.get(coat, wardrobe.SUNFLOWER_FORMS["golden_mantle"])
+    if kind == "fern" and int(stage or 1) >= 7:
+        return wardrobe.FERN_FORMS.get(coat, wardrobe.FERN_FORMS["tideglass_fan"])
+    if kind == "plant" and int(stage or 1) >= 7:
+        return wardrobe.BLOSSOM_FORMS.get(coat, wardrobe.BLOSSOM_FORMS["rose_posy"])
+    if kind == "bonsai" and int(stage or 1) >= 7:
+        return wardrobe.BONSAI_FORMS.get(coat, wardrobe.BONSAI_FORMS["ember_stair"])
+    if kind == "turtle" and int(stage or 1) >= 7:
+        return wardrobe.TURTLE_FORMS.get(coat, wardrobe.TURTLE_FORMS["ambervault"])
+    if kind == "cat" and int(stage or 1) >= 7:
+        return wardrobe.CAT_FORMS.get(coat, wardrobe.CAT_FORMS["ochre"])
+    if kind == "mushroom" and int(stage or 1) >= 7:
+        return wardrobe.MUSHROOM_FORMS.get(coat, wardrobe.MUSHROOM_FORMS["honeyfold"])
+    if kind == "dolphin" and int(stage or 1) >= 7:
+        return wardrobe.DOLPHIN_FORMS.get(coat, wardrobe.DOLPHIN_FORMS["suncrest"])
+    if kind == "fish" and int(stage or 1) >= 7:
+        return wardrobe.FISH_FORMS.get(coat, wardrobe.FISH_FORMS["marigold"])
+    if kind == "bird" and int(stage or 1) >= 7:
+        return wardrobe.BIRD_FORMS.get(coat, wardrobe.BIRD_FORMS["cloverfan"])
+    if kind == "owl" and int(stage or 1) >= 7:
+        return wardrobe.OWL_FORMS.get(coat, wardrobe.OWL_FORMS["honeyruff"])
+    if kind == "dog" and int(stage or 1) >= 7:
+        return wardrobe.DOG_FORMS.get(coat, wardrobe.DOG_FORMS["farmdog"])
+    if kind == "bat" and int(stage or 1) >= 7:
+        return "Vesper"
+    if kind == "rabbit" and int(stage or 1) >= len(avatar_thresholds(kind)):
+        return "Fully grown"
     names = AVATAR_STAGE_NAMES[avatar_family(kind)]
     idx = max(1, min(int(stage or 1), len(names))) - 1
     return names[idx]
@@ -7220,7 +7913,8 @@ def _org_rank(designation, position=None):
     if "division chief" in d:
         return 2
     if ("section head" in d or "section chief" in d
-            or "admin head" in d or "administrative head" in d):
+            or "admin head" in d or "administrative head" in d
+            or "unit head" in d):                  # e.g. the Management Support Unit's lead
         return 1
     return 0
 
@@ -7252,7 +7946,11 @@ def _is_director(conn, user_id):
     rp = get_rp(conn, me["rp_id"]) if me and me.get("rp_id") else None
     if not rp:
         return False
-    return _org_rank(rp.get("designation"), rp.get("position")) == 3
+    if _org_rank(rp.get("designation"), rp.get("position")) != 3:
+        return False
+    # Only the TOP Director auto-approves; any other Director (e.g. Director III)
+    # files to the top Director like everyone else files to their chief.
+    return not _directors_above_director(conn, user_id)
 
 
 _AUTO_APPROVE_NOTE = ("Auto-approved — the Director sits at the top of the "
@@ -7375,6 +8073,130 @@ def _section_oic_account_id(conn, path, exclude_uid=None):
 
 # ---- approver resolution ------------------------------------------------
 
+# ---- more than one Director (docs/ORG_RESTRUCTURE_ASSESSMENT.md) ----------
+#
+# The bureau can have several Directors, each heading an 'office' org unit and
+# overseeing the units nested beneath it (e.g. Director IV over BLHSD/OD4/...,
+# Director III over BLHSD/OD3/...). "The Director" for any unit is therefore the
+# Director attached to the NEAREST office above it. A unit with no such office
+# above it (the bureau itself, the Administrative Unit, or every unit in a
+# single-Director directory) belongs to the TOP Director: the highest grade read
+# from the title ("Director IV" outranks "Director III"). With one Director --
+# or several without a grade in their titles -- everything resolves exactly as
+# it did before multiple Directors existed.
+
+_DIRECTOR_GRADES = {"v": 5, "iv": 4, "iii": 3, "ii": 2, "i": 1}
+
+
+def _director_grade(designation, position=None):
+    """4 for 'Director IV' / 'OIC-Director IV', 3 for 'Director III', 0 when the
+    title carries no grade. Designation wins over position."""
+    for text in (designation, position):
+        m = re.search(r"director\s+(v|iv|iii|ii|i)\b", (text or "").lower())
+        if m:
+            return _DIRECTOR_GRADES[m.group(1)]
+    return 0
+
+
+def _director_people(conn):
+    """Every internal, unarchived directory person at Director rank:
+    dicts of rp_id, name, designation, position, path, account (active account
+    id or None) and grade."""
+    rows = conn.execute(
+        "SELECT rp.id, rp.name, rp.designation, rp.position, ou.path, "
+        "(SELECT a.id FROM admin_user a WHERE a.rp_id = rp.id AND a.active = 1 "
+        " ORDER BY a.id LIMIT 1) "
+        "FROM resource_person rp LEFT JOIN org_unit ou ON ou.id = rp.org_unit_id "
+        "WHERE rp.is_internal = 1 AND rp.archived_at IS NULL").fetchall()
+    return [{"rp_id": r[0], "name": r[1], "designation": r[2], "position": r[3],
+             "path": r[4], "account": r[5], "grade": _director_grade(r[2], r[3])}
+            for r in rows if _org_rank(r[2], r[3]) == 3]
+
+
+def _overseeing_office(conn, path, directors):
+    """Path of the nearest 'office' unit at or above `path` that has a Director
+    attached, or None (then the top Director oversees it)."""
+    if not path:
+        return None
+    staffed = {d["path"] for d in directors if d["path"]}
+    offices = {r[0] for r in conn.execute("SELECT path FROM org_unit WHERE level='office'")}
+    p = path
+    while p:
+        if p in offices and p in staffed:
+            return p
+        p = _org_parent_path(p)
+    return None
+
+
+def _top_directors(directors):
+    """The Director(s) with the highest grade -- normally the one Director IV."""
+    if not directors:
+        return []
+    best = max(d["grade"] for d in directors)
+    return [d for d in directors if d["grade"] == best]
+
+
+def _directors_over(conn, path):
+    """Directory persons who are 'the Director' for org `path`."""
+    directors = _director_people(conn)
+    office = _overseeing_office(conn, path, directors)
+    if office:
+        return [d for d in directors if d["path"] == office]
+    return _top_directors(directors)
+
+
+def director_accounts_for_path(conn, path, exclude_uid=None):
+    """Active account ids of the Director(s) overseeing org `path` (see the note
+    above). None/empty path means the bureau as a whole: the top Director."""
+    found = [d["account"] for d in _directors_over(conn, path)
+             if d["account"] and d["account"] != exclude_uid]
+    if found or not path:
+        return found
+    # The overseeing office's Director has no account yet: fall back to the top.
+    return [d["account"] for d in _top_directors(_director_people(conn))
+            if d["account"] and d["account"] != exclude_uid]
+
+
+def director_accounts_for_unit(conn, unit_id, exclude_uid=None):
+    """director_accounts_for_path for an org_unit id (None -> the top Director)."""
+    row = conn.execute("SELECT path FROM org_unit WHERE id=?", (unit_id,)).fetchone() if unit_id else None
+    return director_accounts_for_path(conn, row[0] if row else None, exclude_uid=exclude_uid)
+
+
+def overseeing_office_unit(conn, unit_id):
+    """The org_unit id of the office whose Director oversees `unit_id`, or None
+    when the top Director does (bureau-level and Administrative Unit items)."""
+    row = conn.execute("SELECT path FROM org_unit WHERE id=?", (unit_id,)).fetchone() if unit_id else None
+    office = _overseeing_office(conn, row[0] if row else None, _director_people(conn))
+    hit = conn.execute("SELECT id FROM org_unit WHERE path=?", (office,)).fetchone() if office else None
+    return hit[0] if hit else None
+
+
+def _directors_above_director(conn, user_id):
+    """Who decides a Director's OWN requests: the top Director, or nobody when
+    this account is (one of) the top Director(s)."""
+    directors = _director_people(conn)
+    me = next((d for d in directors if d["account"] == user_id), None)
+    if not directors or me is None:
+        return []
+    best = max(d["grade"] for d in directors)
+    if me["grade"] >= best:
+        return []
+    return [d["account"] for d in directors
+            if d["grade"] == best and d["account"] and d["account"] != user_id]
+
+
+def director_seat_holder(conn, org_path=None):
+    """(name, title) of the Director overseeing `org_path` -- the top Director
+    when it is None -- for signature blocks, or None. Title is the designation,
+    else the position."""
+    people = sorted(_directors_over(conn, org_path), key=lambda d: (d["name"] or "").lower())
+    for d in people:
+        if d["name"]:
+            return d["name"], (d["designation"] or d["position"] or "")
+    return None
+
+
 def _org_accounts_at_rank(conn, rank, org_path=None, exclude_uid=None):
     """Active accounts whose directory role resolves to `rank` (see
     _org_rank), optionally restricted to an exact org_unit.path. The building
@@ -7421,11 +8243,11 @@ def _oic_override_seat(oic_unit, own_rank):
         parent = _org_parent_path(oic_unit["path"])
         return (2, parent) if parent else None
     if oic_unit["level"] == "division":
-        return (3, None)
-    return None                                     # bureau-level (the Director's own seat)
+        return (3, oic_unit["path"])                # the Director overseeing that division
+    return None                                     # office/bureau-level (a Director's own seat)
 
 
-_ORG_LEVEL_RANK = {"section": 1, "division": 2, "bureau": 3}
+_ORG_LEVEL_RANK = {"section": 1, "division": 2, "office": 3, "bureau": 3}
 
 
 def org_unit_chiefs(conn, org_unit_id):
@@ -7444,10 +8266,10 @@ def org_unit_chiefs(conn, org_unit_id):
     if not rank:
         return []
     if rank == 3:
-        # Mirror get_approvers_for's own escalation to the Director: don't
-        # restrict by path, since the Director's directory record isn't
-        # reliably tied to a specific org_unit.
-        return _org_accounts_at_rank(conn, 3)
+        # An office's chief is the Director attached to it; the bureau's is the
+        # top Director. With a single Director both resolve to them, wherever
+        # their directory record happens to be filed.
+        return director_accounts_for_path(conn, path if level == "office" else None)
     return _org_accounts_at_rank(conn, rank, org_path=path)
 
 
@@ -7513,6 +8335,57 @@ def org_seat_holder(conn, rank, org_path=None, exclude_rp_id=None, title_from="d
     return None
 
 
+def _unit_level(conn, path):
+    row = conn.execute("SELECT level FROM org_unit WHERE path=?", (path,)).fetchone() if path else None
+    return row[0] if row else None
+
+
+def _decider_seat(conn, user_id):
+    """(kind, path) of the seat that decides THIS account's rank-routed requests
+    -- the one walk get_approvers_for, approver_name_for and approver_title_for
+    share, so the three can never disagree. kind is:
+      'section'        -> the section chief seat at `path`
+      'division'       -> the division chief seat at `path`
+      'director'       -> the Director overseeing `path` (director_accounts_for_path)
+      'above_director' -> a Director's own request: the top Director, or nobody
+    or (None, None) for an unlinked account / nobody above."""
+    me = get_admin_user_by_id(conn, user_id)
+    rp = get_rp(conn, me["rp_id"]) if me and me.get("rp_id") else None
+    if not rp:
+        return None, None
+    rank = _org_rank(rp.get("designation"), rp.get("position"))
+
+    override = _oic_override_seat(_oic_org_unit_for(conn, user_id), rank)
+    if override:
+        orank, path = override
+        if orank == 2 and _unit_level(conn, path) not in (None, "division"):
+            return "director", path                 # section directly under an office/bureau
+        return ("division" if orank == 2 else "director"), path
+
+    rank = _escalation_rank(rp.get("designation"), rp.get("position"))
+    path = rp.get("org_path")
+    if rank == 0:                                   # staff -> section chief (same unit)
+        if _unit_level(conn, path) == "office":     # a Director's own office staff
+            return "director", path
+        return "section", path
+    if rank == 1:                                   # section/unit head -> one level up
+        parent = _org_parent_path(path)
+        if not parent:
+            return None, None
+        if _unit_level(conn, parent) == "division":
+            return "division", parent
+        return "director", path                     # e.g. MSU lead -> Director III
+    if rank == 2:                                   # division chief / admin head -> their Director
+        return "director", path
+    return "above_director", None                   # a Director -> the top Director (or nobody)
+
+
+def _office_oic_for(conn, path, exclude_uid=None):
+    """Acting OIC set on the office whose Director oversees `path`, if any."""
+    office = _overseeing_office(conn, path, _director_people(conn))
+    return _section_oic_account_id(conn, office, exclude_uid=exclude_uid) if office else None
+
+
 def approver_name_for(conn, user_id):
     """The NAME of who decides THIS person's requests, for the apply/hub copy
     ('Send for approval of Ray Justin Ventura'). Mirrors approver_title_for's
@@ -7531,32 +8404,18 @@ def approver_name_for(conn, user_id):
     ABOVE their real rank -- a division chief named to cover one of their own
     sections decides it (and is named here) as the division chief they really
     are, not as that section's stand-in."""
-    me = get_admin_user_by_id(conn, user_id)
-    rp = get_rp(conn, me["rp_id"]) if me and me.get("rp_id") else None
-    if not rp:
-        return None
-    rank = _org_rank(rp.get("designation"), rp.get("position"))
-
-    override = _oic_override_seat(_oic_org_unit_for(conn, user_id), rank)
-    if override:
-        orank, path = override
-        oic = (_account_display_name(conn, _section_oic_account_id(conn, path, exclude_uid=user_id))
-               if path else None)
-        return oic or _org_seat_name(conn, orank, org_path=path, exclude_uid=user_id)
-
-    rank = _escalation_rank(rp.get("designation"), rp.get("position"))
-    path = rp.get("org_path")
-    if rank == 0:                                   # staff -> section chief (same unit)
+    kind, path = _decider_seat(conn, user_id)
+    if kind in ("section", "division"):
         oic = _account_display_name(conn, _section_oic_account_id(conn, path, exclude_uid=user_id))
-        return oic or _org_seat_name(conn, 1, org_path=path, exclude_uid=user_id)
-    if rank == 1:                                   # section chief -> division chief (parent)
-        parent = _org_parent_path(path)
-        if not parent:
-            return None
-        oic = _account_display_name(conn, _section_oic_account_id(conn, parent, exclude_uid=user_id))
-        return oic or _org_seat_name(conn, 2, org_path=parent, exclude_uid=user_id)
-    if rank == 2:                                   # division chief -> the Director
-        return _org_seat_name(conn, 3, exclude_uid=user_id)
+        return oic or _org_seat_name(conn, 1 if kind == "section" else 2, org_path=path, exclude_uid=user_id)
+    if kind == "director":
+        oic = _account_display_name(conn, _office_oic_for(conn, path, exclude_uid=user_id))
+        names = [d["name"] for d in _directors_over(conn, path)
+                 if d["name"] and d["account"] != user_id]
+        return oic or (" / ".join(sorted(set(names))) if names else None)
+    if kind == "above_director":
+        names = [_account_display_name(conn, a) for a in _directors_above_director(conn, user_id)]
+        return " / ".join(n for n in names if n) or None
     return None
 
 
@@ -7578,8 +8437,11 @@ def get_approvers_for(conn, user_id):
     (STAFF_ONBOARDING_AVATAR_PLAN.md §7a.2):
       * regular staff        -> their section chief(s), same unit
       * a section chief/head -> the division chief of the parent division
-      * a division chief      -> the Director
-      * the Director (or an unlinked account) -> nobody here; admins are the
+      * a division chief      -> the Director overseeing their division (the
+        Director of the nearest office above it, else the top Director)
+      * a unit head directly under an office (e.g. MSU) -> that office's Director
+      * a Director below the top (e.g. Director III) -> the top Director
+      * the top Director (or an unlinked account) -> nobody here; admins are the
         fallback (see is_approver_for).
     Never the requester themselves.
 
@@ -7601,34 +8463,18 @@ def get_approvers_for(conn, user_id):
     there's nothing to redirect: their own requests keep escalating through
     their real rank (division chief -> Director) exactly as if they held no
     OIC assignment at all."""
-    me = get_admin_user_by_id(conn, user_id)
-    if not me or not me.get("rp_id"):
-        return []
-    rp = get_rp(conn, me["rp_id"])
-    if not rp:
-        return []
-    rank = _org_rank(rp.get("designation"), rp.get("position"))
-
-    override = _oic_override_seat(_oic_org_unit_for(conn, user_id), rank)
-    if override:
-        orank, path = override
-        approvers = _org_accounts_at_rank(conn, orank, org_path=path, exclude_uid=user_id)
-        return _with_section_oic(conn, approvers, path, exclude_uid=user_id) if path else approvers
-
-    rank = _escalation_rank(rp.get("designation"), rp.get("position"))
-    path = rp.get("org_path")
-    if rank == 0:                                   # staff -> section chief (same unit)
-        approvers = _org_accounts_at_rank(conn, 1, org_path=path, exclude_uid=user_id)
+    kind, path = _decider_seat(conn, user_id)
+    if kind in ("section", "division"):
+        approvers = _org_accounts_at_rank(conn, 1 if kind == "section" else 2,
+                                          org_path=path, exclude_uid=user_id)
         return _with_section_oic(conn, approvers, path, exclude_uid=user_id)
-    if rank == 1:                                   # section chief -> division chief (parent)
-        parent = _org_parent_path(path)
-        if not parent:
-            return []
-        approvers = _org_accounts_at_rank(conn, 2, org_path=parent, exclude_uid=user_id)
-        return _with_section_oic(conn, approvers, parent, exclude_uid=user_id)
-    if rank == 2:                                   # division chief -> the Director
-        return _org_accounts_at_rank(conn, 3, exclude_uid=user_id)
-    return []                                       # Director -> admin fallback
+    if kind == "director":                          # the Director overseeing this unit
+        approvers = director_accounts_for_path(conn, path, exclude_uid=user_id)
+        oic = _office_oic_for(conn, path, exclude_uid=user_id)
+        return approvers + [oic] if oic is not None and oic not in approvers else approvers
+    if kind == "above_director":                    # Director III -> Director IV; top -> admins
+        return _directors_above_director(conn, user_id)
+    return []
 
 
 def is_approver_for(conn, user, subject_user_id):
@@ -7726,30 +8572,14 @@ def approver_title_for(conn, user_id):
     unless they're already ranked at or above that seat (a division chief
     covering one of their own sections), in which case this reads exactly as
     it would with no OIC assignment at all: their own real rank decides."""
-    me = get_admin_user_by_id(conn, user_id)
-    rp = get_rp(conn, me["rp_id"]) if me and me.get("rp_id") else None
-    if not rp:
-        return "an administrator"
-    rank = _org_rank(rp.get("designation"), rp.get("position"))
-
-    override = _oic_override_seat(_oic_org_unit_for(conn, user_id), rank)
-    if override:
-        orank, path = override
-        if orank == 2 and _org_role_filled(conn, 2, org_path=path):
-            return "your division chief"
-        if orank == 3 and _org_role_filled(conn, 3):
-            return "the Director"
-        return "an administrator"
-
-    rank = _escalation_rank(rp.get("designation"), rp.get("position"))
-    path = rp.get("org_path")
-    if rank == 0 and _org_role_filled(conn, 1, org_path=path):
+    kind, path = _decider_seat(conn, user_id)
+    if kind == "section" and _org_role_filled(conn, 1, org_path=path):
         return "your section chief"
-    if rank == 1:
-        parent = _org_parent_path(path)
-        if parent and _org_role_filled(conn, 2, org_path=parent):
-            return "your division chief"
-    if rank == 2 and _org_role_filled(conn, 3):
+    if kind == "division" and _org_role_filled(conn, 2, org_path=path):
+        return "your division chief"
+    if kind == "director" and _directors_over(conn, path):
+        return "the Director"
+    if kind == "above_director" and _directors_above_director(conn, user_id):
         return "the Director"
     return "an administrator"
 
@@ -7808,7 +8638,14 @@ def team_scope_for_user(conn, user, *, area=None):
     """, (user["id"],)).fetchone() if user else None
     if row:
         path, designation, position = row
-        if _org_rank(designation, position) >= 3:      # the Director
+        if _org_rank(designation, position) >= 3:      # a Director
+            # The top Director's team is the whole bureau. Another Director
+            # (e.g. Director III) sees the office they head and everything
+            # nested under it; a bureau_access grant (above) widens that to the
+            # whole bureau when they need it.
+            uid = user["id"]
+            if path and _unit_level(conn, path) == "office" and _directors_above_director(conn, uid):
+                return path, "unit"
             return None, "bureau"
         if path:
             return path, "unit"
@@ -7998,11 +8835,9 @@ def wellness_hours_used(conn, user_id, week_start):
         (user_id, week_start, *_WELLNESS_COUNTED)).fetchone()[0]
 
 
-def create_wellness_claim(conn, user_id, break_date, start_time, activity,
-                          note=None, hours=1, activity_other=None):
-    """File a break request of `hours` hours (1 or 2 — the DM allows the whole
-    weekly entitlement in one sitting). Validates the DM's rules and raises
-    ValueError with a human-readable reason; returns the new claim id."""
+def _wellness_parse_claim(break_date, start_time, activity, hours, activity_other):
+    """The field checks every break shares, however it is filed. Returns
+    (date, start_time, hours, activity_other) or raises ValueError."""
     try:
         hours = int(hours)
     except (TypeError, ValueError):
@@ -8024,6 +8859,32 @@ def create_wellness_claim(conn, user_id, break_date, start_time, activity,
         raise ValueError("Tell us what the 'Others' activity is.")
     if activity != "other":
         activity_other = None            # only meaningful for the "Others" option
+    return d, start_time, hours, activity_other
+
+
+def _wellness_check_room(conn, user_id, d, start_time, hours):
+    """The week's entitlement and the no-overlap rule, which hold for every
+    break — a late filing included. Raises ValueError."""
+    used = wellness_hours_used(conn, user_id, wellness_week_start(d))
+    if used + hours > WELLNESS_WEEKLY_HOURS:
+        left = WELLNESS_WEEKLY_HOURS - used
+        if left <= 0:
+            raise ValueError(f"That week's {WELLNESS_WEEKLY_HOURS}-hour wellness "
+                             "entitlement is already fully claimed.")
+        raise ValueError(
+            f"Only {left} hour{'s' if left != 1 else ''} left in that week's "
+            f"{WELLNESS_WEEKLY_HOURS}-hour entitlement.")
+    start_minutes = _wellness_time_to_minutes(start_time)
+    if _wellness_overlapping_claim(conn, user_id, d, start_minutes,
+                                   start_minutes + hours * 60):
+        raise ValueError("You already have a break that overlaps that time.")
+
+
+def validate_wellness_claim(conn, user_id, break_date, start_time, activity,
+                            hours=1, activity_other=None):
+    """Read-only preflight; creation rechecks these same rules authoritatively."""
+    d, start_time, hours, activity_other = _wellness_parse_claim(
+        break_date, start_time, activity, hours, activity_other)
     if d < tz.today_local():
         raise ValueError("Breaks are scheduled ahead — pick today or a future date.")
     if d > wellness_window_last_date():
@@ -8042,20 +8903,17 @@ def create_wellness_claim(conn, user_id, break_date, start_time, activity,
         raise ValueError(
             f"File a break at least {WELLNESS_MIN_LEAD_MINUTES} minutes before it "
             "starts, so your approver has time to see it.")
-    ws = wellness_week_start(d)
-    used = wellness_hours_used(conn, user_id, ws)
-    if used + hours > WELLNESS_WEEKLY_HOURS:
-        left = WELLNESS_WEEKLY_HOURS - used
-        if left <= 0:
-            raise ValueError(f"That week's {WELLNESS_WEEKLY_HOURS}-hour wellness "
-                             "entitlement is already fully claimed.")
-        raise ValueError(
-            f"Only {left} hour{'s' if left != 1 else ''} left in that week's "
-            f"{WELLNESS_WEEKLY_HOURS}-hour entitlement.")
-    start_minutes = _wellness_time_to_minutes(start_time)
-    if _wellness_overlapping_claim(conn, user_id, d, start_minutes,
-                                   start_minutes + hours * 60):
-        raise ValueError("You already have a break that overlaps that time.")
+    _wellness_check_room(conn, user_id, d, start_time, hours)
+    return d, start_time, hours, activity_other
+
+
+def create_wellness_claim(conn, user_id, break_date, start_time, activity,
+                          note=None, hours=1, activity_other=None):
+    """File a break request of `hours` hours (1 or 2 — the DM allows the whole
+    weekly entitlement in one sitting). Validates the DM's rules and raises
+    ValueError with a human-readable reason; returns the new claim id."""
+    d, start_time, hours, activity_other = validate_wellness_claim(
+        conn, user_id, break_date, start_time, activity, hours, activity_other)
     # The Director has nobody above them to decide their own claim (see
     # get_approvers_for) — rather than leave it pending on the admin fallback,
     # it's approved the moment it's filed.
@@ -8069,9 +8927,101 @@ def create_wellness_claim(conn, user_id, break_date, start_time, activity,
                                       hours, activity, activity_other, note, status,
                                       created_at, decided_by, decided_at, decide_note)
            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-        (user_id, ws, d.isoformat(), start_time, hours, activity, activity_other,
-         (note or "").strip() or None, status, tz.now_iso(), decided_by, decided_at,
-         decide_note))
+        (user_id, wellness_week_start(d), d.isoformat(), start_time, hours, activity,
+         activity_other, (note or "").strip() or None, status, tz.now_iso(),
+         decided_by, decided_at, decide_note))
+    conn.commit()
+    return cur.lastrowid
+
+
+# ---- late filing ------------------------------------------------------------
+# The DM allows a break that was taken but not filed in time to be filed after
+# the fact. Only the people who would have decided it (the staff member's
+# chain approvers — their section chief, an acting OIC) or an admin may do
+# that, and only back to the first of the previous month, so a month's
+# register isn't reopened indefinitely. Everything but the timing rules still
+# applies: Mon–Fri, the 2-hour week, no overlap.
+
+def wellness_late_earliest_date(today=None):
+    """First date a late filing may be for: the 1st of the previous month."""
+    today = today or tz.today_local()
+    return (today.replace(day=1) - timedelta(days=1)).replace(day=1)
+
+
+def may_file_late_wellness(conn, user, staff_id):
+    """May `user` file a late break for `staff_id`? Their chain approvers may,
+    and so may an admin; nobody files their own (a late break still needs
+    someone other than the claimant to stand behind it)."""
+    if user["id"] == staff_id:
+        return False
+    staff = get_admin_user_by_id(conn, staff_id)
+    if not staff or not staff.get("active"):
+        return False
+    if user.get("role") == "admin":
+        return True
+    return user["id"] in get_approvers_for(conn, staff_id)
+
+
+def wellness_late_filing_staff(conn, user):
+    """The active staff `user` may file a late break for, by name — the late
+    filing form's picker. [{'id','name','section'}]."""
+    staff_sql, staff_params = _staff_only_sql()
+    rows = conn.execute(
+        f"""SELECT a.id, COALESCE(rp.name, a.username), ou.short_name, ou.path
+            FROM admin_user a
+            LEFT JOIN resource_person rp ON rp.id = a.rp_id
+            LEFT JOIN org_unit ou ON ou.id = rp.org_unit_id
+            WHERE a.active = 1 AND rp.archived_at IS NULL AND a.id != ?
+              AND {staff_sql}
+            ORDER BY COALESCE(rp.name, a.username)""",
+        (user["id"], *staff_params)).fetchall()
+    return [{"id": r[0], "name": r[1],
+             "section": r[2] or (r[3].rsplit("/", 1)[-1] if r[3] else "")}
+            for r in rows if may_file_late_wellness(conn, user, r[0])]
+
+
+def file_late_wellness_claim(conn, user, staff_id, break_date, start_time, activity,
+                             reason, note=None, hours=1, activity_other=None):
+    """File a break that `staff_id` already took (or that is too close to file
+    the ordinary way) on their behalf. `user` is the chief or admin filing it;
+    `reason` is required and kept on the claim. Raises PermissionError when
+    `user` may not file for this person, ValueError otherwise.
+
+    Filed by someone who may decide it (is_approver_for), the break is approved
+    there and then — the chief vouching for it IS the decision. Filed by an
+    admin outside the chain, it goes to the chief as an ordinary pending
+    request. Returns the new claim id."""
+    if not may_file_late_wellness(conn, user, staff_id):
+        raise PermissionError("Only the staff member's section chief or an admin "
+                              "can file a late break for them.")
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValueError("Say why this break is being filed late.")
+    d, start_time, hours, activity_other = _wellness_parse_claim(
+        break_date, start_time, activity, hours, activity_other)
+    earliest = wellness_late_earliest_date()
+    if d < earliest:
+        raise ValueError(f"A late break can only be filed back to "
+                         f"{earliest.strftime('%B')} 1.")
+    if d.weekday() >= 5:
+        raise ValueError("Wellness breaks are taken within the work week (Mon–Fri).")
+    starts_at = datetime.combine(d, time.fromisoformat(start_time))
+    if starts_at >= tz.now_local() + timedelta(minutes=WELLNESS_MIN_LEAD_MINUTES):
+        raise ValueError("That break can still be filed the ordinary way, from "
+                         "the staff member's own Apply page.")
+    _wellness_check_room(conn, staff_id, d, start_time, hours)
+    auto = is_approver_for(conn, user, staff_id)
+    now = tz.now_iso()
+    cur = conn.execute(
+        """INSERT INTO wellness_claim(user_id, week_start, break_date, start_time,
+                                      hours, activity, activity_other, note, status,
+                                      created_at, decided_by, decided_at,
+                                      late_filed_by, late_reason)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (staff_id, wellness_week_start(d), d.isoformat(), start_time, hours, activity,
+         activity_other, (note or "").strip() or None,
+         "approved" if auto else "pending", now,
+         user["id"] if auto else None, now if auto else None, user["id"], reason))
     conn.commit()
     return cur.lastrowid
 
@@ -8202,12 +9152,15 @@ def get_wellness_claim(conn, claim_id):
                   rp.name, ou.short_name, ou.path,
                   r.id IS NOT NULL, r.mood_before, r.mood_after,
                   c.activity_other, r.usefulness, r.felt_refreshed, r.managed_stress,
-                  r.focus_impact, r.suggestions, c.cancel_reason
+                  r.focus_impact, r.suggestions, c.cancel_reason,
+                  c.late_filed_by, c.late_reason, COALESCE(lrp.name, lu.username)
            FROM wellness_claim c
            JOIN admin_user u ON u.id = c.user_id
            LEFT JOIN resource_person rp ON rp.id = u.rp_id
            LEFT JOIN org_unit ou ON ou.id = rp.org_unit_id
            LEFT JOIN wellness_reflection r ON r.claim_id = c.id
+           LEFT JOIN admin_user lu ON lu.id = c.late_filed_by
+           LEFT JOIN resource_person lrp ON lrp.id = lu.rp_id
            WHERE c.id=?""", (claim_id,)).fetchone()
     if not row:
         return None
@@ -8228,7 +9181,18 @@ def get_wellness_claim(conn, claim_id):
             "mood_before": row[18], "mood_after": row[19],
             "usefulness": row[21], "felt_refreshed": row[22],
             "managed_stress": row[23], "focus_impact": row[24],
-            "suggestions": row[25], "cancel_reason": row[26]}
+            "suggestions": row[25], "cancel_reason": row[26],
+            "late_filed_by": row[27], "late_reason": row[28],
+            "late_filed_by_name": row[29] if row[27] else None}
+
+
+def wellness_week_claims(conn, user_id, week_start):
+    """This person's claims that take hours in the week (pending, approved, completed), earliest first."""
+    qs = ",".join("?" * len(_WELLNESS_COUNTED))
+    ids = [r[0] for r in conn.execute(
+        f"SELECT id FROM wellness_claim WHERE user_id=? AND week_start=? AND status IN ({qs}) "
+        "ORDER BY break_date, start_time", (user_id, week_start, *_WELLNESS_COUNTED))]
+    return [get_wellness_claim(conn, i) for i in ids]
 
 
 def list_my_wellness_claims(conn, user_id, limit=25):
@@ -8449,17 +9413,99 @@ def wellness_streak(conn, user_id):
     return streak
 
 
-def wellness_stats(conn, user_id):
+def avatar_thresholds(kind):
+    """Companions with mature artwork extend the shared wellness ladder."""
+    return [*WELLNESS_LEVELS, 700] if kind in ("cat", "rabbit", "bat", "dog", "owl", "bird", "fish", "dolphin", "mushroom", "succulent", "turtle", "bonsai", "cactus", "plant", "fern", "sunflower") else WELLNESS_LEVELS
+
+
+# Year-end promotion (owner request, December 2026): every companion shows its top stage, and every mature
+# form can be chosen, until local midnight on COMPANION_PROMO_END. Points are untouched, so on that day each
+# companion returns to the stage its points have earned. Each account sees a one-time notice (companion_promo_due).
+# The test suite sets the environment value to a past date so growth tests keep their point-based stages.
+COMPANION_PROMO_END = date.fromisoformat(os.environ.get("COMPANION_PROMO_END") or "2027-01-01")
+
+
+def companion_promo_active(today=None):
+    return (today or tz.today_local()) < COMPANION_PROMO_END
+
+
+def companion_promo_due(conn, user_id, today=None):
+    """True while the promotion runs and this account has not yet closed its notice."""
+    if not user_id or not companion_promo_active(today):
+        return False
+    r = conn.execute("SELECT companion_promo_seen FROM admin_user WHERE id=?", (user_id,)).fetchone()
+    return bool(r) and not r[0]
+
+
+def mark_companion_promo_seen(conn, user_id):
+    conn.execute("UPDATE admin_user SET companion_promo_seen=? WHERE id=?", (tz.now_iso(), user_id))
+    conn.commit()
+
+
+def welcome_tour_due(conn, user_id):
+    """True until this account has finished or skipped the welcome tour (on any device)."""
+    if not user_id:
+        return False
+    r = conn.execute("SELECT welcome_tour_seen FROM admin_user WHERE id=?", (user_id,)).fetchone()
+    return bool(r) and not r[0]
+
+
+def rate_tour(conn, user_id, page_key, helpful):
+    """Record a person's answer to "Was this tour helpful?"; a later answer replaces theirs."""
+    conn.execute("INSERT OR REPLACE INTO tour_rating(user_id, page_key, helpful, rated_at) VALUES (?,?,?,?)",
+                 (user_id, page_key, 1 if helpful else 0, tz.now_iso()))
+    conn.commit()
+
+
+def tour_ratings(conn):
+    """{page_key: {"yes": n, "no": n}} over everyone's latest answers."""
+    out = {}
+    for key, helpful, n in conn.execute(
+            "SELECT page_key, helpful, COUNT(*) FROM tour_rating GROUP BY page_key, helpful"):
+        out.setdefault(key, {"yes": 0, "no": 0})["yes" if helpful else "no"] = n
+    return out
+
+
+def whats_new_seen(conn, user_id):
+    """The id of the newest "What's new" entry this account has seen, or None."""
+    r = conn.execute("SELECT whats_new_seen FROM admin_user WHERE id=?", (user_id,)).fetchone()
+    return r[0] if r else None
+
+
+def mark_whats_new_seen(conn, user_id, entry_id):
+    conn.execute("UPDATE admin_user SET whats_new_seen=? WHERE id=?", (entry_id, user_id))
+    conn.commit()
+
+
+def mark_welcome_tour_seen(conn, user_id):
+    conn.execute("UPDATE admin_user SET welcome_tour_seen=? WHERE id=? AND welcome_tour_seen IS NULL",
+                 (tz.now_iso(), user_id))
+    conn.commit()
+
+
+def avatar_stage_at(kind, points, role=None, today=None):
+    if role == "admin" or companion_promo_active(today):  # admins review the mature artwork; see the promotion above
+        return len(avatar_thresholds(kind))
+    return sum(points >= threshold for threshold in avatar_thresholds(kind))
+
+
+def wellness_stats(conn, user_id, kind=None):
     """Everything the hub page shows: points, level, avatar stage, streak,
     badges, and progress toward the next stage."""
     completed, reflections, full_weeks = _wellness_counts(conn, user_id)
     streak = wellness_streak(conn, user_id)
-    points = (completed * WELLNESS_PTS_BREAK + reflections * WELLNESS_PTS_REFLECTION
-              + full_weeks * WELLNESS_PTS_FULL_WEEK + streak * WELLNESS_PTS_STREAK_WEEK)
+    import growth_points               # wellness and, from 2027, other features (docs/COMPANION_GROWTH_POINTS_PLAN.md)
+    points = growth_points.total(conn, user_id)
     level = sum(1 for t in WELLNESS_LEVELS if points >= t)          # 1..6
-    stage = min(level, len(WELLNESS_STAGE_NAMES))
-    next_at = WELLNESS_LEVELS[level] if level < len(WELLNESS_LEVELS) else None
-    prev_at = WELLNESS_LEVELS[level - 1]
+    account = conn.execute("SELECT role, avatar_kind, dog_coat, owl_coat, bird_coat, fish_coat, dolphin_coat, mushroom_coat, cat_coat, succulent_coat, turtle_coat, bonsai_coat, cactus_coat, plant_coat, fern_coat, sunflower_coat FROM admin_user WHERE id=?", (user_id,)).fetchone()
+    role = account[0] if account else None
+    if kind is None and account:
+        kind = account[1] or AVATAR_DEFAULT
+    coat = account[{"owl": 3, "bird": 4, "fish": 5, "dolphin": 6, "mushroom": 7, "cat": 8, "succulent": 9, "turtle": 10, "bonsai": 11, "cactus": 12, "plant": 13, "fern": 14, "sunflower": 15}.get(kind, 2)] if account else None
+    thresholds = avatar_thresholds(kind)
+    stage = avatar_stage_at(kind, points, role)
+    next_at = thresholds[stage] if stage < len(thresholds) else None
+    prev_at = thresholds[stage - 1]
     progress = 100 if next_at is None else round(
         (points - prev_at) * 100 / (next_at - prev_at))
     badges = [{"key": r[0], "awarded_at": r[1],
@@ -8469,14 +9515,14 @@ def wellness_stats(conn, user_id):
                   "SELECT badge, awarded_at FROM wellness_badge WHERE user_id=? "
                   "ORDER BY awarded_at", (user_id,))]
     return {"points": points, "level": level, "stage": stage,
-            "stage_name": WELLNESS_STAGE_NAMES[stage - 1],
+            "stage_name": avatar_stage_name(kind, stage, coat) if kind else WELLNESS_STAGE_NAMES[stage - 1],
             "streak": streak, "completed": completed, "reflections": reflections,
             "full_weeks": full_weeks, "badges": badges,
             "next_at": next_at, "progress": progress}
 
 
-def avatar_growth_ladder(kind, stats):
-    """The six growth stages of ONE species, with where this person stands.
+def avatar_growth_ladder(kind, stats, coat=None):
+    """The growth stages of ONE species, with where this person stands.
 
     Pure presentation over what wellness_stats already derives — no new state,
     nothing persisted, so it cannot drift from the points that actually drive the
@@ -8493,32 +9539,26 @@ def avatar_growth_ladder(kind, stats):
     screen said how it grew."""
     stage_now = (stats or {}).get("stage", 1)
     return [{"stage": i + 1,
-             "name": avatar_stage_name(kind, i + 1),
+             "name": avatar_stage_name(kind, i + 1, coat),
              "points_at": pts,
              "reached": (i + 1) <= stage_now,
              "current": (i + 1) == stage_now}
-            for i, pts in enumerate(WELLNESS_LEVELS)]
+            for i, pts in enumerate(avatar_thresholds(kind))]
 
 
-def avatar_growth_actions(kind):
-    """How the companion grows, read straight off the scoring constants so the
-    explanation can never disagree with the arithmetic. `care` is the cosmetic
-    day-streak, which earns a badge rather than points — said plainly rather than
-    left to look like a fifth way to level up."""
+def avatar_growth_actions(kind, today=None):
+    """How the companion grows, read straight off growth_points so the explanation can never disagree with the
+    arithmetic. `now` are the ways that earn today; before 2027 `coming` lists the rates that start then
+    (docs/COMPANION_GROWTH_POINTS_PLAN.md). `care` is the day-streak badge; from 2027 a day's care also earns a point."""
+    import growth_points
+    ways = growth_points.ways_to_earn(today)
     return {
-        "points": [
-            # `href` — each line reads like a to-do, and people clicked it like
-            # one (the home growth card's single biggest dead-click spot), so
-            # each goes where you'd actually do it.
-            {"label": "Take a wellness break", "points": WELLNESS_PTS_BREAK,
-             "href": "/wellness/apply"},
-            {"label": "Write a reflection afterwards", "points": WELLNESS_PTS_REFLECTION,
-             "href": "/wellness"},
-            {"label": f"Use your full {WELLNESS_WEEKLY_HOURS} hours in a week",
-             "points": WELLNESS_PTS_FULL_WEEK, "href": "/wellness/apply"},
-            {"label": "Each week of an unbroken streak", "points": WELLNESS_PTS_STREAK_WEEK,
-             "href": "/wellness"},
-        ],
+        # `href` — each line reads like a to-do, and people clicked it like one (the home growth card's single
+        # biggest dead-click spot), so each goes where you'd actually do it.
+        "points": ways["now"],
+        "coming": ways["coming"],
+        "start": ways["start"],
+        "care_points": any(w["key"] == "care_day" for w in ways["now"]),
         "care": {"verb": avatar_care_verb(kind),
                  "badge": WELLNESS_BADGES["avatar_care_7"][0],
                  "blurb": WELLNESS_BADGES["avatar_care_7"][1]},
@@ -8611,7 +9651,9 @@ def wellness_week_rollup(conn, week_start, user=None):
              "org_path": p[4] or "",
              "pending": p[5], "approved": p[6], "completed": p[7],
              "reflections": p[8],
-             "used": p[6] + p[7], "left": max(0, WELLNESS_WEEKLY_HOURS - p[6] - p[7]),
+             # "left" matches the apply page (spot feedback #233): a request waiting for approval
+             # already takes its hours, so it is not shown as still free.
+             "used": p[6] + p[7], "left": max(0, WELLNESS_WEEKLY_HOURS - p[5] - p[6] - p[7]),
              "rp_id": p[9], "has_photo": bool(p[10]), "avatar_kind": p[11],
              "position": p[12] or "", "designation": p[13] or ""}
             for p in people]
@@ -9539,11 +10581,11 @@ def work_arrangement_week_override_note(conn, row, owner=None):
 
 # ---- writes ---------------------------------------------------------------
 
-def create_work_arrangement(conn, user_id, period_start, arrangement,
-                            weekday=None, note=None):
-    """File this person's work arrangement for one half-month period. Validates
-    ANNEX C's rules and raises ValueError with a human-readable reason; returns
-    the new row id.
+def work_arrangement_new_fields(conn, user_id, period_start, arrangement,
+                                weekday=None, note=None):
+    """Validate a new half-month filing and return normalized fields/effectivity.
+
+    Does not insert, commit, approve or send a notification.
 
     Section coverage is deliberately NOT checked here. A thin day is a warning
     both the employee and the approving chief see, never a block — see
@@ -9575,6 +10617,26 @@ def create_work_arrangement(conn, user_id, period_start, arrangement,
     # _wa_resolve_week for when it still has to refuse.
     effective_from, _week_note = _wa_resolve_week(conn, user_id, ps,
                                                    arrangement, weekday)
+    return {"period_start": ps, "arrangement": arrangement, "weekday": weekday,
+            "note": (note or "").strip() or None, "effective_from": effective_from,
+            "week_override_note": _week_note}
+
+
+def create_work_arrangement(conn, user_id, period_start, arrangement,
+                            weekday=None, note=None, *, commit=True):
+    """File through the shared rules, optionally joining a pending-only transaction.
+
+    Ordinary callers keep Director auto-approval. Caller-owned transactions
+    are restricted to filings that need another person's decision.
+    """
+    if not commit:
+        if not conn.in_transaction:
+            raise RuntimeError('Work arrangement creation requires a caller-owned transaction.')
+        if _is_director(conn, user_id):
+            raise ValueError('Auto-approved filings require the ordinary work arrangement screen.')
+    fields = work_arrangement_new_fields(conn, user_id, period_start, arrangement, weekday, note)
+    ps, arrangement, weekday, note, effective_from = (fields[k] for k in
+        ('period_start', 'arrangement', 'weekday', 'note', 'effective_from'))
     cur = conn.execute(
         """INSERT INTO work_arrangement(user_id, period_start, arrangement,
                                         weekday, note, status, created_at,
@@ -9582,7 +10644,8 @@ def create_work_arrangement(conn, user_id, period_start, arrangement,
            VALUES (?,?,?,?,?,'pending',?,?)""",
         (user_id, ps, arrangement, weekday, (note or "").strip() or None,
          tz.now_iso(), effective_from if effective_from != ps else None))
-    conn.commit()
+    if commit:
+        conn.commit()
     wa_id = cur.lastrowid
     # The Director has nobody above them to decide their own filing (see
     # get_approvers_for) — rather than leave it pending on the admin fallback,
@@ -10727,30 +11790,25 @@ def mark_whereabouts_rollup_sent(conn, approver_id, monday):
     conn.commit()
 
 
-_WA_CELL_LABEL = {"onsite": "Office", "wfh": "WFH", "dayoff": "Day off",
+_WA_CELL_LABEL = {"onsite": "Office/Onsite", "wfh": "WFH", "dayoff": "Day off",
                   "field": "Field", "leave": "Leave", "noawa": "No AWA",
                   "unfiled": "Not filed"}
 
 
 # Row order of the week grid: where people are, not who they are.
-_WB_MATRIX_ROWS = [("onsite", "In the office"), ("wfh", "Working from home"),
+_WB_MATRIX_ROWS = [("onsite", "In the office/Onsite"), ("wfh", "Working from home"),
                    ("field", "In the field"), ("leave", "On leave"),
                    ("dayoff", "Day off"), ("noawa", "No AWA"),
                    ("unfiled", "Nothing filed")]
 
 
 def _first_names(people):
-    """{user_id: short display name}: the first name only, or "First L." when two
-    people at this viewer's level share one (extended until they differ)."""
-    parts = {uid: (p["name"].split() or ["?"]) for uid, p in people.items()}
-    out = {uid: ps[0] for uid, ps in parts.items()}
-    counts = {}
-    for n in out.values():
-        counts[n.lower()] = counts.get(n.lower(), 0) + 1
-    for uid, ps in parts.items():
-        if counts[out[uid].lower()] > 1 and len(ps) > 1:
-            out[uid] = f"{ps[0]} {ps[-1][0]}."
-    return out
+    """{user_id: short display name}: the first name only; people at this viewer's
+    level who share one show both first names ("Maria Teresa"), else "First L."
+    (birthdays.distinct_first_names)."""
+    import birthdays
+    return birthdays.distinct_first_names(
+        {uid: (p["name"], p.get("nickname")) for uid, p in people.items()})
 
 
 def _whereabouts_matrix(people, ndays):
@@ -10771,7 +11829,7 @@ def _whereabouts_matrix(people, ndays):
             if k == "onsite" or any(rows[k])]
 
 
-def whereabouts_roster_week(conn, monday, user):
+def whereabouts_roster_week(conn, monday, user, whole_bureau=False):
     """The whole week's roster for ONE viewer: people down the side grouped by
     section, Monday-Friday across, one cell per person per day.
 
@@ -10814,10 +11872,18 @@ def whereabouts_roster_week(conn, monday, user):
     # A week can straddle two half-month periods: each day reads its own
     # period's roster, and a person is one row however many periods they span.
     rosters, people = {}, {}
+    # Spot feedback #215: all staff need to know where people are. With `whole_bureau` (the roster's "Whole bureau"
+    # choice), and only while the owner's colleague-status switch is "Everyone signed in", the week shows the whole
+    # bureau; people outside the viewer's own team show only the basic status (never a field location or the
+    # "not reported" mark), as that switch promises. The default stays the viewer's own team.
+    everyone = whole_bureau and colleague_status_scope(conn) == "bureau"
+    own_team = set()
     for day in days:
         ps = work_arrangement_period(day)
         if ps not in rosters:
-            rosters[ps] = {r["user_id"]: r for r in work_arrangement_roster(conn, ps, user)}
+            mine = {r["user_id"]: r for r in work_arrangement_roster(conn, ps, user)}
+            own_team |= set(mine)
+            rosters[ps] = {r["user_id"]: r for r in work_arrangement_roster(conn, ps, None)} if everyone else mine
             for uid, r in rosters[ps].items():
                 people.setdefault(uid, {"user_id": uid, "name": r["name"],
                                         "position": r["position"], "section": r["section"],
@@ -10826,7 +11892,7 @@ def whereabouts_roster_week(conn, monday, user):
     # "Haven't reported this week" = was asked and reported no day at all; a
     # per-day "not reported" mark still shows on the days left blank.
     reported_any = {uid for uid, _iso in reported}
-    undeclared = {uid for uid in people if uid in asked and uid not in reported_any}
+    undeclared = {uid for uid in people if uid in asked and uid not in reported_any and uid in own_team}
     for uid, p in people.items():
         for i, day in enumerate(days):
             iso = day.isoformat()
@@ -10850,6 +11916,8 @@ def whereabouts_roster_week(conn, monday, user):
                 plotted = not (rep and rep[0] == "awa")
                 note = ""
             und = (uid in asked) and rep is None
+            if uid not in own_team:            # outside the viewer's team: basic status only
+                note, und = "", False
             if state in totals[i]:
                 totals[i][state] += 1
             p["cells"].append({"state": state, "label": _WA_CELL_LABEL[state],
@@ -10864,6 +11932,8 @@ def whereabouts_roster_week(conn, monday, user):
     out["people"] = len(people)
     out["undeclared"] = len(undeclared)
     out["tracked"] = bool(asked)
+    if everyone:
+        out["kind"] = "bureau"
     return out
 
 
@@ -10961,7 +12031,8 @@ def work_arrangement_signatories(conn, user_id=None):
     resolved from live data rather than hardcoded — nothing else in this repo
     hardcodes a person's name and this shouldn't be the first thing that does.
 
-      * Approved by — the directory's Director (org rank 3).
+      * Approved by — the top Director in the directory (the bureau-wide
+        annex is approved at the top; see director_seat_holder).
       * Prepared by — the wa_prepared_by_name app_setting override when an
         admin has pinned one, otherwise whoever is generating the export.
         Either way the printed title is read live from that person's
@@ -10970,7 +12041,8 @@ def work_arrangement_signatories(conn, user_id=None):
         pinning a signatory keeps their real position current even if it
         changes later, the same way "Approved by" already does.
     """
-    approved_name = _org_seat_name(conn, 3) or ""
+    top = director_seat_holder(conn)
+    approved_name = top[0] if top else ""
     approved_title = ""
     if approved_name:
         row = conn.execute(
@@ -11431,12 +12503,16 @@ def cal_create(conn, title, start_date, *, end_date=None, kind="meeting",
 
 
 def cal_update(conn, entry_id, *, by=None, expected_sequence=None,
-               expected_updated_at=None, people=None, tags=None, extra_org_ids=None, **fields):
+               expected_updated_at=None, people=None, tags=None, extra_org_ids=None, commit=True, **fields):
     """Change an entry. Raises CalendarConflict when `expected_sequence` or
     `expected_updated_at` is given and no longer matches what is stored (the form
     sends `updated_at`, which moves on every edit, not only schedule changes). `people` / `tags` /
     `extra_org_ids` (when not None) replace the whole list. The sequence rises only when a date/time/status/recurrence field
-    actually changes. Returns the updated entry; a no-op leaves no revision."""
+    actually changes. Returns the updated entry; a no-op leaves no revision.
+    With commit=False, the caller must own a transaction and commits the source,
+    change outbox, revision and audit together with its own receipt."""
+    if not commit and not conn.in_transaction:
+        raise RuntimeError('Calendar updates require a caller-owned writer transaction.')
     cur = cal_get(conn, entry_id)
     if cur is None:
         raise KeyError(entry_id)
@@ -11506,26 +12582,30 @@ def cal_update(conn, entry_id, *, by=None, expected_sequence=None,
         moved = [f for f in _CAL_NOTIFY_FIELDS if f in diff]
         if moved:
             _cal_enqueue(conn, merged, "changed", old_ids & new_ids, by, ",".join(moved))
-    conn.commit()
+    if commit:
+        conn.commit()
     if by:
         audit(conn, by, "calendar_update", target_type="calendar_entry",
               target_id=entry_id,
-              summary=f"Edited '{merged['title']}' ({', '.join(sorted(diff))})")
+              summary=f"Edited '{merged['title']}' ({', '.join(sorted(diff))})", commit=commit)
     return cal_get(conn, entry_id)
 
 
-def cal_cancel(conn, entry_id, *, by=None):
-    """Soft delete: status -> cancelled (restorable for CAL_RESTORE_DAYS)."""
+def cal_cancel(conn, entry_id, *, by=None, commit=True):
+    """Soft delete; commit=False includes the cancel revision in caller's transaction."""
+    if not commit and not conn.in_transaction:
+        raise RuntimeError('Calendar cancellation requires a caller-owned writer transaction.')
     cur = cal_get(conn, entry_id)
     if cur is None:
         raise KeyError(entry_id)
     if cur["status"] == "cancelled":
         return cur
-    out = cal_update(conn, entry_id, by=by, status="cancelled")
+    out = cal_update(conn, entry_id, by=by, status="cancelled", commit=commit)
     conn.execute("UPDATE calendar_entry_revision SET action='cancel' WHERE id="
                  "(SELECT MAX(id) FROM calendar_entry_revision WHERE entry_id=?)",
                  (entry_id,))
-    conn.commit()
+    if commit:
+        conn.commit()
     return out
 
 
@@ -11567,6 +12647,7 @@ def cal_delete(conn, entry_id, *, by=None):
     conn.execute("DELETE FROM calendar_entry_unit WHERE entry_id=?", (entry_id,))
     conn.execute("DELETE FROM calendar_entry_outside WHERE entry_id=?", (entry_id,))
     conn.execute("DELETE FROM calendar_entry_dpo_cites WHERE entry_id=?", (entry_id,))
+    conn.execute("DELETE FROM calendar_entry_visitors WHERE entry_id=?", (entry_id,))
     conn.execute("DELETE FROM calendar_entry_revision WHERE entry_id=?", (entry_id,))
     conn.execute("DELETE FROM calendar_entry WHERE id=?", (entry_id,))
     conn.commit()
@@ -11836,3 +12917,30 @@ def cal_link_event(conn, entry_id, event_id, *, by=None):
     if by:
         audit(conn, by, "calendar_link_activity", target_type="calendar_entry", target_id=entry_id,
               summary=f"Linked '{cur['title']}' to CSS activity #{event_id}")
+
+
+def set_avatar_wardrobe(conn, user_id, kind, mode, items, coat=None):
+    preferences = wardrobe.validate(kind, mode, items)
+    if not conn.execute("SELECT 1 FROM admin_user WHERE id=? AND COALESCE(avatar_kind,?)=?", (user_id, AVATAR_DEFAULT, kind)).fetchone():
+        raise ValueError("Choose a companion belonging to this account.")
+    if coat is not None and coat not in wardrobe.COATS.get(kind, {}):
+        raise ValueError(f"Choose a listed {kind} coat.")
+    conn.execute("UPDATE admin_user SET avatar_appearance_mode=?, avatar_equipment=?, "
+                 "rabbit_coat=COALESCE(?, rabbit_coat), bat_coat=COALESCE(?, bat_coat), "
+                 "dog_coat=COALESCE(?, dog_coat), owl_coat=COALESCE(?, owl_coat), "
+                 "bird_coat=COALESCE(?, bird_coat), fish_coat=COALESCE(?, fish_coat), "
+                 "dolphin_coat=COALESCE(?, dolphin_coat), mushroom_coat=COALESCE(?, mushroom_coat), cat_coat=COALESCE(?, cat_coat), "
+                 "succulent_coat=COALESCE(?, succulent_coat), "
+                 "turtle_coat=COALESCE(?, turtle_coat), bonsai_coat=COALESCE(?, bonsai_coat), "
+                 "cactus_coat=COALESCE(?, cactus_coat), plant_coat=COALESCE(?, plant_coat), fern_coat=COALESCE(?, fern_coat), "
+                 "sunflower_coat=COALESCE(?, sunflower_coat) WHERE id=?",
+                 (preferences['mode'], json.dumps(preferences['items']), coat if kind == "rabbit" else None,
+                  coat if kind == "bat" else None, coat if kind == "dog" else None,
+                  coat if kind == "owl" else None, coat if kind == "bird" else None,
+                  coat if kind == "fish" else None, coat if kind == "dolphin" else None,
+                  coat if kind == "mushroom" else None, coat if kind == "cat" else None,
+                  coat if kind == "succulent" else None, coat if kind == "turtle" else None,
+                  coat if kind == "bonsai" else None, coat if kind == "cactus" else None, coat if kind == "plant" else None,
+                  coat if kind == "fern" else None, coat if kind == "sunflower" else None, user_id))
+    conn.commit()
+    return preferences

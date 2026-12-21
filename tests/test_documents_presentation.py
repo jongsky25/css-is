@@ -6,6 +6,8 @@ import documents_permissions as permissions
 from tests.test_documents import registry
 from tests.test_document_registry_pagination import mixed,seed_many,legacy_visible
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 def test_presentation_all_queues_current_authority_and_read_only_snapshot(mixed):
     c,users,_,_,_=mixed

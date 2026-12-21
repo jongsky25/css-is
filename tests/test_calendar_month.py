@@ -161,7 +161,7 @@ def test_month_navigation_and_bad_input(viewer):
 def test_view_toggle_and_scope_pills_keep_the_month(viewer):
     html = viewer.get("/calendar?view=month&month=2026-10&scope=mine").text
     assert 'view=month' in html and 'month=2026-10' in html
-    assert 'aria-current="true">Month' in html and "Agenda</a>" in html
+    assert 'aria-current="true">Month' in html and "List</a>" in html
 
 
 def test_filters_narrow_month_and_agenda_and_keep_options(viewer, conn):

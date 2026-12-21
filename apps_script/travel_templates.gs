@@ -15,7 +15,8 @@
 // in _templates). Run it as often as you like.
 // checkTravelTemplates() re-checks the placeholders in the templates that are already set.
 
-const TM_SOURCE_FOLDER_ID = 'PUT-THE-TRAVEL-REIMBURSEMENT-TEMPLATE-FOLDER-ID-HERE';
+// The office's "Travel Reimbursement Template" folder (Drive address after /folders/), set Dec 7, 2026.
+const TM_SOURCE_FOLDER_ID = '1RO0v79poS-HAFGNoraoaSQC1SpVdI9Px';
 
 // The "Claims Templates" folder (Cash Advance, Liquidation and Reimbursement sub-folders), the office's current forms.
 // Appendix A for a cash advance, and Appendix A and B together for a liquidation and a reimbursement, are made from the
@@ -59,8 +60,16 @@ const TM_TEMPLATES = [
              'dates', 'dpo_ref', 'printed_name', 'designation', 'noted_by_name', 'noted_by_title'] },
   { key: 'rer', source: 'RER (Above 300).xlsx', mime: TM_SHEET, build: tm_rer_,
     expect: ['payee_name', 'payee_designation', 'amount_words', 'amount_figures', 'ride_from', 'ride_to', 'ride_date',
-             'activity_title', 'dpo_ref'] }
+             'ride_mode', 'activity_title', 'dpo_ref'] },
+  // DM 2026-0521: the office has no Word form for this, so the template is written here from scratch (from: 'blank').
+  // The wording still needs the owner's approval against the official issuance.
+  { key: 'meals_lodging_cert', from: 'blank', mime: TM_DOC, create: tm_nonProvision_,
+    expect: ['date', 'traveler_name', 'traveler_designation', 'activity_title', 'venue', 'dates', 'dpo_ref',
+             'm_date', 'm_what', 'approver_name', 'approver_title'] }
 ];
+
+// Make only the Certificate of Non-Provision template (DM 2026-0521); needs no source folder.
+function makeNonProvisionTemplate() { return tm_make_(['meals_lodging_cert'], false); }
 
 // ------------------------------------------------------------------ entry points ---
 
@@ -72,10 +81,11 @@ function rebuildClaimTemplates() { return tm_make_(['appendix_a', 'claim_liq', '
 
 function tm_make_(only, force) {
   const P = PropertiesService.getScriptProperties();
-  const needOld = TM_TEMPLATES.some(function (t) { return t.from !== 'claims' && (!only || only.indexOf(t.key) >= 0); });
+  const needOld = TM_TEMPLATES.some(function (t) { return t.from !== 'claims' && t.from !== 'blank' && (!only || only.indexOf(t.key) >= 0); });
   if (needOld && TM_SOURCE_FOLDER_ID.indexOf('PUT-') === 0) throw new Error('Set TM_SOURCE_FOLDER_ID at the top of this file first.');
   const source = needOld ? DriveApp.getFolderById(TM_SOURCE_FOLDER_ID) : null;
-  const claims = DriveApp.getFolderById(TM_CLAIMS_FOLDER_ID);
+  const needClaims = TM_TEMPLATES.some(function (t) { return t.from === 'claims' && (!only || only.indexOf(t.key) >= 0); });
+  const claims = needClaims ? DriveApp.getFolderById(TM_CLAIMS_FOLDER_ID) : null;
   const out = tm_outFolder_(P);
   const stamp = Utilities.formatDate(new Date(), 'Asia/Manila', 'MMM d HH:mm');
   const report = [];
@@ -89,10 +99,15 @@ function tm_make_(only, force) {
         try { gaps = tm_missing_(existing, t); } catch (e) { gaps = ['(could not open it)']; }
         if (!gaps.length) { report.push(t.key + ': already good, kept'); return; }
       }
-      const file = tm_find_(t.from === 'claims' ? claims : source, t.source);
-      if (!file) throw new Error('could not find "' + t.source + '" under the ' + (t.from === 'claims' ? 'Claims Templates' : 'source') + ' folder');
-      const id = tm_convert_(file, t.mime, out.getId(), tm_title_(t) + ' (' + stamp + ')');
-      t.build(id);
+      let id;
+      if (t.from === 'blank') {
+        id = t.create(out, tm_title_(t) + ' (' + stamp + ')');
+      } else {
+        const file = tm_find_(t.from === 'claims' ? claims : source, t.source);
+        if (!file) throw new Error('could not find "' + t.source + '" under the ' + (t.from === 'claims' ? 'Claims Templates' : 'source') + ' folder');
+        id = tm_convert_(file, t.mime, out.getId(), tm_title_(t) + ' (' + stamp + ')');
+        t.build(id);
+      }
       P.setProperty('TPL_' + t.key, id);
       const missing = tm_missing_(id, t);
       report.push(t.key + ': ' + (missing.length ? 'MISSING ' + missing.join(', ') : 'all placeholders present')
@@ -175,6 +190,20 @@ function tm_norm_(s) { return String(s).replace(/[\s\u00a0]+/g, ' ').trim(); }
 
 // Replace text anywhere in a document body (regex, RE2). Replacements here only ever hold {{placeholders}}.
 function tm_rep_(body, pattern, repl) { body.replaceText(tm_pat_(pattern), repl); }
+
+// Unit names a source template may carry, before and after the interim BLHSD
+// structure DPO (docs/org/BLHSD_INTERIM_STRUCTURE_2026.md). Matching either lets
+// the office update its source templates without editing this script.
+const TM_DIVISION_CODES = ['HSDD', 'HSMED', 'HSIDD', 'HSGPAD', 'LHSIID', 'LHPFD', 'LHSSD'];
+const TM_SECTION_NAMES = [
+  'Special Concerns and Equity in Health', 'Equity in Health and Special Concerns',
+  'Local Health Systems? Integration', 'Primary Care', 'Governance and Equity',
+  'Performance Accountability', 'Data Systems, Analytics and Innovation',
+  'Knowledge Management and Capacity Development', 'Local Health Planning',
+  'Local Health Financing', 'Institutional Supportive Supervision and Coordination',
+  'Local Optimization and Implementation'];
+const TM_SECTION_PATTERN = '(' + TM_SECTION_NAMES.join('|') + ') Section';
+const TM_DIVISION_PATTERN = 'Division: (' + TM_DIVISION_CODES.join('|') + ')';
 
 // Make a whole table cell hold `text`, keeping the look of its first character.
 function tm_setCell_(cell, text) {
@@ -382,7 +411,7 @@ function tm_report_(id) {
   tm_section_(body, 'Conclusion', null, '{{conclusion}}', x);
   tm_rep_(body, 'DEMI ARANTXA C\\. SEPE', '{{submitted_by_name}}');
   tm_rep_(body, 'Senior Health Program Officer', '{{submitted_by_title}}');
-  tm_rep_(body, 'Special Concerns and Equity in Health Section', '');
+  tm_rep_(body, TM_SECTION_PATTERN, '');
   tm_rep_(body, 'MARIA LOURDES B\\. GAJITOS, MD, MPH', '{{reviewed_by_name}}');
   tm_rep_(body, 'Medical Officer V', '{{reviewed_by_title}}');
   tm_rep_(body, 'MAR WYNN D\\. BELLO, MD, MPA, CESO IV', '{{approved_by_name}}');
@@ -417,6 +446,36 @@ function tm_mc114_(id) {
   tm_rep_(body, 'OIC-Director IV', '{{approver_title}}');
 }
 
+// Certificate of Non-Provision of Meals and Accommodation (DM 2026-0521), written from scratch in the
+// _templates folder. The relay copies the {{m_date}} table row once per day that was not provided.
+function tm_nonProvision_(outFolder, title) {
+  const doc = DocumentApp.create(title), body = doc.getBody();
+  body.clear();
+  body.appendParagraph('CERTIFICATE OF NON-PROVISION OF MEALS AND ACCOMMODATION')
+      .setAlignment(DocumentApp.HorizontalAlignment.CENTER).setBold(true);
+  body.appendParagraph('{{date}}').setAlignment(DocumentApp.HorizontalAlignment.RIGHT).setBold(false);
+  body.appendParagraph('This is to certify that {{traveler_name}}, {{traveler_designation}}, who travelled to attend '
+      + '{{activity_title}} at {{venue}} on {{dates}} as per {{dpo_ref}}, was not provided the meals and/or '
+      + 'accommodation shown below by the host, the organizer or any regional unit, and that no other party paid for them.');
+  const table = body.appendTable([['Date', 'Not provided'], ['{{m_date}}', '{{m_what}}']]);
+  table.getRow(0).editAsText().setBold(true);
+  body.appendParagraph('This certification is issued in support of the claim for travelling expenses. The official who '
+      + 'signs it is accountable if it is later found inaccurate or inconsistent with the actual circumstances, and an '
+      + 'inaccurate certification is not honoured for claiming the allowance (DOH Department Memorandum No. 2026-0521).');
+  body.appendParagraph('');
+  body.appendParagraph('Certified by:');
+  body.appendParagraph('');
+  body.appendParagraph('{{approver_name}}').setBold(true);
+  body.appendParagraph('{{approver_title}}').setBold(false);
+  body.appendParagraph('');
+  body.appendParagraph('Claimant: {{traveler_name}}');
+  doc.saveAndClose();
+  const file = DriveApp.getFileById(doc.getId());
+  outFolder.addFile(file);
+  DriveApp.getRootFolder().removeFile(file);
+  return doc.getId();
+}
+
 // -------------------------------------------------------------------- the Sheets ---
 
 // Replace text in a sheet. first=true changes only the first match (reading order).
@@ -449,7 +508,7 @@ function tm_cenrr_(id) {
   tm_sheetRep_(sh, 'DR\\. JUNE ROSE A\\. NAIG', '{{printed_name}}', false);
   tm_sheetRep_(sh, 'Employee No\\. 20240016', 'Employee No. {{employee_no}}', false);
   tm_sheetRep_(sh, 'Office: BLHSD', 'Office: {{office}}', false);
-  tm_sheetRep_(sh, 'Division: HSDD', 'Division: {{division}}', false);
+  tm_sheetRep_(sh, TM_DIVISION_PATTERN, 'Division: {{division}}', false);
   tm_sheetRep_(sh, 'To attend the .*per DPO No\\. 2026-0507', 'To {{purpose}} on {{dates}} per {{dpo_ref}}', false);
   // one repeating line: the date and the details share a cell, the amount sits beside it
   const line = tm_sheetRow_(sh, 'Taxi fare from');
@@ -471,12 +530,30 @@ function tm_rer_(id) {
   const sh = SpreadsheetApp.openById(id).getSheets()[0];
   tm_sheetRep_(sh, 'MR\\. RALIE JAY N\\. RAMOS', '{{payee_name}}', false);
   tm_sheetRep_(sh, 'ADMINISTRATIVE ASSISTANT III', '{{payee_designation}}', false);
-  tm_sheetRep_(sh, 'of _{3,}', 'of {{amount_words}}', false);
+  // Spot feedback #203, to follow General Form No. 2 (Revised January 1992): "in the amount of", the kind of transport
+  // in the fare line, and the form's own instruction about rentals and transportation.
+  tm_sheetRep_(sh, '(?:the amount )?of _{3,}', 'the amount of {{amount_words}}', false);
   tm_sheetRep_(sh, '\\(P_{3,}\\)', '(P{{amount_figures}})', false);
-  tm_sheetRep_(sh, 'Taxi fare from _+', 'fare from {{ride_from}} to {{ride_to}}', false);
+  tm_sheetRep_(sh, '(?:Taxi )?fare from _+', '{{ride_mode}} fare from {{ride_from}} to {{ride_to}}', false);
   tm_sheetRep_(sh, '\\bon _{3,}', 'on {{ride_date}}', false);
   tm_sheetRep_(sh, 'in Attendance[\\s\\S]*?2026-5451', 'in attendance to {{activity_title}} as per {{dpo_ref}}', false);
+  tm_rerInstruction_(sh);
 }
+
+const TM_RER_INSTRUCTION = 'Rental or transportation should show inclusive dates, purpose, distance, inclusive points of travel, etc.';
+
+// Puts the form's instruction under the payment lines unless the sheet already carries it.
+function tm_rerInstruction_(sh) {
+  if (sh.createTextFinder('inclusive points of travel').findNext()) return;
+  const hit = sh.createTextFinder('{{ride_from}}').findNext();
+  if (!hit) return;
+  const v = String(hit.getValue());
+  hit.setValue(v + '\n\n' + TM_RER_INSTRUCTION);
+  hit.setWrap(true);
+}
+
+// Makes the RER again from its source even when it looks good (after a change to tm_rer_).
+function rebuildRerTemplate() { return tm_make_(['rer'], true); }
 
 // ------------------------------------------------------------- when a template needs a look ---
 

@@ -9,13 +9,15 @@
     clearTimeout(timer);timer=null;
     busy=true;
     try{
+      var asked=Date.now();   // the change is timed from when we asked: time that passed while waiting is not added again
       var response=await fetch('/appearance/current',{cache:'no-store',headers:{Accept:'application/json'}});
       if(!response.ok || !response.headers.get('content-type').includes('application/json'))return;
       var active=await response.json();
       root.dataset.season=active.theme;
       root.dataset.seasonEffects=active.effects?'1':'0';
       root.dataset.seasonArtwork=active.artwork?'1':'0';
-      document.querySelectorAll('[data-season-banner-message]').forEach(function(message){message.textContent=active.banner;});
+      if(window.ocNewYear)window.ocNewYear.sync(active);
+      document.querySelectorAll('[data-season-banner-message], [data-celebration-message]').forEach(function(message){message.textContent=active.banner;});
       var statusFields={theme:active.theme_name,outfit:active.outfit_name,source:active.source.charAt(0).toUpperCase()+active.source.slice(1)};
       Object.keys(statusFields).forEach(function(key){
         var field=document.querySelector('[data-appearance-active-'+key+']');
@@ -34,7 +36,7 @@
       var overrideNote=document.querySelector('[data-appearance-override-note]');
       if(overrideNote)overrideNote.hidden=active.source!=='manual';
       var avatars=Array.from(document.querySelectorAll('svg[data-avatar-kind]')).filter(function(svg){
-        return !svg.closest('[data-appearance-sample]') && (Number(svg.dataset.avatarMonth)!==active.month || svg.dataset.avatarOutfit!==active.outfit);
+        return (!svg.dataset.avatarMode || svg.dataset.avatarMode==='seasonal') && !svg.closest('[data-appearance-sample]') && (Number(svg.dataset.avatarMonth)!==active.month || svg.dataset.avatarOutfit!==active.outfit);
       });
       var pairs=new Map();
       avatars.forEach(function(svg){pairs.set(svg.dataset.avatarKind+'/'+svg.dataset.avatarStage,null);});
@@ -54,7 +56,7 @@
         svg.dataset.avatarMonth=String(active.month);
         svg.dataset.avatarOutfit=active.outfit;
       });
-      var delay=active.next_transition ? active.next_transition*1000-Date.now()+250 : 60000;
+      var delay=active.next_transition ? asked+(active.next_transition-active.server_time)*1000+250-Date.now() : 60000;
       clearTimeout(timer);
       timer=setTimeout(refresh,Math.max(1000,Math.min(60000,delay)));
     }catch(error){/* A transient network failure leaves the last valid styling. */}

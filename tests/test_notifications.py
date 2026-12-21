@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from tests.conftest import session_token
 import pytest
+from contextlib import closing
 
 import auth
 import mailer
@@ -100,7 +101,14 @@ def test_wellness_apply_notifies_the_approver(app_mod, notif_org, sent, future_w
     assert len(sent) == 1
     assert sent[0]["to"] == "ntf-chief@test.local"
     assert "approval" in sent[0]["subject"].lower()
-    assert "/approvals#wellness" in sent[0]["body"]
+    # One-click decide-by-email links (approve + deny), not the dashboard link —
+    # the email asks the approver to click exactly one of these two, nothing else.
+    assert "/wellness/decide/" in sent[0]["body"]
+    assert "action=approve" in sent[0]["body"]
+    assert "action=deny" in sent[0]["body"]
+    assert "/approvals#wellness" not in sent[0]["body"]
+    assert "/wellness/decide/" in sent[0]["html"]
+    assert "/approvals#wellness" not in sent[0]["html"]
 
 
 def test_wellness_apply_respects_the_feature_toggle(app_mod, notif_org, sent, future_weekday):
@@ -130,6 +138,34 @@ def test_wellness_decide_notifies_the_claimant(app_mod, notif_org, sent, future_
     assert sent[0]["to"] == "ntf-staff@test.local"
     assert "approved" in sent[0]["subject"].lower()
     assert "/wellness" in sent[0]["body"]
+
+
+def test_wellness_decide_by_email_link_notifies_the_claimant_after_the_page(app_mod, notif_org, sent, future_weekday):
+    """UX telemetry (December 2026): the claimant's email goes out after the
+    response, so a slow mail relay never holds the approver's page. The decision is
+    already saved when the email is sent."""
+    conn = notif_org["conn"]
+    claim_id = st.create_wellness_claim(conn, notif_org["staff"], future_weekday, "10:00", "exercise")
+    seen = []
+    record = mailer.send
+
+    def check_saved_then_send(to, subject, body, html=None):
+        with closing(st.connect(app_mod.DB)) as c2:
+            seen.append(st.get_wellness_claim(c2, claim_id)["status"])
+        return record(to, subject, body, html=html)
+    mp = pytest.MonkeyPatch()
+    mp.setattr(mailer, "send", check_saved_then_send)
+    try:
+        token = auth.make_wellness_decide_token(claim_id, notif_org["chief"])
+        from starlette.testclient import TestClient
+        r = TestClient(app_mod.app).post(f"/wellness/decide/{claim_id}",
+                                         data={"token": token, "action": "deny", "note": "busy day"})
+    finally:
+        mp.undo()
+    assert r.status_code == 200 and "denied" in r.text
+    assert seen == ["denied"]
+    assert [m["to"] for m in sent] == ["ntf-staff@test.local"]
+    assert "busy day" in sent[0]["body"]
 
 
 def test_wellness_cancel_of_a_pending_claim_notifies_the_approver(app_mod, notif_org, sent, future_weekday):
@@ -557,3 +593,31 @@ def test_notify_writes_skipped_off_row_when_feature_disabled(app_mod, notif_org,
     finally:
         st.set_email_feature(conn, "wellness_approval", True)
         conn.commit()
+
+
+def test_wellness_link_for_a_settled_request_says_what_happened(app_mod, notif_org, sent, future_weekday):
+    """UX telemetry (December 2026): 23 visits in 30 days hit "This link isn't
+    valid", mostly decide links opened after the request was settled in the app.
+    The page now says who decided it, or that it was withdrawn, as a normal page."""
+    from starlette.testclient import TestClient
+    conn = notif_org["conn"]
+    web = TestClient(app_mod.app)
+    decided = st.create_wellness_claim(conn, notif_org["staff"], future_weekday, "10:00", "exercise")
+    chief = _client_for(app_mod, notif_org["chief"])
+    chief.post(f"/wellness/claims/{decided}/decide", data={"action": "approve"})
+    token = auth.make_wellness_decide_token(decided, notif_org["chief"])
+    page = web.get(f"/wellness/decide/{decided}?token={token}")
+    assert page.status_code == 200
+    assert "Nothing left to decide" in page.text and "already approved by" in page.text
+    again = web.post(f"/wellness/decide/{decided}", data={"token": token, "action": "deny"})
+    assert again.status_code == 200 and "already approved" in again.text
+    assert st.get_wellness_claim(conn, decided)["status"] == "approved"
+
+    withdrawn = st.create_wellness_claim(conn, notif_org["staff"], future_weekday, "14:00", "exercise")
+    st.cancel_wellness_claim(conn, withdrawn, notif_org["staff"])
+    page = web.get(f"/wellness/decide/{withdrawn}?token="
+                   f"{auth.make_wellness_decide_token(withdrawn, notif_org['chief'])}")
+    assert page.status_code == 200 and "withdrew this request" in page.text
+
+    forged = web.get(f"/wellness/decide/{decided}?token=not-a-token")
+    assert forged.status_code == 400 and "This link isn't valid" in forged.text

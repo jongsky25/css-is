@@ -1,0 +1,86 @@
+#gy-tournament-open {
+  display:flex; align-items:center; width:100%; gap:10px; padding:9px 12px; text-align:left;
+  border-radius:16px; border:1px solid #ffd783; margin:10px 0; color:#ffe385; font-size:19px;
+  background:linear-gradient(115deg,#62314b,#321f52 60%,#24224c)
+}
+#gy-tournament-open:disabled { opacity:.55 }
+#gy-tournament-open svg { width:40px }
+#gy-tournament-open small { display:block; color:#ffefd7; font-size:14px }
+#gy-bracket-watch { min-height:44px; padding:0 2cqw; color:#ffe07b; font-size:3.9cqw }
+#gy-bracket-next { min-height:44px }
+#gym #gy-result[data-series]:has(:is(#gy-bracket-next,#gy-pairs-next):not([hidden])) #gy-done { grid-column:auto }
+#gy-tournament {
+  width:min(94vw,436px); max-width:98vw; max-height:96dvh; border-radius:23px; padding:10px 14px 14px;
+  background:radial-gradient(ellipse at 30% 0,#462f67,transparent 65%),#0e1734; color:white;
+  border:2px solid #ffc975; box-shadow:0 16px 48px #010b22ab; overscroll-behavior:contain
+}
+#gy-tournament::backdrop { background:#041025c9; backdrop-filter:blur(4px) }
+#gy-tournament header { display:flex; align-items:center; gap:9px; padding-bottom:12px }
+#gy-tournament header svg { width:52px; filter:drop-shadow(0 2px 5px #f8b75777) }
+#gy-tournament h2 { font-size:clamp(20px,6vw,26px); color:#ffe494; line-height:1.1 }
+#gy-tournament header small { color:#deebff; font-size:14px }
+#gy-draw-close { margin-left:auto; min-width:44px; height:44px; font-size:29px }
+#gy-draw { display:grid; position:relative; grid-template-columns:repeat(2,minmax(0,1fr)); gap:30px 10px }
+#gy-draw section {
+  position:relative; min-width:0; padding:7px; border-radius:14px; color:#e5efff; background:#142349; border:1px solid #506594
+}
+#gy-draw section:last-child {
+  grid-column:1/-1; justify-self:center; width:68%; border-color:#ffc677; color:#ffdb85;
+  background:linear-gradient(120deg,#49284a,#292146)
+}
+#gy-draw section:not(:last-child)::after {
+  content:""; position:absolute; top:100%; height:14px; width:calc(50% + 7px);
+  left:50%; border:solid #aaabda; border-width:0 0 2px 2px; border-radius:0 0 0 10px
+}
+#gy-draw section:nth-child(2)::after { left:auto; right:50%; transform:scaleX(-1) }
+#gy-draw section:last-child::before { content:""; position:absolute; height:16px; top:-16px; left:calc(50% - 1px); background:#aaabda; width:2px }
+#gy-draw h3 { display:flex; justify-content:space-between; align-items:center; margin:0 2px 6px; font-size:15px }
+#gy-draw h3 small { font-size:12px; color:#8ff3df }
+#gy-draw section.gy-draw-now { border-color:#75ffdd; box-shadow:0 0 13px #45ffda40 }
+#gy-draw section div { display:flex; align-items:center; padding:6px; gap:6px; margin-top:3px; border-radius:8px; background:#080e286e; font-size:16px }
+#gy-draw i { flex:none; display:grid; place-items:center; border-radius:6px; width:20px; height:20px;
+  background:#ffffff18; color:#d3dcff; font:600 13px Fredoka, sans-serif }
+#gy-draw span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; color:white }
+#gy-draw b { margin-left:auto; color:#9bf8df }
+#gy-draw .gy-draw-empty span { color:#acb7d5; font-weight:400 }
+#gy-draw div.gy-draw-won { background:#215157 }
+#gy-draw .gy-draw-won i { color:#0a3347; background:#79ffdf }
+#gy-draw section:last-child div.gy-draw-won { background:#84532c }
+#gy-draw section:last-child .gy-draw-won i { background:#ffdc72 }
+#gy-tournament footer { text-align:center; margin-top:14px }
+#gy-draw-status { display:block; color:#ffdd78; font-size:21px; overflow-wrap:anywhere }
+#gy-tournament footer p { font-size:15px; font-weight:450; color:#e2eaff; margin:5px 0 10px; overflow-wrap:anywhere }
+#gy-tournament footer div { display:flex; justify-content:center; gap:8px }
+#gy-tournament footer button { flex:1; min-height:46px; font-size:17px; padding:4px 10px; border-radius:15px }
+#gy-tournament footer button:disabled { filter:saturate(.4); opacity:.8 }
+#gy-tournament #gy-draw-leave { border:1px solid #c0d1fc; flex:0 1 30%; background:#28345a }
+#gy-cabinet:has([data-prize="live-cup"]) { grid-template-columns:repeat(5,minmax(0,1fr)); padding-inline:2px; gap:5px 1px }
+#gy-cabinet:has([data-prize="live-cup"]) button { font-size:12px; padding:2px 0 4px }
+#gy-cabinet:has([data-prize="live-cup"]) button::after { content:none }
+#gy-cabinet:has([data-prize="live-cup"]) span { overflow-wrap:anywhere; align-self:start }
+@media (max-width:360px) {
+  #gy-tournament { padding:6px 8px 10px }
+  #gy-tournament header { gap:4px }
+  #gy-tournament header svg { width:39px }
+  #gy-draw section { padding:4px }
+  #gy-draw h3 { font-size:13px }
+  #gy-draw h3 small { font-size:11px }
+  #gy-draw section div { padding:4px; font-size:14px }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #gym #gy-result[data-victory]:has(:is(#gy-bracket-next,#gy-pairs-next):not([hidden])) #gy-stats { grid-row:3 }
+  #gym #gy-result[data-victory]:has(:is(#gy-bracket-next,#gy-pairs-next):not([hidden])) #gy-highlights { grid-area:4/1; align-self:center }
+  #gym #gy-result[data-victory]:has(:is(#gy-bracket-next,#gy-pairs-next):not([hidden])) #gy-award { min-height:min-content }
+  #gy-tournament[open] { display:grid; width:min(96vw,750px); grid-template-columns:1.45fr 1fr; gap:6px 14px; padding:5px 10px 10px }
+  #gy-tournament header { grid-column:1/-1; padding:0 }
+  #gy-tournament header svg { width:42px }
+  #gy-tournament h2 { font-size:20px }
+  #gy-draw section { padding:4px }
+  #gy-draw section div { padding:4px; font-size:14px }
+  #gy-draw h3 { font-size:13px; margin-bottom:3px }
+  #gy-draw h3 small { font-size:10px }
+  #gy-tournament footer { margin:0; align-self:center }
+  #gy-tournament footer div { flex-direction:column }
+  #gy-draw-status { font-size:18px }
+  #gy-tournament footer p { font-size:14px }
+}

@@ -4,3 +4,5 @@ pip-audit==2.10.1
 pip==26.2.1
 setuptools==84.2.0
 wheel==0.48.0
+# Transitive (uv, pip-audit): 4.3.0 fixes the advisories reported against 4.2.4 (Dec 6, 2026).
+filelock==4.3.0

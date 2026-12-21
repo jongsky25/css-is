@@ -1,0 +1,1200 @@
+{% from "_avatars.html" import avatar_defs, avatar_svg %}
+{% from "_gym_bosses.html" import bosses, chooser, portrait %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gym room — Office Connect</title>
+  <link rel="stylesheet" href="/static/css/office_gym.css?v=19">
+  <link rel="preload" as="image" href="/static/img/gym/court.webp">
+  <script src="/static/js/office_gym_audio.js?v=15" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_spin.css?v=1">
+  <script src="/static/js/office_pickleball_spin.js?v=3" defer></script>
+  <script src="/static/js/office_pickleball_signatures.js?v=2" defer></script>
+  <script src="/static/js/office_court.js?v=24" defer></script>
+  <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
+  <script src="/static/js/office_workouts.js?v=1" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_progress.css?v=2">
+  <script src="/static/js/office_pickleball_daily.js?v=3" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_rivals.css?v=1">
+  <script src="/static/js/office_pickleball_rivals.js?v=1" defer></script>
+  <script src="/static/js/office_pickleball_progress.js?v=12" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
+  <script src="/static/js/office_pickleball_cup.js?v=4" defer></script>
+  <script src="/static/js/office_pickleball_practice.js?v=3" defer></script>
+  <script src="/static/js/office_pickleball.js?v=25" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=2">
+  <script src="/static/js/office_pickleball_coach.js?v=6" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_training.css?v=2">
+  <script src="/static/js/office_pickleball_adaptive.js?v=3" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_mastery.css?v=3">
+  <script src="/static/js/office_pickleball_mastery.js?v=3" defer></script>
+  <script src="/static/js/office_pickleball_training.js?v=5" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_clutch.css?v=1">
+  <script src="/static/js/office_pickleball_clutch.js?v=2" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_combos.css?v=1">
+  <script src="/static/js/office_pickleball_combos.js?v=3" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_rush.css?v=3">
+  <script src="/static/js/office_pickleball_rush.js?v=4" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_survival.css?v=1">
+  <script src="/static/js/office_pickleball_survival.js?v=2" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_bosses.css?v=2">
+  <script src="/static/js/office_pickleball_bosses.js?v=4" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_workshop.css?v=1">
+  <script src="/static/js/office_pickleball_workshop.js?v=1" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_doubles.css?v=2">
+  <script src="/static/js/office_pickleball_doubles_cup.js?v=3" defer></script>
+  <script src="/static/js/office_pickleball_doubles.js?v=3" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_frenzy.css?v=1">
+  <script src="/static/js/office_pickleball_frenzy.js?v=2" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_lab.css?v=1">
+  <script src="/static/js/office_pickleball_lab.js?v=2" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_kitchen.css?v=2">
+  <script src="/static/js/office_pickleball_kitchen.js?v=2" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_retry.css?v=1">
+  <script src="/static/js/office_pickleball_retry.js?v=2" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_league.css?v=1">
+  <script src="/static/js/office_pickleball_league.js?v=3" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_signatures.css?v=1">
+  <link rel="stylesheet" href="/static/css/office_pickleball_signature_lab.css?v=1">
+  <script src="/static/js/office_pickleball_signature_lab.js?v=2" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_king.css?v=1">
+  <script src="/static/js/office_pickleball_king.js?v=1" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_coop.css?v=5">
+  <script src="/static/js/office_pickleball_coop.js?v=5" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_daily_boss.css?v=1">
+  <script src="/static/js/office_pickleball_daily_boss.js?v=3" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_weekly.css?v=1">
+  <script src="/static/js/office_pickleball_weekly.js?v=2" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_trophies.css?v=1">
+  <script src="/static/js/office_pickleball_trophies.js?v=3" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_victory.css?v=1">
+  <script src="/static/js/office_pickleball_victory.js?v=3" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_cards.css?v=1">
+  <script src="/static/js/office_pickleball_cards.js?v=2" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_showdown.css?v=2">
+  <script src="/static/js/office_pickleball_showdown.js?v=4" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_tournament.css?v=2">
+  <script src="/static/js/office_pickleball_tournament.js?v=1" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_pairs.css?v=5">
+  <script src="/static/js/office_pickleball_pairs.js?v=5" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_rotation.css?v=1">
+  <script src="/static/js/office_pickleball_rotation.js?v=1" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_awards.css?v=1">
+  <script src="/static/js/office_pickleball_awards.js?v=1" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_medals.css?v=1">
+  <script src="/static/js/office_pickleball_medals.js?v=1" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_live_rivals.css?v=1">
+  <script src="/static/js/office_pickleball_live_rivals.js?v=3" defer></script>
+  <script src="/static/js/office_gym.js?v=65" defer></script>
+</head>
+<body>
+{{ avatar_defs() }}
+<main class="gy" id="gym" data-week-peak="{{ weekly_peak }}" data-daily-peak="{{ daily_peak }}" data-me="{{ me }}" data-win="{{ win_points }}" data-kitchen-points="{{ kitchen_points }}" data-today="{{ today }}" data-office-now="{{ office_now }}"
+      data-kind="{{ mine.kind }}" data-pet="{{ mine.pet }}" data-view="map">
+  <template id="gy-me-art">{{ avatar_svg(mine.kind, mine.stage) }}</template>
+  <div id="gy-frame" tabindex="-1">
+    <section id="gy-map" aria-label="Gym map">
+      <header class="gy-bar">
+        <a href="/office" aria-label="Back to Office floor" title="Office floor">‹</a>
+        <h1><svg aria-hidden="true" viewBox="0 0 36 24" fill="currentColor"><rect y="10" width="36" height="4" rx="2"/>{% for x in [4,10,22,28] %}<rect x="{{ x }}" y="{{ 2 if x in [10,22] else 5 }}" width="5" height="{{ 20 if x in [10,22] else 14 }}" rx="2"/>{% endfor %}</svg>Gym room</h1>
+        <button id="gy-mix-open" type="button" aria-label="Sound settings" aria-haspopup="dialog" title="Sound settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>
+          </svg>
+        </button>
+        <a href="#gy-room" id="gy-count" aria-label="People in the room">Room</a>
+      </header>
+      <button type="button" id="gy-rank-open" aria-haspopup="dialog" aria-labelledby="gy-record-title gy-rank">
+        <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor">
+          <path d="M7 3h14v6q0 8-6 9v4h4l2 3H7l2-3h4v-4q-6-1-6-9Z"/>
+          <path d="M8 6H2q0 8 8 8m10-8h6q0 8-8 8" stroke="currentColor" fill="none" stroke-width="2.5"/>
+          <path d="m14 5 1.3 3 3.3.3-2.5 2.2.8 3.3-2.9-1.7-2.9 1.7.8-3.3-2.5-2.2 3.3-.3Z" fill="#ab5214"/>
+        </svg>
+        <span id="gy-rank"></span><progress id="gy-map-xp" aria-hidden="true"></progress>
+      </button>
+      <button type="button" id="gy-daily-open" aria-haspopup="dialog" aria-labelledby="gy-daily-title gy-daily-count">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/>
+        </svg>
+        <span>Daily</span><strong id="gy-daily-count"></strong>
+      </button>
+      <div id="gy-bleachers"></div>
+      <button type="button" id="gy-pickle" class="gy-spot">
+        <span class="gy-label" id="gy-court-label">Pickleball</span>
+        <span class="gy-demo gy-far" aria-hidden="true"></span>
+        <span class="gy-demo gy-near" aria-hidden="true"></span>
+        <span class="gy-demo-ball" aria-hidden="true"></span>
+      </button>
+      {% for w, label in [('treadmill','Run'),('stretch','Stretch'),('weights','Lift')] %}
+      <button type="button" {% if w == "stretch" %}id="gy-tab-workout"{% endif %} class="gy-spot gy-{{ w }}" data-station="{{ w }}" aria-label="{{ label }} · {{ w }}">
+        <span class="gy-label">{{ label }}</span><span class="gy-guest" aria-hidden="true"></span>
+      </button>
+      {% endfor %}
+      <div id="gy-modes">
+        <button id="gy-level" type="button" aria-haspopup="dialog" class="gy-pill">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-4m6 4v-8m6 8V8m6 12V4"/></svg>
+          <span>Intermediate</span><span aria-hidden="true">⌄</span>
+        </button>
+        <button id="gy-cup-open" type="button" aria-haspopup="dialog" aria-label="Gym Cup" class="gy-pill">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3q0 6 5 6m9-6h4q0 6-5 6m-4 3v7m-5 0h10"/></svg>
+          Cup
+        </button>
+        <button id="gy-clutch-open" type="button" aria-haspopup="dialog" aria-label="Clutch mode" class="gy-pill">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 1 3 14h7l-1 9 12-14h-8Z"/></svg>
+          Clutch
+        </button>
+        <button id="gy-practice" type="button" aria-haspopup="dialog" class="gy-pill">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><path d="M12 12 22 2"/></svg>
+          Practice
+        </button>
+      </div>
+      <a class="gy-gold" id="gy-challenge" href="#gy-room">
+        <svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M9 3a5 5 0 0 1 5 5v3H4V8a5 5 0 0 1 5-5m14 0a5 5 0 0 1 5 5v3H18V8a5 5 0 0 1 5-5M1 22v-3q0-6 8-6t8 6v3zm18 0v-3a9 9 0 0 0-2-5q2-1 6-1 8 0 8 6v3z"/></svg>
+        <span id="gy-challenge-label">Challenge</span>
+      </a>
+    </section>
+
+    <section id="gy-court-panel" aria-label="Pickleball" hidden>
+      <div id="gy-court" aria-label="Pickleball court">
+        <svg id="gy-court-crest" viewBox="0 0 80 80" aria-hidden="true" hidden>
+          <use href="#gy-mastery-shield"/><use class="gy-crest-mark"/>
+        </svg>
+        <div id="gy-target" aria-hidden="true" hidden></div>
+        <div id="gy-light" aria-hidden="true"></div>
+        <div id="gy-pressure" aria-hidden="true" hidden><i></i></div>
+        <div class="gy-player" id="gy-player-top" aria-hidden="true"></div>
+        <div class="gy-player" id="gy-player-wing" aria-hidden="true"></div>
+        <div class="gy-player" id="gy-player-partner" aria-hidden="true"></div>
+        <div id="gy-pair-hud" role="status" hidden>
+          <span id="gy-pair-call"></span><strong id="gy-pair-chain"></strong><span id="gy-cover"></span>
+          <span id="gy-duo-meter" hidden></span>
+        </div>
+        <div id="gy-frenzy-call" role="status" hidden>
+          <strong id="gy-frenzy-rule"></strong><span id="gy-frenzy-speed"></span>
+        </div>
+        <div class="gy-player" id="gy-player-bottom" aria-hidden="true"></div>
+        <div id="gy-bounce" aria-hidden="true"></div>
+        <div id="gy-shadow" hidden></div>
+        <div id="gy-window" hidden></div>
+        <div id="gy-trail" hidden></div>
+        <div id="gy-combo" role="status" aria-atomic="true" hidden>
+          <span>Perfect</span><strong id="gy-combo-count"></strong>
+          <div aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div id="gy-ball" hidden></div>
+        <div id="gy-spark" aria-hidden="true">
+          <svg viewBox="-60 -60 120 120" fill="currentColor">
+            <path class="gy-shards" d="M-9-17 -6-54 -2-19 M9-16 38-47 16-11 M18-7 59-12 19 0
+              M15 10 42 32 11 15 M2 19 -3 55 -5 18 M-14 12 -45 37 -18 6 M-19 3 -57-5 -18-4 M-16-10 -34-39 -10-15"/>
+            <path class="gy-glints" fill="white" d="M32-44q1 13 10 14-9 1-10 14-1-13-10-14 9-1 10-14
+              M-32 12q1 11 8 12-7 1-8 12-1-11-8-12 7-1 8-12 M-24-34l4 6-4 6-4-6z M24 18l5 7-5 7-5-7z"/>
+          </svg>
+        </div>
+      </div>
+      <div class="gy-bar" id="gy-retry-bar" role="status" aria-atomic="true" hidden>
+        <strong>Rally Retry</strong><span id="gy-retry-try"></span>
+        <b id="gy-retry-mark"></b>
+      </div>
+      <div class="gy-bar" id="gy-coop-bar" role="status" hidden>
+        <span id="gy-coop-top"></span>
+        <div>
+          <div id="gy-coop-lives" role="img">
+            {% for _ in range(coop_lives) %}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22 3 13C-5 4 6-2 12 5 18-2 29 4 21 13Z"/></svg>
+            {% endfor %}
+          </div>
+          <strong id="gy-coop-target"></strong>
+        </div>
+        <span id="gy-coop-bottom"></span>
+      </div>
+      <div class="gy-bar gy-score" aria-live="polite">
+        <span id="gy-top-name"></span><div id="gy-clutch-run" hidden></div><strong id="gy-top-score">0</strong> –
+        {% for end in ("top", "bottom") %}
+        <div id="gy-chem-{{ end }}" class="gy-chem" role="meter" aria-valuemin="0" aria-valuemax="2" hidden>
+          <i></i><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M8 0 1 9h5l-1 7 8-10H8L10 0Z"/></svg><i></i>
+        </div>
+        {% endfor %}
+        <strong id="gy-bottom-score">0</strong><span id="gy-bottom-name">You</span>
+      </div>
+      <div class="gy-bar" id="gy-boss-bar" role="status" hidden>
+        <strong id="gy-boss-name"></strong>
+        <span id="gy-boss-points"></span>
+        <span id="gy-boss-lives" role="img">
+          {% for life in range(3) %}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-3 5 6-2 12 5 18-2 27 5 21 12Z"/></svg>
+          {% endfor %}
+        </span>
+      </div>
+      <div id="gy-drill-bar" class="gy-bar" aria-live="polite" hidden>
+        <span id="gy-ball-count"></span><strong id="gy-goal"></strong><span id="gy-hits"></span>
+      </div>
+      <div id="gy-rush-bar" class="gy-bar" hidden>
+        <time id="gy-rush-time" role="timer" aria-label="Time left"></time>
+        <strong id="gy-rush-aim" role="status"></strong>
+        <span id="gy-rush-score"></span>
+      </div>
+      <div id="gy-frenzy-bar" class="gy-bar" hidden>
+        <span id="gy-frenzy-count"></span>
+        <strong id="gy-frenzy-aim" role="status"></strong>
+        <span id="gy-frenzy-score"></span>
+      </div>
+      <div id="gy-survival-bar" class="gy-bar" hidden>
+        <span id="gy-survival-hearts" role="img">
+          {% for _ in range(4) %}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-3 5 6-2 12 5 18-2 27 5 21 12Z"/></svg>
+          {% endfor %}
+        </span>
+        <strong id="gy-survival-score"></strong>
+        <span id="gy-survival-pace" aria-label="Opponent speed"></span>
+      </div>
+      <div class="gy-rally">
+        <span id="gy-survival-charge" role="img" hidden>
+          {% for _ in range(5) %}<i></i>{% endfor %}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-3 5 6-2 12 5 18-2 27 5 21 12Z"/></svg>
+        </span>
+        <strong id="gy-frenzy-wave" hidden></strong>
+        <strong id="gy-rush-boost" aria-label="Target multiplier" hidden></strong>
+        <span id="gy-progress" aria-hidden="true" hidden></span>
+        <strong id="gy-boss-phase" hidden></strong>
+        <span id="gy-rally-label">Rally <strong id="gy-rally">0</strong></span>
+        <button type="button" id="gy-hold" aria-label="Pause solo play" aria-keyshortcuts="P" hidden>
+          <svg aria-hidden="true" viewBox="0 0 16 16"><path fill="currentColor" d="M2 1h4v14H2zm8 0h4v14h-4z"/></svg>
+        </button>
+      </div>
+      <button type="button" class="gy-pill" id="gy-forfeit" hidden>Leave</button>
+      <button type="button" class="gy-pill" id="gy-audio" aria-pressed="false" title="Toggle sound effects">Sound off</button>
+      <div id="gy-boss-intro" role="status" hidden>
+        <div></div><span><small>Boss Battle</small><strong></strong><b></b></span>
+      </div>
+      <div id="gy-countdown" hidden>
+        <strong id="gy-tick" aria-hidden="true"></strong>
+        <span id="gy-serve" role="status"></span>
+      </div>
+      <div id="gy-live" hidden>
+        <span class="gy-on-air" id="gy-on-air">LIVE</span>
+        <span id="gy-sync" role="meter" aria-label="Team Sync" aria-valuemin="0" aria-valuemax="{{ team_sync }}" aria-valuenow="0" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 26">
+            <path d="M12 1 22 5V12Q22 20 12 25 2 20 2 12V5Z" fill="currentColor"/>
+            <path d="m14 4-8 10h5l-1 7 8-11h-5Z" fill="#101c3d"/>
+          </svg>
+          <strong id="gy-sync-name">Sync</strong>
+          <span id="gy-sync-cells" aria-hidden="true">{% for _ in range(team_sync) %}<i></i>{% endfor %}</span>
+        </span>
+        <strong id="gy-rush-earned" role="status" hidden></strong>
+        <span id="gy-games" hidden aria-live="polite"></span>
+        <span id="gy-watchers"></span>
+        <span class="gy-hearts"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22 3 13C-5 4 6-2 12 5 18-2 29 4 21 13Z"/></svg><span id="gy-cheers">0</span></span>
+      </div>
+      <div id="gy-applause" hidden aria-hidden="true"></div>
+      <div id="gy-sideline" hidden>
+        <div><strong id="gy-turn"></strong><small id="gy-high"></small></div>
+        <button type="button" id="gy-king-watch" aria-haspopup="dialog">Queue</button>
+        <button type="button" id="gy-bracket-watch" aria-haspopup="dialog" hidden>Bracket</button>
+        <button id="gy-cheer" type="button" class="gy-gold">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22 3 13C-5 4 6-2 12 5 18-2 29 4 21 13Z"/></svg>Cheer
+        </button>
+      </div>
+      <span id="gy-flight-label" hidden></span>
+      {% include "_gym_lab.html" %}
+      {% include "_gym_spin.html" %}
+      <div id="gy-kitchen-guide" role="status" aria-atomic="true" hidden>
+        <span aria-hidden="true"><i></i><i></i></span>
+        <strong id="gy-kitchen-call"></strong>
+        <b id="gy-kitchen-aim"></b>
+      </div>
+      <div id="gy-tactics" hidden>
+        <div role="group" aria-label="Next shot, then aim">
+          <button type="button" data-choice="lob" aria-pressed="false" aria-keyshortcuts="ArrowUp">
+            <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 20Q14 -12 29 16m-8-3 8 3 1-8"/></svg>Lob
+          </button>
+          <button type="button" data-choice="dink" aria-pressed="false" aria-keyshortcuts="ArrowDown">
+            <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 14Q16 0 22 20m-7-3 7 3 3-7M29 12v8"/></svg>Dink
+          </button>
+        </div>
+        <button id="gy-spin" type="button" aria-expanded="false">
+          <svg viewBox="0 0 32 24" aria-hidden="true">
+            <circle cx="16" cy="12" r="7"/>
+            <path d="M6 10C-11 31 41 14 27 5m-5-1 6 1-2 6"/>
+          </svg>
+          <span>Spin</span>
+        </button>
+        <button id="gy-star" type="button" aria-pressed="false" aria-keyshortcuts="E"
+                title="At 6, tap or press E. Hit for Comet, Dink for Frost, Lob for Orbit." hidden>
+          <svg viewBox="0 0 32 30" aria-hidden="true"><path d="M16 1 21 10 31 12 23 19 25 29 16 24 7 29 9 19 1 12 11 10Z"/></svg>
+          <span>0/6</span>
+        </button>
+        <div role="group" aria-label="Recover after your shot">
+          <button type="button" data-position="net" aria-pressed="false" aria-keyshortcuts="W">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M5 16l7-7 7 7m-7-7v12"/></svg>Net
+          </button>
+          <button type="button" data-position="back" aria-pressed="true" aria-keyshortcuts="S">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 8l7 7 7-7m-7 7V3"/></svg>Back
+          </button>
+        </div>
+      </div>
+      <div id="gy-shots" hidden role="group" aria-label="Aim your return">
+        <button type="button" class="gy-gold" id="gy-left" data-shot="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 20 4 4m0 13V4h13"/></svg> Left</button>
+        <button type="button" class="gy-gold" id="gy-hit" data-shot="0">Hit</button>
+        <button type="button" class="gy-gold" id="gy-right" data-shot="1">Right <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20 20 4m0 13V4H7"/></svg></button>
+      </div>
+      <div class="gy-bar" id="gy-playback" hidden>
+        <strong id="gy-replay-title"></strong>
+        <progress id="gy-replay-progress" aria-label="Replay progress"></progress>
+        <button type="button" id="gy-practice-shot" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+          Practice shot
+        </button>
+        <strong id="gy-shot-try"></strong>
+        <span id="gy-training-progress" aria-hidden="true" hidden>
+          {% for i in range(5) %}<i></i>{% endfor %}
+        </span>
+        <button type="button" id="gy-shot-back" aria-keyshortcuts="Escape" hidden>‹ Back to replay</button>
+        <button type="button" id="gy-skip" aria-keyshortcuts="Escape">Skip »</button>
+      </div>
+      <div id="gy-replay-controls" role="group" aria-label="Replay controls" hidden>
+        <div id="gy-replay-info" role="status" aria-atomic="true">
+          <span id="gy-replay-count"></span>
+          <strong id="gy-replay-grade"></strong>
+        </div>
+        <button type="button" id="gy-replay-prev" aria-label="Previous shot" aria-keyshortcuts="ArrowLeft">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h3v16H4zm16 0v16L9 12Z"/></svg>
+        </button>
+        <button type="button" id="gy-replay-toggle" aria-keyshortcuts="Space">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h5v18H5zm9 0h5v18h-5z"/><path d="M5 2v20l16-10Z"/></svg>
+          <span>Pause</span>
+        </button>
+        <button type="button" id="gy-replay-next" aria-label="Next shot" aria-keyshortcuts="ArrowRight">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 4h3v16h-3zM4 4v16l11-8Z"/></svg>
+        </button>
+      </div>
+      <section id="gy-shot-feedback" class="gy-sheet" aria-label="Shot practice" hidden>
+        <div role="status" aria-atomic="true">
+          <div>Original<strong id="gy-shot-original"></strong></div>
+          <div>This try<strong id="gy-shot-new"></strong></div>
+          <span id="gy-shot-offset"></span>
+          <span id="gy-training-summary" hidden></span>
+        </div>
+        <button type="button" id="gy-set-history" aria-haspopup="dialog" disabled>
+          <b id="gy-shot-perfect"></b><span>History ›</span>
+        </button>
+        <button type="button" class="gy-gold" id="gy-shot-again">Try again</button>
+      </section>
+      <div id="gy-finish" hidden></div>
+      <section class="gy-sheet" id="gy-retry-result" aria-labelledby="gy-retry-title" hidden>
+        <div role="status" aria-atomic="true">
+          <span id="gy-retry-number"></span>
+          <h2 id="gy-retry-title"></h2>
+          <div id="gy-retry-stats">
+            <span><b id="gy-retry-original"></b>Original returns</span>
+            <span><b id="gy-retry-returns"></b>Retry returns</span>
+            <span><b id="gy-retry-perfect"></b>Perfect hits</span>
+          </div>
+          <p id="gy-retry-tip"></p>
+        </div>
+        <button type="button" class="gy-gold" id="gy-retry-again">Try again</button>
+        <button type="button" class="gy-pill" id="gy-retry-back">Match results</button>
+      </section>
+      <div class="gy-sheet" id="gy-result" role="status" hidden>
+        <div id="gy-clutch-sparks" aria-hidden="true" hidden>
+          {% for i in range(12) %}<i></i>{% endfor %}
+        </div>
+        <div id="gy-stars" aria-hidden="true">
+          <span>★ ★ ★</span>
+        </div>
+        {% include "_gym_victory.html" %}
+        <svg id="gy-signature-medal" viewBox="0 0 84 84" aria-hidden="true" hidden>
+          <path fill="#9770ff" d="M5 2h26l23 35H29Zm74 0H53L30 37h25Z"/>
+          <circle cx="42" cy="50" r="31" fill="currentColor" stroke="white" stroke-width="3"/>
+          <circle cx="42" cy="50" r="25" fill="none" stroke="#442439" opacity=".45" stroke-width="2"/>
+          <path d="m42 29 6 13 15 2-11 11 3 14-13-7-13 7 3-14-11-11 15-2Z" fill="#592d37"/>
+        </svg>
+        <h2 id="gy-winner"></h2>
+        <strong id="gy-gauntlet-day" hidden></strong>
+        <div id="gy-gauntlet-recap" role="group" aria-label="Gauntlet shots in order" hidden></div>
+        <button type="button" id="gy-mastery-award" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 80 80" aria-hidden="true">
+            <use href="#gy-mastery-shield"/><use class="gy-crest-mark"/>
+          </svg>
+          <span><b></b><small></small></span>›
+        </button>
+        <strong id="gy-dboss-detail" hidden></strong>
+        <div id="gy-coop-result" hidden>
+          <small id="gy-coop-category">BEST RALLY</small>
+          <strong id="gy-coop-total"></strong>
+          <span id="gy-sync-total" hidden></span>
+          <small id="gy-coop-caption">Returns across all rallies</small>
+          <div id="gy-coop-contributions"></div>
+        </div>
+        <div id="gy-finals" hidden>
+          <span></span><strong></strong><div id="gy-lines" hidden></div><span></span>
+        </div>
+        <table id="gy-standings" aria-label="Round Robin standings" hidden>
+          <thead><tr><th>#</th><th>Player</th><th>G1</th><th>G2</th><th>G3</th><th>Wins</th><th title="Point differential">+/−</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div id="gy-stats" hidden>
+          {% for key, label in [("total","Returns"), ("drive","Drives"), ("lob","Lobs"), ("dink","Dinks"), ("smash","Smashes"), ("sync","Sync drives")] %}
+          <div data-stat="{{ key }}"><b></b><span>{{ label }}</span><b></b></div>
+          {% endfor %}
+        </div>
+        <div class="gy-recap">
+          <div class="gy-recap-text">
+            <button type="button" id="gy-live-rival-result" aria-haspopup="dialog" hidden></button>
+            <p id="gy-summary"></p>
+          </div>
+          <button type="button" id="gy-rival-result" aria-haspopup="dialog" hidden><b></b>Rivals</button>
+          <button type="button" id="gy-awards-open" aria-haspopup="dialog" hidden>
+            <svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-medal"/></svg>
+            Awards
+          </button>
+          <button type="button" id="gy-coach-open" aria-label="Shot coach" aria-haspopup="dialog" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+              <path d="M4 20v-7M12 20V4M20 20V9"/>
+            </svg>
+            Coach
+          </button>
+        </div>
+        <button type="button" id="gy-boss-equip" hidden></button>
+        <button type="button" id="gy-award" aria-haspopup="dialog" hidden>
+          <strong id="gy-earned"></strong><span id="gy-earned-level"></span>
+          <progress id="gy-earned-xp" aria-hidden="true"></progress>
+          <span id="gy-earned-note"></span>
+          <span id="gy-earned-bonus" hidden></span>
+        </button>
+        <div id="gy-highlights">
+          <button type="button" id="gy-retry-play" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 1 3 6.7M3 5v7h7"/><path d="M11 8v8l6-4Z"/>
+            </svg>Retry rally
+          </button>
+          <button type="button" id="gy-replay-best" hidden>↻ Best rally</button>
+          <button type="button" id="gy-replay-last" hidden>↻ Winning shot</button>
+        </div>
+        <button type="button" class="gy-gold" id="gy-again">Play again</button>
+        <button type="button" class="gy-gold" id="gy-king-next" aria-haspopup="dialog" hidden>King of the Court</button>
+        <button type="button" class="gy-gold" id="gy-pairs-next" aria-haspopup="dialog" hidden>Teams</button>
+        <button type="button" class="gy-gold" id="gy-bracket-next" aria-haspopup="dialog" hidden>Bracket</button>
+        <button type="button" class="gy-gold" id="gy-rematch" hidden>Rematch</button>
+        <button type="button" class="gy-pill" id="gy-reselect" hidden>Change level</button>
+        <button type="button" class="gy-pill" id="gy-done">Gym map</button>
+      </div>
+    </section>
+
+    <section id="gy-workout-panel" aria-label="Workout" hidden>
+      <div id="gy-stage">
+        <div id="gy-athlete" aria-hidden="true"></div>
+        <header class="gy-bar">
+          <button type="button" id="gy-back" aria-label="Back to gym map">‹</button>
+          <h2 id="gy-exercise"></h2>
+          <button type="button" class="gy-sound" id="gy-music" aria-pressed="false" title="Toggle sound effects">Sound off</button>
+          <time id="gy-clock" role="timer">0:30</time>
+        </header>
+        <div id="gy-buddy" title="{{ mine.pet }}"><span id="gy-pet" aria-hidden="true"></span><span id="gy-count-good"></span></div>
+        <button type="button" class="gy-pill" id="gy-pause" hidden>Pause</button>
+      </div>
+      <div id="gy-console">
+        <div id="gy-ready">
+          <div class="gy-workouts" role="radiogroup" aria-label="Workout">
+            {% for w in workouts %}
+            <label><input type="radio" name="gy-workout" value="{{ w }}">{{ w|title }}</label>
+            {% endfor %}
+          </div>
+          <p id="gy-instructions"></p>
+          <label id="gy-alternate"><input type="checkbox" id="gy-two-taps"> Use two taps instead of holding</label>
+        </div>
+        <div id="gy-running" hidden>
+          <h3 id="gy-call" role="status"></h3>
+          <p id="gy-tally"></p>
+          <div id="gy-track" aria-hidden="true">
+            <div id="gy-band"></div>
+            <div id="gy-fill"></div>
+            {% for i in range(7) %}<i></i>{% endfor %}
+          </div>
+        </div>
+        <div id="gy-recap" role="status" hidden>
+          <h3>Workout complete!</h3>
+          <p id="gy-total"></p>
+          <p id="gy-best-run"></p>
+          <button type="button" id="gy-change">Switch workout</button>
+        </div>
+        <button type="button" class="gy-gold" id="gy-start">Start workout</button>
+        <button type="button" class="gy-gold" id="gy-tap" hidden></button>
+      </div>
+    </section>
+    <button type="button" class="gy-gold" id="gy-solo">Play solo</button>
+    <div id="gy-status" role="status"></div>
+    <div class="gy-sheet" id="gy-invite" hidden>
+      <div id="gy-invite-card" hidden></div>
+      <p id="gy-invite-text"></p>
+      <button type="button" class="gy-gold" id="gy-accept">Play</button>
+      <button type="button" class="gy-pill" id="gy-decline">Not now</button>
+    </div>
+  </div>
+
+  {% include "_gym_awards.html" %}
+  {% include "_gym_live_rivals.html" %}
+  {% include "_gym_training.html" %}
+  {% include "_gym_mastery.html" %}
+  <dialog id="gy-coach" aria-labelledby="gy-coach-title">
+    <header>
+      <h2 id="gy-coach-title">Shot coach</h2>
+      <button type="button" id="gy-coach-log" aria-haspopup="dialog" aria-label="Training history">History ›</button>
+      <button type="button" id="gy-coach-close" aria-label="Close shot coach">×</button>
+    </header>
+    <p id="gy-coach-sample"></p>
+    <section id="gy-training" aria-labelledby="gy-training-title" hidden>
+      <div>
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="15" cy="17" r="13"/><circle cx="15" cy="17" r="7"/>
+          <path d="M15 17 29 3m-5 0v5h5"/>
+        </svg>
+        <h3 id="gy-training-title">Smart training</h3>
+      </div>
+      <strong id="gy-training-first"></strong>
+      <p id="gy-training-note"></p>
+      <button type="button" id="gy-training-start">Start 5-shot session ›</button>
+    </section>
+    <section class="gy-coach-tip">
+      <strong id="gy-coach-focus"></strong>
+      <p id="gy-coach-advice"></p>
+      <button type="button" id="gy-coach-practice" aria-haspopup="dialog"></button>
+    </section>
+    <section id="gy-coach-timing">
+      <h3>Contact timing</h3>
+      <div class="gy-coach-bar" aria-hidden="true">
+        {% for key in ['early', 'perfect', 'late', 'save'] %}<i data-grade="{{ key }}"></i>{% endfor %}
+      </div>
+      <div class="gy-coach-counts">
+        {% for key, label in [('early','Early'),('perfect','Perfect'),('late','Late'),('save','Saves')] %}
+        <span data-grade="{{ key }}"><b></b>{{ label }}</span>
+        {% endfor %}
+      </div>
+      <p>Early and late taps fall outside the gold window. Saves count separately.</p>
+    </section>
+    <section id="gy-coach-aim">
+      <h3>Where you aimed</h3>
+      <div class="gy-coach-court">
+        {% for lane in ['Left','Center','Right'] %}
+        <span><b></b>{{ lane }}</span>
+        {% endfor %}
+      </div>
+    </section>
+    <section id="gy-coach-history">
+      <h3>Recent returns</h3>
+      <div id="gy-coach-shots" role="group" aria-label="Inspect a return"></div>
+      <p id="gy-coach-detail" aria-live="polite"></p>
+    </section>
+  </dialog>
+
+  <dialog id="gy-clutch" aria-labelledby="gy-clutch-title">
+    <header>
+      <h2 id="gy-clutch-title">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 1 3 14h7l-1 9 12-14h-8Z"/></svg>
+        Clutch mode
+      </h2>
+      <button type="button" id="gy-clutch-close" aria-label="Close Clutch mode">×</button>
+    </header>
+    <div class="gy-clutch-intro">
+      <p>Your score comes first below. Win every point from here.</p>
+      <label>Difficulty <select id="gy-clutch-level"></select></label>
+      <strong id="gy-clutch-stars" aria-live="polite"></strong>
+    </div>
+    <div id="gy-clutch-rounds" role="group" aria-label="Starting scores, yours first">
+      {% for title, opponent, deficit in [('Decider','balanced',0),('Fight back','banger',1),('Full comeback','counter',4)] %}
+      <button type="button" data-style="{{ opponent }}" data-deficit="{{ deficit }}">
+        <b></b><span><strong>{{ title }}</strong><small></small></span><i aria-hidden="true">★</i>
+      </button>
+      {% endfor %}
+    </div>
+    <p id="gy-clutch-goal" aria-live="polite"></p>
+    <button type="button" class="gy-gold" id="gy-clutch-play"></button>
+    <small id="gy-clutch-save"></small>
+  </dialog>
+
+  {{ chooser(win_points) }}
+  {% include "_gym_weekly.html" %}
+  <dialog id="gy-dboss" aria-labelledby="gy-dboss-title">
+    <header>
+      <h2 id="gy-dboss-title">Daily Boss Challenge</h2>
+      <button type="button" id="gy-dboss-close" aria-label="Close Daily Boss Challenge">×</button>
+    </header>
+    <div id="gy-dboss-loading" role="status">Loading today’s boss…</div>
+    <div id="gy-dboss-body" hidden>
+      <section>
+        <div id="gy-dboss-card">
+          <div id="gy-dboss-art"></div>
+          <div><small id="gy-dboss-day"></small><h3 id="gy-dboss-name"></h3><b id="gy-dboss-rule"></b></div>
+        </div>
+        <p id="gy-dboss-tip"></p>
+        <p>8 shots · Score 1 for a return, +1 for the target and +1 for Perfect timing.</p>
+        <div id="gy-dboss-medals"><b>8 Bronze</b><b>14 Silver</b><b>20 Gold</b></div>
+        <button type="button" id="gy-dboss-play" class="gy-gold">Play challenge</button>
+      </section>
+      <section>
+        <h3>Daily leaderboard</h3>
+        <strong id="gy-dboss-best"></strong>
+        <ol id="gy-dboss-board"></ol>
+        <small>Resets at midnight or restart. Daily bests also count toward your weekly total.</small>
+      </section>
+    </div>
+    <button type="button" id="gy-dboss-reload" hidden>Reload challenge</button>
+  </dialog>
+  {% set league_divisions = [('beginner','Bronze','Blaze'), ('intermediate','Silver','Glacier'),
+                             ('advanced','Gold','Solstice'), ('champion','Diamond','Aurora')] %}
+  {% include "_gym_league.html" %}
+  <dialog id="gy-cup" aria-labelledby="gy-cup-title">
+    <header>
+      <h2 id="gy-cup-title">Gym Cup</h2>
+      <button type="button" id="gy-league-open" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v7q1 6 9 10 8-4 9-10V5ZM8 11l4-4 4 4m-8 5 4-4 4 4"/></svg>League
+      </button>
+      <button type="button" id="gy-boss-open" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5 8 10 12 3 16 10 22 5 19 18H5ZM6 20H18V22H6Z"/></svg>Bosses
+      </button>
+      <button type="button" id="gy-cup-close" aria-label="Close cup">×</button>
+    </header>
+    <div class="gy-cup-levels" role="group" aria-label="Cup difficulty">
+      {% for level, name in [('beginner','Beginner'),('intermediate','Intermediate'),('advanced','Advanced'),('champion','Champion')] %}
+      <button type="button" data-division="{{ level }}">{{ name }}</button>
+      {% endfor %}
+    </div>
+    <div class="gy-cup-hero">
+      <svg aria-hidden="true" viewBox="0 0 100 100">
+        <defs>
+          <linearGradient id="gy-metal">
+            <stop stop-color="var(--metal)"/><stop offset=".34" stop-color="#fffde1"/>
+            <stop offset=".58" stop-color="var(--metal)"/><stop offset="1" stop-color="var(--shade)"/>
+          </linearGradient>
+        </defs>
+        <path fill="none" stroke="var(--metal)" stroke-width="6" d="M29 19H10q1 31 27 31m34-31h19Q89 50 63 50"/>
+        <path fill="url(#gy-metal)" d="M24 12h52q-1 43-22 49v6q0 9 13 9v6H33v-6q13 0 13-9v-6Q25 55 24 12"/>
+        <rect x="21" y="9" width="58" height="7" rx="3" fill="url(#gy-metal)"/>
+        <path fill="var(--shade)" d="m50 21 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z"/>
+        <rect x="27" y="81" width="46" height="11" rx="3" fill="#111933" stroke="var(--metal)" stroke-width="2"/>
+        <path stroke="#fff6b6" stroke-width="3" stroke-linecap="round" d="M14 59v10m-5-5h10m65-56v8m-4-4h8m-5 43v14m-7-7h14"/>
+      </svg>
+      <div aria-live="polite">
+        <strong id="gy-cup-name"></strong>
+        <span id="gy-cup-record"></span>
+        <small id="gy-cup-state"></small>
+      </div>
+    </div>
+    <p>First to {{ win_points }} each round. Win three in a row to lift the cup. One loss ends the run.</p>
+    <ol id="gy-cup-rounds">
+      {% for stage in ['Quarterfinal','Semifinal','Final'] %}
+      <li>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg>
+        <div><small>{{ stage }}</small><strong></strong></div><b></b>
+      </li>
+      {% endfor %}
+    </ol>
+    <p id="gy-cup-tip"></p>
+    <button type="button" id="gy-cup-play" class="gy-gold"></button>
+    <small id="gy-cup-save"></small>
+  </dialog>
+
+  {% include "_gym_workshop.html" %}
+  {% include "_gym_trophies.html" %}
+  {% include "_gym_player_cards.html" %}
+  <dialog id="gy-records" aria-labelledby="gy-record-title">
+    <header>
+      <h2 id="gy-record-title">Pickleball progress</h2>
+      <button type="button" id="gy-record-close" aria-label="Close progress">×</button>
+    </header>
+    <div class="gy-profile">
+      <strong id="gy-rank-title"></strong><span id="gy-rank-total"></span>
+      <progress id="gy-rank-xp" aria-label="Level progress"></progress>
+      <span id="gy-rank-goal"></span>
+    </div>
+    <div class="gy-progress-views" role="group" aria-label="Progress views">
+      <button type="button" id="gy-show-records" aria-controls="gy-lifetime" aria-pressed="true">Records</button>
+      <button type="button" id="gy-show-rivals" aria-controls="gy-rivals" aria-pressed="false">Rivals</button>
+      <button type="button" id="gy-show-daily" aria-controls="gy-daily" aria-pressed="false">Daily <span id="gy-daily-score"></span></button>
+    </div>
+    <section id="gy-lifetime" aria-label="All-time records">
+      <button type="button" id="gy-trophy-open" aria-haspopup="dialog">
+        <svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-cup"/></svg>
+        <span>Trophy Room<small id="gy-trophy-feature"></small></span>
+        <b id="gy-trophy-count"></b>›
+      </button>
+      <button type="button" id="gy-medals-open" aria-haspopup="dialog">
+        <svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-medal"/></svg>
+        <span>Medal Collection<small id="gy-medals-status"></small></span>›
+      </button>
+      <button type="button" id="gy-card-open" aria-haspopup="dialog">
+        <svg viewBox="0 0 44 44" aria-hidden="true">
+          <g transform="rotate(-10 22 22)" fill="none" stroke="currentColor" stroke-width="3">
+            <rect x="3" y="8" width="38" height="28" rx="6"/>
+            <path d="M9 30Q15 19 21 30M25 18H36M25 25H33"/><circle cx="15" cy="18" r="4"/>
+          </g>
+        </svg>
+        <span>Player Card<small id="gy-card-state"></small></span>›
+      </button>
+      <button type="button" id="gy-shop-open" aria-haspopup="dialog">
+        <span class="gy-bat" aria-hidden="true"></span>Paddle Workshop
+        <span id="gy-shop-count"></span>›
+      </button>
+      <button type="button" id="gy-training-open" aria-haspopup="dialog">
+        <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 34h28M9 26v-6m11 6V12m11 14V5"/>
+        </svg>
+        <span>Training history<small id="gy-training-status"></small></span>›
+      </button>
+      <div class="gy-record-grid">
+        {% for key, label in [('wins','Wins'),('matches','Matches'),('best','Best rally'),
+                              ('perfect','Perfect hits'),('drills','Drills'),('drillBest','Best drill')] %}
+        <div><strong><span data-record="{{ key }}"></span>{{ '/8' if key == 'drillBest' }}</strong>{{ label }}</div>
+        {% endfor %}
+      </div>
+      <h3>Perfect combos</h3>
+      <div id="gy-combo-records">
+        {% for mode, name in [('solo','Solo, Cup & League'), ('live','Live'), ('drill','Practice'), ('clutch','Clutch')] %}
+        <div><b data-mode="{{ mode }}">—</b>{{ name }}</div>
+        {% endfor %}
+      </div>
+      <p>Land two or more Perfect returns in a row. Finish the game to save your best.</p>
+      <p id="gy-combo-warning" hidden>Storage unavailable. New combo records reset on reload.</p>
+      <h3>Court themes <button id="gy-boss-link" type="button" aria-haspopup="dialog">Boss Battles ›</button></h3>
+      <div id="gy-courts">
+        {% for slug, name, level in [('classic','Classic',1),('lagoon','Lagoon',2),('sunset','Sunset',4),
+                                      ('orchid','Orchid',7),('midnight','Midnight',10),('gold','Gold',0)] %}
+        <button type="button" data-court="{{ slug }}" {% if level %}data-level="{{ level }}"{% endif %}>
+          <i aria-hidden="true"></i><span>{{ name }}</span><small></small>
+        </button>
+        {% endfor %}
+        {% for kind, name, shot, hint, reward in bosses %}
+        <button type="button" data-court="{{ reward|lower }}" data-boss-name="{{ name }}">
+          <i aria-hidden="true"></i><span>{{ reward }}</span><small></small>
+        </button>
+        {% endfor %}
+        <button type="button" data-court="eclipse" data-boss-rush>
+          <i aria-hidden="true"></i><span>Eclipse</span><small></small>
+        </button>
+        <button type="button" data-court="trinity" data-team-rush>
+          <i aria-hidden="true"></i><span>Trinity</span><small></small>
+        </button>
+        {% for points, medal, court in weekly_rewards %}
+        <button type="button" data-court="{{ court|lower }}" data-weekly="{{ points }}">
+          <i aria-hidden="true"></i><span>{{ court }}</span><small></small>
+        </button>
+        {% endfor %}
+        {% for level, name, reward in league_divisions %}
+        <button type="button" data-court="{{ reward|lower }}" data-league="{{ loop.index0 }}" data-title="{{ name }}">
+          <i aria-hidden="true"></i><span>{{ reward }}</span><small></small>
+        </button>
+        {% endfor %}
+      </div>
+      <h3>Opponent tour <span id="gy-tour-count"></span></h3>
+      <p>Pick an opponent to play. Beat all six on any difficulty to unlock the Gold court.</p>
+      <div id="gy-tour"></div>
+      <details>
+        <summary>How to earn XP</summary>
+        <p>Return at least one ball and finish a solo or live match for 15 XP. Win for 15 more. Earn 1 XP per return and 2 extra per perfect hit, up to 20 XP each.</p>
+        <p>Finish all eight balls in a drill for 3 XP per target hit. Pickleball XP doesn’t affect companion growth.</p>
+      </details>
+    </section>
+    <section id="gy-rivals" aria-label="Rivalries" hidden>
+      <div class="gy-rival-filter">
+        <label for="gy-rival-level">Solo</label>
+        <select id="gy-rival-level" aria-label="Rival difficulty"></select>
+        <button type="button" id="gy-live-rivals-open" aria-haspopup="dialog">Live rivals ›</button>
+      </div>
+      <div class="gy-rival-card">
+        <div aria-live="polite" aria-atomic="true">
+          <div class="gy-series">
+            <span>You<b id="gy-rival-wins"></b></span>
+            <span id="gy-rival-run"></span>
+            <span><span id="gy-rival-name"></span><b id="gy-rival-losses"></b></span>
+          </div>
+          <small id="gy-rival-caption">Recent scores · newest on the right</small>
+          <div id="gy-rival-history"></div>
+          <p id="gy-rival-tip"></p>
+        </div>
+        <button type="button" id="gy-rival-play" aria-haspopup="dialog"></button>
+      </div>
+      <h3>Choose a rival</h3>
+      <template id="gy-rival-choice">
+        <button type="button">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path/></svg>
+          <span></span><small></small>
+        </button>
+      </template>
+      <div id="gy-rival-roster" role="group" aria-label="Solo opponents"></div>
+      <p>Each difficulty has its own record. Solo, Cup and League matches count, even if you miss every serve.</p>
+    </section>
+    <section id="gy-daily" aria-labelledby="gy-daily-title" hidden>
+      <h3 id="gy-daily-title">Daily challenges</h3>
+      <div class="gy-streak">
+        <svg viewBox="0 0 32 36" aria-hidden="true">
+          <path fill="#ffa33d" d="M15 0c3 9-7 11-5 18-4-2-4-6-4-6C-3 25 6 35 16 35c13 0 18-15 9-24 1 6-2 7-2 7C26 9 20 3 15 0Z"/>
+          <path fill="#fff48b" d="M16 33c-7 0-8-8-4-12 0 3 2 3 2 3s-1-4 4-8c-1 7 5 7 4 12-1 3-3 5-6 5Z"/>
+        </svg>
+        <strong id="gy-streak"></strong><span id="gy-best-streak"></span>
+        <small>Complete any goal each day to keep your streak.</small>
+      </div>
+      <button type="button" id="gy-dboss-open" aria-haspopup="dialog">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M3 11 15 20 24 5 33 20 45 11 39 37H9Z" fill="#ffaf37" stroke="#ffe58b" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M24 15 27 22 34 22 29 27 30 34 24 30 18 34 19 27 14 22 21 22Z" fill="#562973"/>
+          <path d="M11 42H37" stroke="#ffe58b" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <span>Daily Boss Challenge<small>8 shots · Medals &amp; leaderboard</small></span>
+      </button>
+      <button type="button" id="gy-week-open" aria-haspopup="dialog">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M11 10H3Q3 24 16 24M37 10H45Q45 24 32 24M24 29V40M14 42H34" fill="none" stroke="#ffd05b" stroke-width="4" stroke-linecap="round"/>
+          <path d="M10 5H38Q38 32 24 32T10 5" fill="#ffbd35" stroke="#ffe996" stroke-width="3"/>
+          <path d="m24 9 3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1Z" fill="#724623"/>
+        </svg>
+        <span>Weekly Championships<small>Daily bests · 3 courts to unlock</small></span>
+      </button>
+      <p id="gy-daily-help">Choose a goal to play. Finish matches and drills to earn bonus XP.</p>
+      {% for key, path in [
+        ("drill","M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12 22 2M18 2v4h4"),
+        ("match","M2 7h15l-4-4m4 4-4 4m9 6H7l4-4m-4 4 4 4"),
+        ("rival","M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3q0 6 5 6m9-6h4q0 6-5 6m-4 3v7m-5 0h10")
+      ] %}
+      <button type="button" class="gy-mission" id="gy-daily-{{ key }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ path }}"/></svg>
+        <strong></strong><b></b><small></small>
+        <span class="gy-mission-track" aria-hidden="true"><i></i></span>
+        <span class="gy-mission-count"></span>
+      </button>
+      {% endfor %}
+      <p id="gy-daily-reset"></p>
+    </section>
+    <p id="gy-record-storage"></p>
+  </dialog>
+
+  <dialog id="gy-resume" aria-labelledby="gy-paused-title">
+    <h2 id="gy-paused-title">Game paused</h2>
+    <p id="gy-paused-note"></p>
+    <button type="button" class="gy-gold" id="gy-continue">Resume</button>
+    <button type="button" class="gy-pill" id="gy-end-solo">Gym map</button>
+  </dialog>
+
+  {% include "_gym_doubles.html" %}
+  {% include "_gym_frenzy.html" %}
+  <dialog id="gy-kitchen" aria-labelledby="gy-kitchen-title">
+    <form method="dialog">
+      <header>
+        <h2 id="gy-kitchen-title">Kitchen Battles</h2>
+        <button type="submit" aria-label="Close Kitchen Battles">×</button>
+      </header>
+      <p>Stay at the net. Aim as the ring turns gold. The first to 3 points wins.</p>
+      <ol>
+        <li><svg viewBox="0 0 60 40" aria-hidden="true">
+          <path d="M8 31Q7 1 50 19m-6-9 6 9-10 3"/><circle cx="9" cy="31" r="4"/>
+        </svg><div><strong>Dink, then switch</strong>Hit one corner, then the other. Good timing or better forces a pop-up.</div></li>
+        <li><svg viewBox="0 0 60 40" aria-hidden="true">
+          <path d="M49 6 10 32m4-12-4 12 13-1M31 8 14 18M44 20 27 30"/>
+        </svg><div><strong>Smash the opening</strong>Aim away from your opponent to finish the point.</div></li>
+        <li><svg viewBox="0 0 60 40" aria-hidden="true">
+          <path d="m24 4-4 12Q17 28 30 36 43 28 40 16L36 4ZM5 16h8m-5 7h5M47 16h8m-8 7h5"/>
+        </svg><div><strong>Block the attack</strong>Weak or predictable shots invite a fast reply. Tap any aim button to block.</div></li>
+      </ol>
+      <button type="button" class="gy-gold" id="gy-kitchen-play">Play to 3</button>
+    </form>
+  </dialog>
+  <dialog id="gy-signature-lab" aria-labelledby="gy-signature-title">
+    <form method="dialog">
+      <header><h2 id="gy-signature-title">Signature Lab</h2>
+        <button type="submit" aria-label="Close Signature Lab">×</button>
+      </header>
+      <p>Pick a shot. Attack twice and defend twice. Time each finish for Good or better.</p>
+      <div>
+        {% for key, name, style, stance, path in [
+          ("comet","Comet","Drive","Net","M3 33 36 14M12 36 42 20M7 22 32 8"),
+          ("frost","Frost","Dink","Net","M4 8Q14 3 22 22T44 22M4 36h39"),
+          ("orbit","Orbit","Lob","Back","M4 36Q11 -16 42 22M29 18l14 5-1-13")
+        ] %}
+        <button type="button" data-lesson="{{ key }}">
+          <svg viewBox="0 0 52 42" aria-hidden="true">
+            <path d="{{ path }}"/><circle cx="40" cy="{{ 13 if key == 'comet' else 23 }}" r="7"/>
+          </svg>
+          <span>{{ name }}<small>{{ style }} · Defend {{ stance }}</small></span>
+          <b></b>
+        </button>
+        {% endfor %}
+      </div>
+      <dl>
+        <dt data-rank="1">Bronze</dt><dd>1 attack + 1 defense</dd>
+        <dt data-rank="2">Silver</dt><dd>3 of 4</dd>
+        <dt data-rank="3">Gold</dt><dd>4 of 4 with 2+ Perfect</dd>
+      </dl>
+      <small id="gy-signature-save"></small>
+    </form>
+  </dialog>
+  <dialog id="gy-setup" aria-labelledby="gy-mode-title">
+    <form method="dialog">
+      <header><h2 id="gy-mode-title">Solo match</h2>
+        <button type="submit" value="cancel" aria-label="Close">×</button>
+        <button type="button" id="gy-signature-open" aria-haspopup="dialog"><span aria-hidden="true">★</span> Signature Lab</button>
+        <button type="button" id="gy-doubles-open" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="7" cy="7" r="4"/><circle cx="17" cy="7" r="4"/><path d="M1 21v-3a6 6 0 0 1 12 0v3zm14 0v-3q0-3-2-5a6 6 0 0 1 10 5v3z"/></svg>
+          Doubles
+        </button>
+      </header>
+      <p id="gy-mode-help"></p>
+      <div id="gy-opponent">
+        <button type="button" id="gy-style-prev" aria-label="Previous opponent style">‹</button>
+        <div class="gy-style-pick">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path id="gy-style-icon"/></svg>
+          <div>
+            <span id="gy-style-label">Opponent style</span>
+            <select id="gy-style" aria-labelledby="gy-style-label" aria-describedby="gy-style-hint">
+              {% for value, name, hint, tip, icon in [
+                ("balanced","Balanced","Mixes shots according to the difficulty you choose.","","M3 6h4c5 0 5 12 10 12h4m-3-3 3 3-3 3M3 18h4c5 0 5-12 10-12h4m-3-3 3 3-3 3"),
+                ("banger","The Banger","Hits hard drives from deep in the court.","Draw the Banger in with a dink","M14 2 4 14h7l-1 8 10-12h-7Z"),
+                ("wall","The Wall","Chases down wide shots and returns safely through the middle.","Switch corners against the Wall","M12 2 3 6v6c0 5 5 8 9 10 4-2 9-5 9-10V6ZM8 12l3 3 5-6"),
+                ("trickster","The Trickster","Switches between short dinks and deep lobs.","Watch for a change of depth","M3 18c2-12 9-16 17-11m-2-4 3 5-5 1M5 21q8-11 15-3m-5 1 6 1-1-5"),
+                ("dinker","Dink Master","Crowds the net and pulls you forward with soft shots.","Lob over the Dink Master","M2 16Q9 2 17 15m-5-1 5 2 1-5M2 20h20M9 12v8"),
+                ("sniper","The Sniper","Picks out corners and aims away from your paddle.","Target the opposite corner","M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 1v5m0 12v5M1 12h5m12 0h5"),
+                ("counter","Counterpuncher","Reads repeated lanes and attacks hard shots.","Change lanes to beat the read","M4 7h11a6 6 0 0 1 0 12H8M9 2 4 7l5 5"),
+                ("spin","Spin Master","Changes spin and pace when you repeat a shot.","Vary your spin and switch corners","M20 7a9 9 0 1 0 1 8M20 2v5h-5M8 13a4 4 0 1 1 8 0 4 4 0 1 1-8 0M12 11h.1")
+              ] %}
+              <option value="{{ value }}" data-hint="{{ hint }}" data-tip="{{ tip }}" data-icon="{{ icon }}"{% if value not in ("balanced", "spin") %} data-tour{% endif %}>{{ name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <button type="button" id="gy-style-next" aria-label="Next opponent style">›</button>
+        <small id="gy-style-hint" aria-live="polite"></small>
+      </div>
+      <div id="gy-levels" role="group" aria-label="Difficulty">
+        {% for value, title, hint in [
+          ("beginner","Beginner","Slower shots, more time to hit"),
+          ("intermediate","Intermediate","Standard pace and timing"),
+          ("advanced","Advanced","Faster shots, reads your aim"),
+          ("champion","Champion","Fastest pace and reactions")
+        ] %}
+        <label><input type="radio" name="level" value="{{ value }}">
+          {% set rank = loop.index %}<span class="gy-bars" aria-hidden="true">{% for i in range(4) %}<i{% if i < rank %} class="active"{% endif %}></i>{% endfor %}</span>
+          <span><strong>{{ title }}</strong><small>{{ hint }}</small></span>
+        </label>
+        {% endfor %}
+      </div>
+      <div id="gy-arcade">
+        <button id="gy-rush-play" type="button">
+          <strong><svg viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="16"/><circle cx="18" cy="18" r="10"/>
+            <path d="m18 10 2.5 5.5 6 .8-4.5 4 1 6-5-3-5 3 1-6-4.5-4 6-.8Z"/>
+          </svg>Target Rush</strong>
+          <small>60s · Gold pays 2×</small>
+          <span id="gy-rush-record"></span>
+        </button>
+        <button id="gy-survival-play" type="button">
+          <strong><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 21 3 12C-3 5 6-2 12 5 18-2 27 5 21 12Z"/>
+            <path d="M6 11h4l2-4 2 8 1-4h3" fill="none" stroke="#59203c" stroke-width="2"/>
+          </svg>Survival</strong>
+          <small>3 lives · Faster rallies</small>
+          <span id="gy-survival-record"></span>
+        </button>
+        <button id="gy-frenzy-open" type="button" aria-haspopup="dialog">
+          <strong><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 1 2 14h8l-1 9 13-14h-9Z"/>
+          </svg>Rally Frenzy</strong>
+          <small>12 shots · 3 waves</small>
+          <span id="gy-frenzy-record"></span>
+        </button>
+        <button id="gy-kitchen-open" type="button" aria-haspopup="dialog">
+          <strong><svg viewBox="0 0 30 26" aria-hidden="true">
+            <path d="M2 24V12h26v12M2 21h26M8 13v8m7-8v8m7-8v8M2 16h26M4 8q11-13 21-2"/>
+            <circle cx="25" cy="6" r="3"/>
+          </svg>Kitchen Battles</strong>
+          <small>First to 3 · Best rally</small>
+          <span id="gy-kitchen-record"></span>
+        </button>
+      </div>
+      <div id="gy-drills" hidden>
+        {% for value, title, hint, curve in [
+          ("timing","Perfect timing","Hit just as the ball reaches the paddle","M4 12h16M12 4v16"),
+          ("aim","Corner targets","Alternate left and right returns","M3 12h18m-5-5 5 5-5 5M8 7l-5 5 5 5"),
+          ("touch","Lobs & dinks","Switch between high and short shots","M2 17Q10-9 21 15m-6-2 6 2 1-6"),
+          ("smash","Smash practice","Finish high balls with an overhead","M14 2 4 14h7l-1 8 10-12h-7Z"),
+          ("lab","Spin Lab","Learn 3 counters, then try 5 mixed shots","M20 10a8 8 0 1 0-1 6M20 4v6h-6M8 12h8m-3-3 3 3-3 3")
+        ] %}
+        <label><input type="radio" name="drill" value="{{ value }}">
+          <svg viewBox="0 0 24 24" aria-hidden="true">{% if value == "timing" %}<circle cx="12" cy="12" r="7"/>{% endif %}<path d="{{ curve }}"/></svg>
+          <span><strong>{{ title }}</strong><small>{{ hint }}</small></span>
+        </label>
+        {% endfor %}
+      </div>
+      <button class="gy-gold" id="gy-begin" type="submit" value="play">Play solo</button>
+    </form>
+  </dialog>
+
+  <dialog id="gy-mixer" aria-labelledby="gy-mix-title">
+    <form method="dialog">
+      <header>
+        <h2 id="gy-mix-title">Sound settings</h2>
+        <button type="button" id="gy-mix-test">
+          <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 1.5 14 8 3 14.5Z" fill="currentColor"/></svg>
+          Test mix
+        </button>
+      </header>
+      <div class="gy-presets" role="group" aria-label="Sound presets">
+        {% for name in ["Immersive", "Competitive", "Casual"] %}
+        <button type="button" data-preset="{{ name|lower }}">{{ name }}</button>
+        {% endfor %}
+      </div>
+      <p id="gy-mix-summary" role="status"></p>
+      {% macro sound_switch(option, name, hint="") -%}
+      <label class="gy-switch"><span>{{ name }}{% if hint %}<small>{{ hint }}</small>{% endif %}</span>
+        <input type="checkbox" role="switch" id="gy-{{ option }}-switch" aria-label="{{ name }}">
+      </label>
+      {%- endmacro %}
+      {% macro sound_level(channel, name) -%}
+      <div class="gy-volume">
+        <label for="gy-{{ channel }}-volume">{{ name }}</label>
+        <input type="range" id="gy-{{ channel }}-volume" data-volume="{{ channel }}" min="0" max="100" step="1">
+        <output for="gy-{{ channel }}-volume"></output>
+      </div>
+      {%- endmacro %}
+      <div class="gy-mix-controls">
+        <div>
+          {{ sound_switch("effects", "Pickleball sounds") }}
+          {{ sound_level("effects", "Effects") }}
+          {{ sound_level("crowd", "Crowd") }}
+        </div>
+        <div>
+          {{ sound_switch("music", "Music", "Builds with the rally") }}
+          {{ sound_level("music", "Music level") }}
+        </div>
+      </div>
+      {{ sound_switch("workout", "Workout cues", "Timing tones for exercises") }}
+      {{ sound_switch("vibration", "Vibration", "On hits and workout reps") }}
+      <button type="button" class="gy-pill gy-blocked" id="gy-retry" hidden>Retry sound</button>
+      <button class="gy-gold">Done</button>
+    </form>
+  </dialog>
+
+  {% include "_gym_king.html" %}
+  {% include "_gym_tournament.html" %}
+  {% include "_gym_pairs.html" %}
+  {% include "_gym_coop.html" %}
+  <aside id="gy-room" tabindex="-1" aria-label="Gym room information">
+    <a href="/office" class="gy-office">‹ Office floor</a>
+    <a href="#gy-frame" class="gy-return">Back to game ↑</a>
+    <h2>In the room</h2>
+    <button id="gy-pairs-open" type="button" aria-haspopup="dialog">
+      {% include "_gym_pair_icon.html" %}
+      <span>Live Doubles<small id="gy-pairs-preview">One game · Best of 3 · Round Robin</small></span>
+    </button>
+    <button id="gy-tournament-open" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-live"/></svg>
+      <span>Live Tournament<small id="gy-tournament-preview">4 players · Knockout</small></span>
+    </button>
+    <button id="gy-king-open" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 32 28" fill="currentColor" aria-hidden="true"><path d="m1 5 8 6 7-10 7 10 8-6-4 16H5ZM5 24h22v3H5Z"/></svg>
+      <span>King of the Court<small id="gy-king-preview">Join the live queue</small></span>
+    </button>
+    <button id="gy-coop-open" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 48 44" aria-hidden="true">
+        <g stroke-linejoin="round" stroke-width="2">
+          {% for flip, color in [(false, '#5cffe0'), (true, '#bba0ff')] %}
+          <g transform="{{ 'translate(48 0) scale(-1 1)' if flip else '' }}">
+            <path d="m15 21 16 19" stroke="#ecf6ff" stroke-width="6" stroke-linecap="round"/>
+            <path d="M4 9Q13 1 21 13L23 21L15 28Q-4 20 4 9Z" fill="{{ color }}" stroke="white"/>
+          </g>
+          {% endfor %}
+        </g>
+        <circle cx="24" cy="6" r="5" fill="#eaff5e"/>
+      </svg>
+      <span>Co-op Rally Challenge<small id="gy-coop-preview">Team up for a room record</small></span>
+    </button>
+    <button id="gy-team-rush-open" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="18" cy="18" r="16"/><circle cx="18" cy="18" r="10" stroke="#8bfff1"/>
+        <path d="m18 10 2.5 5.5 6 .8-4.5 4 1 6-5-3-5 3 1-6-4.5-4 6-.8Z" fill="currentColor" stroke="none"/>
+      </svg>
+      <span>Co-op Target Rush<small>60 seconds · One team score</small></span>
+    </button>
+    <button id="gy-team-boss-open" type="button" aria-haspopup="dialog" data-boss="fox">
+      {{ portrait("fox") }}
+      <span>Co-op Boss Battle<small>Two vs Ember · 3 phases</small></span>
+    </button>
+    <button id="gy-team-series-open" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 44 44" aria-hidden="true" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">
+        <path d="m3 13 10 6 8 16-14-5Z" fill="#ff844e"/>
+        <path d="m41 13-10 6-8 16 14-5Z" fill="#bf95ff"/>
+        <path d="m22 3 9 14-9 17-9-17Z" fill="#4fe8c4"/>
+        <path d="m22 11 2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1Z" stroke="none" fill="#141845"/>
+        <path d="m9 35 13 4 13-4" fill="none" stroke="#ffdd7e" stroke-width="4"/>
+      </svg>
+      <span>Co-op Boss Rush<small>All three bosses · Win Trinity</small></span>
+    </button>
+    <section id="gy-singles" aria-label="Singles challenges">
+      <h3>Challenge a player</h3>
+      <div role="group" aria-label="Singles format">
+        <button type="button" data-mode="singles" aria-pressed="true">One game</button>
+        <button type="button" id="gy-showdown" data-mode="showdown" aria-pressed="false">
+          <svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-cup"/></svg>Best of 3
+        </button>
+        <button type="button" id="gy-live-clutch" data-mode="clutch" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 1 3 14h7l-1 9 12-14h-8Z"/></svg>Clutch
+        </button>
+        <button type="button" id="gy-live-kitchen" data-mode="kitchen" aria-pressed="false">
+          <svg viewBox="0 0 30 26" aria-hidden="true">
+            <path d="M2 24V12h26v12M2 21h26M8 13v8m7-8v8m7-8v8M2 16h26M4 8q11-13 21-2"/>
+            <circle cx="25" cy="6" r="3"/>
+          </svg>Kitchen
+        </button>
+      </div>
+      <small id="gy-format" role="status"></small>
+    </section>
+    <ul id="gy-people" aria-live="polite"></ul>
+    <p id="gy-nobody">Here on your own? Play {{ mine.pet }} or invite a coworker when they arrive.</p>
+    <p id="gy-best" hidden></p>
+    <div id="gy-guide">
+      <p>Pick Kitchen for a battle at the net. First to {{ kitchen_points }} wins. Dink to one corner and switch to the other to force a reach. Time a reach Great or Perfect to keep it low. Center or repeat dinks invite a drive. Smash a pop-up into the open corner for extra speed.</p>
+      <p>Pick Clutch for one deciding rally at {{ win_points - 1 }}–{{ win_points - 1 }}. The challenger serves. Results count toward Live Rivalries and shot awards. Quick matches leave XP, daily goals and solo stars unchanged.</p>
+      <p>For a Showdown, pick Best of 3 and challenge a player. Win two games to take the series. Each game goes to {{ win_points }} points. The opening serve alternates and signature energy resets between games. A completed series counts as one match. Leaving ends the entire series.</p>
+      <p>Open Challenge → Co-op Rally Challenge to invite a partner. Take turns serving after a miss. Land {{ team_sync }} Perfect shots in a row together to charge Team Sync. Other shots reset a partial charge. A full shield saves the next miss automatically. The save keeps the rally going without adding a return. Try to beat the room record before you run out of lives. The record resets when everyone leaves. Co-op games don’t affect singles stats or XP.</p>
+      <p>In Co-op Target Rush, take turns aiming for Left, Hit or Right. Each target starts at 100 points. Keep hitting targets to raise your shared multiplier to ×5. Every fifth target pays double. Missing a target resets the multiplier. The clock keeps running between serves. Your pair’s best completed score lasts until the room empties.</p>
+      <p>In Co-op Boss Battle, take turns returning Ember’s shots. A return deals 1 damage. Perfect timing adds 1. A smash or star shot adds 1 more. Hit opposite corners in succession to force a high ball for your partner. Weak shots and saves can’t force a high ball. Watch for faster shots at 12 and 6 HP. Move to the net to reach drops, then watch for lobs. Reduce Ember’s {{ boss_hp }} HP to zero before losing all {{ coop_lives }} shared lives.</p>
+      <p>In Co-op Boss Rush, beat Ember, Pip and Astra in one run with three shared lives. Keep your star energy between bosses. Watch for Pip’s short shots and stay back to smash Astra’s lobs. Both players unlock the Trinity court in this browser after a full clear.</p>
+      <p>Open Challenge → King of the Court, or tap Queue while watching. Both players have 20 seconds to tap Ready. Win to defend your place. Leaving the queue, starting another activity or leaving the gym gives up your spot. The room record resets when everyone leaves.</p>
+      <h2>How to play</h2>
+      <p>Tap the level or style on the gym map to choose how your companion plays. Pick a difficulty or try an eight-ball practice drill. Match results stay separate from practice.</p>
+      <p>Finish matches and drills to earn XP. Tap your level on the map to see records, equip courts and play the opponent tour.</p>
+      <p>In Practice, tap Target Rush for a 60-second game. Aim Left, Hit or Right at the moving target. Each hit earns 100 points times your multiplier, up to ×5. Every fifth target is gold and pays double. A miss resets the multiplier. Finish the minute to save your score in this browser.</p>
+      <p>After a regular solo loss, tap Retry rally to play the final point again. The serve and opponent start the same way. Change your shot, timing or position to try a different outcome. Keep practicing from the results screen without changing your score, XP or rivalry.</p>
+      <p>In Practice, open Kitchen Battles for a race to 3 at the net. Aim two dinks at opposite corners with Good timing or better. Smash the pop-up into the open corner. Repeating a corner invites a drive and a weak shot invites a smash. Time a block with any aim button.</p>
+      <p>In Practice, try Rally Frenzy. Aim at the marked lane for 12 shots. Any return scores in wave one. You need Great or Perfect in wave two and Perfect in wave three. Watch for fast balls. The last shot in each wave pays double.</p>
+      <p>Open Practice and choose Signature Lab to try each shot with a full star. Select Net or Back before the first hit of each defense, then return the signature. Earn a medal for each shot in this browser. Lab rounds give no XP.</p>
+      <p>In solo, Cup, League and live singles, charge the star with Perfect hits (+2) and returns from rally 5 onward (+1). At 6, tap the star or press E to arm a signature shot. Tap again to cancel. Choose a shot, then aim as usual. The star supplies the spin. A miss or a save keeps your energy.</p>
+      <p>Hit for Comet, a fast topspin drive. Choose Dink for Frost, a low backspin drop. Defend both by moving to Net on your previous return. Choose Lob for Orbit, a curving shot over a net player. Stay Back to smash it.</p>
+      <p>For a match against Spin Master, tap the level above Play solo and choose Spin Master. Watch for fast topspin, floating backspin and curving sidespin. Switch corners when your companion starts leaning toward your favorite side.</p>
+      <p>Choose Spin Lab in Practice. Answer topspin with backspin, backspin with topspin and sidespin with a flat return. Aim at the marked corner with Good timing or better. Finish all eight balls to earn 3 XP per correct counter.</p>
+      <p>Tap Survival in Practice to start with three lives. Each return speeds up your opponent. Miss and you lose a life. Five Perfect hits in a row earn a life, up to four. When you run out of lives, your best return count is saved in this browser.</p>
+      <p>Tap Clutch for a deciding point or a comeback. Your score is first on each challenge card. Win every remaining point for a star. These short games have their own records and give no XP.</p>
+      <p>Open the difficulty menu and tap Doubles. Choose the left or right side. Cover your side and the middle while your companion plays the other side automatically. One missed middle shot per point gets a partner save. Alternate hits to build a team combo.</p>
+      <p>In Doubles, open Doubles Cup. Win three rounds in a row to earn the trophy. Every third partner return after your shot sends a topspin drive to the open corner. Saves don’t charge chemistry. Your progress carries between rounds in this browser. A loss ends the run.</p>
+      <p>Tap your level and open Paddle Workshop. Preview paddles, trails and hit effects, then equip one of each. Finish matches and drills to unlock more. Your choices only change how your shots look on this device.</p>
+      <p>For Boss Rush, choose Cup → Bosses → Boss Rush. Score three points against each boss in order. The pace increases each round. You lose one of your three lives for every missed point. Your star charge carries over. Beat all three in one run to unlock the Eclipse court.</p>
+      <p>Open Cup and tap Bosses. Each boss has a signature shot and three phases. Win to unlock an exclusive court. Tap your level to equip it again later.</p>
+      <p>Open Cup and tap League to play all eight opponents once. The other matches are simulated. Wins decide the standings, then point difference, points scored and the season draw. The top two go up and the bottom two go down between Bronze, Silver, Gold and Diamond. Finish first to unlock that division’s court under Rewards.</p>
+      <p>Tap Cup to face three opponents in a knockout tournament. Each difficulty has its own trophy and saves completed rounds in this browser.</p>
+      <p>Tap Daily to see today’s drill, match goal and featured opponent. Each goal awards bonus XP once. Finish any one each day to extend your streak.</p>
+      <p>Tap Rivals on solo results or under your level to see each opponent’s record. Win the next match against the same style on the same difficulty after a loss to earn a revenge win.</p>
+      <p>After playing, tap Coach on the results screen. Inspect your last six returns, compare timing and aim, or try the suggested drill. The report stays in this tab until you leave the results or start another game.</p>
+      <p>Press Left, Hit or Right when the ring lights up. For a perfect hit, tap when the ring turns gold at your paddle. Aim for the open side or send the ball down the center. First to {{ win_points }} wins.</p>
+      <p>Two consecutive Perfect returns start a combo. The badge and chime build at 2, 3, 5 and 8. Winning a point keeps it going. A miss or lower grade ends it. Tap your level for personal bests.</p>
+      <p>Great shots travel faster. Perfect timing can turn a return into a drive. Tap Lob or Dink before aiming, or swipe up or down on the court. Tap the same option again to clear it.</p>
+      <p>Tap Spin before aiming. Topspin (T) dips and kicks forward. Backspin (B) floats and slows after the bounce. Sidespin (C) bends toward your chosen side, or right on a center shot. Flat (F) clears spin.</p>
+      <p>Pair spin with a Lob or Dink. Perfect timing gives the strongest effect. Spin clears after one return and clutch saves always come off flat.</p>
+      <p>Choose Net or Back before you hit to move there after your shot. Cover dinks at the net. Stay back to smash a high lob.</p>
+      <p>Early or late hits can pop up. When you see Smash, press any aim button to hit overhead. The ball glows after five returns and changes color as the rally grows.</p>
+      <p>Against a smash or when caught out of position, tap as Save appears for a last-second reach. Your return will float high. Watch the winning shot or best rally after the match. Tap Skip or press Escape to return to results.</p>
+      <p>Use Left, Space and Right to aim, Up or Down to choose a shot, and W or S to move in or back. Tap the pause icon or press P to pause solo play.</p>
+    </div>
+    <div id="gy-exercise-guide" hidden><h2>How to play</h2><p id="gy-keys"></p><p>Use the gold button or the space bar. Pause at any time.</p></div>
+    <p>Gym games are just for fun. They don’t earn growth points.</p>
+  </aside>
+</main>
+</body>
+</html>

@@ -19,8 +19,12 @@ def test_real_charts_click_open_matching_grid_and_csv_then_reset(grid_page):
         'overdue':0,'due_soon':0,'scheduled':35,'unknown':1,'inactive':0}
     assert page.locator('.dashboard-chart svg').count()==3
     page.locator('#dashboard-workflow-chart').scroll_into_view_if_needed()
-    # Click inside the actual draft bar using ECharts' coordinate transform.
-    point=page.evaluate("echarts.getInstanceByDom(document.getElementById('dashboard-workflow-chart')).convertToPixel({seriesIndex:0},[9,1])")
+    # The workflow chart lists only states with records; find the draft bar by its label,
+    # then click inside it using ECharts' coordinate transform.
+    shown=[row for row in data['workflow'] if row['count']]
+    assert len(shown)<len(data['workflow']) and page.locator('.dashboard-empty summary').count()==1
+    index=[row['key'] for row in shown].index('draft')
+    point=page.evaluate("i => echarts.getInstanceByDom(document.getElementById('dashboard-workflow-chart')).convertToPixel({seriesIndex:0},[9,i])",index)
     box=page.locator('#dashboard-workflow-chart').bounding_box()
     page.mouse.click(box['x']+point[0],box['y']+point[1])
     page.wait_for_url('**/documents?**status=draft')
@@ -73,6 +77,8 @@ def test_mobile_lead_labels_are_text_and_lead_link_matches_current_scope(grid_pa
     assert page.evaluate('window.dashboardInjected') is None
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
     assert page.locator('#dashboard-leads-chart svg text').filter(has_text='<img src=x').count()>=1
+    # Once charts load, each count table is one tap away under "Count table".
+    page.locator('#dashboard-leads-table summary').click()
     page.get_by_role('link',name=name,exact=True).click()
     page.wait_for_function("document.getElementById('registry-table-status').textContent.includes('2 matching records')")
     assert page.locator('.tabulator-row').count()==2 and page.evaluate('window.dashboardInjected') is None

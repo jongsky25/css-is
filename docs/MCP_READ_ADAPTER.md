@@ -1,8 +1,15 @@
 # Office Connect read connection for ChatGPT (A24)
 
-This optional MCP endpoint lets an authorized Office Connect user ask ChatGPT about their current shared work, document status, calendar events, room bookings, supply queues, personal travel filings and permitted activity progress. ChatGPT can receive only records the connected user can see at the time of each request. It cannot approve, edit, submit, download files, or read document bodies and private task submissions through this connection.
+This optional MCP endpoint lets an authorized Office Connect user ask ChatGPT about their current shared work, document status, calendar events, room bookings, supply queues, personal travel filings and permitted activity progress. ChatGPT can receive only records the connected user can see at the time of each request. It cannot approve, edit, submit, download files, or read document bodies and private task submissions through this connection. v8.78 adds a separate default-off [notification action pilot](MCP_WRITE_PILOT.md): ChatGPT can prepare marking one own work notice read, but only the user can execute it by confirming on a signed-in Office Connect page.
 
 ## Supported questions
+
+For separately consented, default-off action pilots, see the
+[notification confirmation](MCP_WRITE_PILOT.md) and
+[new personal supply draft](MCP_SUPPLY_DRAFT_PILOT.md) runbooks, plus
+[private task comment drafts](MCP_COMMENT_DRAFT_PILOT.md) and
+[personal saved report views](MCP_REPORT_VIEW_PILOT.md). Ordinary read
+grants do not gain action permissions.
 
 - “What work needs my attention?” and “What am I waiting on?”
 - “Find the document about the budget review and show its status.”
@@ -23,7 +30,7 @@ The tools return titles, status, dates, permitted metadata, and links back to Of
 3. Sign in to Office Connect as yourself. On the consent page, review the listed read permissions, confirm your Office Connect password, and allow access. Return to ChatGPT to finish creating and installing the plugin; approving the grant alone does not install it in a chat.
 4. In Office Connect, visit **My profile → Connected tools** to check for an active ChatGPT connection or disconnect it. Disconnecting invalidates its access and refresh tokens.
 
-The previous `/api/v1` bearer integration keys cannot connect ChatGPT's custom MCP client. This adapter uses delegated OAuth grants with PKCE, a fixed resource audience, short lived access tokens, rotating refresh tokens, and an explicit user consent step. It accepts only ChatGPT callback URLs at client registration. Each tool checks the current account, grant, scope, and object permissions. Account security changes and historical restore revoke grants. The interface is read only and each successful read records an audit event without copying a search term or record title into the audit summary.
+The previous `/api/v1` bearer integration keys cannot connect ChatGPT's custom MCP client. This adapter uses delegated OAuth grants with PKCE, a fixed resource audience, short lived access tokens, rotating refresh tokens, and an explicit user consent step. It accepts only ChatGPT callback URLs at client registration. Each tool checks the current account, grant, scope, and object permissions. Account security changes and historical restore revoke grants. The baseline tools are read only and each successful read records an audit event without copying a search term or record title into the audit summary.
 
 ## Operations and limits
 
@@ -40,16 +47,16 @@ The previous `/api/v1` bearer integration keys cannot connect ChatGPT's custom M
 | `list_activity_progress` | `activities:read` | Activity manager's team-scoped schedules and aggregate registration progress |
 | `my_office_overview` | Each included module's own scope | Small current summaries from granted areas; ungranted areas marked `not_granted` |
 
-List requests are paged at 25 items or fewer. Calendar reads cover at most 31 days per request and use the calendar's current viewer and audience rules. Approved room bookings are shared office information; pending requests are visible only to the requester and room approvers. Linked bookings follow the calendar's existing duplicate folding, so their event may carry the room venue instead of appearing twice. Attendee names, meeting URLs, leave and birthdays are excluded. Supply queues use the same role and unit checks as the Supply dashboard; warning quantities require a current custodian or auditor grant. Travel reads are owner-only and use stored deadlines, which may be stale until the filing is reopened in Office Connect. Activity progress uses the same management scope as the Monitor and excludes individual registration and response data. Connected reads use the integration read rate limit. Public OAuth requests have a separate rate limit and bounded request size. Consent attempts use the integration issuance rate limit. Access tokens last one hour; refresh grants last up to 30 days and rotate on use. No MCP write tools or file content tools are published.
+List requests are paged at 25 items or fewer. Calendar reads cover at most 31 days per request and use the calendar's current viewer and audience rules. Approved room bookings are shared office information; pending requests are visible only to the requester and room approvers. Linked bookings follow the calendar's existing duplicate folding, so their event may carry the room venue instead of appearing twice. Attendee names, meeting URLs, leave and birthdays are excluded. Supply queues use the same role and unit checks as the Supply dashboard; warning quantities require a current custodian or auditor grant. Travel reads are owner-only and use stored deadlines, which may be stale until the filing is reopened in Office Connect. Activity progress uses the same management scope as the Monitor and excludes individual registration and response data. Connected reads use the integration read rate limit. Public OAuth requests have a separate rate limit and bounded request size. Consent attempts use the integration issuance rate limit. Access tokens last one hour; refresh grants last up to 30 days and rotate on use. These read tools expose no mutations or file content. The separate v8.78 notification pilot is documented in [MCP_WRITE_PILOT.md](MCP_WRITE_PILOT.md).
 
 ## Verification and rollout boundary
 
 The automated synthetic journey covers OAuth discovery, client registration, consent, PKCE exchange, MCP initialization, permitted and hidden records, permission withdrawal, refresh rotation, and disconnect. It does not prove that a particular ChatGPT workspace can add the connector or that the production host exposes the endpoint correctly. After deployment, use a supported ChatGPT workspace and a low privilege test account to complete one real connection and compare the returned records with Office Connect. Keep the feature flag off or disconnect the test connection if that check fails.
 
-If the consent step does not return to ChatGPT, check **My profile → Connected tools → ChatGPT connections**. If no active connection appears, the grant did not complete. The consent response displays an HTML error and a retry link where appropriate; it should not download a file named `mcp-consent`. Repeat the connection on ChatGPT web and capture the visible error. The default consent covers all eleven read areas listed above; a client that explicitly requests fewer scopes receives only those scopes unless the person explicitly selects additional read permissions on the consent page. Optional permissions are unchecked and bounded by the client registration; existing grants are never widened.
+If the consent step does not return to ChatGPT, check **My profile → Connected tools → ChatGPT connections**. If no active connection appears, the grant did not complete. The consent response displays an HTML error and a retry link where appropriate; it should not download a file named `mcp-consent`. Repeat the connection on ChatGPT web and capture the visible error. The default consent covers the supported read areas; a client that explicitly requests fewer scopes receives only those scopes unless the person explicitly selects additional read permissions on the consent page. Optional permissions are unchecked and bounded by the client registration; existing grants are never widened.
 
 
-If consent lists only work access, select needed areas under **Optional additional read access** before confirming. All registered ChatGPT clients, including legacy work-only registrations, can select from the server's eleven supported read areas. Registration eligibility does not grant data access: optional scopes stay unchecked, the token contains only requested and explicitly selected permissions, and existing grants and their refresh tokens remain unchanged. After this fix is deployed, start a fresh authorization flow; deleting and recreating the app is not required to see the additional choices.
+If consent lists only work access, select needed areas under **Optional additional read access** before confirming. All registered ChatGPT clients, including legacy work-only registrations, can select from the server's supported read areas. Registration eligibility does not grant data access: optional scopes stay unchecked, the token contains only requested and explicitly selected permissions, and existing grants and their refresh tokens remain unchanged. After this fix is deployed, start a fresh authorization flow; deleting and recreating the app is not required to see the additional choices.
 
 Scope-choice regression: `python -m pytest tests/test_mcp_read.py` exercises narrow consent, opt-in calendar access, token/refresh scope parity and legacy-registration recovery and rejection of unsupported/write scopes, alongside the baseline OAuth/read/revocation journey. This remains synthetic evidence; verify the updated deployed consent and one calendar query in the actual ChatGPT client before calling the live issue resolved.
 
@@ -285,3 +292,77 @@ cover source scoring, combined sessions, Type 2/other-person/other-activity and
 archived/pooled exclusions, rare-cell suppression, current visibility, source
 cutoff, capacity, representative/member resolution, scope/flag independence and
 revocation. Existing annual and Type 2 reads retain their own behavior.
+
+Personal calendar entry preparation is a separate default-off pilot: see
+[M2.5 setup and acceptance](MCP_PERSONAL_CALENDAR_PILOT.md).
+
+Unsubmitted reimbursement checklists are a separate default-off pilot: see
+[M2.6 setup and acceptance](MCP_TRAVEL_DRAFT_PILOT.md).
+
+Own task acknowledgement is a separate default-off M3 pilot using canonical API
+receipts: see [setup and acceptance](MCP_TASK_ACKNOWLEDGEMENT_PILOT.md).
+
+Own task submission for review is a separate default-off M3 pilot using canonical
+API receipts: see [setup and acceptance](MCP_TASK_SUBMISSION_PILOT.md).
+
+Own supply request submission is a separate default-off M3 pilot: see
+[setup and acceptance](MCP_SUPPLY_SUBMISSION_PILOT.md).
+
+Own travel papers review requests are a separate default-off M3 pilot with durable
+notification status: see [setup and acceptance](MCP_TRAVEL_REVIEW_PILOT.md).
+
+Recording an owner-attested travel paper handover is a separate default-off M3
+pilot: see [setup and acceptance](MCP_TRAVEL_SUBMISSION_PILOT.md).
+
+A linked room request is a separate default-off M3 pilot with pending/no-booking
+semantics: see [setup and acceptance](MCP_ROOM_REQUEST_PILOT.md).
+
+The default-off M3.7 standalone meal submission contract and hosted acceptance
+steps are in [the meal request runbook](MCP_MEAL_REQUEST_PILOT.md).
+
+The default-off M3.8 work-arrangement filing contract and hosted acceptance
+steps are in [the work-arrangement runbook](MCP_WORK_ARRANGEMENT_PILOT.md).
+
+The default-off M3.9 activity date-update contract and hosted acceptance steps
+are in [the activity date runbook](MCP_ACTIVITY_DATE_PILOT.md).
+
+The default-off M2.7 private activity draft foundation and hosted acceptance
+steps are in [the activity draft runbook](MCP_ACTIVITY_DRAFT_PILOT.md).
+
+The default-off M3.10 live creation from an own private activity draft is covered
+in [the activity creation runbook](MCP_ACTIVITY_CREATION_PILOT.md).
+
+
+The separate default-off first pinned-update publication pilot is documented in
+[M3.11 setup and acceptance](MCP_ACTIVITY_ANNOUNCEMENT_PILOT.md). It publishes on
+registered-participant pages only after browser confirmation, without emailing
+registrants or dispatching an official invitation.
+
+
+The separate default-off confirmed-lead task acceptance decision is documented in
+[M4.1 setup and named pilot acceptance](MCP_TASK_ACCEPTANCE_PILOT.md). It requires
+exact browser review and separation from the owner/actual submitter, with a
+recorded hosted go/no-go before any staff decision pilot.
+
+
+The separate default-off scoped full supply approval decision is documented in
+[M4.2 setup and named pilot acceptance](MCP_SUPPLY_APPROVAL_PILOT.md). It requires
+exact browser review of initial reservations/shortage, preserves stock on-hand,
+and needs a recorded hosted go/no-go before any staff decision pilot.
+
+
+The separate default-off room approval decision is documented in
+[M4.3 setup and deferred hosted acceptance](MCP_ROOM_APPROVAL_PILOT.md). It books
+plain requested hours only after current Administrative Section browser review,
+with a durable requester notice and no automatic resend of uncertain email.
+
+
+Selected travel reviewer papers decisions use separate default-off
+`travel:review:decide`, never owner review-request or paper-handover permission.
+See [M4.4 setup and combined hosted acceptance](MCP_TRAVEL_DECISION_PILOT.md).
+Exact browser approval requires complete papers and no draft notes; returning
+notes uses existing current-round drafts only. A retained round identity and
+single-attempt result notice prevent repeated decisions or automatic resend.
+Hosted room and travel acceptance follows both implementations; no flag or hosted
+go/no-go is implied by the registered tools. Claim approval/payment, signatures,
+official dispatch and physical paper handover are separate.

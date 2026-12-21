@@ -116,3 +116,20 @@ instead of restoring model-authored official figures.
 
 v8.01 additionally requires [complete A22 evidence](AI_EVALUATION.md) from both
 test orders. The original A12 regressions remain in the full suite.
+
+## Activity survey pilot
+
+With broader survey lookup enabled, try “How many replies did Orientation receive?”
+or “How many responses did Training get for its Orientation?” The local lookup
+follows the activity form’s lead organizing unit and reads the response count or
+top-2-box satisfaction from the same verified activity facts. It matches full
+titles, unit names and unit abbreviations in the 40 most recent eligible activities.
+Duplicate titles produce dated choices. After an answer, “What was its satisfaction
+score?” reuses the activity ID and reads current records. This pilot covers all
+responses for the activity. Other question forms can still use the existing router.
+
+The paired route regression in [the grounded-answer tests](../tests/test_ai_answers_grounded.py)
+forces the previous selector to pick the wrong one of two synthetic orientations.
+The same question with local resolution must select the requested unit’s activity.
+Other expectations cover alternate phrasing, ambiguous names, absent evidence,
+metric changes and archived records. The examples are synthetic and await staff review.

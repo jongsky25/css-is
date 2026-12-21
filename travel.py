@@ -222,10 +222,13 @@ def sync_flags(conn, filing, specs):
     conn.commit()
 
 
+DERIVED_KEYS = ("rides_cenrr", "rides_rer", "meals_not_provided")
+
+
 def set_derived_answers(conn, filing, derived):
-    """Store the platform-set drivers (rides_cenrr / rides_rer) and add any checklist rows they bring."""
+    """Store the platform-set drivers (rides_cenrr / rides_rer / meals_not_provided) and add any checklist rows they bring."""
     ans = answers_of(filing)
-    ans.update({k: 1 if v else 0 for k, v in derived.items() if k in ("rides_cenrr", "rides_rer")})
+    ans.update({k: 1 if v else 0 for k, v in derived.items() if k in DERIVED_KEYS})
     conn.execute("UPDATE travel_filing SET answers_json=?, updated_at=? WHERE id=?",
                  (json.dumps(ans), tz.now_iso(), filing["id"]))
     sync_items(conn, get_filing(conn, filing["id"]))
@@ -253,14 +256,20 @@ def start_generation(conn, filing, codes):
     return revs
 
 
-def finish_item(conn, filing_id, code, rev, *, url=None, extra=None, error=None):
+def admin_detail(text) -> str:
+    """The relay's own reason a form failed, kept for administrators: one line, printable, at most 300 characters."""
+    return re.sub(r"[\x00-\x1f\x7f]+", " ", str(text or "")).strip()[:300]
+
+
+def finish_item(conn, filing_id, code, rev, *, url=None, extra=None, error=None, detail=None):
+    """`error` is the plain sentence the person sees; `detail` is the technical reason, shown to administrators only."""
     now = tz.now_iso()
     if url:
-        conn.execute("UPDATE travel_item SET doc_url=?, doc_state=?, state='present', note=?, updated_at=? "
+        conn.execute("UPDATE travel_item SET doc_url=?, doc_state=?, state='present', note=?, gen_detail=NULL, updated_at=? "
                      "WHERE filing_id=? AND item_code=?", (url, f"done:{rev}", extra or None, now, filing_id, code))
     else:
-        conn.execute("UPDATE travel_item SET doc_state=?, note=?, updated_at=? WHERE filing_id=? AND item_code=?",
-                     (f"failed:{rev}", (error or "Failed")[:300], now, filing_id, code))
+        conn.execute("UPDATE travel_item SET doc_state=?, note=?, gen_detail=?, updated_at=? WHERE filing_id=? AND item_code=?",
+                     (f"failed:{rev}", (error or "Failed")[:300], admin_detail(detail) or None, now, filing_id, code))
     conn.commit()
 
 
@@ -282,9 +291,10 @@ def finish_generation(conn, filing_id):
 STALE_RUN = timedelta(minutes=10)
 
 
-def generation_status(conn, filing):
+def generation_status(conn, filing, admin=False):
     """gen_state plus one entry per generate-item. A run that has not moved for STALE_RUN (the server
-    restarted mid-way) is closed as failed so the person can retry."""
+    restarted mid-way) is closed as failed so the person can retry. `admin` adds the relay's own reason
+    to each failed item ("detail"), for administrators diagnosing a setup problem."""
     from datetime import datetime
     if filing["gen_state"] == "running":
         try:
@@ -298,6 +308,8 @@ def generation_status(conn, filing):
             finish_generation(conn, filing["id"])
             filing = get_filing(conn, filing["id"])
     out = []
+    details = dict(conn.execute("SELECT item_code, gen_detail FROM travel_item WHERE filing_id=?",
+                                (filing["id"],)).fetchall()) if admin else {}
     for it in view_items(conn, filing):
         if it["handling"] != "generate":
             continue
@@ -306,6 +318,8 @@ def generation_status(conn, filing):
         out.append({"code": it["code"], "label": it["label"], "state": state, "url": it["doc_url"] or "",
                     "more": extra_doc_urls(it["note"]) if state == "done" else [],
                     "error": it["note"] if state == "failed" else ""})
+        if admin:
+            out[-1]["detail"] = (details.get(it["code"]) or "") if state == "failed" else ""
     return {"gen_state": filing["gen_state"], "items": out}
 
 
@@ -546,18 +560,26 @@ def _division_path(conn, org_path):
         return None
     if row[0] == "division":
         return org_path
-    return org_path.rsplit("/", 1)[0] if row[0] == "section" and "/" in org_path else None
+    if row[0] != "section" or "/" not in org_path:
+        return None
+    parent = org_path.rsplit("/", 1)[0]
+    # A section directly under the bureau or an office (AU, MSU) has no division.
+    return parent if st._unit_level(conn, parent) == "division" else None
 
 
 def directory_signers(conn, user_id, settings) -> dict:
     """The head of office and certifying officer for a filer, so they need not be typed on every filing.
     Head of office: the names set under Travel filing settings if given (an acting head, say), otherwise the
-    Director in the directory. Certifying officer: the head of the filer's own division in the directory
-    (never the filer), falling back to the names set under Travel filing settings. `settings` is the
+    Director overseeing the filer's unit in the directory. Certifying officer: the head of the filer's own division in the directory
+    (never the filer); for units outside a division, the unit lead (the Director for
+    the lead's own filing); falling back to the names set under Travel filing settings. `settings` is the
     travel.sig.* dict; the result has the same keys with blanks filled where the directory knows."""
     out = dict(settings)
     if not (settings.get("head_name") or "").strip():
-        director = st.org_seat_holder(conn, 3)
+        profile = st.get_user_profile(conn, user_id) or {}
+        # The Director overseeing the filer's unit (Director III for her
+        # divisions; the top Director for everyone else).
+        director = st.director_seat_holder(conn, profile.get("org_path"))
         if director:
             out["head_name"], out["head_title"] = director[0], director[1] or "Director"
     profile = st.get_user_profile(conn, user_id) or {}
@@ -566,6 +588,16 @@ def directory_signers(conn, user_id, settings) -> dict:
                            title_from="position") if division else None
     if chief:
         out["certifier_name"], out["certifier_title"] = chief[0], chief[1] or "Division Chief"
+    elif profile.get("org_path") and not division:
+        # Units outside any division (Administrative Unit, Management Support Unit):
+        # the unit lead certifies (owner decision, docs/ORG_RESTRUCTURE_ASSESSMENT.md);
+        # the lead's own filing goes to the Director over the unit.
+        lead = st.org_seat_holder(conn, 1, org_path=profile["org_path"], exclude_rp_id=profile.get("rp_id"),
+                                  title_from="position")
+        if not lead and st._unit_level(conn, profile["org_path"]) == "section":
+            lead = st.director_seat_holder(conn, profile["org_path"])
+        if lead:
+            out["certifier_name"], out["certifier_title"] = lead[0], lead[1] or "Unit Head"
     return out
 
 
@@ -643,6 +675,39 @@ def activity_choices(conn, user, today):
         out.append({"entry_id": ident[0], "event_id": ident[1], "title": i["title"], "start": i["start"],
                     "end": i["end"], "venue": i.get("venue") or ""})
     return out
+
+
+# ---- activities the person marked "no travel claim needed" (spot feedback #228) ----
+
+NOT_NEEDED_MAX = 300
+
+
+def choice_key(choice) -> str:
+    """A stable key for one activity on the "waiting to file" list."""
+    if choice.get("event_id"):
+        return f"event:{int(choice['event_id'])}"
+    return f"entry:{int(choice['entry_id'])}:{choice['start']}"
+
+
+def not_needed(conn, user_id) -> list:
+    import json
+    try:
+        found = json.loads(st.get_setting(conn, f"travel.not_needed.{int(user_id)}") or "[]")
+    except ValueError:
+        return []
+    return [k for k in found if isinstance(k, str)] if isinstance(found, list) else []
+
+
+def set_not_needed(conn, user_id, key: str, on: bool) -> None:
+    """Hide (on=True) or bring back one activity on this person's "waiting to file" list. Only their own list."""
+    import json
+    import re
+    if not re.fullmatch(r"event:\d{1,12}|entry:\d{1,12}:\d{4}-\d{2}-\d{2}", key or ""):
+        raise TravelError("Choose an activity from the list.")
+    keys = [k for k in not_needed(conn, user_id) if k != key]
+    if on:
+        keys.append(key)
+    st.set_setting(conn, f"travel.not_needed.{int(user_id)}", json.dumps(keys[-NOT_NEEDED_MAX:]))
 
 
 def find_choice(choices, entry_id=None, event_id=None, on=None):
@@ -744,7 +809,7 @@ def create_filing(conn, user, *, kind, source, answers, mc114_format="none", rol
     entry_id, event_id = source.get("entry_id"), source.get("event_id")
     live = live_ca(conn, user["id"], entry_id, event_id)
     if kind == "ca":
-        msg = tr.ca_lead_error(start, today)
+        msg = tr.ca_lead_error(start, today, urgent=tc.truthy(ans.get("urgent_travel")))
         if msg:
             raise TravelError(msg)
         if live:
@@ -1069,7 +1134,9 @@ def mark_ready(conn, filing):
     return get_filing(conn, filing["id"])
 
 
-def mark_submitted(conn, filing):
+def mark_submitted(conn, filing, *, commit=True):
+    if not commit and not conn.in_transaction:
+        raise RuntimeError("A caller-owned travel submission transaction is required.")
     filing = get_filing(conn, filing["id"])
     if not filing or filing["status"] != "ready":
         raise TravelError("Mark the filing ready before marking it submitted.")
@@ -1079,8 +1146,38 @@ def mark_submitted(conn, filing):
     now = tz.now_iso()
     conn.execute("UPDATE travel_filing SET status='submitted', submitted_at=?, updated_at=? WHERE id=?",
                  (now, now, filing["id"]))
+    if commit:
+        conn.commit()
+    return get_filing(conn, filing["id"])
+
+
+# ---- spot feedback #214: the Admin Unit confirms the papers were received ----
+
+def mark_received(conn, filing, user_id, received=True):
+    """Record (or, with received=False, undo) that the Admin Unit received a submitted claim's papers."""
+    filing = get_filing(conn, filing["id"])
+    if not filing or filing["status"] != "submitted":
+        raise TravelError("Only a claim the traveller marked submitted can be marked received.")
+    if received:
+        conn.execute("UPDATE travel_filing SET received_at=?, received_by=?, updated_at=? WHERE id=?",
+                     (tz.now_iso(), user_id, tz.now_iso(), filing["id"]))
+    else:
+        conn.execute("UPDATE travel_filing SET received_at=NULL, received_by=NULL, updated_at=? WHERE id=?",
+                     (tz.now_iso(), filing["id"]))
     conn.commit()
     return get_filing(conn, filing["id"])
+
+
+def receipt_list(conn, limit=60) -> dict:
+    """Submitted claims still to be received (oldest first) and the most recently received ones."""
+    base = """SELECT f.*, COALESCE(NULLIF(rp.name,''), a.username) AS who,
+                     COALESCE(NULLIF(rr.name,''), b.username) AS received_who
+              FROM travel_filing f JOIN admin_user a ON a.id=f.user_id
+              LEFT JOIN resource_person rp ON rp.id=a.rp_id
+              LEFT JOIN admin_user b ON b.id=f.received_by LEFT JOIN resource_person rr ON rr.id=b.rp_id
+              WHERE f.status='submitted' AND f.purged_at IS NULL"""
+    return {"waiting": _rows(conn, base + " AND f.received_at IS NULL ORDER BY f.submitted_at, f.id LIMIT ?", (limit,)),
+            "received": _rows(conn, base + " AND f.received_at IS NOT NULL ORDER BY f.received_at DESC LIMIT ?", (limit,))}
 
 
 def withdraw(conn, filing):
@@ -1215,3 +1312,116 @@ def event_url_for(conn, user, event_id):
         or conn.execute("SELECT 1 FROM event_form ef JOIN form_instance fi ON fi.id=ef.form_instance_id AND fi.survey_type=3 "
                         "JOIN admin_user a ON a.rp_id=fi.rp_id WHERE ef.event_id=? AND a.id=?", (event_id, uid)).fetchone())
     return f"/travel/new?event={event_id}" if hit else None
+
+
+# ------------------------------------------------- DM 2026-0521: the Admin Unit's pre-audit (DM6) ---
+# DM 2026-0521 asks offices to review every claim and its papers before they reach FMS. This works out, for each
+# claim marked ready, where each of the memo's points stands, from what the platform already holds: the checklist
+# rows, the flags and their decisions, and what was read off uploads. Nothing is stored and nothing is decided here;
+# "ok" only means the platform sees nothing outstanding, not that the papers were checked.
+
+PREAUDIT_OK, PREAUDIT_CHECK, PREAUDIT_NA = "ok", "check", "na"
+
+
+def _row_done(it) -> bool:
+    if it.get("state") == "na":
+        return True
+    if it.get("handling") == "generate":
+        return bool(it.get("doc_url"))
+    if it.get("handling") == "carry":
+        return bool(it.get("drive_url") or it.get("note"))
+    return bool(it.get("drive_url"))
+
+
+def preaudit_points(conn, filing, today) -> list:
+    """[{label, state, detail}] for the memo's points, in the memo's order. state is PREAUDIT_OK, _CHECK or _NA."""
+    import travel_readings
+    today = _d(today)
+    items = {it["code"]: it for it in view_items(conn, filing)}
+    flags = flags_of(conn, filing["id"])
+    ans = answers_of(filing)
+    readings = travel_readings.for_filing(conn, filing["id"])
+
+    def unsettled(*kinds):
+        return [f for f in flags if f["kind"] in kinds and f["state"] != "verified"]
+
+    def missing(*codes):
+        return [items[c]["label"] for c in codes if c in items and items[c]["requirement"] == "required"
+                and not _row_done(items[c])]
+
+    def point(label, applies, problems, ok_detail, na_detail="Not part of this claim."):
+        if not applies:
+            return {"label": label, "state": PREAUDIT_NA, "detail": na_detail}
+        if problems:
+            return {"label": label, "state": PREAUDIT_CHECK, "detail": " ".join(problems)}
+        return {"label": label, "state": PREAUDIT_OK, "detail": ok_detail}
+
+    def flag_text(fl):
+        word = "rejected" if fl["state"] == "rejected" else "not yet verified"
+        return f"Flag {word}: {fl['detail']}"
+
+    out = []
+    # 1. Per diem: no full per diem when meals or lodging were provided; the signer of the certificate is accountable.
+    out.append(point("Per diem: meals and lodging", "meals_lodging_cert" in items,
+                     [f"Missing: {m}." for m in missing("meals_lodging_cert")],
+                     "Certificate of Non-Provision is in. Confirm with the host if in doubt: the signer is accountable."))
+    # 2. Ride-hailing: receipts consistent with the itinerary; multi-stop or shared rides only on the memo's conditions.
+    rides = [c for c in ("ridehail_receipt", "taxi_receipt") if c in items]
+    shots = [r for r in readings if r["item_code"] in rides and r.get("receipt_source") in ("screenshot", "paper")]
+    out.append(point("Ride-hailing and taxi receipts", bool(rides),
+                     [flag_text(f) for f in unsettled("receipt_mismatch", "shared_ride")]
+                     + [f"Missing: {m}." for m in missing(*rides)]
+                     + (["Some receipts read as screenshots or paper: FMS validates the digital receipt on the "
+                         "claimant's phone or email."] if shots else []),
+                     "Receipts are in and match the itinerary as far as was read. FMS will still validate them on "
+                     "the claimant's phone or email."))
+    # 3. Airfare: proof of lowest regular economy fare captured before booking; no premium classes.
+    flew = any(c in items for c in ("plane_ticket", "plane_fare_proof"))
+    out.append(point("Airfare and proof of lowest fare", flew,
+                     [flag_text(f) for f in unsettled("fare_class", "fare_proof")]
+                     + [f"Missing: {m}." for m in missing("plane_ticket", "plane_fare_proof", "boarding_pass")],
+                     "Ticket and fare screenshots are in, with nothing flagged."))
+    # 4. Baggage: return-only extra baggage needs an official-use justification; personal baggage is not paid.
+    bag = any(tc.truthy(ans.get(k)) for k in ("baggage_outbound", "baggage_return", "extra_expenses"))
+    out.append(point("Extra baggage and other extra expenses", bag,
+                     [flag_text(f) for f in unsettled("return_baggage")]
+                     + [f"Missing: {m}." for m in missing("extra_expense_invoice", "extra_expense_justification",
+                                                           "return_baggage_justification")],
+                     "Invoice and justification are in. Personal baggage is not paid."))
+    # 5. Cash advance: at FMS 3 working days before departure; no new advance while an earlier one is unliquidated.
+    if filing["kind"] == "ca":
+        problems = []
+        if tc.truthy(ans.get("urgent_travel")):
+            problems += [f"Missing: {m}." for m in missing("urgent_justification")]
+            ok = "Urgent travel: hand in to FMS as soon as possible with the justification for the expedited window."
+        else:
+            hand_in = tr.ca_hand_in_by(conn, filing["act_start"])
+            if today > hand_in:
+                problems.append(f"Past the FMS hand-in date ({hand_in.isoformat()}): FMS will not receive it.")
+            ok = f"Hand in to FMS by {hand_in.isoformat()}."
+        old = unliquidated_cas(conn, filing["user_id"], today)
+        if old:
+            problems.append(f"{len(old)} earlier cash advance{'s' if len(old) != 1 else ''} not yet liquidated: "
+                            "FMS automatically denies a new one.")
+        out.append(point("Cash advance timing and earlier advances", True, problems, ok))
+    else:
+        due = filing.get("deadline_date")
+        late = bool(due) and today > _d(due)
+        out.append(point("Liquidation or reimbursement deadline", bool(due),
+                         [f"Past the deadline ({due}): a late liquidation gets a Notice to Liquidate and lower FMS "
+                          "priority."] if late else [],
+                         f"Due {due}." if due else "", "No deadline recorded."))
+    return out
+
+
+def preaudit_list(conn, today) -> list:
+    """Every claim marked ready (not yet handed in), oldest first, with its pre-audit points and the person."""
+    rows = _rows(conn, """SELECT f.*, COALESCE(NULLIF(rp.name,''), a.username) AS who
+                          FROM travel_filing f JOIN admin_user a ON a.id=f.user_id
+                          LEFT JOIN resource_person rp ON rp.id=a.rp_id
+                          WHERE f.status='ready' AND f.purged_at IS NULL ORDER BY f.ready_at, f.id""")
+    out = []
+    for f in rows:
+        points = preaudit_points(conn, f, today)
+        out.append({"filing": f, "points": points, "to_check": sum(p["state"] == PREAUDIT_CHECK for p in points)})
+    return out

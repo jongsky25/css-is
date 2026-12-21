@@ -1,5 +1,6 @@
 """Offline A22 checks for the landing assistant's help and navigation paths."""
 import json
+import re
 
 import httpx
 import pytest
@@ -97,7 +98,7 @@ def test_help_navigation_scenario(case, world):
         assert body['url'].startswith('/') and body['url'] == ('/admin/users' if name == 'nav-valid' else '/dashboard')
         assert body['reason'] == ('' if name in ('nav-list-reason', 'nav-html-reason') else 'Open the selected page.')
     elif body['kind'] == 'help':
-        assert body['url'].startswith('/') and body['url'].endswith('tour=1')
+        assert body['url'].startswith('/') and re.search(r'[?&]tour=1(&step=\d+)?$', body['url'])
         assert body['text'] and body['label']
     else:
         assert body == {'kind': 'fallback'}

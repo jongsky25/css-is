@@ -387,7 +387,9 @@ def test_non_creator_manager_is_redirected(manager, db_path):
     tok = _seed_event(db_path, "admin@test.local")   # someone else's event
     r = manager.get(f"/monitor/{tok}", follow_redirects=False)
     assert r.status_code == 303
-    assert r.headers["location"] == "/monitor"
+    assert r.headers["location"] == "/monitor?flash=not_yours"
+    # ...and the Monitor says why instead of silently showing an empty list
+    assert "belongs to another section" in manager.get(r.headers["location"]).text
 
 
 def test_admin_can_open_any_event(admin, db_path):
@@ -401,6 +403,36 @@ def test_export_returns_xlsx(manager, db_path):
     assert r.status_code == 200
     assert "spreadsheetml" in r.headers["content-type"]
     assert r.content[:2] == b"PK"                # a real .xlsx (zip) payload
+
+
+
+def test_export_has_one_row_per_participant_with_their_answers(manager, db_path):
+    """Spot feedback #218: a Responses sheet, one row per participant, one column per survey item, then comments."""
+    import io
+    from openpyxl import load_workbook
+    tok = _seed_event(db_path, "manager@test.local", answer_all=True)
+    conn = st.connect(db_path)
+    try:
+        ev = st.get_event(conn, tok)
+        a2 = st.add_attendee(conn, ev["id"], name="Reg Two", email="r2@x.com", sex="M", affiliation="NON-DOH",
+                             consent_text="x")
+        f2 = [f["form_instance_id"] for f in st.get_event_forms(conn, ev["id"]) if f["survey_type"] == 2][0]
+        st.record_response(conn, f2, [("B6", 5), ("B7", None)], remarks="More breaks, please.", attendee_id=a2)
+    finally:
+        conn.close()
+    wb = load_workbook(io.BytesIO(manager.get(f"/monitor/{tok}/export").content))
+    assert "Responses" in wb.sheetnames
+    rows = list(wb["Responses"].iter_rows(values_only=True))
+    head = rows[0]
+    assert head[:6] == ("No.", "Name", "Email", "Contact", "Sex", "Affiliation")
+    assert any(h and h.endswith("comments and suggestions") for h in head)
+    by_name = {r[1]: dict(zip(head, r)) for r in rows[1:]}
+    assert set(by_name) == {"Reg One", "Reg Two"}
+    two = by_name["Reg Two"]
+    assert two["Email"] == "r2@x.com" and two["Sex"] == "M"
+    assert 5 in two.values()                                     # the B6 rating, as a number
+    assert any(v == "More breaks, please." for k, v in two.items() if k and k.endswith("comments and suggestions"))
+    assert 6 in by_name["Reg One"].values()
 
 
 # --------------------------------------------------------------------------
@@ -497,7 +529,7 @@ def test_non_creator_cannot_set_respondent_target(manager, db_path):
     tok = _seed_event(db_path, "admin@test.local")     # someone else's event
     r = manager.post(f"/activities/{tok}/respondents", data={"respondent_target": "20"},
                      follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == f"/e/{tok}"
+    assert r.status_code == 303 and r.headers["location"] == f"/e/{tok}?nm=1"
     assert _respondent_target(db_path, tok) is None
 
 
@@ -1126,3 +1158,64 @@ def test_monitor_page_script_leaves_submit_buttons_alone(manager, db_path):
     assert "Archive this activity" in html
     assert "querySelectorAll('.act-btn[data-act]')" in html
     assert "querySelectorAll('.act-btn')" not in html
+
+
+def test_home_feed_links_only_activities_the_viewer_may_open(manager, admin, db_path):
+    """The home Upcoming/Ongoing feeds list every bureau activity, but a row may link to
+    its roster only for someone who can open it — a section manager clicking another
+    section's activity used to land on an empty Monitor with no explanation."""
+    theirs = _seed_event(db_path, "admin@test.local")
+    mine = _seed_event(db_path, "manager@test.local")
+    page = manager.get("/css").text
+    assert f'href="/monitor/{mine}"' in page
+    assert f'href="/monitor/{theirs}"' not in page
+    assert f'href="/monitor/{theirs}"' in admin.get("/css").text
+
+
+def test_a_bureau_activity_stays_with_its_creator_when_no_section_owns_it(app_mod, admin, db_path):
+    """Spot feedback #224/#225: an activity created without a section (bureau-level) used to vanish from its
+    creator's Monitor once the last speaker from their section was removed. It stays with whoever made it,
+    live and concluded; one filed for a section still belongs to that section only."""
+    conn = st.connect(db_path)
+    try:
+        found = conn.execute("SELECT id FROM org_unit WHERE path='SCOPEBUREAU'").fetchone()
+        bureau = found[0] if found else conn.execute(
+            "INSERT INTO org_unit(name, short_name, level, path) VALUES ('Bureau','B','bureau','SCOPEBUREAU')").lastrowid
+        conn.commit()
+    finally:
+        conn.close()
+    with _seated(app_mod, "admin@test.local", "SCOPE/D1/S1"):
+        mine = _seed_scoped_event(db_path, "admin@test.local", lead_org_id=bureau)
+        no_lead = _seed_scoped_event(db_path, "admin@test.local")
+        someone = _seed_scoped_event(db_path, "someone@else.local", lead_org_id=bureau)
+        html = admin.get("/monitor").text
+        assert mine in html and no_lead in html and someone not in html
+
+
+def test_a_refused_management_action_says_why(viewer, manager, db_path):
+    """Spot feedback #210/#211: someone who cannot manage an activity is told so, not silently shown the
+    public page as if it were the survey."""
+    tok = _seed_scoped_event(db_path, "manager@test.local")
+    r = viewer.post(f"/activities/{tok}/questions", data={"label": "X", "kind": "text"}, follow_redirects=False)
+    assert r.headers["location"] == f"/e/{tok}?nm=1"
+    assert "can't change this activity's settings" in viewer.get(r.headers["location"]).text
+    assert "can't change this activity's settings" not in viewer.get(f"/e/{tok}").text
+
+
+def test_name_list_is_a_compact_alphabetical_table(manager, db_path):
+    """Spot feedback #216: a name list that stays a table on phones, for checking who has answered."""
+    tok = _seed_event(db_path, "manager@test.local")
+    conn = st.connect(db_path)
+    try:
+        ev = st.get_event(conn, tok)
+        st.add_attendee(conn, ev["id"], name="Abe Early", email="abe@x.com", sex="M", affiliation="DOH", consent_text="x")
+        st.add_attendee(conn, ev["id"], name=None, email="noname@x.com", sex="F", affiliation="DOH", consent_text="x")
+    finally:
+        conn.close()
+    full = manager.get(f"/monitor/{tok}").text
+    assert f'href="/monitor/{tok}?layout=list"' in full and "resp-table" in full
+    page = manager.get(f"/monitor/{tok}?layout=list").text
+    assert 'class="roster compact-list"' in page and "<strong>Name list</strong>" in page
+    table = page[page.index("compact-list"):]
+    assert table.index("Abe Early") < table.index("Reg One")          # alphabetical, blank names last
+    assert f'href="/monitor/{tok}?show=responded&amp;layout=list"' in page

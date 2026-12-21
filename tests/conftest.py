@@ -17,6 +17,8 @@ from datetime import datetime, timedelta
 import tzutil as tz
 import pytest
 
+# The year-end companion promotion (storage.COMPANION_PROMO_END) is off unless a test turns it on.
+os.environ["COMPANION_PROMO_END"] = "2000-01-01"
 # Set before collection so module-level date constants use the same clock.
 _TEST_NOW = datetime.fromisoformat(os.environ.get("CSS_TEST_NOW", "2026-10-20T06:00:00"))
 _REAL_TIME = time.time
@@ -28,20 +30,130 @@ def pytest_configure(config):
     time.time = lambda: _TEST_EPOCH + time.monotonic() - started
     tz.now_local = lambda: _TEST_NOW
     tz.today_local = lambda: tz.now_local().date()
+    global _REAL_INIT_DB
+    if os.getenv("CSS_TEST_REAL_INIT_DB") != "1":
+        _REAL_INIT_DB = _install_schema_template()
+
+
+def _init_db_dependencies(st, real):
+    """Every function storage.init_db calls directly, so a test patch disables the template."""
+    import sys, types
+    code, found = real.__code__, {}
+    for name in code.co_names:
+        value = getattr(st, name, None) or sys.modules.get(name)
+        if isinstance(value, types.ModuleType):
+            for attr in code.co_names:
+                if callable(getattr(value, attr, None)):
+                    found[(name, attr)] = getattr(value, attr)
+        elif callable(value) and name != "init_db":  # storage.init_db is this wrapper
+            found[(name,)] = value
+    return found
+
+
+# Values init_db randomizes per database (tests/test_schema_template.py fails when
+# a new one appears, so the list stays complete).
+_PER_DATABASE_RANDOM = """
+UPDATE app_setting SET value=lower(hex(randomblob(16))) WHERE key='telegram_change_epoch';
+UPDATE document_step_generation SET token=lower(hex(randomblob(24))) WHERE id=1;
+UPDATE integration_stream SET epoch=lower(hex(randomblob(16))) WHERE singleton=1;
+"""
+
+
+def _install_schema_template():
+    """Build the schema once per session; copy it into each new, empty test database.
+
+    storage.init_db rebuilds ~900 lines of schema and migrations (~0.25 s) and
+    most tests call it on a fresh database. Copying a template built by the real
+    function gives the identical result. Any non-empty database, open transaction
+    or patched init_db dependency uses the real function.
+    """
+    import sqlite3 as _sqlite3, storage as st
+    real, state = st.init_db, {}
+
+    def template():
+        if "path" not in state:
+            path = os.path.join(tempfile.mkdtemp(prefix="schema-template-"), "template.db")
+            conn = st.connect(path)
+            real(conn)
+            conn.commit()
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            conn.close()
+            # Snapshot after the real run, which imports init_db's local modules.
+            state["path"], state["deps"] = path, _init_db_dependencies(st, real)
+        return state["path"]
+
+    def init_db(conn):
+        if (not conn.in_transaction
+                and conn.execute("SELECT count(*) FROM sqlite_master").fetchone()[0] == 0
+                and template() and _init_db_dependencies(st, real) == state["deps"]):
+            with _sqlite3.connect(state["path"]) as source:
+                source.backup(conn)
+            # init_db gives each database its own random tokens; so does each copy.
+            conn.executescript(_PER_DATABASE_RANDOM)
+            return None
+        return real(conn)
+
+    init_db.real = real
+    st.init_db = init_db
+    return real
+
+
+_REAL_INIT_DB = None
 
 
 def pytest_unconfigure(config):
+    if _REAL_INIT_DB is not None:
+        import storage as st
+        st.init_db = _REAL_INIT_DB
     time.time = _REAL_TIME
     tz.now_local = _REAL_NOW_LOCAL
     tz.today_local = _REAL_TODAY_LOCAL
 
 
+
+def pytest_ignore_collect(collection_path, config):
+    # Current avatar browser acceptance runs explicitly in its dedicated job.
+    opt_in = {
+        'test_avatar_animal_batch_browser.py',
+        'test_avatar_chase_writes_browser.py',
+        'test_avatar_container_resize_browser.py',
+        'test_avatar_geometry_browser.py',
+        'test_avatar_motion_preference_browser.py',
+        'test_avatar_pagehide_browser.py',
+        'test_avatar_pointer_browser.py',
+        'test_avatar_static_preview_browser.py',
+        'test_avatar_visibility_browser.py',
+        'test_companion_customizer_browser.py',
+        'test_home_search_boot_browser.py',
+        "test_avatar_frame_budget_browser.py",
+    }
+    if collection_path.name == "test_record_tour_videos.py":    # makes videos, not a check
+        return not os.getenv("TOUR_VIDEO_DIR")
+    return collection_path.name in opt_in and os.getenv("CSS_AVATAR_BASELINE") != "1"
+
+
 def pytest_addoption(parser):
     parser.addoption("--shuffle-seed", type=int, default=None,
                      help="Deterministically shuffle test cases with this seed")
+    parser.addoption("--shard", default=None,
+                     help="Run only shard i/n of the suite, split by file (scripts/test_shards.py)")
 
 
+@pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config, items):
+    shard = config.getoption("--shard")
+    if shard is not None:
+        import json
+        from scripts import test_shards
+        index, total = test_shards.parse(shard)
+        files = {item.nodeid.split("::")[0] for item in items}
+        pinned = {item.nodeid.split("::")[0] for item in items if item.get_closest_marker("ai_evaluation")}
+        plan = test_shards.assign(files, total, json.loads(test_shards.WEIGHTS.read_text()), pinned)
+        keep = [item for item in items if plan[item.nodeid.split("::")[0]] == index]
+        dropped = [item for item in items if plan[item.nodeid.split("::")[0]] != index]
+        if dropped:
+            config.hook.pytest_deselected(items=dropped)
+        items[:] = keep
     seed = config.getoption("--shuffle-seed")
     if seed is not None:
         import hashlib
@@ -50,6 +162,14 @@ def pytest_collection_modifyitems(config, items):
 
 def pytest_report_header(config):
     return f"Application clock: {_TEST_NOW.isoformat()}; shuffle seed: {config.getoption('--shuffle-seed')}"
+
+
+@pytest.fixture(autouse=True)
+def isolated_scheduler(monkeypatch):
+    # TestClient lifespan otherwise starts real background consumers against each
+    # test database. Worker tests invoke their tick/run entry points explicitly;
+    # startup tests can opt in with monkeypatch.setenv('CSS_NO_SCHEDULER', '0').
+    monkeypatch.setenv("CSS_NO_SCHEDULER", "1")
 
 
 @pytest.fixture(autouse=True)
@@ -75,6 +195,40 @@ ROLE_USERS = {
     "section_manager": "manager@test.local",
     "admin":           "admin@test.local",
 }
+
+
+@pytest.fixture(autouse=True)
+def _page_tours_stay_closed(request):
+    """A page tour opens by itself on a person's first visit to a page and covers
+    it until dismissed, which is right for people and wrong for a browser test
+    about something else. Every browser context starts as a person who has
+    turned tours off; a tour opened with ?tour=1 still opens. A test about the
+    first-visit tour itself is marked `tour_autostart`."""
+    if request.node.get_closest_marker("tour_autostart"):
+        yield
+        return
+    try:
+        from playwright.sync_api._generated import Browser
+    except ImportError:
+        yield
+        return
+    optout = "try{localStorage.setItem('css_tour_optout','1')}catch(e){}"
+    new_context, new_page = Browser.new_context, Browser.new_page
+
+    def context_with_tours_off(self, *args, **kwargs):
+        context = new_context(self, *args, **kwargs)
+        context.add_init_script(optout)
+        return context
+
+    def page_with_tours_off(self, *args, **kwargs):
+        page = new_page(self, *args, **kwargs)
+        page.add_init_script(optout)
+        return page
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(Browser, "new_context", context_with_tours_off)
+        patch.setattr(Browser, "new_page", page_with_tours_off)
+        yield
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -285,6 +439,26 @@ def manager(app_mod):
     yield c
     c.close()
 @pytest.fixture
+def plain_user_four(request):
+    """In the shared Documents and Work fixtures, account 4 is a Super Administrator. Since December 11, 2026 that role
+    manages Documents and sees every record, so modules that use account 4 as "someone without access" opt in here
+    (pytestmark) to make it plain staff for their own tests. Other modules keep the Super Administrator."""
+    for name in ('registry', 'workspace'):
+        if name in request.fixturenames:
+            conn, users = request.getfixturevalue(name)[:2]
+            conn.execute("UPDATE admin_user SET role='viewer' WHERE id=?", (users[4]['id'],)); conn.commit()
+            users[4]['role'] = 'viewer'
+    yield
+
+@pytest.fixture
+def outsider(app_mod):
+    """Plain staff with no Documents role or seat: the account Documents must refuse. The Super Administrator can no
+    longer play this part, because it manages Documents and sees every record (owner decision, December 11, 2026)."""
+    c = _auth_client(app_mod, "encoder")
+    yield c
+    c.close()
+
+@pytest.fixture
 def admin(app_mod):
     c = _auth_client(app_mod, "admin")
     yield c
@@ -369,3 +543,11 @@ def reference_form(app_mod):
     finally:
         conn.close()
         app_mod.invalidate_atoms()
+
+
+@pytest.fixture
+def unlimited_requests(monkeypatch):
+    """Switch off the request-time quantity limit (rule R1) for tests whose subject is what happens
+    after approval, e.g. shortages and backorders, which need demand above the stock on hand."""
+    import supplies_requests
+    monkeypatch.setattr(supplies_requests, '_within_requestable', lambda conn, lines, request_id: None)

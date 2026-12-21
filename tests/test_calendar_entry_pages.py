@@ -91,10 +91,10 @@ def test_the_agenda_links_to_the_item_and_offers_add(viewer, conn):
 
 
 @pytest.mark.parametrize("fields, message", [
-    ({"title": "  "}, "title is required"),
-    ({"end_date": "2026-10-01"}, "end_date cannot be before"),
+    ({"title": "  "}, "Give the item a name."),
+    ({"end_date": "2026-10-01"}, "The end date can&#39;t be before the start date."),
     ({"meeting_url": "javascript:alert(1)"}, "http://"),
-    ({"start_time": "25:99"}, "HH:MM"),
+    ({"start_time": "25:99"}, "hours and minutes, like 14:30"),
     ({"kind": "activity"}, "Pick a type"),
     ({"status": "cancelled"}, "Pick a status"),
     ({"audience": "people"}, "Choose who this is for"),

@@ -15,7 +15,7 @@
  * what the user clicks Confirm on. On anything else — {"kind":"fallback"}, a
  * non-2xx response, or the client-side timeout — it calls opts.onFallback(raw)
  * and shows nothing itself, so the caller decides what "no answer" looks like
- * (/start shows the keyword palette; the search box just drops its Ask row).
+ * (/start shows the keyword palette; the search box shows a fallback message).
  *
  * Assistant mode is also conversational: a short in-memory history of the last
  * few exchanges is replayed to the server on every request so a follow-up like
@@ -50,7 +50,7 @@
 
   // Per-mount state, so /start and the search box can each have their own.
   function stateOf(mount) {
-    if (!mount._csa) mount._csa = { last: "", timer: null };
+    if (!mount._csa) mount._csa = { turn: 0, timer: null };
     return mount._csa;
   }
 
@@ -120,23 +120,43 @@
     }
   }
 
-  function showAnswerCard(mount, data) {
+  // Buttons a reply may carry (a colleague card, the people a name could be). Server-built: label and url.
+  function linksHtml(links) {
+    if (!Array.isArray(links)) return "";
+    return links.slice(0, 5).map(function (l) {
+      return '<a class="btn ghost" href="' + esc(l.url) + '">' + esc(l.label) + "</a>";
+    }).join("");
+  }
+
+  function showAnswerCard(mount, data, opts) {
     clear(mount);
     var card = document.createElement("div");
     card.className = "start-card";
     card.innerHTML =
       '<p class="start-card-msg">' + esc(data.text) + "</p>" +
       '<div class="start-card-actions">' +
-      (data.url ? '<a class="btn ghost" href="' + esc(data.url) + '">Open guide →</a>' : "") +
+      (data.url ? '<a class="btn ghost" href="' + esc(data.url) + '">' +
+        (data.kind === "help" ? "Show me →" : "Open guide →") + "</a>" : "") +
+      linksHtml(data.links) +
       FB.replace("Good suggestion", "Good answer") + "</div>";
-    if (data.served_by === "verified_facts" && Array.isArray(data.sources) && data.sources.length) {
+    if (Array.isArray(data.choices)) {
+      data.choices.forEach(function (choice) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn ghost";
+        button.textContent = choice.label;
+        button.addEventListener("click", function () { ask(choice.query, mount, opts); });
+        card.insertBefore(button, card.querySelector(".start-card-actions"));
+      });
+    }
+    if ((data.served_by === "verified_facts" || data.served_by === "activity_lookup") && Array.isArray(data.sources) && data.sources.length) {
       var details = document.createElement("details");
       details.className = "start-evidence";
       var summary = document.createElement("summary");
       summary.textContent = "View survey sources (" + data.sources.length + ")";
       details.appendChild(summary);
       var note = document.createElement("p");
-      note.textContent = "AI selected the topics. The figures come from current survey records.";
+      note.textContent = data.served_by === "activity_lookup" ? "Matched to the current activity survey record." : "AI selected the topics. The figures come from current survey records.";
       details.appendChild(note);
       var list = document.createElement("ul");
       data.sources.forEach(function (source) {
@@ -216,13 +236,17 @@
     signal("fired");
     if (opts.autoNavigate === undefined) opts.autoNavigate = true;
     var timeoutMs = opts.timeoutMs || 9000;
-    var s = stateOf(mount);
-    s.last = raw;
+    var s = stateOf(opts.contextEl || mount);
+    var turn = (s.turn || 0) + 1;
+    s.turn = turn;
+    var previousSource = s.activitySource || "";
+    s.activitySource = "";
     if (opts.statusEl) opts.statusEl.hidden = false;
-    var done = function () { if (opts.statusEl) opts.statusEl.hidden = true; };
+    var done = function () { if (s.turn === turn && opts.statusEl) opts.statusEl.hidden = true; };
     var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     var to = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
     var body = "q=" + encodeURIComponent(raw) +
+      "&activity_source=" + encodeURIComponent(previousSource) +
       "&history=" + encodeURIComponent(JSON.stringify(history));
     fetch("/api/ai/route", {
       method: "POST",
@@ -235,14 +259,18 @@
       return res.json();
     }).then(function (data) {
       done();
-      if (s.last !== raw) return;                 // a newer query already superseded this one
+      if (s.turn !== turn) return;                 // a newer query already superseded this one
       pushHistory("user", raw);
       var kind = data && data.kind;
       if (kind === "navigate") {
         showCard(mount, data, raw, opts);
         pushHistory("assistant", "Suggested opening " + data.label + ".");
       } else if (kind === "answer" || kind === "help") {
-        showAnswerCard(mount, data);
+        if (Array.isArray(data.sources) && data.sources.length === 1 &&
+            /^activity\.[0-9]+\.(responses|satisfaction)$/.test(data.sources[0].id)) {
+          s.activitySource = data.sources[0].id;
+        }
+        showAnswerCard(mount, data, opts);
         pushHistory("assistant", data.text);
       } else if (kind === "action") {
         showActionCard(mount, data);
@@ -257,7 +285,7 @@
     }).catch(function () {
       if (to) clearTimeout(to);
       done();
-      if (s.last === raw) {
+      if (s.turn === turn) {
         signal("fallback");
         if (opts.onFallback) opts.onFallback(raw);
       }

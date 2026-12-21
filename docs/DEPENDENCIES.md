@@ -188,3 +188,32 @@ FullCalendar **6.1.22 Standard**, the **6.1.22 Luxon3 adapter**, and **Luxon 3.7
 `fullcalendar-with-timezone.js` is exactly the three unmodified upstream runtime files joined with newlines. The vendor gate verifies the full file set, complete bundled-package provenance and the exact concatenation, then audits all ten pinned package versions through npm. CI retains the FullCalendar manifest and its separate advisory receipt. The initial audit found no reported advisories.
 
 Both v6.1.22 and v7.1.3 were released October 16, 2026. The maintained v6 line passed the browser/timezone prototype; v7's time-grid header rendering was unsuitable in the tested standalone setup. See [the pilot guide](CALENDAR_SCHEDULE.md) for behavior, limits and verification.
+
+### OAuthLib release-gate repair (9.98)
+
+The November 6, 2026 PR audit reported CVE-2026-49272 /
+GHSA-3jp2-3mrg-2vxc in OAuthLib 4.0.0, pulled through requests-oauthlib/Apprise.
+Pin OAuthLib 4.0.1, the advisory's fixed version, and regenerate runtime/test
+locks using uv 0.13.4 without upgrading unrelated packages. No advisory exclusion
+is added. Tooling/deployment locks are unchanged. The device-code token endpoint
+is not an Office Connect feature, but the dependency must still pass the complete
+audit gate.
+
+## OpenTelemetry API release-gate repair (10.34)
+
+CI 43807788405 reported CVE-2026-126360 / GHSA-mf5v-w3w3-f6cg in
+opentelemetry-api 1.45.1, brought in by FastAPI 0.150.0. The advisory describes
+quadratic regex processing of crafted trace-context values, including possible
+JSON metadata carriers. Pin the advisory's fixed 1.45.2 and regenerate the
+runtime/test locks using locked uv 0.13.4 without upgrading unrelated packages.
+No advisory exclusion or weakened check is added. Fresh complete CI is required
+before release; the prior documentation-only checks do not certify this repair.
+
+## filelock tooling/deploy repair (10.83)
+
+CI 47595486969 reported 30 advisories in filelock 4.2.4, a transitive dependency of the
+release tooling (uv, pip-audit) and the deployment client (huggingface-hub). 29 are fixed
+only in 4.3.0, so `requirements-tools.in` and `requirements-deploy.in` pin filelock 4.3.0 and
+both locks were regenerated with locked uv 0.13.4 without upgrading other packages. Both
+locks install with hashes, pass `pip check` and audit clean. The runtime and test locks do
+not include filelock. No advisory exclusion or weakened check is added.

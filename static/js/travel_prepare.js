@@ -40,14 +40,16 @@
   // One day of the Post Travel Report written from the itinerary: the rides entered for that date and, inside the activity's
   // dates, taking part in it. `modes` maps a mode code to its label. Returns '' when there is nothing to say yet.
   function plain(label) { label = String(label); return label.length > 1 && label.charAt(1) === label.charAt(1).toUpperCase() && label.charAt(1) !== label.charAt(1).toLowerCase() ? label : label.charAt(0).toLowerCase() + label.slice(1); }
+  // "14:30" from a time box as people read it ("2:30 PM"); anything else is left as typed (no military time on the forms).
+  function clock(v) { var m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(v || '').trim()); if (!m) return String(v || ''); var h = +m[1]; return (h % 12 || 12) + ':' + m[2] + ' ' + (h < 12 ? 'AM' : 'PM'); }
   function describeDay(rows, iso, act, modes) {
     var rides = [];
     (rows || []).forEach(function (r) {
       if (r.date !== iso || !r.mode || r.mode === 'none') return;
       var s = 'travelled' + (r.from ? ' from ' + r.from : '') + (r.to ? ' to ' + r.to : '') + ' by ' + plain((modes || {})[r.mode] || r.mode);
       var when = [];
-      if (r.dep) when.push('left ' + r.dep);
-      if (r.arr) when.push('arrived ' + r.arr);
+      if (r.dep) when.push('left ' + clock(r.dep));
+      if (r.arr) when.push('arrived ' + clock(r.arr));
       rides.push(when.length ? s + ' (' + when.join(', ') + ')' : s);
     });
     var inside = act && iso >= act.start && iso <= act.end;
@@ -92,7 +94,7 @@
   var draftStatus = document.getElementById('draft-status');
   function needs(code) { return codes.indexOf(code) >= 0; }
   var BLANK = { date: '', from: '', to: '', dep: '', arr: '', mode: 'none', route_type: '', receipt: 'none', allowance: 0, per_diem: 0,
-                basis: '', place: '', km: 0, day_kind: '', lodging_provided: false, meals_provided: false };
+                basis: '', place: '', km: 0, day_kind: '', lodging_provided: true, meals_provided: true };   // DM 2026-0521: provided unless unticked
   var calc = [], regionDte = null;     // what the server says the policy allows, one entry per row, and the region's daily rate
   var draftKey = 'travel-draft-' + data.ref;
   // What the server drafted from the uploads (rows with `rid`/`src`, and these suggested answers). A browser draft keeps
@@ -106,6 +108,9 @@
     if (d && Array.isArray(d.rows)) {
       var fromServer = state.rows, serverTexts = state.texts, sig = Object.assign({}, state.signatories);
       state.rows = d.rows.map(function (x) { return Object.assign({}, BLANK, x); });
+      // Drafts saved before DM 2026-0521 started every day as not provided; start them over as provided.
+      var reset = d.provided !== 1;
+      if (reset) state.rows.forEach(function (x) { x.meals_provided = true; x.lodging_provided = true; });
       gone = Array.isArray(d.gone) ? d.gone : [];
       var have = {}, added = 0;
       state.rows.forEach(function (x) { if (x.rid) have[x.rid] = 1; });
@@ -119,7 +124,8 @@
       state.signatories = sig;
       if (typeof d.mc114_text === 'string') state.mc114_text = d.mc114_text;
       if (d.rates) state.rates = Object.assign({}, state.rates, d.rates);
-      if (draftStatus) draftStatus.textContent = 'Draft restored from this browser.' + (added ? ' ' + added + ' entr' + (added === 1 ? 'y' : 'ies') + ' added from files you uploaded since.' : '');
+      if (draftStatus) draftStatus.textContent = 'Draft restored from this browser.' + (added ? ' ' + added + ' entr' + (added === 1 ? 'y' : 'ies') + ' added from files you uploaded since.' : '')
+        + (reset ? ' Meals and lodging now start as provided: untick any day they were not.' : '');
     }
   } catch (e) {
     if (draftStatus) draftStatus.textContent = 'The saved draft could not be restored. Check your details before making forms.';
@@ -133,7 +139,7 @@
   }
   function save(quiet) {                // quiet: the page itself updated a draft line, so leave the status message alone
     try {
-      localStorage.setItem(draftKey, JSON.stringify({ rows: state.rows, texts: state.texts, signatories: state.signatories, mc114_text: state.mc114_text, rates: state.rates, gone: gone, sugg: sugg, dauto: dayAuto }));
+      localStorage.setItem(draftKey, JSON.stringify({ rows: state.rows, texts: state.texts, signatories: state.signatories, mc114_text: state.mc114_text, rates: state.rates, gone: gone, sugg: sugg, dauto: dayAuto, provided: 1 }));
       if (draftStatus && !quiet) draftStatus.textContent = 'Draft saved in this browser only.';
     } catch (e) {
       if (draftStatus) draftStatus.textContent = 'Draft could not be saved. Keep this page open until you make the forms.';
@@ -295,6 +301,10 @@
         kids.push(check('Meals were provided', r.meals_provided, function (v) { r.meals_provided = v; }));
       }
       if (r.day_kind === 'full') kids.push(check('Lodging was provided', r.lodging_provided, function (v) { r.lodging_provided = v; }));
+      if (r.day_kind === 'full' || r.day_kind === 'departure' || ['monitor', 'monitor_late', 'liaison', 'hpdpb'].indexOf(r.day_kind) >= 0) {
+        kids.push(el('div', { 'class': 'tv-row-wide tv-hint', text: 'Leave these ticked unless the host or regional unit really did not provide them. '
+          + 'A day you untick goes on the Certificate of Non-Provision, which the head of office signs and is accountable for (DM 2026-0521).' }));
+      }
       var pdField = field('Per diem (\u20b1)', r.per_diem, function (v) { r.per_diem = v; ownPerDiem.add(r); }, { type: 'number', refresh: true });
       kids.push(pdField);
       var pdLine = el('div', { 'class': 'tv-row-wide tv-hint' }), noteLine = el('div', { 'class': 'tv-row-wide tv-flagline' });
@@ -622,19 +632,38 @@
   var dayInputs = [], modeLabels = {};
   (data.modes || []).forEach(function (m) { modeLabels[m[0]] = m[1]; });
   if (needs('travel_report')) {
+    if (!Array.isArray(T.day_skip)) T.day_skip = [];
     var dayFields = state.texts.day_by_day.map(function (line, i) {
       var f = field('Day ' + (i + 1) + (data.days && data.days[i] ? ' \u00b7 ' + data.days[i].label : ''), line, function (v) { T.day_by_day[i] = v; }, { area: true, rows: 2, wide: true });
       dayInputs[i] = f.querySelector('textarea');
+      // Spot feedback #223: a day can be left out of the report (for example a day the travel did not happen).
+      var iso = data.days && data.days[i] ? data.days[i].iso : '';
+      if (iso) {
+        var skipBtn = el('button', { type: 'button', 'class': 'btn ghost small' });
+        var skipNote = el('p', { 'class': 'tv-hint', text: 'This day is left out of the report.' });
+        var paint = function () {
+          var off = T.day_skip.indexOf(iso) >= 0;
+          skipBtn.textContent = off ? 'Put this day back in the report' : 'Leave this day out of the report';
+          dayInputs[i].disabled = off; skipNote.hidden = !off;
+        };
+        skipBtn.addEventListener('click', function () {
+          var at = T.day_skip.indexOf(iso);
+          if (at >= 0) T.day_skip.splice(at, 1); else T.day_skip.push(iso);
+          paint(); save();
+        });
+        paint();
+        f.appendChild(skipNote); f.appendChild(skipBtn);
+      }
       return f;
     });
     app.appendChild(section('Post travel report', [textArea('Overview', 'overview'),
       el('p', { 'class': 'tv-hint', text: 'Each day below is written from your itinerary and follows it until you edit that day yourself.' })]
       .concat(dayFields)
-      .concat([textArea('Key points', 'key_points', 'The main things you learned or decided. Only you can write this.'),
-               textArea('Contributions', 'contributions', 'What you contributed to the activity.'),
-               textArea('Support needed', 'support_needed', 'Anything the office needs to provide as a follow-up.'),
-               textArea('Recommendations', 'recommendations', 'What you recommend, based on what you saw.'),
-               textArea('Conclusion', 'conclusion', 'A short closing statement.')])));
+      .concat([textArea('Key points (optional)', 'key_points', 'The main things you learned or decided. Only you can write this. Leave it empty and this part is left out of the report.'),
+               textArea('Contributions (optional)', 'contributions', 'What you contributed to the activity. Left out of the report if empty.'),
+               textArea('Support needed (optional)', 'support_needed', 'Anything the office needs to provide as a follow-up. Left out of the report if empty.'),
+               textArea('Recommendations (optional)', 'recommendations', 'What you recommend, based on what you saw. Left out of the report if empty.'),
+               textArea('Conclusion (optional)', 'conclusion', 'A short closing statement. Left out of the report if empty.')])));
   }
   // Keep each day's line in step with the itinerary, but never overwrite a line the person has written or changed.
   function draftReport() {
@@ -706,6 +735,8 @@
         li.appendChild(el('a', { href: u, target: '_blank', rel: 'noopener', text: 'Open sheet ' + (k + 2) }));
       });
       if (it.state === 'failed') li.appendChild(document.createTextNode(' ' + (it.error || 'Failed')));
+      // Administrators only (the server sends it to them alone): what the relay actually said.
+      if (it.state === 'failed' && it.detail) li.appendChild(el('div', { 'class': 'tv-hint tv-admin-detail', text: 'For administrators: ' + it.detail }));
       if (it.state === 'pending') li.appendChild(document.createTextNode(' making…'));
       if (it.state === 'done' || it.state === 'failed') {
         // After changing the entries, make just this form again. The earlier copy stays in Drive.

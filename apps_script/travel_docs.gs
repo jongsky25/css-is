@@ -4,7 +4,7 @@
 // A template may be a Google Doc or a Google Sheet; the script checks which.
 // Script Properties: SHARED_SECRET, ROOT_FOLDER_ID, ALLOWED_DOMAIN (doh.gov.ph),
 // TPL_appendix_a, TPL_appendix_b, TPL_mc114_justification, TPL_jo_cert, TPL_travel_report,
-// TPL_cenrr, TPL_rer.
+// TPL_cenrr, TPL_rer. advisory_slides.gs (optional companion) adds TPL_advisory.
 const P = PropertiesService.getScriptProperties();
 
 function doPost(e) {
@@ -15,12 +15,17 @@ function doPost(e) {
     if (String(req.action || '').indexOf('document_') === 0 && typeof documentOperation_ === 'function') {
       return reply_(documentOperation_(req, ['inspect','preview','extract','text','sign','status','intake_list','intake_check','intake_file']));
     }
+    if (String(req.action || '').indexOf('advisory_') === 0) {
+      return reply_(typeof advisoryOperation_ === 'function' ? advisoryOperation_(req) : { ok: false, error: 'advisory_not_installed' });
+    }
     switch (req.action) {
-      case 'ping': return reply_({ ok: true, version: 2 });
+      case 'ping': return reply_({ ok: true, version: 5 });
       case 'check_link': return reply_(checkLink_(req));
       case 'generate_doc': return reply_(generateDoc_(req));
       case 'upload_file': return reply_(uploadFile_(req));
       case 'trash_file': return reply_(trashFile_(req));
+      case 'share_filing': return reply_(shareFiling_(req));
+      case 'logbook_folder': return reply_(logbookFolder_(req));
       default: return reply_({ ok: false, error: 'unknown_action' });
     }
   } catch (err) { return reply_({ ok: false, error: String(err) }); }
@@ -66,11 +71,17 @@ function generateDoc_(req) {
     SpreadsheetApp.flush();
   } else {
     const doc = DocumentApp.openById(copy.getId()), body = doc.getBody();
-    applyRows_(body, req.rows || {}); applyBlocks_(body, req.blocks || {}); applyFields_(body, req.fields || {});
-    formatDoc_(body);
+    applyRows_(body, req.rows || {});
+    if (req.template_key === 'travel_report') dropEmptyReportSections_(body, req.blocks || {});
+    if (req.extras && req.extras.addressees) applyAddressees_(body, req.extras.addressees);
+    applyBlocks_(body, req.blocks || {}); applyFields_(body, req.fields || {});
+    // Bind the office-format marker to this template ID, so restoring an old TPL_ also restores formatting.
+    if (P.getProperty('TPLF_' + req.template_key) !== tpl) formatDoc_(body);
     if (req.template_key === 'travel_report') { reportLetterhead_(doc); formatReport_(body); }
+    if (SIGNATORY_FIELDS_[req.template_key]) alignSignatory_(body, req.fields || {}, SIGNATORY_FIELDS_[req.template_key],
+                                                               !!SIGNATORY_BOLD_[req.template_key]);
     doc.saveAndClose();
-    if (req.extras && req.extras.file_copy) extras = addFileCopy_(copy.getId());
+    if (req.extras && req.extras.file_copy) extras = addFileCopy_(copy.getId(), req.extras);
   }
   (req.share_with || []).forEach(function (a) {
     if (String(a).toLowerCase().endsWith('@' + P.getProperty('ALLOWED_DOMAIN'))) shareQuietly_(copy, a, 'writer');
@@ -128,6 +139,66 @@ function uploadFile_(req) {
            folder_id: folder.getId(), folder_url: folder.getUrl(), count: count };
 }
 
+// Version 3. The reviewer a traveller chose gets view access to the claim's folder, ROOT/<folder_key>: the forms made
+// for it and every uploaded file sit inside, and so does anything added later. Without this the review page lists
+// the documents but Google will not open them for the reviewer. Office-domain addresses only; no email from Google.
+function shareFiling_(req) {
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(String(req.folder_key))) return { ok: false, error: 'bad_folder' };
+  const email = String(req.email || '').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+$/.test(email) || !email.endsWith('@' + String(P.getProperty('ALLOWED_DOMAIN')).toLowerCase())) {
+    return { ok: false, error: 'not_allowed' };
+  }
+  const folder = childFolder_(DriveApp.getFolderById(P.getProperty('ROOT_FOLDER_ID')), req.folder_key);
+  shareQuietly_(folder, email, 'reader');
+  return { ok: true, folder_id: folder.getId() };
+}
+
+// Version 5. Monthly scanned logbook (docs/LOGBOOK_PLAN.md): one folder per month in ROOT/Logbook. The readers
+// (every office account) can view the whole Logbook folder; the editors (the month's assignee and the Admin Unit)
+// can add scans to that month's folder. Access is only ever added, never removed. Office-domain addresses only;
+// Google sends no email. The month's folder is found by its description, so renaming it in Drive is harmless.
+function logbookFolder_(req) {
+  const month = String(req.month || '');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return { ok: false, error: 'bad_folder' };
+  const domain = '@' + String(P.getProperty('ALLOWED_DOMAIN')).toLowerCase();
+  const pick = function (list) {
+    return (list || []).slice(0, 300).map(function (a) { return String(a || '').trim().toLowerCase(); })
+      .filter(function (a) { return /^[^@\s]+@[^@\s]+$/.test(a) && a.endsWith(domain); });
+  };
+  const parent = childFolder_(DriveApp.getFolderById(P.getProperty('ROOT_FOLDER_ID')), 'Logbook');
+  let folder = null;
+  const it = parent.getFolders();
+  while (it.hasNext()) { const f = it.next(); if (f.getDescription() === 'logbook=' + month) { folder = f; break; } }
+  if (!folder) {
+    const name = String(req.name || month).replace(/[^A-Za-z0-9 -]/g, '').slice(0, 40) || month;
+    folder = parent.createFolder(name);
+    folder.setDescription('logbook=' + month);
+  }
+  logbookGrant_(parent, pick(req.readers), 'reader');
+  logbookGrant_(folder, pick(req.editors), 'writer');
+  let count = 0; const files = folder.getFiles(); while (files.hasNext()) { files.next(); count++; }
+  return { ok: true, folder_id: folder.getId(), url: folder.getUrl(), count: count };
+}
+
+function logbookGrant_(item, people, role) {
+  if (!people.length) return;
+  const have = {};
+  let pageToken = null;
+  do {
+    const page = Drive.Permissions.list(item.getId(), { fields: 'nextPageToken,permissions(type,role,emailAddress)',
+                                                        supportsAllDrives: true, pageToken: pageToken || undefined });
+    (page.permissions || []).forEach(function (p) {
+      if (p.type === 'user' && p.emailAddress) have[String(p.emailAddress).toLowerCase()] = p.role;
+    });
+    pageToken = page.nextPageToken;
+  } while (pageToken);
+  people.forEach(function (e) {
+    const r = have[e];
+    if (r === 'owner' || r === 'organizer' || r === 'fileOrganizer' || r === 'writer' || r === role) return;
+    shareQuietly_(item, e, role);
+  });
+}
+
 function underRoot_(item, rootId) {
   let cur = item;
   for (let i = 0; i < 6; i++) {
@@ -158,7 +229,8 @@ function trashFile_(req) {
 const FORM_FONT = 'Times New Roman', FORM_SIZE = 12, JUSTIFY_FROM = 60;      // paragraphs shorter than this stay as they are
 const KEEP_CAPS_ = { DPO: 1, CENRR: 1, RER: 1, MC: 1, DOH: 1, JO: 1, OIC: 1, TNVS: 1, DM: 1, CESO: 1, MD: 1, MPA: 1, II: 1, III: 1, IV: 1, VI: 1, VII: 1, VIII: 1, IX: 1 };
 // Titles that are always printed in capitals (spot feedback #164): the DPO heading is not Title Cased.
-const KEEP_UPPER_TITLES_ = ['DEPARTMENT PERSONNEL ORDER'];
+const KEEP_UPPER_TITLES_ = ['DEPARTMENT PERSONNEL ORDER', 'MEMORANDUM', 'CONCEPT NOTE',
+  'NOTICE OF MEETING', 'MINUTES OF THE MEETING', 'EXECUTIVE BRIEFER'];
 const SMALL_WORDS_ = { a: 1, an: 1, and: 1, as: 1, at: 1, by: 1, for: 1, from: 1, in: 1, of: 1, on: 1, or: 1, the: 1, to: 1, with: 1 };
 
 // "CERTIFICATION OF EXPENSES" -> "Certification of Expenses". Initials and known acronyms keep their capitals.
@@ -271,10 +343,19 @@ function formatReport_(body) {
 // Apps Script document service cannot make a section, so this uses the Docs advanced service (Services > Google Docs API).
 // Best effort: when it is not switched on, or Google refuses, the order itself is already complete and the result says why.
 const FILE_COPY_MARK = '[[FILE COPY]]';
-const FILE_COPY_SLIP = [['', 'BLHSD'], ['Initials', ''], ['Date', '']];
-// First columns just wide enough for their text; the second columns keep their width (spot feedback #165).
-const FILE_COPY_SLIP_WIDTHS = [60, 234], FILE_COPY_KEYS_WIDTHS = [210, 234];
-const FILE_COPY_KEYS = [['Keywords', ''], ['Related issuances, laws, directives', '']];
+// The two boxes (spot feedback #185/#186). Row 2 of the first box carries the reviewer's name and title, centred, when the app
+// knows who it is; the second box carries the keywords and the related issuances the app read from the invitation.
+const FILE_COPY_MINS = { slip: [0, 150], keys: [0, 180] };
+
+// Pure: the cells of the two boxes for one DPO's "extras".
+function fileCopyTables_(extras) {
+  const rv = (extras && extras.reviewer) || {};
+  const who = rv.name ? rv.name + (rv.title ? '\n' + rv.title : '') : '';
+  return {
+    slip: [['', 'BLHSD'], ['Initials', who], ['Date', '']],
+    keys: [['Keywords', (extras && extras.keywords) || ''], ['Related issuances, laws, directives', (extras && extras.issuances) || '']]
+  };
+}
 
 // Pure: where the paragraph holding `mark` starts in a Docs API document, or -1.
 function findMarkIndex_(docJson, mark) {
@@ -296,15 +377,29 @@ function lastSectionBreakIndex_(docJson) {
   return count > 1 ? found : -1;
 }
 
-function plainTable_(body, cells, widths) {
+function plainTable_(body, cells) {
   const t = body.appendTable(cells);
   t.editAsText().setBold(false);
   t.editAsText().setFontFamily(FORM_FONT); t.editAsText().setFontSize(FORM_SIZE);
-  (widths || [234, 234]).forEach(function (w, c) { t.setColumnWidth(c, w); });
   return t;
 }
 
-function addFileCopy_(docId) {
+// Sizes a box to its text and centres a column (spot feedback #185). Best effort: a box left at the default size is fine.
+function shapeFileCopyBox_(table, mins, centreColumn) {
+  try {
+    fitTable_(table, mins);
+    if (centreColumn < 0) return;
+    for (let r = 0; r < table.getNumRows(); r++) {
+      const cell = table.getCell(r, centreColumn);
+      for (let k = 0; k < cell.getNumChildren(); k++) {
+        const ch = cell.getChild(k);
+        if (ch.getType() === DocumentApp.ElementType.PARAGRAPH) ch.asParagraph().setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+      }
+    }
+  } catch (e) { /* keep the box as it is */ }
+}
+
+function addFileCopy_(docId, extras) {
   if (typeof Docs === 'undefined') return 'docs_service_off';
   let placed = false;
   try {
@@ -315,15 +410,21 @@ function addFileCopy_(docId) {
     const T = DocumentApp.ElementType;
     for (let i = 0; i < n; i++) {
       const el = body.getChild(i), t = el.getType();
+      // The signature mark stays on the original only: signing needs it exactly once.
+      if (t === T.PARAGRAPH && el.asParagraph().getText().trim() === '{{OFFICE_CONNECT_SIGNATURE}}') continue;
       if (t === T.PARAGRAPH) body.appendParagraph(el.asParagraph().copy());
       else if (t === T.TABLE) body.appendTable(el.asTable().copy());
       else if (t === T.LIST_ITEM) body.appendListItem(el.asListItem().copy());
       else if (t === T.HORIZONTAL_RULE) body.appendHorizontalRule();
     }
-    body.appendParagraph('').setBold(false);
-    plainTable_(body, FILE_COPY_SLIP, FILE_COPY_SLIP_WIDTHS);
-    body.appendParagraph('').setBold(false);
-    plainTable_(body, FILE_COPY_KEYS, FILE_COPY_KEYS_WIDTHS);
+    const cells = fileCopyTables_(extras);
+    // Absent boxes keeps the DPO's two boxes; an explicit list selects the required boxes.
+    const boxes = extras && Array.isArray(extras.boxes) ? extras.boxes : ['slip', 'keys'];
+    ['slip', 'keys'].forEach(function (box) {
+      if (boxes.indexOf(box) < 0) return;
+      body.appendParagraph('').setBold(false);
+      shapeFileCopyBox_(plainTable_(body, cells[box]), FILE_COPY_MINS[box], box === 'slip' ? 1 : -1);
+    });
     doc.saveAndClose();
 
     const at = findMarkIndex_(Docs.Documents.get(docId), FILE_COPY_MARK);
@@ -333,7 +434,9 @@ function addFileCopy_(docId) {
     if (brk < 0) throw new Error('section break not found');
     Docs.Documents.batchUpdate({ requests: [
       { createHeader: { type: 'DEFAULT', sectionBreakLocation: { index: brk } } },
-      { createFooter: { type: 'DEFAULT', sectionBreakLocation: { index: brk } } }
+      { createFooter: { type: 'DEFAULT', sectionBreakLocation: { index: brk } } },
+      { updateSectionStyle: { range: { startIndex: brk + 1, endIndex: brk + 2 },
+          sectionStyle: { useFirstPageHeaderFooter: false }, fields: 'useFirstPageHeaderFooter' } }
     ] }, docId);
     Docs.Documents.batchUpdate({ requests: [
       { replaceAllText: { containsText: { text: FILE_COPY_MARK, matchCase: true }, replaceText: '' } }
@@ -399,26 +502,132 @@ function applyFields_(body, fields) {
   body.replaceText('\\{\\{[a-z0-9_]+\\}\\}', '');   // never leave raw braces
 }
 
+// Spot feedback #200: the sections of the travel report from "Key points" on are optional. One the traveller left empty is taken out
+// of the document, its title as well as its text, and its block is dropped so applyBlocks_ does not look for it.
+const OPTIONAL_REPORT_SECTIONS_ = { key_points: 'key points raised', contributions: 'key contributions and observations',
+  support_needed: 'support needed', recommendations: 'policy recommendations', conclusion: 'conclusion' };
+
+// Pure: true when a block has no text in any of its lines.
+function blockIsEmpty_(lines) {
+  return !(lines || []).some(function (l) { return String(l).trim() !== ''; });
+}
+
+function dropEmptyReportSections_(body, blocks) {
+  Object.keys(OPTIONAL_REPORT_SECTIONS_).forEach(function (k) {
+    if (!(k in blocks) || !blockIsEmpty_(blocks[k])) return;
+    try {
+      const hit = body.findText('\\{\\{' + k + '\\}\\}');
+      if (!hit) return;
+      const para = hit.getElement().getParent().asParagraph(), parent = para.getParent();
+      const idx = parent.getChildIndex(para), title = OPTIONAL_REPORT_SECTIONS_[k];
+      const prev = idx > 0 ? parent.getChild(idx - 1) : null;
+      parent.removeChild(para);
+      if (prev && prev.getType() === DocumentApp.ElementType.PARAGRAPH &&
+          prev.asParagraph().getText().trim().replace(/:$/, '').toLowerCase() === title) parent.removeChild(prev);
+      delete blocks[k];
+    } catch (err) { /* leave the section as it is rather than fail the document */ }
+  });
+}
+
+// Spot feedback #201: the head's name and designation start at the 3-inch mark of the ruler (216 pt) on the documents the
+// Director signs alone: the MC 114 justification and the Job Order certification. The name and its title keep their lines.
+// Spot feedback #220 (version 4): the same for the Appendix A and B claim form, where the Director's name is also bold.
+const SIGNATORY_FIELDS_ = { mc114_justification: ['approver_name', 'approver_title'], jo_cert: ['signatory_name', 'signatory_title'],
+                            claim_liq: ['approver_name', 'approver_title'], claim_rei: ['approver_name', 'approver_title'] };
+const SIGNATORY_BOLD_ = { claim_liq: true, claim_rei: true };
+const SIGNATORY_INDENT_PT_ = 216;
+
+// Bold just the name where it stands, even inside a table (where a 3-inch indent would break the layout).
+function boldName_(body, name) {
+  const pattern = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const hit = body.findText(pattern);
+  if (hit) hit.getElement().asText().setBold(hit.getStartOffset(), hit.getEndOffsetInclusive(), true);
+}
+
+function alignSignatory_(body, fields, keys, bold) {
+  try {
+    const name = String(fields[keys[0]] || '').trim(), title = String(fields[keys[1]] || '').trim();
+    if (!name) return;
+    const T = DocumentApp.ElementType;
+    for (let i = 0; i < body.getNumChildren(); i++) {
+      const el = body.getChild(i);
+      if (el.getType() !== T.PARAGRAPH) continue;
+      const p = el.asParagraph(), text = p.getText().trim();
+      if (text.indexOf(name) !== 0) continue;
+      const lines = [p];
+      for (let j = i + 1; j < body.getNumChildren() && j <= i + 2; j++) {
+        const nx = body.getChild(j);
+        if (nx.getType() === T.PARAGRAPH && title && nx.asParagraph().getText().trim().indexOf(title) === 0) { lines.push(nx.asParagraph()); break; }
+      }
+      lines.forEach(function (q) {
+        q.setAlignment(DocumentApp.HorizontalAlignment.LEFT);
+        q.setIndentStart(SIGNATORY_INDENT_PT_); q.setIndentFirstLine(SIGNATORY_INDENT_PT_);
+      });
+      if (bold) boldName_(body, name);
+      return;
+    }
+    if (bold) boldName_(body, name);          // the name is not an ordinary line (e.g. in a table): bold it only
+  } catch (err) { /* keep the signature block where the template put it */ }
+}
+
+// A memo addressee is a three-paragraph group: bold name, plain title and office.
+// Keep each prototype's formatting when repeating the group; FOR appears only once.
+function applyAddressees_(body, groups) {
+  const keys = ['for_name', 'for_title', 'for_office'];
+  const hit = body.findText('\\{\\{for_name\\}\\}');
+  if (!hit) return;
+  const name = hit.getElement().getParent().asParagraph(), parent = name.getParent();
+  const index = parent.getChildIndex(name), prototypes = [];
+  for (let i = 0; i < keys.length; i++) {
+    const para = parent.getChild(index + i).asParagraph();
+    if (para.getText().indexOf('{{' + keys[i] + '}}') < 0) throw new Error('incomplete addressee group');
+    prototypes.push(para.copy());
+  }
+  const data = groups.length ? groups : [{}];
+  data.forEach(function (group, n) {
+    keys.forEach(function (key, i) {
+      const para = n === 0 ? parent.getChild(index + i).asParagraph()
+        : parent.insertParagraph(index + n * keys.length + i, prototypes[i].copy());
+      if (n > 0 && i === 0) para.replaceText('^FOR:', '');
+      para.replaceText('\\{\\{' + key + '\\}\\}', esc_(group[key] || ''));
+    });
+  });
+}
+
 function applyBlocks_(body, blocks) {
   Object.keys(blocks).forEach(function (k) {
     const hit = body.findText('\\{\\{' + k + '\\}\\}'); if (!hit) return;
-    const para = hit.getElement().getParent().asParagraph(), parent = para.getParent();
-    const lines = blocks[k].length ? blocks[k] : [''];
+    const element = hit.getElement().getParent();
+    const isList = element.getType() === DocumentApp.ElementType.LIST_ITEM;
+    const para = isList ? element.asListItem() : element.asParagraph(), parent = para.getParent();
+    // Google Docs refuses empty text ("Cannot insert an empty text element"): an empty block (an Appendix B whose trip was
+    // strictly followed has no explanation) only loses its placeholder, and blank lines are skipped.
+    const lines = (blocks[k] || []).map(String).filter(function (s) { return s !== ''; });
+    if (!lines.length) { para.replaceText('\\{\\{' + k + '\\}\\}', ''); return; }
     para.setText(lines[0]);
     const idx = parent.getChildIndex(para);
-    for (let i = 1; i < lines.length; i++) parent.insertParagraph(idx + i, lines[i]).setAttributes(para.getAttributes());
+    for (let i = 1; i < lines.length; i++) {
+      if (isList) {
+        // Copy glyph, nesting and paragraph attributes, and join the original list. setText returns nothing in Apps
+        // Script, so it cannot be chained (a two-line Notice of Meeting agenda failed on exactly that).
+        const item = parent.insertListItem(idx + i, para.copy());
+        item.setText(lines[i]); item.setListId(para);
+      } else parent.insertParagraph(idx + i, lines[i]).setAttributes(para.getAttributes());
+    }
   });
 }
 
 // Column widths that fit the text (spot feedback #181): each column as wide as its longest line needs, within the 468 pt
 // between the margins, in Times New Roman 12 with single spacing and no space between rows.
-function fitTable_(table) {
+function fitTable_(table, mins) {
   const n = table.getRow(0).getNumCells(), longest = [];
   for (let c = 0; c < n; c++) longest.push(0);
   for (let r = 0; r < table.getNumRows(); r++) {
-    for (let c = 0; c < n; c++) longest[c] = Math.max(longest[c], table.getCell(r, c).getText().length);
+    for (let c = 0; c < n; c++) {
+      table.getCell(r, c).getText().split('\n').forEach(function (line) { longest[c] = Math.max(longest[c], line.length); });
+    }
   }
-  const want = longest.map(function (len) { return Math.max(60, len * 6.4 + 16); });
+  const want = longest.map(function (len, c) { return Math.max(60, (mins && mins[c]) || 0, len * 6.4 + 16); });
   const total = want.reduce(function (a, b) { return a + b; }, 0), scale = total > 468 ? 468 / total : 1;
   want.forEach(function (w, c) { table.setColumnWidth(c, Math.floor(w * scale)); });
   const text = table.editAsText();

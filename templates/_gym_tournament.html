@@ -1,0 +1,30 @@
+<dialog id="gy-tournament" aria-labelledby="gy-tournament-title">
+  <header>
+    <svg viewBox="0 0 80 80" aria-hidden="true"><use href="#gy-prize-live"/></svg>
+    <div>
+      <h2 id="gy-tournament-title">Live Tournament</h2>
+      <small>4 players · First to {{ win_points }} each round</small>
+    </div>
+    <button type="button" id="gy-draw-close" aria-label="Close tournament">×</button>
+  </header>
+  <div id="gy-draw">
+    {% for title in ['Semifinal 1', 'Semifinal 2', 'Final'] %}
+    <section aria-label="{{ title }}">
+      <h3>{{ title }} <small></small></h3>
+      {% for side in range(2) %}
+      <div><i aria-hidden="true"></i><span></span><b></b></div>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+  <footer>
+    <strong id="gy-draw-status" role="status"></strong>
+    <p id="gy-draw-note"></p>
+    <div>
+      <button type="button" class="gy-gold" id="gy-draw-join">Join tournament</button>
+      <button type="button" class="gy-gold" id="gy-draw-ready" hidden>Ready to play</button>
+      <button type="button" class="gy-gold" id="gy-draw-watch" hidden>Watch live</button>
+      <button type="button" id="gy-draw-leave" hidden>Leave</button>
+    </div>
+  </footer>
+</dialog>

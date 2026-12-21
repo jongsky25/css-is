@@ -1,0 +1,30 @@
+{% extends 'documents/base.html' %}{% block documents_content %}
+<div class="doc-heading"><div><h2>Daily Inbox digest</h2><p>A short count of Inbox emails that need you: in the bell, and if you choose, in a daily email.</p></div>
+<a href="/documents/intake">Back to Inbox</a> · <a href="/documents/intake/learning">Learning report</a></div>
+{% if error %}<p class="doc-alert" role="alert">{{ error }}</p>{% endif %}
+{% if saved %}<p role="status">Digest choices saved.</p>{% endif %}
+
+<section class="doc-card" id="today"><h3>Today</h3>
+<div class="doc-table"><table><thead><tr><th>Inbox</th><th>Emails</th></tr></thead><tbody>
+<tr><td><a href="/documents/intake?lane=due">Due soon</a></td><td>{{ today.due }}</td></tr>
+<tr><td><a href="/documents/intake?lane=action">For action</a></td><td>{{ today.action }}</td></tr>
+<tr><td><a href="/documents/intake?lane=invitations">Invitations</a></td><td>{{ today.invitations }}</td></tr>
+<tr><td>New in the last day</td><td>{{ today.new }}</td></tr>
+<tr><td><a href="/documents/intake">Waiting in total</a></td><td>{{ today.open }}</td></tr>
+<tr><td><a href="/documents/intake?state=attention">Needs attention</a></td><td>{{ today.attention }}</td></tr>
+</tbody></table></div></section>
+
+<section class="doc-card" id="choices"><h3>Your choices</h3>
+<form method="post" action="/documents/intake/digest"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ pref.revision }}">
+<fieldset><legend>Bell</legend>
+<label><input type="radio" name="bell" value="show" {% if pref.bell=='show' %}checked{% endif %}> Show the Inbox line when something is due soon or for action</label>
+<label><input type="radio" name="bell" value="hide" {% if pref.bell=='hide' %}checked{% endif %}> Hide it</label></fieldset>
+<fieldset><legend>Email</legend>
+<label><input type="radio" name="email" value="off" {% if pref.email=='off' %}checked{% endif %}> No email</label>
+<label><input type="radio" name="email" value="daily" {% if pref.email=='daily' %}checked{% endif %}> Daily email with the reminder run, when something is due soon or new</label></fieldset>
+<p>The email has counts and a sign-in link only: no subjects, senders or deadlines.{% if not email_available %} Email delivery is not available right now (switched off at Admin → Email, or email is not configured); your choice is kept.{% endif %}</p>
+<button>Save digest choices</button></form></section>
+
+<section class="doc-card" id="history"><h3>Recent emails</h3>
+<ul>{% for x in deliveries %}<li>{{ x.delivery_date }} · {{ {'sent':'Sent','sending':'Sending','unknown':'Delivery not confirmed'}.get(x.state, x.state) }}</li>{% else %}<li>No digest emails yet.</li>{% endfor %}</ul></section>
+{% endblock %}

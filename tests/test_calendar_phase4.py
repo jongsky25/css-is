@@ -100,21 +100,32 @@ def test_a_search_in_the_month_layout_filters_the_grid_instead_of_changing_the_w
 
 def test_a_chosen_layout_and_scope_are_remembered_for_a_plain_visit(viewer, conn):
     mk(conn, "Thing", (tz.today_local() + timedelta(days=1)).isoformat())
-    chosen = viewer.get("/calendar?view=month&scope=mine").text
-    assert "Save as preferred view" in chosen
-    assert save_pref(viewer).status_code == 303
+    chosen = viewer.get("/calendar?view=month&scope=mine").text                           # choosing is remembering
+    assert "Save as preferred view" not in chosen and "/calendar/preference" not in chosen
     assert pref_cookie(viewer) == "month:mine"
     html = viewer.get("/calendar").text                                                   # a bare visit
     assert 'aria-current="true">Month' in html and '<option value="mine" selected>' in html
     again = viewer.get("/?view=calendar").text                                            # ...and the home tab shares it
     assert 'aria-current="true">Month' in again and '<option value="mine" selected>' in again
-    assert "Preferred view saved" in again
+    viewer.get("/?view=calendar&layout=timeline&scope=bureau")                            # the home tab remembers too
+    assert pref_cookie(viewer) == "timeline:bureau"
+    assert 'aria-current="true">Timeline' in viewer.get("/calendar").text
+    viewer.get("/calendar?scope=bureau")                                                  # the Agenda link carries only the scope
+    assert pref_cookie(viewer) == "agenda:bureau"
+
+
+def test_the_remembered_view_is_only_set_when_it_changes_and_never_from_a_bad_value(viewer):
+    first = viewer.get("/calendar?view=month&scope=mine")
+    assert "cal_pref=month:mine" in first.headers.get("set-cookie", "")
+    assert "cal_pref" not in viewer.get("/calendar?view=month&scope=mine&month=2026-11").headers.get("set-cookie", "")
+    viewer.get("/calendar?view=bogus&scope=nobody")                                       # falls back; only what the page accepted is kept
+    assert pref_cookie(viewer) == "agenda:bureau"
 
 
 def test_a_link_that_names_something_always_wins_and_a_bare_visit_saves_nothing(viewer):
     save_pref(viewer)
     html = viewer.get("/calendar?day=2026-10-12").text                                    # explicit date: agenda, not the remembered month
-    assert 'aria-current="true">Agenda' in html and 'aria-current="true">Month' not in html
+    assert 'aria-current="true">List' in html and 'aria-current="true">Month' not in html
     assert pref_cookie(viewer) == "month:mine"                                           # browsing does not replace it
     viewer.cookies.delete("cal_pref")
     viewer.get("/calendar")                                                               # nothing chosen, nothing saved
@@ -132,7 +143,7 @@ def test_everything_i_can_see_is_the_default_without_a_saved_preference(viewer):
 def test_a_forged_cookie_is_ignored(viewer, bad):
     viewer.cookies.set("cal_pref", bad)
     r = viewer.get("/calendar")
-    assert r.status_code == 200 and 'aria-current="true">Agenda' in r.text
+    assert r.status_code == 200 and 'aria-current="true">List' in r.text
 
 
 def test_a_remembered_scope_the_person_is_not_offered_falls_back_quietly(viewer):
@@ -144,7 +155,7 @@ def test_a_remembered_team_layout_still_works_for_someone_with_a_team(app_mod, v
     with in_the_directory(app_mod, "viewer@test.local", path="CALP4/D1/S1"):
         save_pref(viewer, "week", "blend")
         assert pref_cookie(viewer) == "week:blend"
-        assert 'aria-current="true">Week' in viewer.get("/?view=calendar").text
+        assert 'aria-current="true">People' in viewer.get("/?view=calendar").text
 
 
 def test_the_cookie_is_httponly_lax_and_a_year_long(viewer):
@@ -152,13 +163,11 @@ def test_the_cookie_is_httponly_lax_and_a_year_long(viewer):
     assert "cal_pref=month:blend" in sc and "HttpOnly" in sc and "SameSite=lax" in sc and "Max-Age=31536000" in sc
 
 
-def test_preference_can_be_saved_from_home_and_survives_refresh(viewer):
+def test_a_page_opened_before_the_change_can_still_save_from_home(viewer):
     url = "/?view=calendar&layout=timeline"
-    assert "Save as preferred view" in viewer.get(url).text
-    r = save_pref(viewer, "timeline", "bureau", url)
-    assert r.headers["location"] == url
-    assert "Preferred view saved" in viewer.get(url).text
-    assert 'aria-current="true">Timeline' in viewer.get("/calendar").text
+    r = save_pref(viewer, "timeline", "bureau", url)                                      # the old button's form still answers
+    assert r.headers["location"] == url and pref_cookie(viewer) == "timeline:bureau"
+    assert "Save as preferred view" not in viewer.get(url).text
 
 
 def test_invalid_preferences_are_rejected_and_redirect_stays_local(viewer):
@@ -221,3 +230,24 @@ def test_more_options_keeps_what_was_typed_in_quick_add(viewer):
                       "&start_time=09:30&kind=training").text
     assert 'value="Budget talk"' in html and 'value="2026-10-15"' in html and 'value="09:30"' in html
     assert re.search(r'<option value="training"\s+selected', html)
+
+
+def test_later_days_of_a_long_item_are_slim_rows(viewer, conn):
+    mk(conn, "Long trip", "2026-10-13", end_date="2026-10-15", venue="Far away")
+    html = viewer.get("/calendar?day=2026-10-13&q=CALP4+Long").text
+    rows = [r.split(">")[0] for r in html.split('<li class="cal-item')[1:]]
+    assert len(rows) == 3 and ["cal-cont" in r for r in rows] == [False, True, True]
+
+
+def test_the_views_carry_their_plain_names_and_keep_their_links(viewer):
+    nav = viewer.get("/calendar?scope=bureau").text.split('class="cal-pills cal-views"')[1].split("</nav>")[0]
+    assert re.findall(r">(\w+)</a>", nav) == ["List", "People", "Timeline", "Week", "Month"]
+    assert "view=week" in nav and "view=schedule" in nav and "view=timeline" in nav and "view=month" in nav
+
+
+def test_the_key_is_one_line_until_asked_for(viewer):
+    for url in ("/calendar?scope=bureau", "/calendar?view=month", "/?view=calendar"):
+        html = viewer.get(url).text
+        key = html.split('<details class="cal-key" data-key>')[1].split("</details>")[0]
+        assert "What the colours and icons mean" in key and "Icon = type" in key and "/calendar/colours" in key
+    assert 'class="cal-key"' not in viewer.get("/calendar?view=timeline").text

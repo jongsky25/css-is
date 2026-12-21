@@ -1,4 +1,6 @@
-// Office Connect: one-time activity template maker (DPO, memorandum, concept note and program flow).
+// Office Connect: legacy activity body builders and drawn-template maker.
+// The office maker reuses the DPO/minutes bodies with officeFrame=true inside a copied memo Blank.
+// Ordinary two-argument builder calls retain the drawn header/footer for legacy setup and rollback.
 //
 // Add this file to the SAME Apps Script project as travel_docs.gs (File > New > Script). Unlike the travel
 // forms, these two documents are built here from scratch, so no source folder is needed. Run
@@ -33,12 +35,16 @@ const AT_TEMPLATES = [
              'noted_by_title', 'recommended_name', 'recommended_title', 'unit_name'] },
   { key: 'program_flow', title: 'Template - program flow', build: at_buildProgramFlow_,
     expect: ['title', 'pf_time', 'pf_topic', 'pf_person'] },
+  { key: 'notice_of_meeting', title: 'Template - notice of meeting', build: at_buildNotice_,
+    expect: ['date', 'title', 'meeting_when', 'venue', 'invited', 'agenda', 'prepared_by', 'prepared_title', 'head_name',
+             'head_title', 'unit_name'] },
   { key: 'minutes', title: 'Template - minutes of the meeting', build: at_buildMinutes_,
     expect: ['title', 'meeting_when', 'venue', 'attendees', 'agenda', 'discussion', 'm_action', 'm_who', 'm_due', 'next_steps',
              'prepared_by', 'prepared_title', 'approved_by', 'unit_name'] }
 ];
 
-// Rebuilds all four templates even when they are already good, for a new letterhead or logos. TPL_<key> then points to the
+// Rebuilds drawn templates even when they are already good, for a new letterhead or logos.
+// Office-managed templates are kept; rebuild them with their scoped office-maker function. TPL_<key> then points to the
 // new Docs; the old ones stay in "_templates".
 function rebuildActivityTemplates() {
   return makeActivityTemplates(true);
@@ -54,6 +60,9 @@ function makeActivityTemplates(force) {
   AT_TEMPLATES.forEach(function (t) {
     try {
       const existing = P.getProperty('TPL_' + t.key);
+      if (existing && P.getProperty('TPLF_' + t.key) === existing) {
+        report.push(t.key + ': office template kept; use makeOfficeTemplates to rebuild'); return;
+      }
       if (existing && !force) {
         let gaps = null;
         try { gaps = at_missing_(existing, t); } catch (e) { gaps = ['(could not open it)']; }
@@ -81,6 +90,9 @@ function checkActivityTemplates() {
   AT_TEMPLATES.forEach(function (t) {
     const id = P.getProperty('TPL_' + t.key);
     if (!id) { report.push(t.key + ': not set'); return; }
+    if (P.getProperty('TPLF_' + t.key) === id) {
+      report.push(t.key + ': office template; use checkOfficeTemplates'); return;
+    }
     try {
       const gaps = at_missing_(id, t);
       report.push(t.key + ': ' + (gaps.length ? 'MISSING ' + gaps.join(', ') : 'all placeholders present'));
@@ -95,6 +107,7 @@ function at_missing_(id, t) {
   return t.expect.filter(function (k) { return text.indexOf('{{' + k + '}}') < 0; });
 }
 
+// DPO/minutes accept officeFrame=true when the office maker already copied their header/footer and page setup.
 // The DOH Department Personnel Order layout: letterhead, date, DPO number, subject, background, authority line, a Name /
 // Position table, funding and accounting paragraphs, the signatory and the DOH address footer.
 //   {{p_name}} and {{p_position}} sit in ONE table row: the app copies that row once per person.
@@ -149,13 +162,15 @@ function at_letterhead_(body) {
   at_dropLeadingBlank_(body);
 }
 
-// A new header starts with one empty paragraph that would sit above the letterhead. A container always keeps a
-// paragraph at its end, so this is only tried when there is more than one child; if Docs refuses, the blank line stays.
+// A new header starts with one empty paragraph that would sit above the letterhead. Deleting it is not safe: Docs accepts
+// the removal when it is made, then refuses to save the document ("Service Documents failed while accessing document"),
+// and a try/catch cannot see that. So the blank line is shrunk to nothing instead, which looks the same.
 function at_dropLeadingBlank_(container) {
   try {
     if (typeof container.getNumChildren !== 'function' || container.getNumChildren() < 2) return;
     const first = container.getChild(0);
-    if (first.getType() === DocumentApp.ElementType.PARAGRAPH && first.asParagraph().getText() === '') container.removeChild(first);
+    if (first.getType() !== DocumentApp.ElementType.PARAGRAPH || first.asParagraph().getText() !== '') return;
+    first.asParagraph().setFontSize(1).setLineSpacing(1).setSpacingBefore(0).setSpacingAfter(0);
   } catch (e) { /* cosmetic only */ }
 }
 
@@ -193,8 +208,8 @@ var AT_DPO_BODY_FIRST_LINE = 36;     // first line of each body paragraph
 var AT_DPO_SIGNATORY_INDENT = 144;   // "By Authority of the Secretary of Health:" and the signatory block: the 2-inch mark (spot feedback #182)
 var AT_DPO_SPACE_AFTER = 12;         // points of space after each paragraph
 
-function at_buildDpo_(body, doc) {
-  at_letterhead_(doc.addHeader());
+function at_buildDpo_(body, doc, officeFrame) {
+  if (!officeFrame) at_letterhead_(doc.addHeader());
   // A space after the subject and after every paragraph (spot feedback #170).
   const add = function (text) { return at_add_(body, text).setSpacingAfter(AT_DPO_SPACE_AFTER); };
   add('{{dpo_date}}').setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
@@ -243,7 +258,7 @@ function at_buildDpo_(body, doc) {
   add('{{unit_name}}').setIndentStart(AT_DPO_SIGNATORY_INDENT).setIndentFirstLine(AT_DPO_SIGNATORY_INDENT);
   body.editAsText().setFontFamily('Times New Roman');
   body.editAsText().setFontSize(12);
-  at_footer_(doc);
+  if (!officeFrame) at_footer_(doc);
   const first = body.getChild(0);
   if (first.getType() === DocumentApp.ElementType.PARAGRAPH && first.asParagraph().getText() === '') body.removeChild(first);
 }
@@ -362,11 +377,39 @@ function at_buildProgramFlow_(body, doc) {
   if (first.getType() === DocumentApp.ElementType.PARAGRAPH && first.asParagraph().getText() === '') body.removeChild(first);
 }
 
+// Notice of meeting (spot feedback #189/#192): the date, what the meeting is, when and where (with the online link when there is
+// one), who is invited and the agenda to write. {{invited}} and {{agenda}} are blocks; {{meeting_link}} is optional.
+function at_buildNotice_(body, doc) {
+  at_letterhead_(doc.addHeader());
+  at_add_(body, '{{date}}');
+  at_add_(body, 'NOTICE OF MEETING').setBold(true).setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+  at_add_(body, '{{title}}').setBold(true).setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+  at_add_(body, 'Please be informed that a meeting will be held as follows:').setAlignment(DocumentApp.HorizontalAlignment.JUSTIFY);
+  at_add_(body, 'Date and time: {{meeting_when}}');
+  at_add_(body, 'Venue: {{venue}}');
+  at_add_(body, 'Online link: {{meeting_link}}');
+  at_add_(body, 'Invited:').setBold(true);
+  at_add_(body, '{{invited}}');
+  at_add_(body, 'Agenda:').setBold(true);
+  at_add_(body, '{{agenda}}');
+  at_add_(body, 'Your attendance is requested.').setAlignment(DocumentApp.HorizontalAlignment.JUSTIFY);
+  at_add_(body, '{{head_name}}').setBold(true);
+  at_add_(body, '{{head_title}}');
+  at_add_(body, '{{unit_name}}');
+  at_add_(body, 'Prepared by: {{prepared_by}}');
+  at_add_(body, '{{prepared_title}}');
+  body.editAsText().setFontFamily('Times New Roman');
+  body.editAsText().setFontSize(12);
+  at_footer_(doc);
+  const first = body.getChild(0);
+  if (first.getType() === DocumentApp.ElementType.PARAGRAPH && first.asParagraph().getText() === '') body.removeChild(first);
+}
+
 // Minutes of the meeting (spot feedback #177): title, when and where, who attended, the agenda, what was discussed and
 // decided, a table of action points and the signatures. {{attendees}}, {{agenda}}, {{discussion}} and {{next_steps}} are
 // blocks; {{m_action}}, {{m_who}} and {{m_due}} sit in ONE table row.
-function at_buildMinutes_(body, doc) {
-  at_letterhead_(doc.addHeader());
+function at_buildMinutes_(body, doc, officeFrame) {
+  if (!officeFrame) at_letterhead_(doc.addHeader());
   at_add_(body, 'MINUTES OF THE MEETING').setBold(true).setAlignment(DocumentApp.HorizontalAlignment.CENTER);
   at_add_(body, '{{title}}').setBold(true).setAlignment(DocumentApp.HorizontalAlignment.CENTER);
   at_add_(body, 'Date and time: {{meeting_when}}');
@@ -390,7 +433,7 @@ function at_buildMinutes_(body, doc) {
   at_add_(body, '{{unit_name}}');
   body.editAsText().setFontFamily('Times New Roman');
   body.editAsText().setFontSize(12);
-  at_footer_(doc);
+  if (!officeFrame) at_footer_(doc);
   const first = body.getChild(0);
   if (first.getType() === DocumentApp.ElementType.PARAGRAPH && first.asParagraph().getText() === '') body.removeChild(first);
 }

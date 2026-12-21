@@ -1,0 +1,22 @@
+/* The avatar's outer SVG allows fins to extend past its box. The inner
+   turn viewport must clip the sprite sheet to exactly one painted pose. */
+.avwrap svg.dolphin-turn,svg.dolphin-turn {display:none;overflow:hidden;pointer-events:none;filter:none}
+.dolphin-stroke,.dolphin-lid {display:none}
+.av-asleep .dolphin-lid {display:inline}
+@media (prefers-reduced-motion:no-preference) {
+  :is(.av-do-swim,.av-do-fin,.av-explore-pet) .dolphin-stroke,.av-do-blink .dolphin-lid {display:inline}
+  :is(.av-do-swim,.av-do-fin,.av-explore-pet) .dolphin-rest {visibility:hidden}
+  .dolphin-heading[data-turning] svg.dolphin-turn {display:inline}
+  .dolphin-heading[data-turning] :is(.dolphin-rest,.dolphin-stroke,.dolphin-lid) {visibility:hidden}
+  .dolphin-approach {transform-origin:60px 87px;transition:transform .32s ease-out}
+  .av-petting .dolphin-approach {transform:translateY(-2px) scale(1.06)}
+  .av-do-swim .dolphin-mature {transform-origin:60px 87px;animation:dolphin-breach 2.4s ease-in-out both}
+  @keyframes dolphin-breach {
+    0%,100% {transform:none}
+    18% {transform:translateY(2px) rotate(3deg)}
+    40% {transform:translateY(-10px) rotate(-11deg)}
+    54% {transform:translateY(-16px)}
+    75% {transform:translateY(-3px) rotate(8deg)}
+    88% {transform:translateY(2px)}
+  }
+}

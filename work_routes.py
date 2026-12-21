@@ -2,6 +2,7 @@
 import hashlib
 import hmac
 import json
+from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -11,10 +12,13 @@ import documents as docs
 import documents_permissions as permissions
 from documents_storage import rows
 import work
+import documents_request_work
+import documents_navigation as navigation
 import work_tasks
 import work_compat
 import work_inbox
 import work_discussion
+import work_comment_drafts
 import work_updates
 import work_channels
 import work_digests
@@ -43,9 +47,38 @@ def make_router(templates, get_conn):
                 'error': '', 'people': people, 'names': {u['id']: u['name'] for u in rows(conn, "SELECT u.id,COALESCE(NULLIF(r.name,''),u.username) AS name FROM admin_user u LEFT JOIN resource_person r ON r.id=u.rp_id")},
                 'units': rows(conn, 'SELECT id,name FROM org_unit ORDER BY path'), **values}
 
+    # Screens reached from a work item that keep the reviewed-request context (10.15 detail
+    # page, extended to these). The hook only runs when the URL names a source task.
+    context_screens = ('detail', 'discussion', 'draft', 'completion', 'consolidation',
+                       'decisions', 'decision', 'message_actions', 'team', 'support')
+
     def render(request, conn, template, status_code=200, **values):
+        source_nav = values if 'request_back' in values else (
+            source_navigation(request, conn, values.get('case', {}).get('id'))
+            if template in context_screens else {})
+        if 'request_back' not in values:
+            values.update(source_nav)
+        values['request_link'] = lambda url: context_link(url, source_nav)
         return templates.TemplateResponse(request, 'work/' + template + '.html',
                                           context(request, conn, **values), status_code=status_code)
+
+    def context_link(url, source_nav):
+        """Carry validated context only within its case or the two aggregate views."""
+        parts = urlsplit(str(url))
+        case_id = source_nav.get('request_case')
+        allowed = (parts.path in ('/work/team', '/work/support') or
+                   (case_id and (parts.path == f'/work/{case_id}' or
+                    parts.path.startswith(f'/work/{case_id}/') or
+                    parts.path.startswith(f'/work/team/{case_id}/'))))
+        if not source_nav.get('request_params') or parts.scheme or parts.netloc or not allowed:
+            return url
+        query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
+                 if k not in ('source_task', 'return_to')]
+        query.extend(parse_qsl(source_nav['request_params']))
+        return urlunsplit(('', '', parts.path, urlencode(query), parts.fragment))
+
+    def with_context(url, request, conn, case_id, fragment=''):
+        return context_link(url + fragment, source_navigation(request, conn, case_id))
 
     async def posted(request):
         form = await request.form()
@@ -57,9 +90,33 @@ def make_router(templates, get_conn):
             raise permissions.Denied('The form expired. Reload this page and try again.')
         return fields
 
+    def source_navigation(request, conn, case_id):
+        # Never turn a client-supplied task ID into source disclosure. The existing
+        # service checks both document and work access, including current aliases.
+        value = request.query_params.get('source_task', '')
+        saved = None
+        if value.isascii() and value.isdecimal() and len(value) <= 18:
+            saved = documents_request_work.task_source(conn, request.state.user, int(value))
+        if not saved or (case_id is not None and saved['case_id'] != case_id):
+            return {'request_back': '', 'request_query': '', 'request_params': '', 'request_queue': '',
+                    'request_changed': False, 'suggested_due': '', 'suggested_task': 0}
+        origin = navigation.safe_return(request.query_params.get('return_to', ''))
+        target = f"/documents/{saved['document_id']}/requests/{saved['request_index']}/work"
+        # A flag only: the date is recomputed from the saved source, never taken from the URL.
+        suggestion = (documents_request_work.suggested_target(conn, request.state.user, saved)
+                      if request.query_params.get('suggest_target') == '1' else None)
+        params = urlsplit(navigation.request_work_url(saved, origin)).query
+        return {'request_case': saved['case_id'], 'request_task': saved['task_id'],
+                'request_back': navigation.record_url(target, origin),
+                'request_query': '?' + params, 'request_params': params,
+                'request_queue': origin, 'request_changed': saved['changed'],
+                'suggested_due': suggestion['date'] if suggestion else '',
+                'suggested_task': suggestion['task_id'] if suggestion else 0}
+
     def detail(request, conn, case_id, status_code=200, error='', submitted=None):
         user = permissions.actor(conn, request.state.user)
         case = work.get(conn, user, case_id)
+        source_nav = source_navigation(request, conn, case_id)
         events = rows(conn, '''SELECT e.action,e.created_at,e.detail_json,COALESCE(NULLIF(r.name,''),u.username) AS actor
                                FROM work_event e JOIN admin_user u ON u.id=e.actor_id
                                LEFT JOIN resource_person r ON r.id=u.rp_id
@@ -87,6 +144,11 @@ def make_router(templates, get_conn):
         next_steps = []
         for task in tasks:
             counts[task['status']] += 1
+            task['request_source'] = documents_request_work.task_source(conn,user,task['id'])
+            source = task['request_source']
+            task['request_source_url'] = navigation.record_url(
+                f"/documents/{source['document_id']}/requests/{source['request_index']}/work",
+                source_nav['request_queue']) if source else ''
             task['pending_decisions'] = work_decisions.pending(conn,task['id'])
             task['source_message'] = work_decisions.task_source(conn,user,case_id,task['id'])
             task['dependencies'] = work_blockers.dependencies(conn,task['id'])
@@ -123,7 +185,7 @@ def make_router(templates, get_conn):
                 next_steps.append(task)
         unfinished = [task for task in tasks if task['mandatory'] and task['status'] not in ('done','cancelled')]
 
-        return render(request, conn, 'detail', status_code=status_code, error=error, case=case,
+        return render(request, conn, 'detail', status_code=status_code, error=error, case=case, **source_nav,
                       tasks=tasks, task_labels=work_tasks.LABELS, counts=counts, next_steps=next_steps, unfinished=unfinished, blocked=blocked, can_link=work.can_link(conn, user, case),
                       documents=work.linked_documents(conn, user, case_id), history=events, working_draft=work_handoff.current(conn,case_id),
                       choices=work.document_choices(conn, user, request.query_params.get('q', '')),
@@ -148,13 +210,30 @@ def make_router(templates, get_conn):
             revision['mentions'] = work_updates.mentions(conn, selected['id'], revision['revision'])
         if selected:
             selected['mentioned_ids'] = [m['user_id'] for m in work_updates.mentions(conn, selected['id'], selected['revision'])]
-        return render(request, conn, 'discussion', status_code=status_code, error=error,
-                      thread_url='/work/' + str(case_id) + '/discussion' + ('?task_id=' + str(task_id) if task_id else '?'),
+        loaded_draft = None
+        if query.get('draft_id'):
+            if query.get('reply') or query.get('message'):
+                raise ValueError('Load a private draft as a new message.')
+            loaded_draft = work_comment_drafts.get(conn, request.state.user, int(query['draft_id']))
+            if loaded_draft['case_id'] != case_id or loaded_draft['task_id'] != task_id:
+                raise permissions.Denied('This private draft belongs to a different discussion.')
+            if submitted is None:
+                submitted = {'action': 'post', 'body': loaded_draft['body']}
+        private_drafts = work_comment_drafts.listing(conn, request.state.user, case_id, task_id)
+        ctx = source_navigation(request, conn, case_id)
+        parts = (['task_id=' + str(task_id)] if task_id else []) + ([ctx['request_params']] if ctx['request_params'] else [])
+        thread_url = '/work/' + str(case_id) + '/discussion?' + '&'.join(parts)
+        response = render(request, conn, 'discussion', status_code=status_code, error=error, **ctx,
+                      loaded_comment_draft=loaded_draft, private_comment_drafts=private_drafts,
+                      thread_url=thread_url,
                       selected=selected, revisions=revisions[:30], older_history=revisions[29]['revision'] if len(revisions)>30 else None,
                       reply=reply, submitted=submitted or {}, mention_people=work_updates.candidates(conn, request.state.user, case_id),
                       following=work_updates.following(conn, request.state.user, case_id, task_id),
                       following_case=work_updates.following(conn, request.state.user, case_id) if task_id else False,
                       observed=[[m['id'],m['revision']] for m in values['messages']], **values)
+        if loaded_draft or private_drafts:
+            response.headers.update({'Cache-Control': 'private, no-store', 'Referrer-Policy': 'same-origin'})
+        return response
 
     @router.get('/work/{case_id}/discussion', response_class=HTMLResponse)
     def discussion(request: Request, case_id: int):
@@ -187,7 +266,7 @@ def make_router(templates, get_conn):
             url = '/work/' + str(case_id) + '/discussion?focus=' + str(cid)
             if task_id:
                 url += '&task_id=' + str(task_id)
-            return RedirectResponse(url + '#message-' + str(cid), status_code=303)
+            return RedirectResponse(with_context(url, request, conn, case_id, '#message-' + str(cid)), status_code=303)
         except permissions.Denied:
             return HTMLResponse('Discussion or action not available to you. Reload the page.', status_code=403)
         except (ValueError, TypeError) as e:
@@ -279,7 +358,8 @@ def make_router(templates, get_conn):
                 work_updates.mark_read(conn, request.state.user, case_id, task_id, json.loads(fields.get('observed', '[]')))
             else:
                 raise ValueError('Unknown discussion preference.')
-            return RedirectResponse('/work/' + str(case_id) + '/discussion' + ('?task_id=' + str(task_id) if task_id else ''), status_code=303)
+            return RedirectResponse(with_context('/work/' + str(case_id) + '/discussion' + ('?task_id=' + str(task_id) if task_id else ''),
+                                                 request, conn, case_id), status_code=303)
         except permissions.Denied:
             return HTMLResponse('Discussion unavailable.', status_code=403)
         except (ValueError, TypeError):
@@ -330,7 +410,7 @@ def make_router(templates, get_conn):
                 url=f'/work/{case_id}/decisions/{did}'
             else:
                 raise ValueError('Choose a message action.')
-            return RedirectResponse(url,status_code=303)
+            return RedirectResponse(with_context(url,request,conn,case_id),status_code=303)
         except permissions.Denied:
             return HTMLResponse('Message or action unavailable.',status_code=403)
         except (ValueError,TypeError) as e:
@@ -375,7 +455,7 @@ def make_router(templates, get_conn):
             fields=await posted(request)
             work_decisions.resolve(conn,request.state.user,case_id,decision_id,int(fields.get('task_id','')),
                 int(fields.get('revision','')),fields.get('outcome'),fields.get('reason'))
-            return RedirectResponse(f'/work/{case_id}/decisions/{decision_id}',status_code=303)
+            return RedirectResponse(with_context(f'/work/{case_id}/decisions/{decision_id}',request,conn,case_id),status_code=303)
         except permissions.Denied:return HTMLResponse('Decision or action unavailable.',status_code=403)
         except (ValueError,TypeError) as e:
             try:return decision_page(request,conn,case_id,decision_id,409 if isinstance(e,docs.Conflict) else 400,str(e),fields)
@@ -424,7 +504,7 @@ def make_router(templates, get_conn):
                     int(fields.get('draft_id','')),fields.get('note'),int(fields['support_id']) if fields.get('support_id') else None)
                 anchor='handoff-'+str(hid)
             else:raise ValueError('Choose a draft or handoff action.')
-            return RedirectResponse(f'/work/{case_id}/draft#{anchor}',status_code=303)
+            return RedirectResponse(with_context(f'/work/{case_id}/draft',request,conn,case_id,'#'+anchor),status_code=303)
         except permissions.Denied:return HTMLResponse('Draft or handoff action unavailable.',status_code=403)
         except (ValueError,TypeError) as e:
             try:return handoff_page(request,conn,case_id,409 if isinstance(e,docs.Conflict) else 400,str(e),fields)
@@ -456,7 +536,7 @@ def make_router(templates, get_conn):
                 raise ValueError('Choose a review action.')
             docs.mutate(conn,request.state.user,document_id,int(fields.get('revision','')),
                         fields['action'],{**fields,'work_case_id':case_id})
-            return RedirectResponse(f'/work/{case_id}/consolidation',status_code=303)
+            return RedirectResponse(with_context(f'/work/{case_id}/consolidation',request,conn,case_id),status_code=303)
         except permissions.Denied:return HTMLResponse('Review or correspondence unavailable to you.',status_code=403)
         except (ValueError,TypeError) as e:
             try:return consolidation_page(request,conn,case_id,409 if isinstance(e,docs.Conflict) else 400,str(e),{**fields,'document_id':document_id})
@@ -487,7 +567,7 @@ def make_router(templates, get_conn):
             elif fields.get('action')=='reopen':
                 work_completion.reopen(conn,request.state.user,case_id,revision,fields.get('reason'))
             else:raise ValueError('Choose a completion action.')
-            return RedirectResponse(f'/work/{case_id}/completion',status_code=303)
+            return RedirectResponse(with_context(f'/work/{case_id}/completion',request,conn,case_id),status_code=303)
         except permissions.Denied:return HTMLResponse('Completion action unavailable to you.',status_code=403)
         except (ValueError,TypeError) as e:
             try:return completion_page(request,conn,case_id,409 if isinstance(e,docs.Conflict) else 400,str(e),fields)
@@ -580,7 +660,7 @@ def make_router(templates, get_conn):
             selection = work_team.filters(request.query_params)
             fields = await posted(request)
             work_tasks.mutate(conn,request.state.user,case_id,task_id,int(fields.get('revision','')),action,fields)
-            return RedirectResponse(work_team.url(selection)+'&saved=1',status_code=303)
+            return RedirectResponse(with_context(work_team.url(selection)+'&saved=1',request,conn,None),status_code=303)
         except permissions.Denied:
             return HTMLResponse('Contribution or action unavailable. Reload the team view.',status_code=403)
         except (ValueError,TypeError) as e:
@@ -634,7 +714,7 @@ def make_router(templates, get_conn):
                 work_tasks.create(conn, user, case_id, fields)
             else:
                 return HTMLResponse('Action not found.', status_code=404)
-            return RedirectResponse('/work/' + str(case_id), status_code=303)
+            return RedirectResponse(with_context('/work/' + str(case_id),request,conn,case_id), status_code=303)
         except permissions.Denied:
             return HTMLResponse('Work item or action not available to you. Reload the page.', status_code=403)
         except (ValueError, TypeError) as e:
@@ -654,7 +734,7 @@ def make_router(templates, get_conn):
             service = work_blockers.mutate if action in work_blockers.ACTIONS else work_tasks.mutate
             service(conn, request.state.user, case_id, task_id,
                               int(fields.get('revision', '')), action, fields)
-            return RedirectResponse('/work/' + str(case_id) + '#task-' + str(task_id), status_code=303)
+            return RedirectResponse('/work/' + str(case_id) + source_navigation(request, conn, case_id)['request_query'] + '#task-' + str(task_id), status_code=303)
         except permissions.Denied:
             return HTMLResponse('Contribution or action not available to you. Reload the page.', status_code=403)
         except (ValueError, TypeError) as e:

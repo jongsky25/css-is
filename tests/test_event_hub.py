@@ -235,7 +235,7 @@ def test_email_link_needs_the_cookie(app_mod, db_path, monkeypatch):
     calls.clear()
     stranger = TestClient(app_mod.app, raise_server_exceptions=True)
     r = stranger.post(f"/e/{tok}/email-link?att={att}", follow_redirects=False)  # even a valid token in the URL is not enough
-    assert r.status_code == 303 and r.headers["location"] == f"/e/{tok}"
+    assert r.status_code == 303 and r.headers["location"] == f"/e/{tok}?nm=1"
     assert calls == []
 
 

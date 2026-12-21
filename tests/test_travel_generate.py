@@ -20,6 +20,7 @@ URL, SECRET = "https://script.google.com/macros/s/AKfyc/exec", "s3cret"
 class Recorder(gr.Relay):
     def __init__(self):
         self.calls, self.fail = [], {}                    # fail: {template_key: error_code}
+        self.shares, self.share_fail = [], ""             # share_folder calls; share_fail: error code to answer with
 
     def generate_doc(self, **kw):
         self.calls.append(kw)
@@ -29,6 +30,10 @@ class Recorder(gr.Relay):
         n = len(self.calls)
         return gr.RelayResult(True, {"ok": True, "id": f"id{n}", "url": f"https://docs.google.com/document/d/doc{n}/edit", "name": kw["title"]})
 
+    def share_folder(self, **kw):
+        self.shares.append(kw)
+        return gr.RelayResult(False, error=self.share_fail) if self.share_fail else gr.RelayResult(True, {"ok": True})
+
 
 @pytest.fixture()
 def relay(monkeypatch):
@@ -36,6 +41,8 @@ def relay(monkeypatch):
     r = Recorder()
     monkeypatch.setattr(gr, "get_relay", lambda: r)
     ratelimit._HITS.clear()
+    import travel_review
+    travel_review._shared.clear()                         # claim refs repeat between tests
     return r
 
 
@@ -126,6 +133,25 @@ def test_generate_makes_every_required_form_and_marks_them_present(viewer, conn,
     assert all(c["folder_key"] == ref for c in relay.calls)
     st_ = viewer.get(f"/travel/f/{ref}/status").json()
     assert st_["gen_state"] == "done" and {i["state"] for i in st_["items"]} == {"done"}
+
+
+def test_unticked_meals_make_the_certificate_and_all_provided_drops_it(viewer, conn, relay):
+    """DM 2026-0521: the Certificate of Non-Provision is made only for days unticked as not provided."""
+    ref = mk(viewer, per_diem_claimed="1")
+    assert "meals_lodging_cert" in items(conn, ref)                       # listed until the itinerary says otherwise
+    day = {**ride("2026-09-01", 0), "day_kind": "full", "meals_provided": False, "lodging_provided": True}
+    r = jpost(viewer, f"/travel/f/{ref}/generate", {"rows": [day]})
+    assert r.status_code == 200 and "meals_lodging_cert" in r.json()["started"]
+    call = next(c for c in relay.calls if c["template_key"] == "meals_lodging_cert")
+    assert call["rows"]["days"]["data"][0]["m_what"] == "Meals"
+    assert items(conn, ref)["meals_lodging_cert"]["doc_state"] == "done:1"
+    assert travel.answers_of(travel.get_by_ref(conn, ref))["meals_not_provided"] == 1
+    relay.calls.clear()
+    day.update(meals_provided=True)
+    r = jpost(viewer, f"/travel/f/{ref}/generate", {"rows": [day]})
+    assert r.status_code == 200 and "meals_lodging_cert" not in r.json()["started"]
+    assert travel.answers_of(travel.get_by_ref(conn, ref))["meals_not_provided"] == 0
+    assert "meals_lodging_cert" not in {i["code"] for i in travel.view_items(conn, travel.get_by_ref(conn, ref))}
 
 
 def test_form_contents_are_not_stored(viewer, conn, relay):
@@ -259,3 +285,65 @@ def test_status_is_visible_to_the_admin_unit_but_not_strangers(viewer, encoder, 
     assert viewer.get(f"/travel/f/{ref}/status").status_code == 200
     assert encoder.get(f"/travel/f/{ref}/status").status_code == 404
     assert viewer.get("/travel/f/not-a-ref/status").status_code == 404
+
+
+def test_administrators_see_the_relays_own_reason_a_form_failed(viewer, encoder, admin, conn, relay):
+    # The person is told it is a setup problem; an administrator also sees what the relay actually said.
+    ref = mk(viewer)
+    relay.fail["claim_liq"] = "Exception: No item with the given ID could be found."
+    assert jpost(viewer, f"/travel/f/{ref}/generate", {"rows": []}).json()["ok"]
+    mine = {i["code"]: i for i in viewer.get(f"/travel/f/{ref}/status").json()["items"]}
+    assert "setup problem" in mine["appendix_a"]["error"] and "detail" not in mine["appendix_a"]
+    assert encoder.get(f"/travel/f/{ref}/status").status_code == 404                     # strangers see nothing
+    own = mk(admin, title="GENTEST Admin")                                                # an administrator's own filing
+    jpost(admin, f"/travel/f/{own}/generate", {"rows": []})
+    seen = {i["code"]: i for i in admin.get(f"/travel/f/{own}/status").json()["items"]}
+    for code in ("appendix_a", "appendix_b"):
+        assert "No item with the given ID" in seen[code]["detail"] and "claim_liq" in seen[code]["detail"]
+    assert seen["travel_report"]["detail"] == ""
+    relay.fail.clear()                                                   # a later success clears the reason
+    jpost(admin, f"/travel/f/{own}/generate", {"rows": [], "codes": ["appendix_a"]})
+    assert conn.execute("SELECT gen_detail FROM travel_item i JOIN travel_filing f ON f.id=i.filing_id "
+                        "WHERE f.ref_code=? AND i.item_code='appendix_a'", (own,)).fetchone()[0] is None
+
+
+def test_a_crash_while_making_forms_is_recorded_for_administrators(admin, conn, relay, monkeypatch):
+    ref = mk(admin)
+    monkeypatch.setattr(relay, "generate_doc", lambda **kw: (_ for _ in ()).throw(RuntimeError("boom")))
+    jpost(admin, f"/travel/f/{ref}/generate", {"rows": []})
+    seen = {i["code"]: i for i in admin.get(f"/travel/f/{ref}/status").json()["items"]}
+    assert "RuntimeError" in seen["appendix_a"]["detail"]
+
+
+def test_an_administrator_below_super_also_sees_the_reason(conn, relay, app_mod):
+    # The office's day-to-day Administrators (system_admin) file trips too and must see why a form failed.
+    from starlette.testclient import TestClient
+    import auth
+    from conftest import session_token
+    uid = conn.execute("SELECT id FROM admin_user WHERE username='gen-sysadmin@test.local'").fetchone()
+    uid = uid[0] if uid else st.create_admin_user(conn, "gen-sysadmin@test.local", "x", "y", "system_admin")
+    conn.commit()
+    sysadmin = TestClient(app_mod.app, raise_server_exceptions=True)
+    sysadmin.cookies.set(auth.COOKIE_NAME, session_token({"id": uid, "username": "gen-sysadmin@test.local",
+                                                          "role": "system_admin"}))
+    try:
+        ref = mk(sysadmin, title="GENTEST Sysadmin")
+        relay.fail["claim_liq"] = "Exception: Service Documents failed."
+        jpost(sysadmin, f"/travel/f/{ref}/generate", {"rows": []})
+        seen = {i["code"]: i for i in sysadmin.get(f"/travel/f/{ref}/status").json()["items"]}
+        assert "Service Documents failed" in seen["appendix_a"]["detail"]
+    finally:
+        sysadmin.close()
+
+
+def test_a_super_administrator_can_read_anyones_failure_reason_without_document_links(viewer, admin, encoder, conn, relay):
+    ref = mk(viewer)
+    relay.fail["claim_liq"] = "Exception: Service Documents failed."
+    jpost(viewer, f"/travel/f/{ref}/generate", {"rows": []})
+    r = admin.get(f"/travel/f/{ref}/status")
+    assert r.status_code == 200
+    seen = {i["code"]: i for i in r.json()["items"]}
+    assert "Service Documents failed" in seen["appendix_a"]["detail"]
+    assert seen["travel_report"]["state"] == "done" and seen["travel_report"]["url"] == ""     # no links to the filer's files
+    assert encoder.get(f"/travel/f/{ref}/status").status_code == 404                         # ordinary staff still cannot
+    assert admin.get("/travel/f/TF-0000-0000/status").status_code == 404

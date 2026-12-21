@@ -1,0 +1,19 @@
+<svg class="of-machine" viewBox="0 0 100 126" aria-hidden="true" focusable="false"
+     stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+{% if item == "printer" %}
+  <circle class="of-ready-light" cx="81" cy="59" r="2.5" fill="#9aea87"/>
+  <g class="of-output">
+    <path fill="#fffdf3" stroke="#856040" stroke-width="1.6" d="M30 56h40l6 34H24z"/>
+    <path stroke="#40779a" stroke-width="4" d="M36 64h18"/>
+    <path stroke="#8da4b4" d="M35 71h30M34 77h26M33 83h19"/>
+  </g>
+{% else %}
+  <g transform="translate(0 8)" stroke="#334761">
+    <path class="of-flow" stroke="#a7edff" stroke-width="4" d="M50 70v16"/>
+    <g class="of-glass">
+      <path fill="#def6ff" stroke-width="1.5" d="M40 76h20l-3 15H43Z"/>
+      <path class="of-level" fill="#41bdeb" stroke="none" d="M42 79h16l-2 11H44Z"/>
+    </g>
+  </g>
+{% endif %}
+</svg>

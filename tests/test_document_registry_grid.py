@@ -9,6 +9,8 @@ from tests.test_documents import registry, register
 from tests.test_document_registry_pagination import mixed, QUEUES, seed_many
 from tests.document_registry_reference import legacy_visible
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 @pytest.mark.parametrize('queue', QUEUES)
 @pytest.mark.parametrize('query', ['', 'Needle', 'Watershed', 'alias receipt'])
@@ -84,7 +86,7 @@ def test_invalid_grid_options_are_rejected(registry, params):
         grid.page(conn, users[0], params)
 
 
-def test_grid_http_authority_cache_and_read_only_contract(app_mod, viewer, admin, client):
+def test_grid_http_authority_cache_and_read_only_contract(app_mod, viewer, admin, client, outsider):
     conn = st.connect(app_mod.DB)
     st.set_setting(conn, 'documents.enabled', '1')
     user = st.get_admin_user(conn, 'viewer@test.local')
@@ -94,8 +96,9 @@ def test_grid_http_authority_cache_and_read_only_contract(app_mod, viewer, admin
     assert response.status_code == 200
     assert response.headers['cache-control'] == 'no-store'
     assert response.json()['data'][0]['id'] == doc['id']
-    assert admin.get('/documents/grid-data').json()['last_row'] == 0
-    assert 'Private table record' not in admin.get('/documents/grid-data').text
+    assert outsider.get('/documents/grid-data').json()['last_row'] == 0
+    assert admin.get('/documents/grid-data').json()['last_row'] >= 1
+    assert 'Private table record' not in outsider.get('/documents/grid-data').text
     assert viewer.get('/documents/grid-data?sort=invalid').status_code == 400
     assert viewer.get('/documents/grid-data?queue=instruction').status_code == 403
     assert client.get('/documents/grid-data', follow_redirects=False).status_code in (302, 303, 401, 403)

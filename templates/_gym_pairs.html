@@ -1,0 +1,76 @@
+<dialog id="gy-pairs" aria-labelledby="gy-pairs-title">
+  <header>
+    <span class="gy-pairs-icon" aria-hidden="true">{% include "_gym_pair_icon.html" %}</span>
+    <div><h2 id="gy-pairs-title">Live Doubles</h2><small id="gy-pairs-rule" aria-live="polite">2 vs 2 · First to {{ win_points }}</small></div>
+    <button type="button" id="gy-pairs-close" aria-label="Close Live Doubles">×</button>
+  </header>
+  <div id="gy-pairs-format" role="group" aria-label="Doubles format" aria-describedby="gy-pairs-rule">
+    <button type="button" data-format="single" aria-pressed="true">One game</button>
+    <button type="button" id="gy-pairs-showdown" data-format="showdown" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 80 80"><use href="#gy-prize-cup"/></svg>Best of 3
+    </button>
+    <button type="button" id="gy-round-robin" data-format="round" aria-pressed="false">Round Robin</button>
+  </div>
+  <div id="gy-pairs-teams">
+    {% for team in ['Tide', 'Flare'] %}
+    <section>
+      <h3>{{ team }}</h3>
+      {% for lane in ['Left', 'Right'] %}
+      <div class="gy-pairs-seat">
+        <span class="gy-pic" aria-hidden="true">+</span>
+        <div><b>Open</b><small>{{ lane }}</small></div>
+      </div>
+      {% endfor %}
+      <button type="button" data-pair-side="{{ loop.index0 }}">Join {{ team }}</button>
+    </section>
+    {% endfor %}
+  </div>
+  <p id="gy-rotation-tip" hidden><b>Round Robin</b> · Play once with each partner. Win the most games. Point difference breaks ties.</p>
+  <p id="gy-chem-tip"><b>Team Chemistry</b> · Link two Perfect returns, one per partner. Your next clean Hit fires a Sync Drive.</p>
+  <footer>
+    <strong id="gy-pairs-status" role="status"></strong>
+    <p id="gy-pairs-tip"></p>
+    <div>
+      <button id="gy-pairs-ready" class="gy-gold" type="button" hidden>Ready</button>
+      <button id="gy-pairs-leave" class="gy-pill" type="button" hidden>Leave</button>
+    </div>
+  </footer>
+</dialog>
+
+<dialog id="gy-vote" aria-labelledby="gy-vote-title" aria-describedby="gy-vote-tip">
+  <header>
+    <span class="gy-pairs-icon" aria-hidden="true">{% include "_gym_pair_icon.html" %}</span>
+    <div><h2 id="gy-vote-title">Play again?</h2><small id="gy-vote-format"></small></div>
+    <strong id="gy-vote-clock" role="timer"></strong>
+    <button id="gy-vote-close" type="button" aria-label="Close and withdraw my vote">×</button>
+  </header>
+  <div id="gy-vote-options">
+    {% for choice, label in [('keep','Keep teams'), ('shuffle','Shuffle partners')] %}
+    <button type="button" data-lineup="{{ choice }}" aria-pressed="false">
+      <span class="gy-choice-title">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          {% if choice == 'keep' %}
+          <path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/>
+          {% else %}
+          <path d="M3 5c8 0 9 14 16 14h2m-4-4 4 4-4 4M3 19c3 0 5-2 7-5m4-5c2-3 4-4 7-4m-4-4 4 4-4 4"/>
+          {% endif %}
+        </svg>
+        {{ label }}<strong>0/4</strong>
+      </span>
+      {% for team in ['Tide', 'Flare'] %}
+      <span class="gy-lineup">
+        <b>{{ team }}</b>
+        {% for slot in range(2) %}
+        <span class="gy-vote-player"><span aria-hidden="true"></span><span></span></span>
+        {% endfor %}
+      </span>
+      {% endfor %}
+    </button>
+    {% endfor %}
+  </div>
+  <p id="gy-vote-tip" role="status"></p>
+  <footer>
+    <button id="gy-vote-back" type="button">Back</button>
+    <button id="gy-vote-new" type="button">New lineup</button>
+  </footer>
+</dialog>

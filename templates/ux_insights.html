@@ -63,15 +63,26 @@
   {% if err %}<div class="flash err">{{ err }}</div>{% endif %}
   {% if truncated %}<div class="flash note">This window has more events than fit in one read (showing the most recent {{ digest.totals.events }}) — the ranking below is based on that subset, not literally every event in the window.</div>{% endif %}
 
+  <p>Requested: {{ coverage.requested_from }} → {{ coverage.requested_to }} (Asia/Manila).
+    Recorded events: {{ coverage.observed_from or 'none' }} → {{ coverage.observed_to or 'none' }}.
+    {{ coverage.note }}</p>
+  {% if coverage.retention_may_limit %}<div class="flash note">The requested period exceeds the current retention setting; older events may have been deleted.</div>{% endif %}
+  <form method="get" action="/admin/ux-insights" class="retform">
+    <input type="hidden" name="days" value="{{ days }}">
+    <label for="ux-version">App version</label>
+    <input id="ux-version" name="version" value="{{ version_filter }}" maxlength="40" placeholder="All versions">
+    <button type="submit">Apply</button>
+    <span class="hint">Leave blank for all versions; use unknown for unstamped events.</span>
+  </form>
   <div class="windowbar">
     <span class="hint" style="color:var(--soft); font-size:.86rem;">Window:</span>
     {% for d in (7, 30, 90) %}
-    <a href="/admin/ux-insights?days={{ d }}" class="{{ 'active' if days == d }}">{{ d }} days</a>
+    <a href="/admin/ux-insights?days={{ d }}&version={{ version_filter|urlencode }}" class="{{ 'active' if days == d }}">{{ d }} days</a>
     {% endfor %}
     <span class="handoff-links">
-      <button type="button" id="ai-analyze-btn" data-days="{{ days }}">✨ Analyze now</button>
-      <a href="/admin/ux-insights/handoff?days={{ days }}" download>⤓ Download handoff for AI analysis</a>
-      <a href="/admin/ux-insights/handoff?days={{ days }}&fmt=json" download>JSON</a>
+      <button type="button" id="ai-analyze-btn" data-days="{{ days }}" data-version="{{ version_filter }}">✨ Analyze now</button>
+      <a href="/admin/ux-insights/handoff?days={{ days }}&version={{ version_filter|urlencode }}" download>⤓ Download handoff for AI analysis</a>
+      <a href="/admin/ux-insights/handoff?days={{ days }}&version={{ version_filter|urlencode }}&fmt=json" download>JSON</a>
     </span>
   </div>
   <p class="hint" style="color:var(--soft); font-size:.84rem; margin:-.4rem 0 1rem;">
@@ -210,6 +221,27 @@
     </div>
   </div>
 
+  {% if documents_measures %}{% set m = documents_measures %}
+  <div class="acard" id="documents-measures">
+    <h2>Documents measures</h2>
+    <p class="hint" style="margin:0 0 .6rem;">Office totals from registration history and the Inbox, last {{ m.days }} day(s). Hours run from arrival in the Inbox to the number being issued, including nights and weekends.</p>
+    <table class="side-list" style="width:100%;border-collapse:collapse;">
+      <caption class="hint" style="text-align:left;">Registrations by route</caption>
+      <thead><tr><th scope="col" style="text-align:left;">Route</th><th scope="col">Registered</th><th scope="col">Median hours</th><th scope="col">90% within</th><th scope="col">Same day</th></tr></thead>
+      <tbody>
+      {% for r in m.routes %}<tr><th scope="row" style="text-align:left;">{{ r.label }}</th><td>{{ r.count }}</td><td>{{ r.median_hours|round(1) if r.median_hours is not none else '—' }}</td><td>{{ r.p90_hours|round(1) if r.p90_hours is not none else '—' }}</td><td>{{ r.same_day }}</td></tr>{% endfor %}
+      <tr><th scope="row" style="text-align:left;">New document</th><td>{{ m.manual_in }} incoming · {{ m.manual_out }} outgoing</td><td>—</td><td>—</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <table class="side-list" style="width:100%;border-collapse:collapse;margin-top:.8rem;">
+      <caption class="hint" style="text-align:left;">Inbox items still waiting at the end of the day</caption>
+      <thead><tr><th scope="col" style="text-align:left;">Day</th><th scope="col">Waiting</th></tr></thead>
+      <tbody>{% for b in m.backlog %}<tr><th scope="row" style="text-align:left;">{{ b.day }}</th><td>{{ b.waiting }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <p class="hint" style="margin:.6rem 0 0;">One-tap registrations are labelled from this release onwards; earlier ones count as full review. Taps per job come from the staff study, not from these totals.</p>
+  </div>
+  {% endif %}
+
   <div class="acard">
     <h2>Retention</h2>
     <p class="hint">Passive UX events are behavioral data, not audit-of-record — they're purged past this window (currently enforced by running <code>python retention.py --ui-events</code>; not yet on an automatic schedule).</p>
@@ -278,7 +310,7 @@
     var origText = btn.textContent;
     btn.textContent = "Analyzing…";
     var days = btn.dataset.days || "30";
-    fetch("/admin/ux-insights/analyze?days=" + encodeURIComponent(days), { method: "POST" })
+    fetch("/admin/ux-insights/analyze?days=" + encodeURIComponent(days) + "&version=" + encodeURIComponent(btn.dataset.version || ""), { method: "POST" })
       .then(function (r) { return r.json(); })
       .then(function (data) {
         if (data.ok) {
@@ -286,7 +318,7 @@
             '<h2>AI analysis</h2>' +
             '<p class="hint">Based on ' + esc(data.event_count) + ' recorded event(s) in the last ' +
             esc(data.window_days) + ' day(s)' + (data.truncated ? ' (recent sample)' : '') +
-            '. Review suggestions against the handoff before acting.</p>' +
+            ' · version ' + esc(btn.dataset.version || 'all') + '. Review suggestions against the handoff before acting.</p>' +
             '<p class="ai-result">' + esc(data.text) + '</p>' +
             '<div class="ai-result-actions"><span class="ai-fb">' +
             '<button type="button" class="fb-btn" data-r="up" aria-label="Helpful">👍</button>' +

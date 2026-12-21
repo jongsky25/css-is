@@ -16,10 +16,17 @@ SOURCES = [f for f in sorted(glob.glob(os.path.join(ROOT, "*.py")))]
 # st.email_feature_enabled themselves (or are only reached through a gated caller);
 # the rest are account/recovery mail, which is never switchable.
 DIRECT_SEND_ALLOWED = {
+    ("room_approval_delivery.py", "_transport"),  # gated, single-attempt requester approval notice
+
+    ("activity_creation_delivery.py", "_transport"),  # gated, durably claimed/logged creation notices
+    ("work_arrangement_delivery.py", "_transport"),  # gated, durably claimed/logged MCP filing notices
     ("app.py", "_notify_account"), ("app.py", "_notify_email"), ("app.py", "_send_and_log"),
     ("app.py", "_provision_account"), ("app.py", "forgot_submit"), ("app.py", "admin_users_reset_default"),
     ("app.py", "monitor_resend_link"), ("app.py", "admin_email_test"),
     ("send_reminders.py", "_send"),
+    ("room_request_delivery.py", "_transport"),  # gated, claimed MCP room-notice worker
+    ("travel_decision_delivery.py", "_transport"),  # current-policy, single-attempt travel reviewer result
+    ("travel_review_delivery.py", "_transport"),  # claimed worker gates feature/pause and logs each outcome
 }
 
 

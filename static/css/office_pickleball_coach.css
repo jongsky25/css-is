@@ -1,0 +1,103 @@
+/* Keep the recap and its shortcut on the same row as the result gets taller. */
+.gy-recap { grid-column:1/-1; display:flex; align-items:center; justify-content:center; gap:2cqw }
+.gy-recap:has(#gy-coach-open:not([hidden])) #gy-summary { flex:1; font-size:max(13px,4cqw) }
+#gy-coach-open {
+  display:grid; justify-items:center; align-content:center; gap:2px; flex:none;
+  min-width:52px; min-height:48px; padding:4px 8px; font-size:max(13px,3.7cqw);
+  background:#373869; color:#f1edff; border:2px solid #b6a8ff; border-radius:14px
+}
+#gy-coach-open svg { width:1.3em; color:#d2c8ff }
+#gy-coach {
+  width:min(95vw,425px); max-width:96vw; max-height:95dvh; padding:0 16px 15px;
+  color:white; background:var(--night); border:var(--border); border-radius:24px;
+  overscroll-behavior:contain; scroll-padding-top:54px; font-size:15px
+}
+#gy-coach::backdrop { background:#04132acd; backdrop-filter:blur(4px) }
+#gy-coach header {
+  display:flex; align-items:center; justify-content:space-between;
+  position:sticky; top:0; padding-top:6px; z-index:1; background:#202b51
+}
+#gy-coach h2 { font-size:26px; color:var(--lime) }
+#gy-coach-close { width:44px; height:44px; font-size:30px; margin-right:-6px }
+#gy-coach h3 { margin:13px 0 7px; font-size:18px }
+#gy-coach-sample { color:#c7d9fa; margin-bottom:12px }
+.gy-coach-tip { background:linear-gradient(115deg,#32306c,#1b3f60); border:1px solid #b6a8ff; padding:12px; border-radius:16px }
+#gy-coach-focus { display:block; font-size:19px; color:#ffdc7c; margin-bottom:4px }
+#gy-coach-advice { font-weight:450; color:#eff5ff }
+#gy-coach-practice {
+  width:100%; min-height:44px; margin-top:10px; border-radius:13px;
+  background:linear-gradient(#aaffee,#57dece); color:#0b2640; font-size:16px
+}
+#gy-coach [data-grade=early] { --grade:#71d9ff }
+#gy-coach [data-grade=perfect] { --grade:#ffdc61 }
+#gy-coach [data-grade=late] { --grade:#ff95a0 }
+#gy-coach [data-grade=save] { --grade:#cab2ff }
+.gy-coach-bar { display:flex; overflow:hidden; height:12px; border-radius:9px; background:#091127 }
+.gy-coach-bar i { background:var(--grade) }
+.gy-coach-counts,.gy-coach-court { display:flex; text-align:center }
+.gy-coach-counts span,.gy-coach-court span { flex:1; padding:6px 0; font-size:14px }
+.gy-coach-counts b,.gy-coach-court b { display:block; font-size:20px; color:var(--grade) }
+#gy-coach-timing p { color:#cddbf4; font-size:14px; font-weight:450 }
+.gy-coach-court {
+  border:2px solid #cbf6fc; border-radius:10px; overflow:hidden; background:#125467;
+  box-shadow:0 0 0 4px #153752
+}
+.gy-coach-court span + span { border-left:2px solid #cbf6fc }
+.gy-coach-court .gy-favorite { background:#087765; color:#fff }
+.gy-coach-court .gy-favorite b { color:var(--lime) }
+#gy-coach-shots { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px }
+#gy-coach-shots button {
+  color:var(--grade); min-height:44px; border:2px solid var(--grade); border-radius:12px;
+  background:#152341; font-size:16px
+}
+#gy-coach-shots button[aria-pressed=true] { color:#0c2041; background:var(--grade) }
+#gy-coach-detail { margin-top:9px; color:#e4eaff; font-size:15px }
+@media(max-width:350px) {
+  #gy-coach { padding-inline:10px }
+  #gy-coach-shots { gap:3px }
+  #gy-coach-practice { font-size:15px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-coach[open]:has(#gy-coach-timing:not([hidden])) {
+    display:grid; width:min(96vw,820px); grid-template-columns:1fr 1.2fr; gap:8px 18px
+  }
+  #gy-coach header { grid-column:1/-1 }
+  #gy-coach-sample { margin:0 }
+  #gy-coach-timing { grid-row:2/4; grid-column:2 }
+  #gy-coach-aim { grid-row:4; grid-column:1 }
+  #gy-coach-history { grid-row:4; grid-column:2 }
+  #gy-coach h3 { margin:0 0 5px }
+}
+
+/* Five-shot practice shares the replay court and the single-shot comparison. */
+#gy-training {
+  margin-bottom:12px; padding:12px; border-radius:16px; border:1px solid #5ef2df;
+  background:linear-gradient(115deg,#104c58,#12324f); box-shadow:inset 0 1px #a3fff622
+}
+#gy-training > div { display:flex; gap:8px; align-items:center; color:#93fff0 }
+#gy-training svg { width:26px; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round }
+#gy-coach #gy-training-title { margin:0; font-size:19px }
+#gy-training-first { display:block; margin:6px 0 2px; font-size:17px }
+#gy-training-note { color:#d8eeff; font-weight:450; font-size:14px }
+#gy-training-start {
+  width:100%; min-height:44px; margin-top:10px; border:2px solid #fff7be; border-radius:13px;
+  background:linear-gradient(#ffef95,#ffbe23); color:#231a02; font-size:16px; font-weight:700
+}
+#gy-training-progress { flex:1; display:flex; gap:1cqw; max-width:30cqw; margin:auto }
+#gy-training-progress i { flex:1; height:2cqw; border-radius:1em; background:#465778 }
+#gy-training-progress [data-grade] { background:#7de4ff }
+#gy-training-progress [data-grade=active] { background:white; box-shadow:0 0 7px #77eaff }
+#gy-training-progress [data-grade=perfect] { background:var(--lime) }
+#gy-training-progress [data-grade=miss] { background:#ff9880 }
+#gy-training-summary { grid-column:1/-1; color:#95fbff }
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-coach[open]:has(#gy-training:not([hidden])) {
+    display:grid; width:min(96vw,820px); grid-template-columns:1fr 1fr; gap:6px 14px
+  }
+  #gy-coach:has(#gy-training:not([hidden])) #gy-coach-sample { grid-column:1/-1 }
+  #gy-coach:has(#gy-training:not([hidden])) #gy-coach-timing { grid-row:4; grid-column:1 }
+  #gy-coach:has(#gy-training:not([hidden])) #gy-coach-aim { grid-row:4; grid-column:2 }
+  #gy-coach:has(#gy-training:not([hidden])) #gy-coach-history { grid-row:5; grid-column:1/-1 }
+  #gy-training { margin:0; padding:8px }
+  #gy-training-start { margin-top:6px }
+}

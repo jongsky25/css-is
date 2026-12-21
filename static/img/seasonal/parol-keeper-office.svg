@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720">
+  <defs>
+    <pattern id="weave" width="20" height="20" patternUnits="userSpaceOnUse">
+      <rect width="20" height="20" fill="#244564"/>
+      <path d="m0 10 10-10 10 10-10 10Z" fill="none" stroke="#38627a" stroke-width="1"/>
+      <path d="m10 7 1 2 2 1-2 1-1 2-1-2-2-1 2-1Z" fill="#70a5ac"/>
+    </pattern>
+    <linearGradient id="silk" x2=".35" y2="1">
+      <stop stop-color="#81bfc6"/><stop offset=".45" stop-color="#467b91"/><stop offset="1" stop-color="#295273"/>
+    </linearGradient>
+    <radialGradient id="light"><stop stop-color="#eaffff" stop-opacity=".95"/><stop offset=".25" stop-color="#9cf9f6" stop-opacity=".65"/><stop offset="1" stop-color="#84e6fa" stop-opacity="0"/></radialGradient>
+    <!-- Leave the painted furniture, feet, and flowers in front of the textiles. -->
+    <mask id="rug">
+      <circle cx="194" cy="585" r="67" fill="white"/>
+      <path d="M110 514H253L246 535Q241 542 219 537Q179 528 148 542Q117 555 148 586L147 625H110Z"/>
+      <path d="M159 574Q159 562 177 557L174 530H213L211 557Q230 563 230 574L228 597Q227 612 195 613Q162 613 161 597Z"/>
+      <ellipse cx="159" cy="637" rx="25" ry="28"/>
+    </mask>
+    <mask id="runner"><rect x="200" y="133" width="44" height="55" fill="white"/><ellipse cx="222" cy="153" rx="26" ry="20"/></mask>
+  </defs>
+  <g mask="url(#rug)">
+    <circle cx="194" cy="585" r="66" fill="url(#weave)" stroke="#243953" stroke-width="2"/>
+    <circle cx="194" cy="585" r="61" fill="none" stroke="#9edbd7" stroke-width="2"/>
+    <circle cx="194" cy="585" r="56" fill="none" stroke="#cea968" stroke-dasharray="3 3"/>
+    <path d="m196 616 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z" fill="#deb977" stroke="#fff2b8"/>
+  </g>
+  <g fill="url(#silk)" stroke="#24495e" stroke-width="1.5" stroke-linejoin="round">
+    <path d="M125 475Q144 474 160 466Q159 483 166 498L140 505Z"/>
+    <path d="M196 467Q211 474 231 476L225 505Q209 498 192 498Z"/>
+  </g>
+  <g fill="none" stroke="#bce4d6"><path d="m133 480 22-7 5 21-18 5Z M200 474l25 6-4 19-24-5Z"/></g>
+  <g mask="url(#runner)"><path d="M207 132h30l2 49-17 6-17-6Z" fill="url(#weave)" stroke="#a5d9ce" stroke-width="2"/><path d="m211 178 11 4 11-4" stroke="#ddbe7c" fill="none"/></g>
+  <g fill="url(#light)"><circle cx="357" cy="39" r="28"/><circle cx="604" cy="39" r="28"/></g>
+  <g fill="#d8ffff" stroke="#689895"><path d="m357 27 4 9-4 10-4-10Z M604 27l4 9-4 10-4-10Z"/></g>
+</svg>

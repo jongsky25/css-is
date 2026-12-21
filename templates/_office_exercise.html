@@ -1,0 +1,57 @@
+{# The mats are independent of the wellness request button above them. #}
+{% set rope = item == "jump-rope" %}
+<svg class="of-mat-art" viewBox="0 0 120 58" aria-hidden="true" focusable="false" stroke-linejoin="round" stroke-linecap="round">
+  <g class="of-mat-kit" stroke="#221b3b" stroke-width="2">
+  {% if rope %}
+    <path d="M43 21C17 46 104 46 77 21" fill="none" stroke-width="6"/>
+    <path d="M43 21C17 46 104 46 77 21" fill="none" stroke="#fff1a2" stroke-width="3"/>
+    {% for side in (1,-1) %}
+    <g transform="translate(60 0) scale({{ side }} 1)">
+      <path d="M-21 20 -11 11 -6 15 -16 25Z" fill="#ff765a"/>
+      <path d="M-15 16l4 4" stroke="#fff1a2"/>
+    </g>
+    {% endfor %}
+  {% else %}
+    <g transform="rotate(-10 60 27)">
+      <rect x="37" y="23" width="46" height="8" rx="3" fill="#d1e7f8"/>
+      {% for x in (38,72) %}
+      <rect x="{{ x }}" y="13" width="10" height="28" rx="3" fill="#ff9575"/>
+      <path d="M{{ x+3 }} 17v15" stroke="#ffce91"/>
+      {% endfor %}
+    </g>
+  {% endif %}
+  </g>
+  <g class="of-set-check" fill="none" stroke="#bcffbd" stroke-width="4"><path d="m90 28 6 6 10-14"/></g>
+</svg>
+<template>
+  <svg class="of-exercise" viewBox="0 0 120 140" aria-hidden="true" focusable="false" stroke-linecap="round" stroke-linejoin="round">
+    {% if rope %}
+    <g class="of-cord" fill="none">
+      <path d="M27 91C-18-27 138-27 93 91" stroke="#623d2f" stroke-width="6"/>
+      <path d="M27 91C-18-27 138-27 93 91" stroke="#ffed77" stroke-width="3"/>
+    </g>
+    {% endif %}
+    {% for side in (1,-1) %}
+    <g transform="translate(60 0) scale({{ side }} 1)" stroke="#292340" stroke-width="2">
+      {% if rope %}
+      <path d="M-34 88l13 10" stroke-width="8"/>
+      <path d="M-34 88l13 10" stroke="#ff7558" stroke-width="4"/>
+      <circle cx="-23" cy="96" r="5.5" fill="var(--paw,#ffcb7c)"/>
+      {% else %}
+      <g class="of-forearm">
+        <path d="M-16 93 -34 104" stroke-width="10"/>
+        <path d="M-16 93 -34 104" stroke="var(--paw,#ffcb7c)" stroke-width="6"/>
+        <g class="of-bell">
+          <rect x="-49" y="100" width="30" height="7" rx="2" fill="#c9e8ff"/>
+          {% for x in (-48,-27) %}
+          <rect x="{{ x }}" y="93" width="8" height="21" rx="2" fill="#ff8763"/>
+          <path d="M{{ x+3 }} 95v11" stroke="#ffe691"/>
+          {% endfor %}
+          <ellipse cx="-34" cy="104" rx="5" ry="6" fill="var(--paw,#ffcb7c)"/>
+        </g>
+      </g>
+      {% endif %}
+    </g>
+    {% endfor %}
+  </svg>
+</template>

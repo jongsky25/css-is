@@ -71,13 +71,28 @@
 
 {% block content %}
 <div class="aiwrap">
-  {{ page_header("AI", "Gemini free-tier integration — mode, per-feature budget, and every interaction logged so misbehavior can be diagnosed from here.") }}
+  {{ page_header("AI", "AI providers, daily limits, connection checks and recent results.") }}
 
   {% if err %}<div class="flash err">{{ err }}</div>{% endif %}
   {% if msg %}<div class="flash ok">{{ msg }}</div>{% endif %}
 
   <div class="acard">
     <h2>Status</h2>
+    <p>Provider policy: <b>{{ 'Free only' if provider_policy == 'free' else ('Legacy Gemini / Groq' if provider_policy == 'legacy' else 'Invalid — AI blocked') }}</b></p>
+    {% if provider_policy != 'legacy' %}
+    <p>Priority: {{ provider_order | join(' → ') }}. Gemini is excluded. Image/PDF reading, name harmonization and advanced email/attachment reading use their existing manual or rules fallback.</p>
+    {% for p in free_providers %}
+    <div class="status-row">
+      <span class="k"><b>{{ p.provider }}</b> — {{ p.model or 'model not selected' }}</span>
+      <span>{{ 'Configured; live access unverified' if p.ready else p.reason }}</span>
+      {% if p.cooldown %}<span class="pill warn">Cooling down ({{ p.cooldown }}s)</span>{% endif %}
+      <form method="post" action="/admin/ai/test-free/{{ p.provider }}">
+        <button class="btn ghost" type="submit" {{ 'disabled' if not p.ready or p.provider not in provider_order or provider_policy != 'free' }}>Test {{ p.provider }} JSON response</button>
+      </form>
+    </div>
+    {% endfor %}
+    <p class="hint">Keys and free-plan confirmations belong in hosting secrets. A configured key does not prove that the provider still offers free access. Tests use a synthetic prompt and count against the daily test limit.</p>
+    {% else %}
     <div class="status-row">
       <span class="k">Key <span class="pill {{ 'on' if configured else 'off' }}">{{ 'configured' if configured else 'not configured' }}</span></span>
       <span class="k">Model <b>{{ model }}</b></span>
@@ -93,6 +108,7 @@
     <p class="hint" style="margin:0;">
       {% if configured %}Today's usage against each feature's daily cap:{% elif ai_available %}Gemini isn't configured — running on Groq alone (admin opt-in via <code>ai_fallback_enabled</code> below). Set <code>CSS_GEMINI_API_KEY</code> to restore Gemini as the primary provider. Today's usage against each feature's daily cap:{% else %}Set <code>CSS_GEMINI_API_KEY</code>, or <code>CSS_GROQ_API_KEY</code> plus the fallback toggle below, to enable any AI feature. Every feature already falls back to its current behavior with zero user-facing errors while unconfigured.{% endif %}
     </p>
+    {% endif %}
     {% if ai_available %}
     <div class="usage-grid">
       {% for f in features %}
@@ -107,12 +123,14 @@
       {% endfor %}
     </div>
     {% endif %}
+    {% if provider_policy == 'legacy' %}
     <form method="post" action="/admin/ai/test" style="margin-top:1rem; display:inline-block;">
       <button class="btn ghost" type="submit" {{ 'disabled' if not configured }}>Test connection</button>
     </form>
     <form method="post" action="/admin/ai/test-groq" style="margin-top:1rem; display:inline-block;">
       <button class="btn ghost" type="submit" {{ 'disabled' if not groq_configured }}>Test Groq connection</button>
     </form>
+    {% endif %}
   </div>
 
   <div class="acard">
@@ -178,7 +196,20 @@
           <p class="hint">The home page now has the search box and the assistant built in, so most people no longer need this. /start stays available as the full-page assistant, linked from the home box.</p>
         </div>
         <div class="field">
-          <label for="ai_fallback_enabled">Groq fallback (when Gemini's quota runs out)</label>
+          <label for="ai_provider_policy">Provider policy</label>
+          <select id="ai_provider_policy" name="ai_provider_policy">
+            <option value="legacy" {{ 'selected' if provider_policy == 'legacy' }}>Legacy Gemini / Groq</option>
+            <option value="free" {{ 'selected' if provider_policy != 'legacy' }}>Free only — exclude Gemini</option>
+          </select>
+          <p class="hint">Free only uses the providers below. Each attempt counts against your daily limits. New-provider logs contain metadata only.</p>
+        </div>
+        <div class="field">
+          <label for="ai_provider_order">Free provider priority</label>
+          <input id="ai_provider_order" name="ai_provider_order" value="{{ settings.get('ai_provider_order', 'cloudflare,openrouter,groq') }}">
+          <p class="hint">Use cloudflare, openrouter and/or groq, separated by commas, in the order to try them. Remove a provider to disable it.</p>
+        </div>
+        <div class="field">
+          <label for="ai_fallback_enabled">Legacy Groq fallback (legacy policy only)</label>
           <label style="display:flex; align-items:center; gap:.4rem; font-size:.86rem;">
             <input type="checkbox" id="ai_fallback_enabled" name="ai_fallback_enabled"
                    {{ 'checked' if settings.get('ai_fallback_enabled', '0') != '0' }}>
@@ -265,7 +296,7 @@
           <td>{{ r.feature }}</td>
           <td>{{ r.provider }}</td>
           <td><span class="outcome-pill {{ r.outcome }}">{{ r.outcome }}</span></td>
-          <td>{{ (r.latency_ms ~ ' ms') if r.latency_ms else '—' }}</td>
+          <td>{{ (r.latency_ms ~ ' ms') if r.latency_ms is not none else '—' }}</td>
           <td>
             {% if r.rating == 1 %}<span class="rate-up">👍</span>
             {% elif r.rating == -1 %}<span class="rate-down">👎</span>

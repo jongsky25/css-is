@@ -92,7 +92,8 @@ MODE_LABELS = {"taxi": "Taxi", "tnvs": "TNVS", "public_noreceipt": "Public trans
 MAX_ROWS, MAX_DAYS = 40, 62
 MAX_KM = 2000
 DOC_TEMPLATES = {"appendix_a": "appendix_a", "appendix_b": "appendix_b", "mc114_justification": "mc114_justification",
-                 "jo_cert": "jo_cert", "travel_report": "travel_report", "cenrr": "cenrr", "rer": "rer"}
+                 "jo_cert": "jo_cert", "travel_report": "travel_report", "cenrr": "cenrr", "rer": "rer",
+                 "meals_lodging_cert": "meals_lodging_cert"}
 # A liquidation and a reimbursement are one document in the office's own forms: Appendix A and Appendix B together,
 # each kind with its own layout. It is made once and credited to both checklist rows. A cash advance has Appendix A only.
 CLAIM_TEMPLATES = {"liquidation": "claim_liq", "reimbursement": "claim_rei"}
@@ -100,7 +101,8 @@ CLAIM_ITEMS = ("appendix_a", "appendix_b")
 DOC_TITLES = {"appendix_a": "Appendix A - Itinerary of Travel", "appendix_b": "Appendix B - Certificate of Travel Completed",
               "appendix_ab": "Appendix A and B - Itinerary and Certificate of Travel Completed",
               "mc114_justification": "MC 114 justification", "jo_cert": "Certification for Job Order",
-              "travel_report": "Post Travel Report", "cenrr": "CENRR", "rer": "RER"}
+              "travel_report": "Post Travel Report", "cenrr": "CENRR", "rer": "RER",
+              "meals_lodging_cert": "Certificate of Non-Provision of Meals and Accommodation"}
 DM_CITATION = "DM No. 2025-0202, as amended by DM Nos. 2025-0202-A and 2025-0202-B"
 REQUEST_PHRASE = {"ca": "cash advance", "liquidation": "liquidation", "reimbursement": "reimbursement"}
 STRICTNESS = ("strict", "cut", "extended", "other")
@@ -133,6 +135,16 @@ def long_date(v) -> str:
 
 def _txt(v, n=600) -> str:
     return " ".join(str(v or "").split())[:n]
+
+
+def clock_text(v) -> str:
+    """A time typed on the prepare page ("14:30", 24-hour) as people read it ("2:30 PM"). Spot feedback #202: the
+    forms must not show military time. Anything that is not HH:MM (a time already written out) is left as typed."""
+    m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", str(v or "").strip())
+    if not m:
+        return str(v or "")
+    h = int(m.group(1))
+    return f"{h % 12 or 12}:{m.group(2)} {'AM' if h < 12 else 'PM'}"
 
 
 def _para(v, n=3000) -> list:
@@ -201,7 +213,7 @@ def blank_row(day="") -> dict:
     day_kind the per diem rule (travel_rates); empty means 'typed in by hand'."""
     return {"date": day, "from": "", "to": "", "dep": "", "arr": "", "mode": "none", "route_type": "",
             "receipt": "none", "allowance": 0, "per_diem": 0, "basis": "", "place": "", "km": 0, "day_kind": "",
-            "lodging_provided": False, "meals_provided": False}
+            "lodging_provided": True, "meals_provided": True}        # DM 2026-0521: provided unless unticked
 
 
 def defaults(conn, filing, profile, settings, readings=()) -> dict:
@@ -224,7 +236,7 @@ def defaults(conn, filing, profile, settings, readings=()) -> dict:
     texts = {k: "" for k in TEXT_KEYS}
     texts.update(purpose=f"attend {filing['act_title']}", strictness="strict",
                  activities=f"{filing['act_title']} on {dates}" + (f" at {filing['act_venue']}" if filing.get("act_venue") else ""),
-                 day_by_day=[f"{long_date(d)}: " for d in days])
+                 day_by_day=[f"{long_date(d)}: " for d in days], day_skip=[])
     texts.update(overview=f"This report covers my travel to attend {filing['act_title']} on {dates}"
                           + (f" at {filing['act_venue']}" if filing.get("act_venue") else "") + f", as per {dpo_ref(filing)}.")
     texts.update(travel_readings.completion_defaults(filing, readings))
@@ -273,6 +285,9 @@ def normalize(posted) -> dict:
     texts["strictness"] = t.get("strictness") if t.get("strictness") in STRICTNESS else "strict"
     dbd = t.get("day_by_day")
     texts["day_by_day"] = [_txt(x, 1500) for x in dbd][:MAX_DAYS] if isinstance(dbd, list) else []
+    # Days the traveller left out of the post travel report (spot feedback #223), as ISO dates.
+    skip = t.get("day_skip")
+    texts["day_skip"] = sorted({_iso(x) for x in skip if _iso(x)})[:MAX_DAYS] if isinstance(skip, list) else []
     s = posted.get("signatories") if isinstance(posted.get("signatories"), dict) else {}
     return {"rows": rows, "texts": texts, "mc114_text": str(posted.get("mc114_text") or "")[:6000],
             "sig": {k: _txt(s.get(k), 120) for k in SIGNATORY_KEYS}, "rates": normalize_rates(posted.get("rates"))}
@@ -288,6 +303,26 @@ def rides_of(rows, ceilings, opts=None) -> list:
         if res.kind:
             out.append((row, key, res))
     return out
+
+
+def unprovided_days(rows) -> list:
+    """[(date ISO, what)] for each itinerary day whose per diem rule pays meals or lodging and that the person
+    unticked as not provided, in date order, one line per date. `what` is 'Meals', 'Lodging' or
+    'Meals and lodging'."""
+    by_day = {}
+    for r in rows:
+        kind = r.get("day_kind")
+        meals = kind in rates.MEAL_DAY_KINDS and not r.get("meals_provided")
+        lodging = kind in rates.LODGING_DAY_KINDS and not r.get("lodging_provided")
+        if (meals or lodging) and r.get("date"):
+            m, l = by_day.get(r["date"], (False, False))
+            by_day[r["date"]] = (m or meals, l or lodging)
+    words = {(True, True): "Meals and lodging", (True, False): "Meals", (False, True): "Lodging"}
+    return [(d, words[v]) for d, v in sorted(by_day.items())]
+
+
+def meals_answers(rows) -> dict:
+    return {"meals_not_provided": 1 if unprovided_days(rows) else 0}
 
 
 def ride_answers(rows, ceilings, opts=None) -> dict:
@@ -323,8 +358,8 @@ def _appendix_a(ctx) -> DocPayload:
     for r in ctx["rows"]:
         total = r["allowance"] + r["per_diem"]
         grand += total
-        data.append({"r_date": long_date(r["date"]) if r["date"] else "", "r_place": _leg(r), "r_dep": r["dep"],
-                     "r_arr": r["arr"], "r_mode": MODE_LABELS[r["mode"]], "r_allowance": _m(r["allowance"]) if r["allowance"] else "",
+        data.append({"r_date": long_date(r["date"]) if r["date"] else "", "r_place": _leg(r), "r_dep": clock_text(r["dep"]),
+                     "r_arr": clock_text(r["arr"]), "r_mode": MODE_LABELS[r["mode"]], "r_allowance": _m(r["allowance"]) if r["allowance"] else "",
                      "r_perdiem": _m(r["per_diem"]) if r["per_diem"] else "", "r_total": _m(total) if total else ""})
     purpose = (f"To {ctx['texts']['purpose'].strip() or 'attend ' + f['act_title']} on "
                f"{date_range(f['act_start'], f['act_end'])}" + (f" at {f['act_venue']}" if f.get("act_venue") else "")
@@ -408,7 +443,7 @@ def _jo_cert(ctx) -> DocPayload:
 def _ride_phrase(r) -> str:
     mode = MODE_LABELS.get(r.get("mode"), "").lower()
     s = "travelled" + (f" from {r['from']}" if r.get("from") else "") + (f" to {r['to']}" if r.get("to") else "") + (f" by {mode}" if mode else "")
-    when = ([f"left {r['dep']}"] if r.get("dep") else []) + ([f"arrived {r['arr']}"] if r.get("arr") else [])
+    when = ([f"left {clock_text(r['dep'])}"] if r.get("dep") else []) + ([f"arrived {clock_text(r['arr'])}"] if r.get("arr") else [])
     return s + (f" ({', '.join(when)})" if when else "")
 
 
@@ -418,7 +453,8 @@ def _report_days(ctx) -> list:
     f, t = ctx["filing"], ctx["texts"]
     act = trip_days(f["act_start"], f["act_end"])
     lines = list(t["day_by_day"])
-    pairs = [(d, (lines[i] if i < len(lines) else "").strip()) for i, d in enumerate(act)]
+    skipped = set(t.get("day_skip") or ())                    # days the traveller left out (#223)
+    pairs = [(d, (lines[i] if i < len(lines) else "").strip()) for i, d in enumerate(act) if d.isoformat() not in skipped]
     known = set(act)
     extra = {}
     for r in ctx["rows"]:
@@ -426,14 +462,14 @@ def _report_days(ctx) -> list:
             d = _d(r["date"]) if r.get("date") else None
         except (ValueError, TypeError):
             d = None
-        if d and d not in known:
+        if d and d not in known and d.isoformat() not in skipped:
             extra.setdefault(d, []).append(r)
     for d, rides in extra.items():
         said = "; ".join(_ride_phrase(r) for r in rides if r.get("mode") not in (None, "", "none"))
         pairs.append((d, f"{long_date(d)}: " + (said[:1].upper() + said[1:] + "." if said else "")))
     pairs.sort(key=lambda x: x[0])
     out = [x for _d_, x in pairs if x]
-    return out or [f"{long_date(d)}:" for d in act]
+    return out or [f"{long_date(d)}:" for d in act if d.isoformat() not in skipped] or [f"{long_date(d)}:" for d in act]
 
 
 def _travel_report(ctx) -> DocPayload:
@@ -469,6 +505,20 @@ def _cenrr(ctx) -> list:
     return out
 
 
+def _meals_cert(ctx) -> list:
+    """The Certificate of Non-Provision of Meals and Accommodation (DM 2026-0521): one line per day the person
+    unticked. The approver (the head of office by default) signs it."""
+    days = unprovided_days(ctx["rows"])
+    if not days:
+        return []
+    f, sig = ctx["filing"], ctx["sig"]
+    return [DocPayload("meals_lodging_cert", "meals_lodging_cert", ctx["title"]("meals_lodging_cert"), {
+        "date": long_date(ctx["today"]), "traveler_name": ctx["name"], "traveler_designation": ctx["designation"],
+        "activity_title": f["act_title"], "venue": f.get("act_venue") or "", "dates": date_range(f["act_start"], f["act_end"]),
+        "dpo_ref": dpo_ref(f), "approver_name": sig["approver_name"], "approver_title": sig["approver_title"]},
+        rows={"days": {"marker": "m_date", "data": [{"m_date": long_date(d), "m_what": w} for d, w in days]}})]
+
+
 def _rers(ctx) -> list:
     out = []
     for r, _k, res in rides_of(ctx["rows"], ctx["ceilings"], ctx["rates"]):
@@ -476,7 +526,8 @@ def _rers(ctx) -> list:
             continue
         out.append(DocPayload("rer", "rer", ctx["title"]("rer"), {
             "payee_name": ctx["name"], "payee_designation": ctx["designation"], "amount_words": peso_words(r["allowance"]),
-            "amount_figures": _m(r["allowance"]), "ride_from": r["from"], "ride_to": r["to"],
+            "amount_figures": _m(r["allowance"]), "ride_mode": MODE_LABELS.get(r["mode"], "") or "Taxi",
+            "ride_from": r["from"], "ride_to": r["to"],
             "ride_date": long_date(r["date"]) if r["date"] else "", "purpose": f"attend {ctx['filing']['act_title']}",
             "activity_title": ctx["filing"]["act_title"], "dpo_ref": dpo_ref(ctx["filing"])},
             index=len(out) + 1))
@@ -485,7 +536,8 @@ def _rers(ctx) -> list:
 
 _BUILDERS = {"appendix_a": lambda c: [_appendix_a(c)], "appendix_b": lambda c: [_appendix_b(c)],
              "mc114_justification": lambda c: [_mc114(c)], "jo_cert": lambda c: [_jo_cert(c)],
-             "travel_report": lambda c: [_travel_report(c)], "cenrr": _cenrr, "rer": _rers}
+             "travel_report": lambda c: [_travel_report(c)], "cenrr": _cenrr, "rer": _rers,
+             "meals_lodging_cert": _meals_cert}
 
 
 def build_payloads(kind, filing, profile, settings, posted, codes, *, ceilings, items=(), today=None) -> list:

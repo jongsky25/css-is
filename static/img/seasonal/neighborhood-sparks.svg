@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none" stroke-linecap="round">
+  <defs>
+    <g id="trail">
+      <path d="M40 35 Q44 20 41 8 M42 5 l-.5-2" stroke="#ffdd94" stroke-width="1.3"/>
+      <path d="M42 33 Q49 21 51 15" stroke="#efbdff" stroke-width=".9" stroke-dasharray="4 2"/>
+    </g>
+  </defs>
+  <use href="#trail"/><use href="#trail" transform="rotate(36 40 40)"/>
+  <use href="#trail" transform="rotate(72 40 40)"/><use href="#trail" transform="rotate(108 40 40)"/>
+  <use href="#trail" transform="rotate(144 40 40)"/><use href="#trail" transform="rotate(180 40 40)"/>
+  <use href="#trail" transform="rotate(216 40 40)"/><use href="#trail" transform="rotate(252 40 40)"/>
+  <use href="#trail" transform="rotate(288 40 40)"/><use href="#trail" transform="rotate(324 40 40)"/>
+</svg>

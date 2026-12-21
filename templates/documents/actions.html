@@ -1,33 +1,65 @@
 {% extends "documents/base.html" %}
-{% block documents_content %}
-<h2>{{ 'Division follow-up' if view=='division' else 'My next steps' }}</h2>
-<nav class="doc-tabs" aria-label="Action views">
+{% block documents_content %}{% from 'documents/help.html' import how_it_works %}{% from 'documents/cards.html' import doc_card %}
+<h2>{{ 'Division follow-up' if view=='division' else 'For me' }}</h2>
+<nav class="doc-tabs" aria-label="Action views" data-tour="documents-views">
 <a href="/documents/actions" {% if view=='mine' %}aria-current="page"{% endif %}>My next steps</a>
+<a href="/documents?queue=mentions">Mentions</a>
+{% if is_director %}<a href="/documents?queue=instruction">For my instruction</a>{% endif %}
+<a href="/documents/actions?view=work" {% if view=='work' %}aria-current="page"{% endif %}>Shared work</a>
 {% if division_access %}<a href="/documents/actions?view=division" {% if view=='division' %}aria-current="page"{% endif %}>Division follow-up</a>{% endif %}
 </nav>
-{% if view=='mine' %}
-<p>Current instructions, contributions and workflow steps for records you can access. Each card explains who acts next. Open a record to see all its instructions and contributions.</p>
-<p>Contributions moved to Shared work appear in <a href="/work/mine">My shared work</a>.</p>
+{% if view=='work' %}
+{% call how_it_works() %}<p>Your shared work tasks and decisions, the same list as <a href="/work/mine">My work</a>. Document contributions you can act on are already in My next steps, so they are not repeated here.</p><p>Targets are internal planning dates; official document deadlines still apply.</p>{% endcall %}
+<nav class="doc-tabs" aria-label="Shared work views" data-tour="documents-work-views">
+<a href="/documents/actions?view=work" {% if work_view=='action' %}aria-current="page"{% endif %}>Needs my action</a>
+<a href="/documents/actions?view=work&amp;work=waiting" {% if work_view=='waiting' %}aria-current="page"{% endif %}>Waiting for review</a>
+</nav>
+<p role="status">{{ work_cards|length }} item{{ '' if work_cards|length==1 else 's' }} on this page.</p>
+<div class="doc-action-list" data-tour="documents-work-list">
+{% for item in work_cards %}{{ doc_card(item.id, item.url, item.title, item.status, item.tone, kind=item.kind, due=item.due, overdue=item.overdue,
+  summary=item.summary, detail=item.detail, blocker=item.blocker, action={'href':item.url,'label':item.cta}, extra_class='doc-action-card') }}
+{% else %}<p>{{ 'Nothing waiting for review on this page.' if work_view=='waiting' else 'No shared work needs your action on this page.' }} Only current responsibilities you can read appear here.</p>{% endfor %}
+</div>
+{% if has_before or older_url %}<nav class="doc-tabs" aria-label="Shared work pages">
+{% if has_before %}<a href="{{ first_url }}">First page</a>{% endif %}
+{% if older_url %}<a href="{{ older_url }}" rel="next">Next page</a>{% endif %}
+</nav>{% endif %}
 {% else %}
-<p>Division documents with unresolved ownership, overdue dates, changed instructions or contributions needing follow-up. Your current document access still applies.</p>
-{% endif %}
-<p>{{ document_count }} documents on this page · {{ cards|length }} steps shown. An unknown deadline is never counted as overdue.</p>
+{% call how_it_works() %}{% if view=='mine' %}<p>Current instructions, contributions and workflow steps for records you can access. Each card explains who acts next. Open a record to see all its instructions and contributions.</p>{% else %}<p>Division documents with unresolved ownership, overdue dates, changed instructions or contributions needing follow-up. Your current document access still applies.</p>{% endif %}<p>{% if view=='mine' %}A document can appear in more than one group.{% else %}Counts cover all permitted division exceptions. Each document has one current workflow state; personal contributions and instructions are listed in My next steps.{% endif %} Overdue applies to the matching step. Unknown deadlines are not overdue.</p>{% endcall %}
+{% if setup_gaps %}<section class="doc-card doc-setup-gaps" aria-labelledby="setup-gaps-title">
+<h3 id="setup-gaps-title">Needs workflow setup</h3>
+{% set gap_total=setup_gaps|sum(attribute='records') %}<p>{{ gap_total }} open record{{ '' if gap_total==1 else 's' }} cannot close or be released until their document type has closure or release requirements. Only workflow administrators see this.</p>
+<details><summary>By document type ({{ setup_gaps|length }})</summary><ul>{% for gap in setup_gaps %}<li>{{ gap.type }}: {{ gap.records }} record{{ '' if gap.records==1 else 's' }}</li>{% endfor %}</ul></details>
+<p><a href="/documents/rules">Open routing rules</a></p>
+</section>{% endif %}
+<form method="get" action="/documents/actions" class="doc-card" data-tour="documents-filter" aria-label="Filter {{ 'Division follow-up' if view=='division' else 'My next steps' }}">
+<input type="hidden" name="view" value="{{ view }}">
+<label for="step-state">Documents with…</label>
+<select id="step-state" name="step_state">
+{% for value,label in [('all','All'),('ready','Ready for you'),('waiting','Waiting'),('attention','Needs attention')] %}
+<option value="{{ value }}" {% if step_state==value %}selected{% endif %}>{{ label }} ({{ counts[value] }})</option>
+{% endfor %}
+</select>
+<label class="doc-check"><input type="checkbox" name="overdue" value="1" {% if overdue=='1' %}checked{% endif %}> Overdue only</label>
+<button type="submit">Apply filters</button>
+<a href="/documents/actions?view={{ view }}">Reset filters</a>
+</form>
+{% if done %}<div class="doc-notice" role="status"><span>{{ done.message }}</span>{% if done.undo %}<form method="post" action="{{ document_url('/documents/' ~ done.undo.doc_id ~ '/' ~ done.undo.action) }}" class="doc-notice-undo"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ done.undo.revision }}"><input type="hidden" name="after" value="queue">{% for name, value in done.undo.fields.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}<button type="submit">Undo</button></form>{% endif %}</div>{% endif %}
+<p role="status">{{ counts[step_state] }} matching documents · {{ document_count }} documents on this page · {{ cards|length }} step{{ '' if cards|length==1 else 's' }} shown on {{ groups|length }} card{{ '' if groups|length==1 else 's' }}.</p>
+<p>As of {{ snapshot_at|humandt }}. Priorities and access can change. <a href="{{ first_url }}">Refresh from first page</a>.</p>
 {% if has_before or more %}<nav class="doc-tabs" aria-label="Action pages">
 {% if has_before %}<a href="{{ first_url }}">First page</a>{% endif %}
 {% if more %}<a href="{{ older_url }}" rel="next">Next page</a>{% endif %}
 </nav>{% endif %}
 <div class="doc-action-list">
-{% for card in cards %}
-<article class="doc-card doc-action-card" data-state="{{ card.state }}">
-<p><strong>{{ card.state_label }}</strong></p>
-<div><span class="doc-action-kind">{{ card.kind }}</span> <span class="doc-action-due{% if card.overdue %} doc-action-overdue{% endif %}">{{ card.due_label }}</span></div>
-<h3><a href="{{ card.url }}">{{ card.number }} · {{ card.subject }}</a></h3>
-<p><strong>{{ card.action }}</strong></p>
-{% if card.owner_role %}<p>Responsible: {% if card.owner_id %}<strong>{{ names.get(card.owner_id,'Former staff member') }}</strong> · {% endif %}{{ card.owner_role }}</p>{% endif %}
-{% if card.detail %}<p class="doc-action-detail">{{ card.detail }}</p>{% endif %}
-{% if card.blocker %}<p class="doc-alert">{{ card.blocker }}</p>{% endif %}
-<p><a href="{{ card.url }}">{{ card.cta }}</a></p>
-</article>
+{% for group in groups %}{% set card = group.lead %}
+{% set href = document_url(card.url, card.anchor) %}{% set more = [] %}{% for step in group.more %}{% set step_href = document_url(step.url, step.anchor) %}{% set _ = more.append({'id':step.anchor,'status':step.state_label,'tone':step.state,'kind':step.kind,'summary':step.action,'detail':step.detail,'due':step.due_label,'overdue':step.overdue,'href':step_href,'label':step.cta,'quick':{'url':document_url('/documents/'~step.document_id~'/'~step.form.action, step.anchor),'revision':step.revision,'csrf':csrf,'form':step.form} if step.form else none}) %}{% endfor %}{{ doc_card(card.anchor, href, card.subject, card.state_label, card.state, number=card.number,
+  kind=card.kind, due=card.due_label, overdue=card.overdue,
+  person=names.get(card.owner_id,'Former staff member') if card.owner_id else None, role=card.owner_role,
+  summary=card.action, detail=card.detail, blocker=card.blocker,
+  action={'href':href,'label':card.cta}, more=more, extra_class='doc-action-card', quick={'url':document_url('/documents/'~card.document_id~'/'~card.form.action, card.anchor),'revision':card.revision,'csrf':csrf,'form':card.form} if card.form else none) }}
 {% else %}<p>No {{ 'division exceptions' if view=='division' else 'document steps' }} on this page.</p>{% endfor %}
 </div>
+<script src="/static/js/document_action_link.js?v=4" defer></script>
+{% endif %}
 {% endblock %}

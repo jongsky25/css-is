@@ -4,6 +4,7 @@ import json
 import supplies as s
 import supplies_permissions as permissions
 import supplies_stock as stock
+from supplies_allocations import requestable
 import tzutil as tz
 from supplies_storage import Conflict, Denied, Invalid, Missing, operation, record, rows, transaction
 
@@ -53,6 +54,24 @@ def _active_items(conn, lines):
             raise Conflict('A requested item is inactive. Choose an active catalog item before saving or submitting.')
 
 
+def _plural(unit, quantity):
+    word = unit.strip().lower()
+    if quantity == 1:
+        return word
+    return word + ('es' if word.endswith(('s', 'x', 'ch', 'sh')) else 's')
+
+
+def _within_requestable(conn, lines, request_id):
+    for line in lines:
+        item = s._item(conn, line['item_id'])
+        most = requestable(conn, item['id'], request_id)
+        if line['requested_quantity'] <= most:
+            continue
+        if most == 0:
+            raise Invalid(f"{item['description']} is out of stock right now and can't be requested.")
+        raise Invalid(f"Only {most} {_plural(item['unit'], most)} of {item['description']} can be requested right now.")
+
+
 def _check_revision(request, revision):
     if request['revision'] != s.integer(revision, 'Request revision', 1):
         raise Conflict('This request changed. Reload and review the latest version.')
@@ -74,32 +93,41 @@ def _write_lines(conn, request_id, lines):
 
 def save_draft(conn, user, fields, *, operation_key, request_id=None, expected_revision=None):
     with transaction(conn):
-        user = permissions.require_actor(conn, user)
-        s.require_enabled(conn)
-        values = _fields(fields)
-        payload = {'request_id': request_id, 'revision': expected_revision, **values}
-        key,digest,prior = operation(conn,user,operation_key,'request_save',payload)
-        if prior is not None:
-            return prior
-        user, identity = requester(conn,user)
-        _active_items(conn,values['lines'])
-        now = tz.now_iso()
-        if request_id is None:
-            request_id = conn.execute('''INSERT INTO supply_request
-              (requester_id,requester_rp_id,requester_snapshot,unit_id,unit_snapshot,purpose,date_needed,created_at,updated_at)
-              VALUES (?,?,?,?,?,?,?,?,?)''', (user['id'], *[identity[k] for k in ('requester_rp_id','requester_snapshot','unit_id','unit_snapshot')],
-                       values['purpose'],values['date_needed'],now,now)).lastrowid
-        else:
-            request = _owned(conn,user,request_id)
-            _check_revision(request,expected_revision)
-            if request['approval_status'] not in ('draft','returned'):
-                raise Conflict('Only a draft or returned request can be edited.')
-            conn.execute('''UPDATE supply_request SET purpose=?,date_needed=?,requester_rp_id=?,requester_snapshot=?,
-              unit_id=?,unit_snapshot=?,revision=revision+1,updated_at=? WHERE id=?''',
-              (values['purpose'],values['date_needed'],*[identity[k] for k in ('requester_rp_id','requester_snapshot','unit_id','unit_snapshot')],now,request_id))
-        _write_lines(conn,request_id,values['lines'])
-        result = {'id': request_id, 'revision': _owned(conn,user,request_id)['revision']}
-        return record(conn,user,key,digest,'request_save','request',result,values)
+        return save_draft_in_transaction(conn, user, fields, operation_key=operation_key,
+                                         request_id=request_id, expected_revision=expected_revision)
+
+
+def save_draft_in_transaction(conn, user, fields, *, operation_key, request_id=None, expected_revision=None):
+    """Shared UI/MCP service; caller commits the draft and its outer receipt."""
+    if not conn.in_transaction:
+        raise RuntimeError('An active transaction is required.')
+    user = permissions.require_actor(conn, user)
+    s.require_enabled(conn)
+    values = _fields(fields)
+    payload = {'request_id': request_id, 'revision': expected_revision, **values}
+    key,digest,prior = operation(conn,user,operation_key,'request_save',payload)
+    if prior is not None:
+        return prior
+    user, identity = requester(conn,user)
+    _active_items(conn,values['lines'])
+    _within_requestable(conn,values['lines'],request_id)
+    now = tz.now_iso()
+    if request_id is None:
+        request_id = conn.execute('''INSERT INTO supply_request
+          (requester_id,requester_rp_id,requester_snapshot,unit_id,unit_snapshot,purpose,date_needed,created_at,updated_at)
+          VALUES (?,?,?,?,?,?,?,?,?)''', (user['id'], *[identity[k] for k in ('requester_rp_id','requester_snapshot','unit_id','unit_snapshot')],
+                   values['purpose'],values['date_needed'],now,now)).lastrowid
+    else:
+        request = _owned(conn,user,request_id)
+        _check_revision(request,expected_revision)
+        if request['approval_status'] not in ('draft','returned'):
+            raise Conflict('Only a draft or returned request can be edited.')
+        conn.execute('''UPDATE supply_request SET purpose=?,date_needed=?,requester_rp_id=?,requester_snapshot=?,
+          unit_id=?,unit_snapshot=?,revision=revision+1,updated_at=? WHERE id=?''',
+          (values['purpose'],values['date_needed'],*[identity[k] for k in ('requester_rp_id','requester_snapshot','unit_id','unit_snapshot')],now,request_id))
+    _write_lines(conn,request_id,values['lines'])
+    result = {'id': request_id, 'revision': _owned(conn,user,request_id)['revision']}
+    return record(conn,user,key,digest,'request_save','request',result,values)
 
 
 def eligible_approvers(conn, owner_id, unit_id):
@@ -120,43 +148,52 @@ def _number(conn):
 
 def submit(conn, user, request_id, *, expected_revision, operation_key):
     with transaction(conn):
-        user = permissions.require_actor(conn,user)
-        s.require_enabled(conn)
-        request = _owned(conn,user,request_id)
-        revision = s.integer(expected_revision,'Request revision',1)
-        key,digest,prior = operation(conn,user,operation_key,'request_submit',{'id':request['id'],'revision':revision})
-        if prior is not None:
-            return prior
-        _check_revision(request,revision)
-        if request['approval_status'] not in ('draft','returned'):
-            raise Conflict('Only a draft or returned request can be submitted. Reload the request to check its status.')
-        user,identity = requester(conn,user)
-        lines = rows(conn,'SELECT * FROM supply_request_draft_line WHERE request_id=? AND active=1 ORDER BY id',(request['id'],))
-        _fields({**request,'lines':lines})
-        _active_items(conn,lines)
-        for line in lines:
-            item = s._item(conn,line['item_id'])
-            if any(line[k+'_snapshot'] != item[k] for k in ('code','description','unit')):
-                raise Conflict('A catalog description or unit changed. Edit and save the draft to confirm the current item before submitting.')
-        now = tz.now_iso()
-        current_revision = request['current_revision'] + 1
-        control = request['control_number'] or _number(conn)
-        revision_id = conn.execute('''INSERT INTO supply_request_revision
-          (request_id,revision,purpose,date_needed,requester_rp_id,requester_snapshot,unit_id,unit_snapshot,submitted_at,submitted_by,operation_key)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?)''', (request['id'],current_revision,request['purpose'],request['date_needed'],
-          *[identity[k] for k in ('requester_rp_id','requester_snapshot','unit_id','unit_snapshot')],now,user['id'],key)).lastrowid
-        for line in lines:
-            item = s._item(conn,line['item_id'])
-            conn.execute('''INSERT INTO supply_request_revision_line
-              (revision_id,line_id,item_id,code_snapshot,description_snapshot,unit_snapshot,item_revision,requested_quantity)
-              VALUES (?,?,?,?,?,?,?,?)''', (revision_id,line['id'],item['id'],item['code'],item['description'],item['unit'],item['revision'],line['requested_quantity']))
-        conn.execute('''UPDATE supply_request SET control_number=?,approval_status='submitted',current_revision=?,
-          revision=revision+1,requester_rp_id=?,requester_snapshot=?,unit_id=?,unit_snapshot=?,submitted_at=?,updated_at=? WHERE id=?''',
-          (control,current_revision,*[identity[k] for k in ('requester_rp_id','requester_snapshot','unit_id','unit_snapshot')],now,now,request['id']))
-        approvers = eligible_approvers(conn,user['id'],identity['unit_id'])
-        result = {'id':request['id'],'control_number':control,'revision':revision+1,'current_revision':current_revision,'approval_status':'submitted'}
-        return record(conn,user,key,digest,'request_submit','request',result,
-                      {**result, **identity,'eligible_approver_count':len(approvers)})
+        return submit_in_transaction(conn, user, request_id, expected_revision=expected_revision,
+                                     operation_key=operation_key)
+
+
+def submit_in_transaction(conn, user, request_id, *, expected_revision, operation_key):
+    """Submit through the normal domain contract in the caller's writer transaction."""
+    if not conn.in_transaction:
+        raise RuntimeError('A caller-owned supply submission transaction is required.')
+    user = permissions.require_actor(conn,user)
+    s.require_enabled(conn)
+    request = _owned(conn,user,request_id)
+    revision = s.integer(expected_revision,'Request revision',1)
+    key,digest,prior = operation(conn,user,operation_key,'request_submit',{'id':request['id'],'revision':revision})
+    if prior is not None:
+        return prior
+    _check_revision(request,revision)
+    if request['approval_status'] not in ('draft','returned'):
+        raise Conflict('Only a draft or returned request can be submitted. Reload the request to check its status.')
+    user,identity = requester(conn,user)
+    lines = rows(conn,'SELECT * FROM supply_request_draft_line WHERE request_id=? AND active=1 ORDER BY id',(request['id'],))
+    _fields({**request,'lines':lines})
+    _active_items(conn,lines)
+    _within_requestable(conn,lines,request['id'])
+    for line in lines:
+        item = s._item(conn,line['item_id'])
+        if any(line[k+'_snapshot'] != item[k] for k in ('code','description','unit')):
+            raise Conflict('A catalog description or unit changed. Edit and save the draft to confirm the current item before submitting.')
+    now = tz.now_iso()
+    current_revision = request['current_revision'] + 1
+    control = request['control_number'] or _number(conn)
+    revision_id = conn.execute('''INSERT INTO supply_request_revision
+      (request_id,revision,purpose,date_needed,requester_rp_id,requester_snapshot,unit_id,unit_snapshot,submitted_at,submitted_by,operation_key)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)''', (request['id'],current_revision,request['purpose'],request['date_needed'],
+      *[identity[k] for k in ('requester_rp_id','requester_snapshot','unit_id','unit_snapshot')],now,user['id'],key)).lastrowid
+    for line in lines:
+        item = s._item(conn,line['item_id'])
+        conn.execute('''INSERT INTO supply_request_revision_line
+          (revision_id,line_id,item_id,code_snapshot,description_snapshot,unit_snapshot,item_revision,requested_quantity)
+          VALUES (?,?,?,?,?,?,?,?)''', (revision_id,line['id'],item['id'],item['code'],item['description'],item['unit'],item['revision'],line['requested_quantity']))
+    conn.execute('''UPDATE supply_request SET control_number=?,approval_status='submitted',current_revision=?,
+      revision=revision+1,requester_rp_id=?,requester_snapshot=?,unit_id=?,unit_snapshot=?,submitted_at=?,updated_at=? WHERE id=?''',
+      (control,current_revision,*[identity[k] for k in ('requester_rp_id','requester_snapshot','unit_id','unit_snapshot')],now,now,request['id']))
+    approvers = eligible_approvers(conn,user['id'],identity['unit_id'])
+    result = {'id':request['id'],'control_number':control,'revision':revision+1,'current_revision':current_revision,'approval_status':'submitted'}
+    return record(conn,user,key,digest,'request_submit','request',result,
+                  {**result, **identity,'eligible_approver_count':len(approvers)})
 
 
 def withdraw(conn, user, request_id, *, reason, expected_revision, operation_key):
@@ -241,7 +278,8 @@ def get_request(conn, user, request_id):
               JOIN supply_request_revision_line l ON l.id=r.revision_line_id
               WHERE c.request_id=? ORDER BY c.id,cl.id""",(request['id'],))
 
-        request['releases'] = rows(conn,'''SELECT i.id,i.release_number,i.effective_date,i.recipient_snapshot,
+        request['releases'] = rows(conn,'''SELECT i.id,i.release_number,i.effective_date,i.recipient_snapshot,i.recipient_id,
+          COALESCE((SELECT MAX(a.revision) FROM supply_issue_acknowledgment a WHERE a.issue_id=i.id),0) AS acknowledgment_revision,
           COALESCE((SELECT a.status FROM supply_issue_acknowledgment a WHERE a.issue_id=i.id ORDER BY a.revision DESC LIMIT 1),'pending') AS acknowledgment_status
           FROM supply_issue i WHERE request_id=? ORDER BY i.id''',(request['id'],))
         return request

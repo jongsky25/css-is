@@ -118,7 +118,8 @@ def test_revoked_officer_grant_and_technical_admin_do_not_bypass_domain_rules(co
         c.execute("UPDATE document_role_grant SET revoked_at='2026-10-22' WHERE user_id=?",(u[1]['id'],));c.commit()
         assert not reader.get('/api/v1/work-items').json()['data']
     with tool(connected,mint(connected,owner=4)) as admin_tool:
-        assert admin_tool.get(f"/api/v1/work-items/{item['id']}").status_code==404
+        # The Super Administrator acts on every Documents record and its shared work (owner decision, December 11, 2026).
+        assert admin_tool.get(f"/api/v1/work-items/{item['id']}").status_code==200
 
 
 @pytest.mark.parametrize('field,value',[('username','renamed@example.test'),('pw_hash','changed'),('salt','changed'),

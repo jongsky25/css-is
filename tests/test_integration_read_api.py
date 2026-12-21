@@ -84,9 +84,10 @@ def test_document_projection_alias_and_current_restricted_authority(api):
     secret = document(c, u[0], unit, subject='Private source subject')
     missing = clients[3].get('/api/v1/documents/99999999')
     denied = clients[3].get(f"/api/v1/documents/{secret['id']}")
-    admin_denied = clients[4].get(f"/api/v1/documents/{secret['id']}")
-    assert denied.status_code == admin_denied.status_code == missing.status_code == 404
-    assert denied.json() == missing.json() == admin_denied.json()
+    assert denied.status_code == missing.status_code == 404
+    assert denied.json() == missing.json()
+    # The Super Administrator (account 4 here) acts on every Documents record and its work (owner decision, December 11, 2026).
+    assert clients[4].get(f"/api/v1/documents/{secret['id']}").status_code == 200
     assert body(clients[3], '/documents')['data'] == []
     secret = docs.mutate(c, u[1], secret['id'], secret['revision'], 'verify', {'verification': 'verified', 'reason': 'Checked'})
     result = body(clients[3], f"/documents/{secret['id']}")
@@ -124,7 +125,7 @@ def test_work_and_tasks_obey_case_and_every_linked_document(api):
     item = case(c, u[0], unit, source_document_id=doc['id'])
     contribution = propose(c, u[0], item, unit, u[2]['id'])
     assert clients[2].get(f"/api/v1/work-items/{item['id']}").status_code == 404
-    assert body(clients[4], '/work-items')['data'] == []  # A tech admin is not a case officer.
+    assert body(clients[4], '/work-items')['data']  # The Super Administrator is officer on every case.
     doc = docs.mutate(c, u[1], doc['id'], doc['revision'], 'verify', {'verification': 'verified', 'reason': 'Checked'})
     contribution = advance(c, u[1], contribution, 'confirm', owner_id=u[2]['id'])
     result = body(clients[2], f"/work-items/{item['id']}")

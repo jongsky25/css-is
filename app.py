@@ -33,6 +33,7 @@ import survey_reports
 
 import base64
 import calendar
+from uuid import uuid4
 import csv
 import io
 import logging
@@ -60,15 +61,20 @@ import integration_api
 import integration_access
 import integration_access_routes
 import appearance
+import companion_wardrobe as wardrobe
 import appearance_routes
 
 import qrcode
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request, HTTPException, Query
 from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse,
                                RedirectResponse, Response, StreamingResponse)
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
-from starlette.background import BackgroundTask
+from starlette.background import BackgroundTask, BackgroundTasks
+from starlette.requests import ClientDisconnect
+from starlette.middleware.gzip import GZipMiddleware
+from starlette.datastructures import Headers
+from starlette.staticfiles import NotModifiedResponse
 from starlette._utils import get_route_path
 
 import css_is_engine as eng
@@ -82,10 +88,12 @@ import dashboard_export as dx
 import office_calendar as oc_cal
 import office_connect as oc
 import birthday_cards
+import restructure_routes
 import birthdays
 import calendar_answers
 import office_answers
 import calendar_routes
+import companion_leaderboard
 import rooms
 import rooms_notify
 import meals_routes
@@ -97,6 +105,7 @@ import documents_email
 import work_routes
 import supplies_routes
 import documents_notify
+import advisory_review
 import documents
 import report_docs
 import csm_report
@@ -108,6 +117,15 @@ import backups as bk
 import monitoring as mon
 import name_cleanup as ncl
 import harmonize as hz
+import activity_announcements
+import activity_advisory
+import activity_advisory_routes
+import advisory_routes
+import activity_creation
+import activity_drafts
+import activity_draft_routes
+import activity_permissions
+import activity_scheduling
 import activity_admin as aa
 import activity_messages as amsg
 import reg_questions as rq
@@ -119,6 +137,7 @@ import ratelimit as rl
 import version as ver
 import i18n
 import realtime
+import office_floor
 import tours
 import ui_telemetry as ui_tel
 import ux_handoff as uxh
@@ -381,14 +400,7 @@ def _today_local():
 def _event_date_bounds(today=None):
     """(min, max) ISO dates the event_date picker accepts, as 'YYYY-MM-DD'.
     Max is today + 2 years; min is a generous floor for back-dated paper entry."""
-    today = today or _today_local()
-    try:
-        lo = today.replace(year=today.year - MAX_EVENT_YEARS_BACK)
-        hi = today.replace(year=today.year + MAX_EVENT_YEARS_AHEAD)
-    except ValueError:                 # Feb 29 -> use Feb 28 in a non-leap year
-        lo = today.replace(year=today.year - MAX_EVENT_YEARS_BACK, day=28)
-        hi = today.replace(year=today.year + MAX_EVENT_YEARS_AHEAD, day=28)
-    return lo.isoformat(), hi.isoformat()
+    return activity_scheduling.date_bounds(today or _today_local(), MAX_EVENT_YEARS_BACK, MAX_EVENT_YEARS_AHEAD)
 
 
 def _norm_end_date(start, raw, today=None):
@@ -486,7 +498,31 @@ templates = Jinja2Templates(
     directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates"))
 # Shared stylesheet/JS for every screen (UX redesign 2026-06). Same dir-resolution
 # pattern as the templates above so non-CWD launches keep working (BUG-2).
-app.mount("/static", StaticFiles(
+class _ContentTaggedStatic(StaticFiles):
+    """Static files whose ETag is a hash of their CONTENT, not their timestamp. Every
+    deploy rewrites the files, so the timestamp tag told phones that all the art had
+    changed and they downloaded it again, several times a day (UX telemetry, December
+    2026: Office floor loads up to 12 s, about 3 MB of art). Unchanged files now
+    answer a revalidation with 304 across deploys."""
+    _tags = {}
+
+    def file_response(self, full_path, stat_result, scope, status_code=200):
+        key = (str(full_path), stat_result.st_size, stat_result.st_mtime)
+        tag = self._tags.get(key)
+        if tag is None:
+            digest = hashlib.md5(usedforsecurity=False)
+            with open(full_path, "rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 16), b""):
+                    digest.update(chunk)
+            tag = self._tags[key] = f'"{digest.hexdigest()}"'
+        response = FileResponse(full_path, status_code=status_code, stat_result=stat_result,
+                                headers={"etag": tag})
+        if self.is_not_modified(response.headers, Headers(scope=scope)):
+            return NotModifiedResponse(response.headers)
+        return response
+
+
+app.mount("/static", _ContentTaggedStatic(
     directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")), name="static")
 
 # Display labels for the staff employment types.
@@ -511,11 +547,15 @@ templates.env.globals["t"] = i18n.t
 # drives each species' idle-motion class and the care verb picks the water/feed
 # button. Globals (not per-render context) because the macros are imported into
 # many templates and must never depend on a route remembering to pass these.
+templates.env.globals["avatar_thresholds"] = st.avatar_thresholds
 templates.env.globals["avatar_family"] = st.avatar_family
 templates.env.globals["avatar_care_verb"] = st.avatar_care_verb
 templates.env.globals["avatar_is_swimmer"] = st.avatar_is_swimmer
+templates.env.globals["avatar_uid"] = lambda: "av-" + uuid4().hex
 templates.env.globals["avatar_month"] = appearance.accessory_month
 templates.env.globals["avatar_outfit"] = appearance.avatar_outfit
+templates.env.globals["avatar_preferences"] = wardrobe.for_kind
+templates.env.globals["avatar_equipment_catalog"] = wardrobe.CATALOG
 
 
 # =====================================================================
@@ -541,6 +581,10 @@ NAV_GROUPS = [
          "hint": "Apply for your 2-hour weekly wellness break",
          "kw": "wellness break rest two hours weekly avatar plant points streak badges "
                "exercise meditation mental health hobby dm 2025-0135", "cap": None},
+        {"key": "wellness_leaderboard", "url": "/wellness/leaderboard", "label": "Companion leaderboard",
+         "hint": "See how every companion is growing, by month, quarter or all time",
+         "kw": "companion leaderboard ranking rank pets points streak badges wellness compare section division bureau",
+         "cap": None},
         {"key": "wellness_apply", "url": "/wellness/apply", "label": "Apply for a break",
          "hint": "Book your hours for this week or the next few",
          "kw": "apply request book wellness break hours slot schedule claim file", "cap": None},
@@ -548,6 +592,10 @@ NAV_GROUPS = [
          "hint": "How your section is using its wellness hours",
          "kw": "wellness monitoring dashboard team section utilization register rollup "
                "who availed reflection rate", "cap": "chief"},
+        {"key": "wellness_late", "url": "/wellness/late", "label": "File a late break",
+         "hint": "Record a break your staff took but couldn't file in time",
+         "kw": "wellness late filing lapsed missed past break after the fact override "
+               "backdate retroactive chief", "cap": "chief"},
         {"key": "wellness_approvals", "url": "/approvals", "label": "Approvals",
          "hint": "Everything waiting on your decision — wellness breaks and work arrangements",
          "kw": "wellness approvals approve decide queue pending requests waiting chief",
@@ -668,8 +716,13 @@ NAV_GROUPS = [
     # has its own group: everyone requests; room approvers also get the manage items.
     {"name": "Office", "items": [
         {"key": "supplies", "url": "/supplies", "label": "Supplies", "section": "Supplies", "hint": "Requests, approvals, handovers and stock warnings", "kw": "supplies overview dashboard requests approval inventory catalog stock custodian", "cap": None},
-        {"key": "work", "url": "/work/mine", "label": "My work", "section": "Documents", "hint": "Shared outcomes, ownership, and related correspondence", "kw": "work item shared outcome accountable lead", "cap": None},
-        {"key": "documents", "url": "/documents", "label": "Documents", "hint": "Incoming and outgoing document register", "kw": "documents correspondence registry incoming outgoing", "cap": None},
+        {"key": "work", "url": "/documents/actions?view=work", "label": "My work", "section": "Documents", "hint": "Shared work tasks and decisions, in For me", "kw": "work item shared outcome accountable lead", "cap": None},
+        {"key": "advisories", "url": "/advisories", "label": "Advisories", "hint": "Prepare, review, issue and find advisory copies", "kw": "advisory chief director approval issue distribution", "cap": None},
+        {"key": "office", "url": "/office", "label": "Office floor", "hint": "Everyone's companion at their desk: who is online, pokes and quick chat",
+         "kw": "office floor virtual room online presence poke chat say hi companions avatars colleagues", "cap": None},
+        {"key": "logbook", "url": "/logbook", "label": "Logbook", "hint": "The scanned office logbook, one Drive folder per month",
+         "kw": "logbook log book scanned scan monthly attendance drive folder month", "cap": None},
+        {"key": "documents", "url": "/documents/actions", "label": "Documents", "hint": "For me, Inbox, Records and new documents", "kw": "documents correspondence registry incoming outgoing", "cap": None},
         {"key": "rooms", "url": "/rooms", "label": "Conference room",
          "section": "Reserve",
          "hint": "See what is free and request a slot",
@@ -720,6 +773,15 @@ NAV_GROUPS = [
          "hint": "Record the outcome on travel claims that were flagged",
          "kw": "verify travel flags admin unit ceiling route receipt participant supervisor necessity "
                "reject verified", "cap": "room_admin"},
+        {"key": "travel_receive", "url": "/travel/receive", "label": "Claims to receive",
+         "section": "Admin Unit",
+         "hint": "Mark the travel claims whose signed papers you have received",
+         "kw": "travel claim received papers filed submitted hand in admin unit", "cap": "room_admin"},
+        {"key": "travel_preaudit", "url": "/travel/preaudit", "label": "Pre-audit before FMS",
+         "section": "Admin Unit",
+         "hint": "Claims marked ready, checked against the DOH pre-audit memo before the papers go to FMS",
+         "kw": "pre-audit preaudit dm 2026-0521 fms review ready claims per diem meals tnvs receipts airfare "
+               "baggage cash advance deadline", "cap": "room_admin"},
         {"key": "travel_admin", "url": "/travel/admin", "label": "Ceilings and routes",
          "section": "Admin Unit",
          "hint": "Fare ceilings and the approved travel routes",
@@ -745,7 +807,7 @@ NAV_GROUPS = [
     {"name": "Administrator", "items": [
         {"key": "appearance", "url": "/admin/appearance", "label": "Appearance",
          "section": "Day to day", "hint": "Seasonal page themes, avatar outfits & schedules",
-         "kw": "appearance theme seasonal halloween christmas costume avatar outfit schedule", "cap": "manage_users"},
+         "kw": "appearance theme seasonal halloween christmas costume avatar outfit schedule", "cap": "operate"},
         {"key": "feedback", "url": "/admin/feedback", "label": "Feedback",
          "section": "Day to day",
          "hint": "In-page comments from users",
@@ -754,30 +816,34 @@ NAV_GROUPS = [
          "hint": "Ranked interface-friction opportunities",
          "kw": "ux insights telemetry friction dead click rage click ranked opportunities "
                "behavior passive analytics what to fix handoff export download ai",
-         "cap": "manage_users",
+         "cap": "operate",
          "in_nav": False},
         {"key": "ai", "url": "/admin/ai", "label": "AI",
          "hint": "Gemini mode, budget & interaction log",
          "kw": "ai gemini assistant budget model llm nl router answers cap quota interaction "
                "log feedback test connection",
-         "cap": "manage_users"},
+         "cap": "operate"},
         {"key": "rules", "url": "/admin/rules", "label": "Learned rules",
          "hint": "FAQ rules that answer without AI",
          "kw": "learned rules faq frequently asked questions ai search bar non-ai deterministic "
                "answers save credits budget promote candidate question mining teach",
-         "cap": "manage_users",
+         "cap": "operate",
          "in_nav": False},
         {"key": "directory", "url": "/directory", "label": "Directory",
          "hint": "Org units, staff & speakers",
-         "kw": "directory org units staff speakers people tree organization roster", "cap": "directory"},
+         "kw": "directory org units staff speakers people tree organization roster", "cap": "directory_edit"},
+        {"key": "restructure", "url": "/admin/restructure", "label": "Restructure directory",
+         "hint": "Move the directory onto a new bureau structure (preview, then apply)",
+         "kw": "restructure reorganize reorganization new structure divisions sections dpo directory move retire",
+         "cap": "manage_users", "in_nav": False},
         {"key": "cleanup", "url": "/directory/cleanup", "label": "Name cleanup",
          "hint": "Quick speaker/name dedup tool",
-         "kw": "name cleanup dedup duplicate merge speakers harmonize fix names", "cap": "directory",
+         "kw": "name cleanup dedup duplicate merge speakers harmonize fix names", "cap": "directory_edit",
          "in_nav": False},
         {"key": "users", "url": "/admin/users", "label": "Users",
          "section": "Setup & records",
          "hint": "Accounts & roles",
-         "kw": "users accounts roles permissions manage logins members", "cap": "manage_users"},
+         "kw": "users accounts roles permissions manage logins members", "cap": "users_edit"},
         {"key": "backups", "url": "/admin/backups", "label": "System",
          # One entry for the six rarely-used admin screens, now tabs of one
          # page (templates/_page_tabs.html system_header); the other five are
@@ -786,7 +852,7 @@ NAV_GROUPS = [
          "kw": "backups snapshots restore schedule export data safety", "cap": "manage_users"},
         {"key": "ops", "url": "/ops", "label": "Ops",
          "hint": "Health & performance",
-         "kw": "ops operations health performance metrics monitoring status uptime", "cap": "manage_users",
+         "kw": "ops operations health performance metrics monitoring status uptime", "cap": "operate",
          "in_nav": False},
         {"key": "audit", "url": "/admin/audit", "label": "Audit",
          "hint": "Tamper-evident change log",
@@ -800,7 +866,7 @@ NAV_GROUPS = [
          "hint": "Turn email notifications on or off",
          "kw": "email mail notifications toggle switch off preview test outbox "
                "reminders digest csm wellness awa feedback invite reset",
-         "cap": "manage_users"},
+         "cap": "operate"},
         {"key": "documents_setup", "url": "/admin/documents/setup", "label": "Documents setup",
          "hint": "Appoint the initial Documents permissions and workflow administrators",
          "kw": "documents setup initial permissions workflow administrators", "cap": "manage_users"},
@@ -808,21 +874,21 @@ NAV_GROUPS = [
          "hint": "Holidays and work suspensions",
          "kw": "holiday holidays suspension work suspension typhoon non-working special "
                "regular calendar whereabouts day off proclamation",
-         "cap": "manage_users"},
+         "cap": "operate"},
         {"key": "calendar_import", "url": "/calendar/import", "label": "Import calendar",
          "hint": "Bring the yearly Word Calendar of Activities into the Office calendar",
          "kw": "import calendar word docx upload calendar of activities yearly office calendar "
-               "bring in migrate", "cap": "manage_users", "in_nav": False},
+               "bring in migrate", "cap": "operate", "in_nav": False},
         {"key": "wa_reopen", "url": "/admin/work-arrangement", "label": "AWA filing",
          "hint": "Temporarily reopen a closed filing period",
          "kw": "awa work arrangement reopen deadline override filing period cww wfh "
                "annex c closed open late",
-         "cap": "manage_users"},
+         "cap": "operate"},
         {"key": "admin_travel", "url": "/admin/travel", "label": "Travel filing settings",
          "hint": "Travel filing on or off, the signatories and the documents relay",
          "kw": "travel filing settings enable switch signatories head of office director oic "
                "certifying officer relay google docs templates administrators station",
-         "cap": "manage_users"},
+         "cap": "operate"},
     ]},
 ]
 
@@ -877,6 +943,14 @@ def _cap_ok(user, cap, is_chief=False):
     return cap is None or auth.can(_user_role(user), cap)
 
 
+# Menu items nobody opened in 30 days (UX Insights, December 2026). The owner chose to keep
+# them, under a collapsed "More tools" heading at the end of their group, so the everyday
+# destinations stand out. Search still finds every one of them.
+NAV_MORE_TOOLS = frozenset({
+    "trends", "rooms_blocks", "rooms_display", "rooms_poster", "ops", "rules", "cleanup",
+    "sharing", "calendar_import", "travel_verify", "travel_receive", "travel_admin"})
+
+
 def nav_groups_for(user, is_chief=False):
     """Visible top-nav groups for this user — in_nav items they're allowed to open.
     Groups with no visible items are dropped. Drives the menus in dash_layout.
@@ -900,12 +974,18 @@ def nav_groups_for(user, is_chief=False):
                 labelled.append((current, it))
         if not labelled:
             continue
+        everyday = [(n, it) for n, it in labelled if it["key"] not in NAV_MORE_TOOLS]
+        more = [it for _n, it in labelled if it["key"] in NAV_MORE_TOOLS]
+        if not everyday:                      # a group of only these stays as it is
+            everyday, more = labelled, []
         sections, by_name = [], {}
-        for name, it in labelled:
+        for name, it in everyday:
             if name not in by_name:
                 by_name[name] = {"name": name, "items": []}
                 sections.append(by_name[name])
             by_name[name]["items"].append(it)
+        if more:
+            sections.append({"name": "More tools", "items": more, "more": True})
         out.append({"name": g["name"], "items": [it for _n, it in labelled],
                     "sections": sections})
     return out
@@ -950,24 +1030,48 @@ def ai_route_catalog(user, is_chief=False):
     return out
 
 
-def help_catalog_for(user, is_chief=False):
+def help_catalog_for(user, is_chief=False, lang="en"):
     """Cap-filtered guide sections — tours.TOURS content paired with each page's
     label/cap/url off NAV_GROUPS, the same shape /help itself renders. Shared with
     the answers-mode NL router (docs/AI_INTEGRATION_PLAN.md Phase 2): a `help_key`
     the router picks can never point at a screen this user isn't already allowed
     to open, exactly like ai_route_catalog's `destination`."""
-    meta = {"home": ("CSS hub", None, "/css"), "home_page": ("Home page", None, "/")}
+    meta = {"home": ("CSS hub", None, "/css", "CSS"), "home_page": ("Home page", None, "/", HELP_START_GROUP)}
     for g in NAV_GROUPS:
         for it in g["items"]:
-            meta[it["key"]] = (it["label"], it["cap"], it["url"])
+            meta[it["key"]] = (it["label"], it["cap"], it["url"], g["name"])
     out = []
-    for key, steps in tours.TOURS.items():
-        label, cap, url = meta.get(key, (key.replace("_", " ").title(), None, "/"))
+    for key in tours.TOURS:
+        steps = tours.tour_for(key, lang)
+        label, cap, url, group = meta.get(key, (key.replace("_", " ").title(), None, "/", HELP_START_GROUP))
         if not _cap_ok(user, cap, is_chief):
             continue
         replay_url = url + ("&" if "?" in url else "?") + "tour=1"
-        out.append({"key": key, "label": label, "url": url, "replay_url": replay_url, "steps": steps})
+        out.append({"key": key, "label": label, "url": url, "replay_url": replay_url, "steps": steps,
+                    "group": group})
     return out
+
+
+def help_lang(request):
+    """The language this person reads tours and guides in: "fil" once they chose
+    Filipino ("?" → Filipino, the `help_lang` cookie), otherwise "en"."""
+    return "fil" if request.cookies.get(HELP_LANG_COOKIE) == "fil" else "en"
+
+
+HELP_LANG_COOKIE = "help_lang"
+
+
+# The Help Center (/help) shows guides under the menu's own groups, after this one.
+HELP_START_GROUP = "Getting started"
+
+
+def help_groups_for(user, is_chief=False, lang="en"):
+    """[(group name, [guide, ...])] for the Help Center: the menu's groups, in menu
+    order, holding only the guides this person can open; empty groups left out."""
+    guides = help_catalog_for(user, is_chief, lang)
+    order = [HELP_START_GROUP] + [g["name"] for g in NAV_GROUPS]
+    return [(name, [g for g in guides if g["group"] == name]) for name in order
+            if any(g["group"] == name for g in guides)]
 
 
 # Fixed catalog of read-only aggregate answers the answers-mode NL router may
@@ -1056,6 +1160,23 @@ AI_ANSWER_SLOTS = {
     },
 }
 
+# Calendar-month answers remain distinct from rolling 30-day summaries.
+for _metric, _label in (("responses", "Responses collected"),
+                        ("activities", "Activities that collected feedback"),
+                        ("people_rated", "People rated"),
+                        ("satisfaction", "Overall satisfaction")):
+    def _month_render(stats, metric=_metric, label=_label):
+        value = stats[metric]["month"]
+        if value is None:
+            return "There isn't enough data yet to show satisfaction for this calendar month."
+        suffix = "% (top-2-box)" if metric == "satisfaction" else ""
+        return f"{label}: {value}{suffix} this calendar month, through today."
+    AI_ANSWER_SLOTS[_metric + "_month"] = {
+        "label": _label + " — this calendar month",
+        "kw": _label.lower() + " this month current calendar month",
+        "calendar_month": True, "render": _month_render}
+
+
 # Calendar answers (office calendar H3). User-aware: rendered from the ASKER's own calendar by
 # calendar_answers (never from anything the model says), so they carry a `user_render` instead of `render`.
 AI_ANSWER_SLOTS.update(calendar_answers.SLOTS)
@@ -1064,11 +1185,25 @@ AI_ANSWER_SLOTS.update(calendar_answers.SLOTS)
 AI_ANSWER_SLOTS.update(office_answers.SLOTS)
 
 
+def _render_answer_payload(slot, conn, user, person_name=None, query=""):
+    """{"text", "links"?} for an answer slot. Only the person_status slot takes an argument, and
+    that argument is cleaned and checked against the question before the directory ever sees it
+    (office_answers.clean_person_name); what is rendered is the directory's own name."""
+    if slot.get("takes_name"):
+        name = office_answers.clean_person_name(person_name, query)
+        if not name:
+            return {"text": "I couldn't tell who you mean. Try their full name."}
+        return office_answers.person_status(conn, user, _today_local(), name)
+    return {"text": _render_answer(slot, conn, user)}
+
+
 def _render_answer(slot, conn, user):
     """The text for an answer slot: survey statistics for the fixed slots, the asker's own calendar for
     the calendar ones."""
     if "user_render" in slot:
         return slot["user_render"](conn, user, _today_local())
+    if slot.get("calendar_month"):
+        return slot["render"](home_stats(conn, calendar_month=True))
     return slot["render"](home_stats(conn))
 
 
@@ -1255,6 +1390,8 @@ def _ai_describe_action(action_key, args, archive_candidates):
 
 # Guided page tours — tour_for(cur) feeds the live coach-marks; TOURS feeds /help.
 templates.env.globals["tour_for"] = tours.tour_for
+templates.env.globals["videos_for"] = tours.videos_for
+templates.env.globals["help_lang"] = help_lang
 templates.env.globals["TOURS"] = tours.TOURS
 
 
@@ -1435,6 +1572,33 @@ SEED_LEARNED_RULES = [
 ]
 
 
+# Preserve original seed signatures for a one-time, conservative upgrade.
+_MONTH_RULE_REPAIRS = []
+_REVIEWED_RULE_ADDITIONS = [
+    ("navigate", "wellness", "my wellness break", []),
+    ("navigate", "rooms", "reserve conference room", []),
+    ("navigate", "rooms", "book conference", []),
+    ("navigate", "work_arrangement", "blhsd awa", []),
+    ("navigate", "supplies", "request ballpen", []),
+    ("answer", "wellness_left", "how many wellness do i avail this week", []),
+]
+_revised_seeds = []
+for _kind, _target, _phrase, _alts in SEED_LEARNED_RULES:
+    if _target.endswith("_30d") and "month" in qa_rules.tokens(_phrase):
+        _month_target = _target[:-4] + "_month"
+        _month_alts = [q for q in _alts if "month" in qa_rules.tokens(q)]
+        _MONTH_RULE_REPAIRS.append((_phrase, _target,
+            " ".join([_phrase] + list(_alts)), _month_target,
+            " ".join([_phrase] + _month_alts)))
+        _revised_seeds.append((_kind, _month_target, _phrase, _month_alts))
+        for _alt in _alts:
+            if _alt not in _month_alts:
+                _REVIEWED_RULE_ADDITIONS.append((_kind, _target, _alt, []))
+    else:
+        _revised_seeds.append((_kind, _target, _phrase, _alts))
+SEED_LEARNED_RULES = _revised_seeds
+
+
 def _seed_learned_rules(conn):
     """Insert SEED_LEARNED_RULES on a fresh install only. Skipped once the table
     holds any rule, so an admin who deletes a seed (or has curated the set) never
@@ -1569,6 +1733,7 @@ def get_conn():
                 _seed_learned_rules(conn)    # FAQ rules for the AI search bar (fresh install only)
                 _seed_calendar_rules(conn)   # calendar FAQ rules, once, on any install
                 _seed_office_rules(conn)     # office FAQ rules (to-do, wellness, room, who is in), once
+                st.repair_learned_rules_20261104(conn, _MONTH_RULE_REPAIRS, _REVIEWED_RULE_ADDITIONS)
                 wabf.run_once(conn)          # ANNEX C Aug 16-31, 2026 — one-shot, marker-guarded
                 st.seed_wa_prepared_by_default(conn)  # ANNEX C "Prepared by" -> Alexander Medel, one-shot
                 _schema_ready_for.add(db_path)
@@ -2026,12 +2191,30 @@ def _issue_session(user):
         conn.close()
 
 
+_DIRECTORY_FULL_PATHS = re.compile(
+    r"^/directory/(?:unit/\d+/delete|person/\d+/archive|person/\d+/signature\.png"
+    r"|clear-sample|cleanup/(?:archive-low|merge|split|ai-suggest))/?$")
+
+_SUPER_ADMIN_PATHS = ("/admin/users", "/admin/audit", "/admin/sharing", "/admin/integrations",
+                      "/admin/backups", "/admin/restructure", "/admin/documents")
+
+
 def _required_cap(path):
     """The capability a path requires beyond simple login, or None. Coarse by
     prefix so management subtrees are protected without per-handler guards.
     ('/' is intentionally None — its route redirects non-creators to /dashboard.)"""
     if path.startswith("/admin"):
-        return "manage_users"
+        # Users & roles: the Administrator does the add-and-correct work
+        # (`users_edit`); sight grants need the full `manage_users`, and each
+        # handler refuses admin accounts (docs/ADMINISTRATOR_POWERS_PLAN.md).
+        if path == "/admin/users" or path.startswith("/admin/users/"):
+            return "manage_users" if path.endswith("/bureau-access") else "users_edit"
+        # Audit, backups, sharing, integrations, restructure and module setup
+        # need `manage_users`; the rest of /admin is system operation
+        # (`operate`). Both are Super Administrator only today.
+        if any(path == p or path.startswith(p + "/") for p in _SUPER_ADMIN_PATHS):
+            return "manage_users"
+        return "operate"
     # Adding a new external resource person is narrower than the rest of
     # Directory (org units, internal staff, archiving) — Spot Feedback #90:
     # a section manager can create activities but couldn't add the outside
@@ -2040,7 +2223,12 @@ def _required_cap(path):
     if path in ("/directory/external/new", "/directory/external"):
         return "add_external_rp"
     if path.startswith("/directory"):
-        return "directory"
+        # Removing, archiving, merging/splitting people, signatures and AI
+        # merge suggestions need the full `directory`; adding and correcting
+        # needs `directory_edit` (docs/ADMINISTRATOR_POWERS_PLAN.md).
+        if _DIRECTORY_FULL_PATHS.match(path):
+            return "directory"
+        return "directory_edit"
     if path in ("/create", "/arta"):
         return "create_activity"
     if path.startswith("/monitor"):
@@ -2050,7 +2238,7 @@ def _required_cap(path):
     if path.startswith("/dashboard/people/") and path.endswith("/hide"):
         return "hide"
     if path == "/ops":
-        return "manage_users"
+        return "operate"
     return None
 
 
@@ -2120,6 +2308,11 @@ def _notification_items(conn, user, feedback_unread, *, reads=None):
         import travel_notify
         items.extend(travel_notify.bell_rows(conn, user["id"], _tz.today_local(), reads=reads))
         items.extend(documents_notify.bell_rows(conn, user["id"], _tz.today_local(), reads=reads))
+    except Exception:                      # noqa: BLE001 — the bell must never break a page
+        pass
+    try:
+        import logbook
+        items.extend(logbook.bell_rows(conn, user["id"], _tz.today_local()))
     except Exception:                      # noqa: BLE001 — the bell must never break a page
         pass
     import work_updates
@@ -2196,7 +2389,8 @@ async def _auth_gate(request: Request, call_next):
                         return Response('Connection request is too large.', status_code=413)
                 request._body = bytes(payload)
         return await call_next(request)
-    request.state.user = await asyncio.to_thread(_user_from_request, request)
+    with mon.measure("auth_session"):
+        request.state.user = await asyncio.to_thread(_user_from_request, request)
     # Cookie-authenticated writes and public account operations share one
     # browser boundary. _is_public is deliberately NOT a CSRF exemption.
     if (request.method not in SAFE_METHODS
@@ -2220,40 +2414,43 @@ async def _auth_gate(request: Request, call_next):
     # whenever a session exists; anonymous attendees never see the button.
     if request.state.user:
         request.state.reads = RequestReads(request.state.user["id"])
-        conn = get_conn()
-        try:
-            request.state.spot_feedback_enabled = (
-                st.get_setting(conn, "spot_feedback_enabled", "1") != "0")
-            # Unread count for the "My feedback" bell (their own submissions only).
-            request.state.feedback_unread = st.count_unread_feedback(
-                conn, request.state.user["id"])
-            # Does this account approve for anyone? The wellness/AWA team pages
-            # gate on this at RUNTIME (a directory-rank lookup), not on a role
-            # capability, so NAV_GROUPS can't filter them with `cap` alone —
-            # see _cap_ok's "chief" branch. Resolved once here, on the connection
-            # already open, rather than per nav render.
-            request.state.is_chief = st.user_is_approving_chief(
-                conn, request.state.user)
-            # Nav bell: unread feedback + approvals waiting on this account as a
-            # chief + unseen decisions on its own wellness/AWA requests, all in
-            # one list so the bell can show more than "you have feedback news".
-            request.state.notifications = _notification_items(
-                conn, request.state.user, request.state.feedback_unread, reads=request.state.reads)
-            request.state.notif_count = sum(
-                n["count"] for n in request.state.notifications)
-            # How far this account may SEE (BUREAU_ACCESS_LEVELS). Read from the
-            # row, not from the session cookie that minted this user dict: a
-            # revoked grant has to take effect on the next request, not whenever
-            # the cookie happens to expire. Stashed on the user dict so _cap_ok
-            # stays pure and the nav needs no second runtime flag threaded
-            # through every caller.
-            request.state.user["bureau_access"] = st.bureau_access_of(
-                conn, request.state.user)
-            # Administrative Section members decide conference-room requests; the
-            # nav's "approver" cap reads this flag.
-            request.state.user["room_approver"] = request.state.reads.room_admin(conn, request.state.user)
-        finally:
-            conn.close()
+        with mon.measure("signed_in_context"):
+            conn = get_conn()
+            try:
+                request.state.spot_feedback_enabled = (
+                    st.get_setting(conn, "spot_feedback_enabled", "1") != "0")
+                # Unread count for the "My feedback" bell (their own submissions only).
+                request.state.feedback_unread = st.count_unread_feedback(
+                    conn, request.state.user["id"])
+                # Does this account approve for anyone? The wellness/AWA team pages
+                # gate on this at RUNTIME (a directory-rank lookup), not on a role
+                # capability, so NAV_GROUPS can't filter them with `cap` alone —
+                # see _cap_ok's "chief" branch. Resolved once here, on the connection
+                # already open, rather than per nav render.
+                request.state.is_chief = st.user_is_approving_chief(
+                    conn, request.state.user)
+                # Nav bell: unread feedback + approvals waiting on this account as a
+                # chief + unseen decisions on its own wellness/AWA requests, all in
+                # one list so the bell can show more than "you have feedback news".
+                request.state.notifications = _notification_items(
+                    conn, request.state.user, request.state.feedback_unread, reads=request.state.reads)
+                request.state.notif_count = sum(
+                    n["count"] for n in request.state.notifications)
+                # How far this account may SEE (BUREAU_ACCESS_LEVELS). Read from the
+                # row, not from the session cookie that minted this user dict: a
+                # revoked grant has to take effect on the next request, not whenever
+                # the cookie happens to expire. Stashed on the user dict so _cap_ok
+                # stays pure and the nav needs no second runtime flag threaded
+                # through every caller.
+                request.state.user["bureau_access"] = st.bureau_access_of(
+                    conn, request.state.user)
+                # Administrative Section members decide conference-room requests; the
+                # nav's "approver" cap reads this flag.
+                request.state.user["room_approver"] = request.state.reads.room_admin(conn, request.state.user)
+            finally:
+                conn.close()
+    if request.state.user:
+        office_floor.touch(request.state.user["id"])     # online status (always on; memory only)
     if _is_public(path):
         return await call_next(request)
     if not request.state.user:
@@ -2277,47 +2474,123 @@ async def _metrics_gate(request: Request, call_next):
     start = time.perf_counter()
     mon.inc_inflight()
     status = 500
+    crash = None
     try:
         resp = await call_next(request)
         status = resp.status_code
         resp.headers["X-CSS-App"] = "1"
         return resp
+    except ClientDisconnect:
+        # The browser left before its request finished arriving (a phone that
+        # lost signal mid-upload, a closed tab): nothing on the server failed.
+        # 499 is the conventional "client closed request" code; it is logged
+        # but not reported to UX telemetry as a server error.
+        status = 499
+        raise
+    except Exception as exc:
+        crash = exc
+        raise
     finally:
         dur_ms = (time.perf_counter() - start) * 1000.0
         mon.dec_inflight()
         user = getattr(request.state, "user", None)
         mon.record(request.method, request.url.path, status, dur_ms,
                    ip=request.client.host if request.client else None,
+                   route_template=mon.route_template(request.scope),
                    user=('integration:' + request.state.integration['id']) if getattr(request.state,'integration',None) else user["username"] if user else None)
-        if user and status >= 400 and status != 401 and not getattr(request.state,'integration',None):
-            _record_http_error(request, user, status)
+        if user and status >= 400 and status not in (401, 499) and not getattr(request.state,'integration',None):
+            _record_http_error(request, user, status, exc=crash)
 
 
 # Wrap authentication and metrics too, so early denials receive the same policy.
 app.add_middleware(BrowserSecurityMiddleware, secure_cookies=lambda: SECURE_COOKIES)
 
 
+class _CompressMostResponses:
+    """gzip pages, stylesheets and scripts (UX telemetry, December 2026: nothing was
+    compressed, so phones fetched the 80 KB stylesheet and a 240 KB Office page in
+    full; slow loads on the Office floor and advisories). Event streams are excluded
+    by GZipMiddleware itself. Supplies pages are left uncompressed: they carry a
+    form token, and compressing a secret next to text a visitor controls is what
+    the BREACH attack measures."""
+    _SKIP = ("/supplies",)
+
+    def __init__(self, app):
+        self.plain = app
+        self.zipped = GZipMiddleware(_DebugPassthrough(app), minimum_size=1024, compresslevel=6)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and not scope.get("path", "").startswith(self._SKIP):
+            return await self.zipped({**scope, "css.outer_send": send}, receive, send)
+        return await self.plain(scope, receive, send)
+
+
+class _DebugPassthrough:
+    """GZipMiddleware drops the "http.response.debug" message the test client reads a
+    template's context from; hand that one message straight to the outer send."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        outer = scope.get("css.outer_send")
+        if outer is None:
+            return await self.app(scope, receive, send)
+
+        async def relay(message):
+            await (outer if message["type"] == "http.response.debug" else send)(message)
+        return await self.app(scope, receive, relay)
+
+
+# Outermost, so every response (security headers included) is compressed once.
+app.add_middleware(_CompressMostResponses)
+
+
 # Paths whose failures say nothing about a staff task: assets, the telemetry
-# beacon itself, and the live-count stream (a dropped SSE connection).
+# beacon itself, the live-count stream (a dropped SSE connection) and the office
+# floor's say/poke/stream (a throttled poke is not a failed task).
 _HTTP_ERROR_SKIP = ("/static/", "/telemetry", "/favicon", "/sw.js", "/manifest",
-                    "/api/monitor/", "/api/v1")
+                    "/api/monitor/", "/api/v1", "/office/")
 
 
-def _record_http_error(request, user, status):
+def _crash_label(exc):
+    """'ExceptionClass at file.py:line' for a server crash: the deepest frame in
+    this app's own code (not a library), so a 500 in the UX report points at the
+    line to fix. Never the exception message, which could carry personal data."""
+    frames = traceback.extract_tb(exc.__traceback__) if exc.__traceback__ else []
+    here = os.path.dirname(os.path.abspath(__file__))
+    own = [f for f in frames if os.path.abspath(f.filename).startswith(here + os.sep)
+           and os.sep + ".venv" + os.sep not in f.filename
+           and os.sep + "site-packages" + os.sep not in f.filename]
+    frame = (own or frames or [None])[-1]
+    where = f" at {os.path.basename(frame.filename)}:{frame.lineno}" if frame else ""
+    return f"{type(exc).__name__}{where}"[:120]
+
+
+def _record_http_error(request, user, status, exc=None):
     """A 403 / 404 / 5xx a signed-in person actually hit, as a ui_event
     (http_error) — the page-level failures the browser-side telemetry can't
-    see, because they ARE the page. Best-effort: never alters the response."""
+    see, because they ARE the page. A crash also records _crash_label(exc).
+    Best-effort: never alters the response."""
     path = request.url.path
     if path.startswith(_HTTP_ERROR_SKIP):
         return
     try:
+        meta = {"status": status, "method": request.method}
+        if exc is not None:
+            meta["error"] = _crash_label(exc)
+        # A form the app turned back: which rule, in the app's own words (dates and
+        # period labels only; runs of 3+ digits masked), so the report can say what
+        # to make clearer. Set by the filing forms' error paths.
+        reason = ui_tel.sanitize_text(getattr(request.state, "reject_reason", None), max_len=100)
+        if reason and status < 500:
+            meta["reason"] = reason
         conn = get_conn()
         try:
             st.create_ui_events(conn, [{
                 "user_id": user.get("id"), "role": user.get("role"),
                 "session_id": "server", "event_type": "http_error",
                 "route": ui_tel.mask_route(path),
-                "meta": _stamp_version({"status": status, "method": request.method}),
+                "meta": _stamp_version(meta),
             }])
         finally:
             conn.close()
@@ -2414,6 +2687,25 @@ def _send_and_log(feature, email, subject, body, html=None):
     return result
 
 
+def _account_mail_later(conn, tasks, account_id, subject, body, html=None, feature=None):
+    """Queue _notify_account's email to run after the response (append to `tasks`,
+    a starlette BackgroundTasks the handler attaches to its response). For the
+    busy staff forms: an inline send waits up to 30 s on the mail relay inside an
+    async handler, holding the page and every other request (UX telemetry,
+    December 2026). Never raises; a missing address or a switched-off feature
+    queues nothing (the latter is logged as skipped, as before)."""
+    try:
+        u = st.get_admin_user_by_id(conn, account_id)
+        to = u["username"] if u and u.get("username") else None
+        if not to:
+            return
+        task = _mail_after_response(conn, to, subject, body, html=html, feature=feature)
+        if task is not None:
+            tasks.add_task(task.func, *task.args, **task.kwargs)
+    except Exception:                                 # noqa: BLE001 - notify, don't crash
+        traceback.print_exc()
+
+
 def _mail_after_response(conn, email, subject, body, html=None, feature=None):
     """A BackgroundTask that sends this email once the response is already on
     its way to the browser, or None if the feature is off.
@@ -2485,18 +2777,7 @@ def _can_manage_event(user, ev, conn=None):
     activities inside it (st.event_in_team_scope). `created_by` stays a way in
     for the creator; events with no creator stay admin-or-team only. Without a
     `conn` only the creator/admin rule can be answered, the safe default."""
-    if not user or not ev:
-        return False
-    if user["role"] == "admin" or (
-            bool(ev.get("created_by")) and ev["created_by"] == user["username"]):
-        return True
-    if conn is None or not ev.get("id") or not auth.can(user["role"], "manage_event"):
-        return False
-    scope_path, kind = st.team_scope_for_user(conn, user)
-    if kind == "none":
-        return False
-    paths = st.event_scope_paths(conn, ev["id"])
-    return st.event_in_team_scope(paths, scope_path)
+    return activity_permissions.can_manage(user, ev, conn)
 
 
 def _event_feed_scope(conn, user):
@@ -2573,6 +2854,8 @@ async def login_submit(request: Request):
     try:
         first_run = st.count_admin_users(conn) == 0
         if first_run:
+            if p.get("existing_account_only") == "1":
+                return Response("An existing account is required.", status_code=401)
             pw_bad = auth.password_problem(password)
             if not auth.valid_email(username) or pw_bad:
                 return templates.TemplateResponse(request, "login.html", {
@@ -2849,7 +3132,7 @@ async def reset_password_submit(request: Request):
 
 @app.get("/admin/users", response_class=HTMLResponse)
 def admin_users(request: Request, err: str = "", link: str = "", msg: str = ""):
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "users_edit")):
         return r
     conn = get_conn()
     try:
@@ -2894,7 +3177,10 @@ def admin_users(request: Request, err: str = "", link: str = "", msg: str = ""):
     return templates.TemplateResponse(request, "users.html", {
         "rows": rows, "standalone": standalone, "have": have, "total": len(rows),
         "roles": auth.ROLES, "role_labels": auth.ROLE_LABELS, "role_blurb": auth.ROLE_BLURB,
+        "assignable_roles": auth.assignable_roles(request.state.user["role"]),
+        "full_users": auth.can(request.state.user["role"], "manage_users"),
         "bureau_levels": st.BUREAU_ACCESS_LEVELS,
+        "bureau_labels": st.BUREAU_ACCESS_LABELS,
         "bday_accounts": [{"id": u["id"], "label": bday_names.get(u["id"]) or u["username"], "on": u["id"] in bday_on,
                            "bd": bday_set.get(u["id"])}
                           for u in accounts_all if u["active"]],
@@ -2903,6 +3189,17 @@ def admin_users(request: Request, err: str = "", link: str = "", msg: str = ""):
         "sections": sections, "section_oics": section_oics, "section_accounts": section_accounts,
         "err": err, "link": link, "msg": msg, "show_scope": False, "nav_active": "",
     })
+
+
+_ADMIN_ACCOUNT_ERR = "Only the Super Administrator can change Administrator and Super Administrator accounts."
+
+
+def _refuse_account(request, target_role):
+    """Redirect with an error when the signed-in account may not manage an
+    account holding `target_role` (auth.can_manage_account), else None."""
+    if auth.can_manage_account(request.state.user["role"], target_role):
+        return None
+    return RedirectResponse("/admin/users?err=" + quote(_ADMIN_ACCOUNT_ERR), status_code=303)
 
 
 def _account_redirect(res):
@@ -2917,10 +3214,12 @@ def _account_redirect(res):
 
 @app.post("/admin/users/invite")
 async def admin_users_invite(request: Request):
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "users_edit")):
         return r
     p = await _posted(request)
     role = p.get("role", "")
+    if auth.valid_role(role) and (r := _refuse_account(request, role)):
+        return r
     try:
         rp_id = int(p.get("rp_id", "0"))
     except ValueError:
@@ -2952,13 +3251,15 @@ async def admin_users_reset_default(request: Request, user_id: int):
     """Admin-triggered password reset: email the account a reset link (same
     mechanism as self-service /forgot). Their current password keeps working
     until they follow the link and choose a new one."""
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "users_edit")):
         return r
     conn = get_conn()
     try:
         u = st.get_admin_user_by_id(conn, user_id)
         if not u:
             return RedirectResponse("/admin/users?err=" + quote("No such account."), status_code=303)
+        if (r := _refuse_account(request, u["role"])):
+            return r
         link = _reset_link(request, u["id"], u["pw_hash"])
         subj, body, html = mailer.reset_message(u["username"], link)
         result = mailer.send(u["username"], subj, body, html=html)
@@ -2982,7 +3283,7 @@ async def admin_users_reset_default(request: Request, user_id: int):
 
 @app.post("/admin/users/{user_id}/role")
 async def admin_users_role(request: Request, user_id: int):
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "users_edit")):
         return r
     p = await _posted(request)
     role = p.get("role", "")
@@ -2990,6 +3291,9 @@ async def admin_users_role(request: Request, user_id: int):
     try:
         target = next((u for u in st.list_admin_users(conn) if u["id"] == user_id), None)
         if target and auth.valid_role(role):
+            if ((r := _refuse_account(request, target["role"]))
+                    or (r := _refuse_account(request, role))):
+                return r
             # Don't demote the last remaining admin.
             if target["role"] == "admin" and role != "admin" and _active_admin_count(conn) <= 1:
                 return RedirectResponse("/admin/users?err=Can%27t+demote+the+only+admin.", status_code=303)
@@ -3042,7 +3346,7 @@ async def admin_users_birthday_coordinators(request: Request):
     """Tick the (optional) accounts that organise birthday celebrations. They get two extra emails
     — the day before and a monthly list — about birthdays people shared with them. Nobody ticked
     means those two emails do not go; everything else about birthdays works without it."""
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "users_edit")):
         return r
     body = parse_qsl((await request.body()).decode("utf-8"), keep_blank_values=True)
     ids = [int(v) for k, v in body if k == "coordinator" and v.isdigit()]
@@ -3064,7 +3368,7 @@ async def admin_users_birthday_coordinators(request: Request):
 async def admin_users_birthday(request: Request):
     """An admin enters (or clears, with a blank month/day) a birthday for an account. Sharing
     still decides who sees it; the date itself is never written to the audit log."""
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "users_edit")):
         return r
     p = {k: v for k, v in parse_qsl((await request.body()).decode("utf-8"), keep_blank_values=True)}
     uid = int(p["user_id"]) if (p.get("user_id") or "").isdigit() else 0
@@ -3107,7 +3411,7 @@ async def admin_users_section_oic_set(request: Request, org_unit_id: int):
     whoever held it. The delegate is ADDED to the approval chain, not swapped
     in for the substantive chief — see get_approvers_for — so nothing has to
     be remembered or undone the day the chief is back."""
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "users_edit")):
         return r
     p = await _posted(request)
     try:
@@ -3157,7 +3461,7 @@ async def admin_users_section_oic_set(request: Request, org_unit_id: int):
 async def admin_users_section_oic_clear(request: Request, org_unit_id: int):
     """Turn the toggle back off: remove a section's temporary OIC, e.g. once
     the substantive chief is back from leave."""
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "users_edit")):
         return r
     conn = get_conn()
     try:
@@ -3174,7 +3478,7 @@ async def admin_users_section_oic_clear(request: Request, org_unit_id: int):
 
 @app.post("/admin/users/{user_id}/active")
 async def admin_users_active(request: Request, user_id: int):
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "users_edit")):
         return r
     p = await _posted(request)
     active = p.get("active") == "1"
@@ -3182,6 +3486,8 @@ async def admin_users_active(request: Request, user_id: int):
     try:
         target = next((u for u in st.list_admin_users(conn) if u["id"] == user_id), None)
         if target:
+            if (r := _refuse_account(request, target["role"])):
+                return r
             # Don't lock everyone out: keep at least one active admin, and don't
             # let an admin deactivate their own account.
             if not active and target["id"] == request.state.user["id"]:
@@ -3206,7 +3512,8 @@ def admin_audit(request: Request, action: str = "", actor: str = ""):
         entries = st.list_audit(conn, action=action or None, actor=actor or None)
         actions = st.audit_actions(conn)
         actors = sorted({u["username"] for u in st.list_admin_users(conn)})
-        chain_ok, bad_id = st.verify_audit_chain(conn)
+        audit_health = st.audit_health(conn)
+        chain_ok, bad_id = audit_health["ok"], audit_health["bad_id"]
         insights = st.audit_insights(conn)
         breakdown = st.audit_breakdown(conn)
     finally:
@@ -3215,6 +3522,7 @@ def admin_audit(request: Request, action: str = "", actor: str = ""):
         "entries": entries, "actions": actions, "actors": actors,
         "sel_action": action, "sel_actor": actor,
         "chain_ok": chain_ok, "bad_id": bad_id, "insights": insights,
+        "audit_health": audit_health,
         "breakdown": breakdown,
         "show_scope": False, "nav_active": "",
     })
@@ -3873,6 +4181,9 @@ def health(request: Request):
     except Exception:        # noqa: BLE001
         db_ok = False
     payload = mon.health(DB, db_ok=db_ok)
+    # Capability marker only, no account state. Older deployments do not enforce
+    # the monitor's no-bootstrap sign-in flag and must not receive its credentials.
+    payload["monitoring_protocol"] = 1
     return JSONResponse(payload, status_code=200 if db_ok else 503)
 
 
@@ -3881,6 +4192,36 @@ def _fmt_load(ms):
     if ms < 1000:
         return "under a second"
     return f"about {ms / 1000:.1f} seconds"
+
+
+@app.get("/admin/monitoring-status")
+def operational_monitoring_status(request: Request):
+    """Read-only, admin-protected status for the independent scheduled checker.
+
+    No record contents, identities, paths, hashes or provider errors leave this
+    endpoint. /admin's existing current-session/capability checks still apply.
+    """
+    persist = _persist_health_view()
+    if persist is None:
+        durability = "unconfigured"
+    elif persist.get("down"):
+        durability = "failed"
+    elif persist["tone"] == "good":
+        durability = "ok"
+    elif mon.health(DB, db_ok=True)["uptime_s"] <= 300:
+        durability = "starting"
+    else:
+        durability = "stale"
+    conn = get_conn()
+    try:
+        scheduled = bk.monitoring_status(conn)
+        audit = "ok" if st.audit_health(conn)["ok"] else "failed"
+    finally:
+        conn.close()
+    return JSONResponse({"schema": 1, "version": ver.APP_VERSION,
+                         "checks": {"durability": durability,
+                                    "scheduled_backups": scheduled, "audit": audit}},
+                        headers={"Cache-Control": "private, no-store"})
 
 
 def _persist_health_view():
@@ -3919,7 +4260,7 @@ def _persist_health_view():
             "text": "Permanent storage is on; first save of this session is pending."}
 
 
-def _ops_plain(snap, chain_ok, bad_id, bkinfo, last_backup, persist=None):
+def _ops_plain(snap, chain_ok, bad_id, bkinfo, last_backup, persist=None, audit_history=None):
     """Translate the raw golden-signals snapshot into a layperson view: one overall
     verdict + four plain-language cards + a 'is the data safe?' list. The technical
     numbers (p95, 5xx, in-flight, per-route latency) are intentionally NOT surfaced
@@ -3932,7 +4273,7 @@ def _ops_plain(snap, chain_ok, bad_id, bkinfo, last_backup, persist=None):
     # Overall verdict — problems force red, soft concerns are watch-items.
     problems, watch = [], []
     if not chain_ok:
-        problems.append(f"the tamper-proof record has a gap (entry #{bad_id})")
+        problems.append(f"the audit record needs review (entry #{bad_id})")
     if persist and persist.get("down"):
         problems.append("live data isn't being saved to permanent storage")
     if snap["err5_5m"]:
@@ -3952,13 +4293,13 @@ def _ops_plain(snap, chain_ok, bad_id, bkinfo, last_backup, persist=None):
                    "sub": "Right now: " + "; ".join(watch) + "."}
     else:
         verdict = {"tone": "good", "icon": "✅", "head": "Everything's running normally",
-                   "sub": "No errors, pages are loading quickly, and your data is backed up and tamper-proof."}
+                   "sub": "No recent server errors, pages are loading quickly, and no unacknowledged audit failures were detected."}
 
     cards = [
         {"tone": "neutral", "label": "How busy", "big": snap["rpm_1m"], "unit": "pages/min",
          "sub": f"{snap['total']} pages opened since the app started · running {snap['uptime_h']}"},
         {"tone": ("bad" if p95 > 1000 else "neutral"), "label": "Speed", "big": speed_word, "unit": "",
-         "sub": f"9 in 10 pages load {_fmt_load(p95)}"},
+         "sub": f"95% of server requests respond within {_fmt_load(p95)}"},
         {"tone": ("bad" if snap["err5_5m"] else "good"),
          "label": "Reliability", "big": ("No errors" if not snap["err5_5m"] else f"{snap['err_rate_5m']}% failed"), "unit": "",
          "sub": (f"Everything worked in the last 5 minutes ({snap['sample_5m']} actions)" if not snap["err5_5m"]
@@ -3970,10 +4311,12 @@ def _ops_plain(snap, chain_ok, bad_id, bkinfo, last_backup, persist=None):
     safety = []
     if persist:
         safety.append({"tone": persist["tone"], "text": persist["text"]})
-    if chain_ok:
-        safety.append({"tone": "good", "text": "Records are tamper-proof — nothing has been altered"})
+    if chain_ok and audit_history and audit_history["acknowledged"]:
+        safety.append({"tone": "neutral", "text": "Historical audit incident acknowledged: entries #8949, #9406 and #9452. Original records are preserved; reviewed history and later entries pass monitoring checks."})
+    elif chain_ok:
+        safety.append({"tone": "good", "text": "Audit chain checks pass — no inconsistency detected"})
     else:
-        safety.append({"tone": "bad", "text": f"The tamper-proof record has a gap at entry #{bad_id}"})
+        safety.append({"tone": "bad", "text": f"Audit record needs review at entry #{bad_id}. Compare preserved evidence before making changes."})
     if bkinfo["cfg"]["enabled"]:
         nxt = bkinfo.get("next_due")
         nxt_txt = f" · next {nxt.replace('T', ' ')}" if nxt else ""
@@ -4012,19 +4355,25 @@ def ops(request: Request):
     """Admin operations dashboard, in plain language — one overall verdict, four
     everyday-words health cards, and a 'is the data safe?' summary. Gated on
     manage_users (see _required_cap)."""
+    if request.query_params.get('telegram_probe') == '1':
+        import telegram_transport
+        telegram_transport.probe_connection()
     mon.set_start_db_bytes(DB)
-    snap = mon.snapshot(DB)
-    conn = get_conn()
+    conn = mon.timed_call("ops_connection", get_conn)
     try:
-        bkinfo = bk.status(conn, DB)
-        chain_ok, bad_id = st.verify_audit_chain(conn)
+        bkinfo = mon.timed_call("ops_backups", bk.status, conn, DB)
+        audit_health = mon.timed_call("ops_audit", st.audit_health, conn)
+        chain_ok, bad_id = audit_health["ok"], audit_health["bad_id"]
         last_backup = bkinfo["cfg"]["last_backup_status"]
-        inv = st.system_inventory(conn)
-        pulse = st.usage_pulse(conn)
+        inv = mon.timed_call("ops_inventory", st.system_inventory, conn)
+        pulse = mon.timed_call("ops_usage", st.usage_pulse, conn)
+        import telegram_bot
+        telegram = mon.timed_call("ops_telegram", telegram_bot.worker_status, conn)
     finally:
         conn.close()
+    snap = mon.snapshot(DB)
     plain = _ops_plain(snap, chain_ok, bad_id, bkinfo, last_backup,
-                       persist=_persist_health_view())
+                       persist=_persist_health_view(), audit_history=audit_health)
     inventory = [
         {"label": "Staff accounts", "big": inv["accounts_active"],
          "sub": f"signing in · {inv['accounts_total']} created in all"},
@@ -4063,9 +4412,11 @@ def ops(request: Request):
     ]
     return templates.TemplateResponse(request, "ops.html", {
         "plain": plain, "snap": snap, "inventory": inventory,
+        "audit_health": audit_health,
         "people": people, "last_login_line": last_login_line,
         "recent_logins": recent_logins, "lately": lately,
         "build": _load_build_info(),
+        "telegram": telegram,
         "show_scope": False, "nav_active": "",
     })
 
@@ -4098,6 +4449,8 @@ def _clean_telemetry_meta(meta):
     if isinstance(meta.get("fields"), int) and not isinstance(meta.get("fields"), bool):
         # form_abandon: how many fields were touched — a count, never contents.
         out["fields"] = max(1, min(meta["fields"], 500))
+    if meta.get("blocked") is True:
+        out["blocked"] = True          # form_abandon: an error was showing when it was left
     # client_error: where it happened (ui_telemetry.clean_error_* re-validate
     # the shape; a line number is code position, never user data).
     src = ui_tel.clean_error_source(meta.get("source"))
@@ -4205,28 +4558,49 @@ async def telemetry_ingest(request: Request):
 # ---------------------------------------------------------------------
 
 UI_INSIGHTS_WINDOW_DAYS_DEFAULT = 30
-_UI_EVENT_FETCH_CAP = 5000   # digest fetch safety valve; log-worthy volume on its own
+# The date window (maximum 365 days) scopes complete retained-event reports.
+
+
+def _ux_coverage(events, since, until, retention_days, version):
+    times = [e["created_at"] for e in events]
+    return {"requested_from": since, "requested_to": until,
+            "observed_from": min(times) if times else None,
+            "observed_to": max(times) if times else None,
+            "version": version or "all",
+            "retention_may_limit": since < (_now_local() - timedelta(days=retention_days)).isoformat(timespec="seconds"),
+            "note": "All retained events matching these dates and version are included. "
+                    "Missing events do not prove a lack of usage; purged or unrecorded data cannot be recovered."}
+
 
 
 @app.get("/admin/ux-insights", response_class=HTMLResponse)
-def ux_insights(request: Request, days: int = UI_INSIGHTS_WINDOW_DAYS_DEFAULT, err: str = ""):
+def ux_insights(request: Request, days: int = UI_INSIGHTS_WINDOW_DAYS_DEFAULT, err: str = "", version: str = Query("", max_length=40, pattern=r"^(?:[0-9]+\.[0-9]+|unknown)?$")):
     days = max(1, min(days, 365))
     conn = get_conn()
     try:
         since = (_now_local() - timedelta(days=days)).isoformat(timespec="seconds")
-        events = st.list_ui_events(conn, since=since, limit=_UI_EVENT_FETCH_CAP)
+        until = _now_local().isoformat(timespec="seconds")
+        events = st.list_ui_events(conn, since=since, until=until, version=version, limit=None)
         feedback = st.list_spot_feedback(conn)
+        try:
+            import documents_measures
+            documents_measures_summary = documents_measures.summary(conn, _now_local(), days=min(days, 90))
+        except sqlite3.OperationalError:
+            documents_measures_summary = None  # Documents tables not created on this database
         retention_days = int(st.get_setting(
             conn, "ui_telemetry_retention_days", str(ret.UI_EVENT_RETENTION_DAYS_DEFAULT)))
     finally:
         conn.close()
     digest = ui_tel.build_digest(events, feedback, window_days=days,
                                  now=_now_local().isoformat(timespec="seconds"))
-    truncated = len(events) >= _UI_EVENT_FETCH_CAP
+    truncated = False
     return templates.TemplateResponse(request, "ux_insights.html", {
         "digest": digest, "days": days, "retention_days": retention_days,
         "truncated": truncated, "err": err,
+        "version_filter": version,
+        "coverage": _ux_coverage(events, since, until, retention_days, version),
         "show_scope": False, "nav_active": "ux_insights",
+        "documents_measures": documents_measures_summary,
     })
 
 
@@ -4257,7 +4631,7 @@ async def ux_insights_save_retention(request: Request):
 
 @app.get("/admin/ux-insights/handoff")
 def ux_insights_handoff(request: Request, days: int = UI_INSIGHTS_WINDOW_DAYS_DEFAULT,
-                        fmt: str = "md"):
+                        fmt: str = "md", version: str = Query("", max_length=40, pattern=r"^(?:[0-9]+\.[0-9]+|unknown)?$")):
     """The downloadable AI-analysis handoff (ux_handoff.py): one self-describing
     Markdown (or JSON) file over the same window as the digest view, meant to be
     handed to an AI assistant for interface-improvement analysis. Admin-gated
@@ -4269,7 +4643,8 @@ def ux_insights_handoff(request: Request, days: int = UI_INSIGHTS_WINDOW_DAYS_DE
     conn = get_conn()
     try:
         since = (_now_local() - timedelta(days=days)).isoformat(timespec="seconds")
-        events = st.list_ui_events(conn, since=since, limit=_UI_EVENT_FETCH_CAP)
+        until = _now_local().isoformat(timespec="seconds")
+        events = st.list_ui_events(conn, since=since, until=until, version=version, limit=None)
         feedback = st.list_spot_feedback(conn)
         retention_days = int(st.get_setting(
             conn, "ui_telemetry_retention_days", str(ret.UI_EVENT_RETENTION_DAYS_DEFAULT)))
@@ -4289,8 +4664,9 @@ def ux_insights_handoff(request: Request, days: int = UI_INSIGHTS_WINDOW_DAYS_DE
         app_version=ver.APP_VERSION,
         generated_at=now.isoformat(timespec="seconds"),
         retention_days=retention_days,
-        truncated=len(events) >= _UI_EVENT_FETCH_CAP,
+        truncated=False,
         nav_destinations=nav_destinations, app_routes=app_routes)
+    payload["coverage"] = _ux_coverage(events, since, until, retention_days, version)
     stamp = now.strftime("%Y%m%d_%H%M%S")
     if fmt == "json":
         return Response(content=json.dumps(payload, ensure_ascii=False, indent=1),
@@ -4331,21 +4707,21 @@ def _validated_ux_analysis(text, prompt):
     return text
 
 
-def _ux_analysis_current(request, conn, user, since, events, feedback, retention_days):
+def _ux_analysis_current(request, conn, user, since, events, feedback, retention_days, until=None, version=""):
     payload = auth.parse_token(request.cookies.get(auth.COOKIE_NAME))
     current = st.session_actor(conn, payload) if payload else None
     return (current is not None
             and all(current[key] == user[key] for key in ("id", "username", "role"))
-            and auth.can(current["role"], "manage_users")
+            and auth.can(current["role"], "operate")
             and ai.ai_mode(conn) != "off" and ai.feature_enabled(conn, "ux_analysis")
-            and st.list_ui_events(conn, since=since, limit=_UI_EVENT_FETCH_CAP) == events
+            and st.list_ui_events(conn, since=since, until=until, version=version, limit=None) == events
             and st.list_spot_feedback(conn) == feedback
             and int(st.get_setting(conn, "ui_telemetry_retention_days",
                                    str(ret.UI_EVENT_RETENTION_DAYS_DEFAULT))) == retention_days)
 
 
 @app.post("/admin/ux-insights/analyze")
-async def ux_insights_analyze(request: Request, days: int = UI_INSIGHTS_WINDOW_DAYS_DEFAULT):
+async def ux_insights_analyze(request: Request, days: int = UI_INSIGHTS_WINDOW_DAYS_DEFAULT, version: str = Query("", max_length=40, pattern=r"^(?:[0-9]+\.[0-9]+|unknown)?$")):
     """docs/AI_INTEGRATION_PLAN.md Phase 3: an in-page "Analyze now" that builds
     the identical payload as the handoff download above and hands it to Gemini
     instead of asking the admin to paste it elsewhere by hand. Same zero-PII
@@ -4359,7 +4735,8 @@ async def ux_insights_analyze(request: Request, days: int = UI_INSIGHTS_WINDOW_D
     conn = get_conn()
     try:
         since = (_now_local() - timedelta(days=days)).isoformat(timespec="seconds")
-        events = st.list_ui_events(conn, since=since, limit=_UI_EVENT_FETCH_CAP)
+        until = _now_local().isoformat(timespec="seconds")
+        events = st.list_ui_events(conn, since=since, until=until, version=version, limit=None)
         feedback = st.list_spot_feedback(conn)
         retention_days = int(st.get_setting(
             conn, "ui_telemetry_retention_days", str(ret.UI_EVENT_RETENTION_DAYS_DEFAULT)))
@@ -4374,8 +4751,9 @@ async def ux_insights_analyze(request: Request, days: int = UI_INSIGHTS_WINDOW_D
             app_version=ver.APP_VERSION,
             generated_at=now.isoformat(timespec="seconds"),
             retention_days=retention_days,
-            truncated=len(events) >= _UI_EVENT_FETCH_CAP,
+            truncated=False,
             nav_destinations=nav_destinations, app_routes=app_routes)
+        payload["coverage"] = _ux_coverage(events, since, until, retention_days, version)
         # The handoff masks IDs and long digit runs. Free-text feedback can
         # still contain an email address, so remove it before provider I/O.
         prompt = re.sub(r"[\w.+-]+@[\w-]+\.[\w.-]+", "[email]",
@@ -4397,7 +4775,7 @@ async def ux_insights_analyze(request: Request, days: int = UI_INSIGHTS_WINDOW_D
             return JSONResponse({"ok": False, "notice": "AI analysis could not be verified — use the download link below instead."})
         conn.execute("BEGIN IMMEDIATE")
         try:
-            if not _ux_analysis_current(request, conn, user, since, events, feedback, retention_days):
+            if not _ux_analysis_current(request, conn, user, since, events, feedback, retention_days, until, version):
                 return JSONResponse({"ok": False, "notice": "Access or UX data changed while AI was working — reload and try again."})
             st.audit(conn, user["username"], "export", target_type="ui_event", target_id="all",
                      summary=f"Ran AI analysis on UX telemetry handoff ({days}-day window, "
@@ -4423,7 +4801,7 @@ async def ux_insights_analyze(request: Request, days: int = UI_INSIGHTS_WINDOW_D
 # ---------------------------------------------------------------------
 
 AI_SETTING_KEYS = (["ai_daily_cap", "ai_log_prompts", "ai_log_retention_days",
-                    "ai_landing_default", "ai_fallback_enabled",
+                    "ai_landing_default", "ai_fallback_enabled", "ai_provider_policy", "ai_provider_order",
                     "ai_answer_engine", "ai_answer_people"]
                    + [f"ai_cap_{f}" for f in ai.FEATURES]
                    + [f"ai_feature_{f}" for f in ai.FEATURES])
@@ -4436,6 +4814,8 @@ def admin_ai(request: Request, feature: str = "", outcome: str = "", thumbs: str
     try:
         mode = ai.ai_mode(conn)
         available = ai.ai_available(conn)
+        policy = ai.provider_policy(conn)
+        provider_order = ai.free_provider_order(conn)
         settings = st.get_settings(conn, AI_SETTING_KEYS)
         day = _today_local().isoformat()
         usage = dict(conn.execute(
@@ -4450,6 +4830,8 @@ def admin_ai(request: Request, feature: str = "", outcome: str = "", thumbs: str
     finally:
         conn.close()
     return templates.TemplateResponse(request, "admin_ai.html", {
+        "provider_policy": policy, "provider_order": provider_order,
+        "free_providers": [ai.free_provider_status(p) for p in ai.FREE_PROVIDERS],
         "configured": ai.ai_configured(), "ai_available": available,
         "model": ai.ai_model(), "mode": mode,
         "modes": ai.AI_MODES, "features": ai.FEATURES, "feature_defaults": ai.FEATURE_DEFAULTS,
@@ -4491,8 +4873,23 @@ async def admin_ai_settings(request: Request):
         answer_engine = "catalog"
     answer_people = "1" if posted.get("ai_answer_people") == "on" else "0"
 
+    # Reject malformed configuration before changing any settings. Omitted fields
+    # from an older form preserve the existing policy instead of enabling Gemini.
+    policy = posted.get("ai_provider_policy")
+    order = posted.get("ai_provider_order")
+    if policy is not None and policy not in ("legacy", "free"):
+        return RedirectResponse("/admin/ai?err=Invalid+provider+policy", status_code=303)
+    if order is not None:
+        names = [p.strip() for p in order.split(",")]
+        if not names or len(set(names)) != len(names) or any(p not in ai.FREE_PROVIDERS for p in names):
+            return RedirectResponse("/admin/ai?err=Invalid+provider+order", status_code=303)
+        order = ",".join(names)
     conn = get_conn()
     try:
+        if policy is not None:
+            st.set_setting(conn, "ai_provider_policy", policy)
+        if order is not None:
+            st.set_setting(conn, "ai_provider_order", order)
         st.set_setting(conn, "ai_mode", mode)
         st.set_setting(conn, "ai_daily_cap", str(daily_cap))
         st.set_setting(conn, "ai_log_prompts", log_prompts)
@@ -4528,6 +4925,25 @@ async def admin_ai_test(request: Request):
                        f"model {result['model']}).")
         msg = f"Connected — {result['latency_ms']} ms, model {result['model']}."
         return RedirectResponse("/admin/ai?msg=" + quote(msg), status_code=303)
+    finally:
+        conn.close()
+
+
+@app.post("/admin/ai/test-free/{provider}")
+async def admin_ai_test_free(request: Request, provider: str):
+    if provider not in ai.FREE_PROVIDERS:
+        raise HTTPException(status_code=404)
+    conn = get_conn()
+    try:
+        try:
+            result = await ai.test_free_connection_async(conn, provider, user=request.state.user)
+        except ai.AIError as exc:
+            _audit(request, conn, "ai_test_free_connection", target_type="ai",
+                   summary=f"{provider} connection test failed: {exc}")
+            return RedirectResponse("/admin/ai?err=" + quote(f"{provider}: {exc}"), status_code=303)
+        _audit(request, conn, "ai_test_free_connection", target_type="ai",
+               summary=f"{provider} JSON connection test succeeded ({result['model']}).")
+        return RedirectResponse("/admin/ai?msg=" + quote(f"{provider}: JSON connection test passed."), status_code=303)
     finally:
         conn.close()
 
@@ -4573,7 +4989,7 @@ def _rule_target_options(user):
 
 @app.get("/admin/rules", response_class=HTMLResponse)
 def admin_rules(request: Request, err: str = "", msg: str = ""):
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     conn = get_conn()
     try:
@@ -4605,7 +5021,7 @@ def _valid_rule_target(user, kind, target_key):
 async def admin_rules_toggle(request: Request):
     """Master on/off for the whole FAQ layer (ai_rules_enabled). Off = every
     query goes straight to the model, as before this feature existed."""
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     posted = await _posted(request)
     on = posted.get("ai_rules_enabled") in ("on", "1", "true", "yes")
@@ -4623,7 +5039,7 @@ async def admin_rules_toggle(request: Request):
 async def admin_rules_create(request: Request):
     """Author a rule by hand, or promote a mined candidate (the promote button
     posts here with the question + dominant target pre-filled)."""
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     posted = await _posted(request)
     user = request.state.user
@@ -4650,7 +5066,7 @@ async def admin_rules_create(request: Request):
 @app.post("/admin/rules/{rid}")
 async def admin_rules_edit(request: Request, rid: int):
     """Edit, enable/disable, or delete one rule (action field picks which)."""
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     posted = await _posted(request)
     user = request.state.user
@@ -4705,19 +5121,24 @@ def _email_blockers(conn):
         out["job_documents"] = ("Documents is switched off.", "/admin/documents/setup")
     elif not sending_on:
         out["job_documents"] = ("Document sending is switched off.", "/admin/documents/setup")
+    if not docs_on:
+        out["job_intake_digest"] = ("Documents is switched off.", "/admin/documents/setup")
     if not sending_on:
         out["document_dispatch"] = ("Document sending is switched off.", "/admin/documents/setup")
     if not (docs_on and st.get_setting(conn, "work.enabled", "0") == "1"):
         out["job_work_updates"] = ("Shared work is switched off.", "/admin/documents/readiness")
     if st.get_setting(conn, "travel.enabled", "1") == "0":
         out["job_travel_filing_due"] = ("Travel filing is switched off.", "/admin/travel")
+    if st.get_setting(conn, "supplies.enabled", "0") != "1":
+        for key in ("job_supplies_digest",) + tuple(k for k in mailer.FEATURES if k.startswith("supplies_")):
+            out[key] = ("Supplies is switched off.", "/supplies/settings")
     return out
 
 
 @app.get("/admin/email", response_class=HTMLResponse)
 def admin_email(request: Request, msg: str = "", err: str = "", log_feature: str = "",
                 log_status: str = "", log_q: str = "", log_limit: int = 50):
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     conn = get_conn()
     try:
@@ -4732,6 +5153,11 @@ def admin_email(request: Request, msg: str = "", err: str = "", log_feature: str
         blockers = _email_blockers(conn)
         policy = email_params.get_policy(conn)
         accounts = [(u["id"], u["username"]) for u in st.list_admin_users(conn) if u.get("active") and u.get("username")]
+        advisory_emails = {"on": advisory_review.emails_on(conn),
+                           "documents_on": st.get_setting(conn, "documents.sending_enabled", "0") == "1",
+                           "tested": st.get_setting(conn, "advisory.emails_test_at") or "",
+                           "super": auth.is_super_admin(request.state.user),
+                           "to": _advisory_email_address(conn, request.state.user)}
     finally:
         conn.close()
     def _state(k):
@@ -4767,7 +5193,7 @@ def admin_email(request: Request, msg: str = "", err: str = "", log_feature: str
         "always_on": list(mailer.ALWAYS_ON.items()),
         "recent_sends": recent_sends,
         "params": params, "retention_days": retention_days,
-        "msg": msg, "err": err, "show_scope": False, "nav_active": "email",
+        "msg": msg, "err": err, "show_scope": False, "nav_active": "email", "advisory_emails": advisory_emails,
     })
 
 
@@ -4775,7 +5201,7 @@ def admin_email(request: Request, msg: str = "", err: str = "", log_feature: str
 def admin_email_log_csv(request: Request, log_feature: str = "", log_status: str = "", log_q: str = ""):
     """The send log as CSV, filtered the same as the console. Recipients are personal data, so
     the export is manage_users-only and audited; cells that could run as spreadsheet formulas are neutralised."""
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     conn = get_conn()
     try:
@@ -4797,7 +5223,7 @@ def admin_email_log_csv(request: Request, log_feature: str = "", log_status: str
 
 @app.post("/admin/email/toggle")
 async def admin_email_toggle(request: Request):
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     posted = await _posted(request)
     key = posted.get("key", "")
@@ -4823,7 +5249,7 @@ async def admin_email_policy(request: Request):
     """Delivery policy for ALL outgoing mail, account mail included: a staging address that
     receives everything instead of the real recipients, the sender name, a reply-to, and a
     subject prefix. Blank clears a field."""
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     posted = await _posted(request)
     clean = lambda k, n: " ".join((posted.get(k) or "").split())[:n]   # noqa: E731
@@ -4847,7 +5273,7 @@ async def admin_email_policy(request: Request):
 
 @app.post("/admin/email/option")
 async def admin_email_option(request: Request):
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     posted = await _posted(request)
     key = posted.get("key", "")
@@ -4864,12 +5290,69 @@ async def admin_email_option(request: Request):
     return RedirectResponse("/admin/email?msg=" + quote("Saved."), status_code=303)
 
 
+def _advisory_email_address(conn, user):
+    rp = st.get_rp(conn, user["rp_id"]) if user.get("rp_id") else None
+    return (rp.get("email") if rp else None) or user["username"]
+
+
+@app.post("/admin/email/advisory-test")
+async def admin_email_advisory_test(request: Request):
+    """Super Administrator: send yourself a sample advisory step email before switching advisory emails on."""
+    if (r := _forbid(request, "operate")):
+        return r
+    user = request.state.user
+    if not auth.is_super_admin(user):
+        return RedirectResponse("/admin/email?err=" + quote("Only the Super Administrator can do this."), status_code=303)
+    if not mailer.email_configured():
+        return RedirectResponse("/admin/email?err=" + quote("Email is not set up on this server, so no test could be sent."), status_code=303)
+    conn = get_conn()
+    try:
+        to = _advisory_email_address(conn, user)
+        link = f"{_base_url(request)}/advisories"
+        subject = "Advisory 2026-0000-000: Sample advisory (test)"
+        body = ("Advisory 2026-0000-000: Sample advisory (test)\nThis is a test of the advisory step emails. "
+                "Real ones name the advisory, who acted and who is next.\nOpen it: " + link)
+        html = ("<p><strong>Advisory 2026-0000-000: Sample advisory (test)</strong></p><p>This is a test of the advisory "
+                "step emails. Real ones name the advisory, who acted and who is next.</p>"
+                f'<p><a href="{link}">Open the advisories</a></p>')
+        result = send_reminders._send(conn, "job_documents", to, subject, body, html=html)
+        if not result.get("sent"):
+            return RedirectResponse("/admin/email?err=" + quote("The test email did not go out. See the send log below."), status_code=303)
+        st.set_setting(conn, "advisory.emails_test_at", _now_local().isoformat(timespec="minutes"))
+        _audit(request, conn, "advisory_email_test", target_type="setting", target_id="advisory.emails_enabled",
+               summary="Sent a test advisory email to the Super Administrator.")
+    finally:
+        conn.close()
+    return RedirectResponse("/admin/email?msg=" + quote("Test sent. Check your inbox, then turn advisory emails on.") + "#advisory-emails", status_code=303)
+
+
+@app.post("/admin/email/advisory-switch")
+async def admin_email_advisory_switch(request: Request):
+    """Super Administrator: advisory emails (step emails and issued copies) on or off, apart from Documents sending."""
+    if (r := _forbid(request, "operate")):
+        return r
+    if not auth.is_super_admin(request.state.user):
+        return RedirectResponse("/admin/email?err=" + quote("Only the Super Administrator can do this."), status_code=303)
+    posted = await _posted(request)
+    on = posted.get("on") == "1"
+    conn = get_conn()
+    try:
+        if on and not st.get_setting(conn, "advisory.emails_test_at"):
+            return RedirectResponse("/admin/email?err=" + quote("Send yourself a test advisory email first.") + "#advisory-emails", status_code=303)
+        st.set_setting(conn, advisory_review.EMAIL_SETTING, "1" if on else "0")
+        _audit(request, conn, "advisory_email_switch", target_type="setting", target_id=advisory_review.EMAIL_SETTING,
+               summary=f"Advisory emails turned {'ON' if on else 'OFF'}.")
+    finally:
+        conn.close()
+    return RedirectResponse("/admin/email?msg=" + quote("Advisory emails are on." if on else "Advisory emails are off.") + "#advisory-emails", status_code=303)
+
+
 @app.post("/admin/email/pause")
 async def admin_email_pause(request: Request):
     """One switch that holds every non-account email (invites, password resets
     and registration-link re-sends keep working). Queued room and calendar
     mail waits and goes out after resume; scheduled jobs skip while paused."""
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     posted = await _posted(request)
     paused = posted.get("paused") in ("on", "1", "true", "yes")
@@ -4886,7 +5369,7 @@ async def admin_email_pause(request: Request):
 
 @app.post("/admin/email/params")
 async def admin_email_params(request: Request):
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     posted = await _posted(request)
 
@@ -4920,7 +5403,7 @@ async def admin_email_params(request: Request):
 
 @app.get("/admin/email/preview/{key}", response_class=HTMLResponse)
 def admin_email_preview(request: Request, key: str):
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     result = mailer.preview(key)
     if result is None:
@@ -4931,7 +5414,7 @@ def admin_email_preview(request: Request, key: str):
 
 @app.post("/admin/email/test")
 async def admin_email_test(request: Request):
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     posted = await _posted(request)
     key = posted.get("key", "")
@@ -5022,6 +5505,22 @@ def _rooms_tick():
     conn = st.connect(DB)
     try:
         rooms_notify.tick(conn, send_reminders._base_url())
+        import room_request_delivery
+        room_request_delivery.run(conn)
+        import room_approval_delivery
+        room_approval_delivery.run(conn)
+    finally:
+        conn.close()
+
+
+def _advisory_email_tick():
+    """Each tick: send pending advisory step emails (Dec 2, 2026), so they arrive within minutes, not at 7 a.m."""
+    base = send_reminders._base_url()
+    if not base:
+        return 0
+    conn = st.connect(DB)
+    try:
+        return documents_notify.deliver(conn, base, advisory_only=True)
     finally:
         conn.close()
 
@@ -5039,9 +5538,51 @@ def _work_channels_tick():
 
 def _telegram_tick():
     import telegram_bot
-    conn = st.connect(DB)
+    try:
+        conn = st.connect(DB)
+    except Exception as error:
+        telegram_bot.worker_failed('connect', error)
+        raise
     try:
         return telegram_bot.tick(conn)
+    finally:
+        conn.close()
+
+
+def _mcp_travel_review_tick():
+    import travel_review_delivery
+    import travel_decision_delivery
+    conn = get_conn()
+    try:
+        requested = travel_review_delivery.run(conn)
+        return requested + travel_decision_delivery.run(conn)
+    finally:
+        conn.close()
+
+
+def _mcp_work_arrangement_tick():
+    import work_arrangement_delivery
+    conn = get_conn()
+    try:
+        return work_arrangement_delivery.run(conn)
+    finally:
+        conn.close()
+
+
+def _mcp_activity_creation_tick():
+    import activity_creation_delivery
+    conn = get_conn()
+    try:
+        return activity_creation_delivery.run(conn)
+    finally:
+        conn.close()
+
+
+def _supplies_mail_tick():
+    import supplies_mail
+    conn = get_conn()
+    try:
+        return supplies_mail.run(conn)
     finally:
         conn.close()
 
@@ -5082,12 +5623,32 @@ async def _scheduler_loop():
         except Exception:         # noqa: BLE001
             pass
         try:
+            await asyncio.to_thread(_advisory_email_tick)
+        except Exception:         # noqa: BLE001 — advisory email failures never stop other jobs
+            pass
+        try:
             await asyncio.to_thread(_work_channels_tick)
         except Exception:         # noqa: BLE001 — channel failures never stop other jobs
             pass
         try:
             await asyncio.to_thread(_telegram_tick)
         except Exception:         # Telegram failure cannot stop other scheduled jobs
+            pass
+        try:
+            await asyncio.to_thread(_mcp_travel_review_tick)
+        except Exception:         # A pending notification cannot stop other jobs.
+            pass
+        try:
+            await asyncio.to_thread(_mcp_work_arrangement_tick)
+        except Exception:         # Pending filing notices cannot stop other jobs.
+            pass
+        try:
+            await asyncio.to_thread(_mcp_activity_creation_tick)
+        except Exception:         # Creation notices cannot stop other jobs.
+            pass
+        try:
+            await asyncio.to_thread(_supplies_mail_tick)
+        except Exception:         # Supplies email cannot stop other jobs.
             pass
         await asyncio.sleep(_SCHED_TICK)
 
@@ -5276,31 +5837,38 @@ def _home_period_since():
     }
 
 
-def home_stats(conn, *, fresh=False):
+def home_stats(conn, *, fresh=False, calendar_month=False):
     """Glanceable numbers for the home hub, computed for every time window so the
     stat cards can flip between them client-side. Memoised per atoms-key + day, so
     it recomputes when data changes or the calendar rolls, and is otherwise cached."""
     today_key = _today_local().isoformat()
 
     def _build():
-        since = _home_period_since()
+        since = ({"month": _today_local().replace(day=1).isoformat()}
+                 if calendar_month else _home_period_since())
+        through = (_today_local() + timedelta(days=1)).isoformat()
         responses, people_rated, satisfaction, activities = {}, {}, {}, {}
         for key, lo in since.items():
             where = "" if lo is None else " WHERE r.submitted_at >= ?"
             args = () if lo is None else (lo,)
+            date_filter = "" if lo is None else " AND r.submitted_at >= ?"
+            if calendar_month:
+                where += " AND r.submitted_at < ?"
+                date_filter += " AND r.submitted_at < ?"
+                args += (through,)
             responses[key] = conn.execute(
                 "SELECT COUNT(*) FROM response r" + where, args).fetchone()[0]
             people_rated[key] = conn.execute(
                 "SELECT COUNT(DISTINCT fi.rp_id) FROM response r "
                 "JOIN form_instance fi ON fi.id = r.form_instance_id "
                 "WHERE fi.rp_id IS NOT NULL AND COALESCE(fi.archived,0)=0"
-                + ("" if lo is None else " AND r.submitted_at >= ?"), args).fetchone()[0]
+                + date_filter, args).fetchone()[0]
             # activities that actually collected feedback = distinct Type-2 forms with responses
             activities[key] = conn.execute(
                 "SELECT COUNT(DISTINCT fi.id) FROM response r "
                 "JOIN form_instance fi ON fi.id = r.form_instance_id "
                 "WHERE fi.survey_type = 2 AND COALESCE(fi.archived,0)=0"
-                + ("" if lo is None else " AND r.submitted_at >= ?"), args).fetchone()[0]
+                + date_filter, args).fetchone()[0]
             # top-2-box positive, per each type's scale (ARTA 1-5, F2/F3 1-7)
             row = conn.execute(
                 "SELECT COUNT(*), "
@@ -5310,13 +5878,13 @@ def home_stats(conn, *, fresh=False):
                 "JOIN response r ON r.id = a.response_id "
                 "JOIN form_instance fi ON fi.id = r.form_instance_id "
                 "WHERE " + ai_facts.VALID_ANSWER
-                + ("" if lo is None else " AND r.submitted_at >= ?"), args).fetchone()
+                + date_filter, args).fetchone()
             n, pos = row[0], row[1]
             satisfaction[key] = round(pos * 100 / n) if n else None
         return {"responses": responses, "people_rated": people_rated,
                 "satisfaction": satisfaction, "activities": activities}
 
-    return _build() if fresh else view_memo("home_stats", (today_key,), _build)
+    return _build() if fresh else view_memo("home_stats", (today_key, calendar_month), _build)
 
 
 def _account_first_name(conn, user):
@@ -5519,11 +6087,74 @@ def choose(request: Request, msg: str = "", view: str = "team"):
             except Exception:
                 wa_now, wa_label = None, ""
                 wa_file_label, wa_file_filed = "", False
+        # The Me layout (docs/HOME_PAGE_PLAN.md, option C): also what an account with no
+        # team sees on "/", where the switch already highlights Me.
+        me_layout = not on_calendar and (view == "me" or not (data and data["scope"]["kind"] != "none"))
+        me_stat, needs, shortcuts, week, reqs = None, [], [], None, None
+        # Team (docs/HOME_PAGE_PLAN.md section 12): who is where today, by name. Its
+        # "N in the office" to-do row would repeat the strip, so it leaves the list.
+        team_today, team_need, team_week = None, None, []
+        if not on_calendar and not me_layout:
+            try:
+                team_today = oc.team_today(data)
+            except Exception:
+                traceback.print_exc()
+            try:
+                team_week = oc.team_week(
+                    data, chief=request.state.is_chief, css_url=css_url,
+                    schedule=st.user_can_view_work_arrangement_schedule(conn, request.state.user))
+            except Exception:
+                traceback.print_exc()
+            try:
+                team_need = oc.team_needs(conn, request.state.user, data, tasks, request.state.notifications)
+            except Exception:
+                traceback.print_exc()
+        if me_layout:
+            me_stat = oc.me_status(conn, request.state.user, _today_local(), wa_now=wa_now, wa_label=wa_label)
+            needs = oc.needs_you(tasks, request.state.notifications)
+            try:
+                reqs = oc.my_requests(conn, request.state.user, today=_today_local())
+                # a request waiting on someone else shows under "My requests", not "Needs you"
+                needs = [t for t in needs if t["tone"] != "wait"]
+            except Exception:
+                traceback.print_exc()
+                reqs = None
+            try:
+                week = oc.my_week(conn, request.state.user, today=_today_local()) if cal_week else None
+            except Exception:
+                traceback.print_exc()
+                week = None
+        if not on_calendar:
+            wanted = ("/wellness", "/work-arrangement", "/work-arrangement/week", "/rooms", "/travel", "/supplies")
+            nav = {it["url"]: it for g in nav_groups_for(request.state.user, request.state.is_chief)
+                   for it in g["items"]}
+            icons = {"/wellness": "🌱", "/work-arrangement": "🗓️", "/work-arrangement/week": "🧭",
+                     "/rooms": "🏢", "/travel": "🧳", "/supplies": "📦"}
+            labels = {"/wellness": "Wellness break", "/work-arrangement": "Work arrangement",
+                      "/work-arrangement/week": "Where I'll be", "/rooms": "Reserve a room",
+                      "/travel": "Travel", "/supplies": "Supplies"}
+            shortcuts = [{"url": u, "icon": icons[u], "label": labels[u]}
+                         for u in wanted if u in nav or u in ("/work-arrangement/week",)]
+            shortcuts.append({"url": css_url, "icon": "📊", "label": "CSS surveys & reports"})
+            if (profile or {}).get("avatar_name"):
+                # The companion card's own links, now that the companion sits up top.
+                shortcuts += [{"url": "/me#companion-growth-title", "icon": "🌿",
+                               "label": f"How {profile['avatar_name']} grows"},
+                              {"url": "/wellness/leaderboard", "icon": "🏆", "label": "Leaderboard"}]
     finally:
         conn.close()
     role = request.state.user["role"]
     avatar_kind = (profile or {}).get("avatar_kind") or st.AVATAR_DEFAULT
+    today_d = _today_local()
+    look = getattr(request.state, "appearance", None) or {}
+    seasonal_pet = bool(view != "calendar" and (profile or {}).get("avatar_name")
+                        and look.get("theme") in ("christmas", "newyear") and look.get("artwork"))
+    # New Year shares the Manila Bay banner across both Home tabs.
+    pet_in_banner = seasonal_pet and (me_layout or look["theme"] == "newyear")
+    team_room = seasonal_pet and not pet_in_banner
     resp = templates.TemplateResponse(request, "office_connect.html", {
+        "me_layout": me_layout, "team_room": team_room, "team_today": team_today, "team_need": team_need, "team_week": team_week, "pet_in_banner": pet_in_banner, "week": week, "reqs": reqs, "me_stat": me_stat, "needs": needs, "shortcuts": shortcuts,
+        "today_label": f"{today_d:%A}, {today_d:%b} {today_d.day}",
         "nav_active": "home_page", "show_scope": False, "msg": msg,
         "first_name": first_name, "profile": profile,
         "bday_greet": bday_greet,
@@ -5538,13 +6169,11 @@ def choose(request: Request, msg: str = "", view: str = "team"):
         # the Calendar tab's body reads these (layout, qs, scopes, days / grid ...) as plain
         # variables; none of its names clash with the home page's own
         **(cal_page or {}),
-        # The companion's growth was invisible: you could see the creature you
-        # had but not the one you were working toward, nor how it got there.
-        "ladder": st.avatar_growth_ladder(avatar_kind, wstats),
-        "growth_how": st.avatar_growth_actions(avatar_kind),
     })
     if cal_page and cal_page['layout'] == 'schedule':
         resp.headers.update({'Cache-Control': 'no-store', 'Pragma': 'no-cache'})
+    if cal_page:
+        calendar_routes.remember_view(resp, request, dict(request.query_params), cal_page, "layout")
     return resp
 
 
@@ -5596,6 +6225,18 @@ def home(request: Request):
                 team_scope=feed_scope)
         else:
             my_activities = []
+        # A row links to its Monitor roster / Manage page only when THIS user may
+        # open it (the same rule those pages enforce). The feeds themselves list
+        # every bureau activity, so linking all of them sent a manager from another
+        # section to a page that bounced them back to an empty Monitor.
+        user = request.state.user
+        for a in upcoming + ongoing:
+            eid = a.get("event_id")
+            if eid:
+                ev_row = st.get_event_by_id(conn, eid)
+                a["can_open"] = bool(ev_row) and _can_manage_event(user, ev_row, conn)
+            else:
+                a["can_open"] = True          # standalone: its public form link
         # 'Recently concluded' reuses the memoized events list (same source +
         # cache key as the Activities/report pages), so each card id matches the
         # /reports/activities/<id> route and the F2 report is guaranteed to render.
@@ -5853,19 +6494,33 @@ def _render_me(request, msg="", err="", form=None):
         # Same growth ladder the landing page shows: picking a companion here and
         # not being told how it grows is exactly the gap this closes.
         try:
-            wstats = st.wellness_stats(conn, request.state.user["id"])
+            preview_kind = (form or {}).get("avatar_kind")
+            wstats = st.wellness_stats(conn, request.state.user["id"],
+                                      preview_kind if st.valid_avatar_kind(preview_kind) else None)
         except Exception:
             wstats = None
     finally:
         conn.close()
     kind = (profile or {}).get("avatar_kind") or st.AVATAR_DEFAULT
+    preferences = (profile or {}).get('avatar_wardrobe') or wardrobe.normalize(kind)
+    if form:
+        profile = dict(profile or {})
+        if st.valid_avatar_kind(form.get('avatar_kind')):
+            kind = profile['avatar_kind'] = form['avatar_kind']
+        profile['avatar_name'] = form.get('avatar_name', profile.get('avatar_name', ''))
+        if 'avatar_appearance_mode' in form:
+            preferences = wardrobe.normalize(kind, form.get('avatar_appearance_mode'),
+                                              [form.get('avatar_primary'), form.get('avatar_secondary')], form.get(f'{kind}_coat'))
     return templates.TemplateResponse(request, "me.html", {
         "nav_active": "", "show_scope": False,
         "profile": profile, "has_person": bool(profile and profile.get("rp_id")),
         "initials": _initials(profile.get("person_name") if profile else ""),
         "catalog": st.AVATAR_CATALOG, "name_maxlen": st.AVATAR_NAME_MAXLEN,
-        "wstats": wstats,
-        "ladder": st.avatar_growth_ladder(kind, wstats),
+        "wstats": wstats, "wardrobe_preferences": preferences,
+        "preview_stages": {key: st.avatar_stage_at(key, (wstats or {}).get("points", 0),
+                                                  request.state.user["role"]) for key in st.AVATAR_KEYS},
+        "companion_coats": wardrobe.COATS, "wardrobe_modes": wardrobe.MODES, "wardrobe_catalog": wardrobe.CATALOG,
+        "ladder": st.avatar_growth_ladder(kind, wstats, preferences.get("coat")),
         "growth_how": st.avatar_growth_actions(kind),
         "msg": msg, "err": err, **_birthday_ctx(profile, form), "my_cards": _my_card_count(profile, request),
         "feed": _feed_ctx(request, profile), "feed_scopes": st.FEED_SCOPES,
@@ -5878,6 +6533,20 @@ def me_form(request: Request, msg: str = "", err: str = ""):
     photo, avatar species and pet name — so the one-time /welcome choice is never
     a trap."""
     return _render_me(request, msg=msg, err=err)
+
+
+@app.get("/me/companion-preview", response_class=HTMLResponse)
+def companion_preview(request: Request, kind: str = "plant", stage: int = 1,
+                      mode: str = "seasonal", primary: str = "", secondary: str = "", coat: str = ""):
+    if not st.valid_avatar_kind(kind):
+        return HTMLResponse("Choose a listed companion.", status_code=400)
+    try:
+        preferences = wardrobe.validate(kind, mode, [key for key in (primary, secondary) if key])
+    except ValueError as error:
+        return HTMLResponse(str(error), status_code=400)
+    art = templates.env.get_template('_avatars.html').module.avatar_svg(
+        kind, stage, static_preview=True, preferences=dict(preferences, coat=coat if coat in wardrobe.COATS.get(kind, {}) else None))
+    return HTMLResponse(str(art), headers={"Cache-Control": "private, no-store"})
 
 
 @app.get("/me/photo")
@@ -5918,9 +6587,9 @@ async def me_submit(request: Request):
     kind = (p.get("avatar_kind") or "").strip()
     pet_name = (p.get("avatar_name") or "").strip()
     if not st.valid_avatar_kind(kind):
-        return _render_me(request, err="Please pick a companion.")
+        return _render_me(request, err="Please pick a companion.", form=p)
     if not pet_name:
-        return _render_me(request, err="Give your companion a name.")
+        return _render_me(request, err="Give your companion a name.", form=p)
     try:
         bday = _birthday_from_form(p)
     except ValueError as e:
@@ -5936,6 +6605,14 @@ async def me_submit(request: Request):
     conn = get_conn()
     try:
         profile = st.get_user_profile(conn, uid)
+        preferences = None
+        if 'avatar_appearance_mode' in p:
+            try:
+                preferences = wardrobe.from_form(kind, p, (profile or {}).get('avatar_kind'))
+                if kind in ('cat', 'dog', 'owl', 'bird', 'fish', 'dolphin', 'mushroom', 'succulent', 'turtle', 'bonsai', 'cactus', 'plant', 'fern', 'sunflower') and 'coat' in preferences and st.wellness_stats(conn, uid, kind)['stage'] < 7:
+                    raise ValueError(f'{kind.title()} forms unlock at 700 wellness points.')
+            except ValueError as error:
+                return _render_me(request, err=str(error), form=p)
         if photo:
             # Linked accounts keep their photo on the directory row (so it shows
             # on their people page); everyone else stores it on the account, so
@@ -5986,6 +6663,8 @@ async def me_submit(request: Request):
         if "employee_no" in p:                  # only when the field was on the form it never wipes
             st.set_user_employee_no(conn, uid, p.get("employee_no"))
         st.set_user_avatar(conn, uid, kind, pet_name)
+        if preferences is not None:
+            st.set_avatar_wardrobe(conn, uid, kind, preferences['mode'], preferences['items'], preferences.get('coat'))
         _audit(request, conn, "avatar_choose", target_type="user",
                target_id=uid,
                summary=f"set companion to {kind} named '{st.clean_avatar_name(pet_name)}'")
@@ -5994,6 +6673,145 @@ async def me_submit(request: Request):
     # Close the profile after saving: land back on the home chooser with a
     # confirmation, rather than re-opening the /me editor.
     return RedirectResponse("/?msg=" + quote("Profile saved."), status_code=303)
+
+
+def _companion_promo_due(user):
+    """Whether the shared layout shows the year-end companion promotion notice (storage.COMPANION_PROMO_END)."""
+    if not user or not user.get("id") or not st.companion_promo_active():
+        return False
+    conn = get_conn()
+    try:
+        return st.companion_promo_due(conn, user["id"])
+    except Exception:                          # noqa: BLE001 -- a notice must never break a page
+        traceback.print_exc()
+        return False
+    finally:
+        conn.close()
+
+
+templates.env.globals["companion_promo_due"] = _companion_promo_due
+
+
+def _welcome_tour_for(user, is_chief=False, forced=False, lang="en"):
+    """The welcome tour's steps for this person (tours.WELCOME, cap-filtered like the
+    menu), or [] once the account has finished or skipped it. `forced` is "?" →
+    Welcome tour, which replays it any time."""
+    if not user or not user.get("id"):
+        return []
+    if not forced:
+        conn = get_conn()
+        try:
+            if not st.welcome_tour_due(conn, user["id"]):
+                return []
+        except Exception:                      # noqa: BLE001 -- a tour must never break a page
+            traceback.print_exc()
+            return []
+        finally:
+            conn.close()
+    return [{k: v for k, v in s.items() if k != "cap"}
+            for s in tours.welcome_steps(lang) if _cap_ok(user, s.get("cap"), is_chief)]
+
+
+templates.env.globals["welcome_tour_for"] = _welcome_tour_for
+
+
+@app.post("/tour/welcome/seen")
+def welcome_tour_seen(request: Request):
+    """Finishing or skipping the welcome tour records it on the account, so it is not shown again on any device.
+    The welcome tour already covers what "What's new" announces so far, so that is counted as seen too."""
+    conn = get_conn()
+    try:
+        st.mark_welcome_tour_seen(conn, request.state.user["id"])
+        if tours.WHATS_NEW and not st.whats_new_seen(conn, request.state.user["id"]):
+            st.mark_whats_new_seen(conn, request.state.user["id"], tours.WHATS_NEW[0]["id"])
+    finally:
+        conn.close()
+    return JSONResponse({"ok": True})
+
+
+def _whats_new_for(user, is_chief=False, forced=False, lang="en"):
+    """Home's "What's new" tour: {"steps": [...], "mark": newest id} with the
+    announcements (tours.WHATS_NEW, cap-filtered) newer than the newest one this
+    account has seen, at most WHATS_NEW_MAX; no steps while the welcome tour is
+    still due (it comes first). `forced` is "?" → What's new: the latest ones again."""
+    empty = {"steps": [], "mark": ""}
+    if not user or not user.get("id") or not tours.WHATS_NEW:
+        return empty
+    ids = [e["id"] for e in tours.WHATS_NEW]
+    newer = tours.WHATS_NEW
+    if not forced:
+        conn = get_conn()
+        try:
+            if st.welcome_tour_due(conn, user["id"]):
+                return empty
+            seen = st.whats_new_seen(conn, user["id"])
+        except Exception:                      # noqa: BLE001 -- a tour must never break a page
+            traceback.print_exc()
+            return empty
+        finally:
+            conn.close()
+        if seen in ids:
+            newer = tours.WHATS_NEW[:ids.index(seen)]
+    steps = [dict(zip(("title", "body"), tours.whats_new_text(e, lang)), url=e.get("url", ""))
+             for e in newer if _cap_ok(user, e.get("cap"), is_chief)][:tours.WHATS_NEW_MAX]
+    return {"steps": steps, "mark": ids[0]} if steps else empty
+
+
+templates.env.globals["whats_new_for"] = _whats_new_for
+
+
+@app.post("/tour/rating")
+async def tour_rating(request: Request):
+    """ "Was this tour helpful?" at a tour's last step. A "no" with a note also goes to
+    Spot Feedback, the inbox the team already works from, so it can be acted on."""
+    posted = await _posted(request)
+    key = str(posted.get("key") or "")
+    if key not in tours.TOURS and key not in ("welcome", "whats_new"):
+        return JSONResponse({"ok": False}, status_code=400)
+    helpful = str(posted.get("helpful") or "") == "1"
+    note = (posted.get("note", "") or "").strip()[:_SPOT_MSG_MAX - 80]
+    user = request.state.user
+    conn = get_conn()
+    try:
+        st.rate_tour(conn, user["id"], key, helpful)
+        if not helpful and note and st.get_setting(conn, "spot_feedback_enabled", "1") != "0":
+            label = {"welcome": "Welcome", "whats_new": "What's new"}.get(key) or next(
+                (g["label"] for g in help_catalog_for(user, request.state.is_chief) if g["key"] == key), key)
+            fid = st.create_spot_feedback(
+                conn, user_id=user["id"], submitter=user["username"],
+                page_url=str(posted.get("page_url", ""))[:500], element_selector=".tour-card",
+                region_json="", message=f"The {label} tour was not helpful: {note}")
+            _audit(request, conn, "spot_feedback_add", target_type="spot_feedback",
+                   target_id=fid, summary=f"Tour feedback on {key}")
+    finally:
+        conn.close()
+    return JSONResponse({"ok": True})
+
+
+@app.post("/tour/whats-new/seen")
+async def whats_new_seen(request: Request):
+    """Finishing, skipping or leaving "What's new" by "Show me" records the newest entry shown."""
+    entry_id = str((await request.form()).get("id") or "")
+    if entry_id not in {e["id"] for e in tours.WHATS_NEW}:
+        return JSONResponse({"ok": False}, status_code=400)
+    conn = get_conn()
+    try:
+        st.mark_whats_new_seen(conn, request.state.user["id"], entry_id)
+    finally:
+        conn.close()
+    return JSONResponse({"ok": True})
+templates.env.globals["COMPANION_PROMO_END"] = st.COMPANION_PROMO_END
+
+
+@app.post("/companion-promo/seen")
+def companion_promo_seen(request: Request):
+    """Closing the promotion notice records it on the account, so it is not shown again on any device."""
+    conn = get_conn()
+    try:
+        st.mark_companion_promo_seen(conn, request.state.user["id"])
+    finally:
+        conn.close()
+    return JSONResponse({"ok": True})
 
 
 @app.post("/me/birthday/remove")
@@ -6072,10 +6890,66 @@ def help_page(request: Request):
     searchable reference. Shares its source (tours.TOURS) with the live tours so
     the two can never drift. Sections are cap-filtered to what the user may open;
     each links back to its page with ?tour=1 to replay the tour in context."""
-    sections = [{"key": s["key"], "label": s["label"], "url": s["replay_url"], "steps": s["steps"]}
-                for s in help_catalog_for(request.state.user, request.state.is_chief)]
+    groups = [(name, [{"key": s["key"], "label": s["label"], "url": s["replay_url"], "steps": s["steps"]}
+                      for s in guides])
+              for name, guides in help_groups_for(request.state.user, request.state.is_chief, help_lang(request))]
+    sections = [s for _name, guides in groups for s in guides]
+    ratings = None
+    if _cap_ok(request.state.user, "triage_feedback", request.state.is_chief):
+        conn = get_conn()               # whoever triages feedback sees how each tour is received
+        try:
+            ratings = st.tour_ratings(conn)
+        finally:
+            conn.close()
     return templates.TemplateResponse(request, "help.html", {
-        "nav_active": "", "show_scope": False, "sections": sections,
+        "nav_active": "", "show_scope": False, "sections": sections, "groups": groups, "ratings": ratings,
+        "glossary": tours.GLOSSARY, "lang": help_lang(request),
+    })
+
+
+@app.get("/help/language")
+def help_language(request: Request, to: str = "en", next: str = "/help"):
+    """Switch the tours, guides and Help Center between English and Filipino, then
+    go back where the person was (only to a page of this site)."""
+    lang = "fil" if to == "fil" else "en"
+    back = next if next.startswith("/") and not next.startswith("//") and "\\" not in next else "/help"
+    resp = RedirectResponse(back, status_code=303)
+    resp.set_cookie(HELP_LANG_COOKIE, lang, max_age=365 * 24 * 3600, samesite="lax",
+                    secure=SECURE_COOKIES, httponly=True)
+    return resp
+
+
+@app.get("/help/print", response_class=HTMLResponse)
+@app.get("/help/print/{key}", response_class=HTMLResponse)
+def help_print(request: Request, key: str = ""):
+    """One-page printable guides: a page's tour as numbered steps, with the page's
+    address and its video, for a desk or a notice board. Without a key, every guide
+    this person can open, one per printed page."""
+    guides = help_catalog_for(request.state.user, request.state.is_chief, help_lang(request))
+    if key:
+        guides = [g for g in guides if g["key"] == key]
+        if not guides:
+            return HTMLResponse("Guide not found", status_code=404)
+    base = str(request.base_url).rstrip("/")
+    return templates.TemplateResponse(request, "help_print.html", {
+        "guides": [dict(g, address=base + g["url"],
+                        videos=[(lang, base + link) for lang, link in tours.videos_for(g["key"])])
+                   for g in guides],
+        "printed": _today_local(), "lang": help_lang(request),
+    })
+
+
+@app.get("/help/videos", response_class=HTMLResponse)
+def help_videos(request: Request):
+    """Tutorial videos (tours.VIDEOS), played here inside Office Connect, for the
+    pages this person can open, each beside a link to that page's tour."""
+    guides = {g["key"]: g for g in help_catalog_for(request.state.user, request.state.is_chief)}
+    videos = [{"key": key, "label": guides[key]["label"], "tour": guides[key]["replay_url"],
+               "langs": [{"code": lang, "name": tours.VIDEO_LANGUAGES[lang], "player": tours.video_player(url)}
+                         for lang, url in links.items()]}
+              for key, links in tours.VIDEOS.items() if key in guides]
+    return templates.TemplateResponse(request, "help_videos.html", {
+        "nav_active": "", "show_scope": False, "videos": videos,
     })
 
 
@@ -6154,6 +7028,7 @@ def _ai_router_schema(include_answer, include_help, include_action):
     }
     if include_answer:
         props["answer_slot"] = {"type": "STRING"}
+        props["person_name"] = {"type": "STRING"}
     if include_help:
         props["help_key"] = {"type": "STRING"}
     if include_action:
@@ -6184,7 +7059,9 @@ def _ai_router_system_prompt(include_answer, include_help, include_action, maxim
         parts.append(
             "kind=\"answer\": the request is a factual question this system can "
             "already answer with a number. Reply with the exact key from the "
-            "Answers catalog that best matches. Besides survey figures, the "
+            "Answers catalog that best matches. For the person_status key also "
+            "set `person_name` to the colleague's name or nickname exactly as the "
+            "request wrote it. Besides survey figures, the "
             "catalog covers the asker's own to-dos, approvals, wellness hours, "
             "work arrangement filing, room bookings, calendar, and who is in the "
             "office today.")
@@ -6245,6 +7122,23 @@ def _ai_parse_history(raw):
 _RULE_FEATURE = {"navigate": "nl_router", "answer": "nl_answer", "help": "nl_help"}
 
 
+def _help_answer(section, query):
+    """A help answer's text and link: the step of the page's tour that best fits
+    the question, and the tour opened at that step ("Show me"). With no step to
+    point at, the tour's first two steps and the tour from its start."""
+    words = tours.content_terms((query or "").split())
+    steps, i = section["steps"], None
+    best = 0
+    for candidate in (section["steps"], tours.tour_for(section.get("key"), "fil")):   # asked in Filipino?
+        at, score = tours.match_step(candidate, words)
+        if score > best:
+            steps, i, best = candidate, at, score
+    if i is None:
+        return {"text": " ".join(s["body"] for s in steps[:2]), "url": section["replay_url"]}
+    return {"text": f"{steps[i]['title']}: {steps[i]['body']}",
+            "url": tours.step_url(section["replay_url"], i)}
+
+
 def _ai_try_rules(conn, user, query, ip=None, is_chief=False):
     """The deterministic FAQ layer that runs BEFORE the model in /api/ai/route.
 
@@ -6286,9 +7180,7 @@ def _ai_try_rules(conn, user, query, ip=None, is_chief=False):
     elif kind == "help":
         section = {s["key"]: s for s in help_catalog_for(user, is_chief)}.get(key)
         if section:
-            payload = {"kind": "help", "label": section["label"],
-                       "text": " ".join(s["body"] for s in section["steps"][:2]),
-                       "url": section["replay_url"]}
+            payload = {"kind": "help", "label": section["label"], **_help_answer(section, query)}
     if payload is None:
         return None                                   # key not in this user's catalog → fall through
 
@@ -6339,6 +7231,18 @@ async def api_ai_route(request: Request):
         answer_engine = ai_answer_engine(conn)
         maximize = (include_answer and answer_engine == "maximize"
                     and ai.feature_enabled(conn, "nl_answer_grounded"))
+        question = ai_facts.activity_question(query) if maximize else None
+        if question:
+            if not _ai_answers_current(request, conn, user, maximize=True):
+                return JSONResponse({"kind": "fallback"})
+            facts = ai_facts.activity_facts(conn)
+            previous = posted.get("activity_source") or ""
+            payload = ai_facts.activity_lookup(question, previous, facts, _today_local().isoformat())
+            payload["interaction_id"] = st.create_ai_interaction(
+                conn, user_id=user["id"], role=user["role"], feature="nl_answer_grounded",
+                mode=ai.ai_mode(conn), outcome="ok", provider="rules", latency_ms=0,
+                tokens_in=0, tokens_out=0)
+            return JSONResponse(payload)
         include_help = ai.mode_at_least(conn, "answers") and ai.feature_enabled(conn, "nl_help")
         include_action = (ai.mode_at_least(conn, "assistant")
                           and ai.feature_enabled(conn, "assistant_action"))
@@ -6395,7 +7299,8 @@ async def api_ai_route(request: Request):
                 system=_ai_router_system_prompt(include_answer, include_help, include_action,
                                                 maximize=maximize),
                 response_schema=_ai_router_schema(include_answer, include_help, include_action),
-                temperature=0.1, max_output_tokens=256, timeout=8.0, question=query)
+                temperature=0.1, max_output_tokens=256,
+                timeout=20.0 if ai.provider_policy(conn) == "free" else 8.0, question=query)
         except ai.AIError:
             return JSONResponse({"kind": "fallback"})
 
@@ -6474,9 +7379,10 @@ async def api_ai_route(request: Request):
                 return JSONResponse({"kind": "fallback"})
             st.update_ai_interaction_outcome(conn, interaction_id, "ok",
                                              confidence=confidence, feature="nl_answer")
+            body = _render_answer_payload(slot, conn, user, parsed.get("person_name"), query)
             return JSONResponse({
-                "kind": "answer", "label": slot["label"], "text": _render_answer(slot, conn, user),
-                "confidence": confidence, "interaction_id": interaction_id,
+                "kind": "answer", "label": slot["label"], "confidence": confidence,
+                "interaction_id": interaction_id, **body,
             })
 
         if kind == "help" and include_help:
@@ -6497,9 +7403,8 @@ async def api_ai_route(request: Request):
                 if conn.in_transaction:
                     conn.rollback()
             return JSONResponse({
-                "kind": "help", "label": section["label"],
-                "text": " ".join(s["body"] for s in section["steps"][:2]),
-                "url": section["replay_url"], "confidence": confidence,
+                "kind": "help", "label": section["label"], **_help_answer(section, query),
+                "confidence": confidence,
                 "interaction_id": interaction_id,
             })
 
@@ -6561,9 +7466,18 @@ async def api_ai_feedback(request: Request):
 
 
 @app.get("/create", response_class=HTMLResponse)
-def create_screen(request: Request, from_entry: str = "", from_room: str = ""):
+def create_screen(request: Request, from_entry: str = "", from_room: str = "", activity_draft: str = "",
+                  then: str = ""):
     conn = get_conn()
     try:
+        if activity_draft and (from_entry or from_room):
+            return HTMLResponse('Load one source at a time.', status_code=400)
+        draft_prefill = None
+        if activity_draft:
+            try:
+                draft_prefill = activity_drafts.prefill(conn, request.state.user, activity_draft)
+            except ValueError:
+                return HTMLResponse('Private draft unavailable or outside the current Create date/section rules.', status_code=404, headers={'Cache-Control':'private, no-store'})
         _, blhsd_name, _ = st.get_or_create_blhsd(conn)
         rps = st.list_resource_persons(conn)
         sections = st.list_org_units(conn, level="section")
@@ -6572,17 +7486,29 @@ def create_screen(request: Request, from_entry: str = "", from_room: str = ""):
         # "Create a CSS activity" on a conference room reservation: start from its details (rooms R8)
         room_prefill = rooms.prefill_activity(conn, from_room, request.state.user) if from_room else None
         room_slots = rooms.list_slots(conn)
+        # Spot feedback #224/#225: start with the creator's own section, not "Bureau-wide", so the activity
+        # stays on their section's Monitor whoever speaks at it.
+        import advisory_new
+        mine = advisory_new.home_unit(conn, st.get_admin_user_by_id(conn, request.state.user["id"]) or {})
+        my_section = str(mine["id"]) if mine and mine.get("level") == "section" else ""
     finally:
         conn.close()
     dmin, dmax = _event_date_bounds()
     ctx = {"blhsd_name": blhsd_name,
            "resource_persons": rps, "sections": sections, "room_slots": room_slots,
-           "date_min": dmin, "date_max": dmax}
-    if prefill:
-        ctx["form"] = prefill
+           "date_min": dmin, "date_max": dmax, "form": {"section_id": my_section}}
+    ctx['activity_draft_loaded'] = bool(draft_prefill)
+    if draft_prefill:
+        ctx['form'] = draft_prefill
+    elif prefill:
+        # "Create the activity, then the advisory" on a calendar item: the result page leads on to it.
+        ctx["form"] = {**prefill, "then": "advisory"} if then == "advisory" else prefill
     elif room_prefill:
         ctx["form"] = room_prefill
-    return templates.TemplateResponse(request, "form_create.html", ctx)
+    if my_section and not ctx["form"].get("section_id"):
+        ctx["form"] = {**ctx["form"], "section_id": my_section}
+    return templates.TemplateResponse(request, "form_create.html", ctx,
+        headers={"Cache-Control":"private, no-store", "Referrer-Policy":"same-origin"} if activity_draft else None)
 
 
 def _rooms_after_create(conn, user, ev, *, from_room, reserve, slot_from, slot_to, meals, modality,
@@ -6622,6 +7548,7 @@ async def create_survey(request: Request):
         return [v for k, v in pairs if k == key]
 
     from_entry = first("from_entry").strip()               # the calendar item this is made from, if any
+    then_advisory = first("then") == "advisory"           # started from "Create the activity, then the advisory"
     from_room = first("from_room").strip()                 # the room reservation this is made from, if any
     reserve_room = bool(first("reserve_room"))             # "also reserve the conference room" ticked
     room_from, room_to = first("room_from").strip(), first("room_to").strip()
@@ -6734,6 +7661,7 @@ async def create_survey(request: Request):
             "close_at": first("close_at").strip(),
             "speakers": list(zip(rp_ids, topics)),
             "from_entry": from_entry, "from_entry_title": first("from_entry_title").strip(),
+            "then": "advisory" if then_advisory else "",
             "from_room": from_room, "from_room_ref": first("from_room_ref").strip(),
             "reserve_room": reserve_room, "room_from": room_from, "room_to": room_to, "room_meals": room_meals, "room_standby": room_standby,
         }
@@ -6786,13 +7714,21 @@ async def create_survey(request: Request):
         created = []        # display rows: {kind, form_id, qr_token, label}
         created_ids = []    # raw form_instance ids (for the entry window)
 
+        precreated_event = None
+        plain_fields = {'activity_name': activity_name, 'event_date': event_date,
+                        'section_id': lead_id, 'venue': venue or ''}
+        plain_bureau = (event_type == 'bureau' and not speakers and not end_date
+                        and not open_at and not close_at and modality == 'f2f'
+                        and activity_creation.plain_fields_supported(conn, request.state.user, plain_fields))
         if event_type == "bureau":
             organizer_label = f"{lead_name} (internal)"
-            # Form 2 — the event review (organizer = the chosen section, internal).
-            f2_id = st.create_form_instance(
-                conn, survey_type=2, form="F2", event_date=event_date, end_date=end_date,
-                venue=venue, modality=modality, topic=activity_name, lead_org_id=lead_id,
-                created_by=request.state.user["username"])
+            if plain_bureau:
+                precreated_event, f2_id = activity_creation.create_bureau(conn, request.state.user, plain_fields)
+            else:
+                f2_id = st.create_form_instance(
+                    conn, survey_type=2, form="F2", event_date=event_date, end_date=end_date,
+                    venue=venue, modality=modality, topic=activity_name, lead_org_id=lead_id,
+                    created_by=request.state.user["username"])
             f2_tok = _token_of(conn, f2_id)
             created_ids.append(f2_id)
             created.append({"kind": "Event review (Form 2)",
@@ -6835,7 +7771,7 @@ async def create_survey(request: Request):
         # combined QR (the link tree); the outside combined QR stays /seq.
         event_token = None
         if event_type == "bureau":
-            ev = st.create_event(conn, activity_name, event_date, end_date=end_date,
+            ev = precreated_event or st.create_event(conn, activity_name, event_date, end_date=end_date,
                                   venue=venue, modality=modality,
                                   organizer=organizer_label, lead_org_id=lead_id,
                                   form_instance_ids=created_ids,
@@ -6901,6 +7837,8 @@ async def create_survey(request: Request):
         # Bureau events have a managed link tree — surface the next step (welcome /
         # closing messages, shared resources, certificate) so it isn't orphaned.
         "event_token": event_token,
+        # The advisory is prepared on a bureau activity; only offered when the person came for it.
+        "advisory_next": f"/activities/{event_token}/advisory" if then_advisory and event_token else "",
     })
 
 
@@ -7281,6 +8219,12 @@ async def directory_clear_sample(request: Request):
     return RedirectResponse("/directory", status_code=303)
 
 
+def _full_directory(request):
+    """True for the full `directory` capability (Super Administrator): deleting,
+    archiving, merging and signatures. The Administrator has `directory_edit`."""
+    return auth.can(request.state.user["role"], "directory")
+
+
 def _staff_detail(p):
     """Pull the HR fields out of a posted form (blank -> None)."""
     g = lambda k: (p.get(k, "") or "").strip() or None
@@ -7307,7 +8251,7 @@ def _render_staff_form(request, f, is_edit, dup=None, msg="", err=""):
         # Birthdays live on the person's ACCOUNT, so an admin can only set one here for
         # staff who have one. Only those who may manage users see the section.
         user = getattr(request.state, "user", None)
-        can_bday = bool(is_edit and f.get("id") and user and auth.can(user["role"], "manage_users"))
+        can_bday = bool(is_edit and f.get("id") and user and auth.can(user["role"], "users_edit"))
         acct = st.get_admin_user_by_rp(conn, f["id"]) if can_bday else None
         bday = (st.get_birthday(conn, acct["id"]) if acct else None) or {}
     finally:
@@ -7344,9 +8288,11 @@ async def directory_add_person(request: Request):
                 "/directory/person", "resource person", name, matches,
                 [("kind", "external"), ("name", name), ("photo_data", p.get("photo_data", ""))]))
 
-    signature = _decode_photo(p.get("signature_data", ""))
+    signature = _decode_photo(p.get("signature_data", "")) if _full_directory(request) else None
     conn = get_conn()
     try:
+        if org_id and not st.unit_is_active(conn, org_id):
+            org_id = None                   # retired units take no new staff
         rp_id = st.add_rp(conn, name, is_internal=is_internal, org_unit_id=org_id, **detail)
         if photo:
             st.set_rp_photo(conn, rp_id, photo[0], photo[1])
@@ -7396,11 +8342,23 @@ async def directory_update_person(request: Request, rp_id: int):
                                   has_signature=rp.get("has_signature", False)),
                 is_edit=True, dup=matches)
 
-    signature = _decode_photo(p.get("signature_data", ""))
+    full = _full_directory(request)
+    signature = _decode_photo(p.get("signature_data", "")) if full else None
     detail = _staff_detail(p)
     warn = ""
     conn = get_conn()
     try:
+        # The directory email is the linked account's login email, so editing
+        # an Administrator's or Super Administrator's entry could take over
+        # that account through a reset link. Only the Super Administrator may.
+        acct = st.get_admin_user_by_rp(conn, rp_id)
+        if acct and not auth.can_manage_account(request.state.user["role"], acct["role"]):
+            return RedirectResponse(
+                f"/directory?err={quote(_ADMIN_ACCOUNT_ERR)}#row-p{rp_id}", status_code=303)
+        if org_id and not st.unit_is_active(conn, org_id):
+            # Retired units take no new staff; someone already filed there keeps it.
+            org_id = (st.get_rp(conn, rp_id) or {}).get("org_unit_id") if org_id == (
+                st.get_rp(conn, rp_id) or {}).get("org_unit_id") else None
         st.update_rp(conn, rp_id, name=name, org_unit_id=org_id, **detail)
         # Keep the linked account's login email in sync with the directory, so
         # activating/resetting/sign-in all use the current email (not a stale copy
@@ -7422,7 +8380,7 @@ async def directory_update_person(request: Request, rp_id: int):
             st.set_rp_photo(conn, rp_id, photo[0], photo[1])
         if signature:
             st.set_rp_signature(conn, rp_id, signature[0], signature[1])
-        elif p.get("remove_signature") == "1":
+        elif full and p.get("remove_signature") == "1":
             st.clear_rp_signature(conn, rp_id)
         _audit(request, conn, "directory_edit", target_type="person", target_id=rp_id,
                summary=f"updated '{name}'")
@@ -7436,7 +8394,7 @@ async def directory_update_person(request: Request, rp_id: int):
 async def directory_person_birthday(request: Request, rp_id: int):
     """Admin enters (or clears, with a blank month/day) a staff member's birthday from the
     directory. Same rules as /admin/users/birthday; the date is never written to the audit log."""
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "users_edit")):
         return r
     p = await _posted(request)
     conn = get_conn()
@@ -7754,6 +8712,8 @@ async def cleanup_quickfix(request: Request):
     op = p.get("op", "")
     if not rid or op not in ("titlecase", "strip", "archive", "unarchive"):
         return RedirectResponse("/directory/cleanup", status_code=303)
+    if op in ("archive", "unarchive") and (r := _forbid(request, "directory")):
+        return r
     if op in ("titlecase", "strip", "archive"):
         _cleanup_safety_backup()
     conn = get_conn()
@@ -8248,11 +9208,24 @@ def _csm_region_label_t(raw):
     return _CSM_REGION_ALIAS.get(_norm_key(raw), raw)
 
 
-# Report signatories (edit here). Shown in the official report's signature block.
+# Report signatories. Shown in the official report's signature block.
 CSM_PREPARED_BY = {"name": "RUSTOM CANARES",
                    "title": "Administrative Assistant III"}
-CSM_APPROVED_BY = {"name": "MAR WYNN D. BELLO, MD, MPA, CESO IV",
-                   "title": "Director IV"}
+# Last resort only: "Approved by" normally comes from _csm_approved_by (the head of
+# office set under Travel filing settings, else the top Director in the directory),
+# so a change of Director needs no code edit.
+CSM_APPROVED_BY = {"name": "", "title": "Director IV"}
+
+
+def _csm_approved_by(conn):
+    """The official CSM report's approving signatory: the same head of office the
+    travel and activity forms use (an acting head set under Travel filing settings
+    wins), else the top Director in the directory."""
+    import activity_docs
+    name, title = activity_docs.head_of_office(conn)
+    if (name or "").strip():
+        return {"name": name.strip().upper(), "title": (title or "").strip() or CSM_APPROVED_BY["title"]}
+    return dict(CSM_APPROVED_BY)
 # Citizen's Charter answer wording exactly as printed in the official template
 # (display only; counting still keys off the canonical CSM_CC*_OPTS in the same
 # order, so the i-th template label lines up with the i-th tallied option). The
@@ -8403,7 +9376,8 @@ def survey_spec(ctx, lang="en"):
         return {
             "kind": "arta", "is_csm": True,
             "subject": "this service", "chips": chips["arta"],
-            "ask_served_by": False,
+            # Optional "Who served you?" pick on the public and paper-entry forms.
+            "ask_served_by": True,
             "regions": CSM_REGIONS,
             "cc1_opts": CSM_CC1_OPTS, "cc2_opts": CSM_CC2_OPTS, "cc3_opts": CSM_CC3_OPTS,
             "services": CSM_SERVICES, "client_types": CSM_PUBLIC_CLIENT_TYPES,
@@ -9114,6 +10088,7 @@ def _event_view(request, conn, ev, attendee=None, errors=None, posted=None,
         "attendee": attendee, "consent_text": consent_text, "lang": lang,
         "errors": errors or [], "posted": posted or {},
         "questions": questions, "posted_multi": posted_multi or {},
+        "contact_required": _contact_required(conn, ev["id"]),
         "speakers": st.manage_event_speakers(conn, ev["id"]),
         "resource_persons": st.list_resource_persons(conn),
         "resources_now": resources_now, "resources_after": resources_after,
@@ -9124,10 +10099,14 @@ def _event_view(request, conn, ev, attendee=None, errors=None, posted=None,
         "any_open": any(l["state"] == "open" and not l["done"] for l in links),
         "announcement": ev.get("announcement"),
         "announcement_at": _humandt(ev.get("announcement_at")),
+        "advisory": activity_advisory.public_summary(conn, ev["id"]),
         "recognized": recognized, "att_tok": _att_token(attendee["id"]) if attendee else "",
         "personal_link": personal_link,
         "personal_qr": personal_qr, "link_valid_until": link_valid_until,
         "just_registered": qp.get("new") == "1",
+        # Spot feedback #210/#211: a management action that was refused lands here; say so instead of
+        # silently showing the public page.
+        "not_manager": qp.get("nm") == "1" and bool(getattr(request.state, "user", None)),
         "emailed_to": masked, "email_wait": qp.get("emailed") == "wait",
         "link_expired": qp.get("expired") == "1",
         "can_email_link": bool(recognized and attendee.get("email")
@@ -9269,6 +10248,8 @@ async def event_consent(request: Request, event_token: str):
             errors.append("Please tick the consent box to continue.")
         if not name:
             errors.append("Your name is required.")
+        if not contact and _contact_required(conn, ev["id"]):
+            errors.append("Your contact number is required.")
         if not email:
             errors.append("Your email is required.")
         elif "@" not in email or "." not in email.split("@")[-1]:
@@ -9390,10 +10371,10 @@ def event_email_link(request: Request, event_token: str):
     try:
         ev = st.get_event(conn, event_token)
         if not ev or st.event_is_archived(conn, ev["id"]):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         att = _cookie_attendee(request, conn, ev)
         if not att or att.get("purged_at") or not att.get("email"):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         base = f"/e/{event_token}?att={quote(_att_token(att['id']))}"
         if not rl.allow("email_link", ip):
             return RedirectResponse(base + "&emailed=wait", status_code=303)
@@ -9474,6 +10455,7 @@ def _manage_ctx(request, conn, ev):
         "questions": questions, "q_kinds": rq.KINDS, "q_max": rq.MAX_QUESTIONS,
         "q_presets": {k: lbl for k, lbl in rq.PRESET_LABELS.items()
                       if rq.PRESETS[k][0]["label"].casefold() not in have},
+        "contact_required": _contact_required(conn, ev["id"]),
         "forms": st.get_event_forms(conn, ev["id"]),
         "entry_window": st.get_event_window(conn, ev["id"]),
         # Registration funnel counts, so the respondent-target card can pre-fill the
@@ -9589,7 +10571,7 @@ def _room_link_ctx(conn, request, ev):
 
 @app.get("/activities/{event_token}/manage", response_class=HTMLResponse)
 def activity_manage(request: Request, event_token: str, err: str = "", edit: int = 0,
-                    slugok: int = 0, slugerr: str = "", dateok: int = 0,
+                    slugok: int = 0, slugerr: str = "", dateok: int = 0, venueok: int = 0,
                     qok: int = 0, qerr: str = "", ann: str = "", annn: int = 0,
                     annm: int = 0):
     conn = get_conn()
@@ -9602,18 +10584,20 @@ def activity_manage(request: Request, event_token: str, err: str = "", edit: int
         # Only the creator or an admin manages it; everyone else is sent to the
         # public page (which they may view/register on like any participant).
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         # Outside activities get a focused, registration-free manage page.
         if ev.get("event_kind") == "outside":
             ctx = _outside_manage_ctx(request, conn, ev)
             ctx["room_link"] = _room_link_ctx(conn, request, ev)
             ctx["err"] = err
             ctx["date_ok"] = bool(dateok)
+            ctx["venue_ok"] = bool(venueok)
             return templates.TemplateResponse(request, "outside_manage.html", ctx)
         ctx = _manage_ctx(request, conn, ev)
         ctx["room_link"] = _room_link_ctx(conn, request, ev)
         ctx["err"] = err
         ctx["date_ok"] = bool(dateok)
+        ctx["venue_ok"] = bool(venueok)
         ctx["edit_id"] = edit or None
         ctx["slug_ok"] = bool(slugok)
         ctx["slug_err"] = slugerr
@@ -9637,7 +10621,7 @@ async def activity_set_slug(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         ok, err = st.set_event_slug(conn, ev["id"], posted.get("slug", ""))
         base = f"/activities/{ev['event_token']}/manage"
         if not ok:
@@ -9662,7 +10646,7 @@ async def activity_link_add(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         label = posted.get("label", "").strip()
         url = _safe_url(posted.get("url", ""))
         kind = posted.get("kind", "other")
@@ -9692,7 +10676,7 @@ async def activity_link_edit(request: Request, event_token: str, link_id: int):
         if not ev or not link or link["event_id"] != ev["id"]:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         if action == "delete":
             st.delete_event_link(conn, link_id)
             _audit(request, conn, "event_link_delete", target_type="event",
@@ -9749,8 +10733,8 @@ async def activity_question_add(request: Request, event_token: str):
         ev = st.get_event(conn, event_token)
         if not ev:
             return RedirectResponse("/", status_code=303)
-        if not _can_manage_event(request.state.user, ev):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+        if not _can_manage_event(request.state.user, ev, conn):
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         if ev.get("event_kind") == "outside":
             return RedirectResponse(f"/activities/{event_token}/manage", status_code=303)
         q, code = rq.clean_question(posted)
@@ -9767,6 +10751,35 @@ async def activity_question_add(request: Request, event_token: str):
         conn.close()
 
 
+def _contact_required(conn, event_id) -> bool:
+    """Spot feedback #213: an activity can require a contact number on its registration form."""
+    return st.get_setting(conn, f"event.require_contact.{int(event_id)}") == "1"
+
+
+def _set_contact_required(conn, event_id, on: bool) -> None:
+    st.set_setting(conn, f"event.require_contact.{int(event_id)}", "1" if on else "0")
+
+
+@app.post("/activities/{event_token}/contact-required")
+async def activity_contact_required(request: Request, event_token: str):
+    """Turn "a contact number is required" on or off for this activity's registration form."""
+    posted = await _posted(request)
+    conn = get_conn()
+    try:
+        ev = st.get_event(conn, event_token)
+        if not ev:
+            return RedirectResponse("/", status_code=303)
+        if not _can_manage_event(request.state.user, ev, conn):
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
+        on = posted.get("on") == "1"
+        _set_contact_required(conn, ev["id"], on)
+        _audit(request, conn, "event_contact_required", target_type="event", target_id=ev["id"],
+               summary=f"Contact number {'required' if on else 'optional'} on the registration form.")
+        return _q_back(ev, qok=1)
+    finally:
+        conn.close()
+
+
 @app.post("/activities/{event_token}/questions/preset")
 async def activity_question_preset(request: Request, event_token: str):
     """Add a ready-made set of questions (food, arrival, …) in one click."""
@@ -9776,8 +10789,8 @@ async def activity_question_preset(request: Request, event_token: str):
         ev = st.get_event(conn, event_token)
         if not ev:
             return RedirectResponse("/", status_code=303)
-        if not _can_manage_event(request.state.user, ev):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+        if not _can_manage_event(request.state.user, ev, conn):
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         if ev.get("event_kind") == "outside":
             return RedirectResponse(f"/activities/{event_token}/manage", status_code=303)
         key = posted.get("preset", "")
@@ -9785,6 +10798,10 @@ async def activity_question_preset(request: Request, event_token: str):
         if not wanted:
             return _q_back(ev, qerr="kind")
         added, full = [], False
+        if key == "standard":
+            have = {q["label"].casefold() for q in st.list_event_questions(conn, ev["id"])}
+            wanted = [q for q in wanted if q["label"].casefold() not in have]
+            _set_contact_required(conn, ev["id"], True)
         for q in wanted:
             qid = st.add_event_question(conn, ev["id"], q,
                                         created_by=request.state.user["username"])
@@ -9810,8 +10827,8 @@ async def activity_question_edit(request: Request, event_token: str, qid: int):
         ev = st.get_event(conn, event_token)
         if not ev:
             return RedirectResponse("/", status_code=303)
-        if not _can_manage_event(request.state.user, ev):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+        if not _can_manage_event(request.state.user, ev, conn):
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         if ev.get("event_kind") == "outside":
             return RedirectResponse(f"/activities/{event_token}/manage", status_code=303)
         cur = st.get_event_question(conn, ev["id"], qid)
@@ -9841,8 +10858,8 @@ async def activity_question_remove(request: Request, event_token: str, qid: int)
         ev = st.get_event(conn, event_token)
         if not ev:
             return RedirectResponse("/", status_code=303)
-        if not _can_manage_event(request.state.user, ev):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+        if not _can_manage_event(request.state.user, ev, conn):
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         if ev.get("event_kind") == "outside":
             return RedirectResponse(f"/activities/{event_token}/manage", status_code=303)
         cur = st.get_event_question(conn, ev["id"], qid)
@@ -9866,8 +10883,8 @@ async def activity_question_move(request: Request, event_token: str, qid: int):
         ev = st.get_event(conn, event_token)
         if not ev:
             return RedirectResponse("/", status_code=303)
-        if not _can_manage_event(request.state.user, ev):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+        if not _can_manage_event(request.state.user, ev, conn):
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         if ev.get("event_kind") == "outside":
             return RedirectResponse(f"/activities/{event_token}/manage", status_code=303)
         cur = st.get_event_question(conn, ev["id"], qid)
@@ -9893,7 +10910,7 @@ async def activity_messages_save(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         welcome = posted.get("welcome_message", "")[:_MSG_MAX]
         ending = posted.get("ending_message", "")[:_MSG_MAX]
         st.set_event_messages(conn, ev["id"], welcome, ending)
@@ -9988,13 +11005,10 @@ async def activity_announcement_save(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         text = posted.get("announcement", "").strip()[:st.ANNOUNCEMENT_MAX]
-        st.set_event_announcement(conn, ev["id"], text, _tz.now_iso()[:16])
-        _audit(request, conn, "event_announcement_set", target_type="event",
-               target_id=ev["id"],
-               summary=(f"Posted a pinned update ({len(text)} chars)." if text
-                        else "Removed the pinned update."))
+        activity_announcements.save(conn, request.state.user, ev["id"], text,
+                                    ip=request.client.host if request.client else None)
         code, sent, left_out, messages = None, 0, 0, []
         if text and posted.get("email_registrants") in ("on", "1", "true", "yes"):
             code, sent, left_out, messages = _queue_update_emails(request, conn, ev, text)
@@ -10159,7 +11173,7 @@ async def activity_certificate_save(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         enabled = posted.get("certificate_enabled") in ("on", "1", "true", "yes")
         sig_raw = posted.get("signatory_rp_id", "").strip()
         sig_id = int(sig_raw) if sig_raw.isdigit() else None
@@ -10195,7 +11209,7 @@ async def activity_window_save(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         # Date-only picker by default: a bare date opens at 00:00 / closes at
         # 23:59 so the chosen day is fully inside the window. An explicit
         # datetime-local value (advanced "add specific time") is kept as typed.
@@ -10230,7 +11244,7 @@ async def activity_respondents_save(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         raw = (posted.get("respondent_target", "") or "").strip()
         base = f"/activities/{event_token}/manage"
         if not raw:
@@ -10275,7 +11289,7 @@ async def activity_dates_save(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         start = posted.get("event_date", "").strip()
         if not _valid_date(start) or start > _event_date_bounds()[1]:
             return RedirectResponse(
@@ -10300,6 +11314,31 @@ async def activity_dates_save(request: Request, event_token: str):
                             status_code=303)
 
 
+@app.post("/activities/{event_token}/venue")
+async def activity_venue_save(request: Request, event_token: str):
+    """Correct a managed activity's venue (or online platform link) after
+    creation — e.g. a typo — on the event and every form of it."""
+    posted = await _posted(request)
+    conn = get_conn()
+    try:
+        ev = st.get_event(conn, event_token)
+        if not ev:
+            return RedirectResponse("/", status_code=303)
+        if not _can_manage_event(request.state.user, ev, conn):
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)
+        old = ev.get("venue") or ""
+        new = posted.get("venue", "").strip()[:300]
+        if new != old:
+            st.set_event_venue(conn, ev["id"], new)
+            _audit(request, conn, "event_venue_set", target_type="event",
+                   target_id=ev["id"],
+                   summary=f"Changed venue from '{old or '—'}' to '{new or '—'}'.")
+    finally:
+        conn.close()
+    return RedirectResponse(f"/activities/{event_token}/manage?venueok=1#venue",
+                            status_code=303)
+
+
 # --- Comment raffle ---------------------------------------------------------
 # An engagement feature: draw a random winner from everyone who left a comment.
 # Available on both bureau and outside ("invited") activities, face-to-face and
@@ -10317,7 +11356,7 @@ async def raffle_settings(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         enabled = posted.get("raffle_enabled") in ("on", "1", "true", "yes")
         prize = posted.get("raffle_prize", "")[:200]
         st.set_event_raffle(conn, ev["id"], enabled, prize)
@@ -10340,7 +11379,7 @@ def raffle_screen(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         pool = st.raffle_pool(conn, ev["id"])
         drawn = st.raffle_drawn_ids(conn, ev["id"])
         winners = st.raffle_winners(conn, ev["id"])
@@ -10421,7 +11460,7 @@ async def raffle_reset(request: Request, event_token: str):
         if not ev:
             return RedirectResponse("/", status_code=303)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse(f"/e/{event_token}", status_code=303)
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)   # say why (#210/#211)
         n = st.raffle_reset(conn, ev["id"])
         _audit(request, conn, "raffle_reset", target_type="event", target_id=ev["id"],
                summary=f"Cleared {n} raffle draw(s).")
@@ -10787,7 +11826,8 @@ def monitor_index(request: Request, flash: str = "", view: str = ""):
         concluded_view = view == "concluded"
         all_events = st.list_events(
             conn, created_by=owner, team_scope=team_scope,
-            lifecycles={"concluded"} if concluded_view else {"upcoming", "ongoing"})
+            lifecycles={"concluded"} if concluded_view else {"upcoming", "ongoing"},
+            also_created_by=user["username"])          # your own activities never vanish (#224/#225)
         # The registration funnel only exists for bureau activities (who registered +
         # answered). Outside ("invited") activities have no registration, so they get
         # a separate anonymous response-tracking section with their response totals.
@@ -10825,7 +11865,8 @@ def outside_events_index(request: Request):
     try:
         owner, team_scope, scope_kind = _event_feed_scope(conn, user)
         # no lifecycle filter — a concluded invited event still belongs here
-        all_events = st.list_events(conn, created_by=owner, team_scope=team_scope)
+        all_events = st.list_events(conn, created_by=owner, team_scope=team_scope,
+                                    also_created_by=request.state.user["username"])
         events = [e for e in all_events if e.get("event_kind") == "outside"]
         for e in events:
             e["responses"] = st.event_response_total(conn, e["id"])
@@ -10841,7 +11882,7 @@ def outside_events_index(request: Request):
 
 
 @app.get("/monitor/{event_token}", response_class=HTMLResponse)
-def monitor_event(request: Request, event_token: str, flash: str = "", show: str = ""):
+def monitor_event(request: Request, event_token: str, flash: str = "", show: str = "", layout: str = ""):
     """One activity's registration roster + CSS status. Only the activity's
     creator or an admin may open it (it shows registrant PII)."""
     conn = get_conn()
@@ -10852,7 +11893,7 @@ def monitor_event(request: Request, event_token: str, flash: str = "", show: str
                                               {"ev": None, "show_scope": False},
                                               status_code=404)
         if not _can_manage_event(request.state.user, ev, conn):
-            return RedirectResponse("/monitor", status_code=303)
+            return RedirectResponse("/monitor?flash=not_yours", status_code=303)
         # Outside activities have no registration roster — show the anonymous
         # response tracker (counts, timing, demographic mix; no identities) instead.
         if ev.get("event_kind") == "outside":
@@ -10898,9 +11939,13 @@ def monitor_event(request: Request, event_token: str, flash: str = "", show: str
     # report links to). The reminder count still comes from everyone, so it never depends on the view.
     only_responded = show == "responded"
     shown = [p for p in people if p["status"] != "not_started"] if only_responded else people
+    for p in shown:                       # name list order (#216); people with no name sort last
+        p["sort_name"] = (p.get("name") or "\uffff").casefold()
     return templates.TemplateResponse(request, "monitor_event.html", {
         "nav_active": "monitor", "show_scope": False, "ev": ev,
         "people": shown, "only_responded": only_responded, "n_registered": len(people),
+        # Spot feedback #216: a compact name list that stays a table on phones, for checking who has answered.
+        "compact": layout == "list", "show": show,
         "summ": summ, "status_meta": MONITOR_STATUS,
         "answer_tally": answer_tally,
         "base_url": _base_url(request),
@@ -11267,6 +12312,7 @@ def monitor_event_export(request: Request, event_token: str):
         summ = st.event_registration_summary(conn, ev["id"])
         questions = st.list_event_questions(conn, ev["id"], include_archived=True)
         answers = st.event_answers(conn, ev["id"]) if questions else {}
+        responses = _monitor_response_sheet(conn, ev, people)
         try:
             _, org_name, _ = st.get_or_create_blhsd(conn)
         except Exception:
@@ -11278,7 +12324,7 @@ def monitor_event_export(request: Request, event_token: str):
     finally:
         conn.close()
     data = _build_monitor_xlsx(ev, people, summ, org_name,
-                               questions=questions, answers=answers)
+                               questions=questions, answers=answers, responses=responses)
     slug = re.sub(r"[^A-Za-z0-9]+", "_", ev["title"] or "activity").strip("_")[:40] or "activity"
     fname = f"Registration_{slug}_{_now_local().strftime('%Y%m%d_%H%M%S')}.xlsx"
     return Response(
@@ -11288,7 +12334,50 @@ def monitor_event_export(request: Request, event_token: str):
     )
 
 
-def _build_monitor_xlsx(ev, people, summ, org_name, questions=(), answers=None):
+def _monitor_response_sheet(conn, ev, people):
+    """Spot feedback #218: each registrant's own survey answers, one row per person, one column per item of each of
+    the activity's forms (in link-tree order, wording as the rater saw it), then that form's comments and
+    suggestions. Same gate and audit as the roster export. Purged registrants and anonymous walk-in / QR / paper
+    responses are left out (no identity to put them against). Returns {"columns": [...], "rows": [...]}."""
+    forms = []
+    for f in st.get_event_forms(conn, ev["id"]):
+        ctx = st.get_form_context(conn, f["qr_token"])
+        if not ctx:
+            continue
+        spec = survey_spec(ctx)
+        items = [item for grp in spec["groups"] for item in grp["items"]]
+        forms.append({"fiid": f["form_instance_id"], "subject": _subject_label(ctx), "items": items})
+    columns = []
+    for f in forms:
+        columns += [f["subject"] + ": " + " ".join(item["text"].split())[:120] for item in f["items"]]
+        columns.append(f"{f['subject']}: comments and suggestions")
+    rows = []
+    for p in people:
+        if p.get("purged"):
+            continue
+        latest = {}
+        for resp in st.attendee_response_detail(conn, ev["id"], p.get("attendee_id") or p.get("id")):
+            latest[resp["form_instance_id"]] = resp          # a resubmission replaces the earlier one
+        cells = []
+        for f in forms:
+            resp = latest.get(f["fiid"])
+            for item in f["items"]:
+                ans = resp["answers"].get(item["id"]) if resp else None
+                cells.append("" if ans is None else "N/A" if (ans["is_na"] or ans["value"] is None)
+                             else (int(ans["value"]) if float(ans["value"]).is_integer() else ans["value"]))
+            notes = []
+            if resp:
+                notes += [f"{item['text'][:60]}: {resp['item_remarks'][item['id']]}" for item in f["items"]
+                          if resp["item_remarks"].get(item["id"])]
+                if (resp.get("remark") or "").strip():
+                    notes.insert(0, resp["remark"].strip())
+            cells.append("\n".join(notes))
+        rows.append({"name": p.get("name") or "—", "email": p.get("email") or "", "contact": p.get("contact") or "",
+                     "sex": p.get("sex") or "", "affiliation": p.get("affiliation") or "", "cells": cells})
+    return {"columns": columns, "rows": rows}
+
+
+def _build_monitor_xlsx(ev, people, summ, org_name, questions=(), answers=None, responses=None):
     """One-sheet registration roster workbook: a letterhead caption (activity ·
     date · venue · N), the funnel counts, then one row per registrant with their
     CSS status and, after it, one column per registration question of the
@@ -11371,6 +12460,26 @@ def _build_monitor_xlsx(ev, people, summ, org_name, questions=(), answers=None):
     ws.freeze_panes = "A7"
     ws.print_title_rows = "6:6"
 
+    if responses is not None:
+        # Spot feedback #218: one row per participant with every survey answer and comment.
+        rs = wb.create_sheet("Responses")
+        rhead = ["No.", "Name", "Email", "Contact", "Sex", "Affiliation"] + responses["columns"]
+        for i, h in enumerate(rhead, start=1):
+            c = rs.cell(1, i, h)
+            c.font = Font(bold=True, color="FFFFFF"); c.fill = hdr_fill; c.alignment = ctr; c.border = border
+        for n, row in enumerate(responses["rows"], start=1):
+            values = [n, row["name"], row["email"], row["contact"], row["sex"], row["affiliation"]] + row["cells"]
+            for i, v in enumerate(values, start=1):
+                c = rs.cell(n + 1, i, v)
+                c.border = border
+                c.alignment = left if isinstance(v, str) else ctr
+        if not responses["rows"]:
+            rs.cell(2, 1, "No registrant has answered a survey yet.")
+        for col in range(1, len(rhead) + 1):
+            rs.column_dimensions[get_column_letter(col)].width = [5, 26, 30, 16, 6, 12][col - 1] if col <= 6 else (
+                40 if rhead[col - 1].endswith("comments and suggestions") else 18)
+        rs.freeze_panes = "C2"
+
     _xlsx_about_sheet(
         wb,
         title="Activity Registration & CSS Status",
@@ -11389,7 +12498,10 @@ def _build_monitor_xlsx(ev, people, summ, org_name, questions=(), answers=None):
             "Name / email / contact are personal data and are nulled after the retention "
             "period — purged registrants show as “(identity removed)” but keep their status.",
         ] + (["Columns after “CSS status” are this activity's own registration questions."]
-             if questions else []))
+             if questions else [])
+          + (["The Responses sheet lists each registrant's own survey answers: one column per item of each form "
+              "(the rating as a number, or N/A), then that form's comments and suggestions. Anonymous walk-in / QR / "
+              "paper responses and removed identities are not included."] if responses is not None else []))
 
     buf = io.BytesIO()
     wb.save(buf)
@@ -11409,7 +12521,7 @@ def shared_index(request: Request):
         conn.close()
     return templates.TemplateResponse(request, "shared.html", {
         "events": events, "sharing_on": sharing_on,
-        "nav_active": "home", "show_scope": False,
+        "nav_active": "shared", "show_scope": False,
     })
 
 
@@ -13010,6 +14122,15 @@ def _servqual_official(df, dim_map, response_ids, conn):
     # format (DOCX/PDF/PPTX, on-screen report) simply ignores the key.
     rowmap = _servqual_response_rows(df, dim_map)
     ctx = st.response_context_for_ids(conn, response_ids)
+    demo_by = st.respondent_demographics_for_ids(conn, response_ids)
+    reg_qs, reg_by = st.respondent_registration_answers(conn, response_ids)
+    # One column per distinct registration question; same label across activities
+    # shares a column. Header text matches the registration roster export.
+    reg_cols = []
+    for q in reg_qs:
+        lab = rq.column_label(q)
+        if lab not in reg_cols:
+            reg_cols.append(lab)
     responses = []
     for rid in sorted(df["response_id"].unique()) if not df.empty else []:
         r = rowmap.get(int(rid), {})
@@ -13018,6 +14139,11 @@ def _servqual_official(df, dim_map, response_ids, conn):
             "response_id": rid,
             "when": m.get("when", ""),
             "activity": m.get("activity", ""),
+            "title": demo_by.get(rid, {}).get("honorific", ""),
+            "sex": demo_by.get(rid, {}).get("sex", ""),
+            "affiliation": demo_by.get(rid, {}).get("affiliation", ""),
+            "extra": {rq.column_label(q): rq.display_value(q, reg_by.get(rid, {}).get(q["id"]))
+                      for q in reg_qs if reg_by.get(rid, {}).get(q["id"]) not in (None, "")},
             "dims": r.get("dims", {}),
             "overall": r.get("overall"),
             "expectation": r.get("expectation"),
@@ -13026,6 +14152,7 @@ def _servqual_official(df, dim_map, response_ids, conn):
         })
     responses.sort(key=lambda x: (x["when"], x["response_id"]))
     block["responses"] = responses
+    block["response_extra_cols"] = reg_cols
     # De-duplicated free-text comments for the report bottom: one flat list —
     # SERVQUAL comments aren't typed positive/negative — collapsing repeats into a
     # count. The DOCX/XLSX render this; PDF/PPTX ignore the key.
@@ -13720,7 +14847,7 @@ def reports_export(request: Request, type: int = 1, fmt: str = "docx",
             meta.update({
                 "title": "Client Satisfaction Measurement Report",
                 "period_info": _csm_period_heading(period),
-                "prepared_by": CSM_PREPARED_BY, "approved_by": CSM_APPROVED_BY,
+                "prepared_by": CSM_PREPARED_BY, "approved_by": _csm_approved_by(conn),
                 "seal_path": _csm_seal_path(),
                 "formula_path": _csm_asset("csm_formula.png"),
                 "sign_date": _now_local().strftime("%B %d, %Y"),
@@ -14083,6 +15210,7 @@ def _scoped_org_struct(org_struct, org):
             divs.append({**d, "sections": secs})
     od = org_struct.get("directorate")
     return {"directorate": od if (od and (od.get("path") or "").startswith(org)) else None,
+            "offices": keep(org_struct.get("offices", [])),
             "divisions": divs, "admin_sections": keep(org_struct.get("admin_sections", []))}
 
 
@@ -14153,8 +15281,9 @@ def _prewarm_dashboard(df, conn):
     and admin/include-hidden variants) + the events list. The heavy builders were
     vectorized in Phase 2c (people-grid ~5×, pulse ~2.5× faster), so this whole set is a
     bounded background pass (~25 s) rather than the ~70 s it would have cost before.
-    Other scopes (sections) + teams/trends/participation are covered by serve-stale
-    during the warm window plus a one-time first-visit build."""
+    Participation's whole-bureau default is built too. Other scopes (sections) +
+    teams/trends are covered by serve-stale during the warm window plus a one-time
+    first-visit build."""
     def _try(fn):
         try:
             fn()
@@ -14175,6 +15304,12 @@ def _prewarm_dashboard(df, conn):
                 rebuild=True))
     except Exception:
         traceback.print_exc()
+    # Participation's default view: about 8 s to build, and every deploy restarts the
+    # server, so its first visitor after each one waited for it (UX telemetry, December
+    # 2026: median first byte 7.4 s). The grain and full flags match the page's defaults.
+    _try(lambda: view_memo("participation", ("", "all", _grain("monthly"), False),
+                           lambda: _participation_build(conn, df, "", "all", _grain("monthly"), False),
+                           rebuild=True))
 
 
 @app.get("/dashboard", response_class=HTMLResponse)
@@ -14451,8 +15586,9 @@ def _resolve_unit(org, path):
     """Find a unit (bureau / division / section / admin section) by its rollup path."""
     if org["bureau"] and org["bureau"]["path"] == path:
         return _unit_of(org["bureau"])
-    if org.get("directorate") and org["directorate"]["path"] == path:
-        return _unit_of(org["directorate"])
+    for od in org.get("offices") or ([org["directorate"]] if org.get("directorate") else []):
+        if od["path"] == path:
+            return _unit_of(od)
     for d in org["divisions"]:
         if d["path"] == path:
             return _unit_of(d)
@@ -14508,19 +15644,23 @@ def _build_unit_cards(atoms, org, instances, period):
         admin.append({"unit": _unit_of(s), "card": sc})
     di.assign_unit_badges(all_sections)                # ALL sections compete bureau-wide
 
-    # The Office of the Director is the head office, not a section — it stands on
-    # its own (absolute badges only), outside the sections cohort.
-    od = org.get("directorate")
-    od_card = card_for(od) if od else None
-    if od_card:
-        di.assign_unit_badges([od_card])
+    # Each Director's office is a head office, not a section — it stands on its
+    # own (absolute badges only), outside the sections cohort. `directorate` stays
+    # the top Director's office for single-office callers; `offices` lists all.
+    office_units = org.get("offices") or ([org["directorate"]] if org.get("directorate") else [])
+    offices = []
+    for od in office_units:
+        oc = card_for(od)
+        if oc:
+            di.assign_unit_badges([oc])
+        offices.append({"unit": _unit_of(od), "card": oc})
 
     by_path = {}
-    for c in [bureau_card, od_card, *div_cards, *all_sections]:
+    for c in [bureau_card, *[o["card"] for o in offices], *div_cards, *all_sections]:
         if c:
             by_path[c["path"]] = c
     return {"bureau": ({"unit": _unit_of(bureau), "card": bureau_card} if bureau else None),
-            "directorate": ({"unit": _unit_of(od), "card": od_card} if od else None),
+            "directorate": offices[0] if offices else None, "offices": offices,
             "divisions": divisions, "admin": admin, "by_path": by_path}
 
 
@@ -15421,6 +16561,24 @@ def dashboard_trends(request: Request, survey_type: int = 1, grain: str = "quart
     })
 
 
+def _participation_build(conn, atoms, org, period, grain, show_full):
+    """Everything the Participation page shows for one scope (memoized by view_memo;
+    the whole-bureau default is pre-built by _prewarm_dashboard)."""
+    insts = st.list_activity_instances(conn)
+    staff = st.list_resource_persons(conn, include_archived=True)
+    org_struct = _scoped_org_struct(st.org_structure(conn), org)  # tree within scope
+    s_insts, s_staff = _scope_lists(insts, staff, org, period)
+    scoped = _scoped(atoms, org, period)                          # org + period
+    volumes = [di.volume_view(scoped, t, grain, show_full=show_full) for t in (1, 2, 3)]
+    by_unit = di.volume_by_unit2(scoped, org_struct, grain)
+    cover = di.coverage(scoped, s_insts, s_staff)
+    return (volumes, by_unit, cover,
+            di.coverage_trend(scoped, s_insts, grain, show_full=show_full),
+            di.engagement_trend(scoped, s_insts, grain, show_full=show_full),
+            di.blind_spots(scoped, s_insts, s_staff, org_struct),
+            di.participation_read(volumes, by_unit, cover, grain))
+
+
 @app.get("/dashboard/participation", response_class=HTMLResponse)
 def dashboard_participation(request: Request, org: str = "", period: str = "all",
                             grain: str = "monthly", full: int = 0):
@@ -15434,23 +16592,9 @@ def dashboard_participation(request: Request, org: str = "", period: str = "all"
     conn = get_conn()
     try:
         atoms = get_atoms(conn)
-
-        def _build_participation():
-            insts = st.list_activity_instances(conn)
-            staff = st.list_resource_persons(conn, include_archived=True)
-            org_struct = _scoped_org_struct(st.org_structure(conn), org)  # tree within scope
-            s_insts, s_staff = _scope_lists(insts, staff, org, period)
-            scoped = _scoped(atoms, org, period)                          # org + period
-            volumes = [di.volume_view(scoped, t, grain, show_full=show_full) for t in (1, 2, 3)]
-            by_unit = di.volume_by_unit2(scoped, org_struct, grain)
-            cover = di.coverage(scoped, s_insts, s_staff)
-            return (volumes, by_unit, cover,
-                    di.coverage_trend(scoped, s_insts, grain, show_full=show_full),
-                    di.engagement_trend(scoped, s_insts, grain, show_full=show_full),
-                    di.blind_spots(scoped, s_insts, s_staff, org_struct),
-                    di.participation_read(volumes, by_unit, cover, grain))
         volumes, by_unit, cover, cov_trend, eng_trend, spots, read = view_memo(
-            "participation", (org, period, grain, show_full), _build_participation)
+            "participation", (org, period, grain, show_full),
+            lambda: _participation_build(conn, atoms, org, period, grain, show_full))
         sctx = _scope_ctx(conn, atoms, org, period,
                           extra={"grain": grain, "full": int(show_full)})
     finally:
@@ -15888,8 +17032,8 @@ def _visual_payload(conn, atoms, visual, p, place, gen, period_hint=None):
 
         if tree.get("bureau"):
             _add(tree["bureau"]["card"], "bureau")
-        if tree.get("directorate"):
-            _add(tree["directorate"]["card"], "office")
+        for o in tree.get("offices") or ([tree["directorate"]] if tree.get("directorate") else []):
+            _add(o["card"], "office")
         for d in tree["divisions"]:
             _add(d["card"], "division")
             for s in d["sections"]:
@@ -16146,9 +17290,7 @@ def wellness_hub(request: Request, cheer: str = "", badges: str = "", err: str =
     finally:
         conn.close()
     # The mascot IS the adopted companion (STAFF_ONBOARDING_AVATAR_PLAN.md §D2):
-    # its species picks the art, and the derived wellness stage its growth. The
-    # stage NAME follows the species' family (plants "Seed…Flourishing", animals
-    # their own), overriding wellness_stats' plant-only default.
+    # its species picks the art, and the derived wellness stage its growth.
     avatar_kind = (profile or {}).get("avatar_kind") or st.AVATAR_DEFAULT
     avatar_name = (profile or {}).get("avatar_name") or ""
     avatar_mood = (profile or {}).get("avatar_mood") or "droopy"
@@ -16157,7 +17299,6 @@ def wellness_hub(request: Request, cheer: str = "", badges: str = "", err: str =
     avatar_person = ((profile or {}).get("person_name") or "").split(" ")[0]
     avatar_care_streak = (profile or {}).get("avatar_care_streak") or 0
     avatar_last_care = (profile or {}).get("avatar_last_care_at") or ""
-    stats = dict(stats, stage_name=st.avatar_stage_name(avatar_kind, stats["stage"]))
     return templates.TemplateResponse(request, "wellness_hub.html", {
         "nav_active": "wellness", "show_scope": False,
         "stats": stats, "week_start": week, "used": used,
@@ -16172,15 +17313,36 @@ def wellness_hub(request: Request, cheer: str = "", badges: str = "", err: str =
         "err": err,
         "check_in_ready": {c["id"]: st.wellness_check_in_ready(c) for c in claims
                            if c["status"] == "approved"},
+        # Still undecided although the break has already ended: say so on the
+        # row, so the requester chases the approver instead of reading "pending"
+        # as "approved but not showing".
+        "pending_past": {c["id"] for c in claims
+                         if c["status"] == "pending" and st.wellness_check_in_ready(c)},
     })
 
 
+def _wellness_error_field(message):
+    lower = message.lower()
+    if "activity" in lower or "activities" in lower or "others" in lower:
+        return "activity_other" if "others" in lower else "activity"
+    if "entitlement" in lower or "length" in lower or "hours long" in lower:
+        return "hours"
+    if any(word in lower for word in ("date", "work week", "friday", "scheduled ahead")):
+        return "break_date"
+    return "start_time"
+
+
 def _wellness_apply_page(request, err="", form=None):
+    if err:
+        request.state.reject_reason = err          # for UX telemetry (_record_http_error)
     user = request.state.user
     conn = get_conn()
     try:
         week = st.wellness_week_start()
         used = st.wellness_hours_used(conn, user["id"], week)
+        # Spot feedback #233: say which requests already take this week's hours, so "0 hours left"
+        # is not read as "I haven't claimed yet" while a request waits for approval.
+        week_claims = st.wellness_week_claims(conn, user["id"], week)
         approver_title = st.wellness_approver_title(conn, user["id"])
         approver_name = st.wellness_approver_name(conn, user["id"])
         # Hours already spoken for in each week of the rolling window, so the form
@@ -16203,8 +17365,11 @@ def _wellness_apply_page(request, err="", form=None):
         }
     finally:
         conn.close()
+    if request.headers.get("accept") == "application/json":
+        return JSONResponse({"activities": st.WELLNESS_ACTIVITIES, "slots": slots_by_date},
+                            headers={"Cache-Control": "no-store"})
     return templates.TemplateResponse(request, "wellness_apply.html", {
-        "nav_active": "wellness", "show_scope": False,
+        "nav_active": "wellness_apply", "show_scope": False,
         "activities": st.WELLNESS_ACTIVITIES, "approver_title": approver_title,
         "approver_name": approver_name,
         "left": max(0, st.WELLNESS_WEEKLY_HOURS - used),
@@ -16212,11 +17377,25 @@ def _wellness_apply_page(request, err="", form=None):
         "min_lead": st.WELLNESS_MIN_LEAD_MINUTES,
         "today": _today_local().isoformat(),
         "max_date": st.wellness_window_last_date().isoformat(),
-        "week_used": week_used,
+        "week_used": week_used, "week_claims": week_claims,
         "date_pills": date_pills,
         "slots_by_date": slots_by_date,
+        "error_field": _wellness_error_field(err) if err else "",
         "err": err, "form": form or {},
     }, status_code=400 if err else 200)
+
+
+@app.get("/wellness/leaderboard", response_class=HTMLResponse)
+def wellness_leaderboard(request: Request, period: str = "", scope: str = ""):
+    """Every companion, ranked, by pet name (spot feedback #196). Anyone signed in can see it; they choose who is compared
+    (section, division, bureau) and the period (month, quarter, all time)."""
+    conn = get_conn()
+    try:
+        b = companion_leaderboard.board(conn, request.state.user, period, scope)
+    finally:
+        conn.close()
+    return templates.TemplateResponse(request, "wellness_leaderboard.html", {
+        "nav_active": "wellness_leaderboard", "b": b, "periods": companion_leaderboard.PERIODS})
 
 
 @app.get("/wellness/apply", response_class=HTMLResponse)
@@ -16224,10 +17403,28 @@ def wellness_apply_form(request: Request):
     return _wellness_apply_page(request)
 
 
+@app.post("/wellness/apply/validate")
+async def wellness_apply_validate(request: Request):
+    """Validate the signed-in person's proposed break without saving or notifying."""
+    p = await _posted(request)
+    conn = get_conn()
+    try:
+        try:
+            st.validate_wellness_claim(conn, request.state.user["id"],
+                p.get("break_date", ""), p.get("start_time", ""),
+                p.get("activity", ""), p.get("hours", "1"), p.get("activity_other"))
+        except ValueError as exc:
+            return JSONResponse({"ok": False, "message": str(exc), "field": _wellness_error_field(str(exc))})
+        return JSONResponse({"ok": True})
+    finally:
+        conn.close()
+
+
 @app.post("/wellness/apply")
 async def wellness_apply_submit(request: Request):
     user = request.state.user
     p = await _posted(request)
+    mails = BackgroundTasks()
     conn = get_conn()
     try:
         try:
@@ -16236,6 +17433,9 @@ async def wellness_apply_submit(request: Request):
                 p.get("activity", ""), p.get("note"), p.get("hours", "1"),
                 activity_other=p.get("activity_other"))
         except ValueError as e:
+            if request.headers.get("accept") == "application/json":
+                request.state.reject_reason = str(e)
+                return JSONResponse({"error": str(e)}, status_code=400)
             return _wellness_apply_page(request, err=str(e), form=p)
         _audit(request, conn, "wellness_apply", target_type="wellness_claim",
                target_id=claim_id,
@@ -16251,12 +17451,14 @@ async def wellness_apply_submit(request: Request):
             subj, body, html = mailer.wellness_pending_message(
                 approver_name, claimant_name, claim["break_date"], claim["start_time"],
                 claim["hours"], approvals_link, approve_link=approve_link, deny_link=deny_link)
-            _notify_account(conn, approver_id, subj, body, html=html,
-                           feature="wellness_approval")
+            _account_mail_later(conn, mails, approver_id, subj, body, html=html, feature="wellness_approval")
     finally:
         conn.close()
+    if request.headers.get("accept") == "application/json":
+        return JSONResponse({"message": f"Break requested. Awaiting approval from {approver}."},
+                            background=mails)
     cheer = quote(f"Break requested — {approver} will see it.")
-    return RedirectResponse(f"/wellness?cheer={cheer}", status_code=303)
+    return RedirectResponse(f"/wellness?cheer={cheer}", status_code=303, background=mails)
 
 
 @app.post("/wellness/claims/{claim_id}/cancel")
@@ -16264,6 +17466,7 @@ async def wellness_cancel(request: Request, claim_id: int):
     p = await _posted(request)
     reason = (p.get("reason") or "").strip()
     user = request.state.user
+    mails = BackgroundTasks()
     conn = get_conn()
     try:
         try:
@@ -16288,12 +17491,90 @@ async def wellness_cancel(request: Request, claim_id: int):
             subj, body, html = mailer.wellness_cancelled_message(
                 approver_name, claimant_name, claim["break_date"], claim["start_time"],
                 claim["hours"], reason, f"{_base_url(request)}/wellness/dashboard")
-            _notify_account(conn, approver_id, subj, body, html=html,
-                           feature="wellness_cancelled")
+            _account_mail_later(conn, mails, approver_id, subj, body, html=html, feature="wellness_cancelled")
     finally:
         conn.close()
     return RedirectResponse("/wellness?cheer=Request+withdrawn+—+those+hours+are+back+in+your+week.",
-                            status_code=303)
+                            status_code=303, background=mails)
+
+
+def _wellness_late_page(request, staff, err="", form=None, ok=""):
+    return templates.TemplateResponse(request, "wellness_late.html", {
+        "nav_active": "wellness_late", "show_scope": False,
+        "staff": staff, "activities": st.WELLNESS_ACTIVITIES,
+        "weekly_hours": st.WELLNESS_WEEKLY_HOURS,
+        "earliest": st.wellness_late_earliest_date().isoformat(),
+        "today": _today_local().isoformat(),
+        "err": err, "ok": ok, "form": form or {},
+    }, status_code=400 if err else 200)
+
+
+@app.get("/wellness/late", response_class=HTMLResponse)
+def wellness_late_form(request: Request, ok: str = ""):
+    """File a break a staff member already took but didn't file in time — for
+    their section chief (or acting OIC) and for admins only."""
+    conn = get_conn()
+    try:
+        staff = st.wellness_late_filing_staff(conn, request.state.user)
+    finally:
+        conn.close()
+    if not staff:
+        return _wellness_forbid(request)
+    return _wellness_late_page(request, staff, ok=ok)
+
+
+@app.post("/wellness/late")
+async def wellness_late_submit(request: Request):
+    user = request.state.user
+    p = await _posted(request)
+    conn = get_conn()
+    try:
+        staff = st.wellness_late_filing_staff(conn, user)
+        if not staff:
+            return _wellness_forbid(request)
+        try:
+            staff_id = int(p.get("staff_id") or 0)
+        except ValueError:
+            staff_id = 0
+        try:
+            claim_id = st.file_late_wellness_claim(
+                conn, user, staff_id, p.get("break_date", ""), p.get("start_time", ""),
+                p.get("activity", ""), p.get("reason"), note=p.get("note"),
+                hours=p.get("hours", "1"), activity_other=p.get("activity_other"))
+        except PermissionError:
+            return _wellness_late_page(request, staff, form=p,
+                                       err="Pick someone from your own staff.")
+        except ValueError as e:
+            return _wellness_late_page(request, staff, err=str(e), form=p)
+        claim = st.get_wellness_claim(conn, claim_id)
+        _audit(request, conn, "wellness_late_file", target_type="wellness_claim",
+               target_id=claim_id,
+               summary=f"filed a late wellness break for {claim['person_name']} on "
+                       f"{claim['break_date']} {claim['start_time']} "
+                       f"({claim['status']}): {claim['late_reason']}")
+        filer = _person_name(conn, user["id"]) or user["username"]
+        if claim["status"] == "approved":
+            subj, body, html = mailer.wellness_decided_message(
+                claim["person_name"], "approved", claim["break_date"],
+                f"Filed late by {filer}: {claim['late_reason']}",
+                f"{_base_url(request)}/wellness")
+            _notify_account(conn, staff_id, subj, body, html=html,
+                           feature="wellness_decided")
+            ok = f"Filed and approved for {claim['person_name']}."
+        else:
+            approvals_link = f"{_base_url(request)}/approvals#wellness"
+            for approver_id in st.get_approvers_for(conn, staff_id):
+                approve_link, deny_link = _wellness_decide_links(request, claim_id, approver_id)
+                subj, body, html = mailer.wellness_pending_message(
+                    _person_name(conn, approver_id), claim["person_name"],
+                    claim["break_date"], claim["start_time"], claim["hours"],
+                    approvals_link, approve_link=approve_link, deny_link=deny_link)
+                _notify_account(conn, approver_id, subj, body, html=html,
+                               feature="wellness_approval")
+            ok = f"Filed for {claim['person_name']} — sent to their approver."
+    finally:
+        conn.close()
+    return RedirectResponse(f"/wellness/late?ok={quote(ok)}", status_code=303)
 
 
 def _inbox_url(section, **params):
@@ -16340,7 +17621,7 @@ def approvals_inbox(request: Request, ok: str = "", err: str = "", period: str =
         except ValueError:
             pass
     return templates.TemplateResponse(request, "approvals.html", {
-        "nav_active": "approvals", "show_scope": False,
+        "nav_active": "wellness_approvals", "show_scope": False,
         "consolidation_reviews": consolidation_reviews, "document_queue": document_queue, "wellness": wellness, "awa": awa, "ok": ok, "err": err,
         "room_queue": room_queue, "show_rooms": room_admin, "show_chief": chief,
         "decided_period": decided, "decided_period_label": decided_label,
@@ -16364,16 +17645,28 @@ def wellness_approvals(request: Request, err: str = "", ok: str = ""):
 
 def _decide_wellness_and_notify(conn, request, claim_id, user, action, note):
     """Decide a claim (raises PermissionError/ValueError exactly like
-    storage.decide_wellness_claim) and email the claimant. Returns (claim, verb).
-    Shared by the in-app approvals queue and the decide-by-email link below."""
+    storage.decide_wellness_claim) and prepare the claimant's email. Returns
+    (claim, verb, mail): attach `mail` as the response's background task.
+    Shared by the in-app approvals queue and the decide-by-email link below.
+
+    The email goes out after the response (UX telemetry, December 2026: decide
+    requests failing for approvers). An inline send waits up to 30 s on the mail
+    relay inside an async handler, which holds the approver's page and stalls
+    every other request on the server meanwhile. The decision itself is already
+    committed, and the claimant is not the person waiting."""
     claim = st.decide_wellness_claim(conn, claim_id, user, action, note)
     verb = "approved" if action == "approve" else "denied"
-    subj, body, html = mailer.wellness_decided_message(
-        claim["person_name"], verb, claim["break_date"], claim["decide_note"],
-        f"{_base_url(request)}/wellness")
-    _notify_account(conn, claim["user_id"], subj, body, html=html,
-                   feature="wellness_decided")
-    return claim, verb
+    mail = None
+    try:
+        subj, body, html = mailer.wellness_decided_message(
+            claim["person_name"], verb, claim["break_date"], claim["decide_note"],
+            f"{_base_url(request)}/wellness")
+        if claim.get("username"):
+            mail = _mail_after_response(conn, claim["username"], subj, body, html=html,
+                                        feature="wellness_decided")
+    except Exception:                                 # noqa: BLE001 - notify, don't crash
+        traceback.print_exc()
+    return claim, verb, mail
 
 
 @app.post("/wellness/claims/{claim_id}/decide")
@@ -16384,7 +17677,7 @@ async def wellness_decide(request: Request, claim_id: int):
     conn = get_conn()
     try:
         try:
-            claim, verb = _decide_wellness_and_notify(conn, request, claim_id, user, action, p.get("note"))
+            claim, verb, mail = _decide_wellness_and_notify(conn, request, claim_id, user, action, p.get("note"))
         except PermissionError:
             return _wellness_forbid(request)
         except ValueError as e:
@@ -16396,7 +17689,7 @@ async def wellness_decide(request: Request, claim_id: int):
     finally:
         conn.close()
     return RedirectResponse(_inbox_url("wellness", ok=verb.capitalize() + " — done."),
-                            status_code=303)
+                            status_code=303, background=mail)
 
 
 def _wellness_link_approver(conn, claim_id, token):
@@ -16425,12 +17718,36 @@ def wellness_decide_link_form(request: Request, claim_id: int, token: str = "", 
         claim = st.get_wellness_claim(conn, claim_id) if approver else None
         decidable = bool(claim and claim["status"] == "pending"
                          and st.is_approver_for(conn, approver, claim["user_id"]))
+        settled = _wellness_link_settled(conn, claim) if approver else ""
     finally:
         conn.close()
+    if settled:
+        return _wellness_link_settled_page(request, claim, settled)
     return templates.TemplateResponse(request, "wellness_decide_link.html", {
         "valid": decidable, "claim": claim, "token": token, "action": action,
         "show_scope": False,
     }, status_code=200 if decidable else 400)
+
+
+def _wellness_link_settled(conn, claim):
+    """What an approver opening an emailed decide link should be told when the
+    request no longer needs them: already decided (by whom) or withdrawn. "" while
+    it is still pending or does not exist. UX telemetry, December 2026: 23 visits
+    in 30 days hit "This link isn't valid", mostly links opened after the request
+    was settled in the app."""
+    if not claim or claim["status"] == "pending":
+        return ""
+    if claim["status"] == "cancelled":
+        return f"{claim['person_name']} withdrew this request, so there is nothing to decide."
+    verb = "denied" if claim["status"] == "denied" else "approved"
+    who = _person_name(conn, claim["decided_by"]) if claim.get("decided_by") else None
+    return f"This request was already {verb}" + (f" by {who}." if who else ".")
+
+
+def _wellness_link_settled_page(request, claim, message):
+    """An already-settled request is information, not an error: 200, with the claim shown."""
+    return templates.TemplateResponse(request, "wellness_decide_link.html", {
+        "valid": False, "settled": True, "claim": claim, "err": message, "show_scope": False})
 
 
 @app.post("/wellness/decide/{claim_id}")
@@ -16445,8 +17762,12 @@ async def wellness_decide_link_submit(request: Request, claim_id: int):
             return templates.TemplateResponse(request, "wellness_decide_link.html",
                 {"valid": False, "show_scope": False}, status_code=400)
         try:
-            claim, verb = _decide_wellness_and_notify(conn, request, claim_id, approver, action, p.get("note"))
+            claim, verb, mail = _decide_wellness_and_notify(conn, request, claim_id, approver, action, p.get("note"))
         except (PermissionError, ValueError):
+            current = st.get_wellness_claim(conn, claim_id)
+            settled = _wellness_link_settled(conn, current)
+            if settled:
+                return _wellness_link_settled_page(request, current, settled)
             return templates.TemplateResponse(request, "wellness_decide_link.html", {
                 "valid": False, "show_scope": False,
                 "err": "That request has already been decided, or isn't yours to decide.",
@@ -16460,7 +17781,7 @@ async def wellness_decide_link_submit(request: Request, claim_id: int):
         conn.close()
     return templates.TemplateResponse(request, "wellness_decide_link.html", {
         "valid": True, "done": True, "verb": verb, "claim": claim, "show_scope": False,
-    })
+    }, background=mail)
 
 
 @app.get("/wellness/claims/{claim_id}/complete", response_class=HTMLResponse)
@@ -16568,7 +17889,7 @@ def wellness_dashboard(request: Request, week: str = ""):
         conn.close()
     monday = date.fromisoformat(ws)
     return templates.TemplateResponse(request, "wellness_dashboard.html", {
-        "nav_active": "wellness", "show_scope": False,
+        "nav_active": "wellness_team", "show_scope": False,
         "data": data, "week_start": ws,
         "week_end": (monday + timedelta(days=6)).isoformat(),
         "prev_week": (monday - timedelta(days=7)).isoformat(),
@@ -16824,6 +18145,8 @@ def _wa_file_page(request, period_start="", change_of=None, err="", form=None):
     """The filing form, which doubles as the change form: `change_of` is the
     approved arrangement being replaced, so one template and one validation path
     serve both."""
+    if err:
+        request.state.reject_reason = err          # for UX telemetry (_record_http_error)
     user = request.state.user
     conn = get_conn()
     try:
@@ -16864,7 +18187,7 @@ def _wa_file_page(request, period_start="", change_of=None, err="", form=None):
         open_periods = [p for p in open_periods
                         if p["period_start"] == change_of["period_start"]]
     return templates.TemplateResponse(request, "work_arrangement_file.html", {
-        "nav_active": "work_arrangement", "show_scope": False,
+        "nav_active": "work_arrangement_file", "show_scope": False,
         "types": st.WORK_ARRANGEMENT_TYPES,
         "weekdays": st.WORK_ARRANGEMENT_WEEKDAYS,
         "day_types": list(st._WA_DAY_TYPES),
@@ -16886,6 +18209,7 @@ def work_arrangement_file_form(request: Request, period: str = ""):
 async def work_arrangement_file_submit(request: Request):
     user = request.state.user
     p = await _posted(request)
+    mails = BackgroundTasks()
     conn = get_conn()
     try:
         try:
@@ -16910,8 +18234,7 @@ async def work_arrangement_file_submit(request: Request):
             subj, body, html = mailer.awa_pending_message(
                 approver_name, requester_name, row["period_label"],
                 row["arrangement_label"], approvals_link)
-            _notify_account(conn, approver_id, subj, body, html=html,
-                           feature="awa_approval")
+            _account_mail_later(conn, mails, approver_id, subj, body, html=html, feature="awa_approval")
     finally:
         conn.close()
     url = f"/work-arrangement?ok={quote(f'Work arrangement filed — {approver} will see it.')}"
@@ -16920,7 +18243,7 @@ async def work_arrangement_file_submit(request: Request):
     # discover it later on the schedule.
     if row.get("week_override_note"):
         url += f"&info={quote(row['week_override_note'])}"
-    return RedirectResponse(url, status_code=303)
+    return RedirectResponse(url, status_code=303, background=mails)
 
 
 @app.get("/work-arrangement/{wa_id}/change", response_class=HTMLResponse)
@@ -16947,6 +18270,7 @@ def work_arrangement_change_form(request: Request, wa_id: int):
 async def work_arrangement_change_submit(request: Request, wa_id: int):
     user = request.state.user
     p = await _posted(request)
+    mails = BackgroundTasks()
     conn = get_conn()
     try:
         current = st.get_work_arrangement(conn, wa_id)
@@ -16975,8 +18299,7 @@ async def work_arrangement_change_submit(request: Request, wa_id: int):
             subj, body, html = mailer.awa_pending_message(
                 approver_name, requester_name, row["period_label"],
                 row["arrangement_label"], approvals_link)
-            _notify_account(conn, approver_id, subj, body, html=html,
-                           feature="awa_approval")
+            _account_mail_later(conn, mails, approver_id, subj, body, html=html, feature="awa_approval")
     finally:
         conn.close()
     url = "/work-arrangement?ok=" + quote(
@@ -16984,7 +18307,7 @@ async def work_arrangement_change_submit(request: Request, wa_id: int):
         f"arrangement stays in force until it's approved.")
     if row.get("week_override_note"):
         url += f"&info={quote(row['week_override_note'])}"
-    return RedirectResponse(url, status_code=303)
+    return RedirectResponse(url, status_code=303, background=mails)
 
 
 @app.post("/work-arrangement/{wa_id}/cancel")
@@ -17027,6 +18350,7 @@ async def work_arrangement_decide(request: Request, wa_id: int):
     user = request.state.user
     p = await _posted(request)
     action = p.get("action", "")
+    mails = BackgroundTasks()
     conn = get_conn()
     try:
         try:
@@ -17045,12 +18369,11 @@ async def work_arrangement_decide(request: Request, wa_id: int):
         subj, body, html = mailer.awa_decided_message(
             row["person_name"], row["status"], row["period_label"],
             row["decide_note"], f"{_base_url(request)}/work-arrangement")
-        _notify_account(conn, row["user_id"], subj, body, html=html,
-                       feature="awa_decided")
+        _account_mail_later(conn, mails, row["user_id"], subj, body, html=html, feature="awa_decided")
     finally:
         conn.close()
     return RedirectResponse(_inbox_url("awa", ok=msg, period=row["period_start"]),
-                            status_code=303)
+                            status_code=303, background=mails)
 
 
 @app.get("/admin/holidays", response_class=HTMLResponse)
@@ -17058,7 +18381,7 @@ def admin_holidays(request: Request, year: int = 0, ok: str = "", err: str = "")
     """The small calendar of days nobody is expected at work. Edited here by an
     admin: proclamations change yearly and a suspension can be declared the
     night before."""
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     year = year if 2000 <= year <= 2100 else _today_local().year
     conn = get_conn()
@@ -17074,7 +18397,7 @@ def admin_holidays(request: Request, year: int = 0, ok: str = "", err: str = "")
 
 @app.post("/admin/holidays")
 async def admin_holidays_save(request: Request):
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     p = await _posted(request)
     conn = get_conn()
@@ -17106,7 +18429,7 @@ def admin_work_arrangement(request: Request, ok: str = "", err: str = ""):
     has already passed — the escape hatch for "I need to update my AWA but
     the window already closed." Lists the next period as well as the current
     one and a few before it; periods still open on their own aren't shown."""
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     conn = get_conn()
     try:
@@ -17143,7 +18466,7 @@ def admin_work_arrangement(request: Request, ok: str = "", err: str = ""):
 
 @app.post("/admin/work-arrangement/colleague-status")
 async def admin_work_arrangement_colleague_status(request: Request):
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     posted = await _posted(request)
     value = (posted.get("scope") or "").strip()
@@ -17164,7 +18487,7 @@ async def admin_work_arrangement_colleague_status(request: Request):
 
 @app.post("/admin/work-arrangement/reopen")
 async def admin_work_arrangement_reopen(request: Request):
-    if (r := _forbid(request, "manage_users")):
+    if (r := _forbid(request, "operate")):
         return r
     user = request.state.user
     posted = await _posted(request)
@@ -17242,7 +18565,7 @@ def work_arrangement_schedule(request: Request, period: str = ""):
     finally:
         conn.close()
     return templates.TemplateResponse(request, "work_arrangement_schedule.html", {
-        "nav_active": "work_arrangement", "show_scope": False,
+        "nav_active": "work_arrangement_schedule", "show_scope": False,
         "d": data, "legend": st.WORK_ARRANGEMENT_LEGEND, "upcoming": upcoming,
         "prev_period": st.work_arrangement_prev_period(ps),
         "next_period": st.work_arrangement_next_period(ps),
@@ -17405,7 +18728,7 @@ async def whereabouts_add_trip(request: Request):
 
 
 @app.get("/work-arrangement/roster", response_class=HTMLResponse)
-def work_arrangement_week_roster(request: Request, week: str = ""):
+def work_arrangement_week_roster(request: Request, week: str = "", scope: str = ""):
     """The whole week's whereabouts as a grid — people by day. Shown to every
     signed-in user, scoped inside storage.whereabouts_roster_week exactly as the
     Who's in day view is (own level; an unlinked account sees nothing). Only the
@@ -17414,13 +18737,16 @@ def work_arrangement_week_roster(request: Request, week: str = ""):
     monday = _whereabouts_monday(week)
     conn = get_conn()
     try:
-        data = st.whereabouts_roster_week(conn, monday, user)
+        wide = scope == "bureau"
+        data = st.whereabouts_roster_week(conn, monday, user, whole_bureau=wide)
         can_schedule = st.user_can_view_work_arrangement_schedule(conn, user)
+        bureau_allowed = st.colleague_status_scope(conn) == "bureau"
     finally:
         conn.close()
     return templates.TemplateResponse(request, "whereabouts_roster.html", {
         "nav_active": "work_arrangement", "show_scope": False,
         "d": data, "can_schedule": can_schedule,
+        "wide": wide and bureau_allowed, "bureau_allowed": bureau_allowed,
         "prev_week": (monday - timedelta(days=7)).isoformat(),
         "next_week": (monday + timedelta(days=7)).isoformat(),
         "this_week": st.whereabouts_week_start().isoformat(),
@@ -17457,7 +18783,7 @@ def work_arrangement_day(request: Request, day: str = ""):
     finally:
         conn.close()
     return templates.TemplateResponse(request, "work_arrangement_day.html", {
-        "nav_active": "work_arrangement", "show_scope": False,
+        "nav_active": "work_arrangement_day", "show_scope": False,
         "d": data, "groups": st.WORK_ARRANGEMENT_DAY_GROUPS,
         "legend": st.WORK_ARRANGEMENT_LEGEND,
         "prev_day": st.work_arrangement_day_step(d, -1).isoformat(),
@@ -17603,6 +18929,11 @@ def _calendar_check_dates(start, end):
 
 
 app.include_router(birthday_cards.make_router(templates, get_conn, _today_local, _audit))
+# ---- Directory restructure (admin; docs/ORG_RESTRUCTURE_RUNBOOK.md) ----
+app.include_router(restructure_routes.make_router(templates, get_conn, lambda: DB, _audit))
+app.include_router(advisory_routes.make_router(templates, get_conn, _base_url, lambda: DB))
+app.include_router(activity_advisory_routes.make_router(
+    templates, get_conn, _can_manage_event, _share_url, _base_url, _audit))
 app.include_router(calendar_routes.make_router(
     templates, get_conn, _today_local, can_manage_event=_can_manage_event,
     notify_email=_notify_email, base_url=_base_url, on_event_changed=invalidate_atoms,
@@ -17619,6 +18950,14 @@ app.include_router(meals_routes.make_router(templates, get_conn, _today_local))
 app.include_router(travel_routes.make_router(templates, get_conn, _today_local, audit=_audit, base_url=_base_url,
                                              notify=_notify_email))
 
+# ---- Virtual office floor (office_floor.py): presence, pokes, unrecorded chat ----
+import office_floor_routes
+app.include_router(office_floor_routes.make_router(templates, get_conn))
+
+# ---- Monthly scanned logbook (logbook.py, docs/LOGBOOK_PLAN.md) ----
+import logbook_routes
+app.include_router(logbook_routes.make_router(templates, get_conn, _today_local, audit=_audit))
+
 # Document module: each route enforces account, object access and CSRF.
 import documents_intake_routes
 app.include_router(documents_intake_routes.make_router(templates, get_conn))
@@ -17634,6 +18973,44 @@ import telegram_group_routes
 app.include_router(telegram_group_routes.make_router(templates, get_conn))
 import telegram_meeting_routes
 app.include_router(telegram_meeting_routes.make_router(templates, get_conn))
+import telegram_meeting_manage_routes
+app.include_router(telegram_meeting_manage_routes.make_router(templates, get_conn))
+import telegram_room_manage_routes
+app.include_router(telegram_room_manage_routes.make_router(templates, get_conn))
+import telegram_task_routes
+app.include_router(telegram_task_routes.make_router(templates, get_conn))
+import telegram_task_create_routes
+app.include_router(telegram_task_create_routes.make_router(templates, get_conn))
+import telegram_task_deadline_routes
+app.include_router(telegram_task_deadline_routes.make_router(templates, get_conn))
+import telegram_task_review_routes
+app.include_router(telegram_task_review_routes.make_router(templates, get_conn))
+import telegram_task_assign_routes
+app.include_router(telegram_task_assign_routes.make_router(templates, get_conn))
+import telegram_task_reassign_routes
+app.include_router(telegram_task_reassign_routes.make_router(templates, get_conn))
+import telegram_task_reopen_routes
+app.include_router(telegram_task_reopen_routes.make_router(templates, get_conn))
+import telegram_task_cancel_routes
+app.include_router(telegram_task_cancel_routes.make_router(templates, get_conn))
+import telegram_blocker_manage_routes
+app.include_router(telegram_blocker_manage_routes.make_router(templates, get_conn))
+import telegram_dependency_manage_routes
+app.include_router(telegram_dependency_manage_routes.make_router(templates, get_conn))
+import telegram_comment_manage_routes
+app.include_router(telegram_comment_manage_routes.make_router(templates, get_conn))
+import telegram_reply_manage_routes
+app.include_router(telegram_reply_manage_routes.make_router(templates, get_conn))
+import telegram_discussion_follow_routes
+app.include_router(telegram_discussion_follow_routes.make_router(templates, get_conn))
+import telegram_supply_submit_routes
+app.include_router(telegram_supply_submit_routes.make_router(templates, get_conn))
+import telegram_supply_draft_routes
+app.include_router(telegram_supply_draft_routes.make_router(templates, get_conn))
+import telegram_update_read_routes
+app.include_router(telegram_update_read_routes.make_router(templates, get_conn))
+import telegram_comment_edit_routes
+app.include_router(telegram_comment_edit_routes.make_router(templates, get_conn))
 import telegram_room_request_routes
 app.include_router(telegram_room_request_routes.make_router(templates, get_conn))
 app.include_router(work_routes.make_router(templates, get_conn))
@@ -17651,7 +19028,8 @@ async def _mcp_readiness_status():
     return state
 
 
-app.include_router(integration_access_routes.make_router(templates, get_conn, _mcp_readiness_status))
+app.include_router(integration_access_routes.make_router(templates, get_conn, _mcp_readiness_status, invalidate_activity_dates=lambda: invalidate_atoms()))
+app.include_router(activity_draft_routes.make_router(templates, get_conn))
 app.include_router(appearance_routes.make_router(templates, get_conn))
 app.include_router(supplies_routes.make_router(templates, get_conn))
 
@@ -17704,7 +19082,11 @@ if _MCP_ENABLED:
         if not pending:
             return _mcp_consent_error('This request expired. Start again in ChatGPT.', 410)
         client_id, params = pending
-        labels = {'surveys:person_activities:read': 'Permitted resource-person satisfaction for one activity (no individual responses)',
+        labels = {'rooms:request:approve': 'Approve another person’s plain room request as current Administrative Section staff (exact browser review; books hours and records requester notice)', 'supplies:request:approve': 'Approve another person’s submitted supply request at full quantities and reserve available stock (exact browser review; no issuance)', 'work:task:accept': 'Accept another person’s submitted task as the confirmed work-item lead (exact browser review; records a Done decision, not official document approval)', 'activities:announcement:publish': 'Publish the first pinned update on a permitted activity’s registered-participant pages (browser confirmation; no email or invitation)', 'activities:draft:create': 'Create a live activity and public registration/feedback links from your own private draft (browser confirmation; queues creator/section-chief emails; no approval or participant invitations)', 'activities:draft:save': 'Save your own private activity preparation draft (browser confirmation; no event, survey, public link or email; separate Create review)', 'activities:dates:update': 'Update the date of a permitted upcoming unused activity (browser confirmation; updates its event review too; no rescheduling email or linked-work updates)', 'work_arrangements:request': 'File your own new work arrangement for approval (browser confirmation; shared schedule/approval visibility and queued approver emails; no auto-approval or changes)', 'meals:request': 'Submit your own standalone meal request (browser confirmation; visible to Administrative Section, awaiting order; no supplier order or email)', 'rooms:request': 'Request a room for a permitted existing meeting (browser confirmation; pending approval, no booking held; queues approver notices)', 'travel:filing:submit': 'Record your own Ready filing as Submitted after physically handing in papers (browser attestation; not office receipt or payment)', 'travel:review:decide': 'Decide completeness of travel papers as the selected Administrative Section reviewer (each exact approval or return of existing notes requires browser confirmation; one traveller email attempt)', 'travel:review:request': 'Request review of your complete travel papers (browser confirmation; queues one email to the selected reviewer)', 'supplies:request:submit': 'Submit your own draft or returned supply request for approval (browser confirmation; no stock reservation or issuance)', 'work:task:submit': 'Submit your assigned In progress task for review (browser confirmation; saves output and note in shared-work history)', 'work:task:acknowledge': 'Acknowledge your assigned To do task as In progress (browser confirmation; records your note in shared-work history)', 'travel:filing:draft': 'Open your own unsubmitted reimbursement checklist (browser confirmation; normal travel access and deadline reminders apply)', 'calendar:entry:create': 'Create your own tentative personal calendar entry (each save requires browser confirmation; no invitations or room bookings)', 'reports:view:save': 'Save your own named survey report selections (each save requires browser confirmation; no results or exports)',
+                  'work:comment:draft': 'Prepare private task comment drafts (each save requires browser confirmation; no posting or notices)',
+                  'supplies:request:draft': 'Prepare new personal supply request drafts (each save requires browser confirmation; no submission or stock allocation)',
+                  'notifications:mark_read': 'Prepare marking your own shared-work notices read (each action requires browser confirmation)',
+                  'surveys:person_activities:read': 'Permitted resource-person satisfaction for one activity (no individual responses)',
                   'surveys:resource_person_trends:read': 'Permitted resource-person discovery and year-to-year satisfaction comparisons (no individual responses or peer rankings)',
                   'surveys:csm_trends:read': 'Bureau-wide CSM satisfaction comparisons between consecutive months (no individual responses)',
                   'surveys:unit_trends:read': 'Unit activity satisfaction comparisons between consecutive quarters (no individual responses)',
@@ -17722,12 +19104,25 @@ if _MCP_ENABLED:
                   'travel:read': 'Your travel filing status and deadlines'}
         scopes = ''.join('<li>' + html.escape(labels[s]) + '</li>' for s in params['scopes'])
         optional = sorted(_mcp_provider.consent_scopes(client_id) - set(params['scopes']))
-        choices = ''.join(
-            '<p><label><input type="checkbox" name="scope_' + html.escape(scope, quote=True)
-            + '" value="1"> ' + html.escape(labels[scope]) + '</label></p>' for scope in optional)
+        def scope_choices(available):
+            return ''.join(
+                '<p><label><input type="checkbox" name="scope_' + html.escape(scope, quote=True)
+                + '" value="1"> ' + html.escape(labels[scope]) + '</label></p>' for scope in available)
+        read_choices = scope_choices([s for s in optional if s in mcp_auth.READ_SCOPES])
+        write_choices = scope_choices([s for s in optional if s in mcp_auth.WRITE_SCOPES])
         extra = ('<fieldset><legend>Optional additional read access</legend>'
                  '<p>Select any other information you want this connection to read. '
-                 'Unchecked permissions are not added.</p>' + choices + '</fieldset>') if choices else ''
+                 'Unchecked permissions are not added.</p>' + read_choices + '</fieldset>') if read_choices else ''
+        if write_choices:
+            extra += ('<fieldset><legend>Optional action permission</legend>'
+                      '<p>Allow preparing the actions you select below. Every action still '
+                      'requires your confirmation on a signed-in Office Connect page. Unchecked permissions are not added.</p>'
+                      + write_choices + '</fieldset>')
+        has_actions = bool(set(params['scopes']) & mcp_auth.WRITE_SCOPES)
+        consent_intro = ('This lets ChatGPT use the following permissions as ' if has_actions
+                         else 'This lets ChatGPT read the following information as ')
+        consent_boundary = ('No files or private task submissions are included. Optional actions '
+                            'require separate permission and confirmation on Office Connect. You can disconnect this access later.')
         page = ('<!doctype html><html lang="en"><meta charset="utf-8">'
                 '<meta name="viewport" content="width=device-width,initial-scale=1">'
                 '<title>Connect Office Connect to ChatGPT</title>'
@@ -17736,17 +19131,16 @@ if _MCP_ENABLED:
                 'button,input{font:inherit}button{margin:.5rem .5rem .5rem 0;padding:.5rem .8rem}'
                 'input{max-width:100%;box-sizing:border-box;padding:.4rem}</style>'
                 '<main><h1>Connect Office Connect to ChatGPT?</h1>'
-                '<p>This lets ChatGPT read the following information as '
+                '<p>' + consent_intro
                 + html.escape(user['username']) + ':</p><ul>' + scopes + '</ul>'
-                '<p>No files, private task submissions or changes to records are included. '
-                'You can disconnect this access later.</p>'
+                '<p>' + consent_boundary + '</p>'
                 '<p>After you allow access, return to ChatGPT and finish adding the connection.</p>'
                 '<form method="post" action="/mcp-consent">'
                 + extra + '<input type="hidden" name="ticket" value="' + html.escape(ticket, quote=True) + '">'
                 '<input type="hidden" name="csrf" value="' + _mcp_consent_token(request, ticket) + '">'
                 '<label>Confirm your Office Connect password '
                 '<input type="password" name="password" autocomplete="current-password" required></label>'
-                '<button name="decision" value="approve" type="submit">Allow read access</button> '
+                '<button name="decision" value="approve" type="submit">Allow access</button> '
                 '<button name="decision" value="deny" type="submit">Decline</button>'
                 '</form></main></html>')
         return HTMLResponse(page, headers={'Cache-Control': 'private, no-store',

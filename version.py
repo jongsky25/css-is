@@ -1,34 +1,2001 @@
 """Application version + plain-language changelog.
 
-SINGLE SOURCE OF TRUTH for the version number shown on the sign-in screen.
+Committed base of the version number shown on the sign-in screen.
 
 ────────────────────────────────────────────────────────────────────────
-HOW TO BUMP (do this on EVERY push that changes what people see/use)
+HOW TO RELEASE (since 11.06) — do NOT edit APP_VERSION or CHANGELOG here
 ────────────────────────────────────────────────────────────────────────
-1. Raise APP_VERSION by one step:
-     • always use exactly two digits after the decimal: 8.00 → 8.01 → 8.02 …
-     • after .99, increase the major and restart at .00: 8.99 → 9.00
-     • historical entries retain the version actually released
-2. Prepend a NEW entry to the TOP of CHANGELOG (newest first) describing
-   the change in LAYMAN terms — no jargon, written for the people who use
-   the system, not for developers. Keep each bullet to one plain sentence.
-3. Use a spelled-out date ("June 17, 2026").
+Add one note, changes/<topic>.md, to your pull request (see changes/README.md).
+When it merges, the deploy job runs scripts/release_notes.py stamp, which raises
+the version by one step per merged release (8.99 → 9.00) and prepends the note's
+summary and bullets to CHANGELOG in the uploaded copy of this file. The values
+below are the committed base; historical entries keep the version released.
 
-The login page reads APP_VERSION and the newest CHANGELOG entry, so once you
-edit this file the "What's new" note updates itself — nothing else to touch.
+The login page reads APP_VERSION and the newest CHANGELOG entry.
 """
 
-APP_VERSION = "8.78"
+APP_VERSION = "11.05"
 
 # Newest first. CHANGELOG[0] is what the login screen highlights.
 CHANGELOG = [
     {
-        "version": "8.78",
-        "date": "October 25, 2026",
-        "summary": "Prepare the checks for the optional Telegram calendar and room pilot.",
+        "version": "11.05",
+        "date": "December 8, 2026",
+        "summary": "Request a room, plan a wellness break and check the calendar from Office.",
         "changes": [
-            "The pilot checklist covers meeting creation, room approval, reminders and stopping the test safely.",
-            "Optional Telegram features remain off by default while hosted testing is pending."
+            "Tap the conference table to choose a time and request the room inside Office.",
+            "Tap the exercise equipment to choose a wellness activity and request a break.",
+            "Open the TV calendar to browse the week and schedule an activity.",
+        ],
+    },
+    {
+        "version": "11.04",
+        "date": "December 8, 2026",
+        "summary": "The nightly mixed-order check now starts as scheduled.",
+        "changes": [
+            "The deeper nightly check of the system starts correctly each night.",
+        ],
+    },
+    {
+        "version": "11.03",
+        "date": "December 8, 2026",
+        "summary": "A one-time step adds the UNA para sa Kalusugan logo to the Google Slides advisory design.",
+        "changes": [
+            "Advisories made in Google Slides can carry the UNA para sa Kalusugan logo after the DOH seal and Bagong Pilipinas logo, once an administrator runs the new setup step.",
+            "Advisory pictures made in Office Connect show the UNA para sa Kalusugan logo as tall as the Bagong Pilipinas logo, lined up top and bottom.",
+        ],
+    },
+    {
+        "version": "11.02",
+        "date": "December 8, 2026",
+        "summary": "Broader survey lookup can answer questions about a specific activity.",
+        "changes": [
+            "Ask for a named activity’s survey response count or satisfaction score, including by organizing unit.",
+            "Choose between activities with the same title and ask a follow-up about the selected activity.",
+        ],
+    },
+    {
+        "version": "11.01",
+        "date": "December 8, 2026",
+        "summary": "Automatic checks before each update run about twice as fast.",
+        "changes": [
+            "The automatic checks reuse one prepared test database instead of building a new one for each check.",
+        ],
+    },
+    {
+        "version": "11.00",
+        "date": "December 8, 2026",
+        "summary": "Updates finish their checks sooner, with a deeper check every night.",
+        "changes": [
+            "Each update runs its full checks once instead of twice, and a deeper mixed-order check runs every night.",
+        ],
+    },
+    {
+        "version": "10.99",
+        "date": "December 8, 2026",
+        "summary": "Updates are checked faster before they go live.",
+        "changes": [
+            "The full set of automatic checks now runs in six parts at once, so an update is ready to go live sooner.",
+        ],
+    },
+    {
+        "version": "10.98",
+        "date": "December 8, 2026",
+        "summary": "Approved updates reach Office Connect sooner.",
+        "changes": [
+            "An approved update goes live about an hour sooner, because checks it already passed are not repeated.",
+        ],
+    },
+    {
+        "version": "10.97",
+        "date": "December 8, 2026",
+        "summary": "Office companions gather for scheduled activities and wellness breaks.",
+        "changes": [
+            "Visit the wellness gym to request a break and see your companion there during an approved break.",
+            "Find colleagues together during shared activities and open the meeting from the floor.",
+        ],
+    },
+    {
+        "version": "10.96",
+        "date": "December 7, 2026",
+        "summary": "The Office floor opens edge to edge in full screen.",
+        "changes": [
+            "The full-screen Office floor fills your screen, with zoom, Fit floor and close buttons on the artwork.",
+        ],
+    },
+    {
+        "version": "10.95",
+        "date": "December 7, 2026",
+        "summary": "Appendix A and B are made when the trip followed the itinerary and has no explanation.",
+        "changes": [
+            "Appendix A and B no longer fail with \"Cannot insert an empty text element\" when the explanation is empty.",
+        ],
+    },
+    {
+        "version": "10.94",
+        "date": "December 7, 2026",
+        "summary": "Advisories now carry the UNA para sa Kalusugan logo beside the DOH seal and Bagong Pilipinas.",
+        "changes": [
+            "The advisory letterhead shows the UNA para sa Kalusugan logo after the DOH seal and Bagong Pilipinas logo.",
+        ],
+    },
+    {
+        "version": "10.93",
+        "date": "December 7, 2026",
+        "summary": "Administrators now also see why a travel form did not finish, and the forms page loads its latest version.",
+        "changes": [
+            "Administrators, not only Super Administrators, see the form service's reason under a travel form that did not finish.",
+            "Administrators and Super Administrators can check any travel filing's form status by its reference.",
+            "The travel forms page loads its newest version after an update.",
+        ],
+    },
+    {
+        "version": "10.92",
+        "date": "December 7, 2026",
+        "summary": "When a travel form cannot be made, administrators now see the reason the form service gave.",
+        "changes": [
+            "Administrators see the form service's own reason under a travel form that did not finish.",
+        ],
+    },
+    {
+        "version": "10.91",
+        "date": "December 7, 2026",
+        "summary": "Light up the office with your Parol Keeper cape.",
+        "changes": [
+            "Equip your Christmas hunt reward to wear a midnight-blue cape with a bright cyan glow.",
+            "Your office gains a star-patterned lounge rug, matching cushions and a festive table runner.",
+            "If you already found all twelve lanterns, your upgraded reward is ready to wear.",
+        ],
+    },
+    {
+        "version": "10.90",
+        "date": "December 6, 2026",
+        "summary": "Meet at the office table, take turns at the drink stand and collect Christmas lanterns on the same floor.",
+        "changes": [
+            "Companions sit across the meeting table and take the next turn when the drink station opens.",
+            "Your Christmas scarf and lantern collection work with the new furniture and seasonal displays.",
+        ],
+    },
+    {
+        "version": "10.89",
+        "date": "December 6, 2026",
+        "summary": "Join a colleague at the meeting table or take turns at the coffee station.",
+        "changes": [
+            "Choose a meeting seat by the window or the aisle and face your colleague across the table.",
+            "When a colleague is getting a drink, your companion can wait nearby and take the next turn.",
+            "At Christmas the beach serves drinks under palm fronds, and the field has a bamboo stand with a harvest basket.",
+        ],
+    },
+    {
+        "version": "10.88",
+        "date": "December 6, 2026",
+        "summary": "Companions can read on the sofa, mark a field map and watch seabirds.",
+        "changes": [
+            "Cats, dogs and rabbits use their paws at the desk, while potted companions reach for keys with shoots.",
+            "Office companions sit at individual computers and pour and sip coffee at the pantry.",
+            "The beach lookout and field hut have their own Christmas displays.",
+            "Use the beach chair to look through binoculars or the field table to mark a map.",
+            "Halloween and New Year each give the office, café, field and beach a different display.",
+        ],
+    },
+    {
+        "version": "10.87",
+        "date": "December 6, 2026",
+        "summary": "Collect 12 parols on the Office Floor to unlock a Christmas skin.",
+        "changes": [
+            "Your collection is saved after each pickup.",
+            "Equip the skin to wear a festive scarf and decorate your view of the office.",
+        ],
+    },
+    {
+        "version": "10.86",
+        "date": "December 6, 2026",
+        "summary": "Use furniture with coworkers on the Office floor or in the new work-from-home café.",
+        "changes": [
+            "WFH coworkers can use separate laptops at the same café table.",
+            "Your reported work setting determines where your companion can move.",
+            "Tap furniture to sit, use a computer or get coffee while coworkers see your activity.",
+            "Each setting displays decorations for the selected seasonal theme.",
+        ],
+    },
+    {
+        "version": "10.85",
+        "date": "December 6, 2026",
+        "summary": "The Inbox AI reading can now include the text of an email's attachment.",
+        "changes": [
+            "When an attachment is read, its text can be sent to the AI together with the email, so emails that carry their content in a PDF get a summary, labels and requests.",
+            "Every suggestion still quotes the source; the attachment text itself is not stored.",
+            "Off until an administrator turns on \"intake_attach\" at Admin \u2192 AI.",
+        ],
+    },
+    {
+        "version": "10.84",
+        "date": "December 6, 2026",
+        "summary": "Records officers get a daily Inbox digest in the bell, and by email if they choose.",
+        "changes": [
+            "The bell shows how many Inbox emails are due soon or for action, and how many arrived in the last day.",
+            "Choose a daily digest email at Inbox → Daily digest. It has counts and a sign-in link only, and goes out only when something is due soon or new.",
+            "Each person can hide the bell line; an administrator can switch the email off at Admin → Email.",
+        ],
+    },
+    {
+        "version": "10.83",
+        "date": "December 6, 2026",
+        "summary": "A monthly learning report shows how often the Inbox's suggestions were kept.",
+        "changes": [
+            "Open \"Learning report\" from the Inbox to see, for each month, how many emails each noise rule sorted out and how many people returned to the queue.",
+            "It compares the suggested type, priority, deadline, AI reading and lead unit with what was registered, and lists the most corrected labels and routing keywords.",
+            "It also shows the time from an email's arrival to its registration and the number of open emails at the end of each day.",
+        ],
+    },
+    {
+        "version": "10.82",
+        "date": "December 5, 2026",
+        "summary": "Documents intake can ask AI about emails the rules could not label, with every answer quoting the email.",
+        "changes": [
+            "When an email has no clear type, action or lead unit, AI suggests them with a short summary; each suggestion quotes the email word for word.",
+            "Long emails and unclear routing get a fuller reading that also lists the requests found. Both readings use the existing Gemini key; no new key is needed.",
+            "The review page shows the AI reading and has a \"Read with AI\" button. AI fills only an empty document type; people still confirm everything.",
+            "Both AI features are off until an administrator turns them on at Admin → AI.",
+        ],
+    },
+    {
+        "version": "10.81",
+        "date": "December 5, 2026",
+        "summary": "Explore the Office floor full screen.",
+        "changes": ["Open the Office floor full screen, zoom and pan for detail, and tap open ground to walk your companion in the Office, Field, or Beach view."],
+    },
+    {
+        "version": "10.80",
+        "date": "December 5, 2026",
+        "summary": "The Logbook has one list of who scans it, instead of a person for each month.",
+        "changes": [
+            "The Admin Unit ticks one or more people under \"Who scans the logbook\"; the list holds for every month.",
+            "Any of them can upload the scans, mark a month scanned and gets the reminder from the 25th until someone marks it.",
+            "Whoever was already assigned to this month stays on the list until it is first saved.",
+        ],
+    },
+    {
+        "version": "10.79",
+        "date": "December 5, 2026",
+        "summary": "Documents suggests which unit should lead each incoming email, from routing keywords the office can edit.",
+        "changes": [
+            "The Inbox and review page show the suggested lead unit, with the keywords that matched and where.",
+            "FOI requests are suggested first to the FOI focal person, then to the unit whose topic matches.",
+            "The Director's instruction form starts with the suggested unit and lead selected; the Director can change them.",
+            "Workflow administrators manage keywords per unit on the new Routing keywords page: add, remove, move, try a subject line, see how often each matched, and undo any change.",
+        ],
+    },
+    {
+        "version": "10.78",
+        "date": "December 5, 2026",
+        "summary": "Documents Inbox sorts open mail into lanes and lets reviewers confirm suggested details in one tap.",
+        "changes": [
+            "The Inbox opens with lanes: Due soon (urgent or due within 7 days), For action, Invitations, For information and Other.",
+            "Each email shows its suggested type, action, deadline and priority, with the text they came from under \"Why these labels\".",
+            "\"Confirm and register\" registers an email with its suggested details in one tap, with the same checks as a full review.",
+            "In the For information lane, ticked items (up to 10 at a time) can be confirmed together; each still gets its own number.",
+        ],
+    },
+    {
+        "version": "10.77",
+        "date": "December 5, 2026",
+        "summary": "Office companions follow their own daily routines.",
+        "changes": [
+            "Companions walk to coffee, lunch, meetings and social breaks at staggered times, then return to their regular desk.",
+            "Choosing a room yourself takes priority, and reduced motion pauses automatic trips.",
+        ],
+    },
+    {
+        "version": "10.76",
+        "date": "December 4, 2026",
+        "summary": "Documents intake suggests the type, action, deadline and references of each email, with the text they came from.",
+        "changes": [
+            "Each new email is labelled from its subject and text: type (such as invitation, memorandum, advisory, order, request for comments, report or FOI request), action needed, deadline, event date, references and priority.",
+            "Empty review fields are filled from these labels; anything a reviewer entered is kept. The review page shows each label with its source text and confidence.",
+            "Requests such as \"please submit… on or before…\" are now suggested from the email text itself, not only from scanned documents.",
+            "Deadlines within three working days, and subjects marked urgent, suggest urgent priority.",
+            "Sort the queue now also labels emails that are already waiting. Nothing is registered or assigned automatically.",
+        ],
+    },
+    {
+        "version": "10.75",
+        "date": "December 4, 2026",
+        "summary": "Meet your colleagues on three walkable maps: the office, field site and beach.",
+        "changes": [
+            "Companions round corners, walk at their own pace and turn to greet each other for waves, pokes and high-fives.",
+            "Zoom in to explore, tap the office video screen to find remote colleagues, or switch to the people list.",
+        ],
+    },
+    {
+        "version": "10.74",
+        "date": "December 4, 2026",
+        "summary": "The Office becomes three scenes where companions walk around: the office, the field and the beach.",
+        "changes": [
+            "One shared office with desks, a conference room, a lounge, a pantry and a video-call screen for people working from home.",
+            "People in the field are at the field site; people on leave or off today are at the beach. On a phone, tabs switch between the three.",
+            "Online companions walk around where they are; offline ones stay put.",
+            "Poking, waving or high-fiving someone walks your companion over to them first.",
+            "Tap your own companion to walk it to the desks, the conference room, the pantry or the lounge.",
+        ],
+    },
+    {
+        "version": "10.73",
+        "date": "December 4, 2026",
+        "summary": "Documents intake sorts new email: non-documents are dismissed and replies stay with their first email.",
+        "changes": [
+            "System notices, Google notifications, automatic replies, promotions and Office Connect's own emails are dismissed on arrival, with the reason shown; any can be returned to the queue.",
+            "Replies and forwards are kept with the first email of their conversation, which shows them in a list, instead of becoming new items.",
+            "Registering or dismissing the first email does the same for its replies; a reply can be reviewed separately if it is a new document.",
+            "Attachments identical to a file already received say so on the review page.",
+            "Workflow administrators can turn sorting off and sort the waiting queue in one step from Intake settings.",
+        ],
+    },
+    {
+        "version": "10.72",
+        "date": "December 4, 2026",
+        "summary": "The Documents intake queue can be cleared in one step.",
+        "changes": [
+            "Workflow administrators can dismiss every waiting intake item at once, or only those found before a date, from Intake settings.",
+            "Nothing is deleted: the last cleared batch can be returned to Waiting in one step.",
+        ],
+    },
+    {
+        "version": "10.71",
+        "date": "December 4, 2026",
+        "summary": "An Office floor: everyone's companion at their desk, who is online, pokes and quick chat.",
+        "changes": [
+            "The new Office floor page shows every colleague's companion at a desk, with a green dot for who is online.",
+            "Tap a colleague to poke, wave or high-five, or say something to the room in your own words or with a quick reaction.",
+            "Outside the building, people in the field are at a field site, people on leave on the beach and people working from home at home.",
+            "The conference room lights up while it is booked, people on a break sit in the pantry, and birthdays get a party hat.",
+            "Messages appear as bubbles for a few seconds to people who have the page open and are not saved anywhere.",
+        ],
+    },
+    {
+        "version": "10.70",
+        "date": "December 4, 2026",
+        "summary": "A Logbook page: the scanned office logbook, one Google Drive folder per month.",
+        "changes": [
+            "The new Logbook page lists every month, who is assigned to scan it, and a link to that month's Drive folder.",
+            "The Admin Unit assigns one of its members to each month, up to two months ahead.",
+            "The assigned person is reminded from the 25th and marks the month scanned when done.",
+        ],
+    },
+    {
+        "version": "10.69",
+        "date": "December 3, 2026",
+        "summary": "Travel claims can be marked received, and everyone can see the whole bureau's week.",
+        "changes": [
+            "The Admin Unit has a \"Claims to receive\" page to mark a submitted claim's papers as received.",
+            "Travellers see on their claim when the Admin Unit received it.",
+            "\"In the office\" now reads \"In the office/Onsite\".",
+            "The week view of where people are has a \"Whole bureau\" choice for all staff, showing only the basic status outside your team.",
+        ],
+    },
+    {
+        "version": "10.68",
+        "date": "December 3, 2026",
+        "summary": "A compact name list on the Monitor, for checking who has answered during an activity.",
+        "changes": [
+            "An activity's Monitor page has a \"Name list\" view: a plain table of names in alphabetical order.",
+            "It shows each person's affiliation and whether they finished the feedback, and stays a table on phones.",
+            "\"Full details\" switches back to the usual roster.",
+        ],
+    },
+    {
+        "version": "10.67",
+        "date": "December 3, 2026",
+        "summary": "The activity's Excel download now has every participant's answers, one row each.",
+        "changes": [
+            "Monitor, Download (Excel) has a new Responses sheet: one row per participant.",
+            "It shows their name, email, contact number, sex and affiliation, then their answer to each survey item.",
+            "Each form's comments and suggestions follow its answers.",
+        ],
+    },
+    {
+        "version": "10.66",
+        "date": "December 3, 2026",
+        "summary": "The Director's name on the travel claim form is aligned and bold.",
+        "changes": [
+            "On the Appendix A and B claim form, the Director's name and title start at the 3-inch mark, like the other forms.",
+            "The Director's name on that form is bold.",
+            "This takes effect once the office's travel Google script is updated to version 4.",
+        ],
+    },
+    {
+        "version": "10.65",
+        "date": "December 3, 2026",
+        "summary": "The wellness break page shows the breaks you already requested this week.",
+        "changes": [
+            "Request a wellness break now lists this week's requests, and says which are still waiting for approval.",
+            "It explains that a request waiting for approval already counts toward the week's 2 hours.",
+            "The wellness dashboard's \"Left\" column now counts pending requests too, so it matches.",
+        ],
+    },
+    {
+        "version": "10.64",
+        "date": "December 3, 2026",
+        "summary": "Change an advisory's details after starting it, and make its slide again.",
+        "changes": [
+            "While an advisory is a draft, its preparers can edit the title, message and other details, or pick another design.",
+            "\"Make the slide again\" creates a fresh Google Slides file from those details, keeping the same advisory number.",
+            "Earlier Slides files stay in Drive and are listed on the advisory page.",
+        ],
+    },
+    {
+        "version": "10.63",
+        "date": "December 2, 2026",
+        "summary": "Fixes for activities disappearing from the Monitor, and clearer messages.",
+        "changes": [
+            "An activity you created with no section stays on your Monitor, even after its speakers change.",
+            "New activities start with your own section chosen as the organiser.",
+            "If you try to change an activity you cannot manage, the page now says so instead of quietly opening its public page.",
+            "\"Save view\" and \"Copy link\" on report pages now work on phones that block pop-ups.",
+        ],
+    },
+    {
+        "version": "10.62",
+        "date": "December 2, 2026",
+        "summary": "Advisory emails can now be switched on by themselves.",
+        "changes": [
+            "The Super Administrator can switch advisory emails on from the Email settings page, after sending themselves a test.",
+            "When on, the step emails and the issued advisory copies go out even though other Documents emails stay off.",
+            "Advisory step emails now go out within minutes instead of the next morning.",
+        ],
+    },
+    {
+        "version": "10.61",
+        "date": "December 2, 2026",
+        "summary": "Three quick fixes from your feedback: report days, travel claims and registration details.",
+        "changes": [
+            "In the Post Travel Report you can now leave a day out, and put it back.",
+            "On Travel, an activity that needs no claim can be marked \"No claim needed\" and put back later.",
+            "Registration questions have a \"Standard details\" button: office, designation and region, all required.",
+            "Organisers can make the contact number required on their activity's registration form.",
+        ],
+    },
+    {
+        "version": "10.60",
+        "date": "December 2, 2026",
+        "summary": "Advisories name their Division Chief and Director, and everyone involved is told at each step.",
+        "changes": [
+            "Every design now starts with your text: blank layouts get it in the middle of the slide to rearrange.",
+            "The design picker says which designs are filled in for you and which are blank layouts.",
+            "Older advisories on a blank design have a \"Fill in my text\" button.",
+            "Each advisory shows its Division Chief and Director by name, and who approved and when.",
+            "The Division Chief and Director can comment in Google Slides from the moment the advisory is made.",
+            "The preparer, their section, the Division Chief and the Director get an email at every step.",
+        ],
+    },
+    {
+        "version": "10.59",
+        "date": "December 1, 2026",
+        "summary": "Everyone can now view advisories, drafts included.",
+        "changes": [
+            "Every staff member can open any advisory in the register, from draft to issued.",
+            "A draft that has not been sent for review shows its details until a copy of the slide is taken.",
+            "Viewing does not let anyone edit, review, approve or issue; those steps are unchanged.",
+            "Issued advisories now lists every advisory that is currently issued.",
+            "Staff with an office email can also open each advisory's Google Slides file to view it.",
+        ],
+    },
+    {
+        "version": "10.58",
+        "date": "November 26, 2026",
+        "summary": "Activities on the home page now open only when you can see their roster.",
+        "changes": [
+            "On the Upcoming and Ongoing lists, an activity run by another section is shown but no longer links to a page you cannot open.",
+            "If you reach another section's roster from an old link, the Monitor now explains why it is closed.",
+            "Administrators can now monitor and manage every section's activities, not only their own section's.",
+        ],
+    },
+    {
+        "version": "10.57",
+        "date": "November 25, 2026",
+        "summary": "New Year now has its own festive look, with a big countdown to midnight.",
+        "changes": [
+            "When the New Year theme is on, the home page shows fireworks over the city and a large countdown to January 1, 00:00 Philippine time.",
+            "Lights hang under the top bar, and your companion celebrates on a rooftop beside the twelve round fruits.",
+        ],
+    },
+    {
+        "version": "10.56",
+        "date": "November 25, 2026",
+        "summary": "The Admin Unit member you choose to review your travel papers can now open the files.",
+        "changes": [
+            "When you send a travel claim for review, the forms made for it and the files you uploaded are shared with the reviewer you chose, so the Open buttons on their review page work.",
+            "A link you pasted from your own Drive still opens only if you shared it with the reviewer yourself.",
+        ],
+    },
+    {
+        "version": "10.55",
+        "date": "November 25, 2026",
+        "summary": "The advisory is listed with the documents for an activity and leads straight on from creating the activity.",
+        "changes": [
+            "On a calendar item, the Advisory now appears under \"Documents for this activity\", next to the invitation, concept note and program flow.",
+            "If the item has no activity yet, the button says \"Create the activity, then the advisory\". The create page explains why the activity comes first, and after Create a \"Continue to the advisory\" button takes you to it.",
+        ],
+    },
+    {
+        "version": "10.54",
+        "date": "November 25, 2026",
+        "summary": "Administrators can now manage accounts and the Directory, but cannot remove or merge.",
+        "changes": [
+            "Administrators can open Users & roles: create accounts, send reset links, change roles up to Division Manager, deactivate or reactivate accounts, set acting OICs and birthdays.",
+            "Administrator and Super Administrator accounts, and who sees bureau-wide, stay with the Super Administrator.",
+            "Administrators can open the Directory: add and edit units, staff and speakers, and fix names in Name cleanup.",
+            "Deleting units, archiving people, merging or splitting records and handling signatures stay with the Super Administrator."
+        ],
+    },
+    {
+        "version": "10.53",
+        "date": "November 25, 2026",
+        "summary": "Super Administrator can check every advisory; old trial advisories can be removed; clearer advisory wording.",
+        "changes": [
+            "The Super Administrator can now open and check every advisory, including drafts, history and review copies. Approving still belongs only to the Division Chief and the Director.",
+            "Advisories has a link for the Super Administrator to review and delete the old trial advisories made with the old poster editor. A full backup is made first; Google Slides advisories are not touched.",
+            "Review buttons now say what they do: Approve and send to the Director, Approve, Send back with comments, Take it back to edit.",
+            "The advisory history reads as plain sentences with readable dates, under \"What has happened so far\".",
+            "Issuing shows how many people get it, and afterwards how many emails were sent and which need attention, with Send again where needed. Rarely used actions are under More actions.",
+            "Messages about a missing Division Chief or Director now say who to ask."
+        ],
+    },
+    {
+        "version": "10.52",
+        "date": "November 24, 2026",
+        "summary": "Start a new advisory from the Advisories page, made as a Google Slides file.",
+        "changes": [
+            "Advisories has a New advisory button. Choose an activity you manage, make a new activity together with the advisory, or write a general advisory that is not about an activity.",
+            "Check the prefilled details, pick a design, and Office Connect makes the advisory as a Google Slides file from the office template, shared with everyone in your section.",
+            "Each advisory has one page showing where it is (Draft, Division Chief, Director, Issued), who it is waiting for, and a button to open it in Google Slides.",
+            "Send to Division Chief takes a copy of the slide as it is at that moment; that copy is what the Division Chief and Director review and approve. Open comments in the slide are kept with it.",
+            "While the advisory is being reviewed, your section can comment in Google Slides but not edit. If it is sent back, editing comes back. After approval, the file becomes read-only.",
+            "If the Slides file is changed after approval, issuing is stopped until it is sent for review again.",
+            "After issue, the advisory page has Share to group chats: on a phone, Share opens the phone's share menu with the advisory picture and a ready message for Viber or Messenger. Copy message and Download image work everywhere.",
+            "General advisories (not about an activity) are never shown on a public page.",
+            "This needs the office relay set up for Google Slides; until then the page says so and activity advisories keep the old editor."
+        ],
+    },
+    {
+        "version": "10.51",
+        "date": "November 24, 2026",
+        "summary": "New user levels: Super Administrator, Administrator and Division Manager.",
+        "changes": [
+            "Administrators now manage activities like a Section Manager and can also fix survey data (edit or archive walk-in entries, merge duplicate activities). Accounts, settings, backups, the directory and feedback move to a single Super Administrator.",
+            "A new Division Manager level manages activities across their whole division.",
+            "Section Managers manage activities and send calendar notices only for their own unit. Chiefs and acting OICs still cover the units under them.",
+            "Viewer is now called Staff, and Encoder is called Staff + survey encoding."
+        ],
+    },
+    {
+        "version": "10.50",
+        "date": "November 24, 2026",
+        "summary": "The calendar item page now links to the activity's advisory.",
+        "changes": [
+            "A calendar item that is linked to an activity now has an Advisory card with buttons to open the advisory and the advisory register.",
+            "A calendar item that is not yet an activity offers a button to create the activity, which is what an advisory is prepared from.",
+            "When an advisory is not available to you (for example, a draft someone else started and has not shared), you now see a clear page with a way back instead of a downloaded text file."
+        ],
+    },
+    {
+        "version": "10.49",
+        "date": "November 24, 2026",
+        "summary": "Walk-in clients can say who served them.",
+        "changes": [
+            "The public service feedback (Type 1) form asks \"Who served you?\" with a list of office staff. It is optional, and clients can choose \"not sure / prefer not to say\".",
+            "The paper-entry form for walk-in slips asks \"Who served the client?\" so encoders can record it from the slip."
+        ],
+    },
+    {
+        "version": "10.48",
+        "date": "November 24, 2026",
+        "summary": "Travel claims follow the new DOH pre-audit memo (DM 2026-0521).",
+        "changes": [
+            "A liquidation or reimbursement is now due 5 working days or 7 days after the activity, whichever comes first.",
+            "A cash advance shows the date to hand it in to FMS (3 working days before departure), and the daily reminder includes it.",
+            "Urgent or unplanned travel can still get a cash advance within the week before the activity, with a written justification.",
+            "Uploaded ride receipts, plane tickets and fare screenshots are checked against the memo: receipts that do not match the itinerary, shared or multi-stop rides, premium fares and late fare screenshots go to the Admin Unit to verify.",
+            "Extra baggage is now asked per flight; extra baggage on the return flight only needs a justification that it was for official use.",
+            "The Administrative Section has a pre-audit page listing claims marked ready against the memo's points before the papers go to FMS.",
+            "Marking a filing ready asks you to confirm that your receipts are genuine and your certifications are accurate.",
+            "The checklist explains the new rules for ride-hailing receipts, plane fare screenshots, baggage and the meals and lodging certificate.",
+            "Each per diem day now starts with meals and lodging marked as provided; untick only the days they were not, and the Certificate of Non-Provision is made from those days."
+        ],
+    },
+    {
+        "version": "10.47",
+        "date": "November 24, 2026",
+        "summary": "Give new staff records their email during the restructure.",
+        "changes": [
+            "The restructure can add each new staff member's email, so app accounts are easier to set up.",
+            "Existing staff, and anyone who already has an email or an active account, are left untouched."
+        ],
+    },
+    {
+        "version": "10.46",
+        "date": "November 23, 2026",
+        "summary": "Record today's restructure progress and give the release checks more time.",
+        "changes": [
+            "Save the bureau's Annex A organizational chart with the structure reference.",
+            "Allow the full test suite up to 100 minutes so slower test machines no longer block releases; no app behavior changes."
+        ],
+    },
+    {
+        "version": "10.45",
+        "date": "November 23, 2026",
+        "summary": "Let each section choose its calendar colour and update names for the new structure.",
+        "changes": [
+            "Section heads choose their section's calendar colour, first come, first served, from colours that always look clearly different.",
+            "Show every Director's office on Teams, and take the report approver and travel certifiers from the directory.",
+            "Recognise the new division and section names in travel templates.",
+            "Show both first names for colleagues who share one, such as several Marias.",
+            "Add an admin page to preview and apply the directory restructure safely."
+        ],
+    },
+    {
+        "version": "10.44",
+        "date": "November 23, 2026",
+        "summary": "Prepare the directory to move to the new bureau structure safely.",
+        "changes": [
+            "Retire old units instead of deleting them, so past records keep their original unit.",
+            "Stop new staff, documents, routing and work from being assigned to retired units.",
+            "Add a dry-run-first restructure tool that backs up before changing anything and never reassigns open work."
+        ],
+    },
+    {
+        "version": "10.43",
+        "date": "November 23, 2026",
+        "summary": "Prepare approvals for two Directors under the new bureau structure.",
+        "changes": [
+            "Send each division's approvals, advisories and Director reviews to the Director who oversees it.",
+            "Route the Director III's own requests to the Director IV, and keep automatic approval for the Director IV only.",
+            "List every Director's office in the directory and save the new structure as a reference."
+        ],
+    },
+    {
+        "version": "10.42",
+        "date": "November 20, 2026",
+        "summary": "Issue approved advisories and follow their delivery.",
+        "changes": [
+            "Confirm the approved PDF and internal or external audience before issuing an advisory.",
+            "Track individual email attempts, retry confirmed failures and keep issued copies unchanged through later revisions.",
+            "Publish an exact issued copy separately and filter the advisory register by status, month, division and audience."
+        ],
+    },
+    {
+        "version": "10.41",
+        "date": "November 20, 2026",
+        "summary": "Review advisories with the Division Chief and Director.",
+        "changes": [
+            "Submit a saved advisory to the Division Chief, then to the Director for approval.",
+            "Return drafts with feedback, respond in revision-linked discussions and resubmit without losing history.",
+            "Follow current assignments from My desk; approval does not send or publish an advisory."
+        ],
+    },
+    {
+        "version": "10.40",
+        "date": "November 20, 2026",
+        "summary": "Prepare private advisory drafts with a saved version history.",
+        "changes": [
+            "Save an activity advisory with its owning division and intended internal or external audience.",
+            "Find permitted drafts in the advisory register and reopen the exact image or PDF of each saved revision.",
+            "Existing public advisories stay unchanged while a private replacement is prepared; approval and sending come later."
+        ],
+    },
+    {
+        "version": "10.39",
+        "date": "November 18, 2026",
+        "summary": "Filter division document follow-up.",
+        "changes": [
+            "Division follow-up shows full counts for Ready for you, Waiting and Needs attention.",
+            "Filter overdue steps and keep your chosen queue when returning from a document."
+        ]
+    },
+    {
+        "version": "10.38",
+        "date": "November 18, 2026",
+        "summary": "Keep document screens usable with enlarged text.",
+        "changes": [
+            "Work screens and the new-correspondence link now wrap within narrow screens when text is enlarged.",
+            "Checks cover keyboard use, touch emulation and narrow layouts with enlarged text."
+        ]
+    },
+    {
+        "version": "10.37",
+        "date": "November 18, 2026",
+        "summary": "Browse earlier reviews of a document request.",
+        "changes": [
+            "Use Older reviews to read beyond the latest 20 source-change reviews.",
+            "Return to the latest reviews while keeping your Documents queue."
+        ]
+    },
+    {
+        "version": "10.36",
+        "date": "November 18, 2026",
+        "summary": "Keep your reviewed request within reach across shared work.",
+        "changes": [
+            "Return to the reviewed request or Documents queue from review, decision, team and manager screens.",
+            "Keep your place after saving a blocker or correcting a form, with larger return links for touch."
+        ]
+    },
+    {
+        "version": "10.35",
+        "date": "November 16, 2026",
+        "summary": "Record completed housekeeping and deferred follow-ups.",
+        "changes": [
+            "Project notes record the completed release, closed monitoring test and confirmed backup arrangements.",
+            "Recovery reviews and Telegram feature work remain deferred until requested."
+        ]
+    },
+    {
+        "version": "10.34",
+        "date": "November 16, 2026",
+        "summary": "Update a security dependency and project recovery notes.",
+        "changes": [
+            "Project notes now distinguish completed releases and audit fixes from remaining recovery and notification checks.",
+            "Update a supporting library to protect against malformed trace information slowing requests."
+        ]
+    },
+    {
+        "version": "10.33",
+        "date": "November 13, 2026",
+        "summary": "Make a shareable advisory poster from an activity.",
+        "changes": [
+            "On an activity's Manage page, open Public advisory to get a ready-made BLHSD advisory image: headline, message, deadlines and links, a QR code and a contact person, filled in from the activity.",
+            "Each advisory gets its own number (like 2026-1113-001) when first saved. You can edit it, preview it, and download it as an image or a PDF.",
+            "Press Publish to show the advisory on the activity's public page so anyone with the link can see and download it, or withdraw it again at any time.",
+        ]
+    },
+    {
+        "version": "10.32",
+        "date": "November 13, 2026",
+        "summary": "See who each activity-review response came from in the raw Excel.",
+        "changes": [
+            "The Responses sheet in the activity and resource-person Excel download now shows each respondent's title, sex, DOH or Non-DOH affiliation and their answers to the activity's registration questions next to their scores.",
+            "Names, emails and contact numbers are not included."
+        ]
+    },
+    {
+        "version": "10.31",
+        "date": "November 12, 2026",
+        "summary": "Keep the integration research with the project notes.",
+        "changes": [
+            "Add the research into outside tools that could improve Office Connect: three candidate catalogs, the license findings and the decision log of what was chosen and delivered.",
+            "Documentation only; nothing changes in how the application works."
+        ]
+    },
+    {
+        "version": "10.30",
+        "date": "November 11, 2026",
+        "summary": "A longer, livelier duck race for the comment raffle.",
+        "changes": [
+            "The duck race now lasts about 20 seconds: a 3-2-1-GO countdown, a longer race where the lead keeps changing, and a slow-motion photo finish.",
+            "A commentary line calls out who takes the lead, a crown marks the current leader, and the first three ducks get medals at the end.",
+            "Up to eight entries race at once, each shown only once, and all ducks start from the same line. How the winner is chosen is unchanged."
+        ]
+    },
+    {
+        "version": "10.29",
+        "date": "November 11, 2026",
+        "summary": "Ask the assistant where a colleague is today.",
+        "changes": [
+            "Ask something like \u201cwhere is Mimi today?\u201d and the assistant tells you whether they are in the office, working from home, in the field, on leave or off, with a link to their card.",
+            "If the name could be more than one person, it asks which one and shows who they could be instead of guessing.",
+            "Only the basic status is ever shown, and an administrator can still limit it to each person's own team."
+        ]
+    },
+    {
+        "version": "10.28",
+        "date": "November 11, 2026",
+        "summary": "Save private filter and sort views for your Travel claims table.",
+        "changes": [
+            "Name up to ten personal claim selections and reopen them from any signed-in device.",
+            "Save the applied filters and sorting, reopen at page one, or replace and delete a saved view using ordinary forms.",
+            "Views check current access and warn when another tab changed the saved selection."
+        ]
+    },
+    {
+        "version": "10.27",
+        "date": "November 11, 2026",
+        "summary": "Make the wellness approval emails show only Approve and Deny.",
+        "changes": [
+            "When a wellness approval email has the one-click Approve and Deny links, drop the extra \"Review in the dashboard\" button and the \"paste this link\" line, so there are only two links to click. Approve is green and Deny is red.",
+            "The same applies to the reminder sent when the decide links near expiry. Emails without those links are unchanged.",
+            "This changes the message content only. Whether Gmail shows the formatted card depends on the mail relay script also sending the HTML part (see the mail relay setup guide)."
+        ]
+    },
+    {
+        "version": "10.26",
+        "date": "November 11, 2026",
+        "summary": "Pull only today's GovMail, without labels.",
+        "changes": [
+            "Update the companion GovMail scripts to pull only the current Asia/Manila day without labels, keeping the configured start instant as a lower bound.",
+            "Exclude earlier-day saved retries and recheck eligibility before attachment processing and submission; existing files, receipts and queue entries are preserved.",
+            "Takes effect only after the three scripts are replaced in the mail Apps Script project; the application deployment does not update it."
+        ]
+    },
+    {
+        "version": "10.25",
+        "date": "November 11, 2026",
+        "summary": "Bring the Documents project notes up to date.",
+        "changes": [
+            "Record which Documents improvements have shipped and what remains, with the release for each.",
+            "Documentation only; nothing changes in how the application works."
+        ]
+    },
+    {
+        "version": "10.24",
+        "date": "November 10, 2026",
+        "summary": "Check the request review screens in a real browser.",
+        "changes": [
+            "Add automated phone and desktop browser checks, with and without scripts and by keyboard, for marking a changed request as reviewed, the target-date link, the review history and the screens that keep the request context.",
+            "No change to how anything works in this release."
+        ]
+    },
+    {
+        "version": "10.23",
+        "date": "November 10, 2026",
+        "summary": "Keep request context on more work screens.",
+        "changes": [
+            "The discussion, draft and handoff, and release and completion screens now keep the links back to the reviewed request and Documents queue when you open them from a request's work.",
+            "The context also survives posting a message, following a discussion, saving a draft and completion actions."
+        ]
+    },
+    {
+        "version": "10.22",
+        "date": "November 10, 2026",
+        "summary": "See the history of reviews of a changed request.",
+        "changes": [
+            "The request comparison now lists earlier reviews of source changes, newest first, with who checked, when, and any note.",
+            "The list is read-only and changes nothing about the work."
+        ]
+    },
+    {
+        "version": "10.21",
+        "date": "November 10, 2026",
+        "summary": "Apply a changed request deadline to the work more easily.",
+        "changes": [
+            "When an incoming request's deadline changed, a link on the request comparison opens the work's target form with the new date filled in.",
+            "Nothing changes until you add a reason and save; the same permission and deadline checks apply."
+        ]
+    },
+    {
+        "version": "10.20",
+        "date": "November 10, 2026",
+        "summary": "Mark a changed request as reviewed.",
+        "changes": [
+            "The work lead or an authorized officer can now mark a changed incoming request as reviewed, with an optional note; the change warning then clears until the request changes again.",
+            "Marking a change as reviewed does not change the work, its owner or deadline, the document or any formal review."
+        ]
+    },
+    {
+        "version": "10.19",
+        "date": "November 10, 2026",
+        "summary": "Warn before an edit makes a linked formal review out of date.",
+        "changes": [
+            "When you review a changed incoming request, see which linked outgoing documents will need their formal review renewed before you save.",
+            "Only documents you are allowed to see are listed; nothing is changed until you save."
+        ]
+    },
+    {
+        "version": "10.18",
+        "date": "November 10, 2026",
+        "summary": "Prepare to record reviews of changed requests.",
+        "changes": [
+            "Add the private record and checks for acknowledging a changed request, with no visible change yet.",
+            "Existing work, documents and reviews are unaffected."
+        ]
+    },
+    {
+        "version": "10.17",
+        "date": "November 10, 2026",
+        "summary": "Propose how changed requests could be reconciled with work.",
+        "changes": [
+            "Record a design proposal for acknowledging changed request sources, for owner review.",
+            "Document workflows remain unchanged in this release."
+        ]
+    },
+    {
+        "version": "10.16",
+        "date": "November 10, 2026",
+        "summary": "Record what the request-to-work navigation changed.",
+        "changes": [
+            "Record a measured comparison of the request-to-work journey before and after 10.15, and the screens still to be covered.",
+            "Document workflows remain unchanged in this release."
+        ]
+    },
+    {
+        "version": "10.15",
+        "date": "November 8, 2026",
+        "summary": "Keep request context when following shared work.",
+        "changes": [
+            "Return from proposed work to its reviewed request, source comparison and filtered Documents queue.",
+            "Keep request context through standard contribution actions without changing permissions or workflow decisions."
+        ]
+    },
+    {
+        "version": "10.14",
+        "date": "November 7, 2026",
+        "summary": "Find the document steps that need your attention.",
+        "changes": [
+            "Filter My next steps by ready, waiting or needs attention, with document counts across your permitted records.",
+            "Show overdue steps and keep your filters when returning from a document."
+        ]
+    },
+    {
+        "version": "10.13",
+        "date": "November 7, 2026",
+        "summary": "Document the next improvements planned for Documents.",
+        "changes": [
+            "Record the completed Documents improvements and the plan for counts, request follow-up and usability testing.",
+            "Add CI browser diagnostics; document workflows remain unchanged."
+        ]
+    },
+    {
+        "version": "10.12",
+        "date": "November 7, 2026",
+        "summary": "Keep your place when reviewing the next Inbox item.",
+        "changes": [
+            "Register and review next follows your current Inbox search and filters.",
+            "Return to the same Inbox view when no matching review can be opened."
+        ]
+    },
+    {
+        "version": "10.11",
+        "date": "November 7, 2026",
+        "summary": "Find a file or email in the Inbox.",
+        "changes": [
+            "Search file names and email subjects without paging through the whole Inbox.",
+            "Keep your search while filtering reviews and returning from a file."
+        ]
+    },
+    {
+        "version": "10.10",
+        "date": "November 7, 2026",
+        "summary": "Find the next available Inbox review.",
+        "changes": [
+            "Filter the Inbox to available files, your active reviews, or reviews held by other staff.",
+            "See matching counts across the whole permitted status queue."
+        ]
+    },
+    {
+        "version": "10.09",
+        "date": "November 7, 2026",
+        "summary": "Start correspondence with the details you already know.",
+        "changes": [
+            "Choose incoming or outgoing correspondence first and enter details immediately.",
+            "Open optional source reading only when you need help filling the form."
+        ]
+    },
+    {
+        "version": "10.08",
+        "date": "November 7, 2026",
+        "summary": "Return to your place in Documents.",
+        "changes": [
+            "Return from a document to the queue, search and page you were working through.",
+            "Keep your return link while reviewing details or saving an action."
+        ]
+    },
+    {
+        "version": "10.07",
+        "date": "November 7, 2026",
+        "summary": "Add document requests only when you need them.",
+        "changes": [
+            "Keep saved requests visible and add a request form when needed instead of showing five empty slots.",
+            "Retain partial entries and original request numbers when suggestions arrive or a review needs correction."
+        ]
+    },
+    {
+        "version": "10.06",
+        "date": "November 7, 2026",
+        "summary": "Review incoming documents with fewer clicks.",
+        "changes": [
+            "Start or resume a review directly from the document inbox.",
+            "Read the source and fill empty details together while keeping your corrections.",
+            "Find save, register and review-next choices together at the bottom of the review."
+        ]
+    },
+    {
+        "version": "10.05",
+        "date": "November 7, 2026",
+        "summary": "Find your next document action with fewer steps.",
+        "changes": [
+            "Open Documents at My desk, with Inbox, Register and Overview close at hand.",
+            "Work beside the source with the current action already open and requests and assignments together."
+        ]
+    },
+    {
+        "version": "10.04",
+        "date": "November 6, 2026",
+        "summary": "Recognize abbreviated months in document request deadlines.",
+        "changes": [
+            "Suggest clear deadlines written with month abbreviations such as 20 Nov. 2026 while retaining the source wording.",
+            "Keep ambiguous, invalid and conflicting dates for manual review without splitting requests at month abbreviation periods."
+        ]
+    },
+    {
+        "version": "10.03",
+        "date": "November 6, 2026",
+        "summary": "See request follow-up at a glance on incoming documents.",
+        "changes": [
+            "See which saved requests need review, which details are missing and whether a focus area is recorded.",
+            "Open accessible work and source comparisons even after a request is cleared from the latest review."
+        ]
+    },
+    {
+        "version": "10.02",
+        "date": "November 6, 2026",
+        "summary": "Compare changed document requests with current work.",
+        "changes": [
+            "See exactly which request details and focus areas changed after work was proposed.",
+            "Compare the original and latest source with current work details before deciding what to update."
+        ]
+    },
+    {
+        "version": "10.01",
+        "date": "November 6, 2026",
+        "summary": "Turn reviewed document requests into proposed work.",
+        "changes": [
+            "Propose a work item and contribution from a confirmed incoming request, keeping its source and focus area.",
+            "Prevent duplicate proposals and show when the source changes so staff can reconcile the existing work."
+        ]
+    },
+    {
+        "version": "10.00",
+        "date": "November 6, 2026",
+        "summary": "Correct saved document requests with a review history.",
+        "changes": [
+            "Review and correct requests and focus areas on active incoming documents after registration.",
+            "Keep earlier reviews with the reviewer, time and reason, and prevent older forms from overwriting newer changes."
+        ]
+    },
+    {
+        "version": "9.99",
+        "date": "November 6, 2026",
+        "summary": "Read the details of each incoming request.",
+        "changes": [
+            "Suggest deliverables, named recipients, explicit deadlines and submission instructions from request passages.",
+            "Keep separate requests and their deadlines together, with evidence and warnings for unclear dates."
+        ]
+    },
+    {
+        "version": "9.98",
+        "date": "November 6, 2026",
+        "summary": "Capture what incoming correspondence needs.",
+        "changes": [
+            "Review requests, expected outputs, deadlines and source evidence during document intake.",
+            "Confirm suggested focus areas and keep the sender’s requests separate from internal assignments.",
+            "Update an authentication dependency to its patched release."
+        ]
+    },
+    {
+        "version": "9.97",
+        "date": "November 5, 2026",
+        "summary": "A cosy Christmas room for your companion.",
+        "changes": [
+            "Garlands, warm lamps, gifts and a woven rug create a festive home for your companion.",
+            "The room adapts to phones and larger screens, with sound controls below the scenery."
+        ]
+    },
+    {
+        "version": "9.96",
+        "date": "November 5, 2026",
+        "summary": "A brighter Filipino Christmas for Office Connect.",
+        "changes": [
+            "Glowing capiz parols, cranberry ribbons and warm lights bring Christmas to the home page.",
+            "The festive artwork adapts to phones while keeping greetings and work cards easy to read.",
+            "Your saved greetings, companion choices and appearance preferences are preserved."
+        ]
+    },
+    {
+        "version": "9.95",
+        "date": "November 5, 2026",
+        "summary": "System health helps administrators identify slow requests.",
+        "changes": [
+            "Performance details show which routes and health checks take the most time.",
+            "The speed card describes server response times using the measured 95 percent threshold."
+        ]
+    },
+    {
+        "version": "9.94",
+        "date": "November 5, 2026",
+        "summary": "Section managers can update registration questions for their team's activities.",
+        "changes": [
+            "Adding a registration question now saves it and returns to the question list for activities managed by your section.",
+            "Presets, editing, removal and reordering also recognize your section's management access."
+        ]
+    },
+    {
+        "version": "9.93",
+        "date": "November 4, 2026",
+        "summary": "Common questions open the right pages, and monthly answers follow the calendar.",
+        "changes": [
+            "Questions about this month use the current calendar month, while last-30-days questions keep their own totals.",
+            "Paper entry has a guide, and common wellness, room booking, AWA and supply phrases can answer without an AI call.",
+            "Vague questions and conflicting rules fall through instead of choosing an unrelated personal answer.",
+            "The rule update preserves administrator edits, paused rules and later deletions."
+        ]
+    },
+    {
+        "version": "9.92",
+        "date": "November 4, 2026",
+        "summary": "UX reports cover the full selected period, and wellness filing explains time choices sooner.",
+        "changes": [
+            "UX Insights includes all retained events in your selected dates and can focus on one app version.",
+            "Reports show requested dates, recorded dates and possible retention gaps while keeping example events limited.",
+            "Wellness filing explains unavailable times on tap and checks your choices before sending without losing your entries."
+        ]
+    },
+    {
+        "version": "9.91",
+        "date": "November 3, 2026",
+        "summary": "Find office records and prepare work and supply requests through private Telegram previews.",
+        "changes": [
+            "Submit your own draft or returned supply request for approval after a separate exact private Telegram preview, preserving native numbering and approval rules.",
+            "Create your own supplies draft from a guided catalog form after an exact private Telegram preview and confirmation, leaving submission and approval separate.",
+            "Open an edit form for your own discussion message with source numbers and revision filled in, then enter replacement text and confirm an exact private preview.",
+            "Open a notice-prefilled acknowledgement form from your private update details, then review and confirm its exact revision before marking it read.",
+            "Open current discussion threads from your private updates and browse comments from followed discussions when you have separate reading permission.",
+            "Browse recent comments in a work or task discussion in private Telegram, then open threads, full messages and reply forms without changing read status.",
+            "Open a reply form from a discussion thread with the work, task and parent comment already filled in, then preview and confirm privately using your existing reply permission.",
+            "With separate consent, open a selected discussion comment and its replies in private Telegram, and read longer messages in current-revision parts without changing read status.",
+            "With separate consent, search current comments and replies in one work or task discussion and view short excerpts with source links in private Telegram.",
+            "List your followed work and task discussions in private Telegram, with coverage details and current source links, without changing preferences.",
+            "Follow or unfollow your work and task discussions through a private preview and confirmation, preserving existing notices and read status.",
+            "Mark one of your discussion updates read through a private preview and confirmation of its exact notice revision.",
+            "Find your unread discussion mentions, replies and followed updates in private Telegram, with current source links and no automatic read-state changes.",
+            "Select eligible colleagues to mention in work or task comments and replies, then review the message and recipients before confirming.",
+            "Edit your own work or task comment through a private Telegram preview and confirmation, preserving history and protecting newer changes.",
+            "Reply to an existing work or task comment through a private Telegram preview and confirmation, keeping replies in the correct discussion.",
+            "Post a work or task discussion comment through a private Telegram preview and confirmation, keeping progress and approvals unchanged.",
+            "Authorized work leads and concerned officers can add or remove task prerequisites through exact private Telegram previews and confirmation.",
+            "Record or clear a task blocker through private previews and confirmation, preserving native follow-up permissions, deadlines and dependencies.",
+            "Check task blocker flags, unfinished prerequisites and permitted follow-up responsibility in private Telegram without changing the work.",
+            "Find tasks you are allowed to review in private Telegram, with owner/deadline details and guidance for separate review confirmations.",
+            "Concerned officers can preview and confirm unfinished task cancellation in private Telegram, with completion and dependency effects shown.",
+            "Authorized officers and work leads can preview and confirm reopening a Done task for its existing owner in private Telegram.",
+            "Concerned officers can preview and confirm task reassignment in private Telegram, with the new owner returning to To do.",
+            "Concerned officers can preview and confirm an initial task assignment in private Telegram, preserving contributor access checks.",
+            "Authorized officers and work leads can preview and confirm task acceptance or return for changes in private Telegram.",
+            "Authorized officers and work leads can preview and confirm internal task deadline changes in private Telegram.",
+            "Propose a task through a guided private Telegram preview; officer assignment confirmation remains required.",
+            "Preview and confirm withdrawal or a date move for your own room request, with normal approval preserved.",
+            "With separate consent, preview and confirm rescheduling or cancellation of a plain meeting you created.",
+            "Search permitted tasks, work titles, document metadata and upcoming meetings together in private Telegram.",
+            "Request a daily private brief and save reminder preferences for later activation.",
+            "With your separate consent, Telegram can show your assigned tasks, deadlines and permitted work status.",
+            "Filter your tasks by deadline or review status and open the current records.",
+            "Separate consent and confirmation let you acknowledge a task or submit an output for review.",
+            "Find permitted document numbers, subjects and status with a separate document read permission.",
+            "Check your supply request approval and collection status with separate consent.",
+            "Separate read permissions show your travel filing, meal request and work-arrangement status.",
+            "Private meeting and room-request forms now return previews and confirmations through incoming Telegram replies.",
+            "Your private menu shows enabled, consented commands and helpful next steps.",
+            "A private summary combines overdue tasks, upcoming deadlines and work awaiting review."
+        ]
+    },
+    {
+        "version": "9.62",
+        "date": "November 3, 2026",
+        "summary": "Keep companion release checks reliable.",
+        "changes": [
+            "Give the companion browser checks enough shared memory to complete reliably.",
+            "Keep browser diagnostics available when a release check fails."
+        ]
+    },
+    {
+        "version": "9.61",
+        "date": "November 2, 2026",
+        "summary": "Dress your companion for Christmas in a wider festive setting.",
+        "changes": [
+            "Choose Santa, elf, reindeer, parol keeper or festive knit outfits for your companion.",
+            "The companion scene now fills the available width on phones, tablets and computers.",
+            "A parol courtyard complements the header tree, with companion controls below the scenery.",
+            "Appearance groups seasonal outfits and explains when the page theme and outfit differ."
+        ]
+    },
+    {
+        "version": "9.60",
+        "date": "November 1, 2026",
+        "summary": "Bring Christmas warmth and a New Year countdown to Office Connect.",
+        "changes": [
+            "Christmas brings parols, a decorated tree, gifts and garlands to your workspace.",
+            "New Year brings a fireworks skyline and a countdown to midnight Philippine time.",
+            "Choose seasonal artwork and gentle effects separately while keeping your own companion.",
+            "Seasonal designs work on phones and respect your contrast and reduced-motion settings."
+        ]
+    },
+    {
+        "version": "9.59",
+        "date": "November 1, 2026",
+        "summary": "Refresh registration of automatic monitoring checks.",
+        "changes": [
+            "Keep monitoring checks scheduled every five minutes using explicit run times.",
+            "Automatic operation is confirmed only after GitHub records a scheduled check."
+        ]
+    },
+    {
+        "version": "9.58",
+        "date": "November 1, 2026",
+        "summary": "Add independent monitoring for outages, backups and new audit failures.",
+        "changes": [
+            "Confirmed problems open one GitHub incident assigned to the owner and close after recovery.",
+            "Checks run separately from the app so outages can still be detected.",
+            "A marked notification test helps confirm delivery to your phone."
+        ]
+    },
+    {
+        "version": "9.57",
+        "date": "November 1, 2026",
+        "summary": "Acknowledge the reviewed historical audit incident without changing records.",
+        "changes": [
+            "System health distinguishes the reviewed historical incident from new audit failures.",
+            "Original audit records stay unchanged and new failures still raise a warning."
+        ]
+    },
+    {
+        "version": "9.56",
+        "date": "November 1, 2026",
+        "summary": "Keep new audit entries consistent during simultaneous activity.",
+        "changes": [
+            "Audit entries now stay linked when several requests arrive together.",
+            "Actions with a zero target ID now pass the audit check.",
+            "Existing audit warnings remain visible and historical records are preserved."
+        ]
+    },
+    {
+        "version": "9.55",
+        "date": "October 31, 2026",
+        "summary": "Prepare a repeatable cloud workflow and private phone previews.",
+        "changes": [
+            "Changes can be reviewed in a separate private preview using sample data.",
+            "Project instructions now keep cloud work, test results and handoffs together."
+        ]
+    },
+    {
+        "version": "9.54",
+        "date": "October 31, 2026",
+        "summary": "Finish Telegram linking through your private bot chat.",
+        "changes": [
+            "After submitting your linking code, send /status to the bot to get the final confirmation command.",
+            "The account page clearly shows when a link is awaiting your confirmation."
+        ]
+    },
+    {
+        "version": "9.53",
+        "date": "October 31, 2026",
+        "summary": "Reply to private Telegram commands through their incoming connection.",
+        "changes": [
+            "Private linking, help, status, calendar and room lookup commands can reply without opening a separate outgoing connection.",
+            "Operations distinguishes replies handed to Telegram from confirmed deliveries."
+        ]
+    },
+    {
+        "version": "9.52",
+        "date": "October 31, 2026",
+        "summary": "Check why Telegram cannot connect without sending another message.",
+        "changes": [
+            "Administrators can check the Telegram connection without asking staff to send test messages.",
+            "Connection failures show a safe category while passwords, tokens and private messages stay hidden."
+        ]
+    },
+    {
+        "version": "9.51",
+        "date": "October 31, 2026",
+        "summary": "Show Telegram reply processing and delivery status in Operations.",
+        "changes": [
+            "Administrators can see whether the Telegram worker has run, whether receiving and replying are enabled, and aggregate queue outcomes.",
+            "Background failures now report a safe stage and category without exposing credentials or private messages."
+        ]
+    },
+    {
+        "version": "9.50",
+        "date": "October 31, 2026",
+        "summary": "A clearer button when a supplies problem has been sorted out.",
+        "changes": [
+            "After you report a problem with supplies, the button under \"The problem is sorted out. Say how\" now says \"The problem is resolved\" instead of \"Yes, I received it\"."
+        ]
+    },
+    {
+        "version": "9.49",
+        "date": "October 31, 2026",
+        "summary": "Administrators can now see why a document draft failed.",
+        "changes": [
+            "When a Google Docs draft fails, the real reason is now recorded for administrators.",
+            "Nothing changes for people drafting documents."
+        ]
+    },
+    {
+        "version": "9.48",
+        "date": "October 31, 2026",
+        "summary": "Companion sounds are louder and now play on phone speakers.",
+        "changes": [
+            "On iPhones, companion sounds now play through the speaker even when the silent switch is on, not only through earbuds.",
+            "Companion sounds are louder by default, so they are easier to hear on a phone speaker. You can still turn them down with the volume slider."
+        ]
+    },
+    {
+        "version": "9.47",
+        "date": "October 31, 2026",
+        "summary": "Behind-the-scenes check fix so recent updates can go live.",
+        "changes": [
+            "No change to how the calendar looks or works; an automatic check that stalled the release was rebuilt.",
+            "The PDF reading component was updated to a version with security fixes."
+        ]
+    },
+    {
+        "version": "9.46",
+        "date": "October 30, 2026",
+        "summary": "Behind-the-scenes check fix so recent updates can go live.",
+        "changes": [
+            "No change to how the calendar looks or works; an automatic check was updated to match the 9.44 activity layout."
+        ]
+    },
+    {
+        "version": "9.45",
+        "date": "October 30, 2026",
+        "summary": "The cat companion has a new real cat meow recording.",
+        "changes": [
+            "The cat's voice now uses a different real cat recording for both its single and repeated meows.",
+            "Petting the cat still plays its purr."
+        ]
+    },
+    {
+        "version": "9.44",
+        "date": "October 30, 2026",
+        "summary": "A clearer activity workspace on phones and computers.",
+        "changes": [
+            "Activity forms fit your phone, while larger screens show activity details and related actions beside the documents.",
+            "Invitation fields appear when another office conducts the activity, and meeting notices come first for meetings.",
+            "You can review meeting details, recipients and the agenda before sending a notice by email."
+        ]
+    },
+    {
+        "version": "9.43",
+        "date": "October 30, 2026",
+        "summary": "The cat companion now makes clearer meow sounds.",
+        "changes": [
+            "Tap the cat to hear a complete meow or two meows.",
+            "Holding the cat to pet it still plays a purr."
+        ]
+    },
+    {
+        "version": "9.42",
+        "date": "October 30, 2026",
+        "summary": "Fix for building the DPO and minutes templates with the office frame.",
+        "changes": [
+            "The administrator's template maker now reads the memo's paper size under the name Google uses, so the page-setup check can pass.",
+            "Nothing changes for people drafting documents."
+        ]
+    },
+    {
+        "version": "9.41",
+        "date": "October 30, 2026",
+        "summary": "Fix for building the concept note, program flow and executive briefer templates.",
+        "changes": [
+            "The administrator's template maker now reads the office concept note file's second tab correctly when making the concept note and program flow.",
+            "It also accepts the executive briefer's merged title row as Google reports it.",
+            "Nothing changes for people drafting documents."
+        ]
+    },
+    {
+        "version": "9.40",
+        "date": "October 30, 2026",
+        "summary": "Fix for building the office memo, notice of meeting and external letter templates.",
+        "changes": [
+            "The administrator's template maker no longer stops with a 'last paragraph' error while removing the office file's duplicate copy.",
+            "Nothing changes for people drafting documents."
+        ]
+    },
+    {
+        "version": "9.39",
+        "date": "October 29, 2026",
+        "summary": "DPO and minutes templates can use the office's letterhead and page setup.",
+        "changes": [
+            "After administrator setup, DPOs and minutes keep the office memo's paper, margins, first-page letterhead and footer.",
+            "Their existing document content and placeholders stay the same.",
+            "The template maker keeps the previous template selected if the copied page setup or artwork changes during rebuilding."
+        ]
+    },
+    {
+        "version": "9.38",
+        "date": "October 29, 2026",
+        "summary": "Activities can have an executive briefer in the office form.",
+        "changes": [
+            "Choose an executive briefer from the activity's document list when a summary or decision is needed.",
+            "After administrator setup, the draft uses the office's table and fills known activity details, participants and signatories.",
+            "Requested actions, background and unknown outputs remain editable prompts."
+        ]
+    },
+    {
+        "version": "9.37",
+        "date": "October 29, 2026",
+        "summary": "Activities can have an external invitation letter.",
+        "changes": [
+            "An external invitation letter is suggested when an outside office or visitor is listed, and you can choose whether it is needed.",
+            "After administrator setup, the letter uses the office form, activity details and configured signatory, with an initials-only file copy.",
+            "Recipient names, titles, addresses and salutations stay blank when they are not known."
+        ]
+    },
+    {
+        "version": "9.36",
+        "date": "October 29, 2026",
+        "summary": "Concept notes and program flows can use the office's own forms.",
+        "changes": [
+            "After administrator setup, concept notes keep the office's participant, operational-details and daily-activities tables.",
+            "The program flow starts with a heading and editable schedule rows for each activity day.",
+            "Signatory names come from settings or the staff directory, and unknown approvers stay blank."
+        ]
+    },
+    {
+        "version": "9.35",
+        "date": "October 29, 2026",
+        "summary": "Meeting notices can use the office's own form.",
+        "changes": [
+            "After administrator setup, meeting notices keep the office's A4 layout, letterhead and footer.",
+            "Invitees appear in a Name and Office table, with office names from the staff directory when known.",
+            "Meeting details fill the form's grid, the agenda stays editable, and a filled file copy follows."
+        ]
+    },
+    {
+        "version": "9.34",
+        "date": "October 29, 2026",
+        "summary": "Invitation memos can use the office's own form.",
+        "changes": [
+            "After the administrator sets up the office form, invitation memos keep its letterhead, margins and footer.",
+            "The memo includes the activity details, editable request bullets and a file copy with the initials box.",
+            "Signatory and reviewer details come from the existing office settings."
+        ]
+    },
+    {
+        "version": "9.33",
+        "date": "October 29, 2026",
+        "summary": "Section chiefs can file a wellness break that was taken but not filed in time.",
+        "changes": [
+            "A new File a late break page lets a section chief, or an admin, record a staff member's break from this month or last month.",
+            "Filed by the section chief, the break is approved straight away; filed by an admin, it goes to the chief to decide.",
+            "A reason is required, and it shows on the staff member's list and in the approvals queue.",
+            "The usual rules still apply: Monday to Friday, two hours a week, and no overlapping breaks."
+        ]
+    },
+    {
+        "version": "9.32",
+        "date": "October 29, 2026",
+        "summary": "A plan to bring our activity documents in line with the office's own templates.",
+        "changes": [
+            "Nothing changes on screen yet. The plan covers the concept note, memorandum and notice of meeting, and adds an external invitation letter and an executive briefer."
+        ]
+    },
+    {
+        "version": "9.31",
+        "date": "October 29, 2026",
+        "summary": "Activity document headings keep their capital letters.",
+        "changes": [
+            "Memorandum, concept note, notice of meeting, minutes and executive briefer headings stay in capitals in new drafts.",
+            "Preparation for the office forms preserves their formatting and supports bulleted text and a file copy with just the initials box."
+        ]
+    },
+    {
+        "version": "9.30",
+        "date": "October 29, 2026",
+        "summary": "Preparation for matching activity documents to the office forms.",
+        "changes": [
+            "A measuring tool checks page sizes, margins and formatting before activity document templates are updated.",
+            "The forms you draft today stay the same."
+        ]
+    },
+    {
+        "version": "9.29",
+        "date": "October 29, 2026",
+        "summary": "Clicking your own room booking opens the meeting page, and the travel forms are tidier.",
+        "changes": [
+            "Clicking your own conference room booking on the calendar now opens its meeting page, with the notice of meeting, minutes and other documents. If the booking had no calendar item yet, one is made for you.",
+            "Departure and arrival times on the travel forms and the report now read like 2:30 PM instead of 14:30.",
+            "In the Post Travel Report, Key points, Contributions, Support needed, Recommendations and Conclusion are optional. A part you leave empty, with its title, is left out of the document.",
+            "The Director's name and designation on the MC 114 justification and the Job Order certification now start at the 3-inch mark of the ruler.",
+            "The RER now says \"in the amount of\", names the kind of transport in the fare line, and carries the form's instruction about rentals and transportation."
+        ]
+    },
+    {
+        "version": "9.28",
+        "date": "October 29, 2026",
+        "summary": "The new supply screens are easier to read in dark mode and with a screen reader.",
+        "changes": [
+            "The supply request screens now follow the dark and high-contrast themes. Status labels, progress bars, item badges and buttons were hard to read in dark mode and are fixed.",
+            "A screen reader now says which step your request has reached, and says how many items are left while you search for an item.",
+            "Out-of-stock items are no longer faded, which made their words hard to read. Only the picture is dimmed.",
+            "The Active, Completed and All tabs are bigger and easier to tap."
+        ]
+    },
+    {
+        "version": "9.27",
+        "date": "October 29, 2026",
+        "summary": "Stock quantities are now only for the people who manage supplies.",
+        "changes": [
+            "The stock dashboard, the inventory table and their downloads now show quantities only to the supply office, auditors, request approvers, replenishment approvers and administrators.",
+            "Staff who only request supplies who open the stock dashboard are taken to the request page. They still see whether an item is Available, Limited or Out of stock when they choose items."
+        ]
+    },
+    {
+        "version": "9.26",
+        "date": "October 29, 2026",
+        "summary": "Staff who only request supplies are taken straight to their own pages.",
+        "changes": [
+            "If you only request supplies, the old supply catalog, releases and awaiting-stock pages now take you to the request page (with what you searched for) or to My requests.",
+            "A link to a single release from an email still opens it, so you can confirm receipt.",
+            "People who manage supplies, approve requests or read stock keep every page as before."
+        ]
+    },
+    {
+        "version": "9.25",
+        "date": "October 29, 2026",
+        "summary": "The Supplies home page now starts with what you need to do.",
+        "changes": [
+            "The Supplies page opens with a big Request supplies button.",
+            "Below it, Needs your action lists anything waiting on you, and Your latest requests shows your three most recent requests with their progress bars.",
+            "People who manage supplies still see their work cards further down; everyone else sees a simpler page."
+        ]
+    },
+    {
+        "version": "9.24",
+        "date": "October 29, 2026",
+        "summary": "Confirm you received your supplies in one tap.",
+        "changes": [
+            "When supplies are handed over to you, your request page and the release page ask \"Did you receive these supplies?\" with a Yes, I received it button.",
+            "If something is wrong, Report a problem opens a box for what is wrong. The supply office still sees it the same way as before.",
+            "If a problem was reported and then sorted out, you can say how and confirm receipt."
+        ]
+    },
+    {
+        "version": "9.23",
+        "date": "October 29, 2026",
+        "summary": "Your request page now opens on where the request is.",
+        "changes": [
+            "Open one of your requests and the top shows its progress bar, one sentence on who has it now, and each item as asked, approved and received.",
+            "The buttons you need are right there: Fix and resend, Review and send, Confirm receipt, Print the request form, Request again and Withdraw.",
+            "The full table, the approval history and the timeline are still there under Full details. Approvers and the supply office see the same page as before."
+        ]
+    },
+    {
+        "version": "9.22",
+        "date": "October 29, 2026",
+        "summary": "My supply requests now shows each request as a card with its progress.",
+        "changes": [
+            "Each request is a card with pictures of what you asked for, a four-step progress bar (Sent, Approved, Ready for pickup, Received) and one sentence saying who has it now.",
+            "Anything waiting on you, such as a draft, a returned request or a delivery to confirm, is listed first under Needs your action, with a button to go straight to it.",
+            "The list opens on Active requests, with Completed and All a tap away."
+        ]
+    },
+    {
+        "version": "9.21",
+        "date": "October 29, 2026",
+        "summary": "Fix a returned supply request, or request the same things again, from the same review page.",
+        "changes": [
+            "Editing a draft or a request your approver returned now opens the same review page, with the approver's reason shown at the top.",
+            "Request again on a past request fills a new review page with the same items, lowered to what can be requested now. Items that are no longer in the catalog or are out of stock are left out, with a note saying so.",
+            "Nothing is saved until you send it or save it for later."
+        ]
+    },
+    {
+        "version": "9.20",
+        "date": "October 29, 2026",
+        "summary": "Review your supply request, then send it in one step.",
+        "changes": [
+            "After choosing items on the grid, Review shows your list with pictures and numbers you can still change, plus the purpose and date needed.",
+            "Send request saves and sends it in one tap. Save for later keeps it as a draft instead.",
+            "If something stops the sending, your request is kept as a draft and you stay on the review page to fix it, so nothing you typed is lost."
+        ]
+    },
+    {
+        "version": "9.19",
+        "date": "October 29, 2026",
+        "summary": "You can now send the notice of meeting by email from the calendar.",
+        "changes": [
+            "On a meeting's page, under Notice of meeting, a new Send notice of meeting button emails the date, time, place, online link and agenda to everyone on the meeting.",
+            "You can add email addresses for people from other offices, and the notice lists the people you noted as expected from other offices.",
+            "The page shows who was sent the notice and whether each email went out, and warns you if the date, place, link or room changed after it was sent."
+        ]
+    },
+    {
+        "version": "9.18",
+        "date": "October 29, 2026",
+        "summary": "Behind the scenes: the automatic check on the companions was repaired.",
+        "changes": [
+            "Nothing looks different. The automatic test that checks the pets and their outfits stopped running because the web browser it uses was updated; it now uses the current one."
+        ]
+    },
+    {
+        "version": "9.17",
+        "date": "October 29, 2026",
+        "summary": "Clicking a conference room booking on the calendar now opens the meeting.",
+        "changes": [
+            "Clicking a conference room booking on the calendar no longer takes you to the room reservation page. It opens the meeting, where you can prepare the notice of meeting and the minutes.",
+            "If a booking has no calendar item yet, its page shows the booking details, and the person who booked it can make the calendar item with one button."
+        ]
+    },
+    {
+        "version": "9.16",
+        "date": "October 29, 2026",
+        "summary": "Requesting supplies now starts from a grid of items.",
+        "changes": [
+            "A new supply request opens as a grid of items with a type-in box under each one, instead of twenty drop-down lists.",
+            "Each item shows whether it is Available, Limited or Out of stock, and the box stops at the most you can ask for right now.",
+            "You can search for an item by name. The search box stays in view as you scroll, finds items by other names (for example ballpoint for ballpen) and forgives a typo.",
+            "The plain list is still available from a link on the page, and now has a search box too."
+        ]
+    },
+    {
+        "version": "9.15",
+        "date": "October 28, 2026",
+        "summary": "Groundwork for picture-based supply ordering.",
+        "changes": [
+            "Added simple pictures for supply items, chosen automatically from each item's name. Nothing looks different yet."
+        ]
+    },
+    {
+        "version": "9.14",
+        "date": "October 28, 2026",
+        "summary": "My meal requests now explain what each status means.",
+        "changes": [
+            "My meal requests and each meal request page now say that meal requests are not approved, and what Awaiting order, Ordered, Delivered and Not delivered mean.",
+            "Ordered is your confirmation that the Administrative Section has placed the order.",
+            "Each meal now shows the date it was last marked."
+        ]
+    },
+    {
+        "version": "9.13",
+        "date": "October 28, 2026",
+        "summary": "Choose what the home page leaderboard shows.",
+        "changes": [
+            "The leaderboard on the home page still starts with the top 5, and now has buttons to show the top 10 or everyone.",
+            "You can switch it between this month, this quarter and all time, and between your section, your division and the whole bureau, without leaving the home page."
+        ]
+    },
+    {
+        "version": "9.12",
+        "date": "October 28, 2026",
+        "summary": "Supply requests can no longer ask for more than is available.",
+        "changes": [
+            "When you save or send a supply request, you can only ask for as much as is available to request right now. If you ask for more, you are told how many can be requested.",
+            "Items with no stock recorded show as out of stock and cannot be requested until stock is entered."
+        ]
+    },
+    {
+        "version": "9.11",
+        "date": "October 28, 2026",
+        "summary": "Behind-the-scenes groundwork for clearer supply request status.",
+        "changes": [
+            "Prepared plain-language request stages (Sent, Approved, Ready for pickup, Received) that later screens will show. Nothing looks different yet."
+        ]
+    },
+    {
+        "version": "9.10",
+        "date": "October 28, 2026",
+        "summary": "A simpler Supplies menu for people who only request supplies.",
+        "changes": [
+            "If you only request supplies, the Supplies menu now shows just Home, Request supplies and My requests."
+        ]
+    },
+    {
+        "version": "9.09",
+        "date": "October 28, 2026",
+        "summary": "A plan for making supply requests simpler.",
+        "changes": [
+            "Added a step-by-step plan to make requesting supplies and following your request easier, including picture-based ordering. Nothing in the app changes yet."
+        ]
+    },
+    {
+        "version": "9.08",
+        "date": "October 28, 2026",
+        "summary": "A companion leaderboard to encourage the wellness break.",
+        "changes": [
+            "The home page now shows this month's top companions and where yours stands, with a link to the full list.",
+            "The full leaderboard lets you compare your section, your division or the whole bureau, over this month, this quarter or all time.",
+            "Companions appear by their pet name only. Points come from wellness breaks taken, reflections and full weeks, with the care streak and badges shown beside them."
+        ]
+    },
+    {
+        "version": "9.07",
+        "date": "October 28, 2026",
+        "summary": "Easier to find documents and to change a calendar item's status.",
+        "changes": [
+            "Clicking your own booked meeting on the calendar now opens the meeting page, where its notice of meeting and minutes are drafted, instead of the room board.",
+            "A calendar item's page now has Confirmed, Tentative and Postponed buttons to change its status in one click.",
+            "The same row has an Add or remove people button that opens the edit form at the people list."
+        ]
+    },
+    {
+        "version": "9.06",
+        "date": "October 28, 2026",
+        "summary": "Supplies now sends email, so nobody has to keep checking the page.",
+        "changes": [
+            "Request approvers are emailed when a supply request from their unit is submitted, and the requester is emailed when it is approved, returned for correction or rejected.",
+            "Replenishment approvers are emailed when a purchase request needs a decision, and the custodian who prepared it is told the result.",
+            "People are asked to confirm receipt when supplies are released to them, and requesters are told when stock is set aside for an approved request, including after a delivery fills a shortage.",
+            "Each Monday, supply custodians get one summary of open stock warnings and approved requests still to hand over or waiting for stock. Nothing is sent when there is nothing to chase.",
+            "Administrators can switch each of these emails on or off, and change the summary weekday, on the Email page."
+        ]
+    },
+    {
+        "version": "9.05",
+        "date": "October 28, 2026",
+        "summary": "Illustrated growing companions, optional accessories and livelier movement.",
+        "changes": [
+            "All sixteen companions now have illustrated artwork and six distinct growth stages.",
+            "Choose up to two compatible accessories on your profile, or follow seasonal outfits or show no accessories.",
+            "Preview companion changes before saving, cancel them, remove an item or return to seasonal outfits.",
+            "Companions move and react more naturally, rest when offscreen and respect reduced-motion settings."
+        ]
+    },
+    {
+        "version": "9.04",
+        "date": "October 28, 2026",
+        "summary": "The notice-of-meeting template can now be created in Google Docs.",
+        "changes": [
+            "Building the document templates no longer fails while saving the letterhead.",
+            "Nothing changes in the app itself; an administrator re-runs the template setup once to create the notice of meeting."
+        ]
+    },
+    {
+        "version": "9.03",
+        "date": "October 28, 2026",
+        "summary": "Better DPOs, a notice of meeting, and a list of people expected from other offices.",
+        "changes": [
+            "A DPO now names the venue stated in the invitation when the activity has no venue of its own.",
+            "The second page of a DPO fills in the reviewer for the traveller's section, centred in the box, and sizes both boxes to their text.",
+            "That page also suggests keywords and related issuances (for example BHWs and RA 7883) taken from the invitation.",
+            "A meeting can now be drafted as a notice of meeting in Google Docs, with the date, place, link and invited people filled in.",
+            "An activity can list the participants expected from other offices, and the list is required when meals are requested.",
+            "The supply request form now says when the item catalog is empty, instead of showing an unexplained blank list."
+        ]
+    },
+    {
+        "version": "9.02",
+        "date": "October 28, 2026",
+        "summary": "Break requests that were never decided are now easy to spot.",
+        "changes": [
+            "If your break time has already passed and your approver has not decided yet, your request now says so.",
+            "The note reminds you to follow up with your approver, so a request that is still waiting is not mistaken for an approved one."
+        ]
+    },
+    {
+        "version": "9.01",
+        "date": "October 28, 2026",
+        "summary": "Repair the checks that have been blocking system updates.",
+        "changes": [
+            "Automated checks now keep their background workers separate so test notices cannot be consumed unexpectedly.",
+            "The update checks handle notification expiry consistently and have more time to finish the complete test suite.",
+            "Updates still require all release checks to pass before deployment."
+        ]
+    },
+    {
+        "version": "9.00",
+        "date": "October 27, 2026",
+        "summary": "Confirm travel papers review decisions through ChatGPT.",
+        "changes": [
+            "With separate permission, the selected Administrative Section reviewer can prepare a papers-complete decision or return notes already drafted in Office Connect.",
+            "Review the exact papers, notes and traveller email recipient in Office Connect before confirming each decision.",
+            "The optional pilot stays off until enabled, preserves later filing changes and never automatically resends uncertain result emails."
+        ]
+    },
+    {
+        "version": "8.99",
+        "date": "October 27, 2026",
+        "summary": "Review and approve a room request through ChatGPT.",
+        "changes": [
+            "With separate permission, current Administrative Section staff can prepare approval of another person’s plain room request.",
+            "Review the exact hours, decision reason and requester notice settings in Office Connect before booking the room.",
+            "The optional pilot stays off until enabled, preserves later changes and does not automatically resend uncertain approval emails."
+        ]
+    },
+    {
+        "version": "8.98",
+        "date": "October 27, 2026",
+        "summary": "Review full supply approval and reservations through ChatGPT.",
+        "changes": [
+            "With separate permission, a scoped supply approver can prepare full approval of another person’s submitted request.",
+            "Review every item and the exact quantities reserved or awaiting stock in Office Connect before approving.",
+            "The optional pilot stays off until enabled and preserves later stock issues when recovering an earlier decision."
+        ]
+    },
+    {
+        "version": "8.97",
+        "date": "October 27, 2026",
+        "summary": "Review and accept a submitted contribution through ChatGPT.",
+        "changes": [
+            "With separate permission, a confirmed work-item lead can prepare acceptance of another person’s submitted task.",
+            "Review the exact saved output and decision reason in Office Connect before marking that contribution Done.",
+            "The optional pilot stays off until enabled and preserves later work when recovering an earlier decision."
+        ]
+    },
+    {
+        "version": "8.96",
+        "date": "October 27, 2026",
+        "summary": "Publish a reviewed first activity update through ChatGPT.",
+        "changes": [
+            "With separate permission, prepare a first pinned update for an activity you manage.",
+            "Review the exact text and participant visibility in Office Connect before publishing.",
+            "The optional pilot stays off until enabled and remembers publication without replacing later edits or sending email."
+        ]
+    },
+    {
+        "version": "8.95",
+        "date": "October 27, 2026",
+        "summary": "Create a live activity from a reviewed private draft through ChatGPT.",
+        "changes": [
+            "With separate permission, prepare one live bureau activity and its event review from your own saved draft.",
+            "Review the public activity details and internal email recipients in Office Connect before confirming creation.",
+            "The optional pilot stays off until enabled, remembers previous creation and tracks internal emails without repeating uncertain attempts."
+        ]
+    },
+    {
+        "version": "8.94",
+        "date": "October 27, 2026",
+        "summary": "Save a private activity draft before creating live surveys.",
+        "changes": [
+            "Activity creators can save their own title, date, organizing section and venue as a private preparation copy.",
+            "Open a saved draft in the ordinary Create screen for a separate review; saving or loading it creates no surveys, public links or emails.",
+            "A separately permitted ChatGPT pilot can prepare the same private save for browser confirmation and stays off until enabled."
+        ]
+    },
+    {
+        "version": "8.93",
+        "date": "October 27, 2026",
+        "summary": "Review a date change for an upcoming unused activity through ChatGPT.",
+        "changes": [
+            "With separate permission, an activity manager can prepare a date change for an upcoming activity before anyone registers or responds.",
+            "Review the exact activity and old and new dates in Office Connect before updating the activity and its event review together.",
+            "The optional pilot stays off until enabled, sends no rescheduling email and leaves linked bookings, calendar items and travel filings unchanged."
+        ]
+    },
+    {
+        "version": "8.92",
+        "date": "October 27, 2026",
+        "summary": "Review and file a work arrangement for approval through ChatGPT.",
+        "changes": [
+            "With separate permission, ChatGPT can prepare a new work arrangement for an open half-month period.",
+            "Review the recurring weekday, proposed dates, shared note and approver emails in Office Connect before filing.",
+            "The optional pilot stays off until enabled, leaves approval separate and never repeats an uncertain initial email attempt."
+        ]
+    },
+    {
+        "version": "8.91",
+        "date": "October 27, 2026",
+        "summary": "Review and submit your own meal request through ChatGPT.",
+        "changes": [
+            "With separate permission, ChatGPT can prepare a standalone meal request for an activity without reserving a room.",
+            "Review the delivery location, headcount, meals, delivery times and shared special instructions in Office Connect before submitting.",
+            "The optional pilot stays off until enabled and submits meals as Awaiting order without placing an order or sending email."
+        ]
+    },
+    {
+        "version": "8.90",
+        "date": "October 27, 2026",
+        "summary": "Review a room request for an existing calendar meeting through ChatGPT.",
+        "changes": [
+            "With separate permission, ChatGPT can prepare one room request for a one-day meeting you created or participate in.",
+            "Review the meeting, exact room hours and notification recipients in Office Connect before confirming a pending request.",
+            "The optional pilot stays off until enabled, holds no booking until approval and tracks initial notices without repeating uncertain attempts."
+        ]
+    },
+    {
+        "version": "8.89",
+        "date": "October 27, 2026",
+        "summary": "Review and record a travel paper handover through ChatGPT.",
+        "changes": [
+            "With separate permission, ChatGPT can prepare recording your Ready travel filing as Submitted.",
+            "Review the exact filing and checklist in Office Connect, then confirm only after physically handing in the required papers.",
+            "The optional pilot stays off until enabled and records your statement without confirming office receipt, approval or payment."
+        ]
+    },
+    {
+        "version": "8.88",
+        "date": "October 27, 2026",
+        "summary": "Review and request a check of your complete travel papers through ChatGPT.",
+        "changes": [
+            "With separate permission, ChatGPT can prepare a request for an eligible Administrative Section reviewer to check your travel papers.",
+            "Review the filing, papers and selected email recipient in Office Connect before confirming the request.",
+            "The optional pilot stays off until enabled and reports review and email status separately so retries do not send duplicate notices."
+        ]
+    },
+    {
+        "version": "8.87",
+        "date": "October 27, 2026",
+        "summary": "Review and submit your supply request for approval through ChatGPT.",
+        "changes": [
+            "With separate permission, ChatGPT can prepare an existing draft or returned supply request for submission.",
+            "Review every item, quantity, purpose, submitting unit and approval-routing warning in Office Connect before confirming.",
+            "The optional pilot stays off until enabled and returns the submitted version and control number without reserving or issuing stock."
+        ]
+    },
+    {
+        "version": "8.86",
+        "date": "October 27, 2026",
+        "summary": "Review and submit an assigned task for review through ChatGPT.",
+        "changes": [
+            "With separate permission, ChatGPT can prepare the output and review note for your assigned In progress task.",
+            "Review the entire output, task revision and next reviewer in Office Connect before confirming submission.",
+            "The optional pilot stays off until enabled and returns a recoverable receipt without accepting or approving the task."
+        ]
+    },
+    {
+        "version": "8.85",
+        "date": "October 27, 2026",
+        "summary": "Review and acknowledge an assigned task prepared through ChatGPT.",
+        "changes": [
+            "With separate permission, ChatGPT can prepare acknowledgement of a To do task assigned to you.",
+            "Review the exact task, revision and progress note in Office Connect before moving it to In progress.",
+            "The optional pilot stays off until enabled and provides a recoverable receipt without submitting your output."
+        ]
+    },
+    {
+        "version": "8.84",
+        "date": "October 27, 2026",
+        "summary": "Review and open an optional reimbursement draft prepared through ChatGPT.",
+        "changes": [
+            "With separate permission, ChatGPT can prepare your own standalone reimbursement checklist.",
+            "Review activity and DPO details, every proposed answer and the normal filing deadline before confirming in Office Connect.",
+            "The optional pilot stays off until enabled and opens an in-progress filing without submitting it or requesting review."
+        ]
+    },
+    {
+        "version": "8.83",
+        "date": "October 27, 2026",
+        "summary": "Review and save an optional personal calendar entry prepared through ChatGPT.",
+        "changes": [
+            "With separate permission, ChatGPT can prepare a tentative calendar entry visible only to you.",
+            "Review its title, dates, times, venue and note in Office Connect before confirming the save.",
+            "This optional pilot sends no invitations, books no room and stays off until enabled."
+        ]
+    },
+    {
+        "version": "8.82",
+        "date": "October 27, 2026",
+        "summary": "Review and save an optional personal survey report view through ChatGPT.",
+        "changes": [
+            "With separate permission, ChatGPT can prepare a named CSM month or activity quarter for your own saved report views.",
+            "Confirm the name and period in Office Connect, then reopen the selection from Reports when needed.",
+            "Saved views store your selection rather than report results, and the optional pilot remains off until enabled."
+        ]
+    },
+    {
+        "version": "8.81",
+        "date": "October 27, 2026",
+        "summary": "Review and save an optional private task comment draft prepared through ChatGPT.",
+        "changes": [
+            "With separate permission, ChatGPT can prepare a private comment draft for a contribution you can access.",
+            "Confirm saving it in Office Connect, then load it into the discussion form for your own review.",
+            "Saving or loading a draft does not post a message or send notices, and the optional pilot stays off until enabled."
+        ]
+    },
+    {
+        "version": "8.80",
+        "date": "October 27, 2026",
+        "summary": "Complete deployment packaging for optional ChatGPT action pilots.",
+        "changes": [
+            "Include the supporting modules needed to deploy the optional work-notice and supply-draft connections.",
+            "Both optional pilots remain off until an operator enables and verifies them."
+        ]
+    },
+    {
+        "version": "8.79",
+        "date": "October 27, 2026",
+        "summary": "Review and confirm an optional supply request draft prepared through ChatGPT.",
+        "changes": [
+            "With separate permission, ChatGPT can prepare a new personal supply request draft using active catalog items.",
+            "Review the requester, purpose, date, items and quantities in Office Connect before confirming the save.",
+            "The saved request stays a draft, repeated calls keep one receipt, and the optional pilot remains off until enabled."
+        ]
+    },
+    {
+        "version": "8.78",
+        "date": "October 27, 2026",
+        "summary": "Review and confirm an optional ChatGPT work-notice action in Office Connect.",
+        "changes": [
+            "With separate permission, ChatGPT can prepare marking one of your shared-work notices read.",
+            "Review the notice and confirm it yourself on Office Connect before its read status changes.",
+            "Repeated requests keep the same receipt, and the optional pilot stays off until enabled."
         ]
     },
     {

@@ -55,7 +55,7 @@ def test_marking_ready_waits_for_the_approval(viewer, conn, unit, relay):
     f = complete(conn, ref)
     with pytest.raises(travel.TravelError, match="Administrative Section reviewer"):
         travel.mark_ready(conn, f)
-    assert "err=" in post(viewer, f"/travel/f/{ref}/ready").headers["location"]
+    assert "err=" in post(viewer, f"/travel/f/{ref}/ready", attest="1").headers["location"]
     assert "Ask an admin to review your papers" in viewer.get(f"/travel/f/{ref}").text
 
 
@@ -103,7 +103,7 @@ def test_the_whole_loop_from_request_to_ready(viewer, encoder, conn, unit, relay
     # the traveller sees the note and cannot mark ready
     page = viewer.get(f"/travel/f/{ref}").text
     assert "The DPO page 2 is not attached." in page and "Send for review again" in page
-    assert "err=" in post(viewer, f"/travel/f/{ref}/ready").headers["location"]
+    assert "err=" in post(viewer, f"/travel/f/{ref}/ready", attest="1").headers["location"]
     # fixed: ask again; the old note is resolved, the reviewer is told it is a second look
     assert "ok=" in ask(viewer, ref, unit[REVIEWER]).headers["location"]
     f = travel.get_by_ref(conn, ref)
@@ -113,7 +113,7 @@ def test_the_whole_loop_from_request_to_ready(viewer, encoder, conn, unit, relay
     assert encoder.post(f"/travel/review/{ref}/approve", follow_redirects=False).status_code == 303
     assert travel.get_by_ref(conn, ref)["review_state"] == "approved"
     assert sent[-1][0] == "viewer@test.local" and "approved" in sent[-1][1]
-    assert "ok=" in post(viewer, f"/travel/f/{ref}/ready").headers["location"]
+    assert "ok=" in post(viewer, f"/travel/f/{ref}/ready", attest="1").headers["location"]
     assert travel.get_by_ref(conn, ref)["status"] == "ready"
     acts = {r_[0] for r_ in conn.execute("SELECT action FROM audit_log")}
     assert {"travel_review_request", "travel_review_feedback", "travel_review_approve"} <= acts
@@ -146,6 +146,22 @@ def test_only_the_chosen_reviewer_can_open_or_decide(viewer, encoder, manager, a
     assert travel.get_by_ref(conn, ref)["review_state"] == "requested"
 
 
+def test_the_chosen_reviewer_is_given_access_to_the_files(viewer, encoder, manager, conn, unit, relay, sent):
+    ref = mk(viewer); complete(conn, ref)
+    relay.share_fail = "unknown_action"                                    # a relay script older than version 3
+    ask(viewer, ref, unit[REVIEWER])
+    assert relay.shares == [{"folder_key": ref, "email": REVIEWER}]
+    assert travel.get_by_ref(conn, ref)["review_state"] == "requested"     # a failed share never stops the request
+    relay.share_fail = ""                                                  # the script was updated: opening the page shares
+    assert encoder.get(f"/travel/review/{ref}").status_code == 200
+    assert relay.shares[-1] == {"folder_key": ref, "email": REVIEWER} and len(relay.shares) == 2
+    encoder.get(f"/travel/review/{ref}")
+    assert len(relay.shares) == 2                                          # shared once is enough
+    assert manager.get(f"/travel/review/{ref}").status_code == 403          # nobody else is given access
+    assert {s_["email"] for s_ in relay.shares} == {REVIEWER}
+    assert "shared with you when the claim is sent to you" in encoder.get(f"/travel/review/{ref}").text
+
+
 def test_the_bell_and_nav_tell_each_side(viewer, encoder, conn, unit, relay, sent):
     import travel_notify, tzutil as tz
     ref = mk(viewer); complete(conn, ref); ask(viewer, ref, unit[REVIEWER])
@@ -171,4 +187,4 @@ def test_changing_an_approved_claim_asks_for_a_new_review(viewer, encoder, conn,
     assert travel.get_by_ref(conn, ref)["review_state"] == "approved"
     post(viewer, f"/travel/f/{ref}/item/dpo", drive_url=LINK + "2")
     f = travel.get_by_ref(conn, ref)
-    assert f["review_state"] == "" and "err=" in post(viewer, f"/travel/f/{ref}/ready").headers["location"]
+    assert f["review_state"] == "" and "err=" in post(viewer, f"/travel/f/{ref}/ready", attest="1").headers["location"]

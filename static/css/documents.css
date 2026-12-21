@@ -1,20 +1,20 @@
-.documents{max-width:1100px;margin:auto}.doc-tabs{display:flex;gap:.8rem;flex-wrap:wrap;margin:1rem 0}.documents label{display:block;margin:.8rem 0}.documents input,.documents textarea,.documents select{display:block;width:100%;max-width:42rem;box-sizing:border-box;padding:.6rem;font:inherit}.documents textarea{min-height:6rem}.doc-card{padding:1rem;margin:1rem 0;border:1px solid var(--border,#aaa);border-radius:.5rem}.doc-card summary{cursor:pointer;font-weight:600}.doc-alert{padding:1rem;border-left:4px solid #a36b00;background:var(--surface,#fff7db);color:var(--text,#302700)}.doc-table{overflow-x:auto}.documents table{border-collapse:collapse;width:100%}.documents td,.documents th{padding:.7rem;text-align:left;border-bottom:1px solid #aaa}.documents pre{white-space:pre-wrap;overflow-wrap:anywhere}.documents button{margin:.6rem 0;padding:.65rem 1rem;cursor:pointer}.documents a:focus-visible,.documents summary:focus-visible,.documents button:focus-visible{outline:3px solid #0077bb;outline-offset:3px}.documents dd,.documents li{overflow-wrap:anywhere}
+.documents{max-width:1100px;margin:auto}.doc-tabs{display:flex;gap:.8rem;flex-wrap:wrap;margin:1rem 0}.documents label{display:block;margin:.8rem 0}.documents input,.documents textarea,.documents select{display:block;width:100%;max-width:42rem;box-sizing:border-box;padding:.6rem;font:inherit}.documents textarea{min-height:6rem}.doc-card{padding:1rem;margin:1rem 0;border:1px solid var(--line-strong);border-radius:.5rem}.doc-card summary{cursor:pointer;font-weight:600}.doc-alert{padding:1rem;border-left:4px solid var(--amber);background:var(--amber-bg);color:var(--ink)}.doc-table{overflow-x:auto}.documents table{border-collapse:collapse;width:100%}.documents td,.documents th{padding:.7rem;text-align:left;border-bottom:1px solid var(--line-strong)}.documents pre{white-space:pre-wrap;overflow-wrap:anywhere}.documents button{margin:.6rem 0;padding:.65rem 1rem;cursor:pointer}.documents a:focus-visible,.documents summary:focus-visible,.documents button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.documents dd,.documents li{overflow-wrap:anywhere}
 
 #intake-form fieldset{min-width:0;margin:1rem 0;border:1px solid var(--line,#aaa);border-radius:.5rem;padding:1rem}#intake-form input[type="checkbox"]{display:inline-block;width:auto;margin-right:.5rem}#intake-form blockquote,#intake-form p{overflow-wrap:anywhere}#intake-form section{background:var(--surface-2,#f2f5fa);padding:1rem;border-radius:.5rem}
 
-#intake-read-status:not(:empty){padding:1rem;border:2px solid var(--border,#777);border-radius:.5rem;font-weight:600}#intake-suggestions pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#intake-read-status:not(:empty){padding:1rem;border:2px solid var(--line-strong);border-radius:.5rem;font-weight:600}#intake-suggestions pre{white-space:pre-wrap;overflow-wrap:anywhere}
 
-#pdf-preview{display:block;max-width:100%;height:auto;border:1px solid #aaa;margin:1rem 0}#pdf-progress:not(:empty){padding:1rem;border:2px solid var(--border,#777);border-radius:.5rem}#pdf-results{padding-left:1.5rem}
+#pdf-preview{display:block;max-width:100%;height:auto;border:1px solid var(--line-strong);margin:1rem 0}#pdf-progress:not(:empty){padding:1rem;border:2px solid var(--line-strong);border-radius:.5rem}#pdf-results{padding-left:1.5rem}
 
 .pdf-field-note {display:block; font-size:.85rem; margin:.35rem 0 .75rem; overflow-wrap:anywhere;}
 #intake-details textarea[name=subject] {min-height:6rem;}
 #intake-details {scroll-margin-top:6rem;}
 #intake-approval {font-weight:600;}
 
-.doc-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.doc-workspace{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:1.25rem;align-items:start}.doc-workspace>.doc-card{margin:0}.doc-preview{position:sticky;top:1rem;min-width:0}.doc-preview iframe{width:100%;height:75vh;min-height:420px;border:1px solid var(--border,#aaa);border-radius:.5rem;background:var(--surface,#fff)}.doc-workspace fieldset{border:0;padding:0;min-width:0}.documents .doc-check{display:flex;gap:.6rem;align-items:flex-start}.documents .doc-check input{width:auto;flex:0 0 auto;margin-top:.25rem}.doc-tabs a[aria-current=page]{font-weight:700;text-decoration-thickness:3px}.doc-workspace dd{margin:0 0 1rem}.doc-workspace dt{font-weight:600}.doc-instruction{white-space:pre-wrap}.doc-secondary{margin:1rem 0}
+.doc-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.doc-workspace{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:1.25rem;align-items:start}.doc-workspace>.doc-card{margin:0}.doc-preview{position:sticky;top:1rem;min-width:0}.doc-preview iframe{width:100%;height:75vh;min-height:420px;border:1px solid var(--line-strong);border-radius:.5rem;background:var(--surface,#fff)}.doc-workspace fieldset{border:0;padding:0;min-width:0}.documents .doc-check{display:flex;gap:.6rem;align-items:flex-start}.documents .doc-check input{width:auto;flex:0 0 auto;margin-top:.25rem}.doc-tabs a[aria-current=page]{font-weight:700;text-decoration-thickness:3px}.doc-workspace dd{margin:0 0 1rem}.doc-workspace dt{font-weight:600}.doc-instruction{white-space:pre-wrap}.doc-secondary{margin:1rem 0}
 @media(max-width:760px){.doc-workspace{grid-template-columns:1fr}.doc-preview{position:static}.doc-preview iframe{height:55vh;min-height:320px}}
 
-.doc-email-body { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 65vh; overflow-y: auto; padding: 1rem; border: 1px solid #cbd5e1; border-radius: .5rem; }
+.doc-email-body { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 65vh; overflow-y: auto; padding: 1rem; border: 1px solid var(--line-strong); border-radius: .5rem; }
 .doc-mention-picker{position:relative;margin:.5rem 0}.doc-mention-picker>p{font-size:.9rem}.doc-mention-results:not([hidden]){display:grid;max-height:14rem;overflow:auto;border:1px solid var(--line,#aaa);border-radius:.4rem;background:var(--surface,#fff);box-shadow:0 6px 18px #0002}.doc-mention-results button{display:block;width:100%;text-align:left;margin:0;border:0;border-bottom:1px solid var(--line,#ddd);border-radius:0;background:transparent}.doc-mention-results button:hover,.doc-mention-results button:focus-visible{background:var(--surface-2,#eef3f7)}.doc-tag{display:inline-block;margin:.2rem .25rem .2rem 0;padding:.15rem .45rem;border:1px solid var(--line,#aaa);border-radius:1rem;font-size:.85rem}
 
 /* Intake review: keep the document readable and the form usable at each width. */
@@ -48,7 +48,7 @@ html:has(.doc-intake-review){scroll-padding-top:calc(var(--topnav-h,53px) + 70px
 .doc-action-card p{margin:.5rem 0;overflow-wrap:anywhere}
 .doc-action-kind{font-weight:700}
 .doc-action-due{display:inline-block;margin-left:.5rem;color:var(--soft,#536275)}
-.doc-action-overdue{color:var(--danger,#a92727);font-weight:700}
+.doc-action-overdue{color:var(--red);font-weight:700}
 .doc-action-detail{white-space:pre-wrap;max-height:8rem;overflow:auto}
 .doc-action-card:target,article[id^="instruction-"]:target,article[id^="assignment-"]:target{outline:2px solid var(--accent,#17794b);scroll-margin-top:5rem}
 .doc-ink-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.8rem 0}
@@ -79,7 +79,180 @@ html:has(.doc-intake-review){scroll-padding-top:calc(var(--topnav-h,53px) + 70px
  .doc-intake-review .doc-ocr-results dd{margin-bottom:.75rem}
 }
 
-.doc-next { border-inline-start: .3rem solid var(--primary, #2563eb); }
+.doc-next { border-inline-start: .3rem solid var(--accent); }
 .doc-next-action { display: inline-block; padding: .6rem .75rem; font-weight: 600; }
 .doc-next p, .doc-next li { overflow-wrap: anywhere; }
 [id^="document-action-"], [id^="document-contribution-"], #document-operations, #document-recipient-outcomes, #collaborative-work, #documents-feature { scroll-margin-top: 6rem; }
+
+/* Source comparison stays readable without scripts and at phone widths. */
+.documents .request-comparison-values {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1rem}
+.documents .request-comparison-field {min-width:0;overflow-wrap:anywhere}
+.documents .request-comparison-field p {white-space:pre-wrap}
+
+/* Daily document workspace: source and the current authorized action stay together. */
+.doc-primary-nav a{padding:.6rem .8rem;border-radius:.5rem;min-height:44px;box-sizing:border-box}
+.doc-primary-nav a[aria-current=page]{background:var(--surface-2,#edf2fa)}
+.doc-queue-filter{display:flex;align-items:end;gap:.75rem;flex-wrap:wrap}
+.doc-queue-filter label{flex:1;min-width:12rem;max-width:28rem}
+.doc-detail h2,.doc-record-status{overflow-wrap:anywhere}
+.doc-action-workspace{min-width:0}
+.doc-action-workspace>.doc-next{margin-top:0}
+#document-current-action:empty{display:none}
+#document-current-action>.doc-card{border-inline-start:.3rem solid var(--accent)}
+#document-next,#document-requests-work,#document-source,#document-files,#document-history{scroll-margin-top:6rem}
+.doc-detail .doc-preview{top:calc(var(--topnav-h,53px) + 12px)}
+body:has(.doc-detail) .sf-float{position:static;margin:1rem auto;display:flex;width:auto;max-width:calc(100% - 2rem)}
+.doc-detail input[type=checkbox]{display:inline-block;width:auto}
+@media(max-width:760px){
+ .doc-primary-nav{gap:.25rem}
+ .doc-primary-nav a{padding:.6rem .4rem}
+ .doc-section-nav{gap:.5rem}
+ .doc-section-nav a{padding:.5rem .25rem}
+}
+
+/* Keep all intake completion choices reachable on narrow screens. */
+.doc-intake-review .doc-review-actions{flex-wrap:wrap}
+.doc-intake-review input[type=checkbox]{display:inline-block;width:auto;min-height:0}
+@media(max-width:599px){
+ .doc-intake-review .doc-review-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+ .doc-intake-review .doc-review-actions button{margin:0;font-size:14px;padding:.65rem .4rem}
+ html:has(.doc-intake-review){scroll-padding-bottom:140px}
+ .doc-intake-review input,.doc-intake-review textarea,.doc-intake-review select{scroll-margin-bottom:140px}
+}
+
+/* Allow the registration link to wrap when text is enlarged. */
+.doc-heading .btn{box-sizing:border-box;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+/* System fonts can make an enlarged heading wider than the phone viewport. */
+.doc-heading h1{min-width:0;max-width:100%;overflow-wrap:anywhere}
+
+/* Leave room below the last control so the floating feedback button never sits on it. */
+.documents{padding-bottom:5rem}
+/* Before a review starts every action is disabled; a stuck bar would only hide the text under it. */
+.doc-intake-review fieldset:disabled .doc-review-actions{position:static;box-shadow:none}
+/* One "How this works" disclosure per screen keeps explanations out of the way until asked for. */
+.doc-how{margin:.75rem 0}.doc-how>summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:.35rem;color:var(--soft);font-weight:600}
+.doc-how-body{padding:.25rem 0 .25rem .9rem;border-inline-start:3px solid var(--line-strong);color:var(--ink-soft)}.doc-how-body p{margin:.5rem 0}
+/* Inbox: one "last checked" line; settings, reports and the manual Drive check sit in "Inbox tools". */
+.doc-intake-sync{margin:.25rem 0 .5rem;font-size:.9rem;color:var(--soft)}
+.doc-inbox-tools{padding:.25rem 1rem}.doc-inbox-tools>summary{min-height:44px;display:flex;align-items:center;font-weight:600}
+.doc-inbox-tools ul{margin:.25rem 0 .5rem;padding-inline-start:1.2rem}.doc-inbox-tools li{margin:.35rem 0}.doc-inbox-tools li a{display:inline-block;min-height:44px;line-height:44px}
+/* Inbox: lanes stay in view; status and reviewer filters sit behind one "Filter" disclosure. */
+.doc-inbox-filter{margin:.25rem 0 .75rem}.doc-inbox-filter>summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;font-weight:600}
+.doc-inbox-filter .doc-tabs{margin:.4rem 0}
+/* Flex summaries lose the native disclosure triangle; draw one so they still read as expandable. */
+.doc-inbox-filter>summary::before,.doc-inbox-tools>summary::before,.dashboard-table>summary::before,.dashboard-empty>summary::before,.doc-setup-gaps summary::before{content:'▸';margin-inline-end:.4rem;transition:transform .15s}
+.doc-inbox-filter[open]>summary::before,.doc-inbox-tools[open]>summary::before,.dashboard-table[open]>summary::before,.dashboard-empty[open]>summary::before,.doc-setup-gaps details[open]>summary::before{transform:rotate(90deg)}
+/* Phones: Register and Inbox rows become stacked cards (subject first, number small).
+   Explicit table roles keep the table semantics that display:block would drop. */
+@media(max-width:599px){
+ .doc-cards,.doc-cards tbody,.doc-cards tr,.doc-cards td{display:block;width:auto}
+ .doc-cards thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ .doc-table:has(.doc-cards){overflow:visible}
+ .documents .doc-cards tr{margin:.6rem 0;padding:.65rem .8rem;border:1px solid var(--line-strong);border-radius:.6rem;background:var(--surface)}
+ .documents .doc-cards td{padding:.2rem 0;border:0}
+ .documents .doc-cards td[data-label]{display:inline-block;margin-inline-end:1rem;vertical-align:top}
+ .documents .doc-cards td[data-label="Review"]{display:block}
+ .doc-cards td[data-label]::before{content:attr(data-label) ": ";content:attr(data-label) ": " / "";color:var(--soft);font-weight:600}
+ .doc-cards .doc-card-title{padding-bottom:.35rem}
+ .doc-cards .doc-card-title>a{display:inline-flex;flex-direction:column;min-height:44px;justify-content:center}
+ .doc-cards .doc-card-title>a br{display:none}
+ .doc-cards .doc-subj{order:1;font-weight:600}.doc-cards .doc-num{order:2;font-size:.85rem;color:var(--soft)}
+ .doc-cards td form{display:flex;flex-wrap:wrap;gap:.5rem}.doc-cards td form button{margin:.3rem 0;min-height:44px}
+}
+/* Overview: count tables collapse once charts load; zero-count workflow states sit under "Show all states". */
+.dashboard-table>summary,.dashboard-empty>summary,.doc-setup-gaps summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.dashboard-empty p{margin:.25rem 0 .5rem;color:var(--soft)}
+/* Shared card (cards.html): status chip, deadline in words, person, one primary action.
+   The title link covers the card so a tap anywhere opens the record; the primary
+   action and scrollable detail sit above that layer. */
+.doc-shared-card{position:relative}
+.doc-shared-card h3 a.doc-card-open{display:flex;flex-direction:column;gap:.15rem}
+.doc-shared-card h3 a.doc-card-open::after{content:'';position:absolute;inset:0;border-radius:inherit}
+.doc-shared-card h3 .doc-subj{order:1;font-weight:700}.doc-shared-card h3 .doc-num{order:2;font-size:.85rem;font-weight:400;color:var(--soft)}
+.doc-shared-card .doc-card-primary,.doc-shared-card .doc-action-detail{position:relative;z-index:1}
+.doc-card-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem}
+.doc-shared-card .doc-action-due{margin-left:0}
+.doc-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .6rem;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:.88rem;font-weight:700;line-height:1.4}
+.doc-chip[data-tone="ready"]{background:var(--green-bg);border-color:var(--green-ln);color:var(--green)}
+.doc-chip[data-tone="waiting"]{background:var(--blue-bg);border-color:var(--blue-ln);color:var(--ink)}
+.doc-chip[data-tone="attention"]{background:var(--amber-bg);border-color:var(--amber-ln);color:var(--amber)}
+.doc-chip[data-tone="done"]{background:var(--surface);color:var(--soft)}
+.doc-card-person{display:flex;align-items:center;gap:.5rem}
+.doc-avatar{flex:none;display:inline-grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--accent-bg);color:var(--accent-ink);font-weight:700}
+.doc-card-primary{display:inline-flex;align-items:center;min-height:44px;padding:0 1rem;border-radius:var(--rpill,999px);background:var(--accent);color:var(--on-accent);font-weight:700;text-decoration:none}
+.doc-card-primary:hover{filter:brightness(1.08)}
+.doc-card-primary:focus-visible,.doc-shared-card h3 a.doc-card-open:focus-visible{outline:3px solid var(--ring,var(--accent));outline-offset:2px}
+/* Navigation (items 2.2 and 2.4). Desktop: one segmented tab bar. Phones: a fixed bottom
+   bar (For me · Inbox · Search · New · More) replaces the wrapping link row. */
+.doc-primary-nav{display:inline-flex;flex-wrap:wrap;gap:.25rem;padding:.25rem;border:1px solid var(--line);border-radius:.75rem;background:var(--surface)}
+.doc-primary-nav a{display:inline-flex;align-items:center;gap:.4rem;text-decoration:none;color:var(--ink);font-weight:600}
+.doc-primary-nav a[aria-current=page]{background:var(--accent-bg);color:var(--accent-ink)}
+.doc-badge{display:inline-grid;place-items:center;min-width:1.35rem;height:1.35rem;padding:0 .35rem;box-sizing:border-box;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:.78rem;font-weight:700;line-height:1}
+.doc-bottom-bar{display:none}
+@media(max-width:599px){
+ .doc-primary-nav,.doc-new-button{display:none}
+ .documents{padding-bottom:calc(6.5rem + env(safe-area-inset-bottom))}
+ .doc-bottom-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:850;justify-content:space-around;
+   background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -2px 8px rgba(0,0,0,.08);
+   padding:.2rem .25rem calc(.2rem + env(safe-area-inset-bottom))}
+ .doc-bottom-bar>a,.doc-more>summary{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;
+   position:relative;min-height:52px;min-width:44px;padding:.2rem .1rem;border-radius:.5rem;color:var(--ink);text-decoration:none;font-size:.78rem;font-weight:600;cursor:pointer;list-style:none}
+ .doc-more{flex:1 1 0;display:flex}
+ .doc-more>summary::-webkit-details-marker{display:none}
+ .doc-bottom-bar>a[aria-current=page]{color:var(--accent);background:var(--accent-bg)}
+ .doc-bar-icon{font-size:1.25rem;line-height:1}
+ .doc-bottom-bar .doc-badge{position:absolute;top:.1rem;left:calc(50% + .4rem)}
+ .doc-more ul{position:absolute;right:.5rem;bottom:calc(100% + .25rem);margin:0;padding:.3rem;list-style:none;min-width:11rem;
+   background:var(--surface);border:1px solid var(--line);border-radius:.6rem;box-shadow:var(--shadow-md,0 4px 16px rgba(0,0,0,.15))}
+ .doc-more ul a{display:flex;align-items:center;min-height:44px;padding:0 .8rem;border-radius:.4rem;color:var(--ink);text-decoration:none}
+ .doc-bottom-bar a:focus-visible,.doc-more>summary:focus-visible{outline:3px solid var(--ring,var(--accent));outline-offset:-3px}
+ body:has(.documents:not(.doc-intake-review) .doc-bottom-bar) .sf-float{bottom:calc(4.5rem + env(safe-area-inset-bottom))}
+ /* The Inbox review form keeps its own sticky action bar at the bottom instead. */
+ /* Keep focused and scrolled-to controls above the fixed bar. */
+ html:has(.documents:not(.doc-intake-review) .doc-bottom-bar){scroll-padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
+ .doc-intake-review .doc-bottom-bar{display:none}
+ .documents.doc-intake-review{padding-bottom:5rem}
+}
+/* Record page (item 2.3): next step first, then one full-width, collapsed source preview.
+   Desktop puts the next step and the routing slip side by side. */
+.doc-detail .doc-workspace{grid-template-columns:minmax(0,1fr)}
+.doc-detail .doc-preview{position:static}
+.doc-detail .doc-action-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 1.25rem;align-items:start}
+.doc-detail .doc-action-workspace>*{grid-column:1;min-width:0}
+.doc-detail .doc-action-workspace>.doc-card:last-child{grid-column:2;grid-row:1 / span 2;margin-top:0}
+.doc-source-preview{border:1px solid var(--line);border-radius:.6rem;background:var(--surface);padding:0 1rem}
+.doc-source-preview>p{margin:.8rem 0}
+.doc-source-preview>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:.5rem;font-weight:700}
+.doc-source-preview>summary::before{content:'▸';transition:transform .15s}
+.doc-source-preview[open]>summary::before{transform:rotate(90deg)}
+.doc-source-preview .doc-source-name{font-weight:400;color:var(--soft)}
+.doc-source-preview[open]{padding-bottom:1rem}
+@media(max-width:760px){
+ .doc-detail .doc-action-workspace{grid-template-columns:minmax(0,1fr)}
+ .doc-detail .doc-action-workspace>.doc-card:last-child{grid-column:1;grid-row:auto}
+}
+/* One card per document (item 3.1): other steps of the same document fold under "+N more steps". */
+.doc-card-more{position:relative;z-index:1;margin:.25rem 0 0;border-top:1px solid var(--line);padding-top:.25rem}
+.doc-card-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.doc-card-more ul{margin:.25rem 0;padding:0;list-style:none}
+.doc-card-more li{padding:.5rem 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.doc-card-more-detail{display:block;color:var(--muted);font-size:.9em}
+.doc-card-more li:first-child{border-top:0}
+.doc-card-more li a{display:inline-flex;align-items:center;min-height:44px}
+.doc-card-more li:target{outline:2px solid var(--accent);outline-offset:2px}
+/* One-tap card steps: the form sits above the card's stretched title link. */
+.doc-card-quick{position:relative;z-index:1;display:grid;gap:.25rem;margin:.4rem 0 0}
+.doc-card-quick label{margin:0}.doc-card-quick button{margin:0}
+.doc-card-quick label{display:grid;gap:.2rem;font-weight:600}
+.doc-card-quick input[type=text]{min-height:44px;width:100%;box-sizing:border-box}
+.doc-card-choices{display:flex;flex-wrap:wrap;gap:.5rem}
+.doc-card-quick button{min-height:44px;width:auto;justify-self:start;border:0;cursor:pointer}
+.doc-card-quick button:not(.doc-card-primary){padding:0 1rem;border-radius:var(--rpill,999px);background:var(--surface-2,transparent);border:1px solid var(--line);color:inherit;font-weight:600}
+.doc-notice{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:.5rem .75rem;border-left:4px solid var(--accent);background:var(--surface-2,transparent)}
+.doc-notice-undo button{margin:0;min-height:44px}
+.doc-card-secondary{position:relative;z-index:1;margin:.25rem 0 0}
+.doc-card-secondary a{display:inline-flex;align-items:center;min-height:44px}
+
+/* Type-to-search above a person list (document_person_picker.js). */
+.doc-person-search { display:block; width:100%; box-sizing:border-box; min-height:44px; margin:.25rem 0; }

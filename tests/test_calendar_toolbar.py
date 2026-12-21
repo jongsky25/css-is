@@ -42,9 +42,9 @@ def test_two_rows_and_scope_is_one_select_not_five_pills(viewer, url):
 
 def test_team_layouts_have_no_scope_select_and_post_the_fixed_scope(app_mod, viewer):
     with in_the_directory(app_mod, "viewer@test.local", path="CALTO/D1/S1"):         # Week and Timeline need a team
-        for layout in ("week", "timeline"):
+        for layout, name in (("week", "People"), ("timeline", "Timeline")):
             html = viewer.get(f"/calendar?view={layout}").text
-            assert f'aria-current="true">{layout.capitalize()}' in html, layout
+            assert f'aria-current="true">{name}' in html, layout
             f = form_of(html)
             assert 'aria-label="Whose calendar"' not in f and f.count('type="hidden" name="scope"') == 1, layout
 

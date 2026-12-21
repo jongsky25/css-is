@@ -224,6 +224,12 @@
     </div>
     {% endif %}
 
+    <form method="post" action="/activities/{{ ev.event_token }}/contact-required" class="hint" style="margin:.5rem 0;">
+      <input type="hidden" name="on" value="{{ '0' if contact_required else '1' }}">
+      Contact number: <strong>{{ 'required' if contact_required else 'optional' }}</strong>
+      <button type="submit" class="btn ghost small">{{ 'Make it optional' if contact_required else 'Make it required' }}</button>
+    </form>
+
     {% if questions %}
     <ul class="qlist">
       {% for q in questions %}
@@ -285,6 +291,14 @@
       sync();
     });
     </script>
+  </div>
+
+  <!-- public advisory -->
+  <div class="mcard" id="advisory">
+    <h2>📣 Advisory</h2>
+    <p class="hint">Prepare the advisory from this activity and keep its saved revisions together.</p>
+    <a class="btn" href="/activities/{{ ev.event_token }}/advisory">Open advisory</a>
+    <a class="btn ghost" href="/advisories">Advisory register</a>
   </div>
 
   <!-- pinned update -->
@@ -699,6 +713,20 @@
       <div><button class="btn" type="submit">+ Add resource person</button></div>
     </form>
     <p class="hint">New speaker reviews get their own QR; re-print the QR sheet to include them.</p>
+  </div>
+
+  <!-- venue (editable any time, e.g. to fix a typo) -->
+  <div class="mcard" id="venue">
+    <h2>{{ {'online': 'Platform / link', 'hybrid': 'Venue / link'}.get(ev.modality, 'Venue') }}</h2>
+    <p class="hint">Shown to participants on the activity page and in their links. Fix it here if it was entered wrong.</p>
+    {% if venue_ok %}<div class="flash ok">Venue updated.</div>{% endif %}
+    <form method="post" action="/activities/{{ ev.event_token }}/venue" class="win-row">
+      <div style="flex:1 1 16rem;">
+        <label for="ev_venue">{{ {'online': 'Platform / link', 'hybrid': 'Venue / link'}.get(ev.modality, 'Venue') }}</label>
+        <input type="text" id="ev_venue" name="venue" class="win-field" maxlength="300" value="{{ ev.venue or '' }}">
+      </div>
+      <div><button class="btn" type="submit">Save venue</button></div>
+    </form>
   </div>
 
   <!-- activity dates (editable any time) -->

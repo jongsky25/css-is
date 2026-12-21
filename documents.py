@@ -32,6 +32,37 @@ def raw(conn, doc_id):
     return found[0] if found else None
 
 
+# Actions the record's own state still accepts. mutate() refuses the rest; the record page
+# uses fits() so it only offers what would be accepted. Role checks stay with each action.
+PENDING_ACTIONS = frozenset({'route_instruction','confirmed_fields','verify','access','receipt','relate','cancel','reopen','deadline'})
+FINISHED_ACTIONS = frozenset({'reopen','receipt','relate','history','notice_retry'})
+ROUTED_ACTIONS = frozenset({'lead','assign','reevaluate','reconcile','in_action','awaiting_external','close',
+                            'review_route','review','directive','milestone','contribution','attach'})
+
+
+def fits(doc, action):
+    """Whether the record's current state accepts this action (not whether this person may take it)."""
+    finished = doc['status'] in ('closed','cancelled')
+    released = doc['status'] in ('released','awaiting_acknowledgment')
+    if action == 'reopen':
+        return finished
+    if finished:
+        return action in FINISHED_ACTIONS
+    if doc['instruction_state'] == 'pending' and action in ROUTED_ACTIONS:
+        return False
+    if action in ('cancel','confirmed_fields','attach'):
+        return not released
+    if action == 'reconcile':
+        return bool(doc['reconcile'])
+    if action in ('in_action','awaiting_external'):
+        return doc['direction'] == 'IN' and doc['status'] != action
+    if action == 'review_route':
+        return doc['direction'] == 'OUT' and not released
+    if action == 'acknowledge':
+        return released
+    return True
+
+
 def get(conn, user, doc_id):
     doc = raw(conn, doc_id)
     p.require_view(conn, user, doc)
@@ -49,6 +80,36 @@ def mark_instruction_read(conn, user, doc_id, directive_id):
         require(found, 'This instruction was not addressed to you.')
         conn.execute('''INSERT OR IGNORE INTO document_instruction_read(directive_id,user_id,read_at)
             VALUES (?,?,?)''', (directive_id,user['id'],tz.now_iso()))
+
+
+UNDO_MINUTES = 15
+
+
+def _within_undo(stamp):
+    try:
+        then = datetime.fromisoformat(stamp)
+        now = tz.now_local()
+        if then.tzinfo is None:
+            now = now.replace(tzinfo=None)
+        return (now - then).total_seconds() <= UNDO_MINUTES * 60
+    except (TypeError, ValueError):
+        return False
+
+
+def unmark_instruction_read(conn, user, doc_id, directive_id):
+    """Undo a mistaken "Mark read" shortly after it, for the reader only."""
+    with transaction(conn):
+        user = p.actor(conn, user)
+        get(conn, user, doc_id)
+        seen = conn.execute('''SELECT s.read_at FROM document_instruction_read s
+            JOIN document_directive x ON x.id=s.directive_id
+            WHERE s.directive_id=? AND x.document_id=? AND s.user_id=?''',
+            (directive_id, doc_id, user['id'])).fetchone()
+        require(seen, 'This instruction is not marked read by you.')
+        if not _within_undo(seen[0]):
+            raise ValueError(f'Marking read can be undone only within {UNDO_MINUTES} minutes.')
+        conn.execute('DELETE FROM document_instruction_read WHERE directive_id=? AND user_id=?',
+                     (directive_id, user['id']))
 
 
 def list_visible(conn, user, query='', queue='all', *, snippets=True):
@@ -79,15 +140,18 @@ def instruction_page(conn,user,before=0):
         ORDER BY d.id DESC LIMIT 31""",(before,before,user['id']))
 
 
-def check(conn, user, doc_id, revision, *, allow_archived=False):
+def check(conn, user, doc_id, revision, *, allow_archived=False, allow_advisory=False):
     writable(conn)
     user = p.actor(conn,user)
     doc = get(conn,user,doc_id)
+    import advisory_workflow
+    if not allow_advisory:
+        advisory_workflow.require_unmanaged(conn, doc_id)
     if doc['canonical_id']:
         raise Conflict('This receipt was merged. Open the canonical record.')
     if doc['archived_at'] and not allow_archived:
         raise ValueError('Restore this document before changing it.')
-    if conn.execute("SELECT 1 FROM document_job WHERE document_id=? AND kind IN ('sign','dispatch') AND state IN ('running','unknown')", (doc_id,)).fetchone():
+    if conn.execute("SELECT 1 FROM document_job j WHERE document_id=? AND kind IN ('sign','dispatch') AND state IN ('running','unknown') AND (?=0 OR NOT EXISTS (SELECT 1 FROM advisory_delivery a WHERE a.job_id=j.id))", (doc_id,int(allow_advisory))).fetchone():
         raise Conflict('An external operation is running or uncertain. Reconcile its outcome before editing.')
     if doc['revision'] != int(revision):
         raise Conflict(f"This record changed at {doc['updated_at']}; reload revision {doc['revision']} before resubmitting.")
@@ -165,7 +229,7 @@ def preview_admin_setup(conn, user, usernames, authorization):
 
 
 def bootstrap_admins(conn, user, preview):
-    """One-time, explicitly confirmed grants; never infer document authority from app roles."""
+    """One-time, explicitly confirmed grants. Only the Super Administrator holds Documents authority without a grant."""
     with transaction(conn):
         user = setup_operator(conn, user)
         if setup_blocker(conn):
@@ -211,12 +275,16 @@ def set_module_enabled(conn, user, turn_on, expected_revision, authorization):
 
 
 def notify(conn, doc, eid, kind, extra=()):
+    import advisory_workflow
+    if advisory_workflow.for_document(conn, doc['id']):
+        import advisory_review
+        return advisory_review.notify(conn,doc,eid,kind)
     recipients = {doc['creator_id'], doc['lead_id']} | set(extra)
     recipients |= {r[0] for r in conn.execute("SELECT user_id FROM document_assignment_effective WHERE document_id=? AND status<>'superseded'",(doc['id'],))}
     recipients |= {r[0] for r in conn.execute('SELECT user_id FROM document_access WHERE document_id=?',(doc['id'],))}
     for acct in rows(conn,'SELECT id FROM admin_user WHERE active=1'):
         a = p.actor(conn,acct)
-        if p.officer(conn,a,doc):
+        if p.officer(conn,a,doc,include_super=False):
             recipients.add(a['id'])
     for uid in recipients - {None}:
         if p.can_view(conn,{'id':uid},doc):
@@ -255,7 +323,7 @@ def register(conn, user, fields, now=None):
         return register_in_transaction(conn, user, fields, now)
 
 
-def register_in_transaction(conn, user, fields, now=None, suppress_assignments=False, defer_rules=False):
+def register_in_transaction(conn, user, fields, now=None, suppress_assignments=False, defer_rules=False, *, quiet=False):
     if not conn.in_transaction:
         raise RuntimeError('An active transaction is required')
     writable(conn)
@@ -267,7 +335,7 @@ def register_in_transaction(conn, user, fields, now=None, suppress_assignments=F
     if not subject or len(subject)>500 or not typ or len(typ)>100:
         raise ValueError('Subject (up to 500 characters) and type (up to 100) are required.')
     unit = int(fields['unit_id']) if fields.get('unit_id') else None
-    if unit and not conn.execute('SELECT 1 FROM org_unit WHERE id=?',(unit,)).fetchone():
+    if unit and not st.unit_is_active(conn,unit):
         raise ValueError('Unknown unit.')
     # Registration instant, not issue date, governs permanent annual numbering.
     now = now or datetime.now(ZoneInfo('Asia/Manila'))
@@ -301,6 +369,8 @@ def register_in_transaction(conn, user, fields, now=None, suppress_assignments=F
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
         (number,direction,subject,typ,sender,issued,received,user['id'],unit,lead,'registered' if direction=='IN' else 'draft',
          'urgent' if fields.get('priority')=='urgent' else 'normal',due,due,source,json.dumps(policy),json.dumps(evaluation),timestamp,timestamp)).lastrowid
+    import documents_understanding
+    documents_understanding.save(conn, doc_id, user, fields, timestamp)
     doc = raw(conn,doc_id)
     for ref in str(fields.get('references','')).splitlines():
         if ref.strip():
@@ -316,8 +386,22 @@ def register_in_transaction(conn, user, fields, now=None, suppress_assignments=F
         url, file_id = validate_drive_url(fields['drive_url'])
         conn.execute('INSERT INTO document_file_version(document_id,url,file_id,fingerprint,role,actor_id,created_at) VALUES (?,?,?,?,?,?,?)',
                      (doc_id,url,file_id,'','reference',user['id'],timestamp))
-    notify(conn,doc,eid,'registered')
+    if not quiet:
+        notify(conn,doc,eid,'registered')
     return doc
+
+
+def receive(conn, user, doc):
+    """The rule shared by Inbox and manual registration, applied inside the registration transaction.
+
+    Incoming mail waits for the Director's first routing instruction before anyone is assigned.
+    The record counts as verified when the person who confirmed the source may verify it
+    themselves (a records officer for it, or the Director); otherwise it waits for verification."""
+    verified = p.officer(conn, user, doc)
+    conn.execute('UPDATE document SET verification=?, instruction_state=? WHERE id=?',
+                 ('verified' if verified else doc['verification'],
+                  'pending' if doc['direction'] == 'IN' else 'not_required', doc['id']))
+    return raw(conn, doc['id'])
 
 
 def rule_save(conn,user,name,body, rule_id=None, revision=None, state='draft'):
@@ -331,8 +415,8 @@ def rule_save(conn,user,name,body, rule_id=None, revision=None, state='draft'):
         for uid in set(body.get('assignees',[]) + ([body['lead_id']] if body.get('lead_id') else [])):
             active_account(conn,uid)
         for unit_id in set(body.get('unit_ids',[]) + ([body['lead_unit_id']] if body.get('lead_unit_id') else [])):
-            if not conn.execute('SELECT 1 FROM org_unit WHERE id=?',(unit_id,)).fetchone():
-                raise ValueError('Unknown routing unit.')
+            if not st.unit_is_active(conn,unit_id):
+                raise ValueError('Unknown routing unit. Retired units cannot receive new routing.')
         family=None
         if rule_id:
             old=rows(conn,'SELECT * FROM document_rule_version WHERE id=?',(rule_id,))
@@ -402,7 +486,19 @@ def closure_blockers(conn, doc, policy=None, *, facts=None):
 
 
 
+def record_review_in_transaction(conn,user,doc,decision,note,*,delegation,work_packet_id=None):
+    """Shared exact-version decision ledger for Documents policy adapters."""
+    if not conn.in_transaction:raise RuntimeError('Review recording requires a transaction')
+    return conn.execute('INSERT INTO document_review(document_id,version_id,actor_id,decision,reason,delegation_json,created_at,work_packet_id) VALUES (?,?,?,?,?,?,?,?)',
+        (doc['id'],doc['current_version'],user['id'],decision,reason(note),json.dumps(delegation),tz.now_iso(),work_packet_id)).lastrowid
+
+
 def mutate(conn,user,doc_id,revision,action,data):
+    if action.startswith('advisory_'):
+        import advisory_workflow, advisory_review
+        managed=advisory_workflow.for_document(conn,doc_id)
+        if not managed:raise ValueError('This action needs a managed advisory.')
+        return advisory_review.mutate(conn,user,managed['id'],revision,action.removeprefix('advisory_'),data)
     with transaction(conn):
         user,doc=check(conn,user,doc_id,revision)
         officer=p.officer(conn,user,doc)
@@ -473,8 +569,31 @@ def mutate(conn,user,doc_id,revision,action,data):
                 raise ValueError('Invalid contribution transition.')
             if data['status']=='completed':
                 require(coordinator,'The lead or concerned officer confirms completion.')
-            outcome=reason(data.get('outcome'))
+            # Acknowledging only says the person has it, so the note is optional there.
+            if (item[0]['status']=='assigned' and data['status']=='acknowledged'
+                    and not str(data.get('outcome') or '').strip()):
+                outcome=item[0]['outcome']
+            else:
+                outcome=reason(data.get('outcome'))
+            # History keeps the prior state, so a mistaken update can be undone.
+            data={**data,'previous':{'status':item[0]['status'],'outcome':item[0]['outcome']}}
             conn.execute('UPDATE document_assignment SET status=?,outcome=? WHERE id=?',(data['status'],outcome,item[0]['id']))
+        elif action=='contribution_undo':
+            saved=rows(conn,"SELECT * FROM document_event WHERE id=? AND document_id=? AND action='contribution'",(int(data['event_id']),doc_id))
+            require(saved and saved[0]['actor_id']==user['id'],'Only the person who saved this update can undo it.')
+            detail=json.loads(saved[0]['detail_json'])
+            previous=detail.get('previous')
+            if not isinstance(previous,dict):
+                raise ValueError('This update cannot be undone.')
+            if not _within_undo(saved[0]['occurred_at']):
+                raise ValueError(f'An update can be undone only within {UNDO_MINUTES} minutes. Save a new update instead.')
+            item=rows(conn,'SELECT * FROM document_assignment WHERE id=? AND document_id=?',(int(detail['assignment_id']),doc_id))
+            later=conn.execute('''SELECT 1 FROM document_event WHERE document_id=? AND id>? AND action IN ('contribution','contribution_undo')
+                AND json_extract(detail_json,'$.assignment_id') IN (?,?)''',(doc_id,saved[0]['id'],str(detail['assignment_id']),int(detail['assignment_id']))).fetchone()
+            if not item or later or item[0]['status']!=detail.get('status'):
+                raise Conflict('This contribution changed after the update, so it can no longer be undone.')
+            conn.execute('UPDATE document_assignment SET status=?,outcome=? WHERE id=?',(previous['status'],previous['outcome'],item[0]['id']))
+            data={'event_id':saved[0]['id'],'assignment_id':item[0]['id'],'restored':previous}
         elif action=='route_instruction':
             import documents_instruction_tags as tags
             require(p.director(conn,user),'Only the Director or bureau OIC can issue this routing instruction.')
@@ -485,7 +604,7 @@ def mutate(conn,user,doc_id,revision,action,data):
             text=reason(data.get('reason'))
             lead=int(data.get('lead_id') or 0); active_account(conn,lead)
             unit=int(data.get('unit_id') or 0)
-            if not conn.execute("SELECT 1 FROM org_unit WHERE id=? AND level IN ('division','bureau','section')",(unit,)).fetchone():
+            if not st.unit_is_active(conn,unit,('division','office','bureau','section')):
                 raise ValueError('Choose the lead office or division.')
             tag_people, tag_sections, tagged = tags.resolve(conn, doc, data, initial=True)
             recipients={lead} | tagged | {int(k.split(':',1)[1]) for k,v in data.items() if k.startswith('recipient:') and v=='yes'}
@@ -574,7 +693,7 @@ def mutate(conn,user,doc_id,revision,action,data):
                 raise ValueError('Choose routine authority or Director approval.')
             reviewer=active_account(conn,int(data['reviewer_id']))
             require(p.can_view(conn,reviewer,doc),'Reviewer needs document access.')
-            require(p.director(conn,reviewer) if klass=='director' else any(s['level'] in ('division','bureau') and (s['level']=='bureau' or p.scope_contains(conn,s['id'],doc['unit_id'])) for s in p.seats(conn,reviewer)), 'Reviewer does not hold the required directory authority.')
+            require(p.director_for(conn,reviewer,doc['unit_id']) if klass=='director' else any(s['level'] in ('division','office','bureau') and (s['level']=='bureau' or p.scope_contains(conn,s['id'],doc['unit_id'])) for s in p.seats(conn,reviewer)), 'Reviewer does not hold the required directory authority.')
             if json.loads(doc['policy_json']).get('approval')=='director' and klass!='director':
                 raise ValueError('This policy requires Director approval.')
             if not doc['current_version'] or doc['verification']!='verified' or doc['reconcile']:
@@ -597,8 +716,7 @@ def mutate(conn,user,doc_id,revision,action,data):
             decision=data.get('decision')
             if decision not in ('approved','changes_requested'):
                 raise ValueError('Choose approval or return for revision.')
-            conn.execute('INSERT INTO document_review(document_id,version_id,actor_id,decision,reason,delegation_json,created_at,work_packet_id) VALUES (?,?,?,?,?,?,?,?)',
-                         (doc_id,doc['current_version'],user['id'],decision,reason(data.get('reason')),json.dumps(p.seats(conn,user)),tz.now_iso(),packet['id'] if packet else None))
+            record_review_in_transaction(conn,user,doc,decision,data.get('reason'),delegation=p.seats(conn,user),work_packet_id=packet['id'] if packet else None)
             changes={'status':decision,'approved_version':doc['current_version'] if decision=='approved' else None,'signed_version':None}
         elif action=='receipt':
             require(officer)
@@ -656,7 +774,11 @@ def mutate(conn,user,doc_id,revision,action,data):
                 changes['status']='changes_requested'
         else:
             raise ValueError('Unknown document action.')
-        return finish(conn,user,doc,action,data,changes)
+        result=finish(conn,user,doc,action,data,changes)
+        if action=='route_instruction':
+            import work_intake
+            work_intake.start_pending(conn,doc_id)
+        return result
 
 
 def duplicate_candidates(conn,user,doc_id):
@@ -702,8 +824,10 @@ def merge(conn,user,preview,note):
             raise ValueError('Resolve different leads and deadlines before merging.')
         # Retain originals as immutable receipt history. Canonical visibility is the
         # intersection, never union, of prior readership, including pending records.
-        viewers=[r['id'] for r in rows(conn,'SELECT id FROM admin_user WHERE active=1') if p.can_view(conn,r,source) and p.can_view(conn,r,target)]
-        require(user['id'] in viewers)
+        # The Super Administrator sees every record anyway, so is not written in as an explicit reader.
+        viewers=[r['id'] for r in rows(conn,'SELECT id FROM admin_user WHERE active=1') if not p.super_admin(conn,r)
+                 and p.can_view(conn,r,source) and p.can_view(conn,r,target)]
+        require(p.can_view(conn,user,source) and p.can_view(conn,user,target))
         conn.execute('DELETE FROM document_access WHERE document_id=?',(target['id'],))
         for uid in viewers:
             conn.execute('INSERT INTO document_access VALUES (?,?,?)',(target['id'],uid,'merge'))
@@ -723,7 +847,8 @@ def reverse_merge(conn,user,source_id,note):
         if source['archived_at'] or target['archived_at']:
             raise ValueError('Restore archived documents before correcting a merge.')
         require(p.officer(conn,user,source) and p.officer(conn,user,target))
-        viewers=[r['id'] for r in rows(conn,'SELECT id FROM admin_user WHERE active=1') if p.can_view(conn,r,target)]
+        viewers=[r['id'] for r in rows(conn,'SELECT id FROM admin_user WHERE active=1') if not p.super_admin(conn,r)
+                 and p.can_view(conn,r,target)]
         conn.execute('DELETE FROM document_access WHERE document_id=?',(source_id,))
         for uid in viewers:
             conn.execute('INSERT INTO document_access VALUES (?,?,?)',(source_id,uid,'merge_correction'))

@@ -1,0 +1,126 @@
+{# Match the painting's 960 × 720 coordinates. Keep moving details in small
+   separate boxes so a drifting reflection never repaints the room. #}
+<i class="garden-overcast" aria-hidden="true"></i>
+<div class="of-light" aria-hidden="true">
+  <svg viewBox="0 0 960 720" focusable="false">
+    <defs>
+      <linearGradient id="of-ray" x2="0" y2="1">
+        <stop stop-color="#fff7bf" stop-opacity=".75"/>
+        <stop offset=".45" stop-color="#ffe88b" stop-opacity=".35"/>
+        <stop offset="1" stop-color="#fff7cb" stop-opacity="0"/>
+      </linearGradient>
+      <radialGradient id="of-bulb">
+        <stop stop-color="#fffadb"/>
+        <stop offset=".13" stop-color="#ffdd83" stop-opacity=".7"/>
+        <stop offset=".45" stop-color="#ffae45" stop-opacity=".29"/>
+        <stop offset="1" stop-color="#ff9731" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="of-lamplight">
+        <stop stop-color="#ffde88" stop-opacity=".19"/>
+        <stop offset=".55" stop-color="#ffb955" stop-opacity=".09"/>
+        <stop offset="1" stop-color="#ff9538" stop-opacity="0"/>
+      </radialGradient>
+      <g id="of-shaft" fill="url(#of-ray)">
+        <path d="M0 0h47l-4 231h-52zM54 0h45l3 231H52zM106 0h46l10 231h-52z"/>
+        <path d="M0 0h152l24 115H-24z" opacity=".42"/>
+      </g>
+    </defs>
+    <rect width="960" height="720" fill="#fd8631" opacity="var(--amber)"/>
+    <g class="of-sunbeams" opacity="calc(var(--sun) * .35)">
+      {% for x in (190,403,617) %}<use href="#of-shaft" x="{{ x }}" y="73"/>{% endfor %}
+    </g>
+    <g opacity="var(--lamps)">
+      {% for x,y in [(354,40),(604,40),(20,265),(940,265),(20,430),(940,430)] %}
+      <ellipse cx="{{ x }}" cy="{{ y }}" rx="63" ry="64" fill="url(#of-lamplight)"/>
+      {% endfor %}
+    </g>
+  </svg>
+  <svg class="of-reading-light" viewBox="0 0 307.2 187.2" focusable="false">
+    <ellipse cx="155" cy="90" rx="152" ry="88" fill="url(#of-lamplight)"/>
+    <circle cx="92" cy="2" r="65" fill="url(#of-bulb)"/>
+  </svg>
+  <i class="garden-sky"></i>
+  <svg class="garden-task-lights" viewBox="0 0 960 720" focusable="false">
+    <defs>
+      <radialGradient id="garden-warm">
+        <stop stop-color="#fff7ac" stop-opacity=".48"/>
+        <stop offset=".57" stop-color="#ffc461" stop-opacity=".26"/>
+        <stop offset="1" stop-color="#ff9e43" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="garden-blue">
+        <stop stop-color="#d9faff" stop-opacity=".48"/>
+        <stop offset="1" stop-color="#50efff" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <g fill="url(#garden-warm)">
+      <ellipse class="garden-conference" cx="222" cy="155" rx="162" ry="94"/>
+      <ellipse class="garden-counter" cx="737" cy="560" rx="136" ry="117"/>
+    </g>
+    {% for id,x in [('west',238),('middle',338),('east',600),('window',700)] %}
+    <ellipse class="garden-screen-{{ id }}" cx="{{ x }}" cy="345" rx="56" ry="54" fill="url(#garden-blue)"/>
+    {% endfor %}
+  </svg>
+  <svg class="of-windows" viewBox="0 0 960 72" focusable="false">
+    <defs>
+      <clipPath id="of-panes">
+        {% for x in (190,244,296,397,455,512,617,670,724) %}
+        <rect x="{{ x }}" y="8" width="46" height="13"/>
+        <rect x="{{ x }}" y="30" width="46" height="35"/>
+        {% endfor %}
+      </clipPath>
+      <pattern id="garden-drops" width="59" height="64" patternUnits="userSpaceOnUse">
+        <path d="M7 6l-4 14m33 1-6 19m-8 5-3 9m35-45-2 7m1 30-4 14" stroke="#effcff" stroke-linecap="round" stroke-width="1.5" opacity=".83"/>
+        <circle cx="14" cy="31" r="1.6" fill="#dfffff"/>
+      </pattern>
+      <path id="of-cloud" d="M0 0Q2-12 18-10C24-31 51-32 60-18Q80-23 87-9Q102-9 106 0Z"/>
+    </defs>
+    <g clip-path="url(#of-panes)">
+      <rect width="960" height="72" fill="#081939" opacity=".04"/>
+      <g class="garden-pair" fill="none" stroke="#244645" stroke-width="2.3" stroke-linecap="round">
+        <path d="M397 43q6-3 10 4 4-8 10-7m1 11q4-2 7 3 1-6 7-6"/>
+      </g>
+      <g class="garden-rain">
+        <rect width="960" height="72" fill="#28516a" opacity=".52"/>
+        <rect class="garden-drops" x="-60" y="-64" width="1080" height="200" fill="url(#garden-drops)"/>
+      </g>
+      <g fill="#fff" opacity="var(--reflection)">
+        <g class="of-clouds">
+          {% for x,y in [(85,38),(250,49),(456,32),(635,55),(796,38)] %}
+          <use href="#of-cloud" x="{{ x }}" y="{{ y }}"/>
+          {% endfor %}
+        </g>
+      </g>
+    </g>
+  </svg>
+  {% for x in (13.7,85.7) %}
+  <svg class="of-vine" style="left:{{ x }}%" viewBox="0 0 30 52" focusable="false">
+    <path d="M16 0Q5 16 14 28T11 47" fill="none" stroke="#493b21" stroke-width="1.7"/>
+    {% for y,side in [(5,1),(13,-1),(20,1),(27,-1),(34,1),(41,-1)] %}
+    <g transform="translate({{ 12 if y<27 else 15 }} {{ y }}) scale({{ side }} 1)">
+      <path d="M0 0Q12-6 11 8Q1 10 0 0Z" fill="{{ '#97ae36' if side==1 else '#608435' }}" stroke="#34441b" stroke-width="1.1"/>
+      <path d="M2 1l6 4" stroke="#e7e272" stroke-width="1.2"/>
+    </g>
+    {% endfor %}
+  </svg>
+  {% endfor %}
+  <svg class="garden-butterfly" viewBox="0 0 32 28" focusable="false">
+    <g stroke="#512819" stroke-width="1.6" stroke-linejoin="round">
+      {% for side in (-1,1) %}
+      <g transform="translate(16 0) scale({{ side }} 1)">
+        <path d="M0 16Q5 3 14 4Q16 13 8 16Q13 21 8 24Q2 26 0 16Z" fill="#ffad36"/>
+        <path d="M0 14Q0 9 4 8M0 16L9 15" fill="none"/>
+        <circle cx="11" cy="8" r="1.6" fill="white" stroke="none"/>
+      </g>
+      {% endfor %}
+      <path d="M16 13v8" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </svg>
+  <svg class="of-brewer" viewBox="0 0 52 94" focusable="false">
+    <circle cx="14" cy="63" r="2.5" fill="#b2ff8b"/>
+    <path d="M17 72h18v11H17z" fill="#ffce72" opacity=".35"/>
+    <g fill="none" stroke="#fff8db" stroke-linecap="round" stroke-width="2.8">
+      <path d="M19 48C8 37 31 31 19 21"/>
+      <path d="M30 48C21 42 40 34 30 24"/>
+    </g>
+  </svg>
+</div>

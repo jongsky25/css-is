@@ -223,7 +223,7 @@ def test_a_cancelled_item_cannot_be_drafted(viewer, conn, relay):
 
 # ------------------------------------------------ the Apps Script template and the app agree ---
 
-def test_the_invitation_is_the_doh_memorandum_with_the_request_table(viewer, conn, relay):
+def test_the_invitation_supports_the_office_memo_and_retains_legacy_request_data(viewer, conn, relay):
     st.set_setting(conn, "travel.sig.head_name", "Dr. Ana Reyes"); st.set_setting(conn, "travel.sig.head_title", "OIC - Director IV")
     eid = create(viewer, audience="bureau", title="CALEP Planning Workshop", venue="Hotel Ozamiz",
                  start_date="2026-10-12", end_date="2026-10-16")
@@ -286,7 +286,7 @@ def build_templates():
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
-@pytest.mark.parametrize("key", ["dpo", "invitation", "concept_note", "program_flow"])
+@pytest.mark.parametrize("key", ["dpo", "invitation", "concept_note", "program_flow", "minutes"])
 def test_every_template_has_the_letterhead_logos_and_address_footer(key):
     built = build_templates()[key]
     assert [i.split()[2] for i in built["images"]] == ["image/png", "image/png"]
@@ -297,7 +297,8 @@ def test_every_template_has_the_letterhead_logos_and_address_footer(key):
 @pytest.mark.parametrize("key, over", [
     ("dpo", {"kind": "travel"}), ("invitation", {"audience": "bureau"}),
     ("concept_note", {"kind": "training", "start_date": "2026-10-12", "end_date": "2026-10-13"}),
-    ("program_flow", {"kind": "training", "start_date": "2026-10-12", "end_date": "2026-10-13"})])
+    ("program_flow", {"kind": "training", "start_date": "2026-10-12", "end_date": "2026-10-13"}),
+    ("minutes", {"kind": "meeting"})])
 def test_every_placeholder_in_a_template_is_one_the_app_fills(viewer, conn, relay, key, over):
     """Runs the template builders against a fake Docs API (the real one only runs in Google), then checks the
     placeholders each writes against what a draft sends, so a template and the app cannot drift apart."""
@@ -591,12 +592,21 @@ def test_the_letterhead_is_built_into_the_real_header_of_every_template():
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_file_copy_page_leaves_out_the_signature_mark():
+    signed = file_copy()["signed"]
+    texts = [c.get("text") for c in signed["children"] if c["type"] == "PARAGRAPH"]
+    assert signed["status"] == "ok"
+    assert texts.count("{{OFFICE_CONNECT_SIGNATURE}}") == 1          # signing needs the mark exactly once
+    assert texts.count("FROM:\tDIRECTOR") == 2                      # the rest of the notice is still copied
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_the_file_copy_page_has_its_own_empty_header_and_footer_and_the_routing_tables():
     ok = file_copy()["ok"]
     assert ok["status"] == "ok"
     names = [c if isinstance(c, str) else next(iter(c)) for c in ok["calls"]]
     # find the mark, start a new section there, give THAT section an empty header and footer, then clear the mark
-    assert names == ["get", "insertSectionBreak", "get", "createHeader", "createFooter", "replaceAllText"]
+    assert names == ["get", "insertSectionBreak", "get", "createHeader", "createFooter", "updateSectionStyle", "replaceAllText"]
     assert ok["calls"][1]["insertSectionBreak"]["sectionType"] == "NEXT_PAGE"
     assert ok["calls"][3]["createHeader"]["type"] == "DEFAULT" and "sectionBreakLocation" in ok["calls"][3]["createHeader"]
     assert ok["calls"][4]["createFooter"]["sectionBreakLocation"] == ok["calls"][3]["createHeader"]["sectionBreakLocation"]
@@ -623,10 +633,12 @@ def test_the_index_finders_read_a_docs_document_correctly():
     assert p == {"oneBreak": -1, "twoBreaks": 3, "missing": -1, "found": 4, "empty": -1, "emptyBreak": -1}
 
 
-def test_only_the_dpo_asks_for_the_file_copy_page(viewer, conn, relay):
+def test_dpo_and_invitation_ask_for_their_own_file_copy_boxes(viewer, conn, relay):
     eid = create(viewer, kind="travel", title="CALEP Field Visit", audience="bureau", people=[str(uid(conn, "viewer@test.local"))])
     draft(viewer, eid, "dpo"); draft(viewer, eid, "invitation")
-    assert relay.calls[0].get("extras") == {"file_copy": True} and not relay.calls[1].get("extras")
+    assert relay.calls[0].get("extras") == {"file_copy": True}
+    assert relay.calls[1]["extras"]["file_copy"] is True
+    assert relay.calls[1]["extras"]["boxes"] == ["slip"]
 
 
 def test_the_relay_client_sends_extras_only_when_asked_for(monkeypatch):
@@ -661,7 +673,7 @@ def signatory(viewer, conn, relay, monkeypatch, director, **setting):
     for k in ("head_name", "head_title"):
         st.set_setting(conn, f"travel.sig.{k}", setting.get(k, ""))
     conn.commit()
-    monkeypatch.setattr(st, "org_seat_holder", lambda c, rank, **kw: director if rank == 3 else None)
+    monkeypatch.setattr(st, "director_seat_holder", lambda c, org_path=None: director)
     eid = create(viewer, kind="travel", title="CALEP Field Visit", audience="bureau",
                  people=[str(uid(conn, "viewer@test.local"))])
     draft(viewer, eid, "dpo")
@@ -770,3 +782,419 @@ def test_a_meeting_can_draft_minutes(viewer, conn, relay):
     call = relay.calls[0]
     assert call["template_key"] == "minutes" and call["fields"]["title"] == "Planning Meeting"
     assert "actions" in call["rows"]
+
+
+# ---- venue from the invitation, the file copy's reviewer and suggestions, the notice of meeting (spot feedback #184-#192) ---
+
+@pytest.mark.parametrize("text, venue", [
+    ("The meeting is on October 20 at the Manila Grand Opera Hotel. Please confirm.", "Manila Grand Opera Hotel"),
+    ("Venue: Manila Grand Opera Hotel, Manila", "Manila Grand Opera Hotel, Manila"),
+    ("the venue is the Hotel Ozamiz; lunch is provided", "Hotel Ozamiz"),
+    ("we are requested to lecture on CALEP", ""), ("", "")])
+def test_the_venue_is_read_from_the_invitation_words(text, venue):
+    assert ad.venue_from_text(text) == venue
+
+
+def test_a_dpo_names_the_venue_of_the_invitation_when_the_item_has_none(viewer, conn, relay):
+    eid = create(viewer, kind="travel", title="BHW Training", venue="", start_date="2026-10-20")
+    outside(viewer, eid, conducted_by="outside", host="CHD NCR", invited_as="attendee",
+            invitation="Training of BHWs on October 20, 2026 at the Manila Grand Opera Hotel.")
+    draft(viewer, eid, "dpo")
+    f = relay.calls[0]["fields"]
+    assert "in Manila Grand Opera Hotel" in f["subject"] + f["intro"] and f"in {ad.BLANK}" not in f["subject"]
+    assert f["venue"] == "Manila Grand Opera Hotel"
+    assert "Manila Grand Opera Hotel" in f["background"]
+
+
+def test_the_items_own_venue_wins_over_the_invitation(viewer, conn, relay):
+    eid = create(viewer, kind="travel", title="BHW Training", venue="Cebu City")
+    outside(viewer, eid, conducted_by="outside", host="CHD NCR", invited_as="attendee",
+            invitation="Training at the Manila Grand Opera Hotel.")
+    draft(viewer, eid, "dpo")
+    assert "in Cebu City" in relay.calls[0]["fields"]["intro"]
+
+
+def test_keywords_and_issuances_are_read_from_the_invitation():
+    kw, laws = ad.suggest_file_copy("Orientation of Barangay Health Workers (BHWs) per RA 7883 and Administrative Order No. 2020-0019")
+    assert kw == "Barangay Health Workers (BHWs)" and laws == "AO 2020-0019, RA 7883"
+    assert ad.suggest_file_copy("BHWs only") == ("Barangay Health Workers (BHWs)", "RA 7883")
+    assert ad.suggest_file_copy("a plain trip", "") == ("", "")
+
+
+@pytest.mark.parametrize("section, name", [("S4", "MARIA LOURDES GAJITOS, MD, MPH"), ("S5", "MARIA LOURDES GAJITOS, MD, MPH"),
+                                           ("S1", "KATHRINE JOYCE FLORES, MD, MPM"), ("S3", "KATHRINE JOYCE FLORES, MD, MPM"),
+                                           ("ADMIN", "")])
+def test_the_reviewer_follows_the_travellers_section(conn, monkeypatch, section, name):
+    monkeypatch.setattr(st, "get_user_profile", lambda c, u: {"org_path": f"BLHSD/X/{section}"})
+    got = ad.file_copy_reviewer(conn, {}, [1])
+    assert got[0] == name and (got[1] == "Medical Officer V" if name else got == ("", ""))
+
+
+def test_travellers_of_different_reviewers_leave_the_reviewer_blank(conn, monkeypatch):
+    paths = {1: "BLHSD/HSMED/S4", 2: "BLHSD/HSDD/S1"}
+    monkeypatch.setattr(st, "get_user_profile", lambda c, u: {"org_path": paths[u]})
+    assert ad.file_copy_reviewer(conn, {}, [1, 2]) == ("", "")
+    assert ad.file_copy_reviewer(conn, {}, [1])[0].startswith("MARIA")
+
+
+def test_a_dpo_sends_the_reviewer_and_suggestions_to_the_file_copy(viewer, conn, relay, monkeypatch):
+    real = st.get_user_profile
+    monkeypatch.setattr(st, "get_user_profile", lambda c, u: {**(real(c, u) or {}), "org_path": "BLHSD/HSMED/S4"})
+    eid = create(viewer, kind="travel", title="BHW Orientation", people=[str(uid(conn, "viewer@test.local"))])
+    outside(viewer, eid, conducted_by="outside", host="CHD NCR", invited_as="attendee", invitation="BHWs under RA 7883.")
+    draft(viewer, eid, "dpo")
+    assert relay.calls[0]["extras"] == {"file_copy": True,
+                                        "reviewer": {"name": "MARIA LOURDES GAJITOS, MD, MPH", "title": "Medical Officer V"},
+                                        "keywords": "Barangay Health Workers (BHWs)", "issuances": "RA 7883"}
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_file_copy_boxes_carry_the_reviewer_centred_and_the_suggestions():
+    t = file_copy()["tables"]
+    assert t["none"] == {"slip": [["", "BLHSD"], ["Initials", ""], ["Date", ""]],
+                         "keys": [["Keywords", ""], ["Related issuances, laws, directives", ""]]}
+    assert t["full"]["slip"][1] == ["Initials", "KATHRINE JOYCE FLORES, MD, MPM\nMedical Officer V"]
+    assert t["full"]["keys"] == [["Keywords", "BHWs"], ["Related issuances, laws, directives", "RA 7883"]]
+
+
+def test_a_meeting_suggests_a_notice_and_minutes_and_nothing_else_does():
+    sug = ad.suggest(entry(kind="meeting"))
+    assert sug["notice_of_meeting"][0] and sug["minutes"][0]
+    assert not ad.suggest(entry(kind="training"))["notice_of_meeting"][0]
+
+
+def test_a_notice_of_meeting_is_drafted_with_the_details_and_the_invited(viewer, conn, relay):
+    eid = create(viewer, kind="meeting", title="CALEP Planning", venue="Room 2", audience="bureau",
+                 people=[str(uid(conn, "viewer@test.local"))], meeting_url="https://meet.google.com/abc-defg-hij")
+    ad.set_visitors(conn, eid, "Dr. Cruz, CHD VII\n\nMs. Reyes, OSEC", "viewer@test.local")
+    r = draft(viewer, eid, "notice_of_meeting")
+    assert r.status_code == 303 and "ok=" in r.headers["location"]
+    call = relay.calls[0]
+    assert call["template_key"] == "notice_of_meeting" and call["title"] == "Notice of Meeting - CALEP Planning"
+    assert call["fields"]["venue"] == "Room 2" and call["fields"]["meeting_link"] == "https://meet.google.com/abc-defg-hij"
+    invited = call["blocks"]["invited"]
+    assert invited[-2:] == ["2. Dr. Cruz, CHD VII", "3. Ms. Reyes, OSEC"] and len(invited) == 3
+    assert "Notice of meeting" in entry_page(viewer, eid)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_file_copy_can_select_only_the_initials_box_without_changing_the_dpo_default():
+    result = file_copy()
+    assert result["both"] == result["ok"]
+    slip = result["slip"]
+    assert slip["status"] == "ok"
+    assert [child["cells"] for child in slip["children"][9:] if child["type"] == "TABLE"] == [
+        [["", "BLHSD"], ["Initials", ""], ["Date", ""]]]
+    assert result["empty"]["status"] == "ok"
+    assert not [child for child in result["empty"]["children"][9:] if child["type"] == "TABLE"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_office_memo_placeholders_have_payload_values_and_no_source_names(viewer, conn, relay, monkeypatch):
+    result = subprocess.run(["node", "tests/js/office_templates_harness.js"], capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    expected = set(json.loads(result.stdout)["built"]["expect"])
+    st.set_setting(conn, "travel.sig.head_name", "Configured Head")
+    st.set_setting(conn, "travel.sig.head_title", "Configured Director")
+    monkeypatch.setattr(ad, "file_copy_reviewer", lambda *args: ("Configured Reviewer", "Reviewer Title"))
+    eid = create(viewer, audience="bureau", title="Office Workshop", venue="Venue", note="PRIVATE MUST NOT COPY")
+    draft(viewer, eid, "invitation")
+    call = relay.calls[0]
+    assert expected <= set(call["fields"]) | set(call["blocks"])
+    assert call["fields"]["from_name"] == "CONFIGURED HEAD"
+    assert call["fields"]["unit_name"] == ad.SIGNATORY_UNIT
+    assert call["extras"]["addressees"] == [
+        {"for_name": ad.BLANK, "for_title": ad.BLANK, "for_office": ad.BLANK}]
+    assert len(call["blocks"]["representatives"]) == len(ad.ASSISTANCE)
+    assert all(request in " ".join(call["blocks"]["representatives"]) for area, request in ad.ASSISTANCE)
+    assert "[Rationale" in call["blocks"]["rationale"][0]
+    assert call["extras"]["reviewer"] == {"name": "Configured Reviewer", "title": "Reviewer Title"}
+    assert "PRIVATE MUST NOT COPY" not in json.dumps(call)
+    assert all(word not in json.dumps(call).upper() for word in ("PEREZ", "SAYSON-GARCIA", "GAJITOS"))
+
+
+def test_file_copy_disables_inherited_first_page_variants():
+    style = file_copy()["ok"]["calls"][5]["updateSectionStyle"]
+    assert style["sectionStyle"] == {"useFirstPageHeaderFooter": False}
+    assert style["fields"] == "useFirstPageHeaderFooter"
+    assert style["range"]["startIndex"] < style["range"]["endIndex"]
+
+
+def test_notice_invitee_rows_use_directory_offices_and_keep_free_text_visitors(viewer, conn, relay):
+    org = st.add_org_unit(conn, "Meeting Office", "section", "BLHSD/MEETING")
+    rp = st.add_rp(conn, "Directory Person", True, org_unit_id=org)
+    conn.execute("UPDATE admin_user SET rp_id=? WHERE id=?", (rp, uid(conn, "viewer@test.local")))
+    st.set_setting(conn, "travel.sig.head_name", "Configured Head")
+    st.set_setting(conn, "travel.sig.head_title", "Configured Title")
+    conn.commit()
+    eid = create(viewer, kind="meeting", title="Office Planning", venue="Room", people=[str(uid(conn, "viewer@test.local"))],
+                 start_time="09:00", end_time="14:30", note="PRIVATE NOTE")
+    ad.set_visitors(conn, eid, "Visitor, MD, External Office\nOther Visitor", "viewer@test.local")
+    draft(viewer, eid, "notice_of_meeting")
+    call = relay.calls[0]
+    assert call["rows"]["invitees"] == {"marker": "inv_name", "data": [
+        {"inv_name": "Directory Person", "inv_office": "Meeting Office"},
+        {"inv_name": "Visitor, MD, External Office", "inv_office": ""},
+        {"inv_name": "Other Visitor", "inv_office": ""}]}
+    assert call["fields"]["meeting_time"] == "9:00 AM to 2:30 PM"
+    assert call["fields"]["subject"] == "Office Planning"
+    assert call["fields"]["head_name"] == "CONFIGURED HEAD" and call["fields"]["head_title"] == "Configured Title"
+    assert call["fields"]["unit_name"] == ad.SIGNATORY_UNIT
+    assert call["extras"] == {"file_copy": True, "boxes": []}
+    assert "PRIVATE NOTE" not in json.dumps(call) and "PEREZ" not in json.dumps(call)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_notice_template_and_payload_agree_with_unknown_invitees_left_blank(viewer, conn, relay):
+    result = subprocess.run(["node", "tests/js/office_templates_harness.js"], capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    expected = set(json.loads(result.stdout)["notice"]["expect"])
+    eid = create(viewer, kind="meeting", title="No Invitees", people=[], start_time="", end_time="", time_note="After lunch")
+    draft(viewer, eid, "notice_of_meeting")
+    call = relay.calls[0]
+    filled = set(call["fields"]) | set(call["blocks"]) | {
+        key for row in call["rows"]["invitees"]["data"] for key in row}
+    assert expected <= filled
+    assert call["rows"]["invitees"]["data"] == [{"inv_name": ad.BLANK, "inv_office": ""}]
+    assert call["fields"]["meeting_time"] == "After lunch"
+    assert call["blocks"]["agenda"] == ["[First agenda item]", "[Second agenda item]"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_converted_concept_and_program_placeholders_have_payload_values(viewer, conn, relay):
+    result = subprocess.run(["node", "tests/js/office_templates_harness.js"], capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    templates = json.loads(result.stdout)["concepts"]
+    st.set_setting(conn, "travel.sig.head_name", "Configured Head")
+    st.set_setting(conn, "travel.sig.head_title", "Director")
+    eid = create(viewer, kind="training", title="Current Activity", people=[str(uid(conn, "viewer@test.local"))],
+                 start_date="2026-10-12", end_date="2026-10-13")
+    for key in ("concept_note", "program_flow"):
+        draft(viewer, eid, key)
+        call = relay.calls[-1]
+        filled = set(call["fields"]) | set(call["blocks"]) | {
+            key for spec in call["rows"].values() for row in spec["data"] for key in row}
+        assert set(templates[key]["expect"]) <= filled
+        assert "PEREZ" not in json.dumps(call) and "SAYSON-GARCIA" not in json.dumps(call)
+    concept, program = relay.calls
+    assert concept["rows"]["participants"]["data"] == [{"pt_group": "viewer@test.local", "pt_count": "1"}]
+    assert concept["fields"]["participant_count"] == "1"
+    assert len(concept["rows"]["program"]["data"]) == 2
+    assert all(row["pd_text"] == "[Activities for this day]" for row in concept["rows"]["program"]["data"])
+    assert concept["fields"]["recommended_name"] == "CONFIGURED HEAD"
+    assert concept["fields"]["approved_name"] == ad.BLANK
+    assert concept["fields"]["approved_title"] == concept["fields"]["approved_unit"] == ad.BLANK
+    assert len(program["rows"]["flow"]["data"]) == 6
+    assert all(not row["pf_topic"] and not row["pf_person"] for row in program["rows"]["flow"]["data"])
+
+
+def test_concept_supervisor_comes_from_own_directory_seat_and_unknown_counts_stay_blank(conn, monkeypatch):
+    profiles = {10: {"person_name": "Drafter", "org_path": "BLHSD/S1", "rp_id": 123}}
+    monkeypatch.setattr(st, "get_user_profile", lambda c, uid: profiles.get(uid, {}))
+    seats = []
+    def supervisor(c, rank, **kw):
+        seats.append((rank, kw))
+        return "Directory Supervisor", "Section Chief"
+    monkeypatch.setattr(st, "org_seat_holder", supervisor)
+    st.set_setting(conn, "travel.sig.head_name", "Configured Head")
+    payload = ad.payload(conn, {"id": 1, "title": "Activity", "start_date": "2026-10-12", "people": []},
+                         "concept_note", {"id": 10, "username": "drafter@test.local"})
+    assert payload.fields["noted_by_name"] == "Directory Supervisor"
+    assert seats == [(1, {"org_path": "BLHSD/S1", "exclude_rp_id": 123})]
+    assert payload.fields["participant_count"] == ad.BLANK
+    assert payload.rows["participants"]["data"] == [{"pt_group": "[Participant group]", "pt_count": ad.BLANK}]
+    assert payload.fields["approved_name"] == ad.BLANK
+
+
+def test_external_letter_suggestion_uses_explicit_outside_context():
+    assert not ad.suggest(entry())["invitation_external"][0]
+    assert ad.suggest(entry(), outside={"host": "Named Office"})["invitation_external"][0]
+    assert ad.suggest(entry(), visitors="Named Partner")["invitation_external"][0]
+    assert not ad.suggest(entry(), visitors="  None  ")["invitation_external"][0]
+    assert not ad.suggest(entry(note="An outside partner is mentioned privately"))["invitation_external"][0]
+
+
+def test_external_letter_card_and_needed_choice_use_existing_routes(viewer, conn):
+    eid = create(viewer, audience="bureau")
+    assert "Invitation (external letter)" in entry_page(viewer, eid)
+    outside(viewer, eid, conducted_by="outside", host="Named Office", invited_as="attendee")
+    item = next(row for row in ad.state_for(conn, {"id": eid, **entry()}) if row["key"] == "invitation_external")
+    assert item["suggested"] and item["needed"]
+    r = viewer.post(f"/calendar/entries/{eid}/documents/invitation_external/needed",
+                    content=urlencode({"needed": "no"}), headers=FORM, follow_redirects=False)
+    assert r.status_code == 303 and "ok=" in r.headers["location"]
+    assert ad.get_rows(conn, eid)["invitation_external"]["needed"] == 0
+    viewer.post(f"/calendar/entries/{eid}/documents/invitation_external/needed",
+                content=urlencode({"needed": "auto"}), headers=FORM)
+    assert ad.get_rows(conn, eid)["invitation_external"]["needed"] is None
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_external_letter_payload_matches_template_without_guessing_addressee(viewer, conn, relay, monkeypatch):
+    st.set_setting(conn, "travel.sig.head_name", "Configured Head")
+    st.set_setting(conn, "travel.sig.head_title", "Configured Director")
+    monkeypatch.setattr(ad, "file_copy_reviewer", lambda *args: ("Configured Reviewer", "Reviewer Title"))
+    eid = create(viewer, audience="bureau", title="Current Workshop", venue="Room 2", note="PRIVATE NOTE",
+                 meeting_url="https://meet.google.com/abc-defg-hij")
+    outside(viewer, eid, conducted_by="outside", host="Named Agency", invited_as="attendee", invitation="Pasted names must not become addressees")
+    r = draft(viewer, eid, "invitation_external")
+    assert r.status_code == 303 and "ok=" in r.headers["location"]
+    call = relay.calls[0]
+    assert call["template_key"] == "invitation_external" and call["folder_key"] == f"act-{eid}"
+    fields = call["fields"]
+    assert fields["addressee_agency"] == "Named Agency"
+    for key in ("addressee_name", "addressee_title", "addressee_address", "salutation_name"):
+        assert fields[key] == ad.BLANK
+    assert fields["head_name"] == "CONFIGURED HEAD" and fields["head_title"] == "Configured Director"
+    assert call["extras"] == {"file_copy": True, "boxes": ["slip"],
+        "reviewer": {"name": "Configured Reviewer", "title": "Reviewer Title"}}
+    assert "Current Workshop" in " ".join(call["blocks"]["letter_details"])
+    assert "https://meet.google.com/abc-defg-hij" in " ".join(call["blocks"]["letter_details"])
+    assert "viewer@test.local" in call["blocks"]["contact_details"][0]
+    assert "[Explain" in call["blocks"]["activity_purpose"][0]
+    assert "PRIVATE NOTE" not in json.dumps(call) and "Pasted names" not in json.dumps(call)
+    result = subprocess.run(["node", "tests/js/office_templates_harness.js"], capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    expected = set(json.loads(result.stdout)["letter"]["expect"])
+    assert expected <= set(fields) | set(call["blocks"])
+    assert ad.get_rows(conn, eid)["invitation_external"]["doc_state"] == "done"
+    assert "Google Doc" in entry_page(viewer, eid)
+
+
+def test_external_letter_without_host_has_blank_agency_and_clear_setup_failure(viewer, conn, relay):
+    eid = create(viewer, audience="bureau")
+    relay.fail["invitation_external"] = "template_not_set"
+    draft(viewer, eid, "invitation_external")
+    assert relay.calls[0]["fields"]["addressee_agency"] == ad.BLANK
+    row = ad.get_rows(conn, eid)["invitation_external"]
+    assert row["doc_state"] == "failed" and "external invitation template" in row["note"]
+
+
+def test_executive_briefer_is_manual_and_uses_existing_choice_routes(viewer, conn):
+    assert not ad.suggest(entry())["executive_briefer"][0]
+    eid = create(viewer, audience="bureau")
+    assert "Executive briefer" in entry_page(viewer, eid)
+    response = viewer.post(f"/calendar/entries/{eid}/documents/executive_briefer/needed",
+                           content=urlencode({"needed": "yes"}), headers=FORM, follow_redirects=False)
+    assert response.status_code == 303 and "ok=" in response.headers["location"]
+    assert ad.get_rows(conn, eid)["executive_briefer"]["needed"] == 1
+    viewer.post(f"/calendar/entries/{eid}/documents/executive_briefer/needed",
+                content=urlencode({"needed": "auto"}), headers=FORM)
+    assert ad.get_rows(conn, eid)["executive_briefer"]["needed"] is None
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_executive_briefer_payload_agrees_with_template_and_uses_known_activity_data(viewer, conn, relay, monkeypatch):
+    st.set_setting(conn, "travel.sig.head_name", "Configured Head")
+    st.set_setting(conn, "travel.sig.head_title", "Director")
+    monkeypatch.setattr(ad, "file_copy_reviewer", lambda *args: ("Section Reviewer", "Reviewer Title"))
+    eid = create(viewer, kind="training", title="Current Workshop", venue="Room", people=[str(uid(conn, "viewer@test.local"))],
+                 start_date="2026-10-12", end_date="2026-10-13", note="PRIVATE NOTE")
+    ad.set_visitors(conn, eid, "Visitor, MD, Partner Office", "viewer@test.local")
+    ad.set_dpo_cites(conn, eid, "AO 2026-0012", "viewer@test.local")
+    response = draft(viewer, eid, "executive_briefer")
+    assert response.status_code == 303 and "ok=" in response.headers["location"]
+    call = relay.calls[0]
+    assert call["template_key"] == "executive_briefer" and call["title"] == "Executive Briefer - Current Workshop"
+    fields, blocks = call["fields"], call["blocks"]
+    assert fields["subject"] == "Current Workshop" and fields["prepared_by"] == "viewer@test.local"
+    assert fields["prepared_title"] == ""
+    assert fields["noted_by_name"] == "Section Reviewer" and fields["noted_by_title"] == "Reviewer Title"
+    assert fields["head_name"] == "CONFIGURED HEAD" and fields["head_title"] == "Director"
+    assert fields["approved_unit"] == ad.SIGNATORY_UNIT
+    assert blocks["requested_action"][0].startswith("[") and blocks["background"][0].startswith("[")
+    assert blocks["outputs"] == ad.CONCEPT_PROMPTS["outputs"]
+    assert blocks["participants"] == ["1. viewer@test.local", "2. Visitor, MD, Partner Office"]
+    assert blocks["date_venue_references"] == ["Date: October 12-13, 2026", "Venue: Room", "References: AO 2026-0012"]
+    assert not call.get("extras") and not call["rows"]
+    assert "PRIVATE NOTE" not in json.dumps(call) and "PEREZ" not in json.dumps(call)
+    result = subprocess.run(["node", "tests/js/office_templates_harness.js"], capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    expected = set(json.loads(result.stdout)["briefer"]["expect"])
+    assert expected <= set(fields) | set(blocks)
+    assert ad.get_rows(conn, eid)["executive_briefer"]["doc_state"] == "done"
+
+
+def test_briefer_leaves_unknown_signers_and_references_blank(conn, monkeypatch):
+    monkeypatch.setattr(ad, "head_of_office", lambda *args: ("", ""))
+    monkeypatch.setattr(ad, "file_copy_reviewer", lambda *args: ("", ""))
+    monkeypatch.setattr(st, "get_user_profile", lambda *args: {"person_name": "Known Drafter", "designation": "Known Title"})
+    payload = ad.payload(conn, {"id": 1, "title": "Activity", "start_date": "2026-10-12", "people": []},
+                         "executive_briefer", {"id": 10, "username": "drafter@test.local"}, positions=True)
+    assert payload.fields["prepared_title"] == "Known Title"
+    for key in ("head_name", "head_title", "noted_by_name", "noted_by_title"):
+        assert payload.fields[key] == ad.BLANK
+    assert payload.blocks["participants"] == ["[List participants and key stakeholders.]"]
+    assert payload.blocks["date_venue_references"][-1].startswith("References: [")
+    assert not payload.extras
+
+
+def test_missing_briefer_template_has_an_actionable_setup_message(viewer, conn, relay):
+    eid = create(viewer, audience="bureau")
+    relay.fail["executive_briefer"] = "template_not_set"
+    draft(viewer, eid, "executive_briefer")
+    saved = ad.get_rows(conn, eid)["executive_briefer"]
+    assert saved["doc_state"] == "failed" and "executive briefer template" in saved["note"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.parametrize("key,kind", [("dpo", "travel"), ("minutes", "meeting")])
+def test_copied_frame_templates_still_match_existing_payloads(viewer, conn, relay, key, kind):
+    result = subprocess.run(["node", "tests/js/office_templates_harness.js"], capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    expected = set(json.loads(result.stdout)["officeBodies"][key]["expect"])
+    eid = create(viewer, kind=kind, title="Current Activity", people=[str(uid(conn, "viewer@test.local"))])
+    draft(viewer, eid, key)
+    call = relay.calls[0]
+    filled = set(call["fields"]) | set(call["blocks"]) | {
+        marker for spec in call["rows"].values() for row in spec["data"] for marker in row}
+    assert expected <= filled
+    assert call["template_key"] == key
+    if key == "dpo":
+        assert call["extras"]["file_copy"] is True and "boxes" not in call["extras"]
+    else:
+        assert not call.get("extras")
+
+
+def test_a_failed_draft_logs_the_relay_error_but_shows_the_plain_sentence(caplog):
+    import sqlite3
+    import gdocs_relay
+    c = sqlite3.connect(":memory:")
+    c.execute("CREATE TABLE calendar_entry_doc(entry_id INTEGER, doc_key TEXT, doc_url TEXT, doc_state TEXT, note TEXT, "
+              "rev INTEGER NOT NULL DEFAULT 0, updated_by TEXT, updated_at TEXT, PRIMARY KEY(entry_id, doc_key))")
+    prep = ad.Prepared(7, "notice_of_meeting", 1, None)
+    with caplog.at_level("WARNING"):
+        out = ad.record(c, prep, gdocs_relay.RelayResult(False, error="Exception: boom"), {"username": "u"})
+    assert out["error"] == ad.GENERIC_ERROR and "boom" not in out["error"]
+    assert "entry=7 doc=notice_of_meeting" in caplog.text and "relay_error=Exception: boom" in caplog.text
+
+
+def test_notice_and_minutes_list_staff_most_senior_first_then_by_name(viewer, conn, relay):
+    org = st.add_org_unit(conn, "Ranking Office", "section", "BLHSD/RANKING")
+    staff = [("Zed Aide", None, "Administrative Aide IV"),
+             ("Bea Officer", None, "Health Program Officer II"),
+             ("Ana Officer", None, "Health Program Officer II"),
+             ("Cara Senior", None, "Senior Health Program Officer"),
+             ("Dan Grade", None, "Health Program Officer III"),
+             ("Eve Head", "Section Head", "Chief Health Program Officer"),
+             ("Fay Director", None, "Director IV"),
+             ("Gus Chief", "Division Chief", "Supervising Health Program Officer"),
+             ("Hal Supervisor", None, "Supervising Health Program Officer"),
+             ("Ivy Blank", None, None)]
+    ids = []
+    for i, (name, designation, position) in enumerate(staff):
+        rp = st.add_rp(conn, name, True, org_unit_id=org, designation=designation, position=position)
+        ids.append(st.create_admin_user(conn, f"rank{i}@test.local", "x", "y", "viewer", created_by="test", rp_id=rp))
+    conn.commit()
+    eid = create(viewer, kind="meeting", title="Ranked Meeting", people=[str(u) for u in ids])
+    ad.set_visitors(conn, eid, "Outside Guest, CHD", "viewer@test.local")
+    draft(viewer, eid, "notice_of_meeting")
+    names = [row["inv_name"] for row in relay.calls[0]["rows"]["invitees"]["data"]]
+    ranked = ["Fay Director", "Gus Chief", "Eve Head", "Hal Supervisor", "Cara Senior", "Dan Grade",
+              "Ana Officer", "Bea Officer", "Zed Aide", "Ivy Blank"]
+    assert names == ranked + ["Outside Guest, CHD"]
+    assert relay.calls[0]["blocks"]["invited"][0] == "1. Fay Director"
+    assert relay.calls[0]["blocks"]["invited"][-1] == "11. Outside Guest, CHD"
+    # The minutes list the same people in the same order.
+    draft(viewer, eid, "minutes")
+    assert relay.calls[1]["blocks"]["attendees"] == [f"{i}. {name}" for i, name in enumerate(ranked, 1)]

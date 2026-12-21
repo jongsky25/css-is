@@ -32,6 +32,7 @@ Dates are ISO strings ('YYYY-MM-DD') so items are JSON-ready for the later API.
 from __future__ import annotations
 
 import calendar
+import re
 from datetime import date, datetime, timedelta
 
 import auth
@@ -47,7 +48,8 @@ DEFAULT_SCOPE = "blend"            # mine + bureau-wide
 
 # Colour tokens for the owner unit (the Word legend): the template resolves a
 # token to a CSS variable; this module never emits a colour value.
-UNIT_TONES = ("green", "yellow", "magenta", "orange", "cyan", "blue", "grey")
+import calendar_tones as _ctones
+UNIT_TONES = _ctones.TONES + (_ctones.NO_TONE,)
 _TONES_SETTING = "calendar_unit_tones"      # JSON {org_unit_id: tone}, set by the importer (B2)
 
 
@@ -114,12 +116,8 @@ def _units(conn, ids):
 
 
 def _tone_map(conn):
-    import json
-    try:
-        raw = json.loads(st.get_setting(conn, _TONES_SETTING) or "{}")
-    except ValueError:
-        raw = {}
-    return {int(k): v for k, v in raw.items() if v in UNIT_TONES and str(k).isdigit()}
+    """{org_unit_id: tone}: chosen colours plus the default scheme (calendar_tones.effective)."""
+    return _ctones.effective(conn)
 
 
 def _tone(unit, unit_id, tones):
@@ -576,6 +574,11 @@ def birthday_people(conn):
                     "full_name": rp_name or uname,
                     "card": {"name": name, "initials": _initials(rp_name or uname),
                              "photo_url": f"/photo/{rp_id}" if rp_id and has_photo else None}})
+    # People who share a first name ("Maria", "Ma.") show both first names.
+    short = bd.distinct_first_names({i: (r[7] or (r[1] or "").split("@")[0].title(), r[2])
+                                     for i, r in enumerate(rows)})
+    for i, p in enumerate(out):
+        p["name"] = p["card"]["name"] = short[i]
     return out
 
 
@@ -656,7 +659,10 @@ def _rooms_layer(conn, ctx, start, end, scope):
             "people": ([{"user_id": req, "role": "attending", **cards[req]}] if req in cards else []),
             "tags": [], "venue": "Conference room",
             "modality": modality if modality in ("f2f", "online", "hybrid") else None, "meeting_url": None,
-            "url": f"/rooms?week={day}", "css": None,
+            # Spot feedback #195, and clicking a booking must show the meeting, never drop you on the room board: a booking
+            # tied to a calendar item opens that item (where its notice of meeting and minutes are) for the requester at once;
+            # for everyone else the booking's own page does the same when they may see the item, else shows its details.
+            "url": f"/calendar/entries/{entry_id}" if entry_id and req is not None and req == me else f"/calendar/rooms/{rid}", "css": None,
             "flags": [] if status == "approved" else (["provisional (standby)"] if standby else ["awaiting approval"]),
             "editable": False, "private": False, "ref": ref, "event_id": event_id, "calendar_entry_id": entry_id,
         })
@@ -739,9 +745,32 @@ def items_between(conn, user, start, end, *, scope=DEFAULT_SCOPE, layers=None, f
         if layers is None or name in layers:
             items.extend(provider(conn, ctx, start, end, scope))
     items = _fold_linked_rooms(items)
-    items.sort(key=lambda i: (i["start"], i["start_time"] or "", _LAYER_ORDER.get(i["layer"], len(_LAYER_ORDER)),
+    items.sort(key=lambda i: (i["start"], *_time_rank(i), _LAYER_ORDER.get(i["layer"], len(_LAYER_ORDER)),
                               i["title"].lower(), i["key"]))
     return apply_filters(items, filters)
+
+
+_NOTE_CLOCK = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")
+_NOTE_HALF = re.compile(r"^\W*(am|pm|morning|afternoon)\b", re.I)
+
+
+def _time_rank(i):
+    """Order within a day: all-day items first (as before), then the day's timeline, where a
+    note holding a time ("🏢 08:00–12:00") sorts at that time, "AM" at the end of the morning
+    and "PM" at the end of the day; other notes last. Sorting a noted item's empty start time
+    as "" used to put "PM Learning Exchange" above an 08:00 workshop."""
+    if i.get("start_time"):
+        return 1, i["start_time"]
+    note = (i.get("time_note") or "").strip()
+    if not note:
+        return 0, ""
+    clock = _NOTE_CLOCK.search(note)
+    if clock:
+        return 1, f"{int(clock[1]):02d}:{clock[2]}"
+    half = _NOTE_HALF.match(note)
+    if half:
+        return 1, ("11:59~" if half[1].lower() in ("am", "morning") else "23:59~")
+    return 2, ""
 
 
 def _matches_text(i, needle):
@@ -921,7 +950,7 @@ def _lay_out(items, w0, ncols, max_lanes):
                    and i["start"] <= iso_end and i["end"] >= iso0),
                   key=lambda i: (i["start"], -(date.fromisoformat(i["end"])
                                                 - date.fromisoformat(i["start"])).days,
-                                 i["start_time"] or "", i["title"].lower()))
+                                 *_time_rank(i), i["title"].lower()))
     lanes, bars, more = [], [], [0] * ncols
     for i in mine:
         c0 = max((date.fromisoformat(i["start"]) - w0).days, 0)

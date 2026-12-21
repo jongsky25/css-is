@@ -135,10 +135,14 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
                 return _board_page(request, conn, {"week": f.get("day", "")}, f=f, status_code=409, series=e.plan,
                                    error=f"{e} Nothing has been requested yet.")
             except rooms.RoomError as e:
+                if request.headers.get("accept") == "application/json":
+                    return JSONResponse({"error": str(e)}, status_code=400)
                 return _board_page(request, conn, {"week": f.get("day", "")}, f=f, error=str(e),
                                    status_code=400)
         finally:
             conn.close()
+        if request.headers.get("accept") == "application/json":
+            return JSONResponse({"message": f"Room request {res['ref_code']} sent for approval."})
         return RedirectResponse(f"/rooms/mine?ok={res['ref_code']}" + (f"&series={res['_n']}" if res.get("_n", 1) > 1 else ""), status_code=303)
 
     @router.get("/rooms/mine", response_class=HTMLResponse)
@@ -431,7 +435,8 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
             conn.close()
         return templates.TemplateResponse(request, "rooms_decide_link.html", {
             "valid": bool(card), "card": card, "token": token, "action": action, "err": err,
-            "show_scope": False}, status_code=200 if card else 400)
+            # Already decided is information, not an error (UX telemetry, December 2026).
+            "show_scope": False}, status_code=200 if card or err else 400)
 
     @router.post("/rooms/decide/{rid}")
     async def rooms_decide_link_submit(request: Request, rid: int):
@@ -450,7 +455,7 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
                     res = rooms.decline(conn, rid, approver["username"], f.get("note"))
             except rooms.AlreadyDecided as e:
                 return templates.TemplateResponse(request, "rooms_decide_link.html", {
-                    "valid": False, "show_scope": False, "err": f"{e}"}, status_code=400)
+                    "valid": False, "show_scope": False, "err": f"{e}"})
             except rooms.RoomError as e:                  # e.g. a decline with no reason, or the hours were taken
                 return templates.TemplateResponse(request, "rooms_decide_link.html", {
                     "valid": True, "card": _link_card(conn, rid), "token": token, "action": action,

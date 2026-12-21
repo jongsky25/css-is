@@ -1,0 +1,56 @@
+#gy-setup:has(#gy-drills[hidden]) #gy-signature-open { display:none }
+#gy-setup:has(#gy-drills:not([hidden])) header { margin-bottom:4px }
+#gy-setup #gy-signature-open {
+  margin-left:auto; width:auto; padding:0 7px; font-size:clamp(13px,4vw,16px);
+  background:linear-gradient(125deg,#652458,#382559); color:#ffe584;
+  border:1px solid #ffcb61; border-radius:15px
+}
+#gy-signature-lab {
+  color:white; border:2px solid #ffdd88; border-radius:26px; width:min(94vw,420px);
+  padding:10px 16px 20px; max-height:96dvh; overscroll-behavior:contain;
+  background:radial-gradient(ellipse at top left,#593071,transparent 68%),var(--night)
+}
+#gy-signature-lab::backdrop { background:#07132bce; backdrop-filter:blur(5px) }
+#gy-signature-lab header { display:flex; align-items:center; justify-content:space-between; color:#ffe68a }
+#gy-signature-lab h2 { font-size:27px }
+#gy-signature-lab header button { width:44px; height:44px; font-size:28px; margin-right:-8px }
+#gy-signature-lab p { text-wrap:balance; margin:6px 0 16px }
+#gy-signature-lab div { display:grid; gap:8px }
+#gy-signature-lab [data-lesson=comet] { --ink:#ffab73 }
+#gy-signature-lab [data-lesson=frost] { --ink:#72fff6 }
+#gy-signature-lab [data-lesson=orbit] { --ink:#eab1ff }
+#gy-signature-lab [data-lesson] {
+  display:flex; align-items:center; text-align:left; gap:10px; padding:13px 10px;
+  background:linear-gradient(120deg,#303e65,#0b1734); border:1px solid var(--ink);
+  color:var(--ink); font-size:21px; border-radius:18px
+}
+#gy-signature-lab [data-lesson]:hover { background:#354975 }
+#gy-signature-lab svg { flex:none; width:14%; fill:none; stroke:currentColor; stroke-linecap:round; stroke-width:3 }
+#gy-signature-lab circle { fill:currentColor; stroke:white; stroke-width:1.5 }
+#gy-signature-lab small,#gy-signature-lab b { display:block; color:#ddecff; font-size:14px; font-weight:500 }
+#gy-signature-lab b { margin-left:auto; font-weight:650 }
+#gy-signature-lab b::after { content:" ›" }
+#gy-signature-lab dl { display:grid; grid-template-columns:auto 1fr; gap:5px 12px }
+#gy-signature-lab dt { font-weight:700 }
+#gy-signature-lab dd { margin:0 }
+#gy-signature-medal { height:min(12cqh,110px); margin:auto }
+#gy-signature-lab [data-rank="1"], #gy-signature-medal[data-rank="1"] { --metal:#ffb584 }
+#gy-signature-lab [data-rank="2"], #gy-signature-medal[data-rank="2"] { --metal:#d2e5ff }
+#gy-signature-lab [data-rank="3"], #gy-signature-medal[data-rank="3"] { --metal:#ffe269 }
+#gy-signature-lab [data-rank] b,#gy-signature-lab dt,#gy-signature-medal { color:var(--metal,#c0cde4) }
+@media(max-width:365px),(max-height:600px) {
+  #gy-setup:has(#gy-drills:not([hidden])) h2 { font-size:21px }
+  #gy-signature-lab { padding:5px 10px 14px }
+  #gy-signature-lab [data-lesson] { padding:8px 6px; gap:5px; font-size:18px }
+  #gy-signature-lab small,#gy-signature-lab b { font-size:13px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-signature-lab { width:min(96vw,650px); font-size:14px }
+  #gy-signature-lab form { display:grid; grid-template-columns:1fr 1.15fr; gap:3px 10px }
+  #gy-signature-lab div { grid-column:2; grid-row:1/5; align-content:center }
+  #gy-signature-lab p,#gy-signature-lab dl { margin:4px 0 }
+  #gy-signature-lab h2 { font-size:21px }
+  #gy-court-panel:has(#gy-result:not([hidden]) #gy-signature-medal[data-rank]) #gy-drill-bar { visibility:hidden }
+  #gy-result:has(#gy-signature-medal[data-rank]) { padding:2cqw 3cqw; gap:1.3cqh }
+  #gy-signature-medal { position:absolute; height:9cqh; top:1.75cqh; left:4cqw }
+}

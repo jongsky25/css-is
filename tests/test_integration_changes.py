@@ -94,7 +94,8 @@ def test_linked_case_revocation_and_technical_admin_boundaries(connected):
     assert not feed(clients[2],cursor=start)['data']
     admin_start=feed(clients[4])['next_cursor']
     case(c,u[0],unit)
-    assert not feed(clients[4],cursor=admin_start)['data']
+    # The Super Administrator acts on every Documents record and its work (owner decision, December 11, 2026).
+    assert feed(clients[4],cursor=admin_start)['data']
 
 
 def test_scoped_credentials_binding_revocation_and_current_audit(connected):

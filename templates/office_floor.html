@@ -1,0 +1,303 @@
+{% extends "dash_layout.html" %}
+{% from "_avatars.html" import avatar, avatar_defs, avatar_svg, travel_gait %}
+{% from "_office_scenery.html" import scenery, outdoor_item %}
+{% from "_office_pose.html" import equipment %}
+{% block title %}Office{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/office_floor.css?v=floors-4"><script src="/static/js/office_terrain.js?v=floors-5" defer></script><script src="/static/js/office_routines.js?v=garden-9" defer></script><script src="/static/js/office_camera.js?v=floors-1" defer></script><script src="/static/js/office_floor.js?v=floors-7" defer></script><script src="/static/js/office_actions.js?v=backdrop-close-1" defer></script><link rel="stylesheet" href="/static/css/office_beach.css?v=floors-2"><script src="/static/js/office_beach.js?v=night-fireworks-3" defer></script><script src="/static/js/office_waves.js?v=night-fireworks-3" defer></script><link rel="stylesheet" href="/static/css/garden.css?v=floors-1">{% endblock %}
+{% macro mate(p, scene, tile=false) %}
+{% set state = presence.get(p.id, "offline") %}
+<button type="button" class="of-mate{% if p.id in equipped %} christmas-outfit{% endif %}{% if tile %} tile{% endif %}{% if p.id == me %} me{% endif %}{% if p.birthday %} bday{% endif %}" data-id="{{ p.id }}" data-name="{{ p.name }}"
+        {% if p.rest_area %}data-rest-area="{{ p.rest_area }}"{% endif %}
+        data-state="{{ state }}" data-team="{{ p.team }}" data-home="{{ p.base_home }}" data-movable="{{ 1 if p.movable else 0 }}"
+        data-status="{{ p.base_status }}{% if p.birthday %}{{ ' · ' if p.status }}Birthday today 🎂{% endif %}"
+        aria-haspopup="dialog" aria-label="{{ p.name }}{% if p.id == me %} (you){% endif %}">
+  <span class="of-seat">{{ avatar(p.kind, p.stage, size=(56 if tile else 52), mood=p.mood, preferences=dict(p.preferences, office_skin=true)) }}{% if scene == "leave" %}<i class="beach-skewer" aria-hidden="true"></i><i class="beach-hat" aria-hidden="true"></i><i class="beach-boat" aria-hidden="true"></i><i class="beach-boat beach-rim" aria-hidden="true"></i><i class="beach-paddle" aria-hidden="true"></i>{% endif %}{% if scene == "field" %}<svg class="field-wheel-art" viewBox="0 0 150 137" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+    {% for x,y,r in [(85,113,6.7),(125,94,5.8)] %}
+    <g transform="translate({{ x }} {{ y }}) rotate(13) scale(.61 1)">
+      <circle r="{{ r }}" fill="#706b62" stroke="#383c3a" stroke-width="1.5"/>
+      <g class="field-wheel-spokes" stroke-linecap="round" stroke="#d6ccb0" stroke-width="1.6"><path d="M0-5v3m4.3 4.5-2.6-1.5m-6 1.5 2.6-1.5"/></g>
+    </g>
+    {% endfor %}
+  </svg><i class="field-road-dust" aria-hidden="true"></i><i class="field-can" aria-hidden="true"><svg viewBox="0 0 36 36"><path d="M19 14q2-12 10-6t-2 12M14 22l-7-7-4 2" fill="none" stroke="#375948" stroke-width="4"/><path d="m12 16 14-5 4 13-12 4Z" fill="#80ae96" stroke="#375948" stroke-width="2"/><g class="field-pour-stream" fill="none" stroke-linecap="round"><path d="M3 17Q-2 20-4 33" stroke="#508c96" stroke-width="2.8"/><path d="M3 17Q-2 20-4 33m7-14q-2 5-2 9" stroke="#d0f8ff" stroke-width="1.3"/></g></svg></i>{% endif %}{{ equipment(p.kind,p.stage,scene) }}<i class="of-mug" aria-hidden="true"></i>{% if scene == "office" %}<i class="of-pantry-prop" aria-hidden="true"></i>{% endif %}{% if scene == "cafe" %}<span class="cafe-plate" aria-hidden="true"></span><span class="cafe-cup" aria-hidden="true"></span>{% endif %}{% if scene == "office" %}<i class="of-desk-tool" aria-hidden="true"></i><i class="of-pastime" aria-hidden="true"></i>{% else %}<i class="of-seat-back" aria-hidden="true"></i>{% endif %}</span>
+  {% if scene == "office" and p.id == me and not tile %}{% include "_garden_desk.html" %}{% endif %}
+  <span class="of-small-talk" aria-hidden="true">•••</span>
+  <span class="of-name"><span>{{ p.name }}{% if p.id == me %}<span class="of-self"> (you)</span>{% endif %}</span></span>
+</button>
+{% endmacro %}
+{% block content %}
+{{ avatar_defs() }}
+<script type="application/json" id="of-context">{{ floor_context|tojson }}</script>
+{% set own_companion = people | selectattr("id", "equalto", me) | first %}
+{% set waters_pot = own_companion is defined and avatar_family(own_companion.kind) == "plant" %}
+
+
+<dialog id="of-neighborhood" aria-label="Neighborhood map">
+  <div class="of-destinations" id="of-destinations" role="group" aria-label="Choose a destination" data-tap-area>
+    <div class="of-map-life" aria-hidden="true">
+      <svg preserveAspectRatio="none" class="of-harbor of-harbor-landscape" viewBox="0 0 1200 800" focusable="false">
+        <defs>
+          <image id="of-harbor-art" data-href="/static/img/office-neighborhood.webp" x="-832" y="-1172" width="2400" height="1600"/>
+          <clipPath id="of-ferry-outline">
+            <path d="M62 184 L100 175 107 153 Q108 144 147 137 L152 115 Q141 102 152 99 L206 92 211 37 Q205 24 216 19 Q227 18 227 31 Q239 29 253 35 L277 35 270 48 276 60 Q257 64 245 58 L224 63 224 91 235 91 237 80 Q246 73 250 82 L252 93 Q288 94 297 102 L301 138 Q338 140 355 154 L365 190 409 195 Q417 197 415 207 L411 220 382 278 Q357 288 327 289 Q190 286 83 261 L63 211 Z"/>
+          </clipPath>
+        </defs>
+        <image class="of-berth" href="/static/img/ferry-berth.webp" x="420" y="566" width="255" height="205"/>
+        <g transform="translate(416 586) scale(.5)">
+          <g class="of-ferry"><use href="#of-harbor-art" clip-path="url(#of-ferry-outline)"/></g>
+        </g>
+      </svg>
+      <svg class="of-harbor of-harbor-portrait" viewBox="0 0 390 844" preserveAspectRatio="none" focusable="false">
+        <defs>
+          <image id="of-portrait-art" data-href="/static/img/office-neighborhood-portrait.webp" width="390" height="844" preserveAspectRatio="none"/>
+          <clipPath id="of-portrait-ferry">
+            <path d="M84 711 L92 708 94 703 102 700 104 688 115 684 117 679 117 659 119 655 121 658 121 662 135 662 132 667 135 672 127 670 121 671 121 678 125 679 125 684 138 685 139 698 149 701 152 715 163 718 165 721 163 729 157 744 149 748 Q118 751 88 736 L84 723 Z"/>
+          </clipPath>
+        </defs>
+        <image class="of-berth" href="/static/img/ferry-berth-portrait.webp" x="63" y="633" width="132" height="146"/>
+        <g class="of-ferry"><use href="#of-portrait-art" clip-path="url(#of-portrait-ferry)"/></g>
+      </svg>
+      {% for sc in scenes %}
+        {% set locals = sc.spots.values() | sum(start=[]) %}
+        {% for p in locals[:2] %}
+        <span class="of-walker of-walker-{{ sc.key }} {{ travel_gait(p.kind) }}">{{ avatar_svg(p.kind, p.stage, preferences=dict(p.preferences, floor_walker=true)) }}</span>
+        {% endfor %}
+      {% endfor %}
+      <div class="of-map-light"></div>
+    </div>
+    {% for sc in scenes %}
+    <div class="of-landmark" data-landmark="{{ sc.key }}">
+      <button type="button" data-scene="{{ sc.key }}" aria-haspopup="dialog"><span>{{ sc.label }} · {{ sc.count }}</span></button>
+    </div>
+    {% endfor %}
+  </div>
+  <a class="of-map-home" href="/">Home</a>
+  <a class="of-map-home of-map-gym" href="/office/gym">Gym room</a>
+</dialog>
+{% if gym_invite %}
+{#-- An approved wellness break in progress: the gym room is one tap away (docs/OFFICE_GYM_PLAN.md). --#}
+<p class="of-gym-invite" role="status">You're on your wellness break. <a href="/office/gym">Go to the gym room →</a></p>
+{% endif %}
+<div class="of-view" data-tour="office-view"><a class="of-gym-link" href="/office/gym">🏓 Gym room</a><button hidden type="button" id="of-open-map">Neighborhood map</button><button hidden type="button" id="of-expand" aria-haspopup="dialog" aria-controls="of-viewer">Full screen</button><button hidden type="button" id="of-zoom" aria-pressed="false" aria-controls="of-room">Zoom in</button><button hidden type="button" id="of-list" aria-pressed="false" aria-controls="of-room">People list</button></div>
+<dialog id="of-viewer" aria-label="Full screen floor">
+  <div class="of-view of-controls">
+    <button type="button" data-scale="down" aria-label="Zoom out">−</button>
+    <button type="button" data-scale="up" aria-label="Zoom in">+</button>
+    <button type="button" data-scale="fit">Fit floor</button>
+    <button type="button" id="of-me" hidden aria-label="Me · Center on my companion" title="Center on my companion">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <g><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></g>
+        <path d="M3 12h17m-7-7 7 7-7 7"/>
+      </svg>
+      Me
+    </button>
+    <button type="button" id="of-places-open" aria-haspopup="dialog" aria-controls="of-places" hidden><svg class="garden-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22S4 14 4 9a8 8 0 1116 0c0 5-8 13-8 13ZM15 9a3 3 0 11-6 0 3 3 0 016 0"/></svg>Places</button>
+    <button type="button" id="of-tools" aria-label="Room tools"><svg class="garden-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h10m4 0h4M8 4v6h4V4ZM13 14v6h4v-6Z"/></svg><span>Room </span>tools</button>
+    {% if home_scene == "cafe" %}<button type="button" class="cafe-follow" data-follow hidden aria-label="Follow companion" aria-pressed="false">Follow companion</button>{% endif %}
+    <button type="button" id="of-exit" aria-label="Back to neighborhood map" autofocus><svg class="garden-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17"/></svg>Map</button>
+  </div>
+  <button type="button" id="garden-restore" hidden aria-label="Show toolbar"><svg class="garden-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  {% include "_office_places.html" %}
+  {% include "_garden_studio.html" %}
+  {% include "_garden_reception.html" %}
+  {% include "_garden_moments.html" %}
+  <div id="of-stage"></div>
+  {% include "_garden_guide.html" %}
+  <p id="of-viewer-status" role="status"></p>
+</dialog>
+<div class="of-layout">
+  <div class="of-world{% if me in equipped %} christmas-office{% endif %}" data-tour="office-floor" id="of-room" data-me="{{ me }}" data-scene="{{ home_scene }}" data-time="day">
+    {% for sc in scenes %}
+    <section class="of-scene of-scene-{{ sc.key }}{% if sc.count > (office_crowd if sc.key == 'office' else 12) %} crowded{% endif %}{% if sc.count >= 25 %} dense{% endif %}{% if sc.count >= 9 %} fewer-names{% elif sc.count >= 4 %} fewer-names-narrow{% endif %}" id="of-scene-{{ sc.key }}" data-scene="{{ sc.key }}" aria-label="{{ sc.label }}">
+      <div class="of-camera" tabindex="0" aria-label="{{ sc.label }} map and people">
+      {% if sc.key == "leave" %}<div class="beach-frame"><div class="beach-sea" role="img" aria-label="Manila Bay with dolphins and a surfacing whale"><canvas class="beach-swells" aria-hidden="true" width="640" height="152"></canvas><canvas class="beach-dolphins" aria-hidden="true" width="360" height="101"></canvas><canvas class="beach-sky" aria-hidden="true" width="720" height="342"></canvas><canvas class="beach-fireworks" aria-hidden="true" width="360" height="171"></canvas><div class="beach-flight" aria-hidden="true">
+        <div class="beach-sleigh-train">
+          <svg class="beach-countdown" viewBox="0 0 200 66" focusable="false">
+            <defs>
+              <linearGradient id="sleigh-silk">
+                <stop stop-color="#c69d61"/><stop offset=".19" stop-color="#fff1c5"/>
+                <stop offset=".52" stop-color="#f6dfac"/><stop offset=".75" stop-color="#d7b685"/>
+                <stop offset="1" stop-color="#fff2cf"/>
+              </linearGradient>
+            </defs>
+            <path d="M167 7 Q184 22 199 29 Q182 34 167 53" fill="none" stroke="#d9ad67" stroke-width="2.4"/>
+            <path d="M2 10 C55 -4 100 15 168 5 L168 55 C98 65 55 46 2 60 L15 32 Z"
+                  fill="url(#sleigh-silk)" stroke="#884b36" stroke-width="2"/>
+            <path d="M6 14 C59 1 105 19 166 9 M6 55 C59 42 105 60 166 51"
+                  fill="none" stroke="#af4839" stroke-width="2.4"/>
+            <path d="M162 6 L162 56" stroke="#936840" stroke-dasharray="2 2" fill="none"/>
+            <g fill="#622524" text-anchor="middle" font-family="Georgia,serif" font-weight="bold">
+              <text class="beach-countdown-days" x="87" y="31" font-size="24"></text>
+              <text class="beach-countdown-caption" x="87" y="48" font-size="16"></text>
+            </g>
+          </svg>
+          <i class="beach-sleigh"></i>
+        </div>
+      </div></div>{% endif %}
+      <div class="of-map">
+      {% if sc.key == "field" %}{% include "_office_field.html" %}{% endif %}
+      {% if sc.key == "office" %}{% include "_office_light.html" %}{% include "_garden_depth.html" %}{% include "_garden_decor.html" %}{% endif %}
+      {{ scenery(sc.key) }}
+      {% if sc.key == "leave" %}<canvas class="beach-surf" width="640" height="150" aria-hidden="true"></canvas><i class="beach-launch-sand" aria-hidden="true"></i><div class="beach-shade" aria-hidden="true"></div><dialog class="beach-menu"><form method="dialog"><strong>Beach mat</strong><button value="rest">Lie down</button><button value="hat">Wear hat</button><button value="cancel">Close</button></form></dialog>{% endif %}
+      {% if sc.key == "cafe" %}
+      <i class="cafe-light" aria-hidden="true"></i>
+      {% if sc.key == home_scene %}<button type="button" class="cafe-booth-prompt" hidden>Join booth</button>{% endif %}
+      <dialog class="cafe-case" aria-labelledby="cafe-case-title"><form method="dialog">
+        <h2 id="cafe-case-title">Choose a pastry</h2>
+        <div>{% for choice, label, image in [("pastry","Butter croissant","croissant"),("muffin","Blueberry muffin","muffin")] %}
+          <button value="{{ choice }}"><img alt="" src="/static/img/cafe-{{ image }}.webp">{{ label }}</button>
+        {% endfor %}</div>
+        <button value="cancel">Close</button>
+      </form></dialog>
+      <i class="cafe-brew" aria-hidden="true"><i></i></i>
+      {% for seat in ("computer","computer-middle","computer-right","booth","chair") %}<i class="cafe-foreground" data-seat="{{ seat }}" aria-hidden="true"></i>{% endfor %}
+      {% for seat in ("booth","booth-inner") %}<i class="cafe-place-setting" data-place="{{ seat }}" aria-hidden="true"></i>{% endfor %}
+      {% endif %}
+      {% for item, (spot, x, y) in items[sc.key].items() if item not in ("muffin", "booth-inner", "jeep", "hut", "water-hut", "water-path") %}
+      {% set label = "Work at the left laptop" if sc.key == "cafe" and item == "computer" else item_labels[item][1] %}
+      {% if sc.key == "office" and item == "chair" %}{% set label = "Take the aisle-side meeting seat" %}{% endif %}
+      {% if sc.key == "field" and item == "chair" %}{% set label = "Sit in the striped field chair" %}{% endif %}
+      {% if sc.key == "field" and item == "computer" %}{% set label = "Check the field map" %}{% endif %}
+      {% if sc.key == "leave" and item == "chair" %}{% set label = "Watch seabirds with binoculars" %}{% endif %}
+      {% if item == "coffee" and waters_pot and sc.key == home_scene %}{% set label = "Fill a cup to water your pot" %}{% endif %}
+      {% if item == "sofa" %}{% set label = "Read on the beach lounger" if sc.key == "leave" else "Read on the sofa" %}{% endif %}
+      {% set furnishing = office_furniture.get(item) if sc.key == "office" else none %}
+      <button type="button" class="of-item{% if item in ("mat","umbrella-mat","treehouse","kayak","bbq") %} beach-landmark{% endif %}" data-item="{{ item }}" data-x="{{ x }}" data-y="{{ y }}" {% if furnishing %}data-contact-x="{{ furnishing[2][0] }}" data-contact-y="{{ furnishing[2][1] }}" data-pose="{{ furnishing[4] }}"{% endif %} style="{% if furnishing %}--item-x:{{ furnishing[3][0] }}%;--item-y:{{ furnishing[3][1] }}%;{% endif %}--approach-x:{{ x }}%;--approach-y:{{ y }}%" aria-label="{{ label }}" title="{{ label }}" {% if sc.key != home_scene and not (sc.key == "cafe" and item in ("coffee","pastry")) %}disabled{% endif %}>{% if item == "feeder" %}{% include "_office_window.html" %}{% elif item in ("printer","dispenser") %}{% include "_office_machine.html" %}{% elif item in ("jump-rope","dumbbells") %}{% include "_office_exercise.html" %}{% elif sc.key in ("cafe","office") and item.startswith("computer") %}<span class="of-live-screen" aria-hidden="true"></span>{% elif item in ("mat","umbrella-mat","treehouse","kayak","bbq") %}<span aria-hidden="true">+</span>{% elif sc.key in ("field","leave") %}{{ outdoor_item(sc.key,item) }}{% elif sc.key == "cafe" and item in ("coffee","pastry") %}<span class="of-counter-sign" aria-hidden="true">{{ "Coffee" if item == "coffee" else "Pastries" }}</span>{% elif sc.key != "cafe" %}{{ item_labels[item][0] }}{% endif %}</button>
+      {% endfor %}
+      {% if sc.key == 'office' %}
+      {% for desk, (_, x, _) in items.office.items() if desk.startswith(("computer", "desk-seat-")) %}
+      <i class="of-roller" data-desk-seat="{{ desk }}" style="--chair-x:{{ x }}cqw" aria-hidden="true"></i>
+      {% endfor %}
+      {% include "_office_rally.html" %}
+      <svg class="of-slides" preserveAspectRatio="none" viewBox="0 0 160 64" aria-hidden="true" focusable="false">
+        <rect width="160" height="64" rx="2" fill="#113251"/>
+        <path fill="#1d4562" d="M0 0h160v9H0z"/>
+        <g fill="#a4fae2">
+          <circle cx="7" cy="5" r="2"/><rect x="13" y="4" width="27" height="2" rx="1"/>
+        </g>
+        <g class="of-columns">
+          <path d="M10 54h65" stroke="#8faecb" stroke-width="2"/>
+          {% for h in (11,23,17,30,37) %}
+          <rect x="{{ 14+loop.index0*12 }}" y="{{ 52-h }}" width="8" height="{{ h }}" rx="2" fill="{{ '#ffca73' if loop.last else '#67e6ce' }}"/>
+          {% endfor %}
+        </g>
+        <g class="of-donut" fill="none" stroke-width="10">
+          <circle cx="41" cy="36" r="17" stroke="#ffcb77"/>
+          <circle cx="41" cy="36" r="17" stroke="#67e6ce" stroke-dasharray="66 42"/>
+        </g>
+        <g class="of-trend">
+          <path d="M10 46 28 32 44 39 69 19" fill="none" stroke="#67e6ce" stroke-width="4"/>
+          {% for x,y in [(10,46),(28,32),(44,39),(69,19)] %}
+          <circle cx="{{ x }}" cy="{{ y }}" r="4" fill="#ffcb77"/>
+          {% endfor %}
+        </g>
+        <path d="M85 21h20M85 29h13M85 43h21M85 51h15" stroke="#c4e9ff" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <button type="button" class="of-tv-control" data-office-panel="calendar" aria-label="TV · Office calendar" title="Office calendar">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <rect x="3" y="5" width="18" height="16" rx="3"/>
+          <path d="M7 3v4m10-4v4M3 10h18M8 14h1m3 0h1m3 0h1m-9 3h1m3 0h1"/>
+        </svg>
+      </button>
+      <button id="garden-reception" type="button" data-reception aria-haspopup="dialog" aria-label="BLHSD reception">BLHSD</button>
+      <div class="of-hunt-garland" aria-hidden="true"></div>
+      <div class="of-meeting-table" aria-hidden="true">
+        <i class="of-agenda of-agenda-near"></i><i class="of-agenda of-agenda-window"></i>
+      </div>
+      {% for key, (name, spot, x, y, color, motif) in parols.items() %}
+      <button type="button" class="of-parol" data-parol="{{ key }}" data-name="{{ name }}"
+              data-spot-name="{{ spot }}" data-x="{{ x }}" data-y="{{ y }}"
+              style="left:{{ x }}%;top:{{ y }}%;--lantern:{{ color }}" aria-label="{{ name }} Parol"
+              {% if key in collected %}hidden{% endif %}><span aria-hidden="true">{{ motif }}</span></button>
+      {% endfor %}
+      <button type="button" id="parol-interact" class="btn" hidden>Interact</button>
+      <div class="of-office-floor">
+        {% for key, label in [('conference','Conference room'), ('desks','Desks'), ('lounge','Lounge'), ('pantry','Pantry'), ('gym','Wellness gym')] %}
+        <section class="of-zone of-zone-{{ key }}" aria-label="{{ label }}">
+          <h3>{{ label }} <span data-count="{{ key }}">{{ sc.spots[key]|length }}</span></h3>
+          {% if key == 'conference' %}
+          <button type="button" class="of-meeting-now" data-short="{{ 'In use' if room else 'Free' }}" data-tour="office-room" data-office-panel="booking" aria-label="Book the conference room">{% if room %}<strong>In use</strong> · {{ room.title }}{% if room.until %} · until {{ room.until }}{% endif %}{% else %}Room unbooked{% endif %}</button>
+          {% elif key == 'gym' %}
+          <button type="button" class="of-gym-door" data-wellness>Wellness gym</button>
+          {% endif %}
+          <div class="of-spot" data-spot="{{ key }}" data-room-name="{{ label }}">
+            {% for p in sc.spots[key] %}{{ mate(p, sc.key) }}{% endfor %}
+          </div>
+        </section>
+        {% endfor %}
+      </div>
+      {% else %}
+      {% set spot = 'site' if sc.key == 'field' else ('cafe' if sc.key == 'cafe' else 'beach') %}
+      <div class="of-spot of-outdoors" data-spot="{{ spot }}">
+        {% for p in sc.spots[spot] %}{{ mate(p, sc.key) }}{% else %}<p class="of-scene-empty">{{ 'No one is in the field today.' if sc.key == 'field' else ('No one is working from home today.' if sc.key == 'cafe' else 'No one is on leave today.') }}</p>{% endfor %}
+      </div>
+      {% endif %}
+      </div>{% if sc.key == "leave" %}</div>{% endif %}</div>
+      {% if sc.key == "leave" and home_scene == "leave" %}<button class="beach-land" type="button">Return to shore</button>{% endif %}
+      <nav class="of-setting-actions" aria-label="{{ sc.label }} actions">
+        {% if sc.key == 'office' %}<a href="/rooms" data-office-panel="booking">Conference room bookings</a>
+        <button type="button" id="of-join" hidden>Join current meeting</button>{% endif %}
+        {% if sc.key == 'leave' %}<a href="/work-arrangement">My work arrangement</a>{% endif %}
+        <a href="/calendar" data-office-panel="calendar">Calendar</a>
+        {% if sc.key == "cafe" and sc.key == home_scene %}<button type="button" data-follow aria-pressed="false">Follow companion</button>{% endif %}
+        {% if sc.key == home_scene and sc.key in ('cafe','field') %}<button type="button" data-wellness>Wellness break</button>{% endif %}
+      </nav>
+    </section>
+    {% endfor %}
+  </div>
+
+  {% include "_office_actions.html" %}
+  <dialog class="of-card" id="of-card" aria-labelledby="of-card-name">
+    <form method="dialog" class="of-card-close"><button type="submit" aria-label="Close">✕</button></form>
+    <p class="of-card-name" id="of-card-name"></p>
+    <p class="of-card-meta" id="of-card-meta"></p>
+    <p id="of-card-interest" hidden><i class="of-pastime" aria-hidden="true"></i>Companion · <strong></strong><span></span></p>
+    <a id="of-activity-link" hidden>Open activity</a>
+    <div class="of-card-actions" id="of-card-actions">
+      <button type="button" class="btn" data-kind="poke">👉 Poke</button>
+      <button type="button" class="btn ghost" data-kind="wave">👋 Wave</button>
+      <button type="button" class="btn ghost" data-kind="high5">🙌 High-five</button>
+    </div>
+    <div id="cafe-order-actions">
+      <button type="button" class="btn" data-refreshment="sip" hidden>Sip coffee</button>
+      <button type="button" class="btn" data-refreshment="eat" hidden>Eat pastry</button>
+    </div>
+    <div class="of-card-go" id="of-card-go" hidden>
+      <p>Walk to</p>
+      <div>{% for s in move_spots %}<button type="button" class="btn ghost" data-go="{{ s }}">{{ spot_labels[s] }}</button>{% endfor %}</div>
+    </div>
+  </dialog>
+
+  <dialog class="of-card of-parol-dialog" id="parol-dialog" aria-labelledby="parol-name">
+    {% if own_companion is defined %}
+    <div class="of-reward-preview christmas-outfit" aria-hidden="true">
+      {{ avatar(own_companion.kind, own_companion.stage, size=116, mood=own_companion.mood, preferences=dict(own_companion.preferences, office_skin=true)) }}
+    </div>
+    {% endif %}
+    <h2 id="parol-name"></h2>
+    <p role="status" id="parol-message"></p>
+    <button type="button" class="btn" id="parol-equip" hidden>Equip Christmas skin</button>
+    <button type="button" class="btn ghost" id="parol-close">Close</button>
+  </dialog>
+  <aside class="of-bar">
+    <h2>Christmas Parol Hunt</h2>
+    <p>Tap a lantern to walk up to it, then select Interact.</p>
+    <p id="parol-count">{{ collected|length }} of {{ parols|length }} collected</p>
+    <button type="button" class="btn" id="office-skin" {% if collected|length < parols|length %}hidden{% endif %}>{{ 'Remove Christmas skin' if me in equipped else 'Equip Christmas skin' }}</button>
+    <h2>Talk to the office</h2>
+    <form class="of-say" id="of-say" data-tour="office-say" autocomplete="off">
+      <label class="sr-only" for="of-text">Say something to the office</label>
+      <input id="of-text" type="text" maxlength="{{ max_text }}" placeholder="Say something…" enterkeyhint="send">
+      <button class="btn" type="submit">Say</button>
+    </form>
+    <div class="of-presets" role="group" aria-label="Quick reactions">
+      {% for p in presets[:2] %}<button type="button" data-preset="{{ p }}">{{ p }}</button>{% endfor %}
+      <details><summary>More reactions</summary><div class="of-more">
+        {% for p in presets[2:] %}<button type="button" data-preset="{{ p }}">{{ p }}</button>{% endfor %}
+      </div></details>
+    </div>
+    <p class="of-status" id="of-status" role="status" aria-live="polite"></p>
+    <p class="of-note">Tap your own companion to walk it to the desks, the conference room, the pantry or the lounge. Messages appear as bubbles for a few seconds to people who have this page open. They are not saved anywhere.</p>
+    <div class="of-who"><strong>Online now:</strong> <span id="of-online-count">{{ presence | length }}</span> of {{ people | length }}</div>
+  </aside>
+</div>
+{% endblock %}

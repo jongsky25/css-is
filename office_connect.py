@@ -752,8 +752,12 @@ def _awa_panel_build(conn, *, me, user, today, kind):
         day["faces"] = [_face(r, me_id=me["user_id"])
                         for r in day["groups"]["onsite"]]
 
+    # The team schedule is for approving chiefs and bureau-wide AWA grant holders;
+    # everyone else on a team saw its link and got "No access" (UX telemetry,
+    # December 2026: 12 refusals in 30 days).
+    can_schedule = st.user_can_view_work_arrangement_schedule(conn, user)
     if not ps_file:
-        return {"now": now, "day": day, "team": None,
+        return {"now": now, "day": day, "team": None, "can_schedule": can_schedule,
                 "personal": {"state": "none_open", "in_force": in_force,
                              "period_label": None}}
 
@@ -784,7 +788,8 @@ def _awa_panel_build(conn, *, me, user, today, kind):
                                   summary=summary),
                 "state": state, "deadline_label": summary["deadline_label"],
                 "days_left": days_left}
-    return {"now": now, "day": day, "team": team, "personal": personal}
+    return {"now": now, "day": day, "team": team, "personal": personal,
+            "can_schedule": can_schedule}
 
 
 def _awa_insights(summary, *, settled=False):
@@ -1007,6 +1012,133 @@ def team_view_data(conn, user, *, get_atoms, view_memo,
         "notes": notes,
         "approvals": approvals,
     }
+
+
+# ── Team: today, by name (docs/HOME_PAGE_PLAN.md section 12, layout C) ──────
+
+TEAM_NAMES_OPEN = 15          # larger scopes show counts, with the names one tap away
+
+_TODAY_GROUPS = (("onsite", "In the office", "green"), ("wfh", "From home", "accent"),
+                 ("field", "In the field", "accent"), ("leave", "On leave", "amber"),
+                 ("dayoff", "Day off", "amber"), ("noawa", st.WORK_ARRANGEMENT_NOAWA, "soft"),
+                 ("unfiled", "Nothing filed", "soft"))
+
+
+def team_today(data):
+    """Who is where today, by name, for the Team tab. Reads the one-day roster the page
+    already built (storage.work_arrangement_day, the same rows as /work-arrangement/day),
+    so it shows nobody the day page would not. None without a team or a roster."""
+    day = ((data or {}).get("panels") or {}).get("awa", {}).get("day")
+    if not day or data["scope"]["kind"] == "none":
+        return None
+    counts, groups = day["counts"], []
+    for key, label, tone in _TODAY_GROUPS:
+        names = [r["name"] for r in day["groups"].get(key, [])]
+        if names:
+            groups.append({"key": key, "label": label, "tone": tone, "n": len(names), "names": names})
+    head = day.get("headcount", 0)
+    away = sum(counts.get(k, 0) for k in ("wfh", "field", "leave", "dayoff"))
+    unfiled = counts.get("unfiled", 0)
+    return {
+        "is_today": day.get("is_today", True), "weekday_name": day["weekday_name"],
+        "date_label": day["date_label"], "holiday": (day.get("holiday") or {}).get("name"),
+        "headcount": head, "groups": groups, "open": head <= TEAM_NAMES_OPEN,
+        # "0 in the office" read as an empty office when nobody had filed at all
+        "none_filed": bool(head) and unfiled == head,
+        "tiles": [{"n": counts.get("onsite", 0), "label": "in the office"},
+                  {"n": away, "label": "home, field or off"},
+                  {"n": unfiled, "label": "nothing filed"}],
+        "url": "/work-arrangement/day",
+    }
+
+
+def _name_list(names, limit=4):
+    names = list(dict.fromkeys(n for n in names if n))
+    more = len(names) - limit
+    return ", ".join(names[:limit]) + (f" and {more} more" if more > 0 else "")
+
+
+def team_needs(conn, user, data, tasks, bell):
+    """What the team needs from this person, for the Team tab.
+
+    `rows` is for approvers only (None for everyone else): requests to decide, by
+    name, then who has not filed for the period that is open. The counts come from
+    the same queues as /approvals. `mine` counts what waits on the Me tab, so the
+    personal to-do no longer has to sit on Team."""
+    approval_urls = ("/approvals",)
+    personal = [t for t in needs_you(tasks, bell) if not t["url"].startswith(approval_urls)]
+    out = {"rows": None, "mine": len(personal)}
+    if not st.user_is_approving_chief(conn, user):
+        return out
+    rows = []
+    wellness = st.list_wellness_approvals(conn, user)
+    if wellness:
+        rows.append({"key": "wellness", "icon": "🌱", "tone": "todo", "cta": "Review", "url": "/approvals#wellness",
+                     "title": f"{_plural(len(wellness), 'wellness break')} to decide",
+                     "detail": _name_list(c["person_name"] for c in wellness)})
+    awa = st.list_work_arrangement_approvals(conn, user)
+    if awa:
+        rows.append({"key": "awa", "icon": "🗓️", "tone": "todo", "cta": "Review", "url": "/approvals#awa",
+                     "title": f"{_plural(len(awa), 'work arrangement')} to decide",
+                     "detail": _name_list(w.get("person_name") or w.get("username") for w in awa)})
+    # the rest of the approvals the to-do strip and the bell know of (documents, rooms)
+    approvals = next((t for t in tasks if t["key"] == "approvals"), None)
+    if approvals and "document review" in approvals["detail"]:
+        part = next(p for p in approvals["detail"].split(" · ") if "document review" in p)
+        rows.append({"key": "documents", "icon": "📄", "tone": "todo", "cta": "Review", "url": "/approvals",
+                     "title": f"{part} to decide", "detail": ""})
+    seen = {r["url"] for r in rows}
+    for i, b in enumerate(bell or ()):
+        url = b.get("url") or ""
+        if url.startswith("/approvals") and url not in seen and url not in ("/approvals",):
+            seen.add(url)
+            rows.append({"key": f"bell-{i}", "icon": _bell_icon(url), "tone": "todo", "cta": "Review",
+                         "url": url, "title": b["text"], "detail": ""})
+    team = ((data or {}).get("panels") or {}).get("awa", {}).get("team")
+    if team and team.get("unfiled") and team.get("state") in ("open", "closing_today"):
+        n = len(team["unfiled"])
+        due = "closes today" if team["state"] == "closing_today" else f"due {team['deadline_label']}"
+        rows.append({"key": "unfiled", "icon": "📝", "tone": "info", "cta": "See",
+                     "url": "/work-arrangement/schedule",
+                     "title": f"{n} {'has' if n == 1 else 'have'} not filed for {_short_period(team['period_label'])}",
+                     "detail": f"{_name_list(team['unfiled'])} · {due}"})
+    out["rows"] = rows
+    return out
+
+
+def team_week(data, *, chief=False, schedule=False, css_url="/css"):
+    """One line per module for the Team tab; the charts sit below it, folded away."""
+    if not data or data["scope"]["kind"] == "none":
+        return []
+    panels, rows = data["panels"], []
+    w = panels["wellness"].get("team")
+    if w:
+        rows.append({"key": "wellness", "icon": "🌱", "title": "Wellness breaks",
+                     "detail": (f"{w['filed']} of {w['people']} filed this week · {w['pct']}% of hours used"
+                                if w["people"] else "Nobody on the team yet"),
+                     "cta": "Open", "url": "/wellness/dashboard" if chief else "/wellness"})
+    a = panels["awa"]
+    now, nxt = a.get("now"), a.get("team")
+    if now or nxt:
+        parts = []
+        if now:
+            said = (now.get("insights") or {}).get("said") or {}
+            parts.append(said.get("day_off") or said.get("mix")
+                         or f"{now['filed']} of {now['headcount']} on an arrangement now")
+        if nxt and nxt.get("state") in ("open", "closing_today"):
+            parts.append(f"{nxt['filed']} of {nxt['headcount']} filed for {_short_period(nxt['period_label'])}")
+        rows.append({"key": "awa", "icon": "🗓️", "title": "Work arrangement",
+                     "detail": " · ".join(p.rstrip(".") for p in parts),
+                     "cta": "Schedule" if schedule else "Day by day",
+                     "url": "/work-arrangement/schedule" if schedule else "/work-arrangement/day"})
+    c = panels["css"].get("team")
+    if c:
+        n, up = c["total"], len(panels["css"].get("upcoming") or [])
+        detail = (f"{_plural(n, 'activity').replace('activitys', 'activities')} in the last {c['window_days']} days"
+                  if n else f"None in the last {c['window_days']} days")
+        rows.append({"key": "css", "icon": "📊", "title": "Activities",
+                     "detail": detail + (f" · {up} coming up" if up else ""), "cta": "Open", "url": css_url})
+    return rows
 
 
 # ── Your to-do — the landing page as a personal task hub ─────────────────────
@@ -1313,3 +1445,315 @@ def calendar_week_block(conn, user, *, view, today=None):
         "away": away_people[:CAL_WEEK_AWAY], "n_away_more": max(len(away_people) - CAL_WEEK_AWAY, 0),
         "calendar_url": f"/calendar?scope={scope}", "add_url": f"/calendar/new?day={today.isoformat()}",
     }
+
+
+# ── The Me tab: a status row and one "Needs you" list ────────────────────────
+#
+# docs/HOME_PAGE_PLAN.md, option C. Three numbers answer "where do I stand"
+# (wellness hours left, the arrangement in force, where I'll be today), and one
+# list answers "what needs me". That list is the to-do strip's actionable rows
+# plus whatever the nav bell knows that the strip does not (travel deadlines,
+# room and meal updates, feedback replies, the logbook reminder, decisions on
+# my own requests), so the bell and the page can no longer disagree. The bell's
+# rows are the ones the auth middleware already built for this request: no
+# second read of any queue.
+
+_STATUS_INFO_KEYS = {"office", "calendar_today"}       # shown by the status row and "Coming up" instead
+_UPDATE_PATHS = {"/wellness", "/work-arrangement", "/my/feedback", "/rooms/mine", "/rooms/meals", "/work/updates"}
+_BELL_ICONS = (("/travel", "🧳"), ("/rooms", "🏢"), ("/my/feedback", "💬"), ("/logbook", "📒"),
+               ("/documents", "📄"), ("/work-arrangement", "🗓️"), ("/work", "📋"), ("/wellness", "🌱"),
+               ("/calendar", "📅"), ("/approvals", "✅"))
+_SHORT_DAY = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def _hours(n):
+    return int(n) if float(n).is_integer() else n
+
+
+def _short_period(label):
+    """"October 16-31, 2026" -> "Oct 16–31": the status row has a third of a phone's width."""
+    words = (label or "").replace(",", "").split()
+    if len(words) >= 2 and words[-1].isdigit() and len(words[-1]) == 4:
+        words = words[:-1]
+    return " ".join(w[:3] if w.isalpha() else w.replace("-", "–") for w in words)
+
+
+def _where_today(conn, user, today):
+    """Where the whereabouts form has this person today, and the next day that differs."""
+    url = "/work-arrangement/week"
+    if today.weekday() >= 5:
+        return {"label": "Weekend", "sub": "Back on Monday", "url": url}
+    days = st.whereabouts_week(conn, user["id"], st.whereabouts_week_start(today))
+    iso = today.isoformat()
+    now = next((d for d in days if d["iso"] == iso), None)
+    label = st.whereabouts_choice_label(now) if now else "Office"
+    if now and now.get("holiday"):
+        label = "Holiday"
+    later = next((d for d in days if d["iso"] > iso and st.whereabouts_choice_label(d) != label), None)
+    sub = (f"{_SHORT_DAY[later['date'].weekday()]}: {st.whereabouts_choice_label(later)}"
+           if later else "Rest of the week")
+    return {"label": label, "sub": sub, "url": url}
+
+
+def me_status(conn, user, today=None, *, wa_now=None, wa_label=""):
+    """The Me tab's three numbers. Each part fails alone: one broken source shows
+    a dash, never a missing page."""
+    today = today or tz.today_local()
+    out = {}
+    try:
+        uid = user["id"]
+        weekly = st.WELLNESS_WEEKLY_HOURS
+        left = max(0, weekly - st.wellness_hours_used(conn, uid, st.wellness_week_start()))
+        iso = today.isoformat()
+        nxt = sorted((c for c in st.list_my_wellness_claims(conn, uid)
+                      if c["status"] in ("pending", "approved") and c["break_date"] >= iso),
+                     key=lambda c: (c["break_date"], c["start_time"]))
+        if nxt:
+            d = date.fromisoformat(nxt[0]["break_date"])
+            when = "Today" if d == today else _SHORT_DAY[d.weekday()]
+            sub = f"{when} {nxt[0]['start_time']} · {nxt[0]['status']}"
+        else:
+            sub = "this week"
+        out["wellness"] = {"label": f"{_hours(left)} h left", "sub": sub, "url": "/wellness"}
+    except Exception:                            # noqa: BLE001
+        out["wellness"] = {"label": "—", "sub": "this week", "url": "/wellness"}
+    label = (wa_now or {}).get("arrangement_label") or "Not filed"
+    if wa_now and wa_now.get("status") == "pending":
+        label += " (pending)"
+    out["awa"] = {"label": label, "sub": _short_period(wa_label), "url": "/work-arrangement"}
+    try:
+        out["where"] = _where_today(conn, user, today)
+    except Exception:                            # noqa: BLE001
+        out["where"] = {"label": "—", "sub": "", "url": "/work-arrangement/week"}
+    return out
+
+
+def _bell_icon(url):
+    return next((icon for prefix, icon in _BELL_ICONS if url.startswith(prefix)), "🔔")
+
+
+def needs_you(tasks, bell):
+    """One list: the to-do strip's rows that ask something of the person, then the
+    bell's rows the strip does not already cover, actions before updates."""
+    out = [t for t in tasks if t["key"] not in _STATUS_INFO_KEYS and t["tone"] != "done"]
+    urls = {t["url"] for t in out}
+    approvals = any(t["key"] == "approvals" for t in out)
+    for i, row in enumerate(bell or ()):
+        url = row.get("url") or ""
+        if not url or url in urls or url == "/work/mine":
+            continue
+        # the approvals row already counts wellness, arrangement and document reviews;
+        # room requests are not in it
+        if approvals and url.startswith("/approvals") and url != "/approvals#rooms":
+            continue
+        urls.add(url)
+        update = url.split("#", 1)[0].split("?", 1)[0] in _UPDATE_PATHS
+        out.append({"key": f"bell-{i}", "icon": _bell_icon(url), "tone": "info" if update else "todo",
+                    "title": row["text"], "detail": "", "cta": "See" if update else "Open", "url": url})
+    out.sort(key=lambda t: _TONE_ORDER[t["tone"]])
+    return out
+
+
+# ── "My week" on the Me tab (docs/HOME_PAGE_PLAN.md, option C) ───────────────
+#
+# Seven days from today, each with what is on MY calendar: my own and bureau-wide
+# entries and activities (the "blend" scope, read through office_calendar so
+# visibility is decided once), my room requests, my reported leave and my
+# wellness breaks. Holidays name the day. The Team tab keeps "Coming up".
+
+_MW_WELLNESS = ("pending", "approved")
+
+
+def _plus_hours(hhmm, hours):
+    try:
+        h, m = (int(x) for x in hhmm.split(":"))
+        mins = h * 60 + m + round(float(hours or 0) * 60)
+        return f"{mins // 60 % 24:02d}:{mins % 60:02d}"
+    except (AttributeError, ValueError):
+        return ""
+
+
+def my_week(conn, user, *, today=None):
+    today = today or tz.today_local()
+    end = today + timedelta(days=CAL_WEEK_DAYS - 1)
+    uid = user["id"]
+    items = ocal.items_between(conn, user, today, end, scope="blend")
+    days = []
+    for n in range(CAL_WEEK_DAYS):
+        d = today + timedelta(days=n)
+        days.append({"iso": d.isoformat(), "dow": d.strftime("%a"), "num": d.day,
+                     "label": _day_label(d.isoformat(), today),
+                     "long": f"{d.strftime('%A, %B')} {d.day}", "is_today": n == 0,
+                     "weekend": d.weekday() >= 5, "holiday": "", "items": []})
+    by_iso = {x["iso"]: x for x in days}
+
+    def put(day_iso, row):
+        if day_iso in by_iso:
+            by_iso[day_iso]["items"].append(row)
+
+    for i in items:
+        layer = i["layer"]
+        if layer == "holidays":
+            if i["start"] in by_iso:
+                by_iso[i["start"]]["holiday"] = i["title"]
+            continue
+        mine = any(p.get("user_id") == uid for p in i.get("people") or [])
+        if layer in ("rooms", "leave") and not mine:
+            continue
+        if layer not in ("entries", "activities", "rooms", "leave"):
+            continue
+        tag = {"rooms": "Room", "leave": "Leave"}.get(layer, "")
+        if i["status"] == "tentative":
+            tag = (tag + " · " if tag else "") + ("pending" if layer == "rooms" else "tentative")
+        elif i["status"] == "postponed":
+            tag = (tag + " · " if tag else "") + "postponed"
+        a, b = max(i["start"], today.isoformat()), min(i["end"], end.isoformat())
+        for k in range((date.fromisoformat(b) - date.fromisoformat(a)).days + 1):
+            day_iso = (date.fromisoformat(a) + timedelta(days=k)).isoformat()
+            put(day_iso, {"title": i["title"], "url": i["url"], "tag": tag, "tone": i["tone"],
+                          "start_time": i["start_time"], "time_note": i["time_note"],
+                          "time": (i["start_time"] + (f"–{i['end_time']}" if i["end_time"] else "")
+                                   if i["start_time"] else i["time_note"] or ""),
+                          "dates": _range_label(i["start"], i["end"]) if i["end"] != i["start"] else ""})
+    for c in st.list_my_wellness_claims(conn, uid):
+        if c["status"] not in _MW_WELLNESS or not (today.isoformat() <= c["break_date"] <= end.isoformat()):
+            continue
+        stop = _plus_hours(c["start_time"], c["hours"])
+        put(c["break_date"], {"title": f"Wellness break · {c['activity_label']}", "url": "/wellness",
+                              "tag": "pending" if c["status"] == "pending" else "", "tone": "green",
+                              "start_time": c["start_time"], "time_note": None,
+                              "time": (c["start_time"] or "") + (f"–{stop}" if stop else ""), "dates": ""})
+    for x in days:
+        x["items"].sort(key=lambda r: (*ocal._time_rank(r), r["title"].lower()))
+    return {"days": days, "n_total": sum(len(x["items"]) for x in days),
+            "calendar_url": "/calendar?scope=blend", "add_url": f"/calendar/new?day={today.isoformat()}"}
+
+
+# ── "My requests" on the Me tab (docs/HOME_PAGE_PLAN.md, option C) ──────────
+#
+# What I asked for that is still under way, each with its steps: wellness breaks,
+# work-arrangement filings, room requests, supply requests and travel papers.
+# Each module's own tables are read directly and only for this person; a module
+# that is missing or fails is left out, never the page. "Needs you" keeps what I
+# must do; a request waiting on someone else is shown here instead.
+
+MY_REQUESTS_MAX = 6
+
+
+def _steps(names, now):
+    """names: the step labels in order; now: index of the current step (len = all done)."""
+    return [{"label": n, "state": "done" if k < now else "now" if k == now else "todo"}
+            for k, n in enumerate(names)]
+
+
+def _short_day(iso):
+    d = date.fromisoformat(iso)
+    return f"{d.strftime('%a, %b')} {d.day}"
+
+
+def _req_wellness(conn, user, today):
+    out = []
+    for c in st.list_my_wellness_claims(conn, user["id"]):
+        if c["break_date"] < today.isoformat() or c["status"] not in ("pending", "approved"):
+            continue
+        waiting = c["status"] == "pending"
+        out.append({"icon": "🌱", "kind": "Wellness break", "url": "/wellness",
+                    "title": f"{_short_day(c['break_date'])} · {c['start_time']} · {c['activity_label']}",
+                    "status": "Awaiting approval" if waiting else "Approved",
+                    "tone": "wait" if waiting else "done",
+                    "steps": _steps(["Filed", "Approval", "Break"], 1 if waiting else 2),
+                    "sort": (0 if waiting else 1, c["break_date"])})
+    return out
+
+
+def _req_awa(conn, user, today):
+    out = []
+    for w in st.list_my_work_arrangements(conn, user["id"], limit=6):
+        if w["status"] != "pending":
+            continue
+        out.append({"icon": "🗓️", "kind": "Work arrangement", "url": "/work-arrangement",
+                    "title": f"{w['period_label']} · {w['arrangement_label']}",
+                    "status": "Awaiting approval", "tone": "wait",
+                    "steps": _steps(["Filed", "Approval"], 1), "sort": (0, w["period_start"])})
+    return out
+
+
+def _req_rooms(conn, user, today):
+    import rooms
+    out = []
+    for r in rooms.list_for_user(conn, user["id"], upcoming_only=True, today=today, limit=20):
+        waiting = r["status"] == "requested"
+        out.append({"icon": "🏢", "kind": "Room", "url": "/rooms/mine",
+                    "title": f"{_short_day(r['day'])} · {r['title']}",
+                    "status": "Awaiting approval" if waiting else "Approved",
+                    "tone": "wait" if waiting else "done",
+                    "steps": _steps(["Requested", "Approval", "Meeting"], 1 if waiting else 2),
+                    "sort": (0 if waiting else 1, r["day"])})
+    return out
+
+
+def _req_supplies(conn, user, today):
+    rows = conn.execute(
+        "SELECT q.id, q.control_number, q.purpose, q.approval_status, "
+        " COALESCE((SELECT SUM(r.reserved_quantity) FROM supply_reservation r WHERE r.request_id=q.id),0), "
+        " (SELECT COUNT(*) FROM supply_issue i WHERE i.request_id=q.id), "
+        " (SELECT COUNT(*) FROM supply_issue i WHERE i.request_id=q.id AND COALESCE((SELECT a.status "
+        "   FROM supply_issue_acknowledgment a WHERE a.issue_id=i.id ORDER BY a.revision DESC LIMIT 1),'pending')='pending') "
+        "FROM supply_request q WHERE q.requester_id=? AND q.approval_status IN ('submitted','returned','approved') "
+        "ORDER BY q.id DESC LIMIT 20", (user["id"],)).fetchall()
+    out = []
+    names = ["Submitted", "Approval", "Issuing", "Receipt"]
+    for rid, number, purpose, status, reserved, issues, ack_pending in rows:
+        if status == "submitted":
+            now, label, tone = 1, "Awaiting approval", "wait"
+        elif status == "returned":
+            now, label, tone = 0, "Returned to you", "todo"
+        elif reserved:
+            now, label, tone = 2, "Being issued", "wait"
+        elif ack_pending:
+            now, label, tone = 3, "Confirm you received it", "todo"
+        else:
+            continue                              # approved, issued and received: finished
+        out.append({"icon": "📦", "kind": "Supplies", "url": f"/supplies/requests/{rid}",
+                    "title": f"{number or 'Request'} · {purpose}", "status": label, "tone": tone,
+                    "steps": _steps(names, now), "sort": (0, str(rid))})
+    return out
+
+
+def _req_travel(conn, user, today):
+    rows = conn.execute(
+        "SELECT ref_code, kind, act_title, status, review_state FROM travel_filing "
+        "WHERE user_id=? AND status IN ('open','ready') AND purged_at IS NULL "
+        "ORDER BY act_start DESC, id DESC LIMIT 20", (user["id"],)).fetchall()
+    kinds = {"ca": "Cash advance", "liquidation": "Liquidation", "reimbursement": "Reimbursement"}
+    out = []
+    for ref, kind, title, status, review in rows:
+        if review == "requested":
+            now, label, tone = 1, "In review", "wait"
+        elif review == "changes":
+            now, label, tone = 0, "Changes asked", "todo"
+        elif status == "ready" or review == "approved":
+            now, label, tone = 2, "Ready to submit", "todo"
+        else:
+            now, label, tone = 0, "Being prepared", "todo"
+        out.append({"icon": "🧳", "kind": kinds.get(kind, "Travel"), "url": f"/travel/f/{ref}",
+                    "title": title, "status": label, "tone": tone,
+                    "steps": _steps(["Preparation", "Review", "Submission"], now), "sort": (0, ref or "")})
+    return out
+
+
+_REQUEST_SOURCES = (_req_wellness, _req_awa, _req_rooms, _req_supplies, _req_travel)
+
+
+def my_requests(conn, user, *, today=None):
+    """{"items": up to MY_REQUESTS_MAX, "n_more": int}: requests still under way,
+    the ones I must act on first, then those waiting on someone, then approved ones."""
+    today = today or tz.today_local()
+    items = []
+    for source in _REQUEST_SOURCES:
+        try:
+            items.extend(source(conn, user, today))
+        except Exception:                          # noqa: BLE001 — a module's tables may be absent
+            continue
+    items.sort(key=lambda r: (_TONE_ORDER[r["tone"]], r["sort"]))
+    return {"items": items[:MY_REQUESTS_MAX], "n_more": max(len(items) - MY_REQUESTS_MAX, 0)}

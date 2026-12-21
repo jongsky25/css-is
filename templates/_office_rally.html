@@ -1,0 +1,54 @@
+{# A silent, fictional highlight. Keep both underlying TV buttons available. #}
+<svg class="of-rally" preserveAspectRatio="none" viewBox="0 0 160 64" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="of-arena" x2="0" y2="1">
+      <stop stop-color="#101a49"/><stop offset="1" stop-color="#425dab"/>
+    </linearGradient>
+    <linearGradient id="of-court" x2="0" y2="1">
+      <stop stop-color="#1979bb"/><stop offset="1" stop-color="#164b93"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="64" fill="url(#of-arena)"/>
+  <path fill="#31998c" d="M0 27h160v37H0z"/>
+  <path stroke="#93dff7" stroke-width="2" d="M0 26h160"/>
+  <path d="M3 20h154M7 12h146" fill="none" stroke="#9beff1" stroke-dasharray="2 6 3 5" stroke-width="3" opacity=".38"/>
+  <path d="M32 31h96l24 29H8Z" fill="url(#of-court)" stroke="#daf9ff" stroke-width="1.6"/>
+  <path d="M64 31h32l7 29H57Z" fill="#42baba" stroke="#ddffff" stroke-width="1.4"/>
+  <path d="M21 44h39m40 0h39" stroke="#b7e4fa" stroke-width="1.5"/>
+  <path d="M80 25v35" stroke="#152947" stroke-width="4"/>
+  <path d="M80 26v33" stroke="#eefbff" stroke-width="1.6"/>
+  {% for side, fur, shirt in [('west','#ffc279','#ff595a'),('east','#fff4ee','#7e69ed')] %}
+  <g {% if side == 'east' %}transform="translate(160) scale(-1 1)"{% endif %}>
+    <ellipse cx="17" cy="52" rx="14" ry="3.5" fill="#0c2249" opacity=".52"/>
+    <g class="of-rally-{{ side }}" stroke="#192240" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M12 41 8 49h5m6-8 2 8h5" fill="none" stroke-width="5"/>
+      <path d="M7 50h6m7 0h6" stroke="#fff" stroke-width="3"/>
+      <path d="M10 31q-5 6-4 11m7-12-5 13q8 3 15-1l-3-12" fill="{{ shirt }}"/>
+      <path d="M9 39h12" stroke="white" stroke-width="2"/>
+      {% if side == 'west' %}
+      <path d="M6 23 5 12l8 5h6l7-5-1 12c6 14-25 16-19-1Z" fill="{{ fur }}"/>
+      {% else %}
+      <path d="M8 21C-2 6 7 0 13 18h4C16 0 27 1 22 21c16 20-30 19-14 0Z" fill="{{ fur }}"/>
+      {% endif %}
+      <path d="M5 22q10-3 21-1" stroke="{{ shirt }}" stroke-width="4"/>
+      <path d="M15 26v2m7-2v2" stroke-width="2.6"/>
+      <path d="M18 30q1 2 3 0" fill="none" stroke-width="1.2"/>
+      <g class="of-rally-paddle">
+        <path d="M18 37 24 40l6-8" fill="none" stroke-width="3.6"/>
+        <rect x="25" y="26" width="10" height="12" rx="4" fill="{{ shirt }}" transform="rotate(27 30 32)"/>
+        <path d="m29 29 3 1.5" stroke="#fff"/>
+        <circle cx="24" cy="39" r="2.8" fill="{{ fur }}"/>
+      </g>
+    </g>
+  </g>
+  {% endfor %}
+  <ellipse class="of-rally-shadow" rx="4.5" ry="1.6" fill="#09193c" opacity=".65"/>
+  <g class="of-rally-ball">
+    <circle r="4.1" fill="#ebff35" stroke="#122343" stroke-width="1.4"/>
+    <path d="M-2 0q0-2 2-2" fill="none" stroke="white" stroke-width="1.4" stroke-linecap="round"/>
+  </g>
+  <g class="of-rally-point" stroke="#fff67e" stroke-linecap="round" stroke-width="3">
+    <path d="m116 13-6-6m3 14h-9m18-11-1-6"/>
+    <path d="m122 13 2 5 6 1-4 4 1 6-5-3-6 3 1-6-4-4 6-1Z" fill="#ffbd4d" stroke-width="1.2"/>
+  </g>
+</svg>

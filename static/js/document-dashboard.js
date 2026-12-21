@@ -10,11 +10,13 @@
     const data = JSON.parse(document.getElementById('document-dashboard-data').textContent);
     const color = getComputedStyle(root).getPropertyValue('--ink').trim() || '#172b40';
     for (const key of ['workflow', 'deadlines', 'leads']) {
-      const entries = key === 'leads' ? data[key].slice(0, data.chart_lead_limit) : data[key];
+      // Workflow lists every state; the chart shows only states with records (the rest are under "Show all states").
+      const entries = key === 'leads' ? data[key].slice(0, data.chart_lead_limit)
+        : key === 'workflow' ? data[key].filter(row => row.count) : data[key];
       if (!entries.some(row => row.count)) continue;
       const element = document.getElementById(`dashboard-${key}-chart`);
       element.hidden = false;
-      element.style.height = `${Math.max(260, entries.length * 36 + 55)}px`;
+      element.style.height = `${Math.max(160, entries.length * 36 + 55)}px`;
       const chart = window.echarts.init(element, null, {renderer: 'svg'});
       charts.push(chart);
       chart.setOption({
@@ -27,6 +29,9 @@
         series: [{type: 'bar', data: entries.map(row => row.count), barMaxWidth: 24,
           itemStyle: {color: '#287a60'}, label: {show: true, position: 'right', color}}],
       });
+      // The chart now carries the counts; the table stays one tap away under "Count table".
+      const table = document.getElementById(`dashboard-${key}-table`);
+      if (table) table.open = false;
       chart.on('click', event => {
         const row = entries[event.dataIndex];
         if (!row?.count || !row.href) return;
@@ -34,7 +39,7 @@
         if (target.origin === window.location.origin && target.pathname === '/documents') window.location.assign(target);
       });
     }
-    status.textContent = charts.length ? 'Charts loaded. Select a bar or use the linked count tables to open matching records.' : 'No matching records. The count tables show the current result.';
+    status.textContent = charts.length ? 'Charts loaded. Select a bar, or open a Count table, to open matching records.' : 'No matching records. The count tables show the current result.';
     const observer = new ResizeObserver(() => charts.forEach(chart => chart.resize()));
     observer.observe(root);
     window.addEventListener('pagehide', event => {
@@ -44,6 +49,7 @@
   } catch (error) {
     charts.forEach(chart => chart.dispose());
     for (const element of root.querySelectorAll('.dashboard-chart')) element.hidden = true;
+    for (const table of root.querySelectorAll('.dashboard-table')) table.open = true;
     status.textContent = 'Charts could not load. Use the linked count tables below.';
   }
 })();

@@ -23,7 +23,7 @@
   .btn-del { background:var(--red-bg); color:var(--red); border:1px solid var(--red-ln); border-radius:8px; padding:.55rem .9rem; cursor:pointer; }
   .hidden { display:none; }
 </style>
-<link rel="stylesheet" href="/static/css/rooms.css?v=7.85">
+<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">
 {% endblock %}
 
 {% block crumbs %}
@@ -36,6 +36,9 @@
   {{ page_header("Create activity survey") }}
   <p class="lede">Bind the event's context once, generate the QR codes, and raters only have to rate.
     Walk-in service instead? <a href="/arta">Get the standing walk-in (ARTA) QR</a>.</p>
+
+  <p><a href="/activity-drafts">My private activity drafts</a> · <a href="/activity-drafts/new">Save a private activity draft</a></p>
+  {% if activity_draft_loaded %}<p role="status">Loaded a private draft for review. Submitting this Create form makes live surveys/public links and may send normal creator/section emails. The saved draft stays independent and can be loaded again.</p>{% endif %}
 
   {% if errors %}
   <div class="errors" role="alert"><strong>Please fix:</strong>
@@ -54,11 +57,18 @@
     the calendar will show it as the activity, with the people already on that item.
     <button type="button" class="btn small" id="calUnlink">Don't link</button>
   </div>
+  {% if f.then == 'advisory' %}
+  <div class="dup-warn" id="thenAdvisory" role="status">
+    📣 <strong>Advisory next.</strong> An advisory is prepared on a bureau-organized activity, so create the activity first;
+    the page after Create takes you on to its advisory.
+  </div>
+  {% endif %}
   <div class="dup-warn hidden" id="calWarn" role="status"></div>
 
   <form method="post" action="/create" data-loading="Creating survey…">
     <input type="hidden" name="from_entry" id="from_entry" value="{{ f.from_entry|default('') }}">
     <input type="hidden" name="from_entry_title" id="from_entry_title" value="{{ f.from_entry_title|default('') }}">
+    {% if f.then == 'advisory' %}<input type="hidden" name="then" value="advisory">{% endif %}
     {% if duplicate_confirm_key %}
     <div class="dup-warn" role="alert" id="duplicateConfirm">
       <strong>An activity like this already exists. Review it before creating another.</strong>

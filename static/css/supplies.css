@@ -41,3 +41,68 @@
 .supply-replenishment-form details { margin: 1rem 0; }
 .supply-replenishment-form summary { cursor: pointer; }
 .supply-delivery-line { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: .4rem 1rem; margin: 1rem 0; border: 1px solid var(--line, #cbd5e1); border-radius: .4rem; }
+
+/* Supplies 2.1: the requester's picture grid */
+.shop-search { display:flex; gap:.5rem; flex-wrap:wrap; align-items:end; margin:.6rem 0 1rem; }
+/* the search box stays in view under the site header while a long catalog scrolls */
+.shop-search[data-shop-searchbar] { position:sticky; top:var(--topnav-h, 53px); z-index:15; padding:.5rem 0; margin:.2rem 0 .6rem; flex-wrap:nowrap; align-items:center;
+  background:var(--surface, #fff); border-bottom:1px solid var(--line, #d8dee9); }
+.shop-search[data-shop-searchbar] label { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }   /* read aloud, not shown, to keep the pinned box short */
+.shop-search[data-shop-searchbar] input[type=search] { flex:1 1 auto; min-width:0; }
+.shop-search[data-shop-searchbar] button { flex:0 0 auto; white-space:nowrap; }
+.shop-search[data-shop-searchbar] a { white-space:nowrap; font-size:.85rem; }
+.shop-search input[type=search] { flex:1 1 14rem; min-width:0; }
+.shop-grid { list-style:none; margin:1rem 0; padding:0; display:grid; gap:.8rem; grid-template-columns:repeat(auto-fill, minmax(11.5rem, 1fr)); }
+.shop-card { border:1px solid var(--line, #d8dee9); border-radius:12px; padding:.7rem; display:flex; flex-direction:column; gap:.5rem; background:var(--surface, #fff); }
+.shop-card.is-out .shop-pic { filter:grayscale(1); opacity:.55; }          /* dim the picture, never the words: dimmed text fails contrast */
+.shop-card[hidden] { display:none; }
+.shop-pic { height:6rem; border-radius:10px; display:flex; align-items:center; justify-content:center; background:var(--tint, #fef3c7); overflow:hidden; }
+.shop-pic img { width:5rem; height:5rem; object-fit:contain; }
+.shop-pic span { font-weight:800; font-size:1.8rem; color:rgba(0,0,0,.55); }
+.shop-body { display:flex; flex-direction:column; gap:.15rem; flex:1; }
+.shop-name { line-height:1.25; }
+.shop-unit { font-size:.8rem; color:var(--soft, #5a6473); }
+.shop-badge { align-self:flex-start; font-size:.75rem; font-weight:700; padding:.1rem .5rem; border-radius:999px; border:1px solid currentColor; }
+.shop-ok { color:var(--green); background:var(--green-bg); } .shop-warn { color:var(--amber); background:var(--amber-bg); } .shop-out { color:var(--red); background:var(--red-bg); }
+.shop-qty label { display:block; position:absolute; left:-9999px; }
+.shop-qty input { width:100%; }
+.shop-step { display:flex; gap:.3rem; }
+.shop-step button { min-width:2.6rem; min-height:2.6rem; font-size:1.2rem; }
+.shop-step input { text-align:center; flex:1; min-width:0; }
+.shop-bar { position:sticky; bottom:0; display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.7rem 4.6rem .7rem 1rem;   /* room on the right for the floating feedback button */ background:var(--surface, #fff); border-top:1px solid var(--line, #d8dee9); box-shadow:0 -4px 12px rgba(20,30,50,.08); }
+
+/* Supplies 2.2: the cart review page and the grid's Review / Save draft buttons */
+.cart-actions { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:flex-end; }
+.cart-actions button.secondary { background:transparent; color:inherit; border:1px solid var(--line, #b8c2d3); }
+.shop-bar { flex-wrap:wrap; }
+.cart-form .shop-bar { position:static; padding:.7rem 0; border-top:0; box-shadow:none; background:transparent; }
+.cart-form .cart-actions { justify-content:flex-start; }
+
+/* Supplies 3.1: My requests as cards with a progress tracker */
+.req-list { list-style:none; margin:.5rem 0 1rem; padding:0; display:flex; flex-direction:column; gap:.7rem; }
+.req-card { display:flex; gap:.8rem; align-items:flex-start; flex-wrap:wrap; border:1px solid var(--line, #d8dee9); border-left-width:5px; border-radius:12px; padding:.7rem .8rem; background:var(--surface, #fff); }
+.req-warn { border-left-color:var(--amber); } .req-bad { border-left-color:var(--red); } .req-good { border-left-color:var(--green); } .req-info { border-left-color:var(--accent); } .req-neutral, .req-muted { border-left-color:var(--grey-tone); }
+.req-pics { display:flex; gap:.3rem; align-items:center; }
+.req-pic { width:48px; height:48px; border-radius:10px; background:var(--tint, #e8ecf3); display:inline-flex; align-items:center; justify-content:center; overflow:hidden; }
+.req-pic img { width:38px; height:38px; } .req-pic b { font-size:.9rem; color:rgba(0,0,0,.65); }   /* the tile colour is pale in every theme */
+.req-more { font-size:.85rem; color:var(--soft); }
+.req-main { flex:1 1 14rem; display:flex; flex-direction:column; gap:.25rem; min-width:0; }
+.req-title { font-weight:700; } .req-items, .req-date { font-size:.88rem; color:var(--soft); }
+.req-pill { align-self:flex-start; font-size:.8rem; font-weight:700; padding:.1rem .55rem; border-radius:999px; background:var(--surface-3); color:var(--ink); }
+.req-pill-warn { background:var(--amber-bg); color:var(--amber); } .req-pill-bad { background:var(--red-bg); color:var(--red); } .req-pill-good { background:var(--green-bg); color:var(--green); } .req-pill-info { background:var(--blue-bg); color:var(--accent-ink); }
+.req-track { display:flex; gap:.25rem; list-style:none; margin:.2rem 0; padding:0; }
+.req-track li { flex:1; font-size:.72rem; text-align:center; padding:.25rem .1rem; border-top:4px solid var(--line-strong); color:var(--soft); }
+.req-track li.is-done { border-top-color:var(--green); color:var(--ink); } .req-track li.is-now { border-top-color:var(--accent); font-weight:700; color:var(--ink); }
+.req-action { align-self:center; padding:.45rem .9rem; border-radius:8px; background:var(--accent); color:var(--on-accent); text-decoration:none; font-weight:600; }
+.req-tabs { display:flex; gap:.4rem; margin:.5rem 0; }
+.req-tabs a { padding:.35rem .9rem; min-height:2.75rem; display:inline-flex; align-items:center; border:1px solid var(--line-strong); border-radius:999px; text-decoration:none; }
+.req-tabs a[aria-current="page"] { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+
+/* Supplies 3.2: the owner's request page leads with where it is; the old detail view sits under Full details */
+.req-head { border:1px solid var(--line, #d8dee9); border-left-width:5px; border-radius:12px; padding:.8rem 1rem; margin:.6rem 0 1rem; background:var(--surface, #fff); }
+.req-lines { margin:.3rem 0; padding-left:1.1rem; }
+.req-actions { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
+.req-full > summary { cursor:pointer; font-weight:600; }
+
+/* Supplies 3.4: the home page leads with one big button */
+.supply-big-button { display:inline-block; padding:.8rem 1.6rem; font-size:1.15rem; font-weight:700; border-radius:12px; background:var(--accent); color:var(--on-accent); text-decoration:none; }

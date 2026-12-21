@@ -1,0 +1,58 @@
+{% from "_avatar_wardrobe.html" import wear %}
+{% from "_avatars_shared.html" import illustrated_pot, costume_front, pot_bow %}
+
+{% macro mature(scope, month, costume, preferences, static_preview) %}
+{% set cascade = preferences and preferences.get('coat') == 'willowfall_fern' %}
+{% set form = 'willowfall_fern' if cascade else 'tideglass_fan' %}
+{% set path = '/static/avatars/fern/' ~ form %}
+<g class="av-v2 av-body fern-mature" data-form="{{ form }}" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(60 108)">{{ wear(preferences, 'back') }}</g>
+  <ellipse cx="60" cy="135" rx="29" ry="3" fill="#302f3c" opacity=".12"/>
+  {% for leg in ('l','r') %}
+  <g{% if leg == 'r' %} transform="translate(120 0) scale(-1 1)"{% endif %}>
+    <image class="av-foot-{{ leg }}" href="/static/avatars/bonsai/root-foot.webp" x="34" y="128" width="19" height="11"/>
+  </g>
+  {% endfor %}
+  {{ illustrated_pot(ground_shadow=false) }}
+  <path d="M44 108Q59 103 76 108" fill="none" stroke="#78935f" stroke-width="4"/>
+  {% if static_preview %}
+  <image href="{{ path }}.webp" width="120" height="140"/>
+  {% else %}
+  {# The six columns contain the painted fronds in depth order. Each upper
+     half overlaps its lower half at the midrib pivot. #}
+  <defs><image id="{{ scope }}-paint" href="{{ path }}-layers.webp" width="720" height="280"/></defs>
+  {% set pivots = [(34.6,55.6),(82.6,51.4),(56.4,56.5),(73,57.6),(25.6,78),(91.4,79.3)] if cascade else [(43.8,52.4),(68.6,49),(37.8,66.6),(81.6,60.3),(56.1,51.9),(79.1,82.8)] %}
+  {% for x,y in pivots %}
+  {% set column = loop.index0 * 120 %}
+  {% set paint = scope ~ '-frond-' ~ loop.index %}
+  <defs>
+    {% for row in (0,1) %}
+    <pattern id="{{ paint }}-{{ row }}" patternUnits="userSpaceOnUse" width="120" height="140">
+      <use href="#{{ scope }}-paint" x="{{ -column }}" y="{{ -140*row }}"/>
+    </pattern>
+    {% endfor %}
+  </defs>
+  <g class="fern-branch" data-side="{{ 'left' if x < 60 else 'right' }}"{% if loop.index == (2 if cascade else 4) %} data-water-tip{% endif %}
+     style="--fern-pivot:{{ x }}px {{ y }}px;--fern-delay:{{ ((x-24)*5)|int }}ms">
+    <g class="fern-lean"><g class="fern-wave">
+      <rect width="120" height="140" fill="url(#{{ paint }}-0)" pointer-events="none"/>
+      <g class="fern-tip"><g class="fern-tip-wave">
+        <rect width="120" height="140" fill="url(#{{ paint }}-1)" pointer-events="none"/>
+      </g></g>
+    </g></g>
+  </g>
+  {% endfor %}
+  {% endif %}
+  <path d="M43 110l3-1m28 1 3-1" stroke="#d0b58b" stroke-width="2"/>
+  <g class="av-anchor-pot" data-anchor="pot" transform="translate(60 121)">{{ wear(preferences,'pot') }}</g>
+  <g transform="translate(60 108)">{{ wear(preferences,'ornament') }}</g>
+  {{ pot_bow(month,39,115) }}
+  <g class="fern-eyes">
+    {% for x in (52,68) %}
+    <ellipse cx="{{ x }}" cy="123" rx="2.8" ry="3.5" fill="#352e28"/>
+    <ellipse cx="{{ x - 0.8 }}" cy="121.8" rx=".9" ry="1.1" fill="#fff3cf"/>
+    {% endfor %}
+  </g>
+  {{ costume_front('fern',7,costume,scaled=true) }}
+</g>
+{% endmacro %}

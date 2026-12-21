@@ -22,11 +22,27 @@
   const fields = ['number', 'subject', 'verification', 'status', 'due_date', 'lead'];
   let savedViews = null, loadingViews = null, saving = false;
   let table = null, controller = null, generation = 0;
+  let returnView = null;
   const filterFields = ['status', 'verification', 'deadline', 'lead_id', 'due_from', 'due_to', 'group_by'];
   const defaultFilters = () => Object.fromEntries(filterFields.map(field => [field, '']));
   let applied = defaultFilters();
 
   function text(value) { return String(value ?? '').replaceAll('_', ' '); }
+  // Workflow codes read as words ("in_action" -> "In action"); exports keep the codes.
+  function label(value) { const s = text(value); return s.charAt(0).toUpperCase() + s.slice(1); }
+  // Same wording as the server's humandate/humandt filters: "October 20, 2026 · 2:00 PM".
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+    'August', 'September', 'October', 'November', 'December'];
+  function day(value) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(String(value ?? ''));
+    if (!m || !MONTHS[m[2] - 1]) return String(value ?? '');
+    let out = `${MONTHS[m[2] - 1]} ${m[3]}, ${m[1]}`;
+    const h = Number(m[4]), min = m[5];
+    if (m[4] && !((h === 0 && min === '00') || (h === 23 && min === '59'))) {
+      out += ` · ${h % 12 || 12}:${min} ${h < 12 ? 'AM' : 'PM'}`;
+    }
+    return out;
+  }
   function paragraph(parent, value, className) {
     const line = document.createElement('p');
     line.textContent = value;
@@ -35,7 +51,10 @@
   }
   function link(cell) {
     const a = document.createElement('a');
-    a.href = '/documents/' + Number(cell.getRow().getData().id);
+    const id = Number(cell.getRow().getData().id);
+    const target = new URL('/documents/' + id, window.location.origin);
+    if (returnView) target.searchParams.set('return_to', returnView + '#registry-row-' + id);
+    a.href = target;
     a.textContent = String(cell.getValue() ?? '');
     return a;
   }
@@ -53,14 +72,14 @@
   }
   function workflow(cell) {
     const row = cell.getRow().getData(), wrapper = document.createElement('div');
-    wrapper.textContent = text(cell.getValue());
-    if (row.archived_at) paragraph(wrapper, 'Archived ' + row.archived_at);
+    wrapper.textContent = label(cell.getValue());
+    if (row.archived_at) paragraph(wrapper, 'Archived ' + day(row.archived_at));
     if (row.reconcile) paragraph(wrapper, 'Directive needs reconciliation');
     return wrapper;
   }
   function deadline(cell) {
     const row = cell.getRow().getData(), wrapper = document.createElement('div');
-    wrapper.textContent = cell.getValue() || (row.deadline_label ? '' : 'Unknown');
+    wrapper.textContent = day(cell.getValue()) || (row.deadline_label ? '' : 'Unknown');
     if (row.deadline_label) {
       const badge = document.createElement('span');
       badge.className = 'registry-deadline';
@@ -122,6 +141,11 @@
         }
         groupSummary.append(list);
       }
+      const origin = new URL(target);
+      origin.pathname = '/documents';
+      origin.searchParams.set('interactive', '1');
+      origin.searchParams.set('page', data.page);
+      returnView = origin.pathname + origin.search;
       exportReady = true;
       return data;
     } catch (error) {
@@ -142,6 +166,9 @@
     standard.hidden = true;
     toggle.textContent = 'Standard table';
     toggle.setAttribute('aria-expanded', 'true');
+    const incoming = new URL(window.location.href).searchParams;
+    const incomingSort = incoming.get('interactive') === '1' &&
+      [...sort.options].some(option => option.value === incoming.get('sort') + ':' + incoming.get('dir'));
     try {
       table = new Tabulator(element, {
         layout: 'fitColumns', maxHeight: '65vh', renderVertical: 'basic', placeholder: 'No matching documents.',
@@ -149,19 +176,20 @@
         paginationInitialPage: saved ? 1 : (new URL(window.location.href).searchParams.get('interactive') === '1'
           ? Number(new URL(window.location.href).searchParams.get('page')) || 1 : 1),
         paginationOutOfRange: 'last', sortMode: 'remote', columnHeaderSortMulti: false,
-        initialSort: [{column: saved?.sort || 'registered', dir: saved?.dir || 'desc'}], ajaxURL: panel.dataset.url,
+        initialSort: [{column: saved?.sort || (incomingSort ? incoming.get('sort') : 'registered'), dir: saved?.dir || (incomingSort ? incoming.get('dir') : 'desc')}], ajaxURL: panel.dataset.url,
         groupBy: applied.group_by ? 'group_key' : false,
         groupStartOpen: true, groupToggleElement: false,
         groupHeader: (value, count, data) => {
           const group = groupCounts.get(value);
           return plain(`${group?.group_label || data[0]?.group_label || ''} · ${group?.count ?? count} matching records · ${count} on this page`);
         },
+        rowFormatter: row => { row.getElement().id = 'registry-row-' + Number(row.getData().id); },
         ajaxRequestFunc: request, dataLoaderError: 'Unable to load documents.',
         columns: [
           {title: 'Number', field: 'number', minWidth: 155, formatter: link},
           {title: 'Subject', field: 'subject', minWidth: 230, widthGrow: 3, variableHeight: true, formatter: subject},
           {title: 'Verification', field: 'verification', minWidth: 155,
-            formatter: cell => plain(cell.getValue() === 'pending' ? 'Awaiting verification' : text(cell.getValue()))},
+            formatter: cell => plain(cell.getValue() === 'pending' ? 'Awaiting verification' : label(cell.getValue()))},
           {title: 'Workflow', field: 'status', minWidth: 160, variableHeight: true, formatter: workflow},
           {title: 'Due date', field: 'due_date', minWidth: 125, variableHeight: true, formatter: deadline},
           {title: 'Lead', field: 'lead', minWidth: 185, formatter: 'plaintext'},
@@ -178,6 +206,12 @@
         checkbox.addEventListener('change', () => table?.getColumn(field).toggle());
         option.append(checkbox, document.createTextNode(label)); choices.append(option);
       }
+      let restoreRow = /^#registry-row-[0-9]+$/.test(window.location.hash);
+      table.on('renderComplete', () => {
+        if (!restoreRow) return;
+        const row = document.getElementById(window.location.hash.slice(1));
+        if (row) { restoreRow = false; row.scrollIntoView({block: 'nearest'}); }
+      });
       table.on('dataSorted', () => {
         const order = table?.getSorters()[0];
         sort.value = order ? order.field + ':' + order.dir : 'registered:desc';

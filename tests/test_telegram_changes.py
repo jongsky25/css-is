@@ -1,6 +1,6 @@
 """Committed UI/service changes and dormant routing; no provider send or action replay."""
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date,timedelta
+from datetime import date,datetime,timedelta
 import json
 
 import pytest
@@ -150,7 +150,12 @@ def test_route_revocation_source_and_restore_fences(routed,monkeypatch,change):
     elif change=='flag':monkeypatch.setenv('CSS_TELEGRAM_CHANGE_NOTICES_ENABLED','0')
     elif change=='bot':monkeypatch.setenv('CSS_TELEGRAM_BOT_TOKEN','123456:'+'B'*35)
     elif change=='restore':backups.clear_restored_sessions(path)
-    else:when+=timedelta(days=2)
+    else:
+        # Trigger metadata uses SQLite's clock, independent of the patched
+        # Python fixture clock. Advance from this event's actual timestamp.
+        event=rows(c,'SELECT * FROM telegram_change_event WHERE event_key=?',(route['event_key'],))[0]
+        recorded=datetime.fromisoformat(event['recorded_at'].replace('Z','+00:00'))
+        when=recorded+changes.TTL+timedelta(seconds=1)
     assert not changes.authorize_route(c,route['id'],when)
     assert not changes.verify_route(c,route['id'],when)
     if change in ('read','link','inactive','source','source_delete','restore'):
@@ -294,8 +299,14 @@ def test_expiry_retention_restore_epoch_and_no_backfill(workspace):
     assert st.get_setting(c,changes.EPOCH_KEY)!=epoch
     assert not changes.current(c,event,NOW)
     st.cal_update(c,eid,venue='Synthetic after restore')
-    assert last(c,'calendar',eid)['epoch']!=epoch
-    with transaction(c):changes.cleanup_in_transaction(c,NOW+timedelta(days=200))
+    newest=last(c,'calendar',eid)
+    assert newest['epoch']!=epoch
+    # SQL triggers use SQLite's UTC clock, not the frozen Python NOW fixture.
+    # Exercise the strict 180-day cutoff relative to the stored timestamp.
+    boundary=datetime.fromisoformat(newest['recorded_at'])+timedelta(days=180)
+    with transaction(c):changes.cleanup_in_transaction(c,boundary)
+    assert any(e['event_key']==newest['event_key'] for e in events(c))
+    with transaction(c):changes.cleanup_in_transaction(c,boundary+timedelta(seconds=1))
     assert not events(c) and rows(c,'SELECT * FROM telegram_change_head')
 
 
@@ -340,10 +351,14 @@ def test_feature_off_scheduler_still_cleans_metadata_without_network(app_mod,mon
     try:
         st.cal_create(c,'Synthetic cleanup source','2026-10-26',audience='bureau')
         assert events(c)
+        boundary=max(datetime.fromisoformat(e['recorded_at']) for e in events(c))+timedelta(days=180)
         for capability in bot.storage.SWITCHES:monkeypatch.setenv('CSS_TELEGRAM_'+capability.upper()+'_ENABLED','0')
-        monkeypatch.setattr(bot,'now_utc',lambda:NOW+timedelta(days=200))
+        monkeypatch.setattr(bot,'now_utc',lambda:boundary)
         monkeypatch.setattr(bot.transport,'send',lambda *a:pytest.fail('Disabled provider send'))
         monkeypatch.setattr(bot.transport,'member_status',lambda *a:pytest.fail('Disabled provider read'))
+        assert app_mod._telegram_tick()==(0,0)
+        assert events(c)
+        monkeypatch.setattr(bot,'now_utc',lambda:boundary+timedelta(seconds=1))
         assert app_mod._telegram_tick()==(0,0)
         assert not events(c)
         assert rows(c,'SELECT * FROM calendar_entry')

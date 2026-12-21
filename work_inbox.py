@@ -102,7 +102,7 @@ def _entry(conn, user, row, waiting, today):
             due_label = 'Overdue' if target < today else ('Due today' if target==today else 'Upcoming')
         except ValueError:
             due_label = 'Target needs correction'
-    return {'key': 'work:' + row['kind'] + ':' + str(row['id']), 'title': title,
+    return {'key': 'work:' + row['kind'] + ':' + str(row['id']), 'kind': row['kind'], 'state': row['state'], 'title': title,
             'context': context, 'url': url, 'action': action, 'due_date': due,
             'due_label': due_label, 'waiting': waiting, 'can_act': can_act,
             'blocker_reason':task['blocker_reason'] if task else '',
