@@ -32,6 +32,7 @@
 {% block progress %}{% endblock %}
 <div class="pub-wrap">
   <div class="pub-top">
+    {% block public_brand %}{% endblock %}
     {% if lang is defined %}
     {# Survey-form language switch (English ↔ Filipino). Plain links so it works
        without JS; /lang sets a cookie and returns to this same page. #}

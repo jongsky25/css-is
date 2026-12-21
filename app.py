@@ -540,6 +540,7 @@ templates.env.globals["ROLE_LABELS"] = auth.ROLE_LABELS
 # The sign-in screen shows the number and the newest "what's new" note.
 templates.env.globals["APP_VERSION"] = ver.APP_VERSION
 templates.env.globals["CHANGELOG"] = ver.CHANGELOG
+templates.env.globals["office_now"] = _now_local
 
 # Static-string translator for the public survey form (English ↔ Filipino).
 # Templates call  {{ t('slug', lang) }}; `lang` is passed per public render.
