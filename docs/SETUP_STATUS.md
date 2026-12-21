@@ -1,3 +1,24 @@
+## Personal search deadlines and approvals — December 21, 2026
+
+Branch `feat/search-deadline-rules` builds on the draft [office records PR #931](https://github.com/jongsky25/css-is/pull/931)
+at `3c50fc58`. Implementation `621f5dea` adds three one-tap searches and
+[whole-phrase filters](TYPO_TOLERANT_SEARCH.md#personal-deadlines-and-approvals)
+in English, Filipino and Taglish. Calendar weeks run Monday through Sunday
+in Manila. Recognized phrases use personal record sources without Ask or
+spelling suggestions. Home guidance and the announcement are bilingual.
+
+All 341 focused tests and 204 overlapping shuffled tests passed with no skips.
+Chromium covered the mobile shortcuts, Home questions, date ranges, keyboard
+focus and navigation without an AI route call. Server tests covered current
+permissions, revoked access, dates across the new year, closed work, active
+filings, partial failures and pagination. [Synthetic timings](PERFORMANCE.md#personal-deadline-and-approval-filters)
+cover 50 live API calls. Release note, JavaScript, dependencies, vendor
+integrity, evaluation contract and diff checks passed locally.
+
+Review the stack in order, starting with #929, #930 and #931. Retarget after
+each parent lands and require fresh CI on the final candidate. No shared
+preview was published or production release authorized.
+
 ## Office records in search — December 21, 2026
 
 Branch `feat/search-office-records` builds on the draft [category PR #930](https://github.com/jongsky25/css-is/pull/930)

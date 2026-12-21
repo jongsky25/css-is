@@ -196,3 +196,18 @@ without a partial or limited status. This sample measures server response time
 in process. The data excludes a large supply catalog, crowded approval queues
 and live office traffic. An earlier standalone run of all seventeen sources
 while regression tests were running measured a 103.5 ms median and 172.3 ms p95.
+
+### Personal deadline and approval filters
+
+On December 21, 2026, implementation `621f5dea` was checked with 500 synthetic
+document records and 100 travel claims. The clock was fixed at October 20 in
+Manila. One records officer used the live API with suggestions enabled after
+one warm-up call. The five phrases were “due today”, “my overdue claims”,
+“due this week”, “ano ang due bukas?” and “my pending approvals”. The expected
+live row counts were 10, 5, 10, 10 and 0 respectively. The last query exercised
+an empty approval queue.
+
+All 50 calls returned the expected counts and filter messages without partial
+results or throttling. Median in-process time was 55.4 ms, p95 was 88.5 ms and
+the maximum was 151.0 ms. This sample excludes typing delay, network time and
+browser rendering. It does not measure a large routed approval queue.
