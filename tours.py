@@ -671,6 +671,10 @@ WHATS_NEW = [
      "body": "Choose Daily Gauntlet in Training history under Mastery. Everyone gets the same seven shots. "
              "Finish a run each day to build a streak, then retry to beat your daily best.",
      "url": "/office/gym"},
+    {"id": "2026-12-20-pickleball-music", "title": "Hear your rally build",
+     "body": "Tap the sliders on the Gym map and turn on Music. Drums join after five shots, "
+             "a second melody comes in at ten and the beat starts early on match point.",
+     "url": "/office/gym"},
     {"id": "2026-12-20-pickleball-gauntlet", "title": "Take the Mastery Gauntlet",
      "body": "Open Training history, tap Mastery and choose Gauntlet. Face all seven shots in random order, "
              "beat your best and hit seven Perfect returns to earn the All-Rounder court crest.",

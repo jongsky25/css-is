@@ -6,13 +6,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gym room — Office Connect</title>
-  <link rel="stylesheet" href="/static/css/office_gym.css?v=17">
+  <link rel="stylesheet" href="/static/css/office_gym.css?v=19">
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
-  <script src="/static/js/office_gym_audio.js?v=8" defer></script>
+  <script src="/static/js/office_gym_audio.js?v=15" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_spin.css?v=1">
   <script src="/static/js/office_pickleball_spin.js?v=3" defer></script>
   <script src="/static/js/office_pickleball_signatures.js?v=2" defer></script>
-  <script src="/static/js/office_court.js?v=22" defer></script>
+  <script src="/static/js/office_court.js?v=24" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_progress.css?v=2">
@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
   <script src="/static/js/office_pickleball_cup.js?v=4" defer></script>
   <script src="/static/js/office_pickleball_practice.js?v=3" defer></script>
-  <script src="/static/js/office_pickleball.js?v=24" defer></script>
+  <script src="/static/js/office_pickleball.js?v=25" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=2">
   <script src="/static/js/office_pickleball_coach.js?v=6" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_training.css?v=2">
@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_rush.css?v=3">
   <script src="/static/js/office_pickleball_rush.js?v=4" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_survival.css?v=1">
-  <script src="/static/js/office_pickleball_survival.js?v=1" defer></script>
+  <script src="/static/js/office_pickleball_survival.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_bosses.css?v=2">
   <script src="/static/js/office_pickleball_bosses.js?v=4" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_workshop.css?v=1">
@@ -47,7 +47,7 @@
   <script src="/static/js/office_pickleball_doubles_cup.js?v=3" defer></script>
   <script src="/static/js/office_pickleball_doubles.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_frenzy.css?v=1">
-  <script src="/static/js/office_pickleball_frenzy.js?v=1" defer></script>
+  <script src="/static/js/office_pickleball_frenzy.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_lab.css?v=1">
   <script src="/static/js/office_pickleball_lab.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_kitchen.css?v=2">
@@ -70,7 +70,7 @@
   <link rel="stylesheet" href="/static/css/office_pickleball_trophies.css?v=1">
   <script src="/static/js/office_pickleball_trophies.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_victory.css?v=1">
-  <script src="/static/js/office_pickleball_victory.js?v=2" defer></script>
+  <script src="/static/js/office_pickleball_victory.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cards.css?v=1">
   <script src="/static/js/office_pickleball_cards.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_showdown.css?v=2">
@@ -87,7 +87,7 @@
   <script src="/static/js/office_pickleball_medals.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_live_rivals.css?v=1">
   <script src="/static/js/office_pickleball_live_rivals.js?v=3" defer></script>
-  <script src="/static/js/office_gym.js?v=63" defer></script>
+  <script src="/static/js/office_gym.js?v=65" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -162,6 +162,8 @@
           <use href="#gy-mastery-shield"/><use class="gy-crest-mark"/>
         </svg>
         <div id="gy-target" aria-hidden="true" hidden></div>
+        <div id="gy-light" aria-hidden="true"></div>
+        <div id="gy-pressure" aria-hidden="true" hidden><i></i></div>
         <div class="gy-player" id="gy-player-top" aria-hidden="true"></div>
         <div class="gy-player" id="gy-player-wing" aria-hidden="true"></div>
         <div class="gy-player" id="gy-player-partner" aria-hidden="true"></div>
@@ -182,7 +184,14 @@
           <div aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         </div>
         <div id="gy-ball" hidden></div>
-        <div id="gy-spark" aria-hidden="true"></div>
+        <div id="gy-spark" aria-hidden="true">
+          <svg viewBox="-60 -60 120 120" fill="currentColor">
+            <path class="gy-shards" d="M-9-17 -6-54 -2-19 M9-16 38-47 16-11 M18-7 59-12 19 0
+              M15 10 42 32 11 15 M2 19 -3 55 -5 18 M-14 12 -45 37 -18 6 M-19 3 -57-5 -18-4 M-16-10 -34-39 -10-15"/>
+            <path class="gy-glints" fill="white" d="M32-44q1 13 10 14-9 1-10 14-1-13-10-14 9-1 10-14
+              M-32 12q1 11 8 12-7 1-8 12-1-11-8-12 7-1 8-12 M-24-34l4 6-4 6-4-6z M24 18l5 7-5 7-5-7z"/>
+          </svg>
+        </div>
       </div>
       <div class="gy-bar" id="gy-retry-bar" role="status" aria-atomic="true" hidden>
         <strong>Rally Retry</strong><span id="gy-retry-try"></span>
@@ -1020,19 +1029,46 @@
 
   <dialog id="gy-mixer" aria-labelledby="gy-mix-title">
     <form method="dialog">
-      <h2 id="gy-mix-title">Sound settings</h2>
-      {% for option, name, hint in [
-        ("effects", "Pickleball sounds", "Paddle hits, bounces and scoring"),
-        ("workout", "Workout cues", "Timing tones for exercises"),
-        ("music", "Music", "Softer on court, silent during workouts"),
-        ("vibration", "Vibration", "A short pulse on a good hit or rep")
-      ] %}
-      <label><span>{{ name }}<small>{{ hint }}</small></span>
+      <header>
+        <h2 id="gy-mix-title">Sound settings</h2>
+        <button type="button" id="gy-mix-test">
+          <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 1.5 14 8 3 14.5Z" fill="currentColor"/></svg>
+          Test mix
+        </button>
+      </header>
+      <div class="gy-presets" role="group" aria-label="Sound presets">
+        {% for name in ["Immersive", "Competitive", "Casual"] %}
+        <button type="button" data-preset="{{ name|lower }}">{{ name }}</button>
+        {% endfor %}
+      </div>
+      <p id="gy-mix-summary" role="status"></p>
+      {% macro sound_switch(option, name, hint="") -%}
+      <label class="gy-switch"><span>{{ name }}{% if hint %}<small>{{ hint }}</small>{% endif %}</span>
         <input type="checkbox" role="switch" id="gy-{{ option }}-switch" aria-label="{{ name }}">
       </label>
-      {% endfor %}
-      <button class="gy-gold">Done</button>
+      {%- endmacro %}
+      {% macro sound_level(channel, name) -%}
+      <div class="gy-volume">
+        <label for="gy-{{ channel }}-volume">{{ name }}</label>
+        <input type="range" id="gy-{{ channel }}-volume" data-volume="{{ channel }}" min="0" max="100" step="1">
+        <output for="gy-{{ channel }}-volume"></output>
+      </div>
+      {%- endmacro %}
+      <div class="gy-mix-controls">
+        <div>
+          {{ sound_switch("effects", "Pickleball sounds") }}
+          {{ sound_level("effects", "Effects") }}
+          {{ sound_level("crowd", "Crowd") }}
+        </div>
+        <div>
+          {{ sound_switch("music", "Music", "Builds with the rally") }}
+          {{ sound_level("music", "Music level") }}
+        </div>
+      </div>
+      {{ sound_switch("workout", "Workout cues", "Timing tones for exercises") }}
+      {{ sound_switch("vibration", "Vibration", "On hits and workout reps") }}
       <button type="button" class="gy-pill gy-blocked" id="gy-retry" hidden>Retry sound</button>
+      <button class="gy-gold">Done</button>
     </form>
   </dialog>
 

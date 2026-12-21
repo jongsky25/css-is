@@ -29,17 +29,19 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     const ratio = sea ? 1 / (.75 + 1 / parseFloat(getComputedStyle(sea).aspectRatio)) : 4 / 3;
     const fit = Math.min(width, height * ratio);
     const fill = Math.max(width, height * ratio) / fit;
-    return {width, height, fit, fill, ratio};
+    // In short landscape views fit the whole sand painting below the
+    // toolbar. Keep scale 1 available for the entire bay and for kayaking.
+    const shore = sea && width > height && height <= 500 ?
+      Math.max(1, Math.min(width, height / .75) / fit) : 0;
+    return {width, height, fit, fill, ratio, shore};
   }
   function layout(next) {
     size = next;
     if (mode === "fill") scale = size.fill;
-    if (mode === "fit") scale = 1;
+    if (mode === "fit") scale = size.shore && !map.querySelector('.me[data-item="kayak"]') ? size.shore : 1;
     mapWidth = size.fit * scale;
     mapHeight = mapWidth / size.ratio;
     map.style.setProperty("--map-width", mapWidth + "px");
-    viewer.style.setProperty("--floor-side", Math.max(0, (size.width-mapWidth)/2) + "px");
-    viewer.style.setProperty("--floor-top", Math.max(0, (size.height-mapHeight)/2) + "px");
     const spare = (size.height - mapHeight) / 2;
     overview.hidden = mode !== "fit" || placesButton.hidden || spare < 158 || toolbar.hidden;
     if (!overview.hidden) {
@@ -54,6 +56,22 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   }
   function centerOn(x, y) {
     camera.scrollTo(mapWidth*x - size.width/2, mapHeight*y - size.height/2);
+  }
+  function frameBeach() {
+    if (mode === "fit") {
+      centerOn(.5, 1);
+      return;
+    }
+    // The top of the frame is sky. Center Fill on the actual sand coordinates.
+    const point = positionOf(map.querySelector(".of-mate.me")) || {x:50,y:50};
+    centerOn(point.x / 100, 1 - .75 * size.ratio * (1 - point.y / 100));
+  }
+  function kayakChanged() {
+    if (!viewer.open || !size.shore) return;
+    mode = "fit";
+    layout(size);
+    frameBeach();
+    rememberCenter();
   }
   // Reuse the camera center and the walker's foot coordinates. No layout
   // reads on walking frames, and only write when a viewport edge is crossed.
@@ -132,7 +150,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
   }
   function applyView(value, left, top) {
     scale = value;
-    mode = scale === 1 ? "fit" : "zoom";
+    mode = scale === 1 && !size.shore ? "fit" : "zoom";
     layout(size);
     camera.scrollTo(left, top);
     rememberCenter();
@@ -151,6 +169,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     if (destination) destination();
     else if (selected) frameLandmark(selected.dataset.viewX/100,selected.dataset.viewY/100,selected);
     else if (following) centerCamera();
+    else if (size.shore && mode !== "zoom") frameBeach();
     else centerOn(focusX, focusY);
     rememberCenter();
   }
@@ -199,7 +218,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     const x = (from.x - before.left) / before.width;
     const y = (from.y - before.top) / before.height;
     scale = Math.max(1, Math.min(size.fill * 5, value));
-    mode = scale === 1 ? "fit" : "zoom";
+    mode = scale === 1 && !size.shore ? "fit" : "zoom";
     layout(size);
     const after = rect(map);
     camera.scrollLeft += after.left + x * after.width - to.x;
@@ -220,7 +239,8 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     stage.append(room);
     viewer.showModal();
     layout(dimensions());
-    centerCamera();
+    if (size.shore) frameBeach();
+    else centerCamera();
     rememberCenter();
     camera.addEventListener("scroll", rememberCenter);
     exit.focus({preventScroll:true});
@@ -233,6 +253,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     for (const button of followButtons) {
       button.setAttribute("aria-pressed", String(active));
       button.textContent = active ? "Stop following" : "Follow companion";
+      if (button === cafeFollow) button.setAttribute("aria-label", button.textContent);
     }
   }
   function returnToCompanion() {
@@ -584,11 +605,13 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
       setFollow(false);
       mode = mode === "fit" ? "fill" : "fit";
       layout(size);
-      centerOn(0.5, 0.5);
+      if (size.shore) frameBeach();
+      else centerOn(0.5, 0.5);
       rememberCenter();
       return;
     }
-    const steps = {up:scale * 1.5, down:scale / 1.5};
+    // One step from the fitted shore reveals the entire bay.
+    const steps = {up:scale * 1.5, down:size.shore && mode === "fit" ? 1 : scale / 1.5};
     zoomAt(steps[button.dataset.scale], {x:box.left + box.width/2, y:box.top + box.height/2});
     if (following) centerCamera();
   }));
@@ -641,7 +664,7 @@ window.officeFloorCamera = function (room, centerCamera, openMap, positionOf) {
     }
   }, true);
   expand.hidden = false;
-  return {open, close, track(point) {
+  return {open, close, kayakChanged, track(point) {
     if (following && viewer.open) centerOn(point.x / 100, point.y / 100);
     else if (own) pointToMe(point);
     if (places.open && !pin.hidden) markCompanion(point);

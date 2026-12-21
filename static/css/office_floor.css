@@ -143,13 +143,20 @@
 .map-mode .of-seat,.map-mode .avwrap,.map-mode .av-tiltstage { display:block; width:100% !important; height:auto !important; line-height:0; }
 .map-mode .of-seat svg { width:100%; height:auto; }
 .map-mode .of-mate .of-name { position:absolute; top:95%; left:50%; transform:translateX(-50%); max-width:8rem; width:max-content; font-size:clamp(.65rem,1.65cqw,.85rem); font-weight:700; pointer-events:none; line-height:1.1; }
-.map-mode .crowded .of-mate:not(.me,.tile,.of-located,:hover,:focus-visible) .of-name { display:none; }
+/* Count the whole floor, including offices with more than one standing area.
+   Fit and zoom change the map width independently of the viewport. */
+.map-mode .fewer-names .of-mate:not(.me,.tile,.of-located,:hover,:focus-visible,[data-greeting]) .of-name { display:none; }
+@container (max-width:40rem) {
+  /* Keep the name itself legible. The button and roster still identify the viewer. */
+  .map-mode .of-mate.me:not(:hover,:focus-visible) .of-self { display:none; }
+  .map-mode .fewer-names-narrow .of-mate:not(.me,.tile,.of-located,:hover,:focus-visible,[data-greeting]) .of-name { display:none; }
+}
 .map-mode .crowded .of-mate:is([data-state="here"],[data-state="online"]) .of-seat::after { content:""; position:absolute; bottom:8%; right:6%; background:#219d5b; border:1px solid #fff; width:.45rem; height:.45rem; border-radius:50%; }
 .map-mode .of-mate:is(:hover,:focus-visible,:has(.of-bubble)) { z-index:200; }
 .map-mode .of-mate .of-bubble { top:4%; }
 .map-mode .of-scene-empty { position:absolute; bottom:5%; left:50%; transform:translateX(-50%); border-radius:.5rem; padding:.35rem .7rem; text-align:center; color:#234437; background:#fffdf1ed; width:max-content; max-width:90%; }
 .map-mode .of-map::before { content:""; position:absolute; inset:0; pointer-events:none; background:#393061; opacity:0; }
-.map-mode[data-time="night"] .of-scene:not(.of-scene-office) .of-map::before { opacity:.13; }
+.map-mode[data-time="night"] .of-scene:not(.of-scene-office,.of-scene-leave) .of-map::before { opacity:.13; }
 @media (min-width:960px) {
   .of-layout { grid-template-columns:minmax(0,1fr) minmax(14rem,22%); }
 }
@@ -272,6 +279,92 @@
   }
 }
 
+/* Floor gestures share one finite seat animation. Props and facial movements
+   finish with it, and clearing data-motion immediately returns to the base pose. */
+.of-equipment :is(.of-wind,.of-sprout,.of-sweat,.of-cloth) { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .map-mode [data-motion^="idle-"] .of-seat { animation:of-idle 2.8s ease-in-out; }
+  @keyframes of-idle {
+    32% { rotate:calc(var(--idle-angle,3deg) * var(--lean)); }
+    68% { rotate:calc(var(--idle-end,var(--idle-angle,3deg)) * var(--lean)); }
+  }
+  /* Floor portraits normally suppress all animations inside the SVG. Opt
+     only these joints into a single gesture. The mature cat's head anchor
+     carries just the hat, so keep it attached to the single-layer portrait. */
+  #of-room.map-mode [data-motion^="idle-"] .av-head:not([data-anchor]) {
+    animation:var(--idle-head,none) !important;
+  }
+  #of-room.map-mode [data-motion^="idle-"] .av-lid { animation:var(--idle-blink,none) !important; }
+  #of-room.map-mode [data-motion^="idle-"] .rabbit-lids { animation:var(--idle-lids,none) !important; }
+  .map-mode :is([data-motion="idle-shore"],[data-motion="idle-glance"]) {
+    --idle-angle:-3deg; --idle-end:3deg; --idle-head:of-horizon 2.8s ease-in-out;
+  }
+  @keyframes of-horizon {
+    24%,38% { --rabbit-yaw:-.45; --dog-look:-.45; rotate:-4deg; }
+    65%,80% { --rabbit-yaw:.45; --dog-look:.45; rotate:4deg; }
+  }
+  .map-mode [data-motion="idle-rest"] { --idle-angle:-5deg; --idle-head:of-chin-lift 2.8s ease-in-out; }
+  .map-mode :is([data-motion="idle-rest"],[data-motion="idle-breeze"]) {
+    --idle-blink:av-blink 2s .35s; --idle-lids:rabbit-blink 2s .35s;
+  }
+  .map-mode [data-motion="idle-breeze"] { --idle-angle:-4deg; }
+  #of-room.map-mode [data-motion="idle-breeze"] :is(.av-ear-l,.rabbit-ear-l) { animation:av-earflick .85s .4s 2 !important; }
+  #of-room.map-mode [data-motion="idle-breeze"] :is(.av-ear-r,.rabbit-ear-r) { animation:av-earflick .85s .6s 2 !important; }
+  .map-mode [data-motion="idle-breeze"] .of-wind { display:inline; animation:of-gust 2.8s both; }
+  @keyframes of-gust {
+    0%,100% { opacity:0; }
+    10% { translate:-10px 6px; }
+    36%,60% { opacity:.9; }
+    88% { translate:59px -9px; opacity:0; }
+  }
+
+  .map-mode [data-motion="idle-notes"] { --idle-head:of-look-down 2.8s ease-in-out; }
+  .map-mode [data-motion="idle-notes"] .of-book { --book-cover:#ad6133; }
+  .map-mode [data-motion="idle-window"] { --idle-angle:-4deg; --idle-head:of-gaze 2.8s ease-in-out; }
+  @keyframes of-gaze { 28%,74% { --rabbit-yaw:.6; --dog-look:.6; translate:2% -2%; rotate:-5deg; } }
+  .map-mode [data-motion="idle-sip"] .cafe-cup {
+    display:block; position:absolute; width:30%; height:26%; left:38%; top:57%;
+    background:center / contain no-repeat url('/static/img/cafe-coffee.webp');
+    animation:of-sip 2.8s ease-in-out both;
+  }
+  .map-mode [data-motion="idle-sip"] { --idle-head:of-nod 1.4s .55s; }
+  .map-mode [data-motion="idle-sip"] .avwrap[data-stage="7"]:is([data-kind="cat"],[data-kind="rabbit"]) ~ .cafe-cup { left:34%; top:48%; }
+  .map-mode [data-motion="idle-sip"] .avwrap[data-kind="dog"][data-stage="7"] ~ .cafe-cup {
+    left:calc(35% + var(--lean) * 30%); top:41%;
+  }
+  .map-mode [data-motion="idle-read"] { --idle-head:of-scan 2.8s ease-in-out; }
+  @keyframes of-sip {
+    0%,100% { opacity:0; translate:0 40%; }
+    20%,80% { opacity:1; }
+    40%,60% { translate:0 -38%; rotate:calc(15deg * var(--lean)); }
+  }
+
+  .map-mode [data-motion="idle-inspect"] { --idle-angle:7deg; --idle-head:of-look-down 2.8s ease-in-out; }
+  .map-mode [data-motion="idle-inspect"] .of-sprout {
+    display:inline; transform-origin:94px 119px; animation:of-open-book 2.8s both;
+  }
+  .map-mode [data-motion="idle-write"] .of-survey-sheet {
+    display:inline; transform-origin:60px 100px; animation:of-open-book 2.8s both;
+  }
+  .map-mode [data-motion="idle-write"] .of-survey-pencil { animation:of-mark-route .8s .5s 2; }
+  .map-mode [data-motion="idle-write"] { --idle-head:of-nod .9s .45s 2; }
+  .map-mode [data-motion="idle-wipe"] .of-sweat { display:inline; animation:of-droplet 2.8s both; }
+  .map-mode [data-motion="idle-wipe"] .of-cloth { display:inline; animation:of-wipe 2.8s both; }
+  .map-mode [data-motion="idle-wipe"] {
+    --idle-blink:av-blink 1.2s .6s; --idle-lids:rabbit-blink 1.2s .6s;
+  }
+  @keyframes of-droplet {
+    0%,55%,100% { opacity:0; }
+    20%,40% { opacity:1; translate:0 6px; }
+  }
+  @keyframes of-wipe {
+    0%,22%,82%,100% { opacity:0; translate:0 28px; }
+    40%,65% { opacity:1; translate:0 -3px; rotate:-3deg; }
+    53% { translate:-12px -10px; }
+  }
+  .map-mode .left:is([data-motion="idle-inspect"],[data-motion="idle-wipe"]) .of-equipment { scale:-1 1; }
+}
+
 /* Companion interests use the same illustrations on the map and in the card. */
 [data-interest="music"] { --interest-x:33.333%; }
 [data-interest="social"] { --interest-x:66.667%; }
@@ -294,11 +387,12 @@
   }
   .map-mode .left[data-motion="pastime"] .of-pastime { left:-2%; }
   .map-mode [data-motion="pastime"][data-interest="reader"] .of-pastime { display:none; }
+  .map-mode [data-motion^="idle-"] .of-equipment,
   .map-mode [data-motion="pastime"][data-interest="reader"] .of-equipment {
     display:block; position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
   }
-  .map-mode [data-motion="pastime"] .of-book { display:inline; animation:of-open-book 2.8s both; transform-origin:60px 100px; }
-  .map-mode [data-motion="pastime"] .of-book-page { animation:of-turn-page 1.85s .1s both; }
+  .map-mode :is([data-motion="pastime"],[data-motion="idle-read"],[data-motion="idle-notes"]) .of-book { display:inline; animation:of-open-book 2.8s both; transform-origin:60px 100px; }
+  .map-mode :is([data-motion="pastime"],[data-motion="idle-read"],[data-motion="idle-notes"]) .of-book-page { animation:of-turn-page 1.85s .1s both; }
   .map-mode [data-motion="pastime"][data-interest="reader"] .av-head { animation:of-scan 2.8s ease-in-out; }
   .map-mode [data-motion="pastime"][data-interest="music"] .of-pastime { animation:of-melody 1.4s ease-out 2 both; }
   .map-mode [data-motion="pastime"][data-interest="music"] .avwrap {
@@ -398,10 +492,8 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 }
 #of-viewer[open] { display:flex; flex-direction:column; }
 .of-controls {
-  position:absolute; z-index:2; margin:0; align-items:center; justify-content:flex-start; pointer-events:none;
-  top:calc(max(var(--floor-top,0px),env(safe-area-inset-top)) + 6px);
-  left:calc(max(var(--floor-side,0px),env(safe-area-inset-left)) + 8px);
-  right:calc(max(var(--floor-side,0px),env(safe-area-inset-right)) + 8px);
+  flex:none; z-index:2; margin:0; align-items:center; justify-content:flex-start;
+  padding-block:max(6px,env(safe-area-inset-top)) 6px;
 }
 .of-controls button { min-width:44px; pointer-events:auto; }
 #of-me:not([hidden]) {
@@ -1229,11 +1321,6 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
   border:1px solid #ae874e; border-radius:.5em; background:#483022; color:#fff0ca;
   font-size:clamp(.7rem,1.6cqw,1rem); cursor:pointer;
 }
-.cafe-follow:not([hidden]) {
-  position:absolute; z-index:3; bottom:max(12px,env(safe-area-inset-bottom)); left:50%;
-  transform:translateX(-50%); min-height:44px; padding:0 .85rem; border-radius:.6rem;
-  border:1px solid #b79669; background:#fff5e3; color:#29483a; cursor:pointer;
-}
 .of-world:not(.map-mode) [data-follow],#of-stage .of-setting-actions [data-follow] { display:none; }
 .cafe-taste { position:absolute; pointer-events:none; width:32%; left:51%; top:57%; z-index:3; }
 .map-mode .of-mate[data-pastry="plate"] .cafe-plate { background-image:url('/static/img/cafe-plate.webp'); }
@@ -1414,6 +1501,8 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .map-mode .of-scene-office .of-item:is([data-item="jump-rope"],[data-item="dumbbells"]) {
   --item-width:5%; height:10%; padding:0; z-index:72;
 }
+/* Keep free mats above walkers while occupied mats stay behind their users. */
+.map-mode .of-scene-office .of-item:is([data-item="jump-rope"],[data-item="dumbbells"]):not([data-workout]) { z-index:95; }
 .of-mat-art { width:100%; height:100%; display:block; pointer-events:none; }
 .of-set-check,.of-item[data-workout] .of-mat-kit,.of-exercise { display:none; }
 .of-item[data-workout="done"] .of-set-check { display:inline; }
@@ -1945,42 +2034,47 @@ html:has(#of-viewer[open],#of-neighborhood[open]) { overflow:hidden; }
 .field-water-icon svg { display:block; margin:12%; width:76%; }
 .watered .field-water-icon { background:#126a78; }
 .field-bed:focus-visible { outline:2px solid #fff6b8; border-radius:5px; }
-.map-mode .of-scene-field .of-item[data-item="chair"] { z-index:52; }
 .map-mode .of-scene-field .of-item svg { filter:drop-shadow(.07cqw .15cqw .12cqw #61543d55); }
 .map-mode .of-scene-field .of-mate[data-using="chair"] { width:9.5cqw; }
-/* Keep the window and the field's upper landmarks clear of the controls. */
-#of-viewer:has(.of-world[data-scene="office"]) .of-controls {
-  position:static; flex:none;
-  padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));
+.map-mode .of-scene.dense { --walking-width:max(26px,76%); }
+/* Keep the full button and the foot anchor while reducing only on-foot art. */
+.map-mode .of-mate:not(.tile,[data-using],[data-driving],[data-afloat],[data-workout],[data-at-table="seated"]) {
+  aspect-ratio:6/7;
 }
+.map-mode .of-mate:not(.tile,[data-using],[data-driving],[data-afloat],[data-workout],[data-at-table="seated"]) > .of-seat {
+  /* Overflowing SVG details must not steal taps from adjacent buttons. */
+  pointer-events:none; position:absolute; left:50%; top:88%; width:var(--walking-width,max(29px,80%)) !important;
+  transform:translate(-50%,-88%) skewX(var(--chat-skew,0deg)); transform-origin:50% 88%;
+}
+/* Keep the controls above passing walkers. The path bed expands to the
+   right on small screens, away from the field map immediately to its left. */
+.map-mode .of-scene-field :is(.field-bed,.field-landmark,.of-item),
+.map-mode .of-scene-cafe .of-item:is([data-item="chair"],[data-item="sofa"]) { z-index:100; }
+.map-mode .field-bed[data-field-action="water-path"]::before { left:0; transform:translateY(-50%); }
+
 /* Keep Fit and Fill the same width. Wrapping the toolbar during a zoom
    resizes the camera and can displace the requested destination. */
-#of-viewer:has(.of-world[data-scene="office"]) [data-scale="fit"] { width:7.5rem; }
+#of-viewer [data-scale="fit"] { width:7.5rem; }
 @media (max-width:600px) {
-  #of-viewer:has(.of-world[data-scene="office"]) #of-tools span { display:none; }
-  #of-viewer:has(.of-world[data-scene="office"]) #of-tools { text-transform:capitalize; }
-  #of-viewer:has(.of-world[data-scene="office"]) .of-controls { gap:3px; padding-inline:4px; }
-  #of-viewer:has(.of-world[data-scene="office"]) .of-controls button { padding-inline:5px; font-size:.8125rem; }
-  #of-viewer:has(.of-world[data-scene="office"]) .of-controls [data-scale="fit"] {
+  #of-viewer .of-controls button.cafe-follow { font-size:0; }
+  #of-viewer .cafe-follow::before { content:"Follow"; font-size:.8125rem; }
+  #of-viewer .cafe-follow[aria-pressed="true"]::before { content:"Stop"; }
+  #of-viewer #of-tools span { display:none; }
+  #of-viewer #of-tools { text-transform:capitalize; }
+  #of-viewer .of-controls button { padding-inline:5px; font-size:.8125rem; }
+  #of-viewer .of-controls [data-scale="fit"] {
     width:44px; font-size:0; letter-spacing:0;
   }
-  #of-viewer:has(.of-world[data-scene="office"]) [data-compact]::before { content:attr(data-compact); font-size:.8125rem; }
-  #of-viewer:has(.of-world[data-scene="office"]) :is(#of-places-open,#of-tools) {
+  #of-viewer [data-compact]::before { content:attr(data-compact); font-size:.8125rem; }
+  #of-viewer :is(#of-places-open,#of-tools,.cafe-follow) {
     flex-grow:1; max-width:4.5rem;
   }
 }
 @media (max-width:349px) {
-  #of-viewer:has(.of-world[data-scene="office"]) .of-controls { gap:1px; padding-inline:2px; }
-  #of-viewer:has(.of-world[data-scene="office"]) .of-controls button { padding-inline:1px; font-size:.75rem; }
+  #of-viewer .of-controls button { padding-inline:1px; font-size:.75rem; }
 }
-#of-viewer:has(.of-world[data-scene="office"]) .of-controls :is([data-scale="up"],[data-scale="down"]) {
+#of-viewer .of-controls :is([data-scale="up"],[data-scale="down"]) {
   font-size:1.375rem; line-height:1; padding:0; width:44px;
-}
-@media (orientation:portrait) and (max-width:768px) {
-  #of-viewer:has(.of-world[data-scene="field"]) .of-controls {
-    position:static; flex:none; margin:0; justify-content:flex-start;
-    padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));
-  }
 }
 
 /* Blue-hour neighborhood. The existing SVG ferry travels above the open berth. */

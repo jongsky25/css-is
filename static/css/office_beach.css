@@ -90,17 +90,52 @@
 .map-mode .of-mate[data-paddling]::before { opacity:.9; }
 .map-mode .of-scene-leave .beach-landmark { left:var(--beach-x);top:var(--beach-y);height:var(--hit-h,9%);width:var(--hit-w,10%);min-width:44px;min-height:44px;
   transform:translate(-50%,-50%);z-index:201; border-radius:40%; }
+/* Keep activities reachable when a walker crosses them, below the night shade. */
+.map-mode .of-scene-leave .of-item:is([data-item="sofa"],[data-item="coffee"]) { z-index:110; }
 .beach-landmark span { position:absolute;right:0;bottom:0;border-radius:50%;background:#164c49df;color:white;font:700 13px/18px sans-serif;width:18px;text-align:center; }
 .beach-landmark:disabled span { display:none; }
-.beach-landmark[data-item="mat"] { --beach-x:84%;--beach-y:61%;--hit-w:13%; }
+.beach-landmark[data-item="bbq"] { --beach-x:44%; --beach-y:45%; --hit-w:15%; }
+.beach-landmark[data-item="mat"] { --beach-x:85%;--beach-y:61%;--hit-w:13%; }
 .beach-landmark[data-item="umbrella-mat"] { --beach-x:16%;--beach-y:51%;--hit-w:13%; }
-.beach-landmark[data-item="treehouse"] { --beach-x:87%;--beach-y:27%;--hit-w:17%;--hit-h:23%; }
+.beach-landmark[data-item="treehouse"] { --beach-x:87%;--beach-y:25%;--hit-w:17%;--hit-h:23%; }
 .beach-landmark[data-item="kayak"] { --beach-x:16%;--beach-y:25%; }
 .beach-menu { border:0;border-radius:12px;padding:1rem;color:#204637;background:#fffaf0; }
 .beach-menu form { display:grid;gap:.5rem; }
 .beach-menu button { min-height:44px; }
 .beach-menu::backdrop { background:#15382f55; }
 .map-mode .of-scene-leave .of-mate:is([data-using="mat"],[data-using="umbrella-mat"]) .of-seat { transform:rotate(68deg) scale(.75); }
+/* The beach faces the top of the painting. Show the rear view only for
+   artwork with separate face layers. Other portraits follow the horizon. */
+@media (prefers-reduced-motion:no-preference) {
+  #of-room.map-mode [data-motion="idle-shore"] .av-face-front {
+    animation:beach-face 2.8s steps(1) !important;
+  }
+  #of-room.map-mode [data-motion="idle-shore"] :is(.rabbit-back,.av-nape) {
+    display:inline; animation:beach-back 2.8s steps(1) !important;
+  }
+  @keyframes beach-face { 0%,82% { opacity:1; } 18% { opacity:0; } }
+  @keyframes beach-back { 0%,82% { opacity:0; } 18% { opacity:1; } }
+  .map-mode [data-motion="idle-shore"] :is(.owl-mature,.bird-mature,.farmdog) {
+    --idle-head:beach-gaze 2.8s ease-in-out;
+  }
+  @keyframes beach-gaze {
+    26%,74% { --bird-yaw:calc(2 * var(--lean)); --owl-yaw:var(--lean); --dog-look:var(--lean); rotate:calc(-6deg * var(--lean)); }
+  }
+  .map-mode [data-motion="idle-palm"] {
+    --idle-angle:-6deg; --idle-head:of-chin-lift 2.8s ease-in-out;
+    --idle-blink:av-blink 2.6s; --idle-lids:rabbit-blink 2.6s;
+  }
+  .map-mode [data-motion="idle-palm"] .avwrap { animation:beach-shade-rest 2.8s ease-in-out; }
+  @keyframes beach-shade-rest {
+    26%,72% { translate:0 3%; filter:brightness(.88) saturate(.92); }
+  }
+  .map-mode [data-using="umbrella-mat"] .of-seat { animation:beach-recline .75s ease-in-out; }
+  @keyframes beach-recline {
+    from { rotate:-68deg; translate:0 -12%; }
+    75% { rotate:3deg; }
+  }
+}
+
 .beach-hat,.beach-boat { display:none; }
 .map-mode [data-sunhat] .beach-hat { display:block; position:absolute; z-index:4; pointer-events:none; left:20%; top:12%; width:60%; aspect-ratio:34/21;
   background:var(--terrain) 84.53% 58.11% / 1411.76% 1714.29%; clip-path:ellipse(49% 47% at 50% 50%); }
@@ -145,6 +180,13 @@
 }
 .beach-paddle::after { left:auto; right:-2%; rotate:180deg; }
 @media (prefers-reduced-motion:no-preference) {
+  [data-boarding] .of-seat { animation:beach-board .54s ease-out; }
+  [data-boarding] .avwrap { animation:beach-settle .54s ease-in-out; }
+  @keyframes beach-board {
+    36% { translate:0 6%; rotate:4deg; }
+    72% { translate:0 -2%; rotate:-2deg; }
+  }
+  @keyframes beach-settle { from { translate:0 -23%; } 44% { translate:0 5%; } }
   [data-afloat][data-paddling] .beach-paddle { animation:beach-stroke 1.15s ease-in-out infinite alternate; }
 }
 @keyframes beach-stroke { to { transform:translateY(2px) rotate(-9deg); } }
@@ -155,9 +197,6 @@
 }
 
 .beach-landmark .beach-exit { width:max-content; padding:2px 6px; border-radius:5px; }
-#of-viewer:has(.of-world[data-scene="leave"]) .of-controls {
-  top:max(calc(env(safe-area-inset-top) + 6px),calc(var(--floor-top,0px) - 48px));
-}
 .map-mode .of-map:has(.me[data-afloat][data-item="kayak"]) .beach-landmark[data-item="kayak"] {
   left:clamp(3.6rem,var(--kayak-x),calc(100% - 3.6rem)); top:var(--kayak-y);
   transform:translate(-50%,1.2rem); width:max-content; height:44px;
@@ -176,13 +215,14 @@
 #of-stage .of-map:has(.me[data-afloat][data-item="kayak"]) .beach-landmark[data-item="kayak"] { display:none; }
 
 .map-mode .of-scene-leave .beach-landmark[data-item="bbq"] {
-  --beach-x:44%; --beach-y:45%; --hit-w:15%;
   height:auto; aspect-ratio:92/67;
   background:transparent url("../img/beach-bbq.png") center / contain no-repeat;
   image-rendering:pixelated;
 }
 .map-mode .of-scene-leave .of-mate[data-using="bbq"] { width:8cqw; }
 .beach-landmark[data-item="bbq"] .beach-exit { left:0; right:auto; bottom:100%; }
+.map-mode .of-mate[data-speaking] .of-small-talk.below-grill { top:90%; bottom:auto; }
+.map-mode .of-mate[data-speaking]:has(.below-grill) .of-name { translate:0 1.2rem; }
 .beach-skewer { display:none; }
 .map-mode .of-mate[data-using="bbq"] .beach-skewer {
   display:block; position:absolute; left:48%; top:44%; z-index:5;

@@ -67,7 +67,8 @@ function pickleFrenzy(account, sound) {
     else if (input.lane !== lane) message = "Aim " + lanes[lane + 1];
     else if (!timing) message = round === 1 ? "Need Great or better" : "Need Perfect";
     $("gy-frenzy-rule").textContent = message;
-    sound.point(ok);
+    if (input) sound.feedback(ok);
+    else sound.point(false);
     return {complete:attempts === total};
   }
   function finish() {

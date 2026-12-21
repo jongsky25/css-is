@@ -457,6 +457,92 @@ def check_office_light(office_server, monkeypatch, engine):
         browser.close()
 
 
+def test_floor_idle_gestures(office_server, monkeypatch):
+    check_floor_idle_gestures(office_server, monkeypatch, "chromium")
+
+
+def check_floor_idle_gestures(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, ids = office_server
+    floor = of.floor
+    monkeypatch.setattr(of, "floor", lambda conn: [
+        dict(p, kind="rabbit", stage=7) for p in floor(conn) if p["id"] in ids])
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: dict.fromkeys(ids, setting))
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script(FLOOR_MOVES + """
+            Object.defineProperty(navigator,'hardwareConcurrency',{value:8});
+            Object.defineProperty(navigator,'deviceMemory',{value:8});
+        """)
+        ctx.clock.install(time="2026-12-07T08:00:00")
+        ctx.clock.pause_at("2026-12-07T08:01:00")
+        errors = []
+        for setting, spot, motions, detail in (
+            ("leave", "beach", ["idle-shore", "idle-rest", "idle-breeze"], ".of-wind"),
+            ("wfh", "cafe", ["idle-sip", "idle-read", "idle-window"], ".cafe-cup"),
+            ("field", "site", ["idle-inspect", "idle-write", "idle-wipe"], ".of-sprout"),
+            ("onsite", "desks", ["stretch", "idle-notes", "idle-glance"], ".of-book"),
+        ):
+            page = ctx.new_page()
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(origin + "/office")
+            enter_home_scene(page)
+            page.mouse.move(1, 1)
+            # Park both companions without a chair or an automatic destination.
+            page.evaluate("""([ids,spot]) => {
+                window.park = (id,x,y=60) => receive({type:'move', id, spot, point:{x,y}});
+                park(ids[0],40,spot==='beach' ? 33 : 60);
+                park(ids[1],55);
+            }""", [ids, spot])
+            idle = page.locator('[data-motion^="idle-"],[data-motion="stretch"],[data-motion="pastime"]')
+            page.clock.fast_forward(7200)
+            assert idle.count() == 0
+            page.emulate_media(reduced_motion="no-preference")
+            seen = []
+            # CSS runs on the renderer's clock. Finish each animation before
+            # advancing the routine clock to the next eligible turn.
+            for _ in range(5):
+                page.clock.fast_forward(12600)
+                assert idle.count() == 1, (setting, seen, errors)
+                motion = idle.get_attribute("data-motion")
+                if motion != "pastime":
+                    assert motion == motions[len(seen)]
+                    seen.append(idle.get_attribute("data-id"))
+                    if motion == "idle-shore":
+                        expect(idle.locator(".rabbit-head")).to_have_css("animation-name", "of-horizon")
+                        idle.evaluate("""el => el.getAnimations({subtree:true}).forEach(a => {
+                            a.pause(); a.currentTime = 1400;
+                        })""")
+                        expect(idle.locator(".rabbit-back")).to_have_css("opacity", "1")
+                        expect(idle.locator(".av-face-front")).to_have_css("opacity", "0")
+                    if motion in ("idle-breeze", "idle-sip", "idle-inspect", "idle-notes"):
+                        expect(idle.locator(detail)).to_be_visible()
+                    if len(seen) == 3:
+                        break
+                idle.locator(".of-seat").evaluate("seat => seat.getAnimations().forEach(a => a.finish())")
+                expect(idle).to_have_count(0)
+                if setting != "onsite":
+                    page.clock.fast_forward(1200)
+                    assert idle.count() == 0
+            assert len(seen) == 3 and seen[0] != seen[1] and seen[0] == seen[2]
+            if setting == "leave":
+                page.evaluate("id => park(Number(id),65)", seen[-1])
+            elif setting == "field":
+                page.evaluate("id => receive({type:'say',from:Number(id),text:'Hello'})", seen[-1])
+            elif setting == "wfh":
+                page.locator("#of-list").evaluate("button => button.click()")
+            else:
+                page.emulate_media(reduced_motion="reduce")
+            expect(idle).to_have_count(0)
+            page.close()
+        assert not errors
+        browser.close()
+
+
 def test_character_motion(office_server, monkeypatch):
     check_character_motion(office_server, monkeypatch, "chromium")
 
@@ -650,21 +736,20 @@ def test_full_screen_floor_and_tap_destination(office_server, monkeypatch, scene
                 const c = frame.parentElement.getBoundingClientRect();
                 const r = frame.getBoundingClientRect();
                 const ratio = frame === map ? 4/3 : 1/(.75 + 1/2.1);
-                const expected = Math[mode](c.width, c.height*ratio);
+                const landscapeBeach = frame !== map && c.width > c.height && c.height <= 500;
+                const expected = landscapeBeach && mode === "min" ? Math.min(c.width, c.height / .75) :
+                    Math[mode](c.width, c.height*ratio);
                 const controls = document.querySelectorAll('.of-controls button:not([hidden])');
                 const covers = r.left <= c.left+1 && r.top <= c.top+1
                     && r.right >= c.right-1 && r.bottom >= c.bottom-1;
-                const fits = r.left >= c.left-1 && r.top >= c.top-1
+                const top = landscapeBeach ? map.getBoundingClientRect().top : r.top;
+                const fits = r.left >= c.left-1 && top >= c.top-1
                     && r.right <= c.right+1 && r.bottom <= c.bottom+1;
-                const toolbarAbove = map.closest(".of-scene-office") ||
-                    (map.closest(".of-scene-field") && matchMedia("(orientation:portrait) and (max-width:768px)").matches);
                 return (mode === "max" ? covers : fits) && Math.abs(r.width - expected) < 1
-                    && Math.abs(c.bottom - innerHeight) < 1 && (toolbarAbove || c.top === 0) && Math.abs(c.width - innerWidth) < 1
+                    && Math.abs(c.bottom - innerHeight) < 1 && c.top > 0 && Math.abs(c.width - innerWidth) < 1
                     && [...controls].every(button => {
                         const b = button.getBoundingClientRect();
-                        if (toolbarAbove) return b.top >= 0 && b.bottom <= c.top && b.left >= 0 && b.right <= innerWidth;
-                        return b.left >= Math.max(c.left,r.left)-1 && b.top >= (frame === map ? Math.max(c.top,r.top) : c.top)-1
-                            && b.right <= Math.min(c.right,r.right)+1 && b.bottom <= Math.min(c.bottom,r.bottom)+1;
+                        return b.top >= 0 && b.bottom <= c.top && b.left >= 0 && b.right <= innerWidth;
                     });
             }""", arg=[floor.element_handle(), mode])
 
@@ -789,6 +874,7 @@ def test_field_water_and_striped_chair(office_server, monkeypatch, admin, newyea
         expect(field.locator(".watered .field-seedlings")).to_have_count(2)
         field.get_by_role("button", name="Ride the jeep").tap()
         expect(actor).to_have_attribute("data-using", "jeep", timeout=30000)
+        assert actor.locator(".of-seat").bounding_box()["width"] == pytest.approx(actor.bounding_box()["width"], abs=1)
         box = field.locator(".of-map").bounding_box()
         page.wait_for_timeout(300)
         page.touchscreen.tap(box["x"] + box["width"] * .51, box["y"] + box["height"] * .66)
@@ -837,6 +923,139 @@ def test_field_water_and_striped_chair(office_server, monkeypatch, admin, newyea
             expect(firefly).to_have_css('animation-name', 'none')
             page.evaluate("document.documentElement.dataset.seasonArtwork='0'")
             assert 'map-field.webp' in terrain.evaluate('el => getComputedStyle(el).backgroundImage')
+        browser.close()
+
+
+def test_four_floor_spacing(office_server, monkeypatch, tmp_path):
+    check_four_floor_spacing(office_server, monkeypatch, tmp_path, "chromium")
+
+
+def check_four_floor_spacing(office_server, monkeypatch, tmp_path, engine):
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, (ana, _) = office_server
+    floor = of.floor
+    ids = [ana, *range(100, 134)]
+
+    def roster(conn):
+        base = next(p for p in floor(conn) if p["id"] == ana)
+        return [dict(base, id=i, name="Ana" if i == ana else f"Guest {i}", stage=7,
+                     kind=("rabbit", "cat", "owl", "bird", "dog")[j % 5])
+                for j, i in enumerate(ids[:count])]
+
+    monkeypatch.setattr(of, "floor", roster)
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: dict.fromkeys(ids, setting))
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        # Start Fill well above the 40rem boundary, including WebKit rounding.
+        ctx = browser.new_context(viewport={"width": 390, "height": 900}, reduced_motion="reduce",
+                                  timezone_id="Asia/Manila")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        ctx.clock.install(time="2026-12-07T04:00:00Z")
+        ctx.clock.pause_at("2026-12-07T04:01:00Z")
+        for setting, scene in (("onsite", "office"), ("leave", "leave"), ("wfh", "cafe"), ("field", "field")):
+            for count in (4, 8, 25, 35):
+                page = ctx.new_page()
+                if count == 35:
+                    page.add_init_script("let seed=123456; Math.random=()=>((seed=seed*16807%2147483647)/2147483647)")
+                page.goto(origin + "/office")
+                enter_home_scene(page)
+                room = page.locator("#of-scene-" + scene)
+                page.mouse.move(1, 1)
+                expect(room.locator(".of-mate")).to_have_count(count)
+                expect(room.locator(".of-name:visible")).to_have_count(count if count <= 8 else 1)
+                page.locator('[data-scale="fit"]').click()
+                page.mouse.move(1, 1)
+                if scene == "office" and count == 35:
+                    # At 320px a small change in font metrics can put the meeting
+                    # sign over a walker. Exercise its full allowed width.
+                    page.add_style_tag(content=".of-meeting-now { width:12% }")
+                for width in (390, 320):
+                    page.set_viewport_size({"width": width, "height": 844})
+                    expect(room.locator(".of-map")).to_have_css("width", f"{width}px")
+                    expect(room.locator(".of-name:visible")).to_have_count(1)
+                    expect(room.locator(".me .of-name")).to_be_visible()
+                    metrics = room.evaluate("""room => {
+                        const rect = el => el.getBoundingClientRect();
+                        const buttons = [...room.querySelectorAll('.of-mate,.of-item,.field-bed,.field-landmark,.of-meeting-now')];
+                        const blocked = buttons.filter(el => {
+                            const r = rect(el.querySelector('.of-seat') || el);
+                            return !el.contains(document.elementFromPoint(r.left+r.width/2, r.top+r.height/2));
+                        }).map(el => el.dataset.item || el.dataset.fieldAction || el.dataset.id || el.className);
+                        const mates = [...room.querySelectorAll('.of-mate')];
+                        const office = room.dataset.scene === "office";
+                        const target = office ? Math.max(32,rect(room.querySelector('.of-map')).width*.086)
+                            : mates.length > 12 ? 32 : 43.2;
+                        const art = mates.map(el => rect(el.querySelector('.of-seat')));
+                        const errors = mates.map((el,i) => {
+                            const b = rect(el), a = art[i];
+                            return Math.max(Math.abs(b.width-target), Math.abs(b.height-target*7/6),
+                                Math.abs(a.width-(mates.length >= 25 ? Math.max(26,target*.76) : Math.max(29,target*.8))),
+                                Math.abs(a.top+.88*a.height-b.top-.88*b.height));
+                        });
+                        const toolbar = rect(document.querySelector('.of-controls'));
+                        const controls = [...document.querySelectorAll('.of-controls button:not([hidden])')].map(rect);
+                        const pairs = art.reduce((n,a,i) => n + art.slice(i+1).filter(b =>
+                            a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom).length,0);
+                        return {blocked, pairs, error:Math.max(...errors), top:toolbar.bottom,
+                            rows:new Set(controls.map(b => b.top)).size,
+                            fits:controls.every(b => b.left >= 0 && b.right <= innerWidth && b.bottom <= toolbar.bottom),
+                            mapTop:rect(room.querySelector('.of-map')).top};
+                    }""")
+                    assert not metrics["blocked"], (scene, count, width, metrics)
+                    if count >= 25:
+                        # Count all intersecting art boxes, including transparent margins.
+                        limit = {25: {320: 15, 390: 4}, 35: {320: 45, 390: 16}}
+                        assert metrics["pairs"] <= limit[count][width], (scene, count, width, metrics)
+                    assert metrics["error"] < 1, metrics
+                    assert metrics["rows"] == 1 and metrics["fits"], (scene, width, metrics)
+                    assert metrics["top"] <= metrics["mapTop"], metrics
+                    if count == 35:
+                        page.screenshot(path=tmp_path / f"{scene}-{width}.png")
+                if count == 35 and engine == "chromium":
+                    # Follow a minute of automatic handoffs. Two people may
+                    # pass one another, but must not settle on the same spot.
+                    page.emulate_media(reduced_motion="no-preference")
+                    room.evaluate("""room => {
+                        const mates = [...room.querySelectorAll('.of-mate')];
+                        window.stacked = [];
+                        window.walkers = new Set();
+                        window.activeSamples = 0;
+                        setInterval(() => {
+                            const seen = new Set();
+                            let moving = 0;
+                            for (const el of mates) {
+                                if (el.classList.contains('of-walking')) {
+                                    window.walkers.add(el);
+                                    moving++;
+                                    continue;
+                                }
+                                const spot = ['--x','--y'].map(k => el.style.getPropertyValue(k)).join(',');
+                                if (seen.has(spot)) window.stacked.push(spot);
+                                seen.add(spot);
+                            }
+                            if (moving) window.activeSamples++;
+                        },400);
+                    }""")
+                    for _ in range(150):
+                        page.clock.fast_forward(400)
+                    walkers, active = page.evaluate("[window.walkers.size, window.activeSamples]")
+                    assert walkers, scene
+                    if scene == "leave":
+                        # In this seeded minute, the beach should have motion for
+                        # at least half the samples, shared across the group.
+                        assert walkers >= 20 and active >= 75, (walkers, active)
+                    assert not page.evaluate("window.stacked"), scene
+                    page.emulate_media(reduced_motion="reduce")
+                guest = room.locator(".of-mate:not(.me)").first
+                guest.hover()
+                expect(guest.locator(".of-name")).to_be_visible()
+                page.locator("#of-tools").click()
+                page.locator("#of-list").click()
+                expect(room.locator(".of-name:visible")).to_have_count(count)
+                page.close()
         browser.close()
 
 
@@ -915,6 +1134,7 @@ def test_shared_cafe_seat_and_theme_change(office_server, monkeypatch):
             assert left["x"] + left["width"] < middle["x"]
         actor = b.locator(f'.of-mate[data-id="{ana}"]')
         expect(b.locator('.of-scene-cafe [data-item="computer-middle"] > .of-live-screen')).to_be_visible()
+        assert actor.locator(".of-seat").bounding_box()["width"] == pytest.approx(actor.bounding_box()["width"], abs=1)
         a.get_by_role("button", name="Take a pastry").tap()
         a.get_by_role("button", name="Blueberry muffin").tap()
         expect(actor).to_have_attribute("data-using", "muffin")
@@ -2763,6 +2983,223 @@ def test_office_furniture_submissions_stay_on_floor(office_server):
         browser.close()
 
 
+def test_beach_strolls(office_server, monkeypatch):
+    check_beach_strolls(office_server, monkeypatch, "chromium")
+
+
+def check_beach_strolls(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, ids = office_server
+    floor = of.floor
+
+    def roster(conn):
+        base = floor(conn)[0]
+        return [dict(base, id=uid, name=f"Guest {uid}", kind="rabbit", stage=7) for uid in ids]
+
+    monkeypatch.setattr(of, "floor", roster)
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: dict.fromkeys(ids, "leave"))
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 320, "height": 700}, is_mobile=True,
+                                  has_touch=True, reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script(FLOOR_MOVES + """
+            Math.random = () => .5;
+            Object.defineProperty(navigator,'hardwareConcurrency',{value:8});
+            Object.defineProperty(navigator,'deviceMemory',{value:8});
+        """)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.clock.install(time="2026-12-07T04:00:00Z")
+        page.clock.pause_at("2026-12-07T04:01:00Z")
+        page.goto(origin + "/office")
+        enter_home_scene(page)
+        page.locator('[data-scale="fit"]').tap()
+        page.mouse.move(1, 1)
+        scene = page.locator("#of-scene-leave")
+        pair = scene.locator('.of-walking[data-activity="Walking together"]')
+        page.evaluate("""ids => {
+            window.park = (i,x,y) => receive({type:'move',id:ids[i],spot:'beach',point:{x,y}});
+            window.positions = () => ids.map(id => {
+                const el = document.querySelector('.of-mate[data-id="'+id+'"]');
+                return ['--x','--y'].map(k => parseFloat(el.style.getPropertyValue(k)));
+            });
+        }""", ids)
+
+        def start(points):
+            page.emulate_media(reduced_motion="reduce")
+            page.evaluate(points)
+            page.emulate_media(reduced_motion="no-preference")
+            page.clock.fast_forward(601200)  # Expire the manual walking hold.
+            expect(pair).to_have_count(2)
+
+        shore = "park(0,40,100/3); park(1,52.5,100/3)"
+        start(shore)
+        page.clock.fast_forward(640)
+        (x, y), (u, v) = page.evaluate("positions()")
+        assert 40 < x < 50 and 52.5 < u < 62.5 and u - x >= 6.4
+        assert abs(y-100/3) < .1 and abs(v-y) < .1
+        page.clock.fast_forward(2200)
+        waves = scene.locator('[data-activity="Watching the waves"]')
+        expect(waves).to_have_count(2)
+        resting = page.evaluate("positions()")
+        page.clock.fast_forward(3000)
+        expect(waves).to_have_count(2)
+        assert page.evaluate("positions()") == resting
+
+        # Returning to the same starting points should lead away from the
+        # previous destinations. Redirecting one walker leaves the other free.
+        start(shore)
+        page.clock.fast_forward(640)
+        (x, _), (u, _) = page.evaluate("positions()")
+        assert x < 40 and u < 52.5
+        page.evaluate("park(0,40,90)")
+        expect(pair).to_have_count(1)
+        page.clock.fast_forward(3000)
+        expect(waves).to_have_count(1)
+        assert page.evaluate("positions()")[1][0] < u
+
+        start("park(0,32.5,90); park(1,32.5,80)")
+        page.clock.fast_forward(2600)
+        expect(scene.locator('[data-activity="Taking in the view"]')).to_have_count(2)
+        (x, y), (u, v) = page.evaluate("positions()")
+        assert (y, v) == (90, 80) and x == u == 40
+
+        # One guest stays put in the eastbound lane. A solo walker should
+        # turn west even when there is a free destination beyond the guest.
+        page.emulate_media(reduced_motion="reduce")
+        page.evaluate("park(0,42.5,100/3); park(1,50,100/3)")
+        page.clock.fast_forward(590000)
+        page.evaluate("park(1,50,100/3)")
+        page.emulate_media(reduced_motion="no-preference")
+        page.clock.fast_forward(12000)
+        expect(scene.locator('.of-walking[data-activity="Walking along the shore"]')).to_have_count(1)
+        page.clock.fast_forward(640)
+        (x, y), (u, v) = page.evaluate("positions()")
+        assert x < 42.5 and u == 50 and abs(v-y) < .1
+        assert not errors
+        browser.close()
+
+
+def test_beach_stops_and_boarding(office_server, monkeypatch):
+    check_beach_stops_and_boarding(office_server, monkeypatch, "chromium")
+
+
+def check_beach_stops_and_boarding(office_server, monkeypatch, engine):
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, (ana, ben) = office_server
+    floor = of.floor
+    ids = (ana, ben, 100)
+
+    def roster(conn):
+        base = floor(conn)[0]
+        return [dict(base, id=uid, name=f"Guest {uid}", kind="rabbit", stage=7) for uid in ids]
+
+    monkeypatch.setattr(of, "floor", roster)
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: dict.fromkeys(ids, "leave"))
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        ctx = browser.new_context(viewport={"width": 320, "height": 700}, is_mobile=True,
+                                  has_touch=True, reduced_motion="reduce")
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script(FLOOR_MOVES + """
+            Object.defineProperty(navigator,'hardwareConcurrency',{value:8});
+            Object.defineProperty(navigator,'deviceMemory',{value:8});
+        """)
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.clock.install(time="2026-12-07T04:00:00Z")
+        page.clock.pause_at("2026-12-07T04:01:00Z")
+        page.goto(origin + "/office")
+        enter_home_scene(page)
+        page.locator('[data-scale="fit"]').tap()
+        page.mouse.move(1, 1)
+        scene = page.locator("#of-scene-leave")
+        me = scene.locator(".of-mate.me")
+        guest = scene.locator(f'.of-mate[data-id="{ben}"]')
+        page.evaluate("""ids => {
+            Math.random = () => .5;
+            window.visit = (i,x,y,item) => receive({type:'move', id:ids[i], spot:'beach', point:{x,y}, item});
+            visit(0,25,73); visit(1,40,67); visit(2,52.5,67);
+        }""", ids)
+        page.emulate_media(reduced_motion="no-preference")
+        page.clock.fast_forward(6600)
+        expect(me).to_have_attribute("data-motion", "idle-palm")
+        page.emulate_media(reduced_motion="reduce")
+        page.evaluate("visit(0,30,47,'bbq')")
+        # Expire the manual walking hold. The other two can gather beside
+        # the stall, without occupying the diner or covering the grill.
+        page.clock.fast_forward(601200)
+        expect(scene.locator('[data-activity="Chatting"]')).to_have_count(2)
+        speech = scene.locator('[data-speaking] .of-small-talk')
+        expect(speech).to_have_text("Smells good!")
+        grill = scene.locator('.beach-landmark[data-item="bbq"]').bounding_box()
+        label = speech.bounding_box()
+        assert label["y"] >= grill["y"] + grill["height"]
+        pot = scene.locator('.of-item[data-item="coffee"]').bounding_box()
+        assert label["x"] + label["width"] < pot["x"] + pot["width"]/2 or label["x"] > pot["x"] + pot["width"]/2
+        expect(me).to_have_attribute("data-using", "bbq")
+        for button in (me, scene.locator('.beach-landmark[data-item="bbq"]')):
+            assert button.evaluate("""el => {
+                const r = el.getBoundingClientRect();
+                return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+            }""")
+
+        # A real claim takes priority over a local rest in the shade.
+        page.evaluate("visit(1,27.5,67); visit(2,64,54,'chair')")
+        page.clock.fast_forward(601200)
+        expect(guest).to_have_attribute("data-ambient", "umbrella-mat")
+        expect(guest).to_have_attribute("data-using", "umbrella-mat")
+        page.evaluate("visit(0,24,59,'umbrella-mat')")
+        expect(me).to_have_attribute("data-using", "umbrella-mat")
+        expect(guest).not_to_have_attribute("data-ambient", "umbrella-mat")
+        assert guest.get_attribute("data-activity") is None
+
+        # Walk to the painted boat, settle in the hull, then paddle out.
+        page.evaluate("visit(0,27.5,33)")
+        page.emulate_media(reduced_motion="no-preference")
+        page.evaluate("visit(0,23,32,'kayak')")
+        page.clock.fast_forward(480)
+        expect(me).to_have_class(re.compile(r"\bof-walking\b"))
+        assert me.get_attribute("data-afloat") is None
+        cancel = scene.get_by_role("button", name="Cancel launch")
+        expect(cancel).to_have_text("×")
+        page.clock.fast_forward(3000)
+        expect(me).to_have_attribute("data-boarding", "")
+        expect(me.locator(".beach-boat").first).to_be_visible()
+        expect(scene.get_by_role("button", name="Return to shore")).to_be_visible()
+        assert me.get_attribute("data-paddling") is None
+        assert me.evaluate("el => el.style.getPropertyValue('--x')") == "16%"
+        page.clock.fast_forward(900)
+        expect(me).to_have_attribute("data-paddling", "")
+        assert me.get_attribute("data-boarding") is None
+        position = me.evaluate("el => parseFloat(el.style.getPropertyValue('--y'))")
+        assert position < 30
+        page.evaluate("visit(0,23,32,'kayak')")  # The live stream replays its claim.
+        page.clock.fast_forward(600)
+        assert me.evaluate("el => parseFloat(el.style.getPropertyValue('--y'))") < position
+        page.evaluate("visit(0,23,32)")
+        page.clock.fast_forward(4000)
+        assert me.get_attribute("data-afloat") is None
+        assert me.evaluate("el => el.style.getPropertyValue('--x')") == "23%"
+        # Return during the boarding pause. No late paddle may restart.
+        page.evaluate("visit(0,23,32,'kayak')")
+        page.clock.fast_forward(3000)
+        expect(me).to_have_attribute("data-boarding", "")
+        page.evaluate("visit(0,23,32)")
+        page.clock.fast_forward(5000)
+        expect(scene.locator("[data-afloat],[data-boarding],[data-paddling]")).to_have_count(0)
+        assert me.evaluate("el => el.style.getPropertyValue('--x')") == "23%"
+        assert not errors
+        browser.close()
+
+
 def test_beach_landmarks_in_mobile_fullscreen(office_server):
     check_beach_landmarks_in_mobile_fullscreen(office_server, "chromium")
 
@@ -2829,6 +3266,26 @@ def check_beach_landmarks_in_mobile_fullscreen(office_server, engine):
             beach.get_by_role("button", name=leave, exact=True).tap()
             expect(own).not_to_have_attribute("data-item", item)
         expect(own).to_have_attribute("data-sunhat", "")
+        # In landscape, fit the sand below one row of controls. The whole
+        # bay is one zoom step away and opens automatically for kayaking.
+        page.set_viewport_size({"width": 844, "height": 390})
+        frame = beach.locator(".beach-frame")
+        expect(floor).to_be_in_viewport(ratio=.99)
+        expect(frame).not_to_be_in_viewport(ratio=.95)
+        assert floor.bounding_box()["width"] > 440
+        page.locator('[data-scale="down"]').tap()
+        expect(frame).to_be_in_viewport(ratio=.99)
+        page.locator('[data-scale="fit"]').tap()
+        expect(frame).not_to_be_in_viewport(ratio=.95)
+        page.wait_for_timeout(300)
+        beach.locator('.beach-landmark[data-item="kayak"]').tap()
+        expect(own).to_have_attribute("data-using", "kayak")
+        expect(frame).to_be_in_viewport(ratio=.99)
+        page.wait_for_timeout(300)
+        beach.get_by_role("button", name="Return to shore", exact=True).tap()
+        expect(own).not_to_have_attribute("data-item", "kayak")
+        expect(frame).not_to_be_in_viewport(ratio=.95)
+        expect(floor).to_be_in_viewport(ratio=.99)
         # Check daylight, dusk, night and the next dawn from a non-Philippine browser.
         for instant, phase in (("2026-12-08T04:00:00Z", "day"), ("2026-12-08T09:15:00Z", "gold"),
                                ("2026-12-08T14:00:00Z", "night"), ("2026-12-08T22:30:00Z", "gold")):
@@ -2847,6 +3304,107 @@ def check_beach_landmarks_in_mobile_fullscreen(office_server, engine):
                 assert night > .5 and gold == 0
             else:
                 assert gold > .1
+        browser.close()
+
+
+def test_beach_spacing(office_server, monkeypatch, tmp_path):
+    check_beach_spacing(office_server, monkeypatch, tmp_path, "chromium")
+
+
+def check_beach_spacing(office_server, monkeypatch, tmp_path, engine):
+    from playwright.sync_api import expect, sync_playwright
+    import storage as st
+
+    origin, cookies, (ana, _) = office_server
+    floor = of.floor
+    ids = [ana, *range(100, 124)]
+
+    def beach_roster(conn):
+        base = next(p for p in floor(conn) if p["id"] == ana)
+        guests = [dict(base, id=i, name="Ana" if i == ana else f"Guest {i}", stage=7,
+                       kind=("rabbit", "cat", "owl", "bird", "dog")[j % 5])
+                  for j, i in enumerate(ids[:count])]
+        return guests[1:] + guests[:1]  # The viewer need not come first in the list.
+
+    monkeypatch.setattr(of, "floor", beach_roster)
+    monkeypatch.setattr(st, "colleague_status_for", lambda *args: dict.fromkeys(ids, "leave"))
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        # Start Fill well above the 40rem boundary, including WebKit rounding.
+        ctx = browser.new_context(viewport={"width": 390, "height": 900}, reduced_motion="reduce",
+                                  timezone_id="Asia/Manila")
+        ctx.add_cookies([cookies[0]])
+        for count in (8, 9, 12, 25):
+            page = ctx.new_page()
+            page.clock.install(time="2026-12-07T04:00:00Z")
+            page.clock.pause_at("2026-12-07T04:01:00Z")
+            page.goto(origin + "/office")
+            enter_home_scene(page)
+            page.mouse.move(1, 1)
+            scene = page.locator("#of-scene-leave")
+            expect(scene.locator(".of-mate.me .of-name")).to_be_visible()
+            expect(scene.locator(".of-name:visible")).to_have_count(count if count <= 8 else 1)
+            for mode in ("fill", "fit", "desktop"):
+                if mode == "fit":
+                    page.locator('[data-scale="fit"]').click()
+                    # Wider system fonts can push the last control to a second row.
+                    if count == 8:
+                        page.add_style_tag(content=".of-controls button { letter-spacing:1px; }")
+                    for width in (390, 320):
+                        page.set_viewport_size({"width": width, "height": 844})
+                        expect(scene.locator(".of-map")).to_have_css("width", f"{width}px")
+                        expect(scene.locator(".of-name:visible")).to_have_count(1)
+                        expect(scene.locator(".me .of-name")).to_be_visible()
+                        blocked = scene.evaluate("""scene => [...scene.querySelectorAll('.of-item, .of-mate')].filter(el => {
+                            const r = (el.querySelector('.of-seat') || el).getBoundingClientRect();
+                            return !el.contains(document.elementFromPoint(r.left+r.width/2, r.top+r.height/2));
+                        }).map(el => el.dataset.item || el.dataset.id)""")
+                        assert not blocked, (count, width, blocked)
+                        controls = page.locator(".of-controls button:visible").evaluate_all("""buttons =>
+                            buttons.map(button => {
+                                const {left, right, top} = button.getBoundingClientRect();
+                                return [left, right, top];
+                            })""")
+                        assert len({top for _, _, top in controls}) == 1, (width, controls)
+                        assert all(0 <= left < right <= width for left, right, _ in controls), (width, controls)
+                    page.set_viewport_size({"width": 390, "height": 844})
+                    expect(scene.locator(".of-map")).to_have_css("width", "390px")
+                if mode == "desktop":
+                    page.set_viewport_size({"width": 1280, "height": 844})
+                    expect(scene.locator(".of-name:visible")).to_have_count(count if count <= 8 else 1)
+                metrics = scene.evaluate("""scene => {
+                    const rect = e => e.getBoundingClientRect();
+                    const map = rect(scene.querySelector('.of-map'));
+                    const target = scene.querySelectorAll('.of-mate').length > 12 ?
+                        Math.max(32, Math.min(70.4, map.width*.075)) :
+                        Math.max(43.2, Math.min(83.2, map.width*.1));
+                    const mates = [...scene.querySelectorAll('.of-mate')];
+                    const art = mates.map(el => rect(el.querySelector('.of-seat')));
+                    const errors = mates.map((el,i) => {
+                        const tap = rect(el), a = art[i];
+                        return Math.max(Math.abs(tap.width-target), Math.abs(tap.height-target*7/6),
+                            Math.abs(a.width-(mates.length >= 25 ? Math.max(26,target*.76) : Math.max(29,target*.8))),
+                            Math.abs(a.top+.88*a.height-tap.top-.88*tap.height));
+                    });
+                    const pairs = art.reduce((sum,a,i) => sum + art.slice(i+1).filter(b =>
+                        b.left < a.right && a.left < b.right && b.top < a.bottom && a.top < b.bottom).length,0);
+                    return {error:Math.max(...errors), pairs, width:map.width, art:art[0].width};
+                }""")
+                page.screenshot(path=tmp_path / f"beach-{count}-{mode}.png")
+                assert metrics["error"] < 1, metrics
+                assert metrics["pairs"] <= (8 if count == 25 else 1), metrics
+            if count == 8:
+                page.clock.set_fixed_time("2026-12-07T13:00:00Z")
+                page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+                page.clock.run_for(50)
+                expect(page.locator("#of-room")).to_have_attribute("data-time", "night")
+                assert scene.locator(".of-map").evaluate("el => getComputedStyle(el,'::before').opacity") == "1"
+                expect(scene.locator(".beach-sea")).to_have_attribute("data-sky-body", "moon")
+            if count > 8:
+                guest = scene.locator(".of-mate:not(.me)").first
+                guest.hover()
+                expect(guest.locator(".of-name")).to_be_visible()
+            page.close()
         browser.close()
 
 
@@ -3216,6 +3774,7 @@ def check_garden_spacing(office_server, monkeypatch, tmp_path, engine):
         page.clock.pause_at("2026-12-07T08:14:01")
         page.goto(origin + "/office")
         enter_home_scene(page)
+        page.mouse.move(1, 1)  # Keep hover away from companions while checking default labels.
         panel = page.locator("#of-scene-office")
         me = panel.locator(".of-mate.me")
         expect(me.locator(".of-name")).to_be_visible()
@@ -3227,7 +3786,7 @@ def check_garden_spacing(office_server, monkeypatch, tmp_path, engine):
                 const map = el.closest('.of-map').getBoundingClientRect();
                 const tap = el.getBoundingClientRect(), art = el.querySelector('.of-seat').getBoundingClientRect();
                 return Math.abs(tap.width / map.width - .086) < .001 &&
-                    Math.abs(art.width / tap.width - .8) < .001 &&
+                    Math.abs(art.width / tap.width - .76) < .001 &&
                     Math.abs(art.top + .88 * art.height - tap.top - .88 * tap.height) < 1;
             })""")
             page.screenshot(path=tmp_path / f"garden-{width}.png")

@@ -8,9 +8,15 @@ The new office uses two 1448 × 1086 paintings with the same floor plan. The gla
 
 ### Companion spacing
 
-Standing and walking companions use 80% of their previous width and height. The artwork scales around the feet, so the walking path and tap area stay in place. Furniture and equipment retain their own poses and sizes.
+Across all four floors, standing and walking companions use 80% of the button width with a minimum of 29 CSS pixels. With 25 or more companions on a floor, those figures become 76% and 26 CSS pixels. The artwork scales around the feet, so the walking path and tap area stay in place. Furniture and equipment retain their own poses and sizes.
 
-With more than eight companions in the office, the map prioritizes your name, people you find or focus on, and greetings. The list still includes everyone. If more than eight companions would start at the desks, the floor distributes free companions among open areas. It preserves your starting spot, manual moves, breaks and scheduled activities. With 25 companions and all rooms available, 11 start around the desks, four in the lounge, four in the pantry, three in the gym and three in the conference room. A booked room is excluded from this distribution.
+From four companions on maps up to 40rem wide and nine on wider maps, the map prioritizes your name, people you find or focus on, and greetings. The list still includes everyone. If more than eight companions would start at the desks, the floor distributes free companions among open areas. It preserves your starting spot, manual moves, breaks and scheduled activities. With 25 companions and all rooms available, 11 start around the desks, four in the lounge, four in the pantry, three in the gym and three in the conference room. A booked room is excluded from this distribution.
+
+On narrow maps the signed-in person's label drops the “(you)” suffix to leave room for the name. The button's accessible name and the people list keep that detail. All four floors reserve one row for the toolbar above the painting.
+
+For four or more people, the Office uses preferred starting cells in the aisles beside each zone. These are walking grid columns and rows in `office_terrain.js`. On the other three floors, groups of 25 or more use staggered starting cells. The first 25 positions spread across the available ground. The next 10 fill gaps. Each pair of starts has at least three grid steps of separation on one axis. Once those fill, additional companions use the usual open-ground placement. Placement does not reserve an activity. Changes to furniture or walkable areas should pass `tests/js/office_walk_routes.js` and the Chromium and WebKit four-floor spacing tests.
+
+On floors with 25 or more companions, automatic walks and conversations take account of current positions, reserved destinations and seat positions. Walkers try wide and narrow curves on either side of nearby companions on long, straight stretches. They keep the original route if no curve offers more room without crossing the scenery. The route is chosen at departure, so walkers can still cross in motion or share a narrow doorway. Manual destinations, activity contact points and walking speeds are unchanged.
 
 A companion returning from a break tries an available computer first. When all computers are occupied, the companion can return to its original standing area. These are local visual routines and have no effect on attendance or presence.
 
@@ -38,6 +44,55 @@ The foreground slices use the existing paintings. Their stacking order follows t
 
 When moving a fixture, check its approach, final pose, tap target, walking obstacles, exit, seasonal lanterns and Places shortcut together. The route test takes its goals from the Python definitions. The minimap uses the active painting. Machine details, TV, workouts and desk screens are separate interactive layers.
 
+## On Leave beach spacing
+
+The beach paints the sand on the layer other floors use for a night tint. Its own Manila lighting shades the painting, so the shared night tint skips this scene.
+
+On landscape screens with up to 500 CSS pixels of map height, **Fit floor** fits the 4:3 sand below the toolbar. **Zoom out** shows the whole bay. Boarding a kayak fits the bay and returning fits the sand again.
+
+The viewer gets a spot first, then the other companions spread out on reachable sand. Automatic walks account for nearby companions, the viewer’s name and the activity buttons. These preferences only affect visual routines. They do not change a manual destination or a shared activity claim.
+
+### Beach activities
+
+On a stroll, companions give nearby open sand along the surf, by the
+palms or beside the BBQ a small preference. The same walking mesh, clearance
+checks and speed limits apply. Along the surf, layered portraits turn away
+to watch the waves. Other artwork uses a profile or a slight lean. Near the
+palm shadows, companions can pause for a short rest. A companion on the
+western half of the beach can recline on the umbrella mat when its approach
+and the mat are clear. A person's tap takes priority over this local visit.
+
+Companions sometimes walk parallel to the water. Two nearby companions
+with similar walking speeds can use two of the usual walking slots when
+both routes are clear. They walk side by side on open sand or follow one
+another along the surf. Each stops for about five to seven seconds to take
+in the view. A tap or live claim can redirect either walker independently.
+Reduced motion skips these strolls.
+
+Each companion remembers the last three places they left on this page.
+When space is tight, a walker can wait up to 30 seconds after arrival
+before considering the same spot again. Leaving a seat takes priority.
+Automatic visits to chairs, the umbrella mat and conversations also check
+the route around nearby companions. A manual destination stays available.
+
+Groups starting beside the grill have two or three participants. They
+gather to the right or below the stall, leaving its button and the diner's
+position open. Their short conversation stays local to the page.
+
+The kayak still uses the shared walk-up point at (23, 32). The rider walks
+to the painted boat at (16, 30), settles for 540 ms and paddles out. Tap
+**Cancel launch** during the approach or **Return to shore** after boarding.
+The boat returns to its starting position before the companion walks onto
+the sand. Replaying an existing kayak claim after a reconnect preserves
+the local paddle destination. Reduced motion skips the animated trip.
+Quiet mode skips the boarding pause.
+
+## Café and Field spacing
+
+On the Café floor, Follow and Stop control the camera. In the Field, the watering target next to the survey table expands to the right on small maps so the two activities can be tapped separately.
+
+Standing positions use the rectangular space occupied by each companion. The areas marked `keepClear` in `office_terrain.js` reserve space around activities for automatic placement. Walking paths and deliberate taps still use the full reachable terrain.
+
 ## Companion routines
 
 Every map companion has a local visual routine, including offline companions.
@@ -46,6 +101,10 @@ windows draw people into the corresponding rooms. Between them, office companion
 work at computers, stroll and take breaks. Field companions visit the survey
 station, café companions use laptops and booths, and beach companions visit the
 lookout and take longer pauses between walks.
+
+With 25 or more companions on the beach, in the Café or in the Field, optional strolls compare up to 12 destinations across the available ground. They avoid routes blocked by scenery or close to a group. A companion leaving a seat can still take a detour. The Office keeps its room-based destination choices because walkers often need to round a desk or pass through a doorway. On crowded sand, one clear grid step is enough for a short walk. The same checks for space near other companions, landmarks and the viewer’s name still apply.
+
+When a busy floor has no free seat for a planned visit, a companion who takes a stroll instead uses a shorter pause. The next activity normally comes due after 10–30 seconds on the beach or 25–45 seconds in the Café and Field. The first round of activities starts at staggered times. The Office schedule and actual seated visits keep their own timing.
 
 Idle companions gather on nearby open tiles for a 24-second conversation.
 They aim for three participants, welcome up to five when space permits, and
@@ -149,10 +208,25 @@ it shifts its weight and switches sides 90 milliseconds into the turn. The seat
 layer handles the movement so the tap target stays anchored to the map.
 The SVG underneath keeps the companion’s own stride, wings, ears and tail.
 
-A resting companion can stretch after six seconds. At most one stretch starts
-every nine seconds across the visible roster, with at least 55 seconds
-between stretches for the same companion. A new walk interrupts the stretch.
-These visual changes have no effect on recorded activity or presence.
+After six seconds at rest, a companion can take a short turn that fits
+the floor. On the beach, companions watch the waves, lean back or feel the
+breeze. In the Office, they stretch, check notes or look around. In the Café,
+they sip coffee, read or glance toward the window. In the Field, they inspect
+a sprout, mark a survey sheet or cool off with a cloth. Some portraits have
+separate heads, eyelids and ears. Others use the same gesture with a small
+shift in posture.
+
+The routine clock rotates through companions and gestures, allowing a new
+floor gesture at most every nine seconds and at most once every 24 seconds
+for the same companion. Office [interests](#companion-interests) have their
+own timing. A walk, conversation or message can interrupt a gesture.
+Companions skip these turns while using equipment, sitting or carrying
+refreshments. The local animations leave activity, presence, tray contents,
+walking speeds, spacing and tap targets unchanged.
+
+Reduced motion skips all idle gestures. In quiet mode the Office keeps a
+simple stretch with at least 55 seconds between turns for one companion.
+Opening the people list or neighborhood map stops the gestures.
 
 A live greeting shows its bubble immediately. Where space permits, the
 companions approach side by side and shift their names apart. A wave gets
