@@ -3,7 +3,9 @@
 {% from "_components.html" import flash, chart_table, empty_state, deck, deck_slide, deck_defs %}
 {% from "_faces.html" import face_defs, faces %}
 {% block title %}Home{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/calendar.css?v={{ APP_VERSION }}"><link rel="stylesheet" href="/static/css/calendar_entry.css?v={{ APP_VERSION }}">{% if layout == "schedule" %}<link rel="stylesheet" href="/static/css/calendar-schedule.css?v={{ APP_VERSION }}">{% endif %}{% endblock %}
+{% block head %}
+{% if me_layout %}<link rel="stylesheet" href="/static/css/home-me.css?v={{ APP_VERSION }}">{% endif %}
+<link rel="stylesheet" href="/static/css/calendar.css?v={{ APP_VERSION }}"><link rel="stylesheet" href="/static/css/calendar_entry.css?v={{ APP_VERSION }}">{% if layout == "schedule" %}<link rel="stylesheet" href="/static/css/calendar-schedule.css?v={{ APP_VERSION }}">{% endif %}{% endblock %}
 {% block content %}
 {% from "_search_box.html" import search_box %}
 {{ avatar_defs() }}
@@ -403,7 +405,7 @@
 </div>
 {% endmacro %}
 
-<div class="oc">
+<div class="oc"{% if me_layout %} data-home="me"{% endif %}>
   {% if msg %}{{ flash(msg=msg) }}{% endif %}
 
   {#-- The tab switch, built once: the full hero and the slim Calendar header both show it. --#}
@@ -463,7 +465,7 @@
       {% elif bday_greet %}<h1>Malapit na ang kaarawan mo{% if first_name %}, {{ first_name }}{% endif %}! 🎂</h1>
       <p class="oc-bday-en">Your birthday is {{ bday_greet.when_en }}.</p>
       {% else %}<h1>Hi{% if first_name %}, {{ first_name }}{% endif %} 👋</h1>{% endif %}
-      <p>{% if me_layout or not d %}{{ today_label }}{% else %}<span class="oc-scope-in" data-team-scope>{{ d.scope.label }}{% if d.scope.size %} · {{ d.scope.size }} {{ 'person' if d.scope.size == 1 else 'people' }}{% endif %}</span> · {{ today_label }}{% endif %} · <span class="oc-me-cta">Your profile →</span></p>
+      <p>{% if me_layout or not d %}{{ today_label }}{% else %}<span class="oc-scope-in" data-team-scope>{{ d.scope.label }}{% if d.scope.size %} · {{ d.scope.size }} {{ 'person' if d.scope.size == 1 else 'people' }}{% endif %}</span> · {{ today_label }}{% endif %}<span class="me-dot"> · </span><span class="oc-me-cta">Your profile →</span></p>
     </div>
     </a>
     {#-- Me: a small companion beside the greeting, so "Needs you" starts on the first
@@ -537,37 +539,49 @@
   </section>
   {% endif %}
   {% if me_layout %}
-  {#-- ---------------- Me: where I stand, then what needs me ----------------
-       docs/HOME_PAGE_PLAN.md, option C. "Needs you" is the to-do strip's
-       actionable rows plus the bell's (office_connect.needs_you). --#}
   {% if me_stat %}
   <div class="me-status" aria-label="Where you stand" data-tour="oc-status">
-    <a class="me-st" href="{{ me_stat.wellness.url }}"><span class="k">🌱 Wellness</span>
-      <span class="v">{{ me_stat.wellness.label }}</span><span class="s">{{ me_stat.wellness.sub }}</span></a>
-    <a class="me-st" href="{{ me_stat.awa.url }}"><span class="k">🗓️ Arrangement</span>
-      <span class="v">{{ me_stat.awa.label }}</span><span class="s">{{ me_stat.awa.sub }}</span></a>
-    <a class="me-st" href="{{ me_stat.where.url }}"><span class="k">🧭 Where I'll be</span>
-      <span class="v">{{ me_stat.where.label }}</span><span class="s">{{ me_stat.where.sub }}</span></a>
+    {% for key, label, stat in [('wellness','Wellness',me_stat.wellness), ('awa','Arrangement',me_stat.awa), ('where',"Where I'll be",me_stat.where)] %}
+    <a class="me-st" href="{{ stat.url }}">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        {% if key == 'wellness' %}<path d="M4 21 15 10M7 18C-1 5 15 7 20 3c1 10-1 18-13 15Z"/>
+        {% elif key == 'awa' %}<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15l3 3 5-5"/>
+        {% else %}<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>{% endif %}
+      </svg>
+      <span class="k">{{ label }}</span>
+      <span class="v">{{ stat.label }}</span><span class="s">{{ stat.sub }}</span>
+    </a>
+    {% endfor %}
   </div>
   {% endif %}
   {% if d %}{% for n in d.notes if n.key == "unlinked" %}
   <div class="panel tint-{{ n.tone|default('blue') }}" style="margin-bottom:1rem;">{{ n.text }} <a href="{{ n.url }}">{{ n.cta }}</a></div>
   {% endfor %}{% endif %}
-  <section class="me-needs" aria-labelledby="todo-h" data-tour="oc-todo">
-    <h2 id="todo-h">Needs you{% if needs %} <small>{{ needs|length }}</small>{% endif %}</h2>
-    {% if needs %}
-    <ul class="me-list">
-      {% for t in needs %}
-      <li class="me-item t-{{ t.tone }}"><a href="{{ t.url }}">
-        <span class="ic" aria-hidden="true">{{ t.icon }}</span>
-        <span class="tx"><span class="tt">{{ t.title }}</span>{% if t.detail %}<span class="td">{{ t.detail }}</span>{% endif %}</span>
-        <span class="cta">{{ t.cta }}</span></a></li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <p class="me-empty">Nothing needs you right now.</p>
+
+  <div class="me-columns">
+  <div class="me-inbox">
+  {# Only actionable rows count. Preserve waiting rows when My requests is unavailable. #}
+  {% for tone, heading in [('todo', 'Needs you'), ('wait', 'Waiting for approval'), ('info', 'Updates')] %}
+    {% set rows = needs|selectattr('tone', 'equalto', tone)|list %}
+    {% if rows or tone == 'todo' %}
+    {% set section_id = tone ~ '-h' %}
+    <section class="me-needs" aria-labelledby="{{ section_id }}"{% if tone == 'todo' %} data-tour="oc-todo"{% endif %}>
+      <h2 id="{{ section_id }}">{{ heading }}{% if rows %} <small>{{ rows|length }}</small>{% endif %}</h2>
+      {% if rows %}
+      <ul class="me-list">
+        {% for t in rows %}
+        <li class="me-item t-{{ t.tone }}"><a href="{{ t.url }}">
+          <span class="ic" aria-hidden="true">{{ t.icon }}</span>
+          <span class="tx"><span class="tt">{{ t.title }}</span>{% if t.detail %}<span class="td">{{ t.detail }}</span>{% endif %}</span>
+          <span class="cta">{{ t.cta }}</span></a></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="me-empty">Nothing needs you right now.</p>
+      {% endif %}
+    </section>
     {% endif %}
-  </section>
+  {% endfor %}
   {% if reqs and reqs['items'] %}
   {#-- What I asked for that is still under way (office_connect.my_requests). --#}
   <section class="me-needs me-reqs" aria-labelledby="req-h">
@@ -585,6 +599,8 @@
     {% if reqs.n_more %}<p class="me-more">+{{ reqs.n_more }} more on their own pages.</p>{% endif %}
   </section>
   {% endif %}
+  </div>
+  <div class="me-planner">
   {% elif team_need %}
   {#-- ---------------- Team: what the team needs from an approver ----------------
        Requests to decide and who has not filed, by name (office_connect.team_needs).
@@ -732,9 +748,12 @@
   <p class="me-empty"><a href="/me#companion">Choose a companion →</a> It grows with every wellness break.</p>
   {% endif %}
 
-  <nav class="me-shortcuts" aria-label="Shortcuts" data-tour="oc-shortcuts">
+  <h2 id="me-links-h">Shortcuts</h2>
+  <nav class="me-shortcuts" aria-labelledby="me-links-h" data-tour="oc-shortcuts">
     {% for sc in shortcuts %}<a href="{{ sc.url }}"><span aria-hidden="true">{{ sc.icon }}</span> {{ sc.label }}</a>{% endfor %}
   </nav>
+  </div>
+  </div>
   {% elif d %}
 
   <details class="tm-trends" data-tour="oc-trends">
