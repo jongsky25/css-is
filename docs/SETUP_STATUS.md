@@ -1,3 +1,21 @@
+## Office search reliability and navigation — December 21, 2026
+
+Branch `feat/search-reliability-navigation` builds on `431b009e`. Implementation
+`576778e7` adds quick links, English, Filipino and Taglish navigation phrases,
+permission-checked Documents Inbox discovery, readable phone results and
+distinct loading, partial, limited and failed states. Long titles leave Enter
+on the selected search result. Explicit questions retain the existing Ask flow.
+
+All 196 focused tests and 101 overlapping shuffled checks passed without skips.
+Chromium covered 320 and 390 pixel phone results. The [synthetic search measurements](PERFORMANCE.md)
+cover 102 page queries and 50 timed API calls. No production data or provider
+calls were used for these checks. Release note, dependency input, vendor,
+evaluation contract and diff checks passed locally.
+
+Next, review the search changes and full CI before release. No production
+release was requested. Category filters, broader record coverage and additional
+rules for answering questions remain separate follow-ups.
+
 ## Documents 5.3 — December 21, 2026
 
 [Daily Gauntlet #923](https://github.com/jongsky25/css-is/pull/923) merged
