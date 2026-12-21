@@ -34,6 +34,18 @@ function officeGymAudio() {
   let previewUntil = 0, stalled = false, clockTimer, resumeStarted;
   const running = () => ctx?.state === "running" && !stalled;
   const wantsAudio = () => prefs.effects || prefs.music || prefs.workout;
+  let sessionType = "auto";
+  // iOS mutes Web Audio on the phone speaker while the ringer switch is on
+  // silent. A "playback" session ignores the switch, like a video would; it
+  // must be set within the tap. Release it when every sound is switched off.
+  function session() {
+    const type = wantsAudio() ? "playback" : "auto";
+    if (type === sessionType || !navigator.audioSession) return;
+    try {
+      navigator.audioSession.type = type;
+      sessionType = type;
+    } catch { /* Older iOS has no audio session to change. */ }
+  }
   const enabled = () => view === "workout" ? prefs.workout : prefs.effects;
   const audible = () => running() && enabled() && !document.hidden;
   const nextSound = {foot:0, shoe:0, claps:0, wind:0, reaction:0, save:0};
@@ -770,7 +782,9 @@ function officeGymAudio() {
   // A browser can leave resume() pending indefinitely. Trust the actual state
   // and skip missed shots rather than playing a backlog after an interruption.
   function unlock(gesture = true) {
-    if (!Audio || document.hidden || running() || !wantsAudio()) return;
+    if (!Audio || document.hidden) return;
+    session();
+    if (running() || !wantsAudio()) return;
     try {
       // A stuck context cannot be repaired by scheduling more sources.
       // Replace it on a gesture, never in a background timer.

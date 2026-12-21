@@ -851,6 +851,45 @@ def test_sound_mixer_restores_background_after_repeated_hits():
         browser.close()
 
 
+def test_iphone_silent_switch_session_is_set_in_the_tap_and_released(gym_server):
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        page.add_init_script("""
+            window.sessionLog = []; let current = 'auto';
+            Object.defineProperty(navigator, 'audioSession', {configurable: true, value: {
+                get type() { return current; },
+                set type(value) { current = value; sessionLog.push(value); }
+            }});
+        """)
+        page.goto(origin + "/office/gym")
+        assert page.evaluate("sessionLog") == []
+        # Set synchronously within the tap, as iOS requires.
+        assert page.evaluate("""() => { document.querySelector('#gy-solo').click();
+            return sessionLog.slice(); }""") == ["playback"]
+        expect(page.locator("#gy-audio")).to_have_text("Sound on")
+        page.tap("#gy-audio")
+        expect(page.locator("#gy-audio")).to_have_text("Sound off")
+        assert page.evaluate("sessionLog") == ["playback", "auto"]
+        page.tap("#gy-audio")
+        expect(page.locator("#gy-audio")).to_have_text("Sound on")
+        assert page.evaluate("sessionLog") == ["playback", "auto", "playback"]
+        # A refused session never blocks the sound itself.
+        page.add_init_script("""
+            Object.defineProperty(navigator, 'audioSession', {configurable: true, value: {
+                set type(value) { throw new DOMException('Not allowed', 'NotAllowedError'); }
+            }});
+        """)
+        page.reload()
+        page.tap("#gy-solo")
+        expect(page.locator("#gy-audio")).to_have_text("Sound on")
+        browser.close()
+
+
 def test_court_audio_retries_blocked_and_interrupted_playback(gym_server):
     from playwright.sync_api import sync_playwright, expect
     origin, cookies = gym_server
