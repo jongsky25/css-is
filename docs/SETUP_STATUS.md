@@ -17,6 +17,44 @@ The full release suite and real phone review have not run. No deployment.
 Next, review the sign-in layout on a phone and choose the next feature.
 Suggested next screen is Home → Me, focusing on how staff find their next action.
 
+## Office Connect search review — December 21, 2026
+
+Use [draft #934](https://github.com/jongsky25/css-is/pull/934) on
+`review/search-six-phases` for the combined review.
+Implementation `52eec71b` consolidates the changes from draft PRs #929–#933.
+Keep the earlier drafts as history. Review and release only the combined
+candidate to avoid duplicate changes and announcements.
+
+The magnifier supports task shortcuts, familiar names in English and Filipino,
+categories, full results, role-filtered office records, deadline phrases, exact
+references, retry and shorter searches. The [search guide](TYPO_TOLERANT_SEARCH.md)
+describes scope and includes repeatable checks. The [benchmark notes](PERFORMANCE.md)
+record earlier measurements with synthetic data. This work adds no AI dependency.
+
+Two issues surfaced during integration. The magnifier now opens the full page
+if JavaScript is unavailable. Both search views use the same 25-claim history
+as the wellness hub, reading only ID, date, time and status for that lookup.
+There is one release note and one English/Filipino Home announcement.
+
+Five isolated Linux WebKit checks passed with no skips. The phone journey
+opened an overdue travel filing, returned to the filtered list and made no AI
+requests. The desktop journey used the magnifier with scripts disabled,
+recovered from the wrong category and opened the expected record. Release
+note validation, version dry run, locked dependency inputs, vendor checks,
+AI evaluation contract, JavaScript syntax and diff checks passed.
+
+The [initial CI run](https://github.com/jongsky25/css-is/actions/runs/50842992701)
+on `ae424df5` passed all ten jobs, covering 12,240 normal tests and 52 WebKit
+checks. All 255 locally shuffled cases passed with seed 311 after controlling
+the test clocks for early Enter and the delayed tour. The Office Floor Leave
+case that failed in #930 passed locally and in the combined CI run.
+
+The branch now includes the staff sign-in update from `9b0c0730`. Both
+handoffs are retained. Check the latest run on #934 against the
+[release gates](RELEASE_GATES.md) before promotion. A physical phone review
+and explicit production approval are still outstanding. The shared preview
+remains unchanged.
+
 ## Release history and Telegram verification — December 21, 2026
 
 [Documents #752](https://github.com/jongsky25/css-is/pull/752) merged at

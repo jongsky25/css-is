@@ -32,8 +32,9 @@ TOURS = {
     "home_page": [
         {"target": "[data-tour='search']",
          "title": "Search and ask in one box",
-         "body": "Type a colleague, a meeting, a page or a question such as “who is in the office today?”. "
-                 "Choose the Ask line for a direct answer. Ctrl-K or the magnifier opens this box anywhere."},
+         "body": "Try “due this week”, a colleague’s name or a claim number. Use All results to choose a category, "
+                 "then Full results to see more. If nothing matches, try a suggested word. For “who is in the office today?”, "
+                 "choose Ask. Ctrl-K or the magnifier opens search anywhere."},
         {"target": "[data-tour='oc-tabs']",
          "title": "Team, Me or Calendar",
          "body": "Team shows your unit today. Me shows only your own breaks, filings and requests. "
@@ -667,6 +668,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-21-office-search", "title": "Find records and deadlines",
+     "body": "Tap the magnifier for shortcuts like Due this week. Search by name or reference, "
+             "choose a category or open Full results. If nothing matches, tap a word to try a shorter search.",
+     "url": "/?tour=1&step=1"},
     {"id": "2026-12-20-pickleball-daily-gauntlet", "title": "Try today's Daily Gauntlet",
      "body": "Choose Daily Gauntlet in Training history under Mastery. Everyone gets the same seven shots. "
              "Finish a run each day to build a streak, then retry to beat your daily best.",

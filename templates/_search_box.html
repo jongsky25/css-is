@@ -2,12 +2,33 @@
      search.js wires any form[data-search]; data-scope tells it what to search. --#}
 {% macro search_box(placeholder, scope="all", tour=None) %}
   <form class="gsearch" action="/search" method="get" role="search" data-search data-scope="{{ scope }}"{% if tour %} data-tour="{{ tour }}"{% endif %}>
+    {% if scope == "css" %}<input type="hidden" name="scope" value="css">{% endif %}
     <svg class="gs-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
     <input type="text" name="q" class="gsearch-input" autocomplete="off" spellcheck="false"
            placeholder="{{ placeholder }}"
            aria-label="{{ placeholder }}"
            role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gsearch-res-{{ scope }}">
     <kbd class="gs-kbd">Ctrl K</kbd>
-    <ul class="gsearch-results" id="gsearch-res-{{ scope }}" role="listbox" aria-label="Search results"></ul>
+    <div class="search-popover">
+      {{ search_tools(scope) }}
+      <ul class="gsearch-results" id="gsearch-res-{{ scope }}" role="listbox" aria-label="Search results"></ul>
+      {{ search_recovery() }}
+    </div>
   </form>
+{% endmacro %}
+
+{% macro search_tools(scope) %}
+  <div class="search-tools" hidden>
+    <select aria-label="Filter search results">
+      {% for key, label in search_categories(scope).items() %}
+        <option value="{{ key }}">{{ label }}</option>
+      {% endfor %}
+    </select>
+    <a href="/search">Full results <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="search-filter-message" role="status" hidden></div>
+{% endmacro %}
+
+{% macro search_recovery() %}
+  <div class="search-recovery" role="group" aria-label="Search options" hidden></div>
 {% endmacro %}

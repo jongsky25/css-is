@@ -177,9 +177,18 @@ def test_search_dialog_and_nested_drawer_restore_focus(shell_page, width):
     close = page.get_by_role('button', name='Close search')
     expect(search).to_be_focused()
     expect(opener).to_have_attribute('aria-expanded', 'true')
+    # The three shortcuts follow Close in the empty palette's tab order.
+    shortcuts = page.locator('#cmdk .search-shortcuts button')
+    expect(shortcuts).to_have_count(3)
     search.press('Shift+Tab')
+    for i in reversed(range(3)):
+        expect(shortcuts.nth(i)).to_be_focused()
+        page.keyboard.press('Shift+Tab')
     expect(close).to_be_focused()
     close.press('Tab')
+    for i in range(3):
+        expect(shortcuts.nth(i)).to_be_focused()
+        page.keyboard.press('Tab')
     expect(search).to_be_focused()
     search.press('ArrowDown')
     assert search.get_attribute('aria-activedescendant')

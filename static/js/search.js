@@ -10,7 +10,7 @@
  * new-tab work and there's a no-JS fallback (the form posts to /search?q=).
  *
  * On an unscoped box (the home box and the palette) a question-like query also
- * gets a first "Ask" row; choosing it hands the query to window.CSSAssistant
+ * gets an "Ask" row. Choosing it hands the query to window.CSSAssistant
  * (assistant.js) and shows the answer card inside the dropdown, above the
  * normal results, which stay clickable underneath.
  *
@@ -22,6 +22,14 @@
   "use strict";
 
   var INDEX = window.SEARCH_INDEX || [];
+  var phrases = new Set(window.SEARCH_PHRASES || []);
+
+  // Let the server resolve dates, permissions and matches. Recognize just
+  // the complete phrases here so Enter never starts Ask during the debounce.
+  function isFilter(raw) {
+    return raw.length <= 120 && phrases.has(raw.toLowerCase().replace(/’/g, "'")
+      .replace(/\s+/g, " ").replace(/ *\?$/, ""));
+  }
   var openPalette = function () {};      // set by initPalette once the overlay exists
 
   // ---- ranking -------------------------------------------------------------
@@ -35,6 +43,7 @@
   }
 
   function score(item, terms, raw) {
+    if ((item.aliases || []).indexOf(raw) !== -1) return 1000;
     var title = item.title.toLowerCase();
     var hint = (item.hint || "").toLowerCase();
     var kw = (item.kw || "").toLowerCase();
@@ -59,7 +68,7 @@
   // scope "all" (or none) ranks the whole index; any other scope ranks only the
   // entries whose `mod` matches (e.g. the /css box passes "css").
   function search(query, scope) {
-    var raw = query.trim().toLowerCase();
+    var raw = query.trim().toLowerCase().replace(/\s+/g, " ");
     if (!raw) return [];
     var terms = raw.split(/\s+/);
     var hits = [];
@@ -69,21 +78,58 @@
       if (sc >= 0) hits.push({ item: INDEX[i], sc: sc, ord: i });
     }
     hits.sort(function (a, b) { return b.sc - a.sc || a.ord - b.ord; });
-    return hits.map(function (h) { return h.item; });
+    // Multiple approval entries can point at the same inbox.
+    var seen = new Set();
+    return hits.map(function (h) { return h.item; }).filter(function (item) {
+      if (seen.has(item.url)) return false;
+      seen.add(item.url);
+      return true;
+    });
+  }
+
+  // Same precedence as search_sources.match_strength. Don't label a
+  // keyword-only match or spelling suggestion as the best answer.
+  function strength(item, query) {
+    if (!query || item.ask || item.match === "close") return 0;
+    var reference = item.reference || (item.section === "Documents" ? item.hint : "");
+    if ((reference || "").toLowerCase() === query) return 3;
+    var title = item.title.toLowerCase();
+    if (title === query || (item.aliases || []).indexOf(query) !== -1) return 2;
+    return query.length >= 2 && title.indexOf(query) === 0 ? 1 : 0;
+  }
+
+  // Promote a few everyday destinations on open. Reuse only links the
+  // server already supplied and keep the rest of the catalog browsable.
+  function openingRows() {
+    var quick = ["/documents/actions", "/documents/actions?view=work", "/approvals",
+                 "/calendar", "/rooms", "/wellness/apply"];
+    var rows = [], seen = new Set();
+    quick.forEach(function (url) {
+      var item = INDEX.find(function (it) { return it.url === url; });
+      if (item) {
+        rows.push(Object.assign({}, item, { section: "Quick links" }));
+        seen.add(url);
+      }
+    });
+    return rows.concat(INDEX.filter(function (it) { return !seen.has(it.url); }));
   }
 
   // ---- "does this read like a question?" -------------------------------------
-  // Ends in "?", starts with a question word (English or Tagalog), or is four
-  // words or more. Cheap and deliberately generous: the Ask row is only an offer.
+  // Explicit questions get Ask first. Word count alone only adds an option
+  // after the results. Avoid reading a month and year as a Filipino question.
   var QUESTION_WORDS = ["who", "what", "when", "where", "how", "is", "am", "do", "does", "can",
                         "sino", "ano", "kailan", "saan", "ilan", "may"];
-  function looksLikeQuestion(q) {
+  function explicitQuestion(q) {
     var t = (q || "").trim().toLowerCase();
     if (!t) return false;
     if (t.charAt(t.length - 1) === "?") return true;
     var words = t.split(/\s+/);
-    if (QUESTION_WORDS.indexOf(words[0].replace(/[^a-z]/g, "")) !== -1) return true;
-    return words.length >= 4;
+    if (words[0] === "may" && (words.length === 1 || /^\d/.test(words[1]))) return false;
+    return words.indexOf("ba") !== -1 || QUESTION_WORDS.indexOf(words[0]) !== -1;
+  }
+
+  function looksLikeQuestion(q) {
+    return explicitQuestion(q) || (q || "").trim().split(/\s+/).length >= 4;
   }
 
   // ---- rendering -----------------------------------------------------------
@@ -117,47 +163,95 @@
     var input = opts.input, listEl = opts.results;
     var scope = opts.scope && opts.scope !== "all" ? opts.scope : "all";
     var showAll = !!opts.showAllOnEmpty;
+    var tools = listEl.parentElement.querySelector(".search-tools");
+    var filter = tools && tools.querySelector("select");
+    var shortcuts = listEl.parentElement.querySelector(".search-shortcuts");
+    var notice = listEl.parentElement.querySelector(".search-filter-message");
+    var recovery = listEl.parentElement.querySelector(".search-recovery");
+    var filtered = false;
+    var category = "all", selectedByUser = false, best = null;
     var idPrefix = (listEl.id || "res") + "-opt-";
-    var loadingId = (listEl.id || "res") + "-db-loading";
+    var statusId = (listEl.id || "res") + "-status";
     var current = [], active = -1;
 
     // ---- DB async state --------------------------------------------------
     var _dbTimer = null, _dbCtrl = null, _dbQuery = "";
-    var _dbSequence = 0;
-    var _reportedEmpty = {};    // per-page dedup for the csi:search-empty signal
-    var _reportedSearch = {};   // ...and for csi:search (every settled search)
+    var _dbSequence = 0, _dbTimeout = null;
+    var _reportedEmpty = Object.create(null);    // per-page dedup for the csi:search-empty signal
+    var _reportedSearch = Object.create(null);   // ...and for csi:search (every settled search)
 
     // Tell telemetry.js a search came up completely empty (page index AND DB
     // records). Fired at most once per term per page load; the listener
     // sanitizes the term before anything leaves the browser.
     function _reportEmpty(raw) {
-      if (!raw || _reportedEmpty[raw]) return;
+      if (!raw || category !== "all" || _reportedEmpty[raw]) return;
       _reportedEmpty[raw] = true;
       try {
         window.dispatchEvent(new CustomEvent("csi:search-empty", { detail: { term: raw } }));
       } catch (e) { /* telemetry is best-effort */ }
     }
 
-    function _removeLoadingRow() {
-      var el = document.getElementById(loadingId);
+    function _clearStatus() {
+      var el = document.getElementById(statusId);
       if (el) el.parentNode.removeChild(el);
     }
 
-    function _showLoadingRow() {
-      _removeLoadingRow();
+    function _status(message, className) {
+      _clearStatus();
       var li = document.createElement("li");
-      li.id = loadingId;
-      li.className = "palette-loading";
-      li.setAttribute("aria-hidden", "true");
-      li.textContent = "Searching records…";
-      listEl.appendChild(li);
+      li.id = statusId;
+      li.className = className || "palette-empty";
+      li.setAttribute("role", "status");
+      listEl.insertBefore(li, listEl.querySelector(".palette-exit"));
+      li.textContent = message;
+    }
+
+    // Keep recovery controls outside the listbox. Arrow keys and Enter still
+    // select only actual results. Nothing is searched until the user chooses.
+    function recover(raw, indexes, retry) {
+      if (!recovery) return;
+      function add(label, action) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.addEventListener("click", function () {
+          if (input.value.trim() !== raw) return;
+          action();
+          input.focus();
+        });
+        recovery.appendChild(button);
+      }
+      if (retry) {
+        add("Try again", render);
+      } else {
+        if (category !== "all") {
+          add("Search all categories", function () {
+            filter.value = "all";
+            render();
+          });
+        }
+        var words = raw.split(/\s+/);
+        if (indexes) indexes.split(" ").slice(0, 2).forEach(function (index) {
+          if (!/^[0-7]$/.test(index) || !words[index]) return;
+          var word = words[index];
+          add("Try “" + word + "”", function () {
+            input.value = word;
+            render();
+          });
+        });
+        add("Edit search", function () { input.select(); });
+      }
+      recovery.hidden = false;
     }
 
     // The scoped box's way out: always the last row, whatever has loaded so far.
     function _removeExitRow() {
       var el = listEl.querySelector(".palette-exit");
       if (el) el.parentNode.removeChild(el);
-      if (current.length && current[current.length - 1].exit) current.pop();
+      if (current.length && current[current.length - 1].exit) {
+        current.pop();
+        if (active === current.length) active = -1;
+      }
     }
 
     function _addExitRow(raw) {
@@ -166,8 +260,6 @@
       var item = { exit: true, title: "Search everything for \u201c" + raw + "\u201d \u2192",
                    url: "#", section: "" };
       var idx = current.length;
-      var empty = listEl.querySelector(".palette-empty");
-      if (empty) empty.parentNode.removeChild(empty);
       listEl.insertAdjacentHTML("beforeend",
         '<li role="presentation" class="palette-item palette-exit"><a id="' + idPrefix + idx +
         '" role="option" aria-selected="false" href="#" tabindex="-1" data-exit>' +
@@ -177,86 +269,108 @@
     }
 
     function _appendDBRows(data, raw) {
-      _removeLoadingRow();
-      // Local page hits are exact. Keep them, then exact records, then the
-      // server's explicitly marked close matches; never repeat a destination.
-      var seen = {};
-      current.forEach(function (it) { if (!it.ask && !it.exit) seen[it.url] = true; });
-      data = data.filter(function (it) {
-        if (seen[it.url]) return false;
-        seen[it.url] = true;
-        return true;
-      });
-      if (!data.length) { _addExitRow(raw); return; }
+      _clearStatus();
       _removeExitRow();
-      var empty = listEl.querySelector(".palette-empty");
-      if (empty) empty.parentNode.removeChild(empty);
-      var startIdx = current.length;
-      var lastSection = null;
-      var html = "";
-      for (var i = 0; i < data.length; i++) {
-        var it = data[i];
-        var group = (it.match === "close" ? "Close matches · " : "") + it.section;
-        if (group !== lastSection) {
-          html += '<li class="palette-group palette-divider" role="presentation">' +
-                  esc(group) + "</li>";
-          lastSection = group;
-        }
-        var idx = startIdx + i;
-        html += '<li role="presentation" class="palette-item' + (it.match === "close" ? ' palette-close-match' : '') + '">' +
-                '<a id="' + idPrefix + idx + '" role="option" aria-selected="false" href="' + esc(it.url) + '" tabindex="-1">' +
-                '<span class="pi-title">' + mark(it.title, raw) + "</span>" +
-                '<span class="pi-hint">' + mark(it.hint, raw) + "</span>" +
-                '<span class="pi-tag">' + esc((it.match === "close" ? "Close match · " : "") + it.section) + "</span>" +
-                "</a></li>";
+      var selected = selectedByUser && current[active];
+      // Several personal records can link to one requests or bookings page.
+      function resultKey(item) {
+        if (item.section === "My requests" || (!item.mod && item.url === "/rooms/mine"))
+          return JSON.stringify([item.url, item.title, item.hint]);
+        return item.url;
       }
-      listEl.insertAdjacentHTML("beforeend", html);
-      for (var j = 0; j < data.length; j++) current.push(data[j]);
-      if (active < 0) {
-        for (var k = 0; k < current.length; k++) if (!current[k].dead) { active = k; break; }
-        syncActive();
-      }
+      var seen = new Set(current.map(resultKey));
+      data.forEach(function (item) {
+        var key = resultKey(item);
+        if (seen.has(key)) return;
+        seen.add(key);
+        current.push(item);
+      });
+      // An explicit question keeps its answer card (including any pending
+      // reply) while records arrive. Never replace its interactive elements.
+      var answer = listEl.querySelector(".palette-ask-answer");
+      rank(raw, selected);
+      paint(raw);
+      if (answer) listEl.insertBefore(answer, listEl.firstChild);
       _addExitRow(raw);
     }
 
     function _cancelDB() {
       _dbSequence += 1;
+      clearTimeout(_dbTimeout);
       _dbQuery = "";
       if (_dbTimer) { clearTimeout(_dbTimer); _dbTimer = null; }
       if (_dbCtrl) { try { _dbCtrl.abort(); } catch (e) {} _dbCtrl = null; }
-      _removeLoadingRow();
+      _clearStatus();
     }
 
     function _fetchDB(raw) {
-      _cancelDB();
       if (!raw || raw.length < 2) return;
       _dbQuery = raw;
       var sequence = _dbSequence;
+      var status = "", message = "", indexes = "";
+      _status("Searching records…", "palette-loading");
+      function failed() {
+        if (sequence !== _dbSequence) return;
+        _cancelDB();
+        _status(status === "limited" ? "Too many searches. Wait a minute and try again." :
+          "Couldn’t load records. Check your connection and try again.", "palette-error");
+        if (status !== "limited") recover(raw, "", true);
+      }
       _dbTimer = setTimeout(function () {
         if (sequence !== _dbSequence) return;
         _dbTimer = null;
-        _showLoadingRow();
+        _dbTimeout = setTimeout(failed, 10000);
         var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
         _dbCtrl = ctrl;
         fetch("/api/search?q=" + encodeURIComponent(raw) + "&suggest=1" +
-              (scope === "all" ? "" : "&scope=" + encodeURIComponent(scope)),
+              (scope === "all" ? "" : "&scope=" + encodeURIComponent(scope)) +
+              (category === "all" ? "" : "&category=" + encodeURIComponent(category)),
               ctrl ? { signal: ctrl.signal } : {})
           .then(function (res) {
-            if (res.ok && (res.headers.get("content-type") || "").indexOf("json") >= 0)
-              return res.json();
-            return [];
+            message = res.headers.get("X-Search-Filter") || "";
+            indexes = res.headers.get("X-Search-Word-Indexes") || "";
+            status = res.status === 429 ? "limited" : res.headers.get("X-Search-Status");
+            if (!res.ok || status === "limited" || !(res.headers.get("content-type") || "").includes("json"))
+              throw new Error("Search unavailable");
+            return res.json();
           })
           .then(function (data) {
             if (sequence !== _dbSequence || _dbQuery !== raw || input.value.trim() !== raw) return;
+            clearTimeout(_dbTimeout);
             _dbCtrl = null;
-            _appendDBRows(Array.isArray(data) ? data : [], raw);
+            if (!Array.isArray(data)) throw new Error("Invalid search response");
+            if (message) filtered = true;
+            _appendDBRows(data, raw);
+            if (status === "partial") {
+              _status("Some results couldn’t load. Please try again.", "palette-error");
+              recover(raw, "", true);
+              return;
+            }
             // The debounced DB fetch settling empty on top of zero page hits
             // is the "this search truly found nothing" moment.
             var real = current.filter(function (c) { return !c.exit && !c.ask; }).length;
-            if (real === 0) _reportEmpty(raw);
+            if (message && !real) {
+              _status(message);
+            } else if (message && notice) {
+              notice.textContent = message;
+              notice.hidden = false;
+            } else if (real === 0) {
+              if (!current.some(function (it) { return it.ask; })) {
+                _status("No matches. Check the spelling or try fewer words.");
+                recover(raw, indexes, false);
+              }
+              _reportEmpty(raw);
+            }
+            // Long titles are common. Offer Ask after the results, with no
+            // automatic selection, unless the user wrote an explicit question.
+            if (!filtered && category === "all" && scope === "all" && window.CSSAssistant && looksLikeQuestion(raw) && !explicitQuestion(raw)) {
+              var item = askItem(raw);
+              listEl.insertAdjacentHTML("beforeend", askMarkup(item, current.length));
+              current.push(item);
+            }
             // Every settled search (page hits + DB rows), once per term, so
             // telemetry can give an empty RATE rather than just a count.
-            if (!_reportedSearch[raw]) {
+            if (category === "all" && !_reportedSearch[raw]) {
               _reportedSearch[raw] = true;
               try {
                 // Counts per section, never the term: which kinds of result people get.
@@ -270,14 +384,14 @@
               } catch (e) { /* telemetry is best-effort */ }
             }
           })
-          .catch(function () { if (sequence === _dbSequence) _removeLoadingRow(); });
+          .catch(failed);
       }, 200);
     }
 
     // ---- core engine ---------------------------------------------------------
 
     function go(item) {
-      if (!item) return;
+      if (!item || item.dead) return;
       if (item.exit) { openPalette(input.value.trim()); return; }
       if (item.ask) { askAssistant(item); return; }
       if (opts.onPick) opts.onPick(item);
@@ -305,7 +419,9 @@
       // arrow keys go back to the normal results.
       var retire = function () {
         item.dead = true;
-        if (row) row.hidden = true;
+        if (current.indexOf(item) === -1) return;
+        var liveRow = listEl.querySelector(".palette-ask");
+        if (liveRow) liveRow.hidden = true;
         if (current[active] && current[active].dead) {
           active = -1;
           for (var i = 0; i < current.length; i++) if (!current[i].dead) { active = i; break; }
@@ -333,15 +449,21 @@
       new MutationObserver(syncExpanded).observe(listEl, { childList: true });
     }
 
+    function askItem(raw) {
+      return { ask: true, title: "✨ Ask: “" + raw + "”", url: "#", section: "" };
+    }
+
+    function askMarkup(it, i) {
+      return '<li role="presentation" class="palette-item palette-ask' +
+                  (i === active ? " active" : "") + '"><a id="' + idPrefix + i +
+                  '" role="option" aria-selected="' + (i === active) + '" href="#" tabindex="-1" data-ask><span class="pi-title">' + esc(it.title) +
+                  "</span></a></li>";
+    }
+
     function paint(raw) {
       if (!current.length) {
-        // Inline box stays closed until the user types; the palette shows a hint.
-        if (!raw && !showAll) { listEl.innerHTML = ""; }
-        else {
-          listEl.innerHTML = '<li class="palette-empty" role="presentation">' +
-            (raw ? "No matching page. Try another word." :
-                   "Type to search pages and actions.") + "</li>";
-        }
+        listEl.innerHTML = "";
+        if (raw.length === 1) _status("Type another character to search records.");
         input.removeAttribute("aria-activedescendant");
         return;
       }
@@ -349,24 +471,24 @@
       var lastSection = null;
       for (var i = 0; i < current.length; i++) {
         var it = current[i];
-        // group header only when listing everything (empty query)
-        if (!raw && it.section !== lastSection) {
-          html += '<li class="palette-group" role="presentation">' + esc(it.section) + "</li>";
-          lastSection = it.section;
-        }
         if (it.ask) {
-          html += '<li role="presentation" class="palette-item palette-ask' +
-                  (i === active ? " active" : "") + '"><a id="' + idPrefix + i +
-                  '" role="option" aria-selected="' + (i === active) + '" href="#" tabindex="-1" data-ask><span class="pi-title">' + esc(it.title) +
-                  "</span></a></li>";
+          if (!it.dead) html += askMarkup(it, i);
           continue;
         }
-        html += '<li role="presentation" class="palette-item' +
+        var close = it.match === "close";
+        var group = !raw ? it.section : it === best ? "Best match" :
+                    close ? "Close matches" : it.mod ? "Pages" : it.section;
+        if (group !== lastSection) {
+          html += '<li class="palette-group' + (it === best ? ' search-best' : '') +
+                  (lastSection ? ' palette-divider' : '') + '" role="presentation">' + esc(group) + "</li>";
+          lastSection = group;
+        }
+        html += '<li role="presentation" class="palette-item' + (close ? " palette-close-match" : "") +
                 (i === active ? " active" : "") + '"><a id="' + idPrefix + i +
                 '" role="option" aria-selected="' + (i === active) + '" href="' + esc(it.url) + '" tabindex="-1">' +
-                '<span class="pi-title">' + mark(it.title, raw) + "</span>" +
-                '<span class="pi-hint">' + mark(it.hint, raw) + "</span>" +
-                (raw ? '<span class="pi-tag">' + esc(it.section) + "</span>" : "") +
+                '<span class="pi-title">' + mark(it.title, filtered ? "" : raw) + "</span>" +
+                '<span class="pi-hint">' + mark(it.hint, filtered ? "" : raw) + "</span>" +
+                (raw ? '<span class="pi-tag">' + esc((close ? "Close match · " : "") + it.section) + "</span>" : "") +
                 "</a></li>";
       }
       listEl.innerHTML = html;
@@ -387,30 +509,80 @@
       if (active < 0) input.removeAttribute("aria-activedescendant");
     }
 
+    function rank(raw, selected) {
+      var query = raw.toLowerCase().replace(/\s+/g, " ");
+      var highest = 0;
+      best = null;
+      current.forEach(function (item) {
+        var value = filtered ? 0 : strength(item, query);
+        if (value > highest) { highest = value; best = item; }
+        else if (value === highest) best = null;
+      });
+      if (best) {
+        current.splice(current.indexOf(best), 1);
+        current.splice(current.length && current[0].ask ? 1 : 0, 0, best);
+      }
+      active = selected ? current.indexOf(selected) : -1;
+      if (active < 0) active = current.findIndex(function (it) { return !it.dead; });
+    }
+
     function render() {
       var raw = input.value.trim();
       _cancelDB();
-      current = raw ? search(raw, scope) : (showAll ? INDEX.slice() : []);
-      if (raw && scope === "all" && window.CSSAssistant && looksLikeQuestion(raw)) {
-        current.unshift({ ask: true, title: "\u2728 Ask: \u201c" + raw + "\u201d", url: "#", section: "" });
+      selectedByUser = false;
+      if (shortcuts) shortcuts.hidden = !!raw;
+      if (notice) notice.hidden = true;
+      if (recovery) {
+        recovery.hidden = true;
+        recovery.replaceChildren();
       }
-      active = current.length ? 0 : -1;
+      if (tools) {
+        tools.hidden = !raw;
+        if (!raw) filter.value = "all";
+        category = filter.value;
+        tools.querySelector("a").href = "/search?q=" + encodeURIComponent(raw) +
+          "&category=" + encodeURIComponent(category) + "&scope=" + encodeURIComponent(scope);
+      }
+      filtered = category === "all" && scope === "all" && isFilter(raw);
+      current = raw ? (!filtered && (category === "all" || category === "pages") ? search(raw, scope) : [])
+                    : (showAll ? openingRows() : []);
+      if (raw && !filtered && category === "all" && scope === "all" && window.CSSAssistant && explicitQuestion(raw)) {
+        current.unshift(askItem(raw));
+      }
+      rank(raw);
       paint(raw);
       _addExitRow(raw);
       if (raw) _fetchDB(raw);
     }
 
+    if (shortcuts) shortcuts.addEventListener("click", function (e) {
+      var button = e.target.closest("button[data-query]");
+      if (!button) return;
+      input.value = button.dataset.query;
+      render();
+      input.focus();
+    });
+
+    if (filter) filter.addEventListener("change", function () {
+      render();
+      input.focus();
+    });
+
     function move(delta) {
       if (!current.length) return;
+      selectedByUser = true;
+      if (active < 0 && delta < 0) active = 0;
       for (var n = 0; n < current.length; n++) {         // skip rows that have been dropped
         active = (active + delta + current.length) % current.length;
-        if (!current[active].dead) break;
+        if (!current[active].dead) { syncActive(); return; }
       }
+      active = -1;
       syncActive();
     }
 
     input.addEventListener("input", render);
     input.addEventListener("keydown", function (e) {
+      if (e.isComposing) return;
       if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
       else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
       else if (e.key === "Enter") {
@@ -437,10 +609,10 @@
       if (!li) return;
       var option = li.querySelector("[role=option]");
       var idx = option ? parseInt(option.id.slice(idPrefix.length), 10) : NaN;
-      if (!isNaN(idx) && idx !== active) { active = idx; syncActive(); }
+      if (!isNaN(idx) && idx !== active) { selectedByUser = true; active = idx; syncActive(); }
     });
 
-    return { render: render, focus: function () { input.focus(); } };
+    return { render: render, cancel: _cancelDB, focus: function () { input.focus(); } };
   }
 
   // ---- global command palette (Ctrl/⌘-K) -----------------------------------
@@ -462,6 +634,7 @@
       backdrop.hidden = false;
       document.body.classList.add("cmdk-open");
       if (btn) btn.setAttribute("aria-expanded", "true");
+      backdrop.querySelector(".search-tools select").value = "all";
       input.value = text;
       ctrl.render();
       if (window.OfficeA11y) releaseFocus = OfficeA11y.open(backdrop, { initialFocus: input, onDismiss: close });
@@ -469,6 +642,7 @@
     }
     openPalette = open;
     function close() {
+      ctrl.cancel();
       backdrop.hidden = true;
       document.body.classList.remove("cmdk-open");
       if (btn) btn.setAttribute("aria-expanded", "false");
@@ -480,7 +654,18 @@
     });
 
     var btn = document.getElementById("navSearchBtn");
-    if (btn) btn.addEventListener("click", open);
+    // The native form still opens /search if the palette fails to initialize.
+    if (btn) {
+      btn.setAttribute("aria-haspopup", "dialog");
+      btn.setAttribute("aria-controls", "cmdk");
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-keyshortcuts", "Control+k Meta+k");
+      btn.title = "Search (Ctrl K)";
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        open();
+      });
+    }
     var closeBtn = backdrop.querySelector(".palette-close");
     if (closeBtn) closeBtn.addEventListener("click", close);
 
@@ -522,7 +707,7 @@
         // Enter is handled by the engine (opens the active row); stop the GET
         // fallback from firing when JS is live.
         form.addEventListener("submit", function (e) { e.preventDefault(); });
-        input.addEventListener("focus", ctrl.render);
+        input.addEventListener("focus", function () { if (!results.children.length) ctrl.render(); });
       })(forms[i]);
     }
   }

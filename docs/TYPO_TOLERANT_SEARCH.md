@@ -16,7 +16,7 @@ Documents/attachments, survey resource-person records, private calendar entries,
 
 RapidFuzz 3.14.6's Optimal String Alignment distance allows adjacent-letter swaps, insertion, deletion or substitution. Alphabetic tokens of 4–8 characters allow at most one edit; tokens of 9+ allow at most two. Every query term must match, either literally or within its edit budget. Short fragments and numeric/identifier terms are never guessed. Unicode case/diacritic normalization can produce a labeled close match such as Jose → José.
 
-At most **five close destinations** are offered, deduplicated by URL and excluded when that destination already matched exactly. The updated browser opts into suggestions with `/api/search?suggest=1`; callers without this flag retain exact-only API behavior. Live API exact records retain the existing 30-result total and five-per-source caps; close matches use only remaining room. Existing exact page ranking stays in the browser, so exact pages precede exact records and all close matches.
+At most **five close destinations** are offered, deduplicated by URL and excluded when that destination already matched exactly. The updated browser opts into suggestions with `/api/search?suggest=1`; callers without this flag retain exact-only API behavior. Live API exact records retain the existing 30-result total and five-per-source caps; close matches use only remaining room. A unique strongest match is promoted above the other literal results. A whole reference number or item code takes priority, followed by an exact title or navigation phrase and then a title prefix. Ties keep their ordinary grouping. Spelling suggestions cannot be the best match.
 
 Approximate queries are limited to 128 characters/eight normalized tokens; candidate texts to 16,000 characters/1,024 unique words, and a request to 2,500 approximate candidates. More than **2,000 directory entries** disables approximate staff matching rather than searching a truncated directory; other bounded approximate sources and existing exact search remain available. Longer/unsupported queries still use existing exact search. Numeric identifiers are matched literally, including their punctuation.
 
@@ -24,18 +24,64 @@ The server ranks only already-authorized candidates, without cross-user caching.
 
 ## Fallback and browser behavior
 
-If the search service or approximate matcher fails, existing local exact page navigation remains usable. Failed approximate matching logs a static warning without query/candidate text. The native `/search?q=…` fallback retains its exact page list and adds a separate **Close matches** section, including when JavaScript is disabled. Its exact list remains page navigation, as before; live exact record search continues through `/api/search`.
+If the search service or approximate matcher fails, existing local exact page navigation remains usable. Failed approximate matching logs a static warning without query/candidate text. If scripts fail to load, the navigation magnifier opens `/search` directly. The native `/search?q=…` page includes the same authorized record sources and a separate **Close matches** section, including when JavaScript is disabled. Use **Full results** to carry the query, scope and category from live search. The first page allows 20 results per record source. Larger groups have a continuation link. Documents continue in the permission-filtered register.
+
+Choose a category to narrow a search before source limits apply. **All results** removes the category filter. **People** includes resource persons and colleagues. **My items** includes personal to-dos, requests and room bookings. Wellness results use the same 25 most recent claims shown on the wellness page. Search reads only the claim ID, date, time and status from that history. **Pages**, **Documents**, **Calendar**, **Activities** and **Help** each search their own area. The CSS box offers only Pages, People (resource persons) and Activities alongside All results. Search everything clears the category and opens global search. Clearing the query resets the category. Record searches use literal matching except for the whole phrases described below. They do not send records to the assistant.
+
+## Ranking and recovering from an empty search
+
+Record search checks relevance before the five-row live limit and the twenty-row full page. In the directory, a whole name ranks above a name prefix, followed by a phrase inside the name and then a match in another field. Percent signs and underscores are literal characters. An activity title outranks an organizer or venue match. For equally strong calendar titles the nearest upcoming entry still comes first. The document register supplies its existing authorized selection, with exact numbers and subjects ranked ahead of mentions in other records. Opening the register itself keeps its normal cursor order.
+
+Personal travel, work, inbox, meal, supply request and approval results also prioritize exact references and titles. The catalog ranks item codes and descriptions in its own query. Personal document steps keep their deadline order. The live API reserves room for strong matches when the combined results exceed 30. A tie at the top still suppresses the **Best match** label. Date and approval shortcuts retain their existing queue order.
+
+When there are no matches, **Search all categories** removes the category filter and keeps the text and current scope. From CSS this still searches only CSS. **Edit search** returns to the query. For short, multiword text searches, up to two buttons offer individual words you typed. The live API returns only word positions in `X-Search-Word-Indexes`. Suggestions use no candidate records and make no extra requests until chosen. A query containing digits or punctuation does not produce word buttons. The full results page offers equivalent links with JavaScript disabled.
+
+**Try again** repeats a failed or partial search. Rate limits keep the wait message and a genuinely empty personal queue keeps its own explanation.
+
+## Finding office records
+
+| Filter | What you can find |
+| --- | --- |
+| Documents | The permitted register, including existing text search and status in the result. Inbox reviewers can look up waiting or attention items by file name or email subject. Enter a subject, number or “my desk” for your current steps. |
+| My work | Work items you can open and tasks assigned to you. A restricted linked document can remove both from results. |
+| Travel | Your filings by reference, title, place, date, type or status. |
+| Supplies | Your requests by number, purpose, date or status. Eligible requesters can also find active items by name, code or catalog aliases. Item links open the filtered request form. |
+| Meals | Your standalone and room-linked meal requests by title, reference, date or status. |
+| Approvals | Pending wellness breaks and work arrangements routed to you, room requests for the Administrative Section, your document reviews and submitted supply requests in your current approval scope. |
+
+Approvals link to a queue row or the record itself. Searching leaves decisions and read status unchanged. The new sources exclude financial amounts, stock counts, special meal instructions and wellness notes. Supply request purpose is matched only for its requester and omitted from the result. Access is checked again on the destination page.
 
 The client drops responses after input clearing or query reuse, even without AbortController, and old failures cannot remove a newer loading indicator. Exact/near destination duplicates and stale No matching page placeholders are removed. Result labels remain escaped text. Changed scripts use application-version asset URLs so existing browser caches receive the update.
 
 A delayed first-visit tour now rechecks for an open palette or a focused inline search field before starting, so it cannot steal search focus. Explicit tour replay and `?tour=1` still work; a deferred automatic tour remains eligible on a later visit.
 
+## Personal deadlines and approvals
+
+Open the magnifier and tap **Pending approvals**, **Due this week** or **Overdue claims**. You can also type the following phrases in Home, the palette or the full search page. Each result opens the existing record or approval row.
+
+| Example search | What it checks |
+| --- | --- |
+| “my pending approvals”, “what needs my approval?”, “pending approvals ko” | The same personal Approvals queue described above. Requests you filed for someone else to approve stay in the relevant module. |
+| “due this week”, “what’s due this week?”, “due ngayong linggo” | Your current document steps, active assigned tasks, open work items you lead and active travel filings due Monday through Sunday in Manila. Earlier days in the same week appear as overdue. |
+| “due today”, “due bukas”, “due next week” | The same sources for the specified day or calendar week. The date range appears above the results. |
+| “my overdue claims”, “overdue claims ko” | Your open or ready-to-sign travel filings with a filing deadline before today. The trip date has no effect. |
+| “tasks due tomorrow”, “my overdue documents”, “claims due today” | Limit the date check to one type of record. |
+
+For open shared work without a confirmed lead, the target appears for the creator. A document contribution uses its own deadline when set and otherwise inherits the document deadline. Undated, completed and cancelled work stays out of deadline results. Meeting dates, meal deliveries and supply request dates do not count as personal deadlines.
+
+The [phrase list](../search_rules.py) uses whole phrases, ignores case and repeated spaces and accepts a final question mark. The server uses the current Manila date on every request. The chosen category still limits the permitted sources. Other categories, CSS search and longer titles containing a phrase retain their usual search behavior. Recognized filters bypass spelling suggestions and Ask. Limited and partial searches show a warning instead of suggesting the queue is clear.
+
 ## Verification
 
 Focused coverage includes edit/length/numeric bounds, ranking/deduplication, current-role filtering before matching, revoked-session handling, scope isolation, status privacy, inactive/archived exclusion, non-candidate private records, oversized catalogs, matcher failure and native fallback. Real Chromium against a local application server exercises mobile exact-before-close ordering, keyboard navigation, CSS → global search, no-JavaScript links, markup-safe labels, delayed query reuse/clearing, search-service failure and deterministic delayed-tour focus protection.
 
+Run the Chromium suite against isolated test data. The second command reuses five journeys in Linux WebKit and requires Playwright WebKit with its system dependencies.
+
 ```sh
-CSS_TEST_CHROMIUM=/usr/bin/chromium CSS_TEST_NOW=2026-10-20T06:00:00 python -m pytest tests/test_search_typo.py tests/test_search_typo_browser.py tests/test_search.py tests/test_search_sources.py tests/test_colleague_status.py tests/test_tours.py tests/test_deploy_hf.py
+.venv/bin/python scripts/cloud_workspace.py test tests/test_search*.py tests/test_colleague_status.py tests/test_tours.py tests/test_shared_accessibility.py tests/test_deploy_hf.py
+.venv/bin/python scripts/cloud_workspace.py test tests/browser_search_webkit.py
 ```
+
+For a phone review with test data, open Search, choose **Overdue claims** and select **Travel**. Open **Full results**, follow a claim and go back. Check that the query and category are intact. Try a title in the wrong category and use **Search all categories**. With scripts disabled, open the magnifier and submit the title from the full page. Linux WebKit does not cover hardware keyboards, VoiceOver or Safari on a physical phone.
 
 A local synthetic rank-only check over 2,000 short staff candidates returned five suggestions in about 0.032 seconds; this is an engineering smoke check, not a production latency guarantee. The locked dependency audit found no known vulnerabilities. Complete normal/shuffled suites, offline AI checks, runtime image audit and exact live version verification remain release requirements. No production record/notification is created by testing this pilot.

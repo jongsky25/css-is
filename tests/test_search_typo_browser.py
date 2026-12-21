@@ -53,9 +53,13 @@ def test_live_mobile_exact_before_close_keyboard_scope_and_native_fallback(grid_
             page.goto(base+'/css')
             box=page.locator('form[data-search] .gsearch-input');box.fill('zircon jhon')
             page.locator('.gsearch-results .palette-exit').wait_for()
-            # Wait for the scoped request to settle: only the exit row remains.
-            page.wait_for_function("!document.querySelector('.gsearch-results .palette-loading')")
-            assert 'Zircon' not in page.locator('.gsearch-results').inner_text()
+            # The fixture is also a CSS resource person. Only the exact CSS
+            # profile can appear here, never either global colleague card.
+            css_links = page.locator('.gsearch-results a:not([data-exit])')
+            css_links.first.wait_for()
+            assert css_links.count() == 1
+            assert css_links.first.get_attribute('href').startswith('/dashboard/people/')
+            assert 'Zircon Jhon Example' in css_links.first.inner_text()
             page.locator('.gsearch-results .palette-exit a').click()
             page.locator(f'#cmdkResults a[href="/people/{close}"]').wait_for()
             assert not errors
@@ -119,7 +123,11 @@ def test_delayed_tour_does_not_take_search_focus(grid_browser,app_mod,monkeypatc
         monkeypatch.setenv('CSS_BASE_URL',base)
         for path,palette in [('/',True),('/css',False)]:
             context=context_for(grid_browser,conn,base)
-            page=context.new_page();page.clock.install()
+            page=context.new_page()
+            # The tour waits 600 ms after initialization. Start that interval
+            # only after search gains focus, even when page loading is slow.
+            page.clock.install(time="2026-10-20T06:00:00Z")
+            page.clock.pause_at("2026-10-20T06:01:00Z")
             try:
                 page.goto(base+path)
                 if palette:
