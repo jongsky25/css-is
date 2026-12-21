@@ -1,3 +1,33 @@
+## Office Connect search review — December 21, 2026
+
+Use `review/search-six-phases` based on `afbf1dd1` for the combined review.
+Implementation `52eec71b` consolidates the changes from draft PRs #929–#933.
+Keep the earlier drafts as history. Review and release only the combined
+candidate to avoid duplicate changes and announcements.
+
+The magnifier supports task shortcuts, familiar names in English and Filipino,
+categories, full results, role-filtered office records, deadline phrases, exact
+references, retry and shorter searches. The [search guide](TYPO_TOLERANT_SEARCH.md)
+describes scope and includes repeatable checks. The [benchmark notes](PERFORMANCE.md)
+record earlier measurements with synthetic data. This work adds no AI dependency.
+
+Two issues surfaced during integration. The magnifier now opens the full page
+if JavaScript is unavailable. Both search views use the same 25-claim history
+as the wellness hub, reading only ID, date, time and status for that lookup.
+There is one release note and one English/Filipino Home announcement.
+
+Five isolated Linux WebKit checks passed with no skips. The phone journey
+opened an overdue travel filing, returned to the filtered list and made no AI
+requests. The desktop journey used the magnifier with scripts disabled,
+recovered from the wrong category and opened the expected record. Release
+note validation, version dry run, locked dependency inputs, vendor checks,
+AI evaluation contract, JavaScript syntax and diff checks passed.
+
+Check the combined draft for the Chromium results and the current GitHub
+[release gates](RELEASE_GATES.md). The earlier #930 Office Floor failure
+was outside Search. A physical phone review and explicit production approval
+are still outstanding. No shared preview was replaced and no deployment was requested.
+
 ## Release history and Telegram verification — December 21, 2026
 
 [Documents #752](https://github.com/jongsky25/css-is/pull/752) merged at

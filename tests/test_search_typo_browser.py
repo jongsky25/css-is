@@ -123,7 +123,11 @@ def test_delayed_tour_does_not_take_search_focus(grid_browser,app_mod,monkeypatc
         monkeypatch.setenv('CSS_BASE_URL',base)
         for path,palette in [('/',True),('/css',False)]:
             context=context_for(grid_browser,conn,base)
-            page=context.new_page();page.clock.install()
+            page=context.new_page()
+            # The tour waits 600 ms after initialization. Start that interval
+            # only after search gains focus, even when page loading is slow.
+            page.clock.install(time="2026-10-20T06:00:00Z")
+            page.clock.pause_at("2026-10-20T06:01:00Z")
             try:
                 page.goto(base+path)
                 if palette:
