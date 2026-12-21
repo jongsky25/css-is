@@ -115,8 +115,6 @@ def walk(browser, base, password):
     page = contributor.page
     # 6. Acknowledge an assigned letter from For me.
     card = page.locator('[id^=document-step-]', has_text='Follow-up on the clinic permit complaint').first
-    # The progress note is required, so acknowledging takes a typed note too.
-    contributor.type(card.locator('input[name=outcome]'), 'Received, will prepare the draft.')
     contributor.tap(card.get_by_role('button', name='Acknowledge', exact=True))
     results.append(contributor.result('Contributor: acknowledge an assigned letter'))
     page.goto(base + '/documents/actions'); page.wait_for_load_state()

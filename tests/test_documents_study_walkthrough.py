@@ -54,7 +54,7 @@ def test_every_study_task_completes_on_the_preview(tmp_path):
         'Register For-information mail (one tap)', 'Find a named email in the Inbox',
         'Register mail that needs action (full review)', 'Register a walk-in letter (New document)',
         'Director: give the first instruction', 'Contributor: acknowledge an assigned letter']
-    assert results[0]['taps'] == 2 and results[-1]['taps'] == 1 and results[-1]['typed_fields'] == 1
+    assert results[0]['taps'] == 2 and results[-1]['taps'] == 1 and results[-1]['typed_fields'] == 0
     out = os.path.join(tempfile.gettempdir(), 'documents-study')
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, 'walkthrough.json'), 'w') as fh:
