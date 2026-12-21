@@ -3,6 +3,7 @@
 Each iterator returns only displayable fields, plus optional local keywords.
 The adapter never sends those extra keywords or the source objects to the browser.
 """
+from datetime import date, timedelta
 from itertools import islice
 from urllib.parse import quote, urlencode
 
@@ -66,11 +67,24 @@ def inbox(conn, user, words, ctx):
                    f"/documents/intake/{rid}", extra="documents inbox")
 
 
+def _due_label(due, today):
+    day = date.fromisoformat(due)
+    label = "Overdue" if day < today else "Due"
+    if day == today:
+        label = "Due today,"
+    elif day == today + timedelta(days=1):
+        label = "Due tomorrow,"
+    year = f", {day.year}" if day.year != today.year else ""
+    return f"{label} {day:%b} {day.day}{year}"
+
+
 def for_me(conn, user, words, ctx):
     if not documents.enabled(conn):
         return
-    for card in documents_actions.search_steps(conn, user, words, ctx["today"]):
-        hint = _join(card["number"], card["action"], card["state_label"], card["due"])
+    rule = ctx.get("rule")
+    for card in documents_actions.search_steps(conn, user, words, ctx["today"], dates=rule.dates if rule else None):
+        due = _due_label(card["due"], ctx["today"]) if rule else ""
+        hint = _join(due, card["number"], card["action"], card["state_label"], "" if rule else card["due"])
         # Leave exact number priority with the canonical registry result.
         yield _hit(card["subject"], hint, card["url"], extra="my desk for me")
 
@@ -81,6 +95,9 @@ def shared_work(conn, user, words, ctx):
     # The same source-document restrictions as the detail screen apply to
     # both case and task titles, including after a linked document changes.
     scope = documents_permissions.RegistryScope(conn, user)
+    if ctx.get("rule"):
+        yield from _work_deadlines(conn, scope, ctx["rule"], ctx["today"])
+        return
     visible = scope.work_view_sql("wc")
     for case_id, task_id, title, state, due in conn.execute(f"""
         SELECT wc.id,t.id,t.title,t.status,t.due_date
@@ -94,14 +111,52 @@ def shared_work(conn, user, words, ctx):
         yield _hit(title, _join("Work item", due and "Due " + due), f"/work/{case_id}")
 
 
+def _work_deadlines(conn, scope, rule, today):
+    # Rank owned tasks and lead targets together before the live result cap.
+    # Until a lead is confirmed the creator is responsible for the work item.
+    start, end = rule.dates
+    params = {**scope.params, "start": start, "end": end, "include_cases": rule.subject != "tasks"}
+    sql = f"""
+        WITH active AS (
+            SELECT wc.id,wc.title,wc.lead_id,wc.creator_id,wc.due_date
+            FROM work_case wc WHERE wc.status='open' AND {scope.work_view_sql('wc')}
+              AND NOT EXISTS (SELECT 1 FROM work_legacy_document l JOIN document d ON d.id=l.document_id
+                  WHERE l.case_id=wc.id AND (d.status IN ('closed','cancelled') OR d.canonical_id IS NOT NULL))
+        )
+        SELECT wc.id AS cid,t.id AS tid,t.title,t.status,t.due_date AS due
+        FROM work_task t JOIN active wc ON wc.id=t.case_id
+        WHERE t.owner_id=:registry_actor AND t.status NOT IN ('done','cancelled')
+          AND t.due_date BETWEEN :start AND :end
+        UNION ALL
+        SELECT id,NULL,title,NULL,due_date FROM active
+        WHERE :include_cases AND COALESCE(lead_id,creator_id)=:registry_actor
+          AND due_date BETWEEN :start AND :end
+        ORDER BY due,cid DESC,tid DESC"""
+    for cid, tid, title, state, due in conn.execute(sql, params):
+        label = _due_label(due, today)
+        if tid is None:
+            yield _hit(title, _join(label, "Work item"), f"/work/{cid}")
+        else:
+            yield _hit(title, _join(label, "Task", work_tasks.LABELS.get(state, state)), f"/work/{cid}#task-{tid}")
+
+
 def claims(conn, user, words, ctx):
     if not travel.enabled(conn):
         return
-    for ref, title, venue, start, kind, status in conn.execute("""
-        SELECT ref_code,act_title,act_venue,act_start,kind,status
-        FROM travel_filing WHERE user_id=? AND ref_code IS NOT NULL
-        ORDER BY (status='withdrawn'), act_end DESC, id DESC""", (user["id"],)):
-        hint = _join(ref, travel.KIND_LABELS[kind], travel.STATUS_LABELS[status], venue, start)
+    rule = ctx.get("rule")
+    sql = """SELECT ref_code,act_title,act_venue,act_start,kind,status,deadline_date
+             FROM travel_filing WHERE user_id=? AND ref_code IS NOT NULL"""
+    params = [user["id"]]
+    if rule:
+        # Use the filing deadline and active states from travel_notify.
+        sql += """ AND status IN ('open','ready') AND deadline_date BETWEEN ? AND ?
+                   ORDER BY deadline_date, id DESC"""
+        params.extend(rule.dates)
+    else:
+        sql += " ORDER BY (status='withdrawn'), act_end DESC, id DESC"
+    for ref, title, venue, start, kind, status, deadline in conn.execute(sql, params):
+        due = _due_label(deadline, ctx["today"]) if rule else ""
+        hint = _join(due, ref, travel.KIND_LABELS[kind], travel.STATUS_LABELS[status], venue, "" if rule else start)
         yield _hit(title or travel.KIND_LABELS[kind], hint, "/travel/f/" + quote(ref, safe=""),
                    ref, f"claim {kind} {status}")
 

@@ -1,0 +1,83 @@
+"""Whole-phrase filters for personal search. All dates come from the server."""
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+# Only the three deadline sources carry personal due dates. Trip dates,
+# booking dates, meal deliveries and supply need-by dates are different.
+_SOURCES = {
+    "approvals": ("approvals",),
+    "all": ("for_me", "shared_work", "travel"),
+    "tasks": ("shared_work",),
+    "documents": ("for_me",),
+    "claims": ("travel",),
+}
+_PERIODS = ("today", "tomorrow", "this week", "next week")
+_PHRASES = {
+    phrase: ("approvals", "") for phrase in (
+        "my pending approvals", "pending approvals", "waiting for my approval",
+        "what needs my approval", "what do i need to approve", "what are my pending approvals",
+        "pending approvals ko", "mga kailangan kong aprubahan", "ano ang kailangan kong aprubahan",
+    )
+}
+for period in _PERIODS:
+    for prefix in ("due", "what is due", "what's due", "what do i have due", "deadlines", "my deadlines"):
+        _PHRASES[f"{prefix} {period}"] = ("all", period)
+for phrase, period in (("due ngayon", "today"), ("due bukas", "tomorrow"),
+                       ("due ngayong linggo", "this week"), ("due sa susunod na linggo", "next week")):
+    _PHRASES[phrase] = _PHRASES["ano ang " + phrase] = ("all", period)
+for noun, subject in (("tasks", "tasks"), ("documents", "documents"),
+                      ("claims", "claims"), ("travel claims", "claims")):
+    for prefix in ("", "my "):
+        _PHRASES[f"{prefix}overdue {noun}"] = (subject, "overdue")
+        for period in _PERIODS:
+            _PHRASES[f"{prefix}{noun} due {period}"] = (subject, period)
+for phrase in ("overdue", "what's overdue", "what is overdue", "my overdue items"):
+    _PHRASES[phrase] = ("all", "overdue")
+_PHRASES["overdue claims ko"] = ("claims", "overdue")
+_PHRASES["mga overdue na claim ko"] = ("claims", "overdue")
+
+# The palette uses the same vocabulary to keep Enter on results while loading.
+PHRASES = tuple(_PHRASES)
+
+
+@dataclass(frozen=True)
+class Filter:
+    sources: tuple[str, ...]
+    subject: str
+    period: str
+    dates: tuple[str, str] | None = None
+
+    def message(self, format_dates, empty=False):
+        if self.subject == "approvals":
+            return "No pending approvals for you." if empty else "Waiting for your approval"
+        noun = {"all": "items", "tasks": "tasks", "documents": "document steps",
+                "claims": "travel claims"}[self.subject]
+        if self.period == "overdue":
+            return f"No overdue {noun}." if empty else f"Overdue {noun}"
+        span = format_dates(*self.dates)
+        return (f"No {noun} due {self.period}" if empty else f"Due {self.period}") + f" ({span})"
+
+
+def resolve(query, today, scope, category_sources):
+    if scope != "all" or len(query) > 120:
+        return None
+    phrase = " ".join(query.lower().replace("’", "'").split()).removesuffix("?").strip()
+    match = _PHRASES.get(phrase)
+    if not match:
+        return None
+    subject, period = match
+    sources = _SOURCES[subject]
+    if category_sources is not None and not set(sources).intersection(category_sources):
+        return None
+    if subject == "approvals":
+        return Filter(sources, subject, period)
+    if period == "overdue":
+        start, end = date.min, today - timedelta(days=1)
+    elif period in ("today", "tomorrow"):
+        start = end = today + timedelta(days=int(period == "tomorrow"))
+    else:
+        start = today - timedelta(days=today.weekday())
+        if period == "next week":
+            start += timedelta(days=7)
+        end = start + timedelta(days=6)
+    return Filter(sources, subject, period, (start.isoformat(), end.isoformat()))

@@ -82,6 +82,7 @@ import short_links
 import storage as st
 import dashboard_insights as di
 import search_sources
+import search_rules
 import dashboard_export as dx
 # The Office Connect landing payload. It takes get_atoms/view_memo as arguments
 # rather than importing them back out of here, so the dependency stays one-way.
@@ -6893,13 +6894,16 @@ async def avatar_care(request: Request):
 
 
 templates.env.globals["search_categories"] = search_sources.category_options
+templates.env.globals["search_phrases"] = search_rules.PHRASES
 
 
-def _search_context(request, category):
+def _search_context(request, category, query, scope):
     user = request.state.user
     is_chief = request.state.is_chief
+    today = _today_local()
+    rule = search_rules.resolve(query, today, scope, search_sources.CATEGORIES[category][1])
     return {"get_atoms": get_atoms, "view_memo": view_memo, "humandate": _humandate,
-            "is_chief": is_chief, "today": _today_local(), "category": category,
+            "is_chief": is_chief, "today": today, "category": category, "rule": rule,
             "help_catalog": lambda: help_catalog_for(user, is_chief)}
 
 
@@ -6909,7 +6913,7 @@ def search_page(request: Request, q: str = "", scope: str = "all", category: str
     """Expanded, server-rendered results, also usable without scripts."""
     scope = search_sources.normalize_scope(scope)
     category = category if category in search_sources.category_options(scope) else "all"
-    ctx = _search_context(request, category)
+    ctx = _search_context(request, category, q, scope)
     ctx["full"] = True
     if 1 < page <= 1_000_000 and search_sources.browse_section(ctx, scope, section):
         ctx.update(section=section, offset=(page - 1) * search_sources.FULL_SECTION_CAP)
@@ -6922,7 +6926,7 @@ def search_page(request: Request, q: str = "", scope: str = "all", category: str
     ql = " ".join(q.lower().split())
     terms = ql.split()
     results = []
-    if not section and category in ("all", "pages"):
+    if not ctx["rule"] and not section and category in ("all", "pages"):
         for it in idx:
             hay = " ".join(it[k] for k in ("title", "hint", "kw", "section")).lower()
             if ql in it.get("aliases", ()) or all(t in hay for t in terms):
@@ -6938,18 +6942,19 @@ def search_page(request: Request, q: str = "", scope: str = "all", category: str
             conn.row_factory = sqlite3.Row
             try:
                 records = search_sources.run_sources(conn, user, terms, ctx, scope)
-                if not section:
+                if not section and not ctx["rule"]:
                     close_results = search_sources.close_matches(
                         conn, user, q.strip(), ctx, scope, pages=idx,
                         excluded=[r["url"] for r in results + records])
             finally:
                 conn.close()
 
-    groups = search_sources.group_results(results + records, "" if section else ql)
+    groups = search_sources.group_results(results + records, "" if section or ctx["rule"] else ql)
     hits = sum(len(rows) for rows in groups.values()) + len(close_results)
     response = templates.TemplateResponse(request, "search.html", {
         "q": q.strip(), "scope": scope, "category": category, "results": results,
         "groups": groups, "close_results": close_results, "hits": hits,
+        "filter_message": ctx["rule"].message(_humandaterange, not hits) if ctx["rule"] else "",
         "section": section, "page": page,
         "limited": limited, "partial": ctx.get("partial"), "more": ctx.get("more", []),
         "nav_active": "", "show_scope": False,
@@ -7046,12 +7051,12 @@ def api_search(request: Request, q: str = "", scope: str = "all", suggest: bool 
 
     scope = search_sources.normalize_scope(scope)
     category = category if category in search_sources.category_options(scope) else "all"
-    ctx = _search_context(request, category)
+    ctx = _search_context(request, category, q, scope)
     conn = get_conn()
     conn.row_factory = sqlite3.Row
     try:
         results = search_sources.run_sources(conn, user, q.lower().split(), ctx, scope)
-        if suggest:
+        if suggest and not ctx["rule"]:
             close = search_sources.close_matches(conn,user,q,ctx,scope,
                 pages=search_index_for(user, request.state.is_chief, request.state.records_access),
                 excluded=[r['url'] for r in results])
@@ -7061,6 +7066,8 @@ def api_search(request: Request, q: str = "", scope: str = "all", suggest: bool 
     headers = {"Cache-Control": "no-store", "Pragma": "no-cache"}
     if ctx.get("partial"):
         headers["X-Search-Status"] = "partial"
+    elif ctx["rule"]:
+        headers["X-Search-Filter"] = ctx["rule"].message(_humandaterange, not results).replace("–", "-")
     return JSONResponse(results, headers=headers)
 
 

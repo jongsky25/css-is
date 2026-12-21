@@ -26,7 +26,7 @@ The server ranks only already-authorized candidates, without cross-user caching.
 
 If the search service or approximate matcher fails, existing local exact page navigation remains usable. Failed approximate matching logs a static warning without query/candidate text. The native `/search?q=…` page now includes the same authorized record sources and a separate **Close matches** section, including when JavaScript is disabled. Use **Full results** to carry the query, scope and category from live search. The first page allows 20 results per record source. Larger groups have a continuation link. Documents continue in the permission-filtered register.
 
-Choose **All results** to narrow a search before source limits apply. **People** includes resource persons and colleagues. **My items** includes personal to-dos, requests and room bookings. **Pages**, **Documents**, **Calendar**, **Activities** and **Help** each search their own area. The CSS box offers only Pages, People (resource persons) and Activities alongside All results. Search everything clears the category and opens global search. Clearing the query resets the category. The record filters below use literal matching. They do not send records to the assistant.
+Choose **All results** to narrow a search before source limits apply. **People** includes resource persons and colleagues. **My items** includes personal to-dos, requests and room bookings. **Pages**, **Documents**, **Calendar**, **Activities** and **Help** each search their own area. The CSS box offers only Pages, People (resource persons) and Activities alongside All results. Search everything clears the category and opens global search. Clearing the query resets the category. Record searches use literal matching except for the whole phrases described below. They do not send records to the assistant.
 
 ## Finding office records
 
@@ -45,12 +45,28 @@ The client drops responses after input clearing or query reuse, even without Abo
 
 A delayed first-visit tour now rechecks for an open palette or a focused inline search field before starting, so it cannot steal search focus. Explicit tour replay and `?tour=1` still work; a deferred automatic tour remains eligible on a later visit.
 
+## Personal deadlines and approvals
+
+Open the magnifier and tap **Pending approvals**, **Due this week** or **Overdue claims**. You can also type the following phrases in Home, the palette or the full search page. Each result opens the existing record or approval row.
+
+| Example search | What it checks |
+| --- | --- |
+| “my pending approvals”, “what needs my approval?”, “pending approvals ko” | The same personal Approvals queue described above. Requests you filed for someone else to approve stay in the relevant module. |
+| “due this week”, “what’s due this week?”, “due ngayong linggo” | Your current document steps, active assigned tasks, open work items you lead and active travel filings due Monday through Sunday in Manila. Earlier days in the same week appear as overdue. |
+| “due today”, “due bukas”, “due next week” | The same sources for the specified day or calendar week. The date range appears above the results. |
+| “my overdue claims”, “overdue claims ko” | Your open or ready-to-sign travel filings with a filing deadline before today. The trip date has no effect. |
+| “tasks due tomorrow”, “my overdue documents”, “claims due today” | Limit the date check to one type of record. |
+
+For open shared work without a confirmed lead, the target appears for the creator. A document contribution uses its own deadline when set and otherwise inherits the document deadline. Undated, completed and cancelled work stays out of deadline results. Meeting dates, meal deliveries and supply request dates do not count as personal deadlines.
+
+The [phrase list](../search_rules.py) uses whole phrases, ignores case and repeated spaces and accepts a final question mark. The server uses the current Manila date on every request. The chosen category still limits the permitted sources. Other categories, CSS search and longer titles containing a phrase retain their usual search behavior. Recognized filters bypass spelling suggestions and Ask. Limited and partial searches show a warning instead of suggesting the queue is clear.
+
 ## Verification
 
 Focused coverage includes edit/length/numeric bounds, ranking/deduplication, current-role filtering before matching, revoked-session handling, scope isolation, status privacy, inactive/archived exclusion, non-candidate private records, oversized catalogs, matcher failure and native fallback. Real Chromium against a local application server exercises mobile exact-before-close ordering, keyboard navigation, CSS → global search, no-JavaScript links, markup-safe labels, delayed query reuse/clearing, search-service failure and deterministic delayed-tour focus protection.
 
 ```sh
-CSS_TEST_CHROMIUM=/usr/bin/chromium CSS_TEST_NOW=2026-10-20T06:00:00 python -m pytest tests/test_search_typo.py tests/test_search_typo_browser.py tests/test_search.py tests/test_search_sources.py tests/test_search_office.py tests/test_colleague_status.py tests/test_tours.py tests/test_deploy_hf.py
+CSS_TEST_CHROMIUM=/usr/bin/chromium CSS_TEST_NOW=2026-10-20T06:00:00 python -m pytest tests/test_search_typo.py tests/test_search_typo_browser.py tests/test_search.py tests/test_search_sources.py tests/test_search_office.py tests/test_search_rules.py tests/test_colleague_status.py tests/test_tours.py tests/test_deploy_hf.py
 ```
 
 A local synthetic rank-only check over 2,000 short staff candidates returned five suggestions in about 0.032 seconds; this is an engineering smoke check, not a production latency guarantee. The locked dependency audit found no known vulnerabilities. Complete normal/shuffled suites, offline AI checks, runtime image audit and exact live version verification remain release requirements. No production record/notification is created by testing this pilot.

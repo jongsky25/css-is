@@ -10,7 +10,7 @@ When a tour changes in tours.py, change its Filipino text here too
 TOURS = {
     "home_page": [
         ("Maghanap at magtanong sa iisang box",
-         "I-type ang pangalan ng kasamahan, keyword o numero ng claim. Pumili ng kategorya sa All results at pindutin ang Full results para makakita pa ng mga tugma. Para sa tanong gaya ng “sino ang nasa opisina ngayon?”, piliin ang Ask. Gamitin ang Ctrl-K o ang magnifier para maghanap kahit saan."),
+         "Subukan ang “due ngayong linggo”, pangalan ng kasamahan o numero ng claim. Pumili ng kategorya sa All results at pindutin ang Full results para makakita pa ng mga tugma. Para sa tanong gaya ng “sino ang nasa opisina ngayon?”, piliin ang Ask. Gamitin ang Ctrl-K o ang magnifier para maghanap kahit saan."),
         ("Team, Me o Calendar",
          "Ipinapakita ng Team ang unit mo ngayong araw. Ang Me ay para lang sa sarili mong breaks, filings at requests. Binubuksan ng Calendar ang buong office calendar nang hindi umaalis sa page na ito."),
         ("Sino ang nasaan ngayon",
@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-21-search-deadlines": ("Tingnan ang mga dapat tapusin ngayong linggo",
+        "I-tap ang magnifier at piliin ang Pending approvals, Due this week o Overdue claims. "
+        "Puwede mo ring i-type ang “due bukas” para makita ang mga deadline mo bukas."),
     "2026-12-21-search-office-records": ("Hanapin ang mga rekord mo",
         "Maghanap ng gawain, numero ng claim o meal request. Piliin ang Approvals para makita ang mga naghihintay ng pagsusuri mo."),
     "2026-12-21-search-categories": ("Piliin kung saan maghahanap",

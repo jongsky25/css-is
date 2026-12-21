@@ -198,9 +198,17 @@ def test_only_current_chain_approver_finds_pending_items(app_mod, wellness_org, 
     with _client_for_id(app_mod, wellness_org["chief"]) as chief:
         response = chief.get(query)
         assert {row["url"] for row in response.json()} == {f"/approvals#awa-{aid}", f"/approvals#wellness-{wid}"}
+        pending = chief.get("/api/search?q=my+pending+approvals&suggest=1")
+        assert pending.json() == response.json()
+        assert pending.headers["X-Search-Filter"] == "Waiting for your approval"
+        assert chief.get("/search?q=What+needs+my+approval%3F").context["hits"] == 2
         assert "exercise" not in response.text and "CWW" not in response.text
         html = chief.get("/approvals").text
         assert f'id="awa-{aid}"' in html and f'id="wellness-{wid}"' in html
+        c.execute("UPDATE work_arrangement SET status='approved' WHERE id=?", (aid,))
+        c.commit()
+        only, = chief.get("/api/search?q=my+pending+approvals").json()
+        assert only["url"] == f"/approvals#wellness-{wid}"
 
 
 def test_reference_survives_a_busy_live_search():

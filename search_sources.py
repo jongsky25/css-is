@@ -61,6 +61,8 @@ def category_options(scope):
 
 
 def source_selected(ctx, key):
+    if ctx.get("rule") and key not in ctx["rule"].sources:
+        return False
     selected = CATEGORIES[ctx.get("category", "all")][1]
     return selected is None or key in selected
 
@@ -450,6 +452,8 @@ def run_sources(conn, user, terms, ctx, scope="all", sources=None):
     The full page keeps a separate bounded group for each source."""
     scope = normalize_scope(scope)
     out = []
+    if ctx.get("rule"):
+        terms = []  # The entire phrase is a filter, not text to find in a title.
     for src in (SOURCES if sources is None else sources):
         if ctx.get("section") and ctx["section"] != src["section"]:
             continue

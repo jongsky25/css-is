@@ -30,6 +30,7 @@
   {% if category == "work" %}<p class="search-meta">Your to-dos, requests and room bookings.</p>{% endif %}
   {% if limited %}<p role="status">Too many searches. Wait a minute and try again.</p>
   {% elif partial %}<p role="status">Some results couldn’t load. Please try again.</p>
+  {% elif filter_message %}<p class="search-filter-message" role="status">{{ filter_message }}</p>
   {% elif q|length < 2 and category != "pages" %}<p class="search-meta">Enter at least two characters to search records.</p>
   {% elif q and not hits %}<p class="search-none">No matches. Try a shorter name or another category.</p>
   {% endif %}
@@ -61,6 +62,6 @@
   {% for it in close_results %}<li class="search-close-match"><a href="{{ it.url }}"><span class="sl-title">{{ it.title }}</span><span class="sl-hint">{{ it.hint }}</span><span class="sl-tag">Close match · {{ it.section }}</span></a></li>{% endfor %}
   </ul>
   {% endif %}
-  {% if not section and category == "all" and not limited and not partial and q|length >= 2 %}{{ search_signal(q, hits) }}{% endif %}
+  {% if not section and not filter_message and category == "all" and not limited and not partial and q|length >= 2 %}{{ search_signal(q, hits) }}{% endif %}
 </div>
 {% endblock %}

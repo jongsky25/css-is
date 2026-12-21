@@ -22,6 +22,14 @@
   "use strict";
 
   var INDEX = window.SEARCH_INDEX || [];
+  var phrases = new Set(window.SEARCH_PHRASES || []);
+
+  // Let the server resolve dates, permissions and matches. Recognize just
+  // the complete phrases here so Enter never starts Ask during the debounce.
+  function isFilter(raw) {
+    return raw.length <= 120 && phrases.has(raw.toLowerCase().replace(/’/g, "'")
+      .replace(/\s+/g, " ").replace(/ *\?$/, ""));
+  }
   var openPalette = function () {};      // set by initPalette once the overlay exists
 
   // ---- ranking -------------------------------------------------------------
@@ -157,6 +165,9 @@
     var showAll = !!opts.showAllOnEmpty;
     var tools = listEl.parentElement.querySelector(".search-tools");
     var filter = tools && tools.querySelector("select");
+    var shortcuts = listEl.parentElement.querySelector(".search-shortcuts");
+    var notice = listEl.parentElement.querySelector(".search-filter-message");
+    var filtered = false;
     var category = "all", selectedByUser = false, best = null;
     var idPrefix = (listEl.id || "res") + "-opt-";
     var statusId = (listEl.id || "res") + "-status";
@@ -257,7 +268,7 @@
       if (!raw || raw.length < 2) return;
       _dbQuery = raw;
       var sequence = _dbSequence;
-      var status = "";
+      var status = "", message = "";
       _status("Searching records…", "palette-loading");
       function failed() {
         if (sequence !== _dbSequence) return;
@@ -276,6 +287,7 @@
               (category === "all" ? "" : "&category=" + encodeURIComponent(category)),
               ctrl ? { signal: ctrl.signal } : {})
           .then(function (res) {
+            message = res.headers.get("X-Search-Filter") || "";
             status = res.status === 429 ? "limited" : res.headers.get("X-Search-Status");
             if (!res.ok || status === "limited" || !(res.headers.get("content-type") || "").includes("json"))
               throw new Error("Search unavailable");
@@ -286,6 +298,7 @@
             clearTimeout(_dbTimeout);
             _dbCtrl = null;
             if (!Array.isArray(data)) throw new Error("Invalid search response");
+            if (message) filtered = true;
             _appendDBRows(data, raw);
             if (status === "partial") {
               _status("Some results couldn’t load. Please try again.", "palette-error");
@@ -294,14 +307,19 @@
             // The debounced DB fetch settling empty on top of zero page hits
             // is the "this search truly found nothing" moment.
             var real = current.filter(function (c) { return !c.exit && !c.ask; }).length;
-            if (real === 0) {
+            if (message && !real) {
+              _status(message);
+            } else if (message && notice) {
+              notice.textContent = message;
+              notice.hidden = false;
+            } else if (real === 0) {
               if (!current.some(function (it) { return it.ask; }))
                 _status("No matches. Try a shorter name or another keyword.");
               _reportEmpty(raw);
             }
             // Long titles are common. Offer Ask after the results, with no
             // automatic selection, unless the user wrote an explicit question.
-            if (category === "all" && scope === "all" && window.CSSAssistant && looksLikeQuestion(raw) && !explicitQuestion(raw)) {
+            if (!filtered && category === "all" && scope === "all" && window.CSSAssistant && looksLikeQuestion(raw) && !explicitQuestion(raw)) {
               var item = askItem(raw);
               listEl.insertAdjacentHTML("beforeend", askMarkup(item, current.length));
               current.push(item);
@@ -424,8 +442,8 @@
         html += '<li role="presentation" class="palette-item' + (close ? " palette-close-match" : "") +
                 (i === active ? " active" : "") + '"><a id="' + idPrefix + i +
                 '" role="option" aria-selected="' + (i === active) + '" href="' + esc(it.url) + '" tabindex="-1">' +
-                '<span class="pi-title">' + mark(it.title, raw) + "</span>" +
-                '<span class="pi-hint">' + mark(it.hint, raw) + "</span>" +
+                '<span class="pi-title">' + mark(it.title, filtered ? "" : raw) + "</span>" +
+                '<span class="pi-hint">' + mark(it.hint, filtered ? "" : raw) + "</span>" +
                 (raw ? '<span class="pi-tag">' + esc((close ? "Close match · " : "") + it.section) + "</span>" : "") +
                 "</a></li>";
       }
@@ -452,7 +470,7 @@
       var highest = 0;
       best = null;
       current.forEach(function (item) {
-        var value = strength(item, query);
+        var value = filtered ? 0 : strength(item, query);
         if (value > highest) { highest = value; best = item; }
         else if (value === highest) best = null;
       });
@@ -468,6 +486,8 @@
       var raw = input.value.trim();
       _cancelDB();
       selectedByUser = false;
+      if (shortcuts) shortcuts.hidden = !!raw;
+      if (notice) notice.hidden = true;
       if (tools) {
         tools.hidden = !raw;
         if (!raw) filter.value = "all";
@@ -475,9 +495,10 @@
         tools.querySelector("a").href = "/search?q=" + encodeURIComponent(raw) +
           "&category=" + encodeURIComponent(category) + "&scope=" + encodeURIComponent(scope);
       }
-      current = raw ? (category === "all" || category === "pages" ? search(raw, scope) : [])
+      filtered = category === "all" && scope === "all" && isFilter(raw);
+      current = raw ? (!filtered && (category === "all" || category === "pages") ? search(raw, scope) : [])
                     : (showAll ? openingRows() : []);
-      if (raw && category === "all" && scope === "all" && window.CSSAssistant && explicitQuestion(raw)) {
+      if (raw && !filtered && category === "all" && scope === "all" && window.CSSAssistant && explicitQuestion(raw)) {
         current.unshift(askItem(raw));
       }
       rank(raw);
@@ -485,6 +506,14 @@
       _addExitRow(raw);
       if (raw) _fetchDB(raw);
     }
+
+    if (shortcuts) shortcuts.addEventListener("click", function (e) {
+      var button = e.target.closest("button[data-query]");
+      if (!button) return;
+      input.value = button.dataset.query;
+      render();
+      input.focus();
+    });
 
     if (filter) filter.addEventListener("change", function () {
       render();
