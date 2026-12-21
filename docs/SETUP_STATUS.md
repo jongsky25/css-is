@@ -17,43 +17,41 @@ The full release suite and real phone review have not run. No deployment.
 Next, review the sign-in layout on a phone and choose the next feature.
 Suggested next screen is Home → Me, focusing on how staff find their next action.
 
-## Office Connect search review — December 21, 2026
+## Office Connect search 13.08 and phone follow-up — December 21, 2026
 
-Use [draft #934](https://github.com/jongsky25/css-is/pull/934) on
-`review/search-six-phases` for the combined review.
-Implementation `52eec71b` consolidates the changes from draft PRs #929–#933.
-Keep the earlier drafts as history. Review and release only the combined
-candidate to avoid duplicate changes and announcements.
+[Search #934](https://github.com/jongsky25/css-is/pull/934) merged on the
+owner's instruction at `2789f87b`. This incorporates all six phases. Keep
+drafts #929–#933 as history and avoid releasing their changes again.
+[Final CI](https://github.com/jongsky25/css-is/actions/runs/50848714307)
+passed all ten jobs on `8deb20d5`, including 12,251 tests and 52 WebKit
+checks with no skips. The local shuffle passed 255 cases with seed 311.
 
-The magnifier supports task shortcuts, familiar names in English and Filipino,
-categories, full results, role-filtered office records, deadline phrases, exact
-references, retry and shorter searches. The [search guide](TYPO_TOLERANT_SEARCH.md)
-describes scope and includes repeatable checks. The [benchmark notes](PERFORMANCE.md)
-record earlier measurements with synthetic data. This work adds no AI dependency.
+The [13.08 deployment](https://github.com/jongsky25/css-is/actions/runs/50856444556)
+reused the matching Git tree, verified a fresh snapshot and deployed code
+only. The Space reported RUNNING. The build manifest identified the full
+merge commit. The login version, release note, Search script and public
+app/database health checks passed. A bounded startup log sample showed
+restore and snapshot service startup. All three worker diagnostic observations
+reported 13.08 and the expected commit. No manual data or configuration
+changes were made.
 
-Two issues surfaced during integration. The magnifier now opens the full page
-if JavaScript is unavailable. Both search views use the same 25-claim history
-as the wellness hub, reading only ID, date, time and status for that lookup.
-There is one release note and one English/Filipino Home announcement.
+### Mobile full results
 
-Five isolated Linux WebKit checks passed with no skips. The phone journey
-opened an overdue travel filing, returned to the filtered list and made no AI
-requests. The desktop journey used the magnifier with scripts disabled,
-recovered from the wrong category and opened the expected record. Release
-note validation, version dry run, locked dependency inputs, vendor checks,
-AI evaluation contract, JavaScript syntax and diff checks passed.
+An isolated touch walkthrough on the merged tree passed in three emulated
+profiles (iPhone SE, iPhone 13 and Pixel 5). It covered opening a claim,
+going back, changing category and recovering from a miss without an AI
+request. At 320 × 568 the category links pushed the first claim below the
+initial viewport. On another phone the feedback button covered its label.
 
-The [initial CI run](https://github.com/jongsky25/css-is/actions/runs/50842992701)
-on `ae424df5` passed all ten jobs, covering 12,240 normal tests and 52 WebKit
-checks. All 255 locally shuffled cases passed with seed 311 after controlling
-the test clocks for early Enter and the delayed tour. The Office Floor Leave
-case that failed in #930 passed locally and in the combined CI run.
+`fix/search-mobile-results` at `5ca184e3` moves the choices into a Category
+disclosure on phones and places Send feedback after results. Desktop keeps
+the category links visible. The [search guide](TYPO_TOLERANT_SEARCH.md)
+describes the expected behavior. See the branch's draft for verification.
 
-The branch now includes the staff sign-in update from `9b0c0730`. Both
-handoffs are retained. Check the latest run on #934 against the
-[release gates](RELEASE_GATES.md) before promotion. A physical phone review
-and explicit production approval are still outstanding. The shared preview
-remains unchanged.
+Next, check the first result and category changes on a physical phone.
+Emulation does not cover the real soft keyboard or VoiceOver. The mobile
+follow-up awaits review and separate release approval. The shared preview
+was left unchanged.
 
 ## Release history and Telegram verification — December 21, 2026
 

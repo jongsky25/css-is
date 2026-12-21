@@ -2,6 +2,7 @@
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from playwright.sync_api import expect
 
 import search_sources as sources
 import storage as st
@@ -119,7 +120,9 @@ def test_mobile_filter_and_full_results(grid_browser, app_mod, monkeypatch, peop
             params = parse_qs(urlsplit(page.url).query)
             assert params["category"] == ["people"] and params["q"] == ["Example Workshop"]
             assert page.locator(".search-list a").count() == 20
-            assert page.locator(".search-categories [aria-current]").inner_text() == "People"
+            expect(page.locator(".search-filters summary")).to_be_visible()
+            expect(page.locator(".search-filters summary strong")).to_have_text("People")
+            expect(page.locator(".search-categories [aria-current]")).to_have_text("People")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.screenshot(path=str(tmp_path / "expanded.png"))
             page.locator(".search-more a").tap()
