@@ -1,3 +1,18 @@
+## UX review 1 — Staff sign-in, December 21, 2026
+
+Branch `ux/staff-sign-in` from `afbf1dd1`. See the [before, draft and final mockups](design/staff-sign-in.pdf).
+The `/login` template uses the shared public settings and theme tokens, with
+a compact illustrated banner on phones and a separate illustration on desktop.
+The first administrator sees the eight-character rule before submitting.
+Authentication, permissions, redirects and survey forms are unchanged.
+
+The isolated cloud test command covered `test_login_layout`, `test_auth_rbac`,
+`test_shared_accessibility` and `test_browser_security_ux` (105 checks), plus
+a temporary screenshot capture (one check). Chromium used synthetic data.
+The full release suite and real phone review have not run. No deployment.
+Next, review the sign-in layout on a phone and choose the next feature.
+Suggested next screen is Home → Me, focusing on how staff find their next action.
+
 ## Release history and Telegram verification — December 21, 2026
 
 [Documents #752](https://github.com/jongsky25/css-is/pull/752) merged at
