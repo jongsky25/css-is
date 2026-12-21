@@ -1,3 +1,22 @@
+## Search categories and full results — December 21, 2026
+
+Branch `feat/search-categories` builds on the draft [search reliability PR #929](https://github.com/jongsky25/css-is/pull/929)
+at `a3302cb9`. Implementation `54f71ae3` adds the category selector, a best
+match for a unique strongest result and [full search results](TYPO_TOLERANT_SEARCH.md)
+with continuation by source. Home guidance and announcements are available in
+English and Filipino. No additional data sources or model calls were added.
+
+All 191 focused and 133 overlapping shuffled checks passed without skips.
+The shuffled set includes the updated tour and announcement text. Chromium
+used synthetic data at 320 and 390 pixels and covered category changes,
+navigation through 23 matches, private calendar visibility in the related
+server tests, and late results during keyboard selection. The release note,
+evaluation contract, dependency inputs, vendor integrity and diff checks passed.
+
+Review #929 first. Retarget this branch to main after that work lands, reconcile
+any intervening changes and require fresh CI. Production release remains
+unauthorized. The next feature phase expands which records can be found.
+
 ## Office search reliability and navigation — December 21, 2026
 
 Branch `feat/search-reliability-navigation` builds on `431b009e`. Implementation
