@@ -1,4 +1,6 @@
 """Sign-in layout and controls, using an isolated app and browser."""
+from datetime import datetime
+
 import pytest
 from playwright.sync_api import expect
 
@@ -16,6 +18,7 @@ def test_staff_sign_in(seasonal_browser, client, width, height, theme, scale):
         page.add_init_script(f"localStorage.theme='{theme}'; localStorage.textscale='{scale}'")
         page.goto('http://testserver/login?next=/me')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        assert page.locator(".login-scene img:first-child").evaluate("image => image.naturalWidth > 0")
         expect(page.locator('[name=next]')).to_have_value('/me')
         expect(page.locator('#password')).to_have_attribute('autocomplete', 'current-password')
         submit = page.get_by_role('button', name='Sign in', exact=True)
@@ -51,3 +54,24 @@ def test_first_account_guidance(seasonal_browser, client, app_mod, monkeypatch):
         expect(page.locator('a[href="/forgot"]')).to_have_count(0)
     finally:
         context.close()
+
+
+@pytest.mark.parametrize('month,day,hour,period,decoration', [
+    (6, 15, 4, 'night', None),
+    (6, 15, 5, 'day', None),
+    (10, 31, 17, 'day', 'halloween-pumpkins'),
+    (12, 1, 18, 'night', 'christmas-garland'),
+    (12, 31, 12, 'day', 'newyear-bunting'),
+    (1, 7, 19, 'night', 'newyear-bunting'),
+    (1, 8, 10, 'day', None),
+])
+def test_public_login_artwork(client, app_mod, monkeypatch, month, day, hour, period, decoration):
+    monkeypatch.setattr(app_mod._tz, 'now_local', lambda: datetime(2026, month, day, hour))
+    response = client.get('/login')
+    assert response.status_code == 200
+    assert f'/static/img/login-{period}.webp' in response.text
+    assert response.text.count('/static/img/login-') == 1
+    if decoration:
+        assert f'/static/img/seasonal/{decoration}.svg' in response.text
+    else:
+        assert '/static/img/seasonal/' not in response.text

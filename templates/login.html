@@ -1,15 +1,26 @@
 {% extends "public_layout.html" %}
 {% block title %}{{ 'Set up' if first_run else 'Sign in' }} — Office Connect{% endblock %}
 
-{% block head %}<link rel="stylesheet" href="/static/css/login.css?v=1">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/login.css?v=2">{% endblock %}
 {% block public_brand %}
-  <span class="equity-mark md" role="img" aria-label="Equity in Health"></span>
   <span class="login-name">Office Connect</span>
 {% endblock %}
 
 {% block content %}
 <div class="login-panel">
-  <div class="login-scene"><span>Office Connect</span></div>
+  {# Public artwork follows the office clock and never reads staff preferences. #}
+  {% set now = office_now() %}
+  {% set period = 'day' if 5 <= now.hour < 18 else 'night' %}
+  <div class="login-scene" aria-hidden="true">
+    <img src="/static/img/login-{{ period }}.webp" alt="" width="1536" height="1024">
+    {% if (now.month == 12 and now.day == 31) or (now.month == 1 and now.day <= 7) %}
+      <img class="login-trim" src="/static/img/seasonal/newyear-bunting.svg" alt="">
+    {% elif now.month == 12 %}
+      <img class="login-trim" src="/static/img/seasonal/christmas-garland.svg" alt="">
+    {% elif now.month == 10 and now.day == 31 %}
+      <img class="login-pumpkins" src="/static/img/seasonal/halloween-pumpkins.svg" alt="">
+    {% endif %}
+  </div>
   <div class="login-body">
     {% if first_run %}
       <h1>Set up the first account</h1>
