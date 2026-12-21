@@ -9117,6 +9117,34 @@ def test_mastery_gauntlet_incomplete_run_and_storage_failure(gym_server):
         browser.close()
 
 
+def _play_gauntlet(page, perfect):
+    from playwright.sync_api import expect
+
+    advance = page.clock.fast_forward
+    times = {"Serve": 1520, "Drive": 1200, "Dink": 1480, "Lob": 1740, "Smash": 980,
+             "Return": 1420, "Feed": 1300}
+    order = []
+    for i in range(7):
+        expect(page.locator("#gy-ball-count")).to_have_text(f"Ball {i + 1}/7")
+        name, pace = page.locator("#gy-goal").inner_text().split(" · ")
+        assert pace == "Match"
+        order.append(name)
+        advance(420 if i else 1200)
+        ms = times[name]
+        if i <= perfect:
+            advance(ms if i < perfect else ms + 115)
+            page.tap("#gy-hit")
+            advance(1450)
+        else:
+            advance(ms + 550)
+        advance(1050)
+    assert sorted(order) == sorted(times)
+    expect(page.locator("#gy-gauntlet-recap span")).to_have_count(7)
+    expect(page.locator("#gy-gauntlet-recap [data-grade=perfect]")).to_have_count(perfect)
+    expect(page.locator("#gy-award")).to_be_hidden()
+    return order
+
+
 def test_mastery_gauntlet_shuffles_scores_and_unlocks_on_phone(gym_server):
     from datetime import datetime, timedelta, timezone
     from playwright.sync_api import sync_playwright, expect
@@ -9136,8 +9164,6 @@ def test_mastery_gauntlet_shuffles_scores_and_unlocks_on_phone(gym_server):
         expect(page.locator("#gy-people li")).to_have_count(1)
         page.clock.pause_at(now + timedelta(minutes=1))
         advance = page.clock.fast_forward
-        times = {"Serve": 1520, "Drive": 1200, "Dink": 1480, "Lob": 1740, "Smash": 980,
-                 "Return": 1420, "Feed": 1300}
 
         def choose():
             page.tap("#gy-rank-open")
@@ -9146,40 +9172,18 @@ def test_mastery_gauntlet_shuffles_scores_and_unlocks_on_phone(gym_server):
             page.tap("#gy-gauntlet")
             expect(page.locator("#gy-mastery-name")).to_have_text("Mastery Gauntlet")
 
-        def run(perfect):
-            order = []
-            for i in range(7):
-                expect(page.locator("#gy-ball-count")).to_have_text(f"Ball {i + 1}/7")
-                name, pace = page.locator("#gy-goal").inner_text().split(" · ")
-                assert pace == "Match"
-                order.append(name)
-                advance(420 if i else 1200)
-                ms = times[name]
-                if i <= perfect:
-                    advance(ms if i < perfect else ms + 115)
-                    page.tap("#gy-hit")
-                    advance(1450)
-                else:
-                    advance(ms + 550)
-                advance(1050)
-            assert sorted(order) == sorted(times)
-            expect(page.locator("#gy-gauntlet-recap span")).to_have_count(7)
-            expect(page.locator("#gy-gauntlet-recap [data-grade=perfect]")).to_have_count(perfect)
-            expect(page.locator("#gy-award")).to_be_hidden()
-            return order
-
         choose()
         expect(page.locator("#gy-crest-equip")).to_be_hidden()
         # Pin opposite ends of the shuffle so this never relies on chance.
         page.evaluate("() => { Math.random = () => 0.99; }")
         page.tap("#gy-mastery-play")
-        first = run(5)
+        first = _play_gauntlet(page, 5)
         expect(page.locator("#gy-summary")).to_have_text("5/7 Perfect · Best 5/7")
         expect(page.locator("#gy-gauntlet-recap [data-grade=miss]")).to_have_count(1)
         expect(page.locator("#gy-mastery-award")).to_be_hidden()
         page.evaluate("() => { Math.random = () => 0; }")
         page.tap("#gy-again")
-        assert run(7) != first
+        assert _play_gauntlet(page, 7) != first
         expect(page.locator("#gy-winner")).to_have_text("Perfect run!")
         expect(page.locator("#gy-mastery-award b")).to_have_text("All-Rounder")
         page.tap("#gy-mastery-award")
@@ -9188,10 +9192,10 @@ def test_mastery_gauntlet_shuffles_scores_and_unlocks_on_phone(gym_server):
         page.tap("#gy-mastery-play")
         expect(page.locator("#gy-court-crest")).to_be_visible()
         expect(page.locator("#gy-court-crest .gy-crest-mark")).to_have_attribute("href", "#gy-mark-gauntlet")
-        run(7)
+        _play_gauntlet(page, 7)
         expect(page.locator("#gy-mastery-award")).to_be_hidden()
         page.tap("#gy-again")
-        run(2)
+        _play_gauntlet(page, 2)
         expect(page.locator("#gy-summary")).to_have_text("2/7 Perfect · Best 7/7")
         page.tap("#gy-again")
         advance(1500)
@@ -9214,4 +9218,158 @@ def test_mastery_gauntlet_shuffles_scores_and_unlocks_on_phone(gym_server):
         expect(page.locator("#gy-gauntlet small")).to_have_text("7 shots")
         expect(page.locator("#gy-crest-equip")).to_be_hidden()
         assert not errors
+        browser.close()
+
+
+def test_daily_gauntlet_same_shots_retries_and_account_switch_on_phone(gym_server, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+
+    import tzutil as tz
+    monkeypatch.setattr(tz, "now_local", lambda: datetime(2026, 12, 20, 9))
+
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[0]])
+        ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(1)
+        page.clock.pause_at(now + timedelta(minutes=1))
+
+        def choose():
+            page.tap("#gy-rank-open")
+            page.tap("#gy-training-open")
+            page.tap("#gy-mastery-open")
+            page.tap("#gy-daily-gauntlet")
+            expect(page.locator("#gy-mastery-name")).to_have_text("Daily Gauntlet")
+
+        choose()
+        expect(page.locator("#gy-gauntlet-date")).to_have_text("Dec 20 · 7 shots")
+        expect(page.locator("#gy-gauntlet-streak")).to_have_text("Start a streak")
+        page.tap("#gy-mastery-play")
+        order = _play_gauntlet(page, 4)
+        expect(page.locator("#gy-gauntlet-day")).to_have_text("Dec 20 · 1-day streak")
+        expect(page.locator("#gy-summary")).to_have_text("4/7 Perfect · Daily best 4/7")
+        page.tap("#gy-again")
+        assert _play_gauntlet(page, 6) == order
+        expect(page.locator("#gy-winner")).to_have_text("New daily best!")
+        page.tap("#gy-again")
+        assert _play_gauntlet(page, 2) == order
+        expect(page.locator("#gy-summary")).to_have_text("2/7 Perfect · Daily best 6/7")
+        page.tap("#gy-reselect")
+        expect(page.locator("#gy-gauntlet-date")).to_have_text("Dec 20 · Best 6/7")
+        expect(page.locator("#gy-mastery-play")).to_have_text("Retry today’s run")
+        page.reload()
+        choose()
+        expect(page.locator("#gy-gauntlet-streak")).to_have_text("1-day streak")
+        expect(page.locator("#gy-gauntlet-date")).to_have_text("Dec 20 · Best 6/7")
+        expect(page.locator("#gy-gauntlet small")).to_have_text("7 shots")
+        expect(page.locator("#gy-rank-total")).to_have_text("0 XP")
+        expect(page.locator("#gy-log-empty")).to_be_visible()
+        ctx.add_cookies([cookies[1]])
+        page.reload()
+        choose()
+        expect(page.locator("#gy-gauntlet-streak")).to_have_text("Start a streak")
+        expect(page.locator("#gy-gauntlet-date")).to_have_text("Dec 20 · 7 shots")
+        page.tap("#gy-mastery-play")
+        assert _play_gauntlet(page, 7) == order
+        expect(page.locator("#gy-winner")).to_have_text("Perfect run!")
+        expect(page.locator("#gy-mastery-award")).to_be_hidden()
+        page.tap("#gy-reselect")
+        page.tap("#gy-gauntlet")
+        expect(page.locator("#gy-crest-equip")).to_be_hidden()
+        page.tap("#gy-mastery-play")
+        expect(page.locator("#gy-gauntlet-day")).to_be_hidden()
+        assert not errors
+        browser.close()
+
+
+def test_daily_gauntlet_midnight_streak_and_storage_failure(gym_server, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    import tzutil as tz
+
+    monkeypatch.setattr(tz, "now_local", lambda: datetime(2026, 12, 31, 23, 55))
+    origin, cookies = gym_server
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(timezone_id="America/New_York")
+        ctx.add_cookies([cookies[0]])
+        ctx.route("**/office_gym.js?*", lambda route: route.fulfill(body="", content_type="application/javascript"))
+        page = ctx.new_page()
+        now = datetime(2026, 12, 31, 12, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.goto(origin + "/office/gym")
+        page.clock.pause_at(now + timedelta(seconds=30))
+        page.evaluate("""() => {
+          const key = "office.gym.training.v1.1";
+          localStorage.setItem(key, JSON.stringify({sets:0, best:0, most:0, improved:0, recent:[], shots:{},
+            gauntletBest:5, dailyGauntlet:{day:999999, best:8, streak:-1}}));
+          const log = pickleTrainingHistory(1, drill => window.drill = drill);
+          window.show = () => {
+            document.getElementById("gy-training-open").click();
+            document.getElementById("gy-mastery-open").click();
+            document.getElementById("gy-daily-gauntlet").click();
+          };
+          window.hit = count => {
+            for (let i=0; i<count; i++) drill.judge({perfect:true, play:{quality:"perfect"}});
+            log.finish(drill);
+            return drill.results.map(r => [r.type, r.incoming.lane, r.incoming.flightMs]);
+          };
+          show();
+        }""")
+        date = page.locator("#gy-gauntlet-date")
+        streak = page.locator("#gy-gauntlet-streak")
+        play = page.locator("#gy-mastery-play")
+        expect(date).to_have_text("Dec 31 · 7 shots")
+        expect(streak).to_have_text("Start a streak")
+        play.click()
+        page.evaluate("hit(6)")
+        expect(streak).to_have_text("Start a streak")
+        page.clock.fast_forward(301000)
+        yesterday = page.evaluate("hit(1)")
+        expect(page.locator("#gy-gauntlet-day")).to_have_text("Dec 31 · 1-day streak")
+        expect(page.locator("#gy-again")).to_have_text("Play today’s run")
+        page.evaluate("show()")
+        expect(date).to_have_text("Jan 1 · 7 shots")
+        expect(streak).to_have_text("1-day streak")
+        play.click()
+        today = page.evaluate("hit(7)")
+        assert len({r[0] for r in today}) == 7
+        assert [r[0] for r in today] != [r[0] for r in yesterday]
+        expect(streak).to_have_text("2-day streak")
+        page.evaluate("show()")
+        play.click()
+        assert page.evaluate("hit(7)") == today
+        page.evaluate("show()")
+        expect(streak).to_have_text("2-day streak")
+        expect(date).to_have_text("Jan 1 · Best 7/7")
+        expect(page.locator("#gy-gauntlet small")).to_have_text("Best 5/7")
+        page.clock.fast_forward(86400000)
+        expect(date).to_have_text("Jan 2 · 7 shots")
+        expect(play).to_have_text("Play today’s run")
+        expect(streak).to_have_text("2-day streak")
+        page.clock.fast_forward(86400000)
+        expect(streak).to_have_text("Start a streak")
+        play.click()
+        page.evaluate("""() => {
+          Storage.prototype.setItem = () => { throw new Error("quota"); };
+          hit(7);
+          show();
+        }""")
+        expect(streak).to_have_text("1-day streak")
+        expect(date).to_have_text("Jan 3 · Best 7/7")
+        expect(page.locator("#gy-mastery-note")).to_contain_text("until reload")
+        play.click()
+        page.clock.fast_forward(2 * 86400000)
+        page.evaluate("hit(7)")
+        expect(page.locator("#gy-gauntlet-day")).to_contain_text("Run expired")
+        expect(streak).to_have_text("Start a streak")
         browser.close()

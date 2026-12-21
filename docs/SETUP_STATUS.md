@@ -1,3 +1,39 @@
+## Daily Gauntlet — December 20, 2026
+
+[Mastery Gauntlet #922](https://github.com/jongsky25/css-is/pull/922)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50587193310)
+on 8ec28586 and merged as a35422a6 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50589044765)
+verified a fresh live backup and version 12.96. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-daily-gauntlet` adds
+[Daily Gauntlet and phone screenshots](OFFICE_GYM_PLAN.md#daily-gauntlet-phase-63)
+in 2801b589. In Shot mastery, choose Daily Gauntlet to face
+the same seven shots and lanes as everyone else. The order
+changes at office midnight. Finishing all seven balls extends
+the streak once per day. Retries can improve the day's best
+score. The account stores both in this browser. The shuffled
+Gauntlet retains its best and exclusive All-Rounder crest.
+Includes one release note and English and Filipino announcements.
+
+All 118 selected regression tests, 26 related gameplay checks
+and 85 shuffled tests (seed 922) passed without skips. Selections
+overlap. Starlette reported a test client deprecation warning.
+Eight additional Chromium and WebKit checks covered both
+Gauntlets at nine emulated phone sizes each, day changes and
+competing tabs. Verified all 5,040 shot orders, identical retries,
+year rollover, skipped days, account switching, invalid records
+and blocked storage. JUnit, release metadata, dependency locks,
+vendor, AI contract, four JavaScript syntax checks, ten screenshot
+links and diff checks passed.
+
+The owner authorized implementing and merging the remaining work one
+item at a time. [Daily Gauntlet #923](https://github.com/jongsky25/css-is/pull/923)
+now includes main through `1ac838f0`, including the iPhone silent mode fix.
+Check CI and the guarded deployment before continuing. Physical iPhone
+audio and control verification remains outstanding.
+
 ## Gym audio recovery — December 20, 2026
 
 Branch `review/pickleball-audio-recovery`, implementation `69fb8b95`, based

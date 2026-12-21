@@ -4,7 +4,7 @@
 // incoming shot, with an independent pace for each kind of ball.
 const picklePaces = ["Easy", "Match", "Fast"];
 
-function pickleAdaptiveDrill(kind, level) {
+function pickleAdaptiveDrill(kind, level, day) {
   const balls = {
     serve:{style:"serve", flightMs:1520},
     drive:{style:"drive", flightMs:1200},
@@ -19,14 +19,17 @@ function pickleAdaptiveDrill(kind, level) {
   const order = gauntlet ? Object.keys(balls) : kind ? Array(5).fill(kind) :
     ["serve", "drive", "dink", "lob", "smash"];
   if (gauntlet) {
-    // Shuffle once per run so pausing or redrawing never changes the next ball.
+    // Each sequence of swap choices maps to one permutation. A stride coprime
+    // to 7! visits all 5,040 orders before repeating, independent of the player.
+    let index = day == null ? null : (day * 1879) % 5040;
     for (let i = order.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = index == null ? Math.floor(Math.random() * (i + 1)) : index % (i + 1);
+      if (index != null) index = Math.floor(index / (i + 1));
       [order[i], order[j]] = [order[j], order[i]];
     }
   }
   const lanes = [[0,-1,0,1,0], [-1,1,0,-1,1,0,-1], [1,-1,1,0,-1]][level];
-  const direction = Math.random() < .5 ? 1 : -1;
+  const direction = (day == null ? Math.random() < .5 : day % 2) ? 1 : -1;
   const results = [];
   let hits = 0;
   const plan = order.map((name, i) => {
@@ -49,5 +52,5 @@ function pickleAdaptiveDrill(kind, level) {
       Math.round(Math.abs(input.delta)) + " ms " + (input.delta < 0 ? "early" : "late");
     return {hits, total:order.length, ok, message, complete:results.length === order.length};
   }
-  return {feed, judge, kind, level, results};
+  return {feed, judge, kind, level, day, results};
 }

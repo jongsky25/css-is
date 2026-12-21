@@ -2789,3 +2789,43 @@ browser. See the [small phone](evidence/gym/gauntlet-smaller.webp),
 [repeat perfect run](evidence/gym/gauntlet-repeat.webp),
 [lower score](evidence/gym/gauntlet-lower.webp)
 and [saved crest](evidence/gym/gauntlet-saved.webp).
+
+## Daily Gauntlet (phase 63)
+
+Open **Records → Training history → Mastery**. Select **Daily
+Gauntlet** below the shot badges and tap **Play today’s run**.
+Everyone faces the same seven shots at Match pace, in the same
+order and lanes. The sequence changes at midnight, office time.
+
+Every Perfect return earns one point. Check the recap to see which
+shots you missed. Tap **Retry today’s run** to practice the same
+sequence. Only your highest score out of seven counts for that day.
+
+Finish all seven balls to start a streak, whatever your score.
+Complete another run the next day to extend it. Retries on the
+same day keep the streak unchanged. If you miss a day, your next
+finish starts a new streak. Stopping early leaves your record alone.
+
+A run that crosses midnight counts toward the date you started it.
+The next tap plays the new day’s sequence. A run expires if it
+spans two midnights or you already finished a newer day in another
+tab.
+
+Daily results stay with this account in this browser. If saving
+fails, they last until reload. This mode leaves XP, daily goals,
+five-shot training and badges unchanged. Choose the shuffled
+**Gauntlet** to earn the All-Rounder crest.
+
+| [Choose the daily run](evidence/gym/daily-gauntlet-choose.webp) | [Review the seven shots](evidence/gym/daily-gauntlet-first.webp) |
+| --- | --- |
+| ![Calendar card and Play today’s run button](evidence/gym/daily-gauntlet-choose.webp) | ![Four Perfect hits start a one-day streak](evidence/gym/daily-gauntlet-first.webp) |
+| [Improve your best](evidence/gym/daily-gauntlet-better.webp) | [Extend the streak](evidence/gym/daily-gauntlet-two.webp) |
+| ![Six Perfect hits on the same sequence keep the streak at one day](evidence/gym/daily-gauntlet-better.webp) | ![A different sequence on the next day and a two-day streak](evidence/gym/daily-gauntlet-two.webp) |
+
+Chromium and WebKit checks covered nine emulated phone sizes per
+browser. See the [saved score](evidence/gym/daily-gauntlet-saved.webp),
+[lower retry](evidence/gym/daily-gauntlet-lower.webp),
+[perfect run](evidence/gym/daily-gauntlet-perfect.webp),
+[next day](evidence/gym/daily-gauntlet-next.webp),
+[small phone](evidence/gym/daily-gauntlet-small.webp)
+and [landscape controls](evidence/gym/daily-gauntlet-wide.webp).
