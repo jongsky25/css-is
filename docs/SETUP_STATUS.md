@@ -1,3 +1,22 @@
+## UX review 1 — Staff sign-in, December 21, 2026
+
+Branch `ux/staff-sign-in` from `afbf1dd1`. See the [before and after mockups](design/staff-sign-in.pdf).
+The `/login` template uses the shared public settings and theme tokens, with
+a shared office illustration of the cream rabbit, tabby cat and golden owl.
+The user chose the Office Connect world direction. The public page selects one
+WebP on render using office time (day from 05:00 until 18:00). It uses public
+holiday decorations for October 31, December 1–30 and December 31–January 7.
+These are calendar defaults independent of signed-in appearance schedules.
+The first administrator sees the eight-character rule before submitting.
+Authentication, permissions, redirects and survey forms are unchanged.
+
+The isolated cloud test command covered `test_login_layout`, `test_auth_rbac`,
+`test_shared_accessibility` and `test_browser_security_ux` (112 checks), plus
+a temporary screenshot capture (one check). Chromium used synthetic data.
+The full release suite and real phone review have not run. No deployment.
+Next, review the sign-in layout on a phone and choose the next feature.
+Suggested next screen is Home → Me, focusing on how staff find their next action.
+
 ## Release history and Telegram verification — December 21, 2026
 
 [Documents #752](https://github.com/jongsky25/css-is/pull/752) merged at
