@@ -302,6 +302,7 @@ def close_matches(conn, user, query, ctx, scope='all', pages=(), excluded=()):
         return _close_matches(conn,user,query,ctx,scope,pages,excluded)
     except Exception:
         # Keep exact search usable without logging search terms or candidates.
+        ctx['partial'] = True
         log.warning('Spelling suggestions unavailable')
         return []
 
@@ -362,6 +363,7 @@ def run_sources(conn, user, terms, ctx, scope="all", sources=None):
         try:
             rows = src["run"](conn, user, terms, ctx)[:SECTION_CAP]
         except Exception:
+            ctx["partial"] = True
             log.exception("search source %r failed", src.get("key"))
             continue
         out.extend(rows)

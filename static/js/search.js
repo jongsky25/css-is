@@ -10,7 +10,7 @@
  * new-tab work and there's a no-JS fallback (the form posts to /search?q=).
  *
  * On an unscoped box (the home box and the palette) a question-like query also
- * gets a first "Ask" row; choosing it hands the query to window.CSSAssistant
+ * gets an "Ask" row. Choosing it hands the query to window.CSSAssistant
  * (assistant.js) and shows the answer card inside the dropdown, above the
  * normal results, which stay clickable underneath.
  *
@@ -35,6 +35,7 @@
   }
 
   function score(item, terms, raw) {
+    if ((item.aliases || []).indexOf(raw) !== -1) return 1000;
     var title = item.title.toLowerCase();
     var hint = (item.hint || "").toLowerCase();
     var kw = (item.kw || "").toLowerCase();
@@ -59,7 +60,7 @@
   // scope "all" (or none) ranks the whole index; any other scope ranks only the
   // entries whose `mod` matches (e.g. the /css box passes "css").
   function search(query, scope) {
-    var raw = query.trim().toLowerCase();
+    var raw = query.trim().toLowerCase().replace(/\s+/g, " ");
     if (!raw) return [];
     var terms = raw.split(/\s+/);
     var hits = [];
@@ -69,21 +70,47 @@
       if (sc >= 0) hits.push({ item: INDEX[i], sc: sc, ord: i });
     }
     hits.sort(function (a, b) { return b.sc - a.sc || a.ord - b.ord; });
-    return hits.map(function (h) { return h.item; });
+    // Multiple approval entries can point at the same inbox.
+    var seen = new Set();
+    return hits.map(function (h) { return h.item; }).filter(function (item) {
+      if (seen.has(item.url)) return false;
+      seen.add(item.url);
+      return true;
+    });
+  }
+
+  // Promote a few everyday destinations on open. Reuse only links the
+  // server already supplied and keep the rest of the catalog browsable.
+  function openingRows() {
+    var quick = ["/documents/actions", "/documents/actions?view=work", "/approvals",
+                 "/calendar", "/rooms", "/wellness/apply"];
+    var rows = [], seen = new Set();
+    quick.forEach(function (url) {
+      var item = INDEX.find(function (it) { return it.url === url; });
+      if (item) {
+        rows.push(Object.assign({}, item, { section: "Quick links" }));
+        seen.add(url);
+      }
+    });
+    return rows.concat(INDEX.filter(function (it) { return !seen.has(it.url); }));
   }
 
   // ---- "does this read like a question?" -------------------------------------
-  // Ends in "?", starts with a question word (English or Tagalog), or is four
-  // words or more. Cheap and deliberately generous: the Ask row is only an offer.
+  // Explicit questions get Ask first. Word count alone only adds an option
+  // after the results. Avoid reading a month and year as a Filipino question.
   var QUESTION_WORDS = ["who", "what", "when", "where", "how", "is", "am", "do", "does", "can",
                         "sino", "ano", "kailan", "saan", "ilan", "may"];
-  function looksLikeQuestion(q) {
+  function explicitQuestion(q) {
     var t = (q || "").trim().toLowerCase();
     if (!t) return false;
     if (t.charAt(t.length - 1) === "?") return true;
     var words = t.split(/\s+/);
-    if (QUESTION_WORDS.indexOf(words[0].replace(/[^a-z]/g, "")) !== -1) return true;
-    return words.length >= 4;
+    if (words[0] === "may" && (words.length === 1 || /^\d/.test(words[1]))) return false;
+    return words.indexOf("ba") !== -1 || QUESTION_WORDS.indexOf(words[0]) !== -1;
+  }
+
+  function looksLikeQuestion(q) {
+    return explicitQuestion(q) || (q || "").trim().split(/\s+/).length >= 4;
   }
 
   // ---- rendering -----------------------------------------------------------
@@ -118,14 +145,14 @@
     var scope = opts.scope && opts.scope !== "all" ? opts.scope : "all";
     var showAll = !!opts.showAllOnEmpty;
     var idPrefix = (listEl.id || "res") + "-opt-";
-    var loadingId = (listEl.id || "res") + "-db-loading";
+    var statusId = (listEl.id || "res") + "-status";
     var current = [], active = -1;
 
     // ---- DB async state --------------------------------------------------
     var _dbTimer = null, _dbCtrl = null, _dbQuery = "";
-    var _dbSequence = 0;
-    var _reportedEmpty = {};    // per-page dedup for the csi:search-empty signal
-    var _reportedSearch = {};   // ...and for csi:search (every settled search)
+    var _dbSequence = 0, _dbTimeout = null;
+    var _reportedEmpty = Object.create(null);    // per-page dedup for the csi:search-empty signal
+    var _reportedSearch = Object.create(null);   // ...and for csi:search (every settled search)
 
     // Tell telemetry.js a search came up completely empty (page index AND DB
     // records). Fired at most once per term per page load; the listener
@@ -138,26 +165,29 @@
       } catch (e) { /* telemetry is best-effort */ }
     }
 
-    function _removeLoadingRow() {
-      var el = document.getElementById(loadingId);
+    function _clearStatus() {
+      var el = document.getElementById(statusId);
       if (el) el.parentNode.removeChild(el);
     }
 
-    function _showLoadingRow() {
-      _removeLoadingRow();
+    function _status(message, className) {
+      _clearStatus();
       var li = document.createElement("li");
-      li.id = loadingId;
-      li.className = "palette-loading";
-      li.setAttribute("aria-hidden", "true");
-      li.textContent = "Searching records…";
-      listEl.appendChild(li);
+      li.id = statusId;
+      li.className = className || "palette-empty";
+      li.setAttribute("role", "status");
+      listEl.insertBefore(li, listEl.querySelector(".palette-exit"));
+      li.textContent = message;
     }
 
     // The scoped box's way out: always the last row, whatever has loaded so far.
     function _removeExitRow() {
       var el = listEl.querySelector(".palette-exit");
       if (el) el.parentNode.removeChild(el);
-      if (current.length && current[current.length - 1].exit) current.pop();
+      if (current.length && current[current.length - 1].exit) {
+        current.pop();
+        if (active === current.length) active = -1;
+      }
     }
 
     function _addExitRow(raw) {
@@ -166,8 +196,6 @@
       var item = { exit: true, title: "Search everything for \u201c" + raw + "\u201d \u2192",
                    url: "#", section: "" };
       var idx = current.length;
-      var empty = listEl.querySelector(".palette-empty");
-      if (empty) empty.parentNode.removeChild(empty);
       listEl.insertAdjacentHTML("beforeend",
         '<li role="presentation" class="palette-item palette-exit"><a id="' + idPrefix + idx +
         '" role="option" aria-selected="false" href="#" tabindex="-1" data-exit>' +
@@ -177,7 +205,7 @@
     }
 
     function _appendDBRows(data, raw) {
-      _removeLoadingRow();
+      _clearStatus();
       // Local page hits are exact. Keep them, then exact records, then the
       // server's explicitly marked close matches; never repeat a destination.
       var seen = {};
@@ -189,8 +217,6 @@
       });
       if (!data.length) { _addExitRow(raw); return; }
       _removeExitRow();
-      var empty = listEl.querySelector(".palette-empty");
-      if (empty) empty.parentNode.removeChild(empty);
       var startIdx = current.length;
       var lastSection = null;
       var html = "";
@@ -221,39 +247,65 @@
 
     function _cancelDB() {
       _dbSequence += 1;
+      clearTimeout(_dbTimeout);
       _dbQuery = "";
       if (_dbTimer) { clearTimeout(_dbTimer); _dbTimer = null; }
       if (_dbCtrl) { try { _dbCtrl.abort(); } catch (e) {} _dbCtrl = null; }
-      _removeLoadingRow();
+      _clearStatus();
     }
 
     function _fetchDB(raw) {
-      _cancelDB();
       if (!raw || raw.length < 2) return;
       _dbQuery = raw;
       var sequence = _dbSequence;
+      var status = "";
+      _status("Searching records…", "palette-loading");
+      function failed() {
+        if (sequence !== _dbSequence) return;
+        _cancelDB();
+        _status(status === "limited" ? "Too many searches. Wait a minute and try again." :
+          "Couldn’t load records. Check your connection and try again.", "palette-error");
+      }
       _dbTimer = setTimeout(function () {
         if (sequence !== _dbSequence) return;
         _dbTimer = null;
-        _showLoadingRow();
+        _dbTimeout = setTimeout(failed, 10000);
         var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
         _dbCtrl = ctrl;
         fetch("/api/search?q=" + encodeURIComponent(raw) + "&suggest=1" +
               (scope === "all" ? "" : "&scope=" + encodeURIComponent(scope)),
               ctrl ? { signal: ctrl.signal } : {})
           .then(function (res) {
-            if (res.ok && (res.headers.get("content-type") || "").indexOf("json") >= 0)
-              return res.json();
-            return [];
+            status = res.status === 429 ? "limited" : res.headers.get("X-Search-Status");
+            if (!res.ok || status === "limited" || !(res.headers.get("content-type") || "").includes("json"))
+              throw new Error("Search unavailable");
+            return res.json();
           })
           .then(function (data) {
             if (sequence !== _dbSequence || _dbQuery !== raw || input.value.trim() !== raw) return;
+            clearTimeout(_dbTimeout);
             _dbCtrl = null;
-            _appendDBRows(Array.isArray(data) ? data : [], raw);
+            if (!Array.isArray(data)) throw new Error("Invalid search response");
+            _appendDBRows(data, raw);
+            if (status === "partial") {
+              _status("Some results couldn’t load. Please try again.", "palette-error");
+              return;
+            }
             // The debounced DB fetch settling empty on top of zero page hits
             // is the "this search truly found nothing" moment.
             var real = current.filter(function (c) { return !c.exit && !c.ask; }).length;
-            if (real === 0) _reportEmpty(raw);
+            if (real === 0) {
+              if (!current.some(function (it) { return it.ask; }))
+                _status("No matches. Try a shorter name or another keyword.");
+              _reportEmpty(raw);
+            }
+            // Long titles are common. Offer Ask after the results, with no
+            // automatic selection, unless the user wrote an explicit question.
+            if (scope === "all" && window.CSSAssistant && looksLikeQuestion(raw) && !explicitQuestion(raw)) {
+              var item = askItem(raw);
+              listEl.insertAdjacentHTML("beforeend", askMarkup(item, current.length));
+              current.push(item);
+            }
             // Every settled search (page hits + DB rows), once per term, so
             // telemetry can give an empty RATE rather than just a count.
             if (!_reportedSearch[raw]) {
@@ -270,14 +322,14 @@
               } catch (e) { /* telemetry is best-effort */ }
             }
           })
-          .catch(function () { if (sequence === _dbSequence) _removeLoadingRow(); });
+          .catch(failed);
       }, 200);
     }
 
     // ---- core engine ---------------------------------------------------------
 
     function go(item) {
-      if (!item) return;
+      if (!item || item.dead) return;
       if (item.exit) { openPalette(input.value.trim()); return; }
       if (item.ask) { askAssistant(item); return; }
       if (opts.onPick) opts.onPick(item);
@@ -333,15 +385,21 @@
       new MutationObserver(syncExpanded).observe(listEl, { childList: true });
     }
 
+    function askItem(raw) {
+      return { ask: true, title: "✨ Ask: “" + raw + "”", url: "#", section: "" };
+    }
+
+    function askMarkup(it, i) {
+      return '<li role="presentation" class="palette-item palette-ask' +
+                  (i === active ? " active" : "") + '"><a id="' + idPrefix + i +
+                  '" role="option" aria-selected="' + (i === active) + '" href="#" tabindex="-1" data-ask><span class="pi-title">' + esc(it.title) +
+                  "</span></a></li>";
+    }
+
     function paint(raw) {
       if (!current.length) {
-        // Inline box stays closed until the user types; the palette shows a hint.
-        if (!raw && !showAll) { listEl.innerHTML = ""; }
-        else {
-          listEl.innerHTML = '<li class="palette-empty" role="presentation">' +
-            (raw ? "No matching page. Try another word." :
-                   "Type to search pages and actions.") + "</li>";
-        }
+        listEl.innerHTML = "";
+        if (raw.length === 1) _status("Type another character to search records.");
         input.removeAttribute("aria-activedescendant");
         return;
       }
@@ -355,10 +413,7 @@
           lastSection = it.section;
         }
         if (it.ask) {
-          html += '<li role="presentation" class="palette-item palette-ask' +
-                  (i === active ? " active" : "") + '"><a id="' + idPrefix + i +
-                  '" role="option" aria-selected="' + (i === active) + '" href="#" tabindex="-1" data-ask><span class="pi-title">' + esc(it.title) +
-                  "</span></a></li>";
+          html += askMarkup(it, i);
           continue;
         }
         html += '<li role="presentation" class="palette-item' +
@@ -390,9 +445,9 @@
     function render() {
       var raw = input.value.trim();
       _cancelDB();
-      current = raw ? search(raw, scope) : (showAll ? INDEX.slice() : []);
-      if (raw && scope === "all" && window.CSSAssistant && looksLikeQuestion(raw)) {
-        current.unshift({ ask: true, title: "\u2728 Ask: \u201c" + raw + "\u201d", url: "#", section: "" });
+      current = raw ? search(raw, scope) : (showAll ? openingRows() : []);
+      if (raw && scope === "all" && window.CSSAssistant && explicitQuestion(raw)) {
+        current.unshift(askItem(raw));
       }
       active = current.length ? 0 : -1;
       paint(raw);
@@ -402,15 +457,18 @@
 
     function move(delta) {
       if (!current.length) return;
+      if (active < 0 && delta < 0) active = 0;
       for (var n = 0; n < current.length; n++) {         // skip rows that have been dropped
         active = (active + delta + current.length) % current.length;
-        if (!current[active].dead) break;
+        if (!current[active].dead) { syncActive(); return; }
       }
+      active = -1;
       syncActive();
     }
 
     input.addEventListener("input", render);
     input.addEventListener("keydown", function (e) {
+      if (e.isComposing) return;
       if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
       else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
       else if (e.key === "Enter") {
@@ -440,7 +498,7 @@
       if (!isNaN(idx) && idx !== active) { active = idx; syncActive(); }
     });
 
-    return { render: render, focus: function () { input.focus(); } };
+    return { render: render, cancel: _cancelDB, focus: function () { input.focus(); } };
   }
 
   // ---- global command palette (Ctrl/⌘-K) -----------------------------------
@@ -469,6 +527,7 @@
     }
     openPalette = open;
     function close() {
+      ctrl.cancel();
       backdrop.hidden = true;
       document.body.classList.remove("cmdk-open");
       if (btn) btn.setAttribute("aria-expanded", "false");

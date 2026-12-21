@@ -327,6 +327,7 @@ def test_a_broken_source_does_not_break_search(admin, monkeypatch):
     ])
     r = admin.get("/api/search?q=anything")
     assert r.status_code == 200
+    assert r.headers["X-Search-Status"] == "partial"
     assert [row["title"] for row in r.json()] == ["fine"]
 
 
@@ -357,4 +358,6 @@ def test_the_121st_search_in_a_minute_returns_nothing(admin, monkeypatch):
                                                  "section": "Ok", "kw": ""}]}])
     for _ in range(120):
         assert admin.get("/api/search?q=zz").json() != []
-    assert admin.get("/api/search?q=zz").json() == []
+    limited = admin.get("/api/search?q=zz")
+    assert limited.headers["X-Search-Status"] == "limited"
+    assert limited.json() == []
