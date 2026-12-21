@@ -1,12 +1,20 @@
 # Office Connect ↔ Telegram delivery plan
 
-Status: T0–T4.3.2 merged; T4.4 hosted pilot incomplete. Draft PR #572 (candidate 9.91) adds private task/document/supplies/personal reads, confirmed own supplies drafts/submissions and task updates and private guided meeting/room webhook replies. Owner confirms hosted linking/calendar retrieval; new draft capabilities, group/automatic outgoing delivery and the complete pilot remain unverified live. Source switches remain default-off.
-Last updated: 2026-11-03.
+## Current status — December 21, 2026
+
+T0 through T4.3.2 and [#572](https://github.com/jongsky25/css-is/pull/572)
+have merged. The owner confirmed private linking and calendar retrieval.
+The complete T4.4 workflow still lacks hosted evidence. Follow the
+[hosted acceptance guide](TELEGRAM_HOSTED_PILOT.md) for scope, evidence
+and stop conditions. The November 4 [production testing decision](TELEGRAM_PRODUCTION_TEST_PLAN.md)
+supersedes the isolated pilot instructions below. No additional feature,
+group or scheduled message is authorized by this plan.
+
 Repository: jongsky25/css-is.
 Planning baseline inspected: abf3141 (merge of PR #458).
 Owner: Office Connect maintainers. Delivery agent: Sol or another assigned coding agent.
 
-## Current completion priority — November 3, 2026
+## Historical completion priority — November 3, 2026
 
 Stage 2 is now explicitly authorized by “do stage 2”. See the
 [operator runbook](TELEGRAM_PILOT_OPERATOR.md) and the current status entry for
@@ -184,7 +192,7 @@ T0 merged in PR #465 at `4cd01a0bfd17ccf57dba12b05a24c72bfd098f29`. T1.1 merged 
 | T4.2 | Merged | Codex / 2026-10-25 | [PR #485](https://github.com/jongsky25/css-is/pull/485), `feat/telegram-t4-2-change-notices` | Safe notices through the existing durable sender; 927 regressions + 29 release tests passed | Merged at `e78dfcb`, release 8.75; all fresh CI passed; next T4.3.1 |
 | T4.3.1 | Merged | Codex / 2026-10-25 | [PR #486](https://github.com/jongsky25/css-is/pull/486), `feat/telegram-t4-3-1-preferences` | Channel controls and quiet hours; 1,013 regressions + 29 release tests passed | Merged at `3e88262`, release 8.76; all required CI passed; next T4.3.2 |
 | T4.3.2 | Merged | Codex / 2026-10-25 | [PR #487](https://github.com/jongsky25/css-is/pull/487), `d68fc899dd343f94235c2d4b1e49b27d824ed98b` | Durable private Telegram reminders; implementation evidence below | Operator supplied /ops build evidence for v8.77 / d68fc89 on 2026-10-27; replies remain unverified |
-| T4.4 | In progress; hosted workflow unverified | Codex / 2026-10-31 | PR #569 and #570 merged; pilot runbook PR #488 remains open | Private `/start` receipt recorded; latest main deployment workflow passed at e0dde74; all components remain on Hugging Face | Owner confirms hosted linking/calendar reads. Draft 9.58 private actions await later live acceptance; resolve/verify outgoing provider connectivity for group/notice/reminder and the full revocation/rollback pilot. Private webhook replies alone cannot complete it. |
+| T4.4 | In progress; hosted workflow unverified | Codex / 2026-10-31 | PR #569 and #570 merged; [hosted runbook](TELEGRAM_HOSTED_PILOT.md) in #488 | Private `/start` receipt recorded; latest main deployment workflow passed at e0dde74; all components remain on Hugging Face | Owner confirms hosted linking/calendar reads. Draft 9.58 private actions await later live acceptance; resolve/verify outgoing provider connectivity for group/notice/reminder and the full revocation/rollback pilot. Private webhook replies alone cannot complete it. |
 | T6.1a | In review (draft) | Codex / 2026-11-01 | [PR #572](https://github.com/jongsky25/css-is/pull/572), `feat/telegram-private-work-lookup` | Private interactive task/work lookup; owner explicitly selected this expansion | Separate work consent/switch; webhook reads do not require T4.4 outgoing delivery. See [runbook](TELEGRAM_WORK_LOOKUP.md). |
 | T6.2–T6.3 | In review (draft); same batch by owner request | Codex / 2026-11-01 | PR #572 | Separate action grants/switches; private previews, explicit confirmation, canonical task workflow and atomic receipt | Build/test with synthetic data now; deployment and live acceptance explicitly deferred |
 | T7.1a | In review (draft) | Codex / 2026-11-01 | Draft PR #572 | Private document metadata lookup and status; separate permission/switch | Owner selected this independent private read child; hosted acceptance deferred |
@@ -581,7 +589,7 @@ T2.2 merge reconciliation: preserved concurrent search release 8.60 and its runt
 - Latest canonical [deployment run 41227419174](https://github.com/jongsky25/css-is/actions/runs/41227419174) reports success for verification, deploy and read-only Telegram diagnostics at `e0dde74` (release 9.55). This review did not obtain diagnostic payloads or independently verify current provider connectivity, feature switches, user receipt or live linking. Successful job conclusions are not full-pilot evidence.
 - The source confirms webhook responses cover only private start/help/status/confirm/calendar/room-read commands. Group membership checks, group commands, guided write confirmations, change notices and reminders retain asynchronous outgoing transport. The previously observed Requests/HTTPX timeouts therefore remain an unresolved pilot blocker until fresh hosted evidence establishes recovery. An incoming webhook cannot provide an independently scheduled push.
 - T0–T4.3.2 deliver the implemented first-release scope: identity/groups, permission-checked reads, meeting/room writes, change capture/delivery and preference-controlled reminders. T4.4 remains incomplete. T5 language extraction/edits, T6 shared-work/task features and T7 module expansion remain planned behind T4.4; Google/Outlook synchronization and automatic video links remain separately scoped.
-- [PR #488](https://github.com/jongsky25/css-is/pull/488) is still OPEN and its hosted pilot runbook is absent from main. Reconcile that historical candidate with current transport, linking and release metadata before using it; do not merge it as proof of verification.
+- [PR #488](https://github.com/jongsky25/css-is/pull/488) provides the updated [evidence ledger](TELEGRAM_HOSTED_PILOT.md). The release of documentation alone leaves T4.4 open.
 - Next action: confirm the 9.54 hosted linking sequence using message-visible codes (`/start` → signed-in consent form → `/status` → `/confirm` → active account page). Then inspect fresh read-only hosted outbound diagnostics and repair/verify the Hugging Face outgoing path before the full approved-group/calendar/room approval/change/reminder/revocation/rollback pilot. Do not replay uncertain attempts. No new production activation or release is authorized by this review.
 - Validation: documentation diff and relative-link checks only; no application tests rerun or full-suite claim made. Existing GitHub check outcomes above were read, not rerun.
 

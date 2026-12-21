@@ -1,3 +1,15 @@
+## Release history and Telegram verification — December 21, 2026
+
+[Documents #752](https://github.com/jongsky25/css-is/pull/752) merged at
+`431b009e` after all ten checks passed. The [13.05 deployment](https://github.com/jongsky25/css-is/actions/runs/50740624711)
+passed through diagnostics. The staff study still needs participant consent.
+
+The maintenance branch `docs/telegram-t4-4-pilot` carries the updated
+[hosted acceptance guide](TELEGRAM_HOSTED_PILOT.md) and historical corrections
+from #646, #650, #653, #672 and #687. The November 4 decision cancelled the
+isolated pilot. Keep T4.4 open until the agreed hosted cases have evidence.
+No messaging, configuration change or staff session is part of this release.
+
 ## Documents 5.3 — December 21, 2026
 
 [Daily Gauntlet #923](https://github.com/jongsky25/css-is/pull/923) merged
@@ -3569,7 +3581,7 @@ seasonal map decorations and shared furniture activities. The office floor tests
 include a two-session café check for seat occupancy, theme changes and the
 movement restriction. The next step is review on the Office page.
 
-## Intake attachment text for AI: candidate 10.85 — December 6, 2026
+## Intake attachment text for AI 10.85 — December 6, 2026
 
 Live state: 10.84 (daily digest) merged to main as e4220b5 on Dec 6 (PR #683); Hugging Face
 deploy run 47617989208 started. While it ran, the owner asked for the next optional item:
@@ -3580,8 +3592,11 @@ full reading (summary, type, action, unit, requests, each quoted word for word).
 never stored; the reading is kept on the email and reused for the same file content unless read
 again; an AI failure keeps the OCR result. Verification: new
 `tests/test_documents_intake_attach_ai.py` (2 tests, Gemini faked) plus AI core and intake suites
-run locally. Next: release 10.85 on owner instruction; after release, the owner ticks
-`intake_attach` at Admin → AI. The plan's stages 1–6 and optional items are then complete.
+run locally. [10.84](https://github.com/jongsky25/css-is/actions/runs/47617989208)
+and [10.85](https://github.com/jongsky25/css-is/actions/runs/47624359056)
+deployed successfully. PR #685 merged at `64ad9312`. The owner controls
+`intake_attach` under Admin → AI. The status update in #687 records the
+release only. It does not establish that the option was switched on.
 
 ## Intake daily digest: candidate 10.84 — December 6, 2026
 
@@ -3691,7 +3706,7 @@ Additive schema: `document_intake_email.labels_json`. No Apps Script change.
 Main took 10.74 (office scenes, PR #669); this candidate became **10.75** after merging main; main then took 10.75 (office visuals, PR #673), so it became **10.76**.
 Released Dec 5 (see above).
 
-## Office scenes: candidate 10.74 — December 4, 2026
+## Office scenes 10.74 — December 4, 2026
 
 Owner asked (Dec 4) for one office where companions walk instead of a desk per person, with places: office
 (conference room, pantry, desks), a field view and an on-leave view. Owner decisions: people working from
@@ -3701,7 +3716,11 @@ walk and stay where they are; people can walk their own companion to another spo
 broadcasts a person's chosen spot (memory only, `POST /office/move`). No schema change. Tests:
 `tests/test_office_floor.py`, `tests/test_office_floor_browser.py` (two phone-sized browsers: tabs, bubble,
 poke, wave, walking yourself to the pantry).
-Next: owner reviews; release only on owner instruction.
+
+[PR #669](https://github.com/jongsky25/css-is/pull/669) merged at `c93bcd0d`.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/47333636003)
+verified the backup and version 10.74. The owner confirmed in #672 that
+approved wellness breaks stay visible to everyone as “On a break” in the pantry.
 
 ## Intake sorting stage 1: candidate 10.73 — December 4, 2026
 
@@ -3879,18 +3898,14 @@ Next: preparers of older Slides advisories (e.g. advisory 4) press "Share with e
 for the next step. Open Spot Feedback #226/#227 (advisory 4 sharing and empty content) and
 #231 (this request; mark Done on the board) remain for the owner to choose.
 
-## Travel reviewers can open the papers: candidate 10.56 — November 25, 2026
+## Travel reviewer file access 10.56 — November 25, 2026
 
-Owner asked whether Admin Unit reviewers of travel claims still lack access, then said "yes do it".
-Finding: the app let the chosen reviewer in, but every form and upload was shared in Drive only with
-the traveller, so the review page's Open buttons failed for the reviewer. Candidate **10.56** on
-`claude/vibrant-cray-q4u26g`: relay action `share_filing` (script version 3) shares the claim's folder
-with the chosen reviewer when the review is requested and again when they open the review page.
-No schema change. Verification: 868 travel/relay tests passed; 5 browser-driven tests could not run
-here (Playwright browser missing in this container, same failure without the change); release metadata OK.
-Next: owner pastes the updated `apps_script/travel_docs.gs` into the travel relay project, deploys a
-New version, presses **Test the relay** (should record version 3), then merges the PR when satisfied.
-Merge/release only on owner instruction.
+[PR #651](https://github.com/jongsky25/css-is/pull/651) merged at `539e4749`.
+The release record in #653 confirms 10.56. The `share_filing` action in
+version 3 of the travel relay shares the folder with the assigned reviewer
+on request and again when the reviewer opens the page. The relay answered
+the owner's test. Its deployed script version was unconfirmed at handoff.
+Check the version indicator in Travel filing settings before changing it.
 
 ## Administrator powers: candidate 10.54 — November 25, 2026
 
@@ -3926,45 +3941,32 @@ release metadata OK. Owner instruction (Nov 25): "merge when ready", i.e. merge 
 checks pass, then verify the guarded deployment.
 Next: confirm the 10.55 deployment and live /login version.
 
-## Advisories in Google Slides: 10.52 live; wording polish 10.53 ready — November 24, 2026
+## Advisories in Google Slides 10.52 and 10.53 — November 25, 2026
 
-Owner asked for a planning session, then "start", then each increment, then "release then
-polish". Plan and decisions: [ADVISORY_SLIDES_PLAN.md](ADVISORY_SLIDES_PLAN.md); setup:
-[ADVISORY_SLIDES_SETUP.md](ADVISORY_SLIDES_SETUP.md). Increments 1-4 (relay Slides actions; New
-advisory flow for an existing activity, a new activity or a general advisory; send for review with
-a Slides copy and stage-based Slides access; issue and Share to group chats) were released as
-**10.52**: PR #645 merged at f4f3104 after all required checks passed (the normal suite hung once
-in a calendar browser test at 21% and passed on its single re-run). **10.52 is live**: guarded
-deployment run 45434917201 secured and verified a fresh live snapshot (59.4 MB), uploaded (Space
-commit ec45d5a), and the live /login version check passed for v10.52 (17:34 UTC).
-Owner setup in progress (Nov 24): advisory_slides.gs added, manifest scopes added (presentations,
-script.external_request; now in the setup guide), `makeAdvisoryTemplate` ran and made the master
-(4 slides, {{number}} on each). Next owner steps: placeholders in the master, `checkAdvisoryTemplate`,
-new deployment version, first live advisory. Until then the new flow says "not switched on yet" and activity
-advisories keep the old editor until the office mailbox follows the setup guide.
-Candidate **10.53** on this branch (PR #647; release only on owner instruction): friendlier review,
-issuing and email wording; owner decisions of Nov 25: the Super Administrator can view every
-advisory (approvals stay with Chief and Director), and the old trial advisories are deleted from
-the Super Administrator page `/advisories/trials` (backup first, Slides advisories untouched, audit
-history kept). The owner hit a trial advisory from a calendar item on Nov 25; deleting the trials
-after 10.53 is live removes that obstacle.
-Next: owner sets up the relay template and tries one advisory end to
-end; increment 5 (remove the old poster editor and renderer, clear trial advisories with a
-backup) on owner instruction.
+[10.52](https://github.com/jongsky25/css-is/actions/runs/45434917201)
+shipped creation, review, issue and sharing from Google Slides in #645
+(`f4f3104`). [10.53](https://github.com/jongsky25/css-is/actions/runs/45535067314)
+shipped clearer wording, Super Administrator visibility and backed-up trial
+cleanup in #647 (`f0175b4`). Approval stays with the Chief and Director.
 
-## User levels: owner decided; candidate 10.52 — November 24, 2026
+The owner recorded relay setup, a successful general advisory and removal
+of two trial advisories in #650. That report covers creation only. See the
+[plan](ADVISORY_SLIDES_PLAN.md) and [setup guide](ADVISORY_SLIDES_SETUP.md)
+for the separate review, approval and sharing steps.
 
-Owner asked to assess user levels: [USER_LEVELS_ASSESSMENT.md](USER_LEVELS_ASSESSMENT.md).
-Owner decisions (section 5 there): Super Administrator keeps full power, and a narrower Administrator
-is added (owner then narrowed it to Section Manager + survey data fixes); Section Managers are limited to their own unit, and a Division Manager level is added; Viewer and
-Encoder merge into Staff; administration is split now. Live counts (owner-authorized
-sign-in; counts only): 73 accounts: 17 admin, 38 section managers, 17 viewers, 1 encoder.
-Candidate 10.51 on `claude/gracious-einstein-10xohq` (PR #644) implements this. On the first
-start it switches every admin except the owner account to Administrator (audited, once;
-those accounts sign in again). Not merged or released. After release, the owner moves division-level
-Section Managers to Division Manager where that fits. The owner
-account's password was shared in chat and must be changed. Next: CI on PR #644; release
-on owner instruction; remaining findings 3, 5-8 are listed in section 5.
+## User levels 10.51 — November 24, 2026
+
+[PR #644](https://github.com/jongsky25/css-is/pull/644) merged at `092076f6`.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/45394898810)
+confirmed 10.51. Super Administrator retained full access. Administrator
+covers section management and survey data corrections. Section and Division
+Managers have unit and division scope respectively. Staff replaced Viewer
+and Encoder, with a separate survey encoding permission.
+
+The first-start role migration depends on an active owner administrator.
+Verify the resulting assignments in Users & roles before making any changes.
+The earlier password rotation reminder and findings 3 and 5–8 in the
+[assessment](USER_LEVELS_ASSESSMENT.md) have no completion evidence in #646.
 
 ## Type 1 "Who served you?" turned on; 10.47 and 10.48 merged — November 24, 2026
 
