@@ -174,3 +174,25 @@ unrestricted navigation entries (`cap=None`) put the expected page first for
 44 phrases on `52c4d5b9` and 102 after the change. The new phrases deliberately
 exercise the added vocabulary. This result measures coverage of those phrases
 and cannot establish accuracy for real staff queries.
+
+### Office record sources
+
+On December 21, 2026, a local FastAPI TestClient comparison on `f4660dbb`
+used one synthetic records officer, 500 unverified documents and 100 travel
+filings. Documents, My work, Travel and Supplies were enabled. Both runs used
+the same code and database. The comparison switched only the source list
+between the previous nine and all seventeen. Each configuration had one warm-up
+call. The two configurations alternated which ran first for each query.
+
+| Record sources | Requests | Median | p95 | Maximum |
+|---|---:|---:|---:|---:|
+| Previous nine | 50 | 59.5 ms | 65.4 ms | 85.8 ms |
+| All seventeen | 50 | 65.0 ms | 76.8 ms | 92.3 ms |
+
+The ten synthetic terms were `harbor`, `coastal`, `tf-2610-0056`, `reg-125`,
+`my desk`, `approvals`, `pagkain`, `supplies`, `reimbursment` and `missingxyz`.
+Each was used five times with `/api/search?suggest=1`. All calls returned 200
+without a partial or limited status. This sample measures server response time
+in process. The data excludes a large supply catalog, crowded approval queues
+and live office traffic. An earlier standalone run of all seventeen sources
+while regression tests were running measured a 103.5 ms median and 172.3 ms p95.

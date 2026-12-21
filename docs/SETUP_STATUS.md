@@ -1,3 +1,23 @@
+## Office records in search — December 21, 2026
+
+Branch `feat/search-office-records` builds on the draft [category PR #930](https://github.com/jongsky25/css-is/pull/930)
+at `a33067d1`. Implementation `f4660dbb` adds eight record sources across
+[Documents, My work, Travel, Supplies, Meals and Approvals](TYPO_TOLERANT_SEARCH.md#finding-office-records).
+Search uses the current account and module rules. The CSS scope and spelling
+suggestions stay unchanged. No new model calls, index or migration.
+
+All 307 focused tests and 190 overlapping shuffled tests passed without skips.
+These covered linked-document checks, revoked grants, current approvers and
+owner-only records. Chromium verified the live Travel filter, reference ranking
+and full results at 390 pixels. See the [synthetic timings](PERFORMANCE.md#office-record-sources).
+Release note, dependency inputs, vendor integrity, JavaScript syntax, evaluation
+contract and diff checks passed.
+
+Review #929 and #930 first. Once the bases land, retarget this branch, reconcile
+any intervening changes and require fresh CI. The next search enhancement to
+consider is rules for common questions about dates and pending work.
+No shared preview or production deployment was requested.
+
 ## Search categories and full results — December 21, 2026
 
 Branch `feat/search-categories` builds on the draft [search reliability PR #929](https://github.com/jongsky25/css-is/pull/929)
