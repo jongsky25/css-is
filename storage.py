@@ -25,6 +25,7 @@ import hashlib
 import recurrence
 import short_links
 import json
+import os
 import companion_wardrobe as wardrobe
 import sqlite3
 import uuid
@@ -305,6 +306,13 @@ def init_db(conn):
         bureau_access TEXT NOT NULL DEFAULT ''   -- '' / 'awa' / 'all' (BUREAU_ACCESS_LEVELS)
     );
 
+    CREATE TABLE IF NOT EXISTS office_gym_week (
+        user_id INTEGER PRIMARY KEY REFERENCES admin_user(id) ON DELETE CASCADE,
+        week_start TEXT NOT NULL,
+        bests TEXT NOT NULL,  -- seven daily scores (Mon-Sun), null for unplayed
+        peak INTEGER NOT NULL CHECK (peak BETWEEN 0 AND 168),
+        daily_peak INTEGER NOT NULL DEFAULT 0 CHECK (daily_peak BETWEEN 0 AND 24)
+    );
     CREATE TABLE IF NOT EXISTS office_parol (
         user_id INTEGER NOT NULL REFERENCES admin_user(id) ON DELETE CASCADE,
         parol TEXT NOT NULL,
@@ -319,6 +327,18 @@ def init_db(conn):
         value TEXT
     );
     """)
+    # Preserve the best Daily Boss medal when a new week replaces the scorecard.
+    def needs_daily_peak():
+        return not any(row[1] == "daily_peak" for row in conn.execute("PRAGMA table_info(office_gym_week)"))
+
+    if needs_daily_peak():
+        with conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if needs_daily_peak():  # Another worker may have migrated while we waited.
+                conn.execute("ALTER TABLE office_gym_week ADD COLUMN daily_peak INTEGER NOT NULL DEFAULT 0 "
+                             "CHECK (daily_peak BETWEEN 0 AND 24)")
+                conn.execute("UPDATE office_gym_week SET daily_peak=COALESCE("
+                             "(SELECT MAX(value) FROM json_each(office_gym_week.bests)), 0)")
     # --- Wellness module (DOH DM 2025-0135: the 2-hour weekly wellness break) ---
     conn.executescript("""
     CREATE TABLE IF NOT EXISTS wellness_claim (  -- one row per requested 1-hour break
@@ -364,6 +384,20 @@ def init_db(conn):
         badge      TEXT NOT NULL,                -- key into WELLNESS_BADGES
         awarded_at TEXT,
         UNIQUE(user_id, badge)
+    );
+
+    CREATE TABLE IF NOT EXISTS avatar_care_day (  -- one row per day a care counted (growth points, 2027)
+        user_id INTEGER NOT NULL REFERENCES admin_user(id),
+        day     TEXT NOT NULL,                    -- 'YYYY-MM-DD', local
+        PRIMARY KEY (user_id, day)
+    );
+
+    CREATE TABLE IF NOT EXISTS tour_rating (      -- "Was this tour helpful?": one answer per person per tour
+        user_id  INTEGER NOT NULL REFERENCES admin_user(id),
+        page_key TEXT NOT NULL,                   -- tours.TOURS key, or 'welcome' / 'whats_new'
+        helpful  INTEGER NOT NULL,                -- 1 yes, 0 no
+        rated_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, page_key)
     );
     """)
     # --- Work arrangement module (ANNEX C: the semi-monthly internal work
@@ -1101,6 +1135,15 @@ def _add_missing_columns(conn):
     # so each person sees at most one celebration card per phase per year. NULL = never.
     if au0 and "bday_greeted" not in au0:
         conn.execute("ALTER TABLE admin_user ADD COLUMN bday_greeted INTEGER")
+    # companion_promo_seen: when the account closed the year-end companion promotion notice. NULL = not yet.
+    if au0 and "companion_promo_seen" not in au0:
+        conn.execute("ALTER TABLE admin_user ADD COLUMN companion_promo_seen TEXT")
+    # welcome_tour_seen: when the account finished or skipped the welcome tour on Home. NULL = not yet.
+    if au0 and "welcome_tour_seen" not in au0:
+        conn.execute("ALTER TABLE admin_user ADD COLUMN welcome_tour_seen TEXT")
+    # whats_new_seen: the id of the newest "What's new" entry the account has seen (tours.WHATS_NEW). NULL = none.
+    if au0 and "whats_new_seen" not in au0:
+        conn.execute("ALTER TABLE admin_user ADD COLUMN whats_new_seen TEXT")
     for col in ("cal_feed_token", "cal_feed_scope"):
         if au0 and col not in au0:
             conn.execute(f"ALTER TABLE admin_user ADD COLUMN {col} TEXT")
@@ -1256,6 +1299,38 @@ def _add_missing_columns(conn):
             conn.execute("ALTER TABLE admin_user ADD COLUMN avatar_kind TEXT")
         if "avatar_appearance_mode" not in au_cols:
             conn.execute("ALTER TABLE admin_user ADD COLUMN avatar_appearance_mode TEXT NOT NULL DEFAULT 'seasonal'")
+        if "succulent_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN succulent_coat TEXT NOT NULL DEFAULT 'blue_saucer'")
+        if "cactus_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN cactus_coat TEXT NOT NULL DEFAULT 'apricot_spire'")
+        if "sunflower_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN sunflower_coat TEXT NOT NULL DEFAULT 'golden_mantle'")
+        if "fern_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN fern_coat TEXT NOT NULL DEFAULT 'tideglass_fan'")
+        if "plant_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN plant_coat TEXT NOT NULL DEFAULT 'rose_posy'")
+        if "bonsai_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN bonsai_coat TEXT NOT NULL DEFAULT 'ember_stair'")
+        if "turtle_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN turtle_coat TEXT NOT NULL DEFAULT 'ambervault'")
+        if "cat_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN cat_coat TEXT NOT NULL DEFAULT 'ochre'")
+        if "mushroom_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN mushroom_coat TEXT NOT NULL DEFAULT 'honeyfold'")
+        if "dolphin_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN dolphin_coat TEXT NOT NULL DEFAULT 'suncrest'")
+        if "fish_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN fish_coat TEXT NOT NULL DEFAULT 'marigold'")
+        if "bird_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN bird_coat TEXT NOT NULL DEFAULT 'cloverfan'")
+        if "owl_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN owl_coat TEXT NOT NULL DEFAULT 'honeyruff'")
+        if "dog_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN dog_coat TEXT NOT NULL DEFAULT 'farmdog'")
+        if "bat_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN bat_coat TEXT NOT NULL DEFAULT 'plum'")
+        if "rabbit_coat" not in au_cols:
+            conn.execute("ALTER TABLE admin_user ADD COLUMN rabbit_coat TEXT NOT NULL DEFAULT 'cream'")
         if "avatar_equipment" not in au_cols:
             conn.execute("ALTER TABLE admin_user ADD COLUMN avatar_equipment TEXT NOT NULL DEFAULT '[]'")
         if "avatar_name" not in au_cols:
@@ -4145,7 +4220,7 @@ def create_ai_interaction(conn, *, user_id=None, role=None, feature, mode, model
 
 
 def update_ai_interaction_outcome(conn, interaction_id, outcome, *, destination=None,
-                                  confidence=None, feature=None, commit=True):
+                                  confidence=None, feature=None, error=None, commit=True):
     """Let a feature backfill router-only columns (destination/confidence) and/or
     override the outcome ai_core.ask() already logged — used by the NL router
     (docs/AI_INTEGRATION_PLAN.md Phase 1) when its own server-side validation
@@ -4161,8 +4236,8 @@ def update_ai_interaction_outcome(conn, interaction_id, outcome, *, destination=
     apart from a plain navigation."""
     conn.execute(
         "UPDATE ai_interaction SET outcome=?, destination=COALESCE(?, destination), "
-        "confidence=COALESCE(?, confidence), feature=COALESCE(?, feature) WHERE id=?",
-        (outcome, destination, confidence, feature, interaction_id))
+        "confidence=COALESCE(?, confidence), feature=COALESCE(?, feature), error=COALESCE(?, error) WHERE id=?",
+        (outcome, destination, confidence, feature, error, interaction_id))
     if commit:
         conn.commit()
 
@@ -4695,6 +4770,7 @@ _AUDIT_ACTIONS = {
     "event_certificate_set": ("Set an activity's certificate", "Activities"),
     "event_window_set":    ("Set an activity's response window", "Activities"),
     "event_dates_set":     ("Changed an activity's dates", "Activities"),
+    "event_venue_set":     ("Changed an activity's venue", "Activities"),
     "raffle_settings":     ("Changed raffle settings", "Activities"),
     "raffle_draw":         ("Drew a raffle winner", "Activities"),
     "raffle_reset":        ("Reset a raffle", "Activities"),
@@ -5151,6 +5227,13 @@ def _admin_row(r):
             "bureau_access": r[17] or "", "has_account_signature": bool(r[18]),
             "nickname": r[19] or "", "employee_no": r[20] or "",
             "avatar_appearance_mode": r[21] or "seasonal", "avatar_equipment": r[22] or "[]",
+            "rabbit_coat": r[23] or "cream", "bat_coat": r[24] or "plum", "dog_coat": r[25] or "farmdog",
+            "owl_coat": r[26] or "honeyruff", "bird_coat": r[27] or "cloverfan", "fish_coat": r[28] or "marigold",
+            "dolphin_coat": r[29] or "suncrest", "mushroom_coat": r[30] or "honeyfold", "cat_coat": r[31] or "ochre",
+            "succulent_coat": r[32] or "blue_saucer",
+            "turtle_coat": r[33] or "ambervault", "bonsai_coat": r[34] or "ember_stair",
+            "cactus_coat": r[35] or "apricot_spire", "plant_coat": r[36] or "rose_posy",
+            "fern_coat": r[37] or "tideglass_fan", "sunflower_coat": r[38] or "golden_mantle",
             "pending": (r[2] == "")}      # no password set yet => still invited
 
 
@@ -5164,7 +5247,7 @@ _ADMIN_COLS = ("id, username, pw_hash, salt, role, active, must_change, rp_id, "
                "(photo IS NOT NULL) AS has_account_photo, "
                "COALESCE(bureau_access, ''), "
                "(signature IS NOT NULL) AS has_account_signature, "
-               "nickname, employee_no, avatar_appearance_mode, avatar_equipment")
+               "nickname, employee_no, avatar_appearance_mode, avatar_equipment, rabbit_coat, bat_coat, dog_coat, owl_coat, bird_coat, fish_coat, dolphin_coat, mushroom_coat, cat_coat, succulent_coat, turtle_coat, bonsai_coat, cactus_coat, plant_coat, fern_coat, sunflower_coat")
 
 
 def get_admin_user(conn, username):
@@ -5269,6 +5352,9 @@ def record_avatar_care(conn, user_id, now=None):
     stamp = now_dt.isoformat(timespec="seconds")
     conn.execute("UPDATE admin_user SET avatar_last_care_at=?, avatar_care_streak=? "
                  "WHERE id=?", (stamp, streak, user_id))
+    # One row a day for growth points (growth_points.py: a point a day from 2027).
+    conn.execute("INSERT OR IGNORE INTO avatar_care_day(user_id, day) VALUES (?,?)",
+                 (user_id, now_dt.date().isoformat()))
     badge = _award_badge(conn, user_id, "avatar_care_7",
                          when=stamp) if streak >= 7 else None
     conn.commit()
@@ -5310,15 +5396,17 @@ def get_user_profile(conn, user_id):
         photo_url = None
     # Same linked-first precedence for the signature the account signs with, so
     # /me can show what is currently on file (the bytes are never returned here).
+    kind = acct.get("avatar_kind") or AVATAR_DEFAULT
     has_signature = bool((rp or {}).get("has_signature")) or bool(acct.get("has_account_signature"))
     return {
         "user_id": acct["id"],
         "username": acct["username"],
         "role": acct["role"],
         "rp_id": acct.get("rp_id"),
-        "avatar_kind": acct.get("avatar_kind") or AVATAR_DEFAULT,
+        "avatar_kind": kind,
         "avatar_name": acct.get("avatar_name") or "",
-        "avatar_wardrobe": wardrobe.normalize(acct.get("avatar_kind") or AVATAR_DEFAULT, acct.get("avatar_appearance_mode"), acct.get("avatar_equipment")),
+        "companion_coats": {species: acct.get(f"{species}_coat") for species in wardrobe.COATS},
+        "avatar_wardrobe": wardrobe.normalize(kind, acct.get("avatar_appearance_mode"), acct.get("avatar_equipment"), acct.get(f"{kind}_coat")),
         "avatar_last_care_at": acct.get("avatar_last_care_at"),
         "avatar_mood": avatar_mood(acct.get("avatar_last_care_at")),
         "avatar_care_streak": acct.get("avatar_care_streak") or 0,
@@ -6808,6 +6896,22 @@ def set_event_dates(conn, event_id, event_date, end_date, *, commit=True):
     return cur.rowcount
 
 
+def set_event_venue(conn, event_id, venue):
+    """Correct an activity's venue (or platform link) after creation, on the
+    event row AND every non-archived form of it, so the participant page, the
+    link tree and the reports show the same place. Blank clears it. Returns the
+    number of forms updated."""
+    venue = (venue or "").strip()[:300] or None
+    conn.execute("UPDATE event SET venue=? WHERE id=?", (venue, event_id))
+    cur = conn.execute("""
+        UPDATE form_instance SET venue=?
+        WHERE COALESCE(archived, 0) = 0
+          AND id IN (SELECT form_instance_id FROM event_form WHERE event_id = ?)
+    """, (venue, event_id))
+    conn.commit()
+    return cur.rowcount
+
+
 # ---------------------------------------------------------------------
 # Outside-activity management — the manage page for an "outside event — we were
 # invited" activity (no registration / link tree; just its speaker reviews).
@@ -7675,9 +7779,41 @@ def clean_avatar_name(name):
     return (name or "").strip()[:AVATAR_NAME_MAXLEN]
 
 
-def avatar_stage_name(kind, stage):
-    """The growth-stage label (e.g. 'In bloom') for a species at a 1..6 stage.
+def avatar_stage_name(kind, stage, coat=None):
+    """The growth-stage label, including the selected mature form where available.
     Clamps out-of-range stages so gamification drift can never index-error."""
+    if kind == "succulent" and int(stage or 1) >= 7:
+        return wardrobe.SUCCULENT_FORMS.get(coat, wardrobe.SUCCULENT_FORMS["blue_saucer"])
+    if kind == "cactus" and int(stage or 1) >= 7:
+        return wardrobe.CACTUS_FORMS.get(coat, wardrobe.CACTUS_FORMS["apricot_spire"])
+    if kind == "sunflower" and int(stage or 1) >= 7:
+        return wardrobe.SUNFLOWER_FORMS.get(coat, wardrobe.SUNFLOWER_FORMS["golden_mantle"])
+    if kind == "fern" and int(stage or 1) >= 7:
+        return wardrobe.FERN_FORMS.get(coat, wardrobe.FERN_FORMS["tideglass_fan"])
+    if kind == "plant" and int(stage or 1) >= 7:
+        return wardrobe.BLOSSOM_FORMS.get(coat, wardrobe.BLOSSOM_FORMS["rose_posy"])
+    if kind == "bonsai" and int(stage or 1) >= 7:
+        return wardrobe.BONSAI_FORMS.get(coat, wardrobe.BONSAI_FORMS["ember_stair"])
+    if kind == "turtle" and int(stage or 1) >= 7:
+        return wardrobe.TURTLE_FORMS.get(coat, wardrobe.TURTLE_FORMS["ambervault"])
+    if kind == "cat" and int(stage or 1) >= 7:
+        return wardrobe.CAT_FORMS.get(coat, wardrobe.CAT_FORMS["ochre"])
+    if kind == "mushroom" and int(stage or 1) >= 7:
+        return wardrobe.MUSHROOM_FORMS.get(coat, wardrobe.MUSHROOM_FORMS["honeyfold"])
+    if kind == "dolphin" and int(stage or 1) >= 7:
+        return wardrobe.DOLPHIN_FORMS.get(coat, wardrobe.DOLPHIN_FORMS["suncrest"])
+    if kind == "fish" and int(stage or 1) >= 7:
+        return wardrobe.FISH_FORMS.get(coat, wardrobe.FISH_FORMS["marigold"])
+    if kind == "bird" and int(stage or 1) >= 7:
+        return wardrobe.BIRD_FORMS.get(coat, wardrobe.BIRD_FORMS["cloverfan"])
+    if kind == "owl" and int(stage or 1) >= 7:
+        return wardrobe.OWL_FORMS.get(coat, wardrobe.OWL_FORMS["honeyruff"])
+    if kind == "dog" and int(stage or 1) >= 7:
+        return wardrobe.DOG_FORMS.get(coat, wardrobe.DOG_FORMS["farmdog"])
+    if kind == "bat" and int(stage or 1) >= 7:
+        return "Vesper"
+    if kind == "rabbit" and int(stage or 1) >= len(avatar_thresholds(kind)):
+        return "Fully grown"
     names = AVATAR_STAGE_NAMES[avatar_family(kind)]
     idx = max(1, min(int(stage or 1), len(names))) - 1
     return names[idx]
@@ -9277,17 +9413,99 @@ def wellness_streak(conn, user_id):
     return streak
 
 
-def wellness_stats(conn, user_id):
+def avatar_thresholds(kind):
+    """Companions with mature artwork extend the shared wellness ladder."""
+    return [*WELLNESS_LEVELS, 700] if kind in ("cat", "rabbit", "bat", "dog", "owl", "bird", "fish", "dolphin", "mushroom", "succulent", "turtle", "bonsai", "cactus", "plant", "fern", "sunflower") else WELLNESS_LEVELS
+
+
+# Year-end promotion (owner request, December 2026): every companion shows its top stage, and every mature
+# form can be chosen, until local midnight on COMPANION_PROMO_END. Points are untouched, so on that day each
+# companion returns to the stage its points have earned. Each account sees a one-time notice (companion_promo_due).
+# The test suite sets the environment value to a past date so growth tests keep their point-based stages.
+COMPANION_PROMO_END = date.fromisoformat(os.environ.get("COMPANION_PROMO_END") or "2027-01-01")
+
+
+def companion_promo_active(today=None):
+    return (today or tz.today_local()) < COMPANION_PROMO_END
+
+
+def companion_promo_due(conn, user_id, today=None):
+    """True while the promotion runs and this account has not yet closed its notice."""
+    if not user_id or not companion_promo_active(today):
+        return False
+    r = conn.execute("SELECT companion_promo_seen FROM admin_user WHERE id=?", (user_id,)).fetchone()
+    return bool(r) and not r[0]
+
+
+def mark_companion_promo_seen(conn, user_id):
+    conn.execute("UPDATE admin_user SET companion_promo_seen=? WHERE id=?", (tz.now_iso(), user_id))
+    conn.commit()
+
+
+def welcome_tour_due(conn, user_id):
+    """True until this account has finished or skipped the welcome tour (on any device)."""
+    if not user_id:
+        return False
+    r = conn.execute("SELECT welcome_tour_seen FROM admin_user WHERE id=?", (user_id,)).fetchone()
+    return bool(r) and not r[0]
+
+
+def rate_tour(conn, user_id, page_key, helpful):
+    """Record a person's answer to "Was this tour helpful?"; a later answer replaces theirs."""
+    conn.execute("INSERT OR REPLACE INTO tour_rating(user_id, page_key, helpful, rated_at) VALUES (?,?,?,?)",
+                 (user_id, page_key, 1 if helpful else 0, tz.now_iso()))
+    conn.commit()
+
+
+def tour_ratings(conn):
+    """{page_key: {"yes": n, "no": n}} over everyone's latest answers."""
+    out = {}
+    for key, helpful, n in conn.execute(
+            "SELECT page_key, helpful, COUNT(*) FROM tour_rating GROUP BY page_key, helpful"):
+        out.setdefault(key, {"yes": 0, "no": 0})["yes" if helpful else "no"] = n
+    return out
+
+
+def whats_new_seen(conn, user_id):
+    """The id of the newest "What's new" entry this account has seen, or None."""
+    r = conn.execute("SELECT whats_new_seen FROM admin_user WHERE id=?", (user_id,)).fetchone()
+    return r[0] if r else None
+
+
+def mark_whats_new_seen(conn, user_id, entry_id):
+    conn.execute("UPDATE admin_user SET whats_new_seen=? WHERE id=?", (entry_id, user_id))
+    conn.commit()
+
+
+def mark_welcome_tour_seen(conn, user_id):
+    conn.execute("UPDATE admin_user SET welcome_tour_seen=? WHERE id=? AND welcome_tour_seen IS NULL",
+                 (tz.now_iso(), user_id))
+    conn.commit()
+
+
+def avatar_stage_at(kind, points, role=None, today=None):
+    if role == "admin" or companion_promo_active(today):  # admins review the mature artwork; see the promotion above
+        return len(avatar_thresholds(kind))
+    return sum(points >= threshold for threshold in avatar_thresholds(kind))
+
+
+def wellness_stats(conn, user_id, kind=None):
     """Everything the hub page shows: points, level, avatar stage, streak,
     badges, and progress toward the next stage."""
     completed, reflections, full_weeks = _wellness_counts(conn, user_id)
     streak = wellness_streak(conn, user_id)
-    points = (completed * WELLNESS_PTS_BREAK + reflections * WELLNESS_PTS_REFLECTION
-              + full_weeks * WELLNESS_PTS_FULL_WEEK + streak * WELLNESS_PTS_STREAK_WEEK)
+    import growth_points               # wellness and, from 2027, other features (docs/COMPANION_GROWTH_POINTS_PLAN.md)
+    points = growth_points.total(conn, user_id)
     level = sum(1 for t in WELLNESS_LEVELS if points >= t)          # 1..6
-    stage = min(level, len(WELLNESS_STAGE_NAMES))
-    next_at = WELLNESS_LEVELS[level] if level < len(WELLNESS_LEVELS) else None
-    prev_at = WELLNESS_LEVELS[level - 1]
+    account = conn.execute("SELECT role, avatar_kind, dog_coat, owl_coat, bird_coat, fish_coat, dolphin_coat, mushroom_coat, cat_coat, succulent_coat, turtle_coat, bonsai_coat, cactus_coat, plant_coat, fern_coat, sunflower_coat FROM admin_user WHERE id=?", (user_id,)).fetchone()
+    role = account[0] if account else None
+    if kind is None and account:
+        kind = account[1] or AVATAR_DEFAULT
+    coat = account[{"owl": 3, "bird": 4, "fish": 5, "dolphin": 6, "mushroom": 7, "cat": 8, "succulent": 9, "turtle": 10, "bonsai": 11, "cactus": 12, "plant": 13, "fern": 14, "sunflower": 15}.get(kind, 2)] if account else None
+    thresholds = avatar_thresholds(kind)
+    stage = avatar_stage_at(kind, points, role)
+    next_at = thresholds[stage] if stage < len(thresholds) else None
+    prev_at = thresholds[stage - 1]
     progress = 100 if next_at is None else round(
         (points - prev_at) * 100 / (next_at - prev_at))
     badges = [{"key": r[0], "awarded_at": r[1],
@@ -9297,14 +9515,14 @@ def wellness_stats(conn, user_id):
                   "SELECT badge, awarded_at FROM wellness_badge WHERE user_id=? "
                   "ORDER BY awarded_at", (user_id,))]
     return {"points": points, "level": level, "stage": stage,
-            "stage_name": WELLNESS_STAGE_NAMES[stage - 1],
+            "stage_name": avatar_stage_name(kind, stage, coat) if kind else WELLNESS_STAGE_NAMES[stage - 1],
             "streak": streak, "completed": completed, "reflections": reflections,
             "full_weeks": full_weeks, "badges": badges,
             "next_at": next_at, "progress": progress}
 
 
-def avatar_growth_ladder(kind, stats):
-    """The six growth stages of ONE species, with where this person stands.
+def avatar_growth_ladder(kind, stats, coat=None):
+    """The growth stages of ONE species, with where this person stands.
 
     Pure presentation over what wellness_stats already derives — no new state,
     nothing persisted, so it cannot drift from the points that actually drive the
@@ -9321,32 +9539,26 @@ def avatar_growth_ladder(kind, stats):
     screen said how it grew."""
     stage_now = (stats or {}).get("stage", 1)
     return [{"stage": i + 1,
-             "name": avatar_stage_name(kind, i + 1),
+             "name": avatar_stage_name(kind, i + 1, coat),
              "points_at": pts,
              "reached": (i + 1) <= stage_now,
              "current": (i + 1) == stage_now}
-            for i, pts in enumerate(WELLNESS_LEVELS)]
+            for i, pts in enumerate(avatar_thresholds(kind))]
 
 
-def avatar_growth_actions(kind):
-    """How the companion grows, read straight off the scoring constants so the
-    explanation can never disagree with the arithmetic. `care` is the cosmetic
-    day-streak, which earns a badge rather than points — said plainly rather than
-    left to look like a fifth way to level up."""
+def avatar_growth_actions(kind, today=None):
+    """How the companion grows, read straight off growth_points so the explanation can never disagree with the
+    arithmetic. `now` are the ways that earn today; before 2027 `coming` lists the rates that start then
+    (docs/COMPANION_GROWTH_POINTS_PLAN.md). `care` is the day-streak badge; from 2027 a day's care also earns a point."""
+    import growth_points
+    ways = growth_points.ways_to_earn(today)
     return {
-        "points": [
-            # `href` — each line reads like a to-do, and people clicked it like
-            # one (the home growth card's single biggest dead-click spot), so
-            # each goes where you'd actually do it.
-            {"label": "Take a wellness break", "points": WELLNESS_PTS_BREAK,
-             "href": "/wellness/apply"},
-            {"label": "Write a reflection afterwards", "points": WELLNESS_PTS_REFLECTION,
-             "href": "/wellness"},
-            {"label": f"Use your full {WELLNESS_WEEKLY_HOURS} hours in a week",
-             "points": WELLNESS_PTS_FULL_WEEK, "href": "/wellness/apply"},
-            {"label": "Each week of an unbroken streak", "points": WELLNESS_PTS_STREAK_WEEK,
-             "href": "/wellness"},
-        ],
+        # `href` — each line reads like a to-do, and people clicked it like one (the home growth card's single
+        # biggest dead-click spot), so each goes where you'd actually do it.
+        "points": ways["now"],
+        "coming": ways["coming"],
+        "start": ways["start"],
+        "care_points": any(w["key"] == "care_day" for w in ways["now"]),
         "care": {"verb": avatar_care_verb(kind),
                  "badge": WELLNESS_BADGES["avatar_care_7"][0],
                  "blurb": WELLNESS_BADGES["avatar_care_7"][1]},
@@ -12707,10 +12919,28 @@ def cal_link_event(conn, entry_id, event_id, *, by=None):
               summary=f"Linked '{cur['title']}' to CSS activity #{event_id}")
 
 
-def set_avatar_wardrobe(conn, user_id, kind, mode, items):
+def set_avatar_wardrobe(conn, user_id, kind, mode, items, coat=None):
     preferences = wardrobe.validate(kind, mode, items)
     if not conn.execute("SELECT 1 FROM admin_user WHERE id=? AND COALESCE(avatar_kind,?)=?", (user_id, AVATAR_DEFAULT, kind)).fetchone():
         raise ValueError("Choose a companion belonging to this account.")
-    conn.execute("UPDATE admin_user SET avatar_appearance_mode=?, avatar_equipment=? WHERE id=?", (preferences['mode'], json.dumps(preferences['items']), user_id))
+    if coat is not None and coat not in wardrobe.COATS.get(kind, {}):
+        raise ValueError(f"Choose a listed {kind} coat.")
+    conn.execute("UPDATE admin_user SET avatar_appearance_mode=?, avatar_equipment=?, "
+                 "rabbit_coat=COALESCE(?, rabbit_coat), bat_coat=COALESCE(?, bat_coat), "
+                 "dog_coat=COALESCE(?, dog_coat), owl_coat=COALESCE(?, owl_coat), "
+                 "bird_coat=COALESCE(?, bird_coat), fish_coat=COALESCE(?, fish_coat), "
+                 "dolphin_coat=COALESCE(?, dolphin_coat), mushroom_coat=COALESCE(?, mushroom_coat), cat_coat=COALESCE(?, cat_coat), "
+                 "succulent_coat=COALESCE(?, succulent_coat), "
+                 "turtle_coat=COALESCE(?, turtle_coat), bonsai_coat=COALESCE(?, bonsai_coat), "
+                 "cactus_coat=COALESCE(?, cactus_coat), plant_coat=COALESCE(?, plant_coat), fern_coat=COALESCE(?, fern_coat), "
+                 "sunflower_coat=COALESCE(?, sunflower_coat) WHERE id=?",
+                 (preferences['mode'], json.dumps(preferences['items']), coat if kind == "rabbit" else None,
+                  coat if kind == "bat" else None, coat if kind == "dog" else None,
+                  coat if kind == "owl" else None, coat if kind == "bird" else None,
+                  coat if kind == "fish" else None, coat if kind == "dolphin" else None,
+                  coat if kind == "mushroom" else None, coat if kind == "cat" else None,
+                  coat if kind == "succulent" else None, coat if kind == "turtle" else None,
+                  coat if kind == "bonsai" else None, coat if kind == "cactus" else None, coat if kind == "plant" else None,
+                  coat if kind == "fern" else None, coat if kind == "sunflower" else None, user_id))
     conn.commit()
     return preferences

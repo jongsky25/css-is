@@ -340,6 +340,11 @@ details.disclosure[open] > summary::before { transform:rotate(90deg); }
 .navgroup .menu .msec { font-size:.68rem; text-transform:uppercase; letter-spacing:.05em;
         color:var(--grey); font-weight:800; padding:.5rem .7rem .2rem; }
 .navgroup .menu .msec:first-child { padding-top:.2rem; }
+/* "More tools": rarely used destinations, collapsed at the end of a group. */
+.msec-more > summary { cursor:pointer; list-style:none; }
+.msec-more > summary::-webkit-details-marker { display:none; }
+.msec-more > summary::after { content:" ▸"; display:inline-block; transition:transform .15s; }
+.msec-more[open] > summary::after { transform:rotate(90deg); }
 /* Placed after the base rules above so it wins on equal specificity.
    Short screens (small laptops, landscape tablets): drop the hint lines and
    tighten rows so the whole list usually fits without scrolling. */
@@ -470,6 +475,7 @@ a.whoami:hover { border-color:var(--accent); }
   .mm-grp[open] { padding-bottom:.4rem; }
   .mobile-menu .msec { font-size:.68rem; letter-spacing:.03em; color:var(--grey);
         margin:.45rem 0 .1rem .6rem; font-weight:700; }
+  .mobile-menu .msec-more > summary { display:flex; align-items:center; min-height:44px; margin:0; padding:0 .6rem; }
   .mobile-menu a, .mobile-menu .mm-btn { display:flex; align-items:center; min-height:44px; padding:.4rem .6rem;
         border-radius:var(--r1); text-decoration:none; color:var(--ink); font-weight:550; }
   .mobile-menu a:hover, .mobile-menu .mm-btn:hover { background:var(--bg); }
@@ -924,12 +930,35 @@ body.sf-picking, body.sf-picking * { cursor:crosshair !important; }
 .tour-card { position:fixed; z-index:1102; width:min(20rem,92vw); background:var(--surface);
   border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow-md);
   padding:1rem 1.1rem; display:flex; flex-direction:column; gap:.5rem; }
+.tour-lang { font-size:.78rem; font-weight:600; color:var(--accent); text-decoration:none; padding:.35rem .2rem; min-height:32px;
+  display:inline-flex; align-items:center; }
+.tour-lang:hover { text-decoration:underline; }
 .tour-step { font-size:.7rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase;
   color:var(--soft); }
 .tour-h { font-size:1.02rem; font-weight:600; margin:0; color:var(--ink); }
 .tour-body { margin:0; font-size:.875rem; line-height:1.5; color:var(--ink-soft); }
-.tour-nav { display:flex; align-items:center; gap:.5rem; padding-top:.3rem; }
-.tour-spacer { flex:1 1 auto; }
+.tour-nav { display:flex; flex-direction:column; gap:.5rem; padding-top:.3rem; }
+.tour-options, .tour-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.tour-options > *, .tour-actions > * { flex-shrink:0; white-space:nowrap; }
+.tour-show, .tour-next { margin-left:auto; }
+.tour-show[hidden] { display:none; }
+.tour-rate { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; padding-top:.35rem;
+  border-top:1px solid var(--line); font-size:.82rem; color:var(--ink-soft); }
+.tour-rate[hidden], .tour-why[hidden], .tour-rate [hidden] { display:none; }
+.tour-rate-q { flex:1 1 auto; }
+.tour-why { flex:1 1 100%; display:flex; flex-direction:column; gap:.3rem; }
+.tour-why textarea { width:100%; box-sizing:border-box; font:inherit; padding:.4rem; border:1px solid var(--line);
+  border-radius:var(--r1); background:var(--surface); color:var(--ink); }
+.tour-why .btn { align-self:flex-end; }
+.tour-thanks { margin:0; flex:1 1 100%; }
+.tour-thanks:empty { display:none; }
+/* Phones: tour.js docks the card full width to the top or bottom edge, away from the target. */
+@media (max-width:640px) {
+  .tour-card { width:calc(100vw - 16px); max-height:60vh; overflow:auto; padding:1rem; }
+  .tour-h { font-size:1.08rem; }
+  .tour-body { font-size:.95rem; }
+  .tour-card .btn, .tour-skip, .tour-lang { min-height:44px; padding-left:1rem; padding-right:1rem; }
+}
 .tour-skip { border:none; background:none; cursor:pointer; color:var(--soft); font-size:.8rem;
   padding:.35rem .4rem; border-radius:var(--r1); }
 .tour-skip:hover { color:var(--ink); text-decoration:underline; }
@@ -1009,7 +1038,8 @@ body.sf-picking, body.sf-picking * { cursor:crosshair !important; }
 .fb-btn.fb-sent { opacity:.55; }
 .palette-ask-answer { padding:.3rem .3rem .5rem; border-bottom:1px solid var(--line); margin-bottom:.3rem; }
 .palette-ask-answer:empty { display:none; }
-.palette-ask .pi-title { color:var(--accent); }
+.palette-ask .pi-title { color:var(--accent); white-space:normal; overflow-wrap:anywhere; min-width:0; flex:1; }
+.palette-fallback { margin:.5rem; color:var(--soft); }
 
 /* While the home box's dropdown is open, tuck the floating "Send feedback" button away so it never
    covers the last result (the list is z-index 50, the button 900). Browsers without :has() keep it. */
@@ -1132,3 +1162,10 @@ body.a11y-modal-open { overflow:hidden; }
 
 .palette-close { flex:0 0 44px; width:44px; height:44px; border:1px solid var(--line);
   border-radius:var(--r1); background:var(--surface); color:var(--ink); cursor:pointer; }
+
+/* Year-end companion promotion notice (dash_layout.html). */
+.companion-promo { margin:0 0 1rem; padding:1rem 1.1rem; border-radius:14px;
+  border:1px solid var(--accent, #2563eb); background:var(--accent-bg); }
+.companion-promo p { margin:0 0 .5rem; line-height:1.5; }
+.companion-promo-title { font-weight:700; }
+.companion-promo-actions { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.6rem; }

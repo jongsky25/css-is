@@ -1,6 +1,3270 @@
-## Documents 5.3: acknowledge without a note — December 10, 2026
+## Documents 5.3 — December 21, 2026
 
-The 5.2 study kit (PR #750) rehearsal found that acknowledging an assigned contribution needed a typed progress note: the field was required, so a tap on "Acknowledge" alone did nothing visible. Branch `claude/epic-feynman-6xp4dj` does 5.3. In `documents.mutate` (`contribution`), status `acknowledged` with a blank note keeps the assignment's existing outcome; every other status still requires a note through `reason()`. The For me card (`templates/documents/cards.html`) and the record page form (`assignments.html`) mark the note "(optional)" and drop `required` only when Acknowledge is the only choice. Undo is unchanged (it restores the stored previous status and outcome). Tests: `tests/test_document_one_tap_routes.py` (blank acknowledge saves, blank submit is refused, stale page refused, note required again after acknowledging); the study walkthrough's contributor task is now 1 tap and nothing typed. Next step: the staff sessions in `docs/DOCUMENTS_STAFF_STUDY.md` once the owner authorizes them; otherwise the user chooses what comes next.
+[Daily Gauntlet #923](https://github.com/jongsky25/css-is/pull/923) merged
+at `52c4d5b9`. Its [13.04 deployment](https://github.com/jongsky25/css-is/actions/runs/50736625583)
+passed, including diagnostics. [#909](https://github.com/jongsky25/css-is/pull/909)
+already includes #899 and #906.
+
+[Documents #752](https://github.com/jongsky25/css-is/pull/752) on
+`claude/epic-feynman-6xp4dj` makes the note optional only when acknowledging
+an assigned contribution. A blank note preserves the previous text. The
+For me card and record page still require notes for later updates.
+All 12 focused route and walkthrough checks passed locally. The [staff study](DOCUMENTS_STAFF_STUDY.md) remains a rehearsal only.
+Check the release and deployment before continuing with the remaining queue.
+
+## Daily Gauntlet — December 20, 2026
+
+[Mastery Gauntlet #922](https://github.com/jongsky25/css-is/pull/922)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50587193310)
+on 8ec28586 and merged as a35422a6 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50589044765)
+verified a fresh live backup and version 12.96. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-daily-gauntlet` adds
+[Daily Gauntlet and phone screenshots](OFFICE_GYM_PLAN.md#daily-gauntlet-phase-63)
+in 2801b589. In Shot mastery, choose Daily Gauntlet to face
+the same seven shots and lanes as everyone else. The order
+changes at office midnight. Finishing all seven balls extends
+the streak once per day. Retries can improve the day's best
+score. The account stores both in this browser. The shuffled
+Gauntlet retains its best and exclusive All-Rounder crest.
+Includes one release note and English and Filipino announcements.
+
+All 118 selected regression tests, 26 related gameplay checks
+and 85 shuffled tests (seed 922) passed without skips. Selections
+overlap. Starlette reported a test client deprecation warning.
+Eight additional Chromium and WebKit checks covered both
+Gauntlets at nine emulated phone sizes each, day changes and
+competing tabs. Verified all 5,040 shot orders, identical retries,
+year rollover, skipped days, account switching, invalid records
+and blocked storage. JUnit, release metadata, dependency locks,
+vendor, AI contract, four JavaScript syntax checks, ten screenshot
+links and diff checks passed.
+
+The owner authorized implementing and merging the remaining work one
+item at a time. [Daily Gauntlet #923](https://github.com/jongsky25/css-is/pull/923)
+now includes main through `1ac838f0`, including the iPhone silent mode fix.
+Check CI and the guarded deployment before continuing. Physical iPhone
+audio and control verification remains outstanding.
+
+## Gym audio recovery — December 20, 2026
+
+Branch `review/pickleball-audio-recovery`, implementation `69fb8b95`, based
+on `11a8092c`. Simulated delayed audio startup dropped Test mix, and a
+frozen Web Audio clock left Sound on visible. The [gym audio guide](OFFICE_GYM_PLAN.md)
+describes the bounded preview, foreground resume and recovery on a gesture.
+
+All 16 selected gym tests passed across runs. One repeat caught a timing
+assumption in the mixer test. A short smash can finish between automated
+taps, so the overlap assertion now starts two previews in one JavaScript
+task. The final three targeted checks passed. JavaScript syntax, release
+note and diff checks passed. Isolated Chromium and WebKit 26.5 tests
+measured the mixed signal after a delayed start and frozen clock recovery,
+and through ten suspend/resume cycles per engine using Competitive with
+music on. Both discarded an expired sample and recovered a stuck resume.
+
+Next, check Test mix and paddle hits on a physical iPhone after locking
+and unlocking, switching apps and changing audio outputs. Tests cannot
+verify the physical speaker or identify the phone's actual cause. The owner authorized merging #927. The integration with #926 retains
+the indoor echo and clears it on preview restart or dismissal.
+
+## Indoor pickleball sound
+
+Branch `feature/pickleball-indoor-pop` adds the hollow paddle pop and
+stereo gym echo in `6110d471`. [PR #926](https://github.com/jongsky25/css-is/pull/926)
+targets main at `11a8092c`. The owner requested implementation and merge.
+Use **Sound settings → Test mix** to compare the smash with the short
+bounce. The [gym sound guide](OFFICE_GYM_PLAN.md#sound-and-vibration) describes the mix.
+
+An eight-shot Chromium render peaked at 0.57. A new browser test checks
+stereo decay, bounces, pause, mute and leaving the court. The phone mixer
+test now restarts playback twice in one browser task because the emulated
+second tap arrived after the hit and bounce ended. All 14 targeted tests
+passed across the two runs, including the corrected phone test.
+Local WebKit lacks system libraries. Check the required CI results before
+merging and verify the guarded deployment afterwards.
+
+## Pickleball crowd reactions — December 20, 2026
+
+[Adaptive music #924](https://github.com/jongsky25/css-is/pull/924)
+passed all ten [CI checks](https://github.com/jongsky25/css-is/actions/runs/50596033515)
+on `512bde3e` and merged as `aa2110c7` on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50598124777)
+reused the tested tree, verified a fresh backup and confirmed live version
+12.98. Post-deployment diagnostics passed.
+
+Branch `feature/pickleball-crowd-reactions` adds [crowd reactions](OFFICE_GYM_PLAN.md#crowd-reactions)
+in `fa85b28a`. Listen for a rising cheer on a clutch save, two swells
+at 2–2 and three claps on the third straight point. A score jump or a
+change of game interrupts the run. The Crowd slider can silence all
+three while keeping paddle sounds.
+
+All 29 distinct tests across overlapping runs of 23, 10 and 4 passed
+without skips. Two additional live match checks on emulated phones
+in Chromium and WebKit confirmed that each player and the spectator
+heard one streak cue, pitched lower for the losing side. Both browsers
+rendered the 15-second sample without clipping. JUnit, JavaScript
+syntax, release note, version dry run and diff checks passed.
+The full suite was not run locally for this change.
+
+Next, review draft CI and listen on phone speakers and headphones.
+The crowd change remains separate from the live release.
+
+## Adaptive pickleball music — December 20, 2026
+
+[Pickleball sound and impact #919](https://github.com/jongsky25/css-is/pull/919)
+merged as `baa5abec` on the owner's instruction. The first CI run
+timed out in the seasonal beach check. That check and eleven gym
+tests passed locally after integrating main through `a35422a6` and
+refreshing the game script URL. All ten [CI checks](https://github.com/jongsky25/css-is/actions/runs/50593655684)
+passed on `b798ca99`. The [deployment](https://github.com/jongsky25/css-is/actions/runs/50595392430)
+reused the same tested tree, verified a fresh live backup and
+confirmed version 12.97. Post-deployment diagnostics passed.
+
+Branch `feature/pickleball-adaptive-music` adds [adaptive rally music](OFFICE_GYM_PLAN.md#adaptive-rally-music)
+in `491e09a1`. Turn on Music in Sound settings. Drums join at five shots
+and a second melody at ten. Both enter before a match-point serve.
+Includes a release note and English and Filipino announcements.
+
+All 42 distinct tests across two overlapping runs (18 and 30) passed
+without skips. Two further browser checks in Chromium and WebKit
+covered the volume slider, match point with effects muted, pause,
+resume, tab visibility and leaving play. The mixer fit six emulated
+screen sizes per browser. Both browsers rendered a 32-second rally
+and music-only sample without clipping. JUnit, JavaScript syntax,
+release note, version dry run, screenshot links and diff checks passed.
+The full suite was not run locally for the music change.
+
+The adaptive music release is recorded above.
+
+## Mastery Gauntlet — December 20, 2026
+
+[Shot Mastery #921](https://github.com/jongsky25/css-is/pull/921)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50584381116)
+on 1a5c46c4 and merged as 093a8e73 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50586176241)
+verified a fresh live backup and version 12.95. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-mastery-gauntlet` adds
+[Mastery Gauntlet and phone screenshots](OFFICE_GYM_PLAN.md#mastery-gauntlet-phase-62)
+in 5045e618. Choose Gauntlet in Shot mastery for one of each
+shot in shuffled order at Match pace. Review all seven grades
+and retry to beat your personal best. A perfect run unlocks the
+All-Rounder court crest. The record stays with this account in
+this browser. Runs leave XP, five-shot training totals, adaptive
+paces and individual shot crests unchanged. Includes one release
+note and English and Filipino announcements.
+
+All 108 selected regression tests, 26 related gameplay checks
+and 75 shuffled tests (seed 921) passed without skips. Selections
+overlap. Starlette reported a test client deprecation warning.
+Two additional checks covered nine emulated phone sizes per
+browser in Chromium and WebKit. Verified scoring, reshuffling,
+first and repeat wins, pause, stop, storage fallback, reload and
+account switching. JUnit, release metadata, dependency locks,
+vendor, AI contract, three JavaScript syntax checks, ten
+screenshot links and diff checks passed.
+
+Next, review draft CI and try the controls on physical phones.
+The shared preview is unchanged. Merging the Gauntlet needs
+separate authorization.
+
+## Shot Mastery — December 20, 2026
+
+[Adaptive Training #920](https://github.com/jongsky25/css-is/pull/920)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50577749079)
+on 4e2b9714 and merged as 4ee40dc1 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50583269568)
+verified a fresh live backup and version 12.94. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-shot-mastery` adds
+[Shot Mastery and phone screenshots](OFFICE_GYM_PLAN.md#shot-mastery-phase-61)
+in b5b0e163. In Training history, tap Mastery to select any
+of seven shot types. Four Perfect hits in one focused five-ball
+set earn Bronze at Easy, Silver at Match or Gold at Fast. All
+five at Fast also unlock that shot's court crest. The highest
+badge and equipped crest stay with this account in this browser.
+Existing records keep their scores and paces. Awards start with
+new drills because past summaries lack the pace played. Includes
+one release note and English and Filipino announcements.
+
+All 106 selected regression tests, 26 related checks and 73
+shuffled tests (seed 920) passed without skips. Runs overlap.
+Starlette reported a test client deprecation warning. Two
+additional checks covered nine emulated phone sizes per browser
+in Chromium and WebKit. Verified badge thresholds, duplicate
+wins, all seven crests, equipment changes, reload, account
+isolation and storage fallback. JUnit, release metadata,
+dependency locks, vendor, AI contract, two JavaScript syntax
+checks, ten screenshot links and diff checks passed.
+
+Next, review draft CI and try the controls on physical phones.
+The shared preview is unchanged. Merging Shot Mastery needs
+separate authorization.
+
+## Adaptive Training — December 20, 2026
+
+[Training History #918](https://github.com/jongsky25/css-is/pull/918)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50574797623)
+on d2b0ca1b and merged as cdaf6325 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50576691945)
+verified a fresh live backup and version 12.93. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-adaptive-training` adds
+[Adaptive Training and phone screenshots](OFFICE_GYM_PLAN.md#adaptive-training-phase-60)
+in 3a620ba3. Open Training history in Records or tap History
+after a five-shot set. New players can try five different balls.
+The coach recommends the shot with the lowest Perfect rate.
+Each type keeps its own Easy, Match or Fast pace on this browser.
+Four or five Perfect hits move the next set up one step. Zero or
+one move it down. Completed sets update training history without
+affecting XP, match scores or combo records. Includes a release
+note and English and Filipino announcements.
+
+All 104 selected regression tests, 24 related checks and 71
+shuffled tests (seed 918) passed without skips. Runs overlap.
+Starlette reported a test client deprecation warning. Four
+additional checks covered nine emulated phone sizes per browser
+and the transition from a Kitchen match into adaptive dink
+training in Chromium and WebKit. Centering the celebration
+stars resolved a five-pixel overflow at 568 × 320. JUnit,
+release metadata, dependency locks, vendor, AI contract, three
+JavaScript syntax checks, ten screenshot links and diff checks
+passed.
+
+Next, review draft CI and check timing on physical phones.
+The shared preview is unchanged. Merging Adaptive Training
+needs separate authorization.
+
+## Training History — December 20, 2026
+
+[Smart Training Coach #917](https://github.com/jongsky25/css-is/pull/917)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50571862324)
+on 9fa67547 and merged as a526813f on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50573638270)
+verified a fresh live backup and version 12.92. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-training-history` adds
+[Training History and phone screenshots](OFFICE_GYM_PLAN.md#training-history-phase-59)
+in 0e012b92. Open History from a completed set or Coach,
+or find Training history in Records. Tap one of the five recent
+bars to review a set. Personal bests, totals and Perfect rates
+by incoming shot type cover all completed sets for this account
+in this browser. A warning explains when storage is unavailable.
+Includes a release note and English and Filipino announcements.
+
+All 102 selected regression tests, 21 related checks and 69
+shuffled tests (seed 917) passed without skips. Runs overlap.
+Starlette reported a test client deprecation warning. Four
+additional checks covered a live match and training history at
+nine emulated phone sizes per browser in Chromium and WebKit.
+Tighter spacing kept the chart buttons in view at 568 × 320.
+Reruns included the Records dialog setup in the storage test
+and corrected expectations for spacing in shot labels. JUnit,
+release metadata, dependency locks, vendor, AI contract, four
+JavaScript syntax checks, ten screenshot links and diff checks
+passed.
+
+Next, review draft CI and check the controls on physical phones.
+The shared preview is unchanged. Merging Training History needs
+separate authorization.
+
+## Pickleball rally audio review
+
+Branch `feature/pickleball-rally-audio` at `c6df7041` adds
+[shot effects, vibration and rally sound](OFFICE_GYM_PLAN.md#rally-sound)
+on top of Training History #918. The crowd follows the ball glow
+from five shots and the heartbeat starts at ten. All layers use
+the existing court Sound setting. Vibration remains optional.
+
+All 19 selected gym tests passed without skips, including the 30-shot
+rally, pause, mute, live play, doubles, replays and arcade modes.
+The JUnit check, five JavaScript syntax checks, release note, version
+dry run, dependency locks, vendor and diff checks passed. A scripted
+32-shot audio render stayed below clipping in Chromium and WebKit.
+Separate browser checks covered pulse speed, visibility, bonus cues,
+view changes and simulated vibration.
+
+Phase 3 in `2688490e` adds [match sounds](OFFICE_GYM_PLAN.md#match-sounds)
+to [draft #919](https://github.com/jongsky25/css-is/pull/919). Includes
+a match entrance, countdown, early heartbeat on match point, signature
+shot cues, a short pause after a winning smash, and distinct comeback
+and title celebrations.
+
+The two Phase 3 runs covered 30 distinct tests (19 and 14 with overlap).
+Both passed the JUnit gate without skips. Chromium and WebKit rendered
+a scripted 27-second sequence without clipping. Countdown, pressure,
+pause, charge cancellation and audio interruption checks passed in both.
+
+Phase 4 in `363668cd` adds [court ambience and movement](OFFICE_GYM_PLAN.md#court-ambience-and-movement).
+The ball follows its on-screen path in stereo. Distant impacts are
+softer, long reaches have footfalls and a Perfect smash has a second
+optional vibration pulse.
+
+Across two runs (18 and 12 with overlap), all 21 distinct tests
+passed without skips. Chromium and WebKit played separate loops for
+all 18 courts and rendered a 24-second stereo comparison of Lagoon,
+Orchid and Volcano without clipping. The mono fallback and simulated
+vibration were tested in Chromium. Both JUnit checks, JavaScript syntax,
+release note and diff checks passed.
+
+Phase 5 in `165d0495` adds [sound presets and volume controls](OFFICE_GYM_PLAN.md#sound-and-vibration).
+Immersive keeps the original levels. Competitive emphasizes paddle
+contact and Casual softens the whole mix. Test mix plays a smash,
+bounce and crowd response. Music and crowd briefly dip on contact.
+
+All 17 distinct tests across two runs (15 and 6 with overlap) passed
+without skips. Chromium and WebKit verified the mixer at six screen
+sizes, saved a custom mix and restored its levels after a smash.
+Both rendered the same rally with each preset over 24 seconds without
+clipping. JUnit, JavaScript syntax, evidence links, release note and
+diff checks passed. The full regression suite was not run locally.
+
+Phase 6 in `c2bd68f7` and `9d35c60f` adds [visual feedback](OFFICE_GYM_PLAN.md#impact-and-match-point-lighting)
+to the same draft. The court shakes briefly on a smash, Perfect
+hits sparkle and the trail and court lighting build with the rally.
+The match-point pulse tracks the heartbeat. The winning replay
+highlights the last shot and comeback wins lift the podium.
+
+All 23 distinct targeted tests passed without skips across three runs
+(18, 11 and 7 with overlap). Chromium and WebKit also checked a
+scripted Perfect smash at three phone sizes, the highest pulse rate
+and reduced motion. The browser check used a controlled clock to
+keep a scheduled serve from replacing the scripted smash. An initial
+template overlap with the Mastery crest was resolved on this branch.
+A dry run against `a35422a6` found no conflicts. JUnit, JavaScript
+syntax, release note, screenshot links and diff checks passed.
+The full suite was not run locally.
+
+The owner subsequently authorized the merge. PR #919 shipped in
+12.97. See the adaptive music entry for the checks and deployment.
+
+## Smart Training Coach — December 20, 2026
+
+[Practice This Shot #916](https://github.com/jongsky25/css-is/pull/916)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50569097029)
+on 703d6acd and merged as daabd64d on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50571181583)
+verified a fresh live backup and version 12.91. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-smart-training-coach` adds
+[Smart Training Coach and phone screenshots](OFFICE_GYM_PLAN.md#smart-training-coach-phase-58)
+in 22d37057. From Coach, start a five-shot session
+using your own missed balls and lowest graded returns from the
+match. Short sets repeat shots. Compare grades, timing and aim,
+review the totals, then repeat or return to Coach. Training stays
+in this tab and leaves the score, XP and history unchanged.
+Includes a release note and English and Filipino announcements.
+
+All 100 selected regression tests, 17 related gameplay checks,
+67 shuffled tests (seed 916) and five focused coach tests passed
+without skips. Runs overlap. Starlette reported a test client
+deprecation warning. Two additional checks passed in Chromium
+and WebKit at nine emulated phone sizes per browser. They covered
+individual sets for two players, improved and missed attempts,
+early exit, repeating the set and unchanged results. JUnit,
+release metadata, dependency locks, vendor, AI contract,
+four JavaScript syntax checks, ten screenshot links and diff
+checks passed.
+
+Next, review draft CI and check training on physical phones.
+The shared preview is unchanged. Merging Smart Training Coach
+requires separate authorization.
+
+## Practice This Shot — December 20, 2026
+
+[Interactive Replays #914](https://github.com/jongsky25/css-is/pull/914)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50563311559)
+on 27f287cc and merged as c09ccd3a on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50568000167)
+verified a fresh backup and live version 12.90. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-practice-shot` adds
+[Practice This Shot and phone screenshots](OFFICE_GYM_PLAN.md#practice-this-shot-phase-57)
+in 4d314cfb. Pause a replay and select Practice shot to face the
+incoming ball at game speed. Compare your timing and aim with
+the original return. Repeat the shot or go back to the paused
+frame. A return needs its incoming flight in the recording.
+Practice is local and leaves results, rewards and Shot Coach
+unchanged. Includes a release note and English and Filipino
+announcements.
+
+All 100 selected regression tests, 14 related gameplay checks
+and 67 shuffled tests (seed 914) passed without skips. Starlette
+reported a test client deprecation warning. Four additional checks
+covered nine phone sizes per browser in Chromium and WebKit and
+timed Kitchen and doubles attempts in WebKit. The initial spectator
+test expected the opposite perspective. Tests now cover both sides.
+The phone checks also caught a right aim tap carrying through to
+Try again. Requiring a fresh press fixed it in both engines.
+JUnit, release metadata, dependency locks, vendor, AI contract,
+four JavaScript syntax checks, ten screenshot links and diff
+checks passed.
+
+Next, review draft CI and try the drill on physical phones.
+The shared preview is unchanged. Merging Practice This Shot
+requires separate authorization.
+
+## Interactive Replays — December 20, 2026
+
+[Live Kitchen Battles #913](https://github.com/jongsky25/css-is/pull/913)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50560411518)
+on 18f34d0b and merged as e6b9f990 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50562407808)
+verified a fresh live backup and version 12.89. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-interactive-replays` adds
+[Interactive Replays and phone screenshots](OFFICE_GYM_PLAN.md#interactive-replays-phase-56)
+in ef945c08. Pause a winning shot or a rally. In Best rally, use
+the arrows to stop at a paddle contact and compare timing grades.
+The replay restores player positions, including doubles partners.
+Team saves have their own step. Playback stays on the device and
+leaves scores, rewards and Shot Coach unchanged. Includes a release
+note and English and Filipino announcements.
+
+All 100 selected regression tests, 13 additional gameplay checks
+and 67 shuffled tests (seed 913) passed without skips. Starlette
+reported a test client deprecation warning. Four additional browser
+checks covered nine phone sizes in Chromium and WebKit, timed
+Kitchen returns and doubles playback. The first landscape check
+found four pixels of overflow in the replay bar. Both engines
+passed after the bar was resized and the rally counter moved.
+JUnit, release metadata, dependency locks, vendor, AI contract,
+two JavaScript syntax checks, nine screenshot links and diff checks
+passed.
+
+Next, review draft CI and try the playback controls on physical
+phones. The shared preview is unchanged. Merging Interactive
+Replays requires separate authorization.
+
+## Live Kitchen Battles — December 20, 2026
+
+[Live Clutch #912](https://github.com/jongsky25/css-is/pull/912)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50497668155)
+on 22c26d2e and merged as 3506474c on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50559344603)
+verified a fresh backup and live version 12.88. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-live-kitchen` adds
+[Live Kitchen Battles and phone screenshots](OFFICE_GYM_PLAN.md#live-kitchen-battles-phase-55)
+in 6aac846e. Choose Challenge → Kitchen for a race to three
+points at the net. Switch corners to force a reach, smash a pop-up
+or block the attack to reset play. Reconnects preserve the setup.
+Completed games count toward Live Rivalries, awards and live combo
+records. Career match totals, XP, daily goals and solo progress
+stay unchanged. Includes a release note and English and Filipino
+announcements.
+
+All 149 selected regression tests, eight additional singles and
+co-op checks and 83 shuffled tests (seed 912) passed without skips.
+Starlette reported a test client deprecation warning. Timed taps
+with synthetic players and a spectator covered an eight-shot rally,
+Shot Coach, a rematch and a forfeit in Chromium and WebKit. Layout
+checks covered nine emulated phone sizes per browser. JUnit, release
+metadata, dependency locks, vendor, AI contract, four JavaScript
+syntax checks, twelve screenshot links and diff checks passed.
+
+Next, review draft CI and try the switch, smash and block on physical
+phones. The shared preview is unchanged. Merging Kitchen Battles
+requires separate authorization.
+
+## Live Clutch — December 19, 2026
+
+[Live Rivalries #911](https://github.com/jongsky25/css-is/pull/911)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50464675882)
+on 34ccd8b3 and merged as f39300b3 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50496699848)
+verified a fresh backup and live version 12.87. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-live-clutch` adds
+[Live Clutch and phone screenshots](OFFICE_GYM_PLAN.md#live-clutch-phase-54)
+in 94f9dc3e. Choose Challenge → Clutch to play one rally at 4–4.
+Both players must agree to the format. Rematches preserve the mode.
+Completed games update Live Rivalries and can earn shot awards and
+live combo records. Quick games leave career match totals, XP, daily
+goals and solo stars unchanged. Includes a release note and English
+and Filipino announcements.
+
+All 143 selected regression tests, 15 additional singles and co-op
+checks and 67 shuffled tests (seed 911) passed without skips.
+Starlette reported a test client deprecation warning. Four additional
+checks with synthetic players in Chromium and WebKit covered nine
+emulated phone sizes per browser and timed returns with motion on.
+A first WebKit run missed the automatic replay check. Both engines
+passed with the receiver in front and the screenshot taken outside
+the shot window. JUnit, release metadata, dependency locks, vendor,
+AI contract, three JavaScript syntax checks, ten screenshot links
+and diff checks passed.
+
+Next, review draft CI and try the 4–4 serve and rematch on physical
+phones. The shared preview is unchanged. Live Clutch awaits separate
+merge authorization.
+
+## Live Rivalries — December 19, 2026
+
+[Medal Collection #910](https://github.com/jongsky25/css-is/pull/910)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50455247575)
+on 7bc60541 and merged as 19d14494 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50463373289)
+verified a fresh backup and live version 12.86. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-live-rivalries` adds
+[Live Rivalries and phone screenshots](OFFICE_GYM_PLAN.md#live-rivalries-phase-53)
+in 02d09208. Records appear in the Challenge list and on the
+results screen. Tap your level and choose Rivals → Live rivals for
+the last five scores, current streak and a rematch. A win after a
+loss to the same opponent earns a revenge win. Completed singles
+count once per match or Showdown series. Records start with new
+matches and stay with this account in this browser. Includes a
+release note and English and Filipino announcements.
+
+All 135 selected regression tests and 59 focused tests in shuffled
+order (seed 910) passed without skips. Coverage includes replay,
+forfeit, series rematch, multiple tabs, account isolation and storage
+failure. Starlette reported a test client deprecation warning. Two
+additional browser checks covered both players and a spectator
+through a Showdown and five singles at nine emulated phone sizes in
+Chromium and WebKit. JUnit, release metadata, dependency locks, vendor,
+AI contract, two JavaScript syntax checks, ten screenshot links and
+diff checks passed.
+
+Next, review draft CI and try rematches on physical phones. The shared
+preview is unchanged. Live Rivalries awaits separate merge authorization.
+
+## Medal Collection — December 19, 2026
+
+[Match Awards #908](https://github.com/jongsky25/css-is/pull/908)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50440874970)
+on e06ab320 and merged as 63abf10e on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50454354409)
+verified a fresh backup and live version 12.85. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-medal-collection` adds
+[Medal Collection and phone screenshots](OFFICE_GYM_PLAN.md#medal-collection-phase-52)
+in 2b6967c8. New awards count once per result. The best MVP
+score and counts stay with the account in this browser. They
+start with the first awards earned after the update. Players
+can feature up to two earned medals alongside a trophy. Invites
+include the picks only when the player shares the card. Includes
+a release note and English and Filipino announcements.
+
+All 133 selected regression tests and 59 focused tests in shuffled
+order (seed 908) passed without skips. These included shared awards,
+multiple tabs, account isolation, failed storage and card filtering.
+Starlette reported a test client deprecation warning. Four additional
+browser checks covered singles and Round Robin with synthetic players
+and spectators at nine emulated sizes each in Chromium and WebKit.
+JUnit, release metadata, dependency locks, vendor, AI contract, three
+JavaScript syntax checks, twelve screenshot links and diff checks passed.
+
+Next, review draft CI and try featuring and sharing medals on physical
+phones. The shared preview is unchanged. Medal Collection awaits
+separate merge authorization.
+
+## Match Awards — December 19, 2026
+
+[Round Robin #907](https://github.com/jongsky25/css-is/pull/907)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50438215054)
+on c092ed96 and merged as d0e20d73 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50440021612)
+verified a fresh backup and live version 12.84. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-match-awards` adds
+[Match Awards and phone screenshots](OFFICE_GYM_PLAN.md#match-awards-phase-51)
+in f51b603b. Completed competitive live singles and doubles
+recognize MVP, Perfect Shot Master, Best Defender and Longest
+Combo. Players on either side can earn and share awards. The
+scorecard leaves points, XP and career records unchanged. Includes
+a release note and English and Filipino announcements.
+
+All 132 selected regression tests and 55 focused tests in shuffled
+order (seed 907) passed without skips. A final 10-test rerun checked
+the new landscape assertions, live awards and Round Robin. Starlette
+reported a test client deprecation warning. Four additional browser
+checks covered singles and Round Robin with synthetic players and
+a spectator at nine emulated sizes each in Chromium and WebKit.
+The first singles layout run exposed clipped buttons. The revised
+layout passed in both browsers. JUnit, release metadata, dependency
+locks, vendor, AI contract, two JavaScript syntax checks, ten
+screenshot links and diff checks passed.
+
+Next, review draft CI and try Awards and Rematch on physical
+phones. The shared preview is unchanged. Match Awards awaits
+separate merge authorization.
+
+## Round Robin Challenge — December 19, 2026
+
+[Partner Shuffle #905](https://github.com/jongsky25/css-is/pull/905)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50434905945)
+on 93de9796 and merged as bc5c690e on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50437138009)
+verified a fresh backup and live version 12.83. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-round-robin` adds
+[Round Robin Challenge and phone screenshots](OFFICE_GYM_PLAN.md#round-robin-challenge-phase-50)
+in 51cddb49. Four players rotate through all three doubles pairings.
+Individual wins determine the title, then point difference. Players
+still tied share first place. A rematch vote sets the opening teams.
+Includes a release note and English and Filipino announcements.
+
+All 119 selected regression tests and 45 focused tests in shuffled
+order (seed 905) passed without skips. Starlette reported a test
+client deprecation warning. The shuffled run includes the final
+check that a forfeit sends no winner. Chromium and WebKit each
+covered nine emulated sizes with four synthetic players and a
+spectator. Additional browser checks confirmed a shared title,
+the existing return requirement for XP and a stopped match.
+JUnit, release metadata, dependency locks, vendor, AI contract,
+four JavaScript syntax checks, twelve screenshot links and diff
+checks passed.
+
+Next, review draft CI and try partner changes and standings on
+physical phones. The shared preview is unchanged. Round Robin
+awaits separate merge authorization.
+
+## Rematch and Partner Shuffle — December 19, 2026
+
+[Doubles Showdowns #904](https://github.com/jongsky25/css-is/pull/904)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50432318197)
+on fc14956f and merged as 8450eaaa on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50434194227)
+verified a fresh backup and live version 12.82. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-partner-shuffle` adds
+[Rematch and Partner Shuffle with phone screenshots](OFFICE_GYM_PLAN.md#rematch-and-partner-shuffle-phase-49)
+in 442cbf02. After a completed game or Showdown, the four players
+have 60 seconds to agree on the previous teams or a single proposed
+shuffle. Four matching votes start a fresh match in the same format.
+The vote leaves the court available. Includes a release note and
+English and Filipino announcements.
+
+All 108 selected regression tests and 39 focused tests in shuffled
+order (seed 904) passed without skips. Starlette reported a test
+client deprecation warning. Chromium and WebKit each covered nine
+emulated sizes. Four synthetic players and a spectator completed a
+Showdown and started another series with new partners. The final
+checks covered both lineups, split votes and three matching votes.
+JUnit, release metadata, dependency locks, vendor, AI contract,
+two JavaScript syntax checks, ten screenshot links and diff checks passed.
+
+Next, review draft CI and try the split vote and switch to new
+partners on physical phones. The shared preview is unchanged.
+Partner Shuffle awaits separate merge authorization.
+
+## Doubles Showdowns — December 19, 2026
+
+[Team Chemistry #903](https://github.com/jongsky25/css-is/pull/903)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50429408614)
+on 032bf753 and merged as d891b27a on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50431595801)
+reused the suite, verified a fresh backup and confirmed live
+version 12.81. Post-deployment diagnostics passed.
+
+Branch `review/pickleball-doubles-showdowns` adds
+[Doubles Showdowns and phone screenshots](OFFICE_GYM_PLAN.md#doubles-showdowns-phase-48)
+in 60fd02be. In Challenge → Live Doubles, choose Best of 3
+before joining. One game remains the default. The lineup stays
+together through two or three games to five. Opening serve
+alternates, the decider turns gold and team stats span the series.
+Energy and chemistry reset each game. One series gives one result.
+Includes English and Filipino announcements.
+
+All 124 selected isolated tests and 29 focused tests in shuffled
+order (seed 903) passed without skips. Starlette reported a test
+client deprecation warning. Scripted three-game matches with four
+synthetic players and a spectator passed on nine emulated phone
+sizes each in Chromium and WebKit. The final checks covered receiver
+cues, six stat rows and small-screen scorecard fit. JUnit, release
+metadata, dependency lock, vendor, AI contract, three JavaScript
+syntax checks, ten screenshot links and diff checks passed.
+
+Next, review draft CI and verify the ready check, turn cues and
+game transitions on physical phones. The shared preview is unchanged.
+Doubles Showdowns awaits separate merge authorization.
+
+## Team Chemistry — December 19, 2026
+
+[Live Doubles #902](https://github.com/jongsky25/css-is/pull/902)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50425940739)
+on 8359085b and merged as b2ab9d26 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50428193307)
+verified a fresh backup and live version 12.80. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-team-chemistry` adds
+[Team Chemistry and phone screenshots](OFFICE_GYM_PLAN.md#team-chemistry-phase-47)
+in 25cf8ded. In Live Doubles, two consecutive Perfect team returns,
+one per partner, charge a Sync Drive. Both players see when it's
+ready and either can fire it with a clean standard return. A full
+charge lasts across points. Includes Shot Coach feedback, replay
+effects, team stats and English and Filipino announcements.
+
+All 111 selected tests and 18 focused tests in shuffled order
+(seed 902) passed without skips. Starlette reported a test client
+deprecation warning. Four synthetic players and a spectator
+completed scripted five-point games at nine emulated sizes each in
+Chromium and WebKit. The final runs set motion preferences before
+joining and checked the trail during the shot. JUnit, release metadata,
+dependency lock, vendor, AI contract, four JavaScript syntax checks,
+ten screenshot links and diff checks passed.
+
+Next, review draft CI and check timing and trail visibility on
+physical phones. The shared preview is unchanged. Team Chemistry
+awaits separate merge authorization.
+
+## Live Doubles — December 19, 2026
+
+[Live Tournaments #901](https://github.com/jongsky25/css-is/pull/901)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50421751460)
+on 8e5fea1f and merged as 88c87191 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50424893104)
+verified a fresh backup and live version 12.79. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-live-doubles` adds
+[Live Doubles and phone screenshots](OFFICE_GYM_PLAN.md#live-doubles-phase-46)
+in a5bd2cd1. Open Challenge → Live Doubles. Join Tide or Flare
+and tap Ready within 30 seconds once all four spots fill.
+The server controls the lineup, receiver, alternating service
+positions and team score. Personal timing, shot meters and
+coaching stay separate. Includes English and Filipino announcements.
+
+All 136 selected isolated tests and 16 focused tests in shuffled
+order (seed 901) passed without skips. Starlette reported a test
+client deprecation warning. Four players and a spectator tested
+the turn cues, a shared win and the next lineup. Scripted five-point
+games in Chromium and WebKit covered nine emulated phone sizes each.
+JUnit, release metadata, dependency lock, vendor, AI evaluation
+contract, JavaScript syntax, ten screenshot links and diff checks passed.
+
+Next, review draft CI and verify the ready check, shot cues and
+reconnects on physical phones. The shared preview is unchanged.
+Live Doubles awaits separate merge authorization.
+
+## Live Tournaments — December 19, 2026
+
+[Best-of-Three Showdowns #900](https://github.com/jongsky25/css-is/pull/900)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50418548838)
+on 7b46c53d and merged as 657fa9f3 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50421023479)
+verified a fresh backup and live version 12.78. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-live-tournaments` adds
+[Live Tournaments and phone screenshots](OFFICE_GYM_PLAN.md#live-tournaments-phase-45)
+in 38cc22d0. Four players join in order and confirm each game within
+30 seconds. Spectators can follow both semifinals and the final
+on the bracket. Winning the final on points earns a Court Crown
+in this browser. Players can pin it to their Player Card.
+English and Filipino announcements are included.
+
+The isolated selection passed 126 of 127 tests with no skips.
+A live signature shot test ended its rally early while phone
+checks ran concurrently. It passed in the 16-test shuffled run
+(seed 900) and again on its own. The shuffled run included a new
+reconnect and withdrawal test. All 128 distinct tests passed
+across these runs. Starlette reported a test client deprecation
+warning. Four synthetic sessions played through five-point games
+on nine emulated phone sizes each in Chromium and WebKit.
+Checks covered scores from the map, results, trophy storage and
+pinning. The focused, individual and layout JUnit checks passed,
+along with release metadata, dependency locks, vendor checks,
+the AI evaluation contract, five JavaScript syntax checks, ten
+screenshot links and diff checks.
+
+Next, review draft CI and verify the ready clock, live scores
+and final on physical phones. The shared preview is unchanged.
+Live Tournaments awaits separate merge authorization.
+
+## Best-of-Three Showdowns — December 19, 2026
+
+[Player Cards #898](https://github.com/jongsky25/css-is/pull/898)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50413037000)
+on f9c89c31 and merged as 5f704049 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50417228304)
+verified a fresh backup and live version 12.77. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-showdowns` adds
+[Best-of-Three Showdowns and phone screenshots](OFFICE_GYM_PLAN.md#best-of-three-showdowns-phase-44)
+in 3a0bc4e6. Open Challenge → Best of 3 and choose a player.
+First to two five-point games wins. The opening serve alternates.
+The scoreboard turns gold at 1–1. The series stays on one court
+and grants one live result. A trophy lift celebrates the win
+without adding a permanent title. English and Filipino announcements
+are included.
+
+All 121 selected isolated tests passed with no skips and one
+Starlette test client deprecation warning. Seventeen focused checks
+passed in shuffled order with seed 898. Rules tests covered sweeps,
+deciding games, invitation mismatch, reconnect and stale requests.
+The phone test covered two players and a spectator, a fresh series
+and a forfeit. Chromium and WebKit checks on nine emulated phone
+sizes each covered five-point games, all shot stats and compact
+result buttons. JUnit, release metadata, lock and vendor checks,
+the AI evaluation contract, two JavaScript syntax checks, nine
+screenshot links and diff checks passed.
+
+Next, review draft CI and verify the game transition, deciding
+serve and results on physical phones. The shared preview is unchanged.
+Showdowns awaits separate merge authorization.
+
+## Player Cards — December 19, 2026
+
+[Victory Celebrations #897](https://github.com/jongsky25/css-is/pull/897)
+merged as ffebac87 on the owner's instruction. After bringing in
+Garden avatar spacing #896, 60 local tests and all ten
+[CI checks](https://github.com/jongsky25/css-is/actions/runs/50409354798)
+passed at 6c734d85. The [deployment](https://github.com/jongsky25/css-is/actions/runs/50411999441)
+verified a fresh backup and live version 12.76. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-player-cards` adds
+[Player Cards and phone screenshots](OFFICE_GYM_PLAN.md#player-cards-phase-43)
+in 5067aa07. Tap your level → Records → Player Card. Pick a
+theme and nickname, then pin an earned trophy. Sharing and stats
+start off. With sharing enabled, only the invited player's streams
+receive the card, including on rematches and co-op invitations.
+Settings are per account in the browser. Browser records are
+cosmetic and unverified. English and Filipino announcements are included.
+
+The isolated suite passed 183 tests with no skips and one Starlette
+test client deprecation warning. Eleven focused tests passed with
+shuffle seed 897, including account changes, blocked writes,
+recipient privacy and rematches. Extra Chromium and WebKit checks
+covered nine emulated phone sizes each. Rechecked the short
+landscape editor, young companion portraits and nickname contrast.
+JUnit, release metadata, dependency locks, vendor files, AI
+evaluation contract, three JavaScript syntax checks, eight
+screenshots and diff checks passed.
+
+Next, review draft CI and check the card on physical phones.
+The shared preview is unchanged. Player Cards awaits a separate
+merge instruction.
+
+## Victory Celebrations — December 18, 2026
+
+[Trophy Room #895](https://github.com/jongsky25/css-is/pull/895)
+merged as 31aec851 on the owner's instruction. Resolving conflicts
+with Garden Office #892 preserved both announcements in English
+and Filipino and both handoff entries. All 27 focused local tests
+and all ten [CI checks](https://github.com/jongsky25/css-is/actions/runs/50328464053)
+passed on the resolved branch at 15163590.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50332259682)
+verified a fresh backup and live version 12.74. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-victory-celebrations` adds
+[Victory Celebrations and a phone preview](OFFICE_GYM_PLAN.md#victory-celebrations-phase-42)
+in 37229c83. Each of the 16 companions has a victory move.
+The ribbon shows the largest deficit overcome, starting at two
+points. Gym Cup, Doubles Cup and League champions lift the trophy.
+Reduced motion shows the final pose. Scoring and XP are unchanged.
+
+All 180 isolated tests passed with no skips and one Starlette
+test client deprecation warning. Eleven focused tests passed with
+shuffle seed 895. Extra Chromium and WebKit checks covered nine
+emulated phone sizes with synthetic results, including a live
+comeback from 0–3. Rechecked the compact layout after adjusting
+the podium and Boss Battles controls. JUnit, release metadata,
+dependency locks, vendor assets, the AI evaluation contract, six
+JavaScript syntax checks, 13 captures and the diff passed.
+
+Next, check draft CI and verify the podium on physical phones.
+The shared preview is unchanged. Victory Celebrations awaits
+separate merge authorization.
+
+## Trophy Room — December 18, 2026
+
+[Weekly Championships #894](https://github.com/jongsky25/css-is/pull/894)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50316980519)
+at 8daf21af. It merged as e1b59f47 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50320299864)
+verified a fresh backup and live version 12.72. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-trophy-room` adds the
+[Trophy Room and phone captures](OFFICE_GYM_PLAN.md#trophy-room-phase-41)
+in 31cf0474. Tap your level → Records → Trophy Room. Select
+one of 27 titles, medals and rare feats for its goal and game,
+or pin an earned trophy to Records. Home has English and Filipino
+announcements.
+
+Daily Boss and weekly medals follow the account. The additive
+`office_gym_week.daily_peak` column starts from the best daily
+score on the last retained card. Earlier overwritten cards cannot
+be recovered. All other records and pins stay in the browser
+under the player's account.
+
+All 178 isolated tests passed in a standalone rerun with no skips
+and one Starlette test client deprecation warning. The first run
+had one live signature test show 5/6 charge instead of Ready.
+All eight signature tests passed separately. The 47-test shuffled
+run (seed 894) and three focused tests passed on the same code.
+JUnit, release metadata, dependency locks, vendor assets, the AI
+evaluation contract, 12 JavaScript syntax checks, ten screenshot
+links and the diff passed.
+
+Chromium and WebKit checked all 27 selections with empty and full
+collections on nine emulated phone sizes. Browser tests covered
+11 game shortcuts, pinning, blocked writes, account changes and
+medals on a fresh device after the Monday reset. Corrupt browser
+records left account medals intact.
+
+Next, check draft CI and verify the cabinet on physical phones.
+The shared preview is unchanged. Trophy Room awaits separate
+release authorization.
+
+## Office release authorization — December 18, 2026
+
+The owner authorized merging [PR #892](https://github.com/jongsky25/css-is/pull/892)
+through the normal release checks. This supersedes the earlier draft hold.
+WebKit found that the compact layout hid one name during a high-five.
+Both labels now stay visible while the greeting positions them apart.
+The original motion test passed on WebKit and Chromium, and the compact
+map target test passed. The private preview below predates this CSS fix.
+Check the PR and its deployment workflow for the final release state.
+
+## Garden office through phase 10 — December 18, 2026
+
+[Draft #892](https://github.com/jongsky25/css-is/pull/892) stays on
+`review/office-garden-studio`. It includes main at e1b59f47. The
+[walkthrough and captures](OFFICE_FLOOR_ROUTINES.md#phases-6-to-10) cover
+the camera (bc99073f), labels and Studio (92765309), weather (ac294ef9),
+companion life (dfea3a0d) and reception (08d0fe29).
+
+The [private preview](https://huggingface.co/spaces/equityinhealth/office-connect-preview)
+reported source 08d0fe29 at revision 4c35557a, RUNNING on CPU Basic.
+Verified health, preview label, login redirect, anonymous denial, incorrect
+password rejection and nine hosted assets against the committed source.
+The subsequent handoff commit changes documentation only.
+
+61 focused floor, tour and preview checks passed, along with 17 selected
+WebKit journeys and four new guide and reception checks across Chromium
+and WebKit. Groups overlap. A Starlette test client deprecation warning
+remains. The meeting sign initially blocked aisle taps. All 22 furniture
+taps and the two-person handoff passed after moving it. The reception
+test now checks the rank badge and literal text after a markup change.
+JavaScript syntax, 80 daily schedules, release note and evidence links passed.
+
+The isolated 390 × 844 staged bundle passed a three-check rerun with
+login, empty standings, a simulated outage and recovery, Get water, Fiesta,
+Night, Jeepney and visits to Printer, Water and Gym. The extra phone harness
+disabled service workers for error injection and narrowed the furniture
+selector to avoid matching the companion drinking at the dispenser.
+
+Next, check CI on the latest head and review on a physical phone using the
+saved preview login. Hosted sign-in and physical Safari remain unverified.
+The scores in the walkthrough are samples. Rain still leaves faint sun
+patches in the daytime painting. Keep the PR in draft. No production merge
+or deployment was authorized.
+
+## Office studio and five visual phases — December 18, 2026
+
+[Draft #892](https://github.com/jongsky25/css-is/pull/892) on
+`review/office-garden-studio` includes the latest gym work from d986a14d.
+The [five phase walkthrough](OFFICE_FLOOR_ROUTINES.md#five-visual-phases)
+covers depth (4bce20a9), camera controls (7c82e303), lighting (fb335973),
+companion responses (c6d04f59) and decor (8835164a). The Studio reset
+fix is in a581c20a. The follow-up commit only updates documentation.
+
+The [private preview](https://huggingface.co/spaces/equityinhealth/office-connect-preview)
+reported source a581c20a at Space revision 47384763, RUNNING on CPU Basic.
+Health, login label, anonymous denial, rejection of a wrong preview password
+and all eight checked hosted assets passed. A local 390 × 844 walkthrough of
+the staged bundle signed in, enabled Fiesta, Night and Lantern, then visited
+Printer, Water and Gym. All three bundle checks passed.
+
+The focused final groups passed 61 floor, tour, preview and mobile checks,
+15 selected WebKit journeys and 26 Studio and tour checks including reset
+on Chromium and WebKit. These groups overlap. A Starlette test client
+deprecation warning remains. During development, fixes addressed narrow
+feeder taps, invalid template decimals and applying settings before reset
+finished. The corresponding tests passed on rerun.
+
+Next, check GitHub CI on the latest head and review Studio and the interactive
+floor on a physical phone. The saved preview password is remote only.
+Production is unchanged. Keep the PR in draft pending the owner's review
+and explicit release instruction.
+
+## Initial garden office preview — December 18, 2026
+
+Branch `review/office-garden-studio` starts at 8803f8f3 after #890.
+Commit 3998aebc adds the [garden office and browser captures](OFFICE_FLOOR_ROUTINES.md#garden-office).
+The day and night views share one layout. Places, desk breaks and walking routes
+use the print cabinet by the left desks and the water dispenser inside the pantry.
+The design notes cover future furniture placement, lighting and scale.
+
+The initial 92-test selection had four failures. All four passed on focused
+reruns after fixing the doorway test point, delayed movement and overlapping
+taps. The final focused groups passed 32 floor and seasonal tests, 29 Chromium
+and tour tests and 18 selected WebKit tests with no skips. The test client
+emitted a Starlette deprecation warning. The phone captures use Chromium
+with synthetic companions. WebKit ran with local browser libraries.
+Commit 073d5a99 aligns the Christmas textiles. Three follow-up checks passed,
+including a local capture with 18 scripted companions, the seasonal hunt and
+the compact tap test at 320, 390 and 430 pixels. The release note, JavaScript
+syntax, four screenshot links and diff checks passed.
+
+[Draft #892](https://github.com/jongsky25/css-is/pull/892) is available on the
+[private preview](https://huggingface.co/spaces/equityinhealth/office-connect-preview).
+The Space at fce3ca24 reported source 456e8963 and RUNNING on CPU Basic.
+The health check and login banner passed. Anonymous requests returned 404.
+An incorrect synthetic password returned 401. Both paintings, the stylesheet,
+movement and terrain scripts and seasonal overlay matched local bytes.
+The Hub web page requires a signed-in browser and can show 404 otherwise.
+
+All three preview setup tests passed. A local 390 × 844 Chromium walkthrough
+of the staged preview signed in and opened Places → Printer, Water and Gym.
+The saved Space password is remote only. Successful hosted sign-in and
+physical Safari review remain open. The follow-up to 456e8963 only records
+this handoff. Check CI at the latest PR head and review scrolling, furniture
+taps and companion movement on the phone. Production remains unchanged.
+A release needs the owner's instruction.
+## Weekly Championships — December 18, 2026
+
+[Daily Boss Challenge #893](https://github.com/jongsky25/css-is/pull/893)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50311120067)
+at 675894ad. It merged as d9596e72 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50314550499)
+verified a fresh backup and live version 12.71. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-weekly-championships` adds
+[Weekly Championships and phone captures](OFFICE_GYM_PLAN.md#weekly-championships-phase-40)
+in 76abbd17. Open Daily → Weekly Championships. Sum each
+day's best Daily Boss score from Monday through Sunday. Earn Dusk,
+Polar and Sunburst at 20, 60 and 100 points. The board shows the
+five leaders and your rank. Weekly unlocks follow the account.
+The selected court stays local. Home has English and Filipino
+announcements.
+
+The additive SQLite table `office_gym_week` keeps one row per
+account with seven bests for the last week played and the all-time
+weekly peak. Only validated Daily Boss finishes can add points.
+The separate daily board remains in memory. The deployment package
+includes the new server module.
+
+All 176 isolated tests passed on the rebased commit, with no skips
+and one Starlette test client deprecation warning. The first run
+overlapped the rebase and one browser request could not find the
+new template during checkout. The test passed alone, in the
+26-test shuffled run (seed 893) and in the full rerun. Six focused
+championship tests passed. JUnit, release metadata, dependency locks,
+vendor assets, the AI evaluation contract, four JavaScript files,
+12 screenshot links and the diff passed.
+
+Synthetic Chromium play covered all three courts and nine phone
+sizes. A player went from 80 to 104 points, took first place and
+unlocked Sunburst. A new week cleared standings and retained rewards
+in a fresh browser. A shorter explanation in landscape keeps the
+buttons visible on 320-pixel-high screens.
+
+Next, check draft CI and verify the weekly flow on physical phones.
+The shared preview is unchanged. Weekly Championships awaits
+separate release authorization.
+
+## Daily Boss Challenge — December 18, 2026
+
+[Co-op Boss Rush #891](https://github.com/jongsky25/css-is/pull/891)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50304114802)
+at 9ca53c66. One field map browser test missed the destination
+marker on the first attempt. All three map cases passed locally
+and the failed GitHub job passed on rerun with the same commit.
+The PR merged as d986a14d on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50309880284)
+verified a fresh backup and live version 12.70. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-daily-boss` adds
+[Daily Boss Challenge and phone captures](OFFICE_GYM_PLAN.md#daily-boss-challenge-phase-39)
+in 615d6ec8. Open Daily → Daily Boss Challenge. Players face
+the same eight shots with rotating bosses and rules. Returns,
+aim and Perfect timing each earn a point. Bronze, Silver and
+Gold start at 8, 14 and 20 out of 24. The companion leaderboard
+shows the top five and your own best. Like the room it uses
+server memory. Scores reset at office midnight or on restart.
+The server scores client timing and lane reports. The three
+daily XP goals and personal progress remain separate. Home has
+English and Filipino announcements.
+
+All 166 isolated gym, Office floor, tour and What's New tests
+passed with no skips and one Starlette test client deprecation
+warning. All five focused tests passed. After rebasing, all
+20 selected tests passed with shuffle seed 891. JUnit, dependency
+locks, vendor assets, release metadata, the AI evaluation contract,
+two JavaScript files, 14 screenshot links and the diff passed.
+
+Two synthetic Chromium sessions earned Gold and Silver. A separate
+Bronze run kept its best after a scoreless retry and a simulated
+network failure. The retry check waited for the old result to
+close before reading the new one. Nine emulated phone sizes covered
+all twelve boss and rule combinations with a full board and long
+names. Tests included stale starts and a midnight refresh.
+
+Next, check CI at the draft head and check shot timing on physical
+phones. The shared preview is unchanged. Daily Boss Challenge awaits
+release authorization.
+
+## Co-op Boss Rush — December 18, 2026
+
+[Co-op Boss Battle #890](https://github.com/jongsky25/css-is/pull/890)
+included the #873 update from main and passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50300092571)
+at 4267ff6d. It merged as 8803f8f3 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50302970120)
+verified a fresh backup and live version 12.69. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-coop-boss-rush` adds
+[Co-op Boss Rush and phone captures](OFFICE_GYM_PLAN.md#co-op-boss-rush-phase-38)
+in 86d0215f. Open Challenge → Co-op Boss Rush to invite a partner.
+The team shares three lives against Ember, Pip and Astra. Star energy
+carries over. Only partners who beat all three unlock Trinity in
+their own browsers. Blocked storage limits the reward to that tab.
+Home has English and Filipino announcements.
+
+All 161 isolated gym, Office floor, tours and What's New tests
+passed with no skips and one Starlette test client deprecation
+warning. Three focused Boss Rush tests passed. All 35 selected
+multiplayer and boss tests passed with shuffle seed 890 after the
+rebase. JUnit, release metadata, dependency locks, vendor assets,
+the AI evaluation contract, four JavaScript files, 14 screenshot
+links and the diff passed.
+
+Automated Chromium play used three synthetic accounts. A full
+17-return clear unlocked Trinity for both players. The spectator
+remained locked out of the reward. Best rally replay showed Pip
+and restored Astra. Nine emulated phone sizes passed layout checks
+after the equip and replay buttons were placed side by side in
+landscape. A reduced-motion reconnect at Pip preserved lives and
+energy. Three subsequent misses left Trinity locked.
+
+Next, check CI at the draft head and test the handoffs between
+bosses on physical phones. The shared preview is unchanged.
+Co-op Boss Rush awaits release authorization.
+
+## Co-op Boss Battle — December 18, 2026
+
+[Co-op Target Rush #889](https://github.com/jongsky25/css-is/pull/889)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50280488564)
+at db853733. It merged as 50dce0a9 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50284459259)
+verified a fresh backup and live version 12.67. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-coop-boss` adds
+[Co-op Boss Battle and phone captures](OFFICE_GYM_PLAN.md#co-op-boss-battle-phase-37)
+in 0a38f3dc. Open Challenge → Co-op Boss Battle to invite a partner.
+Face Ember together with three shared lives. The receiver glows.
+Perfect timing, smashes and star shots deal extra damage. Alternating
+corners sets up a smash for the other partner. The server controls
+Ember's attacks and three phases. Co-op battles leave XP, solo court
+rewards and other room records unchanged. Home has English and Filipino
+announcements.
+
+All 158 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning. Six
+focused tests passed during development. All 33 selected live, co-op,
+Team Sync, King queue and Target Rush tests passed with shuffle seed 889.
+JUnit, release metadata, dependency locks, vendor assets, the AI
+evaluation contract, four JavaScript files, 14 screenshot links and
+the diff passed.
+
+Chromium used three synthetic accounts and nine emulated phone sizes.
+Capturing several screens during fast shots interrupted two automated
+rallies. Separating captures from the timing check verified nine Perfect
+returns with three lives intact, all 18 replay flights, a rematch and
+a loss. A reduced-motion run reconnected during a return, set up a
+smash and used a star shot to win in eight returns.
+
+Next, check CI at the draft head and test the corner setup on physical
+phones. The shared preview is unchanged. Co-op Boss Battle awaits
+release authorization.
+
+## Co-op Target Rush — December 18, 2026
+
+[Team Sync #888](https://github.com/jongsky25/css-is/pull/888)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50276912969)
+at 29bcb297. It merged as 2c50c793 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50279296131)
+verified a fresh backup and live version 12.66. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-coop-target-rush` adds
+[Co-op Target Rush and phone captures](OFFICE_GYM_PLAN.md#co-op-target-rush-phase-36)
+in e68a44d1. Open Challenge → Co-op Target Rush to invite a partner.
+Aim at glowing targets for 60 seconds. Share a multiplier up to ×5.
+Every fifth target pays double. The server tracks each pair's best
+completed score until the room empties or restarts. Solo records,
+Co-op Rally Challenge, King streaks and XP stay separate.
+Home has English and Filipino announcements.
+
+All 154 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning. Five
+focused tests passed. Rebasing preserved the implementation tree.
+All 29 selected live, co-op, Team Sync, King queue and Target Rush
+tests passed in shuffled order on the rebased commit with seed 888.
+JUnit, release metadata, dependency locks, vendor assets, the AI
+evaluation contract, three JavaScript files, 13 screenshot links and
+the diff passed.
+
+Chromium used three synthetic accounts and nine emulated phone sizes.
+The full-minute test included gold targets, reconnecting, replay and
+a rematch with 2,600 points to beat. A reduced-motion run checked
+an off-target return, spectator re-entry and a disconnect timeout.
+The landscape spectator clock was enlarged and retested.
+
+Next, check CI at the draft head and try the timed game on two physical
+phones. The shared preview is unchanged. Co-op Target Rush awaits
+release authorization.
+
+## Team Sync — December 18, 2026
+
+[Co-op Rally Challenge #887](https://github.com/jongsky25/css-is/pull/887)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50272621777)
+at 36200af9 after reconciling this file with the turtle stride release
+in #886. It merged as bc411251 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50275502094)
+verified a fresh backup and live version 12.65. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-team-sync` adds
+[Team Sync and phone captures](OFFICE_GYM_PLAN.md#team-sync-phase-35)
+in fc08e71b. In Co-op Rally Challenge, four consecutive Perfect returns
+charge a shield. A lower grade clears partial progress. The full shield
+catches the next miss by either player and returns the ball through
+the middle. The team keeps its life and rally count. Only player returns
+count toward records and shot totals. The recap and best rally replay
+include saves. Home has English and Filipino announcements.
+
+All 151 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning. Three
+focused tests passed. The tested branch tree matched the rebased
+implementation. All 24 selected live, co-op, Team Sync and King queue
+tests passed in shuffled order on the rebased commit with seed 887.
+JUnit, release metadata, dependency locks, vendor assets, the AI
+evaluation contract, four JavaScript files, 11 screenshot links and
+the diff passed.
+
+Chromium checks used three synthetic accounts and nine emulated phone
+sizes. The pair earned two saves in one nine-return rally, replayed it
+and started another run. A reduced-motion run kept the shield through
+a reconnect, used it and continued to six returns before testing timeout
+and spectator handoff to King of the Court.
+
+Next, check CI at the draft head and try a save on two physical phones.
+The shared preview is unchanged. Team Sync awaits release authorization.
+
+## Co-op Rally Challenge — December 18, 2026
+
+[King of the Court #885](https://github.com/jongsky25/css-is/pull/885)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50264148638)
+at 37dfd1e1 after the status document was reconciled with the Office
+floor release. It merged as 670c5ca7 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50266846289)
+verified a fresh backup and live version 12.63. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-coop-rally` adds
+[Co-op Rally Challenge and phone captures](OFFICE_GYM_PLAN.md#co-op-rally-challenge-phase-34)
+in bd1b8028. Open Challenge → Co-op Rally Challenge to invite a partner.
+Share three lives, take turns serving after a miss and try to beat the
+room record. Mint, sky and rainbow effects start at 5, 10 and 20 returns.
+The pair's record lasts until the room empties or the server restarts.
+XP, singles and King of the Court records stay separate. Home has
+English and Filipino announcements.
+
+All 147 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning. Six
+focused tests passed after the reconnect counter fix. The tested
+branch tree matched the rebased implementation. All 22 shuffled live,
+co-op and King queue tests passed on the rebased commit with seed 885.
+JUnit, release metadata, dependency locks, vendor assets, the AI
+evaluation contract, three JavaScript files, 15 screenshot links and
+the diff passed.
+
+Real-time Chromium runs used three synthetic accounts and nine emulated
+phone sizes. A 21-return rally reached all three effects. A separate
+reduced-motion run covered pausing, reconnecting, timeout and the
+spectator moving into King of the Court.
+
+Next, check CI at the draft head and try a shared rally on physical phones.
+The shared preview is unchanged. Co-op Rally Challenge awaits release
+authorization.
+
+## King of the Court — December 18, 2026
+
+[Boss Rush #884](https://github.com/jongsky25/css-is/pull/884) passed
+all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50248932392)
+at 7f76d918 and merged as d0973c55 on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50254649351)
+verified a fresh backup and live version 12.61. Post-deployment diagnostics
+passed.
+
+Branch `review/pickleball-king-of-the-court` adds
+[King of the Court and phone captures](OFFICE_GYM_PLAN.md#king-of-the-court-phase-33)
+in 2c2a266b. Open Challenge → King of the Court or tap Queue
+while watching. Players have 20 seconds to confirm. First to five
+defends against the next challenger. Only wins on points extend the
+streak. The room record resets when everyone leaves. English and
+Filipino Home announcements link to the gym.
+
+The isolated gym, Office floor, tours and What's new suite passed
+138 tests with no skips and one Starlette test client deprecation
+warning. Five focused tests passed with the final landscape layout
+and the new check for a spectator taking the crown. Real-time Chromium
+runs used three synthetic accounts and nine emulated phone sizes.
+They covered two wins, a missed call, a new defender, interruption of
+a replay and a forfeit. JUnit, release metadata, dependency locks,
+vendor checks, the AI evaluation contract, two JavaScript files,
+13 screenshot links and the diff passed.
+
+Next, check CI at the draft head and try a handoff on physical phones.
+The shared preview is unchanged. King of the Court awaits release
+authorization.
+## Office floor turtle stride
+
+Branch `fix/office-floor-turtle` follows the merge of #865 on 4d094f9b.
+The painted turtle's extra body rotation used the moving strip of 16 frames
+as its pivot. At 390 × 844 the ground line jumped 27.46 CSS pixels per loop.
+The floor and neighborhood now use the painted stride alone for fully grown
+turtles. The browser regression failed before the fix and passed for both
+forms afterward. All 35 targeted turtle, floor and movement checks passed
+with no skips. A synthetic Chromium walk played all 16 frames with no
+vertical shift of the stride layer.
+All ten [initial checks](https://github.com/jongsky25/css-is/actions/runs/50264732872)
+passed on f9ce9b11. The owner authorized merge and deployment of
+[the turtle fix](https://github.com/jongsky25/css-is/pull/886) after all
+checks pass. Recheck after integrating #885 at 670c5ca7, then verify the
+guarded deployment. Physical phone review remains open.
+
+## Office floor next after Boss Rush — December 18, 2026
+
+[Boss Rush #884](https://github.com/jongsky25/css-is/pull/884) merged
+as d0973c55. Its [deployment](https://github.com/jongsky25/css-is/actions/runs/50254649351)
+verified a fresh backup and live version 12.61. Diagnostics passed.
+
+The owner requested [Office floor #865](https://github.com/jongsky25/css-is/pull/865)
+next after #884. The review branch `review/floor-character-motion`
+now includes d0973c55. All ten [previous checks](https://github.com/jongsky25/css-is/actions/runs/50246566984)
+passed on bc1cc593. The combined tree kept the same 52 Office files in
+the PR diff. The release note, JavaScript syntax, walking routes, routines
+and whitespace checks passed.
+
+On 1b730b2c, 145 combined local checks passed. The [GitHub phone
+journey](https://github.com/jongsky25/css-is/actions/runs/50255759828/job/155001780496)
+found a companion blocking the feeder before anyone arrived at the
+window. A young companion at the violet lantern reproduced the problem
+at 390 × 844. The upper window now accepts taps above the passing
+artwork. The lower sill stays behind companions so the head below
+remains tappable. Chromium and WebKit share the regression test.
+The phone furniture journey, lantern check and 11-width sweep passed
+locally. The PR is ready for review.
+
+Use the manual release order. GitHub has no native merge queue or
+auto-merge enabled here. Check the refreshed CI on this PR and confirm
+the base is still current before any authorized production merge.
+See [phone review notes](OFFICE_FLOOR_ROUTINES.md#pinch-zoom-on-phones).
+Physical phone review remains open.
+
+## Boss Rush — December 18, 2026
+
+[Signature Lab #883](https://github.com/jongsky25/css-is/pull/883)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50245786369)
+at 051034d0 and merged as 28f7744e on the owner's instruction.
+The [deployment](https://github.com/jongsky25/css-is/actions/runs/50248047749)
+verified a fresh backup and live version 12.60. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-boss-rush` adds
+[Boss Rush and phone captures](OFFICE_GYM_PLAN.md#boss-rush-phase-32)
+in bb783d27. Cup → Bosses → Boss Rush starts a run against Ember, Pip
+and Astra with three lives and a three-point target per opponent.
+Star charge carries over. Clearing all nine points unlocks the Eclipse
+court. Individual boss wins, Cup progress and XP stay separate.
+English and Filipino Home announcements link to the gym.
+
+All 134 isolated gym, Office floor, tours and What's new tests passed
+without skips and with one Starlette test client deprecation warning.
+The tested base and #883 merge had identical trees. A real-time Chromium
+run with automated input and two synthetic accounts verified an invitation
+during play, resume, all three bosses, a Comet counter, the correct
+opponent in a replay and equipping Eclipse. Additional checks covered
+nine emulated phone sizes, loss, restart, account isolation, blocked
+storage and malformed progress. JUnit, release metadata, dependency locks,
+vendor checks, the AI evaluation contract, four JavaScript files,
+14 screenshot links and the diff passed.
+
+Next, check CI at the draft head and try Boss Rush on a physical phone.
+The shared preview is unchanged. Boss Rush awaits release authorization.
+
+## Signature Lab — December 18, 2026
+
+[Signature Shots #882](https://github.com/jongsky25/css-is/pull/882) passed
+all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50241962515)
+at 06fb086c and merged as 2dfb261c on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50244140502)
+verified a fresh backup and live version 12.59. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-signature-lab` adds
+[Signature Lab and phone captures](OFFICE_GYM_PLAN.md#signature-lab-phase-31)
+in 75b521b1. In Practice, pick Comet, Frost or Orbit. Two attacks and
+two defenses use the singles shot controls and flight rules. The best
+medal per shot stays in this browser for the current account. The lab
+awards no XP. English and Filipino Home announcements link to the gym.
+
+All 131 existing gym, Office floor, tours and What's new tests passed.
+Both new Signature Lab browser tests passed separately. Neither run had
+skips. Each reported the Starlette test client deprecation warning.
+Additional checks covered nine emulated phone sizes, reduced motion,
+weak and Good contact, medal thresholds and a real-time Frost run
+interrupted by an invitation from a second synthetic account. JUnit,
+release metadata, dependency locks, vendor files, the AI evaluation
+contract, three JavaScript syntax checks, 12 screenshot links and the
+diff passed.
+
+Next, check CI for the draft head and try Signature Lab on a physical
+phone. The shared preview is unchanged. Signature Lab awaits release
+authorization.
+
+## Signature Shots — December 18, 2026
+
+[Doubles Cup #881](https://github.com/jongsky25/css-is/pull/881)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50238329700)
+at 5beb9aea and merged as f941ad85 on the owner's instruction. The
+[deployment and live-version check](https://github.com/jongsky25/css-is/actions/runs/50240227624)
+runs the full suite because main also received #874 after the PR branched.
+
+Branch `review/pickleball-signature-shots` adds
+[Signature Shots and phone captures](OFFICE_GYM_PLAN.md#signature-shots-phase-30)
+in 097f28f7. Perfect hits and longer rallies charge a star in solo, Cup,
+League and live singles. Tap it at six charges and aim for Comet, select
+Dink for Frost or Lob for Orbit. The live room checks each player's
+energy and derives shot type and spin. Shot Coach, highlights, spectating,
+reconnects and Rally Retry preserve the relevant shot state. English and
+Filipino Home announcements link to the gym.
+
+All 131 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning. The
+expanded counterplay and retry checks passed separately. A real-time
+13-hit rally with automated input and three synthetic accounts verified
+all three shots, both players, a spectator, Shot Coach and replay.
+A second run waited for the server to confirm the sixth hit before
+disconnecting and verified a full meter and an incoming Orbit across
+two reconnects. Checks also covered nine emulated phone sizes, reduced
+motion, JUnit, release metadata, six JavaScript files, 12 screenshot
+links and the diff.
+
+Next, check CI at the draft head and try the star on a physical phone.
+The shared preview is unchanged. Signature Shots awaits release authorization.
+
+## Doubles Cup — December 18, 2026
+
+[League #880](https://github.com/jongsky25/css-is/pull/880)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50234938018)
+at 57e59a55 and merged as c2d116e1 on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50236857443)
+verified a fresh backup and live version 12.56. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-doubles-cup` adds
+[Doubles Cup and phone captures](OFFICE_GYM_PLAN.md#doubles-cup-phase-29)
+in f6afcc5d. Open the level above Play solo, then Doubles → Doubles Cup.
+Face three faster pairs in turn. Each third clean assist sends a topspin
+drive toward the open corner. Saves leave chemistry unchanged. Completed
+rounds, chemistry and titles are saved per account in this browser.
+English and Filipino Home announcements link to the gym.
+
+All 125 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning. All
+four Doubles tests passed separately after clearing a stale drive
+indicator and checking the team pause label and single-match rematches.
+Additional checks covered 9,000 simulated points, nine emulated phone
+sizes, wins, elimination, blocked storage and stale results. Two synthetic
+accounts and automated input verified invitations before and during play
+and a real-time three-match title run. JUnit, release metadata, three
+JavaScript syntax checks, eight screenshot links and diff checks passed.
+
+Next, check CI at the draft head and try a cup on a physical phone.
+The shared preview is unchanged. Doubles Cup awaits release authorization.
+
+## Pickleball League — December 18, 2026
+
+[Rally Retry #879](https://github.com/jongsky25/css-is/pull/879)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50231303643)
+at 27873e69 and merged as c7179590 on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50233091308)
+verified a fresh backup and live version 12.55. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-league` adds
+[Pickleball League and phone captures](OFFICE_GYM_PLAN.md#pickleball-league-phase-28)
+in 117c74cb. Choose Cup → League for eight matches per season, standings,
+promotion and relegation across four divisions. First place unlocks a
+court for that division. The browser saves season results and titles
+per account. English and Filipino Home announcements link to the gym.
+
+All 123 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning.
+Additional checks covered 10,000 simulated seasons, nine emulated phone
+sizes and a real-time title match with automated input, two synthetic
+accounts and invitations. A separate check found blank League court
+previews in Records. After fixing them, both League tests and the
+four-theme equip and reload check passed. JUnit, release metadata,
+JavaScript syntax, 13 screenshot links and diff checks passed.
+
+Next, check CI on the draft head and try the League on a physical phone.
+The shared preview is unchanged. League awaits release authorization.
+
+## Rally Retry — December 18, 2026
+
+[Kitchen Battles #878](https://github.com/jongsky25/css-is/pull/878)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50224562581)
+at 59a17d0b and merged as 328e660a on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50229519494)
+verified a fresh backup and live version 12.54. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-rally-retry` adds
+[Rally Retry and phone captures](OFFICE_GYM_PLAN.md#rally-retry-phase-27)
+in b68d5a96. Choose Retry rally after a regular solo loss to play the
+final point from the same serve. The opponent remembers earlier points
+and reacts to changed returns. Attempts leave the original results,
+records, coach and replays intact. English and Filipino Home announcements
+link to the gym.
+
+After updating the missed-serve check for the new playable option, all
+121 isolated gym, Office floor, tours and What's new tests passed on
+rerun with no skips and one Starlette test client deprecation warning.
+Checks covered all 32 opponent and difficulty pairings, seven emulated
+phone sizes and a separate simulation of 3,200 points. A real-time
+match with automated input and two synthetic accounts checked three
+tries, unchanged records, highlights and invitations. All eight styles
+also passed a separate missed-serve check with storage blocked. JUnit,
+release note, three JavaScript syntax checks, eight screenshot links
+and diff checks passed.
+
+Next, review CI at the branch head and try a long rally on a physical
+phone. The shared preview is unchanged. Rally Retry awaits release
+authorization.
+
+## Kitchen Battles — December 18, 2026
+
+[Spin Master #877](https://github.com/jongsky25/css-is/pull/877)
+passed all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50221255965)
+at bf7a73f3 and merged as 845b4a07 on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50223115657)
+verified a fresh backup and live version 12.53. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-kitchen-battles` adds
+[Kitchen Battles and phone captures](OFFICE_GYM_PLAN.md#kitchen-battles-phase-26)
+in fde4fc16. Choose Practice → Kitchen Battles → Play to 3. Dink to
+opposite corners with Good timing or better, then smash into the opening.
+Block a drive or overhead with any aim button. Completed matches save
+the best rally per account in this browser and count toward practice
+combos. English and Filipino Home announcements link to the gym.
+
+All 120 isolated gym, Office floor, tours and What's new tests passed
+without skips. One Starlette test client deprecation warning remains.
+Chromium phone emulation covered eleven menu sizes, touch and keyboard
+input, reduced motion, paused flights, blocks, replay, a rematch and
+returning to solo. A real-time match with two synthetic accounts and
+automated input checked invitations during setup and play. A separate
+run tested early exit and blocked storage. Of 3,375 simulated sequences
+of three returns, exactly the 54 valid sequences won. JUnit, release note,
+three JavaScript syntax checks, eight screenshot links and diff checks passed.
+
+Next, review CI on the branch head and try the block timing on a physical
+phone. The shared preview is unchanged. Kitchen Battles awaits release
+authorization.
+
+## Spin Master — December 18, 2026
+
+[Spin Lab #876](https://github.com/jongsky25/css-is/pull/876) passed
+all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50216573313)
+at c9343202 and merged as 169b16ba on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50219634144)
+verified a fresh backup and live version 12.52. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-spin-master` adds
+[Spin Master and phone captures](OFFICE_GYM_PLAN.md#spin-master-phase-25)
+in 842b6790. Tap the level above Play solo and select Spin Master at any
+difficulty. The opponent changes spin and pace, anticipates repeated
+shots and gives tips between points. Rivals tracks each difficulty.
+After a loss, Shot Coach offers Spin Lab. The six tour opponents,
+Gold requirements, Cup draws and daily rotation are unchanged.
+English and Filipino Home announcements link to the gym.
+
+All 119 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning.
+Four focused tests passed again after clearing stale tips on winners
+and switching the phone test to touch controls. Chromium emulation
+checked the picker at 16 sizes and opening rallies on all four levels.
+A real-time first-to-five match with synthetic accounts and automated
+input verified replay spin, Shot Coach, Spin Lab and Rivals. A separate
+simulation checked 40,000 controlled replies. JUnit, release note,
+five JavaScript syntax checks, nine screenshot links and diff checks passed.
+
+Next, review CI on the branch head and try switching corners against
+Spin Master on a physical phone. The shared preview is unchanged.
+Spin Master awaits release authorization.
+
+## Spin Lab — December 18, 2026
+
+[Spin Shots #875](https://github.com/jongsky25/css-is/pull/875) passed
+all ten [checks](https://github.com/jongsky25/css-is/actions/runs/50207606836)
+at b0515714 and merged as e8b4846a on the owner's instruction. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50215012141)
+verified a fresh backup and live version 12.51. Post-deployment
+diagnostics passed.
+
+Branch `review/pickleball-spin-lab` adds
+[Spin Lab and phone captures](OFFICE_GYM_PLAN.md#spin-lab-phase-24)
+in fa90b2c6. Choose Spin Lab under Practice and tap Start drill.
+Three illustrated lessons lead into five mixed shots. The last three
+hide the counter and test each spin once. Match the counter and target
+with Good timing or better. Finish all eight to earn up to 24 pickleball
+XP. The daily rotation is unchanged. English and Filipino Home
+announcements link to the gym.
+
+All 118 isolated gym, Office floor, tours and What's new tests passed
+with no skips and one Starlette test client deprecation warning.
+Chromium phone emulation covered ten screen sizes, touch, keyboard,
+reduced motion, pause, retry, Coach and scoring. Two controlled runs
+scored 8/8 and 4/8. A real-time run with synthetic accounts and automated
+input earned 24 XP and checked live invitations during a lesson and
+a flight. A separate simulation verified 8,000 outcomes across all six
+final spin orders. JUnit, release note, six JavaScript syntax checks,
+eight screenshot links and diff checks passed.
+
+Next, review CI at the branch head and try the last three balls on a
+physical phone. The shared preview is unchanged. Spin Lab awaits
+release authorization.
+
+## Spin shots — December 18, 2026
+
+[Rally Frenzy #872](https://github.com/jongsky25/css-is/pull/872) merged
+on the owner's instruction as b3b6dd81. The branch incorporated the travel
+processing release and kept both announcements in English and Filipino.
+All ten [checks](https://github.com/jongsky25/css-is/actions/runs/50204500293)
+passed at c85a7f74. The [deployment](https://github.com/jongsky25/css-is/actions/runs/50206768801)
+verified a fresh backup and live version 12.50. Post-deployment diagnostics passed.
+
+Branch `review/pickleball-spin` adds
+[Spin shots and phone captures](OFFICE_GYM_PLAN.md#spin-shots-phase-23)
+in ab89749a. Tap Spin before aiming or use T, B, C or F. Perfect timing
+maximizes spin. A new serve or clutch save stays flat. Live opponents,
+spectators, replays and Shot Coach share the confirmed choice. English
+and Filipino Home announcements link to the gym.
+
+All 116 isolated gym, Office floor, tours and What's new tests passed
+with zero skips and one Starlette test client deprecation warning.
+Chromium phone emulation covered portrait and landscape layouts, touch,
+keyboard, reduced motion and a three-browser match. A separate live
+test used synthetic accounts to check a delayed backspin lob, reconnect
+and a retried topspin shot. JUnit, release note, JavaScript syntax,
+eight screenshots, the [drive comparison](evidence/gym/spin-comparison.webp)
+and diff checks passed.
+
+Next, review CI at the branch head and check spin selection in a fast
+rally on a physical phone. The shared preview is unchanged. Spin Shots
+awaits release authorization.
+
+## Rally Frenzy — December 18, 2026
+
+[PR #871](https://github.com/jongsky25/css-is/pull/871) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50196211735)
+at 02d424c8. It merged as 97b74d50 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50198474093)
+verified a fresh backup and live version 12.48. Doubles is live.
+Post-deployment diagnostics passed.
+
+Branch `review/pickleball-frenzy` adds
+[Rally Frenzy and phone captures](OFFICE_GYM_PLAN.md#rally-frenzy-phase-22)
+in b90eac4e. Choose Rally Frenzy from Practice. Aim for 12 targets in
+three waves with tighter timing and faster balls. Every fourth shot pays
+double. The best score stays with the account in this browser. English
+and Filipino Home announcements link to the gym.
+
+Chromium phone emulation covered ten viewport sizes, reduced motion,
+keyboard and touch input, pausing, live invitations, account isolation
+and blocked storage. A real-time run with automated input earned 3,000
+points and a Perfect combo of 12. A controlled run earned 2,300 points
+with eight scoring shots. The isolated gym, Office floor, tours and
+What's new suite passed 112 tests with zero skips and one Starlette
+test client deprecation warning. JUnit, release note, JavaScript syntax,
+seven screenshot links and diff checks passed.
+
+Next, review CI at the branch head and check the fastest bonus shot on
+a physical phone. No shared preview or production deployment for Rally
+Frenzy. Release awaits authorization.
+
+## Travel processing videos — December 17, 2026
+
+PR #853 (Supplies video) merged on the owner's instruction and deployed. Owner then asked for the travel processing
+videos: review, verify, receive and pre-audit, English and Filipino (2,373 ElevenLabs credits), recorded with sample
+claims, shared "anyone with the link", linked in `tours.VIDEOS`; What's new tells the Administrative Section only.
+Next: CI; merge on owner instruction.
+
+## Pickleball Doubles — December 18, 2026
+
+[PR #870](https://github.com/jongsky25/css-is/pull/870) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50192577693)
+at 0155aea3. It merged as 4a13936f on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50194984251)
+verified a fresh backup and live version 12.47. Paddle Workshop is live.
+Post-deployment diagnostics passed.
+
+Branch `review/pickleball-doubles` adds
+[Doubles and phone captures](OFFICE_GYM_PLAN.md#doubles-phase-21)
+in c6ddebbd. Open the difficulty menu, choose Doubles and play either
+side with your companion against Ember and Astra. Alternate returns for
+a team combo. The partner can rescue one middle miss per point. Team
+results are separate from XP and Tour progress. English and Filipino
+Home announcements link to the gym.
+
+Chromium phone emulation covered both sides, all difficulties, three
+companion types, portrait and landscape, reduced motion, pausing, replay,
+rematch and returning to singles. A real-time match with automated input
+finished 5–0 with 11 player returns, nine partner hits and a ×4 team combo.
+The isolated gym, Office floor, tours and What's new suite passed 110 tests
+with zero skips and one Starlette test client deprecation warning. JUnit,
+release note, JavaScript syntax, screenshot links and diff checks passed.
+
+Both phone cases passed again after adding opponent callout and rescue
+control assertions to [PR #871](https://github.com/jongsky25/css-is/pull/871).
+
+Next, review CI on the branch head and verify partner visibility and touch
+timing on a physical phone. No shared preview or production deployment
+for Doubles. Release awaits authorization.
+
+## Paddle Workshop — December 18, 2026
+
+[PR #869](https://github.com/jongsky25/css-is/pull/869) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50189201351)
+at 3bef93f2. It merged as fafd6ed7 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50191558487)
+verified a fresh backup and live version 12.46. Post-deployment diagnostics
+passed. Boss Battles is live.
+
+Branch `review/pickleball-workshop` adds
+[Paddle Workshop and phone captures](OFFICE_GYM_PLAN.md#paddle-workshop-phase-20)
+in 8531c13c. Tap your level and open Paddle Workshop from Records. Mix
+one paddle, one trail and one hit effect. Four choices are available at
+the start and eight unlock from existing records. Equipment changes
+only your own view and stays with your account in this browser. English
+and Filipino Home announcements link to the gym.
+
+Chromium phone checks covered portrait and landscape, reduced motion,
+locked previews, account isolation, reloads, invalid and blocked storage,
+two tabs, a live match with a spectator and an automated eight-shot drill
+in real time. A 31-shot rally confirmed the electric glow with Prism.
+The isolated gym, Office floor, tours and What's new suite passed 108
+tests with zero skips and one Starlette test client deprecation warning.
+JUnit, release note, JavaScript syntax, SVG, capture links and diff checks
+passed.
+
+Next, review CI at the branch head and check the preview and paddle
+visibility on a physical phone. No shared preview or production deployment
+for Paddle Workshop. Release awaits authorization.
+
+## Pickleball Boss Battles — December 18, 2026
+
+[PR #868](https://github.com/jongsky25/css-is/pull/868) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50185026204)
+at 785db5f9. It merged as 91ac4fdb on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50187611709)
+verified a fresh backup and live version 12.45. Post-deployment diagnostics
+passed. Survival is live.
+
+Branch `review/pickleball-bosses` adds
+[Boss Battles and phone captures](OFFICE_GYM_PLAN.md#boss-battles-phase-19)
+in feea2889. Open Gym Cup → Bosses or use the Court themes shortcut.
+Ember, Pip and Astra have signature shots, three phases and a court
+reward each. Unlocks stay with your account in this browser. Perfect
+combos count toward Solo & Cup. Boss matches leave Cup runs, XP,
+daily goals and rival records unchanged. Home links to the gym in
+English and Filipino.
+
+Chromium phone tests covered all three victories, a loss, replays,
+rematches, account isolation and equipping courts across reloads.
+Two real-time automated matches ended 5–0 against Ember. The second
+confirmed the landscape results fix. Separate checks covered damaged
+and blocked storage and updates between tabs. The isolated gym, Office
+floor, tours and What's new suite passed 106 tests with zero skips
+and one Starlette test client deprecation warning. JUnit, release note,
+JavaScript syntax, capture links and diff checks passed.
+
+Next, review CI at the branch head and try each counter on a physical phone.
+Boss Battles has no shared preview or production deployment. Release
+awaits authorization.
+
+## Pickleball Survival — December 18, 2026
+
+[PR #867](https://github.com/jongsky25/css-is/pull/867) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50176604548)
+at f7439917. It merged as 889bb283 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50183697892)
+verified a fresh backup and live version 12.44. Post-deployment diagnostics
+passed. Target Rush is live.
+
+Branch `review/pickleball-survival` adds [Survival and phone captures](OFFICE_GYM_PLAN.md#survival-phase-18)
+in 721e3b12. Start with three lives and earn a heart every five consecutive
+Perfect shots, up to four lives. A miss costs one life while the pace and
+return count carry over. The fastest incoming ball takes 660 ms. Practice
+shows a personal best for each game per account in this browser. Shot Coach
+and Practice Perfect combos work in Survival. XP and daily goals are
+unchanged. English and Filipino Home announcements link to the gym.
+
+In a real-time automated game, 28 returns earned three extra lives and
+reached 2.09× speed. Two misses at 18 returns preserved the pace and the
+player regained both hearts. A 500-return simulation checked the speed cap.
+Other checks covered six phone sizes in Chromium, blocked and damaged
+storage, account isolation, two-tab updates, stopping early and retries.
+The isolated gym, Office floor, tours and What's new suite passed 105
+tests with zero skips and one Starlette test client deprecation warning.
+JUnit, release note, JavaScript syntax, capture links and diff checks passed.
+
+Next, review CI at the branch head and try the faster rallies on a physical
+phone. No shared preview or production deployment for Survival. Release
+awaits authorization.
+
+## Target Rush — December 18, 2026
+
+[PR #866](https://github.com/jongsky25/css-is/pull/866) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50168914332)
+at 020bc6ca. It merged as afbc29e4 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50174978005)
+verified a fresh backup and live version 12.43. Post-deployment diagnostics
+passed. Perfect shot combos are live.
+
+Branch `review/pickleball-target-rush` adds [Target Rush and phone captures](OFFICE_GYM_PLAN.md#target-rush-phase-17)
+in 59fba081. Practice offers a 60-second game with moving targets, a
+multiplier up to ×5 and a double-value gold target every fifth feed.
+Completed runs save a high score per account in the current browser.
+Shot Coach and Practice Perfect combos work here. XP, daily goals and
+eight-ball drill records are unchanged. English and Filipino Home
+announcements link to the gym.
+
+An automated full minute in Chromium phone emulation hit 25 targets for
+14,000 points. The check compared every displayed target position and
+reward to the score. Additional checks covered six phone sizes, two-tab
+updates, damaged and blocked storage, hidden-tab pauses, retries, account
+isolation, reduced motion and a shot in flight at the buzzer.
+The isolated gym, Office floor, tours and What's new suite passed 103
+tests with zero skips and one Starlette test client deprecation warning.
+Three focused checks passed after the final high-score layout adjustment.
+JUnit, release note, JavaScript syntax, capture links and diff checks passed.
+
+Next, review CI at the branch head and try the faster feeds on a physical
+phone. No shared preview or production deployment for Target Rush.
+Release awaits authorization.
+
+## Perfect shot combos — December 18, 2026
+
+[PR #864](https://github.com/jongsky25/css-is/pull/864) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50098541143)
+at 560b892f. It merged as a456116f on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50166298598)
+verified a fresh backup and live version 12.42. Post-deployment diagnostics
+passed. Clutch mode is live.
+
+Branch `review/pickleball-combos` adds [Perfect shot combos and phone captures](OFFICE_GYM_PLAN.md#perfect-shot-combos-phase-16)
+in 810f278f. Each player's consecutive Perfect returns build a badge,
+paddle effects and chimes at 2, 3, 5 and 8. Completed games save personal
+bests per browser and account for Solo & Cup, Live, Practice and Clutch.
+Scoring and XP are unchanged. English and Filipino Home announcements
+link to the gym.
+
+The isolated gym, Office floor, tours and What's new suite passed 101
+tests with zero skips and one Starlette test client deprecation warning.
+Chromium phone emulation covered all tiers, muting, reduced motion,
+account isolation and a live game with two players and a spectator.
+A two-tab check covered damaged records, blocked storage and recovery.
+After the suite, the landscape results layout was adjusted and both
+rounds of a shortened Cup fit without scrolling at 568 × 320 and 320 × 568.
+Four focused browser tests passed again after the layout change. JUnit,
+release note, JavaScript syntax, capture links and diff checks passed.
+
+Next, review CI at the branch head and try a combo on a physical phone.
+No shared preview or production deployment for combos. Release awaits
+authorization.
+
+## Pickleball Clutch mode — December 17, 2026
+
+[PR #863](https://github.com/jongsky25/css-is/pull/863) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50093143810)
+at 3cf18a40. It merged as b5029ddf on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50096272153)
+verified a fresh backup and live version 12.41. Post-deployment diagnostics
+passed. Solo rivalries are live.
+
+Branch `review/pickleball-clutch` adds [Clutch mode and phone captures](OFFICE_GYM_PLAN.md#clutch-mode-phase-15)
+in 5e5008c4. Three starting scores and four difficulties offer 12 stars
+per account in the current browser. These short games leave XP, daily
+goals, Cup and rivalry records unchanged. English and Filipino Home
+announcements link to the gym.
+
+Chromium play covered all three Beginner scenarios including a comeback
+from 0–4, a paused loss, retries, replays, Shot Coach and reduced motion.
+Retry keeps the original difficulty after browsing another one. A separate
+phone check covered seven emulated sizes. A simulation verified all 12
+awards. Tests also covered repeat wins, account isolation, damaged records
+and blocked storage. The isolated gym, Office floor, tours and What's new
+suite passed 99 cases with zero skips and one Starlette test client
+deprecation warning. JUnit, release note, JavaScript syntax, screenshot
+link and diff checks passed.
+
+Next, review CI for the branch head and try a comeback on a physical
+phone. No shared preview or production deployment for Clutch mode.
+Release awaits authorization.
+
+## Office floor performance and visual review — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` has a [pinch comparison and screenshots](OFFICE_FLOOR_ROUTINES.md#pinch-zoom-on-phones).
+A two-finger gesture transforms the live Office floor and commits its
+size on release. In three Chromium comparisons with 25 synthetic
+companions, map width writes fell from 48 to one per gesture. Median
+layout count fell from 53 to three. Zoom symbols are larger and Places
+and Tools use spare toolbar space. A fixed spacing increase wrapped the
+toolbar at 375 px during development, so the buttons now expand flexibly.
+
+The [Chromium machine visit check](https://github.com/jongsky25/css-is/actions/runs/50242433170/job/154958199638)
+at 3863170c found a stale rolling chair after reduced motion was enabled.
+Without CSS completion events, two chairs kept the marker locally.
+The floor now clears rolling markers when motion stops, including on a
+skipped walking frame. Relying on the preference event alone missed fast
+changes. With animation events blocked in WebKit, all five repetitions
+cleared both chairs. The machine test now checks the state immediately
+after the switch. The Chromium pinch test waits for the displayed scale
+before checking midpoint movement, release, cancellation and zoom buttons.
+
+During this pass, 70 selected local checks passed across two groups,
+including phone search, gestures, walks and conversations. Touch checks
+used nine viewport sizes per browser in Chromium and WebKit. The toolbar
+remained one row with 44 px minimum targets. The Starlette test client
+emitted a deprecation warning. Tests used isolated data.
+
+On a further run at f5fa12cd, an enlarged companion in the aisle
+intercepted a tap on the window watcher in Fit floor at 320 × 568.
+The watcher now sits slightly closer to the feeder and above passing
+companions, including on hover. In Chromium, ten nearby positions at
+each of 11 widths from 320 to 1,200 px left both centers tappable.
+The shared Chromium and WebKit window test exercises the feeder and
+both companions. The furniture phone journey passed on rerun.
+
+Next, review CI on the PR head and try the crowded floor on a physical
+phone. Check pinch and drag, Fit → Me, search above the native keyboard
+in both orientations and walking past a conversation. No phone was
+attached to the workspace. No merge, shared preview or deployment.
+
+## Office camera transitions — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [interruptible camera movement and a phone recording](OFFICE_FLOOR_ROUTINES.md#camera-movement-between-views)
+in de532702. In the Office, Places, People, Me and starting Follow
+move the view in at most 320 milliseconds. Dragging or pinching takes
+over from the visible position. Slow-device mode and reduced motion
+skip the glide. In a further rotation check, the TV went out of view
+when the phone turned during the glide. The camera now uses the selected
+destination again after the screen dimensions change. Chromium and
+WebKit passed the rotation, motion preference and exit checks. A
+two-finger Chromium pinch also took over without a visible jump.
+
+The [Me check](https://github.com/jongsky25/css-is/actions/runs/50238649794/job/154945634202)
+on 727c585d found the companion off-screen after Fit floor → Me.
+The [glide check](https://github.com/jongsky25/css-is/actions/runs/50239875007/job/154949860712)
+also failed on 5df27fcf. Using the Ubuntu 26.04 WebKit build alone
+did not reproduce either issue. The [camera coordinates](https://github.com/jongsky25/css-is/actions/runs/50241026075/job/154953596857)
+from 5180a0ac matched a second toolbar row. Adding 1 px letter spacing
+at 390 × 844 reproduced both the change from 56 to 103 px and the
+off-screen position. The wider Fill screen label caused a resize as
+the camera moved. Fit and Fill now share a fixed width. A regression
+test checks toolbar height and visibility across three cycles. The
+experimental scroll anchoring change was removed.
+
+All 63 selected tests passed locally. Separate Chromium and WebKit touch
+checks covered nine screen sizes each with 25 synthetic companions.
+Interrupting a zoom from Fit floor originally shifted the map by up to
+91 CSS pixels. After adjusting the motion, the largest shift in six
+Chromium samples was below one pixel. WebKit used the workspace Linux
+libraries. JUnit reported no skips or failures. The Starlette test client
+issued a deprecation warning. JavaScript syntax, route, routine, recording,
+link, release note and diff checks passed.
+
+Next, check the new GitHub run, especially WebKit. Try Fit floor → Me,
+interrupting a glide and searching with the keyboard open on a physical
+phone. No merge, shared preview or deployment.
+
+## Office camera return — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [the Me button and phone recording](OFFICE_FLOOR_ROUTINES.md#returning-to-your-companion)
+in 8b621cfe. The button points toward an off-screen Office companion.
+One tap recenters and highlights the companion while preserving the
+current walk, seat and Follow setting. It keeps close zoom levels and
+brings a wider overview up to Fill screen.
+
+[All ten checks](https://github.com/jongsky25/css-is/actions/runs/50236087137)
+passed for the preceding phone search update, 27570f2b. Local verification
+passed 61 selected cases including visitors, camera gestures, zoom,
+direction changes and keyboard use. Additional Chromium and WebKit touch
+checks used 25 synthetic companions and nine viewport sizes per engine
+from 320 × 568 to 1366 × 768. All seven toolbar controls stayed in a
+single row with targets at least 44 × 44 CSS pixels. A separate animated
+walk in each engine changed the arrow once when crossing the right edge.
+WebKit used workspace Linux libraries. JUnit reported no failures or
+skips. The Starlette test client issued a deprecation warning. Route,
+routine, syntax, release note, recording, link and diff checks passed.
+
+Next, review CI for the new head. On a physical phone, try searching
+with the keyboard open, tapping a result, then returning with Me in both
+orientations. No merge, shared preview or deployment.
+
+## Office People on phones — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [Here now, keyboard controls and phone captures](OFFICE_FLOOR_ROUTINES.md#people-search-on-a-phone)
+in df9013ff. People uses the visible screen area above the keyboard.
+Here now filters by the existing Office page presence signal. Pressing
+Search selects a single match or focuses the first of several choices.
+
+[All ten checks](https://github.com/jongsky25/css-is/actions/runs/50234128672)
+passed at the previous People commit, b6d36ca5. Local verification passed
+59 selected cases, including live arrivals and departures, text composition,
+camera gestures, room changes and visits from other scenes. Separate
+Chromium and WebKit touch checks used 25 synthetic companions at six
+sizes each with simulated keyboard dimensions. WebKit used the workspace
+Linux libraries. JUnit reported no failures or skips. The Starlette test
+client emitted a deprecation warning. Route, routine, JavaScript syntax,
+release note, recording, screenshot, link and diff checks passed.
+
+Next, review CI for the new head and verify search, keyboard dismissal
+and tapping a result on a physical phone in both orientations. The cloud
+checks simulated the visual viewport. No merge, shared preview or deployment.
+
+## Office companion search — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [People search and a phone recording](OFFICE_FLOOR_ROUTINES.md#finding-companions)
+in f4e70286. Open Places → People to find an Office companion by name
+or team. Selecting a result moves the camera and highlights the companion
+for five seconds. The roster uses existing presence and room information.
+It loads nearby portraits only and shows initials in the slow-frame fallback.
+
+[All ten checks](https://github.com/jongsky25/css-is/actions/runs/50230931688)
+passed at the preceding Places update, 18fc8123. Local checks passed for
+57 selected cases, including search, room changes, reduced motion, keyboard
+focus, visitors, camera gestures and crowded rooms. Chromium and WebKit
+also passed separate touch checks with 25 synthetic companions at six
+sizes each, from 320 × 568 to 1366 × 768. WebKit used workspace Linux
+libraries. JUnit reported no failures or skips. The Starlette test client
+issued a deprecation warning. JavaScript syntax, route, routine, release
+note, recording, link and diff checks passed.
+
+The throttled Chromium comparison showed quicker opening with initials
+but slower filtering. Next, review CI for the new head and check search
+with the keyboard open, scrolling and camera gestures on a physical
+phone. No merge, shared preview or deployment.
+
+## Office places and camera follow — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [the floor plan, nine shortcuts and a phone recording](OFFICE_FLOOR_ROUTINES.md#office-places-and-camera-follow)
+in 42e3edcc. Places changes the view without sending a move or leaving
+a seat. Visitors can browse while their companion stays in another scene.
+Office companions have a live marker and an optional follow camera.
+
+[All ten checks](https://github.com/jongsky25/css-is/actions/runs/50224055261)
+passed at the preceding window update, 3c5b59a5. The initial local run
+exposed a visitor test using an in-office account and an intermittent
+occupied desk in the light test. The visitor check now covers both
+accounts. The desk check uses only its two scripted companions. All 54
+selected tests passed on rerun, including phone camera gestures, the café
+follow control, other settings, and the new guide in Chromium and WebKit.
+Both engines also passed separate touch checks of all nine views at
+320 × 568, 375 × 667, 390 × 844, 430 × 932, 844 × 390 and 1366 × 768.
+WebKit used workspace Linux libraries. The final JUnit reports had no skips
+or failures. The Starlette test client issued a deprecation warning. Route,
+routine, JavaScript syntax, SVG, recording, release note and diff checks passed.
+
+Next, review CI on the new head and check Places, following, dragging
+and pinching on a physical phone. No merge, shared preview or deployment.
+
+## Office window wildlife — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [the center window and a day and night recording](OFFICE_FLOOR_ROUTINES.md#wildlife-at-the-center-window)
+in e793d0ff. Tap the feeder to watch a bird visit for seeds or fireflies
+after dark. The Office toolbar sits above the map to keep the feeder
+accessible. The name stays clear of the booking sign.
+
+[All ten previous checks](https://github.com/jongsky25/css-is/actions/runs/50221186493)
+passed at ff510fda. The first local run exposed a blocked tap on a companion
+standing at the violet lantern. The window now sits behind passing companions.
+All 52 selected checks passed on rerun. At 320 pixels wide, the edge of a
+young companion's enlarged artwork could intercept a tap on the feeder in
+Fit floor mode. After a93d36ed, four focused checks passed, including a
+regression test for both tap targets. Chromium and WebKit covered arrival,
+the lighting change, reduced motion, the slow-frame fallback, list view and
+departure. Both engines also passed touch checks at 320 × 568, 390 × 844,
+430 × 932, 844 × 390 and 1366 × 768, including the window, lantern, TV,
+exercise mats and wellness form. WebKit used workspace Linux libraries.
+The final JUnit reports had no skips or failures. The Starlette test client
+issued a deprecation warning. JavaScript syntax, route, routine, SVG,
+recording, release note and diff checks passed.
+
+Next, review CI on the new head and try the window and zoom controls on a
+physical phone. No merge, shared preview or deployment.
+
+## Office exercise mats — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [exercise mats and a phone recording](OFFICE_FLOOR_ROUTINES.md#exercise-mats)
+in 94a2a298. Tap a mat to start a short set on arrival. Each mat serves one
+companion at a time. Opening the wellness form from the gym keeps the current
+mat in 6f5a6d45. Approved breaks remain separate from the animations.
+
+The [previous ten GitHub checks](https://github.com/jongsky25/css-is/actions/runs/50216098261/attempts/2)
+passed at aab28116. All 46 selected Office checks passed locally. The
+four focused checks after the wellness form change covered the mat routine
+in Chromium and WebKit, furniture taps and scheduled breaks. Both engines
+passed additional touch checks at 320 × 568, 390 × 844, 430 × 932, 844 × 390
+and 1366 × 768. Each size covered both mats and opening and closing the
+wellness form. WebKit used workspace Linux libraries. JUnit reports had no
+failures or skips. The Starlette test client issued a deprecation warning.
+JavaScript syntax, route, routine, evidence link, release note and diff
+checks passed.
+
+Next, review CI on the new head and check the mats, gym entrance and TV on
+a physical phone. No merge, shared preview or deployment.
+
+## Office TV rally — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds a [pickleball highlight and phone recording](OFFICE_FLOOR_ROUTINES.md#pickleball-on-the-office-tv)
+in 7582b2b7. The first viewer starts the rally. Current viewers cheer
+together when the point ends. Meeting slides take priority. The calendar
+button sits beside the screen. The TV and the bookshelf lantern now check
+for companions in place so an empty station cannot trigger an effect.
+
+The [previous ten GitHub checks](https://github.com/jongsky25/css-is/actions/runs/50211866366)
+passed at 07193031. For the TV update, all 43 selected checks passed
+locally. Chromium and WebKit covered two viewers, the cheer, automatic
+visits, the meeting handoff, list view, the neighborhood map, reduced
+motion and the slow-frame fallback. Both engines also passed touch checks
+at 320 × 568, 390 × 844, 430 × 932, 844 × 390 and 1366 × 768. Each size
+covered both viewing spots and opening the calendar. WebKit used workspace
+Linux libraries. Both JUnit reports passed with no skips. The Starlette
+test client issued a deprecation warning per run. JavaScript syntax, route,
+routine, SVG, evidence link, release note and diff checks passed.
+
+Next, review CI on the updated branch and check the TV and its calendar
+button on a physical phone. No merge, shared preview or deployment.
+
+## Office lounge reading — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [book selection, a reading lamp and a recording](OFFICE_FLOOR_ROUTINES.md#reading-in-the-lounge)
+in cb32b7f7. A companion carries a book from the shelf to the sofa. The
+lamp brightens until the last reader leaves. The sapphire lantern stays
+clear of the reader. These effects reuse existing movement and lighting.
+
+The [previous WebKit check](https://github.com/jongsky25/css-is/actions/runs/50206180374/job/154839104636)
+timed out waiting for a turn before sitting. Starting the companion
+facing the desk reproduced the missing turn. Commit 7629d387 sets the
+initial direction with a dispenser visit so the test requires a real
+turn. Both the Chromium and WebKit motion tests then passed.
+
+All 42 selected floor and Chromium tests and all 12 tests from
+`browser_beach_webkit.py` passed locally. Two extra touch checks tapped
+all eight desk seats, both machines, the shelf and a sofa on 360 × 800
+WebKit and 430 × 932 Chromium viewports. WebKit used workspace Linux
+libraries. The JUnit checks passed without skips. The Starlette test
+client issued a deprecation warning per run. Evidence links, the release
+note and diff checks passed.
+
+The [run at 964783d4](https://github.com/jongsky25/css-is/actions/runs/50208270708)
+passed every Office WebKit case. A separate Documents return-link
+assertion failed in WebKit and passed locally in isolation. Two Chromium
+cases failed on a covered companion and a changing list selection.
+Commit fcc4cea7 moves automatic shelf departures onto the routine clock
+so they pause while the list is open. The tap test scrolls into view and
+checks for a clear point after movement. Ten related browser checks passed
+including a list pause in both engines. Five additional repeats of the two
+Chromium cases passed. Both JUnit reports had no skips.
+
+The [next WebKit job](https://github.com/jongsky25/css-is/actions/runs/50211086504/job/154855514571)
+passed all the Office cases. The Documents phone test again checked its
+return link before the simulated redirect had finished. The test now waits
+for the original work path to load without the suggestion parameter.
+The link, layout and write assertions remain in place. All eight phone
+and desktop variants passed locally in Chromium and WebKit with scripts
+on and off. The JUnit report had no skips. Documents behavior is unchanged.
+
+Next, review the new CI run and try the lounge and desk rows on a
+physical phone. No shared preview, merge or production deployment.
+
+## Office furniture — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [interactive furniture and two recordings](OFFICE_FLOOR_ROUTINES.md#interactive-office-furniture)
+in 87478f48. Companions collect a sample page or fill a glass of water.
+Desk chairs roll back as they stand. Manual visits reserve a machine
+across viewers for up to 15 seconds. Local routines use free machines
+and give way to taps.
+
+All 51 selected tests passed with no skips. The JUnit check passed.
+The Starlette test client emitted one deprecation warning. The machine
+journey ran in Chromium and WebKit at 390 × 844, including reduced motion,
+automatic returns and manual interruptions. WebKit used workspace Linux
+libraries. Chromium phone taps also exercised live movement requests.
+The Node checks covered routes, 80 schedules and four interests. JavaScript
+syntax, recording links, release note and diff checks passed.
+
+In a separate eight-second Chromium sample with six companions, the median
+was 477 animation frames at normal speed and 432 at 4× CPU slowdown. The
+slow-frame fallback activated in all three throttled runs.
+
+Next, review CI for the latest draft head and try both machines and both
+rows of desk chairs on a physical phone. No shared preview, merge or
+production deployment.
+
+## Office companion interests — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [four interests, a recording and a card](OFFICE_FLOOR_ROUTINES.md#companion-interests)
+in 4f9d37ef. The Office uses the existing ID to assign each companion a
+fictional interest. These local routines use no personal activity data
+and send no messages.
+
+The 44 selected floor tests passed during development. Seven focused
+browser tests passed after rotating idle turns and varying desk celebrations.
+The interest checks ran in Chromium and WebKit at 390 × 844, including
+the card, reduced motion, real message priority and manual interruptions.
+WebKit used workspace Linux libraries. Both JUnit checks passed with no
+skips. The Starlette test client issued one deprecation warning per run.
+The Node checks covered 80 schedules, all four break preferences and
+alternating conversation topics. JavaScript syntax, SVG parsing, evidence
+links, the release note and diff checks passed.
+
+Next, review CI and check the idle gestures and companion card on a physical
+phone. The owner requested no merge. No shared preview or deployment.
+
+## Office desk work — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [desk work and a phone recording](OFFICE_FLOOR_ROUTINES.md#desk-work)
+in 257a172a. Four computers show sample windows. Local gestures include
+typing, clicking, scrolling, thinking, coffee, phone checks, stretching
+and a small celebration. The illustrations use no real task data.
+
+All 44 selected floor tests passed. Both focused desk checks passed in
+Chromium and WebKit at 390 × 844, covering interruptions, window changes,
+reduced motion and slow frames. WebKit used workspace Linux libraries.
+Both JUnit checks found no failures or skips. The Starlette test client
+issued one deprecation warning per run. JavaScript syntax, SVG parsing,
+evidence links, the release note and diff checks passed.
+
+[Frame counts](OFFICE_FLOOR_ROUTINES.md#desk-animation-performance)
+were close to the previous draft at normal speed and 4× CPU slowdown.
+Next, review CI and check the screens and tap targets on a physical
+phone. The owner requested no merge. No shared preview or deployment.
+
+## Office coffee and lunch breaks — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [pantry routines and phone recordings](OFFICE_FLOOR_ROUTINES.md#coffee-and-lunch-breaks)
+in f5d01072. Companions wait for the counter, find open chairs, chat and
+return to work. Automatic routines stay local. Manual moves and shared
+furniture claims take priority.
+
+Thirty-nine selected Office floor checks passed. Six focused checks passed
+after the final changes to seat handoffs, dialogue and animation tests.
+They covered Chromium and WebKit at 390 × 844, reduced motion, the quiet
+fallback, manual moves, furniture taps and the live two-viewer coffee
+queue. WebKit used workspace Linux libraries. Both JUnit checks passed
+with zero skips. Each run emitted a Starlette client deprecation warning.
+JavaScript syntax, evidence links, release note and diff checks passed.
+
+Next, review CI and try the counter, cups and tray placement on a
+physical phone. The owner requested no merge. No shared preview or
+production deployment.
+
+## Office group meetings — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [group meetings and captures](OFFICE_FLOOR_ROUTINES.md#group-meetings)
+in 044e126e. Companions use six conference chairs and open standing
+space. The illustrated turns, notes, hand raises and TV slides run locally.
+
+Forty-one selected floor checks passed during development. Four focused
+checks passed after moving the work setting check ahead of seat placement.
+They covered group meetings in Chromium and WebKit, hybrid assignments
+with a wellness break, and a participant returning from the café.
+Local WebKit used workspace Linux libraries. JUnit reported no failures
+or skips. Each run emitted a Starlette client deprecation warning.
+JavaScript syntax, evidence links, release note and diff checks passed.
+
+Next, review CI and check seating, name labels and participant cards
+on a physical phone. The owner requested no merge. No shared preview
+or production deployment.
+
+## Office conversations and passing greetings — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds [conversations and passing waves](OFFICE_FLOOR_ROUTINES.md#conversations-and-passing-greetings)
+in 6f524490. The two phone recordings use synthetic accounts. Dialogues
+and acknowledgments stay local. Live messages and manual moves take priority.
+
+Forty selected floor checks passed. Two expanded Chromium and WebKit checks
+passed again with coverage for repeat encounters and name placement.
+Both JUnit reports had zero skips and each run emitted a Starlette client
+deprecation warning. Local WebKit used workspace Linux libraries. JavaScript
+syntax, release note, link and diff checks passed.
+
+Next, review CI and check the gestures, labels and camera on a physical
+phone. The owner requested no merge. No shared preview or production
+deployment.
+
+## Office floor lighting — December 18, 2026
+
+[Draft PR #865](https://github.com/jongsky25/css-is/pull/865) on
+`review/floor-character-motion` adds time-of-day lighting in 522d4b3a.
+The [time-lapse and measurements](OFFICE_FLOOR_ROUTINES.md#office-lighting)
+cover the window light, shadows and evening lamps. The monitor and brewer
+respond to equipment use. Optional animation scales back during slow walks.
+
+Forty selected floor tests passed with no skips during development.
+After tuning the fallback, three checks passed with no skips. These
+covered Chromium and WebKit at 390 × 844 plus a local Chromium check
+simulating a 1 GB device. WebKit used local Linux libraries. Each run
+had one Starlette test client deprecation warning. JUnit, JavaScript,
+link, release note and diff checks passed. The four-walker median went
+from 90 to 85 frames in 2.5 seconds at 4× CPU throttling.
+
+Next, check CI and try walking, typing and using the coffee machine on a
+physical phone. The owner requested no merge. No shared preview or production
+deployment.
+
+## Office floor character animation — December 17, 2026
+
+Branch `review/floor-character-motion` starts at a456116f. Commit 868fc991
+includes the Phase 1 work from `review/floor-rendering` at 60632672 and
+adds weighted turns, smoother acceleration and braking, seat transitions,
+idle stretches and distinct greetings. The original review branch remains
+intact. See the [phone recording and measurements](OFFICE_FLOOR_ROUTINES.md#character-animation).
+
+On the Phase 1 base, all 67 existing Office floor tests passed during
+development. Six focused checks then passed across Chromium and WebKit,
+including movement, redirection, seat transitions, live greetings and reduced
+motion. The final label timing was also captured with synthetic accounts.
+Local WebKit used workspace copies of its Linux libraries.
+
+On a456116f with the floor changes, all three follow-up checks passed.
+They covered character animation in Chromium and WebKit plus redirection
+in WebKit. JUnit reported no skips. The Starlette client emitted one
+deprecation warning per run. JavaScript syntax, diff, link and release
+note checks passed.
+
+Next, review CI and test the animation on a physical phone. Check a second
+tap mid-walk, leaving a chair and receiving a high-five near another person.
+The owner requested no merge. No shared preview or production deployment.
+
+## Solo pickleball rivalries — December 17, 2026
+
+[PR #862](https://github.com/jongsky25/css-is/pull/862) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50088107921)
+at a7603f2e. It merged as 0bd71487 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50091222341)
+verified a fresh backup and live version 12.40. Post-deployment diagnostics
+passed. Shot Coach is live.
+
+Branch `review/pickleball-rivals` adds [solo rivalries and phone captures](OFFICE_GYM_PLAN.md#solo-rivalries-phase-14)
+in 63b3b155. Solo and Cup results track wins, losses, streaks and the last
+five scores per opponent and difficulty in the existing browser record.
+A win after a loss in that series earns a revenge win. Earlier tour badges
+have no scores to import. English and Filipino Home announcements link to
+the gym.
+
+The first landscape check found the rematch button clipped at 568 × 320.
+After layout changes, a Chromium check covered all seven opponents at seven
+emulated sizes, a full 0–5 loss, a reload and a 5–0 revenge win. A separate
+simulation covered all 28 series and invalid data. The isolated gym, Office
+floor, tours and What's new tests passed 97 cases with zero skips and one
+Starlette test client deprecation warning. JUnit, release note, JavaScript
+syntax, screenshot link and diff checks passed.
+
+Next, review CI for the branch head and try the rematch flow on a physical
+phone. No shared preview or production deployment for Rivalries. Release
+awaits authorization.
+
+## Pickleball Shot Coach — December 17, 2026
+
+[PR #861](https://github.com/jongsky25/css-is/pull/861) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50082883502)
+at 8150814d. It merged as c02586a1 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50086140551)
+verified a fresh backup and live version 12.39. Post-deployment diagnostics
+passed. Gym Cup is live.
+
+Branch `review/pickleball-coach` adds [Shot Coach and phone captures](OFFICE_GYM_PLAN.md#shot-coach-phase-13)
+in e329cc83. Completed games and drills show timing, aim and a suggested
+practice drill. Players can inspect their last six returns. The report stays
+in the current tab. Live reports use server-confirmed returns and flag partial
+records. English and Filipino Home announcements point to the gym.
+
+The isolated gym, Office floor, tours and What's new suite passed 95 tests
+with zero skips and one Starlette test client deprecation warning. JUnit,
+JavaScript syntax, screenshot links, diff and release note checks passed.
+Two additional Chromium checks covered six coaching scenarios at seven
+emulated phone sizes and a second drill started from the report. After
+eight misses the new report had zero contacts and suggested Perfect timing.
+
+Next, review CI for the branch head and try the report on a physical phone.
+Shot Coach has no shared preview or production deployment. Release awaits
+authorization.
+
+## Solo Gym Cup — December 17, 2026
+
+[PR #860](https://github.com/jongsky25/css-is/pull/860) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50077727454)
+at 3663e948. It merged as 29b1855c on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50081002291)
+verified a fresh backup and the live version 12.38. Post-deployment diagnostics
+passed. Daily pickleball challenges and streaks are live.
+
+Branch `review/pickleball-cup` adds a three-round knockout tournament in
+0946089b. Each of the four difficulties keeps its own draw, scores and
+trophy count in browser storage per account. Regular XP, opponent tour and
+daily goals apply. See the [rules and captures](OFFICE_GYM_PLAN.md#solo-gym-cup-phase-12).
+English and Filipino Home announcements point to the gym.
+
+The first phone run found a clipped play button at 740 × 320. After adjusting
+the landscape layout, the map controls and play button fit seven emulated
+sizes, including 568 × 320. A full first-to-five test played three rounds,
+reloaded at the semifinal, replayed the final and checked that a new loss
+kept the trophy. Separate module checks covered four trophies, stale results
+from a second tab, account isolation and blocked storage.
+
+The isolated gym, Office floor, tours and What's new tests passed 94 cases
+with zero skips and one Starlette test client deprecation warning. JUnit,
+JavaScript syntax, screenshot links, diff and release note checks passed.
+Next, review CI and try Cup on a physical phone. No shared preview or
+production deployment for the Gym Cup. Release awaits authorization.
+
+## Daily pickleball challenges — December 17, 2026
+
+[PR #859](https://github.com/jongsky25/css-is/pull/859) passed all ten
+[checks](https://github.com/jongsky25/css-is/actions/runs/50072688538)
+at a355ac7e. It merged as aa597466 on the owner's instruction. The guarded
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50075938962)
+verified a fresh backup and the live version 12.37. Post-deployment diagnostics
+passed. Levels, records and court unlocks are live.
+
+Branch `review/pickleball-daily` adds a daily drill, match goal and featured
+opponent in 724b03e6. See [scoring and phone captures](OFFICE_GYM_PLAN.md#daily-pickleball-challenges-phase-11).
+Completing any goal extends the streak. All three together award 45 bonus XP.
+The server supplies the office clock. The browser keeps daily progress and
+streaks in the existing account-specific pickleball record. English and Filipino
+Home announcements link to the gym.
+
+The separate Chromium simulation covered 60 different daily combinations,
+a 60-day streak and repeated wins and drills. Each day paid 45 bonus XP.
+The clock test used a New York browser to check rollover at office midnight.
+Phone checks used synthetic accounts in portrait and landscape emulation.
+
+The isolated gym, floor, tours and What's new suite passed 92 tests with no
+skips and one Starlette test client deprecation warning. JUnit, JavaScript
+syntax, diff, screenshot links and release note checks passed. Next, review CI
+and try Daily on a physical phone. No hosted preview or production deployment
+for the daily challenges. Release awaits authorization.
+
+## Pickleball progression — December 17, 2026
+
+[PR #857](https://github.com/jongsky25/css-is/pull/857) passed the required
+checks at 5401c78c and merged on the owner's instruction as 3f25eb0b. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50070078258)
+verified a fresh snapshot and the live version 12.36. Post-deployment
+diagnostics passed. The six solo opponents are live.
+
+Branch `review/pickleball-progression` adds ten levels, personal match and drill
+records, a six-opponent tour and five unlockable court themes in 3447cdf3.
+See [XP rules and phone captures](OFFICE_GYM_PLAN.md#pickleball-progression-phase-10).
+Progress stays in local browser storage per account. It resets when site data
+is cleared, or on reload if storage is blocked. It never awards growth points.
+The English and Filipino Home announcements link to the gym.
+
+The landscape check caught Play solo covering the header when the map first
+loaded at 740 × 320. Hiding the shot controls until play starts fixed it.
+Phone checks used Chromium emulation with synthetic data. A separate browser
+check covered XP totals from 0 through 1,600, all court locks, a double
+unlock and a storage write failure.
+
+The isolated gym, floor, tours and What's new run passed 90 tests with no
+skips and one Starlette test client deprecation warning. The JUnit gate,
+JavaScript syntax, diff, release note and screenshot links passed. Next,
+review branch CI and try the trophy, XP and court selection on a physical phone.
+No shared preview was published. Progression awaits release authorization.
+
+## Solo pickleball opponents — December 17, 2026
+
+[PR #855](https://github.com/jongsky25/css-is/pull/855) passed
+[CI](https://github.com/jongsky25/css-is/actions/runs/50060556010) on 1fa50a85
+and merged on the owner's instruction as 834ebba7. The
+[deployment](https://github.com/jongsky25/css-is/actions/runs/50063492097)
+verified a fresh backup and live version 12.35. Post-deployment diagnostics passed.
+
+The next review branch, `review/pickleball-opponents`, adds six solo opponent
+styles alongside Balanced in 99bb4ff6. See [rules and phone captures](OFFICE_GYM_PLAN.md#solo-opponent-styles-phase-9).
+The browser remembers the style and level after starting a match. English and
+Filipino Home announcements point to the gym. Live play and practice are unchanged.
+
+The isolated gym, floor, tours and What's new run passed 88 tests with no skips.
+The picker fits five emulated phone sizes including 320 × 568 and 740 × 320.
+A seeded comparison of 336,000 decisions across 28 style and level combinations
+included 48,000 Balanced chases and replies identical to 12.35. JavaScript syntax,
+diff, screenshot links, JUnit and release note checks passed. Next, review PR CI
+and try the matchups on a phone. The new opponents have no production release authorization.
+
+The owner authorized merging PR #855. Main advanced to 0167a343 with the Supplies video.
+Both status entries are preserved. Check the new CI run before merging and verify the guarded deployment.
+
+## Pickleball saves and highlights — December 17, 2026
+
+Implementation `3d439980` continues [PR #855](https://github.com/jongsky25/css-is/pull/855)
+on `review/pickleball-rally-timing`. A defensive reach gives 100 ms extra against
+smashes and shots that catch the player out of position. Match results include
+a skippable slow-motion finish and replay buttons. Replay data stays in the
+tab and is limited to the last 64 flights per clip. See the
+[gym rules and phone captures](OFFICE_GYM_PLAN.md#clutch-saves-and-match-replays-phase-8).
+
+The first combined test run caught a serve-only match offering a Best rally
+button. Reset now creates separate buffers for each clip. The isolated rerun
+passed 63 gym and floor tests with zero skips, including a live match with a
+spectator, a reduced-motion client, a rematch interrupting playback, and phone
+portrait and landscape. A separate simulation verified the clip limit, duplicate
+flight handling and playback isolation. JavaScript syntax, diff, release-note
+and screenshot link checks passed. No hosted preview or deployment. Next, check
+review CI and try the save window and replay pacing on a physical phone.
+
+## Pickleball timing, pop-ups and rally glow — December 17, 2026
+
+Branch `review/pickleball-rally-timing` at `9bdc8071` from `69e62c7d` adds contact grades, distinct
+impact feedback, smashable weak returns and five glow stages. See the
+[gym plan and phone captures](OFFICE_GYM_PLAN.md#shot-timing-and-rally-glow-phase-7).
+The live server still derives shot types and accepts earlier clients.
+
+The isolated gym and floor run passed 60 tests with no skips, including live play,
+reconnects, a 30-return solo rally, reduced motion and two smash recovery scenarios.
+Chromium checks sampled 1,000 times per swing and smash after fixing sprite frame
+interpolation. JavaScript syntax, release note, screenshot links and diff checks passed.
+Next, review phone timing and sound on a physical device and check PR CI before
+any separately authorized release. No hosted preview or deployment.
+
+## Supplies video — December 17, 2026
+
+PR #849 (Home, Documents, Advisories and meals videos) merged on the owner's instruction and deployed. Owner then
+asked for the Supplies video: recorded as the administrator with sample requests so all five steps show, English and
+Filipino (940 ElevenLabs credits), shared "anyone with the link", linked in `tours.VIDEOS`, with a What's new entry.
+Next: CI; merge on owner instruction.
+
+## Home AI search visibility and routing timeout — December 17, 2026
+
+PR #851 deployed successfully in run 50000763446; its monitor is disabled.
+The owner confirmed a successful live Cloudflare JSON test. OpenRouter still
+reports an upstream model-provider rate limit; it is excluded from the owner's
+Cloudflare-only priority. The later nl_router log moved from no_config to
+Cloudflare fallback_timeout, so live routing was attempted but did not succeed.
+
+Branch `fix/ai-search-visibility` fixes the empty home dropdown left when the
+assistant hid its Ask row after a fallback. Pending requests now show Thinking,
+and fallback leaves a message and a full-search link. Long Ask labels wrap on
+phones; /start gains a visible Ask button. Free-policy routing gets a 20-second
+window instead of 8, with both browser clients allowing 35 seconds (including
+room for an optional subsequent 8-second fact lookup). Provider HTTP timeouts
+remain per-phase, not a strict total deadline. No retry or paid fallback is added.
+Admin no_config logs distinguish mode, feature, policy and provider selection.
+
+Initial isolated verification passed 89 tests including mobile/desktop browser
+journeys, provider gates and routing. A final 36-test run passed timeout-contract, mobile/desktop browser and search
+regressions, with no failures or skips. The mobile fallback screenshot was
+visually inspected; JS syntax, diff and release-note checks passed. No production settings or credentials changed;
+no successful live nl_router result is claimed. The owner authorized merging
+PR #854. Original full CI and avatar acceptance passed on 06ff4840. Main advanced
+with #852 to 38f94a2d; reconciliation preserved both status entries and the tour
+CSS update. Next: require fresh full CI, merge the verified head normally,
+verify guarded deployment, then rerun the same live query.
+
+## Tour footer alignment — December 17, 2026
+
+Fix `100de5bc` is saved on `fix/tour-footer-alignment`, based on main `e4c44be6`.
+Separated Skip/language/Show me from Back/Next/Done; the primary navigation
+button now aligns inside the card's right edge and option controls can wrap.
+Headless Chromium reproduced the original overflow. All 36 combinations of
+320–1280px viewport widths, 16/18/24px root text, and Show me present/absent
+passed containment, right alignment, and Back/Next/Done navigation checks.
+The single-step news popup, JavaScript syntax, and diff checks also passed.
+Checks used actual static assets and synthetic tour content; full application
+and release suites were not run locally. The owner subsequently authorized merge.
+Next: require passing release CI and resolved reviews, merge the verified head,
+and verify the automatic guarded deployment. A release note is included.
+
+## Free AI live-error repair — December 17, 2026
+
+Branch `fix/free-ai-provider-diagnostics` replaces the unavailable Cloudflare
+Llama 3.1 8B default with the currently listed
+`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, retains the free-plan/model guards,
+and adds a retirement hint for HTTP 410. Only synthetic admin JSON tests get a
+20-second timeout window; normal feature timeouts remain unchanged. The owner
+reported Cloudflare timeout/410 and OpenRouter cooldown/429 after saving keys.
+OpenRouter's zero-dollar key cap can independently block requests, but its 429
+cannot establish a budget cause. The [migration guide](AI_FREE_PROVIDERS.md)
+records provider references and distinguishes dollar budgets from request quotas.
+The owner then confirmed empty generation logs. OpenRouter 429 responses now
+map provider-reported evidence to fixed daily, per-minute or upstream-limit hints;
+unrecognized responses explicitly leave the source unidentified. No raw provider
+error contents or credentials are displayed or logged.
+
+153 focused provider/core/admin/Groq tests passed, with no failures or skips;
+release-note, evaluation-contract and diff checks passed. No live key was read
+or used and no production settings changed. The owner authorized merging
+[PR #851](https://github.com/jongsky25/css-is/pull/851). Main advanced with #849
+at `43b10a1a`; only this status document conflicted, and both entries were
+preserved. Next: require fresh complete CI and current reviews/protection,
+merge normally against the verified head, and verify the guarded deployment.
+Leave AI mode off; rerun the two live JSON tests after deployment.
+If Cloudflare's retired model was explicitly configured in hosting, remove the
+model override or update it to the replacement. Existing successful #848 release
+and the user's confirmed Workers Free subscription are not undone by this fix.
+
+## Home, Documents, Advisories and meals videos — December 17, 2026
+
+PR #847 (manager videos) merged on the owner's instruction. Owner then asked to trash the three unlinked Filipino
+files in Drive (done) and make more videos: Home (as the administrator), Documents, Advisories and Request meals,
+English and Filipino (3,053 ElevenLabs credits), shared "anyone with the link", linked in `tours.VIDEOS`, with a
+What's new entry. Supplies skipped (too few steps on a phone). Next: CI; merge on owner instruction.
+
+## Pickleball audio follow-up, December 17, 2026
+
+PR #846 merged into main at `7a49ed5a` and shipped as 12.27. The follow-up is on
+`review/pickleball-audio`. New players hear court effects on the first rally. Saved mute
+choices carry over. Workout cues now have a separate switch. [Sound settings and recovery](OFFICE_GYM_PLAN.md#sound-and-vibration)
+cover the retry control and distinct shot sounds.
+
+The isolated run passed 85 checks with no skips. Separate Chromium, WebKit and Firefox
+checks measured nonzero effects with music initially silent, then confirmed music and recovery
+after suspension. Firefox used a virtual audio output. The controls were checked at 320 × 568,
+390 × 844 and 844 × 390. Node syntax, JUnit, local links, release notes and diff checks passed.
+
+The owner authorized [PR #850](https://github.com/jongsky25/css-is/pull/850) for release
+when ready. [CI on 9adf3427](https://github.com/jongsky25/css-is/actions/runs/49981810989)
+passed. Main advanced with #848 at `88948444`. The only conflict was in this status file.
+Both entries are preserved. Next, verify fresh CI on the combined branch, merge and verify
+the automatic deployment. Physical phone speakers and app switching remain untested.
+
+## Free-only AI provider migration — December 17, 2026
+
+Review [PR #848](https://github.com/jongsky25/css-is/pull/848), branch
+`feat/free-ai-provider-routing`, reconciled with main `7a49ed5a`. The owner
+asked to start replacing the retired paid Gemini setup, check Groq and add free
+providers. [The migration guide](AI_FREE_PROVIDERS.md) records configuration,
+activation, diagnosis and deferred capabilities. This increment adds an explicit
+free-only policy with Cloudflare/OpenRouter/Groq priority, free-model/account
+configuration guards, per-attempt budgets, bounded failover, metadata-only logs
+and admin JSON diagnostics. Existing installations retain legacy routing until
+an administrator activates free-only mode; activation excludes the old Gemini
+key and blocks both legacy connection-test endpoints.
+
+Validation: 782 non-browser AI and intake regression tests passed; the final
+provider-specific run passed 50 tests after tightening malformed token metadata
+and diagnostic boolean validation. No failures/skips in either report. Release
+note, evaluation-contract, dependency-lock input, Python compilation and diff
+checks passed. These local results do not replace complete CI or live inference.
+The owner subsequently authorized merging when ready. All checks on `27621eed`
+passed (CI 49973261173 and avatar acceptance 49973261419). Main then advanced
+with #847; the only merge conflict was this status document, resolved by
+preserving both entries. All checks on the reconciled `e9057054` also passed
+(CI 49975717973 and avatar acceptance 49975718129). Main subsequently advanced
+with #846; again only this status document conflicted. Preserve both entries
+and require fresh complete CI on the latest reconciled head.
+No API keys were available and no production settings/data changed.
+
+Next: check fresh CI, reviews and current main, merge normally with the verified
+head SHA, then verify the guarded deployment. The existing hourly automation
+continues this authorized release. Provider activation remains separate: configure
+verified free accounts/models in hosting secrets and run each provider's synthetic
+JSON diagnostic before activation.
+Cloudflare/Groq free-plan flags are operator attestations, not billing controls.
+Image/PDF reading, harmonization and advanced intake remain on non-AI fallback
+in free mode until separately validated. See the guide for exact boundaries.
+
+## Pickleball final tuning, phase 6, December 17, 2026
+
+The last planned gameplay phase is on `review/pickleball-feel` in draft
+[PR #846](https://github.com/jongsky25/css-is/pull/846). It adds a contracting timing ring,
+shot-specific stereo cues, visible drill progress, timing feedback, pause and resume for local
+play and a balance adjustment for Beginner. The [gym plan](OFFICE_GYM_PLAN.md) includes the
+simulation results and phone captures. Main through #847 is included on this branch.
+
+[Phase 5 CI](https://github.com/jongsky25/css-is/actions/runs/49972101970) timed out waiting for
+a closed tab to end a rematch. The gym now closes the event generator explicitly on interrupted
+sends and checks idle player connections every second. The browser test verifies both the pause
+and timeout. A new regression test cancels a send while the generator is suspended.
+
+The isolated run passed 83 tests with no skips, including Chromium, Firefox and WebKit phone
+checks. Separate checks covered seven screen sizes, all four complete drills and a six-return
+mixed-browser match. The timing simulation ran 60,000 points per version. The stereo preview
+uses synthetic users, fixed solo opponent choices and real browser audio. JUnit, JavaScript syntax,
+links, release note and diff checks passed.
+
+Next, check CI for the latest commit. Review on physical phones for real touch latency, speakers,
+vibration and network interruptions. Keep the draft unmerged pending the owner's release instruction.
+
+## Live pickleball, phase 5, December 17, 2026
+
+Draft [PR #846](https://github.com/jongsky25/css-is/pull/846) on `review/pickleball-feel` now
+includes instant local returns, a three-beat countdown, a match-point cue, a six-second reconnect
+window, one retry for a dropped hit or miss and a shot comparison. The [gym plan](OFFICE_GYM_PLAN.md)
+includes player captures. Main through #841 is incorporated in this review branch. Both sets
+of project notes are preserved.
+
+The isolated run passed 81 tests with no skips. It covered the gym, Office floor, selected
+furniture and wellness journeys and browser security, including delayed and dropped requests,
+disconnect expiry, resuming a rally, rematches and spectators. Separate mixed-browser sessions
+completed six returns using touch and keyboard with Chromium and WebKit players and a Firefox
+spectator. A landscape check uncovered a Sound button covering Leave. After the fix, all three
+phone layout checks passed again. Node syntax, JUnit, local links, release note and diff checks
+passed. The recording uses synthetic accounts, browser audio and a simulated disconnect.
+
+Next, review CI and proceed with phase 6 testing and polish. Phone hardware and real-world
+mobile connections remain unverified. Keep the PR in draft pending final review. No production
+release requested.
+
+## Pickleball opponents and practice, phase 4, December 17, 2026
+
+Draft [PR #846](https://github.com/jongsky25/css-is/pull/846) on `review/pickleball-feel` adds
+four solo difficulties, remembered in this browser, and four eight-ball practice drills. The
+[gym plan](OFFICE_GYM_PLAN.md) describes reaction times, positional counters and practice scoring
+with phone captures. Intermediate is the default. Live play keeps its existing timing and rules.
+
+The isolated run passed 79 tests without skips, including a two-player game with a spectator,
+the eight-ball corner drill, Office floor, selected furniture and wellness journeys, security
+and phone checks in Chromium, Firefox and WebKit. A separate Chromium run finished the other
+three drills, switched drills and checked results at three phone sizes. The short recording
+uses browser audio, simulated touch and normal opponent choices. Node syntax, JUnit, local links,
+release note and diff checks passed.
+
+Next, check CI and continue with multiplayer polish. Physical phone latency, speakers and
+vibration still need hardware checks. Keep the PR in draft. No merge or deployment requested.
+
+## Pickleball shots and court movement, phase 3, December 17, 2026
+
+Draft [PR #846](https://github.com/jongsky25/css-is/pull/846) on `review/pickleball-feel` now includes
+drives, lobs, dinks, smashes, volleys and a choice of recovery position in solo and live games.
+See the [gym plan](OFFICE_GYM_PLAN.md) for controls and phone captures. The live server derives
+shot type and contact depth. The receiver still judges timing locally. The update from main
+through #845 affected only these notes in common with the pickleball work.
+
+The isolated run passed 78 checks with no skips, including gym rules, Office floor, selected
+furniture and wellness journeys, browser security, phone journeys in Chromium, Firefox and WebKit
+and a separate six-size layout check. A separate three-session test verified six returns including
+a lob, overhead smash and volley. The recorded solo point used fixed opponent choices and real
+browser controls and audio. Node syntax, JUnit, links, release note and diff checks passed.
+
+Next, check CI and try touch, audio and vibration on hardware. The next planned phase covers
+opponent behavior and difficulty. No hosted preview or production release requested. Keep the PR
+in draft and unmerged.
+
+## Pickleball timing and audio, phases 1 and 2, December 17, 2026
+
+[PR #840](https://github.com/jongsky25/css-is/pull/840) shipped the original gym redesign in 12.22.
+The next review branch, `review/pickleball-feel` from `fc9fecf6`, improves touch timing, recovery,
+flight, bounce and perfect returns in solo and live play. See the [gym plan](OFFICE_GYM_PLAN.md)
+for the new sound settings and behavior. Effects, music and vibration are opt-in.
+
+75 isolated checks passed with no skips. These covered the gym, the Office floor, selected furniture
+and wellness journeys, browser security and two additional runs of the phone journey in Firefox
+and WebKit. Local WebKit used the headless WPE browser with temporary libraries. A separate live
+check with three synthetic sessions confirmed a single return sound per browser and a vibration
+request on the hitter only. A Chromium recording captured a seven-return point with Web Audio.
+JavaScript syntax, local links, JUnit, release note and diff checks passed.
+
+Next, check CI and review timing, sound and vibration on a physical phone. No hosted preview,
+merge or production release requested for this follow-up. Phase 3 covers new shots and movement,
+followed by opponents, multiplayer refinements and final device testing.
+
+## Manager videos — December 17, 2026
+
+PR #845 (room and travel videos) merged on the owner's instruction. Owner then asked for manager page videos:
+Approvals (as a synthetic chief), team schedule / ANNEX C and wellness team monitoring, English and Filipino
+(2,062 ElevenLabs credits), shared "anyone with the link" in the Drive folder, linked in `tours.VIDEOS`; What's new
+tells chiefs. Next: CI; merge on owner instruction.
+
+## UX Insights review and fixes — December 17, 2026
+
+The owner asked to assess what to improve from UX Insights (`/admin/ux-insights`), then to fix the list before merging
+(PR #841, branch `claude/gracious-cannon-l4zfwp`). The 30- and 90-day handoff exports were read from the live app (read
+only; kept out of the repository because they hold staff names). The live container log starts at each restart, so old
+crashes could not be traced. Changes:
+
+1. Server errors: a 500 records `meta.error` (exception class and app file:line, never the message); a browser
+   disconnect is a 499 and not reported. `/me` and wellness-decision 500 causes are still unknown (a local search of
+   about 7,700 `/me` inputs found none); read "Server errors (500) by cause" after deploy.
+2. Emails on wellness decide/apply/cancel and AWA file/change/decide go out after the response (inline sends waited
+   up to 30 s inside async handlers).
+3. Wellness decide links for a settled request say who decided it (200); room links the same.
+4. Forms turned back record the message shown (`meta.reason`, digits masked); an abandoned form records whether an
+   error was showing (`meta.blocked`). Handoff sections: "Why forms were turned back", "Left while the form showed an
+   error". AWA/break 400s and drop-off need this data before rule or wording changes.
+5. Home shows "Open the team schedule" only to those who can open it (12 refusals).
+6. Dead clicks: Office map taps go to the nearest place; gym panel closes on a tap outside; dialogs close only beyond
+   their edges; whole Home companion stage is a tap area; exact-time row opens the picker. Telemetry no longer counts
+   backdrop taps (pop-ups, phone menu, tour) as dead. Calendar gap taps and the wellness hub stats were left alone.
+7. Speed: gzip except `/supplies` (form tokens); content-hash ETags for static files; service worker media cache
+   (`css-media-v1`) that deploys do not clear; Office floor loads only on-screen harbor art and the Field texture on
+   demand (3.0 to 2.0 MB on a phone before compression); logo mask 92 to 16 KB; Participation default view prebuilt;
+   advisory revision images lazy.
+
+Verification: new tests in `tests/test_telemetry_ingest.py`, `test_ux_handoff.py`, `test_notifications.py`,
+`test_rooms_notify_pages.py`, `test_landing_insights.py`, `test_routes.py`, `test_pwa.py`, `test_avatar_care.py`,
+`test_office_floor_browser.py`; affected suites pass locally (browser suites need the Chromium link in
+`docs/CLOUD_WORKSPACE.md`). Owner decision on the 12 destinations unused in 30 days: keep them under a collapsed "More
+tools" heading (`NAV_MORE_TOOLS` in `app.py`). Only four are menu items (Room closures and three travel office tools);
+the other eight were already search/tab-only. Next: CI on PR #841; merge on
+owner instruction; a week after deploy, read the new UX Insights sections and fix the 500 causes, the rules that turn
+forms back, and consider a smaller preview image for advisories.
+
+## Conference room and travel claim videos — December 17, 2026
+
+PR #844 (plain wording) merged on the owner's instruction. Owner then asked for room and travel videos: made in
+English and Filipino (1,417 ElevenLabs credits), uploaded to the shared Drive folder as "anyone with the link can
+view", linked in `tours.VIDEOS`. Filipino videos are now recorded with the Filipino tour; the three earlier ones
+were re-recorded and relinked (old files left in Drive). Next: CI; merge on owner instruction.
+
+## Illustrated gym games and phone checks, phases 4 and 5
+
+All five phases are implemented on `review/gym-play` in [PR #840](https://github.com/jongsky25/css-is/pull/840).
+See the [game rules and phone captures](OFFICE_GYM_PLAN.md). The three workout stations now have separate
+artwork, poses, timing and scoring. Each supports pause, replay and session bests. No growth points
+or persistent scores were added. The existing WebKit job now exercises the gym on a phone viewport.
+
+The isolated run passed 71 repository tests covering the gym, floor, selected Office furniture and wellness
+browser journeys and browser security. The same phone journey passed separately in Firefox and WebKit
+(73 total, no skips). Local WebKit used Playwright's headless WPE browser with its missing libraries
+supplied in a temporary directory. JavaScript syntax, JUnit, local links, release note and diff checks
+passed. Browser tests used synthetic accounts and emulated phone sizes.
+
+The owner requested the merge on December 17. [CI passed on the gym branch](https://github.com/jongsky25/css-is/actions/runs/49952303823)
+before integration with PRs #842 and #844. The only conflict was in this status file. Check CI on the
+combined branch before merging, then verify the automatic deployment. No hosted preview was published.
+Physical phone sound and vibration remain unverified.
+
+## Gym live multiplayer, phase 3
+
+Draft [PR #840](https://github.com/jongsky25/css-is/pull/840) on `review/gym-play` now includes
+live spectator controls and cheers, late joining, numbered shots, a fallback for an unresponsive
+receiver, match results and mutually accepted rematches. See the [gym plan](OFFICE_GYM_PLAN.md)
+for the rules and three-browser captures. The isolated gym, floor, selected Office furniture
+and wellness browser cases and browser security checks passed (69 tests, no skips). JS syntax,
+release note and diff checks passed. The browser checks used synthetic accounts and emulated phones.
+Check CI on the latest push. Phase 4 is the workout overhaul, followed by Phase 5 polish and device
+testing. The owner requires that the PR remain unmerged until all five phases are complete.
+No production deployment is authorized.
+
+## Gym map and pickleball, phases 1 and 2
+
+Review branch `review/gym-play` from `b2ae9b12`. The [gym plan and phone captures](OFFICE_GYM_PLAN.md)
+cover the illustrated map, equipment panel link, court animation, aimed returns, solo replay and
+live lane handling. The existing 30-second workouts and no-growth-points rule remain in place.
+The isolated run passed 66 checks with no skips (gym, floor, three furniture and wellness browser
+cases, browser security). Node syntax, diff and release note checks passed. Phone views were checked
+with Chromium emulation. Next, review on an actual phone and check PR CI. No production release
+requested. Expanded multiplayer and dedicated workout games remain outside this change.
+
+## Plain wording on two forms (help plan item 9, second pass) — December 17, 2026
+
+PR #842 (Filipino tours, glossary) merged on the owner's instruction. With no usage data reachable, the 40 toured
+pages were scored for wording ([SCREEN_WORDING_AUDIT.md](SCREEN_WORDING_AUDIT.md)); the wellness break and
+conference room forms got plainer text, and the glossary explains DM and standby request. Verification: wellness,
+rooms (approval, pages, guidance), tours suites; `test_rooms_approval` now checks the new standby label. Next: CI;
+merge on owner instruction; further screens once the UX insights export or "Not helpful" notes show where.
+
+## Filipino tours and a word list (help plan item 9, first pass) — December 17, 2026
+
+PR #839 (Help Center) merged on the owner's instruction. Owner asked to do the last item without the usage
+export: every tour, the welcome tour and What's new in Filipino (`tours_fil.py`, in `deploy_hf.py`), switched with
+"?" → Mga tour sa Filipino or on the tour card; Filipino search questions; a plain-words glossary in the Help
+Center. Screen wording itself is unchanged: next pass, chosen from usage data and "Not helpful" notes. Details:
+[HELP_AND_TOURS_PLAN.md](HELP_AND_TOURS_PLAN.md). Verification: new tests in `tests/test_tours.py` and
+`tests/test_tours_browser.py`; tour, search, welcome, What's new, rating, accessibility, AI help, deploy and
+security suites. Next: CI; merge on owner instruction.
+
+## Help Center (help plan item 8) — December 16, 2026
+
+PR #838 (tutorial videos, played on `/help/videos`) merged on the owner's instruction; the owner then had the
+Drive folder and its six videos shared as "anyone with the link can view", so staff can play them. The Guide is
+now the Help Center: quick links, guides grouped like the menu, one-page printable guides (`/help/print`).
+Details: [HELP_AND_TOURS_PLAN.md](HELP_AND_TOURS_PLAN.md). Verification: new Help Center and print tests in
+`tests/test_tours.py`, tour, welcome, What's new, rating, accessibility, browser security and AI help suites.
+Next: CI; merge on owner instruction; then simpler wording and Filipino text (plan item 9), guided by the
+usage export the owner may still send.
+
+## Tutorial videos (help plan item 7) — December 16, 2026
+
+PR #837 (What's new, "Was this helpful?", phone tour card) merged on the owner's instruction. Owner approved
+ElevenLabs voiceovers and a Google Drive folder. Six videos (calendar, AWA filing, wellness break; English and
+Filipino) made from synthetic data and uploaded to "Office Connect tutorials" on Drive. Owner asked for the
+links on a sub-page: `/help/videos` plays them (embedded Drive players), linked from "?", the phone menu, the
+Guide and What's new. Re-make: `scripts/tour_videos/README.md`. The Drive files are still private, so the players
+need sharing before staff can watch. Next: CI; merge (owner said yes); sharing decision; Help Center (item 8).
+
+## Office gym room (spot feedback #239) — December 16, 2026
+
+Owner chose: a gym room anyone can enter from the Office floor, with an invite during an approved wellness break; a
+tap-along workout; pickleball two players live with everyone else watching (solo against your companion); no card
+game; no growth points. Plan: [OFFICE_GYM_PLAN.md](OFFICE_GYM_PLAN.md). New `office_gym.py` (in-memory, added to
+`deploy_hf.py`), `/office/gym` routes in `office_floor_routes.py`, `templates/office_gym.html`, `static/js/office_gym.js`,
+`static/css/office_gym.css`; floor link and break invite. Verification: `tests/test_office_gym.py` (11, incl. a
+three-browser live match and solo/workout), office floor suites. Next: CI on the PR; merge on owner instruction;
+reply to #239.
+
+## "What's new", "Was this helpful?" and phone tour card (help plan items 4–6) — December 16, 2026
+
+PR #836 (welcome tour) merged on the owner's instruction. Branch `claude/inspiring-meitner-o1r8mh` restarted
+from main. Home shows `tours.WHATS_NEW` announcements once per account after the welcome tour; every tour asks
+"Was this tour helpful?" (a "no" note becomes Spot Feedback; counts in /help for feedback triage); on phones
+the card docks full width away from its target. Details: [HELP_AND_TOURS_PLAN.md](HELP_AND_TOURS_PLAN.md).
+Verification: new `tests/test_whats_new_tour.py`, `tests/test_tour_rating.py`, phone layout checks in
+`tests/test_tours_browser.py`; tour, home, calendar tab, accessibility and feedback suites. Next: CI; merge on
+owner instruction; then per-feature videos (plan item 7: English and Filipino voiceover, Google Drive).
+
+## Welcome tour by role (help plan item 3) — December 16, 2026
+
+PR #832 (tours for 40 pages, "Show me" search answers) merged on the owner's instruction and deployed by the
+main workflow. Branch `claude/inspiring-meitner-o1r8mh` restarted from main for the welcome tour: once per
+account on Home, role steps for approvers, chiefs, Administrative Section and administrators; replay from "?"
+or the phone menu. Details: [HELP_AND_TOURS_PLAN.md](HELP_AND_TOURS_PLAN.md). Verification: new
+`tests/test_welcome_tour.py` (per-account, per-role, browser walk at 390px and 1280px), tour and home suites.
+Next: CI on the PR; merge on owner instruction; then the "what's new" tour (plan item 4).
+
+## Seated companions drawn at standing size (owner phone report) — December 16, 2026
+
+Owner's phone screenshots showed their companion reading on the Office sofa at about twice the size of everyone
+else. Cause: a companion using generic furniture (sofa, shelf, TV, coffee, pantry/beach/field seats) was drawn at
+13% of the floor's width, against 7.5% (crowded) or 10% for standing companions, capped at 4.4/5.2rem; zoomed in, the
+gap reached 2.5×. Measured in all four settings (office, café, field, beach) at iPhone 13 size. That rule is removed, so
+these companions keep their standing size; poses painted to a desk, meeting seat, café laptop, booth or field chair
+keep their own widths. Making standing companions scale with zoom was tried and dropped: a companion standing below
+the window desk then had its head under the empty chair's tap area (`test_a_person_and_a_parol_on_the_same_spot_both_stay_tappable`).
+Verification: new `test_companions_keep_their_size_when_seated_and_zoomed` (fails before, passes after); office floor,
+café and companion form suites 71 passed, 0 skipped. Known limit: zoomed in, desk-pose companions still look larger
+than standing ones. Owner said "merge"; merged as PR #833 once CI passed (merging deploys).
+
+## Guided tours and "Show me" search answers (help plan phases 1–2) — December 16, 2026
+
+Plan, decisions and owner answers: [HELP_AND_TOURS_PLAN.md](HELP_AND_TOURS_PLAN.md). Branch
+`claude/inspiring-meitner-o1r8mh`, PR #832. Tours went from 13 pages (mostly survey) to 40. Search and the
+assistant answer "how do I…" with the matching step and open the tour there. Templates gained `data-tour`
+attributes only. `tests/test_tours_browser.py` checks every tour on its real page. CI's first run showed the
+new tours covering older browser tests' pages; browser tests now start with tours turned off. Next: CI
+green on PR #832; merge on owner instruction; then the welcome tour by role (plan order item 3).
+
+## Beach sea, dolphins and nightly fireworks — December 16, 2026
+
+Branch `claude/focused-archimedes-m8n4o1`. The owner reviewed an animated mock-up, then asked for fireworks on
+ordinary nights as well as at New Year ("no one will open" the New Year view). `static/js/office_waves.js` now leaves the
+painted water still and draws swells, sun/moon glints, the whale and three dolphins over it on a 360-pixel grid matching
+the artwork. Dolphins are rebuilt each frame and snapped to solid pixels, so they turn without jagged edges and switch to
+moonlit silhouettes. `office_beach.js` passes the sun or moon position as `--glint-x`/`--glint` instead of drawing the
+dashed reflection. The SVG fireworks on the beach became a canvas (`.beach-fireworks`, `data-show="night"` or `"newyear"`)
+shown whenever the sky body is the moon, except with reduced motion, forced colours or the contrast theme. A tap on the
+night sky launches a shell. `_newyear_fireworks.html` remains for the seasonal banner. On owner request the Santa
+sleigh and Christmas countdown also fly over the New Year (moonlit) beach until Christmas Day (Manila);
+from December 26 the New Year beach hides them (`data-santa-home`). The default theme keeps its year-round countdown.
+Verification: Office floor, seasonal and moonlit suites in Chromium (results in the PR). WebKit is not installed in
+this cloud image, so `tests/browser_beach_webkit.py` was not run locally; CI runs it. Next: owner reviews the PR
+screenshots or a preview; merging deploys.
+
+## Office gym panel fields in dark mode (spot feedback #240) — December 16, 2026
+
+The Office floor's wellness gym panel is a fixed cream card, but in dark mode its selects took the browser's dark grey
+and kept the card's dark green text (about 2:1), so the fields could not be read. The panel now uses a light colour
+scheme with white fields. Verification: new dark-mode contrast test (fails before, passes after) and office floor
+suites (62 passed). Merged as PR #831 and live; #240 marked Done.
+
+## Year-end companion promotion — December 16, 2026
+
+Owner asked that everyone use the top-stage companion until the end of December, expiring January 1, 2027, and that
+everyone opening the app after the update be told it is temporary. `storage.avatar_stage_at` returns the top stage for
+every account while `COMPANION_PROMO_END` (2027-01-01, Manila date) is in the future; points are not touched, so stages
+revert by themselves on that date and mature forms (coats) stop showing. A notice in `dash_layout.html` shows on any
+page until the account closes it (`admin_user.companion_promo_seen`, `POST /companion-promo/seen`). The test suite sets
+`COMPANION_PROMO_END=2000-01-01` in `tests/conftest.py`; `tests/test_companion_promo.py` turns it on. Next: CI on the
+PR; merge only on owner instruction (merging deploys). Nothing to remove after January 1; the code can be cleaned up later.
+
+## Wellness exact time from phone pickers (spot feedback #244) — December 16, 2026
+
+Choosing "an exact time" on /wellness/apply with a picker that fires only "change" (phones, the desktop clock pop-up)
+left the hidden start_time empty, so the pre-check said "Pick a valid start time" while the box showed a time.
+The form now takes the box's time on change and just before checking. Verification: new browser test (fails before,
+passes after) and wellness suites (74 passed). Merged as PR #828 and live; #244 marked Done.
+
+## Companion growth from more features (from spot feedback #238) — December 16, 2026
+
+#238 said late AWA filing cost wellness points; the code has no such rule (a broken streak drops its streak points).
+Owner then asked to link growth to other features. Plan and decisions: [COMPANION_GROWTH_POINTS_PLAN.md](COMPANION_GROWTH_POINTS_PLAN.md).
+From 2027-01-01: AWA on time 10/period, whereabouts by Monday 2/week, travel on time 10, care 1/day, feedback Done 5,
+birthday cards 2 (10/month), CSS 5 at 10 and 5 at 30 responses (to the activity's creator and calendar staff);
+wellness lowered to 5/3/3/1. Points before 2027 keep old values. New `growth_points.py` (added to `deploy_hf.py`),
+table `avatar_care_day`; `wellness_stats` and the leaderboard read it. Verification: new `tests/test_growth_points.py`
+(13) and related suites (769 passed, 22 skipped). Next: CI on the PR; merge on owner instruction; reply to #238.
+
+## Companion turns across growth stages — December 16, 2026
+
+Branch `feat/companion-round-turns` adds **Turn around** in Wellness for all seven
+plants. Each of the 56 stage and form combinations uses 60 projected views
+plus the closing front pose. Regenerate them from the project artwork with
+`.venv/bin/python scripts/avatar_release/plant_orbits.py`. Only the visible
+interactive plant with a Turn around control requests its strip. Reduced
+motion keeps the original still artwork. The pot stays round as the light
+and facial features travel around it.
+
+Home and Wellness now move the companion without squeezing its entire body
+through zero width. In stages 1–6 the cat, dog and bird lead with their heads,
+the turtle turns across its shell, and the fish and dolphin face forward
+midway through the reversal. Both adult cat forms use a seated pivot in
+interactive walks and chases. The Office map retains its separate adult cat
+walking artwork.
+
+The owl already had a complete rear view and full circle. The remaining
+animals get their full rotations in the follow-up described below.
+
+Verification covered 112 species and stage combinations in Chromium.
+The 111 moving cases kept the full width of the travel container. The adult
+bat stayed in place. The animal motion checks passed all 432 stage, mood and
+theme cases. All 72 form and care checks, 42 related appearance, animal
+and turn checks, and 61 Office tests passed. Both Blossom forms also passed
+a mobile tap and interruption check on the Wellness page. PR #830 merged
+at `20fb9b70` after CI and Avatar release acceptance passed.
+
+## Full animal turns in Wellness — December 16, 2026
+
+[PR #834](https://github.com/jongsky25/css-is/pull/834) on `feat/animal-full-turns`
+builds on [PR #830](https://github.com/jongsky25/css-is/pull/830). Both include the
+Office template fixes and the feature tours from main `f5f8846a`.
+**Turn around** now works for the cat, dog, rabbit, bird, turtle, bat, fish and
+dolphin. The owl keeps its existing turn and the dolphin keeps its swimming
+motion. Each new turn uses 60 projected angles and a matching closing pose.
+Regenerate the 64 strips for stages 1–6 and both adult forms with
+`.venv/bin/python scripts/avatar_release/animal_orbits.py`. The renderer uses
+the original art with depth and shading for parts that turn out of view.
+Only a visible care card with motion enabled loads its selected strip.
+Accessories fade while the companion faces away.
+
+Local checks covered all 64 silhouettes and seams, controls for alternate
+coats, reduced motion, the turtle's Hide and peek, and a 390 × 844 Wellness
+test of turning, exploring and returning with both adult swimmers.
+All 137 functional tests and 432 motion cases passed locally, followed by
+16 local turn, Blossom and tour checks after the feature tours landed.
+The owner authorized merging both PRs when ready. #834 now targets main
+with one new release note. Verify CI and Avatar release acceptance before
+merging, then check the automatic deployment, live version and health.
+
+## Owl rotation and fish direction changes — December 16, 2026
+
+[PR #822](https://github.com/jongsky25/css-is/pull/822) on
+`feat/owl-fish-turns` adds a full perched rotation to all seven owl stages.
+Use **Turn around** in Wellness to replay the idle motion. The younger owls
+move their vector features independently. Honeyruff and Pearlwing use 72
+angles plus the closing front pose. The active coat loads its rotation
+strip when visible with motion enabled. Front accessories fade out as
+the owl turns away. Flight and chase no longer mirror younger owls.
+
+Regenerate the two full rotations with
+`.venv/bin/python scripts/avatar_release/owl_orbit.py`. The separate 33-view
+owl glances and 25-view fish reversals use
+`.venv/bin/python scripts/avatar_release/owl_fish_views.py`. Marigold Fan
+and Moonveil reverse through a front view like the dolphin.
+
+Chromium checks covered all stages, both Office headings, mobile touch,
+interrupted turns, reduced motion and flight. At their narrowest, the painted
+heads kept over 91% of their front width and the bodies over 84%. All 14
+form checks and 47 related companion and care checks passed after correcting
+the profile sampling times in the new test. The initial avatar acceptance
+run expected the old head tilt. The updated check follows the whole owl
+through both profiles and the rear and verifies its width. All 432 local
+animal cases passed across three themes. The owner authorized deployment
+after verification. Require CI and avatar acceptance on the final commit,
+then verify the automatic deployment and live version.
+
+## Rooms grid on phones (spot feedback #241) — December 16, 2026
+
+On a phone the Rooms availability grid collapsed to a ~145px block (app.css makes tables scroll under 640px), so the
+week caption wrapped beside narrow cells. The single-day grid now stays a full-width table. Verification: new browser
+test (fails before, passes after) and rooms suites. The same PR makes `tests/test_turtle_forms.py` wait for the
+touch release to hide the frames (an idle plod could show them again first; it failed this PR's CI once), the
+pattern #817 used for bonsai. Owner said "merge when ready". Next: merge when green; mark #241 Done.
+
+## Intermittent companion browser tests — December 16, 2026
+
+Three Playwright tests failed intermittently in CI on December 16 and blocked unrelated pull requests. Branch `claude/happy-goldberg-qvkewb`.
+1. Rabbit (`tests/test_rabbit_final_form.py`): an app bug. `reactionSide` measured the side from `.rabbit-portrait`, whose box covers the whole strip of 25 painted views and slides as the head turns. Main fixed the app side the same day (`4102f3e`, the side is judged from the whole rabbit). This branch keeps a check that holds the left side while the head still faces right; it fails on the old code.
+2. Bonsai (`tests/test_bonsai_forms.py`): the idle loop bends the tree in a breeze at random. One starting just after the release kept the bend filter past the 5-second assertion. The test stops the idle timer before the touch checks.
+3. Office walk (`tests/test_office_floor_browser.py`): all four reference accounts have lunch at 12:20, and only two companions may walk at once. Ana sometimes waited behind two trips for 15–17 s locally, against an 18 s timeout. The test now deactivates the two extra accounts. A new `tap()` helper picks a new point when a companion sits down behind furniture after the point was chosen; every companion tap in that file now uses it, after the same race failed `test_a_bubble_and_a_poke_reach_the_other_person` in CI.
+4. Office full screen, field (`test_full_screen_floor_and_tap_destination[field]`, owner asked to fix it too): Ben strolls in the field, and when he stood on the fixed tap point the tap opened his card instead of setting a destination. Forcing Ben onto the point reproduces it. The test now checks that the point shows open floor, and if Ben covers it, first sends him to a nearby spot.
+Verification: the three original tests passed in 8 repeated local runs, half with 4× CPU throttling; PR #817 CI passed twice on one head (run 49754285757, attempts 1 and 2). Merged as PR #817 on the owner's "merge when ready". Items 4 and 5 are in PR #824 (owner approved merging it).
+5. Turtle (`test_painted_turtle_owner`), which failed the deploy gate for the #817 merge (the next deploy succeeded): the eight-second hide-and-peek runs on the test's installed page clock, which ran at about half real time on the runner, so the fixed 6.5 s and 9 s waits ran out. The test now advances that clock with `page.clock.run_for` and stops the idle loop. With the clock frozen after the play starts, the old test fails at the cap check and the new one passes.
+Verification for 4 and 5: the full-screen test passed 4 repeated runs of all three scenes; the whole office floor file passed 35/35; the turtle file passed 3 runs, one with 4× CPU throttling.
+
+## Growth shortcut lands on its heading (spot feedback #243) — December 16, 2026
+
+Home's "How <companion> grows" shortcut opened /me with the heading under the sticky top bar, so people landed
+mid-section. The heading now has a scroll margin for the bar. Verification: browser test at 390px plus Home/profile
+suites. Owner said "merge when ready": PR #816 merged as 51f4dc4, deployed. #234/#235/#242/#243 marked Done on the live board.
+
+## Ticket reader explains a failed reading (spot feedback #234/#235) — December 16, 2026
+
+#235 (TF-2612-0016 Appendix A and B failed) was fixed Dec 7 (relay Version 25); its status now shows all forms made.
+#234 ("why is the reading document not available?"): the live AI log showed Gemini answering but the receipt checks
+rejecting most readings that afternoon, and every rejection showed "not available right now". Now a refused reading says
+the file could not be read reliably, a document with no price is "no amount found", and the log's error names the check.
+Verification: AI and travel suites 1290 passed, 23 skipped. PR #813 also fixed two intermittent CI tests (rabbit
+petting side; season refresh timing). Owner said "merge when ready": merged as 7d0327a. Next: read
+`/admin/ai?feature=travel_scan` for which check refuses real tickets; mark #234/#235 Done.
+
+## Change companion button (spot feedback #242) — December 16, 2026
+
+Open Spot Feedback pulled Dec 14: 10 open, all New (#234–#243). Owner asked to fix #242. On a computer the
+Me greeting's "Change companion" did nothing (the companion's drag captured the click); the button was also
+a full-width white bar. PR #811 on `claude/cool-sagan-4eaa34`: links skip the drag; banner style applies.
+Verification: related suites 83 passed, 30 audio browser tests skipped (Chromium build missing here).
+Owner said "merge when ready": PR #811 merged as f90f9bb after all checks passed. Next: mark #242 Done.
+
+## Sunflower forms — December 13, 2026
+
+Golden Mantle and Copper Chorus unlock at 700 current wellness points. Each has painted front and three-quarter blooms, pot eyes and root feet. Owners choose a form in their profile and can turn it toward either side, hold, water it or play its walk in wellness. [Artwork and motion study](https://sunflower-field-studies-805.social-mesa-9100.chatgpt.site)
+
+## Blossom forms — December 13, 2026
+
+Rose Posy and Meadow Arc unlock at 700 current wellness points, including on accounts using the default plant. Both use the approved flower and leaf paintings, pot eyes and root feet. Select a form in the profile. The wellness companion turns toward a touch, leans during a hold and nods when watered. [Approved artwork and motion](https://blossom-field-studies-802.social-mesa-9100.chatgpt.site)
+
+## Painted bonsai forms — December 13, 2026
+
+Ember Stair and Eastward Pine unlock at 700 current wellness points. Both use the approved paintings with hazel eyes and three-toed root feet. The profile saves the form independently of accessories and seasonal appearance. On the wellness page, hold either side to bend nearby branches, slide to reverse, or choose Walk to play the root-foot gait. [Artwork and motion study](https://bonsai-form-study-dec.social-mesa-9100.chatgpt.site)
+
+## Painted turtles in the app — December 13, 2026
+
+Branch `feat/painted-turtle-forms` implements the [turtle study](avatars/turtle-final-form.md). At 700 current wellness points, owners can save Ambervault or Jadestream in their profile. Both face forward at rest. On the wellness page, hold either side to reach, or choose **Hide and peek** to watch the turtle walk, withdraw, wiggle its shell and peek out. Head and neck equipment follows the animal. The office floor uses a smaller walking strip.
+
+Phone-width Chromium checks cover both saved forms, the tuck, touch, drag, keyboard play, feeding and reduced motion. Threshold and wardrobe checks cover the level-six wellness cap and keeping the selected form when points fall below 700 and recover. Next action is review of the implementation on a phone.
+
+## Turtle artwork review — December 12, 2026
+
+The [phone study](https://turtle-field-study-791.social-mesa-9100.chatgpt.site) shows the unadorned stage-six renderer with Ambervault and Jadestream. The [comparison](design/turtle-field-study/comparison.png) uses one foot line and three display sizes. Width and height measurements use the resting silhouette at 4× raster scale and a 50% alpha threshold to exclude the ground shadow. The [12-second reel](design/turtle-field-study/movement.mp4) samples the review poses at 24 fps. The 700-point forms rest facing the viewer, turn toward either side on touch and settle back to center. The reel opens and closes on the front pose. The profile portraits also face forward. Both paintings retain low domes and the common foot line. The comparison reports nose-to-tail length and shell-top-to-foot height. Each pose paints the shell, shoulders, head and feet together. The two pose sheets register the eyes, beak, shell and feet through the turn and tuck. The renderer bends each continuous silhouette for foot plants and neck extension. Ambervault has a slower step cycle. Jadestream has a striped face and longer reach. The pose slider holds any instant in the selected animation for inspection. Both painted forms also have an [eight-second hide-and-peek](design/turtle-field-study/hide-and-peek.mp4) with a walking approach, full retreat, shell wiggle, peek and front-facing return. The phone study plays it once on entry when motion is enabled.
+
+A 390 px Chromium touch study exercised selection, replay, both sides, sustained contact, release, reversing a turn, scrubbing to full tuck and resuming touch from the front pose. Branch `review/turtle-painted-study` holds the standalone study. Next action is owner review on a phone before application integration.
+
+## Painted mushroom forms — December 12, 2026
+
+Branch `feat/painted-mushroom-forms` implements the [approved mushroom study](https://github.com/jongsky25/css-is/pull/793). Honeyfold is the default at 700 current wellness points. The owner can select Lantern Bell in the profile and keep the choice across accessory and outfit changes. The two SVG paintings use separate layers for the eyes, caps and shoots. Holding the cap lets the owner switch sides, and moving before the hold engages drags the pot. Keyboard play shows the root-foot walk. The isolated companion, wellness and office checks passed, including touch tests at phone width. Next step is implementation review on the branch.
+
+## New Year Home layout — December 11, 2026
+
+Branch `fix/team-newyear-layout` puts the Team and Me companions in the Manila Bay greeting. Phones preserve the image proportions and place the controls beside the companion. The browser regression covers both tabs at 320, 390 and 1024 pixels with a named companion wearing Midnight Gala. All 68 targeted Home, seasonal and appearance tests passed. The countdown now has a gold-edged clock face, and the Beach shows staggered fireworks in the visible sky when seasonal artwork and effects are enabled. The 20 focused appearance and New Year checks passed, including both Home tabs and the fitted phone Beach view. Next step is review before release. [Beach fireworks](design/seasonal/newyear-beach-show.png) and [Team phone screenshot](design/seasonal/newyear-team-phone.png)
+
+## Super Administrator powers in Documents — December 11, 2026
+
+The owner asked that the Super Administrator be all-encompassing in Documents and chose "manage and act on every record". Branch `claude/gracious-allen-is2if2`, restarted from main after PR #762. `documents_permissions.py` gives an active Super Administrator account the records, workflow and grant administrator powers on every unit and sight of every record, restricted ones included. It also gets Director-class authority: the Director's Inbox, the first routing instruction, review and approval. Signing still needs a Signatory grant. The Super Administrator is not added to every record's notices or as an explicit reader on merges. Details: [ADMINISTRATOR_POWERS_PLAN.md](ADMINISTRATOR_POWERS_PLAN.md) section 5. Tests: new `tests/test_documents_super_admin.py`. 33 tests that used the Super Administrator as the account without access now use a plain-staff `outsider` fixture; several setup tests now assert the new rule. The Documents, Work and advisory test files pass locally. Next action: the owner reviews the PR; merging deploys.
+
+## New Year Manila Bay appearance — December 11, 2026
+
+The saved design on `feat/newyear-manila-bay` had never reached main. The fix restores its phone and desktop illustrations and motion-aware fireworks to the current Home layout. Midnight Gala has its own outfit selection so published party-hat choices keep working. All 38 focused appearance, seasonal and Gala tests passed. [Phone render](design/seasonal/manila-bay-home-phone.png). Ready for review before production release.
+
+## New Year companion attire — December 11, 2026
+
+The review branch `fix/new-year-attire` adds the missing New Year outfit to the appearance editor, gallery and matching button. All 23 appearance unit and browser tests passed, including a phone-width check that starts with Christmas reindeer and saves the New Year outfit as a draft. The next step is review before release.
+
+## Notice of meeting e-signature — December 11, 2026
+
+The owner asked that a notice of meeting can carry an e-signature once approved. Branch `claude/gracious-allen-is2if2`, restarted from main after PR #760. 1. The converted notice template has one `{{OFFICE_CONNECT_SIGNATURE}}` line above the Director's name, and the relay's file-copy page leaves it out, because signing needs it exactly once. 2. Registering a calendar draft also attaches it as the record's draft version once Drive confirms the file. If Drive cannot, the record fills the draft into its attach form. 3. A test takes a registered calendar notice through verify, review, approval and signing. Tests: `tests/test_documents_calendar_drafts.py`, `tests/test_activity_office_templates.py` and the file-copy test in `tests/test_activity_docs.py`. Not live until an administrator follows the steps in [ACTIVITY_DOCS_SETUP.md](ACTIVITY_DOCS_SETUP.md): redeploy the relay, rebuild the notice template, set the Notice of meeting rule and the Director's signatory grant and signature. Merged as PR #762 on the owner's instruction (December 11, 2026), which deployed the app part. The owner rebuilt the notice template the same day (`makeOfficeNoticeTemplate()` activated it); the relay redeploy, the Notice of meeting rule and the Director's Signatory grant were still to be confirmed.
+
+## Field companion interactions — December 11, 2026
+
+[PR #761](https://github.com/jongsky25/css-is/pull/761) packages seedling watering and damp soil, a drivable jeep with wheel and dirt effects, a window bench inside the field house, and refreshed field furniture. The 26 Office floor unit tests and three Field browser scenarios passed locally. An additional motion-enabled phone playthrough covered the full sequence with a cat companion. [See the phone screenshots](design/field-interactions/phone.webp). Next action is owner review of the package and its CI checks before merge.
+
+## Calendar documents linked to Documents — December 11, 2026
+
+The owner asked for a map of the documents a calendar item produces (sample: notice of meeting) and their relationship with the Documents module, then to carry out the plan. The map is [CALENDAR_DOCUMENTS_MAP.md](CALENDAR_DOCUMENTS_MAP.md). Before this change no calendar draft was ever registered, and `document_calendar` links were read only by Documents. Branch `claude/gracious-allen-is2if2`: 1. "Register in Documents" under each Google Docs draft opens New document filled in as an Outgoing draft. Registering stays the person's choice because it uses a permanent number, and saving links the record to the item. 2. The item shows each registered draft's number, only to people who may open the record. 3. The record page names its calendar item. 4. The calendar follow-up starts on the Inbox's event date. Tests: new `tests/test_documents_calendar_drafts.py`, plus the non-browser calendar, documents and work test files locally; the full suite and shuffled order run in CI. Merged as PR #760 on the owner's instruction (December 11, 2026), which deployed it.
+
+## Calendar tab on phones: date range and holiday banner — December 10, 2026
+
+The owner reported two problems on the home Calendar tab on a phone (Christmas artwork on). 1. The range line ("Dec 07 – Dec 13, 2026 · 7 items") was squeezed to a letter-wide column beside the arrows and ran under Filters: on phones `static/css/calendar.css` now puts it on its own line, with Filters at the right end of the arrows row. 2. The big Christmas/New Year banner with the "Maligayang Pasko" ribbon was drawn on `/?view=calendar`: `templates/_seasonal_scene.html` now skips the celebration there (Team, Me and other pages keep it). Branch `claude/peaceful-knuth-91pcqv`. Tests: new `tests/test_home_calendar_tab_browser.py` (320, 390, 430 with large text, 1280 px); the home, calendar, seasonal and appearance test files (132) passed locally with no skips. Next action: merge the PR when CI passes; merging deploys.
+
+## Home Phase 3: Team layout C built — December 10, 2026
+
+The owner chose layout C (team hub). Team now runs: greeting, search, Today (who is where, by name), Needs you (approvers' queues and who has not filed; personal rows are one tap away on Me), This week (one line each for wellness, work arrangement and activities), Coming up, Trends and charts (folded), shortcuts. The growth card, leaderboard card and three doors left Team; `HOME_PAGE_PLAN.md` section 13 has the detail and the before/after sizes (section head on a phone 5,107 → 2,312 px; team content starts at 313 px instead of 1,681 px). Team keeps the full greeting with the companion's room while Christmas or New Year artwork is on.
+
+Built on `claude/elegant-heisenberg-i3meq4` as three commits (Today, Needs you, This week) in PR #757 into `claude/home-team-phase3`; main was merged in twice (#754, #758, calendar refinement) with no code conflict. Verification: the six CI shards, dependency audit, release metadata and WebKit accessibility passed on the PR; one shard needed a single re-run because its artifact upload lost the connection after all 1,723 tests had passed. Locally the home, team, wellness, work-arrangement, calendar, companion and seasonal test files passed with no skips; the whole suite was not run locally (too slow in this workspace). Rendered at 320, 390 and 1280 px with a synthetic 10-person section: no sideways scroll, no page errors.
+
+Limits: three of the four section-12 decisions were not answered and were built the cautious way (charts stay folded on home; scopes over 15 people show counts with names one tap away; no wellness break times on Team). Not checked on a physical phone.
+
+Next action: PR #755 (`claude/home-team-phase3` → `main`) releases Team once its checks pass; merging it starts the Hugging Face deployment. Afterwards the owner can answer the three open choices in section 13.
+
+## Home page Phase 3 (Team) started — December 10, 2026
+
+Branch `claude/home-team-phase3`, started from PR #753's head (Me redo: compact greeting, My week, My requests). Owner's decisions: growth and leaderboard stay as shortcut links on Me, the three doors stay for now, Team stays the default tab (`HOME_PAGE_PLAN.md` section 11). No code changed yet; `changes/home-team-tab.md` is a placeholder to rewrite when Team changes. Next step, in a new session: assess Team as section 11 describes and offer layouts; build only the one the owner picks. If PR #753 has merged, merge main into this branch first.
+
+## Calendar refinement: phases 5 and 6 — December 10, 2026
+
+PR #754 (section colours and phases 1–4) passed CI and was merged to main on the owner's instruction to continue the plan and merge when checks pass; the merge starts the production deploy. Branch `claude/pensive-johnson-ppp5y6`, restarted from main, builds phases 5 and 6 of [the plan](CALENDAR_REFINEMENT_PLAN.md). Phase 5: on a phone "+ Add" opens Quick add, which gains a place field; `static/js/calendar_times.js` sets the end time an hour after the start and asks the new `GET /calendar/overlaps` whether the people being added are already booked (it reads through `office_calendar.items_between`, so only items the asker may see are named, and saving is never blocked); the full form shows ticked people as chips and folds the repeat row and "Other sections involved". Phase 6: the colour and icon key is a one-line fold, and the feedback button is in the page flow on `/calendar`. Local, synthetic data: the non-browser calendar, home, rooms, browser-security and release-note tests and the calendar browser tests passed; the full suite and shuffled order run in CI. Limits and owner choices still open: Month starts on Sunday on purpose (the Word calendar does); calendar times are 24-hour beside the room picker's AM/PM; lighter cards and one icon set wait for a look on the preview; check `/calendar/colours` against the live unit names after the deploy. Next action: merge this PR when CI passes, then the owner's choices above.
+
+## Calendar refinement: section colours and phases 1–4 — December 10, 2026
+
+The owner asked for an assessment of the calendar's flow, fill-up and visual design and a plan; it is saved as [the calendar refinement plan](CALENDAR_REFINEMENT_PLAN.md) with the owner's four decisions (view names, Quick add first on phones, remember the last view, a distinct colour for every section). Branch `claude/pensive-johnson-ppp5y6` builds phase 1 and the colours. `calendar_tones.py` gains Navy, Olive and Teal (14 colours) and `DEFAULT_SCHEME`; `effective()` gives the bureau, S1–S10, MSU and AU a distinct colour unless one was chosen, and `office_calendar`, the Word import's colour reading and `/calendar/colours` use it. No setting is written. Month, Week, Timeline and the home week list now style every colour (five of eleven fell back to grey). Phase 1: the item sheet loads `calendar_entry.css` on both calendar doors, `calendar_guidance.plain_error` and `when_label` give plain refusals and friendly dates, nine calendar templates use `APP_VERSION` instead of a pinned 7.87, and the phone Save bar is one row. Phase 2: the item page opens with one "Activity details" card (date, place, link, people, Join, Edit), documents fold under one line on phones, and the sheet shows facts and actions only. Phase 3: `calendar_routes.remember_view` keeps the layout and scope a person chooses in the `cal_pref` cookie on `/calendar` and the home tab (the "Save as preferred view" button is removed; `POST /calendar/preference` still answers old pages), and the phone toolbar is three 44 px rows, so the first day starts near 281 px instead of 554. Phase 4: the views read List, People, Timeline, Week and Month with unchanged `view=` values (`week` is People, `schedule` is Week), People is a day-by-day list on phones, and later days of a multi-day item are slim rows. Local, synthetic data: the calendar, home and release-note tests and the calendar browser tests passed after each phase; the full suite and shuffled order ran only in CI. The owner told this session to continue the plan and merge when checks pass. Limits: units are matched by short name, path or "Section N", so check `/calendar/colours` on live data; Dark Blue, Dark Yellow and Teal Word highlights now name a unit; Month still starts on Sunday on purpose (it matches the Word calendar) until the owner says otherwise; the feedback button still floats over content, and calendar times are 24-hour beside the room picker's AM/PM. Next action: phase 5 of [the plan](CALENDAR_REFINEMENT_PLAN.md), faster adding, on a fresh branch from main.
+## Home page "My requests" on Me — December 10, 2026
+
+Same branch and PR #753. Below "Needs you", Me lists my requests still under way with their steps (`office_connect.my_requests`, `HOME_PAGE_PLAN.md` section 10): wellness breaks, work arrangements, room requests, supplies and travel filings; "Needs you" drops the waiting lines this list now shows. Tests: three new in `tests/test_home_me.py` (listing and steps, one failing module, every source against the real schema); 302 passed across the home, calendar, wellness, accessibility and seasonal files. Next step: the owner reviews the preview of PR #753; then Phase 3 (Team), the remaining Phase 0 items, or the default-tab decision.
+
+## Home page Phase 0: calendar order and feedback button — December 10, 2026
+
+Branch `claude/inspiring-wright-qnppty`, after PR #751. 1. `office_calendar._time_rank` orders a day: all-day items first (unchanged), then the timeline, where a time note holding a clock time sorts at that time, "AM"/"Morning" at the end of the morning and "PM"/"Afternoon" at the end of the day; other notes last. Used by `items_between` and the month grid's lanes. 2. On the home page (all three tabs) the 💬 feedback button is in the page flow at the end instead of fixed in the corner, as on the calendar entry and Office floor pages. Tests: two in `tests/test_calendar_page.py`, new `tests/test_home_feedback_browser.py`. The other Phase 0 items (keyboard legend, "Nobody has filed yet", leaderboard ties, holiday-only days) are not done. Next step: Phase 1, the smaller greeting with the companion beside it.
+
+## Home page Phase 1 on Me — December 10, 2026
+
+Same branch, after Phase 0. On Me the companion is drawn at 84 px beside the greeting (`pet_stage(" me-hero-pet", 84, false)` in `templates/office_connect.html`), and on phones the assistant link is a ✨ button beside the search box (`HOME_PAGE_PLAN.md` section 8). Team is unchanged. Tests: home, seasonal, accessibility and feedback files pass (345); opt-in avatar browser tests pass apart from the known `animal_batch` failures. Next step: "My week" on Me, or Phase 3 (Team) if the owner prefers.
+
+## Home page "My week" on Me — December 10, 2026
+
+Same branch and PR #753. On Me the calendar card is "My week" (`office_connect.my_week`, `HOME_PAGE_PLAN.md` section 9): seven day buttons and the chosen day's items, including my wellness breaks and room requests; radio buttons and CSS, no script. Team keeps "Coming up". Tests: `tests/test_home_me.py` (two new), new `tests/test_home_week_browser.py`, card tests in `tests/test_calendar_home.py` accept either title; 459 passed across the home and calendar files. Next step: "My requests" on Me.
+
+## Home page Me tab, layout C — December 10, 2026
+
+Branch `claude/inspiring-wright-qnppty`, PR #751, merged to main on the owner's instruction (December 10, 2026), which starts the production deploy. The Me tab of `/` now has a status row, "Needs you" (to-do plus bell) and shortcuts; the companion stays at the top, inside the Christmas/New Year banner when that theme is on (`docs/HOME_PAGE_PLAN.md` section 7). Team is unchanged. Tests: new `tests/test_home_me.py`; home, seasonal and avatar tests updated (the Christmas room test now runs on Team, and a new check covers the companion in the Me banner). `test_avatar_animal_batch_browser` fails on main too, unrelated. Next step: the owner reviews the preview; then "My week" and "My requests", or Phase 0 fixes.
+
+## Home page assessment and plan — December 10, 2026
+
+Branch `claude/inspiring-wright-qnppty`, analysis only. `docs/HOME_PAGE_PLAN.md` assesses the Me, Team and Calendar tabs of `/`, measured at 390 and 1280 px on an isolated synthetic database, and proposes six phases (0 fixes, 1 top of page, 2 Me, 3 Team, 4 Calendar, 5 measure). One bug found: calendar items with only "AM"/"PM" sort before timed items on the same day (`office_calendar.items_between`). Next step: the owner answers the four decisions in section 5 of the plan, then Phase 0.
 
 ## Documents 5.2: staff study kit on the preview — December 10, 2026
 
@@ -5980,3 +9244,228 @@ All 56 Office floor service and Chromium browser checks passed with zero skips.
 The Field watering and seating journey also passed after adjusting the path bed
 to clear the holiday tree. The next phone review is to open Field, watch the
 bridge, water a bed, sit and walk away. Physical iPhone Safari remains unverified.
+
+## Home Phase 3: Team assessed — December 10, 2026
+
+Team was rendered as a section head and as staff at 390 and 1280 px with a synthetic 10-person
+section (`docs/HOME_PAGE_PLAN.md` section 12). It is 5,107 px on a phone for a section head and team
+content starts at 1,681 px. Three layouts were drawn; C (team hub) is recommended. No application
+code changed and no tests were run; the measuring script was temporary and is not in the repository.
+The work is on branch `claude/elegant-heisenberg-i3meq4`, a pull request into
+`claude/home-team-phase3` (PR #755). In this workspace `scripts/cloud_setup.sh` installed the locked
+packages and then exited with an error; the browser needed the link in `docs/CLOUD_WORKSPACE.md`.
+
+Next action: the owner answers the four decisions in section 12, then the chosen layout is built
+with tests and the release note `changes/home-team-tab.md` is rewritten.
+
+## Fully grown Super Administrator companions — December 12, 2026
+
+The review branch `feature/super-admin-grown-avatar` builds on the Vesper bat
+in #769. The profile, wellness hub, office floor and leaderboard use the maximum
+species stage for Super Administrators while scoring still counts actual activity.
+149 companion and wellness tests plus a mobile-width screenshot check passed.
+Next action is visual review of Bat and Rabbit under Profile → Your companion.
+
+## Free-provider timeout diagnostics — December 17, 2026
+
+The owner reported continued Cloudflare timeouts after #854, including the tiny
+JSON connection test, and requested better diagnostics. Branch
+`fix/ai-timeout-diagnostics` categorizes HTTP timeouts into connection setup,
+request sending, response reading, local pool waits or unknown phase. Only fixed
+labels and elapsed milliseconds reach errors. Each failed outbound attempt now
+has its own measured latency; pre-call gates stay unmeasured. Zero milliseconds
+renders as a measurement in the admin table. Credentials and raw exception prose
+remain excluded. No timeout, budget, routing order or production setting changed.
+
+88 isolated provider/admin tests passed with no failures or skips, including all
+five timeout categories, safe diagnostics and separate failed/successful failover
+timings. The owner authorized merging PR #873. Main advanced with #856 at
+0f059f29; only this status document conflicted, and both entries are preserved.
+CI 50202197730 passed on 114a4a78. Main then advanced with #872 to
+b3b6dd81; reconciliation again preserves both status entries and leaves the AI
+implementation unchanged. CI 50209405783 passed on dab7e2ce. Main advanced
+again with #875 to e8b4846a; both entries are preserved and this AI handoff is
+now at the end of the document to avoid repeated top-entry conflicts. Next: require fresh full CI, merge normally, verify guarded deployment, and
+run one live Cloudflare JSON test to observe the actual failing phase. No
+live provider success or cause is inferred from synthetic tests.
+
+## Four-floor consistency review — December 19, 2026
+
+Branch `review/four-floor-spacing` contains the combined changes from
+[Beach #899](https://github.com/jongsky25/css-is/pull/899) and
+[Café and Field #906](https://github.com/jongsky25/css-is/pull/906).
+It reconciles the shared assets and walking rules and adds a common toolbar,
+name thresholds and minimum artwork width. Office companions use aisle
+positions. Large groups on the other floors reserve space between tap centers.
+See [companion spacing](OFFICE_FLOOR_ROUTINES.md#companion-spacing).
+Use the combined draft for review. Both original drafts are preserved and
+would duplicate these changes if released separately.
+
+Ten focused Chromium checks and five WebKit checks passed, including phone
+interactions and the new four-floor spacing coverage. The walking route
+checks, JavaScript syntax, release note and version dry run passed. The
+isolated Fit layout audit covered 4, 8, 12, 25 and 35 synthetic companions
+at 320 and 390 pixels wide, in landscape at 844 × 390 and on desktop at
+1280 × 844. Center hit tests and visible name spacing passed. Artwork can
+still touch on narrow screens. Physical phone verification remains open.
+
+Next, review the combined draft's own CI. Keep all three drafts unmerged
+and leave the shared preview and production unchanged per the owner's hold.
+
+### Meeting sign clearance on small screens
+
+[Draft #909](https://github.com/jongsky25/css-is/pull/909) had one WebKit
+failure on bd6291eb. At 320 pixels with 35 companions, the meeting sign
+could cover a companion's center depending on the system font. The revised
+Office layout moves that arrival to the open right aisle. The four-floor
+test now checks the meeting button as well and exercises the sign at its
+full allowed width. The new test reproduced the original failure locally.
+The revised layout passed a WebKit hit test at four widths from 320 to 428
+pixels with four font settings. Walking routes and syntax checks passed.
+
+Check the new CI run before review. A physical device is still needed for
+phone acceptance. Keep #899 and #906 open pending approval of the combined
+draft. Merging and deployment remain on hold.
+
+### Crowded arrivals and walks on all four floors
+
+The combined [draft #909](https://github.com/jongsky25/css-is/pull/909)
+on `review/four-floor-spacing` now staggers arrivals. At 25 companions or
+more, on-foot art uses 76% of the button width with a 26 px minimum. The
+buttons and foot anchors retain their sizes and positions relative to the
+walk. Automatic routines consider occupied seats, current positions and
+reserved destinations. Long walks can bend around people when the scenery
+allows it. The [routine guide](OFFICE_FLOOR_ROUTINES.md#companion-spacing)
+describes the limits.
+
+Across 80 synthetic Chromium Fit layouts, all 1,344 avatar centers and
+1,080 activity centers were reachable. For 35 companions per floor, the
+combined number of intersecting artwork boxes at 320 px went from 242 to
+122. At 390 px it went from 79 to 38. These counts include transparent
+edges. Both engines passed the simulated touch checks for the meeting sign
+and the adjacent Office arrival at three screen sizes.
+
+A one-minute Chromium run on each floor with 35 companions at 390 px
+sampled positions every 400 ms. No stationary pair was closer than 4% of
+the map width. Close passes still occur. Automatic trips can be less
+frequent when few destinations are free, particularly on the beach.
+All four computers filled in 20 seeded Office routine runs after clearing
+the aisle for desk approaches.
+
+Next, check the new commit's CI and review the four floors on a physical
+phone. Keep #899 and #906 open until #909 is approved. Merging, shared
+preview publishing and production deployment remain on hold.
+
+### Walking flow and activity frequency — December 20, 2026
+
+Branch `review/four-floor-spacing` continues [draft #909](https://github.com/jongsky25/css-is/pull/909).
+On the beach, in the Café and in the Field, groups of 25 or more now
+compare open routes before starting optional walks. A missed seat no
+longer gives a stroll the long rest intended for a seated activity.
+A short walk on clear sand can use one grid step. The Office keeps its
+room-based choices so walkers can get around desks. All four busy floors
+try narrower turns when passing another companion. Speeds, tap areas,
+artwork sizes, manual destinations and the four-walker limit are unchanged.
+
+Compared with 06d7b57c, three one-minute Chromium simulations with 35
+companions on the beach averaged 46.7 seconds with someone walking, up
+from 30.3 seconds. The average number of distinct walkers went from 14.7
+to 28.7. At 25 companions, time with motion rose from 41.3 to 54 seconds.
+These are local observations at 390 px in Fit mode with a controlled clock,
+400 ms samples and seeds 123456, 428 and 23. They do not predict every
+visit. Companions can still cross in motion. The shared browser test
+checks participation and time with motion on the crowded beach, and
+the route test covers narrow turns, furniture and blocked strolls.
+
+Next, review this commit's CI and verify the flow on a physical phone.
+Keep #899 and #906 pending approval of #909. The shared preview, merge
+and production deployment remain on hold.
+
+### Idle gestures on four floors — December 20, 2026
+
+Branch `review/four-floor-spacing` continues [draft #909](https://github.com/jongsky25/css-is/pull/909).
+The [routine guide](OFFICE_FLOOR_ROUTINES.md#companion-interests) covers
+the existing Office hobbies. Each floor now rotates through three local
+gestures between walks, starting with watching the waves on the beach.
+Floor gestures use the existing routine clock and leave travel, tap targets,
+activity claims, spacing and avatar sizes unchanged. The extra head turns,
+blinks and ear movements are limited to the active floor gesture.
+
+All 23 focused suite checks passed without skips. Chromium and WebKit
+at 390 × 844 verified all twelve turns, including
+the existing Office stretch. The checks cover rotation, a beach head turn,
+props, reduced motion, interruptions and the people list. A separate local
+Chromium check covered quiet mode and live Café tray changes using a simulated
+event stream. The review clip uses staged close-ups with shortened pauses.
+
+Next, verify this commit's CI and check the timing and readability of
+gestures on a physical phone. Keep #899 and #906 pending approval of
+#909. Shared preview publishing, merging and deployment remain on hold.
+
+### Beach stops and kayak boarding — December 20, 2026
+
+Branch `review/four-floor-spacing` continues [draft #909](https://github.com/jongsky25/css-is/pull/909).
+The [beach routines](OFFICE_FLOOR_ROUTINES.md#beach-activities) now use
+open sand near the surf, palm shadows and BBQ. Companions can lie down
+under the umbrella when the mat is free. A real visit takes priority.
+The rider walks to the painted kayak and settles before paddling.
+Reconnecting preserves the paddle destination for an existing claim.
+The artwork determines whether a companion can show its back or uses
+a profile or lean. Sizes, tap areas, walking speeds and existing spacing
+thresholds are unchanged.
+
+All 32 Office floor tests, 12 Chromium checks and seven WebKit checks
+passed locally without skips. Both engines also passed the repeated
+320-pixel test after the final BBQ speech adjustment. It covers the
+grill and diner targets, the shade handoff, boarding, a replayed claim
+and returning before the first stroke. The review video stages synthetic
+visitors on a 390-pixel map and shortens the waits between activities.
+
+Next, verify GitHub CI on this commit and review the beach on a physical
+phone. Keep #899 and #906 open pending approval of #909. Shared preview
+publishing, merging and deployment remain on hold.
+
+### Shoreline strolls and walking pairs — December 20, 2026
+
+Branch `review/four-floor-spacing` continues [draft #909](https://github.com/jongsky25/css-is/pull/909).
+The [beach routines](OFFICE_FLOOR_ROUTINES.md#beach-activities) now
+include short shoreline walks, occasional pairs and a pause for the view.
+Each pair uses two walking slots. Either companion can be redirected.
+Companions remember their last three stops and check for clear approaches
+to seats and conversations. Sizes, tap areas, speeds and standing gaps
+are unchanged.
+
+All 32 Office floor tests, 14 Chromium checks and eight WebKit checks
+passed locally without skips. Both browsers exercised single and paired
+walks, the pause, returning to the same starting point, redirecting one
+walker and avoiding a stationary guest at 320 pixels. The staged review
+clip uses synthetic guests on a 390-pixel map and shortens the waits.
+
+Compared with `5b7d178a`, ten matched 90-second Chromium simulations
+at 390 pixels used 8, 12, 20, 25 and 35 guests with two seeds per size.
+At 400 ms intervals, 7 of 2,545 walking samples were within three map
+width percentage points of a stationary guest by the standing gap
+measure, down from 97 of 2,944. Returns to one of the last three sampled
+stops fell from 75 of 558 arrivals to 38 of 522. In both 35-guest runs,
+28 companions walked in the first minute, with fewer active samples
+than before and no room for pairs. These are synthetic observations.
+Moving companions can still pass close together.
+
+Next, check CI on the pushed commit and verify walks and tap redirects
+on a physical phone. Keep #899 and #906 open pending approval of #909.
+Shared preview publishing, merging and deployment remain on hold.
+
+#### Moonlit surf check on the same draft
+
+[CI on 2453efd3](https://github.com/jongsky25/css-is/actions/runs/50590615942)
+timed out waiting for the surf glow to change. A local check confirmed
+that a refresh from the appearance service can overwrite the test's
+browser-only toggle and restore the original canvas. The test now
+publishes each change through the isolated admin fixture and checks the
+open beach after a focus refresh. It still verifies the surf pixels,
+kayak and daylight fallback. The updated test passed locally both under
+normal conditions and with appearance responses delayed by 1.2 seconds.
+No production lighting code changed.
+
+Next, verify CI on this follow-up and review the beach on a physical
+phone. Keep the same draft, preview, merge and deployment holds.

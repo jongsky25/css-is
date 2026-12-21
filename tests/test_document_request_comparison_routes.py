@@ -13,7 +13,7 @@ def revise_record(conn,user,doc,**changes):
         **reviewed(),**changes,'reason':'Checked revised source','review_confirmed':'yes'})
 
 
-def test_comparison_escapes_source_and_does_not_acknowledge_changes(proposal_record,viewer,admin):
+def test_comparison_escapes_source_and_does_not_acknowledge_changes(proposal_record,viewer,admin, outsider):
     conn,user,doc,unit,url=proposal_record
     data=payload(viewer.get(url),doc,unit)
     viewer.post(url,data=data)
@@ -26,7 +26,7 @@ def test_comparison_escapes_source_and_does_not_acknowledge_changes(proposal_rec
     assert '<script>untrusted</script>' not in page.text
     assert 'Current contribution' in page.text and 'Comments matrix' in page.text
     assert docs.get(conn,user,doc['id'])['revision']==revision
-    assert admin.get(url).status_code==404
+    assert outsider.get(url).status_code==404
 
 
 def test_phone_comparison_without_scripts(proposal_record,viewer,browser):

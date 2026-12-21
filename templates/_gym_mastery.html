@@ -1,0 +1,78 @@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gy-mastery-sheen" x2="0.4" y2="1">
+      <stop stop-color="#fff" stop-opacity=".85"/><stop offset=".34" stop-color="#fff" stop-opacity=".08"/>
+      <stop offset=".36" stop-color="#280b46" stop-opacity=".14"/><stop offset=".77" stop-color="#14042a" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".45"/>
+    </linearGradient>
+    <g id="gy-mastery-shield">
+      <path fill="currentColor" d="M4 23l15 6 5 26L6 42l9-1zm72 0-15 6-5 26 18-13-9-1z"/>
+      <g fill="currentColor"><path id="gy-shield-base" stroke="currentColor" stroke-width="3" stroke-linejoin="round"
+            d="M40 5l26 10v24q0 21-26 34Q14 60 14 39V15Z"/></g>
+      <use href="#gy-shield-base" fill="url(#gy-mastery-sheen)"/>
+      <path fill="#112249" stroke="#fff" stroke-opacity=".66" stroke-width="1.5"
+            d="M40 12l20 8v19q0 15-20 26Q20 54 20 39V20Z"/>
+      <path fill="currentColor" opacity=".2" d="M40 13l19 8v17q0 16-19 26Z"/>
+      <path fill="currentColor" d="M40 50l2 4 4 .5-3 3 .8 4-3.8-2-3.8 2 .8-4-3-3 4-.5z"/>
+    </g>
+    <g id="gy-mark-serve" fill="currentColor">
+      <circle cx="40" cy="28" r="7"/><path d="M33 36l3 11 2-9 3 12 2-12 2 8 2-10-7 3z"/>
+    </g>
+    <path id="gy-mark-drive" fill="currentColor" d="M23 35l20-14-3 10 15-2-22 19 4-11z"/>
+    <path id="gy-mark-dink" fill="currentColor" fill-rule="evenodd" d="M40 19Q21 38 35 46q5 3 10 0 14-8-5-27zm-4 14q-3 7 4 10-10 0-4-10Z"/>
+    <g id="gy-mark-lob" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4">
+      <path d="M27 43Q38 11 52 36m-9-3 10 6 1-11"/><circle cx="28" cy="43" r="2"/>
+    </g>
+    <path id="gy-mark-smash" fill="currentColor" d="M40 17l3 11 10-6-5 11 10 2-10 5 4 8-12-6-12 6 4-8-10-5 10-2-5-11 10 6z"/>
+    <path id="gy-mark-normal" fill="currentColor" d="M24 32l14-12v8q17 0 16 19-6-12-16-11v8Z"/>
+    <g id="gy-mark-feed" fill="none" stroke="currentColor" stroke-width="4">
+      <circle cx="40" cy="34" r="12"/><circle cx="40" cy="34" r="4"/>
+    </g>
+    <g id="gy-mark-gauntlet" fill="currentColor">
+      <path d="M23 26l10 7 7-13 7 13 10-7-5 15H28zm6 17h22v4H29z"/>
+      <circle cx="23" cy="25" r="2"/><circle cx="40" cy="19" r="2.5"/><circle cx="57" cy="25" r="2"/>
+    </g>
+  </defs>
+</svg>
+<dialog id="gy-mastery" aria-labelledby="gy-mastery-title">
+  <header>
+    <h2 id="gy-mastery-title">Shot mastery</h2>
+    <span id="gy-shot-crests">Shot crests <b id="gy-crest-count"></b></span>
+    <button type="button" id="gy-mastery-close" aria-label="Close shot mastery">×</button>
+  </header>
+  <div id="gy-mastery-grid" role="group" aria-label="Choose a shot or play the Gauntlet">
+    {% for kind in ['serve','drive','dink','lob','smash','normal','feed'] %}
+    <button type="button" data-kind="{{ kind }}">
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <use href="#gy-mastery-shield"/><use href="#gy-mark-{{ kind }}"/>
+      </svg>
+      <span></span><small></small>
+    </button>
+    {% endfor %}
+    <button id="gy-gauntlet" type="button" aria-pressed="false">
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <use href="#gy-mastery-shield"/><use href="#gy-mark-gauntlet"/>
+      </svg>
+      <span>Gauntlet</span><small></small>
+    </button>
+  </div>
+  <button id="gy-daily-gauntlet" type="button" aria-pressed="false">
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+      <rect x="3" y="6" width="30" height="27" rx="6" fill="#ffe690"/>
+      <path d="M3 14V12Q3 6 9 6H27Q33 6 33 12V14" fill="#ff8d68"/>
+      <path d="M11 4v5m14-5v5" stroke="white" stroke-width="4" stroke-linecap="round"/>
+      <path d="m18 15 2.4 5 5.6.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.6-.8Z" fill="#69375b"/>
+    </svg>
+    <span>Daily Gauntlet<small id="gy-gauntlet-date"></small></span>
+    <b id="gy-gauntlet-streak"></b>
+  </button>
+  <section id="gy-mastery-detail">
+    <div aria-live="polite">
+      <h3 id="gy-mastery-name"></h3>
+      <p id="gy-mastery-goal"></p>
+    </div>
+    <button type="button" id="gy-crest-equip" hidden></button>
+    <button type="button" id="gy-mastery-play"></button>
+  </section>
+  <p id="gy-mastery-note"></p>
+</dialog>

@@ -27,14 +27,17 @@ def test_landing_renders_all_three_doors_for_every_role(app_mod, role):
     assert 'href="/wellness"' in r.text
     assert 'href="/work-arrangement"' in r.text
     assert 'href="/css"' in r.text
-    assert "Wellness — my 2-hour break" in r.text
+    # An account with a team keeps the three doors; one without gets the Me layout,
+    # where the same three are shortcuts (docs/HOME_PAGE_PLAN.md, option C).
+    assert "Wellness — my 2-hour break" in r.text or 'class="me-shortcuts"' in r.text
 
 
 @pytest.mark.parametrize("role", ["viewer", "encoder", "section_manager", "admin"])
 def test_personal_view_renders_for_every_role(app_mod, role):
     mine = _auth_client(app_mod, role).get("/?view=me").text
-    assert "Activities you spoke at" in mine
-    assert "Your wellness break" in mine
+    assert 'class="me-status"' in mine and "Needs you" in mine
+    for href in ('href="/wellness"', 'href="/work-arrangement"', 'href="/css"'):
+        assert href in mine, href                      # nothing harder to reach than before
 
 
 def test_team_toggle_appears_only_when_there_is_a_team(app_mod):
@@ -69,9 +72,11 @@ def test_an_admin_role_alone_is_not_a_team(app_mod):
 def test_landing_never_calls_activities_attendance(app_mod):
     """There is no staff->activity attendance relation in this schema, so the
     panel must not imply one. The disclaimer is load-bearing copy."""
-    html = _auth_client(app_mod, "admin").get("/").text
+    with _in_the_directory(app_mod, "admin@test.local"):
+        html = _auth_client(app_mod, "admin").get("/").text      # the Team view always draws the panel
     assert "Attendance isn" in html                    # "Attendance isn't recorded here"
     assert "you attended" not in html.lower()
+    assert "you attended" not in _auth_client(app_mod, "admin").get("/?view=me").text.lower()
 
 
 def test_hub_lives_at_css(app_mod):

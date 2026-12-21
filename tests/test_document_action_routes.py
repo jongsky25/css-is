@@ -12,7 +12,7 @@ from tests.test_document_registry_pagination import seed_many
 from tests.test_documents import Adapter
 
 
-def test_action_pages_keep_scope_in_navigation_and_never_call_provider(detail_record,viewer,admin,monkeypatch):
+def test_action_pages_keep_scope_in_navigation_and_never_call_provider(detail_record,viewer,admin,monkeypatch,outsider):
     c,user,doc,url=detail_record
     seed_many(c,user,None,actions.PAGE_SIZE+2,subject='Paged response')
     def no_provider(*args,**kwargs):raise AssertionError('GET contacted a provider')
@@ -26,7 +26,8 @@ def test_action_pages_keep_scope_in_navigation_and_never_call_provider(detail_re
     second=viewer.get(href)
     assert second.status_code==200 and 'First page' in second.text
     assert '3 documents on this page' in second.text
-    assert 'Paged response' not in admin.get('/documents/actions').text
+    assert 'Paged response' not in outsider.get('/documents/actions').text
+    assert admin.get('/documents/actions').status_code==200
     assert [tuple(x) for x in c.execute('SELECT id,revision FROM document')]==before
     assert viewer.get('/documents/actions?view=division').status_code==403
     for query in ['before=-1','before=no','before=1','before=1&due=bad','due=2026-10-20','view=invalid']:

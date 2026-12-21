@@ -773,9 +773,10 @@ def test_apply_page_names_the_approver(app_mod, wellness_org):
 
 
 def test_home_shows_the_two_doors(viewer):
+    """An account with no team lands on the Me layout, where the doors are shortcuts."""
     r = viewer.get("/")
     assert r.status_code == 200
-    assert "Wellness — my 2-hour break" in r.text
+    assert 'class="me-shortcuts"' in r.text and "Wellness break" in r.text
     assert 'href="/wellness"' in r.text
 
 
@@ -1088,11 +1089,11 @@ def test_landing_page_leads_with_your_to_do(app_mod, wellness_org):
     st.mark_onboarded(wellness_org["conn"], wellness_org["emp"])   # skip /welcome
     c = _client_for_id(app_mod, wellness_org["emp"])
     html = c.get("/").text
-    assert 'id="todo-h"' in html and "Your to-do" in html
-    assert 'href="/wellness/apply"' in html
-    # the to-do comes before the team panels
-    if 'data-tour="oc-wellness"' in html:
-        assert html.index("Your to-do") < html.index('data-tour="oc-wellness"')
+    if 'class="tm-mine"' in html:
+        # Team says how much waits on Me, before the team panels; the to-do itself is on Me
+        assert "you on Me" in html and html.index('class="tm-mine"') < html.index('data-tour="oc-wellness"')
+        html = c.get("/?view=me").text
+    assert 'id="todo-h"' in html and 'href="/wellness/apply"' in html
 
 
 def test_check_in_radios_are_pinned_to_their_own_label():

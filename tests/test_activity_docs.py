@@ -592,6 +592,15 @@ def test_the_letterhead_is_built_into_the_real_header_of_every_template():
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_file_copy_page_leaves_out_the_signature_mark():
+    signed = file_copy()["signed"]
+    texts = [c.get("text") for c in signed["children"] if c["type"] == "PARAGRAPH"]
+    assert signed["status"] == "ok"
+    assert texts.count("{{OFFICE_CONNECT_SIGNATURE}}") == 1          # signing needs the mark exactly once
+    assert texts.count("FROM:\tDIRECTOR") == 2                      # the rest of the notice is still copied
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_the_file_copy_page_has_its_own_empty_header_and_footer_and_the_routing_tables():
     ok = file_copy()["ok"]
     assert ok["status"] == "ok"
@@ -1158,3 +1167,34 @@ def test_a_failed_draft_logs_the_relay_error_but_shows_the_plain_sentence(caplog
         out = ad.record(c, prep, gdocs_relay.RelayResult(False, error="Exception: boom"), {"username": "u"})
     assert out["error"] == ad.GENERIC_ERROR and "boom" not in out["error"]
     assert "entry=7 doc=notice_of_meeting" in caplog.text and "relay_error=Exception: boom" in caplog.text
+
+
+def test_notice_and_minutes_list_staff_most_senior_first_then_by_name(viewer, conn, relay):
+    org = st.add_org_unit(conn, "Ranking Office", "section", "BLHSD/RANKING")
+    staff = [("Zed Aide", None, "Administrative Aide IV"),
+             ("Bea Officer", None, "Health Program Officer II"),
+             ("Ana Officer", None, "Health Program Officer II"),
+             ("Cara Senior", None, "Senior Health Program Officer"),
+             ("Dan Grade", None, "Health Program Officer III"),
+             ("Eve Head", "Section Head", "Chief Health Program Officer"),
+             ("Fay Director", None, "Director IV"),
+             ("Gus Chief", "Division Chief", "Supervising Health Program Officer"),
+             ("Hal Supervisor", None, "Supervising Health Program Officer"),
+             ("Ivy Blank", None, None)]
+    ids = []
+    for i, (name, designation, position) in enumerate(staff):
+        rp = st.add_rp(conn, name, True, org_unit_id=org, designation=designation, position=position)
+        ids.append(st.create_admin_user(conn, f"rank{i}@test.local", "x", "y", "viewer", created_by="test", rp_id=rp))
+    conn.commit()
+    eid = create(viewer, kind="meeting", title="Ranked Meeting", people=[str(u) for u in ids])
+    ad.set_visitors(conn, eid, "Outside Guest, CHD", "viewer@test.local")
+    draft(viewer, eid, "notice_of_meeting")
+    names = [row["inv_name"] for row in relay.calls[0]["rows"]["invitees"]["data"]]
+    ranked = ["Fay Director", "Gus Chief", "Eve Head", "Hal Supervisor", "Cara Senior", "Dan Grade",
+              "Ana Officer", "Bea Officer", "Zed Aide", "Ivy Blank"]
+    assert names == ranked + ["Outside Guest, CHD"]
+    assert relay.calls[0]["blocks"]["invited"][0] == "1. Fay Director"
+    assert relay.calls[0]["blocks"]["invited"][-1] == "11. Outside Guest, CHD"
+    # The minutes list the same people in the same order.
+    draft(viewer, eid, "minutes")
+    assert relay.calls[1]["blocks"]["attendees"] == [f"{i}. {name}" for i, name in enumerate(ranked, 1)]

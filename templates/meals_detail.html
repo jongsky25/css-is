@@ -1,7 +1,7 @@
 {% extends "dash_layout.html" %}
 {% from "_components.html" import page_header, flash %}
 {% block title %}Meal request {{ r.ref_code }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/rooms.css?v=7.85">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">{% endblock %}
 {% block content %}
 {{ page_header("Meal request " ~ r.ref_code, r.title) }}
 {% include "_meals_tabs.html" %}

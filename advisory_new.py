@@ -540,8 +540,10 @@ def home(conn, user, aid):
     status = visible['status']
     stage = rows(conn, 'SELECT review_class FROM document WHERE id=?', (record['document_id'],))[0]['review_class']
     issued = conn.execute('SELECT 1 FROM advisory_issue WHERE advisory_id=?', (aid,)).fetchone()
-    step = 3 if issued else 2 if status == 'approved' or (status == 'in_review' and stage == 'director') \
-        else 1 if status == 'in_review' else 0
+    # The step being worked on; earlier ones show a tick. Approved means the Director's step is done,
+    # and once issued every step is done (4 is past the last).
+    step = 4 if issued and status == 'issued' else 3 if issued or status == 'approved' \
+        else 2 if status == 'in_review' and stage == 'director' else 1 if status == 'in_review' else 0
     slides_info = json.loads(record['slides_json']) if record['slides_json'] else None
     editable = can_edit(conn, user, record) and status in ('draft', 'changes_requested')
     initiator = st._account_display_name(conn, record['initiator_id']) or 'the preparer'
@@ -572,7 +574,7 @@ def home(conn, user, aid):
     elif status == 'cancelled':
         headline, next_line = 'Cancelled.', ''
     else:
-        headline, next_line = STEPS[step], ''
+        headline, next_line = STEPS[min(step, len(STEPS) - 1)], ''
     revision = rows(conn, 'SELECT id,payload_json,created_at FROM advisory_revision WHERE id=?',
                     (record['current_revision'],)) if record['current_revision'] else []
     reviewed = None
@@ -743,19 +745,23 @@ def sync_access(conn, user, aid, *, setter=None):
                                  + slides.describe(result.error))
 
 
-def unchanged_since_approval(conn, user, aid, *, check=None):
-    """'' when the Slides file is still the approved copy; otherwise a sentence saying what to do."""
+def ready_to_issue(conn, user, aid, *, setter=None):
+    """'' when an approved advisory may be issued; otherwise a sentence saying what is wrong.
+
+    What is emailed is the copy frozen when it was sent for review, never the live Slides file. From
+    that moment the file is shared without edit rights (people_for), so it cannot drift from that copy.
+    Drive's version and modifiedTime both move without any edit (sharing changes, comments), so they
+    are not compared (Dec 16, 2026). This only makes sure the edit lock is in place, retrying it once."""
     record = _record(conn, aid)
-    if not record.get('kind') or not record['current_revision']:
+    if not record.get('kind') or not record['current_revision'] or not record.get('slides_file_id'):
         return ''
-    payload = json.loads(rows(conn, 'SELECT payload_json FROM advisory_revision WHERE id=?', (record['current_revision'],))[0]['payload_json'])
-    approved = (payload.get('slides') or {}).get('version')
-    found = (check or slides.version)(record['slides_file_id'])
-    if not found.ok:
-        return 'Could not check the Google Slides file before issuing. ' + slides.describe(found.error)
-    if found.value != approved:
-        return ('The Google Slides file was changed after it was approved, so the approved copy no longer matches it. '
-                'Withdraw it for revision and send it for review again.')
+    info = json.loads(record['slides_json'] or '{}')
+    if info.get('access') == 'ok':
+        return ''
+    warning = sync_access(conn, user, aid, setter=setter)
+    if warning:
+        return ('The Google Slides file could not be set to view-only, so the advisory cannot be issued yet. '
+                'Try again in a minute; if it keeps happening, tell the system administrator.')
     return ''
 
 

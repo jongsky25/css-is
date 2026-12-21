@@ -17,7 +17,7 @@
 {% if record %}<p><strong>No. {{ record.number }}</strong> · Revision {{ record.ordinal }} · {{ 'Private draft' if record.status=='draft' else record.status|replace('_',' ') }}</p>
 <p class="muted">Number reserved {{ record.reservation_date }}. See issuance history below for actual issue dates.</p>
 <p><a href="/advisories/{{ record.id }}/history">Version and action history</a> · <a href="/advisories/{{ record.id }}/revisions/{{ record.current_revision }}/file.pdf">Saved PDF</a></p>
-<details><summary>Saved image preview</summary><img src="/advisories/{{ record.id }}/revisions/{{ record.current_revision }}/file.png" alt="Saved advisory revision {{ record.ordinal }}"></details>
+<details><summary>Saved image preview</summary><a href="/advisories/{{ record.id }}/revisions/{{ record.current_revision }}/file.png"><img src="/advisories/{{ record.id }}/revisions/{{ record.current_revision }}/file.webp" alt="Saved advisory revision {{ record.ordinal }}" width="1000" height="1415" style="width:100%;height:auto" loading="lazy" decoding="async"></a></details>
 {% elif legacy %}<p>No. {{ legacy.number }} will be retained. Existing approval history is unavailable.</p>
 {% else %}<p>The number is reserved on first save. This draft stays private.</p>{% endif %}
 {% if legacy and legacy.published and (not distribution or not distribution.issues) %}<p>Its existing public copy stays unchanged while you prepare this private draft.</p>{% endif %}

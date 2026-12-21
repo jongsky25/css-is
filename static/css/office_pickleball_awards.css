@@ -1,0 +1,91 @@
+#gy-awards-open {
+  display:grid; place-items:center; align-content:center; flex:none; padding:2px 6px;
+  min-height:48px; border-radius:14px; background:#442f50; border:2px solid #ffce68;
+  color:#ffebaf; font-size:clamp(13px,3.7cqw,17px)
+}
+#gy-awards-open svg { width:1.55em; color:#ffd558 }
+#gy-awards-open.gy-earned-medal {
+  background:linear-gradient(#fff3ac,#ffbf3a); color:#361845; border-color:#fff6ce
+}
+#gy-awards-open.gy-earned-medal svg { color:#d27215 }
+.gy-recap:has(#gy-awards-open:not([hidden])) { gap:1.3cqw }
+.gy-recap:has(#gy-awards-open:not([hidden])) #gy-summary { min-width:0; overflow-wrap:anywhere }
+#gy-awards {
+  width:min(94vw,408px); max-width:96vw; max-height:95dvh; padding:0 14px 14px;
+  border:2px solid #ffdc86; color:white; background:var(--night); border-radius:24px;
+  overscroll-behavior:contain; box-shadow:0 12px 36px #03081aaa
+}
+#gy-awards::backdrop { background:#07112bcc; backdrop-filter:blur(5px) }
+#gy-awards header {
+  display:flex; align-items:center; justify-content:space-between; position:sticky;
+  top:0; background:#202b51; z-index:1; padding:12px 0
+}
+#gy-awards-title { font-size:26px; line-height:1.15; color:#ffe68c }
+#gy-awards-summary { color:#ccdaff; font-size:15px }
+#gy-awards-close { width:44px; height:44px; font-size:30px; border-radius:50%; background:#101c3e }
+#gy-awards-list { display:grid; gap:8px }
+#gy-awards [data-award] {
+  display:grid; align-items:center; grid-template-columns:52px 1fr auto; gap:3px 9px;
+  padding:10px 12px 10px 7px; border-radius:16px; border:1px solid var(--tint);
+  background:linear-gradient(115deg,var(--wash),#101a3b 85%)
+}
+#gy-awards [data-award=mvp] { --tint:#ffdc6b; --wash:#6e3b36 }
+#gy-awards [data-award=perfect] { --tint:#77f5f0; --wash:#10475c }
+#gy-awards [data-award=defender] { --tint:#bdaaff; --wash:#422e74 }
+#gy-awards [data-award=combo] { --tint:#ffa493; --wash:#672c54 }
+#gy-awards h3 { margin:0; font-size:17px; color:var(--tint); line-height:1.12 }
+#gy-awards section > svg { width:100%; grid-row:1/3; color:var(--tint); filter:drop-shadow(0 3px 1px #060a27aa) }
+#gy-awards strong {
+  font-size:14px; font-weight:650; color:var(--tint); background:#070e29; border-radius:20px; padding:3px 8px
+}
+.gy-award-players { grid-column:2/-1; display:flex; flex-wrap:wrap; gap:3px 12px }
+.gy-award-players span { display:flex; align-items:center; gap:4px; overflow-wrap:anywhere; font-weight:600 }
+.gy-award-players:has(> span:nth-child(3)) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.gy-award-players i { flex:none }
+.gy-award-players svg[data-avatar-stage="1"] { transform:translateY(-20%) scale(1.32) }
+.gy-award-players svg { display:block; width:28px; height:32px }
+.gy-award-me { color:var(--tint) }
+.gy-awards-rule { font-size:14px; margin:12px 3px 0; color:#c9d6f4; font-weight:450 }
+.gy-awards-rule b { color:#ffdc6b }
+@media (max-width:365px), (max-height:540px) and (orientation:landscape) {
+  #gy-awards { padding:0 9px 9px }
+  #gy-awards header { padding:6px 0 }
+  #gy-awards-title { font-size:22px }
+  #gy-awards [data-award] { grid-template-columns:36px 1fr auto; padding:6px; gap:2px 6px }
+  #gy-awards h3 { font-size:15px }
+  #gy-awards strong { font-size:13px; padding:2px 5px }
+  .gy-award-players { font-size:14px; column-gap:7px }
+  .gy-award-players svg { width:23px; height:26px }
+  .gy-awards-rule { margin-top:7px; font-size:13px }
+  #gy-awards-open { font-size:13px; padding-inline:4px }
+  #gym #gy-frame .gy-recap:has(#gy-awards-open:not([hidden])) #gy-summary { font-size:13px; line-height:1.14 }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #gy-awards { width:min(95vw,740px) }
+  #gy-awards-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px }
+  #gy-awards [data-award=mvp]:not(:has(~ section:not([hidden]))) { grid-column:1/-1 }
+  #gy-awards-close { margin-right:3px }
+}
+/* Singles results have two shortcuts now. Keep the rematch controls in view. */
+@media (orientation:portrait) and (max-height:760px) {
+  #gym #gy-result:not([data-series]):has(#gy-awards-open:not([hidden])) {
+    grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8cqh 2cqw; padding:2cqw
+  }
+  #gym #gy-result:has(#gy-awards-open:not([hidden])) :is(h2,#gy-finals,#gy-stats) { grid-column:1/-1 }
+  #gym #gy-result:not([data-series]):has(#gy-awards-open:not([hidden])) #gy-podium { height:14cqh }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #gym #gy-frame:has(#gy-result:not([hidden]) #gy-awards-open:not([hidden])) { width:min(98vw,690px) }
+  #gy-court-panel:has(#gy-result:not([hidden]) #gy-awards-open:not([hidden])) .gy-score { visibility:hidden }
+  #gym #gy-result:not([data-series],[data-victory]):has(#gy-awards-open:not([hidden])) {
+    grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 9px; padding:7px; font-size:15px; line-height:1.12;
+    & button { font-size:14px; min-height:44px }
+    & #gy-finals { padding:2px 0 }
+    & #gy-finals strong { font-size:20px }
+    & #gy-stats { grid-area:2/1/5/2; align-content:center }
+    & #gy-stats > div { font-size:14px }
+    & :is(#gy-finals,.gy-recap,#gy-award) { grid-column:2 }
+    & :is(#gy-finals,#gy-coach-open,#gy-award,#gy-earned-note,#gy-earned-bonus) { font-size:14px }
+    & #gy-award { padding:3px 8px; gap:1px 6px }
+  }
+}

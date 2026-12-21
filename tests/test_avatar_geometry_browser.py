@@ -19,6 +19,7 @@ def test_cached_geometry_preserves_drag_chase_resize_scroll(baseline_server):
         page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(origin+'/?view=me');page.wait_for_timeout(600)
         wrap=page.locator('.avwrap[data-interactive]');button=wrap.locator('.av-play-btn')
+        wrap.scroll_into_view_if_needed();page.wait_for_timeout(150)   # below "Needs you" on the Me tab
         page.evaluate('''()=>{window.avatarGeometryReads=0;for(const el of document.querySelectorAll('.avwrap[data-interactive],.avwrap[data-interactive] .av-head,.av-play')){
           const original=el.getBoundingClientRect;el.getBoundingClientRect=function(){avatarGeometryReads++;return original.call(this)}}}''')
         # Browser input deliberately queries its own native bounds; the counter
@@ -108,16 +109,22 @@ def test_cached_lean_tracks_actual_transition_position(baseline_server):
     (out/'transition-geometry.json').write_text(json.dumps(results,indent=2))
 
 
+@pytest.mark.parametrize("baseline_server", ["viewer@test.local"], indirect=True)
 def test_plant_geometry_does_not_read_unused_svg_head(baseline_server,app_mod):
     import storage as st
     from datetime import date,timedelta
     from playwright.sync_api import sync_playwright
     origin,cookie,uid=baseline_server
     conn=st.connect(app_mod.DB);st.set_user_avatar(conn,uid,'mushroom','Native Control')
-    for week in range(40):
-        day=(date(2026,7,13)-timedelta(weeks=week)).isoformat()
-        conn.execute("INSERT OR IGNORE INTO wellness_claim(user_id,week_start,break_date,start_time,hours,activity,status) VALUES(?,?,?,'10:00',1,'exercise','completed')",(uid,day,day))
-    conn.commit();assert st.wellness_stats(conn,uid)['stage']==6;conn.close()
+    # The release workflow seeds these weeks in baseline_server. Standalone
+    # runs start with an empty history and need the same stage-six fixture.
+    if not conn.execute("SELECT 1 FROM wellness_claim WHERE user_id=?", (uid,)).fetchone():
+        for week in range(40):
+            day=(date(2026,7,13)-timedelta(weeks=week)).isoformat()
+            conn.execute("INSERT INTO wellness_claim(user_id,week_start,break_date,start_time,hours,activity,status) VALUES(?,?,?,'10:00',1,'exercise','completed')",(uid,day,day))
+        conn.commit()
+    assert st.wellness_stats(conn,uid)['stage']==6
+    conn.close()
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox'])
         context=browser.new_context(viewport={'width':390,'height':844},timezone_id='UTC')

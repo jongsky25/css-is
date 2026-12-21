@@ -2,7 +2,11 @@
 {# sunflower artwork. Keep placement groups separate from animated groups. #}
 {% from "_avatars_shared.html" import accessory as _accessory, illustrated_pot as _illustrated_pot, plant_finish as _plant_finish %}
 
-{% macro art(s,m=0,costume="",scope="", preferences=none) %}
+{% macro art(s,m=0,costume="",scope="", preferences=none, static_preview=false) %}
+{% if s == 7 %}
+{% from "_avatar_species/sunflower_mature.html" import mature %}
+{{ mature(m, costume, preferences, static_preview) }}
+{% else %}
 {% set leaf='url(#' ~ scope ~ '-leaf)' if scope else 'url(#avg-leaf)' %}
 {% set top=[0,99,85,69,54,43,38][s] %}
 <g class="av-v2 av-body" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(60 108) scale({{ 0.6+s*0.06 }})">{{ _wear(preferences,'back') }}</g>
@@ -23,4 +27,5 @@
 {% if s==6 %}<path d="M60 90Q85 91 85 77" stroke="#58894d" stroke-width="3" fill="none"/><g transform="translate(85 74)"><g class="av-bloom">{% for a in range(0,360,60) %}<ellipse cy="-6" rx="3" ry="6" transform="rotate({{ a }})" fill="#f7cf6c" stroke="#bc853c" stroke-width=".7"/>{% endfor %}<circle r="4" fill="#805b43"/></g></g>{% endif %}
 {% endif %}</g>{% endif %}
 {{ _plant_finish('sunflower',s,m if s<5 else 0,costume,preferences) }}</g>
+{% endif %}
 {% endmacro %}

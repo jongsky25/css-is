@@ -22,12 +22,12 @@ def payload(page,doc,unit):
             'due_date':'2026-11-20','confirmed':'yes'}
 
 
-def test_routes_confirm_retry_access_and_invalid_fields(proposal_record,viewer,admin):
+def test_routes_confirm_retry_access_and_invalid_fields(proposal_record,viewer,admin, outsider):
     c,u,doc,unit,url=proposal_record
     page=viewer.get(url)
     assert page.status_code==200 and page.headers['cache-control']=='no-store'
     data=payload(page,doc,unit)
-    assert admin.get(url).status_code==404
+    assert outsider.get(url).status_code==404
     assert viewer.post(url,data={**data,'csrf':''}).status_code==403
     for key in ('revision','unit_id','expected_output'):
         assert viewer.post(url,json={**data,key:{}}).status_code==400

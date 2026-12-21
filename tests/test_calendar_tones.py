@@ -25,6 +25,23 @@ def test_there_is_a_colour_for_the_bureau_and_all_ten_sections():
     assert len(ct.TONES) >= 11
 
 
+def test_the_default_scheme_gives_every_unit_its_own_colour_with_one_to_spare():
+    scheme = ct.DEFAULT_SCHEME
+    assert set(scheme) == {"BUREAU", "MSU", "AU"} | {f"S{n}" for n in range(1, 11)}
+    assert len(set(scheme.values())) == len(scheme) and set(scheme.values()) < set(ct.TONES)
+    for a, b in (("S1", "S2"), ("S3", "S4"), ("S5", "S6"), ("S7", "S8"), ("S9", "S10")):   # the two sections of a division
+        for theme in ("light", "dark"):
+            assert ct.distance(ct.PALETTE[scheme[a]][theme], ct.PALETTE[scheme[b]][theme]) >= 40, (a, b, theme)
+
+
+def test_word_marks_of_different_colours_are_never_confused():
+    marks = [v["highlight"] for v in ct.PALETTE.values() if v["highlight"]]
+    assert len(marks) == len(set(marks))
+    for a, b in itertools.combinations(ct.TONES, 2):
+        assert ct.distance(ct.PALETTE[a]["ref"], ct.PALETTE[b]["ref"]) > 30, (a, b)
+    assert all(ct.nearest_tone(ct.PALETTE[t]["ref"], 20) == t for t in ct.TONES)
+
+
 def test_the_stylesheets_draw_every_colour_in_every_theme():
     css = (ROOT / "static/css/calendar.css").read_text()
     schedule = (ROOT / "static/css/calendar-schedule.css").read_text()
@@ -78,7 +95,8 @@ def test_changing_and_releasing_frees_the_old_colour(sections):
     ct.choose(conn, sections["head7"], sections["s7"], "red")
     ct.choose(conn, sections["head8"], sections["s8"], "pink")           # pink is free again
     ct.release(conn, sections["head8"], sections["s8"])
-    assert sections["s8"] not in ct.registry(conn) and ct.holders(conn) == {"red": sections["s7"]}
+    assert sections["s8"] not in ct.registry(conn) and ct.holders(conn)["red"] == sections["s7"]
+    assert ct.effective(conn)[sections["s8"]] == "teal"                  # back on Section 8's default
 
 
 def test_only_that_sections_head_or_an_admin_may_choose(sections):
@@ -110,3 +128,44 @@ def test_the_colours_page_lists_every_colour_and_lets_an_admin_choose(admin, sec
 def test_a_viewer_cannot_choose_for_a_section(viewer, sections):
     r = viewer.post("/calendar/colours", data={"unit_id": str(sections["s7"]), "tone": "lime"})
     assert r.status_code == 403
+
+
+# ---------------------------------------------------------- the default scheme ---
+
+def test_a_unit_has_its_default_colour_before_anyone_chooses(sections, viewer):
+    conn = sections["conn"]
+    eff = ct.effective(conn)
+    assert eff[sections["s7"]] == "magenta" and eff[sections["s8"]] == "teal"
+    assert sections["s7"] not in ct.registry(conn)                        # nothing was written
+    assert len(set(eff.values())) == len(eff)                            # no two units share a colour
+    assert ct.section_number_tones(conn)[7] == "magenta" and ct.holders(conn)["teal"] == sections["s8"]
+    st.cal_create(conn, "CALEP Default colour", "2026-10-20", audience="bureau", owner_org_id=sections["s8"])
+    try:
+        assert 'data-tone="teal"' in viewer.get("/calendar?day=2026-10-20").text
+    finally:
+        for (i,) in conn.execute("SELECT id FROM calendar_entry WHERE title='CALEP Default colour'").fetchall():
+            st.cal_delete(conn, i)
+        conn.commit()
+
+
+def test_a_choice_wins_and_a_displaced_default_moves_to_a_free_colour(sections, admin):
+    conn = sections["conn"]
+    boss = st.get_admin_user(conn, "admin@test.local")
+    with pytest.raises(ValueError, match="already"):                     # a head cannot take another unit's default
+        ct.choose(conn, sections["head7"], sections["s7"], "teal")
+    ct.choose(conn, boss, sections["s7"], "teal")                        # an administrator can reassign it
+    eff = ct.effective(conn)
+    assert eff[sections["s7"]] == "teal" and eff[sections["s8"]] not in ("teal", None)
+    assert len(set(eff.values())) == len(eff)
+    ct.choose(conn, sections["head8"], sections["s8"], "magenta")        # now nobody's default-in-use
+    with pytest.raises(ValueError, match="already"):                     # a chosen colour is never taken, even by an admin
+        ct.choose(conn, boss, sections["s7"], "magenta")
+
+
+def test_the_page_marks_defaults_and_offers_a_way_back(admin, sections):
+    html = admin.get("/calendar/colours").text
+    assert "(default)" in html and "Navy" in html and "Olive" in html and "Teal" in html
+    r = admin.post("/calendar/colours", data={"unit_id": str(sections["s7"]), "tone": "lime"})
+    assert r.status_code == 200 and "Back to the default colour" in r.text
+    r = admin.post("/calendar/colours", data={"unit_id": str(sections["s7"]), "tone": "release"})
+    assert r.status_code == 200 and ct.effective(sections["conn"])[sections["s7"]] == "magenta"

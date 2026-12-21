@@ -40,7 +40,9 @@ def test_explicit_work_control_requires_documents_and_audits_shared_revision(set
     work.set_module_enabled(conn,user,False,'2','Stop pilot')
     assert not work.enabled(conn) and docs.enabled(conn)
     assert st.get_setting(conn,'documents.sending_enabled')=='0'
-    with pytest.raises(permissions.Denied):work.set_module_enabled(conn,user,True,'3','Revoked authority')
+    # The Super Administrator needs no Documents grant (owner decision, December 11, 2026).
+    work.set_module_enabled(conn,user,True,'3','Super Administrator without grants')
+    assert work.enabled(conn)
 
 
 def test_work_control_rechecks_system_role_scope_and_account(setup_db):
@@ -50,8 +52,8 @@ def test_work_control_rechecks_system_role_scope_and_account(setup_db):
     for uid,unit_id in [(admin['id'],unit),(users[1]['id'],None)]:
         conn.execute("INSERT INTO document_role_grant(user_id,role,unit_id,created_at) VALUES (?,'grant_admin',?,'2026-10-24')",(uid,unit_id))
     conn.commit()
-    for user in [admin,{**users[1],'role':'admin'}]:
-        with pytest.raises(permissions.Denied):work.set_module_enabled(conn,user,True,'0','Not all-unit system authority')
+    for user in [users[1],{**users[1],'role':'admin'}]:       # an all-unit grant or a claimed role is not enough
+        with pytest.raises(permissions.Denied):work.set_module_enabled(conn,user,True,'0','Not the Super Administrator')
     conn.execute('UPDATE admin_user SET active=0 WHERE id=?',(admin['id'],));conn.commit()
     with pytest.raises(permissions.Denied):work.set_module_enabled(conn,admin,False,'0','Inactive account')
     assert st.get_setting(conn,'work.enabled')=='0'

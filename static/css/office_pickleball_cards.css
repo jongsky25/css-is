@@ -1,0 +1,79 @@
+#gy-card-open {
+  display:flex; align-items:center; width:100%; gap:10px; padding:7px 12px; margin-bottom:8px;
+  border:1px solid #6ee4db; border-radius:14px; text-align:left; font-size:18px;
+  background:linear-gradient(112deg,#145462,#153557 65%,#1b2044); color:#91fff1
+}
+#gy-card-open svg { width:36px }
+#gy-card-open span { flex:1 }
+#gy-card-state { display:block; color:#dcfaff; font-size:13px }
+#gy-card {
+  width:min(94vw,410px); max-width:98vw; max-height:96dvh; padding:4px 14px 14px;
+  color:white; border:2px solid #90edff; border-radius:24px; background:var(--night);
+  overscroll-behavior:contain; box-shadow:0 14px 60px #020921ab
+}
+#gy-card::backdrop { background:#050c23cf; backdrop-filter:blur(4px) }
+#gy-card header { display:flex; align-items:center; justify-content:space-between; color:#92fdeb }
+#gy-card-close { font-size:28px; width:44px; height:44px; margin-right:-8px }
+#gy-card [data-theme], .gy-player-card { --ink:#07334b; --glow:#68ffdf; --light:#15b4b4 }
+#gy-card [data-theme=Sunset],.gy-player-card[data-theme=Sunset] {
+  --ink:#541741; --glow:#ffdb74; --light:#ff705b
+}
+#gy-card [data-theme=Cosmos],.gy-player-card[data-theme=Cosmos] {
+  --ink:#251763; --glow:#f1beff; --light:#9965ff
+}
+.gy-player-card {
+  container-type:inline-size; color:white; text-align:left; border:2px solid var(--glow); border-radius:18px;
+  text-shadow:0 2px 3px #06123280; overflow:hidden; background:var(--ink);
+  box-shadow:inset 0 0 0 3px #ffffff12,0 4px 12px #0003
+}
+.gy-card-face {
+  display:flex; align-items:center; min-height:34cqw; gap:4%; padding:3% 4%;
+  background:radial-gradient(circle at 19% 50%,var(--glow) 0 14%,transparent 14.5% 16%,#fff8 16.4% 16.8%,transparent 17%),
+    linear-gradient(117deg,transparent 35%,var(--ink) 35% 84%,transparent 84%),
+    repeating-linear-gradient(117deg,transparent 0 6px,#fff2 6px 9px),linear-gradient(112deg,var(--light),var(--ink))
+}
+.gy-card-art { width:33%; height:30cqw; flex:none }
+.gy-card-art svg { display:block; width:100%; height:100%; filter:drop-shadow(0 4px 2px #06123255) }
+.gy-card-info { min-width:0; overflow-wrap:anywhere; line-height:1.12 }
+.gy-card-info strong { display:block; font-size:clamp(17px,7.8cqw,29px) }
+.gy-card-info b { font-size:clamp(14px,5.3cqw,21px); color:var(--glow) }
+.gy-card-prize { display:flex; align-items:center; gap:5px; margin-top:4px; font-size:clamp(13px,4.4cqw,17px); color:#ffe8a2 }
+.gy-card-prize svg { width:8.5cqw; flex:none; color:#ffc247; fill:currentColor }
+.gy-card-prize use[href="#gy-prize-medal"] + path { fill:#522047 }
+.gy-card-stats { display:flex; padding:2% 0; background:#04071f80; text-align:center; font-size:clamp(12px,4cqw,15px) }
+.gy-card-stats span { flex:1 }
+.gy-card-stats span + span { border-left:1px solid #ffffff40 }
+.gy-card-stats b { display:block; color:var(--glow); font-size:clamp(15px,5.4cqw,22px) }
+#gy-card-themes { display:flex; gap:5px; margin-top:9px }
+#gy-card-themes button {
+  flex:1; min-height:44px; border:2px solid transparent; border-radius:12px; font-size:15px;
+  background:linear-gradient(110deg,var(--light) -65%,var(--ink) 72%)
+}
+#gy-card-themes [aria-pressed=true] { border-color:var(--glow); color:var(--glow) }
+.gy-card-options { margin-top:10px }
+.gy-card-options label { display:flex; align-items:center; gap:10px; font-size:17px }
+#gy-card-name { width:100%; min-height:44px; padding:5px 30px 5px 9px; margin-top:5px;
+  appearance:none; -webkit-appearance:none; color:white; color-scheme:dark;
+  background:linear-gradient(45deg,transparent 50%,#96fff4 50%) right 17px center/6px 6px no-repeat,
+    linear-gradient(-45deg,transparent 50%,#96fff4 50%) right 11px center/6px 6px no-repeat,#23345b;
+  border:1px solid #99b9da; border-radius:10px; font:inherit; font-size:16px }
+#gy-card-name:focus-visible { outline:3px solid #46fcff; outline-offset:2px }
+#gy-card-pin { min-height:44px; width:100%; text-align:left; color:#ffdf81 }
+.gy-card-options label:has(input) { min-height:44px; border-top:1px solid #aab5fa40; cursor:pointer }
+.gy-card-options input { margin:0; width:20px; height:20px; accent-color:#7bfed9 }
+.gy-card-options label:has(:disabled) { color:#a0b0cd }
+#gy-card-note { color:#ccddfa; font-size:14px; font-weight:450; margin-top:5px }
+#gy-invite:has(#gy-invite-card:not([hidden])) { padding:3cqw; gap:1.6cqh; font-size:clamp(14px,4.5cqw,20px) }
+#gy-invite button { min-height:44px }
+@media (max-height:540px) and (orientation:landscape) {
+  #gy-card[open] { display:grid; grid-template-columns:1fr 1fr; column-gap:14px; width:min(96vw,760px); padding:2px 10px 8px }
+  #gy-card header { grid-column:1/-1 }
+  .gy-card-options { margin:0 }
+  .gy-card-options label { font-size:15px }
+  #gy-card-note { font-size:13px; margin:0; line-height:1.16 }
+  #gy-invite:has(#gy-invite-card:not([hidden])) { grid-template-columns:1fr 1fr; left:2%; right:2% }
+  #gy-invite-card,#gy-invite-text { grid-column:1/-1 }
+  #gy-invite .gy-card-face { min-height:0; padding-block:2% }
+  #gy-invite .gy-card-art { height:26cqw }
+  #gy-invite .gy-card-info strong { font-size:17px }
+}

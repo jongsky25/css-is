@@ -1,0 +1,131 @@
+/* Clipped strips must not shift the pivot of the surrounding animations. */
+[data-avatar-kind="owl"][data-avatar-stage="7"] :is(.avmove,.avstage,.av-head) { transform-box:view-box; }
+/* The disc and breast share a 33-view strip layout. The head leads the
+   shallower shoulder turn, with the talons anchored to the perch. */
+@property --owl-step { syntax:"<integer>"; inherits:true; initial-value:0; }
+@property --owl-yaw { syntax:"<number>"; inherits:true; initial-value:0; }
+@property --owl-frame { syntax:"<integer>"; inherits:false; initial-value:16; }
+svg.owl-portrait, .avwrap svg.owl-portrait {
+  display:block; overflow:hidden; filter:none; transform:none; pointer-events:none;
+}
+.owl-views {
+  --owl-frame:calc(16 + 16 * var(--owl-yaw,0));
+  transform:translateX(calc(-100px * var(--owl-frame,16)));
+}
+.owl-back { opacity:0; }
+.owl-wings, .owl-mature svg.owl-orbit, .owl-mature svg.owl-blink { display:none; }
+.owl-mature svg.owl-blink { overflow:hidden; filter:none; }
+.av-asleep .owl-mature svg.owl-blink { display:inline; }
+.av-asleep .owl-lids { transform:translateX(-800px); }
+@media (prefers-reduced-motion:no-preference) {
+  .av-do-slowblink .owl-mature svg.owl-blink { display:inline; }
+  .av-do-slowblink .owl-lids { animation:owl-blink 1.1s steps(8) both; }
+  @keyframes owl-blink {
+    0%,100% { transform:translateX(0); }
+    43%,57% { transform:translateX(-800px); }
+  }
+  .owl-mature {
+    --owl-yaw:var(--owl-watch,0);
+    transition:--owl-yaw .46s cubic-bezier(.32,.05,.26,1);
+  }
+  .av-do-fly .owl-mature { --owl-yaw:var(--owl-travel,var(--owl-watch,0)); }
+  :is(.av-do-ear,.av-petting)[data-reaction-side="left"] .owl-mature { --owl-yaw:-1; }
+  :is(.av-do-ear,.av-petting)[data-reaction-side="right"] .owl-mature { --owl-yaw:1; }
+  :is(.av-asleep,.av-do-slowblink) .owl-mature { --owl-yaw:0; transition:none; }
+  .owl-turn { translate:calc(3px * var(--owl-yaw)) 0; }
+  .owl-crown { translate:calc(6px * var(--owl-yaw)) 0; }
+  .owl-mature .av-anchor-neck { translate:calc(4px * var(--owl-yaw)) 0; }
+  /* The entire owl steps round on the perch. One step is five degrees.
+     Keep both the perch and the outside silhouette at their natural width. */
+  .av-do-turn :is(.owl-young,.owl-mature.orbit-ready) {
+    animation:owl-circle 2.4s cubic-bezier(.32,.08,.68,.92) both;
+    --owl-side:sin(calc(5deg * var(--owl-step)));
+    --owl-front:cos(calc(5deg * var(--owl-step)));
+    --owl-yaw:0;
+  }
+  @keyframes owl-circle { from { --owl-step:0; } to { --owl-step:72; } }
+  .av-do-turn :is(.owl-young,.owl-mature) .av-head { animation:none; }
+  .av-do-turn :is(.owl-young,.owl-mature.orbit-ready) .owl-gear {
+    translate:calc(14px * var(--owl-side)) 0;
+    opacity:clamp(0,calc(3 * var(--owl-front)),1);
+  }
+  .av-do-turn .orbit-ready :is(.owl-talons,.owl-portrait) { display:none; }
+  .av-do-turn .orbit-ready svg.owl-orbit {
+    display:block; filter:none; overflow:hidden; pointer-events:none;
+  }
+  .owl-orbit image { transform:translateX(calc(-100px * var(--owl-step))); }
+
+  /* Young owls have vector art. Project the disc, tucked wings and feet
+     separately so the far eye and wing pass behind the head and chest. */
+  .owl-young .av-face-front {
+    translate:calc(3px * var(--owl-watch,0)) 0;
+    transition:translate .35s ease;
+  }
+  .av-do-fly .owl-young .av-face-front { translate:calc(4px * var(--owl-travel,0)) 0; }
+  .av-do-turn .owl-young .av-face-front { translate:none; transition:none; }
+  .av-do-turn .owl-young .owl-mask { clip-path:ellipse(23px 22px at 60px var(--disc-y)) view-box; }
+  .av-do-turn .owl-young .owl-chest { clip-path:ellipse(var(--belly) 26px at 60px 95px) view-box; }
+  .av-do-turn .owl-young :is(.owl-disc,.owl-bib) {
+    transform-origin:60px 0;
+    translate:calc(16px * var(--owl-side)) 0;
+    scale:calc(.35 + .65 * max(0,var(--owl-front))) 1;
+    opacity:clamp(0,calc(1 + 4 * var(--owl-front)),1);
+  }
+  .av-do-turn .owl-young .owl-eye {
+    transform-box:fill-box; transform-origin:center;
+    scale:calc(1 + .7 * var(--owl-side) * var(--owl-side)) 1;
+    opacity:clamp(0,calc(4 * (var(--owl-front) - .36 * var(--side) * var(--owl-side))),1);
+  }
+  .av-do-turn .owl-young .owl-bill {
+    translate:calc(21px * var(--owl-side)) 0;
+    opacity:clamp(0,calc(1 + 5 * var(--owl-front)),1);
+  }
+  .av-do-turn .owl-young .owl-back { opacity:clamp(0,calc(-3 * var(--owl-front) - 1.5),1); }
+  .av-do-turn .owl-young .av-wing-l { --side:-1; }
+  .av-do-turn .owl-young .av-wing-r { --side:1; }
+  .av-do-turn .owl-young :is(.av-wing-l,.av-wing-r) {
+    translate:calc(20px * var(--side) * (var(--owl-front) - 1)) 0;
+    opacity:clamp(0,calc(1 - 3 * var(--side) * var(--owl-side)),1);
+    transform-origin:center;
+    scale:calc(1 - .6 * var(--side) * var(--owl-side)) 1;
+  }
+  .av-do-turn .owl-young .owl-tuft { translate:calc(18px * var(--side) * (var(--owl-front) - 1)) 0; }
+  .av-do-turn .owl-young .owl-foot {
+    translate:calc(11px * var(--side) * (var(--owl-front) - 1)) calc(-3px * max(0,var(--side) * sin(20deg * var(--owl-step))));
+  }
+  .avwrap[data-kind="owl"][data-stage="7"].av-do-fly .avstage { animation:none; }
+  .avwrap[data-kind="owl"][data-stage="7"].av-do-fly .av-perch { display:inline; }
+  :is(.av-do-fly,.av-do-flap) .owl-mature {
+    --owl-duration:2.4s; transform-origin:60px 123px;
+    animation:owl-flight var(--owl-duration) ease-in-out both;
+  }
+  .av-do-flap .owl-mature { --owl-duration:1.2s; }
+  :is(.av-do-fly,.av-do-flap) .owl-wings { display:inline; }
+  :is(.av-do-fly,.av-do-flap) .owl-wing {
+    transform-origin:42px 78px; animation:owl-beat var(--owl-duration) ease-in-out both;
+  }
+  :is(.av-do-fly,.av-do-flap) .owl-talons {
+    transform-box:fill-box; transform-origin:50% 0;
+    animation:owl-reach var(--owl-duration) both;
+  }
+  @keyframes owl-flight {
+    0%,100% { transform:none; }
+    10%,94% { transform:scale(1.02,.94); }
+    25%,63% { transform:translateY(-32px) scale(.74); }
+    78% { transform:translateY(-23px) scale(.76); }
+  }
+  @keyframes owl-beat {
+    0%,100% { transform:scaleX(0); }
+    17%,39%,82% { transform:rotate(50deg) scale(.50,.72); }
+    29%,52% { transform:rotate(-25deg) scaleX(.62); }
+    64%,72% { transform:rotate(4deg) scaleX(.60); }
+  }
+  @keyframes owl-reach {
+    0%,100% { transform:none; }
+    33%,69% { transform:translateY(-4px); }
+    83%,91% { transform:scaleY(1.28); }
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .avwrap .av-turn-btn { display:none; }
+}

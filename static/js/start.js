@@ -16,13 +16,8 @@
   var results = document.getElementById("startResults");
   if (!form || !input || !results || !window.CSSAssistant) return;
 
-  // Server-side timeout is 8s per model call (ai_core.ask default). The
-  // "maximize" broader lookups make a SECOND fact-selection call after the router, so
-  // that page gets a longer client budget before it degrades to the keyword
-  // palette; every other mode keeps the snappy 9s. Either way a timeout just
-  // shows the palette — never an error.
-  var CLIENT_TIMEOUT_MS =
-    (form.getAttribute("data-answer-engine") === "maximize") ? 15000 : 9000;
+  // Allow the free router's 20s window plus a possible 8s fact lookup.
+  var CLIENT_TIMEOUT_MS = 35000;
 
   function esc(s) {
     var n = document.createElement("div");

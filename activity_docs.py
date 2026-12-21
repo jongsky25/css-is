@@ -334,6 +334,35 @@ def describe_people(conn, entry, role=None, positions=True, designations=None) -
     return out
 
 
+_ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii": 8, "ix": 9, "x": 10}
+_TITLE_LEVEL = {"chief": 3, "supervising": 2, "senior": 1}
+_SUPPORT_TITLE = {"assistant", "aide", "clerk", "driver", "utility", "messenger", "laborer"}
+
+
+def seniority_key(prof) -> tuple:
+    """Sort key, most senior first, from a profile's designation and position. The office role comes first (Director,
+    Division Chief, Section/Unit Head: storage._org_rank), then the plantilla title: officer titles before assistant and
+    aide titles, Chief > Supervising > Senior > plain, then the higher grade number (Officer IV before Officer II).
+    The directory holds no salary grade, so titles of different series at the same level count as the same rank."""
+    desig, posn = prof.get("designation") or "", prof.get("position") or ""
+    words = re.findall(r"[a-z]+", (posn or desig).lower())
+    level = max((_TITLE_LEVEL.get(w, 0) for w in words), default=0)
+    grade = _ROMAN.get(words[-1], 0) if words else 0
+    return (-st._org_rank(desig, posn), not words, bool(_SUPPORT_TITLE & set(words)), -level, -grade)
+
+
+def ranked_people(conn, entry) -> list:
+    """[(profile, name)] for the people on the entry, most senior first, then by name for the same rank."""
+    out = []
+    for p in entry.get("people") or []:
+        prof = st.get_user_profile(conn, p["user_id"]) or {}
+        name = prof.get("person_name") or prof.get("username") or ""
+        if name:
+            out.append((prof, name))
+    out.sort(key=lambda pn: (seniority_key(pn[0]), pn[1].lower()))
+    return out
+
+
 def dpo_travellers(conn, entry) -> list:
     """[{user_id, name}] of the people a DPO will name (the travellers, else everyone on the item), for the designation fields."""
     out = []
@@ -616,16 +645,14 @@ def _concept_note(conn, entry, title, me, profile, head_name, head_title, unit, 
 
 def _notice_of_meeting(conn, entry, title, me, profile, head_name, head_title, unit, positions=False) -> td.DocPayload:
     """Notice of meeting (spot feedback #189/#192). The app knows the date, time, place, link and who is invited, so those
-    are filled; the agenda is the person's to write. Expected participants from other offices come from the item."""
-    people = describe_people(conn, entry, None, positions)
+    are filled; the agenda is the person's to write. Staff are listed most senior first (ranked_people); expected
+    participants from other offices come from the item and follow, in the order typed."""
+    ranked = ranked_people(conn, entry)
+    people = [(name, (prof.get("designation") or "") if positions else "") for prof, name in ranked]
     # Retain the legacy block for the old drawn template during rollout/rollback.
     invited = [_line(i, n, d) for i, (n, d) in enumerate(people, 1)]
     rows = []
-    for person in entry.get("people") or []:
-        prof = st.get_user_profile(conn, person["user_id"]) or {}
-        name = prof.get("person_name") or prof.get("username") or ""
-        if not name:
-            continue
+    for prof, name in ranked:
         office = conn.execute("SELECT name FROM org_unit WHERE id=?", (prof.get("org_unit_id"),)).fetchone()
         rows.append({"inv_name": name, "inv_office": office[0] if office else ""})
     others = [line for line in get_visitors(conn, entry["id"]).split("\n") if line.strip()]
@@ -658,8 +685,9 @@ MINUTES_PROMPTS = {
 
 def _minutes(conn, entry, title, me, profile, head_name, unit, positions=False) -> td.DocPayload:
     """Minutes of the meeting (spot feedback #177). The app knows the date, place and who was invited; what was said,
-    decided and assigned is the person's to write, so those parts are prompts and an empty action table."""
-    people = describe_people(conn, entry, None, positions)
+    decided and assigned is the person's to write, so those parts are prompts and an empty action table. Attendees are
+    listed most senior first, as on the notice (ranked_people)."""
+    people = [(name, (prof.get("designation") or "") if positions else "") for prof, name in ranked_people(conn, entry)]
     attendees = [_line(i, n, d) for i, (n, d) in enumerate(people, 1)] or ["[List who attended.]"]
     fields = {"title": title, "unit_name": unit, "meeting_when": when_text(entry), "venue": where_text(entry),
               "prepared_by": me, "prepared_title": (profile.get("designation") or "") if positions else "",

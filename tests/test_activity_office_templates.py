@@ -69,6 +69,17 @@ def test_notice_converter_preserves_grids_and_keeps_only_original(office_templat
     assert "all placeholders present" in office_template["plainAgenda"]
 
 
+def test_notice_carries_one_signature_mark_above_the_directors_name(office_template):
+    texts = [child.get("text") for child in office_template["notice"]["children"] if child["type"] != "table"]
+    mark = texts.index("{{OFFICE_CONNECT_SIGNATURE}}")
+    assert texts.count("{{OFFICE_CONNECT_SIGNATURE}}") == 1 and texts[mark + 1] == "FROM:\t{{head_name}}"
+    filled = office_template["noticeFilled"]["text"].split("\n")
+    assert filled[filled.index("{{OFFICE_CONNECT_SIGNATURE}}") + 1] == "FROM:\tCONFIGURED HEAD"   # kept for signing
+    signature = office_template["noticeSignature"]
+    assert signature["spec"] and signature["converted"] == []
+    assert signature["unsigned"] == ["OFFICE_CONNECT_SIGNATURE (exactly once)"]   # an old template is rebuilt
+
+
 def test_notice_refuses_unexpected_or_unflattened_source_without_activation(office_template):
     for failure in office_template["noticeFailures"]:
         assert "FAILED" in failure["report"]
@@ -77,7 +88,7 @@ def test_notice_refuses_unexpected_or_unflattened_source_without_activation(offi
 
 def test_notice_rows_and_list_blocks_fill_the_converted_tables(office_template):
     filled = office_template["noticeFilled"]
-    assert "{{" not in filled["text"]
+    assert "{{" not in filled["text"].replace("{{OFFICE_CONNECT_SIGNATURE}}", "")
     tables = [child for child in filled["children"] if child["type"] == "table"]
     assert tables[0]["rows"] == [["Name", "Office"], ["Person One", "Office One"], ["Person Two", ""]]
     assert tables[0]["grid"] == [4005, 5730] and tables[1]["grid"] == [1365, 735, 7275]

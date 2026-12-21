@@ -1,3 +1,20 @@
+/* On a phone the facts come first: the documents fold starts closed unless the visit is about them
+   (a link to a document, or the answer to a document action). Without script it simply stays open. */
+(function () {
+  'use strict';
+  var fold = document.querySelector('[data-docs-fold]');
+  if (!fold || !window.matchMedia || !window.matchMedia('(max-width:1000px)').matches) return;
+  var hash = location.hash ? location.hash.slice(1) : '';
+  var target = hash ? document.getElementById(hash) : null;
+  var about = target && (target === fold.parentNode || fold.contains(target));
+  var answered = /[?&](ok|err)=/.test(location.search) || fold.querySelector('[role=alert]');
+  if (!about && !answered) fold.open = false;
+  window.addEventListener('hashchange', function () {
+    var t = document.getElementById(location.hash.slice(1));
+    if (t && (t === fold.parentNode || fold.contains(t))) { fold.open = true; t.scrollIntoView(); }
+  });
+})();
+
 /* Review is local and read-only. Only the final submit uses the existing send route. */
 (function () {
   'use strict';

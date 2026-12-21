@@ -9,7 +9,7 @@ from tests.test_work import workspace, inbox_case, propose, advance
 
 def cards(html):
     """Only the For me card list, not the global menu's task shortcuts."""
-    return html.split('<div class="doc-action-list">', 1)[1].split('</div>\n', 1)[0]
+    return html.split('<div class="doc-action-list"', 1)[1].split('>', 1)[1].split('</div>\n', 1)[0]
 
 
 def test_shared_work_tab_lists_my_tasks_as_cards(workspace, app_mod, monkeypatch):

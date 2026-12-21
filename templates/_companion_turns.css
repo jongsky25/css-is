@@ -1,0 +1,88 @@
+/* The movement container only translates. Its contents turn in local SVG space. */
+@property --compass { syntax:"<number>"; inherits:true; initial-value:0; }
+@property --swim-bearing { syntax:"<number>"; inherits:true; initial-value:1; }
+@property --orbit-step { syntax:"<integer>"; inherits:true; initial-value:0; }
+.avwrap[data-travel-facing="left"] { --travel-side:-1; }
+.avwrap[data-travel-facing="right"] { --travel-side:1; }
+.swim-front,.turtle-far-eye { opacity:0; }
+.avwrap svg.companion-orbit {
+  display:none; filter:none; width:120px; height:140px;
+  overflow:hidden; pointer-events:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .av-away .av-turn-btn { display:none; }
+  /* Sixty projected headings, plus a matching front frame at the seam. */
+  .av-do-turn:not([data-kind="owl"]) .avmove { transform-box:view-box; }
+  .avwrap.av-do-turn svg.companion-orbit {
+    display:block; animation:companion-circle 2.4s cubic-bezier(.32,.08,.68,.92) both;
+  }
+  .companion-orbit image { transform:translateX(calc(-120px * var(--orbit-step))); }
+  @keyframes companion-circle { from { --orbit-step:0; } to { --orbit-step:60; } }
+  .av-do-turn .companion-orbit + .avstage { visibility:hidden; animation:none; }
+  .av-do-turn .companion-orbit + .avstage :is(.av-equipment,.av-regalia,.av-costume-front) {
+    visibility:visible; animation:orbit-accessories 2.4s ease-in-out both;
+  }
+  @keyframes orbit-accessories {
+    0%,100% { translate:0 0; opacity:1; }
+    25% { translate:15px 0; opacity:0; }
+    75% { translate:-15px 0; opacity:0; }
+  }
+  [data-local-turn="plant"] .avstage,
+  [data-local-turn="face"] .av-body {
+    --compass:var(--travel-side,0);
+    transition:--compass .48s ease-in-out;
+  }
+  .av-do-plod [data-local-turn="plant"] .avstage {
+    rotate:calc(3deg * var(--compass));
+  }
+  .av-do-plod [data-local-turn="plant"] :is(.blossom-eyes,.fern-eyes,.cactus-gaze,.mush-eye,.succulent-eyes) {
+    translate:calc(2px * var(--compass)) 0;
+  }
+  [data-local-turn="face"] .av-face-front {
+    translate:calc(6px * var(--compass)) 0;
+    transform-origin:60px 0;
+    scale:calc(1 - .2 * abs(var(--compass))) 1;
+  }
+  [data-local-turn="face"] .av-head {
+    translate:calc(3px * var(--compass)) 0;
+  }
+  [data-local-turn="face"] .av-tail {
+    translate:calc(-5px * var(--compass)) 0;
+  }
+  [data-local-turn="face"] :is(.av-ear-l,.av-ear-r) {
+    translate:calc(-3px * var(--compass)) 0;
+  }
+  .young-swimmer,.young-turtle {
+    --swim-bearing:var(--travel-side,1);
+    transition:--swim-bearing .78s cubic-bezier(.33,.08,.67,.92);
+    --profile:abs(var(--swim-bearing));
+    --handedness:calc(1 - 2 * max(0, sign(-1 * var(--swim-bearing))));
+  }
+  .swim-side {
+    transform-origin:60px 92px;
+    scale:calc(var(--handedness) * (.68 + .32 * var(--profile))) 1;
+    opacity:clamp(0,calc((var(--profile) - .22) * 4),1);
+  }
+  .swim-side .av-fin-t { translate:calc(28px * (1 - var(--profile))) 0; }
+  .swim-side .av-head { translate:calc(-9px * (1 - var(--profile))) 0; }
+  .swim-front {
+    translate:calc(13px * var(--swim-bearing)) 0;
+    opacity:clamp(0,calc((.47 - var(--profile)) * 4),1);
+  }
+  .swim-pectoral { transform-origin:10px 2px; scale:calc(1 - .65 * var(--profile)) 1; }
+  .turtle-bearing {
+    transform-origin:92px 94px;
+    translate:calc(-32px + 32px * var(--swim-bearing)) calc(6px * (1 - var(--profile)));
+    scale:var(--handedness) 1;
+  }
+  .av-do-hide .turtle-bearing { animation:turtle-tuck 1.8s ease; }
+  @keyframes turtle-tuck {
+    0%,100% { opacity:1; visibility:visible; }
+    24%,68% { opacity:0; visibility:hidden; }
+  }
+  .turtle-near-eye { translate:calc(3px * (1 - var(--profile))) 0; }
+  .turtle-far-eye { opacity:clamp(0,calc((.65 - var(--profile)) * 3),1); }
+  .turtle-smile { translate:calc(-10px * (1 - var(--profile))) 0; }
+  .turtle-tail { translate:calc(31px * (1 - var(--swim-bearing))) 0; }
+  .turtle-shell { translate:calc(4px * (1 - var(--swim-bearing))) 0; }
+}

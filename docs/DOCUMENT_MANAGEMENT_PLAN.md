@@ -32,7 +32,7 @@ The sheet informs workflow design; it is not imported by this plan or included i
 
 | Existing source | Reuse | Boundary |
 |---|---|---|
-| [storage.py](../storage.py), [auth.py](../auth.py) | Accounts, staff/unit directory, chief hierarchy, OIC designation, holiday calendar | Document permissions must be explicit; technical admin is not automatically a records officer, signatory, or unrestricted reader |
+| [storage.py](../storage.py), [auth.py](../auth.py) | Accounts, staff/unit directory, chief hierarchy, OIC designation, holiday calendar | Document permissions must be explicit, except that the Super Administrator is records officer, workflow and grant administrator, Director-class reviewer and an unrestricted reader (owner decision, December 11, 2026); signing still needs an explicit grant |
 | [office_connect.py](../office_connect.py), [app.py](../app.py) | Home tasks, approvals page, navigation, bell | Register document sources without duplicating queues or changing unrelated module permissions |
 | [search_sources.py](../search_sources.py) | Scoped record search | Apply the same document access predicate to titles, counts, snippets, exports, and detail pages |
 | [office_calendar.py](../office_calendar.py), [calendar_routes.py](../calendar_routes.py) | Calendar suggestions, existing event matching | Human confirms creation/linking; no automatic invitation-to-CSS conversion |

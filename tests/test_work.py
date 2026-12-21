@@ -11,6 +11,8 @@ import documents_permissions as permissions
 import storage as st
 import work
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 @pytest.fixture
 def workspace(tmp_path):
@@ -2646,6 +2648,7 @@ def test_digest_read_between_claim_and_send_is_omitted(workspace,monkeypatch):
 # P3.5: exact, permission-scoped support counts and matching drill-downs.
 import work_support as support
 from datetime import date
+
 
 
 def support_counts(report):

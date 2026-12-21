@@ -8,7 +8,11 @@
 {% if tip %}<path d="M-2-{{ length-3 }}L0-{{ length }}L2-{{ length-3 }}" stroke="#c6909f" stroke-width="2" fill="none" stroke-linecap="round"/>{% endif %}
 {% endmacro %}
 
-{% macro art(s, m=0, costume="", scope="", preferences=none) %}
+{% macro art(s, m=0, costume="", scope="", preferences=none, static_preview=false) %}
+{% if s >= 7 %}
+  {% from "_avatar_species/succulent_mature.html" import mature %}
+  {{ mature(m, costume, preferences, static_preview) }}
+{% else %}
 {% set leaf='url(#' ~ scope ~ '-leaf)' if scope else 'url(#avg-succ)' %}
 {% set cy=[0,107,99,95,91,88,85][s] %}{% set length=[0,17,24,30,35,39,42][s] %}
 <g class="av-v2 av-body" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(60 108) scale({{ 0.6+s*0.06 }})">{{ _wear(preferences,'back') }}</g>
@@ -41,4 +45,5 @@
   {% endif %}
   {{ _plant_finish('succulent',s,m,costume,preferences) }}
 </g>
+{% endif %}
 {% endmacro %}

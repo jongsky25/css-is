@@ -1,0 +1,45 @@
+<dialog id="gy-week" aria-labelledby="gy-week-title">
+  <header>
+    <h2 id="gy-week-title">Weekly Championships</h2>
+    <button id="gy-week-close" type="button" aria-label="Close Weekly Championships">×</button>
+  </header>
+  <p id="gy-week-status" role="status"></p>
+  <button id="gy-week-reload" type="button" class="gy-pill" hidden>Reload standings</button>
+  <div id="gy-week-body" hidden>
+    <section>
+      <div id="gy-week-card">
+        <div><span id="gy-week-range"></span><b id="gy-week-rank"></b></div>
+        <strong id="gy-week-total"></strong>
+        <ol id="gy-week-days" aria-label="Your best score each day">
+          {% for day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+          <li>{{ day }}<b></b></li>
+          {% endfor %}
+        </ol>
+      </div>
+      <p>Your best score per day counts once.<span> A better retry adds the difference.</span></p>
+      <button id="gy-week-play" class="gy-gold" type="button">Play Daily Boss</button>
+    </section>
+    <section id="gy-week-prizes">
+      <h3 id="gy-week-next"></h3>
+      <div>
+        {% for points, medal, court in weekly_rewards %}
+        <button type="button" data-court="{{ court|lower }}" data-points="{{ points }}">
+          <svg viewBox="0 0 40 46" aria-hidden="true">
+            <path d="M2 0h14l10 19H12ZM38 0H24L14 19h14Z" fill="#897aee"/>
+            <circle cx="20" cy="27" r="17" fill="currentColor" stroke="#fff" stroke-width="1.5"/>
+            <path d="m20 15 3.5 7.5 8.5 1-6.5 6 2 8-7.5-4-7.5 4 2-8-6.5-6 8.5-1Z" fill="#482c3b"/>
+          </svg>
+          <strong>{{ medal }}</strong>
+          <span>{{ court }}</span>
+          <small></small>
+        </button>
+        {% endfor %}
+      </div>
+    </section>
+    <section id="gy-week-standings">
+      <h3>Top five</h3>
+      <ol id="gy-week-board"></ol>
+      <small>New week every Monday at midnight in Manila. Earned courts stay on your account.</small>
+    </section>
+  </div>
+</dialog>

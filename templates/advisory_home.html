@@ -14,7 +14,7 @@
 {% if notice %}<p class="adv-ok" role="status">{{ notice }}</p>{% endif %}
 {% if error %}<p class="adv-alert" role="alert">{{ error }}</p>{% endif %}
 <p><strong>{{ headline }}</strong>{% if next_line %} {{ next_line }}{% endif %}</p>
-{% if reviewers and reviewers.chief %}<p class="hint">Division Chief: <strong>{{ reviewers.chief.name }}</strong> ({{ reviewers.chief.title.split(', ',1)[-1] }}) · Director: <strong>{{ reviewers.director.name }}</strong>. Both can read and comment in Google Slides now; they approve once it is sent.</p>{% elif reviewers and reviewers.problem %}<p class="adv-alert">{{ reviewers.problem }}</p>{% endif %}
+{% if reviewers and reviewers.chief %}<p class="hint">Division Chief: <strong>{{ reviewers.chief.name }}</strong> ({{ reviewers.chief.title.split(', ',1)[-1] }}) · Director: <strong>{{ reviewers.director.name }}</strong>. {% if record.status in ('draft','changes_requested') %} Both can read and comment in Google Slides now; they approve once it is sent.{% elif record.status == 'in_review' %} Both can read and comment in Google Slides.{% endif %}</p>{% elif reviewers and reviewers.problem %}<p class="adv-alert">{{ reviewers.problem }}</p>{% endif %}
 
 <div class="adv-main">
 {% if slides and slides_shared %}
@@ -71,7 +71,7 @@
 
 {% if reviewed and not share %}
 <div class="adv-card"><h2>The copy {{ 'being reviewed' if record.status == 'in_review' else 'last sent for review' if record.status in ('draft','changes_requested') else 'that was approved' }}</h2>
-<a href="/advisories/{{ record.id }}/revisions/{{ reviewed.id }}/file.pdf" target="_blank" rel="noopener"><img src="/advisories/{{ record.id }}/revisions/{{ reviewed.id }}/file.png" alt="The advisory as sent for review" style="width:100%;height:auto;border:1px solid var(--line);border-radius:6px"></a>
+<a href="/advisories/{{ record.id }}/revisions/{{ reviewed.id }}/file.pdf" target="_blank" rel="noopener"><img src="/advisories/{{ record.id }}/revisions/{{ reviewed.id }}/file.webp" alt="The advisory as sent for review" width="1000" height="1415" loading="lazy" decoding="async" style="width:100%;height:auto;border:1px solid var(--line);border-radius:6px"></a>
 <p class="hint">Taken {{ reviewed.taken_at[:16]|replace('T',' ') }}. <a href="/advisories/{{ record.id }}/revisions/{{ reviewed.id }}/file.pdf" target="_blank" rel="noopener">Open the PDF</a></p>
 {% if reviewed.comments %}<details><summary>Comments open in Google Slides at that time ({{ reviewed.comments|length }})</summary>
 {% for c in reviewed.comments %}<p><strong>{{ c.author or 'Someone' }}</strong>{% if c.quoted %} on “{{ c.quoted }}”{% endif %}: {{ c.content }}{% for r in c.replies %}<br>↳ <strong>{{ r.author }}</strong>: {{ r.content }}{% endfor %}</p>{% endfor %}

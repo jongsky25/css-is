@@ -58,10 +58,14 @@
   .customtime label { font-weight:400; font-size:.85rem; color:var(--soft); margin:0; }
   .customtime input[type="radio"] { width:auto; accent-color:var(--accent); }
   .customtime input[type="time"] { width:auto; }
+  /* UX telemetry (December 2026): people tapped the space around "Choose an exact time"
+     expecting the time picker; the whole row now opens it. */
+  .customtime { cursor:pointer; padding:.35rem .5rem; border:1px dashed var(--line, #d0d7de); border-radius:.6rem; }
+  .customtime label { cursor:pointer; }
 </style>
 
 {{ page_header("Request a wellness break",
-               "Up to " ~ weekly_hours ~ " hours a week, in one or two sittings — filed within the current work week so plans don't go stale.") }}
+               "Up to " ~ weekly_hours ~ " hours a week, taken at once or in two parts, on a day this week.") }}
 
 <div class="panel">
   {% if err %}{{ flash(err=err) }}{% endif %}
@@ -75,13 +79,13 @@
     <p class="help" style="margin:0;color:var(--soft);font-size:.82rem;">A request waiting for approval already counts toward the week's {{ weekly_hours }} hours. To pick another time, <a href="/wellness">withdraw it on your wellness page</a> first.</p>
   </div>
   {% endif %}
-  <div class="left-note" id="leftNote"
+  <div class="left-note" id="leftNote" data-tour="wapply-left"
        data-week-used='{{ week_used|tojson }}' data-weekly="{{ weekly_hours }}">{{ left }} hour{{ 's' if left != 1 }} left that week.</div>
 
   <form method="post" action="/wellness/apply" id="wellnessApplyForm" data-error-field="{{ error_field }}">
     <div class="field">
       <label>Date</label>
-      <div class="datestrip" role="radiogroup" aria-label="Date">
+      <div class="datestrip" role="radiogroup" aria-label="Date" data-tour="wapply-date">
         {% if form.get('break_date') and form.get('break_date') not in (date_pills|map(attribute='iso')|list) %}
         <label class="datepill"><input type="radio" name="break_date" value="{{ form.get('break_date') }}" checked required>
           {{ form.get('break_date') }} — choose a date this week</label>
@@ -96,12 +100,12 @@
         </label>
         {% endfor %}
       </div>
-      <div class="help">Any remaining workday this week, through Friday — breaks can't be filed backdated, and next week opens once it's the current week.</div>
+      <div class="help">Any workday left this week, up to Friday. Past days can't be chosen; next week's days open on Monday.</div>
     </div>
 
     <div class="field">
       <label>Break length</label>
-      <div class="lens" role="radiogroup" aria-label="Break length">
+      <div class="lens" role="radiogroup" aria-label="Break length" data-tour="wapply-length">
         <label>
           <input type="radio" name="hours" value="1" required
                  {{ "checked" if form.get("hours", "1") == "1" }}>
@@ -120,7 +124,7 @@
 
     <div class="field">
       <label>Start time</label>
-      <div class="slotgrid" id="slotGrid" role="radiogroup" aria-label="Start time"
+      <div class="slotgrid" id="slotGrid" data-tour="wapply-time" role="radiogroup" aria-label="Start time"
            data-slots='{{ slots_by_date|tojson }}' data-initial="{{ form.get('start_time', '') }}"></div>
       <div class="customtime">
         <input type="radio" name="start_time" id="customTimeRadio" value="" required>
@@ -133,7 +137,7 @@
 
     <div class="field">
       <label>Planned activity</label>
-      <div class="acts" role="radiogroup" aria-label="Planned activity">
+      <div class="acts" role="radiogroup" aria-label="Planned activity" data-tour="wapply-activity">
         {% for key, label in activities %}
         <label title="{{ label }}">
           <input type="radio" name="activity" value="{{ key }}" required
@@ -155,11 +159,11 @@
              optional=True, placeholder="e.g. morning jog at the grounds, back by 10:00",
              attrs='rows="2"') }}
 
-    <button class="btn" type="submit">{% if approver_name %}Send for approval of {{ approver_name }}{% else %}Send to {{ approver_title or "my section chief" }}{% endif %}</button>
+    <button class="btn" type="submit" data-tour="wapply-send">{% if approver_name %}Send for approval of {{ approver_name }}{% else %}Send to {{ approver_title or "my section chief" }}{% endif %}</button>
     <a href="/wellness" style="margin-left:.8rem;">Cancel</a>
 
-    <p class="notallowed">Per DM 2025-0135, wellness breaks are for healthy activities —
-    smoking, vaping, alcohol and similar are not covered.</p>
+    <p class="notallowed">Under Department Memorandum (DM) 2025-0135, wellness breaks are for healthy activities.
+    Smoking, vaping, alcohol and the like are not covered.</p>
   </form>
 </div>
 
@@ -265,16 +269,31 @@
   var customInput = document.getElementById("customTimeInput");
   var customRadio = document.getElementById("customTimeRadio");
   if (customInput && customRadio) {
+    function openPicker() {
+      customInput.focus();
+      try { if (customInput.showPicker) customInput.showPicker(); } catch (err) { /* not allowed here: focus is enough */ }
+    }
     customRadio.addEventListener("change", function () {
       customRadio.value = customInput.value;
       customInput.required = true;
-      customInput.focus();
+      openPicker();
     });
-    customInput.addEventListener("input", function () {
+    // A tap on the row's empty space chooses the exact time and opens the picker, the
+    // same as tapping its label (UX telemetry: 58 such taps from 26 people in 30 days).
+    var customRow = customInput.closest(".customtime");
+    if (customRow) customRow.addEventListener("click", function (e) {
+      if (e.target !== customRow) return;
+      if (!customRadio.checked) customRadio.click(); else openPicker();
+    });
+    // Phone time pickers (and the desktop clock pop-up) often fire only "change", not "input": without it the box
+    // showed a time while the form sent none, and the check said "Pick a valid start time" (spot feedback #244).
+    function takeExactTime() {
       customRadio.value = customInput.value;
       customRadio.checked = true;
       customInput.required = true;
-    });
+    }
+    customInput.addEventListener("input", takeExactTime);
+    customInput.addEventListener("change", takeExactTime);
     document.addEventListener("change", function (e) {
       if (e.target.name === "start_time" && e.target !== customRadio) {
         customInput.value = "";
@@ -327,6 +346,7 @@
     if (target) { target.setAttribute("aria-invalid", "true"); target.focus(); }
   }
   async function check() {
+    if (customRadio.checked) customRadio.value = customInput.value;   // whatever the box shows is what is sent
     var response = await fetch("/wellness/apply/validate", {method:"POST", body:new URLSearchParams(new FormData(form))});
     if (!response.ok) throw new Error("Validation unavailable");
     return response.json();

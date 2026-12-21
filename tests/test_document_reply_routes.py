@@ -54,7 +54,7 @@ def test_reply_link_opens_an_outgoing_draft_and_links_it_on_save(incoming, viewe
     assert again.json()['replayed'] and len(relations(c, doc)) == 1
 
 
-def test_reply_is_outgoing_only_and_needs_access_to_the_record(incoming, viewer, admin):
+def test_reply_is_outgoing_only_and_needs_access_to_the_record(incoming, viewer, admin, outsider):
     c, user, doc = incoming
     count = lambda: c.execute('SELECT COUNT(*) FROM document').fetchone()[0]
     assert viewer.get('/documents/new?reply_to=999999').status_code == 404
@@ -66,8 +66,8 @@ def test_reply_is_outgoing_only_and_needs_access_to_the_record(incoming, viewer,
     missing = viewer.post('/documents/new', data={**base, 'reply_to': '999999', 'direction': 'OUT'})
     assert missing.status_code == 403 and count() == before and not relations(c, doc)
     # Someone who cannot see the record gets no reply form for it.
-    assert not d.p.can_view(c, st.get_admin_user(c, 'admin@test.local'), doc)
-    assert admin.get(f"/documents/new?reply_to={doc['id']}").status_code == 404
+    assert not d.p.can_view(c, st.get_admin_user(c, 'encoder@test.local'), doc)
+    assert outsider.get(f"/documents/new?reply_to={doc['id']}").status_code == 404
 
 
 def test_outgoing_records_have_no_reply_link(incoming, viewer):

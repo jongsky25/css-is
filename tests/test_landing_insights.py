@@ -341,8 +341,9 @@ def test_the_me_view_says_it_is_about_speaking(app_mod):
     with in_the_directory(app_mod, "admin@test.local"):
         html = _auth_client(app_mod, "admin").get("/?view=me").text
 
-    assert "Activities you spoke at" in html
+    # Me shows the card only when there is something in it, and then by the speaking rule.
     assert "Activities you ran or spoke at" not in html
+    assert "Nothing in the last" not in html
 
 
 def test_the_awa_card_leads_with_the_dates_it_covers(app_mod):
@@ -356,3 +357,18 @@ def test_the_awa_card_leads_with_the_dates_it_covers(app_mod):
     assert "Team filing" not in html
     if open_ps:
         assert st.work_arrangement_period_label(open_ps[0]) in html
+
+
+def test_the_team_schedule_link_shows_only_to_people_who_can_open_it(app_mod):
+    """UX telemetry (December 2026): /work-arrangement/schedule refused 12 people
+    in 30 days. Home showed "Open the team schedule" to every team member, but
+    only approving chiefs and bureau-wide AWA grant holders may open it."""
+    with in_the_directory(app_mod, "viewer@test.local", "admin@test.local"):
+        staff = _auth_client(app_mod, "viewer")
+        assert "Open the team schedule" not in staff.get("/").text
+        assert staff.get("/work-arrangement/schedule").status_code == 403
+        admin = _auth_client(app_mod, "admin")
+        home = admin.get("/").text
+        if st.work_arrangement_open_periods():       # the team card only shows while filing is open
+            assert "Open the team schedule" in home
+        assert admin.get("/work-arrangement/schedule").status_code == 200

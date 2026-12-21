@@ -43,7 +43,7 @@ def test_mark_read_is_one_tap_and_returns_to_for_me(detail_record, viewer):
     assert 'Instruction marked read.' in after and f'-instruction-{iid}"' not in after
 
 
-def test_contribution_update_needs_a_note_and_the_current_revision(detail_record, viewer):
+def test_only_initial_acknowledgment_allows_a_blank_note_and_still_checks_revision(detail_record, viewer):
     c, user, doc, url = detail_record
     page = viewer.get('/documents/actions').text
     action, fields, body = card_form(page, 'contribution')
@@ -67,6 +67,33 @@ def test_contribution_update_needs_a_note_and_the_current_revision(detail_record
     page = viewer.get('/documents/actions').text
     _, _, body = card_form(page, 'contribution')
     assert re.search(r'<input type="text" name="outcome"[^>]* required', body)
+
+
+def test_acknowledgment_preserves_existing_note_and_can_be_undone(detail_record, viewer):
+    c, user, doc, url = detail_record
+    c.execute("UPDATE document_assignment SET outcome='Existing note' WHERE document_id=?", (doc['id'],))
+    c.commit()
+    before = tuple(assignment(c, doc))
+    assert 'Output or progress note (optional)<textarea name="outcome">' in viewer.get(url).text
+    action, fields, _ = card_form(viewer.get('/documents/actions').text, 'contribution')
+    saved = viewer.post(action, data={**fields, 'status': 'acknowledged', 'outcome': '   '}, follow_redirects=False)
+    assert saved.status_code == 303
+    assert tuple(assignment(c, doc))[1:] == ('acknowledged', 'Existing note')
+    assert 'Output or progress note<textarea name="outcome" required>' in viewer.get(url).text
+    undo, undo_fields = undo_form(viewer.get(saved.headers['location']).text)
+    response = viewer.post(undo, data=undo_fields, follow_redirects=False)
+    assert response.status_code == 303 and tuple(assignment(c, doc)) == before
+
+
+def test_blank_acknowledgment_cannot_rewind_progress(detail_record, viewer):
+    c, user, doc, url = detail_record
+    aid = assignment(c, doc)[0]
+    d.mutate(c, user, doc['id'], doc['revision'], 'contribution',
+             {'assignment_id': aid, 'status': 'in_progress', 'outcome': 'Started'})
+    action, fields, _ = card_form(viewer.get('/documents/actions').text, 'contribution')
+    response = viewer.post(action, data={**fields, 'status': 'acknowledged'}, follow_redirects=False)
+    assert response.status_code == 400
+    assert tuple(assignment(c, doc))[1:] == ('in_progress', 'Started')
 
 
 def test_one_tap_needs_the_session_form_token(detail_record, viewer):

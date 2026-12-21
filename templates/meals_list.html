@@ -1,14 +1,14 @@
 {% extends "dash_layout.html" %}
 {% from "_components.html" import page_header, empty_state %}
 {% block title %}{{ 'Manage meal requests' if managing else 'My meal requests' }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/rooms.css?v=7.85">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">{% endblock %}
 {% block content %}
 {{ page_header("Manage meal requests" if managing else "My meal requests", "Track each meal from request through ordering and delivery.") }}
 {% include "_meals_tabs.html" %}
 {% if not managing %}{% include "_meals_status_help.html" %}{% endif %}
 {% if managing %}<p>Requests can be ordered without conference room approval. Open a request to update each meal. Withdrawals remain visible so any supplier order can be cancelled.</p>{% endif %}
 {% if records %}
-<div class="table-wrap"><table class="list resp-table">
+<div class="table-wrap" data-tour="meals-list"><table class="list resp-table">
   <thead><tr><th>Reference</th><th>Activity / venue</th><th>Date</th>{% if managing %}<th>Requested by</th>{% endif %}<th>Pax</th><th>Status</th></tr></thead>
   <tbody>{% for r in records %}<tr>
     <td data-label="Reference"><a href="/meals/{{ r.id }}">{{ r.ref_code }}</a></td>

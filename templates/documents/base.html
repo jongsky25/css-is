@@ -4,17 +4,17 @@
 {% block content %}
 <div class="documents {% block documents_class %}{% endblock %}">
 {% set path=request.url.path %}{% set badges=nav_counts|default({}) %}
-<div class="doc-heading"><h1>Documents</h1>{% if enabled %}<a class="btn doc-new-button" href="/documents/new">New document</a>{% endif %}</div>
+<div class="doc-heading" data-tour="documents-heading"><h1>Documents</h1>{% if enabled %}<a class="btn doc-new-button" href="/documents/new" data-tour="documents-new">New document</a>{% endif %}</div>
 {% macro badge(count, noun) %}{% if count %}<span class="doc-badge"><span aria-hidden="true">{{ count if count<100 else '99+' }}</span><span class="sr-only">, {{ count }} {{ noun }}</span></span>{% endif %}{% endmacro %}
 {# Desktop: one segmented tab bar. Phones: the bottom bar below replaces it. #}
-<nav aria-label="Documents" class="doc-tabs doc-primary-nav">
+<nav aria-label="Documents" class="doc-tabs doc-primary-nav" data-tour="documents-tabs">
 <a href="/documents/actions" {% if path=='/documents/actions' %}aria-current="page"{% endif %}><span class="doc-tab-label">For me</span>{{ badge(badges.for_me, 'documents') }}</a>
 {% if intake_access %}<a href="/documents/intake" {% if path.startswith('/documents/intake') %}aria-current="page"{% endif %}><span class="doc-tab-label">Inbox</span>{{ badge(badges.inbox, 'waiting') }}</a>{% endif %}
 <a href="/documents" {% if path=='/documents' %}aria-current="page"{% endif %}><span class="doc-tab-label">Records</span></a>
 <a href="/documents/dashboard" {% if path=='/documents/dashboard' %}aria-current="page"{% endif %}><span class="doc-tab-label">Overview</span></a>
 {% if workflow_admin %}<a href="/documents/rules" {% if path=='/documents/rules' %}aria-current="page"{% endif %}><span class="doc-tab-label">Settings</span></a>{% endif %}
 </nav>
-<nav aria-label="Documents shortcuts" class="doc-bottom-bar">
+<nav aria-label="Documents shortcuts" class="doc-bottom-bar" data-tour="documents-tabs-phone">
 <a href="/documents/actions" {% if path=='/documents/actions' %}aria-current="page"{% endif %}><span class="doc-bar-icon" aria-hidden="true">☰</span><span class="doc-tab-label">For me</span>{{ badge(badges.for_me, 'documents') }}</a>
 {% if intake_access %}<a href="/documents/intake" {% if path.startswith('/documents/intake') %}aria-current="page"{% endif %}><span class="doc-bar-icon" aria-hidden="true">✉</span><span class="doc-tab-label">Inbox</span>{{ badge(badges.inbox, 'waiting') }}</a>{% endif %}
 <a href="/documents#records-search" {% if path=='/documents' %}aria-current="page"{% endif %}><span class="doc-bar-icon" aria-hidden="true">⌕</span><span class="doc-tab-label">Search</span></a>

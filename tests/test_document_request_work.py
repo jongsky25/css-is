@@ -9,6 +9,8 @@ from documents_storage import rows
 from test_work import workspace, document
 from test_documents_understanding import reviewed
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 def setup(c,u,unit):
     doc=document(c,u[0],unit,**reviewed())

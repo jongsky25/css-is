@@ -118,6 +118,25 @@ def test_cross_site_post_is_refused(viewer):
     assert r.status_code == 403
 
 
+def test_garden_distribution_only_moves_uncommitted_desk_starts():
+    from collections import Counter
+
+    people = [{"id": i} for i in range(25)]
+    of.place(people, {}, viewer_id=24)
+    assert Counter(p["spot"] for p in people) == {
+        "desks": 11, "lounge": 4, "conference": 3, "pantry": 4, "gym": 3}
+    assert all(p["home"] == "desks" for p in people)
+    assert people[24]["spot"] == "desks"
+
+    extras = {"room": {"title": "Booked"}, "breaks": {2},
+              "assignments": {0: {"spot": "conference", "label": "Meeting"},
+                              1: {"spot": "desks", "label": "Scheduled"}}}
+    of.place(people, {5: "wfh"}, extras, {3: "pantry", 4: "desks"})
+    assert [p["spot"] for p in people[:6]] == ["conference", "desks", "gym", "pantry", "desks", "cafe"]
+    assert all(p["spot"] != "conference" for p in people[6:])
+    assert all(p["spot"] == "desks" for p in of.place(people[:8], {}))
+
+
 def test_today_status_picks_the_scene_and_spot():
     people = [{"id": i, "name": n} for i, n in enumerate(["A", "B", "C", "D", "E", "F", "G"], 1)]
     of.place(people, {1: "onsite", 2: "field", 3: "leave", 5: "unknown", 6: "wfh", 7: "off"},
@@ -206,7 +225,11 @@ def test_today_extras_reads_the_room_breaks_and_shared_birthdays(app_mod):
 
 
 def test_curved_walk_routes_stay_on_the_map():
-    subprocess.run(["node", "tests/js/office_walk_routes.js"], check=True, timeout=30)
+    goals = {key: [x, y] for key, (_, x, y) in of.ITEMS["office"].items()}
+    goals.update({key: [x, y] for key, (_, _, x, y, *_) in of.PAROLS.items()})
+    goals.update({key + "-exit": point for key, point in of.TIMED_EXITS.items()})
+    goals["queue"], goals["coffee-exit"] = of.COFFEE_SPACES["office"]
+    subprocess.run(["node", "tests/js/office_walk_routes.js", json.dumps(goals)], check=True, timeout=30)
 
 
 def test_office_daily_routines():
@@ -221,6 +244,20 @@ def test_coordinate_move_reaches_listeners_and_reconnecting_viewers():
     assert of.move(19, "desks", point) is None
     assert _drain(q)[-1] == {"type": "move", "id": 19, "spot": "desks", "point": point}
     assert of.moved_points() == {19: point}
+
+
+def test_field_jeep_requires_a_driver_and_shares_the_destination(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(of, "_now", lambda: clock[0])
+    of.join(1)
+    point = {"x": 50, "y": 65}
+    assert of.move(1, "site", point, scene="field", item="jeep") == "spot"
+    assert of.move(1, "", scene="field", item="jeep") is None
+    assert of.move(2, "", scene="field", item="jeep") == "occupied"
+    clock[0] += 1
+    assert of.move(1, "site", point, scene="field", item="jeep") is None
+    assert of.moved_items()[1] == "jeep"
+    assert of.moved_points()[1] == point
 
 
 def test_cafe_tray_and_shared_booth_last_until_final_disconnect(monkeypatch):
@@ -242,6 +279,39 @@ def test_cafe_tray_and_shared_booth_last_until_final_disconnect(monkeypatch):
     of.leave(1, second)
     assert 1 not in of.cafe_trays()
     assert of.move(3, "", scene="cafe", item="booth") is None
+
+
+@pytest.mark.parametrize("item,spot,exit_x,exit_y", [
+    ("printer", "desks", 16, 57), ("dispenser", "pantry", 91, 83),
+    ("feeder", "conference", 56, 29),
+    ("jump-rope", "gym", 29, 91), ("dumbbells", "gym", 44, 85),
+])
+def test_timed_station_releases_only_its_own_visit(monkeypatch, item, spot, exit_x, exit_y):
+    callbacks = []
+
+    class Clock:
+        def call_later(self, delay, callback):
+            assert delay == 15
+            callbacks.append(callback)
+
+    monkeypatch.setattr(of.asyncio, "get_running_loop", lambda: Clock())
+    now = [100]
+    monkeypatch.setattr(of, "_now", lambda: now[0])
+    watcher = of.join(2)
+    assert of.move(1, "", scene="cafe", item=item) == "spot"
+    assert of.move(1, "", item=item) is None
+    assert of.move(1, "", item=item) is None
+    assert of.move(2, "", item=item) == "occupied"
+    assert len(callbacks) == 1
+    callbacks.pop()()
+    assert _drain(watcher)[-1] == {"id": 1, "type": "release", "spot": spot,
+                                   "point": {"x": exit_x, "y": exit_y}}
+    assert of.move(2, "", item=item) is None
+    now[0] += 1
+    assert of.move(2, "", item="computer-west") is None
+    callbacks.pop()()
+    assert of.moved_items() == {2: "computer-west"}
+    of.leave(2, watcher)
 
 
 def test_coffee_finishes_without_releasing_a_newer_seat(monkeypatch):

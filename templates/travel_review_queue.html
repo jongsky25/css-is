@@ -6,7 +6,7 @@
 {{ page_header("Review travel papers", "Travellers who chose you to check their forms and attachments before paper submission. Approving records that the papers are complete; it does not approve or pay the claim.") }}
 {{ flash(msg=msg) }}
 {% if err %}<div class="tv-warn" role="alert">{{ err }}</div>{% endif %}
-<div class="tv-card">
+<div class="tv-card" data-tour="travel-review-queue">
   <h2>Waiting for you ({{ queue|length }})</h2>
   {% if not queue %}<p class="tv-hint">Nothing is waiting for your review.</p>{% endif %}
   <ul class="tv-items">

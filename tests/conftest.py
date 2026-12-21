@@ -17,6 +17,8 @@ from datetime import datetime, timedelta
 import tzutil as tz
 import pytest
 
+# The year-end companion promotion (storage.COMPANION_PROMO_END) is off unless a test turns it on.
+os.environ["COMPANION_PROMO_END"] = "2000-01-01"
 # Set before collection so module-level date constants use the same clock.
 _TEST_NOW = datetime.fromisoformat(os.environ.get("CSS_TEST_NOW", "2026-10-20T06:00:00"))
 _REAL_TIME = time.time
@@ -125,6 +127,8 @@ def pytest_ignore_collect(collection_path, config):
         'test_home_search_boot_browser.py',
         "test_avatar_frame_budget_browser.py",
     }
+    if collection_path.name == "test_record_tour_videos.py":    # makes videos, not a check
+        return not os.getenv("TOUR_VIDEO_DIR")
     return collection_path.name in opt_in and os.getenv("CSS_AVATAR_BASELINE") != "1"
 
 
@@ -191,6 +195,40 @@ ROLE_USERS = {
     "section_manager": "manager@test.local",
     "admin":           "admin@test.local",
 }
+
+
+@pytest.fixture(autouse=True)
+def _page_tours_stay_closed(request):
+    """A page tour opens by itself on a person's first visit to a page and covers
+    it until dismissed, which is right for people and wrong for a browser test
+    about something else. Every browser context starts as a person who has
+    turned tours off; a tour opened with ?tour=1 still opens. A test about the
+    first-visit tour itself is marked `tour_autostart`."""
+    if request.node.get_closest_marker("tour_autostart"):
+        yield
+        return
+    try:
+        from playwright.sync_api._generated import Browser
+    except ImportError:
+        yield
+        return
+    optout = "try{localStorage.setItem('css_tour_optout','1')}catch(e){}"
+    new_context, new_page = Browser.new_context, Browser.new_page
+
+    def context_with_tours_off(self, *args, **kwargs):
+        context = new_context(self, *args, **kwargs)
+        context.add_init_script(optout)
+        return context
+
+    def page_with_tours_off(self, *args, **kwargs):
+        page = new_page(self, *args, **kwargs)
+        page.add_init_script(optout)
+        return page
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(Browser, "new_context", context_with_tours_off)
+        patch.setattr(Browser, "new_page", page_with_tours_off)
+        yield
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -400,6 +438,26 @@ def manager(app_mod):
     c = _auth_client(app_mod, "section_manager")
     yield c
     c.close()
+@pytest.fixture
+def plain_user_four(request):
+    """In the shared Documents and Work fixtures, account 4 is a Super Administrator. Since December 11, 2026 that role
+    manages Documents and sees every record, so modules that use account 4 as "someone without access" opt in here
+    (pytestmark) to make it plain staff for their own tests. Other modules keep the Super Administrator."""
+    for name in ('registry', 'workspace'):
+        if name in request.fixturenames:
+            conn, users = request.getfixturevalue(name)[:2]
+            conn.execute("UPDATE admin_user SET role='viewer' WHERE id=?", (users[4]['id'],)); conn.commit()
+            users[4]['role'] = 'viewer'
+    yield
+
+@pytest.fixture
+def outsider(app_mod):
+    """Plain staff with no Documents role or seat: the account Documents must refuse. The Super Administrator can no
+    longer play this part, because it manages Documents and sees every record (owner decision, December 11, 2026)."""
+    c = _auth_client(app_mod, "encoder")
+    yield c
+    c.close()
+
 @pytest.fixture
 def admin(app_mod):
     c = _auth_client(app_mod, "admin")

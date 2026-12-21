@@ -83,7 +83,7 @@ def test_nothing_is_disclosed_to_someone_without_access_and_the_page_load_writes
     c, u, doc, unit, url = proposal_record
     saved = propose(proposal_record, viewer)
     add_reviewed_outgoing(c, u, unit, saved['case_id'])
-    outsider = st.get_admin_user(c, 'admin@test.local')
+    outsider = st.get_admin_user(c, 'encoder@test.local')
     assert work_review.stale_if_source_edited(c, outsider, doc['id']) == []
     before = tables(c); audits = c.execute('SELECT COUNT(*) FROM audit_log').fetchone()[0]
     understanding_page(viewer, doc)

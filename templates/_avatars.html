@@ -39,7 +39,7 @@
             --av-sway:7s; --av-breathe:6.4s; perspective:700px; }
   .av-play-btn { display:block; border:0; padding:0; width:100%; background:transparent;
                  color:inherit; cursor:pointer; border-radius:1rem; }
-  .av-care-btn, .av-sound-btn, .av-explore-btn { min-width:44px; min-height:44px; }
+  .av-care-btn, .av-hide-btn, .av-turn-btn, .av-sound-btn, .av-explore-btn, .succulent-walk-btn, .bonsai-walk-btn, .cactus-walk-btn, .plant-walk-btn, .fern-walk-btn, .sunflower-walk-btn { min-width:44px; min-height:44px; }
   .avwrap svg { display:block; overflow:visible;
                 filter:drop-shadow(0 8px 6px rgba(20,30,50,.16)); }
   /* Illustrated companions supply drawn shadows: avoid repainting a filtered SVG. */
@@ -143,6 +143,7 @@
   .av-do-bloom .av-bloom     { animation:av-bloomturn 3s ease-in-out; }
   @keyframes av-bloomturn { 0%,100%{ transform:rotate(0);} 35%{ transform:rotate(9deg);} 75%{ transform:rotate(-6deg);} }
 
+  .avwrap[data-kind="cat"][data-stage="7"] .avstage { animation:none; }
   /* ---- ground-roam gaits: avatars.js toggles these while a walker travels
           a leg (dog trots/zooms, rabbit+bird bound, turtle plods) ----------- */
   .av-do-trot .avstage, .av-do-zoom .avstage { animation:av-trot .5s ease-in-out infinite; }
@@ -176,7 +177,7 @@
   @keyframes av-plod   { 0%,100%{ transform:rotate(-1.3deg);} 50%{ transform:rotate(1.3deg);} }
 
   /* ---- care: watering / feeding (button sets av-caring-* on the wrap) ---- */
-  .av-care-btn, .av-sound-btn, .av-explore-btn { display:inline-block; font:inherit; font-size:.78rem; font-weight:800; cursor:pointer;
+  .av-care-btn, .av-hide-btn, .av-turn-btn, .av-sound-btn, .av-explore-btn, .succulent-walk-btn, .bonsai-walk-btn, .cactus-walk-btn, .plant-walk-btn, .fern-walk-btn, .sunflower-walk-btn { display:inline-block; font:inherit; font-size:.78rem; font-weight:800; cursor:pointer;
                  margin-top:.3rem; border:1px solid var(--line); border-radius:999px;
                  background:var(--surface); color:var(--ink-soft); padding:.24rem .8rem;
                  transition:transform .1s, border-color .15s; }
@@ -271,6 +272,30 @@
     animation:none !important; transition:none !important;
   }
   /* End static preview policy. */
+  {% include "_rabbit_motion.css" %}
+  {% include "_bat_motion.css" %}
+  {% include "_dog_motion.css" %}
+  {% include "_owl_motion.css" %}
+  {% include "_companion_turns.css" %}
+  {% include "_succulent_motion.css" %}
+  {% include "_cactus_motion.css" %}
+  /* Keep the reviewed pot planted while its branches bend and root feet step. */
+  .avwrap[data-kind="bonsai"][data-stage="7"] .avstage { animation:none; }
+  .av-do-plod .bonsai-mature :is(.av-foot-l,.av-foot-r) {
+    animation:bonsai-root-step var(--of-step,1.25s) ease-in-out infinite;
+  }
+  .av-do-plod .bonsai-mature .av-foot-r { animation-delay:calc(var(--of-step,1.25s) * -.5); }
+  @keyframes bonsai-root-step {
+    0%,50%,100% { transform:translate(0,0); }
+    25% { transform:translate(1px,-2.4px) rotate(-7deg); }
+  }
+  .avwrap[data-kind="bonsai"][data-stage="7"] .av-play-btn { touch-action:pan-y; }
+  {% include "_blossom_motion.css" %}
+  {% include "_fern_motion.css" %}
+  {% include "_sunflower_motion.css" %}
+  {% include "_bird_motion.css" %}
+  {% include "_fish_motion.css" %}
+  {% include "_dolphin_motion.css" %}
 </style>
 {#-- shared gradient defs, ONCE per page. Zero-size (not display:none — that
      breaks gradient references) with ids prefixed avg- so 16 picker cards
@@ -364,20 +389,24 @@
   </defs>
 </svg>
 <script src="/static/js/avatar-audio.js?v={{ APP_VERSION|default("0") }}" defer></script>
-<script src="/static/js/avatars.js?v=species-strides-1" defer></script>
+<link rel="stylesheet" href="/static/css/mushroom-forms.css?v=1">
+<script src="/static/js/avatars.js?v=animal-orbits-1" defer></script>
 {% endmacro %}
 
 
 {#-- one species at a stage; returns just the <svg> so pickers/heroes can size it --#}
 {% macro avatar_svg(kind, stage, outfit_month=none, outfit=none, static_preview=false, preferences=none) %}
-{% set s = [[stage|int, 6]|min, 1]|max %}
+{% set s = [[stage|int, (avatar_thresholds(kind)|length if avatar_thresholds is defined else 6)]|min, 1]|max %}
 {% set scope = avatar_uid() if kind in ["cat","plant","cactus","bonsai","sunflower","fern","mushroom","succulent"] else "" %}
 {% set preferences = preferences if preferences is not none else (avatar_preferences(kind) if avatar_preferences is defined and outfit is none and outfit_month is none else {'mode':'seasonal','items':[]}) %}
 {% if not preferences %}{% set preferences = {'mode':'seasonal','items':[]} %}{% endif %}
 {% set accessory = avatar_month() if outfit_month is none else outfit_month %}
 {% set costume = outfit if outfit is not none else (avatar_outfit() if outfit_month is none else ('halloween' if accessory == 10 else ('christmas' if accessory == 12 else 'default'))) %}
 {% if preferences.mode != 'seasonal' %}{% set accessory=0 %}{% set costume='default' %}{% endif %}
-<svg{% if scope or kind in ["dog","rabbit","bird","turtle","fish","dolphin","owl","bat"] %} data-avatar-art="v2"{% endif %} viewBox="0 0 120 140" role="img" width="100%" height="100%" aria-hidden="true" focusable="false" data-avatar-mode="{{ preferences.mode }}" data-avatar-kind="{{ kind }}" data-avatar-stage="{{ s }}" data-avatar-month="{{ accessory }}" data-avatar-outfit="{{ costume }}">
+{% set local_turn = 'plant' if avatar_family(kind) == 'plant' else
+                    'face' if s < 7 and kind in ('cat', 'dog', 'bird') else
+                    'profile' if s < 7 and kind in ('fish', 'dolphin', 'turtle') else '' %}
+<svg{% if local_turn and not static_preview %} data-local-turn="{{ local_turn }}"{% endif %}{% if scope or kind in ["dog","rabbit","bird","turtle","fish","dolphin","owl","bat"] %} data-avatar-art="v2"{% endif %} viewBox="0 0 120 140" role="img" width="100%" height="100%" aria-hidden="true" focusable="false" data-avatar-mode="{{ preferences.mode }}" data-avatar-kind="{{ kind }}" data-avatar-stage="{{ s }}" data-avatar-month="{{ accessory }}" data-avatar-outfit="{{ costume }}">
   {% if scope %}
   <defs>
     {% if kind == "cat" %}<linearGradient id="{{ scope }}-fur" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ffd699"/><stop offset=".55" stop-color="#efb26e"/><stop offset="1" stop-color="#d68a50"/></linearGradient>
@@ -401,18 +430,24 @@
   {% if not static_preview %}<g class="avmove">
     {% if kind in ["rabbit","bird","bat","owl"] %}<ellipse class="av-ground-shadow" cx="60" cy="121" rx="26" ry="5" fill="#00000012"/>{% endif %}
     <g class="avstage">
-      {% if avatar_family(kind) == "plant" %}
+      {% if avatar_family(kind) == "plant" and not (kind in ("mushroom","bonsai","cactus","plant","fern", "sunflower") and s == 7) %}
       <g class="av-root-feet" fill="none" stroke="#735a3c" stroke-width="4" stroke-linecap="round">
         <path class="av-foot-l" d="M51 130q1 8-6 8l-3-1"/>
         <path class="av-foot-r" d="M69 130q-1 8 6 8l3-1"/>
       </g>
-      {% endif %}{{ costume_back(kind, s, costume) }}{{ species_art(kind, s, accessory, costume, scope, preferences) }}</g>
+      {% endif %}{% if kind not in ("turtle","mushroom") or s < 7 %}{{ costume_back(kind, s, costume) }}{% endif %}{{ species_art(kind, s, accessory, costume, scope, preferences) }}</g>
     {% if avatar_family(kind) == "plant" %}
+    {% if kind == 'fern' and s == 7 %}
+    <g class="av-drops fern-drop" fill="#76aeb7" transform="translate({{ '103 61' if preferences.get('coat') == 'willowfall_fern' else '110 36' }})">
+      <path d="M0-5Q6 2 1 3Q-4 4-3 0Z"/>
+    </g>
+    {% else %}
     <g class="av-drops" fill="#5fa8d8">
       <path d="M46 18 c3.2 5 3.2 8.4 0 9.6 c-3.2 -1.2 -3.2 -4.6 0 -9.6 Z"/>
       <path d="M61 12 c3.2 5 3.2 8.4 0 9.6 c-3.2 -1.2 -3.2 -4.6 0 -9.6 Z"/>
       <path d="M75 18 c3.2 5 3.2 8.4 0 9.6 c-3.2 -1.2 -3.2 -4.6 0 -9.6 Z"/>
     </g>
+    {% endif %}
     {% endif %}
     <g class="av-spark" fill="#f6c445">
       <path d="M22 26 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6 Z"/>
@@ -425,7 +460,7 @@
       <path d="M95 22 h5 l-5 5 h5" stroke-width="1.8"/>
     </g>
   </g>{% else %}
-  {{ costume_back(kind, s, costume) }}{{ species_art(kind, s, accessory, costume, scope, preferences) }}
+  {% if kind not in ("turtle","mushroom") or s < 7 %}{{ costume_back(kind, s, costume) }}{% endif %}{{ species_art(kind, s, accessory, costume, scope, preferences, static_preview=true) }}
   {% endif %}
 </svg>
 {% endmacro %}
@@ -439,7 +474,7 @@
                 person="", care_streak=0, last_care="", drag_key="", chase=false, preferences=none, edit_url="") %}
 {% set fam = "fam-animal" if avatar_family(kind) == "animal" else "fam-plant" %}
 {% set verb = avatar_care_verb(kind) %}
-<span class="avwrap {{ fam }}" data-gait="{{ travel_gait(kind) }}" data-kind="{{ kind }}" data-stage="{{ [[stage|int, 6]|min, 1]|max }}"
+<span class="avwrap {{ fam }}" data-gait="{{ travel_gait(kind) }}" data-kind="{{ kind }}" data-stage="{{ [[stage|int, (avatar_thresholds(kind)|length if avatar_thresholds is defined else 6)]|min, 1]|max }}"
       {% if mood %}data-mood="{{ mood }}"{% endif %}{% if drag and interactive %} data-drag{% if drag_key %} data-drag-key="{{ drag_key }}"{% endif %}{% if chase %} data-chase{% endif %}{% endif %}
       {% if person %}data-person="{{ person }}"{% endif %}
       {% if care_streak %}data-care-streak="{{ care_streak }}"{% endif %}
@@ -457,6 +492,12 @@
   <button type="button" class="av-care-btn" data-care-action="{{ verb }}"
           aria-label="{{ 'Water' if verb == 'water' else 'Feed' }} {{ name or 'your companion' }}">
     {{ '💧 Water' if verb == 'water' else '🍽️ Feed' }}</button>
+  {% if kind == 'turtle' and stage|int == 7 %}
+  <button type="button" class="av-hide-btn">Hide and peek</button>
+  {% elif kind in ('bonsai','succulent','cactus','plant','fern', 'sunflower') and stage|int == 7 %}
+  <button type="button" class="{{ kind }}-walk-btn" aria-label="Walk with {{ name or ('your ' ~ kind) }}">Walk</button>
+  {% endif %}
+  <button type="button" class="av-turn-btn"{% if kind != 'owl' or stage|int == 7 %} disabled{% endif %}>Turn around</button>
   {% if avatar_is_swimmer(kind) %}
   <button type="button" class="av-explore-btn" aria-pressed="false"
           aria-label="Let {{ name or 'your companion' }} swim around the whole page"

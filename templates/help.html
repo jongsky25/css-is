@@ -1,6 +1,6 @@
 {% extends "dash_layout.html" %}
 {% from "_components.html" import page_header, empty_state %}
-{% block title %}Guide{% endblock %}
+{% block title %}Help Center{% endblock %}
 {% block page_width %}narrow{% endblock %}
 
 {% block head %}
@@ -15,37 +15,71 @@
   .help-sec { margin-bottom:1rem; }
   .help-sec-hd { display:flex; align-items:baseline; justify-content:space-between; gap:1rem;
     flex-wrap:wrap; margin-bottom:.5rem; }
-  .help-sec-hd h2 { font-size:1.1rem; margin:0; color:var(--ink); }
+  .help-sec-hd h3 { font-size:1.05rem; margin:0; color:var(--ink); }
+  .help-links { display:flex; gap:.9rem; }
+  .help-group-h { font-size:.8rem; letter-spacing:.06em; text-transform:uppercase; color:var(--soft); margin:1.4rem 0 .5rem; }
+  .help-group[hidden] { display:none; }
+  .help-quick { display:grid; grid-template-columns:repeat(auto-fill, minmax(9.5rem, 1fr)); gap:.6rem; margin:0 0 1.2rem; }
+  .help-q { display:flex; flex-direction:column; gap:.15rem; text-align:left; padding:.75rem .9rem; min-height:44px;
+    border:1px solid var(--line); border-radius:var(--r2); background:var(--surface); color:var(--ink);
+    text-decoration:none; font:inherit; cursor:pointer; }
+  .help-q:hover { border-color:var(--accent); }
+  .help-q:focus-visible { outline:none; box-shadow:var(--ring); }
+  .help-q b { font-size:.95rem; }
+  .help-q span { font-size:.8rem; color:var(--soft); }
+  .help-videos { margin:.1rem 0 .5rem; font-size:.85rem; font-weight:600; }
+  .help-lang { margin:0 0 1rem; font-size:.88rem; display:flex; flex-wrap:wrap; gap:.3rem .9rem; }
+  .help-gloss { margin-top:1.4rem; }
+  .help-gloss h2 { font-size:1.1rem; margin:0 0 .6rem; }
+  .help-fil { display:block; color:var(--soft); font-style:italic; margin-top:.15rem; }
+  .help-rating { margin:.1rem 0 .5rem; font-size:.8rem; color:var(--soft); }
   .help-sec-hd a { font-size:.82rem; font-weight:600; color:var(--accent); text-decoration:none; white-space:nowrap; }
   .help-sec-hd a:hover { text-decoration:underline; }
   .help-dl { margin:0; display:grid; gap:.5rem; }
   .help-dl dt { font-weight:600; color:var(--ink); font-size:.92rem; }
   .help-dl dd { margin:.1rem 0 0; color:var(--ink-soft); font-size:.88rem; line-height:1.5; }
   .help-empty[hidden] { display:none; }
-  @media print { .help-search-wrap, .help-sec-hd a { display:none; } }
+  @media print { .help-search-wrap, .help-sec-hd a, .help-quick { display:none; } }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="help-wrap">
-  {{ page_header("Guide", "A short walk-through of every page in the system. Open any page and look for the “?” button at the top right to replay its tour in context.") }}
+  {{ page_header("Help Center", "Tours, videos and printable guides for every page you can open. On any page, “?” at the top (☰ on a phone) shows that page's tour.") }}
+
+  <p class="help-lang">{% if lang == 'fil' %}Nasa Filipino ang mga tour at guide. <a href="/help/language?to=en&amp;next=/help">Read in English</a>{% else %}<a href="/help/language?to=fil&amp;next=/help" lang="fil">Basahin sa Filipino</a>: the tours and guides in Filipino.{% endif %} <a href="#glossary">Words used in Office Connect</a></p>
+
+  <nav class="help-quick" aria-label="Get help">
+    <a class="help-q" href="/?welcome=1"><b>Welcome tour</b><span>Where everything is, in five steps</span></a>
+    <a class="help-q" href="/?whatsnew=1"><b>What's new</b><span>Recent changes worth trying</span></a>
+    <a class="help-q" href="/help/videos"><b>Tutorial videos</b><span>One minute, English and Filipino</span></a>
+    <a class="help-q" href="/start"><b>Ask a question</b><span>“How do I…”, “Who is in today?”</span></a>
+    <a class="help-q" href="/help/print"><b>Print the guides</b><span>One page per screen</span></a>
+    <button type="button" class="help-q" data-help-feedback><b>Still stuck?</b><span>Tell the team what is unclear</span></button>
+  </nav>
 
   {% if sections %}
   <div class="help-search-wrap">
     <svg class="help-search-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-    <input type="search" class="help-search" id="helpSearch" placeholder="Search the guide…"
-           autocomplete="off" spellcheck="false" aria-label="Search the guide">
+    <input type="search" class="help-search" id="helpSearch" placeholder="Search the guides…"
+           autocomplete="off" spellcheck="false" aria-label="Search the guides">
   </div>
 
   <p class="empty-state help-empty" id="helpEmpty" hidden>No matching topics.</p>
 
-  {% for s in sections %}
-  <section class="card help-sec" data-help-sec
+  {% for group, guides in groups %}
+  <div class="help-group" data-help-group>
+  <h2 class="help-group-h">{{ group }}</h2>
+  {% for s in guides %}
+  <section class="card help-sec" id="help-{{ s.key }}" data-help-sec
            data-text="{{ (s.label ~ ' ' ~ (s.steps | map(attribute='title') | join(' ')) ~ ' ' ~ (s.steps | map(attribute='body') | join(' '))) | lower }}">
     <div class="help-sec-hd">
-      <h2>{{ s.label }}</h2>
-      <a href="{{ s.url }}">Replay this tour in context →</a>
+      <h3>{{ s.label }}</h3>
+      <span class="help-links"><a href="{{ s.url }}">Take the tour →</a> <a href="/help/print/{{ s.key }}">Print</a></span>
     </div>
+    {% if videos_for(s.key) %}<p class="help-videos">Video:{% for lang, url in videos_for(s.key) %} <a href="{{ url }}">{{ lang }}</a>{% if not loop.last %} ·{% endif %}{% endfor %}</p>{% endif %}
+    {% if ratings is not none %}{% set r = ratings.get(s.key, {"yes": 0, "no": 0}) %}
+    <p class="help-rating">Helpful: {{ r.yes }} · Not helpful: {{ r.no }}</p>{% endif %}
     <dl class="help-dl">
       {% for st in s.steps %}
       <dt>{{ st.title }}</dt>
@@ -54,12 +88,31 @@
     </dl>
   </section>
   {% endfor %}
+  </div>
+  {% endfor %}
   {% else %}
   {{ empty_state("No guide topics are available for your account yet.") }}
   {% endif %}
+
+  <section class="card help-gloss" id="glossary" data-help-sec
+           data-text="{{ (glossary | map(attribute='term') | join(' ') ~ ' ' ~ glossary | map(attribute='en') | join(' ') ~ ' ' ~ glossary | map(attribute='fil') | join(' ')) | lower }}">
+    <h2>Words used in Office Connect</h2>
+    <dl class="help-dl">
+      {% for w in glossary %}
+      <dt>{{ w.term }}</dt>
+      <dd>{% if lang == 'fil' %}<span lang="fil">{{ w.fil }}</span>{% else %}{{ w.en }} <span class="help-fil" lang="fil">{{ w.fil }}</span>{% endif %}</dd>
+      {% endfor %}
+    </dl>
+  </section>
 </div>
 
 <script>
+(function () {
+  // "Still stuck?" opens the page's Send feedback form (dash_layout's floating button).
+  var ask = document.querySelector("[data-help-feedback]"), sf = document.getElementById("sfBtn");
+  if (ask && sf) ask.addEventListener("click", function () { sf.click(); });
+  else if (ask) ask.hidden = true;
+})();
 (function () {
   var input = document.getElementById("helpSearch");
   if (!input) return;
@@ -77,6 +130,9 @@
       if (hit) shown++;
     });
     if (empty) empty.hidden = shown !== 0;
+    document.querySelectorAll("[data-help-group]").forEach(function (g) {
+      g.hidden = !g.querySelector("[data-help-sec]:not([hidden])");
+    });
     if (emptyTimer) clearTimeout(emptyTimer);
     if (q && !reportedSearch[q]) {
       emptyTimer = setTimeout(function () {

@@ -45,11 +45,11 @@ def report(conn, user, year=None):
             {'grant_admin': 'Maintaining document permissions.', 'workflow_admin': 'Maintaining routing and policy rules.',
              'records': 'Officer verification and ownership confirmation where directory authority is absent.',
              'signatory': 'Signing documents where a signature is required.'}[role],
-            'Ask the permissions administrator to confirm authorized people and unit coverage in Rules and policies. Initial appointments use Documents setup. A technical administrator role does not confer this authority.',
+            'Ask the permissions administrator to confirm authorized people and unit coverage in Rules and policies. Initial appointments use Documents setup. The Super Administrator holds the permissions, workflow and records powers without a grant, but not signing authority.',
             '/documents/rules')
 
     users = rows(conn, 'SELECT * FROM admin_user WHERE active=1')
-    officers = sum(bool(p.seats(conn, u) or p.director(conn, u)) for u in users)
+    officers = sum(bool(p.seats(conn, u) or p.director_seat(conn, u)) for u in users)
     add('directory', 'Directory review authority', 'Review required',
         f'{officers} active accounts have chief, OIC or Director authority. This count does not prove coverage of every division.',
         'Routing reviews to the authorized chief or Director.',

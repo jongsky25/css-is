@@ -4,6 +4,23 @@ import json
 
 PLANTS = frozenset({'plant', 'cactus', 'bonsai', 'sunflower', 'fern', 'mushroom', 'succulent'})
 ANIMALS = frozenset({'cat', 'dog', 'rabbit', 'bird', 'turtle', 'fish', 'dolphin', 'owl', 'bat'})
+RABBIT_COATS = {"cream": "Velvet cream", "chestnut": "Chestnut Dutch"}
+BAT_COATS = {"plum": "Twilight plum", "copper": "Copper fox"}
+CAT_FORMS = {"ochre": "Ochre", "sable": "Sable"}
+DOG_FORMS = {"farmdog": "Honey Farmdog", "spaniel": "Golden Spaniel"}
+OWL_FORMS = {"honeyruff": "Honeyruff", "pearlwing": "Pearlwing"}
+BIRD_FORMS = {"cloverfan": "Cloverfan", "tideplume": "Tideplume"}
+FISH_FORMS = {"marigold": "Marigold Fan", "moonveil": "Moonveil"}
+DOLPHIN_FORMS = {"suncrest": "Suncrest", "duskwake": "Duskwake"}
+CACTUS_FORMS = {"apricot_spire": "Apricot Spire", "carmine_cushion": "Carmine Cushion"}
+SUNFLOWER_FORMS = {"golden_mantle": "Golden Mantle", "copper_chorus": "Copper Chorus"}
+FERN_FORMS = {"tideglass_fan": "Tideglass Fan", "willowfall_fern": "Willowfall Fern"}
+BLOSSOM_FORMS = {"rose_posy": "Rose Posy", "meadow_arc": "Meadow Arc"}
+BONSAI_FORMS = {"ember_stair": "Ember Stair", "eastward_pine": "Eastward Pine"}
+TURTLE_FORMS = {"ambervault": "Ambervault", "jadestream": "Jadestream"}
+SUCCULENT_FORMS = {"blue_saucer": "Blue Saucer", "rose_spire": "Rose Spire"}
+MUSHROOM_FORMS = {"honeyfold": "Honeyfold", "lantern_bell": "Lantern Bell"}
+COATS = {"sunflower": SUNFLOWER_FORMS, "fern": FERN_FORMS, "plant": BLOSSOM_FORMS, "cactus": CACTUS_FORMS, "bonsai": BONSAI_FORMS, "turtle": TURTLE_FORMS, "succulent": SUCCULENT_FORMS, "cat": CAT_FORMS, "mushroom": MUSHROOM_FORMS, "dolphin": DOLPHIN_FORMS, "fish": FISH_FORMS, "bird": BIRD_FORMS, "owl": OWL_FORMS, "rabbit": RABBIT_COATS, "bat": BAT_COATS, "dog": DOG_FORMS}
 MODES = {'seasonal': 'Follow seasonal appearance', 'personal': 'My accessories', 'none': 'No accessories'}
 # Each slot has one owner transform. Placement is inside the species' growth rig.
 CATALOG = {
@@ -40,7 +57,7 @@ def validate(kind, mode, items):
     return {'mode': mode, 'items': sorted(items, key=lambda key: CATALOG[key]['order'])}
 
 
-def normalize(kind, mode='seasonal', items=()):
+def normalize(kind, mode='seasonal', items=(), coat=None):
     """Retired/corrupt saved IDs must never prevent a page from rendering."""
     if isinstance(items, str):
         try:
@@ -55,7 +72,10 @@ def normalize(kind, mode='seasonal', items=()):
         if entry and kind in entry['species'] and entry['slot'] not in slots:
             kept.append(key)
             slots.add(entry['slot'])
-    return validate(kind, mode if mode in MODES else 'seasonal', kept)
+    preferences = validate(kind, mode if mode in MODES else 'seasonal', kept)
+    if coat in COATS.get(kind, {}):
+        preferences['coat'] = coat
+    return preferences
 
 
 def for_kind(kind):
@@ -72,4 +92,10 @@ def from_form(kind, data, previous_kind=None):
         raise ValueError('Choose a listed companion accessory.')
     if previous_kind and previous_kind != kind:
         items = [key for key in items if kind in CATALOG[key]['species']]
-    return validate(kind, data.get('avatar_appearance_mode', 'seasonal'), items)
+    preferences = validate(kind, data.get('avatar_appearance_mode', 'seasonal'), items)
+    field = f"{kind}_coat"
+    if kind in COATS and field in data:
+        if data[field] not in COATS[kind]:
+            raise ValueError(f"Choose a listed {kind} coat.")
+        preferences['coat'] = data[field]
+    return preferences

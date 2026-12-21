@@ -1,0 +1,12 @@
+<svg class="bay-fireworks" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+  <path class="bay-launch" d="M96 170 Q98 116 100 82" pathLength="100" fill="none" stroke="currentColor"/>
+  <g class="bay-bloom" fill="none" stroke="currentColor" stroke-linecap="round">
+    {% for i in range(18) %}
+    {% set angle = i * 20 %}
+    <g transform="rotate({{ angle }} 100 82)">
+      <path class="bay-trail" pathLength="100" d="M100 82 Q{{ 103 + i % 4 }} 53 {{ 96 + i % 9 }} {{ 8 + i * 7 % 21 }}"/>
+      <path class="bay-ember" pathLength="100" d="M100 82 Q94 60 87 {{ 21 + i * 5 % 19 }}"/>
+    </g>
+    {% endfor %}
+  </g>
+</svg>

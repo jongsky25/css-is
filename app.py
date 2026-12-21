@@ -70,7 +70,11 @@ from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse,
                                RedirectResponse, Response, StreamingResponse)
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
-from starlette.background import BackgroundTask
+from starlette.background import BackgroundTask, BackgroundTasks
+from starlette.requests import ClientDisconnect
+from starlette.middleware.gzip import GZipMiddleware
+from starlette.datastructures import Headers
+from starlette.staticfiles import NotModifiedResponse
 from starlette._utils import get_route_path
 
 import css_is_engine as eng
@@ -494,7 +498,31 @@ templates = Jinja2Templates(
     directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates"))
 # Shared stylesheet/JS for every screen (UX redesign 2026-06). Same dir-resolution
 # pattern as the templates above so non-CWD launches keep working (BUG-2).
-app.mount("/static", StaticFiles(
+class _ContentTaggedStatic(StaticFiles):
+    """Static files whose ETag is a hash of their CONTENT, not their timestamp. Every
+    deploy rewrites the files, so the timestamp tag told phones that all the art had
+    changed and they downloaded it again, several times a day (UX telemetry, December
+    2026: Office floor loads up to 12 s, about 3 MB of art). Unchanged files now
+    answer a revalidation with 304 across deploys."""
+    _tags = {}
+
+    def file_response(self, full_path, stat_result, scope, status_code=200):
+        key = (str(full_path), stat_result.st_size, stat_result.st_mtime)
+        tag = self._tags.get(key)
+        if tag is None:
+            digest = hashlib.md5(usedforsecurity=False)
+            with open(full_path, "rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 16), b""):
+                    digest.update(chunk)
+            tag = self._tags[key] = f'"{digest.hexdigest()}"'
+        response = FileResponse(full_path, status_code=status_code, stat_result=stat_result,
+                                headers={"etag": tag})
+        if self.is_not_modified(response.headers, Headers(scope=scope)):
+            return NotModifiedResponse(response.headers)
+        return response
+
+
+app.mount("/static", _ContentTaggedStatic(
     directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")), name="static")
 
 # Display labels for the staff employment types.
@@ -519,6 +547,7 @@ templates.env.globals["t"] = i18n.t
 # drives each species' idle-motion class and the care verb picks the water/feed
 # button. Globals (not per-render context) because the macros are imported into
 # many templates and must never depend on a route remembering to pass these.
+templates.env.globals["avatar_thresholds"] = st.avatar_thresholds
 templates.env.globals["avatar_family"] = st.avatar_family
 templates.env.globals["avatar_care_verb"] = st.avatar_care_verb
 templates.env.globals["avatar_is_swimmer"] = st.avatar_is_swimmer
@@ -914,6 +943,14 @@ def _cap_ok(user, cap, is_chief=False):
     return cap is None or auth.can(_user_role(user), cap)
 
 
+# Menu items nobody opened in 30 days (UX Insights, December 2026). The owner chose to keep
+# them, under a collapsed "More tools" heading at the end of their group, so the everyday
+# destinations stand out. Search still finds every one of them.
+NAV_MORE_TOOLS = frozenset({
+    "trends", "rooms_blocks", "rooms_display", "rooms_poster", "ops", "rules", "cleanup",
+    "sharing", "calendar_import", "travel_verify", "travel_receive", "travel_admin"})
+
+
 def nav_groups_for(user, is_chief=False):
     """Visible top-nav groups for this user — in_nav items they're allowed to open.
     Groups with no visible items are dropped. Drives the menus in dash_layout.
@@ -937,12 +974,18 @@ def nav_groups_for(user, is_chief=False):
                 labelled.append((current, it))
         if not labelled:
             continue
+        everyday = [(n, it) for n, it in labelled if it["key"] not in NAV_MORE_TOOLS]
+        more = [it for _n, it in labelled if it["key"] in NAV_MORE_TOOLS]
+        if not everyday:                      # a group of only these stays as it is
+            everyday, more = labelled, []
         sections, by_name = [], {}
-        for name, it in labelled:
+        for name, it in everyday:
             if name not in by_name:
                 by_name[name] = {"name": name, "items": []}
                 sections.append(by_name[name])
             by_name[name]["items"].append(it)
+        if more:
+            sections.append({"name": "More tools", "items": more, "more": True})
         out.append({"name": g["name"], "items": [it for _n, it in labelled],
                     "sections": sections})
     return out
@@ -987,24 +1030,48 @@ def ai_route_catalog(user, is_chief=False):
     return out
 
 
-def help_catalog_for(user, is_chief=False):
+def help_catalog_for(user, is_chief=False, lang="en"):
     """Cap-filtered guide sections — tours.TOURS content paired with each page's
     label/cap/url off NAV_GROUPS, the same shape /help itself renders. Shared with
     the answers-mode NL router (docs/AI_INTEGRATION_PLAN.md Phase 2): a `help_key`
     the router picks can never point at a screen this user isn't already allowed
     to open, exactly like ai_route_catalog's `destination`."""
-    meta = {"home": ("CSS hub", None, "/css"), "home_page": ("Home page", None, "/")}
+    meta = {"home": ("CSS hub", None, "/css", "CSS"), "home_page": ("Home page", None, "/", HELP_START_GROUP)}
     for g in NAV_GROUPS:
         for it in g["items"]:
-            meta[it["key"]] = (it["label"], it["cap"], it["url"])
+            meta[it["key"]] = (it["label"], it["cap"], it["url"], g["name"])
     out = []
-    for key, steps in tours.TOURS.items():
-        label, cap, url = meta.get(key, (key.replace("_", " ").title(), None, "/"))
+    for key in tours.TOURS:
+        steps = tours.tour_for(key, lang)
+        label, cap, url, group = meta.get(key, (key.replace("_", " ").title(), None, "/", HELP_START_GROUP))
         if not _cap_ok(user, cap, is_chief):
             continue
         replay_url = url + ("&" if "?" in url else "?") + "tour=1"
-        out.append({"key": key, "label": label, "url": url, "replay_url": replay_url, "steps": steps})
+        out.append({"key": key, "label": label, "url": url, "replay_url": replay_url, "steps": steps,
+                    "group": group})
     return out
+
+
+def help_lang(request):
+    """The language this person reads tours and guides in: "fil" once they chose
+    Filipino ("?" → Filipino, the `help_lang` cookie), otherwise "en"."""
+    return "fil" if request.cookies.get(HELP_LANG_COOKIE) == "fil" else "en"
+
+
+HELP_LANG_COOKIE = "help_lang"
+
+
+# The Help Center (/help) shows guides under the menu's own groups, after this one.
+HELP_START_GROUP = "Getting started"
+
+
+def help_groups_for(user, is_chief=False, lang="en"):
+    """[(group name, [guide, ...])] for the Help Center: the menu's groups, in menu
+    order, holding only the guides this person can open; empty groups left out."""
+    guides = help_catalog_for(user, is_chief, lang)
+    order = [HELP_START_GROUP] + [g["name"] for g in NAV_GROUPS]
+    return [(name, [g for g in guides if g["group"] == name]) for name in order
+            if any(g["group"] == name for g in guides)]
 
 
 # Fixed catalog of read-only aggregate answers the answers-mode NL router may
@@ -1323,6 +1390,8 @@ def _ai_describe_action(action_key, args, archive_candidates):
 
 # Guided page tours — tour_for(cur) feeds the live coach-marks; TOURS feeds /help.
 templates.env.globals["tour_for"] = tours.tour_for
+templates.env.globals["videos_for"] = tours.videos_for
+templates.env.globals["help_lang"] = help_lang
 templates.env.globals["TOURS"] = tours.TOURS
 
 
@@ -2405,11 +2474,22 @@ async def _metrics_gate(request: Request, call_next):
     start = time.perf_counter()
     mon.inc_inflight()
     status = 500
+    crash = None
     try:
         resp = await call_next(request)
         status = resp.status_code
         resp.headers["X-CSS-App"] = "1"
         return resp
+    except ClientDisconnect:
+        # The browser left before its request finished arriving (a phone that
+        # lost signal mid-upload, a closed tab): nothing on the server failed.
+        # 499 is the conventional "client closed request" code; it is logged
+        # but not reported to UX telemetry as a server error.
+        status = 499
+        raise
+    except Exception as exc:
+        crash = exc
+        raise
     finally:
         dur_ms = (time.perf_counter() - start) * 1000.0
         mon.dec_inflight()
@@ -2418,12 +2498,51 @@ async def _metrics_gate(request: Request, call_next):
                    ip=request.client.host if request.client else None,
                    route_template=mon.route_template(request.scope),
                    user=('integration:' + request.state.integration['id']) if getattr(request.state,'integration',None) else user["username"] if user else None)
-        if user and status >= 400 and status != 401 and not getattr(request.state,'integration',None):
-            _record_http_error(request, user, status)
+        if user and status >= 400 and status not in (401, 499) and not getattr(request.state,'integration',None):
+            _record_http_error(request, user, status, exc=crash)
 
 
 # Wrap authentication and metrics too, so early denials receive the same policy.
 app.add_middleware(BrowserSecurityMiddleware, secure_cookies=lambda: SECURE_COOKIES)
+
+
+class _CompressMostResponses:
+    """gzip pages, stylesheets and scripts (UX telemetry, December 2026: nothing was
+    compressed, so phones fetched the 80 KB stylesheet and a 240 KB Office page in
+    full; slow loads on the Office floor and advisories). Event streams are excluded
+    by GZipMiddleware itself. Supplies pages are left uncompressed: they carry a
+    form token, and compressing a secret next to text a visitor controls is what
+    the BREACH attack measures."""
+    _SKIP = ("/supplies",)
+
+    def __init__(self, app):
+        self.plain = app
+        self.zipped = GZipMiddleware(_DebugPassthrough(app), minimum_size=1024, compresslevel=6)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and not scope.get("path", "").startswith(self._SKIP):
+            return await self.zipped({**scope, "css.outer_send": send}, receive, send)
+        return await self.plain(scope, receive, send)
+
+
+class _DebugPassthrough:
+    """GZipMiddleware drops the "http.response.debug" message the test client reads a
+    template's context from; hand that one message straight to the outer send."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        outer = scope.get("css.outer_send")
+        if outer is None:
+            return await self.app(scope, receive, send)
+
+        async def relay(message):
+            await (outer if message["type"] == "http.response.debug" else send)(message)
+        return await self.app(scope, receive, relay)
+
+
+# Outermost, so every response (security headers included) is compressed once.
+app.add_middleware(_CompressMostResponses)
 
 
 # Paths whose failures say nothing about a staff task: assets, the telemetry
@@ -2433,21 +2552,45 @@ _HTTP_ERROR_SKIP = ("/static/", "/telemetry", "/favicon", "/sw.js", "/manifest",
                     "/api/monitor/", "/api/v1", "/office/")
 
 
-def _record_http_error(request, user, status):
+def _crash_label(exc):
+    """'ExceptionClass at file.py:line' for a server crash: the deepest frame in
+    this app's own code (not a library), so a 500 in the UX report points at the
+    line to fix. Never the exception message, which could carry personal data."""
+    frames = traceback.extract_tb(exc.__traceback__) if exc.__traceback__ else []
+    here = os.path.dirname(os.path.abspath(__file__))
+    own = [f for f in frames if os.path.abspath(f.filename).startswith(here + os.sep)
+           and os.sep + ".venv" + os.sep not in f.filename
+           and os.sep + "site-packages" + os.sep not in f.filename]
+    frame = (own or frames or [None])[-1]
+    where = f" at {os.path.basename(frame.filename)}:{frame.lineno}" if frame else ""
+    return f"{type(exc).__name__}{where}"[:120]
+
+
+def _record_http_error(request, user, status, exc=None):
     """A 403 / 404 / 5xx a signed-in person actually hit, as a ui_event
     (http_error) — the page-level failures the browser-side telemetry can't
-    see, because they ARE the page. Best-effort: never alters the response."""
+    see, because they ARE the page. A crash also records _crash_label(exc).
+    Best-effort: never alters the response."""
     path = request.url.path
     if path.startswith(_HTTP_ERROR_SKIP):
         return
     try:
+        meta = {"status": status, "method": request.method}
+        if exc is not None:
+            meta["error"] = _crash_label(exc)
+        # A form the app turned back: which rule, in the app's own words (dates and
+        # period labels only; runs of 3+ digits masked), so the report can say what
+        # to make clearer. Set by the filing forms' error paths.
+        reason = ui_tel.sanitize_text(getattr(request.state, "reject_reason", None), max_len=100)
+        if reason and status < 500:
+            meta["reason"] = reason
         conn = get_conn()
         try:
             st.create_ui_events(conn, [{
                 "user_id": user.get("id"), "role": user.get("role"),
                 "session_id": "server", "event_type": "http_error",
                 "route": ui_tel.mask_route(path),
-                "meta": _stamp_version({"status": status, "method": request.method}),
+                "meta": _stamp_version(meta),
             }])
         finally:
             conn.close()
@@ -2542,6 +2685,25 @@ def _send_and_log(feature, email, subject, body, html=None):
     finally:
         conn.close()
     return result
+
+
+def _account_mail_later(conn, tasks, account_id, subject, body, html=None, feature=None):
+    """Queue _notify_account's email to run after the response (append to `tasks`,
+    a starlette BackgroundTasks the handler attaches to its response). For the
+    busy staff forms: an inline send waits up to 30 s on the mail relay inside an
+    async handler, holding the page and every other request (UX telemetry,
+    December 2026). Never raises; a missing address or a switched-off feature
+    queues nothing (the latter is logged as skipped, as before)."""
+    try:
+        u = st.get_admin_user_by_id(conn, account_id)
+        to = u["username"] if u and u.get("username") else None
+        if not to:
+            return
+        task = _mail_after_response(conn, to, subject, body, html=html, feature=feature)
+        if task is not None:
+            tasks.add_task(task.func, *task.args, **task.kwargs)
+    except Exception:                                 # noqa: BLE001 - notify, don't crash
+        traceback.print_exc()
 
 
 def _mail_after_response(conn, email, subject, body, html=None, feature=None):
@@ -4287,6 +4449,8 @@ def _clean_telemetry_meta(meta):
     if isinstance(meta.get("fields"), int) and not isinstance(meta.get("fields"), bool):
         # form_abandon: how many fields were touched — a count, never contents.
         out["fields"] = max(1, min(meta["fields"], 500))
+    if meta.get("blocked") is True:
+        out["blocked"] = True          # form_abandon: an error was showing when it was left
     # client_error: where it happened (ui_telemetry.clean_error_* re-validate
     # the shape; a line number is code position, never user data).
     src = ui_tel.clean_error_source(meta.get("source"))
@@ -4637,7 +4801,7 @@ async def ux_insights_analyze(request: Request, days: int = UI_INSIGHTS_WINDOW_D
 # ---------------------------------------------------------------------
 
 AI_SETTING_KEYS = (["ai_daily_cap", "ai_log_prompts", "ai_log_retention_days",
-                    "ai_landing_default", "ai_fallback_enabled",
+                    "ai_landing_default", "ai_fallback_enabled", "ai_provider_policy", "ai_provider_order",
                     "ai_answer_engine", "ai_answer_people"]
                    + [f"ai_cap_{f}" for f in ai.FEATURES]
                    + [f"ai_feature_{f}" for f in ai.FEATURES])
@@ -4650,6 +4814,8 @@ def admin_ai(request: Request, feature: str = "", outcome: str = "", thumbs: str
     try:
         mode = ai.ai_mode(conn)
         available = ai.ai_available(conn)
+        policy = ai.provider_policy(conn)
+        provider_order = ai.free_provider_order(conn)
         settings = st.get_settings(conn, AI_SETTING_KEYS)
         day = _today_local().isoformat()
         usage = dict(conn.execute(
@@ -4664,6 +4830,8 @@ def admin_ai(request: Request, feature: str = "", outcome: str = "", thumbs: str
     finally:
         conn.close()
     return templates.TemplateResponse(request, "admin_ai.html", {
+        "provider_policy": policy, "provider_order": provider_order,
+        "free_providers": [ai.free_provider_status(p) for p in ai.FREE_PROVIDERS],
         "configured": ai.ai_configured(), "ai_available": available,
         "model": ai.ai_model(), "mode": mode,
         "modes": ai.AI_MODES, "features": ai.FEATURES, "feature_defaults": ai.FEATURE_DEFAULTS,
@@ -4705,8 +4873,23 @@ async def admin_ai_settings(request: Request):
         answer_engine = "catalog"
     answer_people = "1" if posted.get("ai_answer_people") == "on" else "0"
 
+    # Reject malformed configuration before changing any settings. Omitted fields
+    # from an older form preserve the existing policy instead of enabling Gemini.
+    policy = posted.get("ai_provider_policy")
+    order = posted.get("ai_provider_order")
+    if policy is not None and policy not in ("legacy", "free"):
+        return RedirectResponse("/admin/ai?err=Invalid+provider+policy", status_code=303)
+    if order is not None:
+        names = [p.strip() for p in order.split(",")]
+        if not names or len(set(names)) != len(names) or any(p not in ai.FREE_PROVIDERS for p in names):
+            return RedirectResponse("/admin/ai?err=Invalid+provider+order", status_code=303)
+        order = ",".join(names)
     conn = get_conn()
     try:
+        if policy is not None:
+            st.set_setting(conn, "ai_provider_policy", policy)
+        if order is not None:
+            st.set_setting(conn, "ai_provider_order", order)
         st.set_setting(conn, "ai_mode", mode)
         st.set_setting(conn, "ai_daily_cap", str(daily_cap))
         st.set_setting(conn, "ai_log_prompts", log_prompts)
@@ -4742,6 +4925,25 @@ async def admin_ai_test(request: Request):
                        f"model {result['model']}).")
         msg = f"Connected — {result['latency_ms']} ms, model {result['model']}."
         return RedirectResponse("/admin/ai?msg=" + quote(msg), status_code=303)
+    finally:
+        conn.close()
+
+
+@app.post("/admin/ai/test-free/{provider}")
+async def admin_ai_test_free(request: Request, provider: str):
+    if provider not in ai.FREE_PROVIDERS:
+        raise HTTPException(status_code=404)
+    conn = get_conn()
+    try:
+        try:
+            result = await ai.test_free_connection_async(conn, provider, user=request.state.user)
+        except ai.AIError as exc:
+            _audit(request, conn, "ai_test_free_connection", target_type="ai",
+                   summary=f"{provider} connection test failed: {exc}")
+            return RedirectResponse("/admin/ai?err=" + quote(f"{provider}: {exc}"), status_code=303)
+        _audit(request, conn, "ai_test_free_connection", target_type="ai",
+               summary=f"{provider} JSON connection test succeeded ({result['model']}).")
+        return RedirectResponse("/admin/ai?msg=" + quote(f"{provider}: JSON connection test passed."), status_code=303)
     finally:
         conn.close()
 
@@ -5814,7 +6016,7 @@ def choose(request: Request, msg: str = "", view: str = "team"):
         # The Calendar tab draws only the calendar, so the team panels, the to-do list, "Coming up",
         # the wellness teaser and the work-arrangement hint are not built for it at all.
         on_calendar = view == "calendar"
-        data, tasks, cal_week, wstats, lb = None, [], None, None, None
+        data, tasks, cal_week, wstats = None, [], None, None
         wa_now, wa_label, wa_file_label, wa_file_filed = None, "", "", False
         # Other tabs already use data.scope.kind; only Calendar needs this flag.
         team_linked = on_calendar and st.team_scope_for_user(conn, request.state.user)[1] != "none"
@@ -5865,14 +6067,6 @@ def choose(request: Request, msg: str = "", view: str = "team"):
                 wstats = st.wellness_stats(conn, request.state.user["id"])
             except Exception:
                 wstats = None
-            try:                                   # the companion leaderboard card (spot feedback #196)
-                qp = request.query_params
-                lb = companion_leaderboard.home_card(
-                    conn, request.state.user, top=companion_leaderboard.clean_top(qp.get("lb_top", "")),
-                    period=qp.get("lb_period", ""), scope=qp.get("lb_scope", ""))
-            except Exception:
-                traceback.print_exc()
-                lb = None
             # ...and the same for the work arrangement door. What's IN FORCE right
             # now leads — that is the schedule someone is actually working today —
             # with whatever's open for filing next as a secondary hint, only when
@@ -5893,16 +6087,79 @@ def choose(request: Request, msg: str = "", view: str = "team"):
             except Exception:
                 wa_now, wa_label = None, ""
                 wa_file_label, wa_file_filed = "", False
+        # The Me layout (docs/HOME_PAGE_PLAN.md, option C): also what an account with no
+        # team sees on "/", where the switch already highlights Me.
+        me_layout = not on_calendar and (view == "me" or not (data and data["scope"]["kind"] != "none"))
+        me_stat, needs, shortcuts, week, reqs = None, [], [], None, None
+        # Team (docs/HOME_PAGE_PLAN.md section 12): who is where today, by name. Its
+        # "N in the office" to-do row would repeat the strip, so it leaves the list.
+        team_today, team_need, team_week = None, None, []
+        if not on_calendar and not me_layout:
+            try:
+                team_today = oc.team_today(data)
+            except Exception:
+                traceback.print_exc()
+            try:
+                team_week = oc.team_week(
+                    data, chief=request.state.is_chief, css_url=css_url,
+                    schedule=st.user_can_view_work_arrangement_schedule(conn, request.state.user))
+            except Exception:
+                traceback.print_exc()
+            try:
+                team_need = oc.team_needs(conn, request.state.user, data, tasks, request.state.notifications)
+            except Exception:
+                traceback.print_exc()
+        if me_layout:
+            me_stat = oc.me_status(conn, request.state.user, _today_local(), wa_now=wa_now, wa_label=wa_label)
+            needs = oc.needs_you(tasks, request.state.notifications)
+            try:
+                reqs = oc.my_requests(conn, request.state.user, today=_today_local())
+                # a request waiting on someone else shows under "My requests", not "Needs you"
+                needs = [t for t in needs if t["tone"] != "wait"]
+            except Exception:
+                traceback.print_exc()
+                reqs = None
+            try:
+                week = oc.my_week(conn, request.state.user, today=_today_local()) if cal_week else None
+            except Exception:
+                traceback.print_exc()
+                week = None
+        if not on_calendar:
+            wanted = ("/wellness", "/work-arrangement", "/work-arrangement/week", "/rooms", "/travel", "/supplies")
+            nav = {it["url"]: it for g in nav_groups_for(request.state.user, request.state.is_chief)
+                   for it in g["items"]}
+            icons = {"/wellness": "🌱", "/work-arrangement": "🗓️", "/work-arrangement/week": "🧭",
+                     "/rooms": "🏢", "/travel": "🧳", "/supplies": "📦"}
+            labels = {"/wellness": "Wellness break", "/work-arrangement": "Work arrangement",
+                      "/work-arrangement/week": "Where I'll be", "/rooms": "Reserve a room",
+                      "/travel": "Travel", "/supplies": "Supplies"}
+            shortcuts = [{"url": u, "icon": icons[u], "label": labels[u]}
+                         for u in wanted if u in nav or u in ("/work-arrangement/week",)]
+            shortcuts.append({"url": css_url, "icon": "📊", "label": "CSS surveys & reports"})
+            if (profile or {}).get("avatar_name"):
+                # The companion card's own links, now that the companion sits up top.
+                shortcuts += [{"url": "/me#companion-growth-title", "icon": "🌿",
+                               "label": f"How {profile['avatar_name']} grows"},
+                              {"url": "/wellness/leaderboard", "icon": "🏆", "label": "Leaderboard"}]
     finally:
         conn.close()
     role = request.state.user["role"]
     avatar_kind = (profile or {}).get("avatar_kind") or st.AVATAR_DEFAULT
+    today_d = _today_local()
+    look = getattr(request.state, "appearance", None) or {}
+    seasonal_pet = bool(view != "calendar" and (profile or {}).get("avatar_name")
+                        and look.get("theme") in ("christmas", "newyear") and look.get("artwork"))
+    # New Year shares the Manila Bay banner across both Home tabs.
+    pet_in_banner = seasonal_pet and (me_layout or look["theme"] == "newyear")
+    team_room = seasonal_pet and not pet_in_banner
     resp = templates.TemplateResponse(request, "office_connect.html", {
+        "me_layout": me_layout, "team_room": team_room, "team_today": team_today, "team_need": team_need, "team_week": team_week, "pet_in_banner": pet_in_banner, "week": week, "reqs": reqs, "me_stat": me_stat, "needs": needs, "shortcuts": shortcuts,
+        "today_label": f"{today_d:%A}, {today_d:%b} {today_d.day}",
         "nav_active": "home_page", "show_scope": False, "msg": msg,
         "first_name": first_name, "profile": profile,
         "bday_greet": bday_greet,
         "initials": _initials(profile.get("person_name") if profile else ""),
-        "css_url": css_url, "wstats": wstats, "lb": lb,
+        "css_url": css_url, "wstats": wstats,
         "wa_now": wa_now, "wa_label": wa_label,
         "wa_file_label": wa_file_label, "wa_file_filed": wa_file_filed,
         "role_label": auth.ROLE_LABELS.get(role, role),
@@ -5912,13 +6169,11 @@ def choose(request: Request, msg: str = "", view: str = "team"):
         # the Calendar tab's body reads these (layout, qs, scopes, days / grid ...) as plain
         # variables; none of its names clash with the home page's own
         **(cal_page or {}),
-        # The companion's growth was invisible: you could see the creature you
-        # had but not the one you were working toward, nor how it got there.
-        "ladder": st.avatar_growth_ladder(avatar_kind, wstats),
-        "growth_how": st.avatar_growth_actions(avatar_kind),
     })
     if cal_page and cal_page['layout'] == 'schedule':
         resp.headers.update({'Cache-Control': 'no-store', 'Pragma': 'no-cache'})
+    if cal_page:
+        calendar_routes.remember_view(resp, request, dict(request.query_params), cal_page, "layout")
     return resp
 
 
@@ -6239,7 +6494,9 @@ def _render_me(request, msg="", err="", form=None):
         # Same growth ladder the landing page shows: picking a companion here and
         # not being told how it grows is exactly the gap this closes.
         try:
-            wstats = st.wellness_stats(conn, request.state.user["id"])
+            preview_kind = (form or {}).get("avatar_kind")
+            wstats = st.wellness_stats(conn, request.state.user["id"],
+                                      preview_kind if st.valid_avatar_kind(preview_kind) else None)
         except Exception:
             wstats = None
     finally:
@@ -6253,15 +6510,17 @@ def _render_me(request, msg="", err="", form=None):
         profile['avatar_name'] = form.get('avatar_name', profile.get('avatar_name', ''))
         if 'avatar_appearance_mode' in form:
             preferences = wardrobe.normalize(kind, form.get('avatar_appearance_mode'),
-                                              [form.get('avatar_primary'), form.get('avatar_secondary')])
+                                              [form.get('avatar_primary'), form.get('avatar_secondary')], form.get(f'{kind}_coat'))
     return templates.TemplateResponse(request, "me.html", {
         "nav_active": "", "show_scope": False,
         "profile": profile, "has_person": bool(profile and profile.get("rp_id")),
         "initials": _initials(profile.get("person_name") if profile else ""),
         "catalog": st.AVATAR_CATALOG, "name_maxlen": st.AVATAR_NAME_MAXLEN,
         "wstats": wstats, "wardrobe_preferences": preferences,
-        "wardrobe_modes": wardrobe.MODES, "wardrobe_catalog": wardrobe.CATALOG,
-        "ladder": st.avatar_growth_ladder(kind, wstats),
+        "preview_stages": {key: st.avatar_stage_at(key, (wstats or {}).get("points", 0),
+                                                  request.state.user["role"]) for key in st.AVATAR_KEYS},
+        "companion_coats": wardrobe.COATS, "wardrobe_modes": wardrobe.MODES, "wardrobe_catalog": wardrobe.CATALOG,
+        "ladder": st.avatar_growth_ladder(kind, wstats, preferences.get("coat")),
         "growth_how": st.avatar_growth_actions(kind),
         "msg": msg, "err": err, **_birthday_ctx(profile, form), "my_cards": _my_card_count(profile, request),
         "feed": _feed_ctx(request, profile), "feed_scopes": st.FEED_SCOPES,
@@ -6278,7 +6537,7 @@ def me_form(request: Request, msg: str = "", err: str = ""):
 
 @app.get("/me/companion-preview", response_class=HTMLResponse)
 def companion_preview(request: Request, kind: str = "plant", stage: int = 1,
-                      mode: str = "seasonal", primary: str = "", secondary: str = ""):
+                      mode: str = "seasonal", primary: str = "", secondary: str = "", coat: str = ""):
     if not st.valid_avatar_kind(kind):
         return HTMLResponse("Choose a listed companion.", status_code=400)
     try:
@@ -6286,7 +6545,7 @@ def companion_preview(request: Request, kind: str = "plant", stage: int = 1,
     except ValueError as error:
         return HTMLResponse(str(error), status_code=400)
     art = templates.env.get_template('_avatars.html').module.avatar_svg(
-        kind, max(1, min(6, stage)), static_preview=True, preferences=preferences)
+        kind, stage, static_preview=True, preferences=dict(preferences, coat=coat if coat in wardrobe.COATS.get(kind, {}) else None))
     return HTMLResponse(str(art), headers={"Cache-Control": "private, no-store"})
 
 
@@ -6350,6 +6609,8 @@ async def me_submit(request: Request):
         if 'avatar_appearance_mode' in p:
             try:
                 preferences = wardrobe.from_form(kind, p, (profile or {}).get('avatar_kind'))
+                if kind in ('cat', 'dog', 'owl', 'bird', 'fish', 'dolphin', 'mushroom', 'succulent', 'turtle', 'bonsai', 'cactus', 'plant', 'fern', 'sunflower') and 'coat' in preferences and st.wellness_stats(conn, uid, kind)['stage'] < 7:
+                    raise ValueError(f'{kind.title()} forms unlock at 700 wellness points.')
             except ValueError as error:
                 return _render_me(request, err=str(error), form=p)
         if photo:
@@ -6403,7 +6664,7 @@ async def me_submit(request: Request):
             st.set_user_employee_no(conn, uid, p.get("employee_no"))
         st.set_user_avatar(conn, uid, kind, pet_name)
         if preferences is not None:
-            st.set_avatar_wardrobe(conn, uid, kind, preferences['mode'], preferences['items'])
+            st.set_avatar_wardrobe(conn, uid, kind, preferences['mode'], preferences['items'], preferences.get('coat'))
         _audit(request, conn, "avatar_choose", target_type="user",
                target_id=uid,
                summary=f"set companion to {kind} named '{st.clean_avatar_name(pet_name)}'")
@@ -6412,6 +6673,145 @@ async def me_submit(request: Request):
     # Close the profile after saving: land back on the home chooser with a
     # confirmation, rather than re-opening the /me editor.
     return RedirectResponse("/?msg=" + quote("Profile saved."), status_code=303)
+
+
+def _companion_promo_due(user):
+    """Whether the shared layout shows the year-end companion promotion notice (storage.COMPANION_PROMO_END)."""
+    if not user or not user.get("id") or not st.companion_promo_active():
+        return False
+    conn = get_conn()
+    try:
+        return st.companion_promo_due(conn, user["id"])
+    except Exception:                          # noqa: BLE001 -- a notice must never break a page
+        traceback.print_exc()
+        return False
+    finally:
+        conn.close()
+
+
+templates.env.globals["companion_promo_due"] = _companion_promo_due
+
+
+def _welcome_tour_for(user, is_chief=False, forced=False, lang="en"):
+    """The welcome tour's steps for this person (tours.WELCOME, cap-filtered like the
+    menu), or [] once the account has finished or skipped it. `forced` is "?" →
+    Welcome tour, which replays it any time."""
+    if not user or not user.get("id"):
+        return []
+    if not forced:
+        conn = get_conn()
+        try:
+            if not st.welcome_tour_due(conn, user["id"]):
+                return []
+        except Exception:                      # noqa: BLE001 -- a tour must never break a page
+            traceback.print_exc()
+            return []
+        finally:
+            conn.close()
+    return [{k: v for k, v in s.items() if k != "cap"}
+            for s in tours.welcome_steps(lang) if _cap_ok(user, s.get("cap"), is_chief)]
+
+
+templates.env.globals["welcome_tour_for"] = _welcome_tour_for
+
+
+@app.post("/tour/welcome/seen")
+def welcome_tour_seen(request: Request):
+    """Finishing or skipping the welcome tour records it on the account, so it is not shown again on any device.
+    The welcome tour already covers what "What's new" announces so far, so that is counted as seen too."""
+    conn = get_conn()
+    try:
+        st.mark_welcome_tour_seen(conn, request.state.user["id"])
+        if tours.WHATS_NEW and not st.whats_new_seen(conn, request.state.user["id"]):
+            st.mark_whats_new_seen(conn, request.state.user["id"], tours.WHATS_NEW[0]["id"])
+    finally:
+        conn.close()
+    return JSONResponse({"ok": True})
+
+
+def _whats_new_for(user, is_chief=False, forced=False, lang="en"):
+    """Home's "What's new" tour: {"steps": [...], "mark": newest id} with the
+    announcements (tours.WHATS_NEW, cap-filtered) newer than the newest one this
+    account has seen, at most WHATS_NEW_MAX; no steps while the welcome tour is
+    still due (it comes first). `forced` is "?" → What's new: the latest ones again."""
+    empty = {"steps": [], "mark": ""}
+    if not user or not user.get("id") or not tours.WHATS_NEW:
+        return empty
+    ids = [e["id"] for e in tours.WHATS_NEW]
+    newer = tours.WHATS_NEW
+    if not forced:
+        conn = get_conn()
+        try:
+            if st.welcome_tour_due(conn, user["id"]):
+                return empty
+            seen = st.whats_new_seen(conn, user["id"])
+        except Exception:                      # noqa: BLE001 -- a tour must never break a page
+            traceback.print_exc()
+            return empty
+        finally:
+            conn.close()
+        if seen in ids:
+            newer = tours.WHATS_NEW[:ids.index(seen)]
+    steps = [dict(zip(("title", "body"), tours.whats_new_text(e, lang)), url=e.get("url", ""))
+             for e in newer if _cap_ok(user, e.get("cap"), is_chief)][:tours.WHATS_NEW_MAX]
+    return {"steps": steps, "mark": ids[0]} if steps else empty
+
+
+templates.env.globals["whats_new_for"] = _whats_new_for
+
+
+@app.post("/tour/rating")
+async def tour_rating(request: Request):
+    """ "Was this tour helpful?" at a tour's last step. A "no" with a note also goes to
+    Spot Feedback, the inbox the team already works from, so it can be acted on."""
+    posted = await _posted(request)
+    key = str(posted.get("key") or "")
+    if key not in tours.TOURS and key not in ("welcome", "whats_new"):
+        return JSONResponse({"ok": False}, status_code=400)
+    helpful = str(posted.get("helpful") or "") == "1"
+    note = (posted.get("note", "") or "").strip()[:_SPOT_MSG_MAX - 80]
+    user = request.state.user
+    conn = get_conn()
+    try:
+        st.rate_tour(conn, user["id"], key, helpful)
+        if not helpful and note and st.get_setting(conn, "spot_feedback_enabled", "1") != "0":
+            label = {"welcome": "Welcome", "whats_new": "What's new"}.get(key) or next(
+                (g["label"] for g in help_catalog_for(user, request.state.is_chief) if g["key"] == key), key)
+            fid = st.create_spot_feedback(
+                conn, user_id=user["id"], submitter=user["username"],
+                page_url=str(posted.get("page_url", ""))[:500], element_selector=".tour-card",
+                region_json="", message=f"The {label} tour was not helpful: {note}")
+            _audit(request, conn, "spot_feedback_add", target_type="spot_feedback",
+                   target_id=fid, summary=f"Tour feedback on {key}")
+    finally:
+        conn.close()
+    return JSONResponse({"ok": True})
+
+
+@app.post("/tour/whats-new/seen")
+async def whats_new_seen(request: Request):
+    """Finishing, skipping or leaving "What's new" by "Show me" records the newest entry shown."""
+    entry_id = str((await request.form()).get("id") or "")
+    if entry_id not in {e["id"] for e in tours.WHATS_NEW}:
+        return JSONResponse({"ok": False}, status_code=400)
+    conn = get_conn()
+    try:
+        st.mark_whats_new_seen(conn, request.state.user["id"], entry_id)
+    finally:
+        conn.close()
+    return JSONResponse({"ok": True})
+templates.env.globals["COMPANION_PROMO_END"] = st.COMPANION_PROMO_END
+
+
+@app.post("/companion-promo/seen")
+def companion_promo_seen(request: Request):
+    """Closing the promotion notice records it on the account, so it is not shown again on any device."""
+    conn = get_conn()
+    try:
+        st.mark_companion_promo_seen(conn, request.state.user["id"])
+    finally:
+        conn.close()
+    return JSONResponse({"ok": True})
 
 
 @app.post("/me/birthday/remove")
@@ -6490,10 +6890,66 @@ def help_page(request: Request):
     searchable reference. Shares its source (tours.TOURS) with the live tours so
     the two can never drift. Sections are cap-filtered to what the user may open;
     each links back to its page with ?tour=1 to replay the tour in context."""
-    sections = [{"key": s["key"], "label": s["label"], "url": s["replay_url"], "steps": s["steps"]}
-                for s in help_catalog_for(request.state.user, request.state.is_chief)]
+    groups = [(name, [{"key": s["key"], "label": s["label"], "url": s["replay_url"], "steps": s["steps"]}
+                      for s in guides])
+              for name, guides in help_groups_for(request.state.user, request.state.is_chief, help_lang(request))]
+    sections = [s for _name, guides in groups for s in guides]
+    ratings = None
+    if _cap_ok(request.state.user, "triage_feedback", request.state.is_chief):
+        conn = get_conn()               # whoever triages feedback sees how each tour is received
+        try:
+            ratings = st.tour_ratings(conn)
+        finally:
+            conn.close()
     return templates.TemplateResponse(request, "help.html", {
-        "nav_active": "", "show_scope": False, "sections": sections,
+        "nav_active": "", "show_scope": False, "sections": sections, "groups": groups, "ratings": ratings,
+        "glossary": tours.GLOSSARY, "lang": help_lang(request),
+    })
+
+
+@app.get("/help/language")
+def help_language(request: Request, to: str = "en", next: str = "/help"):
+    """Switch the tours, guides and Help Center between English and Filipino, then
+    go back where the person was (only to a page of this site)."""
+    lang = "fil" if to == "fil" else "en"
+    back = next if next.startswith("/") and not next.startswith("//") and "\\" not in next else "/help"
+    resp = RedirectResponse(back, status_code=303)
+    resp.set_cookie(HELP_LANG_COOKIE, lang, max_age=365 * 24 * 3600, samesite="lax",
+                    secure=SECURE_COOKIES, httponly=True)
+    return resp
+
+
+@app.get("/help/print", response_class=HTMLResponse)
+@app.get("/help/print/{key}", response_class=HTMLResponse)
+def help_print(request: Request, key: str = ""):
+    """One-page printable guides: a page's tour as numbered steps, with the page's
+    address and its video, for a desk or a notice board. Without a key, every guide
+    this person can open, one per printed page."""
+    guides = help_catalog_for(request.state.user, request.state.is_chief, help_lang(request))
+    if key:
+        guides = [g for g in guides if g["key"] == key]
+        if not guides:
+            return HTMLResponse("Guide not found", status_code=404)
+    base = str(request.base_url).rstrip("/")
+    return templates.TemplateResponse(request, "help_print.html", {
+        "guides": [dict(g, address=base + g["url"],
+                        videos=[(lang, base + link) for lang, link in tours.videos_for(g["key"])])
+                   for g in guides],
+        "printed": _today_local(), "lang": help_lang(request),
+    })
+
+
+@app.get("/help/videos", response_class=HTMLResponse)
+def help_videos(request: Request):
+    """Tutorial videos (tours.VIDEOS), played here inside Office Connect, for the
+    pages this person can open, each beside a link to that page's tour."""
+    guides = {g["key"]: g for g in help_catalog_for(request.state.user, request.state.is_chief)}
+    videos = [{"key": key, "label": guides[key]["label"], "tour": guides[key]["replay_url"],
+               "langs": [{"code": lang, "name": tours.VIDEO_LANGUAGES[lang], "player": tours.video_player(url)}
+                         for lang, url in links.items()]}
+              for key, links in tours.VIDEOS.items() if key in guides]
+    return templates.TemplateResponse(request, "help_videos.html", {
+        "nav_active": "", "show_scope": False, "videos": videos,
     })
 
 
@@ -6666,6 +7122,23 @@ def _ai_parse_history(raw):
 _RULE_FEATURE = {"navigate": "nl_router", "answer": "nl_answer", "help": "nl_help"}
 
 
+def _help_answer(section, query):
+    """A help answer's text and link: the step of the page's tour that best fits
+    the question, and the tour opened at that step ("Show me"). With no step to
+    point at, the tour's first two steps and the tour from its start."""
+    words = tours.content_terms((query or "").split())
+    steps, i = section["steps"], None
+    best = 0
+    for candidate in (section["steps"], tours.tour_for(section.get("key"), "fil")):   # asked in Filipino?
+        at, score = tours.match_step(candidate, words)
+        if score > best:
+            steps, i, best = candidate, at, score
+    if i is None:
+        return {"text": " ".join(s["body"] for s in steps[:2]), "url": section["replay_url"]}
+    return {"text": f"{steps[i]['title']}: {steps[i]['body']}",
+            "url": tours.step_url(section["replay_url"], i)}
+
+
 def _ai_try_rules(conn, user, query, ip=None, is_chief=False):
     """The deterministic FAQ layer that runs BEFORE the model in /api/ai/route.
 
@@ -6707,9 +7180,7 @@ def _ai_try_rules(conn, user, query, ip=None, is_chief=False):
     elif kind == "help":
         section = {s["key"]: s for s in help_catalog_for(user, is_chief)}.get(key)
         if section:
-            payload = {"kind": "help", "label": section["label"],
-                       "text": " ".join(s["body"] for s in section["steps"][:2]),
-                       "url": section["replay_url"]}
+            payload = {"kind": "help", "label": section["label"], **_help_answer(section, query)}
     if payload is None:
         return None                                   # key not in this user's catalog → fall through
 
@@ -6828,7 +7299,8 @@ async def api_ai_route(request: Request):
                 system=_ai_router_system_prompt(include_answer, include_help, include_action,
                                                 maximize=maximize),
                 response_schema=_ai_router_schema(include_answer, include_help, include_action),
-                temperature=0.1, max_output_tokens=256, timeout=8.0, question=query)
+                temperature=0.1, max_output_tokens=256,
+                timeout=20.0 if ai.provider_policy(conn) == "free" else 8.0, question=query)
         except ai.AIError:
             return JSONResponse({"kind": "fallback"})
 
@@ -6931,9 +7403,8 @@ async def api_ai_route(request: Request):
                 if conn.in_transaction:
                     conn.rollback()
             return JSONResponse({
-                "kind": "help", "label": section["label"],
-                "text": " ".join(s["body"] for s in section["steps"][:2]),
-                "url": section["replay_url"], "confidence": confidence,
+                "kind": "help", "label": section["label"], **_help_answer(section, query),
+                "confidence": confidence,
                 "interaction_id": interaction_id,
             })
 
@@ -10100,7 +10571,7 @@ def _room_link_ctx(conn, request, ev):
 
 @app.get("/activities/{event_token}/manage", response_class=HTMLResponse)
 def activity_manage(request: Request, event_token: str, err: str = "", edit: int = 0,
-                    slugok: int = 0, slugerr: str = "", dateok: int = 0,
+                    slugok: int = 0, slugerr: str = "", dateok: int = 0, venueok: int = 0,
                     qok: int = 0, qerr: str = "", ann: str = "", annn: int = 0,
                     annm: int = 0):
     conn = get_conn()
@@ -10120,11 +10591,13 @@ def activity_manage(request: Request, event_token: str, err: str = "", edit: int
             ctx["room_link"] = _room_link_ctx(conn, request, ev)
             ctx["err"] = err
             ctx["date_ok"] = bool(dateok)
+            ctx["venue_ok"] = bool(venueok)
             return templates.TemplateResponse(request, "outside_manage.html", ctx)
         ctx = _manage_ctx(request, conn, ev)
         ctx["room_link"] = _room_link_ctx(conn, request, ev)
         ctx["err"] = err
         ctx["date_ok"] = bool(dateok)
+        ctx["venue_ok"] = bool(venueok)
         ctx["edit_id"] = edit or None
         ctx["slug_ok"] = bool(slugok)
         ctx["slug_err"] = slugerr
@@ -10838,6 +11311,31 @@ async def activity_dates_save(request: Request, event_token: str):
     # dashboard/reports re-bucket this activity.
     invalidate_atoms()
     return RedirectResponse(f"/activities/{event_token}/manage?dateok=1#dates",
+                            status_code=303)
+
+
+@app.post("/activities/{event_token}/venue")
+async def activity_venue_save(request: Request, event_token: str):
+    """Correct a managed activity's venue (or online platform link) after
+    creation — e.g. a typo — on the event and every form of it."""
+    posted = await _posted(request)
+    conn = get_conn()
+    try:
+        ev = st.get_event(conn, event_token)
+        if not ev:
+            return RedirectResponse("/", status_code=303)
+        if not _can_manage_event(request.state.user, ev, conn):
+            return RedirectResponse(f"/e/{event_token}?nm=1", status_code=303)
+        old = ev.get("venue") or ""
+        new = posted.get("venue", "").strip()[:300]
+        if new != old:
+            st.set_event_venue(conn, ev["id"], new)
+            _audit(request, conn, "event_venue_set", target_type="event",
+                   target_id=ev["id"],
+                   summary=f"Changed venue from '{old or '—'}' to '{new or '—'}'.")
+    finally:
+        conn.close()
+    return RedirectResponse(f"/activities/{event_token}/manage?venueok=1#venue",
                             status_code=303)
 
 
@@ -12023,7 +12521,7 @@ def shared_index(request: Request):
         conn.close()
     return templates.TemplateResponse(request, "shared.html", {
         "events": events, "sharing_on": sharing_on,
-        "nav_active": "home", "show_scope": False,
+        "nav_active": "shared", "show_scope": False,
     })
 
 
@@ -14783,8 +15281,9 @@ def _prewarm_dashboard(df, conn):
     and admin/include-hidden variants) + the events list. The heavy builders were
     vectorized in Phase 2c (people-grid ~5×, pulse ~2.5× faster), so this whole set is a
     bounded background pass (~25 s) rather than the ~70 s it would have cost before.
-    Other scopes (sections) + teams/trends/participation are covered by serve-stale
-    during the warm window plus a one-time first-visit build."""
+    Participation's whole-bureau default is built too. Other scopes (sections) +
+    teams/trends are covered by serve-stale during the warm window plus a one-time
+    first-visit build."""
     def _try(fn):
         try:
             fn()
@@ -14805,6 +15304,12 @@ def _prewarm_dashboard(df, conn):
                 rebuild=True))
     except Exception:
         traceback.print_exc()
+    # Participation's default view: about 8 s to build, and every deploy restarts the
+    # server, so its first visitor after each one waited for it (UX telemetry, December
+    # 2026: median first byte 7.4 s). The grain and full flags match the page's defaults.
+    _try(lambda: view_memo("participation", ("", "all", _grain("monthly"), False),
+                           lambda: _participation_build(conn, df, "", "all", _grain("monthly"), False),
+                           rebuild=True))
 
 
 @app.get("/dashboard", response_class=HTMLResponse)
@@ -16056,6 +16561,24 @@ def dashboard_trends(request: Request, survey_type: int = 1, grain: str = "quart
     })
 
 
+def _participation_build(conn, atoms, org, period, grain, show_full):
+    """Everything the Participation page shows for one scope (memoized by view_memo;
+    the whole-bureau default is pre-built by _prewarm_dashboard)."""
+    insts = st.list_activity_instances(conn)
+    staff = st.list_resource_persons(conn, include_archived=True)
+    org_struct = _scoped_org_struct(st.org_structure(conn), org)  # tree within scope
+    s_insts, s_staff = _scope_lists(insts, staff, org, period)
+    scoped = _scoped(atoms, org, period)                          # org + period
+    volumes = [di.volume_view(scoped, t, grain, show_full=show_full) for t in (1, 2, 3)]
+    by_unit = di.volume_by_unit2(scoped, org_struct, grain)
+    cover = di.coverage(scoped, s_insts, s_staff)
+    return (volumes, by_unit, cover,
+            di.coverage_trend(scoped, s_insts, grain, show_full=show_full),
+            di.engagement_trend(scoped, s_insts, grain, show_full=show_full),
+            di.blind_spots(scoped, s_insts, s_staff, org_struct),
+            di.participation_read(volumes, by_unit, cover, grain))
+
+
 @app.get("/dashboard/participation", response_class=HTMLResponse)
 def dashboard_participation(request: Request, org: str = "", period: str = "all",
                             grain: str = "monthly", full: int = 0):
@@ -16069,23 +16592,9 @@ def dashboard_participation(request: Request, org: str = "", period: str = "all"
     conn = get_conn()
     try:
         atoms = get_atoms(conn)
-
-        def _build_participation():
-            insts = st.list_activity_instances(conn)
-            staff = st.list_resource_persons(conn, include_archived=True)
-            org_struct = _scoped_org_struct(st.org_structure(conn), org)  # tree within scope
-            s_insts, s_staff = _scope_lists(insts, staff, org, period)
-            scoped = _scoped(atoms, org, period)                          # org + period
-            volumes = [di.volume_view(scoped, t, grain, show_full=show_full) for t in (1, 2, 3)]
-            by_unit = di.volume_by_unit2(scoped, org_struct, grain)
-            cover = di.coverage(scoped, s_insts, s_staff)
-            return (volumes, by_unit, cover,
-                    di.coverage_trend(scoped, s_insts, grain, show_full=show_full),
-                    di.engagement_trend(scoped, s_insts, grain, show_full=show_full),
-                    di.blind_spots(scoped, s_insts, s_staff, org_struct),
-                    di.participation_read(volumes, by_unit, cover, grain))
         volumes, by_unit, cover, cov_trend, eng_trend, spots, read = view_memo(
-            "participation", (org, period, grain, show_full), _build_participation)
+            "participation", (org, period, grain, show_full),
+            lambda: _participation_build(conn, atoms, org, period, grain, show_full))
         sctx = _scope_ctx(conn, atoms, org, period,
                           extra={"grain": grain, "full": int(show_full)})
     finally:
@@ -16781,9 +17290,7 @@ def wellness_hub(request: Request, cheer: str = "", badges: str = "", err: str =
     finally:
         conn.close()
     # The mascot IS the adopted companion (STAFF_ONBOARDING_AVATAR_PLAN.md §D2):
-    # its species picks the art, and the derived wellness stage its growth. The
-    # stage NAME follows the species' family (plants "Seed…Flourishing", animals
-    # their own), overriding wellness_stats' plant-only default.
+    # its species picks the art, and the derived wellness stage its growth.
     avatar_kind = (profile or {}).get("avatar_kind") or st.AVATAR_DEFAULT
     avatar_name = (profile or {}).get("avatar_name") or ""
     avatar_mood = (profile or {}).get("avatar_mood") or "droopy"
@@ -16792,7 +17299,6 @@ def wellness_hub(request: Request, cheer: str = "", badges: str = "", err: str =
     avatar_person = ((profile or {}).get("person_name") or "").split(" ")[0]
     avatar_care_streak = (profile or {}).get("avatar_care_streak") or 0
     avatar_last_care = (profile or {}).get("avatar_last_care_at") or ""
-    stats = dict(stats, stage_name=st.avatar_stage_name(avatar_kind, stats["stage"]))
     return templates.TemplateResponse(request, "wellness_hub.html", {
         "nav_active": "wellness", "show_scope": False,
         "stats": stats, "week_start": week, "used": used,
@@ -16827,6 +17333,8 @@ def _wellness_error_field(message):
 
 
 def _wellness_apply_page(request, err="", form=None):
+    if err:
+        request.state.reject_reason = err          # for UX telemetry (_record_http_error)
     user = request.state.user
     conn = get_conn()
     try:
@@ -16861,7 +17369,7 @@ def _wellness_apply_page(request, err="", form=None):
         return JSONResponse({"activities": st.WELLNESS_ACTIVITIES, "slots": slots_by_date},
                             headers={"Cache-Control": "no-store"})
     return templates.TemplateResponse(request, "wellness_apply.html", {
-        "nav_active": "wellness", "show_scope": False,
+        "nav_active": "wellness_apply", "show_scope": False,
         "activities": st.WELLNESS_ACTIVITIES, "approver_title": approver_title,
         "approver_name": approver_name,
         "left": max(0, st.WELLNESS_WEEKLY_HOURS - used),
@@ -16887,7 +17395,7 @@ def wellness_leaderboard(request: Request, period: str = "", scope: str = ""):
     finally:
         conn.close()
     return templates.TemplateResponse(request, "wellness_leaderboard.html", {
-        "nav_active": "wellness", "b": b, "periods": companion_leaderboard.PERIODS})
+        "nav_active": "wellness_leaderboard", "b": b, "periods": companion_leaderboard.PERIODS})
 
 
 @app.get("/wellness/apply", response_class=HTMLResponse)
@@ -16916,6 +17424,7 @@ async def wellness_apply_validate(request: Request):
 async def wellness_apply_submit(request: Request):
     user = request.state.user
     p = await _posted(request)
+    mails = BackgroundTasks()
     conn = get_conn()
     try:
         try:
@@ -16925,6 +17434,7 @@ async def wellness_apply_submit(request: Request):
                 activity_other=p.get("activity_other"))
         except ValueError as e:
             if request.headers.get("accept") == "application/json":
+                request.state.reject_reason = str(e)
                 return JSONResponse({"error": str(e)}, status_code=400)
             return _wellness_apply_page(request, err=str(e), form=p)
         _audit(request, conn, "wellness_apply", target_type="wellness_claim",
@@ -16941,14 +17451,14 @@ async def wellness_apply_submit(request: Request):
             subj, body, html = mailer.wellness_pending_message(
                 approver_name, claimant_name, claim["break_date"], claim["start_time"],
                 claim["hours"], approvals_link, approve_link=approve_link, deny_link=deny_link)
-            _notify_account(conn, approver_id, subj, body, html=html,
-                           feature="wellness_approval")
+            _account_mail_later(conn, mails, approver_id, subj, body, html=html, feature="wellness_approval")
     finally:
         conn.close()
     if request.headers.get("accept") == "application/json":
-        return JSONResponse({"message": f"Break requested. Awaiting approval from {approver}."})
+        return JSONResponse({"message": f"Break requested. Awaiting approval from {approver}."},
+                            background=mails)
     cheer = quote(f"Break requested — {approver} will see it.")
-    return RedirectResponse(f"/wellness?cheer={cheer}", status_code=303)
+    return RedirectResponse(f"/wellness?cheer={cheer}", status_code=303, background=mails)
 
 
 @app.post("/wellness/claims/{claim_id}/cancel")
@@ -16956,6 +17466,7 @@ async def wellness_cancel(request: Request, claim_id: int):
     p = await _posted(request)
     reason = (p.get("reason") or "").strip()
     user = request.state.user
+    mails = BackgroundTasks()
     conn = get_conn()
     try:
         try:
@@ -16980,17 +17491,16 @@ async def wellness_cancel(request: Request, claim_id: int):
             subj, body, html = mailer.wellness_cancelled_message(
                 approver_name, claimant_name, claim["break_date"], claim["start_time"],
                 claim["hours"], reason, f"{_base_url(request)}/wellness/dashboard")
-            _notify_account(conn, approver_id, subj, body, html=html,
-                           feature="wellness_cancelled")
+            _account_mail_later(conn, mails, approver_id, subj, body, html=html, feature="wellness_cancelled")
     finally:
         conn.close()
     return RedirectResponse("/wellness?cheer=Request+withdrawn+—+those+hours+are+back+in+your+week.",
-                            status_code=303)
+                            status_code=303, background=mails)
 
 
 def _wellness_late_page(request, staff, err="", form=None, ok=""):
     return templates.TemplateResponse(request, "wellness_late.html", {
-        "nav_active": "wellness", "show_scope": False,
+        "nav_active": "wellness_late", "show_scope": False,
         "staff": staff, "activities": st.WELLNESS_ACTIVITIES,
         "weekly_hours": st.WELLNESS_WEEKLY_HOURS,
         "earliest": st.wellness_late_earliest_date().isoformat(),
@@ -17111,7 +17621,7 @@ def approvals_inbox(request: Request, ok: str = "", err: str = "", period: str =
         except ValueError:
             pass
     return templates.TemplateResponse(request, "approvals.html", {
-        "nav_active": "approvals", "show_scope": False,
+        "nav_active": "wellness_approvals", "show_scope": False,
         "consolidation_reviews": consolidation_reviews, "document_queue": document_queue, "wellness": wellness, "awa": awa, "ok": ok, "err": err,
         "room_queue": room_queue, "show_rooms": room_admin, "show_chief": chief,
         "decided_period": decided, "decided_period_label": decided_label,
@@ -17135,16 +17645,28 @@ def wellness_approvals(request: Request, err: str = "", ok: str = ""):
 
 def _decide_wellness_and_notify(conn, request, claim_id, user, action, note):
     """Decide a claim (raises PermissionError/ValueError exactly like
-    storage.decide_wellness_claim) and email the claimant. Returns (claim, verb).
-    Shared by the in-app approvals queue and the decide-by-email link below."""
+    storage.decide_wellness_claim) and prepare the claimant's email. Returns
+    (claim, verb, mail): attach `mail` as the response's background task.
+    Shared by the in-app approvals queue and the decide-by-email link below.
+
+    The email goes out after the response (UX telemetry, December 2026: decide
+    requests failing for approvers). An inline send waits up to 30 s on the mail
+    relay inside an async handler, which holds the approver's page and stalls
+    every other request on the server meanwhile. The decision itself is already
+    committed, and the claimant is not the person waiting."""
     claim = st.decide_wellness_claim(conn, claim_id, user, action, note)
     verb = "approved" if action == "approve" else "denied"
-    subj, body, html = mailer.wellness_decided_message(
-        claim["person_name"], verb, claim["break_date"], claim["decide_note"],
-        f"{_base_url(request)}/wellness")
-    _notify_account(conn, claim["user_id"], subj, body, html=html,
-                   feature="wellness_decided")
-    return claim, verb
+    mail = None
+    try:
+        subj, body, html = mailer.wellness_decided_message(
+            claim["person_name"], verb, claim["break_date"], claim["decide_note"],
+            f"{_base_url(request)}/wellness")
+        if claim.get("username"):
+            mail = _mail_after_response(conn, claim["username"], subj, body, html=html,
+                                        feature="wellness_decided")
+    except Exception:                                 # noqa: BLE001 - notify, don't crash
+        traceback.print_exc()
+    return claim, verb, mail
 
 
 @app.post("/wellness/claims/{claim_id}/decide")
@@ -17155,7 +17677,7 @@ async def wellness_decide(request: Request, claim_id: int):
     conn = get_conn()
     try:
         try:
-            claim, verb = _decide_wellness_and_notify(conn, request, claim_id, user, action, p.get("note"))
+            claim, verb, mail = _decide_wellness_and_notify(conn, request, claim_id, user, action, p.get("note"))
         except PermissionError:
             return _wellness_forbid(request)
         except ValueError as e:
@@ -17167,7 +17689,7 @@ async def wellness_decide(request: Request, claim_id: int):
     finally:
         conn.close()
     return RedirectResponse(_inbox_url("wellness", ok=verb.capitalize() + " — done."),
-                            status_code=303)
+                            status_code=303, background=mail)
 
 
 def _wellness_link_approver(conn, claim_id, token):
@@ -17196,12 +17718,36 @@ def wellness_decide_link_form(request: Request, claim_id: int, token: str = "", 
         claim = st.get_wellness_claim(conn, claim_id) if approver else None
         decidable = bool(claim and claim["status"] == "pending"
                          and st.is_approver_for(conn, approver, claim["user_id"]))
+        settled = _wellness_link_settled(conn, claim) if approver else ""
     finally:
         conn.close()
+    if settled:
+        return _wellness_link_settled_page(request, claim, settled)
     return templates.TemplateResponse(request, "wellness_decide_link.html", {
         "valid": decidable, "claim": claim, "token": token, "action": action,
         "show_scope": False,
     }, status_code=200 if decidable else 400)
+
+
+def _wellness_link_settled(conn, claim):
+    """What an approver opening an emailed decide link should be told when the
+    request no longer needs them: already decided (by whom) or withdrawn. "" while
+    it is still pending or does not exist. UX telemetry, December 2026: 23 visits
+    in 30 days hit "This link isn't valid", mostly links opened after the request
+    was settled in the app."""
+    if not claim or claim["status"] == "pending":
+        return ""
+    if claim["status"] == "cancelled":
+        return f"{claim['person_name']} withdrew this request, so there is nothing to decide."
+    verb = "denied" if claim["status"] == "denied" else "approved"
+    who = _person_name(conn, claim["decided_by"]) if claim.get("decided_by") else None
+    return f"This request was already {verb}" + (f" by {who}." if who else ".")
+
+
+def _wellness_link_settled_page(request, claim, message):
+    """An already-settled request is information, not an error: 200, with the claim shown."""
+    return templates.TemplateResponse(request, "wellness_decide_link.html", {
+        "valid": False, "settled": True, "claim": claim, "err": message, "show_scope": False})
 
 
 @app.post("/wellness/decide/{claim_id}")
@@ -17216,8 +17762,12 @@ async def wellness_decide_link_submit(request: Request, claim_id: int):
             return templates.TemplateResponse(request, "wellness_decide_link.html",
                 {"valid": False, "show_scope": False}, status_code=400)
         try:
-            claim, verb = _decide_wellness_and_notify(conn, request, claim_id, approver, action, p.get("note"))
+            claim, verb, mail = _decide_wellness_and_notify(conn, request, claim_id, approver, action, p.get("note"))
         except (PermissionError, ValueError):
+            current = st.get_wellness_claim(conn, claim_id)
+            settled = _wellness_link_settled(conn, current)
+            if settled:
+                return _wellness_link_settled_page(request, current, settled)
             return templates.TemplateResponse(request, "wellness_decide_link.html", {
                 "valid": False, "show_scope": False,
                 "err": "That request has already been decided, or isn't yours to decide.",
@@ -17231,7 +17781,7 @@ async def wellness_decide_link_submit(request: Request, claim_id: int):
         conn.close()
     return templates.TemplateResponse(request, "wellness_decide_link.html", {
         "valid": True, "done": True, "verb": verb, "claim": claim, "show_scope": False,
-    })
+    }, background=mail)
 
 
 @app.get("/wellness/claims/{claim_id}/complete", response_class=HTMLResponse)
@@ -17339,7 +17889,7 @@ def wellness_dashboard(request: Request, week: str = ""):
         conn.close()
     monday = date.fromisoformat(ws)
     return templates.TemplateResponse(request, "wellness_dashboard.html", {
-        "nav_active": "wellness", "show_scope": False,
+        "nav_active": "wellness_team", "show_scope": False,
         "data": data, "week_start": ws,
         "week_end": (monday + timedelta(days=6)).isoformat(),
         "prev_week": (monday - timedelta(days=7)).isoformat(),
@@ -17595,6 +18145,8 @@ def _wa_file_page(request, period_start="", change_of=None, err="", form=None):
     """The filing form, which doubles as the change form: `change_of` is the
     approved arrangement being replaced, so one template and one validation path
     serve both."""
+    if err:
+        request.state.reject_reason = err          # for UX telemetry (_record_http_error)
     user = request.state.user
     conn = get_conn()
     try:
@@ -17635,7 +18187,7 @@ def _wa_file_page(request, period_start="", change_of=None, err="", form=None):
         open_periods = [p for p in open_periods
                         if p["period_start"] == change_of["period_start"]]
     return templates.TemplateResponse(request, "work_arrangement_file.html", {
-        "nav_active": "work_arrangement", "show_scope": False,
+        "nav_active": "work_arrangement_file", "show_scope": False,
         "types": st.WORK_ARRANGEMENT_TYPES,
         "weekdays": st.WORK_ARRANGEMENT_WEEKDAYS,
         "day_types": list(st._WA_DAY_TYPES),
@@ -17657,6 +18209,7 @@ def work_arrangement_file_form(request: Request, period: str = ""):
 async def work_arrangement_file_submit(request: Request):
     user = request.state.user
     p = await _posted(request)
+    mails = BackgroundTasks()
     conn = get_conn()
     try:
         try:
@@ -17681,8 +18234,7 @@ async def work_arrangement_file_submit(request: Request):
             subj, body, html = mailer.awa_pending_message(
                 approver_name, requester_name, row["period_label"],
                 row["arrangement_label"], approvals_link)
-            _notify_account(conn, approver_id, subj, body, html=html,
-                           feature="awa_approval")
+            _account_mail_later(conn, mails, approver_id, subj, body, html=html, feature="awa_approval")
     finally:
         conn.close()
     url = f"/work-arrangement?ok={quote(f'Work arrangement filed — {approver} will see it.')}"
@@ -17691,7 +18243,7 @@ async def work_arrangement_file_submit(request: Request):
     # discover it later on the schedule.
     if row.get("week_override_note"):
         url += f"&info={quote(row['week_override_note'])}"
-    return RedirectResponse(url, status_code=303)
+    return RedirectResponse(url, status_code=303, background=mails)
 
 
 @app.get("/work-arrangement/{wa_id}/change", response_class=HTMLResponse)
@@ -17718,6 +18270,7 @@ def work_arrangement_change_form(request: Request, wa_id: int):
 async def work_arrangement_change_submit(request: Request, wa_id: int):
     user = request.state.user
     p = await _posted(request)
+    mails = BackgroundTasks()
     conn = get_conn()
     try:
         current = st.get_work_arrangement(conn, wa_id)
@@ -17746,8 +18299,7 @@ async def work_arrangement_change_submit(request: Request, wa_id: int):
             subj, body, html = mailer.awa_pending_message(
                 approver_name, requester_name, row["period_label"],
                 row["arrangement_label"], approvals_link)
-            _notify_account(conn, approver_id, subj, body, html=html,
-                           feature="awa_approval")
+            _account_mail_later(conn, mails, approver_id, subj, body, html=html, feature="awa_approval")
     finally:
         conn.close()
     url = "/work-arrangement?ok=" + quote(
@@ -17755,7 +18307,7 @@ async def work_arrangement_change_submit(request: Request, wa_id: int):
         f"arrangement stays in force until it's approved.")
     if row.get("week_override_note"):
         url += f"&info={quote(row['week_override_note'])}"
-    return RedirectResponse(url, status_code=303)
+    return RedirectResponse(url, status_code=303, background=mails)
 
 
 @app.post("/work-arrangement/{wa_id}/cancel")
@@ -17798,6 +18350,7 @@ async def work_arrangement_decide(request: Request, wa_id: int):
     user = request.state.user
     p = await _posted(request)
     action = p.get("action", "")
+    mails = BackgroundTasks()
     conn = get_conn()
     try:
         try:
@@ -17816,12 +18369,11 @@ async def work_arrangement_decide(request: Request, wa_id: int):
         subj, body, html = mailer.awa_decided_message(
             row["person_name"], row["status"], row["period_label"],
             row["decide_note"], f"{_base_url(request)}/work-arrangement")
-        _notify_account(conn, row["user_id"], subj, body, html=html,
-                       feature="awa_decided")
+        _account_mail_later(conn, mails, row["user_id"], subj, body, html=html, feature="awa_decided")
     finally:
         conn.close()
     return RedirectResponse(_inbox_url("awa", ok=msg, period=row["period_start"]),
-                            status_code=303)
+                            status_code=303, background=mails)
 
 
 @app.get("/admin/holidays", response_class=HTMLResponse)
@@ -18013,7 +18565,7 @@ def work_arrangement_schedule(request: Request, period: str = ""):
     finally:
         conn.close()
     return templates.TemplateResponse(request, "work_arrangement_schedule.html", {
-        "nav_active": "work_arrangement", "show_scope": False,
+        "nav_active": "work_arrangement_schedule", "show_scope": False,
         "d": data, "legend": st.WORK_ARRANGEMENT_LEGEND, "upcoming": upcoming,
         "prev_period": st.work_arrangement_prev_period(ps),
         "next_period": st.work_arrangement_next_period(ps),
@@ -18231,7 +18783,7 @@ def work_arrangement_day(request: Request, day: str = ""):
     finally:
         conn.close()
     return templates.TemplateResponse(request, "work_arrangement_day.html", {
-        "nav_active": "work_arrangement", "show_scope": False,
+        "nav_active": "work_arrangement_day", "show_scope": False,
         "d": data, "groups": st.WORK_ARRANGEMENT_DAY_GROUPS,
         "legend": st.WORK_ARRANGEMENT_LEGEND,
         "prev_day": st.work_arrangement_day_step(d, -1).isoformat(),

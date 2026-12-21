@@ -1,7 +1,7 @@
 {% extends "documents/base.html" %}
 {% block documents_content %}{% from 'documents/help.html' import how_it_works %}{% from 'documents/cards.html' import doc_card %}
 <h2>{{ 'Division follow-up' if view=='division' else 'For me' }}</h2>
-<nav class="doc-tabs" aria-label="Action views">
+<nav class="doc-tabs" aria-label="Action views" data-tour="documents-views">
 <a href="/documents/actions" {% if view=='mine' %}aria-current="page"{% endif %}>My next steps</a>
 <a href="/documents?queue=mentions">Mentions</a>
 {% if is_director %}<a href="/documents?queue=instruction">For my instruction</a>{% endif %}
@@ -10,12 +10,12 @@
 </nav>
 {% if view=='work' %}
 {% call how_it_works() %}<p>Your shared work tasks and decisions, the same list as <a href="/work/mine">My work</a>. Document contributions you can act on are already in My next steps, so they are not repeated here.</p><p>Targets are internal planning dates; official document deadlines still apply.</p>{% endcall %}
-<nav class="doc-tabs" aria-label="Shared work views">
+<nav class="doc-tabs" aria-label="Shared work views" data-tour="documents-work-views">
 <a href="/documents/actions?view=work" {% if work_view=='action' %}aria-current="page"{% endif %}>Needs my action</a>
 <a href="/documents/actions?view=work&amp;work=waiting" {% if work_view=='waiting' %}aria-current="page"{% endif %}>Waiting for review</a>
 </nav>
 <p role="status">{{ work_cards|length }} item{{ '' if work_cards|length==1 else 's' }} on this page.</p>
-<div class="doc-action-list">
+<div class="doc-action-list" data-tour="documents-work-list">
 {% for item in work_cards %}{{ doc_card(item.id, item.url, item.title, item.status, item.tone, kind=item.kind, due=item.due, overdue=item.overdue,
   summary=item.summary, detail=item.detail, blocker=item.blocker, action={'href':item.url,'label':item.cta}, extra_class='doc-action-card') }}
 {% else %}<p>{{ 'Nothing waiting for review on this page.' if work_view=='waiting' else 'No shared work needs your action on this page.' }} Only current responsibilities you can read appear here.</p>{% endfor %}
@@ -32,7 +32,7 @@
 <details><summary>By document type ({{ setup_gaps|length }})</summary><ul>{% for gap in setup_gaps %}<li>{{ gap.type }}: {{ gap.records }} record{{ '' if gap.records==1 else 's' }}</li>{% endfor %}</ul></details>
 <p><a href="/documents/rules">Open routing rules</a></p>
 </section>{% endif %}
-<form method="get" action="/documents/actions" class="doc-card" aria-label="Filter {{ 'Division follow-up' if view=='division' else 'My next steps' }}">
+<form method="get" action="/documents/actions" class="doc-card" data-tour="documents-filter" aria-label="Filter {{ 'Division follow-up' if view=='division' else 'My next steps' }}">
 <input type="hidden" name="view" value="{{ view }}">
 <label for="step-state">Documents with…</label>
 <select id="step-state" name="step_state">

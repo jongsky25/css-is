@@ -1,0 +1,85 @@
+/* Three map shortcuts share the row above Play solo. */
+#gy-modes #gy-level { width:44%; font-size:3.85cqw }
+#gy-modes #gy-cup-open { width:21%; color:#ffdf7a; border-color:currentColor; gap:.6cqw }
+#gy-modes #gy-cup-open svg { stroke:currentColor }
+#gy-modes #gy-practice { width:31% }
+#gy-modes button { min-height:44px }
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-modes button { min-height:36px }
+  #gy-result:has(#gy-reselect[hidden]):has(#gy-again:not([hidden])) #gy-done { grid-column:1/-1 }
+}
+
+#gy-cup {
+  width:min(94vw,426px); max-width:96vw; max-height:95dvh; padding:12px 16px 16px;
+  color:white; background:linear-gradient(155deg,#243665,#08122c 80%); border:var(--border);
+  border-radius:24px; overscroll-behavior:contain; --metal:#ffb575; --shade:#af4b22
+}
+#gy-cup::backdrop { background:#04132abd; backdrop-filter:blur(4px) }
+#gy-cup[data-level=intermediate] { --metal:#c9e6ff; --shade:#5573ab }
+#gy-cup[data-level=advanced] { --metal:#ffcf35; --shade:#bc6907 }
+#gy-cup[data-level=champion] { --metal:#85fff8; --shade:#4168d6 }
+#gy-cup header { display:flex; justify-content:space-between; align-items:center }
+#gy-cup h2 { font-size:27px; color:var(--lime) }
+#gy-cup-close { width:44px; height:44px; font-size:30px; margin-right:-6px }
+.gy-cup-levels { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin:6px 0 12px }
+.gy-cup-levels button {
+  min-height:44px; border-radius:13px; color:#e8f3ff; background:#102046; border:2px solid #415886
+}
+.gy-cup-levels button[aria-pressed=true] { border-color:#74fff2; background:#135363; color:white }
+.gy-cup-levels .gy-titled::after { content:" ★"; color:#ffda60 }
+.gy-cup-hero {
+  display:flex; align-items:center; justify-content:center; gap:14px; border-radius:18px;
+  padding:10px; border:1px solid var(--metal); background:radial-gradient(ellipse at 23% 50%,#405498,#192951 67%)
+}
+.gy-cup-hero svg { width:30%; max-width:101px; filter:drop-shadow(0 4px 4px #10183180) }
+.gy-cup-hero div { display:grid; gap:3px }
+#gy-cup-name { color:var(--metal); font-size:clamp(21px,6vw,26px); line-height:1.1 }
+#gy-cup-record { color:#d8e7fc; font-size:15px }
+#gy-cup-state { font-weight:650; font-size:16px; color:var(--lime) }
+#gy-cup p { font-size:15px; margin:10px 0; color:#e6efff }
+#gy-cup-rounds { display:grid; gap:8px; list-style:none; padding:0; margin:0 }
+#gy-cup-rounds li {
+  display:flex; align-items:center; gap:10px; padding:9px; border-radius:16px;
+  background:#213459; border:2px solid transparent; color:#d5e1fb; --accent:#adc0ec
+}
+#gy-cup-rounds [data-state=next] { border-color:#72f7ed; background:#10465a; --accent:#72f7ed; color:white }
+#gy-cup-rounds [data-state=won] { --accent:var(--lime) }
+#gy-cup-rounds [data-state=lost] { --accent:#ffa49f }
+#gy-cup-rounds svg {
+  width:40px; padding:7px; border-radius:12px; flex:none;
+  stroke:var(--accent); fill:none; stroke-linejoin:round; stroke-linecap:round; stroke-width:2; background:#081738
+}
+#gy-cup-rounds small { display:block; color:var(--accent) }
+#gy-cup-rounds b { margin-left:auto; color:var(--accent); font-size:15px; white-space:nowrap }
+#gy-cup #gy-cup-tip { text-align:center; color:#a9fff3 }
+#gy-cup-play { width:100%; min-height:50px; border-radius:18px; font-size:21px }
+#gy-cup-save { display:block; margin-top:12px; text-align:center; color:#c3d4ed }
+@media(max-width:360px),(max-height:690px) {
+  #gy-cup { padding:6px 10px 10px }
+  #gy-cup-rounds li { padding:5px; gap:7px; font-size:15px }
+  #gy-cup-rounds svg { width:32px; padding:5px }
+  #gy-cup-rounds b { font-size:13px }
+  .gy-cup-hero { padding:6px; gap:8px }
+  .gy-cup-hero svg { width:23% }
+  .gy-cup-levels { margin:3px 0 7px; font-size:14px }
+  #gy-cup p { font-size:14px; margin:6px 0 }
+  #gy-cup-play { min-height:44px; font-size:18px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-cup[open] {
+    display:grid; grid-template-columns:1fr 1.1fr; column-gap:14px; align-items:center;
+    width:min(96vw,730px); padding:0 12px 6px
+  }
+  #gy-cup header { grid-column:1/-1 }
+  .gy-cup-levels { margin:0; gap:4px }
+  .gy-cup-hero { padding:3px; margin-top:4px }
+  .gy-cup-hero div { gap:0 }
+  #gy-cup-name { font-size:19px }
+  #gy-cup-record,#gy-cup-state { font-size:14px }
+  #gy-cup-rounds { grid-column:2; grid-row:2/4; gap:4px }
+  #gy-cup #gy-cup-tip { grid-column:2; grid-row:4; margin:2px 0 }
+  #gy-cup-save { grid-column:1; grid-row:5; margin:0 }
+  #gy-cup-play { grid-column:2; grid-row:5 }
+  #gy-cup p,#gy-cup-save { font-size:13px; line-height:1.15; margin:4px 0 }
+  .gy-cup-hero svg { max-width:56px }
+}

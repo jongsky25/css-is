@@ -58,7 +58,9 @@ ROLE_BLURB = {
                     "handle signatures or sight grants, touch admin accounts, or change settings.",
     "admin": "Full access: accounts and roles, sight grants, acting OICs, directory, system settings "
              "(email, AI, rules, holidays, travel/AWA, appearance), feedback, backups, audit, Ops, "
-             "restructure, and the overrides (any activity, approvals of unplaced staff).",
+             "restructure, the overrides (any activity, approvals of unplaced staff), and all of Documents: "
+             "rules, role grants, setup, every record including restricted ones, routing and review. "
+             "Signing still needs a Signatory grant.",
 }
 
 _MANAGER_CAPS = {"view", "encode", "edit_data", "create_activity", "manage_event", "add_external_rp"}

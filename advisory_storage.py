@@ -94,6 +94,12 @@ def install(conn):
     CREATE TABLE IF NOT EXISTS advisory_issue_action (
       id INTEGER PRIMARY KEY, issue_id INTEGER NOT NULL REFERENCES advisory_issue(id),
       actor_id INTEGER NOT NULL REFERENCES admin_user(id), action TEXT NOT NULL, reason TEXT NOT NULL, created_at TEXT NOT NULL);
+    -- Cancelling an issued advisory emails every address it went to (owner decision, Dec 16, 2026). One row per
+    -- address, sent once: an uncertain send stays 'unknown' and is never sent again on its own.
+    CREATE TABLE IF NOT EXISTS advisory_cancel_notice (
+      id INTEGER PRIMARY KEY, issue_id INTEGER NOT NULL REFERENCES advisory_issue(id), recipient TEXT NOT NULL,
+      reason TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','sending','sent','unknown','failed')),
+      created_at TEXT NOT NULL, sent_at TEXT, error TEXT NOT NULL DEFAULT '', UNIQUE(issue_id,recipient));
     ''')
     for table in ('advisory_issue','advisory_delivery','advisory_issue_action'):
         for operation in ('UPDATE','DELETE'):

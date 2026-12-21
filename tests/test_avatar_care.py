@@ -376,9 +376,9 @@ def test_profile_includes_care_streak(conn):
 def test_growth_ladder_marks_where_you_are(app_mod):
     ladder = st.avatar_growth_ladder("turtle", {"stage": 3})
 
-    assert [s["stage"] for s in ladder] == [1, 2, 3, 4, 5, 6]
-    assert [s["points_at"] for s in ladder] == st.WELLNESS_LEVELS
-    assert [s["reached"] for s in ladder] == [True, True, True, False, False, False]
+    assert [s["stage"] for s in ladder] == [1, 2, 3, 4, 5, 6, 7]
+    assert [s["points_at"] for s in ladder] == [*st.WELLNESS_LEVELS, 700]
+    assert [s["reached"] for s in ladder] == [True, True, True, False, False, False, False]
     assert [s["current"] for s in ladder].count(True) == 1
     assert next(s for s in ladder if s["current"])["stage"] == 3
     # names follow the SPECIES family, not a single hardcoded set
@@ -391,7 +391,7 @@ def test_growth_ladder_survives_missing_or_odd_stats(app_mod):
     all (a brand-new account) — the ladder must still render, at stage 1."""
     for stats in (None, {}, {"stage": 0}, {"stage": 99}):
         ladder = st.avatar_growth_ladder("plant", stats)
-        assert len(ladder) == 6
+        assert len(ladder) == 7
         assert all(s["name"] for s in ladder)
 
 
@@ -416,12 +416,14 @@ def test_growth_actions_are_read_from_the_scoring_constants(app_mod):
 def test_landing_and_profile_both_show_the_ladder(app_mod):
     from tests.conftest import _auth_client
     c = _auth_client(app_mod, "admin")
-    for path in ("/", "/me"):
+    # the ladder lives on the profile; the home page links to it from the shortcuts
+    for path in ("/me",):
         html = c.get(path).text
         assert "gl-strip" in html, path
         assert "grows" in html, path
         # every locked stage advertises the threshold that unlocks it
         assert "pts" in html, path
+    assert "gl-strip" not in c.get("/").text
 
 
 def test_growth_actions_link_to_where_you_do_them(app_mod):
@@ -430,7 +432,7 @@ def test_growth_actions_link_to_where_you_do_them(app_mod):
     how = st.avatar_growth_actions("cat")
     assert all(a.get("href") for a in how["points"])
     from tests.conftest import _auth_client
-    html = _auth_client(app_mod, "admin").get("/").text
+    html = _auth_client(app_mod, "admin").get("/me").text          # the growth card's home since the Me layout
     assert '<a href="/wellness/apply">Take a wellness break →</a>' in html
 
 
@@ -451,6 +453,8 @@ def test_the_space_around_the_companion_taps_it(app_mod):
     root = os.path.dirname(app_mod.__file__)
     home = open(os.path.join(root, "templates", "office_connect.html")).read()
     assert '<div class="oc-pet" data-pet-area>' in home
+    # UX telemetry (December 2026): taps on the stage's frame around the pet did nothing
+    assert '<div class="oc-pet-stage av-play{{ extra }}" data-pet-area>' in home
     js = open(os.path.join(root, "static", "js", "avatars.js")).read()
     assert 'closest("[data-pet-area]")' in js
     tel = open(os.path.join(root, "static", "js", "telemetry.js")).read()

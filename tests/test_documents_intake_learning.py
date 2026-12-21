@@ -102,7 +102,7 @@ def test_learning_page_needs_records_or_admin_grant(app_mod, admin):
         granted = c.execute("SELECT COUNT(*) FROM document_role_grant WHERE user_id=? AND role IN ('records','workflow_admin')",
                             (user['id'],)).fetchone()[0]
         if not granted:
-            assert admin.get('/documents/intake/learning').status_code == 403
+            assert admin.get('/documents/intake/learning').status_code == 200   # The Super Administrator holds the records powers.
         c.execute('INSERT INTO document_role_grant(user_id,role,created_at) VALUES (?,?,?)', (user['id'], 'records', 'learning-http'))
         c.commit()
         page = admin.get('/documents/intake/learning?month=bad')

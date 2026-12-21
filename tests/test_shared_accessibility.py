@@ -257,7 +257,8 @@ def test_tour_hidden_back_is_excluded_and_escape_restores(shell_page):
     expect(page.locator('.tour-card')).to_have_count(0)
     expect(page.locator('main')).to_be_focused()
     assert not page.locator('main').evaluate('(el) => el.inert')
-    assert not state['posts']
+    # Home opens with the welcome tour for this new account; dismissing it records only that.
+    assert state['posts'] == ['/tour/welcome/seen']
 
 
 def test_snapshot_daily_dismissal_and_focus(snapshot_page):
@@ -282,7 +283,7 @@ def test_snapshot_daily_dismissal_and_focus(snapshot_page):
 def test_growth_strip_keyboard_scroll_and_reflow(shell_page, width):
     page, state, *_ = shell_page
     page.set_viewport_size({'width': width, 'height': 844})
-    goto(page)
+    goto(page, '/me')                      # the growth ladder left the home page (Me layout C)
     strip = page.locator('.gl-strip').first
     expect(strip).to_have_attribute('tabindex', '0')
     strip.focus()

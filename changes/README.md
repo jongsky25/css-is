@@ -17,3 +17,7 @@ The Office floor opens edge to edge in full screen.
 
 Notes are permanent once released; correct a released note with a new one.
 `python scripts/release_notes.py current` prints the version main would ship.
+
+When a change is worth trying (a new feature people will look for), also add an entry at the top of
+`WHATS_NEW` in `tours.py`: Home shows it once to each account as "What's new", with a "Show me" link to
+the page's tour. Leave fixes and small changes out of it.

@@ -410,6 +410,8 @@ function addFileCopy_(docId, extras) {
     const T = DocumentApp.ElementType;
     for (let i = 0; i < n; i++) {
       const el = body.getChild(i), t = el.getType();
+      // The signature mark stays on the original only: signing needs it exactly once.
+      if (t === T.PARAGRAPH && el.asParagraph().getText().trim() === '{{OFFICE_CONNECT_SIGNATURE}}') continue;
       if (t === T.PARAGRAPH) body.appendParagraph(el.asParagraph().copy());
       else if (t === T.TABLE) body.appendTable(el.asTable().copy());
       else if (t === T.LIST_ITEM) body.appendListItem(el.asListItem().copy());

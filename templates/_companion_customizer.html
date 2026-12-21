@@ -1,4 +1,4 @@
-<fieldset id="companion-customizer" data-stage="{{ wstats.stage if wstats else 1 }}" style="margin-top:1rem;border:1px solid var(--line);border-radius:12px;padding:1rem">
+<fieldset id="companion-customizer" style="margin-top:1rem;border:1px solid var(--line);border-radius:12px;padding:1rem">
   <legend>Customize companion</legend>
   <p class="hint">Try an appearance, then save your profile to keep it. Changing species removes incompatible accessories.</p>
   <div class="field">
@@ -7,6 +7,15 @@
       {% for key,label in wardrobe_modes.items() %}<option value="{{ key }}" {{ 'selected' if wardrobe_preferences.mode == key }}>{{ label }}</option>{% endfor %}
     </select>
   </div>
+  {% for species,coats in companion_coats.items() if species not in ('cat','dog','owl','bird','fish','dolphin','mushroom','succulent','turtle','bonsai','cactus','plant','fern', 'sunflower') or preview_stages[species] >= 7 %}
+  <div class="field" {% if profile.avatar_kind != species %}hidden{% endif %}>
+    <label for="{{ species }}-coat">{% if species in ("cat","dog","owl","bird","fish","dolphin","mushroom","succulent","turtle","bonsai","cactus","plant","fern", "sunflower") %}Fully grown {{ species }} form{% else %}Fully grown {{ species }} coat{% endif %}</label>
+    <select id="{{ species }}-coat" name="{{ species }}_coat" data-coat-species="{{ species }}">
+      {% set selected = wardrobe_preferences.coat if profile.avatar_kind == species else profile.companion_coats.get(species) %}
+      {% for key,label in coats.items() %}<option value="{{ key }}" {{ 'selected' if selected == key }}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  {% endfor %}
   {% for slot,label in [('primary','Head or body / pot finish'),('secondary','Secondary accessory / plant ornament')] %}
   <div class="field" data-personal-accessories>
     <label for="avatar-{{ slot }}">{{ label }}</label>

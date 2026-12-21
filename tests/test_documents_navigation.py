@@ -22,7 +22,7 @@ def test_context_is_normalized_and_targets_preserved():
     assert nav.record_url('https://evil.test/documents/3',origin)=='https://evil.test/documents/3'
 
 
-def test_queue_detail_save_and_revocation(detail_record,viewer,admin):
+def test_queue_detail_save_and_revocation(detail_record,viewer,admin,outsider):
     conn,user,doc,url=detail_record
     queue=viewer.get('/documents?q=Guided')
     link=next(unescape(x) for x in re.findall(r'href="([^"]+)"',queue.text) if x.startswith(url+'?return_to='))
@@ -38,7 +38,8 @@ def test_queue_detail_save_and_revocation(detail_record,viewer,admin):
     assert parse_qs(urlsplit(result.headers['location']).query)['return_to']==[origin]
     assert docs.raw(conn,doc['id'])['revision']>doc['revision']
     conn.execute("UPDATE document SET visibility='restricted' WHERE id=?",(doc['id'],));conn.commit()
-    assert admin.get(link).status_code==404
+    assert outsider.get(link).status_code==404
+    assert admin.get(link).status_code==200   # restricted, yet open to the Super Administrator
 
 
 def test_unsafe_return_not_rendered(detail_record,viewer):

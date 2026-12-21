@@ -138,7 +138,7 @@ def read(conn, email, user=None):
     wanted, unsure = needs(labels, suggestion)
     if not wanted:
         return None
-    full = (ai_core.ai_configured() and ai_core.feature_enabled(conn, 'intake_read')
+    full = (ai_core.ai_available(conn, 'intake_read') and ai_core.feature_enabled(conn, 'intake_read')
             and (len(body) > SIMPLE_CHARS or unsure))
     record = _ask(conn, user, 'intake_read' if full else 'intake_label', subject, body, routing.units(conn), full,
                   {'at': tz.now_iso(), 'tier': 'full' if full else 'quick'})
@@ -147,7 +147,7 @@ def read(conn, email, user=None):
 
 
 def attachment_available(conn):
-    return (ai_core.mode_at_least(conn, 'router') and ai_core.ai_configured()
+    return (ai_core.mode_at_least(conn, 'router') and ai_core.ai_available(conn, 'intake_attach')
             and ai_core.feature_enabled(conn, 'intake_attach'))
 
 
@@ -176,7 +176,7 @@ def read_attachment(conn, email, item, text, user=None, force=False):
 def available(conn):
     return ai_core.mode_at_least(conn, 'router') and (
         (ai_core.feature_enabled(conn, 'intake_label') and ai_core.ai_available(conn, 'intake_label'))
-        or (ai_core.feature_enabled(conn, 'intake_read') and ai_core.ai_configured()))
+        or (ai_core.feature_enabled(conn, 'intake_read') and ai_core.ai_available(conn, 'intake_read')))
 
 
 def pending(conn, limit=2):

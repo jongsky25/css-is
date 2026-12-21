@@ -18,9 +18,14 @@ ACTIONS={'issue','retry_delivery','delivery_no_effect','delivery_accepted','publ
 
 
 def can_issue(conn,user,record):
+    """The preparer, their section team (the advisory's editors), or a Records officer they allowed.
+    Everyone else can read an approved advisory but not issue it (owner decision, Dec 16, 2026)."""
     user=p.actor(conn,user)
-    return user['id']==record['initiator_id'] or (p.has_role(conn,user,'records',record['unit_id']) and bool(conn.execute(
-        "SELECT 1 FROM document_access WHERE document_id=? AND user_id=? AND source='advisory_release'",(record['document_id'],user['id'])).fetchone()))
+    if user['id']==record['initiator_id']:return True
+    if conn.execute("SELECT 1 FROM document_access WHERE document_id=? AND user_id=? AND source='advisory_editor'",
+                    (record['document_id'],user['id'])).fetchone():return True
+    return p.has_role(conn,user,'records',record['unit_id']) and bool(conn.execute(
+        "SELECT 1 FROM document_access WHERE document_id=? AND user_id=? AND source='advisory_release'",(record['document_id'],user['id'])).fetchone())
 
 
 def latest(conn,aid):
@@ -153,6 +158,11 @@ def mutate_in_transaction(conn,user,record,doc,action,data,reason):
         return review._finish(conn,user,doc,'replacement_started',reason,{'status':'draft','approved_version':None,'signed_version':None,'reviewer_id':None},record,issue_id=issued['id'])[1]
     if action=='cancel_issued':
         _stop(conn,user,issued,'cancelled',reason)
+        # Everyone the issued copy was (or may have been) sent to is told it is cancelled; copies never sent are not.
+        for (recipient,) in conn.execute('''SELECT DISTINCT a.recipient FROM advisory_delivery a JOIN document_job j ON j.id=a.job_id
+                WHERE a.issue_id=? AND j.state NOT IN ('pending','cancelled') ORDER BY a.recipient''',(issued['id'],)).fetchall():
+            conn.execute('INSERT OR IGNORE INTO advisory_cancel_notice(issue_id,recipient,reason,created_at) VALUES (?,?,?,?)',
+                         (issued['id'],recipient,reason or '',tz.now_iso()))
         conn.execute('''INSERT INTO advisory_publication VALUES (?,NULL,?,?) ON CONFLICT(advisory_id)
             DO UPDATE SET issue_id=NULL,actor_id=excluded.actor_id,updated_at=excluded.updated_at''',(record['id'],user['id'],tz.now_iso()))
         return review._finish(conn,user,doc,'issue_cancelled',reason,{'status':'cancelled','approved_version':None},record,issue_id=issued['id'])[1]
@@ -165,6 +175,104 @@ def _record_dispatch(conn,user,record,issue,job,outcome,evidence):
         'configured Office Connect mail transport',evidence,tz.now_iso())).lastrowid
     conn.execute('INSERT INTO document_dispatch_recipient(dispatch_id,recipient,outcome,evidence) VALUES (?,?,?,?)',(did,job['recipient'],outcome,evidence))
     event(conn,record['document_id'],user,'advisory_delivery_recorded',{'issue_id':issue['id'],'dispatch_id':did,'job_id':job['id'],'outcome':outcome})
+
+
+def pdf_text(pdf):
+    """The words printed on the issued PDF, so the email can never disagree with the official copy (owner decision,
+    Dec 16, 2026). Empty when the PDF has no readable text."""
+    try:
+        import io
+        from pypdf import PdfReader
+        text='\n'.join((page.extract_text() or '') for page in PdfReader(io.BytesIO(pdf)).pages[:4])
+    except Exception:
+        return ''
+    lines=[' '.join(line.split()) for line in text.splitlines()]
+    text=re.sub(r'\n{3,}','\n\n','\n'.join(lines)).strip()
+    return text[:4000]
+
+
+def issued_on(issued_at):
+    from datetime import datetime
+    try:
+        when=datetime.fromisoformat(issued_at)
+    except (TypeError,ValueError):
+        return issued_at or ''
+    return f"{when.day} {when:%B %Y}"
+
+
+def issued_message(conn,record,issue,pdf,image=True):
+    """Subject, text and HTML for the issued advisory every recipient gets (owner decision, Dec 16, 2026): its number
+    and title, the date, the words on the official copy, and the PDF and image attached. No sign-in link: outside
+    partners get it too."""
+    import mailer
+    from mailer import _e
+    details=json.loads(record.get('details_json') or '{}')
+    subject_row=conn.execute('SELECT subject FROM document WHERE id=?',(record['document_id'],)).fetchone()
+    title=details.get('title') or (subject_row[0] if subject_row else '') or ''
+    number=record['number']
+    heading=f"Advisory {number}"+(f": {title}" if title else '')
+    words=pdf_text(pdf)
+    date=issued_on(issue['issued_at'])
+    intro=(f"The Bureau of Local Health Systems Development issued this advisory on {date}. "
+           +("The official copy is attached as a PDF, with an image you can share." if image else
+             "The official copy is attached as a PDF."))
+    text=[ 'Good day,','',heading,'',intro]+(['','-'*40,words,'-'*40] if words else [])
+    box=(f'<div style="margin:18px 0 0; padding:14px 16px; background:{mailer._BG}; border:1px solid {mailer._BORDER}; '
+         f'border-radius:8px; font-family:Arial,Helvetica,sans-serif; font-size:15px; line-height:1.55; color:{mailer._INK}; '
+         f'white-space:pre-line;">{_e(words)}</div>') if words else ''
+    html=mailer._email_html(greeting='Good day,',heading=heading,intro=_e(intro),extra_html=box)
+    return heading[:150],'\n'.join(text),html
+
+
+def cancellation_message(conn,record,issue,reason):
+    """Subject, text and HTML telling a recipient that an advisory they were sent is cancelled. No sign-in link."""
+    import mailer
+    from mailer import _e
+    details=json.loads(record.get('details_json') or '{}')
+    subject_row=conn.execute('SELECT subject FROM document WHERE id=?',(record['document_id'],)).fetchone()
+    title=details.get('title') or (subject_row[0] if subject_row else '') or ''
+    number=record['number']
+    heading=f"Cancelled: Advisory {number}"+(f" – {title}" if title else '')
+    intro=(f"The Bureau of Local Health Systems Development has cancelled Advisory {number}"
+           +(f", “{title}”," if title else '')+f" issued on {issued_on(issue['issued_at'])}. Please disregard it.")
+    text=['Good day,','',heading,'',intro]+(['','Reason:','  '+reason] if reason else [])
+    box=(f'<div style="margin:18px 0 0; padding:12px 14px; background:{mailer._BG}; border-left:3px solid {mailer._ACCENT}; '
+         f'border-radius:4px;"><p style="margin:0 0 6px; font-family:Arial,Helvetica,sans-serif; font-size:13px; '
+         f'color:{mailer._SOFT};">Reason</p><p style="margin:0; font-family:Arial,Helvetica,sans-serif; font-size:15px; '
+         f'line-height:1.5; color:{mailer._INK}; white-space:pre-line;">{_e(reason)}</p></div>') if reason else ''
+    html=mailer._email_html(greeting='Good day,',heading=heading,intro=_e(intro),extra_html=box)
+    return heading[:150],'\n'.join(text),html
+
+
+def deliver_cancellations(conn,dry_run=False):
+    """Send pending cancellation emails under the advisory email switch. Each address once; an uncertain send is
+    left 'unknown' for a person to check, never resent automatically."""
+    import mailer
+    from send_reminders import _send
+    if not review.sending_allowed(conn) or not st.email_feature_enabled(conn,'document_dispatch'):
+        return 0
+    pending=rows(conn,"SELECT * FROM advisory_cancel_notice WHERE state='pending' ORDER BY id")
+    if dry_run or not pending:
+        return len(pending) if dry_run else 0
+    if not mailer.email_configured():
+        return 0                          # stays pending until mail is set up
+    sent=0
+    for notice in pending:
+        with transaction(conn):
+            if not conn.execute("UPDATE advisory_cancel_notice SET state='sending' WHERE id=? AND state='pending'",(notice['id'],)).rowcount:
+                continue
+        issue=rows(conn,'SELECT * FROM advisory_issue WHERE id=?',(notice['issue_id'],))[0]
+        record=rows(conn,'SELECT * FROM advisory_record WHERE id=?',(issue['advisory_id'],))[0]
+        try:
+            subject,body,html=cancellation_message(conn,record,issue,notice['reason'])
+            state='sent' if _send(conn,'document_dispatch',notice['recipient'],subject,body,html=html).get('sent') else 'unknown'
+        except Exception:
+            state='unknown'
+        conn.execute('UPDATE advisory_cancel_notice SET state=?,sent_at=?,error=? WHERE id=?',
+                     (state,tz.now_iso() if state=='sent' else None,'' if state=='sent' else 'Delivery needs review.',notice['id']))
+        conn.commit()
+        sent+=state=='sent'
+    return sent
 
 
 def execute(conn,operation,*,token,reconcile=False):
@@ -187,13 +295,16 @@ def execute(conn,operation,*,token,reconcile=False):
             jobs.failed(conn,operation,token,'failed',blocked=True,note='Email transport is not configured.');return {'state':'failed'}
         pdf=aw.artifact(conn,user,record['id'],issue['revision_id'],'pdf')
         if aw.digest(pdf)!=issue['pdf_hash'] or job['version_id']!=issue['version_id']:raise d.Conflict('The issued PDF is unavailable.')
+        try:png=aw.artifact(conn,user,record['id'],issue['revision_id'],'png')
+        except ValueError:png=None            # an older advisory with no saved image still goes out with its PDF
+        subject,body,html=issued_message(conn,record,issue,pdf,image=bool(png))
         job.update(delivery)
         conn.execute("UPDATE document_job SET state='running',updated_at=? WHERE id=?",(tz.now_iso(),operation))
     try:
         from send_reminders import _send
-        result=_send(conn,'document_dispatch',delivery['recipient'],'Advisory '+record['number'],
-            'Please see the attached official advisory '+record['number']+'. Issued '+issue['issued_at']+'.',
-            attachments=[(advisory.filename(record['number'],'pdf'),'application/pdf',pdf)])
+        attachments=[(advisory.filename(record['number'],'pdf'),'application/pdf',pdf)]
+        if png:attachments.append((advisory.filename(record['number'],'png'),'image/png',png))
+        result=_send(conn,'document_dispatch',delivery['recipient'],subject,body,html=html,attachments=attachments)
         if not result.get('sent'):raise ValueError('Unconfirmed delivery')
         with transaction(conn):
             jobs.owned(conn,operation,token)

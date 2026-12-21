@@ -93,13 +93,12 @@ def test_exact_initial_assignment_preserves_dates_outputs_proposal_and_document_
     assert saved==snapshot(c) and not rows(c,"SELECT * FROM telegram_delivery WHERE state='queued'")
 
 
-@pytest.mark.parametrize('actor_kind',['proposer','lead','suggested_owner','admin_role','case_unit_officer'])
+@pytest.mark.parametrize('actor_kind',['proposer','lead','suggested_owner','case_unit_officer'])
 def test_assignment_requires_contributing_unit_officer_scope(assign_env,actor_kind):
     env,item,task=assign_env;c,users,*_=env
     c.execute('DELETE FROM document_role_grant WHERE user_id=?',(users[0]['id'],));c.commit()
     if actor_kind=='lead':item=work.confirm_lead(c,users[1],item['id'],item['revision'],users[0]['id'],'Confirmed lead alone')
     elif actor_kind=='suggested_owner':c.execute('UPDATE work_task SET proposed_owner_id=? WHERE id=?',(users[0]['id'],task['id']));c.commit()
-    elif actor_kind=='admin_role':c.execute("UPDATE admin_user SET role='admin' WHERE id=?",(users[0]['id'],));c.commit()
     elif actor_kind=='case_unit_officer':
         c.execute("INSERT INTO document_role_grant(user_id,role,unit_id,created_at) VALUES (?,'records',?,?)",
                   (users[0]['id'],item['unit_id'],links.stamp(NOW)))
@@ -107,12 +106,18 @@ def test_assignment_requires_contributing_unit_officer_scope(assign_env,actor_ki
         c.execute('UPDATE work_task SET unit_id=? WHERE id=?',(other,task['id']));c.commit()
     saved=snapshot(c)
     with pytest.raises(ValueError):
-        if actor_kind=='admin_role':
-            # Changing the account role also revokes Telegram context; test source authority directly.
-            assignment.Adapter().prepare(c,st.get_admin_user_by_id(c,users[0]['id']),
-                                         {'case_id':item['id'],'task_id':task['id'],'owner_id':users[3]['id'],'reason':'Source role test'})
-        else:prepare((env,item,task))
+        prepare((env,item,task))
     assert saved==snapshot(c)
+
+
+def test_super_administrator_holds_officer_scope_for_assignment(assign_env):
+    """Owner decision (December 11, 2026): the Super Administrator acts on every Documents record and its work."""
+    env,item,task=assign_env;c,users,*_=env
+    c.execute('DELETE FROM document_role_grant WHERE user_id=?',(users[0]['id'],))
+    c.execute("UPDATE admin_user SET role='admin' WHERE id=?",(users[0]['id'],));c.commit()
+    # Changing the account role also revokes Telegram context; test source authority directly.
+    assignment.Adapter().prepare(c,st.get_admin_user_by_id(c,users[0]['id']),
+                                 {'case_id':item['id'],'task_id':task['id'],'owner_id':users[3]['id'],'reason':'Source role test'})
 
 
 def test_proposed_owner_without_document_access_is_refused_before_preview(assign_env):

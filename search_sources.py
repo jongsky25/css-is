@@ -27,6 +27,7 @@ import office_connect as oconn
 import rooms
 import storage as st
 import search_typo
+import tours
 
 log = logging.getLogger("search_sources")
 
@@ -99,6 +100,10 @@ def _people(conn, user, terms, ctx):
 
 CAL_BACK_DAYS = 30
 CAL_AHEAD_DAYS = 90
+
+
+# A help row's hint is the matching step, cut to fit one or two lines of the results list.
+HELP_HINT_CHARS = 140
 
 
 def _long_enough(terms):
@@ -198,19 +203,40 @@ def _room(conn, user, terms, ctx):
 
 
 def _help(conn, user, terms, ctx):
+    """Page guides whose text holds every content word of the search ("how do I"
+    and the like are dropped). The row answers with the best-matching step and
+    links to the tour opened at that step, so the hint reads as a short answer and
+    the click is "Show me"."""
     if not _long_enough(terms):
         return []
+    words = tours.content_terms(terms)
     rows = []
     for g in ctx["help_catalog"]():
-        texts = [(s.get("title") or "", s.get("body") or "") for s in g["steps"]]
-        hay = (g["label"] + " " + " ".join(a + " " + b for a, b in texts)).lower()
-        if all(t in hay for t in terms):
-            hit = next((a for a, b in texts if all(t in (a + " " + b).lower() for t in terms)), "")
-            rows.append({"title": f"How to use {g['label']}", "hint": hit or "Page guide",
-                         "url": g["replay_url"], "section": "Help", "kw": ""})
-            if len(rows) >= SECTION_CAP:
-                break
-    return rows
+        # A question in Filipino matches the Filipino text of the same tour, and is
+        # answered in Filipino; the link opens the same step either way.
+        best = None
+        for steps in (g["steps"], tours.tour_for(g["key"], "fil")):
+            hay = (g["label"] + " " + " ".join((s.get("title") or "") + " " + (s.get("body") or "")
+                                               for s in steps)).lower()
+            if not all(t in hay for t in words):
+                continue
+            i, score = tours.match_step(steps, words)
+            if best is None or score > best[2]:
+                best = (steps, i, score)
+        if best is None:
+            continue
+        steps, i, score = best
+        score += 2 * sum(t in g["label"].lower() for t in words)     # the page itself is named
+        if i is None:
+            hint, url = "Page guide", g["replay_url"]
+        else:
+            body = steps[i]["body"]
+            body = body if len(body) <= HELP_HINT_CHARS else body[:HELP_HINT_CHARS - 1].rsplit(" ", 1)[0] + "…"
+            hint, url = f"{steps[i]['title']}: {body}", tours.step_url(g["replay_url"], i)
+        rows.append((-score, len(rows), {"title": f"How to use {g['label']}", "hint": hint,
+                                          "url": url, "section": "Help", "kw": ""}))
+    # The guide whose step answers best comes first.
+    return [row for _s, _n, row in sorted(rows)][:SECTION_CAP]
 
 
 def _today_label(state):

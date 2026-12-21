@@ -1,0 +1,432 @@
+{
+  "_about": "Narration for the per-feature tutorial videos (docs/HELP_AND_TOURS_PLAN.md, item 7). Each video opens its page as a staff member on a phone (390x844, synthetic data), says `intro` over the plain page, then one line per tour step (the steps a staff member sees, in order), then `outro`. A line's length sets how long its step stays on screen. Re-record with scripts/tour_videos/README.md when a page or its tour changes.",
+  "voices": {
+    "en": "XrExE9yKIg1WjnnlVkGX",
+    "fil": "lFCOuzIb9hJoQutHWXC0"
+  },
+  "videos": {
+    "calendar": {
+      "url": "/calendar",
+      "title": {
+        "en": "Office calendar",
+        "fil": "Office calendar"
+      },
+      "en": [
+        "This is the office calendar. Here is how to find your way around.",
+        "List shows what is coming up. People shows who is where each day. Timeline, Week and Month lay the same items out by date.",
+        "Tap Add to put a meeting, training, trip, deadline or leave on the calendar. Name the people involved, so it shows on their calendars too.",
+        "Search titles, places and people, and choose whose items to see: yours, your section, your division, or everything you can see.",
+        "Use Filters to show only one type, status, tag or unit. Tap the cross on a chip to remove it.",
+        "Under More, you can quick-add, reserve the conference room, see birthdays, and put the calendar on your phone.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ito ang office calendar. Ganito ang paggamit nito.",
+        "Sa List, makikita ang mga paparating. Sa People, kung nasaan ang bawat isa araw-araw. Ang Timeline, Week at Month ay inaayos ang parehong mga item ayon sa petsa.",
+        "Pindutin ang Add para maglagay ng meeting, training, biyahe, deadline o leave. Ilagay ang mga kasama, para lumabas din ito sa kanilang calendar.",
+        "Maghanap ayon sa pamagat, lugar o tao, at piliin kung kanino ang makikita: sa iyo, sa section mo, sa division mo, o lahat ng puwede mong makita.",
+        "Gamitin ang Filters para isang uri, status, tag o unit lang ang lumabas. Pindutin ang ekis sa chip para alisin ito.",
+        "Sa More, puwedeng mag-quick add, mag-reserve ng conference room, makita ang mga birthday, at ilagay ang calendar sa iyong phone.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "work_arrangement_file": {
+      "url": "/work-arrangement/file",
+      "title": {
+        "en": "Filing your work arrangement",
+        "fil": "Pag-file ng work arrangement"
+      },
+      "en": [
+        "This is where you file your work arrangement for each half-month.",
+        "You file one arrangement per period. It goes to your approver, and your current arrangement stays in place until they decide.",
+        "First, pick the half-month you are filing for. Each choice shows its deadline.",
+        "Then choose regular on-site, compressed workweek, or a work-from-home day, and pick the weekday. You will be warned if few colleagues would be left on-site that day.",
+        "Add a note if you like, and send it for approval. You can withdraw it while it is still waiting.",
+        "If no period is open, filing has closed for now. Come back after the next cut-off.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Dito mo ipa-file ang iyong work arrangement para sa bawat kalahating buwan.",
+        "Isang arrangement bawat period. Mapupunta ito sa iyong approver, at mananatili ang kasalukuyan mong arrangement hangga't wala pa silang desisyon.",
+        "Una, piliin ang kalahating buwan na ipa-file mo. Makikita sa bawat pagpipilian ang deadline nito.",
+        "Pagkatapos, piliin kung regular on-site, compressed workweek, o work-from-home day, at piliin ang araw. May babala kung kaunti na lang ang maiiwan sa opisina sa araw na iyon.",
+        "Magdagdag ng note kung gusto mo, at ipadala para sa approval. Puwede mo itong bawiin habang naghihintay pa.",
+        "Kung walang bukas na period, sarado muna ang filing. Bumalik pagkatapos ng susunod na cut-off.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "wellness_apply": {
+      "url": "/wellness/apply",
+      "title": {
+        "en": "Requesting a wellness break",
+        "fil": "Pag-request ng wellness break"
+      },
+      "en": [
+        "Here is how to request your weekly wellness break.",
+        "First, see how many of this week's two hours you can still request.",
+        "Choose a workday in the current week.",
+        "Take the two hours at once, or split them into two one-hour breaks.",
+        "Pick a start time. Only times you can still book are shown.",
+        "Choose a healthy activity, such as exercise or rest, or describe your own.",
+        "Send it to your approver. You will be notified when they decide.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito mag-request ng iyong lingguhang wellness break.",
+        "Una, tingnan kung ilan pa sa dalawang oras ngayong linggo ang puwede mong i-request.",
+        "Pumili ng araw ng trabaho sa linggong ito.",
+        "Puwedeng sabay ang dalawang oras, o hatiin sa dalawang tig-isang oras na break.",
+        "Pumili ng oras ng simula. Ang mga oras lang na puwede pang i-book ang makikita.",
+        "Pumili ng malusog na gawain, gaya ng ehersisyo o pahinga, o isulat ang sarili mong gawain.",
+        "Ipadala ito sa iyong approver. Aabisuhan ka kapag may desisyon na.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "rooms": {
+      "url": "/rooms",
+      "title": {
+        "en": "Reserving the conference room",
+        "fil": "Pag-reserve ng conference room"
+      },
+      "en": [
+        "Here is how to reserve the conference room.",
+        "These tabs show the room's availability, your reservations, and your meal requests.",
+        "Use the arrows to see other weeks, or tap Today to come back to this week.",
+        "The board shows the earliest date you can request, and what each mark means: free, requested, booked, yours, or unavailable.",
+        "Tap a free hour, then another on the same day, to choose a range. Then fill in the meeting details and send your request.",
+        "On a phone, tap Request to type the date, hours and meeting details yourself. The Administrative Section approves the request, and you can track it under your reservations.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito mag-reserve ng conference room.",
+        "Makikita sa mga tab na ito ang availability ng room, ang mga reservation mo, at ang mga meal request mo.",
+        "Gamitin ang mga arrow para makita ang ibang linggo, o pindutin ang Today para bumalik sa linggong ito.",
+        "Makikita sa board ang pinakamaagang petsang puwede kang mag-request, at ang ibig sabihin ng bawat marka: free, requested, booked, yours, o unavailable.",
+        "Pindutin ang isang bakanteng oras, tapos isa pa sa parehong araw, para pumili ng range. Pagkatapos, ilagay ang detalye ng meeting at ipadala ang request mo.",
+        "Sa phone, pindutin ang Request para i-type mismo ang petsa, oras at detalye ng meeting. Ang Administrative Section ang mag-aapruba, at masusundan mo ito sa mga reservation mo.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "travel_mine": {
+      "url": "/travel",
+      "title": {
+        "en": "Filing a travel claim",
+        "fil": "Pag-file ng travel claim"
+      },
+      "en": [
+        "This is where you file and follow your travel claims.",
+        "These tabs open your claims, the claims table, a new claim, and the policy rates used on the forms.",
+        "In-person and hybrid activities you are part of appear here. Choose File a claim to start one, or No claim needed to hide it.",
+        "Travel that is not on the calendar? Use this to file for it.",
+        "Every claim you started is listed here, with its status and due date. Open one to see its checklist, its forms, and what to do next.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Dito mo ipa-file at susundan ang mga travel claim mo.",
+        "Binubuksan ng mga tab na ito ang mga claim mo, ang claims table, ang bagong claim, at ang mga policy rate na ginagamit sa mga form.",
+        "Lumalabas dito ang mga in-person at hybrid na activity na kasama ka. Piliin ang File a claim para magsimula, o No claim needed para itago ito.",
+        "May biyaheng wala sa calendar? Gamitin ito para i-file iyon.",
+        "Nakalista rito ang bawat claim na sinimulan mo, kasama ang status at due date. Buksan ang isa para makita ang checklist, ang mga form, at ang susunod na gagawin.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "wellness_approvals": {
+      "url": "/approvals",
+      "as": "chief",
+      "title": {
+        "en": "Approvals, for chiefs",
+        "fil": "Approvals, para sa mga chief"
+      },
+      "en": [
+        "As a section chief, this is where you decide your staff's requests.",
+        "The heading tells you how many requests are waiting on you.",
+        "Jump straight to a queue: wellness breaks, work arrangements, and for the Administrative Section, room requests.",
+        "Wellness break requests show the day, the time and the activity.",
+        "Work arrangements show the period and the weekday. A flag warns you when approving would leave a day with few people on-site; the decision is still yours.",
+        "Add a remark if you like, then tap Approve or Deny. The person is told of your decision.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Bilang section chief, dito ka nagdedesisyon sa mga request ng staff mo.",
+        "Sinasabi ng heading kung ilang request ang naghihintay sa iyo.",
+        "Pumunta agad sa isang queue: wellness break, work arrangement, at para sa Administrative Section, mga room request.",
+        "Makikita sa wellness break request ang araw, oras at gawain.",
+        "Makikita sa work arrangement ang period at ang araw. May babala kapag kaunti na lang ang maiiwan sa opisina sa araw na iyon kung aaprubahan mo; ikaw pa rin ang magdedesisyon.",
+        "Maglagay ng remark kung gusto mo, saka pindutin ang Approve o Deny. Malalaman ng tao ang desisyon mo.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "work_arrangement_schedule": {
+      "url": "/work-arrangement/schedule",
+      "as": "admin",
+      "title": {
+        "en": "Team schedule and ANNEX C",
+        "fil": "Team schedule at ANNEX C"
+      },
+      "en": [
+        "This is the team schedule, for chiefs and the Admin Officer.",
+        "Move between periods with earlier and later. The tiles show who has filed, what is approved or waiting, and the day with the fewest people on-site.",
+        "Download the period's ANNEX C as Excel or PDF. Only approved arrangements are printed.",
+        "Check each weekday for thin coverage. People who have not filed yet are listed below, so you can remind them before the deadline.",
+        "The full roster shows everyone with their arrangement and status.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ito ang team schedule, para sa mga chief at sa Admin Officer.",
+        "Lumipat sa ibang period gamit ang earlier at later. Makikita sa mga tile kung sino na ang nag-file, alin ang approved o naghihintay, at ang araw na pinakakaunti ang nasa opisina.",
+        "I-download ang ANNEX C ng period bilang Excel o PDF. Ang mga approved lang ang naipi-print.",
+        "Tingnan ang bawat araw kung kulang ang nasa opisina. Nakalista sa ibaba ang mga hindi pa nag-file, para mapaalalahanan mo sila bago ang deadline.",
+        "Makikita sa full roster ang lahat, kasama ang arrangement at status nila.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "wellness_team": {
+      "url": "/wellness/dashboard",
+      "as": "admin",
+      "title": {
+        "en": "Wellness team monitoring",
+        "fil": "Pagsubaybay sa wellness ng team"
+      },
+      "en": [
+        "Chiefs use this page to follow their team's wellness breaks.",
+        "Use the arrows to see other weeks. File a late break is here too, for a break your staff took but could not file in time.",
+        "Pick the dates and download the Annex A register in Excel.",
+        "The tiles show how much of the weekly hours were used, how many requests are waiting, and how many breaks had a reflection.",
+        "See hours used against hours allowed for each section, then each person's breaks.",
+        "Every request not yet decided is listed here, from any week. Ones waiting two days or more are marked.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ginagamit ng mga chief ang page na ito para subaybayan ang mga wellness break ng team nila.",
+        "Gamitin ang mga arrow para makita ang ibang linggo. Nandito rin ang File a late break, para sa break na nagawa ng staff mo pero hindi naipa-file sa oras.",
+        "Piliin ang mga petsa at i-download ang Annex A register sa Excel.",
+        "Makikita sa mga tile kung gaano karami sa lingguhang oras ang nagamit, ilang request ang naghihintay, at ilang break ang may reflection.",
+        "Tingnan ang nagamit na oras laban sa pinapayagang oras ng bawat section, saka ang mga break ng bawat tao.",
+        "Nakalista rito ang bawat request na hindi pa napagdedesisyunan, mula sa kahit anong linggo. Namarkahan ang mga naghihintay nang dalawang araw o higit pa.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "home_page": {
+      "url": "/",
+      "as": "admin",
+      "title": {
+        "en": "Your Home page",
+        "fil": "Ang Home page mo"
+      },
+      "en": [
+        "This is Home, the first page you see in Office Connect.",
+        "Search or ask in one box: a colleague, a meeting, a page, or a question like who is in the office today.",
+        "Team shows your unit today. Me shows only your own breaks, filings and requests. Calendar opens the office calendar right here.",
+        "See how many of your team are in the office, working from home, in the field, or on leave. Tap a group for the names.",
+        "Needs you lists what is waiting on you: a break to check in, an arrangement to file, a request to approve. Tap a line to do it.",
+        "Your week shows the next seven days from the office calendar: meetings, trips, holidays, and who is away.",
+        "Open this for your team's charts: wellness hours, work arrangements filed, and activities. Each chart links to its full page.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ito ang Home, ang unang page na makikita mo sa Office Connect.",
+        "Maghanap o magtanong sa iisang box: isang kasamahan, meeting, page, o tanong gaya ng sino ang nasa opisina ngayon.",
+        "Ipinapakita ng Team ang unit mo ngayong araw. Ang Me ay para lang sa sarili mong break, filing at request. Binubuksan ng Calendar ang office calendar dito mismo.",
+        "Makikita kung ilan sa team mo ang nasa opisina, naka-work from home, nasa field, o naka-leave. Pindutin ang isang grupo para makita ang mga pangalan.",
+        "Nakalista sa Needs you ang mga naghihintay sa iyo: break na iche-check in, arrangement na ipa-file, request na aaprubahan. Pindutin ang isang linya para gawin ito.",
+        "Ipinapakita ng Your week ang susunod na pitong araw mula sa office calendar: meeting, biyahe, holiday, at kung sino ang wala.",
+        "Buksan ito para sa mga chart ng team mo: wellness hours, mga na-file na work arrangement, at mga activity. Bawat chart ay may link sa buong page nito.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "documents": {
+      "url": "/documents/actions",
+      "title": {
+        "en": "Documents",
+        "fil": "Documents"
+      },
+      "en": [
+        "Here is how Documents works.",
+        "Letters, memos and requests are tracked here from the day they arrive until they are answered or sent out.",
+        "On a phone, the main screens sit at the bottom: For me, Inbox if you handle records, Search, and New.",
+        "Choose what to see. My next steps shows the documents waiting for you. Mentions shows where you were tagged. Shared work lists your work tasks.",
+        "Narrow the list to steps that are ready for you, waiting on someone else, or need attention. Tick Overdue only to see what is late.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito gumagana ang Documents.",
+        "Dito sinusubaybayan ang mga sulat, memo at request mula sa araw na dumating ang mga ito hanggang masagot o maipadala.",
+        "Sa phone, nasa ibaba ang mga pangunahing screen: For me, Inbox kung ikaw ang humahawak ng records, Search, at New.",
+        "Piliin ang gustong makita. Ipinapakita ng My next steps ang mga dokumentong naghihintay sa iyo. Ipinapakita ng Mentions kung saan ka na-tag. Nakalista sa Shared work ang mga work task mo.",
+        "Paliitin ang listahan sa mga hakbang na handa na para sa iyo, naghihintay sa iba, o kailangang tingnan. I-tick ang Overdue only para makita ang mga late.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "advisories": {
+      "url": "/advisories",
+      "title": {
+        "en": "Advisories",
+        "fil": "Advisories"
+      },
+      "en": [
+        "This is where office advisories are prepared, approved and sent. Everyone signed in can read the advisories listed here.",
+        "Here is the list of advisories, each with its status.",
+        "Tap New advisory and say what it is for: an activity, a new activity, or a general notice.",
+        "Open this for the four steps: write it in Google Slides, the Division Chief and then the Director approve it, and it is emailed to the people you chose.",
+        "Filter by division, status, month or audience, then tap Filter.",
+        "These counts show how many advisories are drafts, waiting for approval, issued, or need attention. Tap one to list them.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Dito inihahanda, inaaprubahan at ipinapadala ang mga office advisory. Puwedeng basahin ng lahat ng naka-sign in ang mga advisory na nakalista rito.",
+        "Narito ang listahan ng mga advisory, kasama ang status ng bawat isa.",
+        "Pindutin ang New advisory at sabihin kung para saan ito: isang activity, bagong activity, o pangkalahatang abiso.",
+        "Buksan ito para sa apat na hakbang: isulat ito sa Google Slides, aaprubahan ng Division Chief at saka ng Director, at ie-email ito sa mga taong pinili mo.",
+        "I-filter ayon sa division, status, buwan o audience, saka pindutin ang Filter.",
+        "Ipinapakita ng mga bilang na ito kung ilang advisory ang draft, naghihintay ng approval, na-issue na, o kailangang tingnan. Pindutin ang isa para makita ang listahan.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "rooms_meals_mine": {
+      "url": "/meals/new",
+      "title": {
+        "en": "Requesting meals",
+        "fil": "Pag-request ng meals"
+      },
+      "en": [
+        "Here is how to request meals for an activity.",
+        "You can request meals for any activity or venue, even without a room booking. My meal requests shows how each one is going.",
+        "Give the title, date, venue and number of people. Send it at least two calendar days before the activity.",
+        "Tick each meal you need and set its delivery time. Add dietary needs in the box above.",
+        "There is no approval step. The Administrative Section orders the meals, and you follow progress under My meal requests.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito mag-request ng meals para sa isang activity.",
+        "Puwede kang mag-request ng meals para sa kahit anong activity o lugar, kahit walang room booking. Makikita sa My meal requests kung nasaan na ang bawat isa.",
+        "Ilagay ang pamagat, petsa, lugar at bilang ng tao. Ipadala ito nang hindi bababa sa dalawang araw bago ang activity.",
+        "I-tick ang bawat meal na kailangan mo at itakda ang oras ng delivery. Ilagay ang dietary needs sa box sa itaas.",
+        "Walang approval na kailangan. Ang Administrative Section ang mag-oorder ng meals, at masusundan mo ito sa My meal requests.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "supplies": {
+      "url": "/supplies",
+      "as": "admin",
+      "with": "supplies",
+      "title": {
+        "en": "Requesting supplies",
+        "fil": "Pag-request ng supplies"
+      },
+      "en": [
+        "Here is how to request office supplies and follow your requests.",
+        "These links open each part of Supplies. Staff see Home, Request supplies and My requests. Approvers and custodians also see the screens for their job.",
+        "Tap Request supplies, pick the items and how many you need, add a purpose, then send. Your request goes to your approver.",
+        "Requests waiting on you show here, such as a draft to finish or a request sent back for correction. Tap the button on the card to continue.",
+        "Your latest requests show where each one is, from approval to release. When you receive the items, confirm it on the release.",
+        "Each box counts records you can act on, such as approvals, items ready to issue, or stock warnings. Tap a box to open the list.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito mag-request ng office supplies at subaybayan ang mga request mo.",
+        "Binubuksan ng mga link na ito ang bawat bahagi ng Supplies. Nakikita ng staff ang Home, Request supplies at My requests. Nakikita rin ng mga approver at custodian ang mga screen para sa trabaho nila.",
+        "Pindutin ang Request supplies, piliin ang mga item at ilan ang kailangan mo, ilagay ang purpose, saka ipadala. Mapupunta ang request mo sa approver mo.",
+        "Lumalabas dito ang mga request na naghihintay sa iyo, gaya ng draft na tatapusin o request na ibinalik para itama. Pindutin ang button sa card para ituloy.",
+        "Ipinapakita ng mga pinakabagong request mo kung nasaan na ang bawat isa, mula approval hanggang release. Kapag natanggap mo na ang mga item, kumpirmahin ito sa release.",
+        "Binibilang ng bawat box ang mga record na puwede mong aksyunan, gaya ng approvals, items na handa nang i-issue, o stock warnings. Pindutin ang box para buksan ang listahan.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "travel_review": {
+      "url": "/travel/review/{review_ref}",
+      "as": "admin",
+      "with": "travel",
+      "title": {
+        "en": "Reviewing travel papers",
+        "fil": "Pag-review ng travel papers"
+      },
+      "en": [
+        "Here is how to review a traveller's papers when they choose you as their reviewer.",
+        "Travellers ask you to check their forms and attachments before they hand in the paper copies. Approving here does not approve or pay the claim.",
+        "Open every form and uploaded file, and check that it is complete and correct.",
+        "Add a note for each missing or incorrect item, so the traveller knows exactly what to fix.",
+        "Send your notes to return the claim to the traveller, or approve when everything is in order. Either way, the traveller gets an email.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito i-review ang papers ng traveller kapag ikaw ang pinili nilang reviewer.",
+        "Hinihiling ng traveller na i-check mo ang mga form at attachment nila bago nila ipasa ang paper copies. Ang pag-approve dito ay hindi pag-approve o pagbayad sa claim.",
+        "Buksan ang bawat form at in-upload na file, at tiyaking kumpleto at tama ito.",
+        "Maglagay ng note sa bawat kulang o maling item, para alam ng traveller kung ano mismo ang aayusin.",
+        "Ipadala ang mga note mo para ibalik ang claim sa traveller, o i-approve kapag maayos na ang lahat. Alinman dito, makakatanggap ng email ang traveller.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "travel_verify": {
+      "url": "/travel/verify",
+      "as": "admin",
+      "with": "travel",
+      "title": {
+        "en": "Verifying travel flags",
+        "fil": "Pag-verify ng travel flags"
+      },
+      "en": [
+        "Here is how the Administrative Section verifies travel flags.",
+        "Some travel claims need the Administrative Section to confirm a fare, route or role. You record the decision here; nothing on this page pays or approves a claim.",
+        "Each flag waiting for a decision is listed with the traveller and activity. Open the reference to see the full filing.",
+        "Tap Verified, or add a note and tap Reject. The traveller then finishes the checklist.",
+        "Recently decided shows your section's latest decisions, with the note and who decided.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito mag-verify ng travel flags ang Administrative Section.",
+        "May mga travel claim na kailangang kumpirmahin ng Administrative Section ang pamasahe, ruta o role. Dito mo itatala ang desisyon; walang anuman sa page na ito ang nagbabayad o nag-a-approve ng claim.",
+        "Nakalista ang bawat flag na naghihintay ng desisyon, kasama ang traveller at activity. Buksan ang reference para makita ang buong filing.",
+        "Pindutin ang Verified, o maglagay ng note at pindutin ang Reject. Tatapusin pa ng traveller ang checklist.",
+        "Ipinapakita ng Recently decided ang mga pinakabagong desisyon ng section mo, kasama ang note at kung sino ang nagpasya.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "travel_receive": {
+      "url": "/travel/receive",
+      "as": "admin",
+      "with": "travel",
+      "title": {
+        "en": "Receiving travel papers",
+        "fil": "Pagtanggap ng travel papers"
+      },
+      "en": [
+        "Here is how the Admin Unit records that a claim's signed papers have arrived.",
+        "These are claims the traveller marked as submitted. They stay here until the signed papers reach the Admin Unit.",
+        "Tap Mark received when the papers arrive, so the traveller can see it.",
+        "Claims already received are listed below. Tap Undo if one was marked by mistake.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito itala ng Admin Unit na dumating na ang signed papers ng isang claim.",
+        "Ito ang mga claim na minarkahan ng traveller na submitted. Nandito lang sila hangga't hindi pa dumarating sa Admin Unit ang signed papers.",
+        "Pindutin ang Mark received pagdating ng papers, para makita ito ng traveller.",
+        "Nakalista sa ibaba ang mga claim na natanggap na. Pindutin ang Undo kung may namarkahan nang hindi sinasadya.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    },
+    "travel_preaudit": {
+      "url": "/travel/preaudit",
+      "as": "admin",
+      "with": "travel",
+      "title": {
+        "en": "Pre-audit before FMS",
+        "fil": "Pre-audit bago ang FMS"
+      },
+      "en": [
+        "Here is how to pre-audit travel claims before the papers go to FMS.",
+        "This shows how many claims are marked ready, and how many still have something to check.",
+        "Nothing outstanding means the platform sees nothing missing. It does not check the papers themselves. Decide flags in Verify travel flags.",
+        "Each memo point shows as Nothing outstanding, Check, or Not applicable, with what the platform sees.",
+        "You can replay this tour any time. Tap the question mark at the top, or on a phone, open the menu."
+      ],
+      "fil": [
+        "Ganito mag-pre-audit ng travel claims bago ipadala ang papers sa FMS.",
+        "Ipinapakita nito kung ilang claim ang minarkahang ready, at ilan pa ang may kailangang i-check.",
+        "Ang Nothing outstanding ay nangangahulugang walang nakikitang kulang ang platform. Hindi nito tinitingnan ang mismong papers. Pagpasyahan ang mga flag sa Verify travel flags.",
+        "Bawat punto ng memo ay lumalabas bilang Nothing outstanding, Check, o Not applicable, kasama ang nakikita ng platform.",
+        "Puwede mong ulitin ang tour na ito anumang oras. Pindutin ang tandang pananong sa itaas, o sa phone, buksan ang menu."
+      ]
+    }
+  }
+}

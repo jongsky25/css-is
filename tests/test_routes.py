@@ -345,3 +345,46 @@ def test_seq_no_tokens(client):
 
 def test_openapi_available_to_admin(admin):
     assert admin.get("/openapi.json").status_code == 200
+
+
+def test_participation_default_view_is_prebuilt(admin, app_mod, monkeypatch):
+    """UX telemetry (December 2026): Participation's median first byte was 7.4 s,
+    because its view was built on the first visit after every restart. The
+    whole-bureau default is now built with the other hot views."""
+    conn = app_mod.get_conn()
+    try:
+        app_mod.invalidate_views()
+        app_mod._prewarm_dashboard(app_mod.get_atoms(conn), conn)
+    finally:
+        conn.close()
+
+    def not_again(*_a, **_k):
+        raise AssertionError("the default Participation view was rebuilt on request")
+    monkeypatch.setattr(app_mod, "_participation_build", not_again)
+    assert admin.get("/dashboard/participation").status_code == 200
+
+
+def test_pages_and_assets_are_compressed_except_supplies(admin):
+    """UX telemetry (December 2026): nothing was compressed. Pages, stylesheets and
+    scripts are gzipped now; Supplies pages, which carry a form token, are not."""
+    for path in ("/", "/static/css/app.css", "/static/js/app.js"):
+        r = admin.get(path, headers={"Accept-Encoding": "gzip"})
+        assert r.status_code == 200 and r.headers.get("content-encoding") == "gzip", path
+    r = admin.get("/supplies", headers={"Accept-Encoding": "gzip"})
+    assert r.headers.get("content-encoding") is None
+    r = admin.get("/", headers={"Accept-Encoding": "identity"})
+    assert r.headers.get("content-encoding") is None and "<html" in r.text
+
+
+def test_static_files_are_tagged_by_content_so_deploys_do_not_resend_them(admin, app_mod):
+    """UX telemetry (December 2026): every deploy rewrote the static files, and the
+    timestamp-based ETag made phones download all the art again. The tag is now a hash
+    of the content: same bytes, same tag, a 304 on revalidation."""
+    import hashlib, os
+    path = os.path.join(os.path.dirname(app_mod.__file__), "static", "css", "app.css")
+    want = '"' + hashlib.md5(open(path, "rb").read(), usedforsecurity=False).hexdigest() + '"'
+    first = admin.get("/static/css/app.css")
+    assert first.headers["etag"] == want
+    os.utime(path)                                                     # a deploy touches the file
+    again = admin.get("/static/css/app.css", headers={"If-None-Match": want})
+    assert again.status_code == 304

@@ -13,7 +13,7 @@ import pytest
 
 
 @pytest.fixture
-def baseline_server(app_mod):
+def baseline_server(app_mod, request):
     import auth
     import hashlib
     import importlib.metadata
@@ -47,9 +47,13 @@ def baseline_server(app_mod):
     }, indent=2))
     from starlette.middleware.gzip import GZipMiddleware
     conn = st.connect(app_mod.DB)
-    user = st.get_admin_user(conn, 'admin@test.local')
+    # The 400-point acceptance fixture exercises earned stage six. A super
+    # administrator previews the final form regardless of earned points.
+    stage_six = os.getenv('CSS_AVATAR_MATURE') == '1'
+    default_owner = 'viewer@test.local' if stage_six else 'admin@test.local'
+    user = st.get_admin_user(conn, getattr(request, 'param', default_owner))
     st.set_user_avatar(conn, user['id'], os.getenv('CSS_AVATAR_KIND', 'cat'), 'Baseline Cat')
-    if os.getenv('CSS_AVATAR_MATURE') == '1':
+    if stage_six:
         from datetime import date, timedelta
         for week in range(40):
             day = (date(2026, 7, 13) - timedelta(weeks=week)).isoformat()

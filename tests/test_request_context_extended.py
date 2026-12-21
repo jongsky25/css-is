@@ -94,7 +94,7 @@ def test_blocker_and_team_save_keep_context(proposal_record, viewer):
     expect_context(viewer.get(good.headers['location']), receipt)
 
 
-def test_aggregate_context_does_not_spread_to_other_cases_or_leak_after_revocation(proposal_record, viewer, admin):
+def test_aggregate_context_does_not_spread_to_other_cases_or_leak_after_revocation(proposal_record, viewer, admin, outsider):
     c, u, doc, saved, receipt, target, message = prepare(proposal_record, viewer)
     other = work.create(c, u, {'title': 'Unrelated case', 'outcome': 'Different output', 'unit_id': proposal_record[3]})
     for path in ('/work/team', '/work/support'):
@@ -103,7 +103,7 @@ def test_aggregate_context_does_not_spread_to_other_cases_or_leak_after_revocati
         for link in hrefs(page.text):
             if urlsplit(link).path == f"/work/{other['id']}":
                 assert 'source_task' not in link
-        denied = admin.get(path + '?' + context_query(saved))
+        denied = outsider.get(path + '?' + context_query(saved))
         assert NAV not in denied.text and receipt not in denied.text
         forged = viewer.get(path + '?source_task=invalid&return_to=https://evil.test')
         assert NAV not in forged.text and 'evil.test' not in forged.text

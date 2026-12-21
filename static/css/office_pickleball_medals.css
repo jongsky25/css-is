@@ -1,0 +1,87 @@
+#gy-medals-open {
+  display:flex; width:100%; align-items:center; gap:10px; text-align:left;
+  padding:7px 12px; margin-bottom:8px; border:1px solid #d1b0ff; border-radius:14px;
+  color:#efe2ff; font-size:18px; background:linear-gradient(112deg,#503577,#272453 70%,#201c43)
+}
+#gy-medals-open span { flex:1 }
+#gy-medals-open svg { width:36px; color:#ffda75 }
+#gy-medals-status { display:block; color:#dccafa; font-size:13px }
+#gy-awards-medals {
+  display:grid; justify-items:center; align-content:center; margin:0 8px 0 auto;
+  font-size:13px; min-height:44px; padding:0 7px; border-radius:13px; color:#ffda75;
+  background:#432f54; border:1px solid #ffda75
+}
+#gy-awards-medals svg { width:22px }
+#gy-medals {
+  width:min(94vw,414px); max-width:98vw; max-height:96dvh; padding:6px 14px 15px;
+  color:white; background:radial-gradient(ellipse at 20% 0,#483672,transparent 60%),var(--night);
+  border:2px solid #dfbbff; border-radius:24px; box-shadow:0 14px 60px #020921aa; overscroll-behavior:contain
+}
+#gy-medals::backdrop { background:#040921cf; backdrop-filter:blur(5px) }
+#gy-medals header { display:flex; align-items:center; justify-content:space-between; margin-bottom:7px }
+#gy-medals h2 { font-size:clamp(22px,6.6vw,27px); color:#f5e6ff }
+#gy-medals-close { font-size:28px; width:44px; height:44px; border-radius:50%; background:#151c3c }
+.gy-medal-records {
+  display:flex; text-align:center; font-size:14px; color:#d0ddff;
+  background:#070e2b9c; border-radius:14px; padding:9px 0; margin-bottom:10px
+}
+.gy-medal-records > span { width:50%; overflow-wrap:anywhere }
+.gy-medal-records span + span { border-left:1px solid #9783d270 }
+.gy-medal-records b { display:block; font-size:23px; color:#ffdc77; line-height:1.13 }
+#gy-medal-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px }
+[data-medal=mvp] { --tint:#ffdc6b; --wash:#6e3b36 }
+[data-medal=perfect] { --tint:#77f5f0; --wash:#10475c }
+[data-medal=defender] { --tint:#cdb6ff; --wash:#422e74 }
+[data-medal=combo] { --tint:#ffa493; --wash:#672c54 }
+#gy-medal-grid button {
+  display:flex; flex-direction:column; align-items:center; gap:3px; padding:10px 3px;
+  border-radius:17px; border:2px solid #ffffff30; background:radial-gradient(ellipse at top,var(--wash),#101b3d 90%);
+  color:var(--tint); font-size:clamp(14px,4vw,16px); line-height:1.12
+}
+#gy-medal-grid svg { width:64px; filter:drop-shadow(0 3px 2px #0c082a99); margin-bottom:4px }
+#gy-medal-grid b { margin-block:auto }
+.gy-medal-count { color:#f1f5ff; font-size:14px; font-weight:500; margin-top:2px }
+.gy-medal-action { color:var(--tint); background:#060c26; border-radius:16px; padding:5px 12px; margin-top:5px; font-size:14px }
+#gy-medal-grid [aria-pressed=true] { border-color:var(--tint); box-shadow:inset 0 0 12px #ffffff12 }
+#gy-medal-grid [aria-pressed=true] .gy-medal-action { background:var(--tint); color:#1c1436 }
+#gy-medal-grid .gy-unearned { --tint:#c2cdec; --wash:#364263 }
+#gy-medal-grid .gy-unearned svg { filter:grayscale(1); opacity:.48 }
+#gy-medals-tip { margin:12px 2px 5px; font-size:15px; color:#fff }
+#gy-medals-note { font-size:13px; margin:0 2px; font-weight:450; color:#c7d7f2 }
+.gy-card-pins { display:flex; gap:6px }
+.gy-card-pins #gy-card-pin { flex:1; width:auto; font-size:15px }
+#gy-card-medals { color:#e6cbff; min-height:44px; font-size:15px }
+.gy-card-medals { display:flex; gap:4px; justify-content:center; background:#080d2d99; padding:5px }
+.gy-card-medals span {
+  display:flex; flex:1; justify-content:center; align-items:center; gap:5px; line-height:1.08;
+  border-radius:9px; background:var(--wash); color:var(--tint); padding:3px 5px;
+  font-size:clamp(12px,4.3cqw,16px); font-weight:650
+}
+.gy-card-medals svg { width:clamp(22px,8cqw,30px); flex:none }
+@media (max-height:680px) {
+  #gy-medals { padding:4px 9px 9px }
+  #gy-medal-grid button { padding-block:6px }
+  #gy-medal-grid svg { width:43px }
+  #gy-medals-tip { margin-top:8px; font-size:14px }
+  #gy-card { padding-bottom:7px }
+  .gy-card-options { margin-top:4px }
+  #gy-card-themes { margin-top:5px }
+  #gy-card-note { font-size:13px }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #gy-medals { width:min(96vw,780px) }
+  #gy-medals header { margin-bottom:2px }
+  #gy-medal-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px }
+  #gy-medal-grid button { font-size:14px }
+  #gy-medal-grid svg { width:36px; margin:0 }
+  .gy-medal-records { font-size:13px; padding:4px 0; margin-bottom:5px }
+  .gy-medal-records b { display:inline; margin-right:6px; font-size:18px }
+  .gy-medal-action { padding:4px 8px; margin-top:2px }
+  #gy-medals-tip { margin-bottom:2px }
+  #gy-card .gy-card-art { height:min(26cqw,25dvh) }
+  #gy-card .gy-card-face { min-height:0; padding-block:1% }
+  #gy-card .gy-card-stats { padding:3px 0 }
+  #gy-card .gy-card-medals { padding:3px }
+  #gy-card .gy-card-info strong { font-size:18px }
+  #gy-card #gy-card-note { line-height:1.12 }
+}

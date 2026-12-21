@@ -239,7 +239,7 @@ def test_status_and_manual_reconciliation_cannot_race_a_live_dispatch(app_mod, w
     assert world['conn'].execute('SELECT count(*) FROM document_dispatch').fetchone()[0] == 1
 
 
-def test_csrf_and_private_document_checks_precede_provider_io(app_mod, world, admin, monkeypatch):
+def test_csrf_and_private_document_checks_precede_provider_io(app_mod, world, outsider, monkeypatch):
     calls = []
     monkeypatch.setattr(ops, 'get_adapter', lambda: calls.append(True))
     document = world['docs'][0]
@@ -248,8 +248,8 @@ def test_csrf_and_private_document_checks_precede_provider_io(app_mod, world, ad
         async with client(app_mod, world) as http:
             assert (await http.post(f"/documents/{document['id']}/extract", json=bad)).status_code == 403
     asyncio.run(scenario())
-    admin_token = token(admin.get('/documents/new'))
-    denied = admin.post(f"/documents/{document['id']}/extract", json=payload(world, document, csrf=admin_token))
+    outsider_token = token(outsider.get('/documents/new'))
+    denied = outsider.post(f"/documents/{document['id']}/extract", json=payload(world, document, csrf=outsider_token))
     assert denied.status_code == 403
     assert not calls
     assert world['conn'].execute('SELECT count(*) FROM document_job').fetchone()[0] == 0

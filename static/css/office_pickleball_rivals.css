@@ -1,0 +1,71 @@
+#gy-result:has(#gy-rival-result:not([hidden])) #gy-summary { text-wrap:balance }
+#gy-records:has(#gy-rivals:not([hidden])) .gy-profile { display:none }
+#gy-rival-result {
+  flex:none; min-width:52px; min-height:48px; padding:4px 7px; font-size:max(13px,3.7cqw);
+  background:#173f56; color:#ecfffe; border:2px solid #70fff2; border-radius:14px
+}
+#gy-rival-result b { display:block; font-size:1.2em; color:#70fff2 }
+.gy-rival-filter,.gy-series { display:flex; align-items:center; justify-content:space-between; gap:4px }
+.gy-rival-filter { font-size:18px; font-weight:650; margin-bottom:8px }
+#gy-rival-level {
+  border:1px solid #778cb7; border-radius:12px; min-height:44px; padding:0 6px;
+  background:#223758; color:#fff; font:550 16px Fredoka,system-ui,sans-serif
+}
+.gy-rival-card {
+  border-radius:18px; text-align:center; padding:12px 10px; border:1px solid #809bcf;
+  background:linear-gradient(115deg,#08475e,#192c54 50%,#4a2b55)
+}
+.gy-series > span:not(#gy-rival-run) { flex:1; line-height:1.1; font-weight:650; overflow-wrap:break-word }
+.gy-series b { display:block; font-size:36px; color:#81ffeb }
+#gy-rival-losses { color:#ffacbc }
+#gy-rival-run { font-size:14px; border-radius:16px; background:#08182f; padding:5px 9px; color:#ffdb83 }
+#gy-rival-caption { display:block; font-size:13px; margin:6px 0; color:#d5e4ff }
+#gy-rival-history { display:flex; justify-content:center; gap:4px }
+#gy-rival-history span {
+  border-radius:7px; padding:5px 0; font-size:14px; flex:0 1 19%; color:#091d36; background:#ffadbd; font-weight:650
+}
+#gy-rival-history [data-won=true] { background:#7cebdc }
+#gy-rivals .gy-rival-card p { margin:10px 0; color:#fff }
+#gy-rival-play {
+  width:100%; min-height:44px; padding:5px; font-size:17px; border-radius:12px;
+  background:linear-gradient(#ffef86,#ffc347); color:#321e00
+}
+#gy-rival-roster { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; margin-bottom:10px }
+#gy-rival-roster button {
+  display:grid; grid-template-columns:auto 1fr; text-align:left; align-items:center; column-gap:6px;
+  background:#203556; border:2px solid transparent; border-radius:13px; padding:6px;
+  min-height:52px; font-size:clamp(13px,3.8vw,16px); line-height:1.1
+}
+#gy-rival-roster [aria-pressed=true] { background:#12445a; border-color:#6dffef }
+#gy-rival-roster svg {
+  grid-row:1/3; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round;
+  width:28px; padding:4px; background:#0a1b32; border-radius:9px; stroke-width:2; fill:none; color:#7af2ee
+}
+#gy-rival-roster small { color:#bedafa; font-weight:500; font-size:13px }
+#gy-rival-roster .gy-revenge small,#gy-rival-roster .gy-revenge svg { color:#ffb3c1 }
+@media(max-width:360px) {
+  #gy-rival-roster button { column-gap:3px; padding:4px 3px }
+  #gy-rival-roster svg { width:22px; padding:2px }
+  #gy-rival-history span { font-size:13px }
+  .gy-rival-filter { font-size:16px }
+  .gy-series > span { font-size:13px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #gy-records[open]:has(#gy-rivals:not([hidden])) { width:min(96vw,800px); max-height:98dvh; padding-inline:8px }
+  #gy-records:has(#gy-rivals:not([hidden])) header { position:static; padding:0 }
+  #gy-records:has(#gy-rivals:not([hidden])) h2 { font-size:clamp(17px,3.7vw,24px) }
+  .gy-rival-filter { margin:0 0 4px }
+  #gy-rival-caption { margin:3px 0 }
+  .gy-series { font-size:13px }
+  #gy-rival-run { padding:4px; font-size:13px }
+  #gy-records:has(#gy-rivals:not([hidden])) .gy-progress-views { position:absolute; top:0; left:41%; right:48px; padding:0; margin:0 }
+  #gy-rivals:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:8px }
+  #gy-rival-roster { grid-column:2; grid-row:2 }
+  #gy-rival-roster button { padding:3px; min-height:44px; font-size:13px; column-gap:3px }
+  #gy-rival-roster svg { width:20px; padding:2px }
+  #gy-rivals > p { grid-column:1/-1 }
+  #gy-records #gy-rivals h3 { grid-column:2; grid-row:1; margin-top:6px }
+  .gy-rival-card { grid-row:2; align-self:start; padding:6px }
+  .gy-series b { font-size:25px }
+  #gy-rivals .gy-rival-card p { margin:4px 0; font-size:13px }
+}

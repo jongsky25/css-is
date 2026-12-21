@@ -14,7 +14,7 @@
   {% if d.rows %}
   <ul class="cal-list">
     {% for i in d.rows %}
-    <li class="cal-item" data-tone="{{ i.tone }}" data-status="{{ i.status }}" data-kind="{{ i.kind }}">
+    <li class="cal-item{% if i.day_n and i.day_n > 1 %} cal-cont{% endif %}" data-tone="{{ i.tone }}" data-status="{{ i.status }}" data-kind="{{ i.kind }}">
       <span class="cal-time">{% if i.start_time %}<span class="cal-sr">{{ i.start_time }}{% if i.end_time %}–{{ i.end_time }}{% endif %}</span><span class="cal-tv" aria-hidden="true"><b>{{ i.start_time }}</b>{% if i.end_time %}<small>{{ i.end_time }}</small>{% endif %}</span>{% elif i.time_note %}<span class="cal-timechip">{{ i.time_note }}</span>{% else %}<span class="cal-allday">All day</span>{% endif %}</span>
       <span class="cal-title">
         <span class="cal-tl"><span class="cal-ki" aria-hidden="true" title="{{ kinds.get(i.kind, '') }}">{{ kind_icon.get(i.kind, "📅") }}</span>

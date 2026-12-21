@@ -487,7 +487,7 @@ def make_router(templates, get_conn, base_url, db_path=None):
             user=actor(request,conn)
             record=workflow.get_visible(conn,user,advisory_id)
             if record.get('kind'):
-                changed=new_flow.unchanged_since_approval(conn,user,advisory_id)
+                changed=new_flow.ready_to_issue(conn,user,advisory_id)
                 if changed:
                     return templates.TemplateResponse(request,'advisory_action_error.html',{'record':record,'error':changed,'reason':''},status_code=409)
             return templates.TemplateResponse(request,'advisory_issue.html',{
@@ -513,7 +513,7 @@ def make_router(templates, get_conn, base_url, db_path=None):
             if record.get('current_revision') is None:
                 return refuse('Send the advisory for review first.')
             if slides_kind and data.get('action')=='issue':
-                changed=new_flow.unchanged_since_approval(conn,user,advisory_id)
+                changed=new_flow.ready_to_issue(conn,user,advisory_id)
                 if changed: return refuse(changed)
             try:
                 documents.mutate(conn,user,record['document_id'],data.get('expected_revision'),
@@ -553,7 +553,12 @@ def make_router(templates, get_conn, base_url, db_path=None):
         conn=get_conn()
         try:
             user=actor(request,conn); record=workflow.get_readable(conn,user,advisory_id)
-            if fmt not in ('pdf','png'): return Response('Not found.',status_code=404)
+            if fmt not in ('pdf','png','webp'): return Response('Not found.',status_code=404)
+            if fmt=='webp':                 # a screen-sized preview of the saved PNG (advisory.screen_preview)
+                png=workflow.artifact(conn,user,advisory_id,revision_id,'png')
+                preview=advisory.screen_preview(png)
+                return Response(preview or png,media_type='image/webp' if preview else 'image/png',
+                                headers={'Cache-Control':'private, no-store'})
             data=workflow.artifact(conn,user,advisory_id,revision_id,fmt)
             return Response(data,media_type='application/pdf' if fmt=='pdf' else 'image/png',headers={
                 'Cache-Control':'private, no-store','Content-Disposition':f'inline; filename="{advisory.filename(record["number"],fmt)}"'})

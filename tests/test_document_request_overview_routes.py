@@ -6,7 +6,7 @@ from test_document_request_work_routes import proposal_record, payload
 from test_document_registration_browser import browser
 
 
-def test_detail_and_review_show_work_even_after_source_is_cleared(proposal_record,viewer,admin):
+def test_detail_and_review_show_work_even_after_source_is_cleared(proposal_record,viewer,admin, outsider):
     conn,user,doc,unit,url=proposal_record
     viewer.post(url,data=payload(viewer.get(url),doc,unit))
     current=docs.get(conn,user,doc['id'])
@@ -19,7 +19,7 @@ def test_detail_and_review_show_work_even_after_source_is_cleared(proposal_recor
         assert '0 saved requests' in page.text and '1 work contributions visible' in page.text
         assert 'Source changed — compare with the existing work.' in page.text
         assert f'href="{url}"' in page.text
-        assert admin.get(path).status_code==404
+        assert outsider.get(path).status_code==404
 
 
 def test_phone_overview_links_to_proposal_without_scripts(proposal_record,viewer,browser):

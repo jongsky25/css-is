@@ -9,7 +9,8 @@ import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "static" / "css"
 APP, CAL = (ROOT / "app.css").read_text(), (ROOT / "calendar.css").read_text()
-TONES = ["green", "yellow", "magenta", "orange", "cyan", "blue", "grey"]
+TONES = ["green", "yellow", "magenta", "orange", "cyan", "blue", "red", "purple", "maroon", "lime", "pink",
+         "navy", "olive", "teal", "grey"]
 
 
 def block(src, selector):

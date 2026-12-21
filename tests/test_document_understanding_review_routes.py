@@ -19,14 +19,14 @@ def review_record(app_mod,viewer):
     conn.close()
 
 
-def test_review_routes_save_history_csrf_and_access(review_record,viewer,admin):
+def test_review_routes_save_history_csrf_and_access(review_record,viewer,admin, outsider):
     conn,user,doc,url=review_record
     page=viewer.get(url)
     assert page.status_code==200 and page.headers['cache-control']=='no-store'
     assert 'Original intake review' in page.text
     assert re.search(r'name="need_0_confirmed"[^>]*checked',page.text) is None
     assert viewer.post(url,data={'revision':doc['revision'],**correction()}).status_code==403
-    assert admin.get(url).status_code==404
+    assert outsider.get(url).status_code==404
     payload={'csrf':token(page),'revision':doc['revision'],**correction(need_0_output='Corrected deliverable')}
     saved=viewer.post(url,data=payload,follow_redirects=False)
     assert saved.status_code==303
@@ -35,7 +35,7 @@ def test_review_routes_save_history_csrf_and_access(review_record,viewer,admin):
     history=viewer.get(url)
     assert 'Comments matrix' in history.text and 'Corrected deliverable' in history.text
     assert 'Review 2' in history.text and user['username'] in history.text
-    assert admin.get(url).status_code==404
+    assert outsider.get(url).status_code==404
     stale=viewer.post(url,data={**payload,'need_0_output':'Stale private edit'})
     assert stale.status_code==409 and 'Stale private edit' in stale.text
     assert understanding.read(conn,doc['id'])['need_0_output']=='Corrected deliverable'

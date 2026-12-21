@@ -21,6 +21,8 @@ OUTFITS = {
     "christmas_reindeer": {"name": "Christmas · Reindeer", "month": 12},
     "christmas_parol": {"name": "Christmas · Parol keeper", "month": 12},
     "christmas_knit": {"name": "Christmas · Festive knit", "month": 12},
+    "newyear_gala": {"name": "New Year · Midnight Gala", "month": 0},
+    "newyear": {"name": "New Year · Midnight party hat", "month": 1},
 }
 current = ContextVar("seasonal_appearance", default=None)
 BANNER = "A little spooky. Still productive."

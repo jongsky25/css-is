@@ -74,7 +74,9 @@ def test_the_calendar_tab_does_not_build_the_team_panels_or_the_to_do_list(viewe
 def test_links_on_the_tab_stay_on_the_home_page(viewer, conn):
     mk(conn, "Linked", 1)
     html = viewer.get("/?view=calendar&layout=month&month=2026-10&kind=meeting").text
-    nav = [h for h in hrefs(html) if (h.startswith("/?") and h != "/?view=me") or h.startswith("/calendar?")]
+    # The header's "?" menu replays Home's tours; it is not part of the tab.
+    header_tours = {"/?view=me", "/?welcome=1", "/?whatsnew=1"}
+    nav = [h for h in hrefs(html) if (h.startswith("/?") and h not in header_tours) or h.startswith("/calendar?")]
     assert nav and all(h.startswith("/?view=calendar") for h in nav), [h for h in nav if not h.startswith("/?view=calendar")]
     assert 'action="/"' in html and 'name="view" value="calendar"' in html
     assert 'name="layout" value="month"' in html and 'name="month" value="2026-10"' in html
@@ -100,6 +102,8 @@ def test_bad_input_falls_back_quietly(viewer):
 
 def test_scope_param_picks_the_pill(viewer):
     assert re.search(r'<option value="mine" selected>Mine only</option>', viewer.get("/?view=calendar&scope=mine").text)
+    assert re.search(r'<option value="mine" selected>Mine only</option>', viewer.get("/?view=calendar").text)   # remembered
+    viewer.cookies.delete("cal_pref")
     assert re.search(r'<option value="bureau" selected>Everything I can see</option>', viewer.get("/?view=calendar").text)
 
 
@@ -153,15 +157,16 @@ def test_titles_are_escaped_on_the_tab(viewer, conn):
 
 # ------------------------------------------------------------------ the task ---
 
-def test_the_to_do_counts_todays_items_and_links_to_the_tab(viewer, conn):
-    assert "things on the calendar today" not in viewer.get("/").text
-    mk(conn, "Standup", 0, start_time="09:00")
-    html = viewer.get("/").text
-    assert "1 thing on the calendar today" in html and "09:00 CALTB Standup" in html
-    assert 'href="/?view=calendar"' in html and "Open the calendar" in html
-    mk(conn, "Second", 0); mk(conn, "Third", 0)
-    html = viewer.get("/").text
-    assert "3 things on the calendar today" in html and "+1 more" in html
+def test_the_to_do_counts_todays_items_and_links_to_the_tab(app_mod, viewer, conn):
+    """Neither tab draws the "N things on the calendar today" row any more: Team's "Coming up"
+    and Me's "My week" list today's items instead (office_connect._task_calendar_today is
+    tested below)."""
+    with in_the_directory(app_mod, "viewer@test.local"):
+        mk(conn, "Standup", 0, start_time="09:00")
+        html = viewer.get("/").text
+        assert "on the calendar today" not in html
+    me = viewer.get("/?view=me").text
+    assert "on the calendar today" not in me and "CALTB Standup" in me
 
 
 def test_banners_holidays_and_other_days_do_not_count(world):                       # noqa: F811

@@ -14,6 +14,8 @@ from documents_storage import rows
 from tests.test_documents import registry, register, act, policy, approved, Adapter
 from tests.test_work import workspace
 
+pytestmark = pytest.mark.usefixtures('plain_user_four')  # account 4 is the outsider here
+
 
 def view(c,user,doc):
     user=p.actor(c,user)
