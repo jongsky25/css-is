@@ -211,3 +211,31 @@ All 50 calls returned the expected counts and filter messages without partial
 results or throttling. Median in-process time was 55.4 ms, p95 was 88.5 ms and
 the maximum was 151.0 ms. This sample excludes typing delay, network time and
 browser rendering. It does not measure a large routed approval queue.
+
+### Ranking before the result limits
+
+On December 21, 2026, an isolated FastAPI TestClient used the same API route
+and synthetic data with the record sources from `4a948358` and `4c2d8a95`.
+The earlier implementation supplied no recovery suggestions. The database
+contained 500 documents, 501 resource people and 100 travel filings.
+
+| Target in its category | Earlier live results | New live results |
+|---|---|---|
+| Document number mentioned by newer records | Outside first five | First |
+| Name matching a position held by 500 other people | Outside first five | First |
+| Filing number in the titles of more recent claims | Outside first five | First |
+
+These three deliberately crowded cases test the cutoff. They do not estimate
+accuracy across real staff searches. Seven other queries covered general
+keywords, misses, spelling suggestions and personal filters. Each configuration
+had one warm-up, then five repetitions of the ten searches, alternating which
+configuration ran first. All calls completed without throttling or partial
+results.
+
+| Record sources | Calls | Median | p95 |
+|---|---:|---:|---:|
+| Earlier | 50 | 71.7 ms | 98.8 ms |
+| Ranked | 50 | 74.3 ms | 100.8 ms |
+
+Times are in process and omit debounce, network and rendering. A larger activity
+history or approval queue may take longer because ranking examines more matches.

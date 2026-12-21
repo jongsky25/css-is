@@ -1,3 +1,23 @@
+## Search relevance and recovery — December 21, 2026
+
+Branch `feat/search-relevance-recovery` builds on the draft [personal search PR #932](https://github.com/jongsky25/css-is/pull/932)
+at `4a948358`. Implementation `4c2d8a95` ranks permitted names, titles and
+references before result limits and adds [recovery actions](TYPO_TOLERANT_SEARCH.md#ranking-and-recovering-from-an-empty-search)
+for empty and failed searches. Suggestions come from the current query.
+No AI call, new source, grant or database migration was added.
+
+All 422 focused tests and 252 overlapping shuffled tests passed without skips.
+The phone checks covered 320 and 390 pixels, category removal, CSS scope,
+keyword buttons, editing, retry and throttling. All three crowded examples
+in the [synthetic comparison](PERFORMANCE.md#ranking-before-the-result-limits)
+moved from outside the first five results to first place. Release note,
+JavaScript syntax, lock inputs, vendor integrity, evaluation contract and
+diff checks passed locally.
+
+Next, review the search stack in order from #929 through #932 and then this
+branch. Retarget as each parent lands and require fresh CI on the resulting
+candidate. No shared preview was published or production release authorized.
+
 ## Personal search deadlines and approvals — December 21, 2026
 
 Branch `feat/search-deadline-rules` builds on the draft [office records PR #931](https://github.com/jongsky25/css-is/pull/931)
