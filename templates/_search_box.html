@@ -9,6 +9,20 @@
            aria-label="{{ placeholder }}"
            role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gsearch-res-{{ scope }}">
     <kbd class="gs-kbd">Ctrl K</kbd>
-    <ul class="gsearch-results" id="gsearch-res-{{ scope }}" role="listbox" aria-label="Search results"></ul>
+    <div class="search-popover">
+      {{ search_tools(scope) }}
+      <ul class="gsearch-results" id="gsearch-res-{{ scope }}" role="listbox" aria-label="Search results"></ul>
+    </div>
   </form>
+{% endmacro %}
+
+{% macro search_tools(scope) %}
+  <div class="search-tools" hidden>
+    <select aria-label="Filter search results">
+      {% for key, label in search_categories(scope).items() %}
+        <option value="{{ key }}">{{ label }}</option>
+      {% endfor %}
+    </select>
+    <a href="/search">Full results <span aria-hidden="true">→</span></a>
+  </div>
 {% endmacro %}

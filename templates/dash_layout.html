@@ -300,6 +300,8 @@
              aria-autocomplete="list" autocomplete="off" spellcheck="false">
       <button type="button" class="palette-close" aria-label="Close search">✕</button>
     </div>
+    {% from "_search_box.html" import search_tools %}
+    {{ search_tools("all") }}
     <ul class="palette-results" id="cmdkResults" role="listbox" aria-label="Results"></ul>
   </div>
 </div>

@@ -6892,33 +6892,69 @@ async def avatar_care(request: Request):
                          "streak": res["streak"], "badge": res["badge"]})
 
 
+templates.env.globals["search_categories"] = search_sources.category_options
+
+
+def _search_context(request, category):
+    user = request.state.user
+    is_chief = request.state.is_chief
+    return {"get_atoms": get_atoms, "view_memo": view_memo, "humandate": _humandate,
+            "is_chief": is_chief, "today": _today_local(), "category": category,
+            "help_catalog": lambda: help_catalog_for(user, is_chief)}
+
+
 @app.get("/search", response_class=HTMLResponse)
-def search_page(request: Request, q: str = "", scope: str = "all"):
-    """No-JS fallback for the search palette: server-renders the same role-aware
-    link list. The live palette (search.js) handles the JS-on experience; this
-    keeps 'search or jump to' working when scripts are off."""
+def search_page(request: Request, q: str = "", scope: str = "all", category: str = "all",
+                section: str = "", page: int = 1):
+    """Expanded, server-rendered results, also usable without scripts."""
     scope = search_sources.normalize_scope(scope)
-    idx = search_index_for(request.state.user, request.state.is_chief, request.state.records_access)
+    category = category if category in search_sources.category_options(scope) else "all"
+    ctx = _search_context(request, category)
+    ctx["full"] = True
+    if 1 < page <= 1_000_000 and search_sources.browse_section(ctx, scope, section):
+        ctx.update(section=section, offset=(page - 1) * search_sources.FULL_SECTION_CAP)
+    else:
+        section, page = "", 1
+    user = request.state.user
+    idx = search_index_for(user, request.state.is_chief, request.state.records_access)
     if scope == "css":
         idx = [it for it in idx if it["mod"] == "css"]
     ql = " ".join(q.lower().split())
-    results = [it for it in idx if ql in it.get("aliases", ()) or
-               ql in (it["title"] + " " + it["hint"] + " " + it["kw"]).lower()]
-    results.sort(key=lambda it: ql not in it.get("aliases", ()))
-    close_results = []
-    if ql and request.state.user and rl.allow("search", f"u{request.state.user['id']}"):
-        conn = get_conn()
-        conn.row_factory = sqlite3.Row
-        try:
-            ctx = {"today": _today_local(), "help_catalog": lambda: help_catalog_for(request.state.user, request.state.is_chief)}
-            close_results = search_sources.close_matches(conn,request.state.user,q.strip(),ctx,scope,
-                pages=idx,excluded=[r['url'] for r in results])
-        finally:
-            conn.close()
+    terms = ql.split()
+    results = []
+    if not section and category in ("all", "pages"):
+        for it in idx:
+            hay = " ".join(it[k] for k in ("title", "hint", "kw", "section")).lower()
+            if ql in it.get("aliases", ()) or all(t in hay for t in terms):
+                results.append(it)
+        results.sort(key=lambda it: -search_sources.match_strength(it, ql))
+
+    records, close_results = [], []
+    limited = False
+    if len(ql) >= 2 and user:
+        limited = not rl.allow("search", f"u{user['id']}")
+        if not limited:
+            conn = get_conn()
+            conn.row_factory = sqlite3.Row
+            try:
+                records = search_sources.run_sources(conn, user, terms, ctx, scope)
+                if not section:
+                    close_results = search_sources.close_matches(
+                        conn, user, q.strip(), ctx, scope, pages=idx,
+                        excluded=[r["url"] for r in results + records])
+            finally:
+                conn.close()
+
+    groups = search_sources.group_results(results + records, "" if section else ql)
+    hits = sum(len(rows) for rows in groups.values()) + len(close_results)
     response = templates.TemplateResponse(request, "search.html", {
-        "q": q, "scope": scope, "results": results, "close_results":close_results, "nav_active": "", "show_scope": False,
+        "q": q.strip(), "scope": scope, "category": category, "results": results,
+        "groups": groups, "close_results": close_results, "hits": hits,
+        "section": section, "page": page,
+        "limited": limited, "partial": ctx.get("partial"), "more": ctx.get("more", []),
+        "nav_active": "", "show_scope": False,
     })
-    response.headers.update({'Cache-Control':'no-store','Pragma':'no-cache'})
+    response.headers.update({"Cache-Control": "no-store", "Pragma": "no-cache"})
     return response
 
 
@@ -6992,7 +7028,8 @@ def help_videos(request: Request):
 
 
 @app.get("/api/search")
-def api_search(request: Request, q: str = "", scope: str = "all", suggest: bool = False):
+def api_search(request: Request, q: str = "", scope: str = "all", suggest: bool = False,
+               category: str = "all"):
     """Record search: runs every search_sources source for `scope` ("all" or "css";
     anything else counts as "all"). Returns the same {title, hint, url, section, kw}
     shape as window.SEARCH_INDEX so search.js can append results without any schema
@@ -7007,17 +7044,17 @@ def api_search(request: Request, q: str = "", scope: str = "all", suggest: bool 
     if not rl.allow("search", f"u{user['id']}"):
         return JSONResponse([], headers={"Cache-Control": "no-store", "X-Search-Status": "limited"})
 
-    is_chief = getattr(request.state, "is_chief", False)
-    ctx = {"get_atoms": get_atoms, "view_memo": view_memo, "humandate": _humandate,
-           "is_chief": is_chief, "today": _today_local(),
-           "help_catalog": lambda: help_catalog_for(user, is_chief)}
+    scope = search_sources.normalize_scope(scope)
+    category = category if category in search_sources.category_options(scope) else "all"
+    ctx = _search_context(request, category)
     conn = get_conn()
     conn.row_factory = sqlite3.Row
     try:
         results = search_sources.run_sources(conn, user, q.lower().split(), ctx, scope)
         if suggest:
             close = search_sources.close_matches(conn,user,q,ctx,scope,
-                pages=search_index_for(user, is_chief, request.state.records_access),excluded=[r['url'] for r in results])
+                pages=search_index_for(user, request.state.is_chief, request.state.records_access),
+                excluded=[r['url'] for r in results])
             results += close[:max(0,search_sources.TOTAL_CAP-len(results))]
     finally:
         conn.close()

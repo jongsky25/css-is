@@ -56,6 +56,10 @@ def test_another_users_private_entry_is_not_found(app_mod, conn):
     assert [r["title"] for r in mine if r["section"] == "Calendar"] == ["ZQ Private Thing"]
     theirs = _auth_client(app_mod, "viewer").get("/api/search?q=zq private").json()
     assert not [r for r in theirs if r["section"] == "Calendar"]
+    assert "ZQ Private Thing" not in _auth_client(app_mod, "viewer").get(
+        "/search?q=zq+private&category=calendar").text
+    assert "ZQ Private Thing" in _auth_client(app_mod, "admin").get(
+        "/search?q=zq+private&category=calendar").text
 
 
 def test_calendar_skips_cancelled_and_postponed(app_mod, conn):

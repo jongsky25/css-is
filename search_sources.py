@@ -34,6 +34,77 @@ log = logging.getLogger("search_sources")
 SECTION_CAP = 5
 TOTAL_CAP = 30
 SCOPES = ("all", "css")
+FULL_SECTION_CAP = 20
+
+# A category narrows the current scope. It can never add sources to it.
+CATEGORIES = {
+    "all": ("All results", None),
+    "pages": ("Pages", ()),
+    "people": ("People", ("people", "colleagues")),
+    "documents": ("Documents", ("documents",)),
+    "calendar": ("Calendar", ("calendar",)),
+    "work": ("My items", ("todo", "requests", "room")),
+    "activities": ("Activities", ("activities",)),
+    "help": ("Help", ("help",)),
+}
+
+
+def category_options(scope):
+    return {key: label for key, (label, _) in CATEGORIES.items()
+            if scope != "css" or key in ("all", "pages", "people", "activities")}
+
+
+def source_selected(ctx, key):
+    selected = CATEGORIES[ctx.get("category", "all")][1]
+    return selected is None or key in selected
+
+
+def _limit(ctx):
+    # Fetch one extra authorized row to flag a full section on /search.
+    return FULL_SECTION_CAP + 1 if ctx.get("full") else SECTION_CAP
+
+
+def _window(ctx):
+    offset = ctx.get("offset", 0)
+    return slice(offset, offset + _limit(ctx))
+
+
+def match_strength(row, query):
+    """Whole reference, exact name/phrase, then title prefix. See search.js."""
+    if not query or row.get("match") == "close":
+        return 0
+    if row["section"] == "Documents" and row["hint"].lower() == query:
+        return 3
+    title = row["title"].lower()
+    if title == query or query in row.get("aliases", ()):
+        return 2
+    return int(len(query) >= 2 and title.startswith(query))
+
+
+def group_results(rows, query):
+    """Promote a unique strongest match and preserve each source's ordering."""
+    groups, seen = {}, set()
+    best, highest = None, 0
+    for row in rows:
+        # Requests and bookings share a landing page but carry distinct dates.
+        key = row["url"]
+        if row["section"] == "My requests" or (key == "/rooms/mine" and "mod" not in row):
+            key = (key, row["title"], row["hint"])
+        if key in seen:
+            continue
+        seen.add(key)
+        group = "Pages" if "mod" in row else row["section"]
+        groups.setdefault(group, []).append(row)
+        value = match_strength(row, query)
+        if value > highest:
+            best, highest = (group, row), value
+        elif value == highest:
+            best = None
+    if best:
+        group, row = best
+        groups[group].remove(row)
+        groups = {"Best match": [row], **groups}
+    return groups
 
 
 def _like_where(terms, cols):
@@ -55,19 +126,23 @@ def _activities(conn, user, terms, ctx):
     events = ctx["view_memo"]("events", ("", "all"),
                               lambda: di.build_events(atoms, st.list_activity_instances(conn)))
     rows = []
+    skip = ctx.get("offset", 0)
     for e in events:
         if not e["f2"]:                       # listing shows only F2-reviewed events
             continue
         hay = " ".join([e["name"] or "", e.get("organizer") or "",
                         e.get("venue") or ""]).lower()
         if all(t in hay for t in terms):
+            if skip:
+                skip -= 1
+                continue
             rows.append({
                 "title": e["name"],
                 "hint": (e["organizer"] or "Event") + " · " + ctx["humandate"](e["date"]),
                 "url": f"/reports/activities/{e['id']}",
                 "section": "Activities", "kw": "",
             })
-            if len(rows) >= SECTION_CAP:      # events are newest-first already
+            if len(rows) >= _limit(ctx):      # events are newest-first already
                 break
     return rows
 
@@ -81,7 +156,7 @@ def _people(conn, user, terms, ctx):
         f" COALESCE(ou.name, rp.agency, '') AS unit"
         f" FROM resource_person rp"
         f" LEFT JOIN org_unit ou ON ou.id = rp.org_unit_id"
-        f" WHERE {w} LIMIT {SECTION_CAP}", p
+        f" WHERE {w} ORDER BY rp.id LIMIT ? OFFSET ?", [*p, _limit(ctx), ctx.get("offset", 0)]
     ).fetchall():
         hint = " · ".join(x for x in [r["role_text"], r["unit"]] if x) or "Directory"
         rows.append({
@@ -130,7 +205,7 @@ def _calendar(conn, user, terms, ctx):
         return (a < today, abs((a - today).days))
     hits.sort(key=nearest)
     rows = []
-    for i in hits[:SECTION_CAP]:
+    for i in hits[_window(ctx)]:
         a, b = date.fromisoformat(i["start"]), date.fromisoformat(i["end"])
         # date, time and "tentative" only — never notes, a meeting link or a leave reason
         bits = [_span(a, b)]
@@ -152,9 +227,7 @@ def _todo(conn, user, terms, ctx):
         if all(x in hay for x in terms):
             rows.append({"title": t["title"], "hint": t.get("detail") or "To do", "url": t["url"],
                          "section": "My to-do", "kw": ""})
-            if len(rows) >= SECTION_CAP:
-                break
-    return rows
+    return rows[_window(ctx)]
 
 
 def _requests(conn, user, terms, ctx):
@@ -163,7 +236,7 @@ def _requests(conn, user, terms, ctx):
     if not _long_enough(terms):
         return []
     uid, hd, rows = user["id"], ctx["humandate"], []
-    for c in st.list_my_wellness_claims(conn, uid, limit=SECTION_CAP * 2):
+    for c in st.list_my_wellness_claims(conn, uid, limit=_limit(ctx) * 2):
         hay = " ".join(["wellness break", c["break_date"], hd(c["break_date"]), c["status"]]).lower()
         if all(t in hay for t in terms):
             rows.append({"title": f"Wellness break · {hd(c['break_date'])}",
@@ -181,7 +254,7 @@ def _requests(conn, user, terms, ctx):
                 rows.append({"title": f"Work arrangement · {label}",
                              "hint": f"{wa.get('arrangement_label') or ''} · {wa['status']}".strip(" ·"),
                              "url": "/work-arrangement", "section": "My requests", "kw": ""})
-    return rows[:SECTION_CAP]
+    return rows[_window(ctx)]
 
 
 _ROOM_WORDS = ("room", "conference", "book")
@@ -199,7 +272,7 @@ def _room(conn, user, terms, ctx):
         if all(t in hay for t in terms):
             rows.append({"title": r["title"] or "Conference room", "hint": f"{hd(r['day'])} · {r['status']}",
                          "url": "/rooms/mine", "section": "Conference room", "kw": ""})
-    return rows[:SECTION_CAP]
+    return rows[_window(ctx)]
 
 
 def _help(conn, user, terms, ctx):
@@ -236,7 +309,7 @@ def _help(conn, user, terms, ctx):
         rows.append((-score, len(rows), {"title": f"How to use {g['label']}", "hint": hint,
                                           "url": url, "section": "Help", "kw": ""}))
     # The guide whose step answers best comes first.
-    return [row for _s, _n, row in sorted(rows)][:SECTION_CAP]
+    return [row for _s, _n, row in sorted(rows)][_window(ctx)]
 
 
 def _today_label(state):
@@ -263,7 +336,7 @@ def _colleagues(conn, user, terms, ctx):
     hits.sort(key=lambda h: h[:2])
     status = st.colleague_status_for(conn, user, ctx["today"])
     rows = []
-    for _rank, _n, p in hits[:SECTION_CAP]:
+    for _rank, _n, p in hits[_window(ctx)]:
         bits = [b for b in (p["position"], p["unit"]) if b]
         bits.append(_today_label(status.get(p["user_id"])))
         rows.append({"title": p["name"], "hint": " · ".join(bits), "url": f"/people/{p['user_id']}",
@@ -277,7 +350,7 @@ def _documents(conn, user, terms, ctx):
         return []
     query = " ".join(terms)
     return [{"title": doc["subject"], "hint": doc["number"], "url": "/documents/"+str(doc["id"]),
-             "section": "Documents", "kw": ""} for doc in documents.list_page(conn,user,query,limit=SECTION_CAP,totals=False,snippets=False)['documents']]
+             "section": "Documents", "kw": ""} for doc in documents.list_page(conn,user,query,limit=_limit(ctx),totals=False,snippets=False)['documents']]
 
 
 SOURCES = [
@@ -291,6 +364,13 @@ SOURCES = [
     {"key": "help", "section": "Help", "scopes": {"all"}, "run": _help},
     {"key": "colleagues", "section": "Colleagues", "scopes": {"all"}, "run": _colleagues},
 ]
+
+
+def browse_section(ctx, scope, section):
+    # Documents have their own register with cursor-based navigation.
+    return any(src["section"] == section and src["key"] != "documents"
+               and scope in src["scopes"] and source_selected(ctx, src["key"])
+               for src in SOURCES)
 
 
 def normalize_scope(scope):
@@ -319,6 +399,8 @@ def _close_matches(conn, user, query, ctx, scope='all', pages=(), excluded=()):
     candidates = []
     denied = set(excluded)
     colleague_ids = {}
+    if ctx.get("category", "all") not in ("all", "pages"):
+        pages = ()
     for page in pages:
         if scope != 'all' and page.get('mod') != scope:
             continue
@@ -326,11 +408,12 @@ def _close_matches(conn, user, query, ctx, scope='all', pages=(), excluded=()):
         if search_typo.exact(query, text):
             denied.add(page['url'])
         candidates.append((page, text))
-    if scope == 'all':
+    if scope == 'all' and source_selected(ctx, "help"):
         for guide in ctx['help_catalog']():
             text = guide['label']+' '+' '.join((s.get('title','')+' '+s.get('body','')) for s in guide['steps'])
             candidates.append(({'title':'How to use '+guide['label'], 'hint':'Page guide',
                                 'url':guide['replay_url'], 'section':'Help', 'kw':''}, text))
+    if scope == 'all' and source_selected(ctx, "colleagues"):
         people = st.colleague_directory(conn)
         # Refuse approximate directory matching rather than ranking a partial list.
         if len(people) <= 2000:
@@ -353,18 +436,23 @@ def _close_matches(conn, user, query, ctx, scope='all', pages=(), excluded=()):
 
 def run_sources(conn, user, terms, ctx, scope="all", sources=None):
     """Rows from every source for `scope`, in source order. A source that raises is
-    logged and skipped; each section is capped at SECTION_CAP and the response at
-    TOTAL_CAP."""
+    logged and skipped. The live API has both per-source and total caps.
+    The full page keeps a separate bounded group for each source."""
     scope = normalize_scope(scope)
     out = []
     for src in (SOURCES if sources is None else sources):
-        if scope not in src["scopes"]:
+        if ctx.get("section") and ctx["section"] != src["section"]:
+            continue
+        if scope not in src["scopes"] or not source_selected(ctx, src["key"]):
             continue
         try:
-            rows = src["run"](conn, user, terms, ctx)[:SECTION_CAP]
+            rows = src["run"](conn, user, terms, ctx)[:_limit(ctx)]
+            if ctx.get("full") and len(rows) > FULL_SECTION_CAP:
+                ctx.setdefault("more", []).append(src["section"])
+                rows = rows[:FULL_SECTION_CAP]
         except Exception:
             ctx["partial"] = True
             log.exception("search source %r failed", src.get("key"))
             continue
         out.extend(rows)
-    return out[:TOTAL_CAP]
+    return out if ctx.get("full") else out[:TOTAL_CAP]

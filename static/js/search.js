@@ -79,6 +79,16 @@
     });
   }
 
+  // Same precedence as search_sources.match_strength. Don't label a
+  // keyword-only match or spelling suggestion as the best answer.
+  function strength(item, query) {
+    if (!query || item.ask || item.match === "close") return 0;
+    if (item.section === "Documents" && (item.hint || "").toLowerCase() === query) return 3;
+    var title = item.title.toLowerCase();
+    if (title === query || (item.aliases || []).indexOf(query) !== -1) return 2;
+    return query.length >= 2 && title.indexOf(query) === 0 ? 1 : 0;
+  }
+
   // Promote a few everyday destinations on open. Reuse only links the
   // server already supplied and keep the rest of the catalog browsable.
   function openingRows() {
@@ -144,6 +154,9 @@
     var input = opts.input, listEl = opts.results;
     var scope = opts.scope && opts.scope !== "all" ? opts.scope : "all";
     var showAll = !!opts.showAllOnEmpty;
+    var tools = listEl.parentElement.querySelector(".search-tools");
+    var filter = tools && tools.querySelector("select");
+    var category = "all", selectedByUser = false, best = null;
     var idPrefix = (listEl.id || "res") + "-opt-";
     var statusId = (listEl.id || "res") + "-status";
     var current = [], active = -1;
@@ -158,7 +171,7 @@
     // records). Fired at most once per term per page load; the listener
     // sanitizes the term before anything leaves the browser.
     function _reportEmpty(raw) {
-      if (!raw || _reportedEmpty[raw]) return;
+      if (!raw || category !== "all" || _reportedEmpty[raw]) return;
       _reportedEmpty[raw] = true;
       try {
         window.dispatchEvent(new CustomEvent("csi:search-empty", { detail: { term: raw } }));
@@ -206,42 +219,27 @@
 
     function _appendDBRows(data, raw) {
       _clearStatus();
-      // Local page hits are exact. Keep them, then exact records, then the
-      // server's explicitly marked close matches; never repeat a destination.
-      var seen = {};
-      current.forEach(function (it) { if (!it.ask && !it.exit) seen[it.url] = true; });
-      data = data.filter(function (it) {
-        if (seen[it.url]) return false;
-        seen[it.url] = true;
-        return true;
-      });
-      if (!data.length) { _addExitRow(raw); return; }
       _removeExitRow();
-      var startIdx = current.length;
-      var lastSection = null;
-      var html = "";
-      for (var i = 0; i < data.length; i++) {
-        var it = data[i];
-        var group = (it.match === "close" ? "Close matches · " : "") + it.section;
-        if (group !== lastSection) {
-          html += '<li class="palette-group palette-divider" role="presentation">' +
-                  esc(group) + "</li>";
-          lastSection = group;
-        }
-        var idx = startIdx + i;
-        html += '<li role="presentation" class="palette-item' + (it.match === "close" ? ' palette-close-match' : '') + '">' +
-                '<a id="' + idPrefix + idx + '" role="option" aria-selected="false" href="' + esc(it.url) + '" tabindex="-1">' +
-                '<span class="pi-title">' + mark(it.title, raw) + "</span>" +
-                '<span class="pi-hint">' + mark(it.hint, raw) + "</span>" +
-                '<span class="pi-tag">' + esc((it.match === "close" ? "Close match · " : "") + it.section) + "</span>" +
-                "</a></li>";
+      var selected = selectedByUser && current[active];
+      // Several personal records can link to one requests or bookings page.
+      function resultKey(item) {
+        if (item.section === "My requests" || (!item.mod && item.url === "/rooms/mine"))
+          return JSON.stringify([item.url, item.title, item.hint]);
+        return item.url;
       }
-      listEl.insertAdjacentHTML("beforeend", html);
-      for (var j = 0; j < data.length; j++) current.push(data[j]);
-      if (active < 0) {
-        for (var k = 0; k < current.length; k++) if (!current[k].dead) { active = k; break; }
-        syncActive();
-      }
+      var seen = new Set(current.map(resultKey));
+      data.forEach(function (item) {
+        var key = resultKey(item);
+        if (seen.has(key)) return;
+        seen.add(key);
+        current.push(item);
+      });
+      // An explicit question keeps its answer card (including any pending
+      // reply) while records arrive. Never replace its interactive elements.
+      var answer = listEl.querySelector(".palette-ask-answer");
+      rank(raw, selected);
+      paint(raw);
+      if (answer) listEl.insertBefore(answer, listEl.firstChild);
       _addExitRow(raw);
     }
 
@@ -273,7 +271,8 @@
         var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
         _dbCtrl = ctrl;
         fetch("/api/search?q=" + encodeURIComponent(raw) + "&suggest=1" +
-              (scope === "all" ? "" : "&scope=" + encodeURIComponent(scope)),
+              (scope === "all" ? "" : "&scope=" + encodeURIComponent(scope)) +
+              (category === "all" ? "" : "&category=" + encodeURIComponent(category)),
               ctrl ? { signal: ctrl.signal } : {})
           .then(function (res) {
             status = res.status === 429 ? "limited" : res.headers.get("X-Search-Status");
@@ -301,14 +300,14 @@
             }
             // Long titles are common. Offer Ask after the results, with no
             // automatic selection, unless the user wrote an explicit question.
-            if (scope === "all" && window.CSSAssistant && looksLikeQuestion(raw) && !explicitQuestion(raw)) {
+            if (category === "all" && scope === "all" && window.CSSAssistant && looksLikeQuestion(raw) && !explicitQuestion(raw)) {
               var item = askItem(raw);
               listEl.insertAdjacentHTML("beforeend", askMarkup(item, current.length));
               current.push(item);
             }
             // Every settled search (page hits + DB rows), once per term, so
             // telemetry can give an empty RATE rather than just a count.
-            if (!_reportedSearch[raw]) {
+            if (category === "all" && !_reportedSearch[raw]) {
               _reportedSearch[raw] = true;
               try {
                 // Counts per section, never the term: which kinds of result people get.
@@ -357,7 +356,9 @@
       // arrow keys go back to the normal results.
       var retire = function () {
         item.dead = true;
-        if (row) row.hidden = true;
+        if (current.indexOf(item) === -1) return;
+        var liveRow = listEl.querySelector(".palette-ask");
+        if (liveRow) liveRow.hidden = true;
         if (current[active] && current[active].dead) {
           active = -1;
           for (var i = 0; i < current.length; i++) if (!current[i].dead) { active = i; break; }
@@ -407,21 +408,24 @@
       var lastSection = null;
       for (var i = 0; i < current.length; i++) {
         var it = current[i];
-        // group header only when listing everything (empty query)
-        if (!raw && it.section !== lastSection) {
-          html += '<li class="palette-group" role="presentation">' + esc(it.section) + "</li>";
-          lastSection = it.section;
-        }
         if (it.ask) {
-          html += askMarkup(it, i);
+          if (!it.dead) html += askMarkup(it, i);
           continue;
         }
-        html += '<li role="presentation" class="palette-item' +
+        var close = it.match === "close";
+        var group = !raw ? it.section : it === best ? "Best match" :
+                    close ? "Close matches" : it.mod ? "Pages" : it.section;
+        if (group !== lastSection) {
+          html += '<li class="palette-group' + (it === best ? ' search-best' : '') +
+                  (lastSection ? ' palette-divider' : '') + '" role="presentation">' + esc(group) + "</li>";
+          lastSection = group;
+        }
+        html += '<li role="presentation" class="palette-item' + (close ? " palette-close-match" : "") +
                 (i === active ? " active" : "") + '"><a id="' + idPrefix + i +
                 '" role="option" aria-selected="' + (i === active) + '" href="' + esc(it.url) + '" tabindex="-1">' +
                 '<span class="pi-title">' + mark(it.title, raw) + "</span>" +
                 '<span class="pi-hint">' + mark(it.hint, raw) + "</span>" +
-                (raw ? '<span class="pi-tag">' + esc(it.section) + "</span>" : "") +
+                (raw ? '<span class="pi-tag">' + esc((close ? "Close match · " : "") + it.section) + "</span>" : "") +
                 "</a></li>";
       }
       listEl.innerHTML = html;
@@ -442,21 +446,53 @@
       if (active < 0) input.removeAttribute("aria-activedescendant");
     }
 
+    function rank(raw, selected) {
+      var query = raw.toLowerCase().replace(/\s+/g, " ");
+      var highest = 0;
+      best = null;
+      current.forEach(function (item) {
+        var value = strength(item, query);
+        if (value > highest) { highest = value; best = item; }
+        else if (value === highest) best = null;
+      });
+      if (best) {
+        current.splice(current.indexOf(best), 1);
+        current.splice(current.length && current[0].ask ? 1 : 0, 0, best);
+      }
+      active = selected ? current.indexOf(selected) : -1;
+      if (active < 0) active = current.findIndex(function (it) { return !it.dead; });
+    }
+
     function render() {
       var raw = input.value.trim();
       _cancelDB();
-      current = raw ? search(raw, scope) : (showAll ? openingRows() : []);
-      if (raw && scope === "all" && window.CSSAssistant && explicitQuestion(raw)) {
+      selectedByUser = false;
+      if (tools) {
+        tools.hidden = !raw;
+        if (!raw) filter.value = "all";
+        category = filter.value;
+        tools.querySelector("a").href = "/search?q=" + encodeURIComponent(raw) +
+          "&category=" + encodeURIComponent(category) + "&scope=" + encodeURIComponent(scope);
+      }
+      current = raw ? (category === "all" || category === "pages" ? search(raw, scope) : [])
+                    : (showAll ? openingRows() : []);
+      if (raw && category === "all" && scope === "all" && window.CSSAssistant && explicitQuestion(raw)) {
         current.unshift(askItem(raw));
       }
-      active = current.length ? 0 : -1;
+      rank(raw);
       paint(raw);
       _addExitRow(raw);
       if (raw) _fetchDB(raw);
     }
 
+    if (filter) filter.addEventListener("change", function () {
+      render();
+      input.focus();
+    });
+
     function move(delta) {
       if (!current.length) return;
+      selectedByUser = true;
       if (active < 0 && delta < 0) active = 0;
       for (var n = 0; n < current.length; n++) {         // skip rows that have been dropped
         active = (active + delta + current.length) % current.length;
@@ -495,7 +531,7 @@
       if (!li) return;
       var option = li.querySelector("[role=option]");
       var idx = option ? parseInt(option.id.slice(idPrefix.length), 10) : NaN;
-      if (!isNaN(idx) && idx !== active) { active = idx; syncActive(); }
+      if (!isNaN(idx) && idx !== active) { selectedByUser = true; active = idx; syncActive(); }
     });
 
     return { render: render, cancel: _cancelDB, focus: function () { input.focus(); } };
@@ -520,6 +556,7 @@
       backdrop.hidden = false;
       document.body.classList.add("cmdk-open");
       if (btn) btn.setAttribute("aria-expanded", "true");
+      backdrop.querySelector(".search-tools select").value = "all";
       input.value = text;
       ctrl.render();
       if (window.OfficeA11y) releaseFocus = OfficeA11y.open(backdrop, { initialFocus: input, onDismiss: close });
@@ -581,7 +618,7 @@
         // Enter is handled by the engine (opens the active row); stop the GET
         // fallback from firing when JS is live.
         form.addEventListener("submit", function (e) { e.preventDefault(); });
-        input.addEventListener("focus", ctrl.render);
+        input.addEventListener("focus", function () { if (!results.children.length) ctrl.render(); });
       })(forms[i]);
     }
   }
