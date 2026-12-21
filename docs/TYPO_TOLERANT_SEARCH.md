@@ -16,7 +16,7 @@ Documents/attachments, survey resource-person records, private calendar entries,
 
 RapidFuzz 3.14.6's Optimal String Alignment distance allows adjacent-letter swaps, insertion, deletion or substitution. Alphabetic tokens of 4–8 characters allow at most one edit; tokens of 9+ allow at most two. Every query term must match, either literally or within its edit budget. Short fragments and numeric/identifier terms are never guessed. Unicode case/diacritic normalization can produce a labeled close match such as Jose → José.
 
-At most **five close destinations** are offered, deduplicated by URL and excluded when that destination already matched exactly. The updated browser opts into suggestions with `/api/search?suggest=1`; callers without this flag retain exact-only API behavior. Live API exact records retain the existing 30-result total and five-per-source caps; close matches use only remaining room. A unique strongest match is promoted above the other literal results. A whole document number takes priority, followed by an exact title or navigation phrase and then a title prefix. Ties keep their ordinary grouping. Spelling suggestions cannot be the best match.
+At most **five close destinations** are offered, deduplicated by URL and excluded when that destination already matched exactly. The updated browser opts into suggestions with `/api/search?suggest=1`; callers without this flag retain exact-only API behavior. Live API exact records retain the existing 30-result total and five-per-source caps; close matches use only remaining room. A unique strongest match is promoted above the other literal results. A whole reference number or item code takes priority, followed by an exact title or navigation phrase and then a title prefix. Ties keep their ordinary grouping. Spelling suggestions cannot be the best match.
 
 Approximate queries are limited to 128 characters/eight normalized tokens; candidate texts to 16,000 characters/1,024 unique words, and a request to 2,500 approximate candidates. More than **2,000 directory entries** disables approximate staff matching rather than searching a truncated directory; other bounded approximate sources and existing exact search remain available. Longer/unsupported queries still use existing exact search. Numeric identifiers are matched literally, including their punctuation.
 
@@ -26,7 +26,20 @@ The server ranks only already-authorized candidates, without cross-user caching.
 
 If the search service or approximate matcher fails, existing local exact page navigation remains usable. Failed approximate matching logs a static warning without query/candidate text. The native `/search?q=…` page now includes the same authorized record sources and a separate **Close matches** section, including when JavaScript is disabled. Use **Full results** to carry the query, scope and category from live search. The first page allows 20 results per record source. Larger groups have a continuation link. Documents continue in the permission-filtered register.
 
-Choose **All results** to narrow a search before source limits apply. **People** includes resource persons and colleagues. **My items** includes personal to-dos, requests and room bookings. **Pages**, **Documents**, **Calendar**, **Activities** and **Help** each search their own area. The CSS box offers only Pages, People (resource persons) and Activities alongside All results. Search everything clears the category and opens global search. Clearing the query resets the category. No new record sources or assistant calls are introduced.
+Choose **All results** to narrow a search before source limits apply. **People** includes resource persons and colleagues. **My items** includes personal to-dos, requests and room bookings. **Pages**, **Documents**, **Calendar**, **Activities** and **Help** each search their own area. The CSS box offers only Pages, People (resource persons) and Activities alongside All results. Search everything clears the category and opens global search. Clearing the query resets the category. The record filters below use literal matching. They do not send records to the assistant.
+
+## Finding office records
+
+| Filter | What you can find |
+| --- | --- |
+| Documents | The permitted register, including existing text search and status in the result. Inbox reviewers can look up waiting or attention items by file name or email subject. Enter a subject, number or “my desk” for your current steps. |
+| My work | Work items you can open and tasks assigned to you. A restricted linked document can remove both from results. |
+| Travel | Your filings by reference, title, place, date, type or status. |
+| Supplies | Your requests by number, purpose, date or status. Eligible requesters can also find active items by name, code or catalog aliases. Item links open the filtered request form. |
+| Meals | Your standalone and room-linked meal requests by title, reference, date or status. |
+| Approvals | Pending wellness breaks and work arrangements routed to you, room requests for the Administrative Section, your document reviews and submitted supply requests in your current approval scope. |
+
+Approvals link to a queue row or the record itself. Searching leaves decisions and read status unchanged. The new sources exclude financial amounts, stock counts, special meal instructions and wellness notes. Supply request purpose is matched only for its requester and omitted from the result. Access is checked again on the destination page.
 
 The client drops responses after input clearing or query reuse, even without AbortController, and old failures cannot remove a newer loading indicator. Exact/near destination duplicates and stale No matching page placeholders are removed. Result labels remain escaped text. Changed scripts use application-version asset URLs so existing browser caches receive the update.
 
@@ -37,7 +50,7 @@ A delayed first-visit tour now rechecks for an open palette or a focused inline 
 Focused coverage includes edit/length/numeric bounds, ranking/deduplication, current-role filtering before matching, revoked-session handling, scope isolation, status privacy, inactive/archived exclusion, non-candidate private records, oversized catalogs, matcher failure and native fallback. Real Chromium against a local application server exercises mobile exact-before-close ordering, keyboard navigation, CSS → global search, no-JavaScript links, markup-safe labels, delayed query reuse/clearing, search-service failure and deterministic delayed-tour focus protection.
 
 ```sh
-CSS_TEST_CHROMIUM=/usr/bin/chromium CSS_TEST_NOW=2026-10-20T06:00:00 python -m pytest tests/test_search_typo.py tests/test_search_typo_browser.py tests/test_search.py tests/test_search_sources.py tests/test_colleague_status.py tests/test_tours.py tests/test_deploy_hf.py
+CSS_TEST_CHROMIUM=/usr/bin/chromium CSS_TEST_NOW=2026-10-20T06:00:00 python -m pytest tests/test_search_typo.py tests/test_search_typo_browser.py tests/test_search.py tests/test_search_sources.py tests/test_search_office.py tests/test_colleague_status.py tests/test_tours.py tests/test_deploy_hf.py
 ```
 
 A local synthetic rank-only check over 2,000 short staff candidates returned five suggestions in about 0.032 seconds; this is an engineering smoke check, not a production latency guarantee. The locked dependency audit found no known vulnerabilities. Complete normal/shuffled suites, offline AI checks, runtime image audit and exact live version verification remain release requirements. No production record/notification is created by testing this pilot.

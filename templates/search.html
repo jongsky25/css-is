@@ -25,6 +25,8 @@
     · {{ section }} · Page {{ page }}
   </p>
   {% endif %}
+  {% if category == "my_work" %}<p class="search-meta">Tasks assigned to you and work items you can open.</p>{% endif %}
+  {% if category == "approvals" %}<p class="search-meta">Pending requests and documents routed to you for review.</p>{% endif %}
   {% if category == "work" %}<p class="search-meta">Your to-dos, requests and room bookings.</p>{% endif %}
   {% if limited %}<p role="status">Too many searches. Wait a minute and try again.</p>
   {% elif partial %}<p role="status">Some results couldn’t load. Please try again.</p>

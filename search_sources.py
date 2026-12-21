@@ -26,6 +26,7 @@ import office_calendar as oc
 import office_connect as oconn
 import rooms
 import storage as st
+import search_office
 import search_typo
 import tours
 
@@ -41,9 +42,14 @@ CATEGORIES = {
     "all": ("All results", None),
     "pages": ("Pages", ()),
     "people": ("People", ("people", "colleagues")),
-    "documents": ("Documents", ("documents",)),
+    "documents": ("Documents", ("documents", "inbox", "for_me")),
     "calendar": ("Calendar", ("calendar",)),
     "work": ("My items", ("todo", "requests", "room")),
+    "my_work": ("My work", ("shared_work",)),
+    "travel": ("Travel", ("travel",)),
+    "supplies": ("Supplies", ("catalog", "supply_requests")),
+    "meals": ("Meals", ("meals",)),
+    "approvals": ("Approvals", ("approvals",)),
     "activities": ("Activities", ("activities",)),
     "help": ("Help", ("help",)),
 }
@@ -73,7 +79,8 @@ def match_strength(row, query):
     """Whole reference, exact name/phrase, then title prefix. See search.js."""
     if not query or row.get("match") == "close":
         return 0
-    if row["section"] == "Documents" and row["hint"].lower() == query:
+    reference = row.get("reference") or (row["hint"] if row["section"] == "Documents" else "")
+    if reference.lower() == query:
         return 3
     title = row["title"].lower()
     if title == query or query in row.get("aliases", ()):
@@ -349,7 +356,9 @@ def _documents(conn, user, terms, ctx):
     if not documents.enabled(conn):
         return []
     query = " ".join(terms)
-    return [{"title": doc["subject"], "hint": doc["number"], "url": "/documents/"+str(doc["id"]),
+    return [{"title": doc["subject"], "reference": doc["number"],
+             "hint": doc["number"] + " · " + doc["status"].replace("_", " ").title(),
+             "url": "/documents/"+str(doc["id"]),
              "section": "Documents", "kw": ""} for doc in documents.list_page(conn,user,query,limit=_limit(ctx),totals=False,snippets=False)['documents']]
 
 
@@ -363,6 +372,7 @@ SOURCES = [
     {"key": "room", "section": "Conference room", "scopes": {"all"}, "run": _room},
     {"key": "help", "section": "Help", "scopes": {"all"}, "run": _help},
     {"key": "colleagues", "section": "Colleagues", "scopes": {"all"}, "run": _colleagues},
+    *search_office.sources(_window),
 ]
 
 
@@ -455,4 +465,9 @@ def run_sources(conn, user, terms, ctx, scope="all", sources=None):
             log.exception("search source %r failed", src.get("key"))
             continue
         out.extend(rows)
-    return out if ctx.get("full") else out[:TOTAL_CAP]
+    if ctx.get("full"):
+        return out
+    if len(out) > TOTAL_CAP:
+        query = " ".join(terms)
+        out.sort(key=lambda row: row.get("reference", "").lower() != query)
+    return out[:TOTAL_CAP]

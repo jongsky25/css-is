@@ -83,7 +83,8 @@
   // keyword-only match or spelling suggestion as the best answer.
   function strength(item, query) {
     if (!query || item.ask || item.match === "close") return 0;
-    if (item.section === "Documents" && (item.hint || "").toLowerCase() === query) return 3;
+    var reference = item.reference || (item.section === "Documents" ? item.hint : "");
+    if ((reference || "").toLowerCase() === query) return 3;
     var title = item.title.toLowerCase();
     if (title === query || (item.aliases || []).indexOf(query) !== -1) return 2;
     return query.length >= 2 && title.indexOf(query) === 0 ? 1 : 0;

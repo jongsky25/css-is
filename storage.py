@@ -9240,6 +9240,25 @@ def _mine_or_orphaned(conn, user, rows, subject_of, orphans=True):
     return out
 
 
+def pending_approval_headers(conn, user):
+    """Search the same two routed queues without loading notes or reflections."""
+    if not user_is_chain_approver(conn, user):
+        return []
+    pending = conn.execute("""
+        WITH pending(kind, id, uid, day, start) AS (
+            SELECT 'wellness', id, user_id, break_date, start_time FROM wellness_claim
+              WHERE status='pending' AND user_id<>:actor
+            UNION ALL
+            SELECT 'awa', id, user_id, period_start, '' FROM work_arrangement
+              WHERE status='pending' AND user_id<>:actor
+        )
+        SELECT p.uid, p.kind, p.id, p.day, COALESCE(rp.name, 'Staff')
+        FROM pending p JOIN admin_user u ON u.id=p.uid
+        LEFT JOIN resource_person rp ON rp.id=u.rp_id
+        ORDER BY p.day, p.start, p.kind, p.id""", {"actor": user["id"]})
+    return _mine_or_orphaned(conn, user, pending, lambda row: row[0], orphans=False)
+
+
 def unseen_wellness_decisions(conn, user_id):
     """Statuses ('approved'/'denied') of MY OWN wellness break requests decided
     since I last opened /wellness, newest first — empty if none. The requester

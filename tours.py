@@ -32,7 +32,7 @@ TOURS = {
     "home_page": [
         {"target": "[data-tour='search']",
          "title": "Search and ask in one box",
-         "body": "Type a colleague’s name or a keyword. Use All results to choose a category, "
+         "body": "Type a colleague’s name, keyword or claim number. Use All results to choose a category, "
                  "then Full results to see more. For a question such as “who is in the office today?”, "
                  "choose Ask. Ctrl-K or the magnifier opens search anywhere."},
         {"target": "[data-tour='oc-tabs']",
@@ -668,6 +668,9 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-21-search-office-records", "title": "Find your office records",
+     "body": "Search for a task, claim number or meal request. Choose Approvals to see what’s waiting for your review.",
+     "url": "/?tour=1&step=1"},
     {"id": "2026-12-21-search-categories", "title": "Narrow your search",
      "body": "Type a keyword, then tap All results to search just Documents, People or another category. "
              "Choose Full results to see more matches.",

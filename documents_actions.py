@@ -96,7 +96,7 @@ def _selection(scope,view):
               AND EXISTS(SELECT 1 FROM document_instruction_tag t WHERE t.directive_id=x.id)))"""
 
 
-def _page_records(conn,scope,view,today,before,due,limit,*,scan=False,selected_ids=None):
+def _page_records(conn,scope,view,today,before,due,limit,*,scan=False,selected_ids=None,search_terms=()):
     # Seek on the complete deadline/ID order. Authority and scope precede LIMIT.
     params={**scope.params,'action_today':today,'action_director':int(scope.is_director),
             'action_before':before,'action_due':due,'action_limit':-1 if scan else limit+1}
@@ -104,6 +104,10 @@ def _page_records(conn,scope,view,today,before,due,limit,*,scan=False,selected_i
     if selected_ids is not None:
         params['selected_ids']=json.dumps(selected_ids)
         narrow=' AND d.id IN (SELECT value FROM json_each(:selected_ids))'
+    if search_terms:
+        params['action_terms']=json.dumps(search_terms)
+        narrow+=""" AND NOT EXISTS (SELECT 1 FROM json_each(:action_terms)
+            WHERE instr(lower(d.number || ' ' || d.subject),value)=0)"""
     assignment_table='document_assignment_effective' if view=='division' else 'document_assignment'
     due_filter=("a.status NOT IN ('completed','superseded')" if view=='division' else
         f"""((a.user_id=:registry_actor AND a.status IN ('assigned','acknowledged','in_progress'))
@@ -141,6 +145,29 @@ def _page_records(conn,scope,view,today,before,due,limit,*,scan=False,selected_i
     if scan:
         return conn.execute(sql,params)
     return rows(conn,sql,params)
+
+
+def search_steps(conn, user, terms, today):
+    """Narrow by subject/reference before computing guidance for each batch.
+
+    As on My desk, an eligible document may have no current steps. Keep
+    seeking until the caller has enough hits. Skip the detail/body fetch.
+    """
+    before, due = 0, ""
+    # SQLite lower() folds ASCII only. The caller checks all terms in Python.
+    narrow = [word for word in terms if word.isascii() and word not in ("my", "desk", "for", "me")]
+    while True:
+        with registry.snapshot(conn):
+            scope = permissions.RegistryScope(conn, user)
+            batch = _page_records(conn, scope, "mine", str(today), before, due, PAGE_SIZE, search_terms=narrow)
+            if not batch:
+                return
+            docs = batch[:PAGE_SIZE]
+            cards = _cards(conn, scope, docs, str(today), "mine")
+        yield from cards
+        if len(batch) <= PAGE_SIZE:
+            return
+        before, due = docs[-1]["id"], docs[-1]["sort_due"]
 
 
 def _group(records):
