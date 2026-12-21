@@ -96,7 +96,7 @@ def _selection(scope,view):
               AND EXISTS(SELECT 1 FROM document_instruction_tag t WHERE t.directive_id=x.id)))"""
 
 
-def _page_records(conn,scope,view,today,before,due,limit,*,scan=False,selected_ids=None):
+def _page_records(conn,scope,view,today,before,due,limit,*,scan=False,selected_ids=None,search_terms=(),search_dates=None):
     # Seek on the complete deadline/ID order. Authority and scope precede LIMIT.
     params={**scope.params,'action_today':today,'action_director':int(scope.is_director),
             'action_before':before,'action_due':due,'action_limit':-1 if scan else limit+1}
@@ -104,11 +104,21 @@ def _page_records(conn,scope,view,today,before,due,limit,*,scan=False,selected_i
     if selected_ids is not None:
         params['selected_ids']=json.dumps(selected_ids)
         narrow=' AND d.id IN (SELECT value FROM json_each(:selected_ids))'
+    if search_terms:
+        params['action_terms']=json.dumps(search_terms)
+        narrow+=""" AND NOT EXISTS (SELECT 1 FROM json_each(:action_terms)
+            WHERE instr(lower(d.number || ' ' || d.subject),value)=0)"""
     assignment_table='document_assignment_effective' if view=='division' else 'document_assignment'
     due_filter=("a.status NOT IN ('completed','superseded')" if view=='division' else
         f"""((a.user_id=:registry_actor AND a.status IN ('assigned','acknowledged','in_progress'))
           OR (a.status='submitted' AND (d.lead_id=:registry_actor OR {scope.officer_sql('d')})))
           AND NOT EXISTS(SELECT 1 FROM work_legacy_document m WHERE m.document_id=d.id)""")
+    if search_dates:
+        # A contribution can have its own deadline, earlier than the document.
+        params['due_start'], params['due_end'] = search_dates
+        narrow += f""" AND (d.due_date BETWEEN :due_start AND :due_end OR EXISTS (
+            SELECT 1 FROM {assignment_table} a WHERE a.document_id=d.id AND {due_filter}
+              AND a.due_date BETWEEN :due_start AND :due_end))"""
     projection=("d.id,d.direction,d.status,d.verification,d.archived_at,d.lead_id,d.creator_id,"
                 "d.reviewer_id,d.review_class,d.unit_id,d.matches_json,d.canonical_id,d.visibility,"
                 "d.instruction_state,d.reconcile,d.due_date,d.policy_json,"
@@ -143,21 +153,52 @@ def _page_records(conn,scope,view,today,before,due,limit,*,scan=False,selected_i
     return rows(conn,sql,params)
 
 
+def search_steps(conn, user, terms, today, *, dates=None):
+    """Narrow by subject/reference before computing guidance for each batch.
+
+    As on My desk, an eligible document may have no current steps. Keep
+    seeking until the caller has enough hits. Skip the detail/body fetch.
+    """
+    before, due = 0, ""
+    # SQLite lower() folds ASCII only. The caller checks all terms in Python.
+    narrow = [word for word in terms if word.isascii() and word not in ("my", "desk", "for", "me")]
+    while True:
+        with registry.snapshot(conn):
+            scope = permissions.RegistryScope(conn, user)
+            batch = _page_records(conn, scope, "mine", str(today), before, due, PAGE_SIZE,
+                                  search_terms=narrow, search_dates=dates)
+            if not batch:
+                return
+            docs = batch[:PAGE_SIZE]
+            cards = _cards(conn, scope, docs, str(today), "mine", search_dates=dates)
+        for card in cards:
+            if not dates or (card["due"] and dates[0] <= card["due"] <= dates[1]):
+                yield card
+        if len(batch) <= PAGE_SIZE:
+            return
+        before, due = docs[-1]["id"], docs[-1]["sort_due"]
+
+
 def _group(records):
     result={}
     for record in records:result.setdefault(record['document_id'],[]).append(record)
     return result
 
 
-def _load(conn,scope,documents,*,summary=False,overdue=False,today=None):
+def _load(conn,scope,documents,*,summary=False,overdue=False,today=None,search_dates=None):
     """Batch ordinary page data; never load histories, files or all task bodies."""
     params={**scope.params,'action_ids':json.dumps([d['id'] for d in documents]),'child_limit':1 if summary else CHILD_LIMIT,
             'action_overdue':int(overdue),'action_today':today}
     ids='SELECT value FROM json_each(:action_ids)'
+    # Apply the personal date filter before limiting contributions per document.
+    in_range = ""
+    if search_dates:
+        params["due_start"], params["due_end"] = search_dates
+        in_range = "AND COALESCE(NULLIF(a.due_date,''),d.due_date) BETWEEN :due_start AND :due_end"
     assignments=_group(rows(conn,f"""WITH numbered AS (
         SELECT a.id,a.document_id,a.user_id,a.status,a.due_date,'' AS action,ROW_NUMBER() OVER (PARTITION BY a.document_id ORDER BY COALESCE(NULLIF(a.due_date,''),NULLIF(d.due_date,''),'9999-12-31'),a.id) AS position
         FROM document_assignment a JOIN document d ON d.id=a.document_id
-        WHERE a.document_id IN ({ids})
+        WHERE a.document_id IN ({ids}) {in_range}
           AND (:action_overdue=0 OR COALESCE(NULLIF(a.due_date,''),d.due_date)<:action_today) AND NOT EXISTS(
           SELECT 1 FROM work_legacy_document m WHERE m.document_id=a.document_id)
           AND ((a.user_id=:registry_actor AND a.status IN ('assigned','acknowledged','in_progress')) OR
@@ -226,13 +267,13 @@ class _GuidanceValues(dict):
         return value
 
 
-def _cards(conn,scope,documents,today,view,*,summary=False,overdue=False):
+def _cards(conn,scope,documents,today,view,*,summary=False,overdue=False,search_dates=None):
     # All eligible contributions share the document's paused/ready state, and all
     # unread instructions share its enabled state. For DOCUMENT counts a single
     # earliest-due contribution and an instruction represent each whole set,
     # including overdue membership; this is not a total of individual steps.
     assignments,instructions,versions,jobs,packets,release_cases,cases=_load(
-        conn,scope,documents,summary=summary,overdue=overdue,today=today)
+        conn,scope,documents,summary=summary,overdue=overdue,today=today,search_dates=search_dates)
     user=scope.user;uid=user['id'];enabled=docs.enabled(conn);cards=[]
     review_batch=work_review.ReadBatch(conn,user,scope=scope)
     completion_batch=work_completion.ReadBatch(conn,cases=release_cases)

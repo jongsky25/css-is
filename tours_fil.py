@@ -10,7 +10,7 @@ When a tour changes in tours.py, change its Filipino text here too
 TOURS = {
     "home_page": [
         ("Maghanap at magtanong sa iisang box",
-         "I-type ang pangalan ng kasamahan, meeting, page o tanong gaya ng “who is in the office today?”. Piliin ang Ask line para sa direktang sagot. Bubuksan ng Ctrl-K o ng magnifier ang box na ito kahit saan."),
+         "Subukan ang “due ngayong linggo”, pangalan ng kasamahan o numero ng claim. Pumili ng kategorya sa All results at pindutin ang Full results para makakita pa ng mga tugma. Kung walang tugma, subukan ang isang iminungkahing salita. Para sa “sino ang nasa opisina ngayon?”, piliin ang Ask. Gamitin ang Ctrl-K o ang magnifier para maghanap kahit saan."),
         ("Team, Me o Calendar",
          "Ipinapakita ng Team ang unit mo ngayong araw. Ang Me ay para lang sa sarili mong breaks, filings at requests. Binubuksan ng Calendar ang buong office calendar nang hindi umaalis sa page na ito."),
         ("Sino ang nasaan ngayon",
@@ -464,6 +464,9 @@ WELCOME = [
 
 # tours.WHATS_NEW, by entry id.
 WHATS_NEW = {
+    "2026-12-21-office-search": ("Hanapin ang mga rekord at deadline mo",
+        "I-tap ang magnifier para sa mga shortcut gaya ng Due this week. Maghanap gamit ang pangalan o numero, "
+        "pumili ng kategorya o buksan ang Full results. Kung walang tugma, i-tap ang isang salita para hanapin ito."),
     "2026-12-20-pickleball-daily-gauntlet": ("Subukan ang Daily Gauntlet",
         "Sa Training history, pindutin ang Mastery at piliin ang Daily Gauntlet. Pare-pareho ang pitong tira "
         "para sa lahat. Tapusin ito araw-araw para humaba ang streak mo. Ulitin para higitan ang rekord mo ngayon."),

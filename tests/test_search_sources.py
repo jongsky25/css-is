@@ -5,7 +5,7 @@ as the signed-in person, so the checks here are mostly "search never shows more 
 from __future__ import annotations
 
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 
@@ -56,6 +56,10 @@ def test_another_users_private_entry_is_not_found(app_mod, conn):
     assert [r["title"] for r in mine if r["section"] == "Calendar"] == ["ZQ Private Thing"]
     theirs = _auth_client(app_mod, "viewer").get("/api/search?q=zq private").json()
     assert not [r for r in theirs if r["section"] == "Calendar"]
+    assert "ZQ Private Thing" not in _auth_client(app_mod, "viewer").get(
+        "/search?q=zq+private&category=calendar").text
+    assert "ZQ Private Thing" in _auth_client(app_mod, "admin").get(
+        "/search?q=zq+private&category=calendar").text
 
 
 def test_calendar_skips_cancelled_and_postponed(app_mod, conn):
@@ -97,12 +101,12 @@ def test_requests_only_ever_asks_for_the_signed_in_users_own_claims(app_mod, mon
 
     def fake(conn, user_id, limit=25):
         asked.append(user_id)
-        return [{"id": 1, "break_date": "2026-10-12", "start_time": "10:00", "status": "pending"}]
+        return [(1, "2026-10-12", "10:00", "pending")]
 
-    monkeypatch.setattr(ss.st, "list_my_wellness_claims", fake)
+    monkeypatch.setattr(ss.st, "my_wellness_claim_headers", fake)
     me = st.get_admin_user(st.connect(app_mod.DB), "viewer@test.local")["id"]
     rows = _auth_client(app_mod, "viewer").get("/api/search?q=wellness").json()
-    assert asked and set(asked) == {me}              # the to-do strip reads it too, also as me
+    assert asked and set(asked) == {me}
     mine = [r for r in rows if r["section"] == "My requests"]
     assert mine and mine[0]["url"] == "/wellness" and "pending" in mine[0]["hint"]
 
@@ -162,3 +166,21 @@ def test_css_scope_returns_none_of_the_new_sections(app_mod, conn):
 
 def test_one_character_searches_nothing(admin):
     assert admin.get("/api/search?q=r").json() == []
+
+
+def test_both_search_views_match_the_wellness_hub_history(viewer, conn):
+    uid = st.get_admin_user(conn, "viewer@test.local")["id"]
+    conn.executemany(
+        """INSERT INTO wellness_claim(user_id,week_start,break_date,start_time,activity,status,note)
+           VALUES (?,?,?,'10:00','exercise','approved','private note')""",
+        [(uid, st.wellness_week_start(day), day.isoformat()) for day in
+         (date(2026, 10, n) for n in range(1, 27))])
+    conn.commit()
+    assert st.list_my_wellness_claims(conn, uid)[-1]["break_date"] == "2026-10-02"
+    for path in ("/api/search", "/search"):
+        for day, expected in (("02", 1), ("01", 0)):
+            response = viewer.get(f"{path}?category=work&q=wellness+2026-10-{day}")
+            assert "private note" not in response.text
+            rows = (response.json() if path.startswith("/api/")
+                    else [row for group in response.context["groups"].values() for row in group])
+            assert len([row for row in rows if row["section"] == "My requests"]) == expected

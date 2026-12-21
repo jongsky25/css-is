@@ -9195,12 +9195,16 @@ def wellness_week_claims(conn, user_id, week_start):
     return [get_wellness_claim(conn, i) for i in ids]
 
 
+def my_wellness_claim_headers(conn, user_id, limit=25):
+    """The hub and search share one history window. Search needs no notes or reflections."""
+    return conn.execute(
+        "SELECT id, break_date, start_time, status FROM wellness_claim WHERE user_id=? "
+        "ORDER BY break_date DESC, start_time DESC, id DESC LIMIT ?", (user_id, limit)).fetchall()
+
+
 def list_my_wellness_claims(conn, user_id, limit=25):
     """The employee's own claims, newest break first."""
-    ids = [r[0] for r in conn.execute(
-        "SELECT id FROM wellness_claim WHERE user_id=? "
-        "ORDER BY break_date DESC, start_time DESC LIMIT ?", (user_id, limit))]
-    return [get_wellness_claim(conn, i) for i in ids]
+    return [get_wellness_claim(conn, row[0]) for row in my_wellness_claim_headers(conn, user_id, limit)]
 
 
 def list_wellness_approvals(conn, user, orphans=True):
@@ -9238,6 +9242,25 @@ def _mine_or_orphaned(conn, user, rows, subject_of, orphans=True):
         if user["id"] in approvers or (is_admin and not approvers):
             out.append(r)
     return out
+
+
+def pending_approval_headers(conn, user):
+    """Search the same two routed queues without loading notes or reflections."""
+    if not user_is_chain_approver(conn, user):
+        return []
+    pending = conn.execute("""
+        WITH pending(kind, id, uid, day, start) AS (
+            SELECT 'wellness', id, user_id, break_date, start_time FROM wellness_claim
+              WHERE status='pending' AND user_id<>:actor
+            UNION ALL
+            SELECT 'awa', id, user_id, period_start, '' FROM work_arrangement
+              WHERE status='pending' AND user_id<>:actor
+        )
+        SELECT p.uid, p.kind, p.id, p.day, COALESCE(rp.name, 'Staff')
+        FROM pending p JOIN admin_user u ON u.id=p.uid
+        LEFT JOIN resource_person rp ON rp.id=u.rp_id
+        ORDER BY p.day, p.start, p.kind, p.id""", {"actor": user["id"]})
+    return _mine_or_orphaned(conn, user, pending, lambda row: row[0], orphans=False)
 
 
 def unseen_wellness_decisions(conn, user_id):

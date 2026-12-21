@@ -82,6 +82,7 @@ import short_links
 import storage as st
 import dashboard_insights as di
 import search_sources
+import search_rules
 import dashboard_export as dx
 # The Office Connect landing payload. It takes get_atoms/view_memo as arguments
 # rather than importing them back out of here, so the dependency stays one-way.
@@ -107,6 +108,7 @@ import supplies_routes
 import documents_notify
 import advisory_review
 import documents
+import documents_permissions
 import report_docs
 import csm_report
 import auth
@@ -991,7 +993,31 @@ def nav_groups_for(user, is_chief=False):
     return out
 
 
-def search_index_for(user, is_chief=False):
+# Search vocabulary is separate from the menu and AI routing catalog. Only
+# attach phrases after filtering destinations for the current account.
+_SEARCH_ALIASES = {
+    "documents": ("my desk", "for me", "my documents", "documents for me", "my pending documents",
+                  "docs", "para sa akin", "mga dokumento ko"),
+    "work": ("my tasks", "assigned tasks", "my assignments", "work items", "my to do",
+             "tasks ko", "mga gawain ko", "mga kailangan kong gawin"),
+    "rooms": ("book room", "book a room", "reserve room", "room availability", "meeting room",
+              "magbook ng room", "mag book ng room", "magreserba ng silid"),
+    "rooms_mine": ("my room bookings", "my bookings", "room bookings", "booking ko", "mga booking ko"),
+    "meals_mine": ("my meals", "meal requests ko", "pagkain ko"),
+    "rooms_meals_mine": ("order food", "request food", "mag request ng pagkain"),
+    "wellness": ("wellness balance", "wellness hours", "wellness ko", "oras ng wellness"),
+    "wellness_apply": ("apply wellness", "file wellness", "take a break", "mag file ng wellness"),
+    "wellness_approvals": ("pending approvals", "my approvals", "for approval", "kailangan aprubahan"),
+    "work_arrangement": ("my awa", "awa status", "awa ko", "iskedyul ko sa trabaho"),
+    "work_arrangement_file": ("file awa", "file my awa", "change awa", "mag file ng awa", "magfile ng awa"),
+    "work_arrangement_day": ("who is onsite", "office attendance", "nasa opisina", "naka wfh"),
+    "travel_mine": ("travel reimbursement", "my claims", "travel claims ko", "liquidation", "cash advance"),
+    "calendar": ("my schedule", "my calendar", "my meetings", "kalendaryo", "iskedyul ko", "mga pulong"),
+    "supplies": ("supply request", "request supplies", "office supplies", "stock", "mga gamit sa opisina"),
+}
+
+
+def search_index_for(user, is_chief=False, records_access=False):
     """Flat list of every destination this user may open — the search palette's
     index. Includes search-only items (in_nav False) the top nav omits. Built
     server-side so a user never even receives links they aren't allowed to use."""
@@ -1004,9 +1030,19 @@ def search_index_for(user, is_chief=False):
     for g in NAV_GROUPS:
         for it in g["items"]:
             if _cap_ok(user, it["cap"], is_chief):
-                out.append({"title": it["label"], "hint": it["hint"], "url": it["url"],
+                hint = "For me · Documents waiting for you" if it["key"] == "documents" else it["hint"]
+                out.append({"title": it["label"], "hint": hint, "url": it["url"],
                             "section": g["name"], "kw": it["kw"],
+                            "aliases": _SEARCH_ALIASES.get(it["key"], ()),
                             "mod": g["name"].lower()})     # scoped boxes (/css) rank only their own module
+    out.append({"title": "Document records", "url": "/documents", "section": "Office", "mod": "office",
+                "hint": "Search the document register", "kw": "correspondence tracking registry",
+                "aliases": ("document register", "register", "records", "track document", "find a document",
+                            "search documents", "hanapin ang dokumento", "mga dokumento")})
+    if records_access:
+        out.append({"title": "Document inbox", "url": "/documents/intake", "section": "Office", "mod": "office",
+                    "hint": "Review incoming files and email", "kw": "intake",
+                    "aliases": ("inbox", "documents inbox", "incoming documents", "papasok na dokumento")})
     return out
 
 
@@ -2347,6 +2383,7 @@ async def _auth_gate(request: Request, call_next):
     request.state.spot_feedback_enabled = False
     request.state.feedback_unread = 0
     request.state.is_chief = False
+    request.state.records_access = False
     request.state.notifications = []
     request.state.notif_count = 0
     request.state.reads = None
@@ -2427,6 +2464,7 @@ async def _auth_gate(request: Request, call_next):
                 # capability, so NAV_GROUPS can't filter them with `cap` alone —
                 # see _cap_ok's "chief" branch. Resolved once here, on the connection
                 # already open, rather than per nav render.
+                request.state.records_access = documents_permissions.has_role(conn, request.state.user, "records")
                 request.state.is_chief = st.user_is_approving_chief(
                     conn, request.state.user)
                 # Nav bell: unread feedback + approvals waiting on this account as a
@@ -6855,32 +6893,75 @@ async def avatar_care(request: Request):
                          "streak": res["streak"], "badge": res["badge"]})
 
 
+templates.env.globals["search_categories"] = search_sources.category_options
+templates.env.globals["search_phrases"] = search_rules.PHRASES
+
+
+def _search_context(request, category, query, scope):
+    user = request.state.user
+    is_chief = request.state.is_chief
+    today = _today_local()
+    rule = search_rules.resolve(query, today, scope, search_sources.CATEGORIES[category][1])
+    return {"get_atoms": get_atoms, "view_memo": view_memo, "humandate": _humandate,
+            "is_chief": is_chief, "today": today, "category": category, "rule": rule,
+            "help_catalog": lambda: help_catalog_for(user, is_chief)}
+
+
 @app.get("/search", response_class=HTMLResponse)
-def search_page(request: Request, q: str = ""):
-    """No-JS fallback for the search palette: server-renders the same role-aware
-    link list. The live palette (search.js) handles the JS-on experience; this
-    keeps 'search or jump to' working when scripts are off."""
-    idx = search_index_for(request.state.user, request.state.is_chief)
-    ql = q.strip().lower()
-    if ql:
-        results = [it for it in idx
-                   if ql in (it["title"] + " " + it["hint"] + " " + it["kw"]).lower()]
+def search_page(request: Request, q: str = "", scope: str = "all", category: str = "all",
+                section: str = "", page: int = 1):
+    """Expanded, server-rendered results, also usable without scripts."""
+    scope = search_sources.normalize_scope(scope)
+    category = category if category in search_sources.category_options(scope) else "all"
+    ctx = _search_context(request, category, q, scope)
+    ctx["full"] = True
+    if 1 < page <= 1_000_000 and search_sources.browse_section(ctx, scope, section):
+        ctx.update(section=section, offset=(page - 1) * search_sources.FULL_SECTION_CAP)
     else:
-        results = idx
-    close_results = []
-    if ql and request.state.user and rl.allow("search", f"u{request.state.user['id']}"):
-        conn = get_conn()
-        conn.row_factory = sqlite3.Row
-        try:
-            ctx = {"today": _today_local(), "help_catalog": lambda: help_catalog_for(request.state.user, request.state.is_chief)}
-            close_results = search_sources.close_matches(conn,request.state.user,q.strip(),ctx,
-                pages=idx,excluded=[r['url'] for r in results])
-        finally:
-            conn.close()
+        section, page = "", 1
+    user = request.state.user
+    idx = search_index_for(user, request.state.is_chief, request.state.records_access)
+    if scope == "css":
+        idx = [it for it in idx if it["mod"] == "css"]
+    ql = " ".join(q.lower().split())
+    terms = ql.split()
+    results = []
+    if not ctx["rule"] and not section and category in ("all", "pages"):
+        for it in idx:
+            hay = " ".join(it[k] for k in ("title", "hint", "kw", "section")).lower()
+            if ql in it.get("aliases", ()) or all(t in hay for t in terms):
+                results.append(it)
+        results.sort(key=lambda it: -search_sources.match_strength(it, ql))
+
+    records, close_results = [], []
+    limited = False
+    if len(ql) >= 2 and user:
+        limited = not rl.allow("search", f"u{user['id']}")
+        if not limited:
+            conn = get_conn()
+            conn.row_factory = sqlite3.Row
+            try:
+                records = search_sources.run_sources(conn, user, terms, ctx, scope)
+                if not section and not ctx["rule"]:
+                    close_results = search_sources.close_matches(
+                        conn, user, q.strip(), ctx, scope, pages=idx,
+                        excluded=[r["url"] for r in results + records])
+            finally:
+                conn.close()
+
+    groups = search_sources.group_results(results + records, "" if section or ctx["rule"] else ql)
+    hits = sum(len(rows) for rows in groups.values()) + len(close_results)
     response = templates.TemplateResponse(request, "search.html", {
-        "q": q, "results": results, "close_results":close_results, "nav_active": "", "show_scope": False,
+        "q": q.strip(), "scope": scope, "category": category, "results": results,
+        "groups": groups, "close_results": close_results, "hits": hits,
+        "recovery_words": [q.split()[i] for i in search_sources.recovery_indexes(q.strip())]
+                          if not (hits or ctx["rule"] or limited or ctx.get("partial") or section) else [],
+        "filter_message": ctx["rule"].message(_humandaterange, not hits) if ctx["rule"] else "",
+        "section": section, "page": page,
+        "limited": limited, "partial": ctx.get("partial"), "more": ctx.get("more", []),
+        "nav_active": "", "show_scope": False,
     })
-    response.headers.update({'Cache-Control':'no-store','Pragma':'no-cache'})
+    response.headers.update({"Cache-Control": "no-store", "Pragma": "no-cache"})
     return response
 
 
@@ -6954,7 +7035,8 @@ def help_videos(request: Request):
 
 
 @app.get("/api/search")
-def api_search(request: Request, q: str = "", scope: str = "all", suggest: bool = False):
+def api_search(request: Request, q: str = "", scope: str = "all", suggest: bool = False,
+               category: str = "all"):
     """Record search: runs every search_sources source for `scope` ("all" or "css";
     anything else counts as "all"). Returns the same {title, hint, url, section, kw}
     shape as window.SEARCH_INDEX so search.js can append results without any schema
@@ -6967,23 +7049,33 @@ def api_search(request: Request, q: str = "", scope: str = "all", suggest: bool 
     if len(q) < 2:
         return JSONResponse([],headers={'Cache-Control':'no-store'})
     if not rl.allow("search", f"u{user['id']}"):
-        return JSONResponse([],headers={'Cache-Control':'no-store'})
+        return JSONResponse([], headers={"Cache-Control": "no-store", "X-Search-Status": "limited"})
 
-    is_chief = getattr(request.state, "is_chief", False)
-    ctx = {"get_atoms": get_atoms, "view_memo": view_memo, "humandate": _humandate,
-           "is_chief": is_chief, "today": _today_local(),
-           "help_catalog": lambda: help_catalog_for(user, is_chief)}
+    scope = search_sources.normalize_scope(scope)
+    category = category if category in search_sources.category_options(scope) else "all"
+    ctx = _search_context(request, category, q, scope)
     conn = get_conn()
     conn.row_factory = sqlite3.Row
     try:
         results = search_sources.run_sources(conn, user, q.lower().split(), ctx, scope)
-        if suggest:
+        if suggest and not ctx["rule"]:
             close = search_sources.close_matches(conn,user,q,ctx,scope,
-                pages=search_index_for(user,is_chief),excluded=[r['url'] for r in results])
+                pages=search_index_for(user, request.state.is_chief, request.state.records_access),
+                excluded=[r['url'] for r in results])
             results += close[:max(0,search_sources.TOTAL_CAP-len(results))]
     finally:
         conn.close()
-    return JSONResponse(results,headers={'Cache-Control':'no-store','Pragma':'no-cache'})
+    headers = {"Cache-Control": "no-store", "Pragma": "no-cache"}
+    if ctx.get("partial"):
+        headers["X-Search-Status"] = "partial"
+    elif ctx["rule"]:
+        headers["X-Search-Filter"] = ctx["rule"].message(_humandaterange, not results).replace("–", "-")
+    elif not results:
+        # Only word positions cross this header. Keep the API's array response.
+        indexes = search_sources.recovery_indexes(q)
+        if indexes:
+            headers["X-Search-Word-Indexes"] = " ".join(map(str, indexes))
+    return JSONResponse(results, headers=headers)
 
 
 # ---------------------------------------------------------------------

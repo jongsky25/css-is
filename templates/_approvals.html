@@ -54,7 +54,7 @@
     <thead><tr><th>Who</th><th>When</th><th>Meeting</th><th>Other requests</th><th>Decision</th></tr></thead>
     <tbody>
     {% for r in queue %}
-      <tr>
+      <tr id="room-{{ r.id }}">
         <td data-label="Who">
           <div class="who">{{ r.requester_name }}{% if r.is_external %} <span class="pill warn">Guest</span>{% endif %}{% if r.email_unconfirmed %} <span class="pill" title="They haven't opened the tracking link we emailed yet">email not confirmed</span>{% endif %}</div>
           <div class="sub">{{ r.requester_unit or "—" }}{% if r.is_external and r.ext_email %} · {{ r.ext_email }}{% endif %}{% if r.is_external and r.ext_phone %} · {{ r.ext_phone }}{% endif %}</div>
@@ -120,7 +120,7 @@
     <thead><tr><th>Who</th><th>When</th><th>Activity</th><th>Decision</th></tr></thead>
     <tbody>
     {% for c in queue %}
-      <tr>
+      <tr id="wellness-{{ c.id }}">
         <td data-label="Who">
           <div class="who">{{ c.person_name }}</div>
           <div class="sub">{{ c.section or "—" }} · filed {{ c.created_at|replace('T', ' ') }}</div>
@@ -152,7 +152,7 @@
     <thead><tr><th>Who</th><th>Period</th><th>Arrangement</th><th>Coverage</th><th>Decision</th></tr></thead>
     <tbody>
     {% for w in queue %}
-      <tr>
+      <tr id="awa-{{ w.id }}">
         <td data-label="Who">
           <div class="who">{{ w.person_name }}</div>
           <div class="sub">{{ w.position or "—" }}{% if w.section %} · {{ w.section }}{% endif %}</div>
