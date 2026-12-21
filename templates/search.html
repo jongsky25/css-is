@@ -13,12 +13,16 @@
            placeholder="Search by name or keyword…" aria-label="Search" {% if not q %}autofocus{% endif %}>
     <button type="submit" class="gs-go">Search</button>
   </form>
-  <nav class="search-categories" aria-label="Filter search results">
-  {% for key, label in search_categories(scope).items() %}
-    <a href="/search?{{ {'q': q, 'category': key, 'scope': scope}|urlencode }}"
-       {% if category == key %}aria-current="page"{% endif %}>{{ label }}</a>
-  {% endfor %}
-  </nav>
+  {% set categories = search_categories(scope) %}
+  <details class="search-filters" open>
+    <summary>Category <strong>{{ categories[category] }}</strong></summary>
+    <nav class="search-categories" aria-label="Filter search results">
+    {% for key, label in categories.items() %}
+      <a href="/search?{{ {'q': q, 'category': key, 'scope': scope}|urlencode }}"
+         {% if category == key %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+    </nav>
+  </details>
   {% if section %}
   <p class="search-meta">
     <a href="/search?{{ {'q': q, 'category': category, 'scope': scope, 'section': section, 'page': page - 1}|urlencode }}">← Previous results</a>

@@ -712,7 +712,19 @@
     }
   }
 
-  function init() { initPalette(); initInline(); }
+  function initFullResults() {
+    var filters = document.querySelector(".search-expanded .search-filters");
+    if (!filters || !window.matchMedia) return;
+    var phone = window.matchMedia("(max-width:640px)");
+    function fitFilters() {
+      // Keep keyboard focus visible when the window narrows.
+      filters.open = !phone.matches || filters.contains(document.activeElement);
+    }
+    fitFilters();
+    phone.addEventListener("change", fitFilters);
+  }
+
+  function init() { initPalette(); initInline(); initFullResults(); }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
   } else { init(); }

@@ -127,6 +127,7 @@ def test_mobile_filter_and_full_results(grid_browser, app_mod, monkeypatch, peop
             assert page.locator(".search-list a").count() == 3
             page.get_by_text("Previous results", exact=False).tap()
             page.locator(".search-best").wait_for()
+            page.locator(".search-filters summary").tap()
             page.locator(".search-categories").get_by_text("Documents", exact=True).tap()
             page.locator(".search-none").wait_for()
             assert page.locator(".gsearch-page input[name=q]").input_value() == "Example Workshop"

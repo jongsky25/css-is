@@ -1053,7 +1053,12 @@ body.sf-picking, body.sf-picking * { cursor:crosshair !important; }
 .search-expanded .gsearch-page { max-width:none; margin-bottom:.7rem; }
 .search-expanded h2 { font-size:1rem; margin:1.35rem 0 .45rem; }
 .search-expanded h2 .search-meta { font-weight:400; margin-left:.4rem; }
-.search-categories { display:flex; flex-wrap:wrap; gap:.35rem; margin-bottom:1rem; }
+.search-filters { margin-bottom:1rem; }
+.search-filters > summary { cursor:pointer; }
+@media (min-width:641px) {
+  .search-filters[open] > summary { display:none; }
+}
+.search-categories { display:flex; flex-wrap:wrap; gap:.35rem; }
 .search-categories a { display:inline-flex; align-items:center; min-height:40px; padding:.3rem .7rem;
   border:1px solid var(--line); border-radius:var(--rpill); color:var(--ink); background:var(--surface);
   text-decoration:none; font-size:.875rem; font-weight:600; }
@@ -1128,6 +1133,19 @@ body:has(.gsearch.js .gsearch-results:not(:empty)) .sf-float { visibility:hidden
 
 /* Keep record identifiers readable even alongside long subjects. */
 @media (max-width:640px) {
+  .search-filters > summary { display:flex; align-items:center; gap:.55rem; min-height:44px;
+    padding:.45rem .8rem; color:var(--soft); background:var(--surface); border:1px solid var(--line);
+    border-radius:var(--r2); font-size:.9rem; list-style:none; }
+  .search-filters > summary::-webkit-details-marker { display:none; }
+  .search-filters > summary strong { color:var(--accent-ink); margin-left:auto; overflow-wrap:anywhere; }
+  .search-filters > summary::after { content:""; width:.45rem; height:.45rem; flex:none;
+    border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); margin:-.2rem .25rem 0 0; }
+  .search-filters[open] > summary::after { transform:rotate(225deg); margin-top:.2rem; }
+  .search-filters[open] .search-categories { padding-top:.6rem; }
+  .search-categories a { min-height:44px; }
+  body:has(.search-expanded) .sf-float { position:static; display:flex; width:fit-content;
+    margin:1rem 1rem 1rem auto; padding:0 .9rem; font-size:.9rem; }
+  body:has(.search-expanded) .sf-lab { display:inline; }
   .palette-backdrop { padding: .75rem .5rem; }
   .palette { max-height:calc(100dvh - 1.5rem); }
   .palette-item > a, .search-list > li > a { flex-wrap:wrap; min-height:44px; row-gap:.2rem; }
