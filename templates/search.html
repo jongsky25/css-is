@@ -9,7 +9,7 @@
   <form class="gsearch gsearch-page" action="/search" method="get" role="search">
     {% if scope == "css" %}<input type="hidden" name="scope" value="css">{% endif %}
     <input type="hidden" name="category" value="{{ category }}">
-    <input type="search" name="q" value="{{ q }}" class="gsearch-input" autocomplete="off"
+    <input id="full-search-query" type="search" name="q" value="{{ q }}" class="gsearch-input" autocomplete="off"
            placeholder="Search by name or keyword…" aria-label="Search" {% if not q %}autofocus{% endif %}>
     <button type="submit" class="gs-go">Search</button>
   </form>
@@ -29,10 +29,21 @@
   {% if category == "approvals" %}<p class="search-meta">Pending requests and documents routed to you for review.</p>{% endif %}
   {% if category == "work" %}<p class="search-meta">Your to-dos, requests and room bookings.</p>{% endif %}
   {% if limited %}<p role="status">Too many searches. Wait a minute and try again.</p>
-  {% elif partial %}<p role="status">Some results couldn’t load. Please try again.</p>
+  {% elif partial %}<p role="status">Some results couldn’t load. <a href="/search?{{ {'q': q, 'category': category, 'scope': scope, 'section': section, 'page': page}|urlencode }}">Try again</a></p>
   {% elif filter_message %}<p class="search-filter-message" role="status">{{ filter_message }}</p>
   {% elif q|length < 2 and category != "pages" %}<p class="search-meta">Enter at least two characters to search records.</p>
-  {% elif q and not hits %}<p class="search-none">No matches. Try a shorter name or another category.</p>
+  {% elif q and not hits and section %}<p class="search-none">No more results in {{ section }}.</p>
+  {% elif q and not hits %}
+    <p class="search-none" role="status">No matches. Check the spelling or try fewer words.</p>
+    <nav class="search-recovery" aria-label="Search options">
+      {% if category != "all" %}
+        <a href="/search?{{ {'q': q, 'category': 'all', 'scope': scope}|urlencode }}">Search all categories</a>
+      {% endif %}
+      {% for word in recovery_words %}
+        <a href="/search?{{ {'q': word, 'category': category, 'scope': scope}|urlencode }}">Try “{{ word }}”</a>
+      {% endfor %}
+      <a href="#full-search-query">Edit search</a>
+    </nav>
   {% endif %}
   {% for name, rows in groups.items() if rows %}
     <h2>{{ name }} <span class="search-meta">{{ rows|length }} result{{ '' if rows|length == 1 else 's' }}</span></h2>

@@ -1040,6 +1040,15 @@ body.sf-picking, body.sf-picking * { cursor:crosshair !important; }
   font-size:.88rem; color:var(--accent-ink); text-decoration:none; }
 .search-tools a:hover { text-decoration:underline; }
 .search-tools select, .search-tools a { min-height:44px; }
+.search-recovery:not([hidden]) { display:flex; flex-wrap:wrap; justify-content:center; gap:.4rem;
+  padding:.45rem .65rem .65rem; max-height:35vh; overflow-y:auto; }
+.search-recovery button, .search-recovery a { display:inline-flex; align-items:center; justify-content:center;
+  min-height:44px; max-width:100%; overflow-wrap:anywhere; padding:.4rem .7rem; border:1px solid var(--line);
+  border-radius:var(--r2); background:var(--surface-2); font:inherit; font-size:.86rem; font-weight:650;
+  text-decoration:none; color:var(--accent-ink); cursor:pointer; }
+.search-recovery :is(button,a):first-child { background:var(--accent-bg); }
+.search-recovery :is(button,a):hover { border-color:var(--accent); }
+.search-expanded .search-recovery { justify-content:flex-start; padding:0; }
 .search-expanded { max-width:680px; }
 .search-expanded .gsearch-page { max-width:none; margin-bottom:.7rem; }
 .search-expanded h2 { font-size:1rem; margin:1.35rem 0 .45rem; }

@@ -19,6 +19,8 @@ section and the whole response.
 from __future__ import annotations
 
 import logging
+from heapq import nlargest
+from itertools import islice
 from datetime import date, timedelta
 
 import dashboard_insights as di
@@ -77,6 +79,45 @@ def _window(ctx):
     return slice(offset, offset + _limit(ctx))
 
 
+def recovery_indexes(query):
+    """Suggest only words already supplied. Leave codes, dates and addresses intact."""
+    words = query.split()
+    if len(query) > 100 or not 2 <= len(words) <= 8 or not all(w.isalpha() for w in words):
+        return []
+    content = set(tours.content_terms(words))
+    unique = {}
+    for index, word in enumerate(words):
+        if 3 <= len(word) <= 30 and word.lower() in content:
+            unique.setdefault(word.lower(), index)
+    # Prefer distinctive longer words, presented in the original reading order.
+    return sorted(nlargest(2, unique.values(), key=lambda i: len(words[i])))
+
+
+def _title_score(title, query):
+    """Keep the source's own ordering for equally strong matches."""
+    title = (title or "").lower()
+    if title == query:
+        return 3
+    if title.startswith(query):
+        return 2
+    return int(query in title)
+
+
+def _score(row, query):
+    if (row.get("reference") or "").lower() == query:
+        return 4
+    return _title_score(row.get("title"), query)
+
+
+def _ranked_window(rows, terms, ctx):
+    """Rank visible candidates before slicing. Keep date/queue ordering for filters."""
+    bounds = _window(ctx)
+    if not terms:
+        return list(islice(rows, bounds.start, bounds.stop))
+    query = " ".join(terms)
+    return nlargest(bounds.stop, rows, key=lambda row: _score(row, query))[bounds.start:]
+
+
 def match_strength(row, query):
     """Whole reference, exact name/phrase, then title prefix. See search.js."""
     if not query or row.get("match") == "close":
@@ -116,15 +157,6 @@ def group_results(rows, query):
     return groups
 
 
-def _like_where(terms, cols):
-    """(clause, params) — AND across terms, OR across columns, LIKE match."""
-    parts, params = [], []
-    for t in terms:
-        parts.append("(" + " OR ".join(f"lower(COALESCE({c},'')) LIKE ?" for c in cols) + ")")
-        params.extend(f"%{t}%" for _ in cols)
-    return " AND ".join(parts), params
-
-
 def _activities(conn, user, terms, ctx):
     # Search the SAME event list the Activities report is built from (atoms
     # grouped into events), so a hit's id matches /reports/activities/<id>.
@@ -134,39 +166,39 @@ def _activities(conn, user, terms, ctx):
     atoms = ctx["get_atoms"](conn)
     events = ctx["view_memo"]("events", ("", "all"),
                               lambda: di.build_events(atoms, st.list_activity_instances(conn)))
-    rows = []
-    skip = ctx.get("offset", 0)
-    for e in events:
-        if not e["f2"]:                       # listing shows only F2-reviewed events
-            continue
-        hay = " ".join([e["name"] or "", e.get("organizer") or "",
-                        e.get("venue") or ""]).lower()
-        if all(t in hay for t in terms):
-            if skip:
-                skip -= 1
+
+    def matches():
+        for e in events:
+            if not e["f2"]:  # Only F2-reviewed events appear in the report.
                 continue
-            rows.append({
-                "title": e["name"],
-                "hint": (e["organizer"] or "Event") + " · " + ctx["humandate"](e["date"]),
-                "url": f"/reports/activities/{e['id']}",
-                "section": "Activities", "kw": "",
-            })
-            if len(rows) >= _limit(ctx):      # events are newest-first already
-                break
-    return rows
+            hay = " ".join([e["name"] or "", e.get("organizer") or "", e.get("venue") or ""]).lower()
+            if all(t in hay for t in terms):
+                yield e
+
+    query = " ".join(terms)
+    bounds = _window(ctx)
+    hits = nlargest(bounds.stop, matches(), key=lambda e: _title_score(e["name"], query))
+    return [{"title": e["name"], "hint": (e["organizer"] or "Event") + " · " + ctx["humandate"](e["date"]),
+             "url": f"/reports/activities/{e['id']}", "section": "Activities", "kw": ""}
+            for e in hits[bounds.start:]]
 
 
 def _people(conn, user, terms, ctx):
-    w, p = _like_where(terms, ["rp.name", "rp.position", "rp.designation", "rp.focus_area"])
+    # Use literal substrings. In particular, % and _ are not directory wildcards.
+    cols = ("rp.name", "rp.position", "rp.designation", "rp.focus_area")
+    clause = "(" + " OR ".join(f"instr(lower({col}), ?) > 0" for col in cols) + ")"
+    where = " AND ".join([clause] * len(terms))
+    query = " ".join(terms)
+    params = [word for word in terms for _ in cols]
     rows = []
-    for r in conn.execute(
-        f"SELECT rp.id, rp.name,"
-        f" COALESCE(rp.position, rp.designation, '') AS role_text,"
-        f" COALESCE(ou.name, rp.agency, '') AS unit"
-        f" FROM resource_person rp"
-        f" LEFT JOIN org_unit ou ON ou.id = rp.org_unit_id"
-        f" WHERE {w} ORDER BY rp.id LIMIT ? OFFSET ?", [*p, _limit(ctx), ctx.get("offset", 0)]
-    ).fetchall():
+    for r in conn.execute(f"""
+        SELECT rp.id, rp.name, COALESCE(rp.position, rp.designation, '') AS role_text,
+               COALESCE(ou.name, rp.agency, '') AS unit
+        FROM resource_person rp LEFT JOIN org_unit ou ON ou.id = rp.org_unit_id
+        WHERE {where}
+        ORDER BY lower(rp.name)=? DESC, instr(lower(rp.name),?)=1 DESC,
+                 instr(lower(rp.name),?)>0 DESC, rp.id
+        LIMIT ? OFFSET ?""", [*params, query, query, query, _limit(ctx), ctx.get("offset", 0)]):
         hint = " · ".join(x for x in [r["role_text"], r["unit"]] if x) or "Directory"
         rows.append({
             "title": r["name"],
@@ -209,9 +241,11 @@ def _calendar(conn, user, terms, ctx):
     live = [i for i in items if i["kind"] != "banner" and i["status"] not in ("cancelled", "postponed")]
     hits = [i for i in live if all(t in (i["title"] or "").lower() for t in terms)]
 
-    def nearest(i):                                    # upcoming first, then past; closest day first
+    query = " ".join(terms)
+
+    def nearest(i):  # For equally strong titles, upcoming first and then closest past.
         a = date.fromisoformat(i["start"])
-        return (a < today, abs((a - today).days))
+        return (-_title_score(i["title"], query), a < today, abs((a - today).days))
     hits.sort(key=nearest)
     rows = []
     for i in hits[_window(ctx)]:
@@ -236,7 +270,7 @@ def _todo(conn, user, terms, ctx):
         if all(x in hay for x in terms):
             rows.append({"title": t["title"], "hint": t.get("detail") or "To do", "url": t["url"],
                          "section": "My to-do", "kw": ""})
-    return rows[_window(ctx)]
+    return _ranked_window(rows, terms, ctx)
 
 
 def _requests(conn, user, terms, ctx):
@@ -281,7 +315,7 @@ def _room(conn, user, terms, ctx):
         if all(t in hay for t in terms):
             rows.append({"title": r["title"] or "Conference room", "hint": f"{hd(r['day'])} · {r['status']}",
                          "url": "/rooms/mine", "section": "Conference room", "kw": ""})
-    return rows[_window(ctx)]
+    return _ranked_window(rows, terms, ctx)
 
 
 def _help(conn, user, terms, ctx):
@@ -332,6 +366,7 @@ def _colleagues(conn, user, terms, ctx):
     only (see storage.colleague_status_for; it honours the admin's bureau/team switch)."""
     if not _long_enough(terms):
         return []
+    query = " ".join(terms)
     hits = []
     for p in st.colleague_directory(conn):
         hay = " ".join([p["name"], p["nickname"], p["position"], p["unit"]]).lower()
@@ -339,7 +374,8 @@ def _colleagues(conn, user, terms, ctx):
             continue
         words = p["name"].lower().split()
         exact = (words and terms[0] == words[0]) or terms[0] == p["nickname"].lower()
-        hits.append((0 if exact else 1, p["name"].lower(), p))
+        score = 3 if p["nickname"].lower() == query else _title_score(p["name"], query)
+        hits.append(((-score, not exact), p["name"].lower(), p))
     if not hits:
         return []
     hits.sort(key=lambda h: h[:2])
@@ -357,11 +393,22 @@ def _documents(conn, user, terms, ctx):
     import documents
     if not documents.enabled(conn):
         return []
+    import documents_registry
+    # Use the register's authorized, deduplicated selection. The register itself
+    # retains its newest-first cursor. Search needs only these four fields.
     query = " ".join(terms)
-    return [{"title": doc["subject"], "reference": doc["number"],
-             "hint": doc["number"] + " · " + doc["status"].replace("_", " ").title(),
-             "url": "/documents/"+str(doc["id"]),
-             "section": "Documents", "kw": ""} for doc in documents.list_page(conn,user,query,limit=_limit(ctx),totals=False,snippets=False)['documents']]
+    with documents_registry.snapshot(conn):
+        selected = documents_registry.Selection(conn, user, query)
+        sql = selected.read_ctes() + """
+            SELECT d.id,d.number,d.subject,d.status
+            FROM registry_selected r JOIN document d ON d.id=r.id
+            ORDER BY lower(d.number)=:literal DESC, lower(d.subject)=:literal DESC,
+                instr(lower(d.subject),:literal)=1 DESC, instr(lower(d.subject),:literal)>0 DESC,
+                r.sort_id DESC LIMIT :take"""
+        params = {**selected.params, "literal": query, "take": _limit(ctx)}
+        return [{"title": title, "reference": number, "hint": number + " · " + state.replace("_", " ").title(),
+                 "url": f"/documents/{rid}", "section": "Documents", "kw": ""}
+                for rid, number, title, state in conn.execute(sql, params)]
 
 
 SOURCES = [
@@ -374,7 +421,7 @@ SOURCES = [
     {"key": "room", "section": "Conference room", "scopes": {"all"}, "run": _room},
     {"key": "help", "section": "Help", "scopes": {"all"}, "run": _help},
     {"key": "colleagues", "section": "Colleagues", "scopes": {"all"}, "run": _colleagues},
-    *search_office.sources(_window),
+    *search_office.sources(_ranked_window),
 ]
 
 
@@ -473,5 +520,11 @@ def run_sources(conn, user, terms, ctx, scope="all", sources=None):
         return out
     if len(out) > TOTAL_CAP:
         query = " ".join(terms)
-        out.sort(key=lambda row: row.get("reference", "").lower() != query)
+        # Reserve space for strong matches even from late sources. Keep rows
+        # from one section together so the palette has one heading per group.
+        out = nlargest(TOTAL_CAP, out, key=lambda row: _score(row, query))
+        groups = {}
+        for row in out:
+            groups.setdefault(row["section"], []).append(row)
+        out = [row for group in groups.values() for row in group]
     return out[:TOTAL_CAP]

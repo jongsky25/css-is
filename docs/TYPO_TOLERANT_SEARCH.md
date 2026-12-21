@@ -28,6 +28,16 @@ If the search service or approximate matcher fails, existing local exact page na
 
 Choose **All results** to narrow a search before source limits apply. **People** includes resource persons and colleagues. **My items** includes personal to-dos, requests and room bookings. **Pages**, **Documents**, **Calendar**, **Activities** and **Help** each search their own area. The CSS box offers only Pages, People (resource persons) and Activities alongside All results. Search everything clears the category and opens global search. Clearing the query resets the category. Record searches use literal matching except for the whole phrases described below. They do not send records to the assistant.
 
+## Ranking and recovering from an empty search
+
+Record search checks relevance before the five-row live limit and the twenty-row full page. In the directory, a whole name ranks above a name prefix, followed by a phrase inside the name and then a match in another field. Percent signs and underscores are literal characters. An activity title outranks an organizer or venue match. For equally strong calendar titles the nearest upcoming entry still comes first. The document register supplies its existing authorized selection, with exact numbers and subjects ranked ahead of mentions in other records. Opening the register itself keeps its normal cursor order.
+
+Personal travel, work, inbox, meal, supply request and approval results also prioritize exact references and titles. The catalog ranks item codes and descriptions in its own query. Personal document steps keep their deadline order. The live API reserves room for strong matches when the combined results exceed 30. A tie at the top still suppresses the **Best match** label. Date and approval shortcuts retain their existing queue order.
+
+When there are no matches, **Search all categories** removes the category filter and keeps the text and current scope. From CSS this still searches only CSS. **Edit search** returns to the query. For short, multiword text searches, up to two buttons offer individual words you typed. The live API returns only word positions in `X-Search-Word-Indexes`. Suggestions use no candidate records and make no extra requests until chosen. A query containing digits or punctuation does not produce word buttons. The full results page offers equivalent links with JavaScript disabled.
+
+**Try again** repeats a failed or partial search. Rate limits keep the wait message and a genuinely empty personal queue keeps its own explanation.
+
 ## Finding office records
 
 | Filter | What you can find |
@@ -66,7 +76,7 @@ The [phrase list](../search_rules.py) uses whole phrases, ignores case and repea
 Focused coverage includes edit/length/numeric bounds, ranking/deduplication, current-role filtering before matching, revoked-session handling, scope isolation, status privacy, inactive/archived exclusion, non-candidate private records, oversized catalogs, matcher failure and native fallback. Real Chromium against a local application server exercises mobile exact-before-close ordering, keyboard navigation, CSS → global search, no-JavaScript links, markup-safe labels, delayed query reuse/clearing, search-service failure and deterministic delayed-tour focus protection.
 
 ```sh
-CSS_TEST_CHROMIUM=/usr/bin/chromium CSS_TEST_NOW=2026-10-20T06:00:00 python -m pytest tests/test_search_typo.py tests/test_search_typo_browser.py tests/test_search.py tests/test_search_sources.py tests/test_search_office.py tests/test_search_rules.py tests/test_colleague_status.py tests/test_tours.py tests/test_deploy_hf.py
+CSS_TEST_CHROMIUM=/usr/bin/chromium CSS_TEST_NOW=2026-10-20T06:00:00 python -m pytest tests/test_search_typo.py tests/test_search_typo_browser.py tests/test_search.py tests/test_search_sources.py tests/test_search_office.py tests/test_search_rules.py tests/test_search_recovery.py tests/test_colleague_status.py tests/test_tours.py tests/test_deploy_hf.py
 ```
 
 A local synthetic rank-only check over 2,000 short staff candidates returned five suggestions in about 0.032 seconds; this is an engineering smoke check, not a production latency guarantee. The locked dependency audit found no known vulnerabilities. Complete normal/shuffled suites, offline AI checks, runtime image audit and exact live version verification remain release requirements. No production record/notification is created by testing this pilot.

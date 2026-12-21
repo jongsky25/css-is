@@ -6954,6 +6954,8 @@ def search_page(request: Request, q: str = "", scope: str = "all", category: str
     response = templates.TemplateResponse(request, "search.html", {
         "q": q.strip(), "scope": scope, "category": category, "results": results,
         "groups": groups, "close_results": close_results, "hits": hits,
+        "recovery_words": [q.split()[i] for i in search_sources.recovery_indexes(q.strip())]
+                          if not (hits or ctx["rule"] or limited or ctx.get("partial") or section) else [],
         "filter_message": ctx["rule"].message(_humandaterange, not hits) if ctx["rule"] else "",
         "section": section, "page": page,
         "limited": limited, "partial": ctx.get("partial"), "more": ctx.get("more", []),
@@ -7068,6 +7070,11 @@ def api_search(request: Request, q: str = "", scope: str = "all", suggest: bool 
         headers["X-Search-Status"] = "partial"
     elif ctx["rule"]:
         headers["X-Search-Filter"] = ctx["rule"].message(_humandaterange, not results).replace("–", "-")
+    elif not results:
+        # Only word positions cross this header. Keep the API's array response.
+        indexes = search_sources.recovery_indexes(q)
+        if indexes:
+            headers["X-Search-Word-Indexes"] = " ".join(map(str, indexes))
     return JSONResponse(results, headers=headers)
 
 

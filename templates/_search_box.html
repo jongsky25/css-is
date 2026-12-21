@@ -12,6 +12,7 @@
     <div class="search-popover">
       {{ search_tools(scope) }}
       <ul class="gsearch-results" id="gsearch-res-{{ scope }}" role="listbox" aria-label="Search results"></ul>
+      {{ search_recovery() }}
     </div>
   </form>
 {% endmacro %}
@@ -26,4 +27,8 @@
     <a href="/search">Full results <span aria-hidden="true">→</span></a>
   </div>
   <div class="search-filter-message" role="status" hidden></div>
+{% endmacro %}
+
+{% macro search_recovery() %}
+  <div class="search-recovery" role="group" aria-label="Search options" hidden></div>
 {% endmacro %}

@@ -4,7 +4,6 @@ Each iterator returns only displayable fields, plus optional local keywords.
 The adapter never sends those extra keywords or the source objects to the browser.
 """
 from datetime import date, timedelta
-from itertools import islice
 from urllib.parse import quote, urlencode
 
 import documents
@@ -48,8 +47,10 @@ def source(key, section, provider, window):
                         row["reference"] = ref
                     yield row
 
-        bounds = window(ctx)
-        return list(islice(matches(), bounds.start, bounds.stop))
+        # My desk seeks in deadline order, with workflow guidance loaded per
+        # batch. Catalog codes and titles are ranked directly in SQL.
+        rank_terms = () if key in ("for_me", "catalog") else terms
+        return window(matches(), rank_terms, ctx)
 
     return {"key": key, "section": section, "scopes": {"all"}, "run": run}
 
@@ -169,8 +170,10 @@ def catalog(conn, user, words, ctx):
     except supplies_requests.Denied:
         return
     for code, name, unit in conn.execute("""
-        SELECT code,description,unit FROM supply_item WHERE active=1 ORDER BY code=? COLLATE NOCASE DESC,
-            description COLLATE NOCASE,code""", (" ".join(words),)):
+        SELECT code,description,unit FROM supply_item WHERE active=1
+        ORDER BY code=:q COLLATE NOCASE DESC, lower(description)=:q DESC,
+            instr(lower(description),:q)=1 DESC, instr(lower(description),:q)>0 DESC,
+            description COLLATE NOCASE,code""", {"q": " ".join(words)}):
         yield _hit(name, _join(code, unit), "/supplies/requests/new?" + urlencode({"q": code}),
                    code, supplies_shop.search_text(name, code))
 

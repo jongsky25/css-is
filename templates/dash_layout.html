@@ -300,7 +300,7 @@
              aria-autocomplete="list" autocomplete="off" spellcheck="false">
       <button type="button" class="palette-close" aria-label="Close search">✕</button>
     </div>
-    {% from "_search_box.html" import search_tools %}
+    {% from "_search_box.html" import search_tools, search_recovery %}
     <div class="search-shortcuts" role="group" aria-label="Search your records" hidden>
       <button type="button" data-query="my pending approvals">Pending approvals</button>
       <button type="button" data-query="due this week">Due this week</button>
@@ -308,6 +308,7 @@
     </div>
     {{ search_tools("all") }}
     <ul class="palette-results" id="cmdkResults" role="listbox" aria-label="Results"></ul>
+    {{ search_recovery() }}
   </div>
 </div>
 <script>window.SEARCH_PHRASES = {{ search_phrases|tojson }};</script>

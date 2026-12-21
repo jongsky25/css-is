@@ -33,7 +33,7 @@ TOURS = {
         {"target": "[data-tour='search']",
          "title": "Search and ask in one box",
          "body": "Try “due this week”, a colleague’s name or a claim number. Use All results to choose a category, "
-                 "then Full results to see more. For a question such as “who is in the office today?”, "
+                 "then Full results to see more. If nothing matches, try a suggested word. For “who is in the office today?”, "
                  "choose Ask. Ctrl-K or the magnifier opens search anywhere."},
         {"target": "[data-tour='oc-tabs']",
          "title": "Team, Me or Calendar",
@@ -668,6 +668,10 @@ WELCOME = [
 # `cap` (app._cap_ok) to reach only the people it concerns. Add new entries at
 # the top.
 WHATS_NEW = [
+    {"id": "2026-12-21-search-recovery", "title": "Find a closer match",
+     "body": "Search puts exact names and references first. If nothing matches, tap a word from your search "
+             "or choose Search all categories to keep your query and remove the category filter.",
+     "url": "/?tour=1&step=1"},
     {"id": "2026-12-21-search-deadlines", "title": "See what’s due this week",
      "body": "Tap the magnifier and choose Pending approvals, Due this week or Overdue claims. "
              "You can also type “due tomorrow” to check your next deadlines.",

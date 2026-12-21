@@ -167,6 +167,7 @@
     var filter = tools && tools.querySelector("select");
     var shortcuts = listEl.parentElement.querySelector(".search-shortcuts");
     var notice = listEl.parentElement.querySelector(".search-filter-message");
+    var recovery = listEl.parentElement.querySelector(".search-recovery");
     var filtered = false;
     var category = "all", selectedByUser = false, best = null;
     var idPrefix = (listEl.id || "res") + "-opt-";
@@ -203,6 +204,44 @@
       li.setAttribute("role", "status");
       listEl.insertBefore(li, listEl.querySelector(".palette-exit"));
       li.textContent = message;
+    }
+
+    // Keep recovery controls outside the listbox. Arrow keys and Enter still
+    // select only actual results. Nothing is searched until the user chooses.
+    function recover(raw, indexes, retry) {
+      if (!recovery) return;
+      function add(label, action) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.addEventListener("click", function () {
+          if (input.value.trim() !== raw) return;
+          action();
+          input.focus();
+        });
+        recovery.appendChild(button);
+      }
+      if (retry) {
+        add("Try again", render);
+      } else {
+        if (category !== "all") {
+          add("Search all categories", function () {
+            filter.value = "all";
+            render();
+          });
+        }
+        var words = raw.split(/\s+/);
+        if (indexes) indexes.split(" ").slice(0, 2).forEach(function (index) {
+          if (!/^[0-7]$/.test(index) || !words[index]) return;
+          var word = words[index];
+          add("Try “" + word + "”", function () {
+            input.value = word;
+            render();
+          });
+        });
+        add("Edit search", function () { input.select(); });
+      }
+      recovery.hidden = false;
     }
 
     // The scoped box's way out: always the last row, whatever has loaded so far.
@@ -268,13 +307,14 @@
       if (!raw || raw.length < 2) return;
       _dbQuery = raw;
       var sequence = _dbSequence;
-      var status = "", message = "";
+      var status = "", message = "", indexes = "";
       _status("Searching records…", "palette-loading");
       function failed() {
         if (sequence !== _dbSequence) return;
         _cancelDB();
         _status(status === "limited" ? "Too many searches. Wait a minute and try again." :
           "Couldn’t load records. Check your connection and try again.", "palette-error");
+        if (status !== "limited") recover(raw, "", true);
       }
       _dbTimer = setTimeout(function () {
         if (sequence !== _dbSequence) return;
@@ -288,6 +328,7 @@
               ctrl ? { signal: ctrl.signal } : {})
           .then(function (res) {
             message = res.headers.get("X-Search-Filter") || "";
+            indexes = res.headers.get("X-Search-Word-Indexes") || "";
             status = res.status === 429 ? "limited" : res.headers.get("X-Search-Status");
             if (!res.ok || status === "limited" || !(res.headers.get("content-type") || "").includes("json"))
               throw new Error("Search unavailable");
@@ -302,6 +343,7 @@
             _appendDBRows(data, raw);
             if (status === "partial") {
               _status("Some results couldn’t load. Please try again.", "palette-error");
+              recover(raw, "", true);
               return;
             }
             // The debounced DB fetch settling empty on top of zero page hits
@@ -313,8 +355,10 @@
               notice.textContent = message;
               notice.hidden = false;
             } else if (real === 0) {
-              if (!current.some(function (it) { return it.ask; }))
-                _status("No matches. Try a shorter name or another keyword.");
+              if (!current.some(function (it) { return it.ask; })) {
+                _status("No matches. Check the spelling or try fewer words.");
+                recover(raw, indexes, false);
+              }
               _reportEmpty(raw);
             }
             // Long titles are common. Offer Ask after the results, with no
@@ -488,6 +532,10 @@
       selectedByUser = false;
       if (shortcuts) shortcuts.hidden = !!raw;
       if (notice) notice.hidden = true;
+      if (recovery) {
+        recovery.hidden = true;
+        recovery.replaceChildren();
+      }
       if (tools) {
         tools.hidden = !raw;
         if (!raw) filter.value = "all";

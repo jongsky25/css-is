@@ -124,9 +124,15 @@ def test_failures_are_not_reported_as_empty(grid_browser, app_mod, monkeypatch):
         context = context_for(grid_browser, conn, base, service_workers="block")
         page = context.new_page()
 
+        attempts = []
+
         def serve(route):
             query = parse_qs(urlsplit(route.request.url).query)["q"][0]
-            if query in ("limitedword", "partialword"):
+            attempts.append(query)
+            if query == "failedword" and attempts.count(query) == 2:
+                route.fulfill(json=[{"title": "Recovered record", "section": "Documents",
+                                     "hint": "Sample", "url": "/documents/7"}])
+            elif query in ("limitedword", "partialword"):
                 route.fulfill(content_type="application/json", json=[], headers={"X-Search-Status": query[:-4]})
             elif query == "emptyword":
                 route.fulfill(content_type="application/json", json=[])
@@ -146,8 +152,17 @@ def test_failures_are_not_reported_as_empty(grid_browser, app_mod, monkeypatch):
                                    ("limitedword", "Wait a minute"), ("partialword", "Some results")]:
                 field.fill(query)
                 results.locator(".palette-error", has_text=message).wait_for()
+                retry = page.locator(".oc-search .search-recovery").get_by_text("Try again")
+                if query == "limitedword":
+                    assert not retry.is_visible()
+                else:
+                    assert retry.is_visible()
                 if query == "calendar":
                     assert results.locator('a[href="/calendar"]').is_visible()
+                if query == "failedword":
+                    retry.click()
+                    results.get_by_text("Recovered record").wait_for(timeout=5000)
+                    assert not retry.is_visible() and field.input_value() == query
             assert page.evaluate("window.emptyEvents") == 0
             field.fill("emptyword")
             results.get_by_text("No matches.", exact=False).wait_for()
