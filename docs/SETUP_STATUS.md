@@ -1,3 +1,19 @@
+## UX review 2 — Home → Me, December 21, 2026
+
+Review branch `ux/home-me` from `9b0c0730`. Implementation `ddeccd61`.
+[Phone and desktop comparison](design/home-me.pdf) uses synthetic staff data.
+The Me tab separates actions from updates and waiting rows. Team's personal
+count excludes pending requests and updates, and still leaves out team approvals.
+Me retains the existing status links, companion, request steps, shortcuts and
+keyboard-operated week. Wide screens show the planner beside the inbox.
+
+158 isolated Home, navigation, calendar, wellness and arrangement checks passed,
+including Chromium at widths from 320 to 1366 pixels. Release note and whitespace
+checks passed. Local WebKit could not start due to missing system libraries.
+No physical phone test, deployment or merge authorization for Home.
+Next, review the Me comparison and refine this feature before release.
+The next proposed feature is Home → Team.
+
 ## UX review 1 — Staff sign-in, December 21, 2026
 
 Branch `ux/staff-sign-in` from `afbf1dd1`. See the [before and after mockups](design/staff-sign-in.pdf).
@@ -13,9 +29,12 @@ Authentication, permissions, redirects and survey forms are unchanged.
 The isolated cloud test command covered `test_login_layout`, `test_auth_rbac`,
 `test_shared_accessibility` and `test_browser_security_ux` (112 checks), plus
 a temporary screenshot capture (one check). Chromium used synthetic data.
-The full release suite and real phone review have not run. No deployment.
-Next, review the sign-in layout on a phone and choose the next feature.
-Suggested next screen is Home → Me, focusing on how staff find their next action.
+[PR #935](https://github.com/jongsky25/css-is/pull/935) passed the full
+[required CI checks](https://github.com/jongsky25/css-is/actions/runs/50843288660)
+and [avatar acceptance](https://github.com/jongsky25/css-is/actions/runs/50843288671).
+The owner requested merge. Merged at `9b0c0730`. The guarded
+[13.07 deployment](https://github.com/jongsky25/css-is/actions/runs/50847917965)
+passed through diagnostics. No physical phone test.
 
 ## Release history and Telegram verification — December 21, 2026
 
