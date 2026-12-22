@@ -11,15 +11,17 @@
 {#- search_signal(term, hits) — the same, for EVERY search: a "csi:search"
    CustomEvent with the result count (so the handoff can give an empty RATE),
    plus csi:search-empty when there were none. Nothing without a term. #}
-{% macro search_signal(term, hits) -%}
+{# Office search passes a category. Only older list filters report a term. #}
+{% macro search_signal(term, hits, category=none) -%}
 {% if term %}
 <script>
 (function () {
   function fire() {
     try {
-      window.dispatchEvent(new CustomEvent("csi:search", { detail: { hits: {{ hits|int }} } }));
+      window.dispatchEvent(new CustomEvent("csi:search", {
+        detail: { hits: {{ hits|int }}, category: {{ category|tojson }} } }));
       {% if not hits %}window.dispatchEvent(new CustomEvent("csi:search-empty",
-        { detail: { term: {{ term|tojson }} } }));{% endif %}
+        { detail: {% if category %}{ category: {{ category|tojson }} }{% else %}{ term: {{ term|tojson }} }{% endif %} }));{% endif %}
     } catch (e) { /* telemetry is best-effort */ }
   }
   if (document.readyState === "loading") {

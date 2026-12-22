@@ -67,10 +67,13 @@ def rank(query, candidates, excluded=()):
             continue
         score = close_score(query, text)
         if score is not None:
-            found.append((score, order, row))
-    found.sort(key=lambda item: (item[0], item[1]))
+            # At the same edit cost prefer a page title to a mention in
+            # keywords or help text. Preserve source order for remaining ties.
+            title_hit = 'mod' in row and close_score(query, row['title']) == score
+            found.append((score, not title_hit, order, row))
+    found.sort(key=lambda item: item[:3])
     out = []
-    for _, _, row in found:
+    for _, _, _, row in found:
         if row['url'] in denied:
             continue
         denied.add(row['url'])

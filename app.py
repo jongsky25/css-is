@@ -82,6 +82,7 @@ import short_links
 import storage as st
 import dashboard_insights as di
 import search_sources
+import search_intents
 import search_rules
 import dashboard_export as dx
 # The Office Connect landing payload. It takes get_atoms/view_memo as arguments
@@ -996,25 +997,56 @@ def nav_groups_for(user, is_chief=False):
 
 # Search vocabulary is separate from the menu and AI routing catalog. Only
 # attach phrases after filtering destinations for the current account.
+def _search_spellings(*phrases):
+    """Accept hyphenated, spaced and joined spellings in these page aliases only."""
+    variants = []
+    for phrase in phrases:
+        variants.append(phrase)
+        if "-" in phrase:
+            variants.extend((phrase.replace("-", " "), phrase.replace("-", "")))
+    return tuple(variants)
+
+
 _SEARCH_ALIASES = {
     "documents": ("my desk", "for me", "my documents", "documents for me", "my pending documents",
-                  "docs", "para sa akin", "mga dokumento ko"),
-    "work": ("my tasks", "assigned tasks", "my assignments", "work items", "my to do",
-             "tasks ko", "mga gawain ko", "mga kailangan kong gawin"),
+                  "docs", "para sa akin", "mga dokumento ko", "dokumento ko", "docs ko",
+                  "pending docs ko", "mga pending docs ko", "pending documents ko",
+                  "mga pending na dokumento", "mga dokumentong para sa akin"),
+    "work": ("my tasks", "assigned tasks", "my assignments", "work items",
+             *_search_spellings("my to-do", "my to-do list", "to-do list"),
+             "tasks ko", "mga gawain ko", "mga kailangan kong gawin", "gawain ko", "mga task ko",
+             "mga tasks ko", "ano ang mga gawain ko", "ano ang tasks ko", "ano ang kailangan kong gawin",
+             *_search_spellings("naka-assign sa akin", "mga naka-assign sa akin", "tasks na naka-assign sa akin")),
     "rooms": ("book room", "book a room", "reserve room", "room availability", "meeting room",
-              "magbook ng room", "mag book ng room", "magreserba ng silid"),
+              "is the conference room free", "is the conference room available",
+              "magreserba ng silid", *_search_spellings("mag-book ng room")),
     "rooms_mine": ("my room bookings", "my bookings", "room bookings", "booking ko", "mga booking ko"),
     "meals_mine": ("my meals", "meal requests ko", "pagkain ko"),
-    "rooms_meals_mine": ("order food", "request food", "mag request ng pagkain"),
-    "wellness": ("wellness balance", "wellness hours", "wellness ko", "oras ng wellness"),
-    "wellness_apply": ("apply wellness", "file wellness", "take a break", "mag file ng wellness"),
+    "rooms_meals_mine": ("order food", "request food", *_search_spellings("mag-request ng pagkain")),
+    "wellness": ("wellness balance", "wellness hours", "wellness ko", "oras ng wellness",
+                 "wellness hours ko", "wellness balance ko", "ilang wellness hours ko",
+                 "ilang oras ang natitira sa wellness ko", "ilang oras pa ang wellness ko"),
+    "wellness_apply": ("apply wellness", "file wellness", "take a break", *_search_spellings("mag-file ng wellness")),
     "wellness_approvals": ("pending approvals", "my approvals", "for approval", "kailangan aprubahan"),
     "work_arrangement": ("my awa", "awa status", "awa ko", "iskedyul ko sa trabaho"),
-    "work_arrangement_file": ("file awa", "file my awa", "change awa", "mag file ng awa", "magfile ng awa"),
-    "work_arrangement_day": ("who is onsite", "office attendance", "nasa opisina", "naka wfh"),
-    "travel_mine": ("travel reimbursement", "my claims", "travel claims ko", "liquidation", "cash advance"),
-    "calendar": ("my schedule", "my calendar", "my meetings", "kalendaryo", "iskedyul ko", "mga pulong"),
-    "supplies": ("supply request", "request supplies", "office supplies", "stock", "mga gamit sa opisina"),
+    "work_arrangement_file": ("file awa", "file my awa", "change awa", *_search_spellings("mag-file ng awa")),
+    "work_arrangement_day": ("who is onsite", "office attendance", "nasa opisina", *_search_spellings("naka-wfh"),
+                             "who is working from home", "who's working from home", "who is wfh",
+                             "sino ang nasa opisina ngayon", "sino nasa opisina ngayon",
+                             "sino ang onsite ngayon", "sino ang nasa office ngayon"),
+    "travel_mine": ("travel reimbursement", "my claims", "travel claims ko", "liquidation", "cash advance",
+                    *_search_spellings("mag-file ng travel claim", "paano mag-file ng travel claim",
+                                       "paano mag-file ng travel reimbursement")),
+    # These lead to the agenda, without asserting that any meetings exist.
+    "calendar": ("my schedule", "my calendar", "my meetings", "kalendaryo", "iskedyul ko", "mga pulong",
+                 "calendar ko", "mga meeting ko",
+                 *(f"{what} ko {when}" for what in ("meeting", "mga meeting", "iskedyul", "mga pulong")
+                   for when in ("ngayon", "bukas"))),
+    "supplies": ("supply request", "request supplies", "office supplies", "stock", "mga gamit sa opisina",
+                 "humiling ng gamit sa opisina",
+                 *_search_spellings("mag-request ng supplies", "mag-request ng office supplies")),
+    "activities": ("ulat ng activities", "ulat ng mga aktibidad", "ulat ng mga gawain",
+                   "ulat ng mga aktibidad sa opisina", "report ng activities"),
 }
 
 
@@ -1027,6 +1059,9 @@ def search_index_for(user, is_chief=False, records_access=False):
            {"title": "CSS hub", "hint": "Main hub", "url": "/css", "section": "Go to",
             "kw": "css hub main launcher overview dashboards reports surveys", "mod": "core"},
            {"title": "My profile", "hint": "Photo, avatar & pet name", "url": "/me", "section": "Go to",
+            "page_intents": search_intents.RULES["my_profile"],
+            "page_pattern": search_sources.PAGE_PATTERNS["my_profile"],
+            "aliases": ("profile ko", "aking profile", "ang profile ko", "larawan ko"),
             "kw": "my profile me avatar companion pet name photo picture rename change", "mod": "core"}]
     for g in NAV_GROUPS:
         for it in g["items"]:
@@ -1036,10 +1071,19 @@ def search_index_for(user, is_chief=False, records_access=False):
                             "section": g["name"], "kw": it["kw"],
                             "aliases": _SEARCH_ALIASES.get(it["key"], ()),
                             "mod": g["name"].lower()})     # scoped boxes (/css) rank only their own module
+                if it["key"] in search_intents.RULES:
+                    out[-1]["page_intents"] = search_intents.RULES[it["key"]]
+                if it["key"] in search_sources.PAGE_PATTERNS:
+                    out[-1]["page_pattern"] = search_sources.PAGE_PATTERNS[it["key"]]
     out.append({"title": "Document records", "url": "/documents", "section": "Office", "mod": "office",
+                "page_intents": search_intents.RULES["document_register"],
+                "page_pattern": search_sources.PAGE_PATTERNS["document_register"],
                 "hint": "Search the document register", "kw": "correspondence tracking registry",
                 "aliases": ("document register", "register", "records", "track document", "find a document",
-                            "search documents", "hanapin ang dokumento", "mga dokumento")})
+                            "search documents", "hanapin ang dokumento", "mga dokumento",
+                            "hanapin ang mga dokumento", "nasaan ang dokumento",
+                            *_search_spellings("i-track ang dokumento", "i-track ang document",
+                                               "i-track ang mga dokumento"))})
     if records_access:
         out.append({"title": "Document inbox", "url": "/documents/intake", "section": "Office", "mod": "office",
                     "hint": "Review incoming files and email", "kw": "intake",
@@ -4505,23 +4549,12 @@ def _clean_telemetry_meta(meta):
     if meta.get("interactive") is True:
         # rage_click: the burst landed on a real control (telemetry.js).
         out["interactive"] = True
-    # search: how many results came back (0 is the point, so it must survive
-    # the empty-value filter below — hence `is not None`).
-    hits = meta.get("hits")
-    if isinstance(hits, int) and not isinstance(hits, bool):
-        out["hits"] = max(0, min(hits, 100_000))
+    out.update(ui_tel.search_counts(meta))
     # page_timing: navigation timings in whole milliseconds, capped at 10 min.
     for k in ("ttfb_ms", "dom_ms", "load_ms"):
         v = meta.get(k)
         if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 600_000:
             out[k] = v
-    # search: results by kind (section name -> count), from a fixed vocabulary; counts only.
-    secs = meta.get("sections")
-    if isinstance(secs, dict):
-        clean = {k: max(0, min(v, 100)) for k, v in secs.items()
-                 if k in ui_tel.SEARCH_SECTIONS and isinstance(v, int) and not isinstance(v, bool)}
-        if clean:
-            out["sections"] = clean
     # ask: how the assistant call ended, from fixed vocabularies; never the question.
     if meta.get("stage") in ui_tel.ASK_STAGES:
         out["stage"] = meta["stage"]
@@ -4560,20 +4593,31 @@ async def telemetry_ingest(request: Request):
         if not isinstance(e, dict):
             continue
         et = e.get("event_type")
-        if et not in ui_tel.UI_EVENT_TYPES:
+        if not isinstance(et, str) or et not in ui_tel.UI_EVENT_TYPES:
             continue
-        component = e.get("component")
-        meta = _clean_telemetry_meta(e.get("meta"))
-        if et == "ask":                       # the assistant: only how it ended, never any text
-            meta = {k: v for k, v in (meta or {}).items() if k in ("stage", "kind")} or None
+        raw_meta = e.get("meta") if isinstance(e.get("meta"), dict) else {}
+        categorized = et in ("search", "search_empty") and "category" in raw_meta
+        # Search labels and recovery buttons can contain private text.
+        element = {} if categorized or et == "search_select" else e
+        component = element.get("component")
+        route = "/search" if et == "search_select" else e.get("route")
+        if categorized or et == "search_select":
+            meta = ui_tel.office_search_meta(et, raw_meta, search_sources.category_options("all"))
+            if not meta:
+                continue
+        else:
+            # Older list filters can still report a sanitized empty term.
+            meta = _clean_telemetry_meta(raw_meta)
+            if et == "ask":
+                meta = {k: v for k, v in (meta or {}).items() if k in ("stage", "kind")} or None
         rows.append({
             "user_id": user["id"], "role": user["role"],
             "session_id": str(e.get("session_id") or "")[:80] or "unknown",
             "event_type": et,
-            "route": ui_tel.mask_route(str(e.get("route") or "/")[:500]),
+            "route": ui_tel.mask_route(str(route or "/")[:500]),
             "component": component.strip()[:120] if isinstance(component, str) and component.strip() else None,
-            "element_selector": ui_tel.sanitize_selector(e.get("element_selector")),
-            "element_text": ui_tel.sanitize_text(e.get("element_text"), max_len=300),
+            "element_selector": ui_tel.sanitize_selector(element.get("element_selector")),
+            "element_text": ui_tel.sanitize_text(element.get("element_text"), max_len=300),
             "meta": _stamp_version(meta),
         })
 
@@ -6896,6 +6940,7 @@ async def avatar_care(request: Request):
 
 templates.env.globals["search_categories"] = search_sources.category_options
 templates.env.globals["search_phrases"] = search_rules.PHRASES
+templates.env.globals["search_vocabulary"] = search_intents.VOCABULARY
 
 
 def _search_context(request, category, query, scope):
@@ -6930,9 +6975,12 @@ def search_page(request: Request, q: str = "", scope: str = "all", category: str
     if not ctx["rule"] and not section and category in ("all", "pages"):
         for it in idx:
             hay = " ".join(it[k] for k in ("title", "hint", "kw", "section")).lower()
-            if ql in it.get("aliases", ()) or all(t in hay for t in terms):
+            if search_sources.exact_page(it, ql) or all(t in hay for t in terms):
                 results.append(it)
-        results.sort(key=lambda it: -search_sources.match_strength(it, ql))
+        # As in live search, prefer a term in a page title to one in a hint
+        # or keyword when the two pages have the same match strength.
+        results.sort(key=lambda it: (-search_sources.match_strength(it, ql),
+                                     ql not in it["title"].lower()))
 
     records, close_results = [], []
     limited = False
@@ -15541,7 +15589,9 @@ def dashboard_person(request: Request, rp_id: int, grain: str = "monthly", perio
                     "yoy": di.year_over_year(atoms_all, person, rl)}
         ident = view_memo("person_ident", (rp_id, admin), _ident)
         if ident is None:
-            return RedirectResponse("/dashboard/people", status_code=303)
+            return templates.TemplateResponse(request, "person_unrated.html", {
+                "nav_active": "people", "name": person["name"], "show_scope": False,
+            })
         card_all, role, years = ident["card_all"], ident["role"], ident["years"]
         gcard = next((c for c in grid_all if c["id"] == rp_id), None)
         badges = gcard["all_badges"] if gcard else []

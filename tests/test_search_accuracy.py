@@ -1,0 +1,185 @@
+"""Exercise both search interfaces against a fixed, synthetic staff account."""
+import csv
+import re
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+
+import storage as st
+from scripts.search_accuracy import SUITES, combine, load_cases, regressions, report_name, summarize
+from tests.test_document_registry_grid_browser import grid_browser
+from tests.test_meals import conn
+from tests.test_search_rules import deadlines
+from tests.test_search_typo_browser import context_for, seed
+from tests.test_travel_reminders import filing
+from tests.test_work_channels_browser import live_app
+
+PRIVATE = "TF-2610-9999"
+PROBES = ("open inbox", "manage users", PRIVATE, "Cobalt retreat")
+FORBIDDEN = {"/admin/users", "/documents/intake", "/travel/f/" + PRIVATE}
+
+
+@pytest.fixture(params=SUITES)
+def suite(request):
+    # Give each set its own account/database and search rate limit.
+    return request.param
+
+
+@pytest.fixture
+def cases(deadlines, suite):
+    ids = {key: seed(deadlines, name, key + "@example.test")
+           for key, name in (("mira", "Mira Luntian"), ("paolo", "Paolo Silangan"))}
+    owner = st.get_admin_user(deadlines, "admin@test.local")["id"]
+    filing(deadlines, owner, ref_code=PRIVATE, act_title="Cobalt retreat")
+    if suite in ("fresh", "round2", "round3", "round4"):
+        if suite == "fresh":
+            people = {"bea": "Bea Del Rosario", "joel": "Joel De Leon",
+                      "iris": "Iris Rivera", "toni": "Toni Rivera"}
+            start = 101
+            titles = ("Office calendar orientation", "Travel expenses briefing",
+                      "Conference room inspection")
+        elif suite == "round2":
+            people = {"ana": "Ana Dela Cruz", "rico": "Rico Del Mundo",
+                      "nina": "Nina San Juan", "cora": "Cora Lim"}
+            start = 121
+            titles = ("Budget coordination meeting", "Regional planning workshop")
+        elif suite == "round3":
+            people = {"mila": "Mila De Los Santos", "lara": "Lara Reyes",
+                      "ben": "Ben San Pedro", "rene": "Rene Valdez"}
+            start = 141
+            titles = ("Coordination briefing", "Workshop on office supplies")
+        else:
+            people = {"lea": "Lea De La Rosa", "rina": "Rina Lim",
+                      "dan": "Dan Del Valle", "noel": "Noel Silva"}
+            start = 161
+            titles = ("Planning seminar", "Office equipment briefing")
+        for key, name in people.items():
+            ids[key] = seed(deadlines, name, key + "@example.test")
+        viewer_id = st.get_admin_user(deadlines, "viewer@test.local")["id"]
+        for number, title in enumerate(titles, start):
+            filing(deadlines, viewer_id, ref_code=f"TF-2610-{number:04}", act_title=title)
+    rows = load_cases(suite)
+    for row in rows:
+        row["url"] = row["target"].format(**ids)
+    return {row["query"]: row for row in rows}
+
+
+def record(surface, cases, results, tmp_path, suite):
+    assert list(results) == [*cases, *PROBES]
+    ranks = {}
+    with (tmp_path / report_name(surface, suite)).open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["query", "target", "rank", "first"])
+        for query, links in results.items():
+            assert not FORBIDDEN.intersection(urlsplit(url).path for url in links), query
+            if query in cases:
+                target = cases[query]["url"]
+                ranks[query] = links.index(target) + 1 if target in links else 0
+                writer.writerow([query, cases[query]["target"], ranks[query], links[0] if links else ""])
+    print(suite, surface, summarize(list(ranks.values())))
+    losses = regressions(surface, list(cases.values()), ranks)
+    assert not losses, losses
+    # Keep historical first-run ranks in the CSVs, and protect the gains
+    # made since then on the sets where every target now ranks first.
+    if suite in ("development", "holdout", "pages", "services", "fresh", "round3"):
+        assert not {query: rank for query, rank in ranks.items() if rank != 1}
+
+
+def test_holdout_is_distinct_and_language_tasks_are_matched():
+    def key(row):
+        return re.sub(r"[\W_]+", "", row["query"].casefold())
+
+    development = load_cases()
+    holdout = load_cases("holdout")
+    seen = {key(r) for r in development}
+    fresh = load_cases("fresh")
+    round2 = load_cases("round2")
+    round3 = load_cases("round3")
+    round4 = load_cases("round4")
+    for rows, count in ((holdout, 104), (load_cases("pages"), 24),
+                        (load_cases("services"), 33), (fresh, 104), (round2, 100), (round3, 100),
+                        (round4, 100)):
+        queries = {key(r) for r in rows}
+        assert len(queries) == len(rows) == count
+        assert queries.isdisjoint(seen)
+        seen.update(queries)
+    for rows, count in ((holdout, 28), (fresh, 28), (round2, 30), (round3, 30), (round4, 30)):
+        tasks = [[(r["area"], r["target"]) for r in rows if r["language"] == language]
+                 for language in ("English", "Filipino", "Mixed")]
+        assert len(tasks[0]) == count and tasks[0] == tasks[1] == tasks[2]
+
+
+def test_reports_keep_holdout_and_development_separate(tmp_path):
+    # A run of the entire module produces both sets in the same basetemp.
+    for suite in SUITES:
+        for surface in ("mobile", "full"):
+            root = tmp_path / f"test_accuracy_{surface}_{suite}_0"
+            root.mkdir()
+            with (root / report_name(surface, suite)).open("w", newline="", encoding="utf-8") as f:
+                writer = csv.writer(f)
+                writer.writerow(["query", "target", "rank", "first"])
+                for r in load_cases(suite):
+                    writer.writerow([r["query"], r["target"], r[surface], ""])
+    for suite in SUITES:
+        rows, losses = combine(tmp_path, suite)
+        assert not losses
+        assert [r["query"] for r in rows] == [r["query"] for r in load_cases(suite)]
+
+
+def test_scoring_does_not_hide_losses_behind_other_improvements():
+    rows = [{"query": q, "mobile": n} for q, n in zip("abcd", [1, 2, 0, 4])]
+    ranks = {"a": 0, "b": 3, "c": 1, "d": 1}
+    assert summarize(list(ranks.values())) == {"first": 2, "top3": 3, "missing": 1, "total": 4}
+    assert regressions("mobile", rows, ranks) == ["a (1 → missing)", "b (2 → 3)"]
+    with pytest.raises(ValueError, match="Incomplete"):
+        regressions("mobile", rows, {"a": 1})
+
+
+def test_accuracy_full(cases, viewer, tmp_path, suite):
+    # A typo in an expected page path should fail even if the query has no hits.
+    pages = {row["url"] for row in viewer.get("/search").context["results"]}
+    assert all(c["url"] in pages or c["url"].startswith(("/people/", "/travel/f/"))
+               for c in cases.values())
+    results = {}
+    for query in [*cases, *PROBES]:
+        response = viewer.get("/search", params={"q": query})
+        assert response.status_code == 200
+        ctx = response.context
+        assert not ctx["limited"] and not ctx["partial"], query
+        rows = [r for group in ctx["groups"].values() for r in group] + ctx["close_results"]
+        results[query] = [r["url"] for r in rows]
+        assert "Cobalt retreat" not in [r["title"] for r in rows]
+    record("full", cases, results, tmp_path, suite)
+
+
+def test_accuracy_mobile(cases, grid_browser, deadlines, app_mod, monkeypatch, tmp_path, suite):
+    results, calls, errors = {}, [], []
+    with live_app(app_mod.app) as base:
+        monkeypatch.setenv("CSS_BASE_URL", base)
+        context = context_for(grid_browser, deadlines, base, has_touch=True, service_workers="block")
+        try:
+            page = context.new_page()
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.route("**/api/ai/**", lambda r: (errors.append("Unexpected AI request"), r.abort()))
+            page.on("response", lambda r: calls.append(r) if urlsplit(r.url).path == "/api/search" else None)
+            page.goto(base + "/")
+            page.locator("#navSearchBtn").tap()
+            field = page.locator("#cmdkInput")
+            box = page.locator("#cmdkResults")
+            for query in [*cases, *PROBES]:
+                field.fill(query)
+                page.wait_for_function("!document.querySelector('#cmdkResults .palette-loading')",
+                                       timeout=15000)
+                assert not box.locator(".palette-error").count(), query
+                assert len(calls) == len(results) + 1, query
+                response = calls[-1]
+                assert response.ok and not response.headers.get("x-search-status"), query
+                assert parse_qs(urlsplit(response.url).query)["q"] == [query]
+                assert "Cobalt retreat" not in box.inner_text()
+                links = box.locator('a[role="option"]').evaluate_all(
+                    '(nodes) => nodes.map(a => a.hasAttribute("data-ask") ? "Ask" : a.getAttribute("href"))')
+                results[query] = links
+            assert not errors
+        finally:
+            context.close()
+    record("mobile", cases, results, tmp_path, suite)
