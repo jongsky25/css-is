@@ -721,7 +721,7 @@ def _close_matches(conn, user, query, ctx, scope='all', pages=(), excluded=()):
 
 # Names are display strings, not structured surname fields. Keep the existing
 # last-word shortcut and accept a known particle only with a preceding name.
-_SURNAME_PARTICLES = {"de", "del", "dela", "de la", "de los", "de las", "san", "santa"}
+_SURNAME_PARTICLES = {"de", "del", "dela", "delos", "delas", "de la", "de los", "de las", "san", "santa"}
 
 
 def _surname_query(name, query):

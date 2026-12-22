@@ -15,6 +15,22 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "Ano ang mga nakatakda kong pulong ngayon?": "/calendar",
+    "Gusto ko sanang palitan ang aking larawan": "/me",
+    "Ilang staff ang nag-answer ng survey?": "/dashboard/participation",
+    "How many hours of wellness time are left for me?": "/wellness",
+    "Saan mag submit ng request for office supplies?": "/supplies",
+    "Can I see my tasks that are still open?": "/documents/actions?view=work",
+    "Nasaan ang document tracker ng office?": "/documents",
+    "Which papers are pending review by me?": "/documents/actions",
+    "Who is working sa office today?": "/work-arrangement/day",
+    "Which documents require my attention?": "/documents/actions",
+    "Which assignments remain open?": "/documents/actions?view=work",
+    "How many people filled out our survey?": "/dashboard/participation",
+    "Show the food orders I placed": "/meals/mine",
+    "Who is reporting onsite today?": "/work-arrangement/day",
+    "Check my wellness break balance": "/wellness",
+    "Where do I file a new supplies request?": "/supplies",
     "Who is in our office today?": "/work-arrangement/day",
     "Can I check our activity scores?": "/reports?type=2",
     "Where can I upload a new picture?": "/me",
@@ -215,6 +231,13 @@ def test_all_concept_combinations_belong_to_only_one_destination():
 
 
 UNSUPPORTED = [
+    "Who is working sa office tomorrow?",
+    "Ilang staff ng team A ang nag-answer ng survey?",
+    "Which documents need my review by Friday?",
+    "How many hours of wellness time are left for Paolo?",
+    "Which rooms are still open?",
+    "Submit my office supply request and travel claim",
+    "Gusto ko sanang palitan ang larawan ni Ana",
     "Which of my tasks are due today?",
     "List my open assignments for tomorrow",
     "Show me the new office announcements from last month",
