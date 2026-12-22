@@ -1012,7 +1012,9 @@
       $("gy-result").dataset.series = "";
       if (m.rotation) rotation.result(m, ev.reason === "points");
       else if (!m.series) $("gy-winner").textContent = label(ev.winner) + " wins!";
-      const contribution = players(m).includes(ME) ? "You returned " + count(ME, "total") : "Live Doubles";
+      const contribution = !players(m).includes(ME) ? "Live Doubles" :
+        ev.reason === "points" && !count(ME, "total") && !m.misses[ME] ? "No balls came your way" :
+        "You returned " + count(ME, "total");
       $("gy-summary").textContent = reason + contribution + " · Best rally " + m.longest;
     }
     const focus = m.teams ? $("gy-pairs-next") : m.tournament ? $("gy-bracket-next") :
@@ -1031,6 +1033,7 @@
         coach.report({attempts:returns + misses, returns});
         if (!m.clutch && !m.kitchen) {
           career.finish({liveId:ev.result_id, liveCup:m.tournament === 3, won, returns,
+            noOpportunity:!!m.teams && returns === 0 && misses === 0,
             perfect:m.perfect?.[ME] ?? 0, best:m.longest});
           workshop.refresh();
         }
@@ -1082,7 +1085,7 @@
       else drawPeople();
     },
     pairs(ev) {
-      pairs.sync(ev.pairs);
+      pairs.sync(ev.pairs, ev.departed);
       if (invite !== null && pairs.blocked(invite)) closeInvite();
       if (pairs.called()) highlights.stop();
       if (rematchId && !$("gy-result").hidden) offerRematch();

@@ -489,7 +489,7 @@ class _LiveDoubles:
         if self.rematch and (uid is None or self.eligible(uid)):
             self.rematch = None
             self.cancel()
-            self.publish()
+            self.publish(departed=uid)
 
     def vote(self, uid, action, call):
         ballot = self.rematch
@@ -499,15 +499,17 @@ class _LiveDoubles:
             self.close_vote()
             return "pairs_stale"
         if action == "pass":
-            self.close_vote()
+            self.close_vote(uid)
             return None
         votes = ballot["votes"]
         if action == "undo":
             votes.pop(uid, None)
         else:
             votes[uid] = action
-        if len(votes) == 4 and len(set(votes.values())) == 1:
-            teams = ballot[action]
+        preferences = set(votes.values()) - {"either"}
+        if len(votes) == 4 and len(preferences) <= 1:
+            # Flexible votes accept both previews. Keep partners if nobody has a preference.
+            teams = ballot[next(iter(preferences), "keep")]
             _invites.clear()
             mode = _doubles_mode(ballot["showdown"], ballot["round_robin"])
             _start(teams[0][0], teams[1][0], teams=teams, mode=mode)
@@ -524,8 +526,8 @@ class _LiveDoubles:
                     showdown=self.mode == "showdown", round_robin=self.mode == "round_robin",
                     call=self.call, remaining=max(0, round((self.until - _now()) * 1000)) if self.call else 0)
 
-    def publish(self):
-        _publish({"type": "pairs", "pairs": self.state()})
+    def publish(self, *, departed=None):
+        _publish({"type": "pairs", "pairs": self.state(), "departed": departed})
 
     def cancel(self):
         if self.timer:
@@ -565,7 +567,7 @@ class _LiveDoubles:
             return "draw_busy"
         if _people[uid]["activity"] not in ("rest", "watching") or uid in _king.line or _king.call:
             return "king_busy"
-        if action in ("keep", "shuffle", "undo", "pass"):
+        if action in ("keep", "shuffle", "either", "undo", "pass"):
             return self.vote(uid, action, call)
         # The first seat sets the format. A stale screen cannot sign up
         # for a different commitment, even if the requested seat is free.
@@ -713,6 +715,9 @@ def _rotate_teams(scorer):
 
 
 def _doubles_serve(scoring_side):
+    # Start each game with fresh coverage, including after a partner rotation.
+    if not any(_match["score"].values()):
+        _match["recent_receivers"] = {team[0]: () for team in _match["teams"]}
     # Both pairs rotate service and reception after each point.
     for meter in _match["chemistry"].values():
         # A completed pair banks its drive. A half-finished link ends with the rally.
@@ -726,10 +731,20 @@ def _doubles_serve(scoring_side):
                   origin=2 * slot - 1, lane=1 - 2 * slot, forward=dict.fromkeys(_match["stats"], False))
 
 
+def _record_receiver(uid):
+    # Only completed turns count. Reconnects and stale inputs cannot advance coverage.
+    recent = _match["recent_receivers"]
+    side = _side(uid)
+    recent[side] = recent[side][-1:] + (uid,)
+
+
 def _doubles_receiver(uid, lane):
-    # A wide shot goes to the defender facing that lane. The middle
-    # switches away from the last hitter, bringing the partner into play.
     opposing = _match["teams"][int(_side(uid) == _match["a"])]
+    recent = _match["recent_receivers"][opposing[0]]
+    if len(recent) == 2 and recent[0] == recent[1]:
+        # Keep the shot's actual lane and spin. The partner covers this return.
+        return opposing[1 - opposing.index(recent[0])]
+    # Normally wide shots target their lane and middle shots switch defenders.
     if lane:
         return opposing[0 if lane > 0 else 1]
     return opposing[1 - opposing.index(_match["hitter"])]
@@ -765,6 +780,9 @@ def match_state() -> dict | None:
     state = dict(_match, score={str(k): v for k, v in _match["score"].items()})
     state.pop("awards", None)
     if "teams" in state:
+        state.pop("recent_receivers")
+        # The next hitter can animate immediately using the same decision as the room.
+        state["receivers"] = [_doubles_receiver(state["turn"], lane) for lane in (-1, 0, 1)]
         state["chemistry"] = {str(side): dict(meter) for side, meter in _match["chemistry"].items()}
         for key in ("misses", "forward"):
             state[key] = {str(uid): val for uid, val in _match[key].items()}
@@ -1319,6 +1337,7 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
     if "teams" in _match:
         if _sync_drive(user_id, quality, style, special):
             style, special = "drive", "sync"
+        _record_receiver(user_id)
         other = _doubles_receiver(user_id, lane)
         _match["hitter"] = user_id
         _match["forward"][user_id] = net
@@ -1425,6 +1444,7 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
     gap = _match["score"][other] - _match["score"][side]
     _match["deficit"][side] = max(_match["deficit"][side], gap)
     if "teams" in _match:
+        _record_receiver(user_id)
         _match["misses"][user_id] += 1
     delay = READY_SECONDS
     server, receiver = other, user_id

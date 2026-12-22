@@ -392,7 +392,10 @@ function officeCourt(onReturn, onArrival, say, sound) {
     if (formation) {
       // Slide toward the play on defense, then return to the assigned half.
       const helper = teammate[f.receiver], resting = teammate[f.hitter];
-      const helpX = base(helper) + (lane || -formation[helper]) * (to === "top" ? 6 : 4);
+      // When the partner crosses to take a wide return, clear the landing spot.
+      const crossed = lane && lane === formation[helper] && formation[f.receiver] === -lane;
+      const helpX = crossed ? base(f.receiver) :
+        base(helper) + (lane || -formation[helper]) * (to === "top" ? 6 : 4);
       players[helper].style.left = (f.coverStart + (helpX - f.coverStart)*progress) + "%";
       players[resting].style.left = (f.restStart + (base(resting) - f.restStart)*recover) + "%";
     }
