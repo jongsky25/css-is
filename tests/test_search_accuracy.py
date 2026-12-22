@@ -40,6 +40,15 @@ def cases(deadlines, suite):
         for number, title in enumerate(("Office calendar orientation", "Travel expenses briefing",
                                         "Conference room inspection"), 101):
             filing(deadlines, viewer_id, ref_code=f"TF-2610-{number:04}", act_title=title)
+    if suite == "round2":
+        people = {"ana": "Ana Dela Cruz", "rico": "Rico Del Mundo",
+                  "nina": "Nina San Juan", "cora": "Cora Lim"}
+        for key, name in people.items():
+            ids[key] = seed(deadlines, name, key + "@example.test")
+        viewer_id = st.get_admin_user(deadlines, "viewer@test.local")["id"]
+        for number, title in enumerate(("Budget coordination meeting",
+                                        "Regional planning workshop"), 121):
+            filing(deadlines, viewer_id, ref_code=f"TF-2610-{number:04}", act_title=title)
     rows = load_cases(suite)
     for row in rows:
         row["url"] = row["target"].format(**ids)
@@ -71,16 +80,17 @@ def test_holdout_is_distinct_and_language_tasks_are_matched():
     holdout = load_cases("holdout")
     seen = {key(r) for r in development}
     fresh = load_cases("fresh")
+    round2 = load_cases("round2")
     for rows, count in ((holdout, 104), (load_cases("pages"), 24),
-                        (load_cases("services"), 33), (fresh, 104)):
+                        (load_cases("services"), 33), (fresh, 104), (round2, 100)):
         queries = {key(r) for r in rows}
         assert len(queries) == len(rows) == count
         assert queries.isdisjoint(seen)
         seen.update(queries)
-    for rows in (holdout, fresh):
+    for rows, count in ((holdout, 28), (fresh, 28), (round2, 30)):
         tasks = [[(r["area"], r["target"]) for r in rows if r["language"] == language]
                  for language in ("English", "Filipino", "Mixed")]
-        assert len(tasks[0]) == 28 and tasks[0] == tasks[1] == tasks[2]
+        assert len(tasks[0]) == count and tasks[0] == tasks[1] == tasks[2]
 
 
 def test_reports_keep_holdout_and_development_separate(tmp_path):
