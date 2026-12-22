@@ -240,6 +240,33 @@ checks use synthetic wording and known targets. They measure link order
 on the examples used for development. Use fresh wording or staff feedback
 to assess generalization.
 
+## Profile photos, announcements and staff search
+
+Commit `1a2828b1` recognizes [photo and announcement requests](../../docs/TYPO_TOLERANT_SEARCH.md#profile-photos-and-office-announcements)
+and extends [profile choices](../../docs/TYPO_TOLERANT_SEARCH.md#choosing-a-profile)
+to a last name or a full name entered last word first. The comparison uses
+observed ranks on `23fd23b3` (#958) with the same queries and destinations.
+
+| Broader set | Queries | Mobile first before → after | Full first before → after |
+| --- | ---: | ---: | ---: |
+| Profile photo | 3 | 0 → 3 | 0 → 3 |
+| Office announcements | 3 | 0 → 3 | 0 → 3 |
+| Colleague names | 5 | 2 → 5 | 2 → 5 |
+| All other queries | 93 | 93 → 93 | 93 → 93 |
+| **Total** | **104** | **95 → 104** | **95 → 104** |
+
+Six missing destinations appeared first. For “Luntian”, “Silangan” and
+“Luntian Mira”, the staff profile moved from second to first. CSS ratings
+remained a separate choice. The [profile tests](../../tests/test_search_profiles.py)
+check hidden reports, distinct names with a shared surname, CSS scope,
+keyboard selection and exact document reference priority.
+
+All 112 original, 24 everyday page and 33 service examples stayed first
+on both interfaces. The four sets contain 273 synthetic examples used
+during development. The score measures the placement of the expected
+link. It does not measure success on live traffic or unfamiliar wording.
+For the next independent comparison, freeze fresh phrases and intended
+links before running or changing the matcher.
 ## Reproduce
 
 Use the [isolated cloud setup](../../docs/CLOUD_WORKSPACE.md). From the repo
