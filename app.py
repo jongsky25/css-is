@@ -4505,23 +4505,12 @@ def _clean_telemetry_meta(meta):
     if meta.get("interactive") is True:
         # rage_click: the burst landed on a real control (telemetry.js).
         out["interactive"] = True
-    # search: how many results came back (0 is the point, so it must survive
-    # the empty-value filter below — hence `is not None`).
-    hits = meta.get("hits")
-    if isinstance(hits, int) and not isinstance(hits, bool):
-        out["hits"] = max(0, min(hits, 100_000))
+    out.update(ui_tel.search_counts(meta))
     # page_timing: navigation timings in whole milliseconds, capped at 10 min.
     for k in ("ttfb_ms", "dom_ms", "load_ms"):
         v = meta.get(k)
         if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 600_000:
             out[k] = v
-    # search: results by kind (section name -> count), from a fixed vocabulary; counts only.
-    secs = meta.get("sections")
-    if isinstance(secs, dict):
-        clean = {k: max(0, min(v, 100)) for k, v in secs.items()
-                 if k in ui_tel.SEARCH_SECTIONS and isinstance(v, int) and not isinstance(v, bool)}
-        if clean:
-            out["sections"] = clean
     # ask: how the assistant call ended, from fixed vocabularies; never the question.
     if meta.get("stage") in ui_tel.ASK_STAGES:
         out["stage"] = meta["stage"]
@@ -4560,20 +4549,31 @@ async def telemetry_ingest(request: Request):
         if not isinstance(e, dict):
             continue
         et = e.get("event_type")
-        if et not in ui_tel.UI_EVENT_TYPES:
+        if not isinstance(et, str) or et not in ui_tel.UI_EVENT_TYPES:
             continue
-        component = e.get("component")
-        meta = _clean_telemetry_meta(e.get("meta"))
-        if et == "ask":                       # the assistant: only how it ended, never any text
-            meta = {k: v for k, v in (meta or {}).items() if k in ("stage", "kind")} or None
+        raw_meta = e.get("meta") if isinstance(e.get("meta"), dict) else {}
+        categorized = et in ("search", "search_empty") and "category" in raw_meta
+        # Search labels and recovery buttons can contain private text.
+        element = {} if categorized or et == "search_select" else e
+        component = element.get("component")
+        route = "/search" if et == "search_select" else e.get("route")
+        if categorized or et == "search_select":
+            meta = ui_tel.office_search_meta(et, raw_meta, search_sources.category_options("all"))
+            if not meta:
+                continue
+        else:
+            # Older list filters can still report a sanitized empty term.
+            meta = _clean_telemetry_meta(raw_meta)
+            if et == "ask":
+                meta = {k: v for k, v in (meta or {}).items() if k in ("stage", "kind")} or None
         rows.append({
             "user_id": user["id"], "role": user["role"],
             "session_id": str(e.get("session_id") or "")[:80] or "unknown",
             "event_type": et,
-            "route": ui_tel.mask_route(str(e.get("route") or "/")[:500]),
+            "route": ui_tel.mask_route(str(route or "/")[:500]),
             "component": component.strip()[:120] if isinstance(component, str) and component.strip() else None,
-            "element_selector": ui_tel.sanitize_selector(e.get("element_selector")),
-            "element_text": ui_tel.sanitize_text(e.get("element_text"), max_len=300),
+            "element_selector": ui_tel.sanitize_selector(element.get("element_selector")),
+            "element_text": ui_tel.sanitize_text(element.get("element_text"), max_len=300),
             "meta": _stamp_version(meta),
         })
 

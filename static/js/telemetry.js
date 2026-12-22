@@ -51,7 +51,8 @@
   // photo cropper — every stroke is a "click" on a non-interactive element, and
   // #sigCanvas topped the friction board for exactly that reason), plus anything
   // a template opts out with data-ux-ignore.
-  var NON_ACTIONABLE = "canvas, [data-ux-ignore]";
+  // Search results and recovery buttons can contain names or query fragments.
+  var NON_ACTIONABLE = "canvas, [data-ux-ignore], #cmdk, form[data-search], .search-expanded";
 
   // A click whose target IS the page background (not something inside it) —
   // clicking empty space to deselect, dismiss or refocus. These arrived as
@@ -237,7 +238,7 @@
     var el = opts.el || null;
     enqueue({
       event_type: eventType,
-      route: maskRoute(location.pathname),
+      route: eventType === "search_select" ? "/search" : maskRoute(location.pathname),
       component: el ? componentOf(el) : null,
       element_selector: el ? sanitizeSelector(cssPath(el)) : null,
       element_text: el ? elementText(el) : null,
@@ -342,24 +343,35 @@
   // list filters and the help topic filter whenever a query returns nothing)
   // + client errors ────────────────────────────────────────────────────────
 
-  // Every completed search, with how many results it found — so the handoff
-  // can give an empty-search RATE, not just a count. No term: the empty ones
-  // already carry theirs (csi:search-empty below).
+  // Office search reports its selected category, never the words entered.
   window.addEventListener("csi:search", function (e) {
-    var hits = e.detail && e.detail.hits;
-    var meta = { hits: typeof hits === "number" ? Math.max(0, Math.round(hits)) : 0 };
-    var sections = e.detail && e.detail.sections;
-    if (sections && typeof sections === "object") meta.sections = sections;   // counts only
+    var d = e.detail || {};
+    var meta = { hits: typeof d.hits === "number" ? Math.max(0, Math.round(d.hits)) : 0 };
+    if (d.category) meta.category = d.category;
+    if (d.sections && typeof d.sections === "object") meta.sections = d.sections;
     record("search", { meta: meta });
   });
+  function selection(section) {
+    if (section) record("search_select", { meta: { section: section } });
+  }
+  window.addEventListener("csi:search-select", function (e) {
+    selection(e.detail && e.detail.section);
+  });
+  function fullResult(e) {
+    if (e.defaultPrevented || (e.type === "auxclick" && e.button !== 1)) return;
+    var link = e.target.closest && e.target.closest(".search-expanded a[data-search-section]");
+    if (link) selection(link.dataset.searchSection);
+  }
+  document.addEventListener("click", fullResult);
+  document.addEventListener("auxclick", fullResult);
   // The assistant: asked / answered / fell back. Never the question.
   window.addEventListener("csi:ask", function (e) {
     var d = e.detail || {};
     record("ask", { meta: { stage: d.stage, kind: d.kind } });
   });
   window.addEventListener("csi:search-empty", function (e) {
-    var term = e.detail && e.detail.term;
-    record("search_empty", { meta: { term: sanitizeText(term, 80) } });
+    var d = e.detail || {};
+    record("search_empty", { meta: d.category ? { category: d.category } : { term: sanitizeText(d.term, 80) } });
   });
   // Where an error happened: the script (same-origin → its masked path;
   // anything else → "external:<host>", never a third-party URL), line, column

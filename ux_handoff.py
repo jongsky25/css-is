@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import re
 
+import search_sources
 import ui_telemetry as ui_tel
 
 # Below this many pageviews (in the window) a nav destination counts as
@@ -223,9 +224,23 @@ def _resanitize(rows):
     single earlier layer. Idempotent over already-clean rows (see
     ui_telemetry.mask_route's docstring)."""
     out = []
+    # Storage carries the display label in place of the browser's category key.
+    categories = {label: label for label in search_sources.category_options("all").values()}
     for r in rows:
         meta = r.get("meta")
-        if isinstance(meta, dict):
+        et = r.get("event_type")
+        if et == "search_select" or (et in ("search", "search_empty")
+                                     and isinstance(meta, dict) and "category" in meta):
+            clean = ui_tel.office_search_meta(et, meta if isinstance(meta, dict) else {}, categories)
+            if not clean:
+                continue
+            if isinstance(meta.get("v"), str) and re.fullmatch(r"\d+\.\d+", meta["v"]):
+                clean["v"] = meta["v"]
+            meta = clean
+            r = dict(r, component=None, element_selector=None, element_text=None)
+            if et == "search_select":
+                r["route"] = "/search"
+        elif isinstance(meta, dict):
             m = dict(meta)
             if isinstance(m.get("from"), str):
                 m["from"] = ui_tel.mask_route(m["from"])
@@ -378,8 +393,10 @@ def render_handoff_markdown(payload):
                         "input) it is counted as a rapid tap instead — usually play "
                         "or impatience with slow feedback, not a dead affordance",
           p["event_type_counts"]["rage_click"]],
-         ["search_empty", "A search/filter that returned zero results; meta.term "
-                          "is the (sanitized) term", p["event_type_counts"]["search_empty"]],
+         ["search_empty", "No matching results. Older filters may include a masked term.",
+          p["event_type_counts"]["search_empty"]],
+         ["search_select", "A result was chosen by click, tap or Enter. Only its type is reported.",
+          p["event_type_counts"]["search_select"]],
          ["client_error", "An uncaught JS error or unhandled promise rejection; "
                           "meta has name + sanitized message", p["event_type_counts"]["client_error"]],
          ["form_abandon", "A form left with unsaved edits when the page was left; "
@@ -394,8 +411,7 @@ def render_handoff_markdown(payload):
           p["event_type_counts"]["form_error"]],
          ["http_error", "Recorded by the SERVER: a 403 / 404 / 5xx a signed-in "
                         "person hit; meta.status", p["event_type_counts"]["http_error"]],
-         ["search", "Every completed search, with meta.hits = how many results "
-                    "(no term; the empty ones are also search_empty, with theirs)",
+         ["search", "A completed search view with a result count and optional category.",
           p["event_type_counts"]["search"]],
          ["page_timing", "How long a page took: meta.ttfb_ms / dom_ms / load_ms "
                          "from the browser's navigation timing",
@@ -562,6 +578,16 @@ def render_handoff_markdown(payload):
                     for e in sr["by_route"]]))
     else:
         add("No searches recorded in this window.")
+
+    if sr.get("by_category"):
+        add("\n### Office search by category\n")
+        add("Live results and Full results count separately. Deadline and approval filters are excluded.\n")
+        add(_table(["Category", "Views", "No results"],
+                   [[c["category"], c["views"], c["empty"]] for c in sr["by_category"]]))
+    if sr.get("selected"):
+        add("\n### Results selected\n")
+        add("Selections count user actions. They do not confirm successful navigation.\n")
+        add(_table(["Result type", "Selections"], list(sr["selected"].items())))
 
     add("\n## 12. Page speed and devices\n")
     if p["speed"]:

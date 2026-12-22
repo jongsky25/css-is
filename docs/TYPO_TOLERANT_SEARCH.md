@@ -40,6 +40,14 @@ When there are no matches, **Search all categories** removes the category filter
 
 **Try again** repeats a failed or partial search. Rate limits keep the wait message and a genuinely empty personal queue keeps its own explanation.
 
+## Measuring search outcomes
+
+In **Admin → UX Insights**, use **Searches with no results** to identify categories worth investigating. Read each empty count alongside its total. A category with one empty view out of one tells you little. Check common staff tasks with synthetic examples before changing ranking or aliases.
+
+- A live box counts the first completed lookup per trimmed query and category during a page visit. Opening **Full results** counts a separate view. Additional pages, deadline and approval filters, partial responses, timeouts and rate limits do not count toward the category totals.
+- **Results selected** counts taps, clicks and keyboard choices by result type, including results in a filtered queue. Opening Full results, changing a category or choosing Ask adds no selection. A selection alone cannot tell you whether the destination loaded or the task succeeded. The two cards have different populations, so dividing selections by views would be misleading.
+- These browser events are best effort and require JavaScript. The category and selection metadata uses approved labels and counts only. It omits queries, titles, result IDs and destination links. Existing signed-in telemetry retains its user, session, screen, version and retention controls. The JSON and Markdown handoffs include these counts. Other list filters and historical events may still contain masked unmatched terms.
+
 ## Finding office records
 
 | Filter | What you can find |
@@ -77,7 +85,7 @@ The [phrase list](../search_rules.py) uses whole phrases, ignores case and repea
 
 Focused coverage includes edit/length/numeric bounds, ranking/deduplication, current-role filtering before matching, revoked-session handling, scope isolation, status privacy, inactive/archived exclusion, non-candidate private records, oversized catalogs, matcher failure and native fallback. Real Chromium against a local application server exercises mobile exact-before-close ordering, keyboard navigation, CSS → global search, no-JavaScript links, markup-safe labels, delayed query reuse/clearing, search-service failure and deterministic delayed-tour focus protection.
 
-Run the Chromium suite against isolated test data. The second command reuses five journeys in Linux WebKit and requires Playwright WebKit with its system dependencies.
+Run the Chromium suite against isolated test data. The second command reuses six journeys in Linux WebKit and requires Playwright WebKit with its system dependencies.
 
 ```sh
 .venv/bin/python scripts/cloud_workspace.py test tests/test_search*.py tests/test_colleague_status.py tests/test_tours.py tests/test_shared_accessibility.py tests/test_deploy_hf.py

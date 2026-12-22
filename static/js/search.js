@@ -177,18 +177,37 @@
     // ---- DB async state --------------------------------------------------
     var _dbTimer = null, _dbCtrl = null, _dbQuery = "";
     var _dbSequence = 0, _dbTimeout = null;
-    var _reportedEmpty = Object.create(null);    // per-page dedup for the csi:search-empty signal
-    var _reportedSearch = Object.create(null);   // ...and for csi:search (every settled search)
+    // Keep deduplication local to this box. Never send the query with a miss.
+    var _reportedSearch = new Set();
 
-    // Tell telemetry.js a search came up completely empty (page index AND DB
-    // records). Fired at most once per term per page load; the listener
-    // sanitizes the term before anything leaves the browser.
-    function _reportEmpty(raw) {
-      if (!raw || category !== "all" || _reportedEmpty[raw]) return;
-      _reportedEmpty[raw] = true;
+    function resultSection(item) {
+      return item.mod ? "Pages" : item.section;
+    }
+
+    function reportSearch(raw, hits) {
+      var key = category + ":" + raw;
+      if (_reportedSearch.has(key)) return;
+      _reportedSearch.add(key);
       try {
-        window.dispatchEvent(new CustomEvent("csi:search-empty", { detail: { term: raw } }));
+        var sections = {};
+        current.forEach(function (item) {
+          if (item.exit || item.ask || !item.section) return;
+          var section = resultSection(item);
+          sections[section] = (sections[section] || 0) + 1;
+        });
+        window.dispatchEvent(new CustomEvent("csi:search", { detail: {
+          hits: hits, sections: sections, category: category } }));
+        if (!hits) window.dispatchEvent(new CustomEvent("csi:search-empty", {
+          detail: { category: category } }));
       } catch (e) { /* telemetry is best-effort */ }
+    }
+
+    function reportSelection(item) {
+      if (!input.value.trim() || !item || item.exit || item.ask || item.dead) return;
+      try {
+        window.dispatchEvent(new CustomEvent("csi:search-select", {
+          detail: { section: resultSection(item) } }));
+      } catch (e) { /* never delay navigation */ }
     }
 
     function _clearStatus() {
@@ -359,7 +378,6 @@
                 _status("No matches. Check the spelling or try fewer words.");
                 recover(raw, indexes, false);
               }
-              _reportEmpty(raw);
             }
             // Long titles are common. Offer Ask after the results, with no
             // automatic selection, unless the user wrote an explicit question.
@@ -368,21 +386,8 @@
               listEl.insertAdjacentHTML("beforeend", askMarkup(item, current.length));
               current.push(item);
             }
-            // Every settled search (page hits + DB rows), once per term, so
-            // telemetry can give an empty RATE rather than just a count.
-            if (category === "all" && !_reportedSearch[raw]) {
-              _reportedSearch[raw] = true;
-              try {
-                // Counts per section, never the term: which kinds of result people get.
-                var sections = {};
-                current.forEach(function (c) {
-                  if (c.exit || c.ask || !c.section) return;
-                  sections[c.section] = (sections[c.section] || 0) + 1;
-                });
-                window.dispatchEvent(new CustomEvent("csi:search", { detail: {
-                  hits: real, sections: sections } }));
-              } catch (e) { /* telemetry is best-effort */ }
-            }
+            // An empty approvals queue or deadline filter is a valid answer.
+            if (!filtered) reportSearch(raw, real);
           })
           .catch(failed);
       }, 200);
@@ -394,6 +399,7 @@
       if (!item || item.dead) return;
       if (item.exit) { openPalette(input.value.trim()); return; }
       if (item.ask) { askAssistant(item); return; }
+      reportSelection(item);
       if (opts.onPick) opts.onPick(item);
       else window.location.href = item.url;
     }
@@ -591,6 +597,17 @@
         opts.onEscape();
       }
     });
+    // Native links handle taps, modified clicks and middle clicks. Enter on
+    // the input navigates directly via go(), so it cannot fire both paths.
+    function linkSelection(e) {
+      if (e.defaultPrevented || (e.type === "auxclick" && e.button !== 1)) return;
+      var link = e.target.closest && e.target.closest('a[role="option"]');
+      if (link && link.id.startsWith(idPrefix)) {
+        reportSelection(current[Number(link.id.slice(idPrefix.length))]);
+      }
+    }
+    listEl.addEventListener("click", linkSelection);
+    listEl.addEventListener("auxclick", linkSelection);
     listEl.addEventListener("click", function (e) {
       var ask = e.target.closest && e.target.closest("a[data-ask]");
       if (ask) {
