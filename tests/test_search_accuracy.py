@@ -31,18 +31,23 @@ def cases(deadlines, suite):
            for key, name in (("mira", "Mira Luntian"), ("paolo", "Paolo Silangan"))}
     owner = st.get_admin_user(deadlines, "admin@test.local")["id"]
     filing(deadlines, owner, ref_code=PRIVATE, act_title="Cobalt retreat")
-    if suite in ("fresh", "round2"):
+    if suite in ("fresh", "round2", "round3"):
         if suite == "fresh":
             people = {"bea": "Bea Del Rosario", "joel": "Joel De Leon",
                       "iris": "Iris Rivera", "toni": "Toni Rivera"}
             start = 101
             titles = ("Office calendar orientation", "Travel expenses briefing",
                       "Conference room inspection")
-        else:
+        elif suite == "round2":
             people = {"ana": "Ana Dela Cruz", "rico": "Rico Del Mundo",
                       "nina": "Nina San Juan", "cora": "Cora Lim"}
             start = 121
             titles = ("Budget coordination meeting", "Regional planning workshop")
+        else:
+            people = {"mila": "Mila De Los Santos", "lara": "Lara Reyes",
+                      "ben": "Ben San Pedro", "rene": "Rene Valdez"}
+            start = 141
+            titles = ("Coordination briefing", "Workshop on office supplies")
         for key, name in people.items():
             ids[key] = seed(deadlines, name, key + "@example.test")
         viewer_id = st.get_admin_user(deadlines, "viewer@test.local")["id"]
@@ -84,13 +89,14 @@ def test_holdout_is_distinct_and_language_tasks_are_matched():
     seen = {key(r) for r in development}
     fresh = load_cases("fresh")
     round2 = load_cases("round2")
+    round3 = load_cases("round3")
     for rows, count in ((holdout, 104), (load_cases("pages"), 24),
-                        (load_cases("services"), 33), (fresh, 104), (round2, 100)):
+                        (load_cases("services"), 33), (fresh, 104), (round2, 100), (round3, 100)):
         queries = {key(r) for r in rows}
         assert len(queries) == len(rows) == count
         assert queries.isdisjoint(seen)
         seen.update(queries)
-    for rows, count in ((holdout, 28), (fresh, 28), (round2, 30)):
+    for rows, count in ((holdout, 28), (fresh, 28), (round2, 30), (round3, 30)):
         tasks = [[(r["area"], r["target"]) for r in rows if r["language"] == language]
                  for language in ("English", "Filipino", "Mixed")]
         assert len(tasks[0]) == count and tasks[0] == tasks[1] == tasks[2]
