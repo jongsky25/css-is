@@ -136,6 +136,31 @@ now includes main through `1ac838f0`, including the iPhone silent mode fix.
 Check CI and the guarded deployment before continuing. Physical iPhone
 audio and control verification remains outstanding.
 
+## UX review 8 — Calendar event details and preview, December 22, 2026
+
+Review branch `ux/calendar-details` from `079ba9d4`, implementation
+`64b7d832`. The [before and after comparison](design/calendar-details.pdf)
+covers phone and desktop with synthetic events. Both views put the title,
+time, location and meeting actions together. On a wide page, people,
+visibility and notes sit beside the schedule. The preview retains its
+accessible name and link to the full page. Copy uses the browser clipboard
+when available. The meeting URL stays visible for manual copying.
+
+203 isolated calendar and meeting tests passed, plus a new Chromium check
+for narrow screens, long meeting URLs and simulated clipboard success and
+denial. The rendered summary, long title and full page passed layout checks
+at 19 widths with normal and large text after the panel finished opening.
+The sample meeting's Join action moved from 1039 to 347 px from the top at
+320 px with large text. Release note, dependency lock, JavaScript syntax
+and whitespace checks passed.
+
+Three browser checks passed with pending Team, Navigation, Notifications,
+Home Calendar and event creation changes combined locally. The suites
+reported the existing Starlette TestClient deprecation warning. No physical
+phone test, shared preview change, merge or deployment. Team CI still
+reports failure. Review this draft before merging. The next proposed
+feature is Calendar documents and meeting notices.
+
 ## Gym audio recovery — December 20, 2026
 
 Branch `review/pickleball-audio-recovery`, implementation `69fb8b95`, based
