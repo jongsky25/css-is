@@ -1,3 +1,30 @@
+## Unfamiliar search phrases — December 22, 2026
+
+Branch `test/search-unseen-phrases` from [#950](https://github.com/jongsky25/css-is/pull/950)
+at `f81fd18f`. Commit `15a1b942` froze the [104 new examples](../evaluations/search/holdout.csv)
+and their target links before testing. Commit `eb3912d0` added observed ranks,
+separate reports and regression checks. No application code or original
+benchmark cases changed.
+
+On the [new phrases](../evaluations/search/README.md#independent-phrase-check)
+each interface ranked 24 targets first and six second. The same 74 were
+absent from both. Only 11 of the 84 matched English, Filipino and Taglish
+phrases surfaced the target. All 13 claim and name lookups found it. The
+original 112 still ranked first on both interfaces. The sets differ in
+difficulty. Actual staff search frequency is unknown.
+
+The repeated run reproduced all 208 new ranks and first choices. The control
+matched the 224 results from #950. All seven distinct tests passed across
+the isolated runs with no skips. Checked the interactive comparison in
+Chromium at 320, 390 and 1280 pixels. No physical phone test. Diff, links,
+release note and AI evaluation contract checks passed.
+
+Next, improve multilingual page matching for document actions, shared work,
+calendar and supplies. Those four targets accounted for 24 misses. Preserve
+record matching and access checks, and use a fresh set for future independent
+testing. Keep the evaluation in draft until #950 lands, then recheck against
+main. The shared preview stays on #937. No production release authorized.
+
 ## Roster and conference room search — December 22, 2026
 
 Branch `fix/search-question-pages` builds on [#948](https://github.com/jongsky25/css-is/pull/948)
