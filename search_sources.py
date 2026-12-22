@@ -19,6 +19,7 @@ section and the whole response.
 from __future__ import annotations
 
 import logging
+import re
 from heapq import nlargest
 from itertools import islice
 from datetime import date, timedelta
@@ -119,6 +120,51 @@ def _ranked_window(rows, terms, ctx):
     return nlargest(bounds.stop, rows, key=lambda row: _score(row, query))[bounds.start:]
 
 
+# Whole phrases shared by /search and the browser. Use only literal words,
+# alternatives and bounded optional parts supported by both regex engines.
+# Keep these on authorized page entries, never on personal records or Ask.
+_PERSONAL_DOCS = r"(?:documents|docs|paperwork|papers)"
+_PAPELES = r"(?:papeles|dokumento|docs|documents)"
+_ASSIGNED = r"(?:naka[- ]?assign|nakaatang|binigay|ibinigay|itinalaga|para) sa akin"
+_AGENDA_TIME = r"(?:ngayon|ngayong araw|today|mamaya|later)"
+_MEETINGS = r"(?:mga )?(?:pulong|meetings?|pagpupulong)"
+_SUPPLIES = r"(?:(?:office )?(?:supplies|stationery)|office materials|pens and paper|paper and pens)"
+_GAMIT = r"(?:mga )?(?:(?:gamit|kagamitan) sa (?:opisina|tanggapan)|papel at panulat)"
+
+PAGE_PATTERNS = {
+    "documents": "|".join((
+        rf"my (?:pending )?{_PERSONAL_DOCS}",
+        rf"(?:the )?{_PERSONAL_DOCS} (?:waiting for|awaiting|for|assigned to) me",
+        rf"(?:mga )?pending (?:na )?{_PAPELES} ko",
+        rf"(?:mga )?{_PAPELES} (?:ko|(?:na )?(?:para|naghihintay) sa akin)",
+        rf"(?:mga )?(?:{_PAPELES} na|dokumentong) (?:dapat|kailangan) kong (?:asikasuhin|suriin|i-review)",
+    )),
+    "work": "|".join((
+        r"my (?:open|pending|unfinished|assigned) (?:tasks|assignments)",
+        r"(?:what |which )?(?:tasks|assignments) (?:are )?assigned to me",
+        r"(?:what|which) tasks (?:do i (?:need|have) to|should i) (?:do|finish|complete)",
+        rf"(?:(?:ano ang|anong) )?(?:mga )?(?:gawaing?|tasks?)(?: na)? {_ASSIGNED}",
+        r"(?:mga )?(?:tasks?|gawain) ko",
+        r"(?:(?:ano (?:pa )?ang|ano pang|anong) )?(?:mga )?"
+        r"(?:(?:gawaing|gawain na|tasks? (?:ang|na)) )?(?:dapat|kailangan) kong tapusin",
+    )),
+    "calendar": "|".join((
+        r"(?:my )?(?:upcoming|next) meetings?(?: ko)?",
+        r"(?:mga )?susunod (?:na|kong) (?:pulong|meetings?|pagpupulong)",
+        r"(?:what meetings do i have|do i have (?:any )?meetings|my meetings) today",
+        rf"(?:ano ang |anong )?{_MEETINGS} ko {_AGENDA_TIME}",
+        rf"may {_MEETINGS} ba ako {_AGENDA_TIME}",
+    )),
+    "supplies": "|".join((
+        rf"(?:(?:where (?:can|do) i |how (?:can|do) i )?(?:request|order) )?{_SUPPLIES}",
+        _GAMIT,
+        r"pang[- ]?office na (?:gamit|kagamitan)",
+        rf"(?:saan (?:ako )?pu?wedeng )?humingi ng (?:{_GAMIT}|{_SUPPLIES})",
+        rf"(?:(?:saan|paano) )?(?:mag(?:re)?[- ]?request|pahingi) ng (?:{_SUPPLIES}|{_GAMIT})",
+    )),
+}
+
+
 def exact_page(row, query):
     """Recognize only complete, authorized page names. Mirror exactPage in search.js."""
     if not query or "mod" not in row or row.get("match") == "close":
@@ -128,12 +174,16 @@ def exact_page(row, query):
     phrase = query.replace("’", "'").removesuffix("?").rstrip()
     if phrase == title or phrase in aliases:
         return True
-    for prefix in ("open ", "go to ", "buksan ang ", "ipakita ang ", "pakita ang ",
-                   "buksan po ang ", "ipakita po ang ", "pakita po ang "):
+    pattern = row.get("page_pattern")
+    prefixes = ("open ", "go to ", "buksan ang ", "ipakita ang ", "pakita ang ",
+                "buksan po ang ", "ipakita po ang ", "pakita po ang ")
+    if pattern:
+        prefixes += ("show me ", "show ", "patingin ng ", "patingin po ng ")
+    for prefix in prefixes:
         if phrase.startswith(prefix):
-            target = phrase[len(prefix):]
-            return target == title or target in aliases
-    return False
+            phrase = phrase[len(prefix):]
+            break
+    return phrase == title or phrase in aliases or bool(pattern and re.fullmatch(pattern, phrase))
 
 
 def match_strength(row, query):
@@ -490,13 +540,20 @@ def _close_matches(conn, user, query, ctx, scope='all', pages=(), excluded=()):
     colleague_ids = {}
     if ctx.get("category", "all") not in ("all", "pages"):
         pages = ()
+    normalized = " ".join(query.lower().split())
+    head, space, _ = normalized.partition(" ")
     for page in pages:
         if scope != 'all' and page.get('mod') != scope:
             continue
         text = ' '.join(page.get(k, '') for k in ('title','hint','kw','section'))
-        if search_typo.exact(query, text):
+        if search_typo.exact(query, text) or exact_page(page, normalized):
             denied.add(page['url'])
         candidates.append((page, text))
+        # Check multiword aliases independently so a typo in "my documents"
+        # can match without mixing words from unrelated aliases.
+        if space and page.get("page_pattern"):
+            candidates.extend((page, alias) for alias in page.get("aliases", ())
+                              if alias.startswith(head + space))
     if scope == 'all' and source_selected(ctx, "help"):
         for guide in ctx['help_catalog']():
             text = guide['label']+' '+' '.join((s.get('title','')+' '+s.get('body','')) for s in guide['steps'])

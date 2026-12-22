@@ -54,6 +54,29 @@ Search for **my to-do list**, **my to do list** or **my todo list** to open
 also type **Open my to-do list**. The spelling variants apply only to page
 names and leave record searches unchanged.
 
+### Finding everyday pages
+
+These four destinations also recognize **show**, **show me**, **patingin ng**
+and **patingin po ng** followed by a page name or recognized phrase.
+
+| Destination | English | Filipino | Taglish |
+| --- | --- | --- | --- |
+| Documents waiting for you | My pending paperwork | Mga papeles na naghihintay sa akin | Patingin ng pending documents ko |
+| My work | Tasks assigned to me | Mga gawaing dapat kong tapusin | Anong tasks ang dapat kong tapusin? |
+| Office calendar | Upcoming meetings | Mga susunod na pulong | May meetings ba ako today? |
+| Supplies | Request stationery | Kagamitan sa tanggapan | Saan magre-request ng office supplies? |
+
+Choose the highlighted link to open the page. Calendar opens the agenda.
+Supplies opens the page where you can make a request. Search sends the
+original query to record lookup and preserves it for anyone who chooses Ask.
+
+The server attaches [complete phrase patterns](../search_sources.py) only
+to the four authorized pages. The browser and server match the same patterns
+against the entire phrase. Names, references and qualifiers left over after
+a match prevent the shortcut. Spelling suggestions can also check individual
+multiword aliases of these pages when the first word matches exactly.
+For example, **my documetns** offers Documents as a **Close match**.
+
 ### Roster and conference room questions
 
 **Who is onsite?**, **Who is working from home?** and **Who is WFH?** open
@@ -142,8 +165,9 @@ The [phrase list](../search_rules.py) uses whole phrases, ignores case and repea
 
 Run the [search benchmarks](../evaluations/search/README.md#reproduce) to
 compare the mobile search button and Full results. Report the 112 development
-queries and the [104 unfamiliar examples](../evaluations/search/README.md#independent-phrase-check)
-separately. Both sets check link placement and access with synthetic data.
+queries, [104 broader examples](../evaluations/search/README.md#independent-phrase-check)
+and [24 extra page examples](../evaluations/search/pages.csv) separately.
+All three sets check link placement and access with synthetic data.
 
 Focused coverage includes edit/length/numeric bounds, ranking/deduplication, current-role filtering before matching, revoked-session handling, scope isolation, status privacy, inactive/archived exclusion, non-candidate private records, oversized catalogs, matcher failure and native fallback. Real Chromium against a local application server exercises mobile exact-before-close ordering, keyboard navigation, CSS → global search, no-JavaScript links, markup-safe labels, delayed query reuse/clearing, search-service failure and deterministic delayed-tour focus protection.
 

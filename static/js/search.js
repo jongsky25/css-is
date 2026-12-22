@@ -22,6 +22,11 @@
   "use strict";
 
   var INDEX = window.SEARCH_INDEX || [];
+  // Only server-defined, permission-filtered page phrases are compiled.
+  var pagePatterns = new Map();
+  INDEX.forEach(function (item) {
+    if (item.page_pattern) pagePatterns.set(item, new RegExp("^(?:" + item.page_pattern + ")$"));
+  });
   var phrases = new Set(window.SEARCH_PHRASES || []);
 
   // Let the server resolve dates, permissions and matches. Recognize just
@@ -50,8 +55,10 @@
     var aliases = item.aliases || [];
     var phrase = query.replace(/’/g, "'").replace(/ ?\?$/, "");
     if (phrase === title || aliases.includes(phrase)) return true;
+    var pattern = pagePatterns.get(item);
     var target = phrase.replace(/^(?:open |go to |(?:buksan|ipakita|pakita) (?:po )?ang )/, "");
-    return target === title || aliases.includes(target);
+    if (pattern && target === phrase) target = phrase.replace(/^(?:show (?:me )?|patingin (?:po )?ng )/, "");
+    return target === title || aliases.includes(target) || !!(pattern && pattern.test(target));
   }
 
   function score(item, terms, raw) {

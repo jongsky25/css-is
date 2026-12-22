@@ -1068,6 +1068,8 @@ def search_index_for(user, is_chief=False, records_access=False):
                             "section": g["name"], "kw": it["kw"],
                             "aliases": _SEARCH_ALIASES.get(it["key"], ()),
                             "mod": g["name"].lower()})     # scoped boxes (/css) rank only their own module
+                if it["key"] in search_sources.PAGE_PATTERNS:
+                    out[-1]["page_pattern"] = search_sources.PAGE_PATTERNS[it["key"]]
     out.append({"title": "Document records", "url": "/documents", "section": "Office", "mod": "office",
                 "hint": "Search the document register", "kw": "correspondence tracking registry",
                 "aliases": ("document register", "register", "records", "track document", "find a document",

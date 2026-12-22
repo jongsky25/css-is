@@ -12,6 +12,18 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "Show me my pending papers": "/documents/actions",
+    "patingin po ng mga dokumento ko": "/documents/actions",
+    "docs na kailangan kong suriin": "/documents/actions",
+    "Which assignments are assigned to me?": "/documents/actions?view=work",
+    "mga gawaing itinalaga sa akin": "/documents/actions?view=work",
+    "Anong tasks ang dapat kong tapusin?": "/documents/actions?view=work",
+    "my next meeting": "/calendar",
+    "ipakita ang susunod na pagpupulong": "/calendar",
+    "May meeting ba ako mamaya?": "/calendar",
+    "how do I order stationery?": "/supplies",
+    "saan pwedeng humingi ng kagamitan sa tanggapan?": "/supplies",
+    "paano magrequest ng office supplies?": "/supplies",
     "my tasks": "/documents/actions?view=work",
     "Open my tasks": "/documents/actions?view=work",
     "my to-do list": "/documents/actions?view=work",
@@ -84,6 +96,10 @@ def test_full_page_navigation_examples(viewer):
 
 def test_commands_cannot_broaden_search_or_match_incomplete_titles(viewer):
     for query, constraints in [
+        ("show me my pending papers", {"scope": "css"}),
+        ("upcoming meetings", {"category": "people"}),
+        ("my unfinished tasks", {"category": "documents"}),
+        ("saan pwedeng humingi ng papel at panulat?", {"category": "help"}),
         ("open my tasks", {"scope": "css"}),
         ("who is working from home", {"scope": "css"}),
         ("is the conference room free?", {"category": "people"}),
@@ -106,11 +122,29 @@ def test_commands_cannot_broaden_search_or_match_incomplete_titles(viewer):
         ("open my tas", {}),
         ("open my tasks for Friday", {}),
         ("open open my tasks", {}),
+        ("show open my paperwork", {}),
+        ("patingin ng docs ko DOC-123", {}),
+        ("upcoming meetings with Mira", {}),
+        ("tasks assigned to me by Paolo", {}),
+        ("saan mag-request ng supplies para sa Cebu?", {}),
     ]:
         page = viewer.get("/search", params={"q": query, **constraints})
         assert not page.context["groups"].get("Best match")
         assert not any(r["url"] in ("/documents/actions?view=work", "/documents/intake")
                        for r in page.context["results"])
+
+
+def test_document_alias_typo_stays_a_suggestion_in_scope(viewer):
+    params = {"q": "my documetns", "category": "pages"}
+    full = viewer.get("/search", params=params).context
+    assert "Best match" not in full["groups"]
+    first = full["close_results"][0]
+    assert (first["url"], first["match"]) == ("/documents/actions", "close")
+    assert viewer.get("/search", params={**params, "scope": "css"}).context["hits"] == 0
+    assert viewer.get("/search", params={**params, "category": "documents"}).context["hits"] == 0
+    exact = viewer.get("/search", params={"q": "show my pending paperwork"}).context
+    assert exact["groups"]["Best match"][0]["url"] == "/documents/actions"
+    assert not any(r["url"] == "/documents/actions" for r in exact["close_results"])
 
 
 def test_record_matching_stays_literal_and_ambiguous_titles_have_no_winner():
@@ -147,10 +181,27 @@ def test_mobile_navigation_before_ask(grid_browser, app_mod, monkeypatch, tmp_pa
             }))""", list(DESTINATIONS))
             assert actual == DESTINATIONS
             for query in ("ipakita po ang inbox", "sino ang nasa opisina bukas?",
-                          "i-track ang dokumento DOC-123", "profile ko ni Mira"):
+                          "i-track ang dokumento DOC-123", "profile ko ni Mira",
+                          "patingin ng docs ko DOC-123", "tasks assigned to me by Paolo",
+                          "upcoming meetings with Mira", "show open my paperwork"):
                 assert not page.evaluate("q => CSSSearch.search(q).length", query), query
             assert not page.evaluate("CSSSearch.search('pending docs ko', 'css').length")
             assert page.evaluate("CSSSearch.search('ulat ng activities', 'css')[0].url") == "/reports?type=2"
+            for name, query in (("documents", "mga papeles na naghihintay sa akin"),
+                                ("work", "tasks assigned to me"),
+                                ("calendar", "May meetings ba ako today?"),
+                                ("supplies", "Saan magre-request ng office supplies?")):
+                with page.expect_response("**/api/search?**") as lookup:
+                    field.fill(query)
+                assert parse_qs(urlsplit(lookup.value.url).query)["q"] == [query]
+                expect(results.locator(".palette-loading")).to_have_count(0)
+                expect(selected).to_have_attribute("href", {
+                    "documents": "/documents/actions", "work": "/documents/actions?view=work",
+                    "calendar": "/calendar", "supplies": "/supplies",
+                }[name])
+                if query.endswith("?"):
+                    expect(results.locator("a[data-ask]")).to_contain_text(query)
+                page.screenshot(path=tmp_path / f"phrases-{name}.png")
             field.fill("Who is onsite tomorrow?")
             expect(selected).to_have_attribute("data-ask", "")
             with page.expect_response("**/api/search?**"):
