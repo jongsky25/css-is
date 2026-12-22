@@ -1058,6 +1058,7 @@ def search_index_for(user, is_chief=False, records_access=False):
            {"title": "CSS hub", "hint": "Main hub", "url": "/css", "section": "Go to",
             "kw": "css hub main launcher overview dashboards reports surveys", "mod": "core"},
            {"title": "My profile", "hint": "Photo, avatar & pet name", "url": "/me", "section": "Go to",
+            "page_pattern": search_sources.PAGE_PATTERNS["my_profile"],
             "aliases": ("profile ko", "aking profile", "ang profile ko", "larawan ko"),
             "kw": "my profile me avatar companion pet name photo picture rename change", "mod": "core"}]
     for g in NAV_GROUPS:

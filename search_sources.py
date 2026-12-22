@@ -142,7 +142,18 @@ _DOCUMENT = r"(?:dokumento|documents?|docs?)"
 _TRIP = r"(?:biyahe|paglalakbay|travel)"
 _SCHEDULE = r"(?:work schedule|work arrangement|awa|(?:iskedyul|schedule) (?:ng|sa) trabaho)"
 
+_PHOTO = r"(?:profile (?:picture|pic|photo)|larawan|litrato)"
+_NOTICE = r"(?:announcements?|advisory|advisories|notices?)"
+
 PAGE_PATTERNS = {
+    "my_profile": "|".join((
+        r"(?:(?:edit|change|update|replace|upload) )?(?:my )?profile (?:picture|pic|photo)",
+        rf"(?:(?:palitan|baguhin|i[- ]?update) (?:ang )?)?(?:aking {_PHOTO}|{_PHOTO} ko)",
+    )),
+    "advisories": "|".join((
+        rf"(?:mga )?office {_NOTICE}",
+        rf"(?:mga )?(?:anunsyo|anunsiyo|pabatid|{_NOTICE}) (?:sa|ng) (?:opisina|tanggapan|office)",
+    )),
     # The register is separate from personal document actions and intake.
     "document_register": "|".join((
         r"(?:(?:where|how) (?:can|do) i )?(?:look ?up|find|track|search for) (?:a |my )?documents?",
@@ -681,19 +692,34 @@ def _profile_choices(rows, query):
     """Offer each visible destination separately. A shared name is not an identity."""
     if not query:
         return rows
+    # Compare only visible titles from both sources. A surname shared by
+    # different full names, or a term from the position/unit, is insufficient.
+    def names(section):
+        return {row["title"].lower() for row in rows if row.get("section") == section}
+
+    shared = names("Colleagues") & names("People")
+    if query in shared:
+        matches = {query}
+    else:
+        matches = set()
+        for name in shared:
+            given, _, last = name.rpartition(" ")
+            if given and query in (last, f"{last} {given}"):
+                matches.add(name)
+    if not matches:
+        return rows
+
     staff, reports, rest = [], [], []
     for row in rows:
-        if row.get("section") in ("Colleagues", "People") and row.get("title", "").lower() == query:
+        if row.get("section") in ("Colleagues", "People") and row["title"].lower() in matches:
             (staff if row["section"] == "Colleagues" else reports).append(row)
         else:
             rest.append(row)
-    if not staff or not reports:
-        return rows
     return [dict(row, profile_choice=True) for row in staff + reports] + rest
 
 
 def run_sources(conn, user, terms, ctx, scope="all", sources=None):
-    """Collect bounded rows in source order, promoting exact profile choices last.
+    """Collect bounded rows in source order, promoting shared profile choices last.
     A source that raises is logged and skipped. The live API also has a total cap."""
     scope = normalize_scope(scope)
     out = []
