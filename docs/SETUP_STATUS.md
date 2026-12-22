@@ -100,6 +100,28 @@ For me card and record page still require notes for later updates.
 All 12 focused route and walkthrough checks passed locally. The [staff study](DOCUMENTS_STAFF_STUDY.md) remains a rehearsal only.
 Check the release and deployment before continuing with the remaining queue.
 
+## UX review 7 — Calendar event creation and Quick Add, December 22, 2026
+
+Review branch `ux/calendar-create` from `079ba9d4`. Implementation `d02c15b8`
+with focus refinements `89505a44` and `a3817efb`. The [phone and desktop
+comparison](design/calendar-create.pdf) uses a synthetic staff account.
+Quick Add keeps its header and actions in view as the fields scroll. The
+audience has a full line. A people-only draft with no participants opens
+the full form at people search. Cancelling clears the previous end-time
+override and any outstanding overlap checks. The shared add/edit form
+groups event details, schedule, location and people. No permission changes.
+
+Chromium captures cover 320, 390, 768 and 1366 px, with dark and high
+contrast examples. Layout probes on rendered forms passed at 19 widths
+in two text sizes. The first 200-test run passed 198. Two focus checks
+failed for a validation error and concurrent changes. Both passed after
+adding native focus to the messages. Four browser checks passed with
+pending Team, Navigation, Notifications and Home Calendar changes combined
+locally. Release note, dependency lock, JavaScript syntax and diff checks
+passed. No physical phone test, shared preview update, merge or deployment.
+Next, review event creation. The proposed following feature is the event
+details sheet and full event page.
+
 ## Daily Gauntlet — December 20, 2026
 
 [Mastery Gauntlet #922](https://github.com/jongsky25/css-is/pull/922)
