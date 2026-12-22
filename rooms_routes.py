@@ -61,13 +61,13 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
     def _board_page(request, conn, q, *, f=None, error="", status_code=200, ok=None, bump=None, series=None):
         today = today_local()
         f = f or {}
-        wanted = _date_or_none(q.get("week")) or _date_or_none(f.get("day")) or today
+        wanted = (_date_or_none(q.get("week")) or _date_or_none(f.get("day"))
+                  or _date_or_none(q.get("date")) or _date_or_none(q.get("day")) or today)
         board = rooms.board(conn, wanted, request.state.user["id"], today)
         board2 = rooms.board(conn, board["next"], request.state.user["id"], today)
-        # The one day the phone layout shows: ?day=, else the form's date, else today, else
-        # the first open day of the week.
+        # Keep a linked booking or form date in view on the single-day layout.
         dates = [d["iso"] for d in board["days"]]
-        active = next((x for x in (q.get("day"), f.get("day"), today.isoformat()) if x in dates), None)
+        active = next((x for x in (q.get("day"), f.get("day"), q.get("date"), q.get("week"), today.isoformat()) if x in dates), None)
         if not active:
             active = next((d["iso"] for d in board["days"] if not d["closed"]), dates[0])
         slots = board["slots"]
@@ -82,7 +82,7 @@ def make_router(templates, get_conn, today_local, *, base_url=None, qr_data_uri=
         return templates.TemplateResponse(request, "rooms.html", {
             "room_pending": rooms.pending_count(conn) if can_encode else None,
             "nav_active": "rooms", "tab": "board", "board": board, "board2": board2,
-            "active_day": active, "f": form, "error": error, "ok": ok, "slots": slots,
+            "active_day": active, "meal_lead": rooms.MEAL_LEAD_DAYS, "f": form, "error": error, "ok": ok, "slots": slots,
             "mine_open": mine_open, "earliest": board["earliest"], "today": today,
             "can_encode": can_encode, "accounts": rooms.account_options(conn) if can_encode else [],
             "bump": bump, "series": series,
