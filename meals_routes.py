@@ -1,5 +1,5 @@
 """Signed-in meal requests and the Administrative Section's order queue."""
-from datetime import timedelta
+from datetime import date, timedelta
 from urllib.parse import parse_qs
 
 from fastapi import APIRouter, Request
@@ -10,6 +10,39 @@ import rooms
 import rooms_meals as rm
 
 
+def _my_request(record, today, *, section_member):
+    """Project either kind of owned request onto one list without changing its workflow."""
+    room = record.get("reservation")
+    source = room or record
+    lines = record["wanted"] if room else record["items"]
+    states = {line["status"] for line in lines}
+    active = not room or room["status"] in ("requested", "approved")
+    day = date.fromisoformat(source["day"])
+    if source["status"] == "withdrawn":
+        group = "withdrawn"
+    elif states == {"delivered"}:
+        group = "completed"
+    elif active and day >= today and (not states or states & {"pending", "requested"}):
+        group = "upcoming"
+    else:
+        # A past date or a cancellation is not evidence of delivery.
+        group = "other"
+
+    editable = bool(room and active and not rooms.meal_request_reason(day, today)
+                    and (section_member or not record["locked"]))
+    return {
+        "ref": source["ref_code"], "title": record["title"], "date": day,
+        "venue": "Conference room" if room else record["venue"], "pax": record["pax"],
+        "url": f"/rooms/meals/{source['id']}" if room else f"/meals/{source['id']}",
+        "room_status": room["status"] if room else None, "editable": editable,
+        "withdrawable": not room and group == "upcoming",
+        "group": group, "items": sorted(lines, key=lambda line: line["deliver_at"]),
+        "ordered": "requested" in states,
+        "supplier_followup": group == "withdrawn" and not room and any(
+            "supplier" in (line["status_note"] or "") for line in lines),
+    }
+
+
 def make_router(templates, get_conn, today_local):
     router = APIRouter()
 
@@ -18,10 +51,12 @@ def make_router(templates, get_conn, today_local):
 
     def render(request, template, conn, **ctx):
         status = ctx.pop("status_code", 200)
+        if "meal_admin" not in ctx:
+            ctx["meal_admin"] = rooms.is_room_admin(conn, request.state.user)
         return templates.TemplateResponse(request, template, {
             "nav_active": "rooms_meals" if request.url.path == "/meals" else
                           "rooms_meals_mine" if request.url.path == "/meals/new" else "meals_mine", "show_scope": False,
-            "meal_admin": rooms.is_room_admin(conn, request.state.user), "meal_types": rm.MEALS,
+            "meal_types": rm.MEALS,
             "meal_labels": rm.LABEL, "status_labels": meals.STATUS_LABEL, "status_badges": rm.STATUS_BADGE,
             "today": today_local(), "meal_user_id": request.state.user["id"], **ctx,
         }, status_code=status)
@@ -34,15 +69,28 @@ def make_router(templates, get_conn, today_local):
         conn = get_conn()
         try:
             user = request.state.user
-            records = meals.list_requests(conn, user_id=user["id"])
-            linked = []
+            today = today_local()
+            owned = meals.list_requests(conn, user_id=user["id"])
             for (rid,) in conn.execute("SELECT m.reservation_id FROM room_meal m JOIN room_reservation r "
-                                      "ON r.id=m.reservation_id WHERE r.requester_user_id=? ORDER BY r.day DESC,r.id DESC",
-                                      (user["id"],)).fetchall():
+                                      "ON r.id=m.reservation_id WHERE r.requester_user_id=?", (user["id"],)).fetchall():
                 form = rm.get_form(conn, rid)
-                form["overall"] = rm.overall(form)
-                linked.append(form)
-            return render(request, "meals_list.html", conn, records=records, linked=linked, managing=False)
+                if form:
+                    owned.append(form)
+            member = rooms.is_room_admin(conn, user)
+            cards = [_my_request(r, today, section_member=member) for r in owned]
+            counts = dict(all=len(cards), upcoming=0, completed=0, withdrawn=0, other=0)
+            for card in cards:
+                counts[card["group"]] += 1
+            selected = request.query_params.get("status", "all")
+            if selected not in counts:
+                selected = "all"
+            if selected != "all":
+                cards = [c for c in cards if c["group"] == selected]
+            cards.sort(key=lambda c: (c["group"] != "upcoming",
+                                      c["date"].toordinal() * (1 if c["group"] == "upcoming" else -1),
+                                      c["ref"]))
+            return render(request, "meals_mine.html", conn, cards=cards, counts=counts, selected=selected,
+                          meal_admin=member)
         finally:
             conn.close()
 

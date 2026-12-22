@@ -1,0 +1,85 @@
+{% extends "dash_layout.html" %}
+{% from "_components.html" import page_header %}
+{% block title %}My meal requests{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/css/rooms.css?v=7.86">
+<link rel="stylesheet" href="/static/css/my-meal-requests.css?v={{ APP_VERSION }}">
+{% endblock %}
+{% block content %}
+<div class="mm-page">
+  <div class="mm-header">
+    {{ page_header("My meal requests") }}
+    <nav aria-label="Meals" data-tour="meals-tabs">
+      {% if meal_admin %}<a href="/meals">Manage meal requests</a>{% endif %}
+      <a class="btn" href="/meals/new">Request meals</a>
+    </nav>
+  </div>
+  {% with include_room_help=true %}{% include "_meals_status_help.html" %}{% endwith %}
+  {% if counts.all %}
+  <nav class="mm-filters" aria-label="Filter meal requests">
+    {% for key, label in [('all','All'), ('upcoming','Upcoming'), ('completed','Completed'), ('withdrawn','Withdrawn'), ('other','Other')] %}
+      {% if key != 'other' or counts.other or selected == key %}
+      <a href="/meals/mine{% if key != 'all' %}?status={{ key }}{% endif %}"{% if key == selected %} aria-current="page"{% endif %}>{{ label }} <b>{{ counts[key] }}</b></a>
+      {% endif %}
+    {% endfor %}
+  </nav>
+  {% endif %}
+
+  {% if selected == 'other' and cards %}<p>Cancelled meals, missed deliveries and past requests without a final update appear here.</p>{% endif %}
+  {% if cards %}
+  <div class="mm-list" data-tour="meals-list">
+    {% for card in cards %}
+    <article class="mm-card" aria-labelledby="title-{{ card.ref }}">
+      <div class="mm-info">
+        <div class="mm-top">
+          <time datetime="{{ card.date.isoformat() }}">{{ card.date.strftime('%a') }} {{ card.date.day }} {{ card.date.strftime('%b %Y') }}</time>
+          <a href="{{ card.url }}">{{ card.ref }}</a>
+        </div>
+        <h2 id="title-{{ card.ref }}">{{ card.title }}</h2>
+        <div class="mm-venue">{{ card.venue }} · {{ card.pax ~ (' person' if card.pax == 1 else ' people') if card.pax else 'Headcount missing' }}</div>
+        {% if card.group == 'withdrawn' %}<p class="mm-notice mm-closed">Withdrawn{% if card.supplier_followup %} · The Administrative Section must cancel with the supplier.{% endif %}</p>
+        {% elif card.room_status == 'requested' %}<p class="mm-notice">Waiting for room approval</p>
+        {% elif card.room_status and card.room_status != 'approved' %}<p class="mm-notice mm-closed">Room {{ card.room_status }}</p>
+        {% elif card.group == 'other' and card.date < today %}<p class="mm-notice">Past activity · Check the latest meal status.</p>{% endif %}
+      </div>
+      <ul class="mm-lines" aria-label="Meals and delivery times">
+        {% for line in card["items"] %}
+        <li>
+          <div class="mm-line"><strong>{{ meal_labels[line.meal] }}</strong><time datetime="{{ line.deliver_at }}">{{ meal_clock(line.deliver_at) }}</time></div>
+          <div class="mm-status">
+            <span class="badge {{ status_badges[line.status] }}">{{ status_labels[line.status] }}</span>
+            {% if line.status_at %}<small><span class="sr-only">Updated </span>({{ line.status_at[:10] }})</small>{% endif %}
+          </div>
+        </li>
+        {% else %}<li>No meals selected</li>{% endfor %}
+      </ul>
+      <div class="mm-actions">
+        <a href="{{ card.url }}">{{ 'Edit meal form' if card.editable else 'View meal form' if card.room_status else 'View details' }}<span class="sr-only"> for {{ card.title }}</span></a>
+        {% if card.withdrawable %}
+        <details class="mm-withdraw" name="withdrawal">
+          <summary>Withdraw<span class="sr-only"> {{ card.ref }}</span></summary>
+          <form method="post" action="{{ card.url }}/withdraw">
+            <strong>Withdraw meals for {{ card.title }}?</strong>
+            <p>Pending and ordered meals will be cancelled.{% if card.ordered %} The Administrative Section must also cancel with the supplier.{% endif %}</p>
+            <button class="btn danger" type="submit">Confirm withdrawal</button>
+          </form>
+        </details>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <section class="mm-empty">
+    {% if counts.all %}
+    <h2>No {{ selected }} requests</h2>
+    <a href="/meals/mine">Show all meal requests</a>
+    {% else %}
+    <h2>No meal requests yet</h2>
+    <p>Request meals for any venue. Meals added to a conference room booking will appear here too.</p>
+    <a href="/rooms/mine">Open my room reservations</a>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
