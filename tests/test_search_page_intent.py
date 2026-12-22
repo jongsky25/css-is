@@ -12,6 +12,27 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "What's on my agenda today?": "/calendar",
+    "Agenda ko mamaya": "/calendar",
+    "Ano ang nakatakda sa akin ngayon?": "/calendar",
+    "Change profile pic ko": "/me",
+    "Recent office notices": "/advisories",
+    "Office advisories natin": "/advisories",
+    "Which assignments are left for me?": "/documents/actions?view=work",
+    "Ano pang assignments ko?": "/documents/actions?view=work",
+    "Ano ang dapat kong gawin?": "/documents/actions?view=work",
+    "Saan ako magpasa ng iskedyul sa trabaho?": "/work-arrangement/file",
+    "Who is in the office today?": "/work-arrangement/day",
+    "Sinu-sino ang nasa tanggapan?": "/work-arrangement/day",
+    "On-site ba ang staff ngayon?": "/work-arrangement/day",
+    "How much wellness time is remaining?": "/wellness",
+    "Ilan pang oras ang natitira sa wellness ko?": "/wellness",
+    "Remaining wellness time ko": "/wellness",
+    "Scores ng mga aktibidad": "/reports?type=2",
+    "Ilan na ang sumagot sa survey?": "/dashboard/participation",
+    "Kelan maluwag ang meeting room?": "/rooms",
+    "Inireserba kong silid-pulungan": "/rooms/mine",
+    "Magpahanda ng pagkain para sa pagpupulong": "/meals/new",
     "Where can I trace a document?": "/documents",
     "Paano ko masusundan ang galaw ng mga dokumento?": "/documents",
     "Saan ako mag-track ng document?": "/documents",
@@ -137,6 +158,15 @@ def test_full_page_navigation_examples(viewer):
 
 def test_commands_cannot_broaden_search_or_match_incomplete_titles(viewer):
     for query, constraints in [
+        ("who is at the office tomorrow?", {}),
+        ("agenda ko today sa Cebu", {}),
+        ("remaining wellness hours ni Mira", {}),
+        ("assigned tasks ko for Friday", {}),
+        ("latest office notices ADV-2026", {}),
+        ("magpahanda ng pagkain para sa pulong bukas", {}),
+        ("ilan ang sumagot sa sarbey ng unit A?", {}),
+        ("mga inireserba kong silid", {"category": "people"}),
+        ("what work is left for me?", {"scope": "css"}),
         ("where are my travel claims?", {"scope": "css"}),
         ("papers for my review", {"category": "documents"}),
         ("request ng office materials", {"category": "people"}),

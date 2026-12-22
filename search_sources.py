@@ -149,10 +149,11 @@ _NOTICE = r"(?:announcements?|advisory|advisories|notices?)"
 PAGE_PATTERNS = {
     "my_profile": "|".join((
         r"(?:(?:edit|change|update|replace|upload) )?(?:my )?profile (?:picture|pic|photo)",
-        rf"(?:(?:palitan|baguhin|i[- ]?update) (?:ang )?)?(?:aking {_PHOTO}|{_PHOTO} ko)",
+        rf"(?:(?:palitan|baguhin|i[- ]?update|change|edit|update) (?:ang )?)?(?:aking {_PHOTO}|{_PHOTO} ko)",
     )),
     "advisories": "|".join((
-        rf"(?:mga )?office {_NOTICE}",
+        rf"(?:(?:mga|latest|new|recent) )?office {_NOTICE}(?: natin)?",
+        rf"(?:latest |new |recent )?{_NOTICE} (?:from|in) the office",
         rf"(?:mga )?(?:anunsyo|anunsiyo|pabatid|{_NOTICE}) (?:sa|ng) (?:opisina|tanggapan|office)",
     )),
     # The register is separate from personal document actions and intake.
@@ -182,7 +183,7 @@ PAGE_PATTERNS = {
     )),
     "work_arrangement_file": "|".join((
         r"(?:file|submit|change|update) (?:my )?(?:work schedule|work arrangement|awa)",
-        rf"(?:magsumite|magpasa|mag[- ]?(?:file|submit)|submit) ng {_SCHEDULE}",
+        rf"(?:(?:paano|saan) (?:ako )?)?(?:magsumite|magpasa|mag[- ]?(?:file|submit)|submit) ng {_SCHEDULE}",
         rf"(?:baguhin|palitan) ang {_SCHEDULE} ko",
     )),
     "documents": "|".join((
@@ -201,11 +202,17 @@ PAGE_PATTERNS = {
         r"(?:what |which )?(?:tasks|assignments) (?:are )?assigned to me",
         r"(?:what|which) tasks (?:do i (?:need|have) to|should i) (?:do|finish|complete)",
         rf"(?:(?:ano ang|anong) )?(?:mga )?(?:gawaing?|tasks?)(?: na)? {_ASSIGNED}",
-        r"(?:mga )?(?:tasks?|gawain) ko",
+        r"(?:what|which) (?:tasks|assignments|work) (?:is|are) left for me",
         r"(?:(?:ano (?:pa )?ang|ano pang|anong) )?(?:mga )?"
-        r"(?:(?:gawaing|gawain na|tasks? (?:ang|na)) )?(?:dapat|kailangan) kong tapusin",
+        r"(?:(?:assigned|open|unfinished|pending) )?(?:tasks?|assignments?|gawain) ko",
+        r"may (?:mga )?(?:tasks?|assignments?|gawain) (?:pa )?ba ako",
+        r"(?:(?:ano (?:pa )?ang|ano pang|anong) )?(?:mga )?"
+        r"(?:(?:gawaing|gawain na|tasks? (?:ang|na)) )?(?:dapat|kailangan) kong (?:tapusin|gawin)",
     )),
     "calendar": "|".join((
+        r"(?:what is|what's) on my (?:calendar|agenda)(?: today)?",
+        rf"(?:ano ang |anong )?(?:agenda|calendar) ko {_AGENDA_TIME}",
+        rf"ano (?:ang )?nakatakda sa akin {_AGENDA_TIME}",
         r"(?:my )?(?:upcoming|next) meetings?(?: ko)?",
         r"(?:mga )?susunod (?:na|kong) (?:pulong|meetings?|pagpupulong)",
         r"(?:what meetings do i have|do i have (?:any )?meetings|my meetings) today",
@@ -224,6 +231,7 @@ PAGE_PATTERNS = {
     # CSS reports. Keep evaluations, unit scores, response counts and
     # changes over time separate, even when they share the same nouns.
     "activities": "|".join((
+        rf"(?:mga )?{_MARKS} ng (?:mga )?(?:aktibidad|activities|activity)",
         rf"(?:activity|event) (?:evaluations?|{_SCORES}|assessments?)",
         r"(?:mga )?(?:pagsusuri|pagtatasa|evaluations?) ng (?:mga )?(?:gawain|aktibidad|activity|activities)",
     )),
@@ -233,6 +241,8 @@ PAGE_PATTERNS = {
         rf"(?:mga )?{_MARKS} ng (?:mga |bawat )?(?:pangkat|team|unit)",
     )),
     "participation": "|".join((
+        r"ilan (?:na )?ang (?:sumagot|tumugon) sa (?:sarbey|survey|talatanungan)",
+        r"how many (?:people )?(?:answered|responded to|completed) the survey",
         r"survey (?:participation|response rates?)",
         r"(?:pakikilahok|participation) sa (?:mga )?(?:sarbey|survey)",
     )),
@@ -245,13 +255,18 @@ PAGE_PATTERNS = {
     # The roster opens on today's date. Other dates stay with Ask.
     "work_arrangement_day": "|".join((
         r"(?:on[- ]?site|remote) (?:staff|employees)(?: today)?",
-        r"who (?:works remotely|is working remotely|is on[- ]?site|is working from home)(?: today)?",
+        r"who (?:works remotely|is (?:working )?(?:remotely|on[- ]?site|from home|(?:at|in) the office))(?: today)?",
+        rf"(?:sino|sinu[- ]sino|sino[- ]sino) (?:ang )?(?:nasa (?:opisina|tanggapan)|on[- ]?site){_TODAY_SUFFIX}",
+        rf"(?:on[- ]?site|remote|wfh) ba ang (?:staff|mga kawani|mga empleyado){_TODAY_SUFFIX}",
         r"(?:mga )?(?:kawani|empleyado) sa (?:opisina|tanggapan)(?: ngayon)?",
         rf"(?:mga |sino (?:ang )?)?naka[- ]?(?:on[- ]?site|wfh){_TODAY_SUFFIX}",
         rf"sino (?:ang )?(?:nagtatrabaho sa bahay|nasa bahay at nagtatrabaho){_TODAY_SUFFIX}",
     )),
     "wellness": "|".join((
-        r"(?:my )?(?:remaining wellness hours|wellness hours (?:left|remaining))",
+        r"(?:my )?(?:remaining wellness (?:hours|time)|wellness (?:hours|time) (?:left|remaining))",
+        r"remaining wellness (?:hours|time) ko",
+        r"how (?:much wellness time is|many wellness hours are) (?:left|remaining)",
+        r"ilan(?:g| pang) oras (?:ang )?natitira sa (?:pahinga|wellness) ko",
         r"how many wellness hours do i have left",
         rf"natitira(?:ng| kong) {_BREAK_HOURS}",
         rf"(?:ilang )?{_BREAK_HOURS} (?:ang|na) natitira(?: sa akin| ko)?",
@@ -265,16 +280,17 @@ PAGE_PATTERNS = {
     "rooms": "|".join((
         r"(?:available|free) (?:conference room|meeting|meeting room) (?:slots|times)",
         rf"(?:bakanteng|available na) oras sa {_ROOM}",
-        rf"(?:kailan|kelan) bakante ang {_ROOM}",
+        rf"(?:kailan|kelan) (?:bakante|maluwag) ang {_ROOM}",
     )),
     "rooms_mine": "|".join((
         r"my (?:booked|reserved) rooms?",
-        r"(?:mga )?(?:silid|rooms?) na (?:pinareserba|na[- ]?book|ni[- ]?reserve) ko",
+        rf"(?:mga )?(?:inireserba|pinareserba|na[- ]?book) kong (?:silid|rooms?|{_ROOM})",
+        r"(?:mga )?(?:silid|rooms?) na (?:inireserba|pinareserba|na[- ]?book|ni[- ]?reserve) ko",
         rf"(?:mga )?(?:reserbasyon|bookings?) ko sa (?:silid|{_ROOM})",
     )),
     "rooms_meals_mine": "|".join((
         rf"(?:place|submit|make|file) (?:a |an )?{_FOOD} (?:request|order)",
-        rf"(?:humiling|magpahanda|mag[- ]?(?:order|request)) ng {_FOOD}",
+        rf"(?:humiling|magpahanda|mag[- ]?(?:order|request)) ng {_FOOD}(?: para sa {_MEETINGS})?",
     )),
     "meals_mine": "|".join((
         rf"(?:where are )?my {_FOOD} (?:orders?|requests?)",
@@ -699,6 +715,24 @@ def _close_matches(conn, user, query, ctx, scope='all', pages=(), excluded=()):
     return ranked
 
 
+# Names are display strings, not structured surname fields. Keep the existing
+# last-word shortcut and accept a known particle only with a preceding name.
+_SURNAME_PARTICLES = {"de", "del", "dela", "de la", "de los", "de las", "san", "santa"}
+
+
+def _surname_query(name, query):
+    parts = name.split()
+    for size in (1, 2, 3):
+        if len(parts) <= size:
+            break
+        if size > 1 and " ".join(parts[-size:-1]) not in _SURNAME_PARTICLES:
+            continue
+        surname = " ".join(parts[-size:])
+        if query in (surname, surname + " " + " ".join(parts[:-size])):
+            return True
+    return False
+
+
 def _profile_choices(rows, query):
     """Offer each visible destination separately. A shared name is not an identity."""
     if not query:
@@ -712,11 +746,7 @@ def _profile_choices(rows, query):
     if query in shared:
         matches = {query}
     else:
-        matches = set()
-        for name in shared:
-            given, _, last = name.rpartition(" ")
-            if given and query in (last, f"{last} {given}"):
-                matches.add(name)
+        matches = {name for name in shared if _surname_query(name, query)}
     if not matches:
         return rows
 

@@ -56,6 +56,18 @@ def test_surname_choices_preserve_both_links_and_reference_priority(profiles, vi
     assert sources.group_results([*rows, doc], normalized)["Best match"] == [doc]
 
 
+def test_compound_surname_requires_a_full_visible_pair():
+    staff = dict(section="Colleagues", title="Lia Mae De La Cruz")
+    report = dict(section="People", title=staff["title"])
+    for query in ("de la cruz", "de la cruz lia mae", "cruz", "cruz lia mae de la"):
+        assert sources._profile_choices([report, staff], query) == [
+            dict(staff, profile_choice=True), dict(report, profile_choice=True)]
+    for query in ("la cruz", "de la", "de la cruz lia", "mae de la cruz", "de la cru"):
+        assert sources._profile_choices([report, staff], query) == [report, staff]
+    other = dict(report, title="Jon De La Cruz")
+    assert sources._profile_choices([other, staff], "de la cruz") == [other, staff]
+
+
 def test_surname_alone_does_not_pair_different_names_or_partial_matches():
     report = dict(section="People", title="Mira Luntian")
     staff = dict(section="Colleagues", title="Paolo Luntian")
