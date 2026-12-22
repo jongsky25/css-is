@@ -7340,9 +7340,20 @@ def _doubles_phone(browser, cookie, origin, errors):
 
 @pytest.mark.parametrize("showdown", [False, True])
 def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
+    from datetime import datetime, timezone
     from playwright.sync_api import sync_playwright, expect
     origin, cookies = _pairs_cookies(gym_server, app_mod)
     monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    # Step the three single-game rounds one receiver at a time. Keep Showdown
+    # in real time to exercise the countdown and between-game breaks.
+    if not showdown:
+        monkeypatch.setattr(gym, "READY_SECONDS", 0)
+        monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+
+    def play_flight(player):
+        expect(player.locator("#gy-hit")).to_be_enabled()
+        player.clock.run_for(2000)
+
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         pages, errors = [], []
@@ -7362,6 +7373,9 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
                 expect(page.locator("#gy-pairs-leave")).to_be_visible()
         a, b, c, d, watcher = pages
         for page in pages[:4]:
+            if not showdown:
+                pause = page.evaluate("Date.now() + 1000")
+                page.clock.pause_at(datetime.fromtimestamp(pause / 1000, timezone.utc))
             _arm_live_shots(page, "gy-hit", 1)
             expect(page.locator("#gy-pairs-ready")).to_be_enabled()
             page.tap("#gy-pairs-ready")
@@ -7373,8 +7387,12 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
         expect(b.locator("#gy-player-wing")).to_be_visible()
         watcher.tap("#gy-cheer")
         for rally, player in enumerate([c, b, d, a]):
+            if not showdown:
+                play_flight(player)
             player.wait_for_function("() => window.taps.length === 1 || !document.querySelector('#gy-result').hidden", timeout=7000)
             assert player.evaluate("window.taps") == [{"rally": rally, "cue": "Your shot"}]
+        if not showdown:
+            play_flight(c)  # No fifth return.
         if showdown:
             expect(b.locator("#gy-games")).to_have_text("Games 0–1", timeout=7000)
             expect(b.locator("#gy-serve")).to_have_text("Tide won Game 1")
@@ -7445,6 +7463,7 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
             missed = gym.match_state()["turn"]
             (left, right), (far_left, far_right) = proposed
             by_id = {int(p.locator("#gym").get_attribute("data-me")): p for p in pages[:4]}
+            play_flight(by_id[missed])
             for page in pages[:4]:
                 expect(page.locator("#gy-result")).to_be_visible(timeout=8000)
                 if int(page.locator("#gym").get_attribute("data-me")) == missed:
@@ -7457,7 +7476,7 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
                 if page == a:
                     monkeypatch.setattr(gym, "WIN_POINTS", 5)
                 if page != by_id[right]:
-                    _arm_live_shots(page, "gy-right", 1 if page == by_id[far_right] else 2)
+                    _arm_live_shots(page, "gy-right", 1 if page == by_id[far_right] else 2, "gy-perfect")
                 page.tap("#gy-pairs-next")
                 page.tap("[data-lineup=either]")
             expect(a.locator("#gy-live")).to_be_visible()
@@ -7466,8 +7485,13 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
             # hitting client's predicted flight. The spectator sees the same receiver.
             for rally, uid in enumerate((far_left, left, far_left, left, far_right)):
                 player = by_id[uid]
-                player.wait_for_function("r => window.taps.some(t => t.rally === r)", arg=rally, timeout=7000)
+                if rally == 4:
+                    expect(player.locator("#gy-reach")).to_be_visible()
+                    expect(watcher.locator("#gy-reach")).to_be_visible()
+                play_flight(player)
+                assert player.evaluate("window.taps.at(-1).rally") == rally
                 assert player.evaluate("window.taps.at(-1).cue") == "Your shot"
+            expect(by_id[right].locator("#gy-flight-label")).to_have_text("Soft reset")
             expect(by_id[right].locator("#gy-on-air")).to_have_text("Your shot")
             expect(watcher.locator("#gy-court-panel")).to_have_attribute("data-pairs", "top")
             a.tap("#gy-forfeit")
