@@ -7,9 +7,9 @@
     <h1 class="page">{{ "Edit calendar item" if entry else "Add to the calendar" }}</h1>
     <a href="{{ '/calendar/entries/' ~ entry.id if entry else '/calendar' }}">← {{ "Back to the item" if entry else "Calendar" }}</a>
   </div>
-{% if error %}<div class="cal-flash err" role="alert" id="cal-form-message" tabindex="-1"><strong>Not saved.</strong> {{ error }}{% if entry and entry.status == 'cancelled' %} <a href="/calendar/entries/{{ entry.id }}" target="_blank" rel="noopener">Review cancelled item in a new tab</a>.{% endif %}</div>{% endif %}
+{% if error %}<div class="cal-flash err" role="alert" id="cal-form-message" tabindex="-1" autofocus><strong>Not saved.</strong> {{ error }}{% if entry and entry.status == 'cancelled' %} <a href="/calendar/entries/{{ entry.id }}" target="_blank" rel="noopener">Review cancelled item in a new tab</a>.{% endif %}</div>{% endif %}
 {% if conflict %}
-<div class="cal-flash warn" role="alert" id="cal-form-message" tabindex="-1">
+<div class="cal-flash warn" role="alert" id="cal-form-message" tabindex="-1" autofocus>
   <strong>{{ conflict.who }} changed this item while you were editing</strong>
   {% if conflict.at %}({{ conflict.at.replace("T", " ") }}){% endif %} — they {{ conflict.what }}.
   Nothing was saved. Your changes are still in the form below. Review their version before choosing whether to replace it with yours.
@@ -25,7 +25,7 @@
   You can still change who is on it, the audience, tags and notes.</div>
 {% endif %}
 {% if confirm %}
-<div class="cal-flash warn" role="alert" id="cal-form-message" tabindex="-1">
+<div class="cal-flash warn" role="alert" id="cal-form-message" tabindex="-1" autofocus>
   <strong>{{ confirm }} {{ "person" if confirm == 1 else "people" }} registered for this activity.</strong>
   Nothing was saved yet. Moving its dates changes it for them too. Request an email notice?
   <div class="cf-actions">
