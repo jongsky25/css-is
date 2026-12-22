@@ -7303,6 +7303,20 @@ def _pairs_cookies(gym_server, app_mod):
     return origin, cookies + extra
 
 
+def _doubles_phone(browser, cookie, origin, errors):
+    ctx = browser.new_context(viewport={"width": 390, "height": 844},
+                              is_mobile=True, has_touch=True, reduced_motion="reduce")
+    ctx.add_cookies([cookie])
+    ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    # Playwright's clock schedules frames independently of GPU throughput
+    # when all four players and a spectator are rendering on one host.
+    page.clock.install()
+    page.goto(origin + "/office/gym")
+    return page
+
+
 def _arm_doubles_shots(page, button, count):
     # React to the timing ring on each phone without a round trip to the
     # test runner in the short contact window. Capture the cue at the tap.
@@ -7331,19 +7345,7 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
         browser = pw.chromium.launch()
         pages, errors = [], []
         for i, cookie in enumerate(cookies):
-            ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
-                                      has_touch=True, reduced_motion="reduce")
-            ctx.add_cookies([cookie])
-            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
-            page = ctx.new_page()
-            page.on("pageerror", lambda e: errors.append(str(e)))
-            page.goto(origin + "/office/gym")
-            # Five simultaneous software-rendered courts can skip the entire hit
-            # window on CI. Keep layout and input timing, skip decorative GPU work.
-            page.add_style_tag(content="""*, *::before, *::after {
-                filter:none!important; backdrop-filter:none!important; animation:none!important;
-                box-shadow:none!important; transition:none!important;
-            }""")
+            page = _doubles_phone(browser, cookie, origin, errors)
             pages.append(page)
             if i < 4:
                 page.tap("#gy-challenge")
@@ -7980,19 +7982,7 @@ def test_round_robin_on_phones(gym_server, app_mod, monkeypatch):
         browser = pw.chromium.launch()
         pages, errors = [], []
         for i, cookie in enumerate(cookies):
-            ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
-                                      has_touch=True, reduced_motion="reduce")
-            ctx.add_cookies([cookie])
-            ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
-            page = ctx.new_page()
-            page.on("pageerror", lambda e: errors.append(str(e)))
-            page.goto(origin + "/office/gym")
-            # Five simultaneous software-rendered courts can skip the entire hit
-            # window on CI. Keep layout and input timing, skip decorative GPU work.
-            page.add_style_tag(content="""*, *::before, *::after {
-                filter:none!important; backdrop-filter:none!important; animation:none!important;
-                box-shadow:none!important; transition:none!important;
-            }""")
+            page = _doubles_phone(browser, cookie, origin, errors)
             pages.append(page)
             if i < 4:
                 page.tap("#gy-challenge")
