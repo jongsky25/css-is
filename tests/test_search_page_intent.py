@@ -15,6 +15,20 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "Saan ko makikita ang schedule ng trabaho ko?": "/work-arrangement",
+    "Could you show the document register?": "/documents",
+    "May pulong ba ako today po?": "/calendar",
+    "Sino ang nagtatrabaho ngayon sa bahay?": "/work-arrangement/day",
+    "Saan ako hihiling ng oras ng pahinga?": "/wellness/apply",
+    "Where can I place an order for meals?": "/meals/new",
+    "How can I order supplies for the office?": "/supplies",
+    "How many people answered our survey?": "/dashboard/participation",
+    "Display the trends in our ratings": "/dashboard/trends",
+    "Trends ng marka natin": "/dashboard/trends",
+    "Tingnan ang gawaing nakatalaga sa akin": "/documents/actions?view=work",
+    "Document tracker natin": "/documents",
+    "How much of my wellness time is remaining?": "/wellness",
+    "Can you list notices from the office?": "/advisories",
     "Can I locate my document tracker?": "/documents",
     "Saan ang mga papeles ko for review?": "/documents/actions",
     "Patingin po ng unfinished assignments ko": "/documents/actions?view=work",
@@ -184,6 +198,16 @@ def test_all_concept_combinations_belong_to_only_one_destination():
 
 
 UNSUPPORTED = [
+    "Can you show me our survey responses from yesterday?",
+    "Sino ang nasa bahay nagtatrabaho bukas?",
+    "Order supplies for the office in Cebu",
+    "Can you locate document DOC-2026?",
+    "Where can I place an order for meals at 3 pm?",
+    "Trends in ratings for unit B",
+    "Saan ko makikita ang iskedyul ng trabaho ni Bea?",
+    "How much of my wellness time expires on Friday?",
+    "Order office supplies and meals",
+    "Could you open open my calendar?",
     "Please display my agenda today in Manila",
     "Don't show my pending assignments",
     "Please open my work arrangement this week",
