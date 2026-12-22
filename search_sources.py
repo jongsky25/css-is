@@ -139,6 +139,7 @@ _ROOM = r"(?:silid[- ]?pulungan|conference room|meeting room)"
 _FOOD = r"(?:meals?|food|pagkain)"
 
 _DOCUMENT = r"(?:dokumento|documents?|docs?)"
+_TRAVEL_ITEMS = r"(?:expenses?|claims?|reimbursements?|reimbursement claims?)"
 _TRIP = r"(?:biyahe|paglalakbay|travel)"
 _SCHEDULE = r"(?:work schedule|work arrangement|awa|(?:iskedyul|schedule) (?:ng|sa) trabaho)"
 
@@ -156,15 +157,19 @@ PAGE_PATTERNS = {
     )),
     # The register is separate from personal document actions and intake.
     "document_register": "|".join((
-        r"(?:(?:where|how) (?:can|do) i )?(?:look ?up|find|track|search for) (?:a |my )?documents?",
+        r"(?:(?:where|how) (?:can|do) i )?(?:look ?up|find|track|trace|search for) (?:a |my )?documents?",
         r"document (?:tracker|tracking|lookup)",
         rf"(?:maghanap|mag[- ]?search|search) ng (?:mga )?{_DOCUMENT}",
+        rf"(?:saan|paano) (?:ako )?mag[- ]?(?:track|search) ng (?:mga )?{_DOCUMENT}",
+        rf"(?:saan|paano) ko (?:susundan|masusundan) ang galaw ng (?:mga )?{_PAPELES}",
         rf"(?:saan|paano) ko (?:mahahanap|masusubaybayan|makikita) ang (?:mga )?(?:{_DOCUMENT}|document tracker)",
     )),
     "travel_mine": "|".join((
-        r"(?:my )?travel (?:expenses?|claims?|reimbursements?|reimbursement claims?)",
+        rf"(?:my |where (?:are|can i find) my )?travel {_TRAVEL_ITEMS}",
         r"my reimbursement claims?",
-        r"(?:mga )?travel (?:expenses?|reimbursements?|claims?) ko",
+        rf"(?:mga )?travel {_TRAVEL_ITEMS} ko(?: nasaan(?: na)?)?",
+        rf"nasaan (?:na )?ang (?:mga )?travel {_TRAVEL_ITEMS} ko",
+        rf"(?:nasaan (?:na )?ang )?(?:mga )?kahilingan kong mabayaran sa {_TRIP}",
         rf"(?:mga )?(?:gastos|ginastos|gastusin)(?: ko)? sa {_TRIP}",
         rf"(?:mga )?(?:hinihingi kong bayad|reimbursements? ko|claims? ko) sa {_TRIP}",
     )),
@@ -183,7 +188,11 @@ PAGE_PATTERNS = {
     "documents": "|".join((
         rf"my (?:pending )?{_PERSONAL_DOCS}",
         rf"(?:the )?{_PERSONAL_DOCS} (?:waiting for|awaiting|for|assigned to) me",
+        rf"(?:the )?{_PERSONAL_DOCS} for my (?:review|action)",
+        rf"(?:what|which) {_PERSONAL_DOCS} (?:are )?pending (?:with me|my review)",
         rf"(?:mga )?pending (?:na )?{_PAPELES} ko",
+        rf"alin sa (?:mga )?{_PAPELES} ang nasa akin(?: pa)?",
+        rf"may pending (?:na )?{_PAPELES} (?:pa )?ba ako",
         rf"(?:mga )?{_PAPELES} (?:ko|(?:na )?(?:para|naghihintay) sa akin)",
         rf"(?:mga )?(?:{_PAPELES} na|dokumentong) (?:dapat|kailangan) kong (?:asikasuhin|suriin|i-review)",
     )),
@@ -204,11 +213,13 @@ PAGE_PATTERNS = {
         rf"may {_MEETINGS} ba ako {_AGENDA_TIME}",
     )),
     "supplies": "|".join((
-        rf"(?:(?:where (?:can|do) i |how (?:can|do) i )?(?:request|order) )?{_SUPPLIES}",
+        _SUPPLIES,
         _GAMIT,
+        rf"(?:(?:where|how) (?:can|do) i |can i |may i )?(?:request|order) {_SUPPLIES}",
         r"pang[- ]?office na (?:gamit|kagamitan)",
         rf"(?:saan (?:ako )?pu?wedeng )?humingi ng (?:{_GAMIT}|{_SUPPLIES})",
-        rf"(?:(?:saan|paano) )?(?:mag(?:re)?[- ]?request|pahingi) ng (?:{_SUPPLIES}|{_GAMIT})",
+        rf"(?:(?:saan|paano|pu?wede(?:ng)?) )?mag(?:re)?[- ]?request ng (?:{_SUPPLIES}|{_GAMIT})",
+        rf"(?:(?:(?:saan|paano) )?pahingi|request|kailangan ko) ng (?:{_SUPPLIES}|{_GAMIT})",
     )),
     # CSS reports. Keep evaluations, unit scores, response counts and
     # changes over time separate, even when they share the same nouns.
