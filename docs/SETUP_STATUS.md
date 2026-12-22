@@ -1,3 +1,27 @@
+## Search accuracy baseline — December 22, 2026
+
+Branch `test/search-accuracy` from [#940](https://github.com/jongsky25/css-is/pull/940)
+at `f56043a6`. Commit `cff7209f` adds the [112-query benchmark](../evaluations/search/README.md)
+and a per-query regression check. It uses a synthetic staff viewer and does
+not change production search, telemetry or AI behavior.
+
+Mobile put the intended destination first for 96 queries and Full results
+for 98. Both put 100 in the top three. The same 12 targets were absent on
+both interfaces. Mixed English and Filipino accounted for nine of those
+misses. These examples are deliberately selected and have no usage weights.
+
+The first run and the shuffled run reproduced all 224 ranks. Seven focused
+tests passed with shuffle seed 311, including four additional access probes
+per interface. No AI requests were made. The report command, release note,
+AI evaluation contract and whitespace checks passed. No physical phone review
+or deployment. The shared preview remains reserved for mobile review.
+
+Next, improve direct phrasing such as “pending docs ko” and “mag request ng
+supplies” on a review branch and measure changes against this baseline.
+Treat date and balance questions separately. Keep #937 as the only authorized
+search release. Its dependency blocker still applies. After #940 lands,
+retarget this benchmark draft and verify checks against the updated base.
+
 ## Search release checks and page navigation — December 22, 2026
 
 Both [mobile CI](https://github.com/jongsky25/css-is/actions/runs/50953101834)
