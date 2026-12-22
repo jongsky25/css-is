@@ -1,3 +1,33 @@
+## Office Connect search review — December 22, 2026
+
+Production remains at 13.08 from #934. [Mobile search #937](https://github.com/jongsky25/css-is/pull/937)
+on `fix/search-mobile-results` at `676075a2` passed all ten [CI jobs](https://github.com/jongsky25/css-is/actions/runs/50858023884).
+The [private preview](https://huggingface.co/spaces/equityinhealth/office-connect-preview)
+now serves that commit with synthetic data. Verified the source commit, private
+visibility, running state, readiness, preview header and banner. Anonymous
+requests to the login and health pages returned 404.
+
+The separate `feat/search-outcomes` branch builds on #937. Commit `e88e5c76`
+adds [search outcome counts](TYPO_TOLERANT_SEARCH.md#measuring-search-outcomes)
+to Admin → UX Insights and the JSON and Markdown handoffs. It counts empty
+views by category and selections by result type. Search words and result
+identifiers are excluded from these new metrics. Ordinary telemetry account,
+session and retention rules still apply. The shared preview stays on #937.
+
+The focused run passed 242 cases. Its one skipped opt-in Home test then
+passed separately at mobile and desktop sizes with the browser fixture
+enabled. All six Linux WebKit journeys passed with shuffle seed 311.
+Chromium and WebKit recorded the same three choices and two empty views
+in the synthetic test. JavaScript syntax, release-note validation, a dry
+run of version stamping and the AI evaluation contract passed. Check
+GitHub CI on the actual draft head before release.
+
+Next, on a physical phone, try **Search → calendar → Full results → Category**
+and go back. Keep #937 in review until the user requests a production release.
+After #937 merges, retarget the analytics draft to main, verify its release
+note and CI on the updated base, then review it separately. Any relevance
+changes need their own examples and tests. No AI service was added.
+
 ## UX review 1 — Staff sign-in, December 21, 2026
 
 Branch `ux/staff-sign-in` from `afbf1dd1`. See the [before and after mockups](design/staff-sign-in.pdf).
