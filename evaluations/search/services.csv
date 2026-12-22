@@ -1,0 +1,34 @@
+area,language,query,target
+Reports,English,show me activity ratings,/reports?type=2
+Reports,Filipino,pagtatasa ng mga aktibidad,/reports?type=2
+Reports,Mixed,mga evaluation ng aktibidad,/reports?type=2
+Reports,English,scores by team,/dashboard/teams
+Reports,Filipino,mga marka ng bawat pangkat,/dashboard/teams
+Reports,Mixed,team scores natin,/dashboard/teams
+Reports,English,survey response rates,/dashboard/participation
+Reports,Filipino,pakikilahok sa mga sarbey,/dashboard/participation
+Reports,Mixed,participation sa survey,/dashboard/participation
+Reports,English,rating trends over time,/dashboard/trends
+Reports,Filipino,pagbabago ng mga marka,/dashboard/trends
+Reports,Mixed,trend ng mga score,/dashboard/trends
+Attendance,English,who is on site today?,/work-arrangement/day
+Attendance,Filipino,sino ang nasa bahay at nagtatrabaho ngayon?,/work-arrangement/day
+Attendance,Mixed,sino ang naka-WFH ngayon?,/work-arrangement/day
+Attendance,English,how many wellness hours do I have left?,/wellness
+Attendance,Filipino,ilang oras ng pahinga ang natitira sa akin?,/wellness
+Attendance,Mixed,wellness hours na natitira ko,/wellness
+Attendance,English,book a wellness break,/wellness/apply
+Attendance,Filipino,maghain ng kahilingan para sa pahinga,/wellness/apply
+Attendance,Mixed,mag apply ng wellness,/wellness/apply
+Bookings,English,free conference room slots,/rooms
+Bookings,Filipino,kailan bakante ang silid-pulungan?,/rooms
+Bookings,Mixed,available na oras sa meeting room,/rooms
+Bookings,English,show me my room reservations,/rooms/mine
+Bookings,Filipino,mga reserbasyon ko sa silid,/rooms/mine
+Bookings,Mixed,rooms na ni-reserve ko,/rooms/mine
+Bookings,English,place a food order,/meals/new
+Bookings,Filipino,magpahanda ng pagkain,/meals/new
+Bookings,Mixed,mag-request ng meals,/meals/new
+Bookings,English,show my meal orders,/meals/mine
+Bookings,Filipino,mga hiling ko para sa pagkain,/meals/mine
+Bookings,Mixed,food requests ko,/meals/mine
