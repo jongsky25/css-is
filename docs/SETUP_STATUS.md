@@ -1414,6 +1414,31 @@ Next, review draft CI and verify the ready clock, live scores
 and final on physical phones. The shared preview is unchanged.
 Live Tournaments awaits separate merge authorization.
 
+## UX review 24 — Meals → My meal requests, December 22, 2026
+
+Review branch `ux/my-meal-requests` from `73403bc1`. Implementation `cb6f351f`.
+The [phone and desktop comparison](design/my-meal-requests.pdf) uses
+synthetic requests. The personal list combines standalone and room-linked
+meals. Upcoming activities appear first, with each meal’s delivery time,
+order status and date of the last update. Filters work without JavaScript.
+
+Completed requires every selected meal to have a recorded delivery.
+Withdrawn reflects the request or room withdrawal. Other keeps cancelled,
+missed and overdue unresolved requests visible. Upcoming standalone requests
+have a separate withdrawal confirmation. Room forms respect the existing
+edit deadline and ordering lock. The Administrative Section’s queue and all
+write routes stay unchanged.
+
+91 meal checks passed. After refinement, 20 focused checks passed including
+two Chromium journeys. 13 checks passed with the 21 pending UX branches.
+Starlette reported a test client deprecation warning. The local combination retained both sets of setup notes where
+the search release and Team review overlapped. No source conflicts.
+Reviewed 35 Chromium layouts from 320 to 1366 pixels in light, dark and
+high contrast themes. Checked the interactive comparison, six-page PDF,
+release note, dependency lock inputs and whitespace. No physical phone test,
+hosted preview, merge or deployment. Next proposed feature is Meals →
+New meal request (`/meals/new`).
+
 ## Best-of-Three Showdowns — December 19, 2026
 
 [Player Cards #898](https://github.com/jongsky25/css-is/pull/898)
