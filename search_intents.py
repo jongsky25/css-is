@@ -13,7 +13,7 @@ _WORDS = {
          "ako akong gusto nais sana sanang bang kumusta puwede pwede puwedeng pwedeng kindly want like|"
          "i would like|can you|could you|would you|that are|that is|ano pang|what's|which of|do we have|"
          "i need to|saan makikita|saan mahahanap|where can we|can we|could we|kung may|kung mayroon|kung meron|"
-         "gusto ko|gusto kong|nais ko|nais kong"),
+         "gusto ko|gusto kong|nais ko|nais kong|have there been|has there been|have we had"),
     "view": ("view see show list check display open find locate access listahan buksan ipakita pakita "
              "tingnan tignan hanapin mahahanap silipin patingin patingnan makita makikita malaman malalaman|"
              "take me to|let me see|pull up|bring up|go to|show me|show us|look for|"
@@ -54,16 +54,17 @@ _WORDS = {
     "report": "report reports results ulat resulta",
     "unit": "team teams unit units pangkat|by team|by unit|per unit|per team|bawat pangkat",
     "survey": "survey surveys sarbey talatanungan questionnaire",
-    "response": ("answer answers answered responded responses response participation took completed "
+    "response": ("answer answers answered responded responses response participation took taken completed "
                  "sumagot tumugon pakikilahok sagot tugon nag-answer nag-respond nagsagot|"
-                 "nag answer|nag respond|nag-fill out|nag fill out|filled out|replied to|took part in"),
+                 "nag answer|nag respond|nag-fill out|nag fill out|filled out|filled in|participated in|replied to|took part in"),
     "people": ("people staff colleagues employees kawani manggagawa empleyado tao taong coworkers|"
                "staff members|mga naka"),
     "trend": "trend trends pagbabago nagbago nagbabago changed changing|trend in|trends in|pagtaas at pagbaba",
     "who": "who sino sinu-sino|who's",
     "onsite": ("onsite on-site|nasa opisina|nasa tanggapan|nasa office|pumasok sa opisina|"
                "pumasok sa tanggapan|pumasok sa ating opisina|pumasok sa aming opisina|"
-               "pumasok sa ating tanggapan|on site|in the office|at the office|in our office|at our office|"
+               "pumasok sa ating tanggapan|nasa ating opisina|nasa aming opisina|nasa ating tanggapan|"
+               "nasa aming tanggapan|on site|in the office|at the office|in our office|at our office|"
                "reporting to the office|reporting onsite"),
     "remote": ("wfh remote remotely naka-wfh|from home|work from home|sa bahay|mula sa bahay|mula sa kanilang bahay|"
                "nasa bahay|sa kanilang bahay|sa sariling bahay|sa bahay nila"),
@@ -77,14 +78,15 @@ _WORDS = {
     "room": "room rooms silid silid-pulungan|conference room|conference rooms|silid pulungan",
     "reserved": ("bookings booking booked reserved reservations reservation inireserba pinareserba "
                  "na-book reserbasyon|did i reserve|did i book|have i booked|have i reserved|i booked|i reserved"),
-    "food": "meal meals food pagkain",
+    "food": "meal meals food pagkain|kahilingan sa pagkain|kahilingan para sa pagkain",
     "order": ("order maghanda magpahanda magpapahanda mag-order magoorder mag-oorder|"
               "mag order|place an order|place the order"),
     "place": "place",
     "history": ("orders requests hiniling status history submitted previous past nakaraan nakaraang|"
                 "status of|history of|i placed|i submitted|i requested|na-order ko|na order ko"),
     "trip": "travel trip biyahe paglalakbay",
-    "expense": "expenses expense costs gastos gastusin ginastos",
+    "expense": ("expenses expense costs gastos gastusin ginastos nagastos|magkano ang ginastos|"
+                "magkano ang gastos|magkano ang nagastos|magkano ang gastusin"),
     "claim": "claims claim reimbursement reimbursements kahilingan",
     "supply": "supplies supply stationery kagamitan gamit",
     "obtain": "requisition makakakuha humingi pahingi",
@@ -133,11 +135,13 @@ _RULES = {
                        ("wellness file", "break mine claim hours")],
     "rooms": [("room available", "meeting today")],
     "rooms_mine": [("room reserved", "meeting mine history")],
-    "rooms_meals_mine": [("food order", "meeting new place"), ("food request meeting", "new"),
+    "rooms_meals_mine": [("food order", "meeting new place"), ("food order meeting", "group new place"),
+                         ("food request meeting", "group new"),
                          ("food request new", "")],
     "meals_mine": [("food history", "track request mine order meeting"), ("food request mine", "track")],
     "travel_mine": [("trip claim", "expense mine history"), ("trip expense", "mine history")],
     "supplies": [("supply", "office obtain request mine page"), ("supply order", "office mine"),
+                 ("supply obtain office", "group"), ("supply request office", "group file new page"),
                  ("supply request file", "office mine page new"), ("supply request new", "office mine page")],
 }
 
