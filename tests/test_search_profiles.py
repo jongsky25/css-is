@@ -42,6 +42,29 @@ def test_exact_profile_choices_and_scope(profiles, viewer):
     assert next(iter(grouped)) == "Best match" and grouped["Best match"] == [doc]
 
 
+@pytest.mark.parametrize("query", ["Luntian", "LUNTIAN   Mira"])
+def test_surname_choices_preserve_both_links_and_reference_priority(profiles, viewer, query):
+    params = {"q": query, "category": "people"}
+    rows = viewer.get("/api/search", params=params).json()
+    assert [r["url"] for r in rows] == list(profiles)
+    full = viewer.get("/search", params=params).context["groups"]
+    assert full["Choose a profile"] == rows and "Best match" not in full
+    css = viewer.get("/api/search", params={**params, "scope": "css"}).json()
+    assert [r["url"] for r in css] == [profiles[1]] and "profile_choice" not in css[0]
+    normalized = " ".join(query.lower().split())
+    doc = dict(title="Filing", reference=normalized, url="/documents/1", section="Documents")
+    assert sources.group_results([*rows, doc], normalized)["Best match"] == [doc]
+
+
+def test_surname_alone_does_not_pair_different_names_or_partial_matches():
+    report = dict(section="People", title="Mira Luntian")
+    staff = dict(section="Colleagues", title="Paolo Luntian")
+    assert sources._profile_choices([report, staff], "luntian") == [report, staff]
+    staff["title"] = report["title"]
+    for query in ("lunt", "luntian m", "officer"):
+        assert sources._profile_choices([report, staff], query) == [report, staff]
+
+
 @pytest.mark.parametrize("field,value", [("hidden_public", 1), ("designation", "Director")])
 def test_report_visibility_is_independent_of_directory(conn, profiles, viewer, admin, field, value):
     staff, report = profiles
@@ -51,6 +74,8 @@ def test_report_visibility_is_independent_of_directory(conn, profiles, viewer, a
     rows = viewer.get("/api/search" + q).json()
     assert [r["url"] for r in rows] == [staff] and "profile_choice" not in rows[0]
     assert viewer.get("/search" + q + "&scope=css").context["hits"] == 0
+    surname = viewer.get("/api/search?q=Luntian&category=people").json()
+    assert [r["url"] for r in surname] == [staff] and "profile_choice" not in surname[0]
     assert viewer.get(report, follow_redirects=False).status_code == 303
     assert [r["url"] for r in admin.get("/api/search" + q).json()] == [staff, report]
 
@@ -84,13 +109,16 @@ def test_phone_profile_choices(grid_browser, app_mod, conn, profiles, monkeypatc
             page.goto(base + "/")
             page.locator("#navSearchBtn").tap()
             field = page.locator("#cmdkInput")
-            field.fill("Mira Luntian")
             results = page.locator("#cmdkResults")
-            expect(results.locator(".palette-group").first).to_have_text("Choose a profile")
-            expect(results.locator(".pi-tag")).to_have_text(["Staff profile", "CSS ratings"])
             selected = results.locator('a[aria-selected="true"]')
-            expect(selected).to_have_attribute("href", staff)
-            page.screenshot(path=tmp_path / "profile-choices.png")
+            for query, name in [("Luntian", "surname"), ("Luntian Mira", "reversed"),
+                                ("Mira Luntian", "choices")]:
+                field.fill(query)
+                expect(results.locator(".palette-loading")).to_have_count(0)
+                expect(results.locator(".palette-group").first).to_have_text("Choose a profile")
+                expect(results.locator(".pi-tag")).to_have_text(["Staff profile", "CSS ratings"])
+                expect(selected).to_have_attribute("href", staff)
+                page.screenshot(path=tmp_path / f"profile-{name}.png")
             field.press("ArrowDown")
             expect(selected).to_have_attribute("href", report)
             field.press("Enter")
