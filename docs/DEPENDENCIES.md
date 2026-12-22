@@ -45,12 +45,16 @@ Use a clean Python 3.11 virtual environment:
 ```bash
 python3.11 -m venv .venv
 .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements.txt
+bash scripts/install_pillow_backport.sh .venv/bin/python
 .venv/bin/python -m pip check
 ```
 
 For the complete test suite, install `requirements-test.txt` instead, followed
 by `python -m playwright install --with-deps chromium` and the system Tesseract
-packages. On Windows, use the virtual environment's `Scripts` directory.
+packages. The temporary ImageMath backport supports Linux x86-64
+CPython 3.11 with Docker. The cloud setup also supports a matching native
+compiler when the output hash is identical. A wheel-only installation
+remains vulnerable and cannot qualify for release.
 
 To update a direct version, edit the appropriate `.in` file, then regenerate
 with the locked tool version in an isolated environment:
@@ -91,7 +95,9 @@ The reusable release workflow now requires:
    failed or skipped tests.
 
 Audit service failures, unknown/unscanned packages, empty or incomplete
-reports, version mismatches and known advisories fail the gate. The deployment
+reports, version mismatches and unresolved advisories fail the gate.
+The [temporary Pillow policy](dependencies/pillow-backport.md) requires
+binary proof for one upstream fix in the runtime and test environments. The deployment
 job depends on this gate and retains the existing backup/version checks.
 Audit reports, inventories, image identity, lock/Dockerfile hashes and the SBOM
 are retained as GitHub artifacts for 14 days, including after failures where

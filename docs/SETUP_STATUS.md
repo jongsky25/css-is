@@ -1,3 +1,21 @@
+## Expedited Pillow backport review — December 22, 2026
+
+[Combined release #963](https://github.com/jongsky25/css-is/pull/963),
+`release/office-search`. The owner requested a security backport and policy
+review to release before January 2. The [decision and retirement checklist](dependencies/pillow-backport.md)
+supersede the earlier wait for a PyPI release. The stock wheel failed the
+new check. The pinned Docker builder and local compiler produced identical
+patched ImageMath bytes and all 26 upstream tests passed. Local strict
+audits retained one matching finding for runtime and test, verified all
+72 shared packages and found no advisories in the 32 tools or 18 deploy
+packages. The metadata dry run assigned 13.10.
+
+Use the exact candidate's GitHub checks to determine readiness. Require
+verified backport evidence, all tests and the normal protected merge.
+Do not merge component PRs separately. Verify main's independent audit,
+backup, deployment, live version and health. Keep the shared preview
+unchanged. Replace the backport with the official fixed release promptly.
+
 ## Fourth search comparison and release investigation — December 22, 2026
 
 [PR #963](https://github.com/jongsky25/css-is/pull/963) on

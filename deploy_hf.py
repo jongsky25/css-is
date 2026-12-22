@@ -254,6 +254,8 @@ ALLOW = RUNTIME_PY + [
     "css_is.db",             # the live DB carrier
     "build_info.json",       # build telemetry for the /ops admin dashboard
     "Dockerfile", ".dockerignore", "requirements.txt", "README.md",
+    "security/build_pillow.py", "security/pillow_backport.py",
+    "security/pillow.patch", "security/PILLOW-LICENSE",
     "templates/**", "static/**", "assets/**",
     "docs/org/blhsd_interim_structure_2026.json",   # the restructure plan (no names)
     "docs/org/intake_routing_draft_2026.json",     # routing keyword seed (no names)
