@@ -1,0 +1,75 @@
+# Office Connect search accuracy
+
+This benchmark asks whether a staff viewer can find a specific destination.
+The target for each of the [112 examples](cases.csv) was chosen before the
+first run on `f56043a6` (#940). Each of eight work areas has 14 cases.
+Some phrases exercise known aliases, and others use natural wording, typos,
+names, claim numbers or deadlines. The set is deliberately curated and does
+not estimate the success rate of staff searches.
+
+## Baseline
+
+| Query group | Cases | Mobile first | Full results first | Top three on both | Missing on both |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| English | 70 | 67 | 69 | 69 | 1 |
+| Filipino | 14 | 12 | 12 | 12 | 2 |
+| Mixed English and Filipino | 23 | 14 | 14 | 14 | 9 |
+| Names and claim references | 5 | 3 | 3 | 5 | 0 |
+| **All** | **112** | **96** | **98** | **100** | **12** |
+
+The largest gap is mixed phrasing. Start with direct destination requests
+such as “pending docs ko” and “mag request ng supplies”. For questions like
+“ilang wellness hours ko?”, a link to Wellness is a useful destination, but
+the benchmark cannot judge whether the user received a correct answer.
+
+On mobile, Ask precedes the page for “who is working from home” and “is the
+conference room free?”. Both interfaces show reporting profiles before staff
+profiles for two exact names. The benchmark expects a colleague profile for
+these tasks. A reporting task could reasonably prefer the other result.
+
+## Reproduce
+
+Use the [isolated cloud setup](../../docs/CLOUD_WORKSPACE.md). From the repo
+root, use a dedicated scratch directory. Pytest clears its own `--basetemp`
+on each run. Keep the output file outside that directory.
+
+```sh
+run=$(mktemp -d)
+.venv/bin/python scripts/cloud_workspace.py test tests/test_search_accuracy.py \
+  --basetemp="$run/tests" --junitxml="$run/tests.xml" -vv
+.venv/bin/python scripts/check_release.py junit "$run/tests.xml"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --output "$run/results.csv"
+```
+
+The report prints results by area and query group. Each CSV row includes the
+expected link, the original ranks (`mobile`, `full`), current ranks
+(`mobile_rank`, `full_rank`) and first choices (`mobile_first`, `full_first`).
+Rank 1 means first. Rank 0 means the expected link was absent even if other
+results appeared. An empty first choice means there were no selectable
+results. The script exits unsuccessfully if a previously found destination
+drops in rank or disappears. It still writes the comparison for review.
+
+## What runs
+
+- The [tests](../../tests/test_search_accuracy.py) use isolated synthetic
+  databases. The Manila date is October 20, 2026. The staff account has
+  sample travel filings, two colleagues with both directory and reporting
+  profiles, and no records intake or administrator grant. Profile placeholders
+  in the targets resolve to the corresponding synthetic user IDs.
+- Mobile uses the actual search button in touch-enabled Chromium at 390 × 844.
+  It waits for each record lookup to settle, then scores all selectable
+  options in order, including Ask. It rejects assistant requests, browser
+  errors and incomplete searches. This measures the list after loading.
+  [Quick Enter](../../tests/test_search_page_intent.py) has separate coverage.
+- Full results uses the signed-in `/search` route. It scores the first page
+  in template group order, followed by spelling suggestions. No continuation
+  pages are fetched. Both interfaces use All results. Rank is based on the
+  first exact URL match, including its query string. Tour links are distinct.
+- Each interface also checks four unscored probes for the records inbox,
+  admin users, and a different account's travel claim by title and reference.
+  Treat access failures as test failures regardless of the score.
+- The test suite compares each query independently. Keep intended links
+  fixed when comparing ranking changes. Review any change to an expected
+  link or rank explicitly. Use synthetic examples only. Keep each account
+  within the search rate limit, splitting future additions into separate
+  isolated fixtures if necessary.

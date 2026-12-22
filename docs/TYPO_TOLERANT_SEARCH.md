@@ -91,6 +91,8 @@ The [phrase list](../search_rules.py) uses whole phrases, ignores case and repea
 
 ## Verification
 
+Run the [112-query search accuracy benchmark](../evaluations/search/README.md) to compare the mobile search button and Full results against the same expected destinations. It covers English, Filipino, mixed wording, names and claim references.
+
 Focused coverage includes edit/length/numeric bounds, ranking/deduplication, current-role filtering before matching, revoked-session handling, scope isolation, status privacy, inactive/archived exclusion, non-candidate private records, oversized catalogs, matcher failure and native fallback. Real Chromium against a local application server exercises mobile exact-before-close ordering, keyboard navigation, CSS → global search, no-JavaScript links, markup-safe labels, delayed query reuse/clearing, search-service failure and deterministic delayed-tour focus protection.
 
 Run the Chromium suite against isolated test data. The second command reuses seven journeys in Linux WebKit and requires Playwright WebKit with its system dependencies.
