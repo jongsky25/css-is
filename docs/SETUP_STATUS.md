@@ -844,6 +844,31 @@ Next, review draft CI and verify the ready check, shot cues and
 reconnects on physical phones. The shared preview is unchanged.
 Live Doubles awaits separate merge authorization.
 
+## UX review 23 — Conference room → Meal request form, December 22, 2026
+
+Review branch `ux/room-meal-form` from `079ba9d4`. Implementation `349bfaff`.
+The [before and after comparison](design/room-meal-form.pdf) uses synthetic
+bookings and accounts. The staff and guest pages show the meeting, room status
+and meal deadline before the fields. With JavaScript, selected meals reveal
+their delivery times and update the summary by Save. Without JavaScript the
+form shows all times and the server checks the selected ones.
+
+On a validation error, editable forms show the submitted values in that
+response. The PDF and progress checklist still use the saved form. Locked
+requests show the saved quantities, dietary notes, times and meal statuses.
+Access rules, booking approval, supplier ordering and PDF generation are
+unchanged.
+
+91 meal tests and three Chromium tests passed, including keyboard selection,
+error recovery and submission without JavaScript. A local combination with
+the 20 pending UX branches passed 29 checks. The test client emitted a
+Starlette deprecation warning.
+Chromium covered 30 layouts from 320 to 1366 pixels, including dark
+mode and larger high contrast text. Checked the six-page PDF, interactive
+comparison, release note, dependency lock inputs, JavaScript syntax and
+whitespace. No physical phone test, hosted preview, merge or deployment.
+Next proposed feature is Meals → My meal requests, including room bookings.
+
 ## Live Tournaments — December 19, 2026
 
 [Best-of-Three Showdowns #900](https://github.com/jongsky25/css-is/pull/900)
