@@ -189,6 +189,11 @@ def test_record_matching_stays_literal_and_ambiguous_titles_have_no_winner():
     assert "Best match" not in search_sources.group_results([page, tied], query)
 
 
+def _open_palette(page):
+    # Until search.js initializes the dialog, tapping submits the native form.
+    page.locator('#navSearchBtn[aria-controls="cmdk"]').tap()
+
+
 def _fill_search(page, field, query):
     # A previous debounced lookup can finish after the next fill starts.
     def matches_query(response):
@@ -210,7 +215,7 @@ def test_mobile_navigation_before_ask(grid_browser, app_mod, monkeypatch, tmp_pa
             asked = []
             page.route("**/api/ai/**", lambda r: (asked.append(r.request.url), r.abort()))
             page.goto(base + "/")
-            page.locator("#navSearchBtn").tap()
+            _open_palette(page)
             field = page.locator("#cmdkInput")
             results = page.locator("#cmdkResults")
             selected = results.locator('a[aria-selected="true"]')
@@ -250,7 +255,7 @@ def test_mobile_navigation_before_ask(grid_browser, app_mod, monkeypatch, tmp_pa
             page.screenshot(path=str(tmp_path / "search-onsite.png"))
             field.press("Enter")
             expect(page).to_have_url(base + "/work-arrangement/day")
-            page.locator("#navSearchBtn").tap()
+            _open_palette(page)
             _fill_search(page, field, "my to-do list")
             expect(selected).to_have_attribute("href", "/documents/actions?view=work")
             expect(selected.locator(".pi-title")).to_have_text("My work")
@@ -275,7 +280,7 @@ def test_phone_reports_attendance_and_bookings(grid_browser, app_mod, monkeypatc
             asked = []
             page.route("**/api/ai/**", lambda route: (asked.append(route.request.url), route.abort()))
             page.goto(base + "/")
-            page.locator("#navSearchBtn").tap()
+            _open_palette(page)
             field = page.locator("#cmdkInput")
             results = page.locator("#cmdkResults")
             selected = results.locator("a[aria-selected=true]")
@@ -299,7 +304,7 @@ def test_phone_reports_attendance_and_bookings(grid_browser, app_mod, monkeypatc
                 page.screenshot(path=tmp_path / f"services-{name}.png")
             field.press("Enter")
             expect(page).to_have_url(base + "/meals/mine")
-            page.locator("#navSearchBtn").tap()
+            _open_palette(page)
             for query in ("Sino naka WFH bukas?", "Is the conference room free at 3 pm?"):
                 field.fill(query)
                 expect(selected).to_have_attribute("data-ask", "")
@@ -326,7 +331,7 @@ def test_phone_roster_and_room_questions(grid_browser, app_mod, monkeypatch, tmp
                 ("is the conference room free?", "Is the conference room free at 3 pm?", "room"),
             ]:
                 page.goto(base + "/")
-                page.locator("#navSearchBtn").tap()
+                _open_palette(page)
                 _fill_search(page, field, query)
                 expect(results.locator(".palette-loading")).to_have_count(0)
                 expect(selected).to_have_attribute("href", DESTINATIONS[query])
@@ -337,7 +342,7 @@ def test_phone_roster_and_room_questions(grid_browser, app_mod, monkeypatch, tmp
                 field.press("ArrowUp")
                 field.press("Enter")
                 expect(page).to_have_url(base + DESTINATIONS[query])
-                page.locator("#navSearchBtn").tap()
+                _open_palette(page)
                 field.fill(qualified)
                 expect(selected).to_have_attribute("data-ask", "")
                 expect(selected).to_contain_text(qualified)
