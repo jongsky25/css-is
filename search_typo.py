@@ -56,6 +56,22 @@ def close_score(query, text):
     return penalty
 
 
+def _repeated_letters(query, title):
+    """Allow one misplaced doubling in a single long page word, e.g. welnesss."""
+    term = query.casefold()
+    # Nine-letter words already have a two-edit budget in close_score.
+    if not (len(term) == 8 and term.isalpha() and len(title) <= MAX_TEXT):
+        return None
+    collapsed = re.sub(r"(.)\1+", r"\1", term)
+    if len(collapsed) == len(term):
+        return None
+    for target in words(title):
+        if (len(target) == len(term) and OSA.distance(term, target, score_cutoff=2) == 2
+                and re.sub(r"(.)\1+", r"\1", target) == collapsed):
+            return 2 / len(term)
+    return None
+
+
 def rank(query, candidates, excluded=()):
     """candidates: (row, allowed search text). No candidate data leaves this call."""
     if not eligible(query) or len(candidates) > MAX_CANDIDATES:
@@ -66,10 +82,16 @@ def rank(query, candidates, excluded=()):
         if row['url'] in denied:
             continue
         score = close_score(query, text)
+        title_hit = False
+        if 'mod' in row:
+            if score is None and len(text) <= MAX_TEXT and not exact(query, text):
+                score = _repeated_letters(query, row['title'])
+                title_hit = score is not None
+            elif score is not None:
+                title_hit = close_score(query, row['title']) == score
         if score is not None:
             # At the same edit cost prefer a page title to a mention in
             # keywords or help text. Preserve source order for remaining ties.
-            title_hit = 'mod' in row and close_score(query, row['title']) == score
             found.append((score, not title_hit, order, row))
     found.sort(key=lambda item: item[:3])
     out = []

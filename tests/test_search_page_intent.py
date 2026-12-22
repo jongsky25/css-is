@@ -15,6 +15,15 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "Show me today's agenda": "/calendar",
+    "Paano ko papalitan ang litrato ko?": "/me",
+    "List my open tasks": "/documents/actions?view=work",
+    "Which rooms did I book?": "/rooms/mine",
+    "Can I submit my wellness request?": "/wellness/apply",
+    "Show my meal order history": "/meals/mine",
+    "Where do I place a food order?": "/meals/new",
+    "Paano ko masusundan ang mga papeles?": "/documents",
+    "Ilang tao ang tumugon sa aming talatanungan?": "/dashboard/participation",
     "Saan ko makikita ang schedule ng trabaho ko?": "/work-arrangement",
     "Could you show the document register?": "/documents",
     "May pulong ba ako today po?": "/calendar",
@@ -198,6 +207,13 @@ def test_all_concept_combinations_belong_to_only_one_destination():
 
 
 UNSUPPORTED = [
+    "Reserve a meeting room",
+    "Which rooms did I reserve last month?",
+    "List my open tasks for Wednesday",
+    "Paano ko papalitan ang larawan ni Paolo?",
+    "Who is in the office today in Manila?",
+    "Which of our teams scored highest?",
+    "Submit a meal order and a wellness request",
     "Can you show me our survey responses from yesterday?",
     "Sino ang nasa bahay nagtatrabaho bukas?",
     "Order supplies for the office in Cebu",
