@@ -1,8 +1,11 @@
 """The same navigation examples run against live search and the native fallback."""
+from itertools import combinations
 from urllib.parse import parse_qs, urlsplit
 
+import pytest
 from playwright.sync_api import expect
 
+import search_intents
 import search_sources
 import storage as st
 from tests.test_document_registry_grid_browser import grid_browser
@@ -12,6 +15,27 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "Can I locate my document tracker?": "/documents",
+    "Saan ang mga papeles ko for review?": "/documents/actions",
+    "Patingin po ng unfinished assignments ko": "/documents/actions?view=work",
+    "Where do I view my work arrangement?": "/work-arrangement",
+    "Please submit my new work schedule": "/work-arrangement/file",
+    "Please display my agenda today": "/calendar",
+    "Saan ko palitan ang profile pic?": "/me",
+    "Can I view the latest office advisories?": "/advisories",
+    "Check our unit assessment results": "/dashboard/teams",
+    "Survey response report": "/dashboard/participation",
+    "Patingin ng trend ng marka": "/dashboard/trends",
+    "List activity scores please": "/reports?type=2",
+    "Which employees are working remotely today?": "/work-arrangement/day",
+    "Kumusta ang balance ko sa wellness?": "/wellness",
+    "Can I request a wellness break please?": "/wellness/apply",
+    "Where are the free meeting rooms?": "/rooms",
+    "Please display my booked conference rooms": "/rooms/mine",
+    "Maghanda ng meals para sa pulong": "/meals/new",
+    "Find my food request history": "/meals/mine",
+    "Where do I see my trip expenses?": "/travel",
+    "Saan makakakuha ng kagamitan sa opisina?": "/supplies",
     "What's on my agenda today?": "/calendar",
     "Agenda ko mamaya": "/calendar",
     "Ano ang nakatakda sa akin ngayon?": "/calendar",
@@ -146,18 +170,70 @@ DESTINATIONS = {
 }
 
 
-def test_full_page_navigation_examples(viewer):
+def test_all_concept_combinations_belong_to_only_one_destination():
+    # Scope filtering must never turn an ambiguous request into a strong match.
+    owners = {}
+    for page, rules in search_intents.RULES.items():
+        for required, optional in rules:
+            assert required and set(required).isdisjoint(optional)
+            assert set(required + optional).issubset(search_intents.VOCABULARY.values())
+            for size in range(len(optional) + 1):
+                for extra in combinations(optional, size):
+                    signature = frozenset(required).union(extra)
+                    assert owners.setdefault(signature, page) == page, signature
+
+
+UNSUPPORTED = [
+    "Please display my agenda today in Manila",
+    "Don't show my pending assignments",
+    "Please open my work arrangement this week",
+    "Hindi ko kailangan ng supplies",
+    "Which employees work from home tomorrow?",
+    "Which employees are onsite on 2026-10-21?",
+    "Where do I see my trip expenses TF-2610-0121?",
+    "Please show the meal requests of Bea",
+    "Who is working onsite and remotely today?",
+    "Meeting rooms and food requests",
+    "Edit my calendar",
+    "My office announcements from yesterday",
+    "Find my food request history for Friday",
+    "Book my wellness break at noon",
+    "Show my pending work schedule and tasks",
+    "Display the open room reservations",
+    "Please show the document tracker for DOC-22",
+]
+
+
+def test_concept_shortcuts_require_a_complete_bounded_page_query():
+    for query in UNSUPPORTED + ["po " * 16 + "my tasks", "please " * 20 + "my tasks"]:
+        assert not any(search_intents.matches(rules, query.lower())
+                       for rules in search_intents.RULES.values()), query
+    row = {"title": "Work", "page_intents": search_intents.RULES["work"]}
+    q = "can i see my outstanding tasks?"
+    assert not search_sources.exact_page(row, q)
+    assert not search_sources.exact_page(dict(row, mod="office", match="close"), q)
+    assert search_sources.exact_page(dict(row, mod="office"), q)
+
+
+# Keep the full-result lookups under the per-account search limit.
+@pytest.mark.parametrize("offset", range(0, len(DESTINATIONS), 90))
+def test_full_page_navigation_examples(viewer, offset):
+    expected = dict(list(DESTINATIONS.items())[offset:offset + 90])
     actual = {}
-    for query in DESTINATIONS:
+    for query in expected:
         result = viewer.get("/search", params={"q": query})
         assert result.status_code == 200
+        assert not result.context["limited"]
         top = result.context["groups"].get("Best match", [])
         actual[query] = top[0]["url"] if top else None
-    assert actual == DESTINATIONS
+    assert actual == expected
 
 
 def test_commands_cannot_broaden_search_or_match_incomplete_titles(viewer):
-    for query, constraints in [
+    for query, constraints in [(q, {}) for q in UNSUPPORTED] + [
+        ("please display my agenda today", {"scope": "css"}),
+        ("patingin po ng unfinished assignments ko", {"category": "documents"}),
+        ("check our unit assessment results", {"category": "people"}),
         ("who is at the office tomorrow?", {}),
         ("agenda ko today sa Cebu", {}),
         ("remaining wellness hours ni Mira", {}),
@@ -307,6 +383,12 @@ def test_mobile_navigation_before_ask(grid_browser, app_mod, monkeypatch, tmp_pa
                 return [q, row && row.getAttribute('href')];
             }))""", list(DESTINATIONS))
             assert actual == DESTINATIONS
+            assert not page.evaluate("CSSSearch.search('Please display my agenda today', 'css').length")
+            # Ask and ordinary keyword hits may remain. No shortcut should
+            # silently strip qualifiers and preselect the unqualified page.
+            for query in UNSUPPORTED:
+                field.fill(query)
+                assert not results.locator(".search-best").count(), query
             for query in ("ipakita po ang inbox", "sino ang nasa opisina bukas?",
                           "i-track ang dokumento DOC-123", "profile ko ni Mira",
                           "patingin ng docs ko DOC-123", "tasks assigned to me by Paolo",
