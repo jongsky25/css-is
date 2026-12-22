@@ -1,3 +1,29 @@
+## Document tracking, travel claims and work schedules — December 22, 2026
+
+Branch `feat/search-tracking-travel-schedules` builds on [#957](https://github.com/jongsky25/css-is/pull/957)
+at `68a40f16`. Commit `0704915a` recognizes [complete requests for four pages](TYPO_TOLERANT_SEARCH.md#document-tracking-travel-claims-and-work-schedules).
+Document searches open the register, travel expenses lead to personal
+claims, and schedule searches distinguish viewing an arrangement from
+filing one. Existing permissions, record matching and AI routing stay intact.
+
+In the [comparison](../evaluations/search/README.md#document-tracking-travel-claims-and-work-schedules),
+both interfaces gained 14 first-place links (81 → 95 out of 104).
+They recovered all 13 targeted misses and put the register ahead of a tour
+for “Search ng dokumento”. No target lost rank across 273 synthetic queries.
+These examples helped shape the matcher. They do not measure live usage.
+
+Commit `4450409c` adds 12 navigation examples, scope and qualifier checks,
+and a phone journey. All 11 benchmark tests, 31 navigation, category and
+rule tests and two Linux WebKit tests passed without skips. Checked the
+comparison at 320, 390 and 1280 pixels, documentation links, whitespace,
+release note and AI evaluation contract. No physical phone test.
+
+Next, address the six remaining misses for profile pictures and office
+announcements. Three colleague lookups still rank the directory link
+second. Use fresh wording for an independent assessment. Keep this branch
+in draft until #957 lands and recheck against main. The shared preview
+stays on #937. No production release authorized.
+
 ## Reports, attendance and booking search — December 22, 2026
 
 Branch `feat/search-reports-attendance-bookings` builds on [#954](https://github.com/jongsky25/css-is/pull/954)

@@ -212,6 +212,34 @@ set informed development. Use fresh phrases for an independent assessment.
 A first-place link to a form or roster does not confirm a booking, submit a
 request or answer a question about another day.
 
+## Document tracking, travel claims and work schedules
+
+Commit `0704915a` recognizes [requests for the register, claims and schedules](../../docs/TYPO_TOLERANT_SEARCH.md#document-tracking-travel-claims-and-work-schedules)
+on mobile and in Full results. The comparison uses the observed ranks on
+`68a40f16` (#957). All 273 queries and expected links are unchanged.
+
+| Broader set | Queries | Mobile first before → after | Full first before → after |
+| --- | ---: | ---: | ---: |
+| Document register | 6 | 0 → 6 | 0 → 6 |
+| My travel claims | 6 | 1 → 6 | 1 → 6 |
+| View work arrangement | 3 | 1 → 3 | 1 → 3 |
+| File or change schedule | 3 | 2 → 3 | 2 → 3 |
+| Other destinations | 86 | 77 → 77 | 77 → 77 |
+| **Total** | **104** | **81 → 95** | **81 → 95** |
+
+Both interfaces recovered 13 missing links. “Search ng dokumento” also
+moved the register from second to first, ahead of a guided tour. Three
+colleague lookups still rank the staff profile second. Six requests still
+miss their targets, three for changing a profile photo and three for
+office announcements.
+
+All 112 original examples, 24 everyday page requests and 33 service
+requests stayed first on both interfaces. The [navigation tests](../../tests/test_search_page_intent.py)
+also cover 12 additional examples across the four destinations. These
+checks use synthetic wording and known targets. They measure link order
+on the examples used for development. Use fresh wording or staff feedback
+to assess generalization.
+
 ## Reproduce
 
 Use the [isolated cloud setup](../../docs/CLOUD_WORKSPACE.md). From the repo
