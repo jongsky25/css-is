@@ -31,6 +31,15 @@ def cases(deadlines, suite):
            for key, name in (("mira", "Mira Luntian"), ("paolo", "Paolo Silangan"))}
     owner = st.get_admin_user(deadlines, "admin@test.local")["id"]
     filing(deadlines, owner, ref_code=PRIVATE, act_title="Cobalt retreat")
+    if suite == "fresh":
+        people = {"bea": "Bea Del Rosario", "joel": "Joel De Leon",
+                  "iris": "Iris Rivera", "toni": "Toni Rivera"}
+        for key, name in people.items():
+            ids[key] = seed(deadlines, name, key + "@example.test")
+        viewer_id = st.get_admin_user(deadlines, "viewer@test.local")["id"]
+        for number, title in enumerate(("Office calendar orientation", "Travel expenses briefing",
+                                        "Conference room inspection"), 101):
+            filing(deadlines, viewer_id, ref_code=f"TF-2610-{number:04}", act_title=title)
     rows = load_cases(suite)
     for row in rows:
         row["url"] = row["target"].format(**ids)
@@ -61,14 +70,17 @@ def test_holdout_is_distinct_and_language_tasks_are_matched():
     development = load_cases()
     holdout = load_cases("holdout")
     seen = {key(r) for r in development}
-    for rows, count in ((holdout, 104), (load_cases("pages"), 24), (load_cases("services"), 33)):
+    fresh = load_cases("fresh")
+    for rows, count in ((holdout, 104), (load_cases("pages"), 24),
+                        (load_cases("services"), 33), (fresh, 104)):
         queries = {key(r) for r in rows}
         assert len(queries) == len(rows) == count
         assert queries.isdisjoint(seen)
         seen.update(queries)
-    tasks = [[(r["area"], r["target"]) for r in holdout if r["language"] == language]
-             for language in ("English", "Filipino", "Mixed")]
-    assert len(tasks[0]) == 28 and tasks[0] == tasks[1] == tasks[2]
+    for rows in (holdout, fresh):
+        tasks = [[(r["area"], r["target"]) for r in rows if r["language"] == language]
+                 for language in ("English", "Filipino", "Mixed")]
+        assert len(tasks[0]) == 28 and tasks[0] == tasks[1] == tasks[2]
 
 
 def test_reports_keep_holdout_and_development_separate(tmp_path):

@@ -5,7 +5,8 @@ from pathlib import Path
 
 CASES = Path(__file__).resolve().parents[1] / "evaluations/search/cases.csv"
 SUITES = {"development": CASES, "holdout": CASES.with_name("holdout.csv"),
-          "pages": CASES.with_name("pages.csv"), "services": CASES.with_name("services.csv")}
+          "pages": CASES.with_name("pages.csv"), "services": CASES.with_name("services.csv"),
+          "fresh": CASES.with_name("fresh.csv")}
 SURFACES = ("mobile", "full")
 
 
