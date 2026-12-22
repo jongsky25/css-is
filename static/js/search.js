@@ -56,6 +56,8 @@
     if (words.length > 16) return null;
     var terms = new Set();
     for (var i = 0; i < words.length;) {
+      // Preserve a specific unit label such as "team A".
+      if (words[i] === "a" && terms.has("unit")) return null;
       var end = Math.min(i + 4, words.length);
       for (; end > i; end--) {
         var label = vocabulary.get(words.slice(i, end).join(" "));

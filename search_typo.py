@@ -56,19 +56,26 @@ def close_score(query, text):
     return penalty
 
 
-def _repeated_letters(query, title):
-    """Allow one misplaced doubling in a single long page word, e.g. welnesss."""
+def _title_spelling(query, title):
+    """Check shifted doubling and regular plurals on a single page-title word."""
     term = query.casefold()
+    if not (8 <= len(term) <= MAX_QUERY and term.isalpha() and len(title) <= MAX_TEXT):
+        return None
+    # A help article may mention the plural of a page title. Give the
+    # actual page equal spelling cost when the plural is just one edit off.
+    targets = words(title)
+    if term.endswith('s') and not term.endswith('ss'):
+        for target in targets:
+            if (target.isalpha() and len(target) >= 6 and not target.endswith('s')
+                    and OSA.distance(term, target + 's', score_cutoff=1) == 1):
+                return 1 / len(term)
     # Nine-letter words already have a two-edit budget in close_score.
-    if not (len(term) == 8 and term.isalpha() and len(title) <= MAX_TEXT):
-        return None
-    collapsed = re.sub(r"(.)\1+", r"\1", term)
-    if len(collapsed) == len(term):
-        return None
-    for target in words(title):
-        if (len(target) == len(term) and OSA.distance(term, target, score_cutoff=2) == 2
-                and re.sub(r"(.)\1+", r"\1", target) == collapsed):
-            return 2 / len(term)
+    if len(term) == 8:
+        collapsed = re.sub(r"(.)\1+", r"\1", term)
+        for target in targets:
+            if (len(target) == len(term) and OSA.distance(term, target, score_cutoff=2) == 2
+                    and re.sub(r"(.)\1+", r"\1", target) == collapsed):
+                return 2 / len(term)
     return None
 
 
@@ -83,10 +90,10 @@ def rank(query, candidates, excluded=()):
             continue
         score = close_score(query, text)
         title_hit = False
-        if 'mod' in row:
-            if score is None and len(text) <= MAX_TEXT and not exact(query, text):
-                score = _repeated_letters(query, row['title'])
-                title_hit = score is not None
+        if 'mod' in row and len(text) <= MAX_TEXT and not exact(query, text):
+            title_score = _title_spelling(query, row['title'])
+            if title_score is not None and (score is None or title_score <= score):
+                score, title_hit = title_score, True
             elif score is not None:
                 title_hit = close_score(query, row['title']) == score
         if score is not None:

@@ -50,6 +50,16 @@ def test_doubled_letter_shift_is_only_a_page_title_suggestion():
     assert typo.rank("welnesss", [(page, "welnesss")]) == []
 
 
+def test_plural_in_a_guide_does_not_beat_the_matching_page_title():
+    page = {"title": "Office calendar", "url": "/calendar", "mod": "calendar"}
+    tour = {"title": "How to use the calendar", "url": "/calendar?tour=1"}
+    candidates = [(tour, "Sharing calendars"), (page, "Office calendar")]
+    assert typo.rank("calendarrs", candidates) == [
+        dict(page, match="close"), dict(tour, match="close")]
+    assert typo.rank("calendarrs", candidates, excluded=["/calendar"]) == [dict(tour, match="close")]
+    assert typo.rank("calendarrs 22", candidates) == []
+
+
 def test_ranking_is_bounded_deduplicated_and_excludes_exact_destinations():
     def row(i):return {'title':'Calendar '+str(i),'url':'/cal/'+str(i),'section':'Go to'}
     candidates=[(row(i),'Calendar') for i in range(8)]

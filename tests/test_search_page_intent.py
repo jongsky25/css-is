@@ -15,6 +15,14 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "Who is in our office today?": "/work-arrangement/day",
+    "Can I check our activity scores?": "/reports?type=2",
+    "Where can I upload a new picture?": "/me",
+    "What is on my agenda today?": "/calendar",
+    "Sino ang nasa office ngayon?": "/work-arrangement/day",
+    "Saan ako magpapahanda ng pagkain?": "/meals/new",
+    "Show my previous food orders": "/meals/mine",
+    "How have our ratings changed?": "/dashboard/trends",
     "Show me today's agenda": "/calendar",
     "Paano ko papalitan ang litrato ko?": "/me",
     "List my open tasks": "/documents/actions?view=work",
@@ -207,6 +215,12 @@ def test_all_concept_combinations_belong_to_only_one_destination():
 
 
 UNSUPPORTED = [
+    "Which of my tasks are due today?",
+    "List my open assignments for tomorrow",
+    "Show me the new office announcements from last month",
+    "Sino ang nasa office sa Cebu ngayon?",
+    "Show our ratings for team A",
+    "Can I upload a new picture for Mira?",
     "Reserve a meeting room",
     "Which rooms did I reserve last month?",
     "List my open tasks for Wednesday",
