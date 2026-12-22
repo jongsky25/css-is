@@ -1,0 +1,105 @@
+area,language,query,target,mobile,full,main_mobile,main_full
+Documents,English,document lookup,/documents,1,1,0,0
+Documents,Filipino,saan ko mahahanap ang dokumento?,/documents,1,1,0,0
+Documents,Mixed,mag search ng documents,/documents,1,1,0,0
+Documents,English,how do I trace my document?,/documents,0,0,0,0
+Documents,Filipino,paano ko susundan ang galaw ng papeles?,/documents,0,0,0,0
+Documents,Mixed,saan mag-track ng docs?,/documents,0,0,0,0
+Documents,English,papers for my review,/documents/actions,0,0,0,0
+Documents,Filipino,mga papeles na dapat kong suriin,/documents/actions,1,1,0,0
+Documents,Mixed,documents na kailangan kong i-review,/documents/actions,1,1,0,0
+Documents,English,what documents are pending with me?,/documents/actions,0,0,0,0
+Documents,Filipino,alin sa mga dokumento ang nasa akin pa?,/documents/actions,0,0,0,0
+Documents,Mixed,may pending docs ba ako?,/documents/actions,0,0,0,0
+Work,English,my open assignments,/documents/actions?view=work,1,1,0,0
+Work,Filipino,mga gawaing ibinigay sa akin,/documents/actions?view=work,1,1,0,0
+Work,Mixed,assigned tasks ko,/documents/actions?view=work,0,0,0,0
+Work,English,what work is left for me?,/documents/actions?view=work,0,0,0,0
+Work,Filipino,ano pa ang kailangan kong gawin?,/documents/actions?view=work,0,0,0,0
+Work,Mixed,ano pang tasks ko?,/documents/actions?view=work,0,0,0,0
+Work,English,show my work arrangement,/work-arrangement,1,1,0,0
+Work,Filipino,aking iskedyul ng trabaho,/work-arrangement,1,1,0,0
+Work,Mixed,patingin ng work schedule ko,/work-arrangement,1,1,0,0
+Work,English,file my work schedule,/work-arrangement/file,1,1,1,2
+Work,Filipino,paano magsumite ng iskedyul sa trabaho?,/work-arrangement/file,0,0,0,0
+Work,Mixed,mag-submit ng work arrangement,/work-arrangement/file,1,1,0,0
+Office,English,show my next meetings,/calendar,1,1,0,0
+Office,Filipino,susunod kong pagpupulong,/calendar,1,1,0,0
+Office,Mixed,may meeting ba ako later?,/calendar,1,1,0,0
+Office,English,what is on my calendar today?,/calendar,0,0,0,0
+Office,Filipino,ano ang nakatakda sa akin ngayong araw?,/calendar,0,0,0,0
+Office,Mixed,agenda ko today,/calendar,0,0,0,0
+Office,English,update my profile picture,/me,1,1,0,0
+Office,Filipino,palitan ang litrato ko,/me,1,1,0,0
+Office,Mixed,change profile photo ko,/me,0,0,0,0
+Office,English,latest office notices,/advisories,0,0,0,0
+Office,Filipino,mga anunsiyo ng opisina,/advisories,1,1,0,0
+Office,Mixed,office announcements natin,/advisories,0,0,0,0
+Reports,English,event assessments,/reports?type=2,1,1,0,0
+Reports,Filipino,pagsusuri ng mga aktibidad,/reports?type=2,1,1,0,0
+Reports,Mixed,ratings ng activities,/reports?type=2,0,0,0,0
+Reports,English,ratings per unit,/dashboard/teams,1,1,0,0
+Reports,Filipino,mga marka ng pangkat,/dashboard/teams,1,1,0,0
+Reports,Mixed,scores ng bawat unit,/dashboard/teams,1,1,0,0
+Reports,English,survey response rate,/dashboard/participation,1,1,0,0
+Reports,Filipino,ilan ang sumagot sa sarbey?,/dashboard/participation,0,0,0,0
+Reports,Mixed,participation sa mga survey,/dashboard/participation,1,1,0,0
+Reports,English,how have ratings changed over time?,/dashboard/trends,1,1,0,0
+Reports,Filipino,pagbabago ng marka,/dashboard/trends,1,1,0,0
+Reports,Mixed,trend ng mga ratings,/dashboard/trends,1,1,0,0
+Attendance,English,who is working remotely today?,/work-arrangement/day,1,1,2,1
+Attendance,Filipino,sino ang nagtatrabaho sa bahay ngayong araw?,/work-arrangement/day,1,1,0,0
+Attendance,Mixed,sino naka-wfh ngayong araw?,/work-arrangement/day,1,1,0,0
+Attendance,English,who is at the office today?,/work-arrangement/day,6,5,6,5
+Attendance,Filipino,sinu-sino ang nasa opisina?,/work-arrangement/day,0,0,0,0
+Attendance,Mixed,onsite ba ang staff today?,/work-arrangement/day,0,0,0,0
+Attendance,English,how much wellness time is left?,/wellness,0,0,0,0
+Attendance,Filipino,ilan pang oras ang natitira sa pahinga ko?,/wellness,0,0,0,0
+Attendance,Mixed,remaining wellness hours ko,/wellness,0,0,0,0
+Attendance,English,apply for a wellness break,/wellness/apply,1,1,1,2
+Attendance,Filipino,humiling para sa pahinga,/wellness/apply,1,1,0,0
+Attendance,Mixed,mag file ng wellness break,/wellness/apply,1,1,0,0
+Bookings,English,available meeting room times,/rooms,1,1,1,1
+Bookings,Filipino,kailan maluwag ang silid-pulungan?,/rooms,0,0,0,0
+Bookings,Mixed,kelan bakante ang meeting room?,/rooms,1,1,2,1
+Bookings,English,show me my booked rooms,/rooms/mine,1,1,0,0
+Bookings,Filipino,mga inireserba kong silid,/rooms/mine,0,0,0,0
+Bookings,Mixed,mga bookings ko sa conference room,/rooms/mine,1,1,0,0
+Bookings,English,make a meal request,/meals/new,1,1,0,0
+Bookings,Filipino,magpahanda ng pagkain para sa pulong,/meals/new,0,0,0,0
+Bookings,Mixed,mag request ng food,/meals/new,1,1,0,0
+Bookings,English,where are my meal orders?,/meals/mine,1,1,0,0
+Bookings,Filipino,nasaan ang hiniling kong pagkain?,/meals/mine,1,1,0,0
+Bookings,Mixed,patingin ng mga meal requests ko,/meals/mine,1,1,0,0
+Expenses,English,my travel expenses,/travel,1,1,1,1
+Expenses,Filipino,mga gastos ko sa biyahe,/travel,1,1,0,0
+Expenses,Mixed,ginastos ko sa travel,/travel,1,1,0,0
+Expenses,English,where are my travel claims?,/travel,0,0,0,0
+Expenses,Filipino,nasaan ang mga kahilingan kong mabayaran sa biyahe?,/travel,0,0,0,0
+Expenses,Mixed,travel claims ko nasaan na?,/travel,0,0,0,0
+Expenses,English,can I request office supplies?,/supplies,0,0,0,0
+Expenses,Filipino,pahingi ng gamit sa opisina,/supplies,1,1,0,0
+Expenses,Mixed,puwede magrequest ng stationery?,/supplies,0,0,0,0
+Expenses,English,pens and paper,/supplies,1,1,0,0
+Expenses,Filipino,kailangan ko ng papel at panulat,/supplies,0,0,0,0
+Expenses,Mixed,request ng office materials,/supplies,0,0,0,0
+Documents,Typo,documetn register,/documents,1,1,1,1
+Work,Typo,work arrangment,/work-arrangement,1,1,1,1
+Office,Typo,advisroies,/advisories,1,1,1,1
+Reports,Typo,participaton,/dashboard/participation,1,1,1,1
+Attendance,Typo,wellnss,/wellness,2,2,2,2
+Bookings,Typo,conferance room,/rooms,1,1,1,1
+Expenses,Typo,suppllies,/supplies,1,1,1,1
+Office,Typo,calndar,/calendar,1,1,1,1
+Records,Name,Bea Del Rosario,/people/{bea},1,1,2,2
+Records,Name,Del Rosario Bea,/people/{bea},2,2,2,2
+Records,Name,De Leon,/people/{joel},2,2,2,2
+Records,Name,Joel De Leon,/people/{joel},1,1,2,2
+Records,Name,Iris Rivera,/people/{iris},1,1,2,2
+Records,Name,Rivera Toni,/people/{toni},1,1,2,2
+Records,Claim,TF-2610-0101,/travel/f/TF-2610-0101,1,1,1,1
+Records,Claim,Office calendar orientation,/travel/f/TF-2610-0101,1,1,1,1
+Records,Claim,TF-2610-0102,/travel/f/TF-2610-0102,1,1,1,1
+Records,Claim,Travel expenses briefing,/travel/f/TF-2610-0102,1,1,1,1
+Records,Claim,TF-2610-0103,/travel/f/TF-2610-0103,1,1,1,1
+Records,Claim,Conference room inspection,/travel/f/TF-2610-0103,1,1,1,1

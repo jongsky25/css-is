@@ -34,14 +34,14 @@ UI_EVENT_TYPES = {
     # succeed (form_submit / form_error, plus the server's own http_error), how
     # often does search come up empty (search = every search, not just the
     # empty ones), and how long do pages take (page_timing).
-    "form_submit", "form_error", "search", "page_timing",
+    "form_submit", "form_error", "search", "search_select", "page_timing",
     # v6.10 — the assistant in the search box and on /start: asked, answered, or fell back.
     "ask",
 }
 
 # What a search found, by kind of result (counts only, never the term) — the section names the home
 # box can return. Anything else a browser sends is dropped.
-SEARCH_SECTIONS = ("Documents", "Travel", "Activities", "People", "Calendar", "My to-do", "My requests", "Conference room",
+SEARCH_SECTIONS = ("Pages", "Documents", "Travel", "Activities", "People", "Calendar", "My to-do", "My requests", "Conference room",
                    "Document inbox", "For me", "My work", "Travel claims", "Supply catalog",
                    "Supply requests", "Meals", "Approvals", "Help", "Colleagues", "Go to", "CSS", "Wellness", "AWA", "Office", "Administrator")
 ASK_STAGES = ("fired", "answered", "fallback")
@@ -370,14 +370,56 @@ def rejection_reasons(rows, limit=15):
     return out[:limit]
 
 
+def search_counts(meta):
+    """Keep only bounded counts and known result types. Zero hits is meaningful."""
+    counts = {}
+    if type(meta.get("hits")) is int:
+        counts["hits"] = max(0, min(meta["hits"], 100_000))
+    sections = meta.get("sections")
+    if isinstance(sections, dict):
+        clean = {name: max(0, min(n, 100)) for name, n in sections.items()
+                 if name in SEARCH_SECTIONS and type(n) is int}
+        if clean:
+            counts["sections"] = clean
+    return counts
+
+
+def office_search_meta(event_type, meta, categories):
+    """Rebuild Office search metadata from the allowed vocabulary at ingest and export."""
+    if event_type == "search_select":
+        section = meta.get("section")
+        return {"section": section} if section in SEARCH_SECTIONS else None
+    key = meta.get("category")
+    if not isinstance(key, str) or key not in categories:
+        return None
+    if event_type == "search_empty":
+        return {"category": categories[key]}
+    counts = search_counts(meta)
+    return {"category": categories[key], **counts} if "hits" in counts else None
+
+
 def search_stats(rows, limit=10):
     """Every search (search events) against the empty ones, overall and per
     screen. Rows recorded before v3.26 only have search_empty, so a screen's
     total is never shown below its empty count."""
-    by = {}
+    by, categories, selected = {}, {}, {}
     for r in rows:
-        if r["event_type"] not in ("search", "search_empty"):
+        et = r["event_type"]
+        if et not in ("search", "search_empty", "search_select"):
             continue
+        meta = r.get("meta") or {}
+        if et == "search_select":
+            section = meta.get("section")
+            if section in SEARCH_SECTIONS:
+                selected[section] = selected.get(section, 0) + 1
+            continue
+        # Derive both category counts from a single completed view. Its
+        # companion search_empty event still feeds the legacy route digest.
+        category = meta.get("category")
+        if et == "search" and isinstance(category, str) and category and type(meta.get("hits")) is int:
+            group = categories.setdefault(category, {"category": category, "views": 0, "empty": 0})
+            group["views"] += 1
+            group["empty"] += int(meta["hits"] == 0)
         e = by.setdefault(r["route"], {"route": r["route"], "searches": 0, "empty": 0})
         if r["event_type"] == "search":
             e["searches"] += 1
@@ -391,7 +433,9 @@ def search_stats(rows, limit=10):
     empty = sum(e["empty"] for e in by.values())
     return {"total": total, "empty": empty,
             "empty_rate": round(100 * empty / total) if total else None,
-            "by_route": per_route}
+            "by_route": per_route,
+            "by_category": sorted(categories.values(), key=lambda c: (-c["empty"], -c["views"], c["category"])),
+            "selected": dict(sorted(selected.items(), key=lambda item: (-item[1], item[0])))}
 
 
 def search_sections(rows):

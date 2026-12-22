@@ -33,6 +33,19 @@ def test_phone_shortcut_to_record_and_back(grid_browser, deadlines, app_mod, mon
             expect(page.locator("#full-search-query")).to_have_value("my overdue claims")
             expect(page.locator(".search-list a")).to_have_count(2)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            filters = page.locator(".search-filters")
+            summary = filters.locator("summary")
+            expect(summary).to_be_visible()
+            expect(summary).to_contain_text("Travel")
+            expect(filters).to_have_js_property("open", False)
+            page.set_viewport_size({"width": 320, "height": 568})
+            first = page.locator(".search-list a").first
+            expect(first).to_be_in_viewport(ratio=1)
+            assert summary.bounding_box()["height"] >= 44
+            feedback = page.locator("#sfBtn")
+            expect(feedback).to_have_css("position", "static")
+            assert feedback.bounding_box()["y"] >= page.locator(".search-list").evaluate(
+                "el => el.getBoundingClientRect().bottom")
             page.screenshot(path=str(tmp_path / "overdue.png"))
             page.locator(".search-list").get_by_text("Harbor inspection").tap()
             expect(page).to_have_url(base + "/travel/f/TF-2610-0002")
@@ -40,6 +53,14 @@ def test_phone_shortcut_to_record_and_back(grid_browser, deadlines, app_mod, mon
             page.go_back()
             expect(page.locator(".search-list a")).to_have_count(2)
             expect(page.locator(".search-categories [aria-current]")).to_have_text("Travel")
+            summary.focus()
+            summary.press("Enter")
+            expect(filters.locator("[aria-current]")).to_be_visible()
+            summary.press("Space")
+            expect(filters).to_have_js_property("open", False)
+            page.set_viewport_size({"width": 980, "height": 700})
+            expect(filters.locator("[aria-current]")).to_be_visible()
+            expect(summary).to_be_hidden()
             assert not errors and not asked
         finally:
             context.close()
