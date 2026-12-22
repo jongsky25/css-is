@@ -29,6 +29,15 @@ def test_exact_or_unsafe_or_unrelated_queries_do_not_become_close(query,target):
     assert typo.close_score(query,target) is None
 
 
+def test_equal_spelling_cost_prefers_page_title_over_incidental_keywords():
+    home = {"title": "Start", "url": "/", "mod": "core"}
+    page = {"title": "My wellness break", "url": "/wellness", "mod": "office"}
+    candidates = [(home, "Start wellness"), (page, page["title"])]
+    assert typo.rank("wellnss", candidates) == [
+        dict(page, match="close"), dict(home, match="close")]
+    assert typo.rank("wellnss", candidates, excluded=["/wellness"]) == [dict(home, match="close")]
+
+
 def test_ranking_is_bounded_deduplicated_and_excludes_exact_destinations():
     def row(i):return {'title':'Calendar '+str(i),'url':'/cal/'+str(i),'section':'Go to'}
     candidates=[(row(i),'Calendar') for i in range(8)]

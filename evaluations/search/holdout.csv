@@ -1,0 +1,105 @@
+area,language,query,target,mobile,full
+Documents,English,documents awaiting me,/documents/actions,1,1
+Documents,Filipino,mga papeles na naghihintay sa akin,/documents/actions,0,0
+Documents,Mixed,docs na para sa akin,/documents/actions,0,0
+Documents,English,lookup a document,/documents,0,0
+Documents,Filipino,maghanap ng dokumento,/documents,0,0
+Documents,Mixed,search ng dokumento,/documents,2,2
+Documents,English,show my pending paperwork,/documents/actions,0,0
+Documents,Filipino,ipakita ang mga papeles na kailangan kong asikasuhin,/documents/actions,0,0
+Documents,Mixed,patingin ng pending documents ko,/documents/actions,0,0
+Documents,English,where can I track a document?,/documents,0,0
+Documents,Filipino,saan ko masusubaybayan ang dokumento?,/documents,0,0
+Documents,Mixed,saan ko makikita ang document tracker?,/documents,0,0
+Work,English,tasks assigned to me,/documents/actions?view=work,0,0
+Work,Filipino,mga gawaing nakaatang sa akin,/documents/actions?view=work,0,0
+Work,Mixed,tasks na binigay sa akin,/documents/actions?view=work,0,0
+Work,English,my work schedule,/work-arrangement,1,1
+Work,Filipino,iskedyul ng trabaho ko,/work-arrangement,0,0
+Work,Mixed,work schedule ko,/work-arrangement,0,0
+Work,English,submit work arrangement,/work-arrangement/file,1,1
+Work,Filipino,magsumite ng iskedyul ng trabaho,/work-arrangement/file,0,0
+Work,Mixed,submit ng AWA,/work-arrangement/file,1,1
+Work,English,what tasks do I need to finish?,/documents/actions?view=work,0,0
+Work,Filipino,ano pa ang mga dapat kong tapusin?,/documents/actions?view=work,0,0
+Work,Mixed,ano pang tasks ang kailangan kong tapusin?,/documents/actions?view=work,0,0
+Attendance,English,onsite staff,/work-arrangement/day,0,0
+Attendance,Filipino,mga kawani sa opisina,/work-arrangement/day,0,0
+Attendance,Mixed,mga naka-onsite,/work-arrangement/day,0,0
+Attendance,English,who works remotely today?,/work-arrangement/day,2,1
+Attendance,Filipino,sino ang nagtatrabaho sa bahay ngayon?,/work-arrangement/day,0,0
+Attendance,Mixed,sino naka WFH today?,/work-arrangement/day,0,0
+Attendance,English,wellness hours left,/wellness,0,0
+Attendance,Filipino,natitirang oras ng pahinga,/wellness,0,0
+Attendance,Mixed,natitira kong wellness hours,/wellness,0,0
+Attendance,English,request a wellness break,/wellness/apply,1,1
+Attendance,Filipino,humiling ng oras para magpahinga,/wellness/apply,0,0
+Attendance,Mixed,mag-apply ng wellness break,/wellness/apply,0,0
+Office,English,upcoming meetings,/calendar,0,0
+Office,Filipino,mga susunod na pulong,/calendar,0,0
+Office,Mixed,upcoming meetings ko,/calendar,0,0
+Office,English,edit profile picture,/me,0,0
+Office,Filipino,palitan ang aking larawan,/me,0,0
+Office,Mixed,palitan ang profile pic ko,/me,0,0
+Office,English,office announcements,/advisories,0,0
+Office,Filipino,mga anunsyo sa tanggapan,/advisories,0,0
+Office,Mixed,mga office advisory,/advisories,0,0
+Office,English,what meetings do I have today?,/calendar,0,0
+Office,Filipino,ano ang mga pulong ko ngayong araw?,/calendar,0,0
+Office,Mixed,may meetings ba ako today?,/calendar,0,0
+Bookings,English,available meeting slots,/rooms,1,1
+Bookings,Filipino,bakanteng oras sa silid-pulungan,/rooms,0,0
+Bookings,Mixed,bakanteng oras sa conference room,/rooms,1,1
+Bookings,English,my booked rooms,/rooms/mine,2,2
+Bookings,Filipino,mga silid na pinareserba ko,/rooms/mine,0,0
+Bookings,Mixed,mga room na na-book ko,/rooms/mine,0,0
+Bookings,English,submit a meal request,/meals/new,0,0
+Bookings,Filipino,humiling ng pagkain,/meals/new,0,0
+Bookings,Mixed,mag-order ng meals,/meals/new,0,0
+Bookings,English,where are my food orders?,/meals/mine,0,0
+Bookings,Filipino,nasaan ang mga hiniling kong pagkain?,/meals/mine,0,0
+Bookings,Mixed,nasaan ang meal requests ko?,/meals/mine,0,0
+Expenses,English,travel expenses,/travel,1,1
+Expenses,Filipino,gastos sa paglalakbay,/travel,0,0
+Expenses,Mixed,gastos sa travel,/travel,0,0
+Expenses,English,office materials,/supplies,0,0
+Expenses,Filipino,kagamitan sa tanggapan,/supplies,0,0
+Expenses,Mixed,pang-office na gamit,/supplies,0,0
+Expenses,English,show my reimbursement claims,/travel,0,0
+Expenses,Filipino,ipakita ang mga hinihingi kong bayad sa biyahe,/travel,0,0
+Expenses,Mixed,patingin ng travel reimbursements ko,/travel,0,0
+Expenses,English,where can I request stationery?,/supplies,0,0
+Expenses,Filipino,saan puwedeng humingi ng papel at panulat?,/supplies,0,0
+Expenses,Mixed,saan magre-request ng office supplies?,/supplies,0,0
+Reports,English,activity evaluations,/reports?type=2,0,0
+Reports,Filipino,pagsusuri ng mga gawain,/reports?type=2,0,0
+Reports,Mixed,evaluation ng mga activity,/reports?type=2,0,0
+Reports,English,team ratings,/dashboard/teams,0,0
+Reports,Filipino,marka ng mga pangkat,/dashboard/teams,0,0
+Reports,Mixed,ratings ng bawat team,/dashboard/teams,0,0
+Reports,English,show survey participation,/dashboard/participation,0,0
+Reports,Filipino,ipakita ang pakikilahok sa sarbey,/dashboard/participation,0,0
+Reports,Mixed,ipakita ang survey participation,/dashboard/participation,0,0
+Reports,English,how are ratings changing over time?,/dashboard/trends,0,0
+Reports,Filipino,paano nagbabago ang mga marka sa paglipas ng panahon?,/dashboard/trends,0,0
+Reports,Mixed,ano ang trend ng ratings?,/dashboard/trends,0,0
+Documents,Typo,my documetns,/documents/actions,0,0
+Work,Typo,my takss,/documents/actions?view=work,1,1
+Attendance,Typo,wellnes,/wellness,1,2
+Office,Typo,calnedar,/calendar,1,1
+Bookings,Typo,confernece room,/rooms,1,1
+Expenses,Typo,supplise,/supplies,1,1
+Reports,Typo,particpation,/dashboard/participation,1,1
+Records,Claim,TF-2610-0003,/travel/f/TF-2610-0003,1,1
+Records,Claim,tf-2610-0005,/travel/f/TF-2610-0005,1,1
+Records,Claim,2610-0006,/travel/f/TF-2610-0006,1,1
+Records,Claim,0002,/travel/f/TF-2610-0002,1,1
+Records,Claim,inspection,/travel/f/TF-2610-0002,1,1
+Records,Claim,coastal sur,/travel/f/TF-2610-0003,1,1
+Records,Claim,briefing,/travel/f/TF-2610-0004,1,1
+Records,Claim,sunday worksh,/travel/f/TF-2610-0005,1,1
+Records,Name,Luntian,/people/{mira},2,2
+Records,Name,Silangan,/people/{paolo},2,2
+Records,Name,Luntian Mira,/people/{mira},2,2
+Records,Name,Palo Silangan,/people/{paolo},1,1
+Records,Name,Mira Luntan,/people/{mira},1,1

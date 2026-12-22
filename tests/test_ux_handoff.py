@@ -311,3 +311,28 @@ def test_abandons_left_while_an_error_showed_are_counted():
             _ev("form_submit", route="/wellness/apply")]
     md = uxh.render_handoff_markdown(_handoff(rows))
     assert "Left while the form showed an error: /wellness/apply 1 of 2." in md
+
+
+def test_handoff_counts_office_search_categories_and_selections():
+    payload = _handoff([_ev("search", meta={"category": "Travel", "hits": 0}),
+                        _ev("search_empty", meta={"category": "Travel"}),
+                        _ev("search_select", meta={"section": "Travel claims"})])
+    assert payload["search"]["selected"] == {"Travel claims": 1}
+    assert payload["search"]["by_category"] == [{"category": "Travel", "views": 1, "empty": 1}]
+    md = uxh.render_handoff_markdown(payload)
+    assert "Office search by category" in md and "Travel claims" in md and "search_select" in md
+
+
+def test_handoff_rechecks_office_search_metadata_before_export():
+    private = "Private staff memo"
+    payload = _handoff([
+        _ev("search", meta={"category": private, "hits": 1}),
+        _ev("search", meta={"category": "Travel", "hits": 1, "sections": {private: 1}}),
+        _ev("search_empty", meta={"category": "Meals", "term": private}),
+        _ev("search_select", meta={"section": private}),
+        _ev("search_select", meta={"section": "Pages", "v": "13.08", "name": private},
+            route="/" + private, component=private, element_selector=private, element_text=private),
+    ])
+    assert private not in json.dumps(payload)
+    assert payload["search"]["selected"] == {"Pages": 1}
+    assert any(r["meta"].get("v") == "13.08" for r in payload["sample_events"])

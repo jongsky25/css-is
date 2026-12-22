@@ -1,5 +1,6 @@
 """Synthetic records through live and full search, including revoked access."""
 import pytest
+from playwright.sync_api import expect
 
 import rooms
 import search_sources
@@ -244,7 +245,9 @@ def test_mobile_claim_search(grid_browser, claims, app_mod, monkeypatch, tmp_pat
             page.screenshot(path=str(tmp_path / "travel.png"))
             tools.locator("a").tap()
             page.wait_for_url("**/search?*")
-            assert page.locator(".search-categories [aria-current]").inner_text() == "Travel"
+            expect(page.locator(".search-filters summary")).to_be_visible()
+            expect(page.locator(".search-filters summary strong")).to_have_text("Travel")
+            expect(page.locator(".search-categories [aria-current]")).to_have_text("Travel")
             assert page.locator(".search-list a").count() == 20
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.screenshot(path=str(tmp_path / "travel-full.png"))

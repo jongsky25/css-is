@@ -97,6 +97,14 @@ def test_bundle_private_preview_login_and_mobile(tmp_path):
                     page.locator('button[type="submit"]').click()
                     page.wait_for_url(lambda url: '/login' not in url)
                     assert page.get_by_role('note').first.is_visible()
+                    # Exercise the staged Python imports, template data and
+                    # browser code together, without a live assistant request.
+                    page.locator('#navSearchBtn[aria-controls="cmdk"]').click()
+                    field = page.locator('#cmdkInput')
+                    field.fill('Could you locate the document register?')
+                    page.locator('#cmdkResults a[aria-selected="true"][href="/documents"]').wait_for()
+                    field.press('Enter')
+                    page.wait_for_url('**/documents')
                 finally:
                     browser.close()
         finally:

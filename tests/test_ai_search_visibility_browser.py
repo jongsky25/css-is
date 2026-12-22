@@ -1,6 +1,7 @@
 """Visible home/start replies using synthetic responses, never provider traffic."""
 import pytest
 import storage as st
+from playwright.sync_api import expect
 from tests.test_document_registry_grid_browser import grid_browser
 from tests.test_search_typo_browser import context_for
 from tests.test_work_channels_browser import live_app
@@ -21,6 +22,12 @@ def test_home_pending_fallback_and_answer_remain_visible(grid_browser, app_mod, 
             page.goto(base + '/')
             field = page.locator('.oc-search .gsearch-input')
             field.fill('where can i view advisories?')
+            # The page now matches directly. Ask remains a separate keyboard choice.
+            selected = page.locator('.oc-search a[aria-selected="true"]')
+            expect(selected).to_have_attribute('href', '/advisories')
+            assert not pending
+            field.press('ArrowDown')
+            expect(selected).to_have_attribute('data-ask', '')
             field.press('Enter')
             panel = page.locator('.oc-search .palette-ask-answer')
             panel.get_by_text('Thinking…').wait_for()
@@ -57,7 +64,14 @@ def test_start_visible_submit_and_fallback(grid_browser, app_mod, monkeypatch):
             page.goto(base + '/start')
             page.locator('#startInput').fill('where can i view advisories?')
             page.get_by_role('button', name='Ask', exact=True).click()
-            page.locator('#startResults').get_by_role('link', name='see the full search').wait_for()
+            results = page.locator('#startResults')
+            expect(results.locator('a').first).to_have_attribute('href', '/advisories')
+            # A location must not silently disappear into the general page.
+            page.locator('#startInput').fill('where can i view advisories for Manila?')
+            page.get_by_role('button', name='Ask', exact=True).click()
+            link = results.get_by_role('link', name='see the full search')
+            expect(link).to_be_visible()
+            assert 'Manila' in link.get_attribute('href')
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         finally:
             context.close()

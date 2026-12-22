@@ -1,3 +1,11 @@
+# Rebuild the reviewed extension from source. Never ship the compiler.
+FROM python:3.11-trixie@sha256:451ded09f0f625f8e484ce55d0652460361878e613687bd20609d83e1f3d888e AS pillow-build
+COPY security/build_pillow.py security/pillow_backport.py security/pillow.patch /build/
+RUN python /build/build_pillow.py /out
+
+FROM scratch AS pillow-output
+COPY --from=pillow-build /out/ /
+
 FROM python:3.11-slim
 
 # Run as ROOT (no USER switch). Hugging Face mounts Storage Buckets writable for
@@ -21,8 +29,13 @@ COPY --chown=user requirements.txt .
 RUN python -m pip install --no-cache-dir --require-hashes --only-binary=:all: -r requirements.txt && \
     python -m pip check
 
+COPY security/pillow_backport.py security/PILLOW-LICENSE security/
+COPY --from=pillow-output /imagemath.so /tmp/imagemath.so
+RUN python security/pillow_backport.py --install /tmp/imagemath.so && rm /tmp/imagemath.so
+
 # Copy the rest of your app
 COPY --chown=user . .
+RUN python -m security.pillow_backport
 
 # Hugging Face serves apps on port 7860
 EXPOSE 7860

@@ -13,6 +13,8 @@ The shared workflow checks:
   and deployment client. A Python CycloneDX SBOM is retained; the image's runtime
   package versions must match the locked test environment. See [dependency
   maintenance](DEPENDENCIES.md) for scope and artifact limitations.
+  The [temporary Pillow review](dependencies/pillow-backport.md) requires
+  the verified backported binary, unfiltered scans and upstream tests.
 - Python 3.11, with complete test dependencies, Node.js 24, Chromium, and
   the production Tesseract OCR packages.
 - The complete suite in normal order. Since 11.00 the shuffled order runs nightly
