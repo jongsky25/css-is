@@ -1071,6 +1071,7 @@ def search_index_for(user, is_chief=False, records_access=False):
                 if it["key"] in search_sources.PAGE_PATTERNS:
                     out[-1]["page_pattern"] = search_sources.PAGE_PATTERNS[it["key"]]
     out.append({"title": "Document records", "url": "/documents", "section": "Office", "mod": "office",
+                "page_pattern": search_sources.PAGE_PATTERNS["document_register"],
                 "hint": "Search the document register", "kw": "correspondence tracking registry",
                 "aliases": ("document register", "register", "records", "track document", "find a document",
                             "search documents", "hanapin ang dokumento", "mga dokumento",

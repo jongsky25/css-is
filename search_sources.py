@@ -138,7 +138,37 @@ _BREAK_HOURS = r"(?:oras ng pahinga|wellness hours)"
 _ROOM = r"(?:silid[- ]?pulungan|conference room|meeting room)"
 _FOOD = r"(?:meals?|food|pagkain)"
 
+_DOCUMENT = r"(?:dokumento|documents?|docs?)"
+_TRIP = r"(?:biyahe|paglalakbay|travel)"
+_SCHEDULE = r"(?:work schedule|work arrangement|awa|(?:iskedyul|schedule) (?:ng|sa) trabaho)"
+
 PAGE_PATTERNS = {
+    # The register is separate from personal document actions and intake.
+    "document_register": "|".join((
+        r"(?:(?:where|how) (?:can|do) i )?(?:look ?up|find|track|search for) (?:a |my )?documents?",
+        r"document (?:tracker|tracking|lookup)",
+        rf"(?:maghanap|mag[- ]?search|search) ng (?:mga )?{_DOCUMENT}",
+        rf"(?:saan|paano) ko (?:mahahanap|masusubaybayan|makikita) ang (?:mga )?(?:{_DOCUMENT}|document tracker)",
+    )),
+    "travel_mine": "|".join((
+        r"(?:my )?travel (?:expenses?|claims?|reimbursements?|reimbursement claims?)",
+        r"my reimbursement claims?",
+        r"(?:mga )?travel (?:expenses?|reimbursements?|claims?) ko",
+        rf"(?:mga )?(?:gastos|ginastos|gastusin)(?: ko)? sa {_TRIP}",
+        rf"(?:mga )?(?:hinihingi kong bayad|reimbursements? ko|claims? ko) sa {_TRIP}",
+    )),
+    # Keep personal schedules distinct from the calendar and the filing form.
+    "work_arrangement": "|".join((
+        r"my work (?:schedule|arrangement)",
+        rf"{_SCHEDULE} ko",
+        r"(?:aking |ang aking )?iskedyul ng trabaho",
+        r"(?:iskedyul|schedule) ko sa trabaho",
+    )),
+    "work_arrangement_file": "|".join((
+        r"(?:file|submit|change|update) (?:my )?(?:work schedule|work arrangement|awa)",
+        rf"(?:magsumite|magpasa|mag[- ]?(?:file|submit)|submit) ng {_SCHEDULE}",
+        rf"(?:baguhin|palitan) ang {_SCHEDULE} ko",
+    )),
     "documents": "|".join((
         rf"my (?:pending )?{_PERSONAL_DOCS}",
         rf"(?:the )?{_PERSONAL_DOCS} (?:waiting for|awaiting|for|assigned to) me",
