@@ -1535,6 +1535,36 @@ Next, check draft CI and verify the podium on physical phones.
 The shared preview is unchanged. Victory Celebrations awaits
 separate merge authorization.
 
+## UX review 27 — Meals → Manage meal requests, December 22, 2026
+
+Review branch `ux/manage-meal-requests` from `06aba4ac`. Implementation
+`61bae42b`. The [before and after comparison](design/manage-meal-requests.pdf)
+uses synthetic accounts. The Administrative Section queue at `/meals` now
+shows standalone requests alongside room forms. Search covers activity,
+venue, requester, reference and ISO date. The counts follow the search.
+
+Each request can count in more than one filter. To order covers pending
+meals today or later. Delivery due covers ordered meals today or earlier.
+Only approved rooms qualify for these two filters. Withdrawn standalone
+requests identify meals ordered before withdrawal from the existing
+cancellation note. Withdrawn room forms show a general supplier reminder
+because the stored cancellation reason does not distinguish ordered meals.
+Access, room approval and status rules are unchanged.
+
+67 meal, integration and search checks passed. The refined page passed
+20 focused tests, including keyboard search with scripts off and the
+direct link to an approved room order. 23 tests passed in a temporary
+combination with the 24 earlier UX branches. Application code combined
+cleanly. The test copy kept both sets of setup notes where Team overlapped
+the search release. The test client emitted a Starlette deprecation warning.
+
+Checked 30 synthetic Chromium layouts from 320 to 1366 pixels, including
+dark mode and high contrast with larger text. Verified the interactive
+comparison at five widths, six-page PDF, release note, dependency lock
+inputs and whitespace. No physical phone test, shared preview change,
+merge or deployment. Next proposed feature is Conference room meals
+(`/rooms/meals`), where staff order and record delivery for room bookings.
+
 ## Trophy Room — December 18, 2026
 
 [Weekly Championships #894](https://github.com/jongsky25/css-is/pull/894)
