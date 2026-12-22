@@ -2147,6 +2147,15 @@ def test_pickleball_progress_caps_and_duplicate_live_results(gym_server, monkeyp
         first.evaluate("records.finish({liveId:'next', won:true, returns:1, perfect:0, best:1})")
         expect(other.locator("#gy-rank-total")).to_have_text("86 XP")
         expect(other.locator("[data-record=best]")).to_have_text("32")
+        for page in (first, other):
+            page.evaluate("records.finish({liveId:'covered', won:true, returns:0, perfect:0, best:50, noOpportunity:true})")
+        expect(first.locator("#gy-earned")).to_have_text("+15 XP")
+        expect(first.locator("#gy-earned-bonus")).to_be_hidden()
+        expect(other.locator("#gy-rank-total")).to_have_text("101 XP")
+        expect(other.locator("[data-record=best]")).to_have_text("32")
+        expect(other.locator("[data-record=matches]")).to_have_text("3")
+        first.evaluate("records.finish({liveId:'missed', won:true, returns:0, perfect:0, best:50})")
+        expect(first.locator("#gy-rank-total")).to_have_text("101 XP")
         browser.close()
 
 
@@ -7225,6 +7234,38 @@ def test_live_doubles_lanes_positions_rotation_and_team_win(monkeypatch):
     assert "teams" not in gym.match_state()
 
 
+@pytest.mark.parametrize("lane", [-1, 0, 1])
+def test_live_doubles_participation_over_five_points(monkeypatch, lane):
+    observer = _chemistry_match(monkeypatch)[5]
+    turns = []
+    for _ in range(5):
+        for _ in range(4):
+            before = gym.match_state()
+            turns.append(before["turn"])
+            after = _link_hit(before["turn"], lane=lane, grade="good")
+            assert after["turn"] == before["receivers"][lane + 1]
+            assert after["lane"] == lane
+        assert after["turn"] in (3, 4)
+        _award_miss()
+    result = _award_events(observer)
+    assert result["match"]["score"] == {"1": 5, "3": 0}
+    assert all(turns.count(uid) >= 3 for uid in range(1, 5))
+
+
+def test_live_doubles_cover_respects_position_and_rejected_input(monkeypatch):
+    _chemistry_match(monkeypatch)
+    _link_hit(3, lane=1)
+    _link_hit(1, lane=1)
+    m = _link_hit(3, lane=1, net=True)
+    assert m["receivers"] == [4, 4, 4]
+    assert gym.hit(2, m["id"], 3, shot=m["shot"]) == "not_your_turn"
+    assert gym.snapshot()["match"]["receivers"] == m["receivers"]
+    cross = _link_hit(1, lane=1)
+    assert cross["turn"] == 4 and not cross["receiver_net"]
+    assert cross["receivers"] == [2, 2, 2]
+    assert _link_hit(4, lane=1)["turn"] == 2
+
+
 def test_live_doubles_partner_reconnect_and_forfeit():
     import asyncio
 
@@ -7262,6 +7303,25 @@ def _pairs_cookies(gym_server, app_mod):
     return origin, cookies + extra
 
 
+def _arm_doubles_shots(page, button, count):
+    # React to the timing ring on each phone without a round trip to the
+    # test runner in the short contact window. Capture the cue at the tap.
+    page.evaluate("""([button, count]) => {
+        const panel = document.querySelector('#gy-court-panel');
+        const hit = document.getElementById(button);
+        window.taps = [];
+        const observer = new MutationObserver(() => {
+            if (hit.disabled || !panel.classList.contains('gy-ready')) return;
+            const rally = Number(document.querySelector('#gy-rally').textContent);
+            if (window.taps.at(-1)?.rally === rally) return;
+            window.taps.push({rally, cue:document.querySelector('#gy-on-air').textContent});
+            if (window.taps.length === count) observer.disconnect();
+            hit.click();
+        });
+        observer.observe(panel, {attributes:true, attributeFilter:['class']});
+    }""", [button, count])
+
+
 @pytest.mark.parametrize("showdown", [False, True])
 def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
     from playwright.sync_api import sync_playwright, expect
@@ -7278,6 +7338,12 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
             page = ctx.new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(origin + "/office/gym")
+            # Five simultaneous software-rendered courts can skip the entire hit
+            # window on CI. Keep layout and input timing, skip decorative GPU work.
+            page.add_style_tag(content="""*, *::before, *::after {
+                filter:none!important; backdrop-filter:none!important; animation:none!important;
+                box-shadow:none!important; transition:none!important;
+            }""")
             pages.append(page)
             if i < 4:
                 page.tap("#gy-challenge")
@@ -7292,6 +7358,7 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
                 expect(page.locator("#gy-pairs-leave")).to_be_visible()
         a, b, c, d, watcher = pages
         for page in pages[:4]:
+            _arm_doubles_shots(page, "gy-hit", 1)
             expect(page.locator("#gy-pairs-ready")).to_be_enabled()
             page.tap("#gy-pairs-ready")
         expect(watcher.locator("#gy-sideline")).to_be_visible()
@@ -7301,14 +7368,9 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
         expect(d.locator("#gy-on-air")).to_have_text("Partner")
         expect(b.locator("#gy-player-wing")).to_be_visible()
         watcher.tap("#gy-cheer")
-        for player in [c, b, d, a]:
-            expect(player.locator("#gy-on-air")).to_have_text("Your shot")
-            player.wait_for_function("""() => {
-                const hit = document.querySelector('#gy-hit');
-                if (hit.disabled || !document.querySelector('.gy-ready')) return false;
-                hit.click();
-                return true;
-            }""", timeout=7000)
+        for rally, player in enumerate([c, b, d, a]):
+            player.wait_for_function("() => window.taps.length === 1 || !document.querySelector('#gy-result').hidden", timeout=7000)
+            assert player.evaluate("window.taps") == [{"rally": rally, "cue": "Your shot"}]
         if showdown:
             expect(b.locator("#gy-games")).to_have_text("Games 0–1", timeout=7000)
             expect(b.locator("#gy-serve")).to_have_text("Tide won Game 1")
@@ -7351,6 +7413,13 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
             expect(b.locator("[data-lineup=keep] strong")).to_have_text("1/4")
             b.tap("#gy-vote-new")
             expect(a.locator("#gy-vote")).to_be_hidden()
+            expect(a.locator("#gy-pairs-next")).to_have_text("Rejoin Tide")
+            assert _pairs()["teams"] == [[], []]
+            a.tap("#gy-pairs-next")
+            expect(a.locator("#gy-pairs-leave")).to_be_visible()
+            assert _pairs()["showdown"] and len(_pairs()["teams"][0]) == 1
+            a.tap("#gy-pairs-leave")
+            expect(a.locator("#gy-pairs-status")).to_have_text("0/4 joined")
         else:
             proposed = _pairs()["rematch"]["shuffle"]
             a.tap("[data-lineup=keep]")
@@ -7363,12 +7432,43 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
                 page.tap("[data-lineup=shuffle]")
             expect(a.locator("[data-lineup=shuffle] strong")).to_have_text("3/4")
             assert gym.match_state() is None
-            a.tap("[data-lineup=shuffle]")
+            a.tap("[data-lineup=either]")
             expect(a.locator("#gy-live")).to_be_visible()
             expect(watcher.locator("#gy-sideline")).to_be_visible()
             assert gym.match_state()["teams"] == proposed
             expect(a.locator("#gy-vote")).to_be_hidden()
+            # No one returns the automatic serve. Only the assigned receiver missed.
+            missed = gym.match_state()["turn"]
+            (left, right), (far_left, far_right) = proposed
+            by_id = {int(p.locator("#gym").get_attribute("data-me")): p for p in pages[:4]}
+            for page in pages[:4]:
+                expect(page.locator("#gy-result")).to_be_visible(timeout=8000)
+                if int(page.locator("#gym").get_attribute("data-me")) == missed:
+                    expect(page.locator("#gy-award")).to_be_hidden()
+                else:
+                    expect(page.locator("#gy-summary")).to_contain_text("No balls came your way")
+                    expect(page.locator("#gy-earned")).to_have_text("+15 XP")
+                # Play the cover sequence to five so a single miss cannot end
+                # the next match while we check the spectator view and forfeit.
+                if page == a:
+                    monkeypatch.setattr(gym, "WIN_POINTS", 5)
+                if page != by_id[right]:
+                    _arm_doubles_shots(page, "gy-right", 1 if page == by_id[far_right] else 2)
+                page.tap("#gy-pairs-next")
+                page.tap("[data-lineup=either]")
+            expect(a.locator("#gy-live")).to_be_visible()
+            assert gym.match_state()["teams"] == proposed
+            # Repeated right shots bring both partners across, including on the
+            # hitting client's predicted flight. The spectator sees the same receiver.
+            for rally, uid in enumerate((far_left, left, far_left, left, far_right)):
+                player = by_id[uid]
+                player.wait_for_function("r => window.taps.some(t => t.rally === r)", arg=rally, timeout=7000)
+                assert player.evaluate("window.taps.at(-1).cue") == "Your shot"
+            expect(by_id[right].locator("#gy-on-air")).to_have_text("Your shot")
+            expect(watcher.locator("#gy-court-panel")).to_have_attribute("data-pairs", "top")
             a.tap("#gy-forfeit")
+            expect(b.locator("#gy-summary")).to_contain_text("Forfeit")
+            expect(b.locator("#gy-award")).to_be_hidden()
             expect(b.locator("#gy-pairs-next")).to_have_text("Teams")
             b.tap("#gy-pairs-next")
         expect(b.locator("#gy-pairs-showdown")).to_be_enabled()
@@ -7663,6 +7763,33 @@ def _finish_pairs_for_vote(monkeypatch, showdown=False):
     return streams, m, _pairs()["rematch"]
 
 
+@pytest.mark.parametrize("choice", ["either", "keep", "shuffle"])
+def test_doubles_rematch_flexible_votes(monkeypatch, choice):
+    _, _, ballot = _finish_pairs_for_vote(monkeypatch, showdown=True)
+    call = ballot["call"]
+    assert gym.pairs_action(5, "either", call=call) == "pairs_stale"
+    for uid in (1, 2, 3):
+        assert gym.pairs_action(uid, "either", call=call) is None
+    assert gym.match_state() is None
+    assert gym.pairs_action(4, choice, call=call) is None
+    fresh = gym.match_state()
+    assert fresh["teams"] == ballot["shuffle" if choice == "shuffle" else "keep"]
+    assert fresh["series"] == [] and fresh["receivers"][2] == fresh["server"]
+
+
+def test_doubles_rematch_split_requires_consent(monkeypatch):
+    _, _, ballot = _finish_pairs_for_vote(monkeypatch)
+    call = ballot["call"]
+    for uid, vote in enumerate(("keep", "shuffle", "either", "either"), 1):
+        assert gym.pairs_action(uid, vote, call=call) is None
+    assert gym.match_state() is None
+    assert gym.pairs_action(3, "undo", call=call) is None
+    assert gym.pairs_action(1, "either", call=call) is None
+    assert gym.match_state() is None
+    assert gym.pairs_action(3, "either", call=call) is None
+    assert gym.match_state()["teams"] == ballot["shuffle"]
+
+
 @pytest.mark.parametrize("choice,showdown", [("keep", False), ("shuffle", False), ("keep", True), ("shuffle", True)])
 def test_doubles_rematch_needs_four_matching_votes(monkeypatch, choice, showdown):
     streams, old, ballot = _finish_pairs_for_vote(monkeypatch, showdown)
@@ -7860,6 +7987,12 @@ def test_round_robin_on_phones(gym_server, app_mod, monkeypatch):
             page = ctx.new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(origin + "/office/gym")
+            # Five simultaneous software-rendered courts can skip the entire hit
+            # window on CI. Keep layout and input timing, skip decorative GPU work.
+            page.add_style_tag(content="""*, *::before, *::after {
+                filter:none!important; backdrop-filter:none!important; animation:none!important;
+                box-shadow:none!important; transition:none!important;
+            }""")
             pages.append(page)
             if i < 4:
                 page.tap("#gy-challenge")
@@ -7870,17 +8003,15 @@ def test_round_robin_on_phones(gym_server, app_mod, monkeypatch):
                 page.tap(f"[data-pair-side='{i//2}']")
                 expect(page.locator("#gy-pairs-leave")).to_be_visible()
         a, b, c, d, watcher = pages
+        for player in (c, b):
+            _arm_doubles_shots(player, "gy-hit", 1)
         for page in pages[:4]:
             page.tap("#gy-pairs-ready")
         expect(watcher.locator("#gy-games")).to_have_text("Game 1/3")
         expect(a.locator("#gy-player-partner")).to_have_attribute("data-art", "rabbit")
-        for player in (c, b):
-            player.wait_for_function("""() => {
-                const hit = document.querySelector('#gy-hit');
-                if (hit.disabled || !document.querySelector('.gy-ready')) return false;
-                hit.click();
-                return true;
-            }""", timeout=7000)
+        for rally, player in enumerate((c, b)):
+            player.wait_for_function("() => window.taps.length === 1 || !document.querySelector('#gy-result').hidden", timeout=7000)
+            assert player.evaluate("window.taps") == [{"rally": rally, "cue": "Your shot"}]
         expect(a.locator("#gy-games")).to_have_text("Game 2/3", timeout=8000)
         expect(a.locator("#gy-status")).to_contain_text("Sprig")
         expect(a.locator("#gy-player-partner")).to_have_attribute("data-art", "other")

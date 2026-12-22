@@ -502,6 +502,7 @@ Everyone plays with the same timing windows and movement rules at every rank.
 | Activity | Pickleball XP |
 | --- | --- |
 | Finish a solo or live match with at least one return | 15, plus 15 for winning |
+| Finish Live Doubles on points without a receiving turn | 15 once per match, including a series or Round Robin |
 | Return the ball in that match | 1 per return, up to 20 |
 | Hit with perfect timing in that match | 2 extra per perfect hit, up to 20 |
 | Complete an eight-ball drill | 3 per successful ball |
@@ -2076,14 +2077,23 @@ of the screen. Look for the glow around the receiver and the
 
 | Play | Effect |
 | --- | --- |
-| Left or Right | Send the ball to the defender on that side of your screen. |
-| Hit down the middle | Make the other defender take the next shot. |
+| Left or Right | Aim toward that sideline. Its usual defender takes the ball unless their partner covers. |
+| Hit down the middle | Switch defenders unless a partner is due to cover. |
 | Score a point | Your team serves. Both teams switch between their left and right players for the next serve and return. |
 | Net or Back | Choose your own recovery position. Your partner keeps theirs. |
 
-Each player has their own timing, signature meter, coaching and
-return count. The results show both teams’ shot totals. Players
-who returned the ball get the usual live match XP on a points finish.
+After one player takes two consecutive receiving turns for their team,
+their partner covers the next rally ball, even across the court.
+Hits and misses count across points. Serves keep their regular rotation.
+Coverage resets each game. The room sends the next receiver for each
+aim direction so the local animation, replay and spectator view agree.
+
+On a points finish, players who returned the ball earn normal match XP.
+If you never had a receiving turn, the match and its outcome count
+in your record and you earn 15 completion XP. No win bonus, daily goal
+credit or best rally comes from this award. Missing every opportunity
+earns no XP. The rule applies once across a full series or Round Robin.
+
 Choose [Rematch](#rematch-and-partner-shuffle-phase-49) to play again. Spectators can watch, cheer and replay
 the best rally. The room holds the teams in memory. A disconnect
 pauses the game for up to six seconds. Leaving or failing to reconnect
@@ -2204,19 +2214,23 @@ the end of the match to agree.
 | --- | --- |
 | Keep teams | Keep the same four players, partners and positions. |
 | Shuffle partners | See a proposed lineup where everyone gets a different partner. Everyone votes on the same pairings. |
-| Tap your choice again | Remove your vote. Tap the other lineup to switch your vote. |
+| Either lineup | Accept either preview. If all four choose Either, the teams stay together. |
+| Tap your choice again | Remove your vote. Tap another option to switch your vote. |
 | Withdraw or close the vote | Remove your vote and return to the results. You can vote again while time remains. |
 | New lineup | End the vote and open the usual team picker. |
 | Gym map | Leave the results and end the vote for the group. |
 
-A split vote waits for agreement. Four matching votes start a
-fresh match in the same format, with scores, energy and Team
+Keep and Shuffle votes together leave the vote open, even when the
+other players pick Either. Four compatible votes start a fresh match in the same format, with scores, energy and Team
 Chemistry reset. A new Showdown starts at game one. No second
 Ready check is needed.
 
 The vote leaves the court available to the room. It closes if a
 player disconnects, starts a different activity or joins a queue,
 if a new doubles lineup forms, or if another match takes the court.
+When one player leaves the vote, the others can tap **Rejoin** on
+the results to join their previous side if there is space in the same
+format. This never reserves a seat. Everyone must confirm the new lineup.
 When the timer runs out, the **Teams** button opens the regular
 lineup. Forfeits and interrupted matches skip the vote. Spectators
 can watch the rematch but cannot vote.
@@ -2262,8 +2276,7 @@ the most wins takes first place. Ties go to the higher point difference (points 
 points conceded across all three games). For example, winning 5–2,
 losing 4–5 and winning 5–1 gives two wins and a difference of +6.
 Players still tied for first share the title. Each champion gets
-the trophy. As in Live Doubles, you must return the ball at least
-once for career records and XP. All three games count as one result.
+the trophy. Live Doubles XP rules apply across all three games as one result.
 
 A reconnect restores the current partners and completed scores.
 Leaving or losing the connection beyond the grace period ends the
