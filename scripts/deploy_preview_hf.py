@@ -21,7 +21,7 @@ def stage(destination):
     # Data files production ships beside the code (ALLOW = RUNTIME_PY + [...]), such as the routing seed.
     allow = next(n.value.right for n in tree.body if isinstance(n, ast.Assign)
                  and any(isinstance(t, ast.Name) and t.id == 'ALLOW' for t in n.targets))
-    data = [name for name in ast.literal_eval(allow) if name.startswith('docs/')]
+    data = [name for name in ast.literal_eval(allow) if name.startswith(('docs/', 'security/'))]
     tracked = set(subprocess.check_output(['git', 'ls-files'], cwd=ROOT, text=True).splitlines())
     names = set(runtime + data + ['version.py', 'requirements.txt', 'scripts/preview_app.py'])
     names.update(name for name in tracked if name.startswith(('templates/', 'static/', 'assets/')))
@@ -38,15 +38,11 @@ def stage(destination):
         text = re.sub(r'(<body\b[^>]*>)', r'\1<div role="note" style="background:#fff3cd;color:#332701;padding:8px;text-align:center;font:14px sans-serif">PREVIEW — synthetic data only; resets on restart</div>',
                       text, count=1, flags=re.I)
         template.write_text(text)
-    (destination / 'Dockerfile').write_text('''FROM python:3.11-slim
-WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng && rm -rf /var/lib/apt/lists/*
-COPY requirements.txt .
-RUN python -m pip install --no-cache-dir --require-hashes --only-binary=:all: -r requirements.txt && python -m pip check
-COPY . .
-EXPOSE 7860
-CMD ["python", "scripts/preview_app.py"]
-''')
+    # Use the production build, including the verified security backport.
+    docker, separator, _ = (ROOT / 'Dockerfile').read_text().rpartition('\nCMD ')
+    if not separator:
+        raise ValueError('Missing production command')
+    (destination / 'Dockerfile').write_text(docker + '\nCMD ["python", "scripts/preview_app.py"]\n')
     (destination / 'README.md').write_text('''---
 title: Office Connect PREVIEW - synthetic data only
 sdk: docker

@@ -22,6 +22,11 @@
   "use strict";
 
   var INDEX = window.SEARCH_INDEX || [];
+  // Only server-defined, permission-filtered page phrases are compiled.
+  var pagePatterns = new Map();
+  INDEX.forEach(function (item) {
+    if (item.page_pattern) pagePatterns.set(item, new RegExp("^(?:" + item.page_pattern + ")$"));
+  });
   var phrases = new Set(window.SEARCH_PHRASES || []);
 
   // Let the server resolve dates, permissions and matches. Recognize just
@@ -42,8 +47,53 @@
     return false;
   }
 
-  function score(item, terms, raw) {
-    if ((item.aliases || []).indexOf(raw) !== -1) return 1000;
+  // Mirror search_intents.concepts. Read only the server's vocabulary.
+  // A date, person, reference or other unknown qualifier stops the shortcut.
+  var vocabulary = new Map(Object.entries(window.SEARCH_VOCABULARY || {}));
+  function intentConcepts(query) {
+    if (!query || query.length > 120) return null;
+    var words = query.replace(/’/g, "'").replace(/ ?\?$/, "").split(" ");
+    if (words.length > 16) return null;
+    var terms = new Set();
+    for (var i = 0; i < words.length;) {
+      var end = Math.min(i + 4, words.length);
+      for (; end > i; end--) {
+        var label = vocabulary.get(words.slice(i, end).join(" "));
+        if (label !== undefined) break;
+      }
+      if (end === i || (label === "view" && terms.size)) return null;
+      if (label) terms.add(label);
+      i = end;
+    }
+    terms.delete("view");
+    return terms.size ? terms : null;
+  }
+
+  function matchesIntent(rules, terms) {
+    return !!(rules && terms && rules.some(function (rule) {
+      var required = rule[0], optional = rule[1];
+      return required.every(function (key) { return terms.has(key); }) &&
+        Array.from(terms).every(function (key) { return required.includes(key) || optional.includes(key); });
+    }));
+  }
+
+  // Match only a whole page name from this user's index. Leave the original
+  // record query and the question sent by an explicit Ask choice intact.
+  function exactPage(item, query, concepts) {
+    if (!query || !item.mod || item.match === "close") return false;
+    var title = item.title.toLowerCase().replace(/’/g, "'");
+    var aliases = item.aliases || [];
+    var phrase = query.replace(/’/g, "'").replace(/ ?\?$/, "");
+    if (phrase === title || aliases.includes(phrase)) return true;
+    var pattern = pagePatterns.get(item);
+    var target = phrase.replace(/^(?:open |go to |(?:buksan|ipakita|pakita) (?:po )?ang )/, "");
+    if (pattern && target === phrase) target = phrase.replace(/^(?:show (?:me )?|patingin (?:po )?ng )/, "");
+    return target === title || aliases.includes(target) || !!(pattern && pattern.test(target)) ||
+      matchesIntent(item.page_intents, concepts);
+  }
+
+  function score(item, terms, raw, concepts) {
+    if (exactPage(item, raw, concepts)) return 1000;
     var title = item.title.toLowerCase();
     var hint = (item.hint || "").toLowerCase();
     var kw = (item.kw || "").toLowerCase();
@@ -70,11 +120,12 @@
   function search(query, scope) {
     var raw = query.trim().toLowerCase().replace(/\s+/g, " ");
     if (!raw) return [];
+    var concepts = intentConcepts(raw);
     var terms = raw.split(/\s+/);
     var hits = [];
     for (var i = 0; i < INDEX.length; i++) {
       if (scope && scope !== "all" && INDEX[i].mod !== scope) continue;
-      var sc = score(INDEX[i], terms, raw);
+      var sc = score(INDEX[i], terms, raw, concepts);
       if (sc >= 0) hits.push({ item: INDEX[i], sc: sc, ord: i });
     }
     hits.sort(function (a, b) { return b.sc - a.sc || a.ord - b.ord; });
@@ -89,12 +140,12 @@
 
   // Same precedence as search_sources.match_strength. Don't label a
   // keyword-only match or spelling suggestion as the best answer.
-  function strength(item, query) {
+  function strength(item, query, concepts) {
     if (!query || item.ask || item.match === "close") return 0;
     var reference = item.reference || (item.section === "Documents" ? item.hint : "");
     if ((reference || "").toLowerCase() === query) return 3;
     var title = item.title.toLowerCase();
-    if (title === query || (item.aliases || []).indexOf(query) !== -1) return 2;
+    if (title === query || exactPage(item, query, concepts)) return 2;
     return query.length >= 2 && title.indexOf(query) === 0 ? 1 : 0;
   }
 
@@ -115,8 +166,9 @@
   }
 
   // ---- "does this read like a question?" -------------------------------------
-  // Explicit questions get Ask first. Word count alone only adds an option
-  // after the results. Avoid reading a month and year as a Filipino question.
+  // Explicit questions get Ask first unless they name a page exactly.
+  // Word count alone adds an option after results. Avoid treating a month
+  // and year as a Filipino question.
   var QUESTION_WORDS = ["who", "what", "when", "where", "how", "is", "am", "do", "does", "can",
                         "sino", "ano", "kailan", "saan", "ilan", "may"];
   function explicitQuestion(q) {
@@ -177,18 +229,37 @@
     // ---- DB async state --------------------------------------------------
     var _dbTimer = null, _dbCtrl = null, _dbQuery = "";
     var _dbSequence = 0, _dbTimeout = null;
-    var _reportedEmpty = Object.create(null);    // per-page dedup for the csi:search-empty signal
-    var _reportedSearch = Object.create(null);   // ...and for csi:search (every settled search)
+    // Keep deduplication local to this box. Never send the query with a miss.
+    var _reportedSearch = new Set();
 
-    // Tell telemetry.js a search came up completely empty (page index AND DB
-    // records). Fired at most once per term per page load; the listener
-    // sanitizes the term before anything leaves the browser.
-    function _reportEmpty(raw) {
-      if (!raw || category !== "all" || _reportedEmpty[raw]) return;
-      _reportedEmpty[raw] = true;
+    function resultSection(item) {
+      return item.mod ? "Pages" : item.section;
+    }
+
+    function reportSearch(raw, hits) {
+      var key = category + ":" + raw;
+      if (_reportedSearch.has(key)) return;
+      _reportedSearch.add(key);
       try {
-        window.dispatchEvent(new CustomEvent("csi:search-empty", { detail: { term: raw } }));
+        var sections = {};
+        current.forEach(function (item) {
+          if (item.exit || item.ask || !item.section) return;
+          var section = resultSection(item);
+          sections[section] = (sections[section] || 0) + 1;
+        });
+        window.dispatchEvent(new CustomEvent("csi:search", { detail: {
+          hits: hits, sections: sections, category: category } }));
+        if (!hits) window.dispatchEvent(new CustomEvent("csi:search-empty", {
+          detail: { category: category } }));
       } catch (e) { /* telemetry is best-effort */ }
+    }
+
+    function reportSelection(item) {
+      if (!input.value.trim() || !item || item.exit || item.ask || item.dead) return;
+      try {
+        window.dispatchEvent(new CustomEvent("csi:search-select", {
+          detail: { section: resultSection(item) } }));
+      } catch (e) { /* never delay navigation */ }
     }
 
     function _clearStatus() {
@@ -359,7 +430,6 @@
                 _status("No matches. Check the spelling or try fewer words.");
                 recover(raw, indexes, false);
               }
-              _reportEmpty(raw);
             }
             // Long titles are common. Offer Ask after the results, with no
             // automatic selection, unless the user wrote an explicit question.
@@ -368,21 +438,8 @@
               listEl.insertAdjacentHTML("beforeend", askMarkup(item, current.length));
               current.push(item);
             }
-            // Every settled search (page hits + DB rows), once per term, so
-            // telemetry can give an empty RATE rather than just a count.
-            if (category === "all" && !_reportedSearch[raw]) {
-              _reportedSearch[raw] = true;
-              try {
-                // Counts per section, never the term: which kinds of result people get.
-                var sections = {};
-                current.forEach(function (c) {
-                  if (c.exit || c.ask || !c.section) return;
-                  sections[c.section] = (sections[c.section] || 0) + 1;
-                });
-                window.dispatchEvent(new CustomEvent("csi:search", { detail: {
-                  hits: real, sections: sections } }));
-              } catch (e) { /* telemetry is best-effort */ }
-            }
+            // An empty approvals queue or deadline filter is a valid answer.
+            if (!filtered) reportSearch(raw, real);
           })
           .catch(failed);
       }, 200);
@@ -394,6 +451,7 @@
       if (!item || item.dead) return;
       if (item.exit) { openPalette(input.value.trim()); return; }
       if (item.ask) { askAssistant(item); return; }
+      reportSelection(item);
       if (opts.onPick) opts.onPick(item);
       else window.location.href = item.url;
     }
@@ -477,7 +535,7 @@
         }
         var close = it.match === "close";
         var group = !raw ? it.section : it === best ? "Best match" :
-                    close ? "Close matches" : it.mod ? "Pages" : it.section;
+                    it.profile_choice ? "Choose a profile" : close ? "Close matches" : it.mod ? "Pages" : it.section;
         if (group !== lastSection) {
           html += '<li class="palette-group' + (it === best ? ' search-best' : '') +
                   (lastSection ? ' palette-divider' : '') + '" role="presentation">' + esc(group) + "</li>";
@@ -488,7 +546,7 @@
                 '" role="option" aria-selected="' + (i === active) + '" href="' + esc(it.url) + '" tabindex="-1">' +
                 '<span class="pi-title">' + mark(it.title, filtered ? "" : raw) + "</span>" +
                 '<span class="pi-hint">' + mark(it.hint, filtered ? "" : raw) + "</span>" +
-                (raw ? '<span class="pi-tag">' + esc((close ? "Close match · " : "") + it.section) + "</span>" : "") +
+                (raw ? '<span class="pi-tag">' + esc((close ? "Close match · " : "") + (it.profile_label || it.section)) + "</span>" : "") +
                 "</a></li>";
       }
       listEl.innerHTML = html;
@@ -511,16 +569,25 @@
 
     function rank(raw, selected) {
       var query = raw.toLowerCase().replace(/\s+/g, " ");
-      var highest = 0;
+      var concepts = intentConcepts(query);
+      var highest = 0, choices = [];
       best = null;
       current.forEach(function (item) {
-        var value = filtered ? 0 : strength(item, query);
+        if (item.profile_choice) choices.push(item);
+        var value = filtered ? 0 : strength(item, query, concepts);
         if (value > highest) { highest = value; best = item; }
         else if (value === highest) best = null;
       });
+      // Keep the server's staff-first choice order ahead of page suggestions.
+      if (choices.length) {
+        current = current.filter(function (it) { return !it.profile_choice; });
+        current.splice(current[0] && current[0].ask ? 1 : 0, 0, ...choices);
+      }
       if (best) {
+        // Preserve the question shortcut unless Enter has an exact page.
+        var askFirst = current[0].ask && !(best.mod && highest === 2);
         current.splice(current.indexOf(best), 1);
-        current.splice(current.length && current[0].ask ? 1 : 0, 0, best);
+        current.splice(askFirst ? 1 : 0, 0, best);
       }
       active = selected ? current.indexOf(selected) : -1;
       if (active < 0) active = current.findIndex(function (it) { return !it.dead; });
@@ -591,6 +658,17 @@
         opts.onEscape();
       }
     });
+    // Native links handle taps, modified clicks and middle clicks. Enter on
+    // the input navigates directly via go(), so it cannot fire both paths.
+    function linkSelection(e) {
+      if (e.defaultPrevented || (e.type === "auxclick" && e.button !== 1)) return;
+      var link = e.target.closest && e.target.closest('a[role="option"]');
+      if (link && link.id.startsWith(idPrefix)) {
+        reportSelection(current[Number(link.id.slice(idPrefix.length))]);
+      }
+    }
+    listEl.addEventListener("click", linkSelection);
+    listEl.addEventListener("auxclick", linkSelection);
     listEl.addEventListener("click", function (e) {
       var ask = e.target.closest && e.target.closest("a[data-ask]");
       if (ask) {
@@ -712,7 +790,19 @@
     }
   }
 
-  function init() { initPalette(); initInline(); }
+  function initFullResults() {
+    var filters = document.querySelector(".search-expanded .search-filters");
+    if (!filters || !window.matchMedia) return;
+    var phone = window.matchMedia("(max-width:640px)");
+    function fitFilters() {
+      // Keep keyboard focus visible when the window narrows.
+      filters.open = !phone.matches || filters.contains(document.activeElement);
+    }
+    fitFilters();
+    phone.addEventListener("change", fitFilters);
+  }
+
+  function init() { initPalette(); initInline(); initFullResults(); }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
   } else { init(); }

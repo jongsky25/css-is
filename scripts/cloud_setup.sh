@@ -15,6 +15,7 @@ if [[ ! -x .venv/bin/python ]]; then
 fi
 .venv/bin/python -c 'import sys; assert sys.version_info[:2] == (3, 11), "Use a Python 3.11 .venv; preserve/rename any existing environment first"'
 .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-test.txt
+bash scripts/install_pillow_backport.sh .venv/bin/python --native
 .venv/bin/python -m pip check
 node -e 'if (process.versions.node.split(".")[0] !== "24") process.exit(1)'
 tesseract --list-langs | grep -qx eng

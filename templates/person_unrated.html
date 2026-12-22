@@ -1,0 +1,8 @@
+{% extends "dash_layout.html" %}
+{% from "_components.html" import page_header, empty_state %}
+{% block title %}{{ name }} · CSS ratings{% endblock %}
+{% block content %}
+  <p><a href="/dashboard/people">← People</a></p>
+  {{ page_header(name, "CSS ratings") }}
+  {{ empty_state("No ratings available", "This profile has no CSS ratings to show yet.") }}
+{% endblock %}

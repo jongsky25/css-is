@@ -72,7 +72,7 @@ jobs:
           docker run --rm --network none office-connect:dependency-audit python -m pip check
           docker run --rm --network none office-connect:dependency-audit python -m pip freeze --all > dependency-results/runtime-installed.txt
           docker image inspect office-connect:dependency-audit --format '{{.Id}}' > dependency-results/image-id.txt
-          sha256sum requirements*.txt Dockerfile > dependency-results/source-sha256.txt
+          sha256sum requirements*.txt Dockerfile security/*.py security/pillow.patch > dependency-results/source-sha256.txt
       - name: Verify vendored browser dependency
         run: |
           python scripts/check_vendor_dependencies.py --audit-output dependency-results/vendor-audit.json
@@ -83,20 +83,34 @@ jobs:
           cp docs/dependencies/fullcalendar-manifest.json dependency-results/fullcalendar-manifest.json
       - name: Audit built runtime and generate SBOM
         run: |
-          .venv-audit/bin/pip-audit -r dependency-results/runtime-installed.txt --no-deps --disable-pip --strict --progress-spinner off -f json -o dependency-results/runtime-audit.json
-          python scripts/check_dependency_audit.py report dependency-results/runtime-installed.txt dependency-results/runtime-audit.json
-          .venv-audit/bin/pip-audit -r dependency-results/runtime-installed.txt --no-deps --disable-pip --strict --progress-spinner off -f cyclonedx-json -o dependency-results/runtime-sbom.cdx.json
+          # Preserve both unfiltered scans. Require exact coverage and the fixed
+          # extension inside this image before adjudicating the sole finding.
+          scan=0
+          sbom=0
+          .venv-audit/bin/pip-audit -r dependency-results/runtime-installed.txt --no-deps --disable-pip --strict --progress-spinner off -f json -o dependency-results/runtime-audit.json || scan=$?
+          .venv-audit/bin/pip-audit -r dependency-results/runtime-installed.txt --no-deps --disable-pip --strict --progress-spinner off -f cyclonedx-json -o dependency-results/runtime-sbom.cdx.json || sbom=$?
+          docker run --rm --network none -v "$PWD/dependency-results:/audit:ro" office-connect:dependency-audit \
+            python -m scripts.check_dependency_audit backport runtime /audit/runtime-installed.txt /audit/runtime-audit.json "$scan" \
+            --sbom /audit/runtime-sbom.cdx.json --sbom-status "$sbom" > dependency-results/runtime-backport.json
+          cat dependency-results/runtime-backport.json
       - name: Install and audit test, tooling and deployment inventories
         run: |
           for scope in test deploy; do
             python -m venv ".venv-${scope}"
             ".venv-${scope}/bin/python" -m pip install --require-hashes --only-binary=:all: -r "requirements-${scope}.txt"
+            if [ "$scope" = test ]; then
+              PILLOW_JUNIT=dependency-results/pillow.xml bash scripts/install_pillow_backport.sh .venv-test/bin/python
+            fi
             ".venv-${scope}/bin/python" -m pip check
             ".venv-${scope}/bin/python" -m pip freeze --all > "dependency-results/${scope}-installed.txt"
           done
           .venv-audit/bin/python -m pip freeze --all > dependency-results/tools-installed.txt
           python scripts/check_dependency_audit.py shared dependency-results/runtime-installed.txt dependency-results/test-installed.txt
-          for scope in test tools deploy; do
+          scan=0
+          .venv-audit/bin/pip-audit -r dependency-results/test-installed.txt --no-deps --disable-pip --strict --progress-spinner off -f json -o dependency-results/test-audit.json || scan=$?
+          .venv-test/bin/python -m scripts.check_dependency_audit backport test dependency-results/test-installed.txt dependency-results/test-audit.json "$scan" > dependency-results/test-backport.json
+          cat dependency-results/test-backport.json
+          for scope in tools deploy; do
             .venv-audit/bin/pip-audit -r "dependency-results/${scope}-installed.txt" --no-deps --disable-pip --strict --progress-spinner off -f json -o "dependency-results/${scope}-audit.json"
             python scripts/check_dependency_audit.py report "dependency-results/${scope}-installed.txt" "dependency-results/${scope}-audit.json"
           done
@@ -155,6 +169,7 @@ jobs:
         run: |
           python -m venv .venv-test
           .venv-test/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-test.txt
+          bash scripts/install_pillow_backport.sh .venv-test/bin/python
           .venv-test/bin/python -m pip check
           .venv-test/bin/python -m playwright install --with-deps chromium
           echo "$PWD/.venv-test/bin" >> "$GITHUB_PATH"
@@ -214,6 +229,7 @@ jobs:
         run: |
           python -m venv .venv-webkit
           .venv-webkit/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-test.txt
+          bash scripts/install_pillow_backport.sh .venv-webkit/bin/python
           .venv-webkit/bin/python -m pip check
           .venv-webkit/bin/python -m playwright install --with-deps webkit
       - name: Verify Documents and beach journeys in WebKit
