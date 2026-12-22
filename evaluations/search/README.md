@@ -67,6 +67,22 @@ opens both destinations for a synthetic colleague with ratings. It also
 covers the labels and keyboard selection. “My to-do list” still misses
 its destination and two mobile questions still put Ask first.
 
+## To-do list comparison
+
+Commit `9c37a31c` adds [to-do list spellings](../../docs/TYPO_TOLERANT_SEARCH.md#opening-a-page-by-name)
+to My work. Compared with `7ecb602a`, “my to-do list” moved from missing
+to first on both interfaces. The other 111 queries retained their ranks.
+The original baseline and targets are unchanged.
+
+| Interface | First before | First after | Top three after | Missing after |
+| --- | ---: | ---: | ---: | ---: |
+| Mobile search | 109 | 110 | 112 | 0 |
+| Full results | 111 | 112 | 112 | 0 |
+
+On mobile, “who is working from home” and “is the conference room free?”
+still place Ask first and the target page second. These scores measure link
+placement on the fixed examples. They do not measure answer accuracy.
+
 ## Reproduce
 
 Use the [isolated cloud setup](../../docs/CLOUD_WORKSPACE.md). From the repo

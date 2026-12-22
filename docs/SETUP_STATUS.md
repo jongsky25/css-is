@@ -1,3 +1,25 @@
+## To-do list search — December 22, 2026
+
+Branch `fix/search-todo-list` builds on [#946](https://github.com/jongsky25/css-is/pull/946)
+at `7ecb602a`. Commit `9c37a31c` reuses the existing page spelling rules
+for [My work](TYPO_TOLERANT_SEARCH.md#opening-a-page-by-name). “My to-do list”,
+“my to do list” and “my todo list” open Shared work → Needs my action.
+Record matching, permissions, Ask and telemetry are unchanged.
+
+On the [112 fixed queries](../evaluations/search/README.md#to-do-list-comparison),
+mobile improved from 109 to 110 first results and Full results from 111 to
+112. All targets appeared in the top two. Only the to-do list changed rank.
+The three accuracy checks and 15 navigation and category checks passed.
+The phone test passed again in Chromium and Linux WebKit with an explicit
+check for the active work tab. All 50 navigation phrases passed. Verified
+the comparison at widths of 320, 390 and 1280 pixels. No physical phone
+test. Release note, AI contract, documentation links and diff checks passed.
+
+Next, review whether the two mobile questions that lead with Ask should
+offer the relevant page first. Keep this fix in draft until #946 lands,
+then recheck against main. The shared preview remains reserved for #937.
+No production release authorized for this change.
+
 ## Staff profiles and CSS ratings — December 22, 2026
 
 Branch `feat/search-profile-choices` builds on [#944](https://github.com/jongsky25/css-is/pull/944)
