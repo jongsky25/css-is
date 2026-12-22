@@ -1,3 +1,40 @@
+## Search release checks and page navigation — December 22, 2026
+
+Both [mobile CI](https://github.com/jongsky25/css-is/actions/runs/50953101834)
+and [analytics CI](https://github.com/jongsky25/css-is/actions/runs/50953541030)
+passed metadata, six Python shards and WebKit. The dependency audit failed,
+which also failed Required checks. A fresh local audit used the actual #937
+image inventory. All 72 runtime package versions matched the test environment.
+Pillow 13.0.0 was the only finding in the runtime and 88-package test inventories.
+The 18 deployment and 32 tool packages passed. Lock fingerprints and the vendored
+libraries passed. No patched wheel was available on PyPI. No lock or gate changed.
+
+[Mobile #937](https://github.com/jongsky25/css-is/pull/937) retains release approval.
+Check for a fixed Pillow release, update locks and rerun all gates before merging.
+Verify backup, deployment, version and health. Then retarget
+[analytics #938](https://github.com/jongsky25/css-is/pull/938) to main for separate review.
+Keep the shared preview on the earlier mobile commit until that review is complete.
+
+On `feat/search-page-intent` from #938 at `cc0e6eab`, commit `603da5fa`
+recognizes [complete page commands](TYPO_TOLERANT_SEARCH.md#opening-a-page-by-name).
+Of twelve deliberately chosen navigation phrases, quick Enter selected the
+expected page in one case before the change and all twelve afterward.
+Full results improved from two to twelve Best matches. These are synthetic
+regression examples. They do not measure staff behavior. No AI service,
+permission change, production data or new telemetry is involved.
+
+The initial search run passed 152 of 153 cases. After fixing the Ask ordering,
+all 24 cases in a shuffled navigation run passed, including that failure and
+a new check for a record tied with a page title. Seven Linux WebKit journeys
+passed. There were 161 distinct passing cases across runs. JavaScript syntax,
+diff, release-note and AI evaluation contract checks passed. No physical
+phone was used.
+
+Keep this change in draft. After #938 lands, retarget it to main and check
+the updated base. On a phone, try “Who is onsite?” and “Open my tasks”.
+Check that Enter opens the intended screen and that Ask remains available
+for the question. The draft has no production release approval.
+
 ## Mobile search release blocked by the dependency audit — December 22, 2026
 
 The user authorized merging [#937](https://github.com/jongsky25/css-is/pull/937).
