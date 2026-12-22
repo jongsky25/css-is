@@ -10,6 +10,7 @@ route is behind it. Who may SEE which item is decided in office_calendar.py.
 """
 from __future__ import annotations
 
+from calendar import monthrange
 from datetime import date, timedelta
 from urllib.parse import parse_qs, quote, urlencode
 
@@ -810,38 +811,46 @@ def make_router(templates, get_conn, today_local, *, can_manage_event=None, noti
             "labels": {"new": "New", "changed": "Changed", "cancelled": "Cancelled"}})
 
     @router.get("/calendar/birthdays", response_class=HTMLResponse)
-    def calendar_birthdays(request: Request, month: str = ""):
-        """The month's celebrants, grouped by section and printable — for the welfare or
-        celebrations committee. Lists only the birthdays this viewer may already see."""
+    def calendar_birthdays(request: Request, month: str = "", year: str = "", order: str = "section"):
+        """The printable list uses only birthday occurrences already visible to this viewer."""
         today = today_local()
         try:
-            m = int(month) if month else today.month
-            if not 1 <= m <= 12:
-                raise ValueError
-        except ValueError:
+            first = date(int(year) if year else today.year, int(month) if month else today.month, 1)
+        except (ValueError, OverflowError):
             return RedirectResponse("/calendar/birthdays", status_code=303)
-        year = today.year
-        first = date(year, m, 1)
-        last = (date(year + (m == 12), m % 12 + 1, 1)) - timedelta(days=1)
+        last = first.replace(day=monthrange(first.year, first.month)[1])
+        by_date = order == "date"
+
+        def month_url(day, chronological=by_date):
+            params = {"month": day.month, "year": day.year}
+            if chronological:
+                params["order"] = "date"
+            return "/calendar/birthdays?" + urlencode(params)
+
         conn = get_conn()
         try:
             items = oc.items_between(conn, request.state.user, first, last, scope="bureau",
                                      layers=["birthdays"])
         finally:
             conn.close()
+        # Sort once so a section and the date view use the same tie-break for shared dates.
+        people = [{"name": i["people"][0]["name"], "unit": i["owner_label"] or "Other",
+                   "date": date.fromisoformat(i["start"])} for i in items]
+        people.sort(key=lambda p: (p["date"], p["name"].casefold(), p["unit"].casefold()))
         groups = {}
-        for i in items:
-            d = date.fromisoformat(i["start"])
-            groups.setdefault(i["owner_label"] or "Other", []).append(
-                {"name": i["title"].replace("🎂 ", ""), "day": d.day, "weekday": d.strftime("%a"),
-                 "date": d, "today": d == today})
-        for g in groups.values():
-            g.sort(key=lambda r: (r["day"], r["name"].lower()))
+        for person in people:
+            groups.setdefault(person["unit"], []).append(person)
+        upcoming = next((p["date"] for p in people if p["date"] >= today), None)
         return templates.TemplateResponse(request, "calendar_birthdays.html", {
-            "nav_active": "calendar", "show_scope": False, "month": m, "year": year,
-            "month_name": first.strftime("%B"), "n": len(items),
+            "nav_active": "calendar", "show_scope": False, "month": first.month, "year": first.year,
+            "month_name": first.strftime("%B"), "today": today, "people": people,
             "groups": sorted(groups.items(), key=lambda kv: (kv[0] == "Other", kv[0].lower())),
-            "prev": (m - 2) % 12 + 1, "next": m % 12 + 1,
+            "by_date": by_date, "date_url": month_url(first, True), "section_url": month_url(first, False),
+            "upcoming": upcoming, "is_current": first <= today <= last, "current_url": month_url(today),
+            "months": [(first.replace(month=n).strftime("%B"), month_url(first.replace(month=n)))
+                       for n in range(1, 13)],
+            "prev": month_url(first - timedelta(days=1)) if first > date.min else None,
+            "next": month_url(last + timedelta(days=1)) if last < date.max else None,
         })
 
     @router.get("/calendar/new", response_class=HTMLResponse)
