@@ -11,6 +11,7 @@ from tests.test_search_navigation import test_phone_destinations_and_long_docume
 from tests.test_search_outcomes_browser import test_mobile_search_outcomes
 from tests.test_search_page_intent import (
     test_mobile_navigation_before_ask,
+    test_phone_reports_attendance_and_bookings,
     test_phone_roster_and_room_questions,
     test_taglish_home_keeps_original_query_and_ask_option,
 )

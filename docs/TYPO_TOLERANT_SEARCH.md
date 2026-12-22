@@ -56,7 +56,7 @@ names and leave record searches unchanged.
 
 ### Finding everyday pages
 
-These four destinations also recognize **show**, **show me**, **patingin ng**
+The destinations in this section also recognize **show**, **show me**, **patingin ng**
 and **patingin po ng** followed by a page name or recognized phrase.
 
 | Destination | English | Filipino | Taglish |
@@ -71,11 +71,37 @@ Supplies opens the page where you can make a request. Search sends the
 original query to record lookup and preserves it for anyone who chooses Ask.
 
 The server attaches [complete phrase patterns](../search_sources.py) only
-to the four authorized pages. The browser and server match the same patterns
+to authorized pages. The browser and server match the same patterns
 against the entire phrase. Names, references and qualifiers left over after
 a match prevent the shortcut. Spelling suggestions can also check individual
 multiword aliases of these pages when the first word matches exactly.
 For example, **my documetns** offers Documents as a **Close match**.
+
+### Reports, attendance and bookings
+
+Try a complete phrase to go directly to a page. For example, **team ratings**
+opens Teams and **rating trends over time** opens Trends. The CSS search
+box includes the report pages. Use global Search for the roster, wellness,
+rooms and meals.
+
+| Destination | English | Filipino or Taglish |
+| --- | --- | --- |
+| Activity report | Activity evaluations | Pagsusuri ng mga gawain |
+| Teams | Scores by team | Ratings ng bawat team |
+| Participation | Show survey participation | Pakikilahok sa sarbey |
+| Trends | How are ratings changing over time? | Ano ang trend ng ratings? |
+| Daily roster | Onsite staff | Sino naka WFH today? |
+| My wellness break | Wellness hours left | Natitirang oras ng pahinga |
+| Apply for a break | Request a wellness break | Mag-apply ng wellness break |
+| Conference room | Available meeting slots | Bakanteng oras sa silid-pulungan |
+| My room reservations | My booked rooms | Mga silid na pinareserba ko |
+| Request meals | Submit a meal request | Humiling ng pagkain |
+| My meal requests | Where are my food orders? | Nasaan ang mga hiniling kong pagkain? |
+
+Opening an application or request form leaves it unsubmitted. To check an
+existing request, use **my booked rooms** or **my meal orders**. The
+roster opens on the current day. Ask stays available for questions, including
+ones about another date.
 
 ### Roster and conference room questions
 
@@ -165,13 +191,14 @@ The [phrase list](../search_rules.py) uses whole phrases, ignores case and repea
 
 Run the [search benchmarks](../evaluations/search/README.md#reproduce) to
 compare the mobile search button and Full results. Report the 112 development
-queries, [104 broader examples](../evaluations/search/README.md#independent-phrase-check)
-and [24 extra page examples](../evaluations/search/pages.csv) separately.
-All three sets check link placement and access with synthetic data.
+queries, [104 broader examples](../evaluations/search/README.md#independent-phrase-check),
+[24 everyday page examples](../evaluations/search/pages.csv) and
+[33 report, attendance and booking examples](../evaluations/search/services.csv)
+separately. All four sets check link placement and access with synthetic data.
 
 Focused coverage includes edit/length/numeric bounds, ranking/deduplication, current-role filtering before matching, revoked-session handling, scope isolation, status privacy, inactive/archived exclusion, non-candidate private records, oversized catalogs, matcher failure and native fallback. Real Chromium against a local application server exercises mobile exact-before-close ordering, keyboard navigation, CSS → global search, no-JavaScript links, markup-safe labels, delayed query reuse/clearing, search-service failure and deterministic delayed-tour focus protection.
 
-Run the Chromium suite against isolated test data. The second command reuses ten journeys in Linux WebKit and requires Playwright WebKit with its system dependencies.
+Run the Chromium suite against isolated test data. The second command reuses eleven journeys in Linux WebKit and requires Playwright WebKit with its system dependencies.
 
 ```sh
 .venv/bin/python scripts/cloud_workspace.py test tests/test_search*.py tests/test_colleague_status.py tests/test_tours.py tests/test_shared_accessibility.py tests/test_deploy_hf.py

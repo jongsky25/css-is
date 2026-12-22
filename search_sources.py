@@ -131,6 +131,13 @@ _MEETINGS = r"(?:mga )?(?:pulong|meetings?|pagpupulong)"
 _SUPPLIES = r"(?:(?:office )?(?:supplies|stationery)|office materials|pens and paper|paper and pens)"
 _GAMIT = r"(?:mga )?(?:(?:gamit|kagamitan) sa (?:opisina|tanggapan)|papel at panulat)"
 
+_SCORES = r"(?:ratings?|scores?)"
+_MARKS = rf"(?:marka|{_SCORES})"
+_TODAY_SUFFIX = r"(?: ngayon| today| ngayong araw)?"
+_BREAK_HOURS = r"(?:oras ng pahinga|wellness hours)"
+_ROOM = r"(?:silid[- ]?pulungan|conference room|meeting room)"
+_FOOD = r"(?:meals?|food|pagkain)"
+
 PAGE_PATTERNS = {
     "documents": "|".join((
         rf"my (?:pending )?{_PERSONAL_DOCS}",
@@ -161,6 +168,66 @@ PAGE_PATTERNS = {
         r"pang[- ]?office na (?:gamit|kagamitan)",
         rf"(?:saan (?:ako )?pu?wedeng )?humingi ng (?:{_GAMIT}|{_SUPPLIES})",
         rf"(?:(?:saan|paano) )?(?:mag(?:re)?[- ]?request|pahingi) ng (?:{_SUPPLIES}|{_GAMIT})",
+    )),
+    # CSS reports. Keep evaluations, unit scores, response counts and
+    # changes over time separate, even when they share the same nouns.
+    "activities": "|".join((
+        rf"(?:activity|event) (?:evaluations?|{_SCORES}|assessments?)",
+        r"(?:mga )?(?:pagsusuri|pagtatasa|evaluations?) ng (?:mga )?(?:gawain|aktibidad|activity|activities)",
+    )),
+    "teams": "|".join((
+        rf"(?:team|unit) {_SCORES}(?: natin)?",
+        rf"{_SCORES} (?:by|per) (?:team|unit)",
+        rf"(?:mga )?{_MARKS} ng (?:mga |bawat )?(?:pangkat|team|unit)",
+    )),
+    "participation": "|".join((
+        r"survey (?:participation|response rates?)",
+        r"(?:pakikilahok|participation) sa (?:mga )?(?:sarbey|survey)",
+    )),
+    "trends": "|".join((
+        rf"{_SCORES} trends?(?: over time)?",
+        rf"how (?:are {_SCORES} changing|have {_SCORES} changed) over time",
+        rf"(?:ano ang )?(?:trends?|pagbabago) ng (?:mga )?{_MARKS}",
+        rf"paano nagbabago ang (?:mga )?{_MARKS}(?: sa paglipas ng panahon)?",
+    )),
+    # The roster opens on today's date. Other dates stay with Ask.
+    "work_arrangement_day": "|".join((
+        r"(?:on[- ]?site|remote) (?:staff|employees)(?: today)?",
+        r"who (?:works remotely|is working remotely|is on[- ]?site|is working from home)(?: today)?",
+        r"(?:mga )?(?:kawani|empleyado) sa (?:opisina|tanggapan)(?: ngayon)?",
+        rf"(?:mga |sino (?:ang )?)?naka[- ]?(?:on[- ]?site|wfh){_TODAY_SUFFIX}",
+        rf"sino (?:ang )?(?:nagtatrabaho sa bahay|nasa bahay at nagtatrabaho){_TODAY_SUFFIX}",
+    )),
+    "wellness": "|".join((
+        r"(?:my )?(?:remaining wellness hours|wellness hours (?:left|remaining))",
+        r"how many wellness hours do i have left",
+        rf"natitira(?:ng| kong) {_BREAK_HOURS}",
+        rf"(?:ilang )?{_BREAK_HOURS} (?:ang|na) natitira(?: sa akin| ko)?",
+    )),
+    "wellness_apply": "|".join((
+        r"(?:request|book|apply for) (?:a )?wellness break",
+        r"mag[- ]?(?:apply|file) ng wellness(?: break)?",
+        r"(?:humiling|maghain ng kahilingan) (?:ng oras para magpahinga|para sa pahinga)",
+    )),
+    # Availability, personal reservations, new meal requests and order history.
+    "rooms": "|".join((
+        r"(?:available|free) (?:conference room|meeting|meeting room) (?:slots|times)",
+        rf"(?:bakanteng|available na) oras sa {_ROOM}",
+        rf"(?:kailan|kelan) bakante ang {_ROOM}",
+    )),
+    "rooms_mine": "|".join((
+        r"my (?:booked|reserved) rooms?",
+        r"(?:mga )?(?:silid|rooms?) na (?:pinareserba|na[- ]?book|ni[- ]?reserve) ko",
+        rf"(?:mga )?(?:reserbasyon|bookings?) ko sa (?:silid|{_ROOM})",
+    )),
+    "rooms_meals_mine": "|".join((
+        rf"(?:place|submit|make|file) (?:a |an )?{_FOOD} (?:request|order)",
+        rf"(?:humiling|magpahanda|mag[- ]?(?:order|request)) ng {_FOOD}",
+    )),
+    "meals_mine": "|".join((
+        rf"(?:where are )?my {_FOOD} (?:orders?|requests?)",
+        rf"(?:nasaan ang )?(?:mga )?{_FOOD} (?:orders?|requests?) ko",
+        rf"(?:nasaan ang )?(?:mga )?(?:hiniling kong|hiling ko para sa) {_FOOD}",
     )),
 }
 

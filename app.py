@@ -6969,7 +6969,10 @@ def search_page(request: Request, q: str = "", scope: str = "all", category: str
             hay = " ".join(it[k] for k in ("title", "hint", "kw", "section")).lower()
             if search_sources.exact_page(it, ql) or all(t in hay for t in terms):
                 results.append(it)
-        results.sort(key=lambda it: -search_sources.match_strength(it, ql))
+        # As in live search, prefer a term in a page title to one in a hint
+        # or keyword when the two pages have the same match strength.
+        results.sort(key=lambda it: (-search_sources.match_strength(it, ql),
+                                     ql not in it["title"].lower()))
 
     records, close_results = [], []
     limited = False

@@ -12,6 +12,17 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "Show me event evaluations": "/reports?type=2",
+    "patingin ng mga marka ng bawat team": "/dashboard/teams",
+    "pakikilahok sa survey": "/dashboard/participation",
+    "How have scores changed over time?": "/dashboard/trends",
+    "sino ang naka-onsite ngayong araw?": "/work-arrangement/day",
+    "my remaining wellness hours": "/wellness",
+    "mag-apply ng wellness": "/wellness/apply",
+    "kailan bakante ang conference room?": "/rooms",
+    "my reserved rooms": "/rooms/mine",
+    "mag order ng pagkain": "/meals/new",
+    "Nasaan ang mga food orders ko?": "/meals/mine",
     "Show me my pending papers": "/documents/actions",
     "patingin po ng mga dokumento ko": "/documents/actions",
     "docs na kailangan kong suriin": "/documents/actions",
@@ -96,6 +107,15 @@ def test_full_page_navigation_examples(viewer):
 
 def test_commands_cannot_broaden_search_or_match_incomplete_titles(viewer):
     for query, constraints in [
+        ("team ratings", {"category": "people"}),
+        ("my booked rooms", {"scope": "css"}),
+        ("onsite staff", {"scope": "css"}),
+        ("submit a meal request", {"category": "documents"}),
+        ("sino naka WFH bukas?", {}),
+        ("wellness hours left for Mira", {}),
+        ("how are ratings changing over time for Paolo?", {}),
+        ("free conference room slots at 3 pm", {}),
+        ("my meal orders MR-101", {}),
         ("show me my pending papers", {"scope": "css"}),
         ("upcoming meetings", {"category": "people"}),
         ("my unfinished tasks", {"category": "documents"}),
@@ -132,6 +152,17 @@ def test_commands_cannot_broaden_search_or_match_incomplete_titles(viewer):
         assert not page.context["groups"].get("Best match")
         assert not any(r["url"] in ("/documents/actions?view=work", "/documents/intake")
                        for r in page.context["results"])
+
+
+def test_css_reporting_scope_and_partial_page_title(viewer):
+    reports = viewer.get("/search", params={"scope": "css", "q": "ratings ng bawat team"}).context
+    assert reports["groups"]["Best match"][0]["url"] == "/dashboard/teams"
+    assert all(item["mod"] == "css" for item in reports["results"])
+    # The home page also mentions wellness. Favor the page title, without
+    # labeling a fragment as an exact match.
+    partial = viewer.get("/search", params={"q": "wellnes", "category": "pages"}).context
+    assert partial["results"][0]["url"] == "/wellness"
+    assert "Best match" not in partial["groups"]
 
 
 def test_document_alias_typo_stays_a_suggestion_in_scope(viewer):
@@ -221,6 +252,52 @@ def test_mobile_navigation_before_ask(grid_browser, app_mod, monkeypatch, tmp_pa
             expect(page).to_have_url(base + "/documents/actions?view=work")
             expect(page.locator('[data-tour="documents-work-views"] [aria-current="page"]')).to_have_text(
                 "Needs my action")
+            assert not asked
+        finally:
+            context.close()
+            conn.close()
+
+
+def test_phone_reports_attendance_and_bookings(grid_browser, app_mod, monkeypatch, tmp_path):
+    conn = st.connect(app_mod.DB)
+    with live_app(app_mod.app) as base:
+        monkeypatch.setenv("CSS_BASE_URL", base)
+        context = context_for(grid_browser, conn, base, service_workers="block", has_touch=True)
+        try:
+            page = context.new_page()
+            asked = []
+            page.route("**/api/ai/**", lambda route: (asked.append(route.request.url), route.abort()))
+            page.goto(base + "/")
+            page.locator("#navSearchBtn").tap()
+            field = page.locator("#cmdkInput")
+            results = page.locator("#cmdkResults")
+            selected = results.locator("a[aria-selected=true]")
+            assert page.evaluate("CSSSearch.search('team ratings','css')[0].url") == "/dashboard/teams"
+            assert not page.evaluate("CSSSearch.search('onsite staff','css').length")
+            for name, query, target in [
+                ("ratings", "Ratings ng bawat team", "/dashboard/teams"),
+                ("roster", "Sino naka WFH today?", "/work-arrangement/day"),
+                ("balance", "Natitirang oras ng pahinga", "/wellness"),
+                ("apply", "Mag-apply ng wellness break", "/wellness/apply"),
+                ("slots", "Free conference room slots", "/rooms"),
+                ("bookings", "My booked rooms", "/rooms/mine"),
+                ("new", "Humiling ng pagkain", "/meals/new"),
+                ("history", "Nasaan ang meal requests ko?", "/meals/mine"),
+            ]:
+                with page.expect_response("**/api/search?**") as lookup:
+                    field.fill(query)
+                assert parse_qs(urlsplit(lookup.value.url).query)["q"] == [query]
+                expect(results.locator(".palette-loading")).to_have_count(0)
+                expect(selected).to_have_attribute("href", target)
+                if query.endswith("?"):
+                    expect(results.locator("a[data-ask]")).to_contain_text(query)
+                page.screenshot(path=tmp_path / f"services-{name}.png")
+            field.press("Enter")
+            expect(page).to_have_url(base + "/meals/mine")
+            page.locator("#navSearchBtn").tap()
+            for query in ("Sino naka WFH bukas?", "Is the conference room free at 3 pm?"):
+                field.fill(query)
+                expect(selected).to_have_attribute("data-ask", "")
             assert not asked
         finally:
             context.close()
