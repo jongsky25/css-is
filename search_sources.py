@@ -30,6 +30,7 @@ import rooms
 import storage as st
 import search_office
 import search_typo
+import survey_reports
 import tours
 
 log = logging.getLogger("search_sources")
@@ -150,7 +151,7 @@ def match_strength(row, query):
 
 def group_results(rows, query):
     """Promote a unique strongest match and preserve each source's ordering."""
-    groups, seen = {}, set()
+    groups, seen, choices = {}, set(), []
     best, highest = None, 0
     for row in rows:
         # Requests and bookings share a landing page but carry distinct dates.
@@ -161,12 +162,19 @@ def group_results(rows, query):
             continue
         seen.add(key)
         group = "Pages" if "mod" in row else row["section"]
-        groups.setdefault(group, []).append(row)
+        section_rows = groups.setdefault(group, [])  # Retain continuation links after promotion.
+        if row.get("profile_choice"):
+            choices.append(row)
+            group = "Choose a profile"
+        else:
+            section_rows.append(row)
         value = match_strength(row, query)
         if value > highest:
             best, highest = (group, row), value
         elif value == highest:
             best = None
+    if choices:
+        groups = {"Choose a profile": choices, **groups}
     if best:
         group, row = best
         groups[group].remove(row)
@@ -208,20 +216,24 @@ def _people(conn, user, terms, ctx):
     query = " ".join(terms)
     params = [word for word in terms for _ in cols]
     rows = []
-    for r in conn.execute(f"""
-        SELECT rp.id, rp.name, COALESCE(rp.position, rp.designation, '') AS role_text,
+    candidates = conn.execute(f"""
+        SELECT rp.id, rp.name, rp.hidden_public, rp.position, rp.designation,
+               COALESCE(rp.position, rp.designation, '') AS role_text,
                COALESCE(ou.name, rp.agency, '') AS unit
         FROM resource_person rp LEFT JOIN org_unit ou ON ou.id = rp.org_unit_id
         WHERE {where}
         ORDER BY lower(rp.name)=? DESC, instr(lower(rp.name),?)=1 DESC,
-                 instr(lower(rp.name),?)>0 DESC, rp.id
-        LIMIT ? OFFSET ?""", [*params, query, query, query, _limit(ctx), ctx.get("offset", 0)]):
+                 instr(lower(rp.name),?)>0 DESC, rp.id""", [*params, query, query, query])
+    # Apply the report's visibility check before counting or paging matches.
+    visible = (r for r in candidates if survey_reports.can_view_resource_person(user, dict(r)))
+    bounds = _window(ctx)
+    for r in islice(visible, bounds.start, bounds.stop):
         hint = " · ".join(x for x in [r["role_text"], r["unit"]] if x) or "Directory"
         rows.append({
             "title": r["name"],
             "hint": hint,
             "url": f"/dashboard/people/{r['id']}",
-            "section": "People", "kw": "",
+            "section": "People", "profile_label": "CSS ratings", "kw": "",
         })
     return rows
 
@@ -403,7 +415,7 @@ def _colleagues(conn, user, terms, ctx):
         bits = [b for b in (p["position"], p["unit"]) if b]
         bits.append(_today_label(status.get(p["user_id"])))
         rows.append({"title": p["name"], "hint": " · ".join(bits), "url": f"/people/{p['user_id']}",
-                     "section": "Colleagues", "kw": ""})
+                     "section": "Colleagues", "profile_label": "Staff profile", "kw": ""})
     return rows
 
 
@@ -497,7 +509,7 @@ def _close_matches(conn, user, query, ctx, scope='all', pages=(), excluded=()):
             for person in sorted(people, key=lambda p:(p['name'].casefold(),p['user_id'])):
                 bits = [b for b in (person['position'],person['unit']) if b]
                 row = {'title':person['name'],'hint':' · '.join(bits), 'url':f"/people/{person['user_id']}",
-                       'section':'Colleagues','kw':''}
+                       'section':'Colleagues','profile_label':'Staff profile','kw':''}
                 colleague_ids[row['url']] = person['user_id']
                 text = ' '.join(person[k] for k in ('name','nickname','position','unit'))
                 candidates.append((row,text))
@@ -511,10 +523,24 @@ def _close_matches(conn, user, query, ctx, scope='all', pages=(), excluded=()):
     return ranked
 
 
+def _profile_choices(rows, query):
+    """Offer each visible destination separately. A shared name is not an identity."""
+    if not query:
+        return rows
+    staff, reports, rest = [], [], []
+    for row in rows:
+        if row.get("section") in ("Colleagues", "People") and row.get("title", "").lower() == query:
+            (staff if row["section"] == "Colleagues" else reports).append(row)
+        else:
+            rest.append(row)
+    if not staff or not reports:
+        return rows
+    return [dict(row, profile_choice=True) for row in staff + reports] + rest
+
+
 def run_sources(conn, user, terms, ctx, scope="all", sources=None):
-    """Rows from every source for `scope`, in source order. A source that raises is
-    logged and skipped. The live API has both per-source and total caps.
-    The full page keeps a separate bounded group for each source."""
+    """Collect bounded rows in source order, promoting exact profile choices last.
+    A source that raises is logged and skipped. The live API also has a total cap."""
     scope = normalize_scope(scope)
     out = []
     if ctx.get("rule"):
@@ -534,10 +560,8 @@ def run_sources(conn, user, terms, ctx, scope="all", sources=None):
             log.exception("search source %r failed", src.get("key"))
             continue
         out.extend(rows)
-    if ctx.get("full"):
-        return out
-    if len(out) > TOTAL_CAP:
-        query = " ".join(terms)
+    query = " ".join(terms)
+    if not ctx.get("full") and len(out) > TOTAL_CAP:
         # Reserve space for strong matches even from late sources. Keep rows
         # from one section together so the palette has one heading per group.
         out = nlargest(TOTAL_CAP, out, key=lambda row: _score(row, query))
@@ -545,4 +569,4 @@ def run_sources(conn, user, terms, ctx, scope="all", sources=None):
         for row in out:
             groups.setdefault(row["section"], []).append(row)
         out = [row for group in groups.values() for row in group]
-    return out[:TOTAL_CAP]
+    return _profile_choices(out, query)

@@ -30,6 +30,21 @@ On phones, Full results shows the current category in one row. Tap **Category** 
 
 Choose a category to narrow a search before source limits apply. **All results** removes the category filter. **People** includes resource persons and colleagues. **My items** includes personal to-dos, requests and room bookings. Wellness results use the same 25 most recent claims shown on the wellness page. Search reads only the claim ID, date, time and status from that history. **Pages**, **Documents**, **Calendar**, **Activities** and **Help** each search their own area. The CSS box offers only Pages, People (resource persons) and Activities alongside All results. Search everything clears the category and opens global search. Clearing the query resets the category. Record searches use literal matching except for the whole phrases described below. They do not send records to the assistant.
 
+## Choosing a profile
+
+When an exact name matches both a **Staff profile** and **CSS ratings**, the
+search button and Full results show **Choose a profile**. The staff link comes
+first for directory lookups. Use the position and unit to distinguish people
+who share a name. Each link stays separate. A unique exact document reference
+still takes priority. Partial names and spelling suggestions keep their normal
+groups.
+
+The People category includes both destinations. CSS search only shows the
+reporting side. Report visibility is checked before pagination using the same
+rule as the report page. A visible profile with no ratings explains that on
+the report page. The directory retains its existing status privacy settings.
+Selection counts still use the original Colleagues and People sections.
+
 ## Opening a page by name
 
 Use **Open my tasks**, **Go to my calendar** or **Buksan ang kalendaryo** in the search box or Full results. The words after **open**, **go to** or **buksan ang** must match a complete page title or one of its known names. Search allows a final question mark and recognizes curly apostrophes in page names. The same account, scope and category restrictions apply.
@@ -114,7 +129,7 @@ Run the [112-query search accuracy benchmark](../evaluations/search/README.md) t
 
 Focused coverage includes edit/length/numeric bounds, ranking/deduplication, current-role filtering before matching, revoked-session handling, scope isolation, status privacy, inactive/archived exclusion, non-candidate private records, oversized catalogs, matcher failure and native fallback. Real Chromium against a local application server exercises mobile exact-before-close ordering, keyboard navigation, CSS → global search, no-JavaScript links, markup-safe labels, delayed query reuse/clearing, search-service failure and deterministic delayed-tour focus protection.
 
-Run the Chromium suite against isolated test data. The second command reuses eight journeys in Linux WebKit and requires Playwright WebKit with its system dependencies.
+Run the Chromium suite against isolated test data. The second command reuses nine journeys in Linux WebKit and requires Playwright WebKit with its system dependencies.
 
 ```sh
 .venv/bin/python scripts/cloud_workspace.py test tests/test_search*.py tests/test_colleague_status.py tests/test_tours.py tests/test_shared_accessibility.py tests/test_deploy_hf.py

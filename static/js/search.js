@@ -496,7 +496,7 @@
         }
         var close = it.match === "close";
         var group = !raw ? it.section : it === best ? "Best match" :
-                    close ? "Close matches" : it.mod ? "Pages" : it.section;
+                    it.profile_choice ? "Choose a profile" : close ? "Close matches" : it.mod ? "Pages" : it.section;
         if (group !== lastSection) {
           html += '<li class="palette-group' + (it === best ? ' search-best' : '') +
                   (lastSection ? ' palette-divider' : '') + '" role="presentation">' + esc(group) + "</li>";
@@ -507,7 +507,7 @@
                 '" role="option" aria-selected="' + (i === active) + '" href="' + esc(it.url) + '" tabindex="-1">' +
                 '<span class="pi-title">' + mark(it.title, filtered ? "" : raw) + "</span>" +
                 '<span class="pi-hint">' + mark(it.hint, filtered ? "" : raw) + "</span>" +
-                (raw ? '<span class="pi-tag">' + esc((close ? "Close match · " : "") + it.section) + "</span>" : "") +
+                (raw ? '<span class="pi-tag">' + esc((close ? "Close match · " : "") + (it.profile_label || it.section)) + "</span>" : "") +
                 "</a></li>";
       }
       listEl.innerHTML = html;
@@ -530,13 +530,19 @@
 
     function rank(raw, selected) {
       var query = raw.toLowerCase().replace(/\s+/g, " ");
-      var highest = 0;
+      var highest = 0, choices = [];
       best = null;
       current.forEach(function (item) {
+        if (item.profile_choice) choices.push(item);
         var value = filtered ? 0 : strength(item, query);
         if (value > highest) { highest = value; best = item; }
         else if (value === highest) best = null;
       });
+      // Keep the server's staff-first choice order ahead of page suggestions.
+      if (choices.length) {
+        current = current.filter(function (it) { return !it.profile_choice; });
+        current.splice(current[0] && current[0].ask ? 1 : 0, 0, ...choices);
+      }
       if (best) {
         // Preserve the question shortcut unless Enter has an exact page.
         var askFirst = current[0].ask && !(best.mod && highest === 2);

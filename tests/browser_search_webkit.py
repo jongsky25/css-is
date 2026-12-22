@@ -13,6 +13,7 @@ from tests.test_search_page_intent import (
     test_mobile_navigation_before_ask,
     test_taglish_home_keeps_original_query_and_ask_option,
 )
+from tests.test_search_profiles import profiles, test_phone_profile_choices
 from tests.test_search_recovery import directory, test_mobile_recovery_does_not_search_ahead
 from tests.test_search_rules import deadlines, test_phone_shortcuts_and_inline_question_without_ai
 

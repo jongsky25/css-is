@@ -15573,7 +15573,9 @@ def dashboard_person(request: Request, rp_id: int, grain: str = "monthly", perio
                     "yoy": di.year_over_year(atoms_all, person, rl)}
         ident = view_memo("person_ident", (rp_id, admin), _ident)
         if ident is None:
-            return RedirectResponse("/dashboard/people", status_code=303)
+            return templates.TemplateResponse(request, "person_unrated.html", {
+                "nav_active": "people", "name": person["name"], "show_scope": False,
+            })
         card_all, role, years = ident["card_all"], ident["role"], ident["years"]
         gcard = next((c for c in grid_all if c["id"] == rp_id), None)
         badges = gcard["all_badges"] if gcard else []
