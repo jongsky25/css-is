@@ -31,7 +31,7 @@ def cases(deadlines, suite):
            for key, name in (("mira", "Mira Luntian"), ("paolo", "Paolo Silangan"))}
     owner = st.get_admin_user(deadlines, "admin@test.local")["id"]
     filing(deadlines, owner, ref_code=PRIVATE, act_title="Cobalt retreat")
-    if suite in ("fresh", "round2", "round3", "round4", "round5", "round6"):
+    if suite in ("fresh", "round2", "round3", "round4", "round5", "round6", "round7"):
         if suite == "fresh":
             people = {"bea": "Bea Del Rosario", "joel": "Joel De Leon",
                       "iris": "Iris Rivera", "toni": "Toni Rivera"}
@@ -58,11 +58,16 @@ def cases(deadlines, suite):
                       "elsa": "Elsa San Miguel", "jun": "Jun Bautista"}
             start = 181
             titles = ("Regional budget forum", "Field operations planning")
-        else:
+        elif suite == "round6":
             people = {"celine": "Celine Delos Reyes", "raul": "Raul Cortez",
                       "pilar": "Pilar De Castro", "anton": "Anton Luna"}
             start = 201
             titles = ("Field visits workshop", "Operations review seminar")
+        else:
+            people = {"marco": "Marco Delos Santos", "lina": "Lina Padilla",
+                      "celia": "Celia De Vera", "ariel": "Ariel Ramos"}
+            start = 221
+            titles = ("Planning coordination day", "Budget review session")
         for key, name in people.items():
             ids[key] = seed(deadlines, name, key + "@example.test")
         viewer_id = st.get_admin_user(deadlines, "viewer@test.local")["id"]
@@ -103,20 +108,15 @@ def test_holdout_is_distinct_and_language_tasks_are_matched():
     holdout = load_cases("holdout")
     seen = {key(r) for r in development}
     fresh = load_cases("fresh")
-    round2 = load_cases("round2")
-    round3 = load_cases("round3")
-    round4 = load_cases("round4")
-    round5 = load_cases("round5")
-    round6 = load_cases("round6")
+    rounds = [load_cases(name) for name in SUITES if name.startswith("round")]
     for rows, count in ((holdout, 104), (load_cases("pages"), 24),
-                        (load_cases("services"), 33), (fresh, 104), (round2, 100), (round3, 100),
-                        (round4, 100), (round5, 100), (round6, 100)):
+                        (load_cases("services"), 33), (fresh, 104),
+                        *((rows, 100) for rows in rounds)):
         queries = {key(r) for r in rows}
         assert len(queries) == len(rows) == count
         assert queries.isdisjoint(seen)
         seen.update(queries)
-    for rows, count in ((holdout, 28), (fresh, 28), (round2, 30), (round3, 30),
-                        (round4, 30), (round5, 30), (round6, 30)):
+    for rows, count in ((holdout, 28), (fresh, 28), *((rows, 30) for rows in rounds)):
         tasks = [[(r["area"], r["target"]) for r in rows if r["language"] == language]
                  for language in ("English", "Filipino", "Mixed")]
         assert len(tasks[0]) == count and tasks[0] == tasks[1] == tasks[2]

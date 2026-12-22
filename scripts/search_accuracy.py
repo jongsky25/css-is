@@ -8,7 +8,8 @@ SUITES = {"development": CASES, "holdout": CASES.with_name("holdout.csv"),
           "pages": CASES.with_name("pages.csv"), "services": CASES.with_name("services.csv"),
           "fresh": CASES.with_name("fresh.csv"), "round2": CASES.with_name("round2.csv"),
           "round3": CASES.with_name("round3.csv"), "round4": CASES.with_name("round4.csv"),
-          "round5": CASES.with_name("round5.csv"), "round6": CASES.with_name("round6.csv")}
+          "round5": CASES.with_name("round5.csv"), "round6": CASES.with_name("round6.csv"),
+          "round7": CASES.with_name("round7.csv")}
 SURFACES = ("mobile", "full")
 
 
