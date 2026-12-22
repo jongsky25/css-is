@@ -222,22 +222,31 @@ def make_router(templates, get_conn, today_local):
             if end < start:
                 end = start
             show = q.get("show") if q.get("show") in ("action", "all") else "action"
-            forms = rm.list_for_admin(conn, start.isoformat(), end.isoformat(), show=show, include_unapproved=(q.get("waiting") == "1"))
+            include_waiting = q.get("waiting") == "1"
+            forms = rm.list_for_admin(conn, start.isoformat(), end.isoformat(), show=show, include_unapproved=True)
+            waiting = sum(form["awaiting_room"] for form in forms)
+            if not include_waiting:
+                forms = [form for form in forms if not form["awaiting_room"]]
+            updated = None
+            for form in forms:
+                if str(form["reservation_id"]) == q.get("updated"):
+                    updated = form["reservation_id"]
+                form["wanted"].sort(key=lambda line: line["deliver_at"])
+                form["pending"] = [line for line in form["wanted"] if line["status"] == "pending"]
+                form["reviewed"] = rm.pending_snapshot(form)
             rooms_notify.mark_seen(conn, user["id"], rooms_notify.MEAL_KINDS)
-            waiting = conn.execute(
-                "SELECT COUNT(*) FROM room_meal m JOIN room_reservation r ON r.id=m.reservation_id WHERE r.status='requested' "
-                "AND r.day BETWEEN ? AND ?", (start.isoformat(), end.isoformat())).fetchone()[0]
             return templates.TemplateResponse(request, "rooms_meals.html", {
                 "nav_active": "rooms", "tab": "meals", "forms": forms, "start": start, "end": end, "show": show,
-                "today": today, "waiting": waiting, "include_waiting": q.get("waiting") == "1",
+                "today": today, "waiting": waiting, "include_waiting": include_waiting,
+                "updated": updated, "moves": rm.MOVES,
                 "msg": (q.get("msg") or "")[:200], "err": (q.get("err") or "")[:240],
                 "room_pending": rooms.pending_count(conn), "mine_open": 0, "show_scope": False})
         finally:
             conn.close()
 
-    def _back(f):
+    def _back(f, rid):
         keep = {k: f[k] for k in ("from", "to", "show", "waiting") if f.get(k)}
-        return "/rooms/meals" + ("?" + urlencode(keep) if keep else "")
+        return "/rooms/meals?" + urlencode({**keep, "updated": rid})
 
     @router.post("/rooms/meals/{rid}/tag")
     async def meal_tag(rid: int, request: Request):
@@ -246,15 +255,15 @@ def make_router(templates, get_conn, today_local):
         try:
             if not rooms.is_room_admin(conn, user):
                 return _forbidden(request)
-            back = _back(f)
-            sep = "&" if "?" in back else "?"
+            back = _back(f, rid)
             try:
                 rm.tag(conn, rid, f.get("meal", ""), f.get("status", ""), user["username"], f.get("note"), today=today_local())
             except rooms.RoomError as e:
-                return RedirectResponse(back + sep + urlencode({"err": str(e)}) + f"#r{rid}", status_code=303)
+                return RedirectResponse(back + "&" + urlencode({"err": str(e)}) + f"#r{rid}", status_code=303)
         finally:
             conn.close()
-        return RedirectResponse(back + f"#r{rid}", status_code=303)
+        message = f"{rm.LABEL[f['meal']]} · {rm.STATUS_LABEL[f['status']]}"
+        return RedirectResponse(back + "&" + urlencode({"msg": message}) + f"#r{rid}", status_code=303)
 
     @router.post("/rooms/meals/{rid}/tag-all")
     async def meal_tag_all(rid: int, request: Request):
@@ -263,14 +272,13 @@ def make_router(templates, get_conn, today_local):
         try:
             if not rooms.is_room_admin(conn, user):
                 return _forbidden(request)
-            back = _back(f)
-            sep = "&" if "?" in back else "?"
+            back = _back(f, rid)
             try:
-                rm.tag_all_requested(conn, rid, user["username"], f.get("note"))
+                rm.tag_all_requested(conn, rid, user["username"], f.get("note"), reviewed=f.get("reviewed"))
             except rooms.RoomError as e:
-                return RedirectResponse(back + sep + urlencode({"err": str(e)}) + f"#r{rid}", status_code=303)
+                return RedirectResponse(back + "&" + urlencode({"err": str(e)}) + f"#r{rid}", status_code=303)
         finally:
             conn.close()
-        return RedirectResponse(back + sep + urlencode({"msg": "Marked as requested."}) + f"#r{rid}", status_code=303)
+        return RedirectResponse(back + "&" + urlencode({"msg": "Marked as requested."}) + f"#r{rid}", status_code=303)
 
     return router
