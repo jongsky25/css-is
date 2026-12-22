@@ -7,6 +7,60 @@ Some phrases exercise known aliases, and others use natural wording, typos,
 names, claim numbers or deadlines. The set is deliberately curated and does
 not estimate the success rate of staff searches.
 
+## Independent phrase check
+
+On `f81fd18f` (#950), the original 112 development examples all ranked first
+on both interfaces. On the [104 unfamiliar examples](holdout.csv), only
+**24 ranked first on each interface**. Six more ranked second on each
+interface. The same 74 targets were missing from both. These are separate
+sets with different difficulty. The difference is not a change over time.
+
+| Group | Queries | Mobile first | Full results first | Found on both | Missing on both |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| English | 28 | 6 | 7 | 8 | 20 |
+| Filipino | 28 | 0 | 0 | 0 | 28 |
+| Taglish | 28 | 2 | 2 | 3 | 25 |
+| Typos | 7 | 6 | 5 | 6 | 1 |
+| Colleague lookups | 5 | 2 | 2 | 5 | 0 |
+| Claim titles and codes | 8 | 8 | 8 | 8 | 0 |
+| **Total** | **104** | **24** | **24** | **30** | **74** |
+
+### How the set was chosen
+
+The queries and intended links were frozen in `15a1b942` before the first
+run. Only the two measured rank columns were appended. Each work area has
+13 cases. Seven areas have four tasks each, phrased in English, Filipino
+and Taglish, plus one spelling error. The Records area covers five name
+lookups and eight claim lookups. The CSV uses the existing language column
+for these groups. “Mixed” means Taglish. Each input is distinct from the
+112 examples after removing punctuation, whitespace and case differences.
+
+The tasks use the existing synthetic account and known destinations. The
+phrases were authored with knowledge of the app. This was a separate test
+of new wording, without real staff queries, an independent human panel or
+a representative sample of traffic. Treat this as a regression set after
+the first run. Reserve fresh examples for the next independent evaluation.
+
+### What to improve first
+
+- **Find the page before adjusting its rank.** Only 11 of the 84 matched
+  language examples found their target. For 19 of the 28 tasks, all three
+  phrasings missed. “Tasks assigned to me”, “mga gawaing nakaatang sa akin”
+  and “tasks na binigay sa akin” all missed My work.
+- **Start with document actions, shared work, the calendar and supplies.**
+  Each target accounted for six misses. The [page matcher](../../search_sources.py)
+  recognizes complete aliases and the [keyword search](../../static/js/search.js)
+  expects every term to match. Test reusable Filipino and English vocabulary
+  for these pages, keeping destination permissions and literal record matching.
+- **Measure missing links separately from Ask.** Of the 74 misses, mobile
+  put Ask first in 49, offered no choice in 18 and put another link first
+  in seven. Full results returned no link in 66 and other links in eight.
+  Moving Ask down would not recover any of these targets. No model was called.
+- **Preserve the record lookups.** Both surfaces found all 13. Three name
+  queries ranked the CSS report above the intended directory card. “Who works
+  remotely today?” ranked second only on mobile, and “wellnes” ranked second
+  only in Full results. Equal totals can hide different outcomes.
+
 ## Baseline
 
 | Query group | Cases | Mobile first | Full results first | Top three on both | Missing on both |
@@ -113,9 +167,13 @@ run=$(mktemp -d)
   --basetemp="$run/tests" --junitxml="$run/tests.xml" -vv
 .venv/bin/python scripts/check_release.py junit "$run/tests.xml"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --output "$run/results.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite holdout --output "$run/holdout.csv"
 ```
 
-The report prints results by area and query group. Each CSV row includes the
+The tests run the two sets in separate fixtures to stay within the search
+rate limit. The first report uses the development set by default. The second
+compares the unfamiliar phrases with their first measured ranks on `f81fd18f`.
+Each report prints results by area and query group. Each CSV row includes the
 expected link, the original ranks (`mobile`, `full`), current ranks
 (`mobile_rank`, `full_rank`) and first choices (`mobile_first`, `full_first`).
 Rank 1 means first. Rank 0 means the expected link was absent even if other

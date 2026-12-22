@@ -140,7 +140,10 @@ The [phrase list](../search_rules.py) uses whole phrases, ignores case and repea
 
 ## Verification
 
-Run the [112-query search accuracy benchmark](../evaluations/search/README.md) to compare the mobile search button and Full results against the same expected destinations. It covers English, Filipino, mixed wording, names and claim references.
+Run the [search benchmarks](../evaluations/search/README.md#reproduce) to
+compare the mobile search button and Full results. Report the 112 development
+queries and the [104 unfamiliar examples](../evaluations/search/README.md#independent-phrase-check)
+separately. Both sets check link placement and access with synthetic data.
 
 Focused coverage includes edit/length/numeric bounds, ranking/deduplication, current-role filtering before matching, revoked-session handling, scope isolation, status privacy, inactive/archived exclusion, non-candidate private records, oversized catalogs, matcher failure and native fallback. Real Chromium against a local application server exercises mobile exact-before-close ordering, keyboard navigation, CSS → global search, no-JavaScript links, markup-safe labels, delayed query reuse/clearing, search-service failure and deterministic delayed-tour focus protection.
 

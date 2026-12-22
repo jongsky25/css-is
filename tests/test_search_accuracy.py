@@ -1,11 +1,12 @@
 """Exercise both search interfaces against a fixed, synthetic staff account."""
 import csv
+import re
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
 import storage as st
-from scripts.search_accuracy import load_cases, regressions, summarize
+from scripts.search_accuracy import SUITES, combine, load_cases, regressions, report_name, summarize
 from tests.test_document_registry_grid_browser import grid_browser
 from tests.test_meals import conn
 from tests.test_search_rules import deadlines
@@ -18,22 +19,28 @@ PROBES = ("open inbox", "manage users", PRIVATE, "Cobalt retreat")
 FORBIDDEN = {"/admin/users", "/documents/intake", "/travel/f/" + PRIVATE}
 
 
+@pytest.fixture(params=SUITES)
+def suite(request):
+    # Give each set its own account/database and search rate limit.
+    return request.param
+
+
 @pytest.fixture
-def cases(deadlines):
+def cases(deadlines, suite):
     ids = {key: seed(deadlines, name, key + "@example.test")
            for key, name in (("mira", "Mira Luntian"), ("paolo", "Paolo Silangan"))}
     owner = st.get_admin_user(deadlines, "admin@test.local")["id"]
     filing(deadlines, owner, ref_code=PRIVATE, act_title="Cobalt retreat")
-    rows = load_cases()
+    rows = load_cases(suite)
     for row in rows:
         row["url"] = row["target"].format(**ids)
     return {row["query"]: row for row in rows}
 
 
-def record(surface, cases, results, tmp_path):
+def record(surface, cases, results, tmp_path, suite):
     assert list(results) == [*cases, *PROBES]
     ranks = {}
-    with (tmp_path / f"{surface}.csv").open("w", encoding="utf-8", newline="") as stream:
+    with (tmp_path / report_name(surface, suite)).open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream)
         writer.writerow(["query", "target", "rank", "first"])
         for query, links in results.items():
@@ -42,9 +49,40 @@ def record(surface, cases, results, tmp_path):
                 target = cases[query]["url"]
                 ranks[query] = links.index(target) + 1 if target in links else 0
                 writer.writerow([query, cases[query]["target"], ranks[query], links[0] if links else ""])
-    print(surface, summarize(list(ranks.values())))
+    print(suite, surface, summarize(list(ranks.values())))
     losses = regressions(surface, list(cases.values()), ranks)
     assert not losses, losses
+
+
+def test_holdout_is_distinct_and_language_tasks_are_matched():
+    def key(row):
+        return re.sub(r"[\W_]+", "", row["query"].casefold())
+
+    development = load_cases()
+    holdout = load_cases("holdout")
+    queries = {key(r) for r in holdout}
+    assert len(queries) == len(holdout) == 104
+    assert not queries.intersection(key(r) for r in development)
+    tasks = [[(r["area"], r["target"]) for r in holdout if r["language"] == language]
+             for language in ("English", "Filipino", "Mixed")]
+    assert len(tasks[0]) == 28 and tasks[0] == tasks[1] == tasks[2]
+
+
+def test_reports_keep_holdout_and_development_separate(tmp_path):
+    # A run of the entire module produces both sets in the same basetemp.
+    for suite in SUITES:
+        for surface in ("mobile", "full"):
+            root = tmp_path / f"test_accuracy_{surface}_{suite}_0"
+            root.mkdir()
+            with (root / report_name(surface, suite)).open("w", newline="", encoding="utf-8") as f:
+                writer = csv.writer(f)
+                writer.writerow(["query", "target", "rank", "first"])
+                for r in load_cases(suite):
+                    writer.writerow([r["query"], r["target"], r[surface], ""])
+    for suite in SUITES:
+        rows, losses = combine(tmp_path, suite)
+        assert not losses
+        assert [r["query"] for r in rows] == [r["query"] for r in load_cases(suite)]
 
 
 def test_scoring_does_not_hide_losses_behind_other_improvements():
@@ -56,7 +94,7 @@ def test_scoring_does_not_hide_losses_behind_other_improvements():
         regressions("mobile", rows, {"a": 1})
 
 
-def test_accuracy_full(cases, viewer, tmp_path):
+def test_accuracy_full(cases, viewer, tmp_path, suite):
     # A typo in an expected page path should fail even if the query has no hits.
     pages = {row["url"] for row in viewer.get("/search").context["results"]}
     assert all(c["url"] in pages or c["url"].startswith(("/people/", "/travel/f/"))
@@ -70,10 +108,10 @@ def test_accuracy_full(cases, viewer, tmp_path):
         rows = [r for group in ctx["groups"].values() for r in group] + ctx["close_results"]
         results[query] = [r["url"] for r in rows]
         assert "Cobalt retreat" not in [r["title"] for r in rows]
-    record("full", cases, results, tmp_path)
+    record("full", cases, results, tmp_path, suite)
 
 
-def test_accuracy_mobile(cases, grid_browser, deadlines, app_mod, monkeypatch, tmp_path):
+def test_accuracy_mobile(cases, grid_browser, deadlines, app_mod, monkeypatch, tmp_path, suite):
     results, calls, errors = {}, [], []
     with live_app(app_mod.app) as base:
         monkeypatch.setenv("CSS_BASE_URL", base)
@@ -103,4 +141,4 @@ def test_accuracy_mobile(cases, grid_browser, deadlines, app_mod, monkeypatch, t
             assert not errors
         finally:
             context.close()
-    record("mobile", cases, results, tmp_path)
+    record("mobile", cases, results, tmp_path, suite)

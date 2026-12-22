@@ -4,6 +4,7 @@ import csv
 from pathlib import Path
 
 CASES = Path(__file__).resolve().parents[1] / "evaluations/search/cases.csv"
+SUITES = {"development": CASES, "holdout": CASES.with_name("holdout.csv")}
 SURFACES = ("mobile", "full")
 
 
@@ -12,8 +13,8 @@ def read_rows(path):
         return list(csv.DictReader(stream))
 
 
-def load_cases():
-    cases = read_rows(CASES)
+def load_cases(suite="development"):
+    cases = read_rows(SUITES[suite])
     if len(cases) < 100 or len({r["query"].strip().casefold() for r in cases}) != len(cases):
         raise ValueError("Expected at least 100 unique queries")
     for row in cases:
@@ -41,12 +42,17 @@ def summarize(ranks):
             "missing": ranks.count(0), "total": len(ranks)}
 
 
-def combine(root):
-    rows = load_cases()
+def report_name(surface, suite):
+    # Preserve the original report paths for existing callers.
+    return f"{surface}.csv" if suite == "development" else f"{suite}-{surface}.csv"
+
+
+def combine(root, suite="development"):
+    rows = load_cases(suite)
     losses = []
     for surface in SURFACES:
         # pytest also creates a symlink named *current. Only use real test directories.
-        files = [p for p in root.glob(f"test_accuracy_{surface}*/{surface}.csv")
+        files = [p for p in root.glob(f"test_accuracy_{surface}*/{report_name(surface, suite)}")
                  if not p.parent.is_symlink()]
         if len(files) != 1:
             raise ValueError(f"Expected one {surface} report in {root}, found {len(files)}")
@@ -68,9 +74,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("basetemp", type=Path, help="The dedicated pytest --basetemp directory")
     parser.add_argument("--output", type=Path, required=True, help="New CSV file for the comparison")
+    parser.add_argument("--suite", choices=SUITES, default="development")
     args = parser.parse_args()
-    rows, losses = combine(args.basetemp)
-    if args.output.resolve() == CASES.resolve():
+    rows, losses = combine(args.basetemp, args.suite)
+    if args.output.resolve() in {path.resolve() for path in SUITES.values()}:
         parser.error("Use a separate output file to preserve the reviewed baseline")
     with args.output.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
