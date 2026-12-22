@@ -49,6 +49,24 @@ profiles above colleague profiles, and two English questions still place Ask
 first on mobile. Calendar and Wellness matches open their pages. A high
 rank does not establish a particular meeting date or remaining balance.
 
+## Exact name comparison
+
+Commit `86f2fb62` adds [profile choices](../../docs/TYPO_TOLERANT_SEARCH.md#choosing-a-profile).
+Compared with the Filipino and Taglish revision `c2840911`, the same two
+staff links moved from second to first on both interfaces. The other 110
+queries kept their ranks. The targets and the original baseline are unchanged.
+
+| Interface | First before | First after | Top three after | Missing after |
+| --- | ---: | ---: | ---: | ---: |
+| Mobile search | 107 | 109 | 111 | 1 |
+| Full results | 109 | 111 | 111 | 1 |
+
+The name tasks target the directory. Staff looking for ratings can choose
+the second link. The [phone test](../../tests/test_search_profiles.py)
+opens both destinations for a synthetic colleague with ratings. It also
+covers the labels and keyboard selection. “My to-do list” still misses
+its destination and two mobile questions still put Ask first.
+
 ## Reproduce
 
 Use the [isolated cloud setup](../../docs/CLOUD_WORKSPACE.md). From the repo

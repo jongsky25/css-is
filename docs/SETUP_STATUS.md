@@ -1,3 +1,32 @@
+## Staff profiles and CSS ratings — December 22, 2026
+
+Branch `feat/search-profile-choices` builds on [#944](https://github.com/jongsky25/css-is/pull/944)
+at `c2840911`. Commit `86f2fb62` adds [Choose a profile](TYPO_TOLERANT_SEARCH.md#choosing-a-profile)
+to the search button and Full results. Exact name matches show the staff
+directory link before CSS ratings. The links stay separate for people who
+share a name. The report permission check now runs before pagination.
+A visible report without ratings explains the empty result. No changes to
+telemetry fields, AI integration or directory status permissions.
+
+The [same 112 synthetic queries](../evaluations/search/README.md#exact-name-comparison)
+put the intended destination first 109 times on mobile, up from 107, and
+111 times in Full results, up from 109. Only the two exact staff names
+changed rank. Both interfaces still miss “my to-do list”. Two questions
+still put Ask first on mobile.
+
+The shuffled search, colleague status and reporting run passed 173 tests
+(seed 246). All nine Linux WebKit journeys passed. The 390 × 844 browser
+test opened both destinations for a rated colleague. The benchmark matched
+the earlier run across all 224 ranks and first links. Verified the comparison
+report at widths from 320 to 1280 pixels. No physical phone test. JavaScript
+syntax, release note, documentation links, whitespace and AI evaluation
+contract checks passed.
+
+Next, address the remaining “my to-do list” miss with a navigation test.
+Review question handling separately. Keep this branch in draft until #944
+lands and recheck against main. The shared preview remains reserved for
+#937. This change has no production approval.
+
 ## Filipino and Taglish search — December 22, 2026
 
 Branch `feat/search-filipino` from [#942](https://github.com/jongsky25/css-is/pull/942)
