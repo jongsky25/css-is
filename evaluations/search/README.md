@@ -7,6 +7,53 @@ Some phrases exercise known aliases, and others use natural wording, typos,
 names, claim numbers or deadlines. The set is deliberately curated and does
 not estimate the success rate of staff searches.
 
+## Third comparison with new wording
+
+[Shared search concepts](../../docs/TYPO_TOLERANT_SEARCH.md#combining-actions-and-subjects)
+put the expected link first for **86 of 100 new phrases** on both interfaces.
+This clears the goal of 85 on this sample. The two interfaces missed the
+same 14 links. No link lost rank. No access probe failed.
+
+| Interface | First before | First after | Top three before | Top three after | Missing before | Missing after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mobile Search | 22 | 86 | 25 | 86 | 75 | 14 |
+| Full results | 25 | 86 | 25 | 86 | 75 | 14 |
+
+| Group | First after on each interface |
+| --- | ---: |
+| English | 23/30 |
+| Filipino | 26/30 |
+| Taglish | 27/30 |
+| Typos | 4/4 |
+| Names | 4/4 |
+| Claim title and reference | 2/2 |
+
+The 90 natural-language queries alone scored 76/90 (84.4%). Attendance
+and reports each account for three misses. Work, documents and office each
+account for two. Bookings and expenses each account for one. Examples
+include “how many answered our survey?” and “check the trends in ratings”.
+Mobile offered Ask first on all 14 misses.
+
+### Method and limits of round three
+
+- Search was committed in `6d80bcdf` before the [new queries](round3.csv)
+  were written. Commit `dc31805a` fixed the queries, intended URLs and
+  synthetic fixtures before either run. The queries are distinct from
+  the 477 earlier examples after case, punctuation and spacing normalization.
+  They were authored with knowledge of the matcher. They cover familiar
+  tasks and do not constitute an independent staff study.
+- The same harness and score definition ran against `1823dfd0` and
+  `6d80bcdf` with seed 311. Only test and evaluation files were copied
+  to the isolated baseline checkout. Commit `2d92a2e7` replaces the zero
+  placeholders with observed ranks. Search was unchanged by scoring.
+  See [what runs](#what-runs) for the access probes, scope and limitations.
+- The 100 [round two queries](round2.csv) informed the design. They improved
+  from 30 to 98 first choices on mobile and 32 to 98 on Full results.
+  “work arrangement ko this week” keeps its time qualifier and misses
+  the schedule. The spelling suggestion for “documetns” still puts the
+  document register third. These are regression results. The previous
+  377 examples remained first on both interfaces.
+
 ## Second independent comparison
 
 The [100 new queries](round2.csv) fell short of the target of 85 first
@@ -425,17 +472,18 @@ run=$(mktemp -d)
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite services --output "$run/services.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite fresh --output "$run/fresh.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round2 --output "$run/round2.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round3 --output "$run/round3.csv"
 ```
 
-The tests run the six sets in separate fixtures to stay within the search
+The tests run the seven sets in separate fixtures to stay within the search
 rate limit. The first report uses the development set by default. The second
 compares the unfamiliar phrases with their first measured ranks on `f81fd18f`.
 The third uses the original ranks for the four-page comparison. The fourth
 uses the eleven-page comparison baseline for reports, attendance and bookings.
 The fifth uses the first candidate ranks for the fresh comparison as its
 regression baseline. For this set, `main_mobile` and `main_full` preserve
-the earlier main ranks for each query. The sixth uses the second-round
-candidate ranks and preserves the previous release branch ranks in
+the earlier main ranks for each query. The sixth and seventh use the candidate
+ranks from their respective comparisons and preserve earlier branch ranks in
 `before_mobile` and `before_full`. For the first five sets the tests also
 require every link to remain first.
 

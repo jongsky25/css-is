@@ -1,3 +1,55 @@
+## Search concepts and release readiness — December 22, 2026
+
+[PR #963](https://github.com/jongsky25/css-is/pull/963) on
+`release/office-search` remains the combined release for main. Commit
+`6d80bcdf` adds [deterministic shortcuts](TYPO_TOLERANT_SEARCH.md#combining-actions-and-subjects)
+for 21 authorized pages. Mobile and Full results use the same vocabulary.
+The new rules act only on recognized concepts. No AI calls are needed.
+
+In the [third comparison](../evaluations/search/README.md#third-comparison-with-new-wording),
+`dc31805a` froze 100 new synthetic queries before scoring. First choices
+increased from 22 to 86 on mobile and 25 to 86 on Full results. The
+natural-language subset scored 76/90. No rank dropped or access probe
+failed. These examples were authored after implementation with knowledge
+of the app. There was no staff panel or physical phone test.
+
+The previous 100 improved to 98 first choices on both interfaces. The
+other 377 examples remained first. Keep the 14 new misses visible. Review
+ways to recognize different verb forms, connecting words and ownership
+without dropping names, dates or other qualifiers. Use new independent
+phrases to assess further changes.
+
+The isolated accuracy tests passed with seed 311. All 150 quick selection
+examples passed in touch-enabled Chromium. See the PR for the latest
+browser checks, repeat run and CI results. The shared preview and
+production are unchanged.
+
+### Pillow release check
+
+The [audit on 1823dfd0](https://github.com/jongsky25/css-is/actions/runs/51053945850/job/157632835557)
+reported [CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+in Pillow 13.0.0. As of December 22, the advisory covers versions through
+13.0.0 and lists no fixed version. [PyPI](https://pypi.org/project/pillow/)
+still offers 13.0.0 as the latest release. The
+[upstream fix](https://github.com/python-pillow/Pillow/pull/10641) has been
+merged. The [13.1.0 milestone](https://github.com/python-pillow/Pillow/milestone/67)
+is dated January 2, 2027. Verify the actual release and audit before relying
+on that date or version.
+
+OCR, document images and reports use Pillow directly. Matplotlib,
+python-pptx and ReportLab also require it. Removing the direct pin leaves
+a transitive dependency. Older releases remain affected. A local build from
+source lacks the published distribution and strict PyPI audit coverage used
+by this repository.
+
+When a patched stable Python 3.11 wheel is available, follow the
+[locked update procedure](DEPENDENCIES.md#install-and-update), review both
+runtime and test locks, and rerun the installed-inventory audit and required
+checks on the combined PR. If the advisory is withdrawn, verify with a fresh
+audit. Merge only the reviewed head into current main after checks pass.
+Verify backup, deployment, version and health. Keep component PRs separate
+from the release process and leave the shared preview unchanged.
+
 ## Daily work search and a second independent evaluation — December 22, 2026
 
 [PR #963](https://github.com/jongsky25/css-is/pull/963) on

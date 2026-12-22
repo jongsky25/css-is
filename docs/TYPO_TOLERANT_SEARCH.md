@@ -57,6 +57,34 @@ rule as the report page. A visible profile with no ratings explains that on
 the report page. The directory retains its existing status privacy settings.
 Selection counts still use the original Colleagues and People sections.
 
+## Combining actions and subjects
+
+Search can recognize a request even when the wording changes. Try
+**Where are the free meeting rooms?** and **Please display my booked
+conference rooms**. Both mention rooms. Availability opens the room
+schedule and personal reservations open My bookings. **Check our unit
+assessment results** opens team scores.
+
+The [vocabulary and page rules](../search_intents.py) are shared by the
+search button and Full results. The vocabulary maps synonyms in English,
+Filipino and Taglish to concepts. Search reads the longest known phrase
+first, up to four words. Each page requires specific concepts and permits
+a limited set of other concepts. Order can vary. A request for an action
+and a request to view its history can lead to different pages.
+
+Only authorized navigation entries carry rules. The new shortcut stops at
+120 characters or 16 words and declines unmatched words and conflicting
+concepts. For example, **Which employees work from home tomorrow?** cannot
+open today's roster through this shortcut. The existing page names, exact
+references, filters, record search and spelling suggestions still use
+their original matching logic. The shortcut keeps the original question
+available to Ask and never submits a form or invokes an AI service.
+
+For a phone check, tap Search and try each of the two room questions above.
+Check the selected destination before pressing Enter. With People selected,
+neither question should preselect a page. Return to All results and compare
+the first link with Full results.
+
 ## Questions about daily work
 
 | Try typing | Destination |
