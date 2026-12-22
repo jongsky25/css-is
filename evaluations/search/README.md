@@ -83,6 +83,24 @@ On mobile, “who is working from home” and “is the conference room free?”
 still place Ask first and the target page second. These scores measure link
 placement on the fixed examples. They do not measure answer accuracy.
 
+## Roster and room questions
+
+Commit `6f0c55da` adds [two question shortcuts](../../docs/TYPO_TOLERANT_SEARCH.md#roster-and-conference-room-questions)
+and common variants. Compared with `1a4dda0d`, “who is working from home”
+and “is the conference room free?” moved from second to first on mobile.
+All other ranks stayed the same. The baseline and target links are unchanged.
+
+| Interface | First before | First after | Missing after |
+| --- | ---: | ---: | ---: |
+| Mobile search | 110 | 112 | 0 |
+| Full results | 112 | 112 | 0 |
+
+The [navigation tests](../../tests/test_search_page_intent.py) also exercise
+Ask as the second option and check that questions about tomorrow or a
+particular time keep Ask first. The benchmark measures link placement on
+examples used during development. Use a separate set of unseen phrases
+to assess how well the shortcuts generalize.
+
 ## Reproduce
 
 Use the [isolated cloud setup](../../docs/CLOUD_WORKSPACE.md). From the repo

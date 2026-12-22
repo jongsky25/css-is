@@ -1,3 +1,24 @@
+## Roster and conference room search — December 22, 2026
+
+Branch `fix/search-question-pages` builds on [#948](https://github.com/jongsky25/css-is/pull/948)
+at `1a4dda0d`. Commit `6f0c55da` adds [exact question phrases](TYPO_TOLERANT_SEARCH.md#roster-and-conference-room-questions)
+for the daily roster and conference room schedule. Ask stays available with
+the original text. Questions specifying tomorrow or a time keep Ask first.
+No AI routing, permission, booking or telemetry changes.
+
+The [fixed benchmark](../evaluations/search/README.md#roster-and-room-questions)
+improved from 110 to 112 first results on mobile and held at 112 in Full
+results. All 30 selected checks passed without skips. These included three
+accuracy tests, 25 navigation, rule and assistant tests, and two Linux
+WebKit journeys. Chromium and WebKit covered 55 immediate selections and
+the new keyboard flow. Verified the comparison at 320, 390 and 1280 pixels.
+No physical phone test. Diff, release note, link and AI contract checks passed.
+
+Next, evaluate unfamiliar synthetic phrasings separately from the 112
+development examples. Keep this branch in draft until #948 lands and
+recheck against main. The shared preview is reserved for #937. No
+production release authorized for this change.
+
 ## To-do list search — December 22, 2026
 
 Branch `fix/search-todo-list` builds on [#946](https://github.com/jongsky25/css-is/pull/946)
