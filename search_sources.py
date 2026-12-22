@@ -118,6 +118,22 @@ def _ranked_window(rows, terms, ctx):
     return nlargest(bounds.stop, rows, key=lambda row: _score(row, query))[bounds.start:]
 
 
+def exact_page(row, query):
+    """Recognize only complete, authorized page names. Mirror exactPage in search.js."""
+    if not query or "mod" not in row or row.get("match") == "close":
+        return False
+    title = row["title"].lower().replace("’", "'")
+    aliases = row.get("aliases", ())
+    phrase = query.replace("’", "'").removesuffix("?").rstrip()
+    if phrase == title or phrase in aliases:
+        return True
+    for prefix in ("open ", "go to ", "buksan ang "):
+        if phrase.startswith(prefix):
+            target = phrase[len(prefix):]
+            return target == title or target in aliases
+    return False
+
+
 def match_strength(row, query):
     """Whole reference, exact name/phrase, then title prefix. See search.js."""
     if not query or row.get("match") == "close":
@@ -126,7 +142,7 @@ def match_strength(row, query):
     if reference.lower() == query:
         return 3
     title = row["title"].lower()
-    if title == query or query in row.get("aliases", ()):
+    if title == query or exact_page(row, query):
         return 2
     return int(len(query) >= 2 and title.startswith(query))
 

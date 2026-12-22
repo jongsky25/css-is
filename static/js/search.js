@@ -42,8 +42,20 @@
     return false;
   }
 
+  // Match only a whole page name from this user's index. Leave the original
+  // record query and the question sent by an explicit Ask choice intact.
+  function exactPage(item, query) {
+    if (!query || !item.mod || item.match === "close") return false;
+    var title = item.title.toLowerCase().replace(/’/g, "'");
+    var aliases = item.aliases || [];
+    var phrase = query.replace(/’/g, "'").replace(/ ?\?$/, "");
+    if (phrase === title || aliases.includes(phrase)) return true;
+    var target = phrase.replace(/^(?:open |go to |buksan ang )/, "");
+    return target === title || aliases.includes(target);
+  }
+
   function score(item, terms, raw) {
-    if ((item.aliases || []).indexOf(raw) !== -1) return 1000;
+    if (exactPage(item, raw)) return 1000;
     var title = item.title.toLowerCase();
     var hint = (item.hint || "").toLowerCase();
     var kw = (item.kw || "").toLowerCase();
@@ -94,7 +106,7 @@
     var reference = item.reference || (item.section === "Documents" ? item.hint : "");
     if ((reference || "").toLowerCase() === query) return 3;
     var title = item.title.toLowerCase();
-    if (title === query || (item.aliases || []).indexOf(query) !== -1) return 2;
+    if (title === query || exactPage(item, query)) return 2;
     return query.length >= 2 && title.indexOf(query) === 0 ? 1 : 0;
   }
 
@@ -115,8 +127,9 @@
   }
 
   // ---- "does this read like a question?" -------------------------------------
-  // Explicit questions get Ask first. Word count alone only adds an option
-  // after the results. Avoid reading a month and year as a Filipino question.
+  // Explicit questions get Ask first unless they name a page exactly.
+  // Word count alone adds an option after results. Avoid treating a month
+  // and year as a Filipino question.
   var QUESTION_WORDS = ["who", "what", "when", "where", "how", "is", "am", "do", "does", "can",
                         "sino", "ano", "kailan", "saan", "ilan", "may"];
   function explicitQuestion(q) {
@@ -525,8 +538,10 @@
         else if (value === highest) best = null;
       });
       if (best) {
+        // Preserve the question shortcut unless Enter has an exact page.
+        var askFirst = current[0].ask && !(best.mod && highest === 2);
         current.splice(current.indexOf(best), 1);
-        current.splice(current.length && current[0].ask ? 1 : 0, 0, best);
+        current.splice(askFirst ? 1 : 0, 0, best);
       }
       active = selected ? current.indexOf(selected) : -1;
       if (active < 0) active = current.findIndex(function (it) { return !it.dead; });
