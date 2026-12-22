@@ -305,7 +305,7 @@
     {% else %}
       <a class="cal-btn primary" href="/calendar/entries/{{ e.id }}/edit">Edit</a>
       {% if filing and not filing.chip %}<a class="cal-btn" href="{{ filing.new_url }}">File travel claim</a>{% endif %}
-      <a class="cal-btn" href="/calendar/entries/{{ e.id }}/cancel">Cancel item — review first</a>
+      <a class="cal-btn" href="/calendar/entries/{{ e.id }}/cancel{% if series and series.occ %}?date={{ series.occ.isoformat() }}{% endif %}">Cancel item — review first</a>
     {% endif %}
   </div>
 
