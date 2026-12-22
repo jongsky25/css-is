@@ -8,6 +8,16 @@ When page suggestions have the same spelling cost, a match in the page
 title comes before a mention in keywords. For example, **wellnss** suggests
 **My wellness break** ahead of the home page. Both remain spelling suggestions.
 
+A single eight-letter word with a misplaced double letter can also
+suggest a page. For example, **welnesss** suggests **My wellness break**.
+The letters must stay in the same order when repeated letters are
+collapsed, with exactly two edits between words of equal length.
+Search also checks simple plurals for single words of at least eight
+letters. For example, **calendarrs** can match **Office calendar** ahead
+of a help tour that mentions calendars. The additional checks apply only
+to visible page titles. Names, records,
+keywords and identifiers retain their existing spelling rules.
+
 ## What is searched approximately
 
 - Page navigation: the current request's capability-filtered navigation catalog, using title, hint, keywords and section.
@@ -73,12 +83,24 @@ while placing an order for meeting food leads to the meal form. These
 shortcuts do not place orders. Adding a name, reference, place or date
 outside a supported request keeps the regular search behavior.
 
+**Which rooms did I book?** opens personal bookings. **Reserve a meeting
+room** cannot trigger that shortcut. **Where do I place a meal order?**
+opens a new order, while **Show my meal order history** opens past orders.
+**Paano ko papalitan ang aking larawan?** opens the user's own profile.
+**Sino ang nasa tanggapan natin ngayon?** opens today's roster.
+
 The [vocabulary and page rules](../search_intents.py) are shared by the
 search button and Full results. The vocabulary maps synonyms in English,
 Filipino and Taglish to concepts. Search reads the longest known phrase
 first, up to four words. Each page requires specific concepts and permits
 a limited set of other concepts. Order can vary. A request for an action
 and a request to view its history can lead to different pages.
+
+The letter in **team A** is a unit label. Search keeps that qualifier
+instead of promoting the general team report. Questions about current
+open assignments or new notices can suggest their respective pages.
+Opening one of those pages does not apply a date filter. Explicit due
+dates remain subject to the existing deadline rules.
 
 Only authorized navigation entries carry rules. The new shortcut stops at
 120 characters or 16 words and declines unmatched words and conflicting

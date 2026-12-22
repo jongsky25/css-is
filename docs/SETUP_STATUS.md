@@ -39,6 +39,29 @@ Next, review both phases together on phones. Compare a balanced drive
 with a wide stretch, try a dink to recover and check the four-player
 rematch. Retarget Phase 2 to main after Phase 1 lands.
 
+## Office Search follow-up — December 22, 2026
+
+[Release #963](https://github.com/jongsky25/css-is/pull/963) merged as
+`73403bc1` and [deployed 13.10](https://github.com/jongsky25/css-is/actions/runs/51106413447)
+with a verified backup, the expected login version and healthy application
+and database checks. The daily Pillow monitor is active again. Replace
+the backport when the fixed stable wheel arrives, following the
+[retirement checklist](dependencies/pillow-backport.md). Its temporary
+release policy expires January 9, 2027 UTC.
+
+Branch `feat/search-round-five` is a separate review against that release.
+[Two fresh comparisons](../evaluations/search/README.md#sixth-comparison-with-fresh-phrases)
+used the same baseline. Both interfaces improved from 68 to 84 on round
+five and 70 to 90 on round six. The 18 previous misses and the 16
+round-five follow-ups now all rank first. Preserve the original scores.
+The next evaluation should use new wording after investigating the nine
+missing links and the profile that ranked second in round six.
+
+Local checks cover the actual mobile palette, Full results, WebKit quick
+selection, scope restrictions, authorization probes, spelling and navigation.
+Check GitHub CI on the exact PR head. Leave production and the shared
+preview unchanged pending an explicit release or preview request.
+
 ## Expedited Pillow backport review — December 22, 2026
 
 [Combined release #963](https://github.com/jongsky25/css-is/pull/963),

@@ -56,6 +56,29 @@ def close_score(query, text):
     return penalty
 
 
+def _title_spelling(query, title):
+    """Check shifted doubling and regular plurals on a single page-title word."""
+    term = query.casefold()
+    if not (8 <= len(term) <= MAX_QUERY and term.isalpha() and len(title) <= MAX_TEXT):
+        return None
+    # A help article may mention the plural of a page title. Give the
+    # actual page equal spelling cost when the plural is just one edit off.
+    targets = words(title)
+    if term.endswith('s') and not term.endswith('ss'):
+        for target in targets:
+            if (target.isalpha() and len(target) >= 6 and not target.endswith('s')
+                    and OSA.distance(term, target + 's', score_cutoff=1) == 1):
+                return 1 / len(term)
+    # Nine-letter words already have a two-edit budget in close_score.
+    if len(term) == 8:
+        collapsed = re.sub(r"(.)\1+", r"\1", term)
+        for target in targets:
+            if (len(target) == len(term) and OSA.distance(term, target, score_cutoff=2) == 2
+                    and re.sub(r"(.)\1+", r"\1", target) == collapsed):
+                return 2 / len(term)
+    return None
+
+
 def rank(query, candidates, excluded=()):
     """candidates: (row, allowed search text). No candidate data leaves this call."""
     if not eligible(query) or len(candidates) > MAX_CANDIDATES:
@@ -66,10 +89,16 @@ def rank(query, candidates, excluded=()):
         if row['url'] in denied:
             continue
         score = close_score(query, text)
+        title_hit = False
+        if 'mod' in row and len(text) <= MAX_TEXT and not exact(query, text):
+            title_score = _title_spelling(query, row['title'])
+            if title_score is not None and (score is None or title_score <= score):
+                score, title_hit = title_score, True
+            elif score is not None:
+                title_hit = close_score(query, row['title']) == score
         if score is not None:
             # At the same edit cost prefer a page title to a mention in
             # keywords or help text. Preserve source order for remaining ties.
-            title_hit = 'mod' in row and close_score(query, row['title']) == score
             found.append((score, not title_hit, order, row))
     found.sort(key=lambda item: item[:3])
     out = []
