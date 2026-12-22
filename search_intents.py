@@ -10,17 +10,18 @@ _WORDS = {
     "": ("a an the any is are was do does can could would did i have has how what which where "
          "when many much still else there on to for please po naman ang ng na mga ba pa sa para "
          "may paano saan nasaan kailan kelan ilan ilang anong ano aling alin gaano "
-         "ako akong gusto nais bang kumusta puwede pwede puwedeng pwedeng kindly want like|i would like"),
+         "ako akong gusto nais bang kumusta puwede pwede puwedeng pwedeng kindly want like|"
+         "i would like|can you|could you|would you"),
     "view": ("view see show list check display open find locate access buksan ipakita pakita tingnan tignan hanapin "
-             "patingin patingnan makita makikita|bring up|go to|show me"),
-    "mine": "my me mine ko kong akin aking",
+             "patingin patingnan makita makikita|bring up|go to|show me|saan ko makikita|paano ko makikita"),
+    "mine": "my me mine ko kong akin aking|of my|ba ako|ba akong",
     "page": "page form pahina",
     "group": "our namin natin",
     "docs": "document documents doc docs paper papers paperwork dokumento dokumentong papeles",
     "track": "track tracking tracker trace lookup register talaan subaybayan sundan masusubaybayan|follow up",
     "review": ("review action pending awaiting waiting susuriin suriin asikasuhin kailangan dapat|"
                "act on|need to|for review|need to do"),
-    "tasks": "task tasks assignment assignments assigned gawain gawaing naka-assign|naka assign",
+    "tasks": "task tasks assignment assignments assigned gawain gawaing nakatalaga itinalaga naka-assign|naka assign",
     "left": "unfinished outstanding remaining left natitira natitirang|hindi pa tapos|hindi ko pa tapos",
     "work": "work trabaho",
     "schedule": "schedule schedules iskedyul arrangement arrangements",
@@ -32,7 +33,7 @@ _WORDS = {
     "today": "today ngayon|ngayong araw",
     "profile": "profile",
     "photo": "photo picture pic larawan litrato",
-    "office": "office opisina tanggapan",
+    "office": "office opisina tanggapan|from the office|from our office",
     "notice": ("advisory advisories announcement announcements notice notices updates bulletins "
                "pabatid anunsyo anunsiyo"),
     "activity": "activity activities event events aktibidad",
@@ -42,21 +43,21 @@ _WORDS = {
     "survey": "survey surveys sarbey talatanungan",
     "response": "answer answers answered responded responses response participation took completed sumagot tumugon pakikilahok",
     "people": "people staff colleagues employees kawani empleyado",
-    "trend": "trend trends pagbabago|pagtaas at pagbaba",
+    "trend": "trend trends pagbabago|trend in|trends in|pagtaas at pagbaba",
     "who": "who sino sinu-sino|who's",
     "onsite": "onsite on-site|nasa opisina|nasa tanggapan|pumasok sa opisina|on site|in the office|at the office",
-    "remote": "wfh remote remotely naka-wfh|from home|work from home|sa bahay|mula sa bahay",
+    "remote": "wfh remote remotely naka-wfh|from home|work from home|sa bahay|mula sa bahay|nasa bahay",
     "working": "working works nagtatrabaho naka",
     "wellness": "wellness pahinga",
     "hours": "time hours oras",
     "balance": "balance",
     "available": "available availability free bakante bakanteng maluwag",
     "break": "break",
-    "request": "request apply book humiling mag-request magrequest mag-apply|mag request|mag apply|apply for",
+    "request": "request apply book humiling hihiling mag-request magrequest mag-apply|mag request|mag apply|apply for",
     "room": "room rooms silid silid-pulungan|conference room|conference rooms|silid pulungan",
     "reserved": "bookings booking booked reserved reservations reservation inireserba pinareserba na-book reserbasyon",
     "food": "meal meals food pagkain",
-    "order": "order maghanda magpahanda mag-order|mag order",
+    "order": "order maghanda magpahanda mag-order|mag order|place an order|place the order",
     "history": "orders requests hiniling status history submitted",
     "trip": "travel trip biyahe paglalakbay",
     "expense": "expenses expense costs gastos gastusin",
@@ -83,7 +84,7 @@ VOCABULARY = _vocabulary()
 # A rule needs all concepts in its first column and accepts only those
 # plus its second column. Keep actions separate from personal history.
 _RULES = {
-    "document_register": [("docs track", "mine page")],
+    "document_register": [("docs track", "mine page"), ("docs track group", "page")],
     "documents": [("docs review", "mine")],
     "work": [("tasks", "mine review left"), ("work left", "mine")],
     "work_arrangement": [("work schedule", "mine")],
@@ -94,20 +95,20 @@ _RULES = {
     "advisories": [("notice", "office new group")],
     "activities": [("activity scores", "report")],
     "teams": [("unit scores", "group report")],
-    "participation": [("survey response", "people report")],
-    "trends": [("trend scores", "report")],
+    "participation": [("survey response", "people report group")],
+    "trends": [("trend scores", "report group")],
     "work_arrangement_day": [
         ("onsite who", "working people office today"), ("onsite people", "working office today"),
         ("remote who", "working people today"), ("remote people", "working today"),
     ],
     "wellness": [("wellness hours", "available balance left mine"), ("wellness balance", "mine")],
-    "wellness_apply": [("wellness request", "break mine"), ("wellness file", "break mine")],
+    "wellness_apply": [("wellness request", "break mine hours"), ("wellness file", "break mine")],
     "rooms": [("room available", "meeting today")],
     "rooms_mine": [("room reserved", "meeting mine")],
     "rooms_meals_mine": [("food order", "meeting new"), ("food request meeting", "new"), ("food request new", "")],
     "meals_mine": [("food history", "track request mine"), ("food request mine", "track")],
     "travel_mine": [("trip claim", "expense mine"), ("trip expense", "mine")],
-    "supplies": [("supply", "office obtain request mine page")],
+    "supplies": [("supply", "office obtain request mine page"), ("supply order", "office mine")],
 }
 
 RULES = {key: [(required.split(), optional.split()) for required, optional in rules]
