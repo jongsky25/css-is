@@ -6,26 +6,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gym room — Office Connect</title>
-  <link rel="stylesheet" href="/static/css/office_gym.css?v=19">
+  <link rel="stylesheet" href="/static/css/office_gym.css?v=20">
   <link rel="preload" as="image" href="/static/img/gym/court.webp">
   <script src="/static/js/office_gym_audio.js?v=15" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_spin.css?v=1">
-  <script src="/static/js/office_pickleball_spin.js?v=3" defer></script>
+  <script src="/static/js/office_pickleball_spin.js?v=4" defer></script>
   <script src="/static/js/office_pickleball_signatures.js?v=2" defer></script>
-  <script src="/static/js/office_court.js?v=24" defer></script>
+  <script src="/static/js/office_court.js?v=26" defer></script>
   <link rel="stylesheet" href="/static/css/office_workouts.css?v=1">
   <script src="/static/js/office_workouts.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_progress.css?v=2">
   <script src="/static/js/office_pickleball_daily.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_rivals.css?v=1">
   <script src="/static/js/office_pickleball_rivals.js?v=1" defer></script>
-  <script src="/static/js/office_pickleball_progress.js?v=12" defer></script>
+  <script src="/static/js/office_pickleball_progress.js?v=13" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_cup.css?v=1">
   <script src="/static/js/office_pickleball_cup.js?v=4" defer></script>
   <script src="/static/js/office_pickleball_practice.js?v=3" defer></script>
   <script src="/static/js/office_pickleball.js?v=25" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_coach.css?v=2">
-  <script src="/static/js/office_pickleball_coach.js?v=6" defer></script>
+  <script src="/static/js/office_pickleball_coach.js?v=7" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_training.css?v=2">
   <script src="/static/js/office_pickleball_adaptive.js?v=3" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_mastery.css?v=3">
@@ -77,8 +77,8 @@
   <script src="/static/js/office_pickleball_showdown.js?v=4" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_tournament.css?v=2">
   <script src="/static/js/office_pickleball_tournament.js?v=1" defer></script>
-  <link rel="stylesheet" href="/static/css/office_pickleball_pairs.css?v=5">
-  <script src="/static/js/office_pickleball_pairs.js?v=5" defer></script>
+  <link rel="stylesheet" href="/static/css/office_pickleball_pairs.css?v=6">
+  <script src="/static/js/office_pickleball_pairs.js?v=6" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_rotation.css?v=1">
   <script src="/static/js/office_pickleball_rotation.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_awards.css?v=1">
@@ -87,7 +87,7 @@
   <script src="/static/js/office_pickleball_medals.js?v=1" defer></script>
   <link rel="stylesheet" href="/static/css/office_pickleball_live_rivals.css?v=1">
   <script src="/static/js/office_pickleball_live_rivals.js?v=3" defer></script>
-  <script src="/static/js/office_gym.js?v=65" defer></script>
+  <script src="/static/js/office_gym.js?v=67" defer></script>
 </head>
 <body>
 {{ avatar_defs() }}
@@ -297,6 +297,7 @@
         </button>
       </div>
       <span id="gy-flight-label" hidden></span>
+      <span id="gy-reach">On the stretch</span>
       {% include "_gym_lab.html" %}
       {% include "_gym_spin.html" %}
       <div id="gy-kitchen-guide" role="status" aria-atomic="true" hidden>
@@ -791,7 +792,7 @@
       <div id="gy-tour"></div>
       <details>
         <summary>How to earn XP</summary>
-        <p>Return at least one ball and finish a solo or live match for 15 XP. Win for 15 more. Earn 1 XP per return and 2 extra per perfect hit, up to 20 XP each.</p>
+        <p>Return at least one ball and finish a solo or live match for 15 XP. Win for 15 more. Earn 1 XP per return and 2 extra per perfect hit, up to 20 XP each. If you finish Live Doubles without a receiving turn, you get 15 XP only.</p>
         <p>Finish all eight balls in a drill for 3 XP per target hit. Pickleball XP doesn’t affect companion growth.</p>
       </details>
     </section>
@@ -1150,6 +1151,8 @@
     <p id="gy-nobody">Here on your own? Play {{ mine.pet }} or invite a coworker when they arrive.</p>
     <p id="gy-best" hidden></p>
     <div id="gy-guide">
+      <p>In live singles, the automatic serve crosses the court from the right on an even score and the left on an odd score. Both opening shots bounce. Every rally scores a point.</p>
+      <p>In singles and doubles, force a long reach with a fast shot to the open side. On the stretch, a Perfect standard hit becomes a soft reset. Dinks and lobs slow the rally and give you time to recover.</p>
       <p>Pick Kitchen for a battle at the net. First to {{ kitchen_points }} wins. Dink to one corner and switch to the other to force a reach. Time a reach Great or Perfect to keep it low. Center or repeat dinks invite a drive. Smash a pop-up into the open corner for extra speed.</p>
       <p>Pick Clutch for one deciding rally at {{ win_points - 1 }}–{{ win_points - 1 }}. The challenger serves. Results count toward Live Rivalries and shot awards. Quick matches leave XP, daily goals and solo stars unchanged.</p>
       <p>For a Showdown, pick Best of 3 and challenge a player. Win two games to take the series. Each game goes to {{ win_points }} points. The opening serve alternates and signature energy resets between games. A completed series counts as one match. Leaving ends the entire series.</p>

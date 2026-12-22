@@ -217,6 +217,7 @@
   text-align:left; padding:10px; background:#0a1430bf; border:2px solid #587296;
   border-radius:18px; display:grid; gap:6px; color:#effaff
 }
+#gy-vote [data-lineup="either"] { grid-column:1/-1; min-height:44px; align-items:center }
 .gy-choice-title { font-size:19px; padding:0 3px 3px }
 .gy-choice-title svg { width:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; stroke-linecap:round }
 .gy-choice-title strong {
@@ -251,4 +252,9 @@
   #gy-vote h2 { font-size:20px }
   #gy-vote .gy-pairs-icon { width:38px }
   #gy-vote footer { max-width:370px; margin:auto }
+}
+@media (max-height:340px) and (orientation:landscape) {
+  #gy-vote .gy-vote-player svg { height:23px }
+  #gy-vote-tip { margin:4px 0 }
+  #gy-vote .gy-lineup { padding-block:2px }
 }

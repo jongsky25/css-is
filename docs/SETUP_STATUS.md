@@ -21,6 +21,26 @@ the original timeout. The examples are synthetic. Check GitHub CI on the
 review head before merging. Production and shared preview deployment
 require separate instructions. The Pillow retirement plan is unchanged.
 
+## Live pickleball phase 2 — December 22, 2026
+
+Branch `review/pickleball-live-footwork` builds on
+[Phase 1](https://github.com/jongsky25/css-is/pull/966) at `432f40c1`.
+Implementation `fa58389e` adds diagonal singles serves, recovery after
+wide shots, a separate rally pace, soft resets and replay and coaching cues.
+See the [phone captures and rules](OFFICE_GYM_PLAN.md#live-footwork-and-ball-flight).
+
+78 distinct Office Gym tests passed across isolated runs, including 80
+scripted exchanges inside the prediction test. Chromium timing checks
+needed reruns. The single-game doubles test steps each receiver's clock
+to check partner coverage, spectator cues and the next return. Showdown
+and Round Robin exercise multiple courts concurrently. JavaScript syntax,
+release note and whitespace checks passed. No physical phone playtest,
+published preview, full release suite, merge or deployment.
+
+Next, review both phases together on phones. Compare a balanced drive
+with a wide stretch, try a dink to recover and check the four-player
+rematch. Retarget Phase 2 to main after Phase 1 lands.
+
 ## Office Search follow-up — December 22, 2026
 
 [Release #963](https://github.com/jongsky25/css-is/pull/963) merged as

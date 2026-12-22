@@ -65,7 +65,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
       entered(me) ? "Everyone gets 30 seconds to confirm once both teams fill up." :
       round ? "Choose your first partner. Teams rotate after each game." :
       showdown ? "Keep your partner. Opening serve switches each game. At 1–1, play the gold decider." :
-      "Pick the same team as a friend. The first player covers left, the second covers right.";
+      "After two turns in a row, your partner covers the next return. Serves still rotate.";
     ready.hidden = !called();
     if (called()) tick();
     leave.hidden = !entered(me);
@@ -76,14 +76,22 @@ function pickleLiveDoubles(me, people, artFor, post) {
     dialog.scrollTop = 0;
     if (called() && !ready.disabled) ready.focus({preventScroll:true});
   }
-  function sync(next) {
+  let rejoin;
+  function sync(next, departed) {
     const old = state.call;
+    // A vote never books a seat. Offer the remaining players an explicit way back.
+    if (departed != null && departed !== me && state.rematch?.keep.flat().includes(me)) {
+      rejoin = {side:state.rematch.keep.findIndex(team => team.includes(me)), format:formatOf(state.rematch)};
+    }
     // Keep the local choice through empty room updates. Unlock and reset
     // the selector when the last player leaves or the match starts.
     if (next.teams.some(team => team.length) || state.teams.some(team => team.length))
       format = formatOf(next);
     state = next;
     vote.sync(state.rematch);
+    if (rejoin && (state.rematch || entered(me) || state.teams[rejoin.side].length === 2 ||
+        (state.teams.flat().length && format !== rejoin.format))) rejoin = null;
+    if (rejoin) $("gy-pairs-next").textContent = "Rejoin " + names[rejoin.side];
     clearInterval(timer);
     deadline = performance.now() + state.remaining;
     if (called()) timer = setInterval(tick, 250);
@@ -93,6 +101,10 @@ function pickleLiveDoubles(me, people, artFor, post) {
   function view(match, busy, reserved) {
     unavailable = !!match || busy || reserved;
     $("gy-pairs-open").disabled = unavailable && !entered(me);
+    if (unavailable && rejoin) {
+      rejoin = null;
+      $("gy-pairs-next").textContent = "Teams";
+    }
     if (busy || match) dialog.close();
     draw();
   }
@@ -106,6 +118,15 @@ function pickleLiveDoubles(me, people, artFor, post) {
   ready.onclick = () => act("ready");
   leave.onclick = () => act("leave");
   $("gy-pairs-open").onclick = vote.open;
+  $("gy-pairs-next").onclick = () => {
+    if (!rejoin) return vote.open();
+    const {side, format:previous} = rejoin;
+    rejoin = null;
+    $("gy-pairs-next").textContent = "Teams";
+    format = previous;
+    open();
+    act("join", side);
+  };
   $("gy-pairs-close").onclick = () => dialog.close();
 
   // Each player sees their own team at the bottom, with left and right
@@ -135,8 +156,7 @@ function pickleLiveDoubles(me, people, artFor, post) {
     node.toggleAttribute("data-fired", m.special === "sync" && same(m, id, m.hitter));
   }
   function predict(m, lane, play) {
-    const opponents = m.teams[1 - near(m)];
-    const receiver = lane ? opponents[lane > 0 ? 0 : 1] : opponents[1 - opponents.indexOf(m.hitter)];
+    const receiver = m.receivers[lane + 1];
     // Mirror the room's charge rule only for the immediate local flight.
     const fire = charged(m) && !play.special && ["normal","drive"].includes(play.style) &&
       !["weak","save"].includes(play.quality);
@@ -189,6 +209,7 @@ function pickleDoublesVote(me, people, artFor, post, openTeams) {
       const count = votes.filter(vote => vote === choice).length;
       button.setAttribute("aria-pressed", String(mine === choice));
       button.querySelector("strong").textContent = count + "/4";
+      if (choice === "either") continue;
       const ids = ballot[choice].flat();
       button.querySelectorAll(".gy-vote-player").forEach((slot, i) => {
         const id = ids[i], person = people.get(id);
@@ -199,11 +220,11 @@ function pickleDoublesVote(me, people, artFor, post, openTeams) {
         artFor(person).then(svg => { if (slot.uid === id) slot.firstElementChild.innerHTML = svg; });
       });
     }
-    const split = new Set(votes).size === 2;
-    tip.textContent = split ? "Split vote. Pick the same lineup to start." :
-      mine ? votes.length + "/4 agree. Tap again to undo or switch your vote." :
-      ballot.round_robin ? "Choose the opening teams. Partners rotate each game." :
-      "The match starts when all four pick the same lineup.";
+    const split = votes.includes("keep") && votes.includes("shuffle");
+    tip.textContent = split ? "Split vote. Switch to Either if both lineups work for you." :
+      mine ? votes.length + "/4 voted. Tap again to undo. Four Either votes keep teams." :
+      ballot.round_robin ? "Choose opening teams. Four Either votes keep the first lineup." :
+      "All four must agree. Four Either votes keep teams.";
     $("gy-vote-back").textContent = mine ? "Withdraw" : "Back";
     tick();
   }
@@ -262,6 +283,5 @@ function pickleDoublesVote(me, people, artFor, post, openTeams) {
       openTeams();
     }
   };
-  next.onclick = open;
   return {sync, open, pass, available:() => !!ballot};
 }

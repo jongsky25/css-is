@@ -126,7 +126,8 @@ function pickleProgress(account, menu, league) {
     load();
     const practice = hits !== undefined;
     if (liveId && state.lastLive === liveId) return;
-    // A shutout still counts in the series. XP and daily goals require a return.
+    // The sole zero-return award is base XP for a completed doubles match with no turns.
+    const completion = liveId && result.noOpportunity && returns === 0;
     const revenge = result.score && rivals.finish(state.rivals, result);
     const old = level();
     let earned, milestone = "", gold = false;
@@ -141,24 +142,27 @@ function pickleProgress(account, menu, league) {
         state.liveCups++;
         state.lastLive = liveId;
       }
-      if (!returns) {
+      if (!returns && !completion) {
         if (result.score || result.liveCup) save();
         return;
       }
       if (liveId) state.lastLive = liveId;
-      earned = 15 + (won ? 15 : 0) + Math.min(returns, 20) + 2 * Math.min(perfect, 10);
+      earned = completion ? 15 : 15 + (won ? 15 : 0) + Math.min(returns, 20) + 2 * Math.min(perfect, 10);
       state.matches++;
       if (won) state.wins++;
       state.perfect += perfect;
-      if (best > state.best) milestone = "Best rally " + best;
-      state.best = Math.max(state.best, best);
+      if (completion) milestone = "Team completion";
+      else {
+        if (best > state.best) milestone = "Best rally " + best;
+        state.best = Math.max(state.best, best);
+      }
       if (won && styles.some(option => option.value === style) && !state.beaten.includes(style)) {
         state.beaten.push(style);
         gold = state.beaten.length === styles.length;
         milestone = "Opponent tour " + state.beaten.length + "/" + styles.length;
       }
     }
-    const bonus = daily.credit(state.daily, result);
+    const bonus = completion ? 0 : daily.credit(state.daily, result);
     earned += bonus;
     state.xp += earned;
     save();

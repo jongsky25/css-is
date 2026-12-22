@@ -34,7 +34,7 @@ function pickleCoach(menu, train) {
   const styles = {normal:"Return", drive:"Drive", smash:"Smash", lob:"Lob", dink:"Dink"};
   const grades = {perfect:"Perfect", great:"Great", good:"Good", weak:"Weak", save:"Clutch save"};
   const plan = pickleTrainingPlan(), training = $("gy-training");
-  let timing, aim, recent, count, popups;
+  let timing, aim, recent, count, popups, wideMisses;
 
   function reset() {
     dialog.close();
@@ -43,13 +43,14 @@ function pickleCoach(menu, train) {
     timing = {early:0, perfect:0, late:0, save:0};
     aim = [0, 0, 0];
     recent = [];
-    count = popups = 0;
+    count = popups = wideMisses = 0;
     $("gy-coach-shots").replaceChildren();
     $("gy-coach-detail").textContent = "";
   }
 
   function record(input, incoming) {
     plan.capture(incoming, input);
+    if (!input && incoming?.running) wideMisses++;
     if (!input) return;
     const {delta, lane, play} = input;
     const {quality, style, target} = play;
@@ -57,7 +58,7 @@ function pickleCoach(menu, train) {
     timing[grade]++;
     aim[lane + 1]++;
     if (style === "normal" && target === "high" && quality === "weak") popups++;
-    recent.push({number:++count, grade, delta, lane, quality, style, special:play.special, spin:play.spin});
+    recent.push({number:++count, grade, delta, lane, quality, style, soft_reset:play.soft_reset, special:play.special, spin:play.spin});
     if (recent.length > 6) recent.shift();
   }
 
@@ -65,6 +66,10 @@ function pickleCoach(menu, train) {
     const {early, perfect, late, save} = timing;
     if (partial && !count) {
       return ["No timing recorded", "This tab has the score but no contact times. Try a timing drill to see how close you are to the gold window.", "timing"];
+    }
+    if (wideMisses >= 2 && !partial) {
+      return ["Buy time to recover", "You missed " + wideMisses +
+        " balls on the stretch. Try a dink or lob to slow the next exchange.", "touch"];
     }
     if (!count || (!partial && misses >= count)) {
       return ["Find the gold window", "Watch the ring at your paddle. Tap once as it turns gold, even if you aim straight ahead.", "timing"];
@@ -104,7 +109,7 @@ function pickleCoach(menu, train) {
       const btn = document.createElement("button");
       const ms = Math.round(Math.abs(shot.delta));
       const offset = ms ? ms + " ms " + (shot.delta < 0 ? "before" : "after") + " contact" : "At contact";
-      const name = pickleSpecials[shot.special]?.name ?? styles[shot.style];
+      const name = shot.soft_reset ? "Soft reset" : pickleSpecials[shot.special]?.name ?? styles[shot.style];
       const style = shot.spin && shot.spin !== "flat" ? name + " · " + pickleSpinNames[shot.spin] : name;
       const detail = [style, lanes[shot.lane + 1], grades[shot.quality], offset].join(" · ");
       btn.type = "button";
