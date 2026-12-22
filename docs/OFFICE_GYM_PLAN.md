@@ -2842,3 +2842,42 @@ browser. See the [saved score](evidence/gym/daily-gauntlet-saved.webp),
 [next day](evidence/gym/daily-gauntlet-next.webp),
 [small phone](evidence/gym/daily-gauntlet-small.webp)
 and [landscape controls](evidence/gym/daily-gauntlet-wide.webp).
+
+## Live footwork and ball flight
+
+Full-court live singles and doubles keep rally scoring. The automatic
+singles serve crosses from the server’s right on an even score and from
+the left on an odd score. Both opening shots bounce. Doubles keeps its
+existing service rotation and partner coverage. Solo, co-op and Kitchen
+use their own movement and timing rules.
+
+| Situation | What to try |
+| --- | --- |
+| A singles opponent just hit from the sideline | Drive toward the other side before they recover. A dink, lob or soft reset gives them time to cover the middle again. |
+| The doubles receiver must cross over for a partner | A fast ball into the other lane can force a stretch. Follow the glow to see who takes it. |
+| On the stretch | Aim as usual. Perfect timing on a standard return produces a soft reset with full Perfect credit. A last-second save floats high. |
+| The rally is getting too fast | A dink takes five steps off the pace counter. A lob or soft reset takes three. Rally count, combo rules and energy stay independent. |
+
+The room sends the exposed lanes for the next hitter, measured from
+that hitter’s side. A drive, smash, ordinary volley or ordinary ball at
+pace eight or above can force a lateral reach. High balls and soft
+resets never force one. The room decides shot quality effects from the
+confirmed contact. Special shots and a charged Sync Drive keep their
+existing rules. A stretch allows the same extra 100 ms rescue window
+as a difficult depth change. Misses still depend on the receiving device.
+
+The pace counter starts at zero each point and caps at 16. Live flight
+uses gentle air drag, spin-dependent speed loss at impact and a curved
+rebound that ends at paddle height. Replay and reconnect use the same
+shot fields. Reduced motion removes the split step and body lean. If a
+player misses two wide reaches, Shot Coach suggests a slower return.
+
+### One exchange on a phone
+
+These captures use simulated players in Chromium at 390 × 844.
+The drive pulls the receiver left. A Perfect center return keeps the
+combo going and gives the receiver time to recover.
+
+| Incoming drive | Perfect return |
+| --- | --- |
+| ![Left arrow and On the stretch beside the incoming drive](evidence/gym/live-stretch.webp) | ![Soft reset and a two-hit Perfect combo](evidence/gym/live-reset.webp) |

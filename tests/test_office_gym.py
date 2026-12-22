@@ -308,7 +308,8 @@ def test_lanes_are_validated_and_survive_late_join():
     assert (state["origin"], state["lane"], state["turn"]) == (1, 0, 2)
     gym._last_action.clear()
     assert gym.miss(2, mid, 2, shot=3) is None
-    assert gym.match_state()["origin"] == gym.match_state()["lane"] == 0
+    serve = gym.match_state()
+    assert (serve["origin"], serve["lane"]) == (-1, 1)  # Odd score, serve from the left.
 
 
 def test_phone_map_shots_and_activity_changes(gym_server):
@@ -4029,6 +4030,27 @@ def test_spin_controls_and_ball_paths_on_phone(gym_server):
         browser.close()
 
 
+def _arm_live_shots(page, button, count, cue="gy-ready"):
+    # Read the ring on the same Playwright clock as the court. A real-time
+    # poll can skip the whole window when several courts share a renderer.
+    page.evaluate("""([button, count, cue]) => {
+        const panel = document.querySelector('#gy-court-panel');
+        const hit = document.getElementById(button);
+        window.taps = [];
+        function frame() {
+            if (!hit.disabled && panel.classList.contains(cue)) {
+                const rally = Number(document.querySelector('#gy-rally').textContent);
+                if (window.taps.at(-1)?.rally !== rally) {
+                    window.taps.push({rally, cue:document.querySelector('#gy-on-air').textContent});
+                    hit.click();
+                }
+            }
+            if (window.taps.length < count) requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+    }""", [button, count, cue])
+
+
 def test_live_spin_reaches_both_players_spectators_coach_and_replay(gym_server, monkeypatch):
     from playwright.sync_api import sync_playwright, expect
     origin, cookies = gym_server
@@ -4040,6 +4062,7 @@ def test_live_spin_reaches_both_players_spectators_coach_and_replay(gym_server, 
             ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
             ctx.add_cookies([cookie])
             page = ctx.new_page()
+            page.clock.install()  # Schedule contact frames even with several active courts.
             page.goto(origin + "/office/gym")
             pages.append(page)
         a, b, watcher = pages
@@ -4961,22 +4984,20 @@ def test_live_signature_reaches_spectator_coach_and_replay(gym_server, monkeypat
             ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
             ctx.add_cookies([cookie])
             page = ctx.new_page()
+            page.clock.install()  # Schedule contact frames even with several active courts.
             page.goto(origin + "/office/gym")
             pages.append(page)
         a, b, spectator = pages
         expect(a.locator("#gy-people li")).to_have_count(3)
         a.get_by_role("button", name="Challenge Clover").click()
+        for page in (a, b):
+            _arm_live_shots(page, "gy-right", 3, "gy-perfect")
         b.click("#gy-accept")
-        for i, player in enumerate([b, a, b, a, b, a, b]):
-            if i == 6:
-                expect(b.locator("#gy-star")).to_have_text("Ready")
-                b.click("#gy-star")
-                b.click("[data-choice=lob]")
-            player.wait_for_function("""() => {
-                if (!document.querySelector('.gy-perfect') || document.querySelector('#gy-right').disabled) return false;
-                document.querySelector('#gy-right').click();
-                return true;
-            }""", timeout=6000)
+        expect(b.locator("#gy-rally")).to_have_text("6", timeout=16000)
+        expect(b.locator("#gy-star")).to_have_text("Ready")
+        b.keyboard.press("e")
+        b.keyboard.press("ArrowUp")
+        _arm_live_shots(b, "gy-right", 1, "gy-perfect")
         for page in pages:
             expect(page.locator("#gy-flight-label")).to_have_text("Orbit Sidespin")
         expect(b.locator("#gy-star")).to_have_text("0/6")
@@ -6926,6 +6947,7 @@ def test_showdown_live_decider_rematch_and_spectator(gym_server, monkeypatch):
             ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
             page = ctx.new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
+            page.clock.install()
             page.goto(origin + "/office/gym")
             pages.append(page)
         a, b, watcher = pages
@@ -6942,9 +6964,13 @@ def test_showdown_live_decider_rematch_and_spectator(gym_server, monkeypatch):
         expect(b.locator("#gy-court-panel")).to_have_attribute("data-showdown", "deciding", timeout=9000)
         expect(a.locator("#gy-games")).to_have_text("Games 1–1")
         expect(watcher.locator("#gy-on-air")).to_have_text("SERIES POINT")
-        _return_when_ready(b)
-        _return_when_ready(a)
-        expect(a.locator("#gy-winner")).to_have_text("Showdown champion!", timeout=8000)
+        # Register both receivers before the deciding serve. A round trip to
+        # the test runner can miss contact when three courts share one host.
+        for player in (b, a):
+            _arm_live_shots(player, "gy-hit", 1)
+        expect(a.locator("#gy-winner")).to_have_text("Showdown champion!", timeout=12000)
+        for rally, player in enumerate((b, a)):
+            assert player.evaluate("window.taps.map(t => t.rally)") == [rally]
         expect(a.locator("#gy-result")).to_have_attribute("data-victory", "title")
         expect(a.locator("#gy-lines b")).to_have_text(["G1 · 0–1", "G2 · 1–0", "G3 · 0–1"])
         for other in (b, watcher):
@@ -7317,30 +7343,22 @@ def _doubles_phone(browser, cookie, origin, errors):
     return page
 
 
-def _arm_doubles_shots(page, button, count):
-    # React to the timing ring on each phone without a round trip to the
-    # test runner in the short contact window. Capture the cue at the tap.
-    page.evaluate("""([button, count]) => {
-        const panel = document.querySelector('#gy-court-panel');
-        const hit = document.getElementById(button);
-        window.taps = [];
-        const observer = new MutationObserver(() => {
-            if (hit.disabled || !panel.classList.contains('gy-ready')) return;
-            const rally = Number(document.querySelector('#gy-rally').textContent);
-            if (window.taps.at(-1)?.rally === rally) return;
-            window.taps.push({rally, cue:document.querySelector('#gy-on-air').textContent});
-            if (window.taps.length === count) observer.disconnect();
-            hit.click();
-        });
-        observer.observe(panel, {attributes:true, attributeFilter:['class']});
-    }""", [button, count])
-
-
 @pytest.mark.parametrize("showdown", [False, True])
 def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
+    from datetime import datetime, timezone
     from playwright.sync_api import sync_playwright, expect
     origin, cookies = _pairs_cookies(gym_server, app_mod)
     monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    # Step the three single-game rounds one receiver at a time. Keep Showdown
+    # in real time to exercise the countdown and between-game breaks.
+    if not showdown:
+        monkeypatch.setattr(gym, "READY_SECONDS", 0)
+        monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+
+    def play_flight(player):
+        expect(player.locator("#gy-hit")).to_be_enabled()
+        player.clock.run_for(2000)
+
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         pages, errors = [], []
@@ -7360,7 +7378,10 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
                 expect(page.locator("#gy-pairs-leave")).to_be_visible()
         a, b, c, d, watcher = pages
         for page in pages[:4]:
-            _arm_doubles_shots(page, "gy-hit", 1)
+            if not showdown:
+                pause = page.evaluate("Date.now() + 1000")
+                page.clock.pause_at(datetime.fromtimestamp(pause / 1000, timezone.utc))
+            _arm_live_shots(page, "gy-hit", 1)
             expect(page.locator("#gy-pairs-ready")).to_be_enabled()
             page.tap("#gy-pairs-ready")
         expect(watcher.locator("#gy-sideline")).to_be_visible()
@@ -7371,8 +7392,12 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
         expect(b.locator("#gy-player-wing")).to_be_visible()
         watcher.tap("#gy-cheer")
         for rally, player in enumerate([c, b, d, a]):
+            if not showdown:
+                play_flight(player)
             player.wait_for_function("() => window.taps.length === 1 || !document.querySelector('#gy-result').hidden", timeout=7000)
             assert player.evaluate("window.taps") == [{"rally": rally, "cue": "Your shot"}]
+        if not showdown:
+            play_flight(c)  # No fifth return.
         if showdown:
             expect(b.locator("#gy-games")).to_have_text("Games 0–1", timeout=7000)
             expect(b.locator("#gy-serve")).to_have_text("Tide won Game 1")
@@ -7443,6 +7468,7 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
             missed = gym.match_state()["turn"]
             (left, right), (far_left, far_right) = proposed
             by_id = {int(p.locator("#gym").get_attribute("data-me")): p for p in pages[:4]}
+            play_flight(by_id[missed])
             for page in pages[:4]:
                 expect(page.locator("#gy-result")).to_be_visible(timeout=8000)
                 if int(page.locator("#gym").get_attribute("data-me")) == missed:
@@ -7455,7 +7481,7 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
                 if page == a:
                     monkeypatch.setattr(gym, "WIN_POINTS", 5)
                 if page != by_id[right]:
-                    _arm_doubles_shots(page, "gy-right", 1 if page == by_id[far_right] else 2)
+                    _arm_live_shots(page, "gy-right", 1 if page == by_id[far_right] else 2, "gy-perfect")
                 page.tap("#gy-pairs-next")
                 page.tap("[data-lineup=either]")
             expect(a.locator("#gy-live")).to_be_visible()
@@ -7464,8 +7490,13 @@ def test_live_doubles_on_phones(gym_server, app_mod, monkeypatch, showdown):
             # hitting client's predicted flight. The spectator sees the same receiver.
             for rally, uid in enumerate((far_left, left, far_left, left, far_right)):
                 player = by_id[uid]
-                player.wait_for_function("r => window.taps.some(t => t.rally === r)", arg=rally, timeout=7000)
+                if rally == 4:
+                    expect(player.locator("#gy-reach")).to_be_visible()
+                    expect(watcher.locator("#gy-reach")).to_be_visible()
+                play_flight(player)
+                assert player.evaluate("window.taps.at(-1).rally") == rally
                 assert player.evaluate("window.taps.at(-1).cue") == "Your shot"
+            expect(by_id[right].locator("#gy-flight-label")).to_have_text("Soft reset")
             expect(by_id[right].locator("#gy-on-air")).to_have_text("Your shot")
             expect(watcher.locator("#gy-court-panel")).to_have_attribute("data-pairs", "top")
             a.tap("#gy-forfeit")
@@ -7495,6 +7526,199 @@ def _link_hit(uid, *, grade="perfect", **options):
     assert gym.hit(uid, m["id"], m["rally"], shot=m["shot"], quality=grade,
                    fast=grade == "perfect", **options) is None
     return gym.match_state()
+
+
+def test_live_footwork_diagonal_serve_and_tempo(monkeypatch):
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    enter(1); enter(2)
+    gym.challenge(1, 2); gym.accept(2, 1)
+    opening = gym.match_state()
+    assert (opening["origin"], opening["lane"], opening["tempo"]) == (1, -1, 0)
+    assert _link_hit(2, net=True)["target"] == "deep"
+    for _ in range(9):
+        state = _link_hit(gym.match_state()["turn"], grade="good")
+    assert state["tempo"] == state["rally"] == 10
+    drop = _link_hit(state["turn"], choice="dink", lane=1)
+    assert drop["tempo"] == 5 and drop["rally"] == 11 and not drop["exposed"]
+    slow = _link_hit(drop["turn"], choice="lob", lane=-1)
+    assert slow["tempo"] == 2 and slow["rally"] == 12 and not slow["exposed"]
+    _award_miss()
+    odd = gym.match_state()
+    assert (odd["origin"], odd["lane"], odd["tempo"], odd["rally"]) == (-1, 1, 0, 0)
+    _award_miss()
+    even = gym.match_state()
+    assert even["server"] == 1 and (even["origin"], even["lane"]) == (1, -1)
+
+
+@pytest.mark.parametrize("lane,stretched", [(1, True), (0, False), (-1, False)])
+def test_live_footwork_same_timing_different_recovery(monkeypatch, lane, stretched):
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    enter(1); enter(2)
+    gym.challenge(1, 2); gym.accept(2, 1)
+    opening = _link_hit(2, lane=0)
+    assert opening["exposed"] == (1,)
+    drive = _link_hit(1, lane=lane)
+    assert drive["running"] is stretched
+    assert gym.snapshot()["match"]["running"] is stretched
+    reply = _link_hit(2)
+    assert reply["soft_reset"] is stretched
+    assert reply["style"] == ("normal" if stretched else "drive")
+    assert reply["tempo"] == (0 if stretched else 3)
+    assert reply["perfect"]["2"] == 2 and reply["energy"]["2"] == 4
+    assert reply["rally"] == 3
+
+
+def test_live_footwork_cover_and_save(monkeypatch):
+    _chemistry_match(monkeypatch)
+    for uid in (3, 1, 3):
+        m = _link_hit(uid, lane=1)
+    assert m["exposed"] == (1,) and m["receivers"] == [4, 4, 4]
+    running = _link_hit(1, lane=1)
+    assert running["running"] and running["turn"] == 4
+    saved = _link_hit(4, grade="save", spin="top")
+    assert saved["spin"] == "flat" and saved["target"] == "high"
+    assert not saved["running"] and not saved["soft_reset"]
+    _award_miss()
+    assert not gym.match_state()["exposed"]
+
+
+@pytest.mark.parametrize("mode", ["kitchen", "coop", "boss"])
+def test_live_footwork_preserves_special_rules(mode):
+    enter(1); enter(2)
+    flags = {"coop": True, "boss": True} if mode == "boss" else {mode: True}
+    assert gym.challenge(1, 2, **flags) is None
+    assert gym.accept(2, 1, **flags) is None
+    assert "tempo" not in gym.match_state() and "running" not in gym.match_state()
+
+
+def test_live_footwork_flight_and_prediction(monkeypatch):
+    import json
+    from pathlib import Path
+    import subprocess
+
+    # Run the actual browser math against room snapshots, including the partner
+    # switch, off-balance resets and back-to-back changes of pace.
+    samples = []
+    for doubles in (False, True):
+        gym.reset()
+        if doubles:
+            _chemistry_match(monkeypatch)
+        else:
+            monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+            enter(1); enter(2)
+            gym.challenge(1, 2); gym.accept(2, 1)
+        for i in range(40):
+            before = gym.match_state()
+            m = _link_hit(before["turn"], lane=1 if i % 9 < 6 else -1,
+                          choice={12: "dink", 25: "lob"}.get(i, "auto"), net=i % 4 == 2)
+            samples.append([before, m])
+    scripts = Path(__file__).resolve().parents[1] / "static" / "js"
+    source = "\n".join((scripts / name).read_text() for name in ("office_court.js", "office_pickleball_spin.js"))
+    subprocess.run(["node", "-e", source + """
+        const assert = require("node:assert/strict");
+        for (const [before, shot] of JSON.parse(require("node:fs").readFileSync(0, "utf8"))) {
+          const {tempo, running, soft_reset} = shot;
+          assert.deepEqual(pickleExchange(before, shot), {tempo, running, soft_reset});
+          if (!shot.special && !["lob", "dink"].includes(shot.style))
+            assert.equal(pickleReturn(before, "auto", shot.quality, shot.net).style, shot.style);
+        }
+        for (const from of ["bottom", "top"]) for (const style of ["drive", "lob", "dink"]) {
+          for (const rotation of ["top", "back", "side", "flat"]) {
+            const spin = pickleSpin(rotation, "perfect", 1, from, false, style === "dink");
+            const f = {style, tempo:4, bounce:.74-spin.drop, from, spin, x0:19, x1:74, ground0:35, ground1:85};
+            assert.equal(picklePath(f, 0).x, 19);
+            assert.equal(picklePath(f, 1).x, 74);
+            const ground = t => picklePath(f, t).ground;
+            const b = f.bounce, dt = .0001;
+            assert.ok(Math.abs((ground(b+dt)-ground(b))/(ground(b)-ground(b-dt))-spin.retention) < .001);
+            assert.equal(pickleRebound(f, 0, 9), 0);
+            assert.equal(pickleRebound(f, 1, 9), 9);
+            for (let i=1; i<=100; i++) {
+              assert.ok(ground(i/100) > ground((i-1)/100));
+              assert.ok(pickleRebound(f, i/100, 9) > 0);
+            }
+          }
+        }
+    """], input=json.dumps(samples), text=True, check=True)
+
+
+def test_live_footwork_on_phone(gym_server, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from playwright.sync_api import sync_playwright, expect
+    origin, cookies = gym_server
+    monkeypatch.setattr(gym, "READY_SECONDS", 0)
+    monkeypatch.setattr(gym, "ACTION_GAP_SECONDS", 0)
+    monkeypatch.setattr(gym, "WIN_POINTS", 1)
+    enter(101, "Mint")
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        ctx.add_cookies([cookies[1]])
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        now = datetime(2026, 10, 20, 4, tzinfo=timezone.utc)
+        page.clock.install(time=now)
+        page.clock.pause_at(now + timedelta(seconds=1))
+        page.goto(origin + "/office/gym")
+        expect(page.locator("#gy-people li")).to_have_count(2)
+        me = int(page.locator("#gym").get_attribute("data-me"))
+        assert gym.challenge(101, me) is None and gym.accept(me, 101) is None
+        panel = page.locator("#gy-court-panel")
+        expect(panel).to_have_attribute("data-flight", "serve")
+        player = page.locator("#gy-player-bottom")
+        assert player.evaluate("el => parseFloat(el.style.left)") > 50
+        page.clock.fast_forward(80)
+        assert player.evaluate("el => parseFloat(el.style.top)") < 77
+        page.clock.fast_forward(1500)
+        with page.expect_response("**/office/gym/hit") as reply:
+            page.keyboard.press("Space")
+        assert reply.value.ok
+        expect(page.locator("#gy-rally")).to_have_text("1")
+        page.clock.fast_forward(1300)
+        assert _link_hit(101, lane=1)["running"]
+        expect(panel).to_have_attribute("data-reach", "left")
+        expect(page.locator("#gy-reach")).to_be_visible()
+        page.clock.fast_forward(1020)
+        assert player.evaluate("el => parseFloat(el.style.rotate)") < -3
+        page.locator("#gy-audio").evaluate("el => el.click()")
+        expect(page.locator("#gy-audio")).to_have_attribute("aria-pressed", "false")
+        page.clock.fast_forward(240)
+        with page.expect_response("**/office/gym/hit") as reply:
+            page.keyboard.press("Space")
+        assert reply.value.ok
+        expect(page.locator("#gy-flight-label")).to_have_text("Soft reset")
+        expect(page.locator("#gy-rally")).to_have_text("3")
+        assert gym.match_state()["soft_reset"]
+        _award_miss()
+        expect(page.locator("#gy-skip")).to_be_visible()
+        page.locator("#gy-skip").evaluate("el => el.click()")
+        expect(page.locator("#gy-result")).to_be_visible()
+        expect(page.locator("#gy-coach-detail")).to_contain_text("Soft reset · Center · Perfect")
+        page.emulate_media(reduced_motion="reduce")
+        page.locator("#gy-replay-best").evaluate("el => el.click()")
+        page.locator("#gy-replay-toggle").evaluate("el => el.click()")
+        for _ in range(2):
+            page.locator("#gy-replay-next").evaluate("el => el.click()")
+        expect(page.locator("#gy-reach")).to_be_visible()
+        assert player.evaluate("el => !el.style.rotate")
+        page.locator("#gy-replay-next").evaluate("el => el.click()")
+        expect(page.locator("#gy-flight-label")).to_have_text("Soft reset")
+        expect(page.locator("#gy-reach")).to_be_hidden()
+        # A pattern of recorded misses earns a tip. A new match clears it.
+        page.evaluate("""() => {
+          const coach = pickleCoach({}, () => {});
+          const feed = {from:"top", rally:2, style:"drive", running:true};
+          coach.record(null, feed);
+          coach.record(null, feed);
+          coach.report({attempts:2});
+          window.testCoach = coach;
+        }""")
+        expect(page.locator("#gy-coach-focus")).to_have_text("Buy time to recover")
+        page.evaluate("() => { testCoach.reset(); testCoach.report({attempts:0}); }")
+        expect(page.locator("#gy-coach-focus")).to_have_text("Find the gold window")
+        assert not errors
+        browser.close()
 
 
 def test_live_doubles_chemistry_needs_both_partners_and_resets_partial(monkeypatch):
@@ -7597,6 +7821,7 @@ def test_live_doubles_chemistry_on_phone_and_spectator_replay(gym_server, monkey
             ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
             page = ctx.new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
+            page.clock.install()  # Schedule contact frames even with several active courts.
             page.goto(origin + "/office/gym")
             pages.append(page)
         player, watcher = pages
@@ -7994,7 +8219,7 @@ def test_round_robin_on_phones(gym_server, app_mod, monkeypatch):
                 expect(page.locator("#gy-pairs-leave")).to_be_visible()
         a, b, c, d, watcher = pages
         for player in (c, b):
-            _arm_doubles_shots(player, "gy-hit", 1)
+            _arm_live_shots(player, "gy-hit", 1)
         for page in pages[:4]:
             page.tap("#gy-pairs-ready")
         expect(watcher.locator("#gy-games")).to_have_text("Game 1/3")

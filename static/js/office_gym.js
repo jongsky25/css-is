@@ -627,6 +627,7 @@
           // Only the team prediction knows whether contact spent a shared drive.
           if (ball.special === "sync") sound.release("sync", origin);
         }
+        if (match.tempo != null) Object.assign(ball, pickleExchange(match, ball));
         localHit = {input, ball:{id:match.id, shot:match.shot + 1, ...ball}};
         const timing = match.kitchen ? kitchen.flight(ball, match.kitchen, true) : {flightMs:match.boss?.return_ms};
         court.launch({...ball, from:"bottom", alreadyHit:true, ...timing});
@@ -773,6 +774,10 @@
     const ball = {from:bottom ? "bottom" : "top", origin:origin * sign, lane:lane * sign,
       rally, style, quality:match.quality, spin:match.spin, special:match.special, source, target, net, receiver_net,
       teamSave:match.team_save};
+    if (match.tempo != null) {
+      Object.assign(ball, {tempo:match.tempo, running:match.running, soft_reset:match.soft_reset});
+      if (!match.teams && !rally) court.serveStance(ball.from, ball.origin);
+    }
     if (match.kitchen) Object.assign(ball, kitchen.flight(ball, match.kitchen));
     if (match.teams) {
       if (match.rotation) ball.lineup = replayLineup;
@@ -790,6 +795,7 @@
     const confirmed = match.teams ? {...match, hitter:ball.hitter, receiver:ball.receiver} : match;
     if (own && Object.keys(predicted).every(key => predicted[key] === confirmed[key])) {
       if (match.special === "sync") Object.assign(input.play, {special:"sync", style:"drive"});
+      if (match.soft_reset) input.play.soft_reset = true;
       coach.record(input, match.coop ? null : incoming);
       combo.contact(input);
       return;

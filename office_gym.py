@@ -714,7 +714,43 @@ def _rotate_teams(scorer):
     _publish({"type": "point", "match": match_state(), "to": scorer})
 
 
+def _live_serve():
+    """Reset movement at each point. Singles serves cross from the score side."""
+    _match.update(tempo=0, running=False, soft_reset=False)
+    if "teams" not in _match:
+        side = 1 if _match["score"][_match["server"]] % 2 == 0 else -1
+        _match.update(origin=side, lane=-side)
+
+
+def _exposed_lanes():
+    # Lanes are relative to the next hitter. In singles the other player hit
+    # from 'origin' facing the opposite way, so that same sign is open now.
+    if not _match["rally"]:
+        return ()
+    if "teams" not in _match:
+        if _match["style"] in ("lob", "dink") or _match["soft_reset"]:
+            return ()
+        origin = _match["origin"]
+        return (origin,) if origin else ()
+    defenders = _match["teams"][int(_side(_match["turn"]) == _match["a"])]
+    return tuple(lane for lane in (-1, 1)
+                 if _doubles_receiver(_match["turn"], lane) != defenders[int(lane < 0)])
+
+
+def _live_exchange(lane, style, quality, target):
+    # Count pace separately from rally length so a soft shot buys recovery
+    # time without changing awards, energy or the scoreboard.
+    reset = style == "normal" and quality == "perfect" and _stretched()
+    tempo = _match["tempo"]
+    relief = 5 if style == "dink" else 3 if style == "lob" or reset else 0
+    tempo = max(0, tempo - relief) if relief else min(16, tempo + 1)
+    quick = style in ("drive", "smash") or (style == "normal" and (target == "volley" or tempo >= 8))
+    running = quick and not reset and target != "high" and lane in _exposed_lanes()
+    _match.update(tempo=tempo, running=running, soft_reset=reset)
+
+
 def _doubles_serve(scoring_side):
+    _live_serve()
     # Start each game with fresh coverage, including after a partner rotation.
     if not any(_match["score"].values()):
         _match["recent_receivers"] = {team[0]: () for team in _match["teams"]}
@@ -779,6 +815,8 @@ def match_state() -> dict | None:
         return None
     state = dict(_match, score={str(k): v for k, v in _match["score"].items()})
     state.pop("awards", None)
+    if "tempo" in state:
+        state["exposed"] = _exposed_lanes()
     if "teams" in state:
         state.pop("recent_receivers")
         # The next hitter can animate immediately using the same decision as the room.
@@ -1077,6 +1115,8 @@ def _start(from_id: int, user_id: int, *, king: bool = False, mode: str = "singl
               "shot": 0, "longest": 0, "cheers": 0}
     if not coop:
         _match["awards"] = _MatchAwards(players)
+    if not coop and not teams and mode != "kitchen":
+        _live_serve()
     if mode == "kitchen":
         _kitchen_feed()
     elif mode == "clutch":
@@ -1276,7 +1316,7 @@ def _kitchen_return(state, lane, quality):
 
 
 def _stretched() -> bool:
-    return (_match["style"] == "dink" and not _match["receiver_net"]) or (
+    return _match.get("running", False) or (_match["style"] == "dink" and not _match["receiver_net"]) or (
         _match["style"] == "lob" and _match["receiver_net"])
 
 
@@ -1339,7 +1379,6 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
             style, special = "drive", "sync"
         _record_receiver(user_id)
         other = _doubles_receiver(user_id, lane)
-        _match["hitter"] = user_id
         _match["forward"][user_id] = net
         receiver_net = _match["forward"][other]
     else:
@@ -1353,6 +1392,10 @@ def hit(user_id: int, match_id: int, rally: int, *, shot: int, day: str = "",
                 target = "high"
             elif receiver_net and style != "lob":
                 target = "volley"
+    if "tempo" in _match:
+        _live_exchange(lane, style, quality, target)
+    if "teams" in _match:
+        _match["hitter"] = user_id
     # A last-second rescue has no controlled spin.
     if "boss" in _match:
         # A smash finishes the setup instead of chaining unlimited pop-ups.
@@ -1476,6 +1519,8 @@ def miss(user_id: int, match_id: int, rally: int, *, shot: int) -> str | None:
         _match.update(rally=0, server=server, turn=receiver, **_SERVE)
         if "kitchen" in _match:
             _kitchen_feed()
+        else:
+            _live_serve()
     _arm_shot(delay)
     _publish({"type": "point", "match": match_state(), "to": other})
     return None
