@@ -1447,6 +1447,32 @@ Next, review draft CI and verify the game transition, deciding
 serve and results on physical phones. The shared preview is unchanged.
 Showdowns awaits separate merge authorization.
 
+## UX review 25 — Meals → New meal request, December 22, 2026
+
+Review branch `ux/new-meal-request` from `73403bc1`. Implementation `89bd1730`.
+The [phone and desktop comparison](design/new-meal-request.pdf) uses
+synthetic data. Activity details and delivery choices fit side by side
+on desktop and stack on phones. The form shows the first eligible date,
+the delivery window and links from errors to fields. The standalone deadline
+message no longer suggests a room reservation.
+
+The browser shows delivery times for selected meals and a summary before
+submission. With JavaScript disabled, all time fields remain available.
+The server still checks each selected meal and uses the existing submission
+and tracking routes. No scheduling, permission or ordering rules changed.
+
+82 meal, integration and search checks passed. After refinement 27 focused
+checks passed, including keyboard submission, date correction and retry
+without JavaScript. 21 checks passed with the 22 earlier UX branches.
+The test client emitted a Starlette deprecation warning.
+The local combination retained both sets of setup notes where Team and
+the search release overlapped. No application code conflicts. Checked 25
+Chromium layouts from 320 to 1366 pixels, including dark mode and high
+contrast with larger text. Checked the interactive comparison, six-page PDF,
+release note, dependency lock inputs, JavaScript syntax and whitespace.
+No physical phone test, hosted preview, merge or deployment. Next proposed
+feature is Meals → Meal request details (`/meals/{rid}`).
+
 ## Player Cards — December 19, 2026
 
 [Victory Celebrations #897](https://github.com/jongsky25/css-is/pull/897)
