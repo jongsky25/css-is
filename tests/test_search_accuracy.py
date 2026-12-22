@@ -108,7 +108,8 @@ def record(surface, cases, results, tmp_path, suite):
     assert not losses, losses
     # Keep historical first-run ranks in the CSVs, and protect the gains
     # made since then on the sets where every target now ranks first.
-    if suite in ("development", "holdout", "pages", "services", "fresh", "round3", "round4", "round5"):
+    if suite in ("development", "holdout", "pages", "services", "fresh",
+                 "round3", "round4", "round5", "round6", "round7", "round8"):
         assert not {query: rank for query, rank in ranks.items() if rank != 1}
 
 
@@ -116,19 +117,17 @@ def test_holdout_is_distinct_and_language_tasks_are_matched():
     def key(row):
         return re.sub(r"[\W_]+", "", row["query"].casefold())
 
-    development = load_cases()
-    holdout = load_cases("holdout")
-    seen = {key(r) for r in development}
-    fresh = load_cases("fresh")
-    rounds = [load_cases(name) for name in SUITES if name.startswith("round")]
-    for rows, count in ((holdout, 104), (load_cases("pages"), 24),
-                        (load_cases("services"), 33), (fresh, 104),
-                        *((rows, 100) for rows in rounds)):
+    counts = {"development": 112, "holdout": 104, "pages": 24, "services": 33, "fresh": 104}
+    seen = set()
+    for name in SUITES:
+        rows = load_cases(name)
         queries = {key(r) for r in rows}
-        assert len(queries) == len(rows) == count
-        assert queries.isdisjoint(seen)
+        assert len(queries) == len(rows) == counts.get(name, 100), name
+        assert queries.isdisjoint(seen), name
         seen.update(queries)
-    for rows, count in ((holdout, 28), (fresh, 28), *((rows, 30) for rows in rounds)):
+        if name not in ("holdout", "fresh") and not name.startswith("round"):
+            continue
+        count = 30 if name.startswith("round") else 28
         tasks = [[(r["area"], r["target"]) for r in rows if r["language"] == language]
                  for language in ("English", "Filipino", "Mixed")]
         assert len(tasks[0]) == count and tasks[0] == tasks[1] == tasks[2]

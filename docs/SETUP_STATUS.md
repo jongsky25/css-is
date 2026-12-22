@@ -1,3 +1,26 @@
+## Office Search accuracy review — December 22, 2026
+
+[Release #976](https://github.com/jongsky25/css-is/pull/976) merged as
+`06aba4ac` and [deployed 13.11](https://github.com/jongsky25/css-is/actions/runs/51125577913).
+That commit is the fixed baseline for the search comparison. The subsequent
+Office Gym change on main left search unchanged.
+
+Branch `feat/search-round-seven` resolves the ten earlier misses. The
+[three fresh evaluations](../evaluations/search/README.md#seventh-through-ninth-comparisons-with-fresh-phrases)
+scored 90, 93 and 97 first choices per 100 phrases on both interfaces.
+The final implementation at `b46337a6` preceded the final 100 queries in
+`6d043e10`. The earlier 300 queries from rounds six through eight all rank
+first on retest. Preserve the original measurements. Future work can use
+the three remaining wellness, document review and roster phrases for
+development, with a new set for validation.
+
+Local checks covered the touch-enabled Chromium palette, Full results,
+profile choices, navigation, access probes and WebKit. A WebKit profile
+navigation timed out during concurrent tests and passed on rerun with
+the original timeout. The examples are synthetic. Check GitHub CI on the
+review head before merging. Production and shared preview deployment
+require separate instructions. The Pillow retirement plan is unchanged.
+
 ## Office Search follow-up — December 22, 2026
 
 [Release #963](https://github.com/jongsky25/css-is/pull/963) merged as
