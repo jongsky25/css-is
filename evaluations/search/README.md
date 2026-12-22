@@ -7,6 +7,65 @@ Some phrases exercise known aliases, and others use natural wording, typos,
 names, claim numbers or deadlines. The set is deliberately curated and does
 not estimate the success rate of staff searches.
 
+## Second independent comparison
+
+The [100 new queries](round2.csv) fell short of the target of 85 first
+choices on each interface. Each gained nine first choices and lost no
+ranks. All four access probes passed on each interface in both versions.
+
+| Interface | First before | First after | Top three after | Missing after |
+| --- | ---: | ---: | ---: | ---: |
+| Mobile Search | 21 | 30 | 33 | 67 |
+| Full results | 23 | 32 | 33 | 67 |
+
+| Group | Queries | Mobile first after | Full first after |
+| --- | ---: | ---: | ---: |
+| English | 30 | 6 | 7 |
+| Filipino | 30 | 6 | 6 |
+| Taglish | 30 | 9 | 10 |
+| Typos | 4 | 3 | 3 |
+| Names | 4 | 4 | 4 |
+| Claim title and reference | 2 | 2 | 2 |
+
+Six missing destinations appeared first on both interfaces. Two surname
+searches and one misspelling moved from second to first. Both interfaces
+missed the same 67 links. These included 11 reports, 10 each for documents,
+office, attendance and bookings, nine work requests and seven expenses.
+
+For 59 of those 67 searches, mobile offered Ask first. Full results had
+no selectable link for 57. Changing order alone cannot recover missing
+links. The two first-place differences between interfaces were meeting
+room questions where mobile placed Ask above the correct link. Both
+interfaces put the register third for “documetns”.
+
+### How the comparison was run
+
+- Commit `93a9225e` froze the phrases, expected destinations and test
+  accounts before the first run and before search changes. The initial
+  ranking columns were zero placeholders. The starting search code is
+  `bca9b8ba`. The updated search code is `1eb0b6d3`. Commit `4525d912`
+  records the ranks. No updates to search used these observed results.
+- Each language covers the same 30 tasks. The remaining ten queries
+  cover spelling, four new synthetic colleagues and two personal travel
+  claims. Normalized phrases differ from all 377 earlier examples. The
+  queries are synthetic and were written with knowledge of Office Connect.
+  This is a test of unseen examples, without an independent staff panel or
+  weighting by real search frequency. The 100 and 104 sets differ in
+  difficulty. Compare versions using the same set.
+- The isolated tests used seed 311, the same fixed date, the same viewer
+  permissions and the same routes and [scoring rules](#what-runs) on both
+  versions. No assistant responses or physical devices were involved.
+
+### Earlier examples after the update
+
+[Daily work questions](../../docs/TYPO_TOLERANT_SEARCH.md#questions-about-daily-work)
+and ranking changes addressed the 21 missing destinations and four lower
+ranks from the [document and expense follow-up](#document-and-expense-follow-up).
+On each interface, the earlier 104 improved from 79 to 104 first choices.
+All 273 other development examples stayed first. These 377 examples now
+serve as regression tests. Their original CSVs and first-run ranks remain
+unchanged.
+
 ## Fresh comparison against main
 
 On the [104 fresh queries](fresh.csv), the intended link ranked first
@@ -365,16 +424,20 @@ run=$(mktemp -d)
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite pages --output "$run/pages.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite services --output "$run/services.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite fresh --output "$run/fresh.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round2 --output "$run/round2.csv"
 ```
 
-The tests run the five sets in separate fixtures to stay within the search
+The tests run the six sets in separate fixtures to stay within the search
 rate limit. The first report uses the development set by default. The second
 compares the unfamiliar phrases with their first measured ranks on `f81fd18f`.
 The third uses the original ranks for the four-page comparison. The fourth
 uses the eleven-page comparison baseline for reports, attendance and bookings.
 The fifth uses the first candidate ranks for the fresh comparison as its
 regression baseline. For this set, `main_mobile` and `main_full` preserve
-the earlier main ranks for each query.
+the earlier main ranks for each query. The sixth uses the second-round
+candidate ranks and preserves the previous release branch ranks in
+`before_mobile` and `before_full`. For the first five sets the tests also
+require every link to remain first.
 
 Each report prints results by area and query group. Each CSV row includes the
 expected link, the original ranks (`mobile`, `full`), current ranks
@@ -388,7 +451,7 @@ drops in rank or disappears. It still writes the comparison for review.
 
 - The [tests](../../tests/test_search_accuracy.py) use isolated synthetic
   databases. The Manila date is October 20, 2026. The staff account has
-  sample travel filings, two colleagues with both directory and reporting
+  sample travel filings, at least two colleagues with both directory and reporting
   profiles, and no records intake or administrator grant. Profile placeholders
   in the targets resolve to the corresponding synthetic user IDs.
 - Mobile uses the actual search button in touch-enabled Chromium at 390 × 844.

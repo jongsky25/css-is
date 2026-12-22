@@ -4,6 +4,10 @@ Use the existing magnifying-glass search palette or the home search box. Type a 
 
 Exact page and record matches remain first. Additional destinations are explicitly labeled **Close match**; search does not replace the query or automatically choose a person/action. Pick the intended result, or use arrows/Enter. Existing assistant offers and answer cards remain separate. The CSS hub's search remains scoped to CSS; **Search everything** opens the global palette with the same query.
 
+When page suggestions have the same spelling cost, a match in the page
+title comes before a mention in keywords. For example, **wellnss** suggests
+**My wellness break** ahead of the home page. Both remain spelling suggestions.
+
 ## What is searched approximately
 
 - Page navigation: the current request's capability-filtered navigation catalog, using title, hint, keywords and section.
@@ -35,8 +39,11 @@ Choose a category to narrow a search before source limits apply. **All results**
 When a **Staff profile** and **CSS ratings** show the same full name,
 global Search and Full results offer **Choose a profile**. The staff link
 comes first. For example, try **Mira Luntian**, **Luntian** or **Luntian
-Mira**. The surname shortcut uses the last word of the displayed name.
-It also accepts that word followed by the rest of the name in order.
+Mira**. Search accepts the last word of a displayed name, alone or followed by
+the rest of the name in order. It also recognizes surnames starting with
+de, del, dela, de la, de los, de las, san and santa when a given name precedes
+them. Try **De Leon** or **Del Rosario Bea**. These are shortcuts for matching
+display names. They do not establish anyone's identity.
 
 Use the position and unit to distinguish people who share a name. The
 links stay separate. Two different full names sharing only a surname
@@ -49,6 +56,27 @@ reporting side. Report visibility is checked before pagination using the same
 rule as the report page. A visible profile with no ratings explains that on
 the report page. The directory retains its existing status privacy settings.
 Selection counts still use the original Colleagues and People sections.
+
+## Questions about daily work
+
+| Try typing | Destination |
+| --- | --- |
+| What work is left for me? | Assigned work |
+| Paano magsumite ng iskedyul sa trabaho? | Work arrangement form |
+| Agenda ko today | Calendar |
+| Latest office notices | Advisories |
+| Change profile photo ko | My profile |
+| Who is at the office today? | Today's roster |
+| Remaining wellness hours ko | My wellness break |
+| Ratings ng activities | Activity reports |
+| Ilan ang sumagot sa sarbey? | Participation |
+| Kailan maluwag ang silid-pulungan? | Room availability |
+| Mga inireserba kong silid | My room bookings |
+| Magpahanda ng pagkain para sa pulong | Meal request form |
+
+These shortcuts open a page. They do not submit a form, compute a balance
+or answer a question. Adding a specific date, person or reference outside
+a supported phrase keeps the regular search and Ask behavior.
 
 ## Opening a page by name
 

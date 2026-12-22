@@ -1,3 +1,37 @@
+## Daily work search and a second independent evaluation — December 22, 2026
+
+[PR #963](https://github.com/jongsky25/css-is/pull/963) on
+`release/office-search` remains the combined release for main. Commit
+`1eb0b6d3` covers daily work questions, compound surnames and spelling
+suggestions. All 377 earlier examples now rank first on both interfaces.
+These are regression checks.
+
+For the [second independent comparison](../evaluations/search/README.md#second-independent-comparison),
+`93a9225e` fixed 100 new queries and targets. On these queries mobile
+improved from 21 to 30 first choices and Full results from 23 to 32.
+Neither met 85. No rank dropped. Both missed the same 67 destinations,
+and mobile offered Ask first for 59 of them. The access probes passed.
+No AI calls, production data or physical phones were used.
+
+All 69 distinct targeted checks passed locally with seed 311, including
+the four Linux WebKit journeys on rerun. The first WebKit invocation
+needed the workspace browser path. One profile lookup then timed out
+during concurrent testing and passed on rerun with the same timeout.
+Release note, version dry run, lock inputs, vendor integrity and AI
+evaluation contract checks passed. Full CI is separate.
+
+For further search work, prioritize finding pages from varied wording
+before changing sort order. Evaluate any new approach on another unseen
+set. Keep the 100 observed cases as regression evidence.
+
+The required [dependency audit](https://github.com/jongsky25/css-is/actions/runs/51048682442/job/157615240010)
+on the preceding PR head flagged Pillow 13.0.0, still the latest release
+when checked. Follow the [locked dependency procedure](DEPENDENCIES.md)
+once a fixed release is available. Verify current main, the PR head and
+all required checks before the authorized merge. Verify automatic backup,
+deployment, version and health afterward. Do not merge component PRs
+separately or change the shared preview.
+
 ## Document and expense search follow-up — December 22, 2026
 
 [PR #963](https://github.com/jongsky25/css-is/pull/963) targets main from
