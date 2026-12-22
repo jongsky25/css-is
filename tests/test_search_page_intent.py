@@ -189,6 +189,17 @@ def test_record_matching_stays_literal_and_ambiguous_titles_have_no_winner():
     assert "Best match" not in search_sources.group_results([page, tied], query)
 
 
+def _fill_search(page, field, query):
+    # A previous debounced lookup can finish after the next fill starts.
+    def matches_query(response):
+        url = urlsplit(response.url)
+        return url.path == "/api/search" and parse_qs(url.query).get("q") == [query]
+
+    with page.expect_response(matches_query) as lookup:
+        field.fill(query)
+    assert lookup.value.ok
+
+
 def test_mobile_navigation_before_ask(grid_browser, app_mod, monkeypatch, tmp_path):
     conn = st.connect(app_mod.DB)
     with live_app(app_mod.app) as base:
@@ -222,9 +233,7 @@ def test_mobile_navigation_before_ask(grid_browser, app_mod, monkeypatch, tmp_pa
                                 ("work", "tasks assigned to me"),
                                 ("calendar", "May meetings ba ako today?"),
                                 ("supplies", "Saan magre-request ng office supplies?")):
-                with page.expect_response("**/api/search?**") as lookup:
-                    field.fill(query)
-                assert parse_qs(urlsplit(lookup.value.url).query)["q"] == [query]
+                _fill_search(page, field, query)
                 expect(results.locator(".palette-loading")).to_have_count(0)
                 expect(selected).to_have_attribute("href", {
                     "documents": "/documents/actions", "work": "/documents/actions?view=work",
@@ -235,16 +244,14 @@ def test_mobile_navigation_before_ask(grid_browser, app_mod, monkeypatch, tmp_pa
                 page.screenshot(path=tmp_path / f"phrases-{name}.png")
             field.fill("Who is onsite tomorrow?")
             expect(selected).to_have_attribute("data-ask", "")
-            with page.expect_response("**/api/search?**"):
-                field.fill("Who is onsite?")
+            _fill_search(page, field, "Who is onsite?")
             expect(selected).to_have_attribute("href", "/work-arrangement/day")
             expect(results.locator("[data-ask]")).to_have_count(1)
             page.screenshot(path=str(tmp_path / "search-onsite.png"))
             field.press("Enter")
             expect(page).to_have_url(base + "/work-arrangement/day")
             page.locator("#navSearchBtn").tap()
-            with page.expect_response("**/api/search?**"):
-                field.fill("my to-do list")
+            _fill_search(page, field, "my to-do list")
             expect(selected).to_have_attribute("href", "/documents/actions?view=work")
             expect(selected.locator(".pi-title")).to_have_text("My work")
             page.screenshot(path=tmp_path / "search-todo.png")
@@ -284,9 +291,7 @@ def test_phone_reports_attendance_and_bookings(grid_browser, app_mod, monkeypatc
                 ("new", "Humiling ng pagkain", "/meals/new"),
                 ("history", "Nasaan ang meal requests ko?", "/meals/mine"),
             ]:
-                with page.expect_response("**/api/search?**") as lookup:
-                    field.fill(query)
-                assert parse_qs(urlsplit(lookup.value.url).query)["q"] == [query]
+                _fill_search(page, field, query)
                 expect(results.locator(".palette-loading")).to_have_count(0)
                 expect(selected).to_have_attribute("href", target)
                 if query.endswith("?"):
@@ -322,9 +327,7 @@ def test_phone_roster_and_room_questions(grid_browser, app_mod, monkeypatch, tmp
             ]:
                 page.goto(base + "/")
                 page.locator("#navSearchBtn").tap()
-                with page.expect_response("**/api/search?**") as lookup:
-                    field.fill(query)
-                assert parse_qs(urlsplit(lookup.value.url).query)["q"] == [query]
+                _fill_search(page, field, query)
                 expect(results.locator(".palette-loading")).to_have_count(0)
                 expect(selected).to_have_attribute("href", DESTINATIONS[query])
                 expect(results.locator("a[data-ask]")).to_contain_text(query)
@@ -357,9 +360,7 @@ def test_taglish_home_keeps_original_query_and_ask_option(grid_browser, app_mod,
             home = page.locator(".oc-search")
             field = home.locator(".gsearch-input")
             query = "Ilang wellness hours ko?"
-            with page.expect_response("**/api/search?**") as lookup:
-                field.fill(query)
-            assert parse_qs(urlsplit(lookup.value.url).query)["q"] == [query]
+            _fill_search(page, field, query)
             expect(home.locator("a[aria-selected=true]")).to_have_attribute("href", "/wellness")
             expect(home.locator("a[data-ask]")).to_contain_text(query)
             page.screenshot(path=str(tmp_path / "taglish-home.png"))
