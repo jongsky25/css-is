@@ -1,3 +1,24 @@
+## Live pickleball phase 3 — December 22, 2026
+
+Branch `review/pickleball-partner-history` at implementation `94b84e07`
+builds on [Phase 2](https://github.com/jongsky25/css-is/pull/969)
+and [Phase 1](https://github.com/jongsky25/css-is/pull/966).
+[Rules and phone captures](OFFICE_GYM_PLAN.md#live-rivalries-and-doubles-partners)
+cover singles rally stars, local partner records, team milestones and
+opt-in invitations. No XP or power changes.
+
+67 distinct targeted tests passed in isolated runs. These included
+Chromium phone layouts, partner invitations, account isolation, data
+persistence, doubles with a spectator, Round Robin, the room rules and
+English and Filipino news checks. Python compilation, JavaScript syntax,
+release note and whitespace checks passed. No physical phone playtest,
+full release suite, shared preview, merge or deployment.
+
+Next, review the three phases together with four players. Try switching
+partners and returning to a previous pair, then check whether the record
+and stars make another voluntary game more appealing. Retarget this
+branch after Phase 2 lands.
+
 ## Live pickleball phase 2 — December 22, 2026
 
 Branch `review/pickleball-live-footwork` builds on
