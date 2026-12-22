@@ -138,3 +138,48 @@ def test_feedback_button_is_tucked_away_while_the_results_are_open():
     import os
     css = open(os.path.join(os.path.dirname(__file__), "..", "static", "css", "app.css"), encoding="utf-8").read()
     assert ".gsearch.js .gsearch-results:not(:empty)) .sf-float" in css
+
+
+def test_office_search_uses_only_known_categories_and_section_names(admin, conn):
+    private = "Private staff memo"
+    events = [
+        _ev("search", {"hits": 0, "category": "meals", "term": private, "name": private}),
+        _ev("search_empty", {"category": "meals", "term": private}),
+        _ev("search", {"category": "meals", "hits": 3, "sections": {"Meals": 3, private: 1}}),
+        _ev("search_select", {"section": "Travel claims", "term": private, "message": private}),
+        _ev("search_select", {"section": private}),
+        _ev("search_select", {"section": []}),
+        _ev("search_empty", {"category": private, "term": private}),
+        _ev("search", {"category": ["all"], "hits": 1}),
+        _ev("search", {"category": "all", "hits": True}),
+    ]
+    for event in events:
+        event.update(element_text=private, component=private, element_selector="#private",
+                     route="/search?q=secret")
+    assert _post(admin, events).status_code == 204
+    rows = st.list_ui_events(conn)
+    assert len(rows) == 4 and private not in str(rows)
+    assert all(r["route"] == "/search" and not r["component"] and
+               not r["element_text"] and not r["element_selector"] for r in rows)
+    assert _stored(conn, "search_select") == [{"section": "Travel claims"}]
+    stats = ut.search_stats(rows)
+    assert (stats["total"], stats["empty"]) == (2, 1)
+    assert stats["by_category"] == [{"category": "Meals", "views": 2, "empty": 1}]
+    assert stats["selected"] == {"Travel claims": 1}
+    page = admin.get("/admin/ux-insights")
+    assert page.status_code == 200
+    assert "Results selected" in page.text and "Travel claims" in page.text
+    assert "of 2 empty" in page.text and private not in page.text
+
+
+def test_search_choices_are_ranked_without_inflating_the_search_count():
+    rows = [_row("search_select", {"section": section})
+            for section in ("Pages", "People", "People", "Unknown")]
+    rows += [_row("search", {"hits": 1, "category": "Travel"}),
+             _row("search", {"hits": 0, "category": "People"}),
+             _row("search_empty", {"category": "People"}),
+             _row("search", {"hits": 5})]
+    stats = ut.search_stats(rows)
+    assert stats["total"] == 3 and stats["empty"] == 1
+    assert list(stats["selected"].items()) == [("People", 2), ("Pages", 1)]
+    assert [c["category"] for c in stats["by_category"]] == ["People", "Travel"]

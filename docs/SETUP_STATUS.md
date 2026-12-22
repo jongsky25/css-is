@@ -18,6 +18,543 @@ Next, review both phases together on phones. Compare a balanced drive
 with a wide stretch, try a dink to recover and check the four-player
 rematch. Retarget Phase 2 to main after Phase 1 lands.
 
+## Expedited Pillow backport review — December 22, 2026
+
+[Combined release #963](https://github.com/jongsky25/css-is/pull/963),
+`release/office-search`. The owner requested a security backport and policy
+review to release before January 2. The [decision and retirement checklist](dependencies/pillow-backport.md)
+supersede the earlier wait for a PyPI release. The stock wheel failed the
+new check. The pinned Docker builder and local compiler produced identical
+patched ImageMath bytes and all 26 upstream tests passed. Local strict
+audits retained one matching finding for runtime and test, verified all
+72 shared packages and found no advisories in the 32 tools or 18 deploy
+packages. The metadata dry run assigned 13.10.
+
+Use the exact candidate's GitHub checks to determine readiness. Require
+verified backport evidence, all tests and the normal protected merge.
+Do not merge component PRs separately. Verify main's independent audit,
+backup, deployment, live version and health. Keep the shared preview
+unchanged. Replace the backport with the official fixed release promptly.
+
+## Fourth search comparison and release investigation — December 22, 2026
+
+[PR #963](https://github.com/jongsky25/css-is/pull/963) on
+`release/office-search` is the combined release. The owner wants to
+update production as soon as it passes the existing checks.
+
+[Round four](../evaluations/search/README.md#fourth-comparison-with-fresh-phrases)
+recovered all 14 third-round misses. On 100 new queries each interface
+improved from 66 to 82 first choices. No query lost rank or failed an
+access probe. The previous 577 cases now have 575 first choices on each
+interface. Keep the fresh score separate from these development results.
+
+Commit `d95cfc7a` corrects the deployment list. The previous release
+candidate imported `search_intents.py` but omitted it from the files
+staged for both production and private preview. Check the staged bundle
+and runtime imports on every future change adding a module.
+
+The runtime import check passed. The repeat run with seed 928 reproduced
+all 200 fourth-round ranks and first choices. See the PR for staged login,
+browser tests and the dependency audit on the latest commit. The shared
+preview and production were not updated.
+
+### Earlier release options
+
+The [Pillow maintainer](https://github.com/python-pillow/Pillow/issues/10276#issuecomment-7944031911)
+confirmed that the ImageMath fix is included in the upcoming 13.1.0.
+No earlier fixed release was on PyPI on December 22. Two isolated
+experiments used the tests from the [verified upstream patch](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08).
+
+- Applied the patch to the PyPI 13.0.0 source and rebuilt only the
+  affected module in an isolated copy. All 26 upstream ImageMath tests
+  passed. The unmodified strict audit still flagged the installed
+  13.0.0 version for CVE-2026-137940.
+- Verified the December 20 Python 3.11 Linux x86-64 development wheel
+  against the SHA-256 published by the maintainer-linked
+  [nightly channel](https://anaconda.org/channels/scientific-python-nightly-wheels/packages/pillow/overview).
+  All 26 tests passed. Strict pip-audit rejected 13.1.0.dev0 because
+  that version had no PyPI audit coverage.
+
+Neither experiment changed the app's dependencies, CI workflow or
+production. If a patch ships early, follow the [locked update procedure](DEPENDENCIES.md#install-and-update)
+immediately. Verify the clean installed inventories and all required
+checks for #963 before merging. Verify the backup, live version, deployment
+and health afterward. Do not merge earlier component PRs separately.
+Keep the shared preview unchanged unless the owner requests a refresh.
+
+## Search concepts and release readiness — December 22, 2026
+
+[PR #963](https://github.com/jongsky25/css-is/pull/963) on
+`release/office-search` remains the combined release for main. Commit
+`6d80bcdf` adds [deterministic shortcuts](TYPO_TOLERANT_SEARCH.md#combining-actions-and-subjects)
+for 21 authorized pages. Mobile and Full results use the same vocabulary.
+The new rules act only on recognized concepts. No AI calls are needed.
+
+In the [third comparison](../evaluations/search/README.md#third-comparison-with-new-wording),
+`dc31805a` froze 100 new synthetic queries before scoring. First choices
+increased from 22 to 86 on mobile and 25 to 86 on Full results. The
+natural-language subset scored 76/90. No rank dropped or access probe
+failed. These examples were authored after implementation with knowledge
+of the app. There was no staff panel or physical phone test.
+
+The previous 100 improved to 98 first choices on both interfaces. The
+other 377 examples remained first. Keep the 14 new misses visible. Review
+ways to recognize different verb forms, connecting words and ownership
+without dropping names, dates or other qualifiers. Use new independent
+phrases to assess further changes.
+
+The isolated accuracy tests passed with seed 311. All 150 quick selection
+examples passed in touch-enabled Chromium. See the PR for the latest
+browser checks, repeat run and CI results. The shared preview and
+production are unchanged.
+
+### Pillow release check
+
+The [audit on 1823dfd0](https://github.com/jongsky25/css-is/actions/runs/51053945850/job/157632835557)
+reported [CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+in Pillow 13.0.0. As of December 22, the advisory covers versions through
+13.0.0 and lists no fixed version. [PyPI](https://pypi.org/project/pillow/)
+still offers 13.0.0 as the latest release. The
+[upstream fix](https://github.com/python-pillow/Pillow/pull/10641) has been
+merged. The [13.1.0 milestone](https://github.com/python-pillow/Pillow/milestone/67)
+is dated January 2, 2027. Verify the actual release and audit before relying
+on that date or version.
+
+OCR, document images and reports use Pillow directly. Matplotlib,
+python-pptx and ReportLab also require it. Removing the direct pin leaves
+a transitive dependency. Older releases remain affected. A local build from
+source lacks the published distribution and strict PyPI audit coverage used
+by this repository.
+
+When a patched stable Python 3.11 wheel is available, follow the
+[locked update procedure](DEPENDENCIES.md#install-and-update), review both
+runtime and test locks, and rerun the installed-inventory audit and required
+checks on the combined PR. If the advisory is withdrawn, verify with a fresh
+audit. Merge only the reviewed head into current main after checks pass.
+Verify backup, deployment, version and health. Keep component PRs separate
+from the release process and leave the shared preview unchanged.
+
+## Daily work search and a second independent evaluation — December 22, 2026
+
+[PR #963](https://github.com/jongsky25/css-is/pull/963) on
+`release/office-search` remains the combined release for main. Commit
+`1eb0b6d3` covers daily work questions, compound surnames and spelling
+suggestions. All 377 earlier examples now rank first on both interfaces.
+These are regression checks.
+
+For the [second independent comparison](../evaluations/search/README.md#second-independent-comparison),
+`93a9225e` fixed 100 new queries and targets. On these queries mobile
+improved from 21 to 30 first choices and Full results from 23 to 32.
+Neither met 85. No rank dropped. Both missed the same 67 destinations,
+and mobile offered Ask first for 59 of them. The access probes passed.
+No AI calls, production data or physical phones were used.
+
+All 69 distinct targeted checks passed locally with seed 311, including
+the four Linux WebKit journeys on rerun. The first WebKit invocation
+needed the workspace browser path. One profile lookup then timed out
+during concurrent testing and passed on rerun with the same timeout.
+Release note, version dry run, lock inputs, vendor integrity and AI
+evaluation contract checks passed. Full CI is separate.
+
+For further search work, prioritize finding pages from varied wording
+before changing sort order. Evaluate any new approach on another unseen
+set. Keep the 100 observed cases as regression evidence.
+
+The required [dependency audit](https://github.com/jongsky25/css-is/actions/runs/51048682442/job/157615240010)
+on the preceding PR head flagged Pillow 13.0.0, still the latest release
+when checked. Follow the [locked dependency procedure](DEPENDENCIES.md)
+once a fixed release is available. Verify current main, the PR head and
+all required checks before the authorized merge. Verify automatic backup,
+deployment, version and health afterward. Do not merge component PRs
+separately or change the shared preview.
+
+## Document and expense search follow-up — December 22, 2026
+
+[PR #963](https://github.com/jongsky25/css-is/pull/963) targets main from
+`release/office-search`. The user requested the combined search release
+once checks pass. This includes the previous mobile candidate #937 and
+analytics work. Do not separately merge the older component PRs.
+
+Commit `2efc28fa` covers the 14 missed [document and expense searches](TYPO_TOLERANT_SEARCH.md#questions-about-documents-and-expenses).
+The [follow-up](../evaluations/search/README.md#document-and-expense-follow-up)
+recovered all 14 in Full results without changing the frozen evaluation
+or its original scores. Commit `5e4e9766` adds 12 more navigation examples
+and exercises the original Ask option and qualified searches. Both
+targeted WebKit journeys passed. No physical phone test. Release metadata,
+dependency fingerprints, vendor integrity and AI evaluation contract passed.
+
+The [initial PR audit](https://github.com/jongsky25/css-is/actions/runs/51046850521/job/157608690871)
+flagged Pillow 13.0.0. The [upstream advisory](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+references a source fix, but PyPI has no patched distribution yet.
+Use the [locked dependency procedure](DEPENDENCIES.md) once a fixed
+wheel ships. Verify the latest PR head, checks and main base before merging.
+Keep audit and deployment safeguards in place, then verify the backup,
+deployment, live version and health. Leave the shared preview unchanged.
+
+## Fresh search evaluation and main release request — December 22, 2026
+
+The user requested an independent evaluation and a merge into main.
+Branch `release/office-search` combines the search work through
+[#958](https://github.com/jongsky25/css-is/pull/958) (`4c16cec7`, including
+[#961](https://github.com/jongsky25/css-is/pull/961)) with the new evaluation.
+The first parent is main at `079ba9d4`. The application matches the tested
+candidate. The earlier draft handoffs below are historical.
+
+[Fresh results](../evaluations/search/README.md#fresh-comparison-against-main)
+show 17 → 65 first-place links out of 104 on each interface. There were
+35 missing targets, four lower ranks and no regressions. The queries and
+links were frozen in `1be5def4` before testing. Both versions passed the
+five isolated checks, including access probes. No physical phone or staff
+panel was used. These synthetic results do not estimate live usage.
+
+The deployment gate remains in force. The local scan of the 72-package
+runtime inventory still finds [Pillow 13.0.0](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+(CVE-2026-137940). PyPI and the advisory listed no fixed release. No
+dependency, audit or deployment safeguard was changed. Check the combined
+PR against the current main before merging. If still blocked, follow the
+[locked dependency procedure](DEPENDENCIES.md) when a fixed wheel ships,
+rerun all required checks, merge the combined release once and verify
+backup, deployment, version and health. Avoid releasing the older component
+PRs again. Keep the shared preview unchanged.
+
+Next search work should address the 14 missed document and expense
+requests and test compound surnames. Preserve this set as a regression
+check and use separate phrases for the next independent evaluation.
+
+## Profile photos, announcements and staff search — December 22, 2026
+
+Branch `feat/search-office-and-directory` builds on [#958](https://github.com/jongsky25/css-is/pull/958)
+at `23fd23b3`. Commit `1a2828b1` adds [photo and announcement requests](TYPO_TOLERANT_SEARCH.md#profile-photos-and-office-announcements)
+and [surname searches](TYPO_TOLERANT_SEARCH.md#choosing-a-profile). When
+both visible links show the same full name, Staff profile comes before CSS
+ratings. The surname shortcut uses the last word of the name. Access,
+status privacy and AI routing stay unchanged.
+
+In the [comparison](../evaluations/search/README.md#profile-photos-announcements-and-staff-search),
+both interfaces gained nine first-place results (95 → 104 out of 104).
+All 273 synthetic queries across four sets now rank the expected link
+first. The examples guided development and do not measure live success.
+
+Commit `ea4a0dc6` covers additional phrases, hidden reports, different names
+sharing a surname, document references and both profile destinations.
+All 11 benchmark tests, 39 profile, navigation, rule and category checks
+and two Linux WebKit tests passed without skips. Checked the report at
+320, 390 and 1280 pixels, documentation links, whitespace, release note
+and AI evaluation contract. No physical phone test.
+
+Next, collect fresh phrases and fix intended links before measuring search
+again. Include compound surnames, ambiguous names and competing record
+and page matches. Keep this branch in draft until #958 lands and recheck
+against main. Shared preview remains on #937. No production release authorized.
+
+## Document tracking, travel claims and work schedules — December 22, 2026
+
+Branch `feat/search-tracking-travel-schedules` builds on [#957](https://github.com/jongsky25/css-is/pull/957)
+at `68a40f16`. Commit `0704915a` recognizes [complete requests for four pages](TYPO_TOLERANT_SEARCH.md#document-tracking-travel-claims-and-work-schedules).
+Document searches open the register, travel expenses lead to personal
+claims, and schedule searches distinguish viewing an arrangement from
+filing one. Existing permissions, record matching and AI routing stay intact.
+
+In the [comparison](../evaluations/search/README.md#document-tracking-travel-claims-and-work-schedules),
+both interfaces gained 14 first-place links (81 → 95 out of 104).
+They recovered all 13 targeted misses and put the register ahead of a tour
+for “Search ng dokumento”. No target lost rank across 273 synthetic queries.
+These examples helped shape the matcher. They do not measure live usage.
+
+Commit `4450409c` adds 12 navigation examples, scope and qualifier checks,
+and a phone journey. All 11 benchmark tests, 31 navigation, category and
+rule tests and two Linux WebKit tests passed without skips. Checked the
+comparison at 320, 390 and 1280 pixels, documentation links, whitespace,
+release note and AI evaluation contract. No physical phone test.
+
+Next, address the six remaining misses for profile pictures and office
+announcements. Three colleague lookups still rank the directory link
+second. Use fresh wording for an independent assessment. Keep this branch
+in draft until #957 lands and recheck against main. The shared preview
+stays on #937. No production release authorized.
+
+## Reports, attendance and booking search — December 22, 2026
+
+Branch `feat/search-reports-attendance-bookings` builds on [#954](https://github.com/jongsky25/css-is/pull/954)
+at `46a9a1db`. Commit `c0be9655` recognizes [requests for eleven destinations](TYPO_TOLERANT_SEARCH.md#reports-attendance-and-bookings)
+in English, Filipino and Taglish. Full results favors page titles when
+match strength is equal. No changes to AI routing, access or record lookup.
+
+In the [comparison](../evaluations/search/README.md#eleven-page-comparison),
+both interfaces went from 48 to 81 first-place results out of 104. All 39
+in the three areas ranked first. All 112 original examples and 24 everyday
+page requests stayed first. The 33 additional examples went from three to
+33 first-place links. These synthetic examples guided development.
+
+All 11 benchmark tests and 30 navigation, category and rule tests passed.
+WebKit initially captured a previous response. A Chromium rerun tapped
+Search before the dialog initialized and opened the native search form.
+Commits `3717dc02` and `88b9d06b` make the tests wait for the exact query
+and dialog readiness. All four affected journeys passed on both Chromium
+and Linux WebKit after these changes. No physical phone test.
+Checked the comparison at 320, 390 and 1280 pixels, documentation links,
+whitespace, release note and AI evaluation contract.
+
+Next, address the document register, travel claims and work arrangements
+(13 of the 19 remaining misses). Use new examples for independent testing.
+Keep the branch in draft until #954 lands and recheck against main. The
+shared preview stays on #937. No production release authorized.
+
+## Multilingual search for four pages — December 22, 2026
+
+Branch `feat/search-multilingual-pages` builds on [#952](https://github.com/jongsky25/css-is/pull/952)
+at `b64583db`. Commit `4ca5ce4f` adds [complete phrase patterns](TYPO_TOLERANT_SEARCH.md#finding-everyday-pages)
+for document actions, shared work, the calendar and supplies. Personal
+records retain literal matching, and spelling suggestions stay labeled.
+No AI routing, access or telemetry changes.
+
+The [comparison](../evaluations/search/README.md#four-page-comparison) shows
+24 → 48 first-place links out of 104 on mobile and Full results. Each page
+gained six. The 112 development examples stayed first. The additional 24
+requests saved in `5d270da8` before implementation improved from zero to
+24 first-place links. These examples guided development. No measured rank
+fell.
+
+All nine benchmark tests, 43 navigation, category and spelling checks,
+and two Linux WebKit journeys passed. The report was checked at 320, 390
+and 1280 pixels. No physical phone test. JavaScript syntax, documentation
+links, release note, whitespace and AI evaluation contract checks passed.
+
+Next, address the remaining 12 Reports misses, then Attendance and Bookings.
+Use new phrases for an independent evaluation. Keep this branch in draft
+until #952 lands and recheck against main. The shared preview stays on
+#937. No production release authorized.
+
+## Unfamiliar search phrases — December 22, 2026
+
+Branch `test/search-unseen-phrases` from [#950](https://github.com/jongsky25/css-is/pull/950)
+at `f81fd18f`. Commit `15a1b942` froze the [104 new examples](../evaluations/search/holdout.csv)
+and their target links before testing. Commit `eb3912d0` added observed ranks,
+separate reports and regression checks. No application code or original
+benchmark cases changed.
+
+On the [new phrases](../evaluations/search/README.md#independent-phrase-check)
+each interface ranked 24 targets first and six second. The same 74 were
+absent from both. Only 11 of the 84 matched English, Filipino and Taglish
+phrases surfaced the target. All 13 claim and name lookups found it. The
+original 112 still ranked first on both interfaces. The sets differ in
+difficulty. Actual staff search frequency is unknown.
+
+The repeated run reproduced all 208 new ranks and first choices. The control
+matched the 224 results from #950. All seven distinct tests passed across
+the isolated runs with no skips. Checked the interactive comparison in
+Chromium at 320, 390 and 1280 pixels. No physical phone test. Diff, links,
+release note and AI evaluation contract checks passed.
+
+Next, improve multilingual page matching for document actions, shared work,
+calendar and supplies. Those four targets accounted for 24 misses. Preserve
+record matching and access checks, and use a fresh set for future independent
+testing. Keep the evaluation in draft until #950 lands, then recheck against
+main. The shared preview stays on #937. No production release authorized.
+
+## Roster and conference room search — December 22, 2026
+
+Branch `fix/search-question-pages` builds on [#948](https://github.com/jongsky25/css-is/pull/948)
+at `1a4dda0d`. Commit `6f0c55da` adds [exact question phrases](TYPO_TOLERANT_SEARCH.md#roster-and-conference-room-questions)
+for the daily roster and conference room schedule. Ask stays available with
+the original text. Questions specifying tomorrow or a time keep Ask first.
+No AI routing, permission, booking or telemetry changes.
+
+The [fixed benchmark](../evaluations/search/README.md#roster-and-room-questions)
+improved from 110 to 112 first results on mobile and held at 112 in Full
+results. All 30 selected checks passed without skips. These included three
+accuracy tests, 25 navigation, rule and assistant tests, and two Linux
+WebKit journeys. Chromium and WebKit covered 55 immediate selections and
+the new keyboard flow. Verified the comparison at 320, 390 and 1280 pixels.
+No physical phone test. Diff, release note, link and AI contract checks passed.
+
+Next, evaluate unfamiliar synthetic phrasings separately from the 112
+development examples. Keep this branch in draft until #948 lands and
+recheck against main. The shared preview is reserved for #937. No
+production release authorized for this change.
+
+## To-do list search — December 22, 2026
+
+Branch `fix/search-todo-list` builds on [#946](https://github.com/jongsky25/css-is/pull/946)
+at `7ecb602a`. Commit `9c37a31c` reuses the existing page spelling rules
+for [My work](TYPO_TOLERANT_SEARCH.md#opening-a-page-by-name). “My to-do list”,
+“my to do list” and “my todo list” open Shared work → Needs my action.
+Record matching, permissions, Ask and telemetry are unchanged.
+
+On the [112 fixed queries](../evaluations/search/README.md#to-do-list-comparison),
+mobile improved from 109 to 110 first results and Full results from 111 to
+112. All targets appeared in the top two. Only the to-do list changed rank.
+The three accuracy checks and 15 navigation and category checks passed.
+The phone test passed again in Chromium and Linux WebKit with an explicit
+check for the active work tab. All 50 navigation phrases passed. Verified
+the comparison at widths of 320, 390 and 1280 pixels. No physical phone
+test. Release note, AI contract, documentation links and diff checks passed.
+
+Next, review whether the two mobile questions that lead with Ask should
+offer the relevant page first. Keep this fix in draft until #946 lands,
+then recheck against main. The shared preview remains reserved for #937.
+No production release authorized for this change.
+
+## Staff profiles and CSS ratings — December 22, 2026
+
+Branch `feat/search-profile-choices` builds on [#944](https://github.com/jongsky25/css-is/pull/944)
+at `c2840911`. Commit `86f2fb62` adds [Choose a profile](TYPO_TOLERANT_SEARCH.md#choosing-a-profile)
+to the search button and Full results. Exact name matches show the staff
+directory link before CSS ratings. The links stay separate for people who
+share a name. The report permission check now runs before pagination.
+A visible report without ratings explains the empty result. No changes to
+telemetry fields, AI integration or directory status permissions.
+
+The [same 112 synthetic queries](../evaluations/search/README.md#exact-name-comparison)
+put the intended destination first 109 times on mobile, up from 107, and
+111 times in Full results, up from 109. Only the two exact staff names
+changed rank. Both interfaces still miss “my to-do list”. Two questions
+still put Ask first on mobile.
+
+The shuffled search, colleague status and reporting run passed 173 tests
+(seed 246). All nine Linux WebKit journeys passed. The 390 × 844 browser
+test opened both destinations for a rated colleague. The benchmark matched
+the earlier run across all 224 ranks and first links. Verified the comparison
+report at widths from 320 to 1280 pixels. No physical phone test. JavaScript
+syntax, release note, documentation links, whitespace and AI evaluation
+contract checks passed.
+
+Next, address the remaining “my to-do list” miss with a navigation test.
+Review question handling separately. Keep this branch in draft until #944
+lands and recheck against main. The shared preview remains reserved for
+#937. This change has no production approval.
+
+## Filipino and Taglish search — December 22, 2026
+
+Branch `feat/search-filipino` from [#942](https://github.com/jongsky25/css-is/pull/942)
+at `3c135dcd`. Commit `85b0053e` adds [page phrases and polite commands](TYPO_TOLERANT_SEARCH.md#filipino-and-taglish-commands)
+within the existing scope and permission filters. Date and balance queries
+open relevant pages. The general calendar link does not preselect tomorrow.
+No AI, record access or telemetry changes.
+
+The [benchmark comparison](../evaluations/search/README.md#filipino-and-taglish-navigation-comparison)
+uses the original 112 queries and expected destinations. Mobile first place
+increased from 96 to 107, and Full results from 98 to 109. All 37 Filipino
+and mixed examples now select the intended page first. No measured rank
+fell. This is a curated regression set that guided the changes.
+
+The final benchmark, navigation and Home run passed 16 tests. Both selected
+WebKit journeys passed, including all 44 immediate Enter examples. The
+shuffled regression run passed 55 tests. All 224 benchmark ranks and first
+choices were identical after adding extra booking, meal, wellness and AWA
+spellings. Verified the interactive comparison on Chromium from 320 to
+1280 pixels. No physical phone test. Syntax, release note, whitespace and
+AI evaluation contract checks passed.
+
+Next, review the new phrases with staff. Keep this change in draft and
+verify it against main after #942 lands. The mobile release #937 is the
+only approved search release. Its Pillow dependency blocker remains open.
+The shared preview is reserved for mobile review. No production change.
+
+## Search accuracy baseline — December 22, 2026
+
+Branch `test/search-accuracy` from [#940](https://github.com/jongsky25/css-is/pull/940)
+at `f56043a6`. Commit `cff7209f` adds the [112-query benchmark](../evaluations/search/README.md)
+and a per-query regression check. It uses a synthetic staff viewer and does
+not change production search, telemetry or AI behavior.
+
+Mobile put the intended destination first for 96 queries and Full results
+for 98. Both put 100 in the top three. The same 12 targets were absent on
+both interfaces. Mixed English and Filipino accounted for nine of those
+misses. These examples are deliberately selected and have no usage weights.
+
+The first run and the shuffled run reproduced all 224 ranks. Seven focused
+tests passed with shuffle seed 311, including four additional access probes
+per interface. No AI requests were made. The report command, release note,
+AI evaluation contract and whitespace checks passed. No physical phone review
+or deployment. The shared preview remains reserved for mobile review.
+
+Next, improve direct phrasing such as “pending docs ko” and “mag request ng
+supplies” on a review branch and measure changes against this baseline.
+Treat date and balance questions separately. Keep #937 as the only authorized
+search release. Its dependency blocker still applies. After #940 lands,
+retarget this benchmark draft and verify checks against the updated base.
+
+## Search release checks and page navigation — December 22, 2026
+
+Both [mobile CI](https://github.com/jongsky25/css-is/actions/runs/50953101834)
+and [analytics CI](https://github.com/jongsky25/css-is/actions/runs/50953541030)
+passed metadata, six Python shards and WebKit. The dependency audit failed,
+which also failed Required checks. A fresh local audit used the actual #937
+image inventory. All 72 runtime package versions matched the test environment.
+Pillow 13.0.0 was the only finding in the runtime and 88-package test inventories.
+The 18 deployment and 32 tool packages passed. Lock fingerprints and the vendored
+libraries passed. No patched wheel was available on PyPI. No lock or gate changed.
+
+[Mobile #937](https://github.com/jongsky25/css-is/pull/937) retains release approval.
+Check for a fixed Pillow release, update locks and rerun all gates before merging.
+Verify backup, deployment, version and health. Then retarget
+[analytics #938](https://github.com/jongsky25/css-is/pull/938) to main for separate review.
+Keep the shared preview on the earlier mobile commit until that review is complete.
+
+On `feat/search-page-intent` from #938 at `cc0e6eab`, commit `603da5fa`
+recognizes [complete page commands](TYPO_TOLERANT_SEARCH.md#opening-a-page-by-name).
+Of twelve deliberately chosen navigation phrases, quick Enter selected the
+expected page in one case before the change and all twelve afterward.
+Full results improved from two to twelve Best matches. These are synthetic
+regression examples. They do not measure staff behavior. No AI service,
+permission change, production data or new telemetry is involved.
+
+The initial search run passed 152 of 153 cases. After fixing the Ask ordering,
+all 24 cases in a shuffled navigation run passed, including that failure and
+a new check for a record tied with a page title. Seven Linux WebKit journeys
+passed. There were 161 distinct passing cases across runs. JavaScript syntax,
+diff, release-note and AI evaluation contract checks passed. No physical
+phone was used.
+
+Keep this change in draft. After #938 lands, retarget it to main and check
+the updated base. On a phone, try “Who is onsite?” and “Open my tasks”.
+Check that Enter opens the intended screen and that Ask remains available
+for the question. The draft has no production release approval.
+
+## Mobile search release blocked by the dependency audit — December 22, 2026
+
+The user authorized merging [#937](https://github.com/jongsky25/css-is/pull/937).
+It is ready for review at `d4d16315` after integrating Home #936 from
+`079ba9d4`. Release metadata passed. The [candidate audit](https://github.com/jongsky25/css-is/actions/runs/50953101834/job/157297077401),
+[main deployment audit](https://github.com/jongsky25/css-is/actions/runs/50952985416/job/157296926436)
+and [analytics audit](https://github.com/jongsky25/css-is/actions/runs/50948330930/job/157281243299)
+each found the same advisory in Pillow 13.0.0. GitHub blocks the mobile merge.
+Production was healthy at 13.08 (`2789f87b`) with database health OK.
+
+[Pillow advisory](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+covers versions through 13.0.0. PyPI had no newer release at verification.
+When a fixed distribution is available, follow the [locked update procedure](DEPENDENCIES.md),
+check runtime and test parity, and rerun the full release gates. After they pass,
+merge #937 and verify backup, deployment, live version and health. Keep
+[analytics #938](https://github.com/jongsky25/css-is/pull/938) separate.
+Retarget that draft to main after #937 merges and verify its own checks.
+The private preview remains on the earlier mobile commit for phone review.
+
+## Office Connect search review — December 22, 2026
+
+Production remains at 13.08 from #934. [Mobile search #937](https://github.com/jongsky25/css-is/pull/937)
+on `fix/search-mobile-results` at `676075a2` passed all ten [CI jobs](https://github.com/jongsky25/css-is/actions/runs/50858023884).
+The [private preview](https://huggingface.co/spaces/equityinhealth/office-connect-preview)
+now serves that commit with synthetic data. Verified the source commit, private
+visibility, running state, readiness, preview header and banner. Anonymous
+requests to the login and health pages returned 404.
+
+The separate `feat/search-outcomes` branch builds on #937. Commit `e88e5c76`
+adds [search outcome counts](TYPO_TOLERANT_SEARCH.md#measuring-search-outcomes)
+to Admin → UX Insights and the JSON and Markdown handoffs. It counts empty
+views by category and selections by result type. Search words and result
+identifiers are excluded from these new metrics. Ordinary telemetry account,
+session and retention rules still apply. The shared preview stays on #937.
+
+The focused run passed 242 cases. Its one skipped opt-in Home test then
+passed separately at mobile and desktop sizes with the browser fixture
+enabled. All six Linux WebKit journeys passed with shuffle seed 311.
+Chromium and WebKit recorded the same three choices and two empty views
+in the synthetic test. JavaScript syntax, release-note validation, a dry
+run of version stamping and the AI evaluation contract passed. Check
+GitHub CI on the actual draft head before release.
+
 ## UX review 2 — Home → Me, December 21, 2026
 
 Review branch `ux/home-me` from `9b0c0730`. Implementation `ddeccd61`.
@@ -56,43 +593,41 @@ The owner requested merge. Merged at `9b0c0730`. The guarded
 [13.07 deployment](https://github.com/jongsky25/css-is/actions/runs/50847917965)
 passed through diagnostics. No physical phone test.
 
-## Office Connect search review — December 21, 2026
+## Office Connect search 13.08 and phone follow-up — December 21, 2026
 
-Use [draft #934](https://github.com/jongsky25/css-is/pull/934) on
-`review/search-six-phases` for the combined review.
-Implementation `52eec71b` consolidates the changes from draft PRs #929–#933.
-Keep the earlier drafts as history. Review and release only the combined
-candidate to avoid duplicate changes and announcements.
+[Search #934](https://github.com/jongsky25/css-is/pull/934) merged on the
+owner's instruction at `2789f87b`. This incorporates all six phases. Keep
+drafts #929–#933 as history and avoid releasing their changes again.
+[Final CI](https://github.com/jongsky25/css-is/actions/runs/50848714307)
+passed all ten jobs on `8deb20d5`, including 12,251 tests and 52 WebKit
+checks with no skips. The local shuffle passed 255 cases with seed 311.
 
-The magnifier supports task shortcuts, familiar names in English and Filipino,
-categories, full results, role-filtered office records, deadline phrases, exact
-references, retry and shorter searches. The [search guide](TYPO_TOLERANT_SEARCH.md)
-describes scope and includes repeatable checks. The [benchmark notes](PERFORMANCE.md)
-record earlier measurements with synthetic data. This work adds no AI dependency.
+The [13.08 deployment](https://github.com/jongsky25/css-is/actions/runs/50856444556)
+reused the matching Git tree, verified a fresh snapshot and deployed code
+only. The Space reported RUNNING. The build manifest identified the full
+merge commit. The login version, release note, Search script and public
+app/database health checks passed. A bounded startup log sample showed
+restore and snapshot service startup. All three worker diagnostic observations
+reported 13.08 and the expected commit. No manual data or configuration
+changes were made.
 
-Two issues surfaced during integration. The magnifier now opens the full page
-if JavaScript is unavailable. Both search views use the same 25-claim history
-as the wellness hub, reading only ID, date, time and status for that lookup.
-There is one release note and one English/Filipino Home announcement.
+### Mobile full results
 
-Five isolated Linux WebKit checks passed with no skips. The phone journey
-opened an overdue travel filing, returned to the filtered list and made no AI
-requests. The desktop journey used the magnifier with scripts disabled,
-recovered from the wrong category and opened the expected record. Release
-note validation, version dry run, locked dependency inputs, vendor checks,
-AI evaluation contract, JavaScript syntax and diff checks passed.
+An isolated touch walkthrough on the merged tree passed in three emulated
+profiles (iPhone SE, iPhone 13 and Pixel 5). It covered opening a claim,
+going back, changing category and recovering from a miss without an AI
+request. At 320 × 568 the category links pushed the first claim below the
+initial viewport. On another phone the feedback button covered its label.
 
-The [initial CI run](https://github.com/jongsky25/css-is/actions/runs/50842992701)
-on `ae424df5` passed all ten jobs, covering 12,240 normal tests and 52 WebKit
-checks. All 255 locally shuffled cases passed with seed 311 after controlling
-the test clocks for early Enter and the delayed tour. The Office Floor Leave
-case that failed in #930 passed locally and in the combined CI run.
+`fix/search-mobile-results` at `5ca184e3` moves the choices into a Category
+disclosure on phones and places Send feedback after results. Desktop keeps
+the category links visible. The [search guide](TYPO_TOLERANT_SEARCH.md)
+describes the expected behavior. See the branch's draft for verification.
 
-The branch now includes the staff sign-in update from `9b0c0730`. Both
-handoffs are retained. Check the latest run on #934 against the
-[release gates](RELEASE_GATES.md) before promotion. A physical phone review
-and explicit production approval are still outstanding. The shared preview
-remains unchanged.
+Next, check the first result and category changes on a physical phone.
+Emulation does not cover the real soft keyboard or VoiceOver. The mobile
+follow-up awaits review and separate release approval. The shared preview
+was left unchanged.
 
 ## Release history and Telegram verification — December 21, 2026
 

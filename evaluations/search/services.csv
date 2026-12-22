@@ -1,0 +1,34 @@
+area,language,query,target,mobile,full
+Reports,English,show me activity ratings,/reports?type=2,0,0
+Reports,Filipino,pagtatasa ng mga aktibidad,/reports?type=2,0,0
+Reports,Mixed,mga evaluation ng aktibidad,/reports?type=2,0,0
+Reports,English,scores by team,/dashboard/teams,0,0
+Reports,Filipino,mga marka ng bawat pangkat,/dashboard/teams,0,0
+Reports,Mixed,team scores natin,/dashboard/teams,0,0
+Reports,English,survey response rates,/dashboard/participation,0,0
+Reports,Filipino,pakikilahok sa mga sarbey,/dashboard/participation,0,0
+Reports,Mixed,participation sa survey,/dashboard/participation,0,0
+Reports,English,rating trends over time,/dashboard/trends,0,0
+Reports,Filipino,pagbabago ng mga marka,/dashboard/trends,0,0
+Reports,Mixed,trend ng mga score,/dashboard/trends,0,0
+Attendance,English,who is on site today?,/work-arrangement/day,3,2
+Attendance,Filipino,sino ang nasa bahay at nagtatrabaho ngayon?,/work-arrangement/day,0,0
+Attendance,Mixed,sino ang naka-WFH ngayon?,/work-arrangement/day,0,0
+Attendance,English,how many wellness hours do I have left?,/wellness,0,0
+Attendance,Filipino,ilang oras ng pahinga ang natitira sa akin?,/wellness,0,0
+Attendance,Mixed,wellness hours na natitira ko,/wellness,0,0
+Attendance,English,book a wellness break,/wellness/apply,1,1
+Attendance,Filipino,maghain ng kahilingan para sa pahinga,/wellness/apply,0,0
+Attendance,Mixed,mag apply ng wellness,/wellness/apply,0,0
+Bookings,English,free conference room slots,/rooms,1,1
+Bookings,Filipino,kailan bakante ang silid-pulungan?,/rooms,0,0
+Bookings,Mixed,available na oras sa meeting room,/rooms,1,1
+Bookings,English,show me my room reservations,/rooms/mine,0,0
+Bookings,Filipino,mga reserbasyon ko sa silid,/rooms/mine,0,0
+Bookings,Mixed,rooms na ni-reserve ko,/rooms/mine,0,0
+Bookings,English,place a food order,/meals/new,0,0
+Bookings,Filipino,magpahanda ng pagkain,/meals/new,0,0
+Bookings,Mixed,mag-request ng meals,/meals/new,0,0
+Bookings,English,show my meal orders,/meals/mine,0,0
+Bookings,Filipino,mga hiling ko para sa pagkain,/meals/mine,0,0
+Bookings,Mixed,food requests ko,/meals/mine,0,0

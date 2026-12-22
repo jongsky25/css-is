@@ -1,0 +1,113 @@
+area,language,query,target,mobile,full
+Documents,English,my pending documents,/documents/actions,1,1
+Documents,Filipino,para sa akin,/documents/actions,1,1
+Documents,English,documents for me,/documents/actions,1,1
+Documents,Filipino,mga dokumento ko,/documents/actions,1,1
+Documents,English,open my desk,/documents/actions,1,1
+Documents,Mixed,pending docs ko,/documents/actions,0,0
+Documents,English,document register,/documents,1,1
+Documents,English,track document,/documents,1,1
+Documents,Filipino,hanapin ang dokumento,/documents,1,1
+Documents,English,document tracking,/documents,1,1
+Documents,Mixed,i-track ang dokumento,/documents,0,0
+Documents,English,records,/documents,1,1
+Documents,English,search documents,/documents,1,1
+Documents,Filipino,buksan ang mga dokumento ko,/documents/actions,1,1
+Work,English,my tasks,/documents/actions?view=work,1,1
+Work,Filipino,mga gawain ko,/documents/actions?view=work,1,1
+Work,English,assigned tasks,/documents/actions?view=work,1,1
+Work,Mixed,tasks ko,/documents/actions?view=work,1,1
+Work,English,open my assignments,/documents/actions?view=work,1,1
+Work,English,my to-do list,/documents/actions?view=work,0,0
+Work,Filipino,ano ang mga gawain ko?,/documents/actions?view=work,0,0
+Work,English,work items,/documents/actions?view=work,1,1
+Work,Mixed,mga naka-assign sa akin,/documents/actions?view=work,0,0
+Work,English,my work arrangement,/work-arrangement,1,1
+Work,Mixed,awa ko,/work-arrangement,1,1
+Work,English,file AWA,/work-arrangement/file,1,1
+Work,Mixed,mag file ng awa,/work-arrangement/file,1,1
+Work,English,change my work arrangement,/work-arrangement/file,1,1
+Attendance,English,who is onsite?,/work-arrangement/day,1,1
+Attendance,English,Who’s in the office?,/work-arrangement/day,1,1
+Attendance,Filipino,sino ang nasa opisina ngayon?,/work-arrangement/day,0,0
+Attendance,Mixed,naka wfh,/work-arrangement/day,1,1
+Attendance,English,office attendance,/work-arrangement/day,1,1
+Attendance,English,who is working from home,/work-arrangement/day,2,1
+Attendance,Filipino,nasa opisina,/work-arrangement/day,1,1
+Attendance,English,wellness balance,/wellness,1,1
+Attendance,English,my wellness break,/wellness,1,1
+Attendance,Mixed,oras ng wellness,/wellness,1,1
+Attendance,Mixed,ilang wellness hours ko?,/wellness,0,0
+Attendance,English,take a break,/wellness/apply,1,1
+Attendance,Mixed,mag file ng wellness,/wellness/apply,1,1
+Attendance,English,apply for a break,/wellness/apply,1,1
+Office,English,my calendar,/calendar,1,1
+Office,Filipino,kalendaryo,/calendar,1,1
+Office,English,Go to my calendar,/calendar,1,1
+Office,Filipino,iskedyul ko,/calendar,1,1
+Office,English,calender,/calendar,1,1
+Office,Filipino,mga pulong,/calendar,1,1
+Office,Mixed,meeting ko bukas,/calendar,0,0
+Office,English,office floor,/office,1,1
+Office,English,virtual room,/office,1,1
+Office,English,log book,/logbook,1,1
+Office,English,advisories,/advisories,1,1
+Office,English,change my profile photo,/me,1,1
+Office,Mixed,profile ko,/me,0,0
+Office,English,open my profile,/me,1,1
+Bookings,English,book a room,/rooms,1,1
+Bookings,Filipino,magreserba ng silid,/rooms,1,1
+Bookings,English,room availability,/rooms,1,1
+Bookings,Mixed,mag book ng room,/rooms,1,1
+Bookings,English,is the conference room free?,/rooms,2,1
+Bookings,English,my room reservations,/rooms/mine,1,1
+Bookings,Mixed,mga booking ko,/rooms/mine,1,1
+Bookings,English,open my room bookings,/rooms/mine,1,1
+Bookings,English,request meals,/meals/new,1,1
+Bookings,English,order food,/meals/new,1,1
+Bookings,Mixed,mag request ng pagkain,/meals/new,1,1
+Bookings,English,my meal requests,/meals/mine,1,1
+Bookings,Filipino,pagkain ko,/meals/mine,1,1
+Bookings,Mixed,meal requests ko,/meals/mine,1,1
+Expenses,English,travel reimbursement,/travel,1,1
+Expenses,English,reimbursment,/travel,1,1
+Expenses,English,open my travel claims,/travel,1,1
+Expenses,Mixed,travel claims ko,/travel,1,1
+Expenses,English,per diem,/travel,1,1
+Expenses,English,cash advance,/travel,1,1
+Expenses,English,liquidation,/travel,1,1
+Expenses,Mixed,paano mag file ng travel claim?,/travel,0,0
+Expenses,English,supply request,/supplies,1,1
+Expenses,English,request supplies,/supplies,1,1
+Expenses,Filipino,mga gamit sa opisina,/supplies,1,1
+Expenses,English,office supplies,/supplies,1,1
+Expenses,English,stock,/supplies,1,1
+Expenses,Mixed,mag request ng supplies,/supplies,0,0
+Reports,English,CSS hub,/css,1,1
+Reports,English,insights,/dashboard,1,1
+Reports,English,people,/dashboard/people,1,1
+Reports,English,teams,/dashboard/teams,1,1
+Reports,English,trends,/dashboard/trends,1,1
+Reports,English,participation,/dashboard/participation,1,1
+Reports,English,ARTA walk-in,/reports?type=1,1,1
+Reports,English,activities,/reports?type=2,1,1
+Reports,English,resource persons,/reports?type=3,1,1
+Reports,English,open trends,/dashboard/trends,1,1
+Reports,English,walk-in report,/reports?type=1,1,1
+Reports,English,activity report,/reports?type=2,1,1
+Reports,Mixed,buksan ang participation,/dashboard/participation,1,1
+Reports,Mixed,ulat ng activities,/reports?type=2,0,0
+Records,English,Harbor inspection,/travel/f/TF-2610-0002,1,1
+Records,English,coastal survey,/travel/f/TF-2610-0003,1,1
+Records,English,field briefing,/travel/f/TF-2610-0004,1,1
+Records,English,Sunday workshop,/travel/f/TF-2610-0005,1,1
+Records,Reference,TF-2610-0002,/travel/f/TF-2610-0002,1,1
+Records,Reference,tf-2610-0004,/travel/f/TF-2610-0004,1,1
+Records,English,my claims due today,/travel/f/TF-2610-0003,1,1
+Records,English,travel claims due tomorrow,/travel/f/TF-2610-0004,1,1
+Records,Mixed,ano ang due ngayon?,/travel/f/TF-2610-0003,1,1
+Records,Mixed,due bukas,/travel/f/TF-2610-0004,1,1
+Records,English,claims due next week,/travel/f/TF-2610-0006,1,1
+Records,Reference,Mira Luntian,/people/{mira},2,2
+Records,Reference,Mira Luntain,/people/{mira},1,1
+Records,Reference,Paolo Silangan,/people/{paolo},2,2

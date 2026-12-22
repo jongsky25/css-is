@@ -163,14 +163,14 @@
       {% else %}<p class="empty">Not enough sessions yet.</p>{% endif %}
     </div>
     <div class="acard">
-      <h2>Failed searches</h2>
+      <h2>Unmatched terms from other filters and earlier searches</h2>
       {% if digest.failed_searches %}
       <ul class="side-list">
         {% for f in digest.failed_searches %}
         <li><span class="k">{{ f.term }}</span><span class="v">{{ f.count }}×</span></li>
         {% endfor %}
       </ul>
-      {% else %}<p class="empty">None recorded — no search UI reports this signal yet.</p>{% endif %}
+      {% else %}<p class="empty">No unmatched terms recorded in this window.</p>{% endif %}
     </div>
     <div class="acard">
       <h2>Client errors</h2>
@@ -182,6 +182,31 @@
         {% endfor %}
       </ul>
       {% else %}<p class="empty">None recorded in this window.</p>{% endif %}
+    </div>
+  </div>
+
+  <div class="side-grid">
+    <div class="acard">
+      <h2>Searches with no results</h2>
+      <p class="hint">By category, with the most misses first. Live results and Full results count as separate views. Deadline and approval shortcuts are excluded.</p>
+      {% if digest.search.by_category %}
+      <ul class="side-list">
+        {% for c in digest.search.by_category %}
+        <li><span>{{ c.category }}</span><span class="v"><strong>{{ c.empty }}</strong> of {{ c.views }} empty</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="empty">No category counts in this window.</p>{% endif %}
+    </div>
+    <div class="acard">
+      <h2>Results selected</h2>
+      <p class="hint">Taps, clicks and keyboard selections by result type. A selection does not confirm that a record opened or a task was completed.</p>
+      {% if digest.search.selected %}
+      <ul class="side-list">
+        {% for section, count in digest.search.selected.items() %}
+        <li><span>{{ section }}</span><span class="v">{{ count }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="empty">No selections recorded in this window.</p>{% endif %}
     </div>
   </div>
 
