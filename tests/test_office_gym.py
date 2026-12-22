@@ -6947,6 +6947,7 @@ def test_showdown_live_decider_rematch_and_spectator(gym_server, monkeypatch):
             ctx.add_init_script("localStorage.setItem('css_tour_optout','1')")
             page = ctx.new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
+            page.clock.install()
             page.goto(origin + "/office/gym")
             pages.append(page)
         a, b, watcher = pages
@@ -6963,9 +6964,13 @@ def test_showdown_live_decider_rematch_and_spectator(gym_server, monkeypatch):
         expect(b.locator("#gy-court-panel")).to_have_attribute("data-showdown", "deciding", timeout=9000)
         expect(a.locator("#gy-games")).to_have_text("Games 1–1")
         expect(watcher.locator("#gy-on-air")).to_have_text("SERIES POINT")
-        _return_when_ready(b)
-        _return_when_ready(a)
-        expect(a.locator("#gy-winner")).to_have_text("Showdown champion!", timeout=8000)
+        # Register both receivers before the deciding serve. A round trip to
+        # the test runner can miss contact when three courts share one host.
+        for player in (b, a):
+            _arm_live_shots(player, "gy-hit", 1)
+        expect(a.locator("#gy-winner")).to_have_text("Showdown champion!", timeout=12000)
+        for rally, player in enumerate((b, a)):
+            assert player.evaluate("window.taps.map(t => t.rally)") == [rally]
         expect(a.locator("#gy-result")).to_have_attribute("data-victory", "title")
         expect(a.locator("#gy-lines b")).to_have_text(["G1 · 0–1", "G2 · 1–0", "G3 · 0–1"])
         for other in (b, watcher):
