@@ -1,0 +1,105 @@
+area,language,query,target
+Documents,English,documents awaiting me,/documents/actions
+Documents,Filipino,mga papeles na naghihintay sa akin,/documents/actions
+Documents,Mixed,docs na para sa akin,/documents/actions
+Documents,English,lookup a document,/documents
+Documents,Filipino,maghanap ng dokumento,/documents
+Documents,Mixed,search ng dokumento,/documents
+Documents,English,show my pending paperwork,/documents/actions
+Documents,Filipino,ipakita ang mga papeles na kailangan kong asikasuhin,/documents/actions
+Documents,Mixed,patingin ng pending documents ko,/documents/actions
+Documents,English,where can I track a document?,/documents
+Documents,Filipino,saan ko masusubaybayan ang dokumento?,/documents
+Documents,Mixed,saan ko makikita ang document tracker?,/documents
+Work,English,tasks assigned to me,/documents/actions?view=work
+Work,Filipino,mga gawaing nakaatang sa akin,/documents/actions?view=work
+Work,Mixed,tasks na binigay sa akin,/documents/actions?view=work
+Work,English,my work schedule,/work-arrangement
+Work,Filipino,iskedyul ng trabaho ko,/work-arrangement
+Work,Mixed,work schedule ko,/work-arrangement
+Work,English,submit work arrangement,/work-arrangement/file
+Work,Filipino,magsumite ng iskedyul ng trabaho,/work-arrangement/file
+Work,Mixed,submit ng AWA,/work-arrangement/file
+Work,English,what tasks do I need to finish?,/documents/actions?view=work
+Work,Filipino,ano pa ang mga dapat kong tapusin?,/documents/actions?view=work
+Work,Mixed,ano pang tasks ang kailangan kong tapusin?,/documents/actions?view=work
+Attendance,English,onsite staff,/work-arrangement/day
+Attendance,Filipino,mga kawani sa opisina,/work-arrangement/day
+Attendance,Mixed,mga naka-onsite,/work-arrangement/day
+Attendance,English,who works remotely today?,/work-arrangement/day
+Attendance,Filipino,sino ang nagtatrabaho sa bahay ngayon?,/work-arrangement/day
+Attendance,Mixed,sino naka WFH today?,/work-arrangement/day
+Attendance,English,wellness hours left,/wellness
+Attendance,Filipino,natitirang oras ng pahinga,/wellness
+Attendance,Mixed,natitira kong wellness hours,/wellness
+Attendance,English,request a wellness break,/wellness/apply
+Attendance,Filipino,humiling ng oras para magpahinga,/wellness/apply
+Attendance,Mixed,mag-apply ng wellness break,/wellness/apply
+Office,English,upcoming meetings,/calendar
+Office,Filipino,mga susunod na pulong,/calendar
+Office,Mixed,upcoming meetings ko,/calendar
+Office,English,edit profile picture,/me
+Office,Filipino,palitan ang aking larawan,/me
+Office,Mixed,palitan ang profile pic ko,/me
+Office,English,office announcements,/advisories
+Office,Filipino,mga anunsyo sa tanggapan,/advisories
+Office,Mixed,mga office advisory,/advisories
+Office,English,what meetings do I have today?,/calendar
+Office,Filipino,ano ang mga pulong ko ngayong araw?,/calendar
+Office,Mixed,may meetings ba ako today?,/calendar
+Bookings,English,available meeting slots,/rooms
+Bookings,Filipino,bakanteng oras sa silid-pulungan,/rooms
+Bookings,Mixed,bakanteng oras sa conference room,/rooms
+Bookings,English,my booked rooms,/rooms/mine
+Bookings,Filipino,mga silid na pinareserba ko,/rooms/mine
+Bookings,Mixed,mga room na na-book ko,/rooms/mine
+Bookings,English,submit a meal request,/meals/new
+Bookings,Filipino,humiling ng pagkain,/meals/new
+Bookings,Mixed,mag-order ng meals,/meals/new
+Bookings,English,where are my food orders?,/meals/mine
+Bookings,Filipino,nasaan ang mga hiniling kong pagkain?,/meals/mine
+Bookings,Mixed,nasaan ang meal requests ko?,/meals/mine
+Expenses,English,travel expenses,/travel
+Expenses,Filipino,gastos sa paglalakbay,/travel
+Expenses,Mixed,gastos sa travel,/travel
+Expenses,English,office materials,/supplies
+Expenses,Filipino,kagamitan sa tanggapan,/supplies
+Expenses,Mixed,pang-office na gamit,/supplies
+Expenses,English,show my reimbursement claims,/travel
+Expenses,Filipino,ipakita ang mga hinihingi kong bayad sa biyahe,/travel
+Expenses,Mixed,patingin ng travel reimbursements ko,/travel
+Expenses,English,where can I request stationery?,/supplies
+Expenses,Filipino,saan puwedeng humingi ng papel at panulat?,/supplies
+Expenses,Mixed,saan magre-request ng office supplies?,/supplies
+Reports,English,activity evaluations,/reports?type=2
+Reports,Filipino,pagsusuri ng mga gawain,/reports?type=2
+Reports,Mixed,evaluation ng mga activity,/reports?type=2
+Reports,English,team ratings,/dashboard/teams
+Reports,Filipino,marka ng mga pangkat,/dashboard/teams
+Reports,Mixed,ratings ng bawat team,/dashboard/teams
+Reports,English,show survey participation,/dashboard/participation
+Reports,Filipino,ipakita ang pakikilahok sa sarbey,/dashboard/participation
+Reports,Mixed,ipakita ang survey participation,/dashboard/participation
+Reports,English,how are ratings changing over time?,/dashboard/trends
+Reports,Filipino,paano nagbabago ang mga marka sa paglipas ng panahon?,/dashboard/trends
+Reports,Mixed,ano ang trend ng ratings?,/dashboard/trends
+Documents,Typo,my documetns,/documents/actions
+Work,Typo,my takss,/documents/actions?view=work
+Attendance,Typo,wellnes,/wellness
+Office,Typo,calnedar,/calendar
+Bookings,Typo,confernece room,/rooms
+Expenses,Typo,supplise,/supplies
+Reports,Typo,particpation,/dashboard/participation
+Records,Claim,TF-2610-0003,/travel/f/TF-2610-0003
+Records,Claim,tf-2610-0005,/travel/f/TF-2610-0005
+Records,Claim,2610-0006,/travel/f/TF-2610-0006
+Records,Claim,0002,/travel/f/TF-2610-0002
+Records,Claim,inspection,/travel/f/TF-2610-0002
+Records,Claim,coastal sur,/travel/f/TF-2610-0003
+Records,Claim,briefing,/travel/f/TF-2610-0004
+Records,Claim,sunday worksh,/travel/f/TF-2610-0005
+Records,Name,Luntian,/people/{mira}
+Records,Name,Silangan,/people/{paolo}
+Records,Name,Luntian Mira,/people/{mira}
+Records,Name,Palo Silangan,/people/{paolo}
+Records,Name,Mira Luntan,/people/{mira}
