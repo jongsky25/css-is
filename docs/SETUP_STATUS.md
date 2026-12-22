@@ -1,3 +1,49 @@
+## Fourth search comparison and release investigation — December 22, 2026
+
+[PR #963](https://github.com/jongsky25/css-is/pull/963) on
+`release/office-search` is the combined release. The owner wants to
+update production as soon as it passes the existing checks.
+
+[Round four](../evaluations/search/README.md#fourth-comparison-with-fresh-phrases)
+recovered all 14 third-round misses. On 100 new queries each interface
+improved from 66 to 82 first choices. No query lost rank or failed an
+access probe. The previous 577 cases now have 575 first choices on each
+interface. Keep the fresh score separate from these development results.
+
+Commit `d95cfc7a` corrects the deployment list. The previous release
+candidate imported `search_intents.py` but omitted it from the files
+staged for both production and private preview. Check the staged bundle
+and runtime imports on every future change adding a module.
+
+The runtime import check passed. The repeat run with seed 928 reproduced
+all 200 fourth-round ranks and first choices. See the PR for staged login,
+browser tests and the dependency audit on the latest commit. The shared
+preview and production were not updated.
+
+### Earlier release options
+
+The [Pillow maintainer](https://github.com/python-pillow/Pillow/issues/10276#issuecomment-7944031911)
+confirmed that the ImageMath fix is included in the upcoming 13.1.0.
+No earlier fixed release was on PyPI on December 22. Two isolated
+experiments used the tests from the [verified upstream patch](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08).
+
+- Applied the patch to the PyPI 13.0.0 source and rebuilt only the
+  affected module in an isolated copy. All 26 upstream ImageMath tests
+  passed. The unmodified strict audit still flagged the installed
+  13.0.0 version for CVE-2026-137940.
+- Verified the December 20 Python 3.11 Linux x86-64 development wheel
+  against the SHA-256 published by the maintainer-linked
+  [nightly channel](https://anaconda.org/channels/scientific-python-nightly-wheels/packages/pillow/overview).
+  All 26 tests passed. Strict pip-audit rejected 13.1.0.dev0 because
+  that version had no PyPI audit coverage.
+
+Neither experiment changed the app's dependencies, CI workflow or
+production. If a patch ships early, follow the [locked update procedure](DEPENDENCIES.md#install-and-update)
+immediately. Verify the clean installed inventories and all required
+checks for #963 before merging. Verify the backup, live version, deployment
+and health afterward. Do not merge earlier component PRs separately.
+Keep the shared preview unchanged unless the owner requests a refresh.
+
 ## Search concepts and release readiness — December 22, 2026
 
 [PR #963](https://github.com/jongsky25/css-is/pull/963) on

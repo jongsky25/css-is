@@ -7,6 +7,53 @@ Some phrases exercise known aliases, and others use natural wording, typos,
 names, claim numbers or deadlines. The set is deliberately curated and does
 not estimate the success rate of staff searches.
 
+## Fourth comparison with fresh phrases
+
+All **14 previous misses** now rank first on mobile and Full results.
+The 100 [third-round examples](round3.csv) went from 86 to 100 first
+choices. Those queries informed this change, so use them as regression
+evidence. Their original ranks remain in the file.
+
+For the [100 new examples](round4.csv), first choices increased from
+**66 to 82** on both interfaces. This fell three short of the goal of
+85. All 16 improvements went from missing to first. No query lost rank,
+and all four permission probes passed on each interface in both versions.
+
+| Group | First after on each interface |
+| --- | ---: |
+| English | 22/30 |
+| Filipino | 23/30 |
+| Taglish | 28/30 |
+| Typos | 3/4 |
+| Names | 4/4 |
+| Claim title and reference | 2/2 |
+
+The everyday requests scored 73/90 (81.1%). Both interfaces missed the
+same 18 links. Five were for attendance, three each for work, documents
+and reports, and two each for bookings and office. Mobile offered Ask
+first on 17 of these. Examples worth investigating include “can you list
+my open assignments?” and “paano ako magsusumite ng iskedyul ng trabaho?”.
+The remaining spelling miss was “welnesss”.
+
+### Fourth comparison method
+
+- The baseline used `a64cec5e`. The [matcher](../../search_intents.py)
+  changed in `b38d12f7` before the new queries were written. Commit
+  `d6a6af89` froze the phrases, fixtures and destinations before scoring.
+  Only evaluation files were added to the isolated baseline checkout.
+  The same harness and seed 311 ran on both versions. Commit `2a739b91`
+  records the observed ranks. No search changes followed scoring.
+- The phrases differ from the earlier 577 after normalization. The three
+  language groups cover the same 30 tasks. The author knew the application
+  and its rules. These synthetic queries measure first-link placement,
+  without an independent staff panel or real usage weights. Compare
+  versions on the same set. The previous 86 and current 82 came from
+  different questions.
+- The [scoring rules](#what-runs) include the first server page and
+  suggestions, plus every selectable mobile option after lookup.
+  [Navigation tests](../../tests/test_search_page_intent.py) also cover
+  quick selection and unsupported dates, references and combined tasks.
+
 ## Third comparison with new wording
 
 [Shared search concepts](../../docs/TYPO_TOLERANT_SEARCH.md#combining-actions-and-subjects)
@@ -473,19 +520,20 @@ run=$(mktemp -d)
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite fresh --output "$run/fresh.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round2 --output "$run/round2.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round3 --output "$run/round3.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round4 --output "$run/round4.csv"
 ```
 
-The tests run the seven sets in separate fixtures to stay within the search
+The tests run the eight sets in separate fixtures to stay within the search
 rate limit. The first report uses the development set by default. The second
 compares the unfamiliar phrases with their first measured ranks on `f81fd18f`.
 The third uses the original ranks for the four-page comparison. The fourth
 uses the eleven-page comparison baseline for reports, attendance and bookings.
 The fifth uses the first candidate ranks for the fresh comparison as its
 regression baseline. For this set, `main_mobile` and `main_full` preserve
-the earlier main ranks for each query. The sixth and seventh use the candidate
+the earlier main ranks for each query. The last three use the candidate
 ranks from their respective comparisons and preserve earlier branch ranks in
-`before_mobile` and `before_full`. For the first five sets the tests also
-require every link to remain first.
+`before_mobile` and `before_full`. For the first five sets and round three,
+the tests also require every link to remain first.
 
 Each report prints results by area and query group. Each CSV row includes the
 expected link, the original ranks (`mobile`, `full`), current ranks

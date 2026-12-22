@@ -65,6 +65,14 @@ conference rooms**. Both mention rooms. Availability opens the room
 schedule and personal reservations open My bookings. **Check our unit
 assessment results** opens team scores.
 
+Search also recognizes indirect questions and phrases about shared
+reports. **Saan ko makikita ang iskedyul ng trabaho ko?** opens the work
+schedule. **How many answered our survey?** opens Participation. **Check
+the trends in ratings** opens Trends. Ordering supplies leads to Supplies,
+while placing an order for meeting food leads to the meal form. These
+shortcuts do not place orders. Adding a name, reference, place or date
+outside a supported request keeps the regular search behavior.
+
 The [vocabulary and page rules](../search_intents.py) are shared by the
 search button and Full results. The vocabulary maps synonyms in English,
 Filipino and Taglish to concepts. Search reads the longest known phrase
