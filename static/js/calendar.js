@@ -25,6 +25,50 @@ function tappedOutside(dialog, e) {
   }
   // "Swipe sideways" only where the Week / Timeline box really is wider than the screen.
   var scrollers = Array.prototype.slice.call(document.querySelectorAll(".cal-people-week, .cal-timeline"));
+  // Keep shared entries visible when focusing on one member of the rendered team.
+  var person = document.querySelector("[data-roster-filter]");
+  if (person) {
+    function filterRoster() {
+      var uid = person.value;
+      document.querySelectorAll("[data-roster-ids]").forEach(function (row) {
+        var ids = row.dataset.rosterIds;
+        row.hidden = !!(uid && ids && ids.split(" ").indexOf(uid) === -1);
+      });
+      document.querySelectorAll("[data-roster-section]").forEach(function (group) {
+        group.hidden = !group.querySelector("[data-roster-ids]:not([hidden])");
+      });
+      document.querySelectorAll(".cal-week-block").forEach(function (week) {
+        var count = week.querySelectorAll(".cal-week-event:not([hidden])").length;
+        week.querySelector("[data-week-count]").textContent = count + (count === 1 ? " item" : " items");
+        week.querySelector(".cal-week-empty").hidden = count > 0;
+      });
+    }
+    person.hidden = false;
+    person.addEventListener("change", filterRoster);
+    filterRoster();
+  }
+  var modes = document.querySelector(".cal-roster-mode");
+  if (modes) {
+    var compact = window.matchMedia("(max-width: 960px)");
+    var chosenMode;
+    function showTimeline() {
+      var mode = chosenMode || (compact.matches ? "weeks" : "grid");
+      document.querySelector(".cal-weeks").hidden = mode !== "weeks";
+      document.querySelector("[data-roster-grid]").hidden = mode !== "grid";
+      modes.querySelectorAll("button").forEach(function (button) {
+        button.setAttribute("aria-pressed", String(mode === button.dataset.mode));
+      });
+      hints();
+    }
+    modes.hidden = false;
+    modes.addEventListener("click", function (ev) {
+      if (!ev.target.dataset.mode) return;
+      chosenMode = ev.target.dataset.mode;
+      showTimeline();
+    });
+    compact.addEventListener("change", showTimeline);
+    showTimeline();
+  }
   function hints() {
     scrollers.forEach(function (box) {
       var hint = box.previousElementSibling;
