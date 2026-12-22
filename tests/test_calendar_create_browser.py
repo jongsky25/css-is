@@ -61,6 +61,7 @@ def test_people_only_draft_goes_to_people_search_without_saving(calendar_page, a
         expect(quick.locator('[type=submit]')).to_be_visible()
         audience.select_option('people')
         quick.get_by_role('link', name='Choose people').click()
+        expect(page.locator('#cal-form [autofocus]')).to_have_attribute('id', 'people-search')
         expect(page.locator('#people-search')).to_be_focused()
         expect(page.locator('#people-search')).to_be_in_viewport()
         expect(page.locator('[name=title]')).to_have_value('CALEP Planning & review')

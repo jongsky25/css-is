@@ -47,6 +47,9 @@
   <input type="hidden" name="updated_at" value="{{ f.updated_at }}">
   {% if detach %}<input type="hidden" name="detach_from" value="{{ detach.id }}"><input type="hidden" name="detach_date" value="{{ detach.date }}">{% endif %}
 
+  {# A people-only draft from Quick add needs participants. Give just one control autofocus. #}
+  {% set focus_draft = not (error or conflict or confirm) %}
+  {% set choose_people = not entry and f.audience == "people" and not f.people %}
   <div class="cf-cols">
   <div class="cf-col">
 
@@ -56,7 +59,7 @@
       Event details
     </h2>
     <label class="cf-wide">Event title
-      <input name="title" {{ "readonly" if locked }} value="{{ f.title }}" required maxlength="200" {{ 'autofocus' if not (error or conflict or confirm) }}></label>
+      <input name="title" {{ "readonly" if locked }} value="{{ f.title }}" required maxlength="200" {{ 'autofocus' if focus_draft and not choose_people }}></label>
     <div class="cf-row">
       <label>Type
         <select name="kind" {{ "disabled" if locked }}>{% for k, label in kinds.items() %}<option value="{{ k }}" {{ "selected" if f.kind == k }}>{{ label }}</option>{% endfor %}</select></label>
@@ -145,7 +148,7 @@
       <legend>Add people <span class="opt">to put this on their calendars</span></legend>
       <p class="cf-chosen" id="people-chosen" aria-live="polite" hidden></p>
       <input type="search" id="people-search" class="cf-people-search" placeholder="Search names…"
-             aria-label="Search people" autocomplete="off">
+             aria-label="Search people" autocomplete="off" {{ 'autofocus' if focus_draft and choose_people }}>
       <div class="cf-checks-scroll">
         <div class="cf-checks">
           {% for p in people %}

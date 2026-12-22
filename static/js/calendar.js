@@ -287,8 +287,7 @@ function tappedOutside(dialog, e) {
       add(n === "start_date" ? "day" : n, el && el.value);
     });
     Array.prototype.forEach.call(form.querySelectorAll("input[name=people]"), function (el) { add("people", el.value); });
-    this.href = "/calendar/new" + (p.length ? "?" + p.join("&") : "") +
-      (needsPeople.hidden ? "" : "#people-search");
+    this.href = "/calendar/new" + (p.length ? "?" + p.join("&") : "");
   });
 
   document.addEventListener("click", function (ev) {
