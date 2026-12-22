@@ -31,7 +31,7 @@ def cases(deadlines, suite):
            for key, name in (("mira", "Mira Luntian"), ("paolo", "Paolo Silangan"))}
     owner = st.get_admin_user(deadlines, "admin@test.local")["id"]
     filing(deadlines, owner, ref_code=PRIVATE, act_title="Cobalt retreat")
-    if suite in ("fresh", "round2", "round3", "round4"):
+    if suite in ("fresh", "round2", "round3", "round4", "round5", "round6"):
         if suite == "fresh":
             people = {"bea": "Bea Del Rosario", "joel": "Joel De Leon",
                       "iris": "Iris Rivera", "toni": "Toni Rivera"}
@@ -48,11 +48,21 @@ def cases(deadlines, suite):
                       "ben": "Ben San Pedro", "rene": "Rene Valdez"}
             start = 141
             titles = ("Coordination briefing", "Workshop on office supplies")
-        else:
+        elif suite == "round4":
             people = {"lea": "Lea De La Rosa", "rina": "Rina Lim",
                       "dan": "Dan Del Valle", "noel": "Noel Silva"}
             start = 161
             titles = ("Planning seminar", "Office equipment briefing")
+        elif suite == "round5":
+            people = {"rosa": "Rosa De Guzman", "nico": "Nico Vergara",
+                      "elsa": "Elsa San Miguel", "jun": "Jun Bautista"}
+            start = 181
+            titles = ("Regional budget forum", "Field operations planning")
+        else:
+            people = {"celine": "Celine Delos Reyes", "raul": "Raul Cortez",
+                      "pilar": "Pilar De Castro", "anton": "Anton Luna"}
+            start = 201
+            titles = ("Field visits workshop", "Operations review seminar")
         for key, name in people.items():
             ids[key] = seed(deadlines, name, key + "@example.test")
         viewer_id = st.get_admin_user(deadlines, "viewer@test.local")["id"]
@@ -81,7 +91,7 @@ def record(surface, cases, results, tmp_path, suite):
     assert not losses, losses
     # Keep historical first-run ranks in the CSVs, and protect the gains
     # made since then on the sets where every target now ranks first.
-    if suite in ("development", "holdout", "pages", "services", "fresh", "round3"):
+    if suite in ("development", "holdout", "pages", "services", "fresh", "round3", "round4", "round5"):
         assert not {query: rank for query, rank in ranks.items() if rank != 1}
 
 
@@ -96,14 +106,17 @@ def test_holdout_is_distinct_and_language_tasks_are_matched():
     round2 = load_cases("round2")
     round3 = load_cases("round3")
     round4 = load_cases("round4")
+    round5 = load_cases("round5")
+    round6 = load_cases("round6")
     for rows, count in ((holdout, 104), (load_cases("pages"), 24),
                         (load_cases("services"), 33), (fresh, 104), (round2, 100), (round3, 100),
-                        (round4, 100)):
+                        (round4, 100), (round5, 100), (round6, 100)):
         queries = {key(r) for r in rows}
         assert len(queries) == len(rows) == count
         assert queries.isdisjoint(seen)
         seen.update(queries)
-    for rows, count in ((holdout, 28), (fresh, 28), (round2, 30), (round3, 30), (round4, 30)):
+    for rows, count in ((holdout, 28), (fresh, 28), (round2, 30), (round3, 30),
+                        (round4, 30), (round5, 30), (round6, 30)):
         tasks = [[(r["area"], r["target"]) for r in rows if r["language"] == language]
                  for language in ("English", "Filipino", "Mixed")]
         assert len(tasks[0]) == count and tasks[0] == tasks[1] == tasks[2]

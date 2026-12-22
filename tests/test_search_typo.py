@@ -38,6 +38,28 @@ def test_equal_spelling_cost_prefers_page_title_over_incidental_keywords():
     assert typo.rank("wellnss", candidates, excluded=["/wellness"]) == [dict(home, match="close")]
 
 
+def test_doubled_letter_shift_is_only_a_page_title_suggestion():
+    page = {"title": "My wellness break", "url": "/wellness", "mod": "office"}
+    other = {"title": "Calendar", "url": "/calendar", "mod": "office"}
+    record = {"title": "Wellness", "url": "/record"}
+    rows = [(record, "Wellness"), (other, "Calendar wellness"), (page, page["title"])]
+    assert typo.rank("welnesss", rows) == [dict(page, match="close")]
+    assert typo.rank("welnesss", rows, excluded=["/wellness"]) == []
+    assert typo.rank("welnesss 22", rows) == []
+    assert typo.rank("welnexss", rows) == []
+    assert typo.rank("welnesss", [(page, "welnesss")]) == []
+
+
+def test_plural_in_a_guide_does_not_beat_the_matching_page_title():
+    page = {"title": "Office calendar", "url": "/calendar", "mod": "calendar"}
+    tour = {"title": "How to use the calendar", "url": "/calendar?tour=1"}
+    candidates = [(tour, "Sharing calendars"), (page, "Office calendar")]
+    assert typo.rank("calendarrs", candidates) == [
+        dict(page, match="close"), dict(tour, match="close")]
+    assert typo.rank("calendarrs", candidates, excluded=["/calendar"]) == [dict(tour, match="close")]
+    assert typo.rank("calendarrs 22", candidates) == []
+
+
 def test_ranking_is_bounded_deduplicated_and_excludes_exact_destinations():
     def row(i):return {'title':'Calendar '+str(i),'url':'/cal/'+str(i),'section':'Go to'}
     candidates=[(row(i),'Calendar') for i in range(8)]

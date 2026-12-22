@@ -7,6 +7,76 @@ Some phrases exercise known aliases, and others use natural wording, typos,
 names, claim numbers or deadlines. The set is deliberately curated and does
 not estimate the success rate of staff searches.
 
+## Sixth comparison with fresh phrases
+
+On [100 previously unused queries](round6.csv), the intended destination
+ranked first **90 times on each interface**, meeting the 90/100 target.
+On the same queries the production code ranked 70 first. Twenty missing
+links moved to first and no link lost rank. The expected destination
+appeared in the top three 91 times, up from 71.
+
+| New queries | First on mobile | First on Full results |
+| --- | ---: | ---: |
+| English | 27/30 | 27/30 |
+| Filipino | 28/30 | 28/30 |
+| Taglish | 26/30 | 26/30 |
+| Typos | 4/4 | 4/4 |
+| Names | 3/4 | 3/4 |
+| Claim title and reference | 2/2 | 2/2 |
+
+Nine destinations remained missing on both interfaces. Two each involved
+Office, Attendance and Documents. Reports, Expenses and Work accounted
+for one each. For “Delos Reyes Celine”, the staff profile remained second
+behind CSS ratings. Keep those ten cases for the next development cycle.
+
+The [round five queries](round5.csv) informed this follow-up. All 16
+remaining cases now rank first, including “calendarrs”, which previously
+led to a help tour. The complete fourth and fifth sets are regression
+checks. The original measurements are preserved in their CSVs.
+
+### Method for rounds five and six
+
+Both comparisons used the deployed 13.10 code at `73403bc1` as the
+baseline, with only the evaluation harness and cases added in a separate
+checkout. The sixth matcher commit was `c610f925`. The 100 new queries,
+destinations and synthetic fixtures were frozen in `8aa2d448` before
+scoring. No search rules changed after that point. The sets share 30 tasks
+across three languages and include ten typo and record lookups. All 877
+queries across the ten sets are distinct after normalization.
+
+Each run used isolated SQLite data and seed 311. Mobile counted selectable
+links, including Ask, in touch-enabled Chromium after lookup. Full results
+counted the first server page and spelling suggestions. Both interfaces
+passed the four access probes. No AI answer was requested. The author
+knew the matcher. These synthetic measurements describe first-link
+placement and do not estimate live staff success. Compare the two versions
+on each set, since rounds five and six use different phrases.
+
+## Fifth comparison with fresh phrases
+
+The first change put all 18 [fourth-round misses](round4.csv) first
+on both mobile and Full results. That brings the earlier 100 to 100/100.
+Those cases guided the implementation. Their original scores are preserved.
+
+On the [100 new queries](round5.csv), each interface improved from 68 to
+84 first choices. Sixteen missing links moved to first and no query lost
+rank. Of the remaining 16, 15 were missing and one was second. The help
+tour outranked the actual calendar for “calendarrs”. The target was 90.
+
+| Group | First on each interface |
+| --- | ---: |
+| English | 26/30 |
+| Filipino | 25/30 |
+| Taglish | 24/30 |
+| Typos | 3/4 |
+| Names | 4/4 |
+| Claim title and reference | 2/2 |
+
+The matcher was committed in `67a55ab5`. Commit `c1732c63` fixed the
+phrases, destinations and fixtures before scoring. Commit `a6b58d0c`
+preserves the results before further changes. Every query was distinct
+from the preceding 677 after punctuation, whitespace and case normalization.
+
 ## Fourth comparison with fresh phrases
 
 All **14 previous misses** now rank first on mobile and Full results.
@@ -521,18 +591,20 @@ run=$(mktemp -d)
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round2 --output "$run/round2.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round3 --output "$run/round3.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round4 --output "$run/round4.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round5 --output "$run/round5.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite round6 --output "$run/round6.csv"
 ```
 
-The tests run the eight sets in separate fixtures to stay within the search
+The tests run the ten sets in separate fixtures to stay within the search
 rate limit. The first report uses the development set by default. The second
 compares the unfamiliar phrases with their first measured ranks on `f81fd18f`.
 The third uses the original ranks for the four-page comparison. The fourth
 uses the eleven-page comparison baseline for reports, attendance and bookings.
 The fifth uses the first candidate ranks for the fresh comparison as its
 regression baseline. For this set, `main_mobile` and `main_full` preserve
-the earlier main ranks for each query. The last three use the candidate
+the earlier main ranks for each query. The last five use the candidate
 ranks from their respective comparisons and preserve earlier branch ranks in
-`before_mobile` and `before_full`. For the first five sets and round three,
+`before_mobile` and `before_full`. For the first five sets and rounds three through five,
 the tests also require every link to remain first.
 
 Each report prints results by area and query group. Each CSV row includes the
