@@ -54,7 +54,7 @@ def test_bell_groups_and_empty_state(shell_page, monkeypatch, app_mod):
     assert panel.locator('a, h2').count() == 0
     page.mouse.click(4, 3)
     expect(panel).to_be_hidden()
-    assert not state['posts']
+    assert set(state['posts']) <= {'/telemetry'}  # only the shell’s passive analytics beacon
 
 
 def test_long_panel_stays_on_screen_for_home_and_signed_in_survey(shell_page, monkeypatch, app_mod):
@@ -79,4 +79,25 @@ def test_long_panel_stays_on_screen_for_home_and_signed_in_survey(shell_page, mo
             expect(panel.locator('.notif-close')).to_be_in_viewport(ratio=1)
             expect(panel.locator('.notif-item').first).to_have_attribute('href', '/work/5#task-3')
             panel.locator('.notif-close').click()
-    assert not state['posts']
+    assert set(state['posts']) <= {'/telemetry'}  # only the shell’s passive analytics beacon
+
+
+def test_zero_count_shortcut_works_without_scripts(browser, app_mod, viewer, monkeypatch):
+    from tests.test_appearance_browser import page_for
+
+    rows = [row('/work/mine', 'Browse My work', 0)]
+    monkeypatch.setattr(app_mod, '_notification_items', lambda *a, **kw: rows)
+    context, page = page_for(browser, viewer, java_script_enabled=False, viewport={'width': 390, 'height': 844})
+    try:
+        page.goto('http://testserver/')
+        bell = page.locator('.fb-bell')
+        bell.press('Enter')
+        expect(bell.locator('.fb-badge')).to_have_count(0)
+        expect(page.locator('.notif-menu .notif-close')).to_be_hidden()
+        link = page.locator('.notif-more')
+        expect(link).to_be_visible()
+        expect(link).to_have_attribute('href', '/work/mine')
+        bell.press('Enter')
+        expect(link).to_be_hidden()
+    finally:
+        context.close()
