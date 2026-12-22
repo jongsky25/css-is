@@ -1,4 +1,6 @@
 """Responsive layout and read-only email review against a rendered calendar entry."""
+from urllib.parse import parse_qs, urlsplit
+
 import pytest
 from playwright.sync_api import expect
 
@@ -223,5 +225,8 @@ def test_home_calendar_time_opens_the_entry_sheet(calendar_page, viewer):
     page.locator('[data-sheet-close]').click()
     expect(page.locator('#cal-sheet')).to_be_hidden()
     item.get_by_title('Travel claim').click()
-    assert f'/travel/new?entry={eid}' in page.url
+    # The new filing form redirects to its own operation ID.
+    target = urlsplit(page.url)
+    assert target.path.startswith('/travel/new/')
+    assert parse_qs(target.query)['entry'] == [str(eid)]
     assert not writes(state)

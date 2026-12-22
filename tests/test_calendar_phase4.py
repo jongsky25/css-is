@@ -133,9 +133,9 @@ def test_a_link_that_names_something_always_wins_and_a_bare_visit_saves_nothing(
 
 
 def test_everything_i_can_see_is_the_default_without_a_saved_preference(viewer):
-    for url in ("/calendar", "/?view=calendar"):
+    for url, label in (("/calendar", "Everything I can see"), ("/?view=calendar", "All visible")):
         html = viewer.get(url).text
-        assert '<option value="bureau" selected>Everything I can see</option>' in html
+        assert f'<option value="bureau" selected>{label}</option>' in html
     assert pref_cookie(viewer) is None
 
 
