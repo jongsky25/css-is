@@ -1,3 +1,28 @@
+## Multilingual search for four pages — December 22, 2026
+
+Branch `feat/search-multilingual-pages` builds on [#952](https://github.com/jongsky25/css-is/pull/952)
+at `b64583db`. Commit `4ca5ce4f` adds [complete phrase patterns](TYPO_TOLERANT_SEARCH.md#finding-everyday-pages)
+for document actions, shared work, the calendar and supplies. Personal
+records retain literal matching, and spelling suggestions stay labeled.
+No AI routing, access or telemetry changes.
+
+The [comparison](../evaluations/search/README.md#four-page-comparison) shows
+24 → 48 first-place links out of 104 on mobile and Full results. Each page
+gained six. The 112 development examples stayed first. The additional 24
+requests saved in `5d270da8` before implementation improved from zero to
+24 first-place links. These examples guided development. No measured rank
+fell.
+
+All nine benchmark tests, 43 navigation, category and spelling checks,
+and two Linux WebKit journeys passed. The report was checked at 320, 390
+and 1280 pixels. No physical phone test. JavaScript syntax, documentation
+links, release note, whitespace and AI evaluation contract checks passed.
+
+Next, address the remaining 12 Reports misses, then Attendance and Bookings.
+Use new phrases for an independent evaluation. Keep this branch in draft
+until #952 lands and recheck against main. The shared preview stays on
+#937. No production release authorized.
+
 ## Unfamiliar search phrases — December 22, 2026
 
 Branch `test/search-unseen-phrases` from [#950](https://github.com/jongsky25/css-is/pull/950)

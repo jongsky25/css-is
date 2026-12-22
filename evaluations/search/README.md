@@ -41,7 +41,7 @@ of new wording, without real staff queries, an independent human panel or
 a representative sample of traffic. Treat this as a regression set after
 the first run. Reserve fresh examples for the next independent evaluation.
 
-### What to improve first
+### Findings before the four-page update
 
 - **Find the page before adjusting its rank.** Only 11 of the 84 matched
   language examples found their target. For 19 of the 28 tasks, all three
@@ -155,6 +155,32 @@ particular time keep Ask first. The benchmark measures link placement on
 examples used during development. Use a separate set of unseen phrases
 to assess how well the shortcuts generalize.
 
+## Four-page comparison
+
+Commit `4ca5ce4f` recognizes [everyday page requests](../../docs/TYPO_TOLERANT_SEARCH.md#finding-everyday-pages)
+for Documents waiting for you, My work, Office calendar and Supplies. For
+the before column, compare against `b64583db` (#952). The 112 and 104
+query files and their expected links are unchanged.
+
+| Query set | Mobile first before → after | Full first before → after | Missing after on both |
+| --- | ---: | ---: | ---: |
+| Original 112 | 112 → 112 | 112 → 112 | 0 |
+| Broader 104 | 24 → 48 | 24 → 48 | 50 |
+| Extra 24 | 0 → 24 | 0 → 24 | 0 |
+
+Each of the four pages gained six first-place matches in the broader set.
+The new first results include seven English, eight Filipino and eight
+Taglish phrases, plus one spelling suggestion for “my documetns”. The
+remaining 50 misses include 12 in Reports, 10 in Attendance and nine
+in Bookings. A further six targets ranked second on each interface.
+
+The [extra 24 requests](pages.csv) cover two English, two Filipino and two
+Taglish examples per page. Their queries and destinations were saved in
+`5d270da8` and measured before the change in `74568c3d`. These examples
+and the 104-query results informed the implementation. The comparison
+measures progress on known requests. Use new examples or staff feedback
+for an independent assessment.
+
 ## Reproduce
 
 Use the [isolated cloud setup](../../docs/CLOUD_WORKSPACE.md). From the repo
@@ -168,11 +194,13 @@ run=$(mktemp -d)
 .venv/bin/python scripts/check_release.py junit "$run/tests.xml"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --output "$run/results.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite holdout --output "$run/holdout.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite pages --output "$run/pages.csv"
 ```
 
-The tests run the two sets in separate fixtures to stay within the search
+The tests run the three sets in separate fixtures to stay within the search
 rate limit. The first report uses the development set by default. The second
 compares the unfamiliar phrases with their first measured ranks on `f81fd18f`.
+The third uses the original ranks for the four-page comparison.
 Each report prints results by area and query group. Each CSV row includes the
 expected link, the original ranks (`mobile`, `full`), current ranks
 (`mobile_rank`, `full_rank`) and first choices (`mobile_first`, `full_first`).
