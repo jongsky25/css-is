@@ -82,6 +82,7 @@ import short_links
 import storage as st
 import dashboard_insights as di
 import search_sources
+import search_intents
 import search_rules
 import dashboard_export as dx
 # The Office Connect landing payload. It takes get_atoms/view_memo as arguments
@@ -1058,6 +1059,7 @@ def search_index_for(user, is_chief=False, records_access=False):
            {"title": "CSS hub", "hint": "Main hub", "url": "/css", "section": "Go to",
             "kw": "css hub main launcher overview dashboards reports surveys", "mod": "core"},
            {"title": "My profile", "hint": "Photo, avatar & pet name", "url": "/me", "section": "Go to",
+            "page_intents": search_intents.RULES["my_profile"],
             "page_pattern": search_sources.PAGE_PATTERNS["my_profile"],
             "aliases": ("profile ko", "aking profile", "ang profile ko", "larawan ko"),
             "kw": "my profile me avatar companion pet name photo picture rename change", "mod": "core"}]
@@ -1069,9 +1071,12 @@ def search_index_for(user, is_chief=False, records_access=False):
                             "section": g["name"], "kw": it["kw"],
                             "aliases": _SEARCH_ALIASES.get(it["key"], ()),
                             "mod": g["name"].lower()})     # scoped boxes (/css) rank only their own module
+                if it["key"] in search_intents.RULES:
+                    out[-1]["page_intents"] = search_intents.RULES[it["key"]]
                 if it["key"] in search_sources.PAGE_PATTERNS:
                     out[-1]["page_pattern"] = search_sources.PAGE_PATTERNS[it["key"]]
     out.append({"title": "Document records", "url": "/documents", "section": "Office", "mod": "office",
+                "page_intents": search_intents.RULES["document_register"],
                 "page_pattern": search_sources.PAGE_PATTERNS["document_register"],
                 "hint": "Search the document register", "kw": "correspondence tracking registry",
                 "aliases": ("document register", "register", "records", "track document", "find a document",
@@ -6935,6 +6940,7 @@ async def avatar_care(request: Request):
 
 templates.env.globals["search_categories"] = search_sources.category_options
 templates.env.globals["search_phrases"] = search_rules.PHRASES
+templates.env.globals["search_vocabulary"] = search_intents.VOCABULARY
 
 
 def _search_context(request, category, query, scope):

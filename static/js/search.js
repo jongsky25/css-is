@@ -47,9 +47,39 @@
     return false;
   }
 
+  // Mirror search_intents.concepts. Read only the server's vocabulary.
+  // A date, person, reference or other unknown qualifier stops the shortcut.
+  var vocabulary = new Map(Object.entries(window.SEARCH_VOCABULARY || {}));
+  function intentConcepts(query) {
+    if (!query || query.length > 120) return null;
+    var words = query.replace(/’/g, "'").replace(/ ?\?$/, "").split(" ");
+    if (words.length > 16) return null;
+    var terms = new Set();
+    for (var i = 0; i < words.length;) {
+      var end = Math.min(i + 4, words.length);
+      for (; end > i; end--) {
+        var label = vocabulary.get(words.slice(i, end).join(" "));
+        if (label !== undefined) break;
+      }
+      if (end === i || (label === "view" && terms.size)) return null;
+      if (label) terms.add(label);
+      i = end;
+    }
+    terms.delete("view");
+    return terms.size ? terms : null;
+  }
+
+  function matchesIntent(rules, terms) {
+    return !!(rules && terms && rules.some(function (rule) {
+      var required = rule[0], optional = rule[1];
+      return required.every(function (key) { return terms.has(key); }) &&
+        Array.from(terms).every(function (key) { return required.includes(key) || optional.includes(key); });
+    }));
+  }
+
   // Match only a whole page name from this user's index. Leave the original
   // record query and the question sent by an explicit Ask choice intact.
-  function exactPage(item, query) {
+  function exactPage(item, query, concepts) {
     if (!query || !item.mod || item.match === "close") return false;
     var title = item.title.toLowerCase().replace(/’/g, "'");
     var aliases = item.aliases || [];
@@ -58,11 +88,12 @@
     var pattern = pagePatterns.get(item);
     var target = phrase.replace(/^(?:open |go to |(?:buksan|ipakita|pakita) (?:po )?ang )/, "");
     if (pattern && target === phrase) target = phrase.replace(/^(?:show (?:me )?|patingin (?:po )?ng )/, "");
-    return target === title || aliases.includes(target) || !!(pattern && pattern.test(target));
+    return target === title || aliases.includes(target) || !!(pattern && pattern.test(target)) ||
+      matchesIntent(item.page_intents, concepts);
   }
 
-  function score(item, terms, raw) {
-    if (exactPage(item, raw)) return 1000;
+  function score(item, terms, raw, concepts) {
+    if (exactPage(item, raw, concepts)) return 1000;
     var title = item.title.toLowerCase();
     var hint = (item.hint || "").toLowerCase();
     var kw = (item.kw || "").toLowerCase();
@@ -89,11 +120,12 @@
   function search(query, scope) {
     var raw = query.trim().toLowerCase().replace(/\s+/g, " ");
     if (!raw) return [];
+    var concepts = intentConcepts(raw);
     var terms = raw.split(/\s+/);
     var hits = [];
     for (var i = 0; i < INDEX.length; i++) {
       if (scope && scope !== "all" && INDEX[i].mod !== scope) continue;
-      var sc = score(INDEX[i], terms, raw);
+      var sc = score(INDEX[i], terms, raw, concepts);
       if (sc >= 0) hits.push({ item: INDEX[i], sc: sc, ord: i });
     }
     hits.sort(function (a, b) { return b.sc - a.sc || a.ord - b.ord; });
@@ -108,12 +140,12 @@
 
   // Same precedence as search_sources.match_strength. Don't label a
   // keyword-only match or spelling suggestion as the best answer.
-  function strength(item, query) {
+  function strength(item, query, concepts) {
     if (!query || item.ask || item.match === "close") return 0;
     var reference = item.reference || (item.section === "Documents" ? item.hint : "");
     if ((reference || "").toLowerCase() === query) return 3;
     var title = item.title.toLowerCase();
-    if (title === query || exactPage(item, query)) return 2;
+    if (title === query || exactPage(item, query, concepts)) return 2;
     return query.length >= 2 && title.indexOf(query) === 0 ? 1 : 0;
   }
 
@@ -537,11 +569,12 @@
 
     function rank(raw, selected) {
       var query = raw.toLowerCase().replace(/\s+/g, " ");
+      var concepts = intentConcepts(query);
       var highest = 0, choices = [];
       best = null;
       current.forEach(function (item) {
         if (item.profile_choice) choices.push(item);
-        var value = filtered ? 0 : strength(item, query);
+        var value = filtered ? 0 : strength(item, query, concepts);
         if (value > highest) { highest = value; best = item; }
         else if (value === highest) best = null;
       });

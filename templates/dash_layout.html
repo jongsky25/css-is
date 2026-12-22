@@ -317,6 +317,7 @@
     {{ search_recovery() }}
   </div>
 </div>
+<script>window.SEARCH_VOCABULARY = {{ search_vocabulary|tojson }};</script>
 <script>window.SEARCH_PHRASES = {{ search_phrases|tojson }};</script>
 <script>window.SEARCH_INDEX = {{ search_index_for(u, request.state.is_chief, request.state.records_access)|tojson }};</script>
 <script src="/static/js/search.js?v={{ APP_VERSION }}" defer></script>

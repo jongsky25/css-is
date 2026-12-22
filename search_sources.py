@@ -31,6 +31,7 @@ import rooms
 import storage as st
 import search_office
 import search_typo
+import search_intents
 import survey_reports
 import tours
 
@@ -318,7 +319,10 @@ def exact_page(row, query):
         if phrase.startswith(prefix):
             phrase = phrase[len(prefix):]
             break
-    return phrase == title or phrase in aliases or bool(pattern and re.fullmatch(pattern, phrase))
+    if phrase == title or phrase in aliases or (pattern and re.fullmatch(pattern, phrase)):
+        return True
+    rules = row.get("page_intents")
+    return bool(rules and search_intents.matches(rules, query))
 
 
 def match_strength(row, query):
