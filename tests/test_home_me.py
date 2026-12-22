@@ -228,3 +228,23 @@ def test_every_request_source_runs_against_the_real_schema(app_mod):
             assert isinstance(source(conn, user, tz.today_local()), list), source.__name__
     finally:
         conn.close()
+
+
+def test_updates_do_not_inflate_actions_and_waiting_survives_request_failure(viewer, monkeypatch):
+    rows = [task("file", "todo", "/work-arrangement/file", "File"),
+            task("pending", "wait", "/wellness", "Pending"),
+            task("feedback", "info", "/my/feedback", "Feedback")]
+    monkeypatch.setattr(oc, "needs_you", lambda *args: rows)
+
+    def unavailable(*args, **kwargs):
+        raise RuntimeError("request list unavailable")
+
+    monkeypatch.setattr(oc, "my_requests", unavailable)
+    html = viewer.get("/?view=me").text
+    assert 'id="todo-h">Needs you <small>1</small>' in html
+    for tone, title in (("todo", "File"), ("wait", "Pending"), ("info", "Feedback")):
+        group = html.split(f'id="{tone}-h"', 1)[1].split("</section>", 1)[0]
+        assert f'>{title}</span>' in group and group.count('<li ') == 1
+    rows.pop(0)
+    html = viewer.get("/?view=me").text
+    assert "Nothing needs you right now." in html and 'id="info-h"' in html

@@ -95,7 +95,10 @@ def test_staff_get_no_needs_you_list_only_the_count_waiting_on_me(app_mod):
                   "url": "/work-arrangement/file"},
                  {"key": "office", "icon": "x", "tone": "info", "title": "5 in", "detail": "", "cta": "See",
                   "url": "/work-arrangement/day"}]
-        out = oc.team_needs(conn, user, _team(["Ana"]), tasks, [{"text": "1 travel claim due", "url": "/travel", "count": 1}])
+        tasks.append({"key": "wellness", "tone": "wait", "url": "/wellness"})
+        bell = [{"text": "1 travel claim due", "url": "/travel", "count": 1},
+                {"text": "Feedback update", "url": "/my/feedback", "count": 1}]
+        out = oc.team_needs(conn, user, _team(["Ana"]), tasks, bell)
         assert out == {"rows": None, "mine": 2}                     # the filing and the travel claim
     finally:
         conn.close()
