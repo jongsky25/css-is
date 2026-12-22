@@ -31,8 +31,13 @@ function pickleSpin(spin, quality, lane, from, airborne, short) {
 // the same continuous path, including the change of speed at the bounce.
 function picklePath(f, t) {
   const {bounce, spin, from, x0, x1} = f;
-  const distance = (Math.min(t, bounce) + spin.retention * Math.max(0, t - bounce)) /
-    (bounce + spin.retention * (1 - bounce));
+  // A perforated ball loses speed in flight. Integrate a gently decreasing
+  // speed on both sides of impact and normalize to the intended contact.
+  const drag = f.tempo == null ? 0 : f.style === "lob" ? .19 : .12;
+  const travel = time => time * (1 - drag*time);
+  const impact = travel(bounce);
+  const distance = (travel(Math.min(t, bounce)) + spin.retention * (travel(Math.max(t, bounce)) - impact)) /
+    (impact + spin.retention * (travel(1) - impact));
   const depth = from === "top" ? distance : 1 - distance;
   const near = depth / (1.55 - .55 * depth);
   const fraction = from === "top" ? near : 1 - near;
@@ -43,6 +48,15 @@ function picklePath(f, t) {
   const x = x0 + (x1 - x0) * fraction + shift;
   const ground = f.ground0 + (f.ground1 - f.ground0) * fraction;
   return {x, ground, near};
+}
+
+// A soft ball rises, peaks and starts descending before contact. A drive
+// stays low. Both arrive at the same paddle height, including after a slice.
+function pickleRebound(f, u, paddle) {
+  if (f.tempo == null) return paddle*u*(2-u) + f.spin.lift*u*(1-u);
+  const lift = f.style === "dink" ? 1.85 : f.style === "drive" || f.style === "smash" ? .7 : 1.35;
+  const curvature = Math.max(.2*paddle, lift*paddle + .55*f.spin.lift);
+  return paddle*u + curvature*u*(1-u);
 }
 
 // Swap the two pairs of tactic buttons in place, leaving aim available.
