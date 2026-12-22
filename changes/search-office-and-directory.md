@@ -1,3 +1,4 @@
-Search now recognizes more English, Filipino and Taglish requests to change your profile photo or find office announcements.
+Find profile photos, office announcements and colleagues more easily in Search.
 
-When a staff profile and CSS ratings share a visible full name, searching by surname or typing the surname first also offers both links with the staff profile first.
+- Open My profile or Advisories using English, Filipino or Taglish requests.
+- Search by surname or type the surname first to see Staff profile before CSS ratings when both links show the same full name.
