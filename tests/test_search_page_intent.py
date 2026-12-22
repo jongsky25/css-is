@@ -1,4 +1,6 @@
 """The same navigation examples run against live search and the native fallback."""
+from urllib.parse import parse_qs, urlsplit
+
 from playwright.sync_api import expect
 
 import search_sources
@@ -22,6 +24,40 @@ DESTINATIONS = {
     "Who is onsite?": "/work-arrangement/day",
     "Who’s in the office?": "/work-arrangement/day",
     "My schedule ?": "/calendar",
+    # The benchmark stays frozen. Guard the new matches independently here.
+    "pending docs ko": "/documents/actions",
+    "i-track ang dokumento": "/documents",
+    "ano ang mga gawain ko?": "/documents/actions?view=work",
+    "mga naka-assign sa akin": "/documents/actions?view=work",
+    "sino ang nasa opisina ngayon?": "/work-arrangement/day",
+    "ilang wellness hours ko?": "/wellness",
+    "meeting ko bukas": "/calendar",
+    "profile ko": "/me",
+    "paano mag file ng travel claim?": "/travel",
+    "mag request ng supplies": "/supplies",
+    "ulat ng activities": "/reports?type=2",
+    # Additional phrasings outside the scored set.
+    "Ipakita po ang mga pending docs ko": "/documents/actions",
+    "PAKITA  ANG   DOCS KO": "/documents/actions",
+    "Itrack ang mga dokumento": "/documents",
+    "i track ang document": "/documents",
+    "mga nakaassign sa akin": "/documents/actions?view=work",
+    "ipakita ang tasks na naka assign sa akin": "/documents/actions?view=work",
+    "buksan po ang profile ko": "/me",
+    "ilang oras ang natitira sa wellness ko?": "/wellness",
+    "mga pulong ko ngayon": "/calendar",
+    "pakita po ang mga meeting ko bukas": "/calendar",
+    "sino ang onsite ngayon?": "/work-arrangement/day",
+    "mag-request ng office supplies": "/supplies",
+    "magrequest ng supplies": "/supplies",
+    "paano mag-file ng travel reimbursement?": "/travel",
+    "ulat ng mga aktibidad": "/reports?type=2",
+    "ipakita ang office calendar": "/calendar",
+    "mag-book ng room": "/rooms",
+    "mag-request ng pagkain": "/meals/new",
+    "magfile ng wellness": "/wellness/apply",
+    "mag-file ng AWA": "/work-arrangement/file",
+    "naka-WFH": "/work-arrangement/day",
 }
 
 
@@ -40,6 +76,15 @@ def test_commands_cannot_broaden_search_or_match_incomplete_titles(viewer):
         ("open my tasks", {"scope": "css"}),
         ("open my tasks", {"category": "documents"}),
         ("open inbox", {}),
+        ("ipakita po ang inbox", {}),
+        ("ipakita ang mga gawain ko", {"scope": "css"}),
+        ("mga naka-assign sa akin", {"category": "people"}),
+        ("pakita ang buksan ang mga gawain ko", {}),
+        ("mga naka-assign sa akin ni Mira", {}),
+        ("i-track ang dokumento DOC-123", {}),
+        ("sino ang nasa opisina bukas?", {}),
+        ("meeting ko bukas sa Manila", {}),
+        ("ilang wellness hours ni Mira?", {}),
         ("open my tas", {}),
         ("open my tasks for Friday", {}),
         ("open open my tasks", {}),
@@ -83,6 +128,11 @@ def test_mobile_navigation_before_ask(grid_browser, app_mod, monkeypatch, tmp_pa
                 return [q, row && row.getAttribute('href')];
             }))""", list(DESTINATIONS))
             assert actual == DESTINATIONS
+            for query in ("ipakita po ang inbox", "sino ang nasa opisina bukas?",
+                          "i-track ang dokumento DOC-123", "profile ko ni Mira"):
+                assert not page.evaluate("q => CSSSearch.search(q).length", query), query
+            assert not page.evaluate("CSSSearch.search('pending docs ko', 'css').length")
+            assert page.evaluate("CSSSearch.search('ulat ng activities', 'css')[0].url") == "/reports?type=2"
             field.fill("Who is onsite tomorrow?")
             expect(selected).to_have_attribute("data-ask", "")
             with page.expect_response("**/api/search?**"):
@@ -92,6 +142,33 @@ def test_mobile_navigation_before_ask(grid_browser, app_mod, monkeypatch, tmp_pa
             page.screenshot(path=str(tmp_path / "search-onsite.png"))
             field.press("Enter")
             expect(page).to_have_url(base + "/work-arrangement/day")
+            assert not asked
+        finally:
+            context.close()
+            conn.close()
+
+
+def test_taglish_home_keeps_original_query_and_ask_option(grid_browser, app_mod, monkeypatch, tmp_path):
+    conn = st.connect(app_mod.DB)
+    with live_app(app_mod.app) as base:
+        monkeypatch.setenv("CSS_BASE_URL", base)
+        context = context_for(grid_browser, conn, base, service_workers="block", has_touch=True)
+        try:
+            page = context.new_page()
+            asked = []
+            page.route("**/api/ai/**", lambda route: (asked.append(route.request.url), route.abort()))
+            page.goto(base + "/")
+            home = page.locator(".oc-search")
+            field = home.locator(".gsearch-input")
+            query = "Ilang wellness hours ko?"
+            with page.expect_response("**/api/search?**") as lookup:
+                field.fill(query)
+            assert parse_qs(urlsplit(lookup.value.url).query)["q"] == [query]
+            expect(home.locator("a[aria-selected=true]")).to_have_attribute("href", "/wellness")
+            expect(home.locator("a[data-ask]")).to_contain_text(query)
+            page.screenshot(path=str(tmp_path / "taglish-home.png"))
+            field.press("Enter")
+            expect(page).to_have_url(base + "/wellness")
             assert not asked
         finally:
             context.close()

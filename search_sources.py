@@ -127,7 +127,8 @@ def exact_page(row, query):
     phrase = query.replace("’", "'").removesuffix("?").rstrip()
     if phrase == title or phrase in aliases:
         return True
-    for prefix in ("open ", "go to ", "buksan ang "):
+    for prefix in ("open ", "go to ", "buksan ang ", "ipakita ang ", "pakita ang ",
+                   "buksan po ang ", "ipakita po ang ", "pakita po ang "):
         if phrase.startswith(prefix):
             target = phrase[len(prefix):]
             return target == title or target in aliases

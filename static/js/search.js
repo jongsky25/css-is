@@ -50,7 +50,7 @@
     var aliases = item.aliases || [];
     var phrase = query.replace(/’/g, "'").replace(/ ?\?$/, "");
     if (phrase === title || aliases.includes(phrase)) return true;
-    var target = phrase.replace(/^(?:open |go to |buksan ang )/, "");
+    var target = phrase.replace(/^(?:open |go to |(?:buksan|ipakita|pakita) (?:po )?ang )/, "");
     return target === title || aliases.includes(target);
   }
 

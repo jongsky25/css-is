@@ -9,7 +9,10 @@ from tests.test_search_journey import (
 )
 from tests.test_search_navigation import test_phone_destinations_and_long_document_title
 from tests.test_search_outcomes_browser import test_mobile_search_outcomes
-from tests.test_search_page_intent import test_mobile_navigation_before_ask
+from tests.test_search_page_intent import (
+    test_mobile_navigation_before_ask,
+    test_taglish_home_keeps_original_query_and_ask_option,
+)
 from tests.test_search_recovery import directory, test_mobile_recovery_does_not_search_ahead
 from tests.test_search_rules import deadlines, test_phone_shortcuts_and_inline_question_without_ai
 

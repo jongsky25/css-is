@@ -996,25 +996,53 @@ def nav_groups_for(user, is_chief=False):
 
 # Search vocabulary is separate from the menu and AI routing catalog. Only
 # attach phrases after filtering destinations for the current account.
+def _search_spellings(*phrases):
+    """Accept mag-file, mag file and magfile in these page aliases only."""
+    variants = []
+    for phrase in phrases:
+        variants.append(phrase)
+        if "-" in phrase:
+            variants.extend((phrase.replace("-", " "), phrase.replace("-", "")))
+    return tuple(variants)
+
+
 _SEARCH_ALIASES = {
     "documents": ("my desk", "for me", "my documents", "documents for me", "my pending documents",
-                  "docs", "para sa akin", "mga dokumento ko"),
+                  "docs", "para sa akin", "mga dokumento ko", "dokumento ko", "docs ko",
+                  "pending docs ko", "mga pending docs ko", "pending documents ko",
+                  "mga pending na dokumento", "mga dokumentong para sa akin"),
     "work": ("my tasks", "assigned tasks", "my assignments", "work items", "my to do",
-             "tasks ko", "mga gawain ko", "mga kailangan kong gawin"),
+             "tasks ko", "mga gawain ko", "mga kailangan kong gawin", "gawain ko", "mga task ko",
+             "mga tasks ko", "ano ang mga gawain ko", "ano ang tasks ko", "ano ang kailangan kong gawin",
+             *_search_spellings("naka-assign sa akin", "mga naka-assign sa akin", "tasks na naka-assign sa akin")),
     "rooms": ("book room", "book a room", "reserve room", "room availability", "meeting room",
-              "magbook ng room", "mag book ng room", "magreserba ng silid"),
+              "magreserba ng silid", *_search_spellings("mag-book ng room")),
     "rooms_mine": ("my room bookings", "my bookings", "room bookings", "booking ko", "mga booking ko"),
     "meals_mine": ("my meals", "meal requests ko", "pagkain ko"),
-    "rooms_meals_mine": ("order food", "request food", "mag request ng pagkain"),
-    "wellness": ("wellness balance", "wellness hours", "wellness ko", "oras ng wellness"),
-    "wellness_apply": ("apply wellness", "file wellness", "take a break", "mag file ng wellness"),
+    "rooms_meals_mine": ("order food", "request food", *_search_spellings("mag-request ng pagkain")),
+    "wellness": ("wellness balance", "wellness hours", "wellness ko", "oras ng wellness",
+                 "wellness hours ko", "wellness balance ko", "ilang wellness hours ko",
+                 "ilang oras ang natitira sa wellness ko", "ilang oras pa ang wellness ko"),
+    "wellness_apply": ("apply wellness", "file wellness", "take a break", *_search_spellings("mag-file ng wellness")),
     "wellness_approvals": ("pending approvals", "my approvals", "for approval", "kailangan aprubahan"),
     "work_arrangement": ("my awa", "awa status", "awa ko", "iskedyul ko sa trabaho"),
-    "work_arrangement_file": ("file awa", "file my awa", "change awa", "mag file ng awa", "magfile ng awa"),
-    "work_arrangement_day": ("who is onsite", "office attendance", "nasa opisina", "naka wfh"),
-    "travel_mine": ("travel reimbursement", "my claims", "travel claims ko", "liquidation", "cash advance"),
-    "calendar": ("my schedule", "my calendar", "my meetings", "kalendaryo", "iskedyul ko", "mga pulong"),
-    "supplies": ("supply request", "request supplies", "office supplies", "stock", "mga gamit sa opisina"),
+    "work_arrangement_file": ("file awa", "file my awa", "change awa", *_search_spellings("mag-file ng awa")),
+    "work_arrangement_day": ("who is onsite", "office attendance", "nasa opisina", *_search_spellings("naka-wfh"),
+                             "sino ang nasa opisina ngayon", "sino nasa opisina ngayon",
+                             "sino ang onsite ngayon", "sino ang nasa office ngayon"),
+    "travel_mine": ("travel reimbursement", "my claims", "travel claims ko", "liquidation", "cash advance",
+                    *_search_spellings("mag-file ng travel claim", "paano mag-file ng travel claim",
+                                       "paano mag-file ng travel reimbursement")),
+    # These lead to the agenda, without asserting that any meetings exist.
+    "calendar": ("my schedule", "my calendar", "my meetings", "kalendaryo", "iskedyul ko", "mga pulong",
+                 "calendar ko", "mga meeting ko",
+                 *(f"{what} ko {when}" for what in ("meeting", "mga meeting", "iskedyul", "mga pulong")
+                   for when in ("ngayon", "bukas"))),
+    "supplies": ("supply request", "request supplies", "office supplies", "stock", "mga gamit sa opisina",
+                 "humiling ng gamit sa opisina",
+                 *_search_spellings("mag-request ng supplies", "mag-request ng office supplies")),
+    "activities": ("ulat ng activities", "ulat ng mga aktibidad", "ulat ng mga gawain",
+                   "ulat ng mga aktibidad sa opisina", "report ng activities"),
 }
 
 
@@ -1027,6 +1055,7 @@ def search_index_for(user, is_chief=False, records_access=False):
            {"title": "CSS hub", "hint": "Main hub", "url": "/css", "section": "Go to",
             "kw": "css hub main launcher overview dashboards reports surveys", "mod": "core"},
            {"title": "My profile", "hint": "Photo, avatar & pet name", "url": "/me", "section": "Go to",
+            "aliases": ("profile ko", "aking profile", "ang profile ko", "larawan ko"),
             "kw": "my profile me avatar companion pet name photo picture rename change", "mod": "core"}]
     for g in NAV_GROUPS:
         for it in g["items"]:
@@ -1039,7 +1068,10 @@ def search_index_for(user, is_chief=False, records_access=False):
     out.append({"title": "Document records", "url": "/documents", "section": "Office", "mod": "office",
                 "hint": "Search the document register", "kw": "correspondence tracking registry",
                 "aliases": ("document register", "register", "records", "track document", "find a document",
-                            "search documents", "hanapin ang dokumento", "mga dokumento")})
+                            "search documents", "hanapin ang dokumento", "mga dokumento",
+                            "hanapin ang mga dokumento", "nasaan ang dokumento",
+                            *_search_spellings("i-track ang dokumento", "i-track ang document",
+                                               "i-track ang mga dokumento"))})
     if records_access:
         out.append({"title": "Document inbox", "url": "/documents/intake", "section": "Office", "mod": "office",
                     "hint": "Review incoming files and email", "kw": "intake",
