@@ -29,6 +29,11 @@ DESTINATIONS = {
     "who is onsite": "/work-arrangement/day",
     "Who is onsite?": "/work-arrangement/day",
     "Who’s in the office?": "/work-arrangement/day",
+    "who is working from home": "/work-arrangement/day",
+    "Who’s working from home?": "/work-arrangement/day",
+    "Who is WFH?": "/work-arrangement/day",
+    "is the conference room free?": "/rooms",
+    "Is the conference room available": "/rooms",
     "My schedule ?": "/calendar",
     # The benchmark stays frozen. Guard the new matches independently here.
     "pending docs ko": "/documents/actions",
@@ -80,6 +85,10 @@ def test_full_page_navigation_examples(viewer):
 def test_commands_cannot_broaden_search_or_match_incomplete_titles(viewer):
     for query, constraints in [
         ("open my tasks", {"scope": "css"}),
+        ("who is working from home", {"scope": "css"}),
+        ("is the conference room free?", {"category": "people"}),
+        ("who is working from home tomorrow?", {}),
+        ("is the conference room free at 3 pm?", {}),
         ("my to-do list", {"scope": "css"}),
         ("my todo list", {"category": "documents"}),
         ("open my to-do list for Friday", {}),
@@ -161,6 +170,46 @@ def test_mobile_navigation_before_ask(grid_browser, app_mod, monkeypatch, tmp_pa
             expect(page).to_have_url(base + "/documents/actions?view=work")
             expect(page.locator('[data-tour="documents-work-views"] [aria-current="page"]')).to_have_text(
                 "Needs my action")
+            assert not asked
+        finally:
+            context.close()
+            conn.close()
+
+
+def test_phone_roster_and_room_questions(grid_browser, app_mod, monkeypatch, tmp_path):
+    conn = st.connect(app_mod.DB)
+    with live_app(app_mod.app) as base:
+        monkeypatch.setenv("CSS_BASE_URL", base)
+        context = context_for(grid_browser, conn, base, service_workers="block", has_touch=True)
+        try:
+            page = context.new_page()
+            asked = []
+            page.route("**/api/ai/**", lambda route: (asked.append(route.request.url), route.abort()))
+            field = page.locator("#cmdkInput")
+            results = page.locator("#cmdkResults")
+            selected = results.locator("a[aria-selected=true]")
+            for query, qualified, name in [
+                ("who is working from home", "Who is working from home tomorrow?", "roster"),
+                ("is the conference room free?", "Is the conference room free at 3 pm?", "room"),
+            ]:
+                page.goto(base + "/")
+                page.locator("#navSearchBtn").tap()
+                with page.expect_response("**/api/search?**") as lookup:
+                    field.fill(query)
+                assert parse_qs(urlsplit(lookup.value.url).query)["q"] == [query]
+                expect(results.locator(".palette-loading")).to_have_count(0)
+                expect(selected).to_have_attribute("href", DESTINATIONS[query])
+                expect(results.locator("a[data-ask]")).to_contain_text(query)
+                page.screenshot(path=tmp_path / f"search-{name}.png")
+                field.press("ArrowDown")
+                expect(selected).to_have_attribute("data-ask", "")
+                field.press("ArrowUp")
+                field.press("Enter")
+                expect(page).to_have_url(base + DESTINATIONS[query])
+                page.locator("#navSearchBtn").tap()
+                field.fill(qualified)
+                expect(selected).to_have_attribute("data-ask", "")
+                expect(selected).to_contain_text(qualified)
             assert not asked
         finally:
             context.close()

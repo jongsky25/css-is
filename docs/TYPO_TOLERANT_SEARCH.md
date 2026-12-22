@@ -54,7 +54,17 @@ Search for **my to-do list**, **my to do list** or **my todo list** to open
 also type **Open my to-do list**. The spelling variants apply only to page
 names and leave record searches unchanged.
 
-For **Who is onsite?**, Enter opens the daily roster and **Ask** remains available. A longer question such as **Who is onsite tomorrow?** keeps Ask first. The original text is preserved for record lookup and for anyone choosing Ask. No extra model request is needed for these page matches.
+### Roster and conference room questions
+
+**Who is onsite?**, **Who is working from home?** and **Who is WFH?** open
+the daily roster. **Is the conference room free?** and **Is the conference
+room available?** open the room schedule so you can check the slots. Opening
+the schedule does not reserve a room.
+
+In the search button, press Enter to open the page or choose **Ask** to
+send the original question. Adding a date or time, as in **Who is working
+from home tomorrow?** or **Is the conference room free at 3 pm?**, keeps
+Ask first. Opening a page requires no AI request.
 
 ### Filipino and Taglish commands
 
@@ -134,7 +144,7 @@ Run the [112-query search accuracy benchmark](../evaluations/search/README.md) t
 
 Focused coverage includes edit/length/numeric bounds, ranking/deduplication, current-role filtering before matching, revoked-session handling, scope isolation, status privacy, inactive/archived exclusion, non-candidate private records, oversized catalogs, matcher failure and native fallback. Real Chromium against a local application server exercises mobile exact-before-close ordering, keyboard navigation, CSS → global search, no-JavaScript links, markup-safe labels, delayed query reuse/clearing, search-service failure and deterministic delayed-tour focus protection.
 
-Run the Chromium suite against isolated test data. The second command reuses nine journeys in Linux WebKit and requires Playwright WebKit with its system dependencies.
+Run the Chromium suite against isolated test data. The second command reuses ten journeys in Linux WebKit and requires Playwright WebKit with its system dependencies.
 
 ```sh
 .venv/bin/python scripts/cloud_workspace.py test tests/test_search*.py tests/test_colleague_status.py tests/test_tours.py tests/test_shared_accessibility.py tests/test_deploy_hf.py
