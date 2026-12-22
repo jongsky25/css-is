@@ -60,12 +60,12 @@ def test_holdout_is_distinct_and_language_tasks_are_matched():
 
     development = load_cases()
     holdout = load_cases("holdout")
-    queries = {key(r) for r in holdout}
-    assert len(queries) == len(holdout) == 104
-    assert not queries.intersection(key(r) for r in development)
-    extra = load_cases("pages")
-    assert len({key(r) for r in extra}) == len(extra) == 24
-    assert not {key(r) for r in extra}.intersection(key(r) for r in development + holdout)
+    seen = {key(r) for r in development}
+    for rows, count in ((holdout, 104), (load_cases("pages"), 24), (load_cases("services"), 33)):
+        queries = {key(r) for r in rows}
+        assert len(queries) == len(rows) == count
+        assert queries.isdisjoint(seen)
+        seen.update(queries)
     tasks = [[(r["area"], r["target"]) for r in holdout if r["language"] == language]
              for language in ("English", "Filipino", "Mixed")]
     assert len(tasks[0]) == 28 and tasks[0] == tasks[1] == tasks[2]

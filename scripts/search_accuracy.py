@@ -5,7 +5,7 @@ from pathlib import Path
 
 CASES = Path(__file__).resolve().parents[1] / "evaluations/search/cases.csv"
 SUITES = {"development": CASES, "holdout": CASES.with_name("holdout.csv"),
-          "pages": CASES.with_name("pages.csv")}
+          "pages": CASES.with_name("pages.csv"), "services": CASES.with_name("services.csv")}
 SURFACES = ("mobile", "full")
 
 
@@ -16,7 +16,7 @@ def read_rows(path):
 
 def load_cases(suite="development"):
     cases = read_rows(SUITES[suite])
-    minimum = 24 if suite == "pages" else 100
+    minimum = {"pages": 24, "services": 33}.get(suite, 100)
     if len(cases) < minimum or len({r["query"].strip().casefold() for r in cases}) != len(cases):
         raise ValueError(f"Expected at least {minimum} unique queries")
     for row in cases:
