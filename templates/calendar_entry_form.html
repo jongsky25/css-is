@@ -1,13 +1,12 @@
 {% extends "dash_layout.html" %}
-{% from "_components.html" import page_header %}
 {% block title %}{{ "Edit calendar item" if entry else "Add to the calendar" }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/calendar.css?v={{ APP_VERSION }}"><link rel="stylesheet" href="/static/css/rooms.css?v={{ APP_VERSION }}"><script src="/static/js/calendar_people_search.js?v={{ APP_VERSION }}" defer></script><script src="/static/js/calendar_times.js?v={{ APP_VERSION }}" defer></script><script src="/static/js/calendar_form.js?v={{ APP_VERSION }}" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/calendar.css?v={{ APP_VERSION }}"><link rel="stylesheet" href="/static/css/rooms.css?v={{ APP_VERSION }}"><link rel="stylesheet" href="/static/css/calendar-form.css?v={{ APP_VERSION }}"><script src="/static/js/calendar_people_search.js?v={{ APP_VERSION }}" defer></script><script src="/static/js/calendar_times.js?v={{ APP_VERSION }}" defer></script><script src="/static/js/calendar_form.js?v={{ APP_VERSION }}" defer></script>{% endblock %}
 {% block content %}
-{{ page_header("Edit calendar item" if entry else "Add to the calendar",
-               "Anyone can add or change items. Every change is recorded, and the people on an item see it in their calendar.") }}
-
-<p class="cal-back"><a href="{{ '/calendar/entries/' ~ entry.id if entry else '/calendar' }}">← {{ "Back to the item" if entry else "Back to the calendar" }}</a></p>
-
+<div class="cf-page">
+  <div class="cf-intro">
+    <h1 class="page">{{ "Edit calendar item" if entry else "Add to the calendar" }}</h1>
+    <a href="{{ '/calendar/entries/' ~ entry.id if entry else '/calendar' }}">← {{ "Back to the item" if entry else "Calendar" }}</a>
+  </div>
 {% if error %}<div class="cal-flash err" role="alert" id="cal-form-message" tabindex="-1"><strong>Not saved.</strong> {{ error }}{% if entry and entry.status == 'cancelled' %} <a href="/calendar/entries/{{ entry.id }}" target="_blank" rel="noopener">Review cancelled item in a new tab</a>.{% endif %}</div>{% endif %}
 {% if conflict %}
 <div class="cal-flash warn" role="alert" id="cal-form-message" tabindex="-1">
@@ -52,8 +51,11 @@
   <div class="cf-col">
 
   <section class="cf-card" aria-labelledby="cf-h-what">
-    <h2 class="cf-h" id="cf-h-what">What</h2>
-    <label class="cf-wide">What is it?
+    <h2 class="cf-h" id="cf-h-what">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 10h16M8 14h8m-8 3h5"/></svg>
+      Event details
+    </h2>
+    <label class="cf-wide">Event title
       <input name="title" {{ "readonly" if locked }} value="{{ f.title }}" required maxlength="200" {{ 'autofocus' if not (error or conflict or confirm) }}></label>
     <div class="cf-row">
       <label>Type
@@ -61,20 +63,26 @@
       <label>Status
         <select name="status" aria-describedby="cal-status-help" {{ "disabled" if locked }}>{% for k, label in statuses.items() if k != "cancelled" %}<option value="{{ k }}" {{ "selected" if f.status == k }}>{{ label }}</option>{% endfor %}</select></label>
     </div>
-    <p class="cal-hint" id="cal-status-help">Confirmed means the schedule is settled; Tentative means check first; Postponed means the displayed dates need reviewing. Status here does not approve a room or confirm email delivery.</p>
+    <details class="cf-explain">
+      <summary>What do the statuses mean?</summary>
+      <p class="cal-hint" id="cal-status-help">Confirmed means the schedule is set. Check before attending a tentative event. A postponed event needs new dates. Status does not approve a room or confirm email delivery.</p>
+    </details>
   </section>
 
   <section class="cf-card" aria-labelledby="cf-h-when">
-    <h2 class="cf-h" id="cf-h-when">When</h2>
+    <h2 class="cf-h" id="cf-h-when">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      Date and time
+    </h2>
     <div class="cf-row cf-row-4">
       <label>Starts <input type="date" name="start_date" id="start_date" {{ "readonly" if locked and not can_dates }} value="{{ f.start_date }}" required></label>
-      <label>Ends <input type="date" name="end_date" title="Only if it runs several days" {{ "readonly" if locked and not can_dates }} value="{{ f.end_date }}"></label>
+      <label>Ends <input type="date" name="end_date" data-placeholder="Same day" title="Only if it runs several days" {{ "readonly" if locked and not can_dates }} value="{{ f.end_date }}"></label>
       <label>From <input type="time" name="start_time" id="start_time" {{ "readonly" if locked }} value="{{ f.start_time }}"></label>
       <label>To <input type="time" name="end_time" id="end_time" {{ "readonly" if locked }} value="{{ f.end_time }}"></label>
     </div>
     <p class="cal-overlaps" data-overlaps role="status" hidden></p>
     <details class="cf-fold" {{ "open" if (f.repeat and f.repeat != "none") or f.until or f.time_note or error }}>
-    <summary>Repeats, or a time note <span class="opt">(optional)</span></summary>
+    <summary>Repeat or add a time note</summary>
     <div class="cf-row cf-row-3">
       {% if not locked %}
       <label>Repeats
@@ -88,7 +96,10 @@
   </section>
 
   <section class="cf-card" aria-labelledby="cf-h-where">
-    <h2 class="cf-h" id="cf-h-where">Where</h2>
+    <h2 class="cf-h" id="cf-h-where">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+      Location
+    </h2>
     <div class="cf-row">
       <label>Where <input name="venue" id="venue" {{ "readonly" if locked }} value="{{ f.venue }}" maxlength="200" placeholder="Room or address (optional)"></label>
       <label>Format
@@ -104,8 +115,11 @@
   <div class="cf-col">
 
   <section class="cf-card" aria-labelledby="cf-h-who">
-    <h2 class="cf-h" id="cf-h-who">Who</h2>
-    <div class="cf-row">
+    <h2 class="cf-h" id="cf-h-who">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 20a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8m2 2a6 6 0 0 1 4 6"/></svg>
+      People and visibility
+    </h2>
+    <div class="cf-row cf-audience">
       <label>Owning unit
         <select name="owner_org_id"><option value="">— none —</option>
           {% for u in units %}<option value="{{ u.id }}" {{ "selected" if f.owner_org_id|string == u.id|string }}>{{ u.label }}</option>{% endfor %}</select></label>
@@ -114,9 +128,9 @@
     </div>
 
     <details class="cf-fold cf-wide" {{ "open" if f.extra_org_ids }}>
-    <summary>Other sections involved <span class="opt">(optional)</span></summary>
+    <summary>Other sections involved</summary>
     <fieldset class="cf-wide cf-units">
-      <legend class="opt">Tick each one; the owning unit above stays the main one.</legend>
+      <legend class="opt">The owning unit stays the main one.</legend>
       <div class="cf-checks-scroll">
         <div class="cf-checks">
           {% for u in units %}
@@ -128,7 +142,7 @@
     </details>
 
     <fieldset class="cf-wide cf-people" id="people">
-      <legend>Who is on it <span class="opt">(they will see it in their calendar)</span></legend>
+      <legend>Add people <span class="opt">to put this on their calendars</span></legend>
       <p class="cf-chosen" id="people-chosen" aria-live="polite" hidden></p>
       <input type="search" id="people-search" class="cf-people-search" placeholder="Search names…"
              aria-label="Search people" autocomplete="off">
@@ -173,9 +187,11 @@
   })();
   </script>
 
+  <p class="cal-hint cf-record">Anyone can add or change items. Every change is recorded.</p>
   <div class="cf-actions">
     {% if not (entry and entry.status == 'cancelled') %}<button class="cal-btn primary cf-save" type="submit">{{ "Replace with my changes" if conflict else ("Save changes" if entry else "Add to the calendar") }}</button>{% endif %}
-    <a class="cal-btn cf-cancel" href="{{ '/calendar/entries/' ~ entry.id if entry else '/calendar' }}">Leave without saving</a>
+    <a class="cal-btn cf-cancel" href="{{ '/calendar/entries/' ~ entry.id if entry else '/calendar' }}" aria-label="Cancel and leave without saving">Cancel</a>
   </div>
 </form>
+</div>
 {% endblock %}
