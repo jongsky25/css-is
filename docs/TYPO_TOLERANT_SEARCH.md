@@ -77,6 +77,26 @@ a match prevent the shortcut. Spelling suggestions can also check individual
 multiword aliases of these pages when the first word matches exactly.
 For example, **my documetns** offers Documents as a **Close match**.
 
+### Document tracking, travel claims and work schedules
+
+Use global Search or Full results to open these pages. The same phrases
+work if you press Enter as soon as you finish typing.
+
+| Destination | English | Filipino | Taglish |
+| --- | --- | --- | --- |
+| Document records | Where can I track a document? | Maghanap ng dokumento | Search ng dokumento |
+| My travel claims | Show my reimbursement claims | Gastos sa paglalakbay | Patingin ng travel reimbursements ko |
+| My work arrangement | My work schedule | Iskedyul ng trabaho ko | Work schedule ko |
+| File / change my schedule | Submit my work schedule | Magsumite ng iskedyul ng trabaho | Baguhin ang work schedule ko |
+
+**Search ng dokumento** opens the register. **My documents** opens
+documents waiting for you. To find one record, search for its reference
+directly. Adding a reference or a person's name to these phrases prevents
+the shortcut from taking over a more specific search.
+
+**My schedule** opens the calendar. Include **work** to see your work
+arrangement. Choosing a filing result opens the form without submitting it.
+
 ### Reports, attendance and bookings
 
 Try a complete phrase to go directly to a page. For example, **team ratings**
@@ -198,7 +218,7 @@ separately. All four sets check link placement and access with synthetic data.
 
 Focused coverage includes edit/length/numeric bounds, ranking/deduplication, current-role filtering before matching, revoked-session handling, scope isolation, status privacy, inactive/archived exclusion, non-candidate private records, oversized catalogs, matcher failure and native fallback. Real Chromium against a local application server exercises mobile exact-before-close ordering, keyboard navigation, CSS → global search, no-JavaScript links, markup-safe labels, delayed query reuse/clearing, search-service failure and deterministic delayed-tour focus protection.
 
-Run the Chromium suite against isolated test data. The second command reuses eleven journeys in Linux WebKit and requires Playwright WebKit with its system dependencies.
+Run the Chromium suite against isolated test data. The second command reuses twelve journeys in Linux WebKit and requires Playwright WebKit with its system dependencies.
 
 ```sh
 .venv/bin/python scripts/cloud_workspace.py test tests/test_search*.py tests/test_colleague_status.py tests/test_tours.py tests/test_shared_accessibility.py tests/test_deploy_hf.py

@@ -13,6 +13,7 @@ from tests.test_search_page_intent import (
     test_mobile_navigation_before_ask,
     test_phone_reports_attendance_and_bookings,
     test_phone_roster_and_room_questions,
+    test_phone_tracking_travel_and_schedules,
     test_taglish_home_keeps_original_query_and_ask_option,
 )
 from tests.test_search_profiles import profiles, test_phone_profile_choices

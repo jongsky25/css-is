@@ -12,6 +12,18 @@ from tests.test_work_channels_browser import live_app
 
 # Only public navigation labels and invented commands, never recorded queries.
 DESTINATIONS = {
+    "How do I look up a document?": "/documents",
+    "Saan ko mahahanap ang mga dokumento?": "/documents",
+    "Mag-search ng mga docs": "/documents",
+    "Show me my travel reimbursement claims": "/travel",
+    "Mga ginastos ko sa biyahe": "/travel",
+    "Patingin po ng mga travel expenses ko": "/travel",
+    "Show me my work schedule": "/work-arrangement",
+    "Ipakita ang aking iskedyul ng trabaho": "/work-arrangement",
+    "Schedule ko sa trabaho": "/work-arrangement",
+    "Update my work arrangement": "/work-arrangement/file",
+    "Magpasa ng iskedyul ng trabaho": "/work-arrangement/file",
+    "Baguhin ang work schedule ko": "/work-arrangement/file",
     "Show me event evaluations": "/reports?type=2",
     "patingin ng mga marka ng bawat team": "/dashboard/teams",
     "pakikilahok sa survey": "/dashboard/participation",
@@ -107,6 +119,13 @@ def test_full_page_navigation_examples(viewer):
 
 def test_commands_cannot_broaden_search_or_match_incomplete_titles(viewer):
     for query, constraints in [
+        ("maghanap ng dokumento", {"category": "documents"}),
+        ("gastos sa paglalakbay", {"scope": "css"}),
+        ("submit my work schedule", {"category": "people"}),
+        ("look up a document DOC-123", {}),
+        ("show my reimbursement claims TF-2610-9999", {}),
+        ("work schedule ko bukas", {}),
+        ("magsumite ng iskedyul ng trabaho ni Mira", {}),
         ("team ratings", {"category": "people"}),
         ("my booked rooms", {"scope": "css"}),
         ("onsite staff", {"scope": "css"}),
@@ -264,6 +283,41 @@ def test_mobile_navigation_before_ask(grid_browser, app_mod, monkeypatch, tmp_pa
             expect(page).to_have_url(base + "/documents/actions?view=work")
             expect(page.locator('[data-tour="documents-work-views"] [aria-current="page"]')).to_have_text(
                 "Needs my action")
+            assert not asked
+        finally:
+            context.close()
+            conn.close()
+
+
+def test_phone_tracking_travel_and_schedules(grid_browser, app_mod, monkeypatch, tmp_path):
+    conn = st.connect(app_mod.DB)
+    with live_app(app_mod.app) as base:
+        monkeypatch.setenv("CSS_BASE_URL", base)
+        context = context_for(grid_browser, conn, base, service_workers="block", has_touch=True)
+        try:
+            page = context.new_page()
+            asked = []
+            page.route("**/api/ai/**", lambda route: (asked.append(route.request.url), route.abort()))
+            page.goto(base + "/")
+            _open_palette(page)
+            field = page.locator("#cmdkInput")
+            results = page.locator("#cmdkResults")
+            selected = results.locator("a[aria-selected=true]")
+            for name, query, target in [
+                ("claims", "Patingin ng travel reimbursements ko", "/travel"),
+                ("schedule", "Work schedule ko", "/work-arrangement"),
+                ("file", "Magsumite ng iskedyul ng trabaho", "/work-arrangement/file"),
+                ("register", "Search ng dokumento", "/documents"),
+                ("track", "Where can I track a document?", "/documents"),
+            ]:
+                assert not page.evaluate("q => CSSSearch.search(q, 'css').length", query)
+                _fill_search(page, field, query)
+                expect(results.locator(".palette-loading")).to_have_count(0)
+                expect(selected).to_have_attribute("href", target)
+                page.screenshot(path=tmp_path / f"tracking-{name}.png")
+            expect(results.locator("a[data-ask]")).to_contain_text("Where can I track a document?")
+            field.press("Enter")
+            expect(page).to_have_url(base + "/documents")
             assert not asked
         finally:
             context.close()
