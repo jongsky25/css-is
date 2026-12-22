@@ -31,23 +31,22 @@ def cases(deadlines, suite):
            for key, name in (("mira", "Mira Luntian"), ("paolo", "Paolo Silangan"))}
     owner = st.get_admin_user(deadlines, "admin@test.local")["id"]
     filing(deadlines, owner, ref_code=PRIVATE, act_title="Cobalt retreat")
-    if suite == "fresh":
-        people = {"bea": "Bea Del Rosario", "joel": "Joel De Leon",
-                  "iris": "Iris Rivera", "toni": "Toni Rivera"}
+    if suite in ("fresh", "round2"):
+        if suite == "fresh":
+            people = {"bea": "Bea Del Rosario", "joel": "Joel De Leon",
+                      "iris": "Iris Rivera", "toni": "Toni Rivera"}
+            start = 101
+            titles = ("Office calendar orientation", "Travel expenses briefing",
+                      "Conference room inspection")
+        else:
+            people = {"ana": "Ana Dela Cruz", "rico": "Rico Del Mundo",
+                      "nina": "Nina San Juan", "cora": "Cora Lim"}
+            start = 121
+            titles = ("Budget coordination meeting", "Regional planning workshop")
         for key, name in people.items():
             ids[key] = seed(deadlines, name, key + "@example.test")
         viewer_id = st.get_admin_user(deadlines, "viewer@test.local")["id"]
-        for number, title in enumerate(("Office calendar orientation", "Travel expenses briefing",
-                                        "Conference room inspection"), 101):
-            filing(deadlines, viewer_id, ref_code=f"TF-2610-{number:04}", act_title=title)
-    if suite == "round2":
-        people = {"ana": "Ana Dela Cruz", "rico": "Rico Del Mundo",
-                  "nina": "Nina San Juan", "cora": "Cora Lim"}
-        for key, name in people.items():
-            ids[key] = seed(deadlines, name, key + "@example.test")
-        viewer_id = st.get_admin_user(deadlines, "viewer@test.local")["id"]
-        for number, title in enumerate(("Budget coordination meeting",
-                                        "Regional planning workshop"), 121):
+        for number, title in enumerate(titles, start):
             filing(deadlines, viewer_id, ref_code=f"TF-2610-{number:04}", act_title=title)
     rows = load_cases(suite)
     for row in rows:
@@ -70,6 +69,10 @@ def record(surface, cases, results, tmp_path, suite):
     print(suite, surface, summarize(list(ranks.values())))
     losses = regressions(surface, list(cases.values()), ranks)
     assert not losses, losses
+    # Keep historical first-run ranks in the CSVs, and protect the gains
+    # made since then on all five completed development sets.
+    if suite in ("development", "holdout", "pages", "services", "fresh"):
+        assert not {query: rank for query, rank in ranks.items() if rank != 1}
 
 
 def test_holdout_is_distinct_and_language_tasks_are_matched():
