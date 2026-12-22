@@ -1,3 +1,30 @@
+## Reports, attendance and booking search — December 22, 2026
+
+Branch `feat/search-reports-attendance-bookings` builds on [#954](https://github.com/jongsky25/css-is/pull/954)
+at `46a9a1db`. Commit `c0be9655` recognizes [requests for eleven destinations](TYPO_TOLERANT_SEARCH.md#reports-attendance-and-bookings)
+in English, Filipino and Taglish. Full results favors page titles when
+match strength is equal. No changes to AI routing, access or record lookup.
+
+In the [comparison](../evaluations/search/README.md#eleven-page-comparison),
+both interfaces went from 48 to 81 first-place results out of 104. All 39
+in the three areas ranked first. All 112 original examples and 24 everyday
+page requests stayed first. The 33 additional examples went from three to
+33 first-place links. These synthetic examples guided development.
+
+All 11 benchmark tests and 30 navigation, category and rule tests passed.
+WebKit initially captured a previous response. A Chromium rerun tapped
+Search before the dialog initialized and opened the native search form.
+Commits `3717dc02` and `88b9d06b` make the tests wait for the exact query
+and dialog readiness. All four affected journeys passed on both Chromium
+and Linux WebKit after these changes. No physical phone test.
+Checked the comparison at 320, 390 and 1280 pixels, documentation links,
+whitespace, release note and AI evaluation contract.
+
+Next, address the document register, travel claims and work arrangements
+(13 of the 19 remaining misses). Use new examples for independent testing.
+Keep the branch in draft until #954 lands and recheck against main. The
+shared preview stays on #937. No production release authorized.
+
 ## Multilingual search for four pages — December 22, 2026
 
 Branch `feat/search-multilingual-pages` builds on [#952](https://github.com/jongsky25/css-is/pull/952)

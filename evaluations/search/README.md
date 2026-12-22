@@ -181,6 +181,37 @@ and the 104-query results informed the implementation. The comparison
 measures progress on known requests. Use new examples or staff feedback
 for an independent assessment.
 
+## Eleven-page comparison
+
+Commit `c0be9655` adds [reports, attendance and bookings](../../docs/TYPO_TOLERANT_SEARCH.md#reports-attendance-and-bookings)
+to the complete phrase matcher. It also favors page titles over hints when
+two pages have equal strength in Full results. The comparison uses the
+observed ranks on `46a9a1db` (#954) and keeps each expected link fixed.
+
+| Query set | Mobile first before → after | Full first before → after | Missing after on both |
+| --- | ---: | ---: | ---: |
+| Original 112 | 112 → 112 | 112 → 112 | 0 |
+| Broader 104 | 48 → 81 | 48 → 81 | 19 |
+| Everyday pages 24 | 24 → 24 | 24 → 24 | 0 |
+| Additional 33 | 3 → 33 | 3 → 33 | 0 |
+
+All 39 examples in the three areas now rank first on both interfaces.
+Of these, 31 were missing on both. “My booked rooms” moved from second
+to first on both. “Who works remotely today?” moved up on mobile and
+“wellnes” moved up in Full results. No target lost rank.
+
+Four targets still rank second on both interfaces, one document search
+and three colleague lookups. The 19 missing targets include five document
+register searches, five travel claims, three work arrangement searches
+and six profile or advisory searches.
+
+The [additional examples](services.csv) cover each destination in English,
+Filipino and Taglish. Commit `3cf86baf` fixed the queries and targets, and
+`0c0d41db` recorded their pre-change ranks. These requests and the broader
+set informed development. Use fresh phrases for an independent assessment.
+A first-place link to a form or roster does not confirm a booking, submit a
+request or answer a question about another day.
+
 ## Reproduce
 
 Use the [isolated cloud setup](../../docs/CLOUD_WORKSPACE.md). From the repo
@@ -195,12 +226,14 @@ run=$(mktemp -d)
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --output "$run/results.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite holdout --output "$run/holdout.csv"
 .venv/bin/python scripts/search_accuracy.py "$run/tests" --suite pages --output "$run/pages.csv"
+.venv/bin/python scripts/search_accuracy.py "$run/tests" --suite services --output "$run/services.csv"
 ```
 
-The tests run the three sets in separate fixtures to stay within the search
+The tests run the four sets in separate fixtures to stay within the search
 rate limit. The first report uses the development set by default. The second
 compares the unfamiliar phrases with their first measured ranks on `f81fd18f`.
-The third uses the original ranks for the four-page comparison.
+The third uses the original ranks for the four-page comparison. The fourth
+uses the eleven-page comparison baseline for reports, attendance and bookings.
 Each report prints results by area and query group. Each CSV row includes the
 expected link, the original ranks (`mobile`, `full`), current ranks
 (`mobile_rank`, `full_rank`) and first choices (`mobile_first`, `full_first`).
