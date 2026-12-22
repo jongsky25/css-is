@@ -1066,7 +1066,8 @@ def team_needs(conn, user, data, tasks, bell):
     the same queues as /approvals. `mine` counts what waits on the Me tab, so the
     personal to-do no longer has to sit on Team."""
     approval_urls = ("/approvals",)
-    personal = [t for t in needs_you(tasks, bell) if not t["url"].startswith(approval_urls)]
+    personal = [t for t in needs_you(tasks, bell)
+                if t["tone"] == "todo" and not t["url"].startswith(approval_urls)]
     out = {"rows": None, "mine": len(personal)}
     if not st.user_is_approving_chief(conn, user):
         return out

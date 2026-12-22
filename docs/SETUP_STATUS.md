@@ -1,3 +1,22 @@
+## Mobile search release blocked by the dependency audit — December 22, 2026
+
+The user authorized merging [#937](https://github.com/jongsky25/css-is/pull/937).
+It is ready for review at `d4d16315` after integrating Home #936 from
+`079ba9d4`. Release metadata passed. The [candidate audit](https://github.com/jongsky25/css-is/actions/runs/50953101834/job/157297077401),
+[main deployment audit](https://github.com/jongsky25/css-is/actions/runs/50952985416/job/157296926436)
+and [analytics audit](https://github.com/jongsky25/css-is/actions/runs/50948330930/job/157281243299)
+each found the same advisory in Pillow 13.0.0. GitHub blocks the mobile merge.
+Production was healthy at 13.08 (`2789f87b`) with database health OK.
+
+[Pillow advisory](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+covers versions through 13.0.0. PyPI had no newer release at verification.
+When a fixed distribution is available, follow the [locked update procedure](DEPENDENCIES.md),
+check runtime and test parity, and rerun the full release gates. After they pass,
+merge #937 and verify backup, deployment, live version and health. Keep
+[analytics #938](https://github.com/jongsky25/css-is/pull/938) separate.
+Retarget that draft to main after #937 merges and verify its own checks.
+The private preview remains on the earlier mobile commit for phone review.
+
 ## Office Connect search review — December 22, 2026
 
 Production remains at 13.08 from #934. [Mobile search #937](https://github.com/jongsky25/css-is/pull/937)
@@ -22,11 +41,21 @@ in the synthetic test. JavaScript syntax, release-note validation, a dry
 run of version stamping and the AI evaluation contract passed. Check
 GitHub CI on the actual draft head before release.
 
-Next, on a physical phone, try **Search → calendar → Full results → Category**
-and go back. Keep #937 in review until the user requests a production release.
-After #937 merges, retarget the analytics draft to main, verify its release
-note and CI on the updated base, then review it separately. Any relevance
-changes need their own examples and tests. No AI service was added.
+## UX review 2 — Home → Me, December 21, 2026
+
+Review branch `ux/home-me` from `9b0c0730`. Implementation `ddeccd61`.
+[Phone and desktop comparison](design/home-me.pdf) uses synthetic staff data.
+The Me tab separates actions from updates and waiting rows. Team's personal
+count excludes pending requests and updates, and still leaves out team approvals.
+Me retains the existing status links, companion, request steps, shortcuts and
+keyboard-operated week. Wide screens show the planner beside the inbox.
+
+158 isolated Home, navigation, calendar, wellness and arrangement checks passed,
+including Chromium at widths from 320 to 1366 pixels. Release note and whitespace
+checks passed. Local WebKit could not start due to missing system libraries.
+No physical phone test, deployment or merge authorization for Home.
+Next, review the Me comparison and refine this feature before release.
+The next proposed feature is Home → Team.
 
 ## UX review 1 — Staff sign-in, December 21, 2026
 
@@ -43,9 +72,12 @@ Authentication, permissions, redirects and survey forms are unchanged.
 The isolated cloud test command covered `test_login_layout`, `test_auth_rbac`,
 `test_shared_accessibility` and `test_browser_security_ux` (112 checks), plus
 a temporary screenshot capture (one check). Chromium used synthetic data.
-The full release suite and real phone review have not run. No deployment.
-Next, review the sign-in layout on a phone and choose the next feature.
-Suggested next screen is Home → Me, focusing on how staff find their next action.
+[PR #935](https://github.com/jongsky25/css-is/pull/935) passed the full
+[required CI checks](https://github.com/jongsky25/css-is/actions/runs/50843288660)
+and [avatar acceptance](https://github.com/jongsky25/css-is/actions/runs/50843288671).
+The owner requested merge. Merged at `9b0c0730`. The guarded
+[13.07 deployment](https://github.com/jongsky25/css-is/actions/runs/50847917965)
+passed through diagnostics. No physical phone test.
 
 ## Office Connect search 13.08 and phone follow-up — December 21, 2026
 
